@@ -199,6 +199,15 @@ describe("rutas del push", () => {
     }
   });
 
+  it("acepta el secreto del webhook y el del cron, comparando en tiempo constante", () => {
+    const auth = read("lib/cron-auth.ts");
+    assert.match(auth, /PUSH_WEBHOOK_SECRET/);
+    assert.match(auth, /CRON_SECRET/);
+    assert.match(auth, /x-fulbito-push-secret/);
+    // Una comparacion normal de strings filtra la clave letra a letra.
+    assert.match(auth, /timingSafeEqual/);
+  });
+
   it("queda en el cron de Vercel", () => {
     const config = JSON.parse(read("vercel.json"));
     const paths = (config.crons ?? []).map((entry) => entry.path);

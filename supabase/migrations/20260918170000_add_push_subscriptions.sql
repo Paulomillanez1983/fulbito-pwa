@@ -27,6 +27,10 @@ alter table public.push_subscriptions enable row level security;
 -- Cada persona administra solo sus propios dispositivos. El envio usa el cliente
 -- de servicio, que no pasa por estas politicas: por eso no hace falta una policy
 -- para que el servidor lea las suscripciones de todos.
+-- Se borra antes de crear para que el archivo se pueda correr las veces que
+-- haga falta: `create policy` a secas falla si ya existe.
+drop policy if exists "users manage own push subscriptions" on public.push_subscriptions;
+
 create policy "users manage own push subscriptions"
 on public.push_subscriptions for all
 to authenticated
