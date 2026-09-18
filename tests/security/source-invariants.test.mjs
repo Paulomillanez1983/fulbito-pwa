@@ -712,7 +712,22 @@ describe("professor actor parity with venues", () => {
     assert.match(screen, /role: "professor"/);
     assert.match(arena, /from "@\/components\/professors-screen"/);
     assert.match(arena, /professors: renderProfessors/);
-    assert.match(arena, /\{ id: "professors", label: "Profesores", icon: GraduationCap \}/);
+    assert.match(arena, /\{ id: "professors", label: "Profes", icon: GraduationCap \}/);
+  });
+
+  it("keeps the bottom tab bar on one row no matter how many tabs exist", () => {
+    // `repeat(5, 1fr)` con una sexta pestaña la mandaba a una segunda fila
+    // implicita que, siendo la barra position fixed, crecia hacia abajo y quedaba
+    // fuera de la pantalla. El rotulo tampoco puede desbordar su celda.
+    const css = read("app/globals.css");
+    const tabbar = css.slice(css.indexOf(".game-tabbar {"), css.indexOf(".game-tabbar button"));
+    assert.match(tabbar, /grid-auto-flow: column;/);
+    assert.match(tabbar, /grid-auto-columns: 1fr;/);
+    assert.doesNotMatch(tabbar, /grid-template-columns: repeat\(/);
+    assert.match(css, /\.game-tabbar button > span,[\s\S]{0,80}overflow-wrap: anywhere;/);
+    // Con 6 pestañas en una pantalla de 360px cada celda queda en ~49px: el
+    // rotulo tiene que entrar sin crecer de alto.
+    assert.match(read("components/arena-experience.tsx"), /\{ id: "professors", label: "Profes", icon: GraduationCap \}/);
   });
 
   it("ships an admin panel that verifies professors without letting them self-verify", () => {

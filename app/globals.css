@@ -2460,7 +2460,11 @@ th {
   bottom: calc(12px + env(safe-area-inset-bottom));
   z-index: 90;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  /* Columnas adaptativas: con `repeat(5, 1fr)` la sexta pestaña caia en una
+     segunda fila implicita y, al ser position fixed, crecia hacia abajo fuera
+     de la pantalla. Ahora la barra se reparte sola sin importar cuantas sean. */
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 6px;
   width: min(520px, calc(100% - 20px));
   transform: translateX(-50%);
@@ -2485,6 +2489,16 @@ th {
   cursor: pointer;
   font-size: .72rem;
   text-decoration: none;
+}
+
+/* El rotulo nunca puede desbordar su celda: sin esto el item crecia de alto y
+   empujaba la barra fija fuera de la pantalla. */
+.game-tabbar button > span,
+.game-tabbar a > span {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 
 .game-tabbar button.is-active,

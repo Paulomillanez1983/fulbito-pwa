@@ -107,7 +107,7 @@ const tabs: Array<{ id: TabId; label: string; icon: typeof Gamepad2 }> = [
   { id: "league", label: "Torneo", icon: Trophy },
   { id: "squad", label: "Equipo", icon: Shield },
   { id: "venues", label: "Canchas", icon: MapPinned },
-  { id: "professors", label: "Profesores", icon: GraduationCap }
+  { id: "professors", label: "Profes", icon: GraduationCap }
 ];
 
 const benefitOverviewPlanCodes: BillingPlanCode[] = ["team_pro", "tournament_pro", "featured_venue", "sponsor"];
