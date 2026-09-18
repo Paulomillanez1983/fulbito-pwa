@@ -156,7 +156,7 @@ describe("envio por SMTP", () => {
   it("deja nodemailer fuera del bundle", () => {
     // nodemailer resuelve transportes con requires dinamicos: empaquetado se
     // rompe en produccion.
-    assert.match(read("next.config.mjs"), /serverExternalPackages:\s*\["nodemailer"\]/);
+    assert.match(read("next.config.mjs"), /serverExternalPackages:\s*\[[^\]]*"nodemailer"[^\]]*\]/);
     const pkg = JSON.parse(read("package.json"));
     assert.ok(pkg.dependencies?.nodemailer, "nodemailer tiene que ser dependencia de produccion");
     assert.ok(!pkg.devDependencies?.nodemailer, "nodemailer no puede quedar solo en dev");

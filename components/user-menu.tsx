@@ -7,6 +7,7 @@ import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { hasAllowedAdminAccess } from "@/lib/admin-access";
 import { isAudioFeedbackMuted, playFulbitoCue, setAudioFeedbackMuted, setupFulbitoAudioFeedback } from "@/lib/audio-feedback";
 import type { AccountEntitlement, ArenaData, ArenaTeam, ArenaTournament, ArenaVenue, PaymentRequest, SupportMessage, SupportTicket, UserNotification } from "@/lib/types";
+import { PushPermissionButton } from "@/components/push-permission-button";
 
 const SupportPanel = dynamic(() => import("@/components/account-modals").then((mod) => mod.SupportPanel), {
   ssr: false,
@@ -372,6 +373,7 @@ export function UserMenu({
             <p>Todavia no hay comprobantes ni activaciones.</p>
           )}
           {approvedTournamentRequests.length ? <small className="notification-hint">Cada invitacion lleva a los equipos a esta misma copa.</small> : null}
+          <PushPermissionButton />
         </div>
       ) : null}
       {open ? (

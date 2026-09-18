@@ -40,6 +40,10 @@
     {
       "path": "/api/payments/mercadopago/reconcile-checkouts",
       "schedule": "10 12 * * *"
+    },
+    {
+      "path": "/api/cron/push",
+      "schedule": "30 12 * * *"
     }
   ]
 }

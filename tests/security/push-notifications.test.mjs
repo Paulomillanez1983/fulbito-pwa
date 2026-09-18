@@ -1,0 +1,274 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import {
+  buildPushPayload,
+  isDeliverableNotification,
+  isExpiredSubscription,
+  pushBodyLimit,
+  pushDiagnostic,
+  readablePushError,
+  resolvePushConfig,
+  safePushUrl,
+  truncatePushBody
+} from "../../lib/push-notifications.ts";
+
+const root = process.cwd();
+
+function read(path) {
+  return readFileSync(join(root, path), "utf8");
+}
+
+describe("claves del push", () => {
+  it("no habilita el envio sin las dos claves", () => {
+    assert.equal(resolvePushConfig({}), null);
+    assert.equal(resolvePushConfig({ VAPID_PUBLIC_KEY: "solo-la-publica" }), null);
+    assert.equal(resolvePushConfig({ VAPID_PRIVATE_KEY: "solo-la-privada" }), null);
+  });
+
+  it("junta las dos claves y usa el buzon de Fulbito como contacto", () => {
+    const config = resolvePushConfig({ VAPID_PUBLIC_KEY: "pub", VAPID_PRIVATE_KEY: "priv" });
+    assert.equal(config.publicKey, "pub");
+    assert.equal(config.privateKey, "priv");
+    assert.match(config.subject, /^mailto:/);
+  });
+
+  it("reporta cual falta cuando no esta configurado", () => {
+    const diagnostic = pushDiagnostic({ VAPID_PUBLIC_KEY: "pub" });
+    assert.equal(diagnostic.configured, false);
+    assert.deepEqual(diagnostic.missing, ["VAPID_PRIVATE_KEY"]);
+    assert.equal(pushDiagnostic({ VAPID_PUBLIC_KEY: "p", VAPID_PRIVATE_KEY: "s" }).configured, true);
+  });
+
+  it("nunca expone la clave privada al navegador", () => {
+    // La publica puede viajar al navegador (la necesita para suscribirse), pero
+    // se la damos por API. Con un NEXT_PUBLIC_ las dos terminarian en el bundle.
+    const sources = [
+      "components/push-permission-button.tsx",
+      "components/user-menu.tsx",
+      "components/admin-emails-panel.tsx",
+      "app/api/push/subscribe/route.ts"
+    ];
+    for (const file of sources) {
+      assert.doesNotMatch(read(file), /NEXT_PUBLIC_VAPID/, `${file} publica una clave VAPID en el bundle`);
+    }
+
+    // La privada la lee un solo lugar, y es del servidor.
+    const readers = ["lib/push-notifications.ts", "lib/push-server.ts", "app/api/push/dispatch/route.ts", "app/api/cron/push/route.ts"];
+    const withPrivate = readers.filter((file) => /VAPID_PRIVATE_KEY/.test(read(file)));
+    assert.deepEqual(withPrivate, ["lib/push-notifications.ts"]);
+  });
+});
+
+describe("armado del aviso", () => {
+  const message = { id: "abc-123", user_id: "user-1", title: "Tu partido arranca", body: "Hoy 19:30 en la cancha 3", action_url: "/torneos" };
+
+  it("arma la forma exacta que lee el service worker", () => {
+    const payload = buildPushPayload(message);
+    // Si cambia una clave aca hay que cambiarla tambien en readPushPayload de
+    // public/sw.js: por eso el test compara las dos puntas.
+    assert.deepEqual(Object.keys(payload).sort(), ["badge", "body", "icon", "tag", "title", "url"]);
+    const sw = read("public/sw.js");
+    for (const key of ["title", "body", "icon", "badge", "tag", "url"]) {
+      assert.match(sw, new RegExp(`payload\\.${key}`), `el service worker no lee payload.${key}`);
+    }
+  });
+
+  it("completa lo que falta en vez de mandar vacio", () => {
+    const payload = buildPushPayload({ id: "x", user_id: "u", title: "  ", body: "" });
+    assert.equal(payload.title, "Fulbito Arena");
+    assert.ok(payload.body.length > 0);
+    assert.equal(payload.icon, "/assets/icon-192.png");
+  });
+
+  it("le da una etiqueta distinta a cada aviso", () => {
+    // La etiqueta es lo que hace que dos avisos distintos no se pisen entre si
+    // en la bandeja del telefono.
+    const first = buildPushPayload({ ...message, id: "uno" });
+    const second = buildPushPayload({ ...message, id: "dos" });
+    assert.notEqual(first.tag, second.tag);
+  });
+
+  it("solo deja pasar rutas internas", () => {
+    assert.equal(safePushUrl("/torneos"), "/torneos");
+    assert.equal(safePushUrl("/"), "/");
+    assert.equal(safePushUrl(null), "/");
+    assert.equal(safePushUrl(""), "/");
+    // Una notificacion puede abrir cualquier URL: si se cuela un valor externo,
+    // el usuario termina en un sitio ajeno que parece de Fulbito.
+    assert.equal(safePushUrl("https://sitio-ajeno.com"), "/");
+    assert.equal(safePushUrl("//sitio-ajeno.com"), "/");
+    assert.equal(safePushUrl("javascript:alert(1)"), "/");
+  });
+
+  it("acorta el cuerpo sin cortar palabras de forma rara", () => {
+    assert.equal(truncatePushBody("corto"), "corto");
+    assert.equal(truncatePushBody("  con   espacios \n y saltos  "), "con espacios y saltos");
+    const long = truncatePushBody("a".repeat(400));
+    assert.ok(long.length <= pushBodyLimit);
+    assert.ok(long.endsWith("..."));
+  });
+
+  it("descarta avisos sin destinatario", () => {
+    assert.equal(isDeliverableNotification({ id: "1", user_id: "u", title: "t", body: "b" }), true);
+    assert.equal(isDeliverableNotification({ id: "1", user_id: "u", title: "t" }), false);
+    assert.equal(isDeliverableNotification({ id: "1", title: "t", body: "b" }), false);
+    assert.equal(isDeliverableNotification(null), false);
+  });
+});
+
+describe("errores del servicio de push", () => {
+  it("reconoce una suscripcion vencida", () => {
+    // 404 y 410 significan "ese dispositivo ya no existe": no se reintenta, se
+    // borra la fila.
+    assert.equal(isExpiredSubscription(404), true);
+    assert.equal(isExpiredSubscription(410), true);
+    assert.equal(isExpiredSubscription(500), false);
+    assert.equal(isExpiredSubscription(undefined), false);
+  });
+
+  it("explica el caso de las claves cambiadas", () => {
+    const error = Object.assign(new Error("Unauthorized"), { statusCode: 401 });
+    assert.match(readablePushError(error), /claves VAPID/);
+    assert.match(readablePushError(error), /volver a activar/);
+  });
+
+  it("explica el resto de los casos", () => {
+    assert.match(readablePushError(Object.assign(new Error("too large"), { statusCode: 413 })), /demasiado grande/);
+    assert.match(readablePushError(Object.assign(new Error("slow down"), { statusCode: 429 })), /reintenta/);
+    assert.match(readablePushError(Object.assign(new Error("boom"), { statusCode: 503 })), /reintenta/);
+    assert.equal(readablePushError(new Error("algo raro")), "algo raro");
+  });
+});
+
+describe("rutas del push", () => {
+  it("la suscripcion exige sesion", () => {
+    const route = read("app/api/push/subscribe/route.ts");
+    assert.match(route, /await supabase\.auth\.getUser\(\)/);
+    assert.match(route, /status: 401/);
+    // El usuario lo pone el servidor desde la sesion, nunca el cuerpo del pedido.
+    assert.match(route, /user_id: user\.id/);
+    assert.doesNotMatch(route, /body\.user_id/);
+  });
+
+  it("la baja filtra por dueño ademas de la politica de fila", () => {
+    const route = read("app/api/push/subscribe/route.ts");
+    assert.match(route, /\.eq\("endpoint", endpoint\)\.eq\("user_id", user\.id\)/);
+  });
+
+  it("rechaza una suscripcion incompleta", () => {
+    const route = read("app/api/push/subscribe/route.ts");
+    assert.match(route, /endpoint\.startsWith\("https:\/\/"\)/);
+  });
+
+  it("el webhook no manda dos veces el mismo aviso", () => {
+    // Dos notificaciones iguales en el telefono es lo que hace que la gente
+    // desactive los avisos.
+    const route = read("app/api/push/dispatch/route.ts");
+    assert.match(route, /pushed_at/);
+    assert.match(route, /ya enviado/);
+  });
+
+  it("el cron exporta GET porque Vercel Cron usa GET", () => {
+    // Una ruta que solo exporta POST devuelve 405 y el cron nunca corre.
+    const route = read("app/api/cron/push/route.ts");
+    assert.match(route, /export async function GET\(/);
+    assert.match(route, /export async function POST\(/);
+  });
+
+  it("el cron busca solo lo que nunca salio", () => {
+    const route = read("app/api/cron/push/route.ts");
+    assert.match(route, /\.is\("pushed_at", null\)/);
+  });
+
+  it("marca enviado solo si salio, y borra los dispositivos vencidos", () => {
+    const server = read("lib/push-server.ts");
+    assert.match(server, /update\(\{ pushed_at: new Date\(\)\.toISOString\(\) \}\)/);
+    assert.match(server, /if \(delivered\) deliveredIds\.push\(message\.id\)/);
+    assert.match(server, /from\("push_subscriptions"\)\.delete\(\)\.in\("endpoint", expiredEndpoints\)/);
+  });
+
+  it("exige secreto o sesion de admin, nunca nada", () => {
+    const auth = read("lib/cron-auth.ts");
+    assert.match(auth, /cronSecretMatches/);
+    assert.match(auth, /requirePrimaryAdmin\(\)/);
+    for (const file of ["app/api/push/dispatch/route.ts", "app/api/cron/push/route.ts"]) {
+      assert.match(read(file), /authorizeCronRequest\(request\)/, `${file} no autoriza`);
+    }
+  });
+
+  it("queda en el cron de Vercel", () => {
+    const config = JSON.parse(read("vercel.json"));
+    const paths = (config.crons ?? []).map((entry) => entry.path);
+    assert.ok(paths.includes("/api/cron/push"), "falta el cron del push en vercel.json");
+  });
+});
+
+describe("base de datos del push", () => {
+  const migration = read("supabase/migrations/20260918170000_add_push_subscriptions.sql");
+
+  it("crea la tabla con la direccion de cada dispositivo", () => {
+    assert.match(migration, /create table if not exists public\.push_subscriptions/);
+    assert.match(migration, /endpoint text not null unique/);
+    assert.match(migration, /p256dh text not null/);
+    assert.match(migration, /auth text not null/);
+  });
+
+  it("enciende la seguridad por fila con una politica real", () => {
+    assert.match(migration, /alter table public\.push_subscriptions enable row level security/);
+    assert.match(migration, /create policy "users manage own push subscriptions"/);
+    assert.match(migration, /using \(user_id = auth\.uid\(\)\)/);
+    assert.match(migration, /with check \(user_id = auth\.uid\(\)\)/);
+  });
+
+  it("agrega la marca de enviado y su indice parcial", () => {
+    assert.match(migration, /add column if not exists pushed_at timestamptz/);
+    assert.match(migration, /where pushed_at is null/);
+  });
+});
+
+describe("service worker", () => {
+  const sw = read("public/sw.js");
+
+  it("vuelve a suscribir cuando el navegador rota la suscripcion", () => {
+    // Sin esto, la direccion vieja queda guardada, el envio devuelve 410 y la
+    // persona deja de recibir avisos sin enterarse.
+    assert.match(sw, /addEventListener\("pushsubscriptionchange"/);
+    assert.match(sw, /pushManager\.subscribe/);
+    assert.match(sw, /JSON\.stringify\(subscription\.toJSON\(\)\)/);
+  });
+
+  it("sigue manejando el aviso y el toque", () => {
+    assert.match(sw, /addEventListener\("push"/);
+    assert.match(sw, /showNotification/);
+    assert.match(sw, /addEventListener\("notificationclick"/);
+  });
+});
+
+describe("panel del usuario", () => {
+  it("el boton esta en la lista de novedades", () => {
+    assert.match(read("components/user-menu.tsx"), /<PushPermissionButton \/>/);
+  });
+
+  it("avisa que en iPhone hay que instalar la app primero", () => {
+    // Apple solo permite push si la app esta en la pantalla de inicio, y es lo
+    // unico que destraba el aviso en iPhone.
+    const button = read("components/push-permission-button.tsx");
+    assert.match(button, /pantalla de inicio/);
+    assert.match(button, /isIos\(\) && !isInstalled\(\)/);
+  });
+
+  it("pide el permiso desde un toque y no solo al entrar", () => {
+    const button = read("components/push-permission-button.tsx");
+    assert.match(button, /onClick=\{subscribe\}/);
+    assert.match(button, /Notification\.requestPermission\(\)/);
+  });
+
+  it("deja web-push fuera del bundle", () => {
+    assert.match(read("next.config.mjs"), /serverExternalPackages: \["nodemailer", "web-push"\]/);
+    const pkg = JSON.parse(read("package.json"));
+    assert.ok(pkg.dependencies?.["web-push"], "web-push tiene que ser dependencia de produccion");
+  });
+});

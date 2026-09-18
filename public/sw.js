@@ -95,6 +95,36 @@ self.addEventListener("push", (event) => {
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
+// El navegador rota la suscripcion cada tanto (por ejemplo al actualizarse).
+// Sin este manejador la direccion vieja queda guardada, el envio empieza a
+// devolver 410 y la persona deja de recibir avisos sin enterarse.
+self.addEventListener("pushsubscriptionchange", (event) => {
+  event.waitUntil(
+    (async () => {
+      try {
+        const configResponse = await fetch("/api/push/subscribe");
+        const config = await configResponse.json();
+        if (!config || !config.publicKey) return;
+
+        const subscription = await self.registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: config.publicKey
+        });
+
+        // `toJSON()` devuelve exactamente { endpoint, keys: { p256dh, auth } },
+        // que es lo que espera la ruta.
+        await fetch("/api/push/subscribe", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(subscription.toJSON())
+        });
+      } catch {
+        // Si falla, la persona puede volver a activar los avisos desde la app.
+      }
+    })()
+  );
+});
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 

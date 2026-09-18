@@ -37855,6 +37855,59 @@ body:has(.arena-splash) {
   }
 }
 
+/* --- Activar notificaciones push ---
+   Vive en el panel de novedades del menu de usuario, que es donde la persona ya
+   esta mirando si tenia avisos. Sin media queries a proposito: asi este bloque no
+   queda como el ultimo de celular del archivo y no pisa el blindado de la barra
+   de pestañas, que tiene que seguir siendo el final. */
+.push-permission {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.push-permission > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 13px;
+  border: 1px solid rgba(66, 230, 140, .45);
+  border-radius: 999px;
+  background: rgba(66, 230, 140, .14);
+  color: var(--green);
+  font-size: .8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.push-permission > button:disabled { opacity: .55; cursor: not-allowed; }
+.push-permission small { color: var(--muted); font-size: .72rem; line-height: 1.4; }
+.push-permission em { color: var(--gold); font-size: .72rem; font-style: normal; line-height: 1.4; }
+
+.push-permission.is-muted,
+.push-permission.is-on {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 7px;
+  color: var(--muted);
+  font-size: .74rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.push-permission.is-on { color: var(--green); }
+
+.push-permission.is-muted > svg,
+.push-permission.is-on > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
 /* --- Estado del envio de emails en telefono ---
    Se apila: el boton de prueba pasa abajo y ocupa el ancho completo, que es como
    se usa el panel desde el celular. Va antes del bloque blindado de la barra de

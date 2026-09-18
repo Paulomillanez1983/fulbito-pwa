@@ -12,7 +12,7 @@ const nextConfig = {
   // nodemailer arma sus transportes con requires dinamicos: si el bundler lo
   // empaqueta, el envio falla en produccion pero anda en local. Se deja fuera
   // del bundle para que se resuelva desde node_modules.
-  serverExternalPackages: ["nodemailer"]
+  serverExternalPackages: ["nodemailer", "web-push"]
 };
 
 export default nextConfig;
