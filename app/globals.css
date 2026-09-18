@@ -38436,6 +38436,28 @@ body:has(.arena-splash) {
 
 .professor-flow__panel h3 small { color: var(--muted); font-size: .72rem; font-weight: 400; }
 
+/* Ubicacion dentro del alta de profesor. El control en si reutiliza los estilos
+   de .venue-picker, asi que aca solo se ajusta el subtitulo del bloque. Sin
+   media queries a proposito: este bloque no debe quedar como el ultimo de
+   celular del archivo, porque el blindado de la barra de pestañas va al final. */
+.professor-flow__location {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.professor-flow__panel h4 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 2px 0 0;
+  color: var(--ink);
+  font-size: .92rem;
+}
+
+.professor-flow__panel h4 small { color: var(--muted); font-size: .72rem; font-weight: 400; }
+
 .professor-flow__disciplines {
   display: grid;
   gap: 8px;

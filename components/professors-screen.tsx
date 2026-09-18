@@ -7,6 +7,8 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { composeInternationalPhone, getPhoneCountry, southAmericanPhoneCountries } from "@/lib/venue-options";
 import type { SouthAmericanPhoneCountryIso } from "@/lib/venue-options";
 import { FlagCountrySelect, slugify } from "@/components/payment-plan-form-utils";
+import { LocationPicker } from "@/components/location-picker";
+import type { PickerCoordinates } from "@/components/location-picker";
 
 type PublicProfessor = {
   id: string;
@@ -120,6 +122,10 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
   const [done, setDone] = useState(false);
   // Flujo guiado en 3 pasos en vez de un formulario largo de una sola tirada.
   const [step, setStep] = useState(0);
+  // Ubicacion para el mapa. Es opcional a proposito: con el directorio recien
+  // arrancando, no conviene frenar la primera anotacion. El que no la carga
+  // aparece igual en la lista; solo que no se dibuja en el mapa, y se lo avisa.
+  const [coordinates, setCoordinates] = useState<PickerCoordinates | null>(null);
 
   const selectedPhoneCountry = getPhoneCountry(phoneCountryIso);
   const formReady = Boolean(name.trim() && neighborhood.trim() && phoneNational.trim() && disciplines.length);
@@ -156,6 +162,8 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
           phone_country_code: selectedPhoneCountry.dialCode,
           phone_national: phoneNational.trim(),
           instagram_url: instagramUrl.trim() || null,
+          latitude: coordinates?.latitude ?? null,
+          longitude: coordinates?.longitude ?? null,
           status: "pending_pro"
         });
       if (professorError) throw professorError;
@@ -220,6 +228,18 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
           <datalist id="professor-neighborhood-options">
             {neighborhoods.map((option) => <option key={option} value={option} />)}
           </datalist>
+          <div className="professor-flow__location">
+            <h4>Donde das las clases<small>Para aparecer en el mapa</small></h4>
+            <LocationPicker
+              onChange={setCoordinates}
+              onAddress={(result) => {
+                // Solo completa el barrio si la persona no lo escribio: lo suyo manda.
+                if (!neighborhood.trim() && result.neighborhood) setNeighborhood(result.neighborhood);
+              }}
+              value={coordinates}
+              footer="Si no la cargas, apareces en el directorio pero no en el mapa."
+            />
+          </div>
           <div className="venue-phone-input">
             <FlagCountrySelect name="phoneCountryIso" onChange={setPhoneCountryIso} value={phoneCountryIso} />
             <input
@@ -271,6 +291,11 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
             <div>{disciplines.map((discipline) => <em key={discipline}>{disciplineLabel(discipline)}</em>)}</div>
             {bio.trim() ? <p>{bio.trim()}</p> : null}
             <footer>{phoneNational.trim() ? "WhatsApp listo para que te escriban" : "Falta tu WhatsApp"}</footer>
+            {coordinates ? null : (
+              <small className="professor-flow__hint">
+                Todavia no marcaste donde das las clases: vas a aparecer en el directorio, pero no en el mapa.
+              </small>
+            )}
           </article>
         </section>
       ) : null}
