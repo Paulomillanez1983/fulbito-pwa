@@ -1,0 +1,590 @@
+﻿{
+  "activePage": {
+    "index": 0,
+    "url": "https://fulbito-pwa.vercel.app/app?tab=squad",
+    "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+    "visibility": "visible",
+    "viewport": null
+  },
+  "openPages": [
+    {
+      "index": 0,
+      "url": "https://fulbito-pwa.vercel.app/admin",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "visibility": "visible"
+    },
+    {
+      "index": 1,
+      "url": "https://fulbito-pwa.vercel.app/app?tab=venues",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "visibility": "visible"
+    }
+  ],
+  "mode": "squad",
+  "headings": [
+    {
+      "text": "Equipo",
+      "level": "h1"
+    },
+    {
+      "text": "Editar mi ficha",
+      "level": "h3"
+    }
+  ],
+  "controls": [
+    {
+      "tag": "button",
+      "text": "Fulbito ArenaOnline",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "ariaLabel": "Abrir soporte",
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "4",
+      "ariaLabel": "Abrir notificaciones",
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "ariaLabel": "Abrir menu de cuenta",
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "ADM",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "TitularesCancha",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "FormacionEsquema",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "SuplentesBanco",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "InvitarWhatsApp",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Editar clubEscudo",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "selfRegister",
+      "type": "hidden",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "select",
+      "text": "Rayo",
+      "ariaLabel": null,
+      "name": "playerTeamId",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "playerName",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "alias",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "jerseyNumber",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "position",
+      "type": "hidden",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Arquero",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Defensa",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Volante",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Delantero",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Cierre",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Ala derecha",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Ala izquierda",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Pivot",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Defensa central",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Lateral derecho",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Lateral izquierdo",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Carrilero",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Volante defensivo",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Volante mixto",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Mediocampista",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Enganche",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Extremo derecho",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Extremo izquierdo",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "playerRole",
+      "type": "hidden",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "JugadorFicha normal",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "CapitanResponsable",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Desliza para actualizar mi fichaOK",
+      "ariaLabel": "Deslizar para actualizar mi ficha",
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Editar",
+      "ariaLabel": "Editar escudo del club",
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "5v5",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "7v7",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "11v11",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "3-2-1Equilibrada",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "2-3-1Posesion",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "2-2-2Ataque",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "10Unico",
+      "ariaLabel": "Cambiar posicion con Unicornio",
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "1Lolo",
+      "ariaLabel": "Cambiar posicion con Lorenzo",
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "7Gruñon",
+      "ariaLabel": "Cambiar posicion con Juan Cruz",
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "7Elo",
+      "ariaLabel": "Cambiar posicion con Chimu",
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "3Max",
+      "ariaLabel": "Abrir ficha de Maximo",
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "11Pupi",
+      "ariaLabel": "Cambiar posicion con Paulo Millanez",
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "11Lolo",
+      "ariaLabel": "Cambiar posicion con Lorenzo",
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Ver card",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Compartir",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Cambiar",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Compartir plantilla",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Inicio",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Partidos",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Torneo",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Equipo",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Canchas",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    }
+  ],
+  "bodyText": "FULBITO ARENA\nONLINE\n4\nPANEL DEL CLUB\nEQUIPO\n\nRayo: toca un jugador para ver su card o usa los botones para gestionar formacion, suplentes e invitaciones.\n\nTitulares\nFormacion\nSuplentes\nInvitar\nEditar club\n\nTITULARES: CANCHA.\n\nENTRADA DE JUGADOR\nTu ficha ya esta en el plantel\nFutbol 5: 5 titulares + 5 suplentes. Una cuenta, una ficha por club. Solo vos podes editar tu ficha.\nLorenzo\n#11 / Lolo / Delantero\nEDITAR MI FICHA\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+  "consoleErrors": [],
+  "pageErrors": [],
+  "screenshotPath": "C:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\\audit\\phone-adb-2026-07-28\\squad-current-account.png",
+  "screenshotError": "page.screenshot: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - taking page screenshot\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n"
+}

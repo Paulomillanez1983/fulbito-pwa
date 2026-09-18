@@ -1,0 +1,33 @@
+https://fulbito-pwa.vercel.app/app?tab=matches
+
+FULBITO ARENA
+ONLINE
+AGENDA
+PARTIDOS
+
+Tu fixture personal separa amistosos, partidos propios de torneo y el calendario general de la copa.
+
+MI AGENDA
+Sin partidos propios
+Todavia no tenes fixture personal
+
+Cuando tu equipo tenga amistosos o partidos de torneo, aparecen primero aca.
+
+FIXTURE DEL TORNEO
+Cbs
+Sin fixture adicional
+
+Los partidos de torneo que no sean tuyos aparecen aca cuando la copa tenga calendario.
+
+Veedor
+Carga marcador
+Cancha
+Valida acta
+Tabla
+Se recalcula
+CARGAR RESULTADO
+Inicio
+Partidos
+Torneo
+Equipo
+Canchas

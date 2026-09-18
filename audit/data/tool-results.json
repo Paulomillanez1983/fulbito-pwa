@@ -1,0 +1,73 @@
+﻿{
+    "captured_at":  "2026-07-28T08:37:36.5733993-03:00",
+    "os":  {
+               "caption":  "Microsoft Windows 10.0.26200 ",
+               "version":  "Microsoft Windows NT 10.0.26200.0",
+               "architecture":  "X64",
+               "source":  "RuntimeInformation fallback; Get-CimInstance denied"
+           },
+    "powershell":  "5.1.26100.8894",
+    "repo":  "C:/Users/paulo/OneDrive/Documentos/GitHub/fulbito-pwa",
+    "branch":  "main",
+    "head":  "13642229779fb3fb7e594e17855dca050c11d53f",
+    "url":  "https://fulbito-pwa.vercel.app",
+    "package":  {
+                    "package_json_exists":  true,
+                    "package_manager":  "npm"
+                },
+    "tools":  [
+                  {
+                      "name":  "git",
+                      "available":  true,
+                      "path":  "C:\\Users\\paulo\\scoop\\shims\\git.exe",
+                      "version":  "usage: git [-v | --version] [-h | --help] [-C \u003cpath\u003e] [-c \u003cname\u003e=\u003cvalue\u003e]\n           [--exec-path[=\u003cpath\u003e]] [--html-path] [--man-path] [--info-path]\n           [-p | --paginate | -P | --no-pager] [--no-replace-objects] [--no-lazy-fetch]\n           [--no-optional-locks] [--no-advice] [--bare] [--git-dir=\u003cpath\u003e]",
+                      "error":  null
+                  },
+                  {
+                      "name":  "node",
+                      "available":  true,
+                      "path":  "C:\\Program Files\\nodejs\\node.exe",
+                      "version":  "",
+                      "error":  null
+                  },
+                  {
+                      "name":  "npm",
+                      "available":  true,
+                      "path":  "C:\\Program Files\\nodejs\\npm.cmd",
+                      "version":  "npm \u003ccommand\u003e\n\nUsage:\n",
+                      "error":  null
+                  },
+                  {
+                      "name":  "npx",
+                      "available":  true,
+                      "path":  "C:\\Program Files\\nodejs\\npx.cmd",
+                      "version":  "Microsoft Windows [Versión 10.0.26200.8894]\n(c) Microsoft Corporation. Todos los derechos reservados.\n\nC:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\u003e",
+                      "error":  null
+                  },
+                  {
+                      "name":  "java",
+                      "available":  true,
+                      "path":  "C:\\Program Files\\Eclipse Adoptium\\jdk-21.0.8.9-hotspot\\bin\\java.exe",
+                      "version":  "Sintaxis: java [opciones] \u003cclase principal\u003e [argumentos...]\n           (para ejecutar una clase)\n   o  java [opciones] -jar \u003carchivo jar\u003e [argumentos...]\n           (para ejecutar un archivo jar)",
+                      "error":  null
+                  },
+                  {
+                      "name":  "adb",
+                      "available":  false,
+                      "path":  null,
+                      "version":  null,
+                      "error":  "not found"
+                  }
+              ],
+    "adb_devices":  [
+
+                    ],
+    "restrictions":  [
+                         "Solo auditoria inicial",
+                         "No modificar codigo de producto",
+                         "No commit",
+                         "No deploy",
+                         "No acciones destructivas ADB",
+                         "No pagos/mensajes/invitaciones reales"
+                     ]
+}

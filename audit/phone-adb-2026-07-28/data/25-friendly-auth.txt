@@ -1,0 +1,65 @@
+https://fulbito-pwa.vercel.app/app?start=friendly
+
+FULBITO ARENA
+ONLINE
+ELEGIR MODO
+QUE QUERES HACER?
+
+Elegi tu camino y Fulbito te lleva directo: jugar un amistoso, entrar a torneos o registrar una cancha/escuela.
+
+Jugar
+Torneos
+Canchas
+MODO AMISTOSO
+QUIERO JUGAR UN AMISTOSO
+Entra, carga tu equipo si hace falta, pone fecha y hora, y manda el desafio por WhatsApp.
+Jugar amistoso
+MODO TORNEO
+QUIERO VER O CREAR TORNEOS
+Entra a tus torneos, revisa si participas en alguno o crea una liga por fechas para invitar equipos.
+Ver torneos
+CANCHAS Y ESCUELAS
+TENGO UNA CANCHA O ESCUELA
+Registra tu sede, carga WhatsApp y Google Maps, y aparece para que equipos te encuentren.
+Registrar cancha
+Todo empieza con Google
+No creamos nada definitivo hasta que el usuario confirme cada accion.
+MIRA COMO FUNCIONA
+PROBALO VISUALMENTE ANTES DE ENTRAR
+
+Elegis un modo, Fulbito arma el flujo y despues te pide Google solo cuando queres avanzar.
+
+Amistoso
+Torneo
+Cancha
+G Google
+WhatsApp
+Fulbito
+FC
+LOCAL
+Tu equipo
+VS
+FC
+RIVAL
+Rival
+1
+CREAR PARTIDO
+Elegis equipo, fecha, hora, cancha y modalidad.
+2
+INVITAR POR WHATSAPP
+Fulbito arma la invitacion para mandarla al rival.
+3
+CONFIRMAR Y COMPARTIR
+Cuando acepta, queda el partido listo para fixture o resultado.
+AMISTOSO
+CREAR PARTIDO
+
+Elegis equipo, fecha, hora, cancha y modalidad.
+
+Invitar por WhatsApp
+Vista demo: al usarlo de verdad, primero entras con Google.
+Inicio
+Partidos
+Torneo
+Equipo
+Canchas

@@ -1,0 +1,717 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const root = process.cwd();
+
+function read(path) {
+  return readFileSync(join(root, path), "utf8");
+}
+
+function extractRoleArray(source, name) {
+  const match = source.match(new RegExp(`const\\s+${name}\\s*:\\s*AppRole\\[\\]\\s*=\\s*\\[([^\\]]+)\\]`));
+  assert.ok(match, `No se encontro ${name}`);
+  return [...match[1].matchAll(/"([^"]+)"/g)].map(([, role]) => role);
+}
+
+describe("self-service role boundaries", () => {
+  const publicRoles = ["player", "captain", "venue_owner", "organizer", "professor"];
+  const blockedRoles = ["admin", "referee"];
+
+  it("keeps Google callback role assignment limited to public roles", () => {
+    const roles = extractRoleArray(read("app/auth/callback/route.ts"), "allowedRoles");
+    assert.deepEqual(roles, publicRoles);
+    for (const role of blockedRoles) assert.ok(!roles.includes(role), `${role} no puede ser autoasignable`);
+  });
+
+  it("keeps server-started Google auth limited to public roles", () => {
+    const roles = extractRoleArray(read("app/auth/start/route.ts"), "publicRoles");
+    assert.deepEqual(roles, publicRoles);
+    for (const role of blockedRoles) assert.ok(!roles.includes(role), `${role} no puede iniciar OAuth publico`);
+  });
+
+  it("keeps login and active-role UI limited to public roles", () => {
+    const loginRoles = extractRoleArray(read("components/login-panel.tsx"), "loginRoles");
+    const playableRoles = extractRoleArray(read("components/arena-experience.tsx"), "playableRoles");
+    assert.deepEqual(loginRoles, publicRoles);
+    assert.deepEqual(playableRoles, publicRoles);
+  });
+
+  it("keeps the production migration removing global referee privileges", () => {
+    const migration = read("supabase/migrations/20260626220230_harden_referee_permissions.sql");
+    assert.match(migration, /delete from public\.user_roles\s+where role = 'referee'::public\.app_role;/);
+    assert.match(migration, /join public\.tournament_staff staff on staff\.tournament_id = m\.tournament_id/);
+
+    const allowedInsertPolicy = migration.match(/role = any \(array\[([\s\S]+?)\]\)/);
+    assert.ok(allowedInsertPolicy, "No se encontro policy de roles permitidos");
+    assert.ok(!allowedInsertPolicy[1].includes("'referee'"), "referee no puede entrar en user_roles por self-service");
+    assert.ok(!allowedInsertPolicy[1].includes("'admin'"), "admin no puede entrar en user_roles por self-service");
+  });
+});
+
+describe("payment and review hardening", () => {
+  it("fails Mercado Pago webhook verification closed when the secret is missing", () => {
+    const mercadoPago = read("lib/mercadopago.ts");
+    assert.match(mercadoPago, /if \(!secret\) return false;/);
+    assert.doesNotMatch(mercadoPago, /if \(!secret\) return true;/);
+  });
+
+  it("does not accept global referee role for match-result review", () => {
+    const reviewRoute = read("app/api/admin/match-results/review/route.ts");
+    assert.doesNotMatch(reviewRoute, /roles\.includes\("referee"\)/);
+    assert.match(reviewRoute, /\.from\("tournament_staff"\)/);
+    assert.match(reviewRoute, /\.in\("role", \["owner", "admin", "referee", "scorekeeper"\]\)/);
+  });
+
+  it("keeps sponsor-ops policies split by action instead of FOR ALL", () => {
+    const migration = read("supabase/migrations/20260626224344_collapse_staff_select_policies.sql");
+    assert.doesNotMatch(migration, /on public\.[\w_]+\s+for all\b/i);
+    for (const action of ["for insert", "for update", "for delete"]) {
+      assert.match(migration.toLowerCase(), new RegExp(action));
+    }
+  });
+
+  it("keeps invite and replay policies split and optimized", () => {
+    const migration = read("supabase/migrations/20260629122249_harden_replay_and_invite_policies.sql");
+    assert.doesNotMatch(migration, /on public\.invite_links\s+for all\b/i);
+    assert.match(migration, /on public\.invite_links for select/);
+    assert.match(migration, /on public\.invite_links for insert/);
+    assert.match(migration, /on public\.invite_links for update/);
+    assert.match(migration, /on public\.invite_links for delete/);
+    assert.match(migration, /created_by_user_id = \(select auth\.uid\(\)\)/);
+    assert.doesNotMatch(migration, /created_by_user_id = auth\.uid\(\)/);
+  });
+});
+
+describe("venue owner boundaries", () => {
+  it("keeps owner venue edits scoped to the authenticated owner", () => {
+    const route = read("app/api/my/venues/[venueId]/route.ts");
+    assert.match(route, /supabase\.auth\.getUser\(\)/);
+    assert.match(route, /\.eq\("id", venueId\)/);
+    assert.match(route, /\.eq\("owner_id", authUser\.id\)/);
+  });
+
+  it("keeps owner venue edits away from internal admin fields", () => {
+    const route = read("app/api/my/venues/[venueId]/route.ts");
+    const blockedFields = ["status", "owner_id", "verification_note", "commission_rate", "reviewed_by", "reviewed_at"];
+    const updatePayload = route.match(/const updatePayload = \{([\s\S]+?)\n  \};/);
+    assert.ok(updatePayload, "No se encontro updatePayload");
+    for (const field of blockedFields) {
+      assert.doesNotMatch(updatePayload[1], new RegExp(`${field}\\s*:`), `${field} no debe editarse desde /api/my/venues`);
+    }
+  });
+});
+
+describe("session persistence routing", () => {
+  it("keeps authenticated refreshes on the session-aware app route", () => {
+    const home = read("app/page.tsx");
+    const appPage = read("app/app/page.tsx");
+    const loader = read("components/arena-experience-loader.tsx");
+    const arena = read("components/arena-experience.tsx");
+    const proxy = read("proxy.ts");
+
+    assert.match(proxy, /createServerClient/);
+    assert.match(proxy, /supabase\.auth\.getUser\(\)/);
+    assert.match(proxy, /response\.cookies\.set/);
+    assert.match(home, /hasSupabaseSessionCookie/);
+    assert.match(home, /redirect\("\/app"\)/);
+    assert.match(appPage, /detectInAppBrowser/);
+    assert.match(appPage, /<ExternalBrowserGate/);
+    assert.match(loader, /openFullExperience\(nextUrl = "\/app"\)/);
+    assert.match(loader, /onStartGoogleLogin\?\.\("\/app", "player"\)/);
+    assert.match(arena, /nextTarget = "\/app"/);
+    assert.doesNotMatch(arena, /,\s*""\s*,\s*"\/"\s*\)/);
+    assert.doesNotMatch(arena, /setLoginNextTarget\(`\/\?/);
+  });
+
+  it("keeps Google OAuth outside Facebook and Instagram WebViews", () => {
+    const start = read("app/auth/start/route.ts");
+    const callback = read("app/auth/callback/route.ts");
+    const openExternal = read("app/open-external/page.tsx");
+    const gate = read("components/external-browser-gate.tsx");
+    const inApp = read("lib/in-app-browser.ts");
+    const safeNext = read("lib/safe-next.ts");
+    const externalBrowser = read("lib/external-browser.ts");
+    const login = read("components/login-panel.tsx");
+    const loader = read("components/arena-experience-loader.tsx");
+    const arena = read("components/arena-experience.tsx");
+
+    assert.match(inApp, /FBAN\|FBAV\|FB_IAB\|FB4A\|FBIOS/);
+    assert.match(inApp, /Instagram/);
+    assert.match(safeNext, /sanitizeInternalNext/);
+    assert.match(safeNext, /startsWith\("\/\/"\)/);
+    assert.match(safeNext, /javascript:/);
+    assert.match(safeNext, /data:/);
+    assert.match(openExternal, /sanitizeInternalNext/);
+    assert.match(openExternal, /redirect\(nextTarget\)/);
+    assert.match(gate, /Abrir Fulbito en Chrome/);
+    assert.match(gate, /Abr[ií] Fulbito en tu navegador para continuar de forma segura con Google/);
+    assert.match(gate, /Copiar enlace/);
+    assert.match(externalBrowser, /package=com\.android\.chrome/);
+    assert.match(start, /sanitizeInternalNext/);
+    assert.match(callback, /exchangeCodeForSession\(code\)/);
+    assert.match(callback, /sanitizeInternalNext/);
+    assert.doesNotMatch(`${start}\n${login}\n${loader}\n${arena}`, /prompt:\s*"consent"/);
+    assert.doesNotMatch(`${start}\n${login}\n${loader}\n${arena}`, /access_type:\s*"offline"/);
+    assert.doesNotMatch(login, /Continuar con Google y/);
+  });
+});
+
+describe("component maintainability boundaries", () => {
+  it("keeps admin venue cards outside the stateful admin panel", () => {
+    const panel = read("components/admin-venues-panel.tsx");
+    const parts = read("components/admin-venues-panel-parts.tsx");
+    assert.match(panel, /AdminVenueCard/);
+    assert.match(panel, /AdminVenueRequestCard/);
+    assert.doesNotMatch(panel, /function AdminVenueCard/);
+    assert.doesNotMatch(panel, /function AdminVenueRequestCard/);
+    assert.match(parts, /export function AdminVenueCard/);
+    assert.match(parts, /export function AdminVenueRequestCard/);
+  });
+
+  it("keeps public venue marketplace UI outside arena-experience", () => {
+    const arena = read("components/arena-experience.tsx");
+    const screen = read("components/venues-screen.tsx");
+    const marketplace = read("components/venues-marketplace.tsx");
+    assert.match(arena, /from "@\/components\/venues-screen"/);
+    assert.doesNotMatch(arena, /from "@\/components\/venues-marketplace"/);
+    assert.doesNotMatch(arena, /function VenueSpotlight/);
+    assert.doesNotMatch(arena, /function VenueMapPreview/);
+    assert.doesNotMatch(arena, /const VenueMap = dynamic/);
+    assert.match(screen, /from "@\/components\/venues-marketplace"/);
+    assert.match(screen, /const VenueMap = dynamic/);
+    assert.match(marketplace, /export function VenueSpotlight/);
+    assert.match(marketplace, /export function VenueMapPreview/);
+  });
+
+  it("keeps payment plan cards outside the stateful payment console", () => {
+    const console = read("components/payment-console.tsx");
+    const forms = read("components/payment-plan-forms.tsx");
+    const shell = read("components/payment-plan-card-shell.tsx");
+    assert.match(forms, /from "@\/components\/payment-plan-card-shell"/);
+    assert.match(forms, /function PaymentPlanFormRouter/);
+    assert.match(forms, /PaymentPlanCardShell/);
+    assert.doesNotMatch(console, /payment-plan-card__summary/);
+    assert.doesNotMatch(console, /from "@\/components\/payment-plan-card-shell"/);
+    assert.doesNotMatch(console, /function PaymentPlanFormRouter/);
+    assert.doesNotMatch(console, /PaymentPlanCardShell/);
+    assert.match(shell, /export const PaymentPlanCardShell/);
+    assert.match(shell, /MercadoPagoBrandMark/);
+  });
+
+  it("keeps payment plan forms outside the payment console orchestrator", () => {
+    const console = read("components/payment-console.tsx");
+    const forms = read("components/payment-plan-forms.tsx");
+    assert.match(console, /from "@\/components\/payment-plan-forms"/);
+    assert.match(console, /<CreatorPaymentCard/);
+    assert.match(console, /<ActiveBenefitsPanel/);
+    assert.doesNotMatch(console, /function TeamProForm/);
+    assert.doesNotMatch(console, /function TournamentProForm/);
+    assert.doesNotMatch(console, /function SponsorForm/);
+    assert.doesNotMatch(console, /function FeaturedVenueForm/);
+    assert.doesNotMatch(console, /function PaymentMethodChoice/);
+    assert.doesNotMatch(console, /function createMercadoPagoCheckoutRequest/);
+    assert.match(forms, /function TeamProForm/);
+    assert.match(forms, /function TournamentProForm/);
+    assert.match(forms, /function SponsorForm/);
+    assert.match(forms, /function FeaturedVenueForm/);
+    assert.match(forms, /export function CreatorPaymentCard/);
+  });
+
+  it("keeps Mercado Pago return UI outside the arena shell", () => {
+    const arena = read("components/arena-experience.tsx");
+    const modal = read("components/payment-return-modal.tsx");
+    assert.match(arena, /from "@\/components\/payment-return-modal"/);
+    assert.match(arena, /<PaymentReturnModal/);
+    assert.match(arena, /paymentReturnDetails/);
+    assert.doesNotMatch(arena, /function PaymentReturnModal/);
+    assert.doesNotMatch(arena, /function paymentReturnDetails/);
+    assert.match(modal, /export function PaymentReturnModal/);
+    assert.match(modal, /export function paymentReturnDetails/);
+    assert.match(modal, /Mercado Pago aprobado/);
+  });
+
+  it("keeps tournament hub UI outside the payment console orchestrator", () => {
+    const console = read("components/payment-console.tsx");
+    const tournaments = read("components/payment-tournaments-panel.tsx");
+    assert.match(console, /from "@\/components\/payment-tournaments-panel"/);
+    assert.match(console, /<MyTournamentsPanel/);
+    assert.doesNotMatch(console, /function MyTournamentsPanel/);
+    assert.doesNotMatch(console, /function TournamentScheduleForm/);
+    assert.doesNotMatch(console, /function tournamentStatusLabel/);
+    assert.match(tournaments, /export function MyTournamentsPanel/);
+    assert.match(tournaments, /function TournamentScheduleForm/);
+    assert.match(tournaments, /function tournamentStatusLabel/);
+  });
+
+  it("keeps share-card canvas renderers outside arena-experience", () => {
+    const arena = read("components/arena-experience.tsx");
+    const renderers = read("lib/share-card-renderers.ts");
+    assert.match(arena, /import\("@\/lib\/share-card-renderers"\)/);
+    assert.doesNotMatch(arena, /from "@\/lib\/share-card-renderers"/);
+    assert.doesNotMatch(arena, /function roundRectPath/);
+    assert.doesNotMatch(arena, /function drawShareBackground/);
+    assert.doesNotMatch(arena, /function loadCanvasImage/);
+    assert.doesNotMatch(arena, /async function createPlayerCardShareFile/);
+    assert.doesNotMatch(arena, /async function createLeagueRoundShareFile/);
+    assert.match(renderers, /export async function createPlayerCardShareFile/);
+    assert.match(renderers, /export async function createTeamLineupShareFile/);
+    assert.match(renderers, /export async function createFriendlyMatchShareFile/);
+    assert.match(renderers, /export async function createLeagueRoundShareFile/);
+  });
+
+  it("keeps sponsor splash and LED rendering outside arena-experience", () => {
+    const arena = read("components/arena-experience.tsx");
+    const sponsor = read("components/sponsor-experience.tsx");
+    assert.match(arena, /dynamic\(\(\) => import\("@\/components\/sponsor-experience"\)/);
+    assert.match(arena, /from "@\/lib\/sponsor-navigation"/);
+    assert.match(arena, /<SponsorSplashOverlay/);
+    assert.match(arena, /<ArenaAdBoards/);
+    assert.doesNotMatch(arena, /function AdBoardItem/);
+    assert.doesNotMatch(arena, /function SponsorSplashOverlay/);
+    assert.doesNotMatch(arena, /function SponsorShowpiece3D/);
+    assert.doesNotMatch(arena, /function sponsorDefaultCta/);
+    assert.doesNotMatch(arena, /function playSponsorSound/);
+    assert.match(sponsor, /export function ArenaAdBoards/);
+    assert.match(sponsor, /export function SponsorSplashOverlay/);
+    assert.match(sponsor, /export function SponsorShowpiece3D/);
+  });
+
+  it("keeps start, user menu, and audio feedback outside the arena shell", () => {
+    const arena = read("components/arena-experience.tsx");
+    const startGuide = read("components/start-guide-panel.tsx");
+    const publicDemo = read("components/public-interactive-demo.tsx");
+    const userMenu = read("components/user-menu.tsx");
+    const audio = read("lib/audio-feedback.ts");
+    const adminRealtime = read("components/admin-realtime-notifications.tsx");
+
+    assert.match(arena, /from "@\/components\/start-guide-panel"/);
+    assert.match(arena, /from "@\/components\/public-interactive-demo"/);
+    assert.match(arena, /from "@\/components\/user-menu"/);
+    assert.doesNotMatch(arena, /function StartGuidePanel/);
+    assert.doesNotMatch(arena, /function PublicInteractiveDemo/);
+    assert.doesNotMatch(arena, /function StepButtons/);
+    assert.doesNotMatch(arena, /function MiniNeonPlayerCard/);
+    assert.doesNotMatch(arena, /function UserMenu/);
+    assert.doesNotMatch(arena, /AudioContext|webkitAudioContext|playApprovalWhistle|playAdminPing/);
+
+    assert.match(startGuide, /export function StartGuidePanel/);
+    assert.match(startGuide, /start-mobile-priority/);
+    assert.match(publicDemo, /export function PublicInteractiveDemo/);
+    assert.match(publicDemo, /public-demo-tabs/);
+    assert.match(publicDemo, /function MiniNeonPlayerCard/);
+    assert.match(userMenu, /export function UserMenu/);
+    assert.match(userMenu, /setupFulbitoAudioFeedback/);
+    assert.match(userMenu, /playFulbitoCue\("approval"/);
+    assert.match(userMenu, /Audio silenciado/);
+    assert.doesNotMatch(userMenu, /AudioContext|webkitAudioContext/);
+
+    assert.match(adminRealtime, /setupFulbitoAudioFeedback/);
+    assert.match(adminRealtime, /playFulbitoCue/);
+    assert.doesNotMatch(adminRealtime, /AudioContext|webkitAudioContext|playAdminPing/);
+
+    assert.match(audio, /fulbito:audio-feedback-muted/);
+    assert.match(audio, /export function setupFulbitoAudioFeedback/);
+    assert.match(audio, /export function playFulbitoCue/);
+    assert.match(audio, /export function setAudioFeedbackMuted/);
+  });
+
+  it("keeps large shell files under the current maintainability budget", () => {
+    const arena = read("components/arena-experience.tsx");
+    const paymentConsole = read("components/payment-console.tsx");
+    assert.ok(Buffer.byteLength(arena, "utf8") < 270000, "arena-experience.tsx debe seguir bajando, no volver a crecer");
+    assert.ok(Buffer.byteLength(paymentConsole, "utf8") < 20000, "payment-console.tsx debe seguir siendo un orquestador chico");
+  });
+
+  it("keeps payment retry copy user-facing instead of checkout-facing", () => {
+    const console = read("components/payment-console.tsx");
+    const forms = read("components/payment-plan-forms.tsx");
+    const utils = read("components/payment-plan-form-utils.tsx");
+    const shell = read("components/payment-plan-card-shell.tsx");
+    assert.match(utils, /Pago sin terminar/);
+    assert.match(utils, /Reintentar pago/);
+    assert.match(shell, /Pago sin terminar/);
+    assert.doesNotMatch(console, /checkout pendiente/i);
+    assert.doesNotMatch(forms, /checkout pendiente/i);
+    assert.doesNotMatch(utils, /checkout pendiente/i);
+    assert.doesNotMatch(console, /checkout pendiente/i);
+    assert.doesNotMatch(shell, /checkout pendiente/i);
+    assert.doesNotMatch(shell, />Checkout</i);
+  });
+
+  it("keeps Mercado Pago payment endpoints hardened for empty JSON bodies", () => {
+    const preference = read("app/api/payments/mercadopago/preference/route.ts");
+    const subscription = read("app/api/payments/mercadopago/subscription/route.ts");
+    const requestJson = read("lib/request-json.ts");
+    assert.match(preference, /readJsonObject\(request\)/);
+    assert.match(subscription, /readJsonObject\(request\)/);
+    assert.doesNotMatch(preference, /await request\.json\(\)/);
+    assert.doesNotMatch(subscription, /await request\.json\(\)/);
+    assert.match(requestJson, /Faltan los datos de la solicitud/);
+    assert.match(requestJson, /El JSON de la solicitud no es valido/);
+  });
+
+  it("keeps mobile fixed layers from covering app controls", () => {
+    const css = read("app/globals.css");
+    assert.match(css, /Phone-safe final overrides/);
+    assert.match(css, /\.arena-ad-boards\s*\{\s*display:\s*none !important;/s);
+    assert.match(css, /--fulbito-mobile-nav-clearance/);
+    assert.match(css, /\.game-app-shell\s*\{[^}]*padding-bottom:[^}]*!important/s);
+    assert.match(css, /\.game-screen\s*\{[^}]*scroll-padding-bottom/s);
+  });
+
+  it("keeps the venues menu focused on player and owner actions", () => {
+    const arena = read("components/arena-experience.tsx");
+    const screen = read("components/venues-screen.tsx");
+    const hub = read("components/venues-menu-hub.tsx");
+    const pitchHero = read("components/venues-pitch-hero.tsx");
+    const registerPanel = read("components/venues-register-panel.tsx");
+    const emptyMapPrompt = read("components/venues-empty-map-prompt.tsx");
+    assert.match(arena, /from "@\/components\/venues-screen"/);
+    assert.doesNotMatch(arena, /from "@\/components\/venues-menu-hub"/);
+    assert.doesNotMatch(arena, /from "@\/components\/venues-pitch-hero"/);
+    assert.doesNotMatch(arena, /from "@\/components\/venues-empty-map-prompt"/);
+    assert.doesNotMatch(arena, /from "@\/components\/venues-register-panel"/);
+    assert.match(arena, /<VenuesScreen/);
+    assert.match(arena, /useState\(false\)/);
+    assert.match(arena, /onShareVenues=\{shareVenuesDirectory\}/);
+    assert.match(arena, /setShowFirstRunTutorial\(false\);/);
+    assert.match(arena, /if \(active !== "home"\) \{\s*setShowFirstRunTutorial\(false\);\s*return;\s*\}/);
+    assert.match(arena, /\}, \[active, inviteMode, paymentReturnStatus\]\);/);
+    assert.match(screen, /<VenuesPitchHero \/>/);
+    assert.match(screen, /nearbyVenues\.length \? \(/);
+    assert.match(screen, /<VenuesEmptyMapPrompt onRegisterVenue=\{onRegisterVenue\} onUseLocation=\{onRequestLocation\} \/>/);
+    assert.match(screen, /<VenuesRegisterPanel open=\{showVenueForm\}/);
+    assert.match(screen, /className="venue-share-directory"/);
+    assert.match(hub, /<strong>Buscar<\/strong>/);
+    assert.match(hub, /Registrar sede/);
+    assert.match(hub, /<strong>Gestionar<\/strong>/);
+    assert.match(hub, /venues-menu-hub__steps/);
+    assert.match(hub, /Compartir canchas/);
+    assert.doesNotMatch(hub, /Compartir alta/);
+    assert.doesNotMatch(screen, /className="venue-share-registration"/);
+    assert.match(pitchHero, /venues-pitch-hero__goal--left/);
+    assert.match(pitchHero, /Buscar canchas/);
+    assert.match(pitchHero, /Mira fotos/);
+    assert.match(pitchHero, /Consulta por WhatsApp/);
+    assert.match(pitchHero, /Registra tu sede/);
+    assert.match(registerPanel, /Registrar una cancha/);
+    assert.match(registerPanel, /venue-register-panel__preview/);
+    assert.match(emptyMapPrompt, /El mapa se activa con sedes reales/);
+    assert.match(arena, /variant="topbar"/);
+  });
+
+  it("keeps admin view-app links on the session-aware app route", () => {
+    const files = [
+      "components/admin-advertising-panel.tsx",
+      "components/admin-tournaments-panel.tsx",
+      "components/admin-venues-panel.tsx",
+      "components/admin-pricing-panel.tsx",
+      "components/admin-payments-panel.tsx",
+      "components/venues-owner/owner-venues-dashboard.tsx"
+    ];
+    for (const file of files) {
+      const source = read(file);
+      assert.match(source, /href="\/app"[^>]*>Ver app</);
+      assert.doesNotMatch(source, /href="\/"[^>]*>Ver app</);
+    }
+  });
+
+  it("keeps Fulbito Replays metadata-only and provider-hosted", () => {
+    const migration = read("supabase/migrations/20260627055323_add_live_replay_clips.sql");
+    const kickMigration = read("supabase/migrations/20260629222355_add_kick_stream_provider.sql");
+    const streaming = read("lib/streaming.ts");
+    const liveRoute = read("app/api/live/events/auto-create/route.ts");
+    const envExample = read(".env.example");
+    const youtube = read("lib/youtube.ts");
+    const player = read("components/replay-player.tsx");
+    const panel = read("components/match-replay-panel.tsx");
+    const arena = read("components/arena-experience.tsx");
+    const obs = read("app/obs/[matchId]/page.tsx");
+
+    assert.match(migration, /create table if not exists public\.live_replay_clips/);
+    assert.match(migration, /alter table public\.live_replay_clips enable row level security/);
+    assert.match(migration, /app_private\.can_manage_tournament/);
+    assert.doesNotMatch(migration, /storage|bucket|blob|transcod|mux|vimeo|cloudinary|livepeer|s3/i);
+    assert.match(kickMigration, /stream_provider/);
+    assert.match(kickMigration, /watch_url/);
+    assert.match(kickMigration, /'kick'/);
+    assert.doesNotMatch(kickMigration, /stream_key|KICK_STREAM_KEY/i);
+    assert.match(streaming, /kick\.com/);
+    assert.match(streaming, /streamProviderLabel/);
+    assert.match(liveRoute, /streamProvider/);
+    assert.match(liveRoute, /watch_url/);
+    assert.doesNotMatch(liveRoute, /KICK_STREAM_KEY|stream_key|streamKey/);
+    assert.match(envExample, /KICK_STREAM_KEY=/);
+    assert.doesNotMatch(envExample, /NEXT_PUBLIC_KICK_STREAM_KEY/);
+
+    assert.match(youtube, /youtu\.be/);
+    assert.match(youtube, /youtube-nocookie\.com/);
+    assert.match(youtube, /\/watch/);
+    assert.match(youtube, /"live"/);
+    assert.match(youtube, /"shorts"/);
+
+    assert.match(player, /loading="lazy"/);
+    assert.match(player, /navigator\.share/);
+    assert.match(player, /navigator\.clipboard\.writeText/);
+    assert.match(player, /\/assets\/fulbito-2026-official-ball\.webp/);
+    assert.match(player, /\/assets\/fulbito-live-channel-logo\.jpg/);
+    assert.match(panel, /https:\/\/www\.youtube\.com\/@FulbitoLIVE/);
+    assert.match(panel, /\/assets\/fulbito-live-channel-logo\.jpg/);
+    assert.match(arena, /dynamic\(\(\) => import\("@\/components\/match-replay-panel"\)/);
+    assert.doesNotMatch(arena, /from "@\/components\/match-replay-panel"/);
+    assert.match(arena, /<MatchReplayPanel/);
+    assert.match(obs, /\/assets\/fulbito-2026-official-ball\.webp/);
+    assert.match(obs, /\/assets\/fulbito-live-channel-logo\.jpg/);
+    assert.match(obs, /export const dynamic = "force-dynamic"/);
+    assert.match(obs, /obs-overlay-page/);
+  });
+
+  it("keeps minor live-stream safety enforced across schema, API, UI, and legal copy", () => {
+    const migration = read("supabase/migrations/20260707195030_add_minor_stream_safety.sql");
+    const liveRoute = read("app/api/live/events/auto-create/route.ts");
+    const replayRoute = read("app/api/live/replay-clips/route.ts");
+    const streamSafety = read("lib/stream-safety.ts");
+    const arena = read("components/arena-experience.tsx");
+    const safetyFields = read("components/live-stream-safety-fields.tsx");
+    const friendly = read("components/friendly-match-detail.tsx");
+    const terms = read("app/terminos/page.tsx");
+    const privacy = read("app/privacidad/page.tsx");
+    const liability = read("app/responsabilidad/page.tsx");
+
+    assert.match(migration, /add column if not exists contains_minors/);
+    assert.match(migration, /add column if not exists safety_status/);
+    assert.match(migration, /create table if not exists public\.live_event_media_consents/);
+    assert.match(migration, /create table if not exists public\.friendly_match_stream_safety/);
+    assert.match(migration, /alter table public\.live_event_media_consents enable row level security/);
+    assert.match(migration, /alter table public\.friendly_match_stream_safety enable row level security/);
+    assert.match(migration, /drop policy if exists "public can read live stream events"/);
+    assert.match(migration, /lse\.replay_policy = 'available'/);
+    assert.match(migration, /app_private\.can_manage_tournament/);
+    assert.match(migration, /app_private\.owns_team/);
+
+    assert.match(streamSafety, /decideStreamSafety/);
+    assert.match(streamSafety, /Antes de transmitir, declara si hay menores/);
+    assert.match(streamSafety, /Modo menores creado/);
+    assert.match(streamSafety, /visibility: requestedVisibility === "private" \? "private" : "unlisted"/);
+    assert.match(streamSafety, /safety_review_status: "pending_review"/);
+
+    assert.match(liveRoute, /decideStreamSafety/);
+    assert.match(liveRoute, /minorSafety/);
+    assert.match(liveRoute, /safety_declared_by_user_id: auth\.user\.id/);
+    assert.match(liveRoute, /\.\.\.safety\.values/);
+    assert.match(liveRoute, /chatPolicy: safety\.values\.chat_policy/);
+    assert.match(replayRoute, /contains_minors,safety_status,safety_review_status,replay_policy/);
+    assert.match(replayRoute, /Este replay requiere consentimiento y aprobacion admin/);
+
+    assert.match(arena, /from "@\/components\/live-stream-safety-fields"/);
+    assert.doesNotMatch(arena, /Seguridad de transmision/);
+    assert.match(safetyFields, /Seguridad de transmision/);
+    assert.match(arena, /minorSafetyFromFormData\(form\)/);
+    assert.match(streamSafety, /containsMinors/);
+    assert.match(safetyFields, /guardianConsentConfirmed/);
+    assert.match(safetyFields, /privacyNoticeAccepted/);
+    assert.match(friendly, /friendly_match_stream_safety/);
+    assert.match(friendly, /Seguridad del vivo/);
+    assert.match(friendly, /Preparar YouTube/);
+    assert.match(friendly, /Crear link WhatsApp/);
+
+    assert.match(terms, /Transmisiones, replays y menores/);
+    assert.match(privacy, /Transmisiones y plataformas externas/);
+    assert.match(privacy, /revocacion de autorizacion de imagen/);
+    assert.match(liability, /Transmisiones, imagen y menores/);
+  });
+
+  it("keeps minors streaming consent double-gated by public consent and admin approval", () => {
+    const migration = read("supabase/migrations/20260707203012_add_stream_consent_approval_flow.sql");
+    const createRoute = read("app/api/stream-consents/route.ts");
+    const tokenRoute = read("app/api/stream-consents/[token]/route.ts");
+    const adminReviewRoute = read("app/api/admin/stream-safety/review/route.ts");
+    const consentPage = read("app/consentimiento/[token]/page.tsx");
+    const consentForm = read("components/stream-consent-response-form.tsx");
+    const adminPanel = read("components/admin-payments-panel.tsx");
+    const arena = read("components/arena-experience.tsx");
+
+    assert.match(migration, /create table if not exists public\.stream_consent_requests/);
+    assert.match(migration, /safety_review_status/);
+    assert.match(migration, /review_status/);
+    assert.match(migration, /status text not null default 'pending'/);
+    assert.match(migration, /safety_review_status = 'approved'/);
+    assert.match(migration, /alter table public\.stream_consent_requests enable row level security/);
+
+    assert.match(createRoute, /readJsonObject\(request\)/);
+    assert.match(createRoute, /whatsappUrl/);
+    assert.match(createRoute, /safety_review_status: "pending_review"/);
+    assert.match(createRoute, /review_status: "pending_review"/);
+    assert.doesNotMatch(createRoute, /stream_key|KICK_STREAM_KEY/);
+
+    assert.match(tokenRoute, /createSupabaseServiceClient/);
+    assert.match(tokenRoute, /approved/);
+    assert.match(tokenRoute, /rejected/);
+    assert.match(tokenRoute, /revoked/);
+    assert.match(tokenRoute, /safety_review_status: "pending_review"/);
+    assert.match(tokenRoute, /safety_status: "minors_blocked"/);
+    assert.doesNotMatch(tokenRoute, /hasAllowedAdminAccess/);
+
+    assert.match(adminReviewRoute, /hasAllowedAdminAccess/);
+    assert.match(adminReviewRoute, /safety_status: "minors_authorized"/);
+    assert.match(adminReviewRoute, /safety_review_status: "approved"/);
+    assert.match(adminReviewRoute, /review_status: "approved"/);
+    assert.match(adminReviewRoute, /replay_policy: "blocked"/);
+
+    assert.match(consentPage, /StreamConsentResponseForm/);
+    assert.match(consentForm, /Autorizacion de imagen y voz/);
+    assert.match(consentForm, /Registrar respuesta/);
+    assert.match(adminPanel, /Menores, consentimientos y aprobacion/);
+    assert.match(adminPanel, /Link WhatsApp/);
+    assert.match(adminPanel, /reviewStreamSafety/);
+    assert.match(arena, /liveEventMinorBlocked/);
+    assert.match(arena, /Aprobacion pendiente/);
+  });
+});
+
+describe("payment metadata authority", () => {
+  it("derives checkout coverage from the billing period instead of the client body", () => {
+    const payments = read("lib/payments.ts");
+    assert.match(payments, /export function resolveMercadoPagoMetadata/);
+    assert.match(payments, /const billingPeriod: "monthly" \| "annual" = rawPeriod === "annual" \? "annual" : "monthly";/);
+    assert.match(payments, /coverage_months: isAnnual \? 12 : 0/);
+    assert.match(payments, /paid_months: isAnnual \? 11 : 1/);
+    assert.match(payments, /free_months: 0/);
+    assert.doesNotMatch(payments, /coverage_months:\s*(?:numberMetadata|client|body)/);
+  });
+
+  it("keeps the Mercado Pago checkout from persisting raw client metadata", () => {
+    const preference = read("app/api/payments/mercadopago/preference/route.ts");
+    assert.match(preference, /resolveMercadoPagoMetadata\(plan, clientMetadata\)/);
+    assert.doesNotMatch(preference, /\.\.\.clientMetadata/);
+    assert.doesNotMatch(preference, /metadata: \{\s*\.\.\.metadata,\s*billing_model/);
+  });
+
+  it("clamps paid and free coverage months when granting benefits", () => {
+    const fulfillment = read("lib/payment-fulfillment.ts");
+    assert.match(fulfillment, /const maxPaidCoverageMonths = 12;/);
+    assert.match(fulfillment, /const maxFreeCoverageMonths = 12;/);
+    assert.match(fulfillment, /function clampCoverageMonths/);
+    assert.match(fulfillment, /const paidCeiling = billingPeriod === "annual" \? maxPaidCoverageMonths : 1;/);
+    assert.match(fulfillment, /clampCoverageMonths\(numberMetadata\(existing\.metadata, "coverage_months"\), paidCeiling\)/);
+    assert.match(fulfillment, /clampCoverageMonths\(numberMetadata\(existing\.metadata, "free_months"\), maxFreeCoverageMonths\)/);
+  });
+
+  it("checks tournament visibility before enrolling a paid team", () => {
+    const fulfillment = read("lib/payment-fulfillment.ts");
+    assert.match(fulfillment, /async function assertTournamentEnrollmentAllowed/);
+    assert.match(fulfillment, /\.select\("id,organizer_id,public_visibility"\)/);
+    assert.match(fulfillment, /if \(visibility === "public" \|\| organizerId === requesterId\) return;/);
+    const guardCalls = fulfillment.match(/await assertTournamentEnrollmentAllowed\(/g) || [];
+    assert.ok(guardCalls.length >= 2, "la guarda debe aplicarse en el alta y en las acciones post-aprobacion");
+  });
+});
+
+describe("mercadopago provider trust boundaries", () => {
+  it("rejects malformed signature digests without throwing", () => {
+    const mercadoPago = read("lib/mercadopago.ts");
+    assert.match(mercadoPago, /if \(!\/\^\[a-f0-9\]\{64\}\$\/i\.test\(hash\)\) return false;/);
+    assert.match(mercadoPago, /Buffer\.from\(expected, "hex"\)/);
+    assert.match(mercadoPago, /Buffer\.from\(hash, "hex"\)/);
+    assert.match(mercadoPago, /try \{\s*return crypto\.timingSafeEqual\(/);
+    assert.doesNotMatch(mercadoPago, /Buffer\.from\(hash\)\)/);
+  });
+
+  it("refuses to credit a payment whose amount does not match the plan", () => {
+    const webhook = read("app/api/payments/mercadopago/webhook/route.ts");
+    assert.match(webhook, /function providerPaidAmount/);
+    assert.match(webhook, /const amountMismatch = paidAmount !== null && expectedAmount > 0 && paidAmount !== expectedAmount;/);
+    assert.match(webhook, /const approvedByProvider = !preapprovalPlanEvent && !amountMismatch/);
+    assert.match(webhook, /updates\.provider_status = "amount_mismatch";/);
+  });
+});
+
+describe("payment fulfillment replay and ownership", () => {
+  it("keeps benefit fulfillment idempotent per payment so a replay cannot extend it", () => {
+    const fulfillment = read("lib/payment-fulfillment.ts");
+    assert.match(fulfillment, /async function claimFulfillment/);
+    assert.match(fulfillment, /\.is\("metadata->>mercadopago_applied_at", null\)/);
+    assert.match(fulfillment, /const claimed = await claimFulfillment\(supabase, payment\);\s*if \(!claimed\) return payment;/);
+    assert.match(fulfillment, /await releaseFulfillmentClaim\(supabase, payment\);/);
+  });
+
+  it("checks target ownership before granting a plan benefit", () => {
+    const fulfillment = read("lib/payment-fulfillment.ts");
+    assert.match(fulfillment, /async function assertTournamentOwnership/);
+    assert.match(fulfillment, /async function assertVenueOwnership/);
+    assert.match(fulfillment, /await assertTournamentOwnership\(supabase, payment\.target_id, payment\.requester_id\);/);
+    assert.match(fulfillment, /await assertVenueOwnership\(supabase, payment\.target_id, payment\.requester_id\);/);
+  });
+});
+
+describe("professor actor parity with venues", () => {
+  it("keeps the professor self-service role out of admin and referee escalation", () => {
+    const migration = read("supabase/migrations/20260918120002_add_professors_actor.sql");
+    assert.match(migration, /requested_role in \('player', 'captain', 'venue_owner', 'organizer', 'professor'\)/);
+    const allowedArray = migration.match(/and role = any \(array\[([\s\S]+?)\]\)/);
+    assert.ok(allowedArray, "No se encontro la policy de roles permitidos");
+    assert.ok(allowedArray[1].includes("'professor'::public.app_role"), "professor debe poder autoservirse");
+    assert.ok(!allowedArray[1].includes("'referee'"), "referee no puede ser autoservicio");
+    assert.ok(!allowedArray[1].includes("'admin'"), "admin no puede ser autoservicio");
+  });
+
+  it("keeps the professor table protected by RLS and an internal-field trigger", () => {
+    const migration = read("supabase/migrations/20260918120002_add_professors_actor.sql");
+    assert.match(migration, /alter table public\.professors enable row level security/);
+    assert.match(migration, /create policy "public can read verified professors"/);
+    assert.match(migration, /create policy "owners can create own professors"/);
+    assert.match(migration, /create or replace function app_private\.protect_professor_internal_fields/);
+    assert.match(migration, /raise exception 'El estado del profesor lo define Fulbito\.'/);
+    assert.match(migration, /raise exception 'No podes cambiar el titular del profesor\.'/);
+  });
+
+  it("keeps the free-tournament benefit gated by an active professor entitlement", () => {
+    const migration = read("supabase/migrations/20260918120002_add_professors_actor.sql");
+    assert.match(migration, /create or replace function app_private\.has_active_professor_pro/);
+    assert.match(migration, /ae\.plan_code = 'professor_pro'/);
+    assert.match(migration, /and \(ae\.expires_at is null or ae\.expires_at > now\(\)\)/);
+    assert.match(migration, /and p\.owner_id = auth\.uid\(\)/);
+    assert.match(migration, /revoke all on function app_private\.has_active_professor_pro\(uuid\) from public, anon, authenticated;/);
+    assert.match(migration, /grant execute on function app_private\.has_active_professor_pro\(uuid\) to authenticated;/);
+    assert.match(migration, /create policy "professor pro owners can create included tournaments"/);
+    assert.match(migration, /and app_private\.has_active_professor_pro\(commercial_source_professor_id\)/);
+
+    const payments = read("lib/payments.ts");
+    assert.match(payments, /const activationRequiredPlanCodes: BillingPlanCode\[\] = \["professor_pro"\];/);
+    assert.match(payments, /if \(notLaunched\) return null;/);
+    assert.match(read("components/admin-pricing-panel.tsx"), /includeUnlaunchedPlans: true/);
+
+    const route = read("app/api/tournaments/route.ts");
+    assert.match(route, /async function hasActiveProfessorPro/);
+    assert.match(route, /\.\.\.\(commercialMode === "professor_pro_included" \? \{ commercial_source_professor_id: professorId \} : \{\}\)/);
+    assert.doesNotMatch(route, /^\s*commercial_source_professor_id:/m);
+    assert.match(route, /commercial_status: commercialMode === "paid_tournament_pro" \? "pending_payment" : "active"/);
+  });
+
+  it("wires the professor plan form so the card is never empty", () => {
+    const forms = read("components/payment-plan-forms.tsx");
+    const shell = read("components/payment-plan-card-shell.tsx");
+    assert.match(forms, /function ProfessorProForm\(/);
+    assert.match(forms, /if \(plan\.code === "professor_pro"\) return <ProfessorProForm/);
+    assert.match(forms, /targetType: "professor"/);
+    assert.match(forms, /kind: "professor"/);
+    assert.match(shell, /if \(code === "professor_pro"\) return "Para profes";/);
+    assert.match(shell, /if \(code === "professor_pro"\) return "Activa perfil verificado y torneos sin costo";/);
+  });
+
+  it("ships a professors screen wired into the app shell", () => {
+    const screen = read("components/professors-screen.tsx");
+    const arena = read("components/arena-experience.tsx");
+    assert.match(screen, /export function ProfessorsScreen\(\{ userId = null \}/);
+    // El directorio publico solo muestra perfiles validados por Fulbito.
+    assert.match(screen, /\.eq\("status", "verified"\)/);
+    // El alta entra en revision y suma el rol sin exigirlo de antemano.
+    assert.match(screen, /status: "pending_pro"/);
+    assert.match(screen, /role: "professor"/);
+    assert.match(arena, /from "@\/components\/professors-screen"/);
+    assert.match(arena, /professors: renderProfessors/);
+    assert.match(arena, /\{ id: "professors", label: "Profesores", icon: GraduationCap \}/);
+  });
+});

@@ -1,0 +1,18 @@
+https://fulbito-pwa.vercel.app/app?tab=league
+
+FULBITO ARENA
+ONLINE
+LIGA POR FECHAS
+CBS
+
+Apertura todos contra todos: fechas, resultados, posiciones y placas listas para mover el torneo.
+
+Sin tabla todavia
+
+La clasificacion aparece cuando haya equipos reales en tu torneo.
+
+Inicio
+Partidos
+Torneo
+Equipo
+Canchas

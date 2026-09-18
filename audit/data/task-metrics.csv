@@ -1,0 +1,11 @@
+﻿id,task,entry,result,success,evidence
+T-001,Entender propuesta inicial,Home,Texto visible y CTAs principales visibles,true,audit/screenshots/blind-mobile-pixel-home.png
+T-002,Crear amistoso,Home Amistoso,Redirige a Google con start=friendly,true,audit/data/blind-task-probes.json
+T-003,Crear torneo,Home Torneos,Redirige a Google con start=tournament,true,audit/data/blind-task-probes.json
+T-004,Registrar/ver canchas,Home Canchas,Sin feedback visible en probe,false,audit/screenshots/probe-mobile-canchas.png
+T-005,Entrar generico,Continuar con Google,Redirige a Google como player,true,audit/data/blind-task-probes.json
+T-006,Ver partidos,Bottom Partidos,Cambia pantalla a calendario vacio,true,audit/screenshots/blind-mobile-pixel-partidos.png
+T-007,Ver torneo/liga,Bottom Torneo,Acceso visible pero necesita consistencia terminologica,partial,audit/reports/08-terminology-audit.md
+T-008,Equipo/plantel,Bottom Equipo,Flujo requiere validacion autenticada,partial,audit/reports/13-prioritized-findings.md
+T-009,PWA offline,SW/manifest,Archivos presentes; auditoria Lighthouse pendiente,partial,audit/reports/10-pwa-audit.md
+T-010,Admin,Admin routes,Segmentos detectados; acciones reales no ejecutadas,partial,audit/reports/15-final-usability-report.md

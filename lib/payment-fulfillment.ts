@@ -1,0 +1,761 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { AccountEntitlement, PaymentMessage, PaymentRequest } from "@/lib/types";
+
+type FulfillmentDraft =
+  | {
+      kind: "team";
+      name: string;
+      shortName: string;
+      neighborhood: string | null;
+      primaryColor: string;
+      tournamentId?: string | null;
+    }
+  | {
+      kind: "tournament";
+      name: string;
+      format: "league" | "world_cup" | "knockout";
+      fieldMode: "5v5" | "7v7" | "11v11";
+      maxTeams: number;
+      startsOn?: string | null;
+      endsOn?: string | null;
+      playableWeekdays?: number[];
+      playableStartTime?: string | null;
+      playableEndTime?: string | null;
+      scheduleNotes?: string | null;
+      teamCountDetail?: string | null;
+    }
+  | {
+      kind: "venue";
+      name: string;
+      neighborhood: string;
+      address: string;
+      phone: string;
+      phoneCountryIso?: string | null;
+      phoneCountryCode?: string | null;
+      phoneNational?: string | null;
+      surface: string;
+      fieldModes: string[];
+      formatPrices: Record<string, number>;
+      pricePerHour: number;
+      inscriptionFee: number;
+      openHours?: string | null;
+      googleMapsUrl?: string | null;
+    }
+  | {
+      kind: "professor";
+      name: string;
+      neighborhood: string;
+      disciplines: string[] | null;
+      bio?: string | null;
+      phone: string;
+      phoneCountryIso?: string | null;
+      phoneCountryCode?: string | null;
+      phoneNational?: string | null;
+      photoUrl?: string | null;
+      instagramUrl?: string | null;
+    };
+
+function numberMetadata(metadata: Record<string, unknown> | null | undefined, key: string) {
+  const value = metadata?.[key];
+  const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : 0;
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function slugify(value: string) {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "") || "fulbito";
+}
+
+function stringMetadata(value: unknown, fallback = "") {
+  return typeof value === "string" ? value.trim() : fallback;
+}
+
+function nullableString(value: unknown) {
+  const parsed = stringMetadata(value);
+  return parsed || null;
+}
+
+function numberValue(value: unknown, fallback = 0) {
+  const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : fallback;
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function readFulfillmentDraft(metadata: PaymentRequest["metadata"]): FulfillmentDraft | null {
+  const draft = metadata?.mercadopago_fulfillment_draft;
+  if (!draft || typeof draft !== "object") return null;
+  const data = draft as Record<string, unknown>;
+  const kind = data.kind;
+
+  if (kind === "team") {
+    const name = stringMetadata(data.name);
+    if (!name) return null;
+    return {
+      kind,
+      name,
+      shortName: stringMetadata(data.shortName, name.slice(0, 3)).slice(0, 4).toUpperCase(),
+      neighborhood: nullableString(data.neighborhood),
+      primaryColor: stringMetadata(data.primaryColor, "#eec15c") || "#eec15c",
+      tournamentId: nullableString(data.tournamentId)
+    };
+  }
+
+  if (kind === "tournament") {
+    const name = stringMetadata(data.name).slice(0, 42);
+    const format = data.format === "league" || data.format === "world_cup" || data.format === "knockout" ? data.format : "league";
+    const fieldMode = data.fieldMode === "5v5" || data.fieldMode === "7v7" || data.fieldMode === "11v11" ? data.fieldMode : "7v7";
+    const maxTeams = Math.max(4, Math.min(32, Math.round(numberValue(data.maxTeams, format === "league" ? 8 : 16))));
+    if (!name) return null;
+    return {
+      kind,
+      name,
+      format,
+      fieldMode,
+      maxTeams,
+      startsOn: nullableString(data.startsOn),
+      endsOn: nullableString(data.endsOn),
+      playableWeekdays: Array.isArray(data.playableWeekdays)
+        ? data.playableWeekdays.map((item) => Math.round(numberValue(item, -1))).filter((item) => item >= 0 && item <= 6)
+        : [6],
+      playableStartTime: nullableString(data.playableStartTime),
+      playableEndTime: nullableString(data.playableEndTime),
+      scheduleNotes: nullableString(data.scheduleNotes),
+      teamCountDetail: nullableString(data.teamCountDetail)
+    };
+  }
+
+  if (kind === "venue") {
+    const name = stringMetadata(data.name);
+    const address = stringMetadata(data.address);
+    const phone = stringMetadata(data.phone);
+    if (!name || !address || !phone) return null;
+    const fieldModes = Array.isArray(data.fieldModes)
+      ? data.fieldModes.map((item) => stringMetadata(item)).filter(Boolean)
+      : [];
+    const formatPrices = data.formatPrices && typeof data.formatPrices === "object"
+      ? Object.fromEntries(Object.entries(data.formatPrices as Record<string, unknown>).map(([key, value]) => [key, numberValue(value)]))
+      : {};
+    return {
+      kind,
+      name,
+      neighborhood: stringMetadata(data.neighborhood, "Barrio a confirmar") || "Barrio a confirmar",
+      address,
+      phone,
+      phoneCountryIso: nullableString(data.phoneCountryIso),
+      phoneCountryCode: nullableString(data.phoneCountryCode),
+      phoneNational: nullableString(data.phoneNational),
+      surface: stringMetadata(data.surface, fieldModes.join(",")) || "futbol5",
+      fieldModes: fieldModes.length ? fieldModes : ["futbol5"],
+      formatPrices,
+      pricePerHour: numberValue(data.pricePerHour),
+      inscriptionFee: numberValue(data.inscriptionFee),
+      openHours: nullableString(data.openHours),
+      googleMapsUrl: nullableString(data.googleMapsUrl)
+    };
+  }
+
+  if (kind === "professor") {
+    const name = stringMetadata(data.name);
+    const phone = stringMetadata(data.phone);
+    if (!name || !phone) return null;
+    const disciplines = Array.isArray(data.disciplines)
+      ? data.disciplines.map((item) => stringMetadata(item)).filter(Boolean)
+      : [];
+    return {
+      kind,
+      name,
+      neighborhood: stringMetadata(data.neighborhood, "Barrio a confirmar") || "Barrio a confirmar",
+      disciplines: disciplines.length ? disciplines : ["futbol"],
+      bio: nullableString(data.bio),
+      phone,
+      phoneCountryIso: nullableString(data.phoneCountryIso),
+      phoneCountryCode: nullableString(data.phoneCountryCode),
+      phoneNational: nullableString(data.phoneNational),
+      photoUrl: nullableString(data.photoUrl),
+      instagramUrl: nullableString(data.instagramUrl)
+    };
+  }
+
+  return null;
+}
+
+/**
+ * El identificador de torneo con el que se inscribe viene del borrador que envia
+ * el cliente, y la inscripcion se escribe con el cliente de service role, que no
+ * pasa por RLS. Sin esta comprobacion, cualquiera podia pagar Equipo Pro y quedar
+ * inscripto con estado aprobado en un torneo privado ajeno, salteando al organizador.
+ */
+async function assertTournamentEnrollmentAllowed(
+  supabase: SupabaseClient,
+  tournamentId: string,
+  requesterId: string
+) {
+  const { data, error } = await supabase
+    .from("tournaments")
+    .select("id,organizer_id,public_visibility")
+    .eq("id", tournamentId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("El torneo indicado para inscribir no existe.");
+  const visibility = typeof data.public_visibility === "string" ? data.public_visibility : "public";
+  const organizerId = typeof data.organizer_id === "string" ? data.organizer_id : null;
+  if (visibility === "public" || organizerId === requesterId) return;
+  throw new Error("Solo podes inscribir equipos en torneos publicos o en los que sos organizador.");
+}
+
+async function materializeDraftTarget(existing: PaymentRequest, supabase: SupabaseClient) {
+  if (existing.target_id) return existing;
+  if (existing.payment_provider !== "mercadopago") return existing;
+
+  const draft = readFulfillmentDraft(existing.metadata);
+  if (!draft) {
+    if (existing.target_type === "sponsor") return existing;
+    throw new Error("No se encontro el borrador para materializar el beneficio de Mercado Pago.");
+  }
+
+  const slug = `${slugify(draft.name)}-${existing.id.slice(0, 8)}`;
+  let targetId = "";
+  let targetTitle = existing.title;
+
+  if (draft.kind === "team") {
+    const { data: existingTeam, error: existingTeamError } = await supabase
+      .from("teams")
+      .select("id,name")
+      .eq("slug", slug)
+      .maybeSingle();
+    if (existingTeamError) throw existingTeamError;
+
+    if (existingTeam) {
+      targetId = existingTeam.id as string;
+      targetTitle = `Equipo Pro mensual - ${existingTeam.name}`;
+    } else {
+      const { data: team, error: teamError } = await supabase
+        .from("teams")
+        .insert({
+          owner_id: existing.requester_id,
+          name: draft.name,
+          slug,
+          short_name: draft.shortName,
+          neighborhood: draft.neighborhood,
+          primary_color: draft.primaryColor,
+          badge_url: null
+        })
+        .select("id,name")
+        .single();
+      if (teamError) throw teamError;
+      targetId = team.id as string;
+      targetTitle = `Equipo Pro mensual - ${team.name}`;
+    }
+
+    if (draft.tournamentId) {
+      await assertTournamentEnrollmentAllowed(supabase, draft.tournamentId, existing.requester_id);
+      const { error: enrollError } = await supabase
+        .from("tournament_teams")
+        .upsert(
+          { tournament_id: draft.tournamentId, team_id: targetId, status: "approved" },
+          { onConflict: "tournament_id,team_id" }
+        );
+      if (enrollError) throw enrollError;
+    }
+  }
+
+  if (draft.kind === "tournament") {
+    const { data: existingTournament, error: existingTournamentError } = await supabase
+      .from("tournaments")
+      .select("id,name")
+      .eq("slug", slug)
+      .maybeSingle();
+    if (existingTournamentError) throw existingTournamentError;
+
+    if (existingTournament) {
+      targetId = existingTournament.id as string;
+      targetTitle = `Torneo barrial mensual - ${existingTournament.name}`;
+    } else {
+      const rules = `Torneo creado en Fulbito Arena. Formato: ${draft.format}. Cupo: ${draft.maxTeams} equipos. ${draft.teamCountDetail ?? ""} Los equipos pueden sumarse gratis o activar identidad premium.`;
+      const { data: tournament, error: tournamentError } = await supabase
+        .from("tournaments")
+        .insert({
+          organizer_id: existing.requester_id,
+          venue_id: null,
+          name: draft.name,
+          slug,
+          format: draft.format,
+          status: "registration",
+          field_mode: draft.fieldMode,
+          max_teams: draft.maxTeams,
+          starts_on: draft.startsOn ?? null,
+          ends_on: draft.endsOn ?? null,
+          playable_weekdays: draft.playableWeekdays?.length ? draft.playableWeekdays : [6],
+          playable_start_time: draft.playableStartTime ?? null,
+          playable_end_time: draft.playableEndTime ?? null,
+          schedule_notes: draft.scheduleNotes ?? null,
+          registration_fee: 0,
+          rules,
+          commercial_origin: "paid_tournament_pro",
+          commercial_status: "pending_payment",
+          commercial_note: "Pendiente de confirmacion Mercado Pago."
+        })
+        .select("id,name")
+        .single();
+      if (tournamentError) throw tournamentError;
+      targetId = tournament.id as string;
+      targetTitle = `Torneo barrial mensual - ${tournament.name}`;
+    }
+  }
+
+  if (draft.kind === "venue") {
+    const { data: existingVenue, error: existingVenueError } = await supabase
+      .from("venues")
+      .select("id,name")
+      .eq("slug", slug)
+      .maybeSingle();
+    if (existingVenueError) throw existingVenueError;
+
+    if (existingVenue) {
+      targetId = existingVenue.id as string;
+      targetTitle = `Cancha destacada mensual - ${existingVenue.name}`;
+    } else {
+      const { data: venue, error: venueError } = await supabase
+        .from("venues")
+        .insert({
+          owner_id: existing.requester_id,
+          name: draft.name,
+          slug,
+          neighborhood: draft.neighborhood,
+          address: draft.address,
+          phone: draft.phone,
+          phone_country_iso: draft.phoneCountryIso,
+          phone_country_code: draft.phoneCountryCode,
+          phone_national: draft.phoneNational,
+          surface: draft.surface,
+          field_modes: draft.fieldModes,
+          format_prices: draft.formatPrices,
+          price_per_hour: draft.pricePerHour,
+          inscription_fee: draft.inscriptionFee,
+          open_hours: draft.openHours ?? null,
+          google_maps_url: draft.googleMapsUrl ?? null,
+          verification_note: draft.googleMapsUrl ? "Enlace Google Maps enviado durante alta Mercado Pago." : null,
+          status: "pending_pro"
+        })
+        .select("id,name")
+        .single();
+      if (venueError) throw venueError;
+      targetId = venue.id as string;
+      targetTitle = `Cancha destacada mensual - ${venue.name}`;
+    }
+  }
+
+  if (draft.kind === "professor") {
+    const { data: existingProfessor, error: existingProfessorError } = await supabase
+      .from("professors")
+      .select("id,name")
+      .eq("slug", slug)
+      .maybeSingle();
+    if (existingProfessorError) throw existingProfessorError;
+
+    if (existingProfessor) {
+      targetId = existingProfessor.id as string;
+      targetTitle = `Professor Pro mensual - ${existingProfessor.name}`;
+    } else {
+      const { data: professor, error: professorError } = await supabase
+        .from("professors")
+        .insert({
+          owner_id: existing.requester_id,
+          name: draft.name,
+          slug,
+          neighborhood: draft.neighborhood,
+          disciplines: draft.disciplines?.length ? draft.disciplines : ["futbol"],
+          bio: draft.bio ?? null,
+          phone: draft.phone,
+          phone_country_iso: draft.phoneCountryIso,
+          phone_country_code: draft.phoneCountryCode,
+          phone_national: draft.phoneNational,
+          photo_url: draft.photoUrl ?? null,
+          instagram_url: draft.instagramUrl ?? null,
+          status: "pending_pro"
+        })
+        .select("id,name")
+        .single();
+      if (professorError) throw professorError;
+      targetId = professor.id as string;
+      targetTitle = `Professor Pro mensual - ${professor.name}`;
+    }
+  }
+
+  if (!targetId) return existing;
+
+  const nextMetadata = {
+    ...(existing.metadata ?? {}),
+    mercadopago_fulfilled_target_id: targetId,
+    mercadopago_fulfilled_at: new Date().toISOString()
+  };
+  const { data: updated, error: updateError } = await supabase
+    .from("payment_requests")
+    .update({
+      target_id: targetId,
+      title: targetTitle,
+      metadata: nextMetadata
+    })
+    .eq("id", existing.id)
+    .select()
+    .single();
+  if (updateError) throw updateError;
+  return updated as PaymentRequest;
+}
+
+async function applyPostApprovalActions(payment: PaymentRequest, supabase: SupabaseClient) {
+  const teamEnrollment = payment.metadata?.mercadopago_post_approval_team_enrollment;
+  if (
+    payment.plan_code === "team_pro" &&
+    payment.target_type === "team" &&
+    payment.target_id &&
+    teamEnrollment &&
+    typeof teamEnrollment === "object"
+  ) {
+    const tournamentId = nullableString((teamEnrollment as Record<string, unknown>).tournamentId);
+    if (tournamentId) {
+      await assertTournamentEnrollmentAllowed(supabase, tournamentId, payment.requester_id);
+      const { error } = await supabase
+        .from("tournament_teams")
+        .upsert(
+          { tournament_id: tournamentId, team_id: payment.target_id, status: "approved" },
+          { onConflict: "tournament_id,team_id" }
+        );
+      if (error) throw error;
+    }
+  }
+
+  const venueUpdate = payment.metadata?.mercadopago_post_approval_venue_update;
+  if (
+    payment.plan_code === "featured_venue" &&
+    payment.target_type === "venue" &&
+    payment.target_id &&
+    venueUpdate &&
+    typeof venueUpdate === "object"
+  ) {
+    const data = venueUpdate as Record<string, unknown>;
+    const fieldModes = Array.isArray(data.fieldModes)
+      ? data.fieldModes.map((item) => stringMetadata(item)).filter(Boolean)
+      : [];
+    const formatPrices = data.formatPrices && typeof data.formatPrices === "object"
+      ? Object.fromEntries(Object.entries(data.formatPrices as Record<string, unknown>).map(([key, value]) => [key, numberValue(value)]))
+      : {};
+    const updatePayload: Record<string, unknown> = {
+      format_prices: formatPrices,
+      price_per_hour: numberValue(data.pricePerHour),
+      inscription_fee: numberValue(data.inscriptionFee),
+      open_hours: nullableString(data.openHours)
+    };
+    if (fieldModes.length) {
+      updatePayload.field_modes = fieldModes;
+      updatePayload.surface = stringMetadata(data.surface, fieldModes.join(",")) || fieldModes.join(",");
+    }
+    const googleMapsUrl = nullableString(data.googleMapsUrl);
+    if (googleMapsUrl) {
+      updatePayload.google_maps_url = googleMapsUrl;
+      updatePayload.verification_note = "Enlace Google Maps actualizado durante alta Mercado Pago.";
+    }
+    const { error } = await supabase
+      .from("venues")
+      .update(updatePayload)
+      .eq("id", payment.target_id)
+      .eq("owner_id", payment.requester_id);
+    if (error) throw error;
+  }
+}
+
+/**
+ * Marca el pago como aplicado de forma condicional: solo el primer intento gana.
+ * Devuelve false si el beneficio ya estaba otorgado.
+ *
+ * Sin esto, cada reentrega del webhook (Mercado Pago reintenta) volvia a correr el
+ * otorgamiento. Para los pagos sin `target_id` —por ejemplo sponsor— la busqueda de
+ * la entitlement vigente no encontraba fila y volvia a otorgar la cobertura completa,
+ * asi que un webhook reenviado extendia el beneficio indefinidamente.
+ */
+async function claimFulfillment(supabase: SupabaseClient, payment: PaymentRequest) {
+  const { data, error } = await supabase
+    .from("payment_requests")
+    .update({
+      metadata: {
+        ...(payment.metadata ?? {}),
+        mercadopago_applied_at: new Date().toISOString()
+      }
+    })
+    .eq("id", payment.id)
+    .is("metadata->>mercadopago_applied_at", null)
+    .select("id");
+  if (error) throw error;
+  return Array.isArray(data) && data.length > 0;
+}
+
+/** Libera la marca si el otorgamiento fallo, para que el reintento pueda completarlo. */
+async function releaseFulfillmentClaim(supabase: SupabaseClient, payment: PaymentRequest) {
+  const { mercadopago_applied_at: _appliedAt, ...restMetadata } = (payment.metadata ?? {}) as Record<string, unknown>;
+  const { error } = await supabase
+    .from("payment_requests")
+    .update({ metadata: { ...restMetadata, mercadopago_applied_at: null } })
+    .eq("id", payment.id);
+  if (error) {
+    console.error("[mercadopago-fulfillment-release]", { paymentRequestId: payment.id, error: error.message });
+  }
+}
+
+/**
+ * El otorgamiento escribe con el cliente de service role, que no pasa por RLS.
+ * Sin esta comprobacion, un pago podia modificar un torneo o una cancha ajena.
+ */
+async function assertTournamentOwnership(supabase: SupabaseClient, tournamentId: string, requesterId: string) {
+  const { data, error } = await supabase
+    .from("tournaments")
+    .select("id,organizer_id")
+    .eq("id", tournamentId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("El torneo del beneficio no existe.");
+  if (data.organizer_id === requesterId) return;
+  throw new Error("El torneo del beneficio no pertenece a la cuenta que pago. Queda pendiente de revision manual.");
+}
+
+async function assertProfessorOwnership(supabase: SupabaseClient, professorId: string, requesterId: string) {
+  const { data, error } = await supabase
+    .from("professors")
+    .select("id,owner_id")
+    .eq("id", professorId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("El profesor del beneficio no existe.");
+  if (data.owner_id === requesterId) return;
+  throw new Error("El profesor del beneficio no pertenece a la cuenta que pago. Queda pendiente de revision manual.");
+}
+
+async function assertVenueOwnership(supabase: SupabaseClient, venueId: string, requesterId: string) {
+  const { data, error } = await supabase
+    .from("venues")
+    .select("id,owner_id")
+    .eq("id", venueId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("La cancha del beneficio no existe.");
+  if (data.owner_id === requesterId) return;
+  throw new Error("La cancha del beneficio no pertenece a la cuenta que pago. Queda pendiente de revision manual.");
+}
+
+export function approvedPaymentExpiresAt(existing: PaymentRequest) {
+  return approvedPaymentExpiresAtFrom(existing, null);
+}
+
+// Techo duro de cobertura. `approvedPaymentExpiresAtFrom` lee metadata que, en el
+// flujo de comprobante por transferencia, la inserta el propio cliente desde el
+// navegador. Sin este tope, un cliente podia declarar `coverage_months: 600`
+// (o `free_months: 600`) y llevarse decadas de beneficio pagando un solo mes.
+const maxPaidCoverageMonths = 12;
+const maxFreeCoverageMonths = 12;
+
+function clampCoverageMonths(value: number, ceiling: number) {
+  const rounded = Math.round(Number.isFinite(value) ? value : 0);
+  if (!Number.isFinite(rounded) || rounded <= 0) return 0;
+  return Math.min(rounded, ceiling);
+}
+
+export function approvedPaymentExpiresAtFrom(existing: PaymentRequest, currentExpiresAt?: string | null) {
+  const baseDate = currentExpiresAt && new Date(currentExpiresAt).getTime() > Date.now()
+    ? new Date(currentExpiresAt)
+    : new Date();
+  const billingPeriod = String(existing.metadata?.billing_period || "monthly");
+  const paidCeiling = billingPeriod === "annual" ? maxPaidCoverageMonths : 1;
+  const coverageMonths = clampCoverageMonths(numberMetadata(existing.metadata, "coverage_months"), paidCeiling);
+  if (coverageMonths > 0) {
+    const date = new Date(baseDate);
+    date.setMonth(date.getMonth() + coverageMonths);
+    return date.toISOString();
+  }
+  const freeMonths = clampCoverageMonths(numberMetadata(existing.metadata, "free_months"), maxFreeCoverageMonths);
+  if (existing.plan_code === "featured_venue" && freeMonths > 0) {
+    const date = new Date(baseDate);
+    date.setMonth(date.getMonth() + freeMonths);
+    return date.toISOString();
+  }
+  const date = new Date(baseDate);
+  date.setMonth(date.getMonth() + 1);
+  return date.toISOString();
+}
+
+export function paymentPlanLabel(planCode: PaymentRequest["plan_code"]) {
+  if (planCode === "team_pro") return "Equipo Pro";
+  if (planCode === "tournament_pro") return "Torneo Pro";
+  if (planCode === "featured_venue") return "Cancha Pro";
+  if (planCode === "professor_pro") return "Professor Pro";
+  if (planCode === "sponsor") return "Sponsor local";
+  return "Beneficio Pro";
+}
+
+export function paymentReviewMessage(existing: PaymentRequest, status: "approved" | "rejected", note = "") {
+  const freeMonths = numberMetadata(existing.metadata, "free_months");
+  const renewalDiscount = numberMetadata(existing.metadata, "renewal_discount_percent");
+  const coverageMonths = numberMetadata(existing.metadata, "coverage_months");
+  const annualSavings = numberMetadata(existing.metadata, "annual_savings");
+  const billingPeriod = String(existing.metadata?.billing_period || "");
+  const approvedPlanLabel = paymentPlanLabel(existing.plan_code);
+  if (status === "rejected") return `Comprobante rechazado: ${note || "necesitamos revisar el archivo."}`;
+  if (billingPeriod === "annual" && coverageMonths >= 12) {
+    return `${approvedPlanLabel} anual aprobado: tenes ${coverageMonths} meses activos${annualSavings > 0 ? " con 1 mes bonificado" : ""}${renewalDiscount > 0 ? ` y promo vigente de ${renewalDiscount}% OFF` : ""}.`;
+  }
+  if (freeMonths > 0) {
+    return `${approvedPlanLabel} aprobado: tenes ${freeMonths} meses bonificados${renewalDiscount > 0 ? ` y luego ${renewalDiscount}% OFF segun la promo vigente` : ""}.`;
+  }
+  return "Comprobante aprobado. Tu beneficio premium ya esta activo.";
+}
+
+export async function fulfillApprovedPayment({
+  existing,
+  reviewerId,
+  supabase
+}: {
+  existing: PaymentRequest;
+  reviewerId: string | null;
+  supabase: SupabaseClient;
+}) {
+  const payment = await materializeDraftTarget(existing, supabase);
+
+  // Idempotencia por pago. Un webhook reenviado no vuelve a extender el beneficio,
+  // y dos entregas concurrentes no pueden otorgarlo dos veces.
+  const claimed = await claimFulfillment(supabase, payment);
+  if (!claimed) return payment;
+
+  try {
+    await applyPostApprovalActions(payment, supabase);
+    const { data: currentEntitlement, error: currentEntitlementError } = await supabase
+      .from("account_entitlements")
+      .select("expires_at")
+      .eq("owner_id", payment.requester_id)
+      .eq("plan_code", payment.plan_code)
+      .eq("target_type", payment.target_type)
+      .eq("target_id", payment.target_id)
+      .maybeSingle();
+    if (currentEntitlementError) throw currentEntitlementError;
+    const expiresAt = approvedPaymentExpiresAtFrom(payment, currentEntitlement?.expires_at ?? null);
+    const entitlement: Omit<AccountEntitlement, "id" | "starts_at" | "created_at"> = {
+      owner_id: payment.requester_id,
+      plan_code: payment.plan_code,
+      target_type: payment.target_type,
+      target_id: payment.target_id,
+      source_payment_request_id: payment.id,
+      expires_at: expiresAt
+    };
+    const { error: entitlementError } = await supabase.from("account_entitlements").upsert(entitlement, {
+      onConflict: "owner_id,plan_code,target_type,target_id"
+    });
+    if (entitlementError) throw entitlementError;
+
+    if (payment.plan_code === "tournament_pro" && payment.target_type === "tournament" && payment.target_id) {
+      await assertTournamentOwnership(supabase, payment.target_id, payment.requester_id);
+      const { error: tournamentCommercialError } = await supabase
+        .from("tournaments")
+        .update({
+          commercial_origin: "paid_tournament_pro",
+          commercial_status: "active",
+          commercial_source_payment_request_id: payment.id,
+          commercial_note: "Torneo Pro aprobado."
+        })
+        .eq("id", payment.target_id);
+      if (tournamentCommercialError) throw tournamentCommercialError;
+
+      const { error: livePermissionError } = await supabase
+        .from("live_stream_permissions")
+        .upsert({
+          user_id: payment.requester_id,
+          tournament_id: payment.target_id,
+          can_use_external_link: true,
+          can_use_official_auto: true,
+          max_streams_per_day: 3,
+          max_streams_per_week: 12,
+          allowed_stream_types: ["match", "final", "draw"],
+          status: "active",
+          enabled_by_user_id: reviewerId
+        }, { onConflict: "user_id,tournament_id" });
+      if (livePermissionError) throw livePermissionError;
+    }
+
+    if (payment.plan_code === "featured_venue" && payment.target_type === "venue" && payment.target_id) {
+      await assertVenueOwnership(supabase, payment.target_id, payment.requester_id);
+      const { error: venueError } = await supabase
+        .from("venues")
+        .update({ status: "verified" })
+        .eq("id", payment.target_id);
+      if (venueError) throw venueError;
+    }
+
+    // Professor PRO: mismo beneficio que Cancha PRO. El perfil queda verificado y
+    // habilita crear torneos incluidos sin pagar (app_private.has_active_professor_pro).
+    if (payment.plan_code === "professor_pro" && payment.target_type === "professor" && payment.target_id) {
+      await assertProfessorOwnership(supabase, payment.target_id, payment.requester_id);
+      const { error: professorError } = await supabase
+        .from("professors")
+        .update({ status: "verified", verification_note: "Professor Pro aprobado." })
+        .eq("id", payment.target_id);
+      if (professorError) throw professorError;
+    }
+
+    return payment;
+  } catch (error) {
+    await releaseFulfillmentClaim(supabase, payment);
+    throw error;
+  }
+}
+
+export async function notifyPaymentReview({
+  existing,
+  messageBody,
+  reviewerId,
+  status,
+  supabase
+}: {
+  existing: PaymentRequest;
+  messageBody: string;
+  reviewerId: string | null;
+  status: "approved" | "rejected";
+  supabase: SupabaseClient;
+}) {
+  const freeMonths = numberMetadata(existing.metadata, "free_months");
+  const renewalDiscount = numberMetadata(existing.metadata, "renewal_discount_percent");
+  const coverageMonths = numberMetadata(existing.metadata, "coverage_months");
+  const billingPeriod = String(existing.metadata?.billing_period || "");
+  await supabase
+    .from("user_notifications")
+    .insert({
+      user_id: existing.requester_id,
+      title: status === "approved" ? "Beneficio Pro aprobado" : "Comprobante rechazado",
+      body: messageBody,
+      notification_type: status === "approved" ? "payment_approved" : "payment_rejected",
+      target_type: "payment_request",
+      target_id: existing.id,
+      priority: status === "approved" ? "high" : "normal",
+      created_by: reviewerId,
+      metadata: {
+        plan_code: existing.plan_code,
+        target_type: existing.target_type,
+        target_id: existing.target_id,
+        free_months: freeMonths || null,
+        renewal_discount_percent: renewalDiscount || null,
+        billing_period: billingPeriod || null,
+        coverage_months: coverageMonths || null
+      }
+    });
+
+  const { data: message, error: messageError } = await supabase
+    .from("payment_messages")
+    .insert({
+      payment_request_id: existing.id,
+      sender_id: reviewerId ?? existing.requester_id,
+      body: messageBody
+    })
+    .select()
+    .single();
+
+  if (messageError) throw messageError;
+  return message as PaymentMessage;
+}

@@ -1,0 +1,436 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useEffect, useMemo, useState } from "react";
+import { BadgeCheck, BellRing, LifeBuoy, LogOut, MapPinned, ShieldCheck, Volume2, VolumeX } from "lucide-react";
+import { GoogleSignInButton } from "@/components/google-sign-in-button";
+import { hasAllowedAdminAccess } from "@/lib/admin-access";
+import { isAudioFeedbackMuted, playFulbitoCue, setAudioFeedbackMuted, setupFulbitoAudioFeedback } from "@/lib/audio-feedback";
+import type { AccountEntitlement, ArenaData, ArenaTeam, ArenaTournament, ArenaVenue, PaymentRequest, SupportMessage, SupportTicket, UserNotification } from "@/lib/types";
+
+const SupportPanel = dynamic(() => import("@/components/account-modals").then((mod) => mod.SupportPanel), {
+  ssr: false,
+  loading: () => null
+});
+const SubscriptionPanel = dynamic(() => import("@/components/account-modals").then((mod) => mod.SubscriptionPanel), {
+  ssr: false,
+  loading: () => null
+});
+
+async function getBrowserSupabaseClient() {
+  const { createSupabaseBrowserClient } = await import("@/lib/supabase/browser");
+  return createSupabaseBrowserClient();
+}
+
+function whatsappShareHref(text: string) {
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+function statusLabel(status: PaymentRequest["status"]) {
+  if (status === "checkout_pending") return "Pago";
+  if (status === "approved") return "Aprobado";
+  if (status === "rejected") return "Revisar";
+  if (status === "cancelled") return "Cancelado";
+  return "Pendiente";
+}
+
+function paymentRequestNotificationBody(request: PaymentRequest) {
+  if (request.status === "approved") return "Listo para usar.";
+  if (request.status === "checkout_pending") return "Tenes un pago iniciado. Si no lo terminaste, podes reintentarlo.";
+  if (request.status === "pending_review") return "Fulbito revisa el comprobante.";
+  if (request.status === "cancelled") return "Operacion cancelada.";
+  return "Requiere revision.";
+}
+
+function isFreshNotification(request: PaymentRequest, maxDays = 30) {
+  const createdAt = new Date(request.created_at).getTime();
+  if (!Number.isFinite(createdAt)) return true;
+  return Date.now() - createdAt <= maxDays * 24 * 60 * 60 * 1000;
+}
+
+function isNotificationVisible(notification: UserNotification) {
+  if (notification.status === "dismissed") return false;
+  if (!notification.expires_at) return true;
+  const expiresAt = new Date(notification.expires_at).getTime();
+  return !Number.isFinite(expiresAt) || expiresAt > Date.now();
+}
+
+function entitlementDaysRemaining(entitlement: AccountEntitlement) {
+  if (!entitlement.expires_at) return null;
+  const diff = new Date(entitlement.expires_at).getTime() - Date.now();
+  if (!Number.isFinite(diff)) return null;
+  return Math.ceil(diff / 86400000);
+}
+
+function entitlementNoticeTitle(entitlement: AccountEntitlement) {
+  if (entitlement.plan_code === "tournament_pro") return "Torneo Pro";
+  if (entitlement.plan_code === "team_pro") return "Equipo Pro";
+  if (entitlement.plan_code === "featured_venue") return "Cancha Pro";
+  return "Sponsor";
+}
+
+function tournamentInviteCode(activeTournament: ArenaTournament | null, request: PaymentRequest) {
+  if (request.target_type !== "tournament") return "";
+  if (activeTournament?.id === request.target_id) return activeTournament.slug;
+  return request.target_id ?? "";
+}
+
+function ApprovedTournamentInviteAction({ activeTournament, origin, request }: { activeTournament: ArenaTournament | null; origin: string; request: PaymentRequest }) {
+  const [href, setHref] = useState("");
+
+  useEffect(() => {
+    if (request.status !== "approved" || request.target_type !== "tournament" || !request.target_id || !origin) {
+      setHref("");
+      return;
+    }
+    let cancelled = false;
+    async function buildHref() {
+      const fallbackCode = tournamentInviteCode(activeTournament, request);
+      let joinUrl = fallbackCode ? `${origin}/?join=${encodeURIComponent(fallbackCode)}` : "";
+      try {
+        const response = await fetch("/api/invite-links", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ kind: "tournament_team", tournamentId: request.target_id })
+        });
+        const result = (await response.json()) as { invite?: { code?: string }; error?: string };
+        if (response.ok && result.invite?.code) {
+          joinUrl = `${origin}/i/${encodeURIComponent(result.invite.code)}`;
+        }
+      } catch {
+        // Keep approved-payment invites available if token creation has a transient error.
+      }
+      if (!joinUrl) return;
+      const title = request.title.replace(/^(Mundial|Torneo) barrial - /, "");
+      const text = `Te invito a jugar ${title} en Fulbito Arena. Entra a ${joinUrl}, crea o elegi tu equipo y carga el plantel para sumarte a la copa.`;
+      if (!cancelled) setHref(whatsappShareHref(text));
+    }
+    buildHref();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTournament, origin, request]);
+
+  if (!href) return null;
+  return <a href={href} rel="noreferrer" target="_blank">Invitar equipos</a>;
+}
+
+type UserMenuProps = {
+  user: ArenaData["user"];
+  configured: boolean;
+  team?: ArenaTeam | null;
+  activeTournament: ArenaTournament | null;
+  paymentRequests: PaymentRequest[];
+  entitlements: AccountEntitlement[];
+  venues: ArenaVenue[];
+  supportTickets: SupportTicket[];
+  supportMessages: SupportMessage[];
+  userNotifications: UserNotification[];
+  onLogin: () => void;
+  loginPending?: boolean;
+};
+
+export function UserMenu({
+  user,
+  configured,
+  team,
+  activeTournament,
+  paymentRequests,
+  entitlements,
+  venues,
+  supportTickets,
+  supportMessages,
+  userNotifications,
+  onLogin,
+  loginPending = false
+}: UserMenuProps) {
+  const [open, setOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
+  const [subscriptionsOpen, setSubscriptionsOpen] = useState(false);
+  const [audioMuted, setAudioMuted] = useState(false);
+  const [origin, setOrigin] = useState("");
+  const ownInitialRequests = useMemo(() => paymentRequests.filter((request) => !user || request.requester_id === user.id), [paymentRequests, user?.id]);
+  const [menuRequests, setMenuRequests] = useState(ownInitialRequests);
+  const freshRequests = useMemo(() => menuRequests.filter((request) => isFreshNotification(request)), [menuRequests]);
+  const visibleUserNotifications = useMemo(() => userNotifications.filter(isNotificationVisible), [userNotifications]);
+  const renewalNotices = useMemo(() => {
+    if (!user) return [];
+    return entitlements
+      .filter((entitlement) => entitlement.owner_id === user.id)
+      .map((entitlement) => {
+        const days = entitlementDaysRemaining(entitlement);
+        if (days === null) return null;
+        const title = entitlementNoticeTitle(entitlement);
+        if (days > 0 && days <= 3) {
+          return {
+            id: `renewal-${entitlement.id}`,
+            status: "pending_review" as PaymentRequest["status"],
+            label: "Vence pronto",
+            title: `${title} vence en ${days} dia${days === 1 ? "" : "s"}`,
+            body: "Podes renovarlo con una promo activa desde la pantalla correspondiente.",
+            href: "",
+            actionLabel: ""
+          };
+        }
+        if (days <= 0) {
+          return {
+            id: `expired-${entitlement.id}`,
+            status: "rejected" as PaymentRequest["status"],
+            label: "Beneficio pausado",
+            title: `${title} sin renovar`,
+            body: "No se recibio el pago de renovacion. Tus datos quedan guardados, pero los beneficios Pro quedan bloqueados hasta renovar.",
+            href: "",
+            actionLabel: ""
+          };
+        }
+        return null;
+      })
+      .filter(Boolean) as Array<{ id: string; status: PaymentRequest["status"]; label: string; title: string; body: string; href: string; actionLabel: string }>;
+  }, [entitlements, user]);
+  const approvedCount = freshRequests.filter((request) => request.status === "approved").length;
+  const pendingCount = freshRequests.filter((request) => request.status === "pending_review").length;
+  const userNotificationCount = visibleUserNotifications.filter((notification) => notification.status === "unread").length;
+  const latestRequests = freshRequests;
+  const approvedTournamentRequests = freshRequests.filter((request) => request.status === "approved" && request.target_type === "tournament");
+  const totalNotificationCount = approvedCount + pendingCount + userNotificationCount + renewalNotices.length;
+  const ownsVenue = useMemo(() => Boolean(user && venues.some((venue) => venue.owner_id === user.id)), [user, venues]);
+
+  useEffect(() => {
+    setupFulbitoAudioFeedback();
+    setAudioMuted(isAudioFeedbackMuted());
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    setOrigin(window.location.origin);
+    const storageKey = `fulbito-approved-count-${user.id}`;
+    const previous = Number(window.localStorage.getItem(storageKey) || approvedCount);
+    if (approvedCount > previous) playFulbitoCue("approval");
+    window.localStorage.setItem(storageKey, String(approvedCount));
+  }, [approvedCount, user]);
+
+  useEffect(() => {
+    setMenuRequests(ownInitialRequests);
+  }, [ownInitialRequests]);
+
+  useEffect(() => {
+    if (!user) return;
+    const currentUserId = user.id;
+    let mounted = true;
+
+    function handleCreated(event: Event) {
+      const request = (event as CustomEvent<PaymentRequest>).detail;
+      if (!request) return;
+      if (request.requester_id !== currentUserId) return;
+      setMenuRequests((current) => [request, ...current.filter((item) => item.id !== request.id)]);
+      setNotificationsOpen(true);
+      setOpen(false);
+      playFulbitoCue(request.status === "approved" ? "approval" : "notice");
+    }
+
+    async function refreshRequests() {
+      const supabase = await getBrowserSupabaseClient();
+      const { data: nextRequests } = await supabase
+        .from("payment_requests")
+        .select("*")
+        .eq("requester_id", currentUserId)
+        .order("created_at", { ascending: false })
+        .limit(40);
+      if (mounted && nextRequests) setMenuRequests(nextRequests as PaymentRequest[]);
+    }
+
+    window.addEventListener("fulbito:payment-request-created", handleCreated);
+    const interval = window.setInterval(refreshRequests, 30000);
+    return () => {
+      mounted = false;
+      window.removeEventListener("fulbito:payment-request-created", handleCreated);
+      window.clearInterval(interval);
+    };
+  }, [user]);
+
+  async function logout() {
+    const supabase = await getBrowserSupabaseClient();
+    await supabase.auth.signOut({ scope: "local" });
+    window.location.href = "/";
+  }
+
+  function toggleAudio() {
+    const nextMuted = !audioMuted;
+    setAudioFeedbackMuted(nextMuted);
+    setAudioMuted(nextMuted);
+    if (!nextMuted) playFulbitoCue("tap", { force: true });
+  }
+
+  if (!user) {
+    return (
+      <GoogleSignInButton
+        aria-label="Entrar con Google"
+        className="top-auth top-auth--login"
+        disabled={!configured}
+        loading={loginPending}
+        onClick={onLogin}
+        size="compact"
+      >
+        Continuar con Google
+      </GoogleSignInButton>
+    );
+  }
+
+  return (
+    <div className="top-user-menu top-user-menu--with-notifications">
+      <button
+        aria-label="Abrir soporte"
+        className="top-support-button"
+        onClick={() => {
+          setSupportOpen(true);
+          setNotificationsOpen(false);
+          setOpen(false);
+        }}
+        type="button"
+      >
+        <LifeBuoy size={18} />
+      </button>
+      <button
+        aria-expanded={notificationsOpen}
+        aria-label="Abrir notificaciones"
+        className={`top-notification-button ${approvedCount || userNotificationCount ? "is-approved" : pendingCount || renewalNotices.length ? "is-pending" : ""}`}
+        onClick={() => {
+          setNotificationsOpen((current) => !current);
+          setOpen(false);
+        }}
+        type="button"
+      >
+        <BellRing size={17} />
+        {totalNotificationCount > 0 ? <span>{totalNotificationCount}</span> : null}
+      </button>
+      <button
+        aria-expanded={open}
+        aria-label="Abrir menu de cuenta"
+        className="top-user-avatar"
+        onClick={() => {
+          setOpen((current) => !current);
+          setNotificationsOpen(false);
+        }}
+        type="button"
+      >
+        {user.avatarUrl ? <img alt={`Cuenta de ${user.name ?? "Google"}`} src={user.avatarUrl} /> : <span>{user.name?.[0] ?? "F"}</span>}
+      </button>
+      {notificationsOpen ? (
+        <div className="top-notification-popover">
+          <header>
+            <strong>Notificaciones</strong>
+            <small>{approvedCount ? "Hay beneficios aprobados." : pendingCount ? "Tenes comprobantes en revision." : visibleUserNotifications.length ? "Tenes avisos del administrador." : renewalNotices.length ? "Hay vencimientos para revisar." : "Sin novedades."}</small>
+          </header>
+          {visibleUserNotifications.length || renewalNotices.length || latestRequests.length ? (
+            <div className="notification-list">
+              {visibleUserNotifications.map((notification) => (
+                <article className={`notification-item notification-item--${notification.priority === "high" ? "approved" : "pending_review"}`} key={notification.id}>
+                  <span>{notification.notification_type.replaceAll("_", " ")}</span>
+                  <strong>{notification.title}</strong>
+                  <small>{notification.body}</small>
+                  {notification.action_url ? <a href={notification.action_url}>Abrir</a> : null}
+                </article>
+              ))}
+              {renewalNotices.map((notice) => (
+                <article className={`notification-item notification-item--${notice.status}`} key={notice.id}>
+                  <span>{notice.label}</span>
+                  <strong>{notice.title}</strong>
+                  <small>{notice.body}</small>
+                </article>
+              ))}
+              {latestRequests.map((request) => (
+                <article className={`notification-item notification-item--${request.status}`} key={request.id}>
+                  <span>{statusLabel(request.status)}</span>
+                  <strong>{request.title}</strong>
+                  <small>{paymentRequestNotificationBody(request)}</small>
+                  <ApprovedTournamentInviteAction activeTournament={activeTournament} origin={origin} request={request} />
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p>Todavia no hay comprobantes ni activaciones.</p>
+          )}
+          {approvedTournamentRequests.length ? <small className="notification-hint">Cada invitacion lleva a los equipos a esta misma copa.</small> : null}
+        </div>
+      ) : null}
+      {open ? (
+        <div className="top-user-popover">
+          <div>
+            {user.avatarUrl ? <img alt="" src={user.avatarUrl} /> : <span>{user.name?.[0] ?? "F"}</span>}
+            <div>
+              <strong>{user.name ?? "Usuario"}</strong>
+              <small>{team ? `Mi equipo: ${team.name}` : user.email ?? "Google conectado"}</small>
+            </div>
+          </div>
+          <button onClick={logout} type="button">
+            <LogOut size={16} />
+            Salir
+          </button>
+          <button onClick={toggleAudio} type="button">
+            {audioMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+            {audioMuted ? "Audio silenciado" : "Audio activado"}
+          </button>
+          {hasAllowedAdminAccess(user.roles, user.email) ? (
+            <button onClick={() => { window.location.href = "/admin"; }} type="button">
+              <ShieldCheck size={16} />
+              Panel admin
+            </button>
+          ) : null}
+          {ownsVenue ? (
+            <button onClick={() => { window.location.href = "/mis-canchas"; }} type="button">
+              <MapPinned size={16} />
+              Mis canchas
+            </button>
+          ) : null}
+          <button
+            onClick={() => {
+              setOpen(false);
+              setNotificationsOpen(false);
+              try {
+                window.sessionStorage.setItem("fulbito:pro-benefits:auto-open", "1");
+              } catch {
+                // Continue with the event when storage is unavailable.
+              }
+              window.dispatchEvent(new Event("fulbito:open-pro-benefits"));
+            }}
+            type="button"
+          >
+            <BadgeCheck size={16} />
+            Mis beneficios Pro
+          </button>
+          <button onClick={() => { setSupportOpen(true); setOpen(false); }} type="button">
+            <LifeBuoy size={16} />
+            Soporte
+          </button>
+          <nav className="top-user-legal-links" aria-label="Documentos legales">
+            <a href="/privacidad">Privacidad</a>
+            <a href="/terminos">Terminos</a>
+            <a href="/responsabilidad">Responsabilidad</a>
+          </nav>
+        </div>
+      ) : null}
+      {supportOpen ? (
+        <SupportPanel
+          entitlements={entitlements}
+          onClose={() => setSupportOpen(false)}
+          supportMessages={supportMessages}
+          supportTickets={supportTickets}
+          user={user}
+          venues={venues}
+        />
+      ) : null}
+      {subscriptionsOpen ? (
+        <SubscriptionPanel
+          activeTournament={activeTournament}
+          entitlements={entitlements}
+          onClose={() => setSubscriptionsOpen(false)}
+          paymentRequests={menuRequests}
+          team={team}
+          user={user}
+          venues={venues}
+        />
+      ) : null}
+    </div>
+  );
+}

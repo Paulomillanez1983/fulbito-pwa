@@ -1,0 +1,56 @@
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "allowJs": false,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": [
+        "./*"
+      ]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+    ".next-match-flow-fix/types/**/*.ts",
+    ".next-match-flow-fix/dev/types/**/*.ts",
+    ".next-phone-flow-fix/types/**/*.ts",
+    ".next-phone-flow-fix/dev/types/**/*.ts",
+    ".next-phone-flow-fix-2/types/**/*.ts",
+    ".next-phone-flow-fix-2/dev/types/**/*.ts",
+    ".next-phone-flow-fix-3/types/**/*.ts",
+    ".next-phone-flow-fix-3/dev/types/**/*.ts",
+    ".next-broadcast-split/types/**/*.ts",
+    ".next-broadcast-split/dev/types/**/*.ts",
+    ".next-broadcast-split-2/types/**/*.ts",
+    ".next-broadcast-split-2/dev/types/**/*.ts",
+    ".next-broadcast-destination-fix/types/**/*.ts",
+    ".next-broadcast-destination-fix/dev/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "**/*-LAPTOP-CQ20EVLH.*"
+  ]
+}

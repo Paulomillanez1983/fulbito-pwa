@@ -1,0 +1,150 @@
+"use client";
+
+import { ChevronRight, ExternalLink, MapPinned, X } from "lucide-react";
+import type { ArenaVenue } from "@/lib/types";
+import { venueSurfaceSummary } from "@/lib/venue-options";
+import {
+  venueAddressLine,
+  venueCardImage,
+  venueGallery,
+  venueHeroImage,
+  venueIsPro,
+  venueLogoImage,
+  venueMapsUrl,
+  venueModePriceItems,
+  venuePhoneLabel,
+  venuePriceSummary,
+  venueWhatsappUrl
+} from "@/lib/venues/public-venue";
+
+export function VenueRow({ venue, onOpen }: { venue: ArenaVenue; onOpen: () => void }) {
+  const gallery = venueGallery(venue);
+  const cardImage = venueCardImage(venue);
+  const logoImage = venueLogoImage(venue);
+  const ghostImage = venueHeroImage(venue) || cardImage;
+  const pro = venueIsPro(venue);
+  const modePrices = venueModePriceItems(venue).slice(0, 3);
+  return (
+    <button className={`venue-row venue-row--button ${pro ? "venue-row--pro" : "venue-row--free"}`} onClick={onOpen} type="button">
+      {ghostImage ? <img alt="" className="venue-row__ghost" src={ghostImage} /> : null}
+      <span className="venue-row__photo">
+        {logoImage ? <img alt="" src={logoImage} /> : <MapPinned size={18} />}
+      </span>
+      <div className="venue-row__main">
+        <span className="venue-row__badge">{pro ? "Cancha partner" : "Sede gratis"}</span>
+        <strong>{venue.name}</strong>
+        <span>{venueAddressLine(venue)}</span>
+        <div className="venue-row__chips">
+          {modePrices.map((item) => <i key={item.mode}>{item.label} {item.price}</i>)}
+          {venue.phone ? <i>WhatsApp</i> : null}
+          {gallery.length ? <i>{gallery.length} fotos</i> : null}
+        </div>
+      </div>
+      <b>{venuePriceSummary(venue)}<small>{venue.price_per_hour ? "por hora" : pro ? "precio pro" : "gratis"}</small></b>
+      <ChevronRight size={17} />
+    </button>
+  );
+}
+
+export function VenueSpotlight({ venue }: { venue?: ArenaVenue }) {
+  if (!venue) return null;
+  const whatsappUrl = venueWhatsappUrl(venue.phone);
+  const gallery = venueGallery(venue);
+  const heroImage = venueHeroImage(venue);
+  const mapsUrl = venueMapsUrl(venue);
+  const pro = venueIsPro(venue);
+  const modePrices = venueModePriceItems(venue);
+  return (
+    <section className={`venue-spotlight ${gallery.length ? "venue-spotlight--with-gallery" : ""} ${pro ? "venue-spotlight--pro" : "venue-spotlight--free"}`} id="venue-spotlight">
+      {heroImage ? <img alt="" className="venue-spotlight__backdrop" src={heroImage} /> : null}
+      <div className="venue-spotlight__hero" aria-label={`Fotos de ${venue.name}`}>
+        {heroImage ? <img alt="" src={heroImage} /> : <MapPinned size={34} />}
+        <span>{pro ? "Cancha destacada" : "Sede registrada"}</span>
+        {gallery.length > 1 ? (
+          <div className="venue-spotlight__thumbs">
+            {gallery.slice(0, 5).map((photo, index) => <img alt="" key={`${photo}-${index}`} src={photo} />)}
+          </div>
+        ) : null}
+      </div>
+      <div className="venue-spotlight__body">
+        <span>{venue.status === "verified" ? "Cancha verificada" : pro ? "Cancha PRO" : "Cancha gratis"}</span>
+        <h2>{venue.name}</h2>
+        <p>{venueAddressLine(venue)}</p>
+        <div className="venue-spotlight__details">
+          <small>{venueSurfaceSummary(venue.field_modes, venue.surface)}</small>
+          <small>{venue.open_hours ?? "Horario a cargar"}</small>
+          <small>{venuePhoneLabel(venue)}</small>
+        </div>
+        <div className="venue-spotlight__prices">
+          {modePrices.map((item) => (
+            <span key={item.mode}>
+              <b>{item.label}</b>
+              <small>{item.price}</small>
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="venue-spotlight__cta">
+        <strong>{venuePriceSummary(venue)}<small>{venue.price_per_hour ? "por hora" : "precio"}</small></strong>
+        <div>
+          {whatsappUrl ? <a className="venue-contact-link" href={whatsappUrl} rel="noreferrer" target="_blank">Consultar turno</a> : null}
+          {mapsUrl ? <a className="venue-map-link" href={mapsUrl} rel="noreferrer" target="_blank">Abrir en Maps <ExternalLink size={14} /></a> : null}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function VenueMapPreview({
+  onClose,
+  onOpen,
+  venue
+}: {
+  onClose: () => void;
+  onOpen: () => void;
+  venue: ArenaVenue;
+}) {
+  const gallery = venueGallery(venue);
+  const heroImage = venueHeroImage(venue);
+  const logoImage = venueLogoImage(venue);
+  const whatsappUrl = venueWhatsappUrl(venue.phone);
+  const mapsUrl = venueMapsUrl(venue);
+  const modePrices = venueModePriceItems(venue).slice(0, 3);
+  const heroPhotos = gallery.length ? gallery.slice(0, 3) : heroImage ? [heroImage] : [];
+
+  return (
+    <section className="venue-map-popover" aria-live="polite">
+      {heroImage ? <img alt="" className="venue-map-popover__backdrop" src={heroImage} /> : null}
+      <button className="venue-map-popover__close" onClick={onClose} type="button" aria-label="Cerrar vista previa">
+        <X size={16} />
+      </button>
+      <div className="venue-map-popover__media" aria-label={`Vista previa de ${venue.name}`}>
+        {heroPhotos.length ? (
+          <div className="venue-map-popover__photos">
+            {heroPhotos.map((photo, index) => <img alt="" key={`${photo}-${index}`} src={photo} />)}
+          </div>
+        ) : (
+          <div className="venue-map-popover__field">
+            <MapPinned size={34} />
+          </div>
+        )}
+        <span className="venue-map-popover__crest">
+          {logoImage ? <img alt="" src={logoImage} /> : venue.name.slice(0, 2).toUpperCase()}
+        </span>
+      </div>
+      <div className="venue-map-popover__body">
+        <span>{venueIsPro(venue) ? "Cancha PRO cercana" : "Sede cercana"}</span>
+        <strong>{venue.name}</strong>
+        <small>{venueAddressLine(venue)}</small>
+        <div className="venue-map-popover__chips">
+          {modePrices.map((item) => <b key={item.mode}>{item.label} <i>{item.price}</i></b>)}
+        </div>
+      </div>
+      <div className="venue-map-popover__actions">
+        {whatsappUrl ? <a href={whatsappUrl} rel="noreferrer" target="_blank">Consultar</a> : null}
+        {mapsUrl ? <a href={mapsUrl} rel="noreferrer" target="_blank">Maps <ExternalLink size={13} /></a> : null}
+        <button onClick={onOpen} type="button">Ver ficha</button>
+      </div>
+    </section>
+  );
+}

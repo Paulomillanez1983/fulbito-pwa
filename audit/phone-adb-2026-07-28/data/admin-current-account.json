@@ -1,0 +1,1169 @@
+﻿{
+  "activePage": {
+    "index": 0,
+    "url": "https://fulbito-pwa.vercel.app/admin",
+    "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+    "visibility": "visible",
+    "viewport": null
+  },
+  "openPages": [
+    {
+      "index": 0,
+      "url": "https://fulbito-pwa.vercel.app/app?tab=venues",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "visibility": "visible"
+    },
+    {
+      "index": 1,
+      "url": "https://fulbito-pwa.vercel.app/app?tab=venues",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "visibility": "visible"
+    }
+  ],
+  "mode": "admin",
+  "headings": [
+    {
+      "text": "Operaciones Fulbito",
+      "level": "h1"
+    },
+    {
+      "text": "Estado comercial en tiempo real",
+      "level": "h2"
+    },
+    {
+      "text": "Consultas de usuarios Pro y canchas",
+      "level": "h2"
+    },
+    {
+      "text": "Aceptacion de terminos",
+      "level": "h2"
+    },
+    {
+      "text": "Comprobantes y chat interno",
+      "level": "h2"
+    },
+    {
+      "text": "Resultados oficiales",
+      "level": "h2"
+    },
+    {
+      "text": "Los Pibes FC 2 - 3 La Cantera",
+      "level": "h2"
+    },
+    {
+      "text": "Links, permisos y auditoria",
+      "level": "h2"
+    },
+    {
+      "text": "Menores, consentimientos y aprobacion",
+      "level": "h3"
+    },
+    {
+      "text": "Habilitar torneos",
+      "level": "h3"
+    },
+    {
+      "text": "Vivos y links",
+      "level": "h3"
+    },
+    {
+      "text": "Cupos y sanciones Live",
+      "level": "h3"
+    },
+    {
+      "text": "Carteleria LED y Sponsor Splash",
+      "level": "h2"
+    },
+    {
+      "text": "Equipos, usuarios e inscripciones",
+      "level": "h2"
+    }
+  ],
+  "controls": [
+    {
+      "tag": "a",
+      "text": "FAFulbito ArenaPanel admin",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://fulbito-pwa.vercel.app/"
+    },
+    {
+      "tag": "a",
+      "text": "Torneos",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://fulbito-pwa.vercel.app/admin/torneos"
+    },
+    {
+      "tag": "a",
+      "text": "Precios",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://fulbito-pwa.vercel.app/admin/precios"
+    },
+    {
+      "tag": "a",
+      "text": "Publicidad",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://fulbito-pwa.vercel.app/admin/publicidad"
+    },
+    {
+      "tag": "a",
+      "text": "Canchas",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://fulbito-pwa.vercel.app/admin/canchas"
+    },
+    {
+      "tag": "a",
+      "text": "Ver app",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://fulbito-pwa.vercel.app/app"
+    },
+    {
+      "tag": "button",
+      "text": "ADM",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "a",
+      "text": "Monitor pagos",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://fulbito-pwa.vercel.app/admin#monitor-pagos"
+    },
+    {
+      "tag": "a",
+      "text": "Revisar pagos",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://fulbito-pwa.vercel.app/admin#pagos"
+    },
+    {
+      "tag": "a",
+      "text": "Soporte",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://fulbito-pwa.vercel.app/admin#soporte"
+    },
+    {
+      "tag": "a",
+      "text": "Validar resultados",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://fulbito-pwa.vercel.app/admin#resultados"
+    },
+    {
+      "tag": "a",
+      "text": "Panel torneos",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://fulbito-pwa.vercel.app/admin/torneos"
+    },
+    {
+      "tag": "a",
+      "text": "Panel precios",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://fulbito-pwa.vercel.app/admin/precios"
+    },
+    {
+      "tag": "a",
+      "text": "Panel publicidad",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://fulbito-pwa.vercel.app/admin/publicidad"
+    },
+    {
+      "tag": "a",
+      "text": "Panel canchas",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://fulbito-pwa.vercel.app/admin/canchas"
+    },
+    {
+      "tag": "button",
+      "text": "Reconciliar Mercado Pago ahora",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "a",
+      "text": "MonitorPagos y MP",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://fulbito-pwa.vercel.app/admin#monitor-pagos"
+    },
+    {
+      "tag": "a",
+      "text": "Pagos0 pendientes",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://fulbito-pwa.vercel.app/admin#pagos"
+    },
+    {
+      "tag": "a",
+      "text": "Soporte0 abiertos",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://fulbito-pwa.vercel.app/admin#soporte"
+    },
+    {
+      "tag": "a",
+      "text": "Legales8 aceptaciones",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://fulbito-pwa.vercel.app/admin#legales"
+    },
+    {
+      "tag": "a",
+      "text": "Resultados0 por validar",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://fulbito-pwa.vercel.app/admin#resultados"
+    },
+    {
+      "tag": "a",
+      "text": "Torneos5 copas",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://fulbito-pwa.vercel.app/admin/torneos"
+    },
+    {
+      "tag": "a",
+      "text": "Fulbito Live0 activos",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://fulbito-pwa.vercel.app/admin#live"
+    },
+    {
+      "tag": "a",
+      "text": "Publicidad3 activas",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://fulbito-pwa.vercel.app/admin/publicidad"
+    },
+    {
+      "tag": "a",
+      "text": "CanchasMapa y Pro",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://fulbito-pwa.vercel.app/admin/canchas"
+    },
+    {
+      "tag": "a",
+      "text": "PreciosPromos y renovacion",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://fulbito-pwa.vercel.app/admin/precios"
+    },
+    {
+      "tag": "a",
+      "text": "Clubes18 equipos",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://fulbito-pwa.vercel.app/admin#clubes"
+    },
+    {
+      "tag": "button",
+      "text": "Abiertos0",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "En proceso0",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Resueltos0",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Cerrados1",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Todos1",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "ariaLabel": "Pagina anterior",
+      "name": null,
+      "type": "button",
+      "disabled": true,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "ariaLabel": "Pagina siguiente",
+      "name": null,
+      "type": "button",
+      "disabled": true,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "ariaLabel": "Pagina anterior",
+      "name": null,
+      "type": "button",
+      "disabled": true,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "ariaLabel": "Pagina siguiente",
+      "name": null,
+      "type": "button",
+      "disabled": true,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": null,
+      "type": "search",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Pendientes0",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Aprobados1",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Rechazados0",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Cancelados10",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Bloqueados0",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Todos11",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "ariaLabel": "Pagina anterior",
+      "name": null,
+      "type": "button",
+      "disabled": true,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "ariaLabel": "Pagina siguiente",
+      "name": null,
+      "type": "button",
+      "disabled": true,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "ariaLabel": "Pagina anterior",
+      "name": null,
+      "type": "button",
+      "disabled": true,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "ariaLabel": "Pagina siguiente",
+      "name": null,
+      "type": "button",
+      "disabled": true,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Aprobar resultado",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": true,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Rechazar",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "a",
+      "text": "Abrir canal",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://www.youtube.com/@FulbitoLIVE"
+    },
+    {
+      "tag": "a",
+      "text": "Abrir canal",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://www.youtube.com/@fulbitolatam"
+    },
+    {
+      "tag": "a",
+      "text": "Abrir canal",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "https://kick.com/fulbitolatam"
+    },
+    {
+      "tag": "button",
+      "text": "Rehabilitar",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Rehabilitar",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Rehabilitar",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Rehabilitar",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Habilitar Live",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": "Maximo por dia",
+      "name": "maxStreamsPerDay",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": "Maximo por semana",
+      "name": "maxStreamsPerWeek",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "select",
+      "text": "ActivoSuspendidoVencido",
+      "ariaLabel": null,
+      "name": "status",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Guardar",
+      "ariaLabel": null,
+      "name": null,
+      "type": "submit",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": "Maximo por dia",
+      "name": "maxStreamsPerDay",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": "Maximo por semana",
+      "name": "maxStreamsPerWeek",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "select",
+      "text": "ActivoSuspendidoVencido",
+      "ariaLabel": null,
+      "name": "status",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Guardar",
+      "ariaLabel": null,
+      "name": null,
+      "type": "submit",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": "Maximo por dia",
+      "name": "maxStreamsPerDay",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": "Maximo por semana",
+      "name": "maxStreamsPerWeek",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "select",
+      "text": "ActivoSuspendidoVencido",
+      "ariaLabel": null,
+      "name": "status",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Guardar",
+      "ariaLabel": null,
+      "name": null,
+      "type": "submit",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": "Maximo por dia",
+      "name": "maxStreamsPerDay",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": "Maximo por semana",
+      "name": "maxStreamsPerWeek",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "select",
+      "text": "ActivoSuspendidoVencido",
+      "ariaLabel": null,
+      "name": "status",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Guardar",
+      "ariaLabel": null,
+      "name": null,
+      "type": "submit",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "advertiserName",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "headline",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "body",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "targetUrl",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "select",
+      "text": "LED + pantalla completaSolo LEDSolo Sponsor Splash",
+      "ariaLabel": null,
+      "name": "placement",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "select",
+      "text": "Local 50 kmNacional / tienda online",
+      "ariaLabel": null,
+      "name": "scope",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "select",
+      "text": "ActivaPendientePausadaRechazadaVencida",
+      "ariaLabel": null,
+      "name": "status",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "latitude",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "longitude",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "radiusKm",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "splashFrequencyHours",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "splashCloseAfterSeconds",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "splashCtaLabel",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "splashCreativeScale",
+      "type": "range",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "select",
+      "text": "Animacion estadioZoom suavePulso brillantePaneo lateralSin animacion",
+      "ariaLabel": null,
+      "name": "splashCreativeAnimation",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "select",
+      "text": "Silbato estadio - Silbato doble, golpe grave, tribuna y eco corto.Doble silbato arbitro - Dos pitazos secos para llamar la atencion rapido.A",
+      "ariaLabel": null,
+      "name": "splashSoundVariant",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "sortOrder",
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "splashEnabled",
+      "type": "checkbox",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "logoFile",
+      "type": "file",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "logoFileFrameShape",
+      "type": "hidden",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "logoFileFrameZoom",
+      "type": "hidden",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "logoFileFrameX",
+      "type": "hidden",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "logoFileFrameY",
+      "type": "hidden",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "startsAt",
+      "type": "datetime-local",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": "endsAt",
+      "type": "datetime-local",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Publicar sponsor",
+      "ariaLabel": null,
+      "name": null,
+      "type": "submit",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "ariaLabel": "Pagina anterior",
+      "name": null,
+      "type": "button",
+      "disabled": true,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "ariaLabel": "Pagina siguiente",
+      "name": null,
+      "type": "button",
+      "disabled": true,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Activar",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": true,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Pausar",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Editar",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Eliminar",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Activar",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": true,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Pausar",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Editar",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Eliminar",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Activar",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": true,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Pausar",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Editar",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Eliminar",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "ariaLabel": "Pagina anterior",
+      "name": null,
+      "type": "button",
+      "disabled": true,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "ariaLabel": "Pagina siguiente",
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    }
+  ],
+  "bodyText": "FA\nFULBITO ARENA\nPANEL ADMIN\nAdmin activo\nTORNEOS\nPRECIOS\nPUBLICIDAD\nCANCHAS\nVER APP\nADM\nCENTRAL DE MANDO\nOPERACIONES FULBITO\n\nControla pagos, soporte, resultados, torneos, canchas y publicidad desde una sola vista.\n\nMonitor pagos\nRevisar pagos\nSoporte\nValidar resultados\nPanel torneos\nPanel precios\nPanel publicidad\nPanel canchas\n0\nComprobantes pendientes\n0\nResultados por validar\n0\nVivos o pruebas activas\n0\nClubes con Equipo Pro\n0\nUsuarios bloqueados\n$ 14.999\nIngresos activados\nMonitor\nPagos y MP\nPagos\n0 pendientes\nSoporte\n0 abiertos\nLegales\n8 aceptaciones\nResultados\n0 por validar\nTorneos\n5 copas\nFulbito Live\n0 activos\nPublicidad\n3 activas\nCanchas\nMapa y Pro\nPrecios\nPromos y renovacion\nClubes\n18 equipos\nFULBITO LIVE\nLinks, permisos y auditoria\n\nFulbito no aloja video: solo guarda metadatos, links YouTube/Kick/externos, permisos, sponsor y estado.\n\n0\nEn vivo/prueba\n0\nActivos o programados\n3\nPermisos activos\n0\nConsentimientos pendientes\n0\nRevisiones menores\nFulbito TV\nYouTube / @FulbitoLIVE / active\nAbrir canal\nFulbito LATAM\nYouTube / @fulbitolatam / active\nAbrir canal\nFulbitoLatam Kick\nKick / fulbitolatam / active\nAbrir canal\nMenores, consentimientos y aprobacion\nNo hay transmisiones con menores pendientes.\nCuando un vivo o amistoso declare menores, aparece aca para consentimiento y aprobacion.\nHabilitar torneos\nCbs\n5v5 / registration / Paulo Millanez\nACTIVE\nRehabilitar\naffff\n5v5 / registration / Paulo Millanez\nACTIVE\nRehabilitar\ndoña nana\n7v7 / registration / Leonel Sanabria\nACTIVE\nRehabilitar\nCopa Custom Arguello\n5v5 / registration / Voltex\nEXPIRED\nRehabilitar\nFulbito Arena Apertura\n7v7 / active / Sin organizador visible\nSIN LIVE\nHabilitar Live\nVivos y links\nNo hay transmisiones creadas.\nCuando un organizador habilitado cree un vivo, aparece aca.\nCupos y sanciones Live\ndoña nana\nLeonel Sanabria / external si / oficial si\nActivo\nSuspendido\nVencido\nGuardar\naffff\nPaulo Millanez / external si / oficial si\nActivo\nSuspendido\nVencido\nGuardar\nCbs\nPaulo Millanez / external si / oficial si\nActivo\nSuspendido\nVencido\nGuardar\nCopa Custom Arguello\nVoltex / external si / oficial si\nActivo\nSuspendido\nVencido\nGuardar",
+  "consoleErrors": [],
+  "pageErrors": [],
+  "screenshotPath": "C:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\\audit\\phone-adb-2026-07-28\\admin-current-account.png",
+  "screenshotError": "page.screenshot: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - taking page screenshot\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n"
+}

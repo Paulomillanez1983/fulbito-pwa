@@ -1,0 +1,374 @@
+{
+  "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+  "url": "https://fulbito-pwa.vercel.app/app?tab=squad",
+  "bodyText": "FULBITO ARENA\nONLINE\n4\nPANEL DEL CLUB\nEQUIPO\n\nRayo: toca un jugador para ver su card o usa los botones para gestionar formacion, suplentes e invitaciones.\n\nTitulares\nFormacion\nSuplentes\nInvitar\nEditar club\n\nSUPLENTES: BANCO.\n\nENTRADA DE JUGADOR\nTu ficha ya esta en el plantel\nFutbol 5: 5 titulares + 5 suplentes. Una cuenta, una ficha por club. Solo vos podes editar tu ficha.\nLorenzo\n#11 / Lolo / Delantero\nEDITAR MI FICHA\nEDITAR\nRayo\nTOCA UN PUESTO Y CARGA JUGADOR\n5v5\n7v7\n11v11\n3-2-1\nEquilibrada\n2-3-1\nPosesion\n2-2-2\nAtaque\n10\nUnico\n1\nLolo\n7\nGruñon\n7\nElo\n3\nMax\n11\nPupi\n11\nLolo\nSUPLENTES Y CAMBIOS\nRayo\n7/10 jugadores / Equipo gratis\nSuplentes\n0/5\n\nSin suplentes cargados.\n\nInvitar jugadores por WhatsApp\nInvitar jugadores\nFutbol 5: 5 titulares + 5 suplentes\nEDITAR PLANTEL\nLorenzo\n#1 / Delantero / 0 goles / Capitan\nCapitan\nQuitar\nMaximo\n#3 / MP / 0 goles\nHacer capitan\nQuitar\nChimu\n#7 / Delantero / 0 goles\nHacer capitan\nQuitar\nJuan Cruz\n#7 / Delantero / 0 goles\nHacer capitan\nQuitar\nUnicornio\n#10 / Mp / 0 goles\nHacer capitan\nQuitar\nPaulo Millanez\n#11 / Delantero / 0 goles\nHacer capitan\nQuitar\nLorenzo\n#11 / Delantero / 0 goles\nHacer capitan\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+  "controls": [
+    {
+      "tag": "button",
+      "text": "FULBITO ARENA\nONLINE",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Abrir soporte",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "4",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Abrir menu de cuenta",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Titulares",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Formacion",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Suplentes",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Invitar",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Editar club",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "EDITAR",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "5v5",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "7v7",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "11v11",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "3-2-1\nEquilibrada",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "2-3-1\nPosesion",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "2-2-2\nAtaque",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "10\nUnico",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "1\nLolo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "7\nGruñon",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "7\nElo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "3\nMax",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "11\nPupi",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "11\nLolo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "Invitar jugadores por WhatsApp",
+      "type": "",
+      "href": "whatsapp://send?text=Te%20invito%20a%20sumarte%20a%20Rayo%20en%20Cbs.%20Entra%20a%20https%3A%2F%2Ffulbito-pwa.vercel.app%2Fi%2F39c670bcba294969a3f951ad555a7f59%2C%20carga%20tu%20ficha%20y%20queda%20en%20el%20plantel.%20En%20modo%20gratis%20cargas%20nombre%2C%20dorsal%20y%20apodo%3B%20la%20foto%20se%20habilita%20si%20el%20club%20activa%20Equipo%20Pro.",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "Invitar jugadores",
+      "type": "",
+      "href": "whatsapp://send?text=Te%20invito%20a%20sumarte%20a%20Rayo%20en%20Cbs.%20Entra%20a%20https%3A%2F%2Ffulbito-pwa.vercel.app%2Fi%2F39c670bcba294969a3f951ad555a7f59%2C%20carga%20tu%20ficha%20y%20queda%20en%20el%20plantel.%20En%20modo%20gratis%20cargas%20nombre%2C%20dorsal%20y%20apodo%3B%20la%20foto%20se%20habilita%20si%20el%20club%20activa%20Equipo%20Pro.",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Lorenzo\n#1 / Delantero / 0 goles / Capitan",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Capitan",
+      "type": "button",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "button",
+      "text": "Quitar",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Maximo\n#3 / MP / 0 goles",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Hacer capitan",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Quitar",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Chimu\n#7 / Delantero / 0 goles",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Hacer capitan",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Quitar",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Juan Cruz\n#7 / Delantero / 0 goles",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Hacer capitan",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Quitar",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Unicornio\n#10 / Mp / 0 goles",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Hacer capitan",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Quitar",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Paulo Millanez\n#11 / Delantero / 0 goles",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Hacer capitan",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Quitar",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Lorenzo\n#11 / Delantero / 0 goles",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Hacer capitan",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Inicio",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Partidos",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Torneo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Equipo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Canchas",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    }
+  ],
+  "counts": {
+    "googleButtons": 0,
+    "crearTorneo": 0,
+    "crearAmistoso": 0,
+    "invitarWhatsApp": 0,
+    "linkNoDisponible": 0,
+    "mercadoPago": 0,
+    "youtube": 0,
+    "kick": 0
+  }
+}

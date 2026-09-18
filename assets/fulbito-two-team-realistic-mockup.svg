@@ -1,0 +1,210 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1200" viewBox="0 0 1800 1200" role="img" aria-labelledby="title desc">
+  <title id="title">Fulbito realistic two-team jersey mockup</title>
+  <desc id="desc">Realistic product mockup showing finished Fulbito football jerseys for two teams, with front and back views.</desc>
+  <defs>
+    <path id="shirtPath" d="M118 92 218 36h118l36 62 98 45-52 144-60-24v408c-73 38-181 38-254 0V263l-60 24-52-144Z"/>
+    <clipPath id="shirtClip">
+      <use href="#shirtPath"/>
+    </clipPath>
+    <linearGradient id="studioBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7f3ea"/>
+      <stop offset=".58" stop-color="#ece7dc"/>
+      <stop offset="1" stop-color="#d8d0be"/>
+    </linearGradient>
+    <radialGradient id="floorLight" cx="50%" cy="44%" r="58%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".9"/>
+      <stop offset=".72" stop-color="#f7f3ea" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#d2cabd" stop-opacity=".55"/>
+    </radialGradient>
+    <linearGradient id="darkBody" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b2537"/>
+      <stop offset=".3" stop-color="#070b13"/>
+      <stop offset=".72" stop-color="#020309"/>
+      <stop offset="1" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="lightBody" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fffdf7"/>
+      <stop offset=".52" stop-color="#f8f3e6"/>
+      <stop offset="1" stop-color="#d8d0be"/>
+    </linearGradient>
+    <linearGradient id="goldTrim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff2a9"/>
+      <stop offset=".52" stop-color="#f1c75b"/>
+      <stop offset="1" stop-color="#a16a1e"/>
+    </linearGradient>
+    <linearGradient id="cyanTrim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b9fff2"/>
+      <stop offset=".52" stop-color="#34c9ff"/>
+      <stop offset="1" stop-color="#12683a"/>
+    </linearGradient>
+    <linearGradient id="shirtGloss" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".05"/>
+      <stop offset=".22" stop-color="#ffffff" stop-opacity=".22"/>
+      <stop offset=".48" stop-color="#ffffff" stop-opacity=".02"/>
+      <stop offset=".72" stop-color="#000000" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity=".06"/>
+    </linearGradient>
+    <pattern id="meshDark" width="9" height="9" patternUnits="userSpaceOnUse">
+      <path d="M0 0H9M0 0V9" stroke="#f8f3e6" stroke-opacity=".06" stroke-width="1"/>
+    </pattern>
+    <pattern id="meshLight" width="9" height="9" patternUnits="userSpaceOnUse">
+      <path d="M0 0H9M0 0V9" stroke="#05070d" stroke-opacity=".055" stroke-width="1"/>
+    </pattern>
+    <pattern id="pitchDark" width="76" height="76" patternUnits="userSpaceOnUse">
+      <path d="M0 38H76M38 0V76M0 0 76 76" stroke="#34c9ff" stroke-opacity=".07" stroke-width="2"/>
+    </pattern>
+    <pattern id="pitchLight" width="76" height="76" patternUnits="userSpaceOnUse">
+      <path d="M0 38H76M38 0V76M0 76 76 0" stroke="#12683a" stroke-opacity=".075" stroke-width="2"/>
+    </pattern>
+    <filter id="drop" x="-28%" y="-28%" width="156%" height="156%">
+      <feDropShadow dx="0" dy="28" stdDeviation="22" flood-color="#000000" flood-opacity=".26"/>
+    </filter>
+    <filter id="fabric" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" result="noise"/>
+      <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 .12 0" result="grain"/>
+      <feBlend in="SourceGraphic" in2="grain" mode="overlay"/>
+    </filter>
+    <style>
+      .label { font-family: Inter, Arial, sans-serif; font-weight: 900; letter-spacing: 0; }
+      .small { font-family: Inter, Arial, sans-serif; font-weight: 800; letter-spacing: .12em; }
+      .number { font-family: Arial Black, Inter, Arial, sans-serif; font-weight: 900; }
+    </style>
+  </defs>
+
+  <rect width="1800" height="1200" fill="url(#studioBg)"/>
+  <ellipse cx="780" cy="720" rx="760" ry="350" fill="url(#floorLight)"/>
+  <path d="M0 843C430 790 940 790 1800 854V1200H0Z" fill="#cfc6b7" opacity=".26"/>
+
+  <g transform="translate(72 58)" class="label">
+    <text x="0" y="46" fill="#05070d" font-size="48">FULBITO - MOCKUP REALISTA PARA DOS EQUIPOS</text>
+    <text x="0" y="86" fill="#4c5564" font-size="20" font-weight="800">Vista tipo producto terminado. Sirve para mostrar estilo; el taller debe hacer el molde final sublimable.</text>
+  </g>
+
+  <g transform="translate(88 168)" class="label">
+    <text x="304" y="38" fill="#05070d" font-size="30" text-anchor="middle">EQUIPO A - LOCAL</text>
+    <text x="890" y="38" fill="#05070d" font-size="30" text-anchor="middle">EQUIPO B - VISITANTE</text>
+  </g>
+
+  <g transform="translate(70 250) scale(.82)" filter="url(#drop)">
+    <ellipse cx="280" cy="710" rx="210" ry="36" fill="#000" opacity=".14"/>
+    <g clip-path="url(#shirtClip)" filter="url(#fabric)">
+      <use href="#shirtPath" fill="url(#darkBody)"/>
+      <rect width="540" height="720" fill="url(#pitchDark)"/>
+      <rect width="540" height="720" fill="url(#meshDark)" opacity=".8"/>
+      <path d="M40 566C176 420 300 306 494 169" fill="none" stroke="#34c9ff" stroke-opacity=".82" stroke-width="22"/>
+      <path d="M38 600C190 430 326 318 500 198" fill="none" stroke="url(#goldTrim)" stroke-width="10"/>
+      <path d="M67 520C196 394 324 291 490 150" fill="none" stroke="#fff" stroke-opacity=".065" stroke-width="48"/>
+      <rect width="540" height="720" fill="url(#shirtGloss)" opacity=".72"/>
+      <path d="M92 143 118 92l100-56 36 62-91 120-71 69-52-144Z" fill="url(#goldTrim)" opacity=".93"/>
+      <path d="M372 98l98 45-52 144-71-69-91-120Z" fill="url(#goldTrim)" opacity=".93"/>
+      <path d="M146 120c50 36 98 42 144 0" fill="none" stroke="#fff4b8" stroke-opacity=".28" stroke-width="10"/>
+      <path d="M172 640c64 24 152 24 216 0" fill="none" stroke="#fff" stroke-opacity=".11" stroke-width="8"/>
+      <path d="M145 187c52 54 84 147 88 449M360 187c-52 54-84 147-88 449" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="4"/>
+    </g>
+    <use href="#shirtPath" fill="none" stroke="#8e5f18" stroke-width="4"/>
+    <path d="M218 36c18 47 55 74 99 0" fill="#05070d" stroke="url(#goldTrim)" stroke-width="12"/>
+    <path d="M246 47 276 124 306 47" fill="none" stroke="#f1c75b" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M164 670c73 38 181 38 254 0" fill="none" stroke="url(#goldTrim)" stroke-width="10"/>
+    <g transform="translate(217 178)">
+      <path d="M52 0 104 20v64c0 40-27 69-52 89C27 153 0 124 0 84V20Z" fill="url(#goldTrim)" stroke="#fff4b8" stroke-width="4"/>
+      <path d="M23 33h58v24H48v20h27v23H48v44H23Z" fill="#05070d"/>
+    </g>
+    <text x="280" y="390" fill="#f8f3e6" font-size="37" text-anchor="middle" class="label">FULBITO</text>
+    <text x="280" y="435" fill="#f1c75b" font-size="17" text-anchor="middle" class="small">TU CANCHA</text>
+    <text x="280" y="812" fill="#05070d" font-size="22" text-anchor="middle" class="label">FRENTE</text>
+  </g>
+
+  <g transform="translate(330 250) scale(.82)" filter="url(#drop)">
+    <ellipse cx="280" cy="710" rx="210" ry="36" fill="#000" opacity=".14"/>
+    <g clip-path="url(#shirtClip)" filter="url(#fabric)">
+      <use href="#shirtPath" fill="url(#darkBody)"/>
+      <rect width="540" height="720" fill="url(#pitchDark)"/>
+      <rect width="540" height="720" fill="url(#meshDark)" opacity=".8"/>
+      <path d="M40 566C176 420 300 306 494 169" fill="none" stroke="#34c9ff" stroke-opacity=".82" stroke-width="22"/>
+      <path d="M38 600C190 430 326 318 500 198" fill="none" stroke="url(#goldTrim)" stroke-width="10"/>
+      <rect width="540" height="720" fill="url(#shirtGloss)" opacity=".72"/>
+      <path d="M92 143 118 92l100-56 36 62-91 120-71 69-52-144Z" fill="url(#goldTrim)" opacity=".93"/>
+      <path d="M372 98l98 45-52 144-71-69-91-120Z" fill="url(#goldTrim)" opacity=".93"/>
+      <path d="M145 187c52 54 84 147 88 449M360 187c-52 54-84 147-88 449" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="4"/>
+    </g>
+    <use href="#shirtPath" fill="none" stroke="#8e5f18" stroke-width="4"/>
+    <path d="M218 36c18 47 55 74 99 0" fill="#05070d" stroke="url(#goldTrim)" stroke-width="12"/>
+    <path d="M164 670c73 38 181 38 254 0" fill="none" stroke="url(#goldTrim)" stroke-width="10"/>
+    <text x="280" y="166" fill="#f1c75b" font-size="22" text-anchor="middle" class="label">FULBITO</text>
+    <text x="280" y="290" fill="#f8f3e6" font-size="40" text-anchor="middle" class="label">EQUIPO A</text>
+    <text x="280" y="535" fill="#f1c75b" stroke="#05070d" stroke-width="9" paint-order="stroke" font-size="220" text-anchor="middle" class="number">10</text>
+    <text x="280" y="812" fill="#05070d" font-size="22" text-anchor="middle" class="label">ESPALDA</text>
+  </g>
+
+  <g transform="translate(642 250) scale(.82)" filter="url(#drop)">
+    <ellipse cx="280" cy="710" rx="210" ry="36" fill="#000" opacity=".12"/>
+    <g clip-path="url(#shirtClip)" filter="url(#fabric)">
+      <use href="#shirtPath" fill="url(#lightBody)"/>
+      <rect width="540" height="720" fill="url(#pitchLight)"/>
+      <rect width="540" height="720" fill="url(#meshLight)" opacity=".75"/>
+      <path d="M42 566C180 420 305 306 494 170" fill="none" stroke="#34c9ff" stroke-opacity=".78" stroke-width="22"/>
+      <path d="M39 600C190 430 326 318 500 198" fill="none" stroke="url(#cyanTrim)" stroke-width="10"/>
+      <path d="M70 520C198 394 324 291 490 150" fill="none" stroke="#fff" stroke-opacity=".42" stroke-width="44"/>
+      <rect width="540" height="720" fill="url(#shirtGloss)" opacity=".55"/>
+      <path d="M92 143 118 92l100-56 36 62-91 120-71 69-52-144Z" fill="url(#cyanTrim)" opacity=".94"/>
+      <path d="M372 98l98 45-52 144-71-69-91-120Z" fill="url(#cyanTrim)" opacity=".94"/>
+      <path d="M145 187c52 54 84 147 88 449M360 187c-52 54-84 147-88 449" fill="none" stroke="#05070d" stroke-opacity=".08" stroke-width="4"/>
+    </g>
+    <use href="#shirtPath" fill="none" stroke="#12683a" stroke-width="4"/>
+    <path d="M218 36c18 47 55 74 99 0" fill="#f8f3e6" stroke="url(#cyanTrim)" stroke-width="12"/>
+    <path d="M246 47 276 124 306 47" fill="none" stroke="#05070d" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M164 670c73 38 181 38 254 0" fill="none" stroke="url(#cyanTrim)" stroke-width="10"/>
+    <g transform="translate(217 178)">
+      <path d="M52 0 104 20v64c0 40-27 69-52 89C27 153 0 124 0 84V20Z" fill="url(#cyanTrim)" stroke="#05070d" stroke-opacity=".22" stroke-width="4"/>
+      <path d="M23 33h58v24H48v20h27v23H48v44H23Z" fill="#05070d"/>
+    </g>
+    <text x="280" y="390" fill="#05070d" font-size="37" text-anchor="middle" class="label">FULBITO</text>
+    <text x="280" y="435" fill="#12683a" font-size="17" text-anchor="middle" class="small">TU HISTORIA</text>
+    <text x="280" y="812" fill="#05070d" font-size="22" text-anchor="middle" class="label">FRENTE</text>
+  </g>
+
+  <g transform="translate(902 250) scale(.82)" filter="url(#drop)">
+    <ellipse cx="280" cy="710" rx="210" ry="36" fill="#000" opacity=".12"/>
+    <g clip-path="url(#shirtClip)" filter="url(#fabric)">
+      <use href="#shirtPath" fill="url(#lightBody)"/>
+      <rect width="540" height="720" fill="url(#pitchLight)"/>
+      <rect width="540" height="720" fill="url(#meshLight)" opacity=".75"/>
+      <path d="M42 566C180 420 305 306 494 170" fill="none" stroke="#34c9ff" stroke-opacity=".78" stroke-width="22"/>
+      <path d="M39 600C190 430 326 318 500 198" fill="none" stroke="url(#cyanTrim)" stroke-width="10"/>
+      <rect width="540" height="720" fill="url(#shirtGloss)" opacity=".55"/>
+      <path d="M92 143 118 92l100-56 36 62-91 120-71 69-52-144Z" fill="url(#cyanTrim)" opacity=".94"/>
+      <path d="M372 98l98 45-52 144-71-69-91-120Z" fill="url(#cyanTrim)" opacity=".94"/>
+      <path d="M145 187c52 54 84 147 88 449M360 187c-52 54-84 147-88 449" fill="none" stroke="#05070d" stroke-opacity=".08" stroke-width="4"/>
+    </g>
+    <use href="#shirtPath" fill="none" stroke="#12683a" stroke-width="4"/>
+    <path d="M218 36c18 47 55 74 99 0" fill="#f8f3e6" stroke="url(#cyanTrim)" stroke-width="12"/>
+    <path d="M164 670c73 38 181 38 254 0" fill="none" stroke="url(#cyanTrim)" stroke-width="10"/>
+    <text x="280" y="166" fill="#12683a" font-size="22" text-anchor="middle" class="label">FULBITO</text>
+    <text x="280" y="290" fill="#05070d" font-size="40" text-anchor="middle" class="label">EQUIPO B</text>
+    <text x="280" y="535" fill="#05070d" stroke="#f8f3e6" stroke-width="10" paint-order="stroke" font-size="220" text-anchor="middle" class="number">10</text>
+    <text x="280" y="812" fill="#05070d" font-size="22" text-anchor="middle" class="label">ESPALDA</text>
+  </g>
+
+  <g transform="translate(1280 235)" font-family="Inter, Arial, sans-serif">
+    <rect x="0" y="0" width="430" height="585" rx="24" fill="#05070d" opacity=".96"/>
+    <rect x="0" y="0" width="430" height="585" rx="24" fill="url(#pitchDark)" opacity=".35"/>
+    <text x="34" y="58" fill="#f8f3e6" font-size="29" font-weight="900">ASI QUEDARIA</text>
+    <text x="34" y="98" fill="#f1c75b" font-size="17" font-weight="900">FULBITO - DOS EQUIPOS</text>
+    <text x="34" y="154" fill="#f8f3e6" font-size="18" font-weight="900">Equipo A</text>
+    <text x="34" y="182" fill="#d7dfec" font-size="16" font-weight="700">Negro grafito + dorado + cian.</text>
+    <text x="34" y="226" fill="#f8f3e6" font-size="18" font-weight="900">Equipo B</text>
+    <text x="34" y="254" fill="#d7dfec" font-size="16" font-weight="700">Blanco calido + cian + verde.</text>
+    <text x="34" y="310" fill="#f1c75b" font-size="18" font-weight="900">PARA FABRICAR</text>
+    <text x="34" y="342" fill="#d7dfec" font-size="16" font-weight="700">Pedir molde real de frente, espalda,</text>
+    <text x="34" y="369" fill="#d7dfec" font-size="16" font-weight="700">mangas y cuello, con sangrado 2 cm.</text>
+    <text x="34" y="415" fill="#d7dfec" font-size="16" font-weight="700">Este render es visual. El sublimador</text>
+    <text x="34" y="442" fill="#d7dfec" font-size="16" font-weight="700">debe pasarlo a archivo imprimible.</text>
+    <g transform="translate(34 500)">
+      <rect width="38" height="38" fill="#05070d" stroke="#f8f3e6" stroke-opacity=".35"/>
+      <rect x="50" width="38" height="38" fill="#f1c75b"/>
+      <rect x="100" width="38" height="38" fill="#f8f3e6"/>
+      <rect x="150" width="38" height="38" fill="#34c9ff"/>
+      <rect x="200" width="38" height="38" fill="#12683a"/>
+    </g>
+  </g>
+</svg>

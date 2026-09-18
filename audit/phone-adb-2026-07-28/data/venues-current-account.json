@@ -1,0 +1,221 @@
+﻿{
+  "activePage": {
+    "index": 0,
+    "url": "https://fulbito-pwa.vercel.app/app?tab=venues",
+    "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+    "visibility": "visible",
+    "viewport": null
+  },
+  "openPages": [
+    {
+      "index": 0,
+      "url": "https://fulbito-pwa.vercel.app/app?tab=matches",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "visibility": "visible"
+    },
+    {
+      "index": 1,
+      "url": "https://fulbito-pwa.vercel.app/app?tab=venues",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "visibility": "visible"
+    }
+  ],
+  "mode": "venues",
+  "headings": [
+    {
+      "text": "Canchas",
+      "level": "h1"
+    },
+    {
+      "text": "Que queres hacer?",
+      "level": "h2"
+    }
+  ],
+  "controls": [
+    {
+      "tag": "button",
+      "text": "Fulbito ArenaOnline",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "ariaLabel": "Abrir soporte",
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "4",
+      "ariaLabel": "Abrir notificaciones",
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "ariaLabel": "Abrir menu de cuenta",
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "ADM",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "BuscarMapa, precios y WhatsApp.Mapa sedes",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Registrar sedeAlta guiada en 3 pasos.Gratis + Pro opcional",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "GestionarPara duenos de cancha.Requiere login",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Compartir canchas",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Solicitar bonificacion",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Activar ubicacion",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Compartir canchasEnviar mapa a jugadores",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Buscar por zona",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Registrar sede",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Registrar una cancha",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Inicio",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Partidos",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Torneo",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Equipo",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Canchas",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    }
+  ],
+  "bodyText": "FULBITO ARENA\nONLINE\n4\nALTA DE SEDE\nCANCHAS\n\nMapa, fotos, precios y contacto directo para jugar o mostrar tu sede en Fulbito.\n\nBuscar canchas\nMira fotos\nConsulta por WhatsApp\nRegistra tu sede\nCANCHAS\nQUE QUERES HACER?\n\nElegis si venis a jugar, si queres registrar una sede o si ya gestionas tus canchas.\n\nBuscar\nMapa sedes\nRegistrar sede\nGratis + Pro opcional\nGestionar\nRequiere login\n1\nDatos\n2\nUbicacion\n3\nContacto\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+  "consoleErrors": [],
+  "pageErrors": [],
+  "screenshotPath": "C:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\\audit\\phone-adb-2026-07-28\\venues-current-account.png",
+  "screenshotError": "page.screenshot: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - taking page screenshot\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n"
+}

@@ -1,0 +1,822 @@
+{
+  "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+  "url": "https://fulbito-pwa.vercel.app/admin",
+  "bodyText": "FA\nFULBITO ARENA\nPANEL ADMIN\nAdmin activo\nTORNEOS\nPRECIOS\nPUBLICIDAD\nCANCHAS\nVER APP\nADM\nCENTRAL DE MANDO\nOPERACIONES FULBITO\n\nControla pagos, soporte, resultados, torneos, canchas y publicidad desde una sola vista.\n\nMonitor pagos\nRevisar pagos\nSoporte\nValidar resultados\nPanel torneos\nPanel precios\nPanel publicidad\nPanel canchas\n0\nComprobantes pendientes\n0\nResultados por validar\n0\nVivos o pruebas activas\n0\nClubes con Equipo Pro\n0\nUsuarios bloqueados\n$ 14.999\nIngresos activados\nMONITOR DE PAGOS\nEstado comercial en tiempo real\n\nHay pagos aprobados sin activar o errores del proveedor para revisar.\n\nATENCION INMEDIATA\nMercado Pago visible para usuarios\n1\nMP APROBADOS AUTO\n0\nMP PENDIENTES\n0\nMP RECHAZADOS\n0\nACTIVACION PENDIENTE\n2\nERRORES PROVEEDOR\n2\nVENCIDOS O DEMORADOS\n0\nMANUAL PENDIENTE\nReconciliar Mercado Pago ahora\nUsa esta accion si un usuario volvio de Mercado Pago y no ve su beneficio.\nUltimas 20 operaciones\nPAGOS MANUALES, MERCADO PAGO, APROBACIONES Y RECHAZOS.\nCANCELADO\nTorneo barrial - India\nMP checkout expired without provider / $ 29.999\n28-jun, 09:48\nCANCELADO\nTorneo barrial - xnfmfmx\nMP checkout abandoned by user / $ 29.999\n26-jun, 19:42\nCANCELADO\nTorneo barrial - Kkkoo\nMP checkout abandoned by user / $ 29.999\n26-jun, 18:56\nCANCELADO\nEquipo Pro - LosSigmaBoys\nMP checkout abandoned by user / $ 14.999\n26-jun, 18:03\nAPROBADO\nEquipo Pro - Rayo\nMP approved / $ 14.999\n26-jun, 13:45\nCANCELADO\nEquipo Pro - Rayo\nMP checkout abandoned by user / $ 14.999\n26-jun, 13:42\nCANCELADO\nTorneo barrial mensual - scsc\nMP checkout abandoned by user / $ 29.999\n26-jun, 13:22\nCANCELADO\nEquipo Pro mensual - Rayo\nMP checkout abandoned by user / $ 14.999\n26-jun, 12:15\nCANCELADO\nEquipo Pro mensual - Rayo\nMP checkout expired preapproval plan / $ 14.999\n25-jun, 09:23\nCANCELADO\nEquipo Pro mensual - Rayo\nMP preapproval error / $ 14.999\n24-jun, 19:32\nCANCELADO\nEquipo Pro mensual - Rayo\nMP preapproval error / $ 14.999\n24-jun, 19:32\nMonitor\nPagos y MP\nPagos\n0 pendientes\nSoporte\n0 abiertos\nLegales\n8 aceptaciones\nResultados\n0 por validar\nTorneos\n5 copas\nFulbito Live\n0 activos\nPublicidad\n3 activas\nCanchas\nMapa y Pro\nPrecios\nPromos y renovacion\nClubes\n18 equipos\nFULBITO LIVE\nLinks, permisos y auditoria\n\nFulbito no aloja video: solo guarda metadatos, links YouTube/Kick/externos, permisos, sponsor y estado.\n\n0\nEn vivo/prueba\n0\nActivos o programados\n3\nPermisos activos\n0\nConsentimientos pendientes\n0\nRevisiones menores\nFulbito TV\nYouTube / @FulbitoLIVE / active\nAbrir canal\nFulbito LATAM\nYouTube / @fulbitolatam / active\nAbrir canal\nFulbitoLatam Kick\nKick / fulbitolatam / active\nAbrir canal\nMenores, consentimientos y aprobacion\nNo hay transmisiones con menores pendientes.\nCuando un vivo o amistoso declare menores, aparece aca para consentimiento y aprobacion.\nHabilitar torneos\nCbs\n5v5 / registration / Paulo Millanez\nACTIVE\nRehabilitar\naffff\n5v5 / registration / Paulo Millanez\nACTIVE\nRehabilitar\ndoña nana\n7v7 / registration / Leonel Sanabria\nACTIVE\nRehabilitar\nCopa Custom Arguello\n5v5 / registration / Voltex\nEXPIRED\nRehabilitar\nFulbito Arena Apertura\n7v7 / active / Sin organizador visible\nSIN LIVE\nHabilitar Live\nVivos y links\nNo hay transmisiones creadas.\nCuando un organizador habilitado cree un vivo, aparece aca.\nCupos y sanciones Live\ndoña nana\nLeonel Sanabria / external si / oficial si\nActivo\nSuspendido\nVencido\nGuardar\naffff\nPaulo Millanez / external si / oficial si\nActivo\nSuspendido\nVencido\nGuardar\nCbs\nPaulo Millanez / external si / oficial si\nActivo\nSuspendido\nVencido\nGuardar\nCopa Custom Arguello\nVoltex / external si / oficial si\nActivo\nSuspendido\nVencido\nGuardar",
+  "controls": [
+    {
+      "tag": "a",
+      "text": "FA\nFULBITO ARENA\nPANEL ADMIN",
+      "type": "",
+      "href": "/",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "TORNEOS",
+      "type": "",
+      "href": "/admin/torneos",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "PRECIOS",
+      "type": "",
+      "href": "/admin/precios",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "PUBLICIDAD",
+      "type": "",
+      "href": "/admin/publicidad",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "CANCHAS",
+      "type": "",
+      "href": "/admin/canchas",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "VER APP",
+      "type": "",
+      "href": "/app",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "ADM",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "Monitor pagos",
+      "type": "",
+      "href": "#monitor-pagos",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "Revisar pagos",
+      "type": "",
+      "href": "#pagos",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "Soporte",
+      "type": "",
+      "href": "#soporte",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "Validar resultados",
+      "type": "",
+      "href": "#resultados",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "Panel torneos",
+      "type": "",
+      "href": "/admin/torneos",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "Panel precios",
+      "type": "",
+      "href": "/admin/precios",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "Panel publicidad",
+      "type": "",
+      "href": "/admin/publicidad",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "Panel canchas",
+      "type": "",
+      "href": "/admin/canchas",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Reconciliar Mercado Pago ahora",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "Monitor\nPagos y MP",
+      "type": "",
+      "href": "#monitor-pagos",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "Pagos\n0 pendientes",
+      "type": "",
+      "href": "#pagos",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "Soporte\n0 abiertos",
+      "type": "",
+      "href": "#soporte",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "Legales\n8 aceptaciones",
+      "type": "",
+      "href": "#legales",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "Resultados\n0 por validar",
+      "type": "",
+      "href": "#resultados",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "Torneos\n5 copas",
+      "type": "",
+      "href": "/admin/torneos",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "Fulbito Live\n0 activos",
+      "type": "",
+      "href": "#live",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "Publicidad\n3 activas",
+      "type": "",
+      "href": "/admin/publicidad",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "Canchas\nMapa y Pro",
+      "type": "",
+      "href": "/admin/canchas",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "Precios\nPromos y renovacion",
+      "type": "",
+      "href": "/admin/precios",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "Clubes\n18 equipos",
+      "type": "",
+      "href": "#clubes",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "Buscar soporte, usuario o prioridad",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Pagina anterior",
+      "type": "button",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "button",
+      "text": "Pagina siguiente",
+      "type": "button",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "input",
+      "text": "Buscar usuario, version, IP u origen",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Pagina anterior",
+      "type": "button",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "button",
+      "text": "Pagina siguiente",
+      "type": "button",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "input",
+      "text": "Buscar usuario, copa, plan o archivo",
+      "type": "search",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Pagina anterior",
+      "type": "button",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "button",
+      "text": "Pagina siguiente",
+      "type": "button",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "input",
+      "text": "Buscar partido, equipo o estado",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Pagina anterior",
+      "type": "button",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "button",
+      "text": "Pagina siguiente",
+      "type": "button",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "Abrir canal",
+      "type": "",
+      "href": "https://www.youtube.com/@FulbitoLIVE",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "Abrir canal",
+      "type": "",
+      "href": "https://www.youtube.com/@fulbitolatam",
+      "disabled": false
+    },
+    {
+      "tag": "a",
+      "text": "Abrir canal",
+      "type": "",
+      "href": "https://kick.com/fulbitolatam",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Rehabilitar",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Rehabilitar",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Rehabilitar",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Rehabilitar",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Habilitar Live",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "3",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "12",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "select",
+      "text": "Activo\nSuspendido\nVencido",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Guardar",
+      "type": "submit",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "3",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "12",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "select",
+      "text": "Activo\nSuspendido\nVencido",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Guardar",
+      "type": "submit",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "3",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "12",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "select",
+      "text": "Activo\nSuspendido\nVencido",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Guardar",
+      "type": "submit",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "3",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "12",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "select",
+      "text": "Activo\nSuspendido\nVencido",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Guardar",
+      "type": "submit",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "Nombre del comercio",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "Texto principal del sponsor",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "Subtexto corto: promo, barrio o rubro",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "Link web / Instagram / WhatsApp",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "select",
+      "text": "both",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "select",
+      "text": "national",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "select",
+      "text": "active",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "Latitud local",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "Longitud local",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "50",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "12",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "5",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "Ver sponsor",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "1",
+      "type": "range",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "select",
+      "text": "stadium_bounce",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "select",
+      "text": "stadium_whistle",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "100",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "on",
+      "type": "checkbox",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "type": "datetime-local",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "type": "datetime-local",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "submit",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "Buscar sponsor, estado o ubicacion",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Pagina anterior",
+      "type": "button",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "button",
+      "text": "Pagina siguiente",
+      "type": "button",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "Buscar club, usuario o torneo",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Pagina anterior",
+      "type": "button",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "button",
+      "text": "Pagina siguiente",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    }
+  ],
+  "counts": {
+    "googleButtons": 0,
+    "crearTorneo": 0,
+    "crearAmistoso": 0,
+    "invitarWhatsApp": 0,
+    "linkNoDisponible": 0,
+    "mercadoPago": 3,
+    "youtube": 3,
+    "kick": 3
+  }
+}

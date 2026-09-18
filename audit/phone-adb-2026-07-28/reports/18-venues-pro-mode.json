@@ -1,0 +1,269 @@
+{
+  "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+  "url": "https://fulbito-pwa.vercel.app/app?tab=venues",
+  "bodyText": "FULBITO ARENA\nONLINE\nALTA DE SEDE\nCANCHAS\n\nMapa, fotos, precios y contacto directo para jugar o mostrar tu sede en Fulbito.\n\nBuscar canchas\nMira fotos\nConsulta por WhatsApp\nRegistra tu sede\nCANCHAS\nQUE QUERES HACER?\n\nElegis si venis a jugar, si queres registrar una sede o si ya gestionas tus canchas.\n\nBuscar\nMapa sedes\nRegistrar sede\nGratis + Pro opcional\nGestionar\nRequiere login\n1\nDatos\n2\nUbicacion\n3\nContacto\nMAPA BARRIAL\nEncontra sede, precio y contacto sin salir de Fulbito.\n\nMostrando canchas registradas hasta 50 km de tu ubicacion.\n\nActualizar zona\nCompartir canchas\nENVIAR MAPA A JUGADORES\n0 sedes hasta 50 km\nRadio real\n0\nCanchas PRO\nWhatsApp\nConsulta directa\nSEDES ACTIVAS\nToca un pin para ver fotos, precios y acceso a Maps.\n0 a 50 km\nEl mapa se activa con sedes reales\n\nCuando haya canchas cargadas, aca aparecen los pines, fotos, precios y contacto directo.\n\nBuscar por zona\nRegistrar sede\nNo hay canchas registradas cerca\n\nSe muestran solo sedes reales cargadas por usuarios. Registra la tuya para que aparezca en el mapa.\n\nRegistrar una cancha\nRegistra tu cancha\n\nTe guiamos en cuatro pasos: ubicacion real, datos de contacto, beneficios Pro y envio final.\n\n01\nUBICACION\nMarca el punto exacto o usa tu ubicacion.\n02\nDATOS\nNombre, domicilio y WhatsApp de contacto.\n03\nCANCHA PRO\nFotos, precios, comprobante y visibilidad.\n04\nENVIAR\nFulbito revisa el pago y activa la sede.\nGratis\nUbicacion + WhatsApp\nCancha PRO\nFoto, precios y publicidad\nVISTA CANCHA PRO\nAsi queda publicada destacada\n\nFoto o logo, precios por formato, boton de WhatsApp, mapa destacado y aparicion en carteleria LED.\n\nPRO\nFOTO / LOGO\nCANCHA DESTACADA\nArena Fulbito Norte\nDireccion visible en el mapa\n5 vs 5\nWhatsApp visible\nPrecio por hora\n1\n2\n3\nLED SPONSOR\nTU CANCHA EN FULBITO ARENA\nUsar mi ubicacion actual\nPENDIENTE\n\nUsa tu ubicacion actual, toca el mapa o arrastra el pin para confirmar la sede.\n\nLa ubicacion exacta se guarda por coordenadas. Podes mover el pin antes de registrar la cancha.\nFORMATO DE CANCHA\n5 vs 5\nFutbol 5\n7 vs 7\nFutbol 7\n11 vs 11\nFutbol 11\n🇦🇷\n🇦🇷\n🇧🇴\n🇧🇷\n🇨🇱\n🇨🇴\n🇪🇨\n🇬🇫\n🇬🇾\n🇵🇾\n🇵🇪\n🇸🇷\n🇺🇾\n🇻🇪\nFulbito arma el prefijo +54. En Argentina podes escribirlo con o sin 9.\nCANCHA PRO\nFoto, precios visibles, mapa destacado y carteleria LED.\nBonificada\nLogo o foto principal de la cancha\nHasta 3 imagenes. La primera arma logo, pin y portada; Fulbito convierte todo a WebP liviano.\nPRECIO POR FORMATO SELECCIONADO\n5 vs 5\nPRIMERAS 1000 CANCHAS\n3 meses bonificados para primeras 1000 canchas.\nLuego 50% OFF hasta 2027.\nALTA BONIFICADA\nNo se pide transferencia inicial. Al renovar, vas a poder elegir mensual o anual con 1 mes gratis.\nBonificacion activa: no hace falta transferencia inicial.\nPromo bonificada: Fulbito valida la cancha en Google Maps antes de activar Pro.\nAGREGA NOMBRE, DOMICILIO Y WHATSAPP\nOK\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+  "controls": [
+    {
+      "tag": "button",
+      "text": "FULBITO ARENA\nONLINE",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Abrir soporte",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Abrir notificaciones",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Abrir menu de cuenta",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Buscar\nMapa sedes",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Registrar sede\nGratis + Pro opcional",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Gestionar\nRequiere login",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Actualizar zona",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Compartir canchas\nENVIAR MAPA A JUGADORES",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Buscar por zona",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Registrar sede",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Registrar una cancha",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Gratis\nUbicacion + WhatsApp",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Cancha PRO\nFoto, precios y publicidad",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Usar mi ubicacion actual",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "5 vs 5\nFutbol 5",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "7 vs 7\nFutbol 7",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "11 vs 11\nFutbol 11",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "Nombre de la cancha",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "Domicilio de la cancha",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "Barrio o zona (opcional)",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "select",
+      "text": "🇦🇷\n🇧🇴\n🇧🇷\n🇨🇱\n🇨🇴\n🇪🇨\n🇬🇫\n🇬🇾\n🇵🇾\n🇵🇪\n🇸🇷\n🇺🇾\n🇻🇪",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "WhatsApp 9 11 1234 5678",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "",
+      "type": "file",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "Precio 5 vs 5",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "Horarios visibles, ej. Lun a Dom 17 a 01",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "Sena o reserva sugerida (opcional)",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "Link de Google Maps de la cancha",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "Nota para Fulbito o alias desde donde pagaste",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "AGREGA NOMBRE, DOMICILIO Y WHATSAPP\nOK",
+      "type": "button",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "button",
+      "text": "Inicio",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Partidos",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Torneo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Equipo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Canchas",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    }
+  ],
+  "counts": {
+    "googleButtons": 1,
+    "crearTorneo": 0,
+    "crearAmistoso": 0,
+    "invitarWhatsApp": 0,
+    "linkNoDisponible": 0,
+    "mercadoPago": 0,
+    "youtube": 0,
+    "kick": 0
+  }
+}

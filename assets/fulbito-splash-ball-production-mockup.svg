@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title desc">
+  <title id="title">Fulbito splash ball production mockup</title>
+  <desc id="desc">Production mockup for a Fulbito ball based on the real splash ball asset used in the app.</desc>
+  <defs>
+    <radialGradient id="bgGlow" cx="34%" cy="38%" r="58%">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".58" stop-color="#f7f3ea"/>
+      <stop offset="1" stop-color="#d8d0be"/>
+    </radialGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d1320"/>
+      <stop offset="1" stop-color="#020309"/>
+    </linearGradient>
+    <filter id="deepShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="28" stdDeviation="24" flood-color="#000000" flood-opacity=".28"/>
+    </filter>
+    <filter id="assetLift" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="22" stdDeviation="18" flood-color="#000000" flood-opacity=".34"/>
+      <feDropShadow dx="0" dy="0" stdDeviation="8" flood-color="#34c9ff" flood-opacity=".22"/>
+    </filter>
+    <filter id="softGloss" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+    <pattern id="pitch" width="80" height="80" patternUnits="userSpaceOnUse">
+      <path d="M0 40H80M40 0V80M0 0 80 80" stroke="#34c9ff" stroke-opacity=".055" stroke-width="2"/>
+    </pattern>
+    <style>
+      .label { font-family: Inter, Arial, sans-serif; font-weight: 900; letter-spacing: 0; }
+      .body { font-family: Inter, Arial, sans-serif; font-weight: 760; letter-spacing: 0; }
+      .mono { font-family: Consolas, ui-monospace, monospace; font-weight: 800; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="1000" fill="url(#bgGlow)"/>
+  <rect width="1600" height="1000" fill="url(#pitch)" opacity=".55"/>
+
+  <g transform="translate(62 54)">
+    <text x="0" y="44" fill="#05070d" font-size="44" class="label">FULBITO - PELOTA DEL SPLASH</text>
+    <text x="0" y="80" fill="#4c5564" font-size="20" class="body">Mockup armado desde la captura real del splash 3D del app.</text>
+  </g>
+
+  <ellipse cx="430" cy="790" rx="365" ry="62" fill="#000000" opacity=".16"/>
+  <ellipse cx="430" cy="774" rx="252" ry="38" fill="#34c9ff" opacity=".08"/>
+
+  <g filter="url(#deepShadow)">
+    <circle cx="430" cy="505" r="258" fill="#f8f3e6" opacity=".36"/>
+    <circle cx="430" cy="505" r="246" fill="none" stroke="#ffffff" stroke-opacity=".48" stroke-width="8"/>
+  </g>
+
+  <g filter="url(#assetLift)">
+    <image href="../public/assets/fulbito-splash-ball.webp" x="70" y="145" width="720" height="720" preserveAspectRatio="xMidYMid meet"/>
+  </g>
+
+  <ellipse cx="338" cy="326" rx="105" ry="42" fill="#ffffff" opacity=".34" transform="rotate(-22 338 326)" filter="url(#softGloss)"/>
+  <path d="M146 670C266 730 548 752 707 610" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="20" stroke-linecap="round"/>
+  <text x="430" y="910" fill="#05070d" font-size="22" text-anchor="middle" class="label">REFERENCIA VISUAL REAL DE LA APP</text>
+
+  <g transform="translate(835 160)">
+    <rect x="0" y="0" width="665" height="640" rx="24" fill="url(#panel)"/>
+    <rect x="0" y="0" width="665" height="640" rx="24" fill="url(#pitch)" opacity=".38"/>
+    <text x="34" y="62" fill="#f8f3e6" font-size="31" class="label">COMO SERIA</text>
+    <text x="34" y="103" fill="#f1c75b" font-size="18" class="label">PELOTA FULBITO BASADA EN EL SPLASH</text>
+
+    <text x="34" y="162" fill="#f1c75b" font-size="18" class="label">DISEÑO</text>
+    <g fill="#d7dfec" font-size="17" class="body">
+    <text x="34" y="198">Base blanca/off-white con panel verde amplio.</text>
+    <text x="34" y="230">Franjas curvas gris oscuro alrededor del centro.</text>
+    <text x="34" y="262">Bordes cian, panel rojo y panel dorado lateral.</text>
+      <text x="34" y="294">Mantener el logo y la pelota del splash,</text>
+      <text x="34" y="326">no reemplazarla por otra generica.</text>
+    </g>
+
+    <text x="34" y="390" fill="#f1c75b" font-size="18" class="label">PARA FABRICAR</text>
+    <g fill="#d7dfec" font-size="17" class="body">
+      <text x="34" y="426">Pedir tamano 5, PU/PVC premium.</text>
+      <text x="34" y="458">Proveedor debe pasar el arte a plantilla de paneles.</text>
+    <text x="34" y="490">Usar la captura como referencia visual principal.</text>
+      <text x="34" y="522">Pedir prueba digital 360 antes de producir.</text>
+    </g>
+
+    <text x="34" y="584" fill="#34c9ff" font-size="17" class="mono">assets/fulbito-splash-ball-from-app.png</text>
+  </g>
+</svg>

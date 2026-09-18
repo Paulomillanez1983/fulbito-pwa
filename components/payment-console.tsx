@@ -1,0 +1,279 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { CheckCircle2, PlusCircle } from "lucide-react";
+import { mergePaymentPlans } from "@/lib/payments";
+import type { PaymentPlan } from "@/lib/payments";
+import type { ArenaData, ArenaVenue, PaymentRequest } from "@/lib/types";
+
+import { CreatorPaymentCard } from "@/components/payment-plan-forms";
+import {
+  ActiveBenefitsPanel,
+  cancelRememberedMercadoPagoCheckout,
+  clearRememberedMercadoPagoCheckout,
+  isEntitlementActive,
+  readRememberedMercadoPagoCheckout
+} from "@/components/payment-plan-form-utils";
+import { MyTournamentsPanel } from "@/components/payment-tournaments-panel";
+
+export function PaymentConsole({
+  data,
+  planCodes,
+  embeddedVenueRegistration = false,
+  tournamentHub = false,
+  onOpenLeague,
+  onOpenMatches,
+  onOpenTeam
+}: {
+  data: ArenaData;
+  planCodes?: PaymentPlan["code"][];
+  embeddedVenueRegistration?: boolean;
+  tournamentHub?: boolean;
+  onOpenLeague?: () => void;
+  onOpenMatches?: () => void;
+  onOpenTeam?: (teamId: string) => void;
+}) {
+  const [requests, setRequests] = useState(data.paymentRequests);
+  const [showNewTournament, setShowNewTournament] = useState(false);
+  const [localVenues, setLocalVenues] = useState<ArenaVenue[]>([]);
+  const [benefitsOpenSignal, setBenefitsOpenSignal] = useState(0);
+  useEffect(() => {
+    let running = false;
+    async function cancelAbandonedCheckout() {
+      if (running || document.visibilityState !== "visible") return;
+      const remembered = readRememberedMercadoPagoCheckout();
+      if (!remembered) return;
+      if (Date.now() - remembered.createdAt < 3000) return;
+      running = true;
+      try {
+        const result = await cancelRememberedMercadoPagoCheckout(remembered.paymentRequestId);
+        if (result.cancelled && result.request) {
+          setRequests((current) => current.map((request) => request.id === result.request?.id ? result.request : request));
+        }
+      } finally {
+        clearRememberedMercadoPagoCheckout();
+        running = false;
+      }
+    }
+
+    const onVisible = () => { void cancelAbandonedCheckout(); };
+    window.addEventListener("pageshow", onVisible);
+    window.addEventListener("focus", onVisible);
+    document.addEventListener("visibilitychange", onVisible);
+    window.setTimeout(onVisible, 0);
+    return () => {
+      window.removeEventListener("pageshow", onVisible);
+      window.removeEventListener("focus", onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
+
+  useEffect(() => {
+    function venueCreated(event: Event) {
+      const venue = (event as CustomEvent<ArenaVenue>).detail;
+      if (!venue?.id) return;
+      setLocalVenues((current) => current.some((item) => item.id === venue.id) ? current : [venue, ...current]);
+    }
+
+    window.addEventListener("fulbito:venue-created", venueCreated);
+    return () => window.removeEventListener("fulbito:venue-created", venueCreated);
+  }, []);
+
+  useEffect(() => {
+    function openBenefitsPanel() {
+      try {
+        window.sessionStorage.removeItem("fulbito:pro-benefits:auto-open");
+      } catch {
+        // Some browsers can block sessionStorage; the visual action still works.
+      }
+      setBenefitsOpenSignal((current) => current + 1);
+      window.setTimeout(() => {
+        document.getElementById("active-pro-benefits")?.scrollIntoView({ block: "start", behavior: "smooth" });
+      }, 30);
+    }
+
+    window.addEventListener("fulbito:show-active-benefits", openBenefitsPanel);
+    try {
+      if (window.sessionStorage.getItem("fulbito:pro-benefits:auto-open") === "1") window.setTimeout(openBenefitsPanel, 0);
+    } catch {
+      // Ignore storage reads in restricted browser modes.
+    }
+    return () => window.removeEventListener("fulbito:show-active-benefits", openBenefitsPanel);
+  }, []);
+  const mergedVenues = useMemo(() => {
+    const ids = new Set(localVenues.map((venue) => venue.id));
+    return [...localVenues, ...data.venues.filter((venue) => !ids.has(venue.id))];
+  }, [data.venues, localVenues]);
+  const paymentData = useMemo<ArenaData>(() => ({ ...data, paymentRequests: requests, venues: mergedVenues }), [data, mergedVenues, requests]);
+  const ownedTeamIds = useMemo(() => {
+    if (!data.user) return new Set<string>();
+    return new Set(data.teams.filter((team) => team.owner_id === data.user?.id).map((team) => team.id));
+  }, [data.teams, data.user]);
+  const plans = useMemo(() => {
+    const merged = mergePaymentPlans(data.billingPlans, data.billingPromotions);
+    if (planCodes?.length) return merged.filter((plan) => planCodes.includes(plan.code));
+    return merged.filter((plan) => plan.code !== "featured_venue");
+  }, [data.billingPlans, data.billingPromotions, planCodes]);
+  const teamOnly = planCodes?.length === 1 && planCodes[0] === "team_pro";
+  const tournamentOnly = planCodes?.length === 1 && planCodes[0] === "tournament_pro";
+  const venueOnly = planCodes?.length === 1 && planCodes[0] === "featured_venue";
+  const mixedPlanScope = Boolean(planCodes?.length && !teamOnly && !tournamentOnly && !venueOnly);
+  const showTournamentTools = !teamOnly && !venueOnly && !mixedPlanScope;
+  const tournamentHubMode = tournamentHub && tournamentOnly;
+  const activeEntitlements = useMemo(() => {
+    return data.entitlements.filter((entitlement) => {
+      if (!isEntitlementActive(entitlement)) return false;
+      if (planCodes?.length) return planCodes.includes(entitlement.plan_code);
+      return true;
+    });
+  }, [data.entitlements, planCodes]);
+  const userActiveEntitlements = useMemo(() => {
+    return activeEntitlements.filter((entitlement) => {
+      if (!data.user) return false;
+      if (entitlement.owner_id === data.user.id) return true;
+      if (entitlement.plan_code === "team_pro" && entitlement.target_id && ownedTeamIds.has(entitlement.target_id)) return true;
+      return false;
+    });
+  }, [activeEntitlements, data.user, ownedTeamIds]);
+  const activePlanCodes = useMemo(() => new Set(userActiveEntitlements.map((entitlement) => entitlement.plan_code)), [userActiveEntitlements]);
+  const hasActiveTournamentPro = userActiveEntitlements.some((entitlement) => entitlement.plan_code === "tournament_pro");
+  const ownedTeams = useMemo(() => data.teams.filter((team) => ownedTeamIds.has(team.id)), [data.teams, ownedTeamIds]);
+  const ownedVenueIds = useMemo(() => {
+    if (!data.user) return new Set<string>();
+    return new Set(mergedVenues.filter((venue) => venue.owner_id === data.user?.id).map((venue) => venue.id));
+  }, [data.user, mergedVenues]);
+  const ownedVenues = useMemo(() => mergedVenues.filter((venue) => ownedVenueIds.has(venue.id)), [mergedVenues, ownedVenueIds]);
+  const activeTeamProTargetIds = useMemo(() => {
+    return new Set(userActiveEntitlements
+      .filter((entitlement) => entitlement.plan_code === "team_pro" && entitlement.target_type === "team" && entitlement.target_id)
+      .map((entitlement) => entitlement.target_id as string));
+  }, [userActiveEntitlements]);
+  const activeVenueProTargetIds = useMemo(() => {
+    return new Set(userActiveEntitlements
+      .filter((entitlement) => entitlement.plan_code === "featured_venue" && entitlement.target_type === "venue" && entitlement.target_id)
+      .map((entitlement) => entitlement.target_id as string));
+  }, [userActiveEntitlements]);
+  const hasTeamNeedingPro = ownedTeams.length === 0 || ownedTeams.some((team) => !activeTeamProTargetIds.has(team.id));
+  const hasVenueNeedingPro = ownedVenues.length === 0 || ownedVenues.some((venue) => !activeVenueProTargetIds.has(venue.id));
+
+  const pendingRequestByPlan = useMemo(() => {
+    return requests.reduce<Partial<Record<PaymentPlan["code"], PaymentRequest>>>((groups, request) => {
+      if (request.status !== "pending_review" && request.status !== "checkout_pending") return groups;
+      groups[request.plan_code] = groups[request.plan_code] ?? request;
+      return groups;
+    }, {});
+  }, [requests]);
+  const visiblePlans = useMemo(() => {
+    return plans.filter((plan) => {
+      if (plan.code === "tournament_pro") return !hasActiveTournamentPro || showNewTournament;
+      if (plan.code === "team_pro") return hasTeamNeedingPro || Boolean(pendingRequestByPlan.team_pro);
+      if (plan.code === "featured_venue") return hasVenueNeedingPro || Boolean(pendingRequestByPlan.featured_venue);
+      if (activePlanCodes.has(plan.code)) return false;
+      if (pendingRequestByPlan[plan.code]) return true;
+      return !activePlanCodes.has(plan.code);
+    });
+  }, [activePlanCodes, hasActiveTournamentPro, hasTeamNeedingPro, hasVenueNeedingPro, pendingRequestByPlan, plans, showNewTournament]);
+  const tournamentPlan = plans.find((plan) => plan.code === "tournament_pro");
+  const visiblePlansForRender = tournamentHubMode && !showNewTournament ? [] : visiblePlans;
+  const paymentHeadKicker = tournamentHubMode
+    ? showNewTournament ? "Crear torneo" : "Panel de torneos"
+    : teamOnly ? "Equipo Pro" : venueOnly ? "Cancha Pro" : tournamentOnly ? "Crear torneo Pro" : planCodes?.length ? "Beneficios disponibles" : "Crear torneo Pro";
+  const paymentHeadTitle = tournamentHubMode
+    ? showNewTournament ? "Nuevo torneo Pro" : "Torneos"
+    : teamOnly ? "Activa identidad premium" : venueOnly ? embeddedVenueRegistration ? "Activa la sede Pro" : "Destaca tu cancha" : tournamentOnly ? "Crea tu torneo barrial" : planCodes?.length ? "Activa lo que todavia no tenes" : "Crea tu torneo barrial";
+  const paymentHeadCopy = tournamentHubMode
+    ? showNewTournament
+      ? "Completa los datos de la copa y adjunta el comprobante. Si sos Cancha PRO, podes usar el beneficio incluido sin transferir por el torneo."
+      : "Primero ves los torneos donde participa tu equipo y los que organizas. El pago aparece solo si elegis crear un torneo nuevo."
+    : teamOnly
+      ? "El equipo gratis puede inscribirse con nombre, sigla y plantel. Equipo Pro habilita escudo, fotos de jugadores, cartas estilo juego y estadisticas premium."
+      : venueOnly
+        ? embeddedVenueRegistration
+          ? "Cancha PRO suma foto/logo, precios por formato, horarios, promo y validacion de Fulbito."
+          : "Cancha gratis muestra ubicacion, nombre y WhatsApp. Cancha Pro habilita foto, precio, promo y visibilidad en mapa y carteleria LED."
+        : planCodes?.length && !tournamentOnly
+          ? "Fulbito oculta los beneficios que ya tenes activos. Aca solo aparecen planes disponibles o pagos pendientes."
+          : "Arma la copa, elegi formato, envia invitaciones por WhatsApp y deja que cada club cargue su plantel. El equipo basico es gratis; lo premium activa fotos, cartas y estadisticas.";
+
+  function onCreated(request: PaymentRequest) {
+    setRequests((current) => [request, ...current]);
+    window.dispatchEvent(new CustomEvent<PaymentRequest>("fulbito:payment-request-created", { detail: request }));
+    if (request.plan_code === "tournament_pro") setShowNewTournament(false);
+  }
+
+  function onCancelled(request: PaymentRequest) {
+    setRequests((current) => current.map((item) => item.id === request.id ? request : item));
+  }
+
+  if (!data.user) return null;
+
+  return (
+    <section className={`console-panel payment-console ${embeddedVenueRegistration ? "payment-console--embedded-venue" : ""}`} id="pro">
+      <div className="payment-console__head">
+        <span>{paymentHeadKicker}</span>
+        <h2>{paymentHeadTitle}</h2>
+        <p>{paymentHeadCopy}</p>
+      </div>
+
+      <ActiveBenefitsPanel autoOpenKey={benefitsOpenSignal} data={paymentData} entitlements={userActiveEntitlements} showEmpty={mixedPlanScope} />
+
+      {showTournamentTools ? (
+        <MyTournamentsPanel
+          data={paymentData}
+          defaultOpen={tournamentHubMode}
+          hubMode={tournamentHubMode}
+          onCreateTournament={() => {
+            setShowNewTournament(true);
+            window.setTimeout(() => {
+              document.getElementById("pro")?.scrollIntoView({ block: "center", behavior: "smooth" });
+            }, 40);
+          }}
+          onOpenLeague={onOpenLeague}
+          onOpenMatches={onOpenMatches}
+          onOpenTeam={onOpenTeam}
+        />
+      ) : null}
+
+      {!tournamentHubMode && hasActiveTournamentPro && tournamentPlan && showTournamentTools ? (
+        <button className="create-another-tournament" onClick={() => setShowNewTournament((current) => !current)} type="button">
+          <PlusCircle size={17} />
+          {showNewTournament ? "Cerrar nueva copa" : "Crear otra copa"}
+        </button>
+      ) : null}
+
+      {tournamentHubMode && showNewTournament ? (
+        <div className="tournament-create-gate">
+          <div>
+            <span>Nuevo torneo</span>
+            <strong>Crear torneo nuevo</strong>
+            <small>Este flujo es solo para organizar otra copa. Si solo participas con tu equipo, no tenes que pagar torneo.</small>
+          </div>
+          <button onClick={() => setShowNewTournament(false)} type="button">Cancelar</button>
+        </div>
+      ) : null}
+
+      {visiblePlansForRender.length ? (
+        <div className="payment-plan-grid creator-grid">
+          {visiblePlansForRender.map((plan) => (
+            <CreatorPaymentCard
+              data={paymentData}
+              embeddedVenueRegistration={embeddedVenueRegistration}
+              existingRequest={pendingRequestByPlan[plan.code]}
+              key={plan.code}
+              onCancelled={onCancelled}
+              onCreated={onCreated}
+              plan={plan}
+            />
+          ))}
+        </div>
+      ) : !tournamentHubMode || showNewTournament ? (
+        <div className="pro-active-banner pro-active-banner--quiet">
+          <CheckCircle2 size={20} />
+          <span>No hay pagos pendientes para esta pantalla. Tus beneficios activos quedan visibles arriba.</span>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+

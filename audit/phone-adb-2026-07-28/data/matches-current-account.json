@@ -1,0 +1,158 @@
+﻿{
+  "activePage": {
+    "index": 0,
+    "url": "https://fulbito-pwa.vercel.app/app?tab=matches",
+    "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+    "visibility": "visible",
+    "viewport": null
+  },
+  "openPages": [
+    {
+      "index": 0,
+      "url": "https://fulbito-pwa.vercel.app/app?tab=league",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "visibility": "visible"
+    },
+    {
+      "index": 1,
+      "url": "https://fulbito-pwa.vercel.app/app?tab=venues",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "visibility": "visible"
+    }
+  ],
+  "mode": "matches",
+  "headings": [
+    {
+      "text": "Partidos",
+      "level": "h1"
+    },
+    {
+      "text": "Sin partidos para cargar",
+      "level": "h3"
+    }
+  ],
+  "controls": [
+    {
+      "tag": "button",
+      "text": "Fulbito ArenaOnline",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "ariaLabel": "Abrir soporte",
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "4",
+      "ariaLabel": "Abrir notificaciones",
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "ariaLabel": "Abrir menu de cuenta",
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "ADM",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Abrir partido",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "AmistosoConfirmadoCARVSLSBLSBCancha a confirmarA confirmar",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "a",
+      "text": "Compartir partido",
+      "ariaLabel": null,
+      "name": null,
+      "type": null,
+      "disabled": false,
+      "href": "whatsapp://send?text=Rayo%20vs%20LosSigmaBoys%3A%20amistoso%20confirmado%205vs5%20para%20A%20confirmar%20con%20cancha%20a%20confirmar.%20Seguilo%20en%20Fulbito%20Arena%3A%20https%3A%2F%2Ffulbito-pwa.vercel.app%2Ff%2Fcar-mqkt9h92-8s5v%3Fshare%3Dmatch"
+    },
+    {
+      "tag": "button",
+      "text": "Inicio",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Partidos",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Torneo",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Equipo",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Canchas",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    }
+  ],
+  "bodyText": "FULBITO ARENA\nONLINE\n4\nAGENDA\nPARTIDOS\n\nTu fixture personal separa amistosos, partidos propios de torneo y el calendario general de la copa.\n\nFULBITO LIVE\nCAR vs LSB\nAmistoso - YouTube o Kick, sin subir video a Fulbito\nK\nAbrir partido\nVeedor\nCarga marcador\nCancha\nValida acta\nTabla\nSe recalcula\nCARGAR RESULTADO\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+  "consoleErrors": [],
+  "pageErrors": [],
+  "screenshotPath": "C:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\\audit\\phone-adb-2026-07-28\\matches-current-account.png",
+  "screenshotError": "page.screenshot: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - taking page screenshot\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n"
+}

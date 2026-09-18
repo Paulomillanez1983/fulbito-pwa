@@ -1,18 +1,48 @@
 {
   "name": "fulbito-pwa",
-  "version": "1.0.0",
-  "private": false,
-  "description": "PWA mobile-first para torneos barriales, canchas, equipos, fixture, tablas y formaciones.",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Fulbito Arena: PWA premium para torneos barriales con roles, Google Login y backend Supabase.",
   "scripts": {
-    "start": "python -m http.server 8080",
-    "serve": "python -m http.server 8080"
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test:security": "node --test tests/security/source-invariants.test.mjs tests/security/browser-auth-routing.test.mjs",
+    "test:e2e": "playwright test",
+    "test:e2e:mobile": "playwright test --project=mobile-chrome",
+    "qa:check": "npm run typecheck && npm run test:security && npm run test:e2e"
   },
   "keywords": [
+    "nextjs",
+    "supabase",
     "pwa",
     "futbol",
     "torneos",
     "canchas",
     "fixture"
   ],
-  "license": "MIT"
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@supabase/ssr": "0.10.3",
+    "@supabase/supabase-js": "2.108.0",
+    "lucide-react": "1.17.0",
+    "maplibre-gl": "^5.24.0",
+    "next": "16.2.7",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "sharp": "^0.34.5",
+    "three": "^0.184.0"
+  },
+  "overrides": {
+    "postcss": "8.5.10"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.61.0",
+    "@types/node": "25.9.2",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "@types/three": "^0.184.1",
+    "typescript": "6.0.3"
+  }
 }

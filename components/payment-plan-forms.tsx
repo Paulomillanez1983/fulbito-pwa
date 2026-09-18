@@ -1,0 +1,1665 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { FormEvent } from "react";
+import { MapPinned } from "lucide-react";
+import { SubmitButton } from "@/components/mercadopago-payment-ui";
+import { PaymentPlanCardShell } from "@/components/payment-plan-card-shell";
+import { readImageFrameOptions } from "@/lib/image-optimizer";
+import { formatPaymentMoney } from "@/lib/payments";
+import type { PaymentPlan } from "@/lib/payments";
+import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import type { ArenaData, ArenaTournament, FieldMode, PaymentMessage, PaymentRequest, TournamentFormat } from "@/lib/types";
+import {
+  composeInternationalPhone,
+  getPhoneCountry,
+  normalizeVenuePhoneForCountry,
+  normalizeVenueSurfaces,
+  primaryVenuePrice,
+  readVenueFormatPrices,
+  southAmericanPhoneCountries,
+  venueSurfaceSummary,
+  venueSurfacesFromStored,
+  venueSurfaceOptions
+} from "@/lib/venue-options";
+import type { SouthAmericanPhoneCountryIso, VenueSurfaceValue } from "@/lib/venue-options";
+
+import {
+  CheckoutPendingReset,
+  FlagCountrySelect,
+  InlinePaymentAccount,
+  PaymentMethodChoice,
+  ProofField,
+  TournamentCoverFrameField,
+  VenueCoverFrameField,
+  WeekdayPicker,
+  annualPaymentPlan,
+  annualVenuePlan,
+  canUseMercadoPagoCheckout,
+  createMercadoPagoCheckoutRequest,
+  createPaymentRequest,
+  getDefaultMaxTeams,
+  getLeagueRoundCount,
+  getTournamentTeamCountOptions,
+  isEntitlementActive,
+  isRequestPending,
+  pendingRequestMessage,
+  rememberMercadoPagoCheckout,
+  slugify,
+  tournamentFormatLabels,
+  tournamentFormatOptions,
+  uploadTournamentCover,
+  uploadVenueMediaSet,
+  venueHadProBefore,
+  venueRenewalPlan,
+  formatPromoDate,
+  type PaymentMethod
+} from "@/components/payment-plan-form-utils";
+function TeamProForm({
+  plan,
+  data,
+  existingRequest,
+  onCreated
+}: {
+  plan: PaymentPlan;
+  data: ArenaData;
+  existingRequest?: PaymentRequest;
+  onCreated: (request: PaymentRequest, message?: PaymentMessage) => void;
+}) {
+  const ownedTeams = data.user ? data.teams.filter((team) => team.owner_id === data.user?.id) : [];
+  const availableOwnedTeams = ownedTeams.filter((team) => {
+    return !data.entitlements.some((entitlement) => {
+      if (entitlement.plan_code !== "team_pro" || entitlement.target_type !== "team") return false;
+      if (entitlement.target_id !== team.id) return false;
+      return isEntitlementActive(entitlement);
+    });
+  });
+  const [mode, setMode] = useState(availableOwnedTeams.length ? "existing" : "new");
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState(pendingRequestMessage(existingRequest));
+  const [proofReady, setProofReady] = useState(false);
+  const [sent, setSent] = useState(isRequestPending(existingRequest));
+  const [billingPeriod, setBillingPeriod] = useState<"monthly" | "annual">("monthly");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("manual");
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const [formReady, setFormReady] = useState(false);
+  const submitLockedRef = useRef(false);
+  const selectedBillingPlan = billingPeriod === "annual" ? annualPaymentPlan(plan) : plan;
+  const manualPayment = paymentMethod === "manual";
+
+  function refreshFormReady() {
+    setFormReady(Boolean(formRef.current?.checkValidity()));
+  }
+
+  useEffect(() => {
+    if (!canUseMercadoPagoCheckout(billingPeriod, data.user) && paymentMethod !== "manual") setPaymentMethod("manual");
+  }, [billingPeriod, paymentMethod]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(refreshFormReady, 0);
+    return () => window.clearTimeout(timer);
+  }, [availableOwnedTeams.length, billingPeriod, mode, paymentMethod]);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setMessage("");
+    if (sent || submitLockedRef.current) return setMessage("Comprobante ya enviado. Espera la revision del admin.");
+    if (!data.user) return setMessage("Entra con Google para continuar.");
+    if (paymentMethod === "mercadopago_checkout" && !canUseMercadoPagoCheckout(billingPeriod, data.user)) {
+      setPaymentMethod("manual");
+      return setMessage("Mercado Pago estara disponible proximamente. Por ahora adjunta el comprobante de transferencia.");
+    }
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    submitLockedRef.current = true;
+    setPending(true);
+    let createdTeamId: string | null = null;
+    let createdTournamentEnrollmentId: string | null = null;
+    let paymentFlowStarted = false;
+    try {
+      if (paymentMethod === "mercadopago_checkout") {
+        let checkoutTeamId = String(form.get("teamId") || "");
+        let checkoutTeamName = availableOwnedTeams.find((team) => team.id === checkoutTeamId)?.name ?? "";
+        let fulfillmentDraft: Record<string, unknown> | null = null;
+        const noteParts: string[] = [];
+
+        if (mode === "new" || !checkoutTeamId) {
+          const teamName = String(form.get("teamName") || "").trim();
+          if (!teamName) throw new Error("El equipo necesita nombre.");
+          const normalizedName = slugify(teamName);
+          const existingOwnedTeam = ownedTeams.find((team) => slugify(team.name) === normalizedName);
+          if (existingOwnedTeam) {
+            checkoutTeamId = existingOwnedTeam.id;
+            checkoutTeamName = existingOwnedTeam.name;
+          } else {
+            checkoutTeamName = teamName;
+            fulfillmentDraft = {
+              kind: "team",
+              name: teamName,
+              shortName: String(form.get("shortName") || teamName.slice(0, 3)).trim().slice(0, 4).toUpperCase(),
+              neighborhood: String(form.get("neighborhood") || "").trim() || null,
+              primaryColor: "#eec15c",
+              tournamentId: data.activeTournament?.id ?? null
+            };
+          }
+        }
+
+        if (!checkoutTeamName) throw new Error("Elegi o carga el equipo para activar Equipo Pro.");
+        const billingNote = billingPeriod === "annual"
+          ? `Pago anual: 12 meses de Equipo Pro pagando 11 (${formatPaymentMoney(selectedBillingPlan.amount)})`
+          : `Pago mensual: ${formatPaymentMoney(selectedBillingPlan.amount)}`;
+        noteParts.push(String(form.get("payerNote") || "").trim() || `Equipo: ${checkoutTeamName}${data.activeTournament ? ` / Copa: ${data.activeTournament.name}` : ""}`);
+        noteParts.push(billingNote);
+        const metadata = {
+          billing_period: billingPeriod,
+          billing_model: "one_time",
+          coverage_months: billingPeriod === "annual" ? 12 : 0,
+          paid_months: billingPeriod === "annual" ? 11 : 1,
+          monthly_amount: plan.amount,
+          annual_savings: billingPeriod === "annual" ? plan.amount : 0,
+          payment_method: paymentMethod,
+          auto_debit_requested: false,
+          created_team_during_checkout: false,
+          reused_existing_team: Boolean(checkoutTeamId),
+          mercadopago_fulfillment_draft: fulfillmentDraft,
+          mercadopago_post_approval_team_enrollment: !fulfillmentDraft && data.activeTournament?.id ? { tournamentId: data.activeTournament.id } : null
+        };
+        paymentFlowStarted = true;
+        const created = await createMercadoPagoCheckoutRequest({
+          plan: selectedBillingPlan,
+          targetType: "team",
+          targetId: checkoutTeamId || null,
+          title: `Equipo Pro${billingPeriod === "annual" ? " anual" : ""} - ${checkoutTeamName}`,
+          note: noteParts.filter(Boolean).join(" / "),
+          metadata
+        });
+        onCreated(created.request);
+        rememberMercadoPagoCheckout(created.request.id);
+        window.location.href = created.checkoutUrl;
+        return;
+      }
+
+      const supabase = createSupabaseBrowserClient();
+      let teamId = String(form.get("teamId") || "");
+      let teamName = availableOwnedTeams.find((team) => team.id === teamId)?.name ?? "";
+
+      if (mode === "new" || !teamId) {
+        teamName = String(form.get("teamName") || "").trim();
+        if (!teamName) throw new Error("El equipo necesita nombre.");
+        const shortName = String(form.get("shortName") || teamName.slice(0, 3)).trim().slice(0, 4).toUpperCase();
+        const normalizedName = slugify(teamName);
+        const existingOwnedTeam = ownedTeams.find((team) => slugify(team.name) === normalizedName);
+        if (existingOwnedTeam) {
+          teamId = existingOwnedTeam.id;
+          teamName = existingOwnedTeam.name;
+        } else {
+          const { data: team, error } = await supabase
+            .from("teams")
+            .insert({
+              owner_id: data.user.id,
+              name: teamName,
+              slug: `${normalizedName}-${Date.now().toString(36)}`,
+              short_name: shortName,
+              neighborhood: String(form.get("neighborhood") || "").trim() || null,
+              primary_color: "#eec15c"
+            })
+            .select("id,name")
+            .single();
+          if (error) throw error;
+          teamId = team.id;
+          teamName = team.name;
+          createdTeamId = team.id;
+        }
+      }
+
+      if (data.activeTournament?.id) {
+        const { error: enrollError } = await supabase
+          .from("tournament_teams")
+          .upsert(
+            { tournament_id: data.activeTournament.id, team_id: teamId, status: "approved" },
+            { onConflict: "tournament_id,team_id" }
+          );
+        if (enrollError) throw new Error(`Equipo creado, pero no se pudo inscribir en ${data.activeTournament.name}: ${enrollError.message}`);
+        if (createdTeamId) createdTournamentEnrollmentId = data.activeTournament.id;
+      }
+
+      const billingNote = billingPeriod === "annual"
+        ? `Pago anual: 12 meses de Equipo Pro pagando 11 (${formatPaymentMoney(selectedBillingPlan.amount)})`
+        : `Pago mensual: ${formatPaymentMoney(selectedBillingPlan.amount)}`;
+      const note = [String(form.get("payerNote") || "").trim() || `Equipo: ${teamName}${data.activeTournament ? ` / Copa: ${data.activeTournament.name}` : ""}`, billingNote].filter(Boolean).join(" / ");
+      const metadata = {
+        billing_period: billingPeriod,
+        coverage_months: billingPeriod === "annual" ? 12 : 0,
+        paid_months: billingPeriod === "annual" ? 11 : 1,
+        monthly_amount: plan.amount,
+        annual_savings: billingPeriod === "annual" ? plan.amount : 0,
+        payment_method: paymentMethod,
+        created_team_during_checkout: Boolean(createdTeamId),
+        reused_existing_team: !createdTeamId && Boolean(teamId)
+      };
+      paymentFlowStarted = true;
+      const created = await createPaymentRequest({
+        userId: data.user.id,
+        plan: selectedBillingPlan,
+        targetType: "team",
+        targetId: teamId,
+        title: `Equipo Pro${billingPeriod === "annual" ? " anual" : ""} - ${teamName}`,
+        note,
+        proofFile: form.get("proofFile"),
+        metadata
+      });
+      onCreated(created.request, created.message);
+      formElement.reset();
+      setProofReady(false);
+      setSent(true);
+      setMessage("Solicitud de Equipo Pro enviada. Fulbito activa lo premium cuando se valide el pago.");
+    } catch (error) {
+      if (createdTeamId && !paymentFlowStarted) {
+        try {
+          if (createdTournamentEnrollmentId) {
+            await createSupabaseBrowserClient()
+              .from("tournament_teams")
+              .delete()
+              .eq("tournament_id", createdTournamentEnrollmentId)
+              .eq("team_id", createdTeamId);
+          }
+          await createSupabaseBrowserClient().from("teams").delete().eq("id", createdTeamId);
+        } catch {
+          // El admin puede limpiar el equipo si ya quedo vinculado por alguna carrera de red.
+        }
+      }
+      submitLockedRef.current = false;
+      setMessage(error instanceof Error ? error.message : "No se pudo crear el equipo Pro.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form className="creator-form" onChange={refreshFormReady} onInput={refreshFormReady} onSubmit={submit} ref={formRef}>
+      {availableOwnedTeams.length ? (
+        <div className="creator-toggle">
+          <button className={mode === "existing" ? "is-active" : ""} onClick={() => setMode("existing")} type="button">Elegir equipo</button>
+          <button className={mode === "new" ? "is-active" : ""} onClick={() => setMode("new")} type="button">Crear equipo</button>
+        </div>
+      ) : null}
+      {mode === "existing" && availableOwnedTeams.length ? (
+        <select name="teamId" defaultValue={availableOwnedTeams[0]?.id}>
+          {availableOwnedTeams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
+        </select>
+      ) : (
+        <>
+          <input name="teamName" placeholder="Nombre del equipo" required />
+          <input name="shortName" maxLength={4} placeholder="Sigla" />
+          <input name="neighborhood" placeholder="Barrio" />
+        </>
+      )}
+      <input name="payerNote" placeholder="Nota: alias desde donde pagaste" />
+      <section className="venue-billing-choice" aria-label="Modalidad de pago Equipo Pro">
+        <header>
+          <strong>Modalidad de pago</strong>
+          <span>El mensual sale del panel admin. El anual bonifica 1 mes.</span>
+        </header>
+        <div>
+          <button className={billingPeriod === "monthly" ? "is-active" : ""} onClick={() => setBillingPeriod("monthly")} type="button">
+            <span>Mensual</span>
+            <strong>{formatPaymentMoney(plan.amount)}</strong>
+            <small>Renovacion cada 30 dias</small>
+          </button>
+          <button className={billingPeriod === "annual" ? "is-active" : ""} onClick={() => setBillingPeriod("annual")} type="button">
+            <span>Anual</span>
+            <strong>{formatPaymentMoney(annualPaymentPlan(plan).amount)}</strong>
+            <small>12 meses, pagas 11. Ahorras {formatPaymentMoney(plan.amount)}</small>
+          </button>
+        </div>
+      </section>
+      <PaymentMethodChoice
+        amount={selectedBillingPlan.amount}
+        billingPeriod={billingPeriod}
+        disabled={pending || sent}
+        onChange={(method) => {
+          setPaymentMethod(method);
+        }}
+        user={data.user}
+        value={paymentMethod}
+      />
+      {manualPayment ? <InlinePaymentAccount amount={selectedBillingPlan.amount} periodLabel={billingPeriod === "annual" ? "12 meses" : "mes"} /> : null}
+      {manualPayment ? <ProofField disabled={pending || sent} onReady={setProofReady} ready={proofReady} sent={sent} /> : null}
+      <SubmitButton disabled={!formReady || (manualPayment && !proofReady) || sent} disabledLabel={!formReady ? "Completa los datos" : "Adjunta comprobante"} idle={paymentMethod === "mercadopago_checkout" ? billingPeriod === "annual" ? "Pagar anual con Mercado Pago" : "Pagar con Mercado Pago" : billingPeriod === "annual" ? "Crear equipo anual" : "Crear equipo"} mercadoPago={paymentMethod === "mercadopago_checkout"} pending={pending} sent={sent} />
+      {!formReady && !sent ? <small>Completa los campos obligatorios para habilitar la pelota.</small> : null}
+      {formReady && manualPayment && !proofReady && !sent ? <small>El boton se habilita cuando adjuntas el comprobante.</small> : null}
+      {message ? <small>{message}</small> : null}
+    </form>
+  );
+}
+
+function TournamentProForm({
+  plan,
+  data,
+  existingRequest,
+  onCreated
+}: {
+  plan: PaymentPlan;
+  data: ArenaData;
+  existingRequest?: PaymentRequest;
+  onCreated: (request: PaymentRequest, message?: PaymentMessage) => void;
+}) {
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState(pendingRequestMessage(existingRequest));
+  const [proofReady, setProofReady] = useState(false);
+  const [sent, setSent] = useState(isRequestPending(existingRequest));
+  const [tournamentFormat, setTournamentFormat] = useState<TournamentFormat>("league");
+  const [selectedMaxTeams, setSelectedMaxTeams] = useState(getDefaultMaxTeams("league"));
+  const [selectedFieldMode, setSelectedFieldMode] = useState<FieldMode>("7v7");
+  const [billingPeriod, setBillingPeriod] = useState<"monthly" | "annual">("monthly");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("manual");
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const [formReady, setFormReady] = useState(false);
+  const submitLockedRef = useRef(false);
+  const activeVenueProVenues = useMemo(() => {
+    if (!data.user) return [];
+    return data.venues.filter((venue) => {
+      if (venue.owner_id !== data.user?.id) return false;
+      return data.entitlements.some((entitlement) => {
+        if (entitlement.plan_code !== "featured_venue" || entitlement.target_type !== "venue") return false;
+        if (entitlement.target_id !== venue.id) return false;
+        return isEntitlementActive(entitlement);
+      });
+    });
+  }, [data.entitlements, data.user, data.venues]);
+  const [commercialMode, setCommercialMode] = useState<"paid_tournament_pro" | "venue_pro_included">("paid_tournament_pro");
+  const requiresPayment = commercialMode === "paid_tournament_pro";
+  const selectedBillingPlan = billingPeriod === "annual" ? annualPaymentPlan(plan) : plan;
+  const manualPayment = paymentMethod === "manual";
+  const teamCountOptions = useMemo(() => getTournamentTeamCountOptions(tournamentFormat), [tournamentFormat]);
+  const selectedTeamCountOption = teamCountOptions.find((option) => option.value === selectedMaxTeams) ?? teamCountOptions[0];
+  const leagueTeamCountSelected = tournamentFormat === "league";
+
+  function refreshFormReady() {
+    setFormReady(Boolean(formRef.current?.checkValidity()));
+  }
+
+  useEffect(() => {
+    if (teamCountOptions.some((option) => option.value === selectedMaxTeams)) return;
+    setSelectedMaxTeams(getDefaultMaxTeams(tournamentFormat));
+  }, [selectedMaxTeams, teamCountOptions, tournamentFormat]);
+
+  useEffect(() => {
+    if (commercialMode === "venue_pro_included" && !activeVenueProVenues.length) {
+      setCommercialMode("paid_tournament_pro");
+    }
+  }, [activeVenueProVenues.length, commercialMode]);
+
+  useEffect(() => {
+    if ((!requiresPayment || !canUseMercadoPagoCheckout(billingPeriod, data.user)) && paymentMethod !== "manual") setPaymentMethod("manual");
+  }, [billingPeriod, paymentMethod, requiresPayment]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(refreshFormReady, 0);
+    return () => window.clearTimeout(timer);
+  }, [activeVenueProVenues.length, billingPeriod, commercialMode, paymentMethod, requiresPayment, selectedFieldMode, selectedMaxTeams, tournamentFormat]);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setMessage("");
+    if (sent || submitLockedRef.current) {
+      return setMessage(requiresPayment ? "Comprobante ya enviado. Espera la revision del admin." : "Torneo creado. Actualiza la pantalla para crear otro.");
+    }
+    if (!data.user) return setMessage("Entra con Google para continuar.");
+    if (paymentMethod === "mercadopago_checkout" && !canUseMercadoPagoCheckout(billingPeriod, data.user)) {
+      setPaymentMethod("manual");
+      return setMessage("Mercado Pago estara disponible proximamente. Por ahora adjunta el comprobante de transferencia.");
+    }
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    const name = String(form.get("tournamentName") || "").replace(/\s+/g, " ").trim().slice(0, 42);
+    if (!name) return setMessage("El torneo necesita nombre.");
+    submitLockedRef.current = true;
+    setPending(true);
+    let uploadedTournamentMediaPath: string | null = null;
+    let tournamentCreated = false;
+    try {
+      const fieldMode = String(form.get("fieldMode") || selectedFieldMode) as FieldMode;
+      const tournamentFormat = String(form.get("tournamentFormat") || "league") as TournamentFormat;
+      const maxTeams = Number(form.get("maxTeams") || getDefaultMaxTeams(tournamentFormat));
+      const validTeamCount = getTournamentTeamCountOptions(tournamentFormat).some((option) => option.value === maxTeams);
+      if (!validTeamCount) throw new Error("Elegi una cantidad de equipos compatible con el formato.");
+      const teamCountDetail = getTournamentTeamCountOptions(tournamentFormat).find((option) => option.value === maxTeams)?.detail ?? "";
+      const venueProId = String(form.get("venueProId") || "").trim();
+      if (commercialMode === "venue_pro_included" && !venueProId) throw new Error("Elegi la cancha PRO que incluye este torneo.");
+      if (requiresPayment && paymentMethod === "mercadopago_checkout") {
+        const billingNote = billingPeriod === "annual"
+          ? `Pago anual: 12 meses de Torneo Pro pagando 11 (${formatPaymentMoney(selectedBillingPlan.amount)})`
+          : `Pago mensual: ${formatPaymentMoney(selectedBillingPlan.amount)}`;
+        const note = [String(form.get("payerNote") || "").trim() || `Torneo: ${name}. Equipos: ${maxTeams}. Futbol: ${fieldMode}. Formato: ${tournamentFormatLabels[tournamentFormat]}.`, billingNote].filter(Boolean).join(" / ");
+        const metadata = {
+          billing_period: billingPeriod,
+          billing_model: "one_time",
+          coverage_months: billingPeriod === "annual" ? 12 : 0,
+          paid_months: billingPeriod === "annual" ? 11 : 1,
+          monthly_amount: plan.amount,
+          annual_savings: billingPeriod === "annual" ? plan.amount : 0,
+          payment_method: paymentMethod,
+          auto_debit_requested: false,
+          mercadopago_fulfillment_draft: {
+            kind: "tournament",
+            name,
+            format: tournamentFormat,
+            fieldMode,
+            maxTeams,
+            startsOn: String(form.get("startsOn") || "") || null,
+            endsOn: String(form.get("endsOn") || "") || null,
+            playableWeekdays: form.getAll("playableWeekdays").map((value) => Number(value)).filter((value) => Number.isFinite(value)),
+            playableStartTime: String(form.get("playableStartTime") || "") || null,
+            playableEndTime: String(form.get("playableEndTime") || "") || null,
+            scheduleNotes: String(form.get("scheduleNotes") || "").trim() || null,
+            teamCountDetail
+          }
+        };
+        const created = await createMercadoPagoCheckoutRequest({
+          plan: selectedBillingPlan,
+          targetType: "tournament",
+          targetId: null,
+          title: `Torneo barrial${billingPeriod === "annual" ? " anual" : ""} - ${name}`,
+          note,
+          metadata
+        });
+        onCreated(created.request);
+        rememberMercadoPagoCheckout(created.request.id);
+        window.location.href = created.checkoutUrl;
+        return;
+      }
+      const tournamentMedia = await uploadTournamentCover(data.user.id, form.get("tournamentCoverFile"), readImageFrameOptions(form, "tournamentCoverFile", { shape: "none" }));
+      uploadedTournamentMediaPath = tournamentMedia?.path ?? null;
+      const response = await fetch("/api/tournaments", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          commercialMode,
+          venueId: commercialMode === "venue_pro_included" ? venueProId : null,
+          name,
+          format: tournamentFormat,
+          fieldMode,
+          maxTeams,
+          startsOn: String(form.get("startsOn") || "") || null,
+          endsOn: String(form.get("endsOn") || "") || null,
+          playableWeekdays: form.getAll("playableWeekdays").map((value) => Number(value)).filter((value) => Number.isFinite(value)),
+          playableStartTime: String(form.get("playableStartTime") || "") || null,
+          playableEndTime: String(form.get("playableEndTime") || "") || null,
+          scheduleNotes: String(form.get("scheduleNotes") || "").trim() || null,
+          heroUrl: tournamentMedia?.url ?? null,
+          teamCountDetail,
+          rules: `Torneo creado en Fulbito Arena. Formato: ${tournamentFormatLabels[tournamentFormat]}. Cupo: ${maxTeams} equipos. ${teamCountDetail} Los equipos pueden sumarse gratis o activar identidad premium.`
+        })
+      });
+      const result = (await response.json()) as {
+        tournament?: Pick<ArenaTournament, "id" | "name" | "slug">;
+        requiresPayment?: boolean;
+        includedByVenuePro?: boolean;
+        error?: string;
+      };
+      if (!response.ok || !result.tournament) throw new Error(result.error || "No se pudo crear el torneo.");
+      tournamentCreated = true;
+
+      const billingNote = billingPeriod === "annual"
+        ? `Pago anual: 12 meses de Torneo Pro pagando 11 (${formatPaymentMoney(selectedBillingPlan.amount)})`
+        : `Pago mensual: ${formatPaymentMoney(selectedBillingPlan.amount)}`;
+      const note = [String(form.get("payerNote") || "").trim() || `Torneo: ${name}. Equipos: ${maxTeams}. Futbol: ${fieldMode}. Formato: ${tournamentFormatLabels[tournamentFormat]}.`, billingNote].filter(Boolean).join(" / ");
+      if (result.requiresPayment) {
+        const metadata = {
+          billing_period: billingPeriod,
+          coverage_months: billingPeriod === "annual" ? 12 : 0,
+          paid_months: billingPeriod === "annual" ? 11 : 1,
+          monthly_amount: plan.amount,
+          annual_savings: billingPeriod === "annual" ? plan.amount : 0,
+          payment_method: paymentMethod
+        };
+        const created = await createPaymentRequest({
+          userId: data.user.id,
+          plan: selectedBillingPlan,
+          targetType: "tournament",
+          targetId: result.tournament.id,
+          title: `Torneo barrial${billingPeriod === "annual" ? " anual" : ""} - ${result.tournament.name}`,
+          note,
+          proofFile: form.get("proofFile"),
+          metadata
+        });
+        onCreated(created.request, created.message);
+      }
+
+      formElement.reset();
+      setProofReady(false);
+      setSent(true);
+      if (result.includedByVenuePro) {
+        setMessage("Torneo incluido por Cancha PRO creado. Ya podes invitar equipos por WhatsApp.");
+        window.setTimeout(() => window.location.reload(), 900);
+      } else {
+        setMessage("Torneo creado. Fulbito revisa el comprobante. Cuando quede aprobado se habilita la invitacion por WhatsApp.");
+      }
+    } catch (error) {
+      if (uploadedTournamentMediaPath && !tournamentCreated) {
+        await createSupabaseBrowserClient().storage.from("tournament-media").remove([uploadedTournamentMediaPath]).catch(() => null);
+      }
+      submitLockedRef.current = false;
+      setMessage(error instanceof Error ? error.message : "No se pudo crear el torneo.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form className="creator-form" onChange={refreshFormReady} onInput={refreshFormReady} onSubmit={submit} ref={formRef}>
+      <input maxLength={42} name="tournamentName" placeholder="Nombre del torneo" required />
+      <TournamentCoverFrameField disabled={pending || sent} />
+      {activeVenueProVenues.length ? (
+        <>
+          <div className="creator-toggle">
+            <button className={commercialMode === "paid_tournament_pro" ? "is-active" : ""} disabled={pending || sent} onClick={() => setCommercialMode("paid_tournament_pro")} type="button">
+              Pagar Torneo Pro
+            </button>
+            <button className={commercialMode === "venue_pro_included" ? "is-active" : ""} disabled={pending || sent} onClick={() => setCommercialMode("venue_pro_included")} type="button">
+              Incluido Cancha PRO
+            </button>
+          </div>
+          {commercialMode === "venue_pro_included" ? (
+            <select disabled={pending || sent} name="venueProId" defaultValue={activeVenueProVenues[0]?.id}>
+              {activeVenueProVenues.map((venue) => <option key={venue.id} value={venue.id}>{venue.name}</option>)}
+            </select>
+          ) : null}
+        </>
+      ) : null}
+      <div className="team-count-picker tournament-format-picker">
+        <span>Formato del torneo</span>
+        <input name="tournamentFormat" readOnly type="hidden" value={tournamentFormat} />
+        <div className="team-count-picker__grid">
+          {tournamentFormatOptions.map((option) => (
+            <button
+              aria-pressed={tournamentFormat === option.value}
+              className={tournamentFormat === option.value ? "is-active" : ""}
+              data-format={option.value}
+              disabled={pending || sent}
+              key={option.value}
+              onClick={() => {
+                setTournamentFormat(option.value);
+                setSelectedMaxTeams(getDefaultMaxTeams(option.value));
+              }}
+              type="button"
+            >
+              <b>{option.label}</b>
+              <small>{option.note}</small>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className={leagueTeamCountSelected ? "team-count-picker league-team-count-picker" : "team-count-picker"}>
+        <span>Cantidad de equipos</span>
+        {leagueTeamCountSelected ? (
+          <label className="league-team-count-select">
+            <select
+              disabled={pending || sent}
+              name="maxTeams"
+              onChange={(event) => setSelectedMaxTeams(Number(event.target.value))}
+              value={selectedMaxTeams}
+            >
+              {teamCountOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label} equipos - {getLeagueRoundCount(option.value)} fechas
+                </option>
+              ))}
+            </select>
+            <span>{selectedMaxTeams} equipos</span>
+          </label>
+        ) : (
+          <>
+            <input name="maxTeams" readOnly type="hidden" value={selectedMaxTeams} />
+            <div className="team-count-picker__grid">
+              {teamCountOptions.map((option) => (
+                <button
+                  className={selectedMaxTeams === option.value ? "is-active" : ""}
+                  disabled={pending || sent}
+                  key={option.value}
+                  onClick={() => setSelectedMaxTeams(option.value)}
+                  type="button"
+                >
+                  <b>{option.label}</b>
+                  <small>equipos</small>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        <small>{selectedTeamCountOption?.detail}</small>
+      </div>
+      <div className="team-count-picker field-mode-picker">
+        <span>Formato de cancha</span>
+        <input name="fieldMode" readOnly type="hidden" value={selectedFieldMode} />
+        <div className="team-count-picker__grid">
+          {(["5v5", "7v7", "11v11"] as FieldMode[]).map((mode) => (
+            <button
+              className={selectedFieldMode === mode ? "is-active" : ""}
+              disabled={pending || sent}
+              key={mode}
+              onClick={() => setSelectedFieldMode(mode)}
+              type="button"
+            >
+              <b>{mode.replace("v", " vs ")}</b>
+              <small>{mode === "5v5" ? "cancha chica" : mode === "7v7" ? "cancha media" : "cancha grande"}</small>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="creator-inline">
+        <label>
+          <span>Empieza</span>
+          <input name="startsOn" type="date" />
+        </label>
+        <label>
+          <span>Finaliza</span>
+          <input name="endsOn" type="date" />
+        </label>
+      </div>
+      <WeekdayPicker />
+      <div className="creator-inline">
+        <label>
+          <span>Desde</span>
+          <input defaultValue="18:00" name="playableStartTime" type="time" />
+        </label>
+        <label>
+          <span>Hasta</span>
+          <input defaultValue="23:00" name="playableEndTime" type="time" />
+        </label>
+      </div>
+      <input name="scheduleNotes" placeholder="Nota de agenda: solo sabados, lluvia, feriados, sede" />
+      {requiresPayment ? (
+        <>
+          <input name="payerNote" placeholder="Alias o comentario de la transferencia" />
+          <section className="venue-billing-choice" aria-label="Modalidad de pago Torneo Pro">
+            <header>
+              <strong>Modalidad de pago</strong>
+              <span>El mensual sale del panel admin. El anual bonifica 1 mes.</span>
+            </header>
+            <div>
+              <button className={billingPeriod === "monthly" ? "is-active" : ""} disabled={pending || sent} onClick={() => setBillingPeriod("monthly")} type="button">
+                <span>Mensual</span>
+                <strong>{formatPaymentMoney(plan.amount)}</strong>
+                <small>Renovacion cada 30 dias</small>
+              </button>
+              <button className={billingPeriod === "annual" ? "is-active" : ""} disabled={pending || sent} onClick={() => setBillingPeriod("annual")} type="button">
+                <span>Anual</span>
+                <strong>{formatPaymentMoney(annualPaymentPlan(plan).amount)}</strong>
+                <small>12 meses, pagas 11. Ahorras {formatPaymentMoney(plan.amount)}</small>
+              </button>
+            </div>
+          </section>
+          <PaymentMethodChoice
+            amount={selectedBillingPlan.amount}
+            billingPeriod={billingPeriod}
+            disabled={pending || sent}
+            onChange={(method) => {
+              setPaymentMethod(method);
+            }}
+            user={data.user}
+            value={paymentMethod}
+          />
+          {manualPayment ? <InlinePaymentAccount amount={selectedBillingPlan.amount} periodLabel={billingPeriod === "annual" ? "12 meses" : "mes"} /> : null}
+          {manualPayment ? <ProofField disabled={pending || sent} onReady={setProofReady} ready={proofReady} sent={sent} /> : null}
+        </>
+      ) : (
+        <small>Este torneo queda activo sin transferencia porque lo incluye tu Cancha PRO. El beneficio no cubre equipos: si la cancha crea su propio equipo, debe activar Equipo PRO.</small>
+      )}
+      <SubmitButton disabled={!formReady || (requiresPayment && manualPayment && !proofReady) || sent} disabledLabel={!formReady ? "Completa los datos" : "Adjunta comprobante"} idle={requiresPayment ? paymentMethod === "mercadopago_checkout" ? billingPeriod === "annual" ? "Pagar anual con Mercado Pago" : "Pagar con Mercado Pago" : billingPeriod === "annual" ? "Crear torneo anual" : "Crear torneo" : "Crear torneo incluido"} mercadoPago={requiresPayment && paymentMethod === "mercadopago_checkout"} pending={pending} sent={sent} />
+      {!formReady && !sent ? <small>Completa los campos obligatorios para habilitar la pelota.</small> : null}
+      {formReady && requiresPayment && manualPayment && !proofReady && !sent ? <small>Adjunta el comprobante para crear la copa.</small> : null}
+      {message ? <small>{message}</small> : null}
+    </form>
+  );
+}
+
+function SponsorForm({
+  plan,
+  data,
+  existingRequest,
+  onCreated
+}: {
+  plan: PaymentPlan;
+  data: ArenaData;
+  existingRequest?: PaymentRequest;
+  onCreated: (request: PaymentRequest, message?: PaymentMessage) => void;
+}) {
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState(pendingRequestMessage(existingRequest));
+  const [proofReady, setProofReady] = useState(false);
+  const [sent, setSent] = useState(isRequestPending(existingRequest));
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("manual");
+  const submitLockedRef = useRef(false);
+  const manualPayment = paymentMethod === "manual";
+
+  useEffect(() => {
+    if (!canUseMercadoPagoCheckout("monthly", data.user) && paymentMethod !== "manual") setPaymentMethod("manual");
+  }, [data.user, paymentMethod]);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setMessage("");
+    if (sent || submitLockedRef.current) return setMessage("Comprobante ya enviado. Espera la revision del admin.");
+    if (!data.user) return setMessage("Entra con Google para continuar.");
+    if (paymentMethod === "mercadopago_checkout" && !canUseMercadoPagoCheckout("monthly", data.user)) {
+      setPaymentMethod("manual");
+      return setMessage("Mercado Pago estara disponible proximamente. Por ahora adjunta el comprobante de transferencia.");
+    }
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    const sponsorName = String(form.get("sponsorName") || "").trim();
+    if (!sponsorName) return setMessage("Carga el nombre del sponsor.");
+    submitLockedRef.current = true;
+    setPending(true);
+    try {
+      const note = [
+        `Sponsor: ${sponsorName}`,
+        `Alcance: ${String(form.get("scope") || "local")}`,
+        `Zona: ${String(form.get("zone") || "").trim() || "A coordinar"}`,
+        `Link: ${String(form.get("targetUrl") || "").trim() || "Sin link"}`,
+        `Mensaje: ${String(form.get("payerNote") || "").trim() || "Sin comentario"}`
+      ].join(" / ");
+      if (paymentMethod === "mercadopago_checkout") {
+        const created = await createMercadoPagoCheckoutRequest({
+          plan,
+          targetType: "sponsor",
+          targetId: null,
+          title: `Sponsor local - ${sponsorName}`,
+          note,
+          metadata: {
+            billing_period: "monthly",
+            billing_model: "one_time",
+            payment_method: paymentMethod,
+            auto_debit_requested: false
+          }
+        });
+        onCreated(created.request);
+        rememberMercadoPagoCheckout(created.request.id);
+        window.location.href = created.checkoutUrl;
+        return;
+      }
+      const created = await createPaymentRequest({
+        userId: data.user.id,
+        plan,
+        targetType: "sponsor",
+        targetId: null,
+        title: `Sponsor local - ${sponsorName}`,
+        note,
+        proofFile: form.get("proofFile")
+      });
+      onCreated(created.request, created.message);
+      formElement.reset();
+      setProofReady(false);
+      setSent(true);
+      setMessage("Sponsor enviado para aprobacion.");
+    } catch (error) {
+      submitLockedRef.current = false;
+      setMessage(error instanceof Error ? error.message : "No se pudo enviar el sponsor.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form className="creator-form" onSubmit={submit}>
+      <input name="sponsorName" placeholder="Nombre del sponsor" required />
+      <select name="scope" defaultValue="local">
+        <option value="local">Local / radio barrial</option>
+        <option value="national">Nacional / tienda online</option>
+      </select>
+      <input name="zone" placeholder="Barrio, ciudad o zona donde quiere aparecer" />
+      <input name="targetUrl" placeholder="Instagram, web o WhatsApp del comercio" />
+      <input name="payerNote" placeholder="Promo, rubro o mensaje para Fulbito" />
+      <PaymentMethodChoice
+        amount={plan.amount}
+        billingPeriod="monthly"
+        disabled={pending || sent}
+        onChange={setPaymentMethod}
+        user={data.user}
+        value={paymentMethod}
+      />
+      {manualPayment ? <InlinePaymentAccount amount={plan.amount} /> : null}
+      {manualPayment ? <ProofField disabled={pending || sent} onReady={setProofReady} ready={proofReady} sent={sent} /> : null}
+      <SubmitButton disabled={(manualPayment && !proofReady) || sent} idle={paymentMethod === "mercadopago_checkout" ? "Pagar sponsor con Mercado Pago" : "Crear sponsor"} mercadoPago={paymentMethod === "mercadopago_checkout"} pending={pending} sent={sent} />
+      {manualPayment && !proofReady && !sent ? <small>El boton se habilita cuando adjuntas el comprobante.</small> : null}
+      {message ? <small>{message}</small> : null}
+    </form>
+  );
+}
+
+function FeaturedVenueForm({
+  plan,
+  data,
+  existingRequest,
+  onCreated,
+  embeddedVenueRegistration = false
+}: {
+  plan: PaymentPlan;
+  data: ArenaData;
+  existingRequest?: PaymentRequest;
+  onCreated: (request: PaymentRequest, message?: PaymentMessage) => void;
+  embeddedVenueRegistration?: boolean;
+}) {
+  const ownedVenues = useMemo(() => data.user ? data.venues.filter((venue) => venue.owner_id === data.user?.id) : [], [data.user, data.venues]);
+  const availableOwnedVenues = useMemo(() => ownedVenues.filter((venue) => {
+    return !data.entitlements.some((entitlement) => {
+      if (entitlement.plan_code !== "featured_venue" || entitlement.target_type !== "venue") return false;
+      if (entitlement.target_id !== venue.id) return false;
+      return isEntitlementActive(entitlement);
+    });
+  }), [data.entitlements, ownedVenues]);
+  const [mode, setMode] = useState<"existing" | "new">(embeddedVenueRegistration ? "existing" : availableOwnedVenues.length ? "existing" : "new");
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState(pendingRequestMessage(existingRequest));
+  const [proofReady, setProofReady] = useState(false);
+  const [sent, setSent] = useState(isRequestPending(existingRequest));
+  const [surfaces, setSurfaces] = useState<VenueSurfaceValue[]>([venueSurfaceOptions[0].value]);
+  const [selectedVenueId, setSelectedVenueId] = useState(availableOwnedVenues[0]?.id ?? "");
+  const [billingPeriod, setBillingPeriod] = useState<"monthly" | "annual">("monthly");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("manual");
+  const [phoneCountryIso, setPhoneCountryIso] = useState<SouthAmericanPhoneCountryIso>(southAmericanPhoneCountries[0].iso);
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const [formReady, setFormReady] = useState(false);
+  const submitLockedRef = useRef(false);
+  const selectedPhoneCountry = getPhoneCountry(phoneCountryIso);
+  const selectedVenue = availableOwnedVenues.find((venue) => venue.id === selectedVenueId) ?? null;
+  const selectedVenueModes = selectedVenue ? venueSurfacesFromStored(selectedVenue.field_modes, selectedVenue.surface) : surfaces;
+  const effectivePlan = mode === "existing" && selectedVenue && venueHadProBefore(data, selectedVenue.id) ? venueRenewalPlan(plan) : plan;
+  const venueFounderPromotion = effectivePlan.code === "featured_venue" && effectivePlan.amount === 0 ? effectivePlan.promotion : null;
+  const selectedBillingPlan = billingPeriod === "annual" && effectivePlan.amount > 0 ? annualVenuePlan(effectivePlan) : effectivePlan;
+  const proofRequired = selectedBillingPlan.amount > 0;
+  const manualPayment = paymentMethod === "manual";
+  const annualSavings = effectivePlan.amount > 0 ? effectivePlan.amount : 0;
+  const selectedVenueFormatPrices = selectedVenue?.format_prices ?? {};
+
+  function refreshFormReady() {
+    setFormReady(Boolean(formRef.current?.checkValidity()));
+  }
+
+  useEffect(() => {
+    if (!availableOwnedVenues.length) {
+      setSelectedVenueId("");
+      setMode(embeddedVenueRegistration ? "existing" : "new");
+      return;
+    }
+    if (embeddedVenueRegistration) setMode("existing");
+    setSelectedVenueId((current) => availableOwnedVenues.some((venue) => venue.id === current) ? current : availableOwnedVenues[0].id);
+  }, [availableOwnedVenues, embeddedVenueRegistration]);
+
+  useEffect(() => {
+    function focusVenue(event: Event) {
+      const venueId = String((event as CustomEvent<string>).detail || "");
+      if (!venueId) return;
+      setMode("existing");
+      setSelectedVenueId(venueId);
+      setMessage("Cancha seleccionada. Adjunta el comprobante para activar Cancha Pro.");
+    }
+
+    window.addEventListener("fulbito:focus-featured-venue", focusVenue);
+    return () => window.removeEventListener("fulbito:focus-featured-venue", focusVenue);
+  }, []);
+
+  useEffect(() => {
+    if (effectivePlan.amount <= 0 && billingPeriod !== "monthly") setBillingPeriod("monthly");
+  }, [billingPeriod, effectivePlan.amount]);
+
+  useEffect(() => {
+    if ((selectedBillingPlan.amount <= 0 || !canUseMercadoPagoCheckout(billingPeriod, data.user)) && paymentMethod !== "manual") setPaymentMethod("manual");
+  }, [billingPeriod, paymentMethod, selectedBillingPlan.amount]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(refreshFormReady, 0);
+    return () => window.clearTimeout(timer);
+  }, [availableOwnedVenues.length, billingPeriod, effectivePlan.amount, embeddedVenueRegistration, mode, paymentMethod, phoneCountryIso, selectedBillingPlan.amount, selectedVenueId, surfaces.length]);
+
+  function toggleSurface(value: VenueSurfaceValue) {
+    setSurfaces((current) => {
+      if (current.includes(value)) return current.length === 1 ? current : current.filter((item) => item !== value);
+      return [...current, value];
+    });
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setMessage("");
+    if (sent || submitLockedRef.current) return setMessage("Comprobante ya enviado. Espera la revision del admin.");
+    if (!data.user) return setMessage("Entra con Google para continuar.");
+    if (paymentMethod === "mercadopago_checkout" && !canUseMercadoPagoCheckout(billingPeriod, data.user)) {
+      setPaymentMethod("manual");
+      return setMessage("Mercado Pago estara disponible proximamente. Por ahora adjunta el comprobante de transferencia.");
+    }
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    submitLockedRef.current = true;
+    setPending(true);
+    try {
+      if (paymentMethod === "mercadopago_checkout") {
+        let venueId = String(form.get("venueId") || selectedVenueId || "");
+        let venueName = availableOwnedVenues.find((venue) => venue.id === venueId)?.name ?? "";
+        let fulfillmentDraft: Record<string, unknown> | null = null;
+        let postApprovalVenueUpdate: Record<string, unknown> | null = null;
+
+        if (mode === "existing") {
+          if (!venueId) throw new Error("Elegi una cancha para activar Cancha Pro.");
+          const venueModesForPro = selectedVenue ? venueSurfacesFromStored(selectedVenue.field_modes, selectedVenue.surface) : selectedVenueModes;
+          const submittedFormatPrices = readVenueFormatPrices(form, venueModesForPro);
+          const venueFormatPrices = venueModesForPro.reduce<Partial<Record<VenueSurfaceValue, number>>>((prices, surface) => {
+            const submittedPrice = Number(submittedFormatPrices[surface] || 0);
+            const currentPrice = Number(selectedVenue?.format_prices?.[surface] || 0);
+            prices[surface] = submittedPrice > 0 ? submittedPrice : currentPrice;
+            return prices;
+          }, {});
+          postApprovalVenueUpdate = {
+            fieldModes: venueModesForPro,
+            surface: venueModesForPro.join(","),
+            formatPrices: venueFormatPrices,
+            pricePerHour: primaryVenuePrice(venueFormatPrices, venueModesForPro),
+            inscriptionFee: String(form.get("reserveFee") || "").trim() ? Number(form.get("reserveFee") || 0) : selectedVenue?.inscription_fee ?? 0,
+            openHours: String(form.get("openHours") || "").trim() || selectedVenue?.open_hours || null,
+            googleMapsUrl: String(form.get("googleMapsUrl") || "").trim() || null
+          };
+        } else {
+          venueName = String(form.get("venueName") || "").trim();
+          if (!venueName) throw new Error("La cancha necesita nombre.");
+          const selectedModes = normalizeVenueSurfaces(form.getAll("surface"));
+          const formatPrices = readVenueFormatPrices(form, selectedModes);
+          const phoneCountry = getPhoneCountry(String(form.get("phoneCountryIso") || "AR"));
+          const phoneNational = normalizeVenuePhoneForCountry(phoneCountry.iso, String(form.get("phoneNational") || ""));
+          if (!phoneNational) throw new Error("Carga un WhatsApp de contacto para la cancha.");
+          const address = String(form.get("address") || "").trim();
+          if (!address) throw new Error("Carga el domicilio de la cancha.");
+          const googleMapsUrl = String(form.get("googleMapsUrl") || "").trim();
+          if (venueFounderPromotion?.requiresGoogleMaps && !googleMapsUrl) throw new Error("Carga el enlace de Google Maps para validar que la cancha existe.");
+          if (googleMapsUrl && !/^https?:\/\/(www\.)?(google\.[^/]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(googleMapsUrl)) throw new Error("El enlace de Google Maps no parece valido.");
+          fulfillmentDraft = {
+            kind: "venue",
+            name: venueName,
+            neighborhood: String(form.get("neighborhood") || "").trim() || "Barrio a confirmar",
+            address,
+            phone: composeInternationalPhone(phoneCountry.iso, phoneNational),
+            phoneCountryIso: phoneCountry.iso,
+            phoneCountryCode: phoneCountry.dialCode,
+            phoneNational: phoneNational || null,
+            surface: selectedModes.join(","),
+            fieldModes: selectedModes,
+            formatPrices,
+            pricePerHour: primaryVenuePrice(formatPrices, selectedModes),
+            inscriptionFee: Number(form.get("reserveFee") || 0),
+            openHours: String(form.get("openHours") || "").trim() || null,
+            googleMapsUrl: googleMapsUrl || null
+          };
+          venueId = "";
+        }
+
+        if (!venueName) throw new Error("Elegi o carga la cancha para activar Cancha Pro.");
+        const billingNote = billingPeriod === "annual"
+          ? `Pago anual: 12 meses de Cancha Pro pagando 11 (${formatPaymentMoney(selectedBillingPlan.amount)})`
+          : `Pago mensual: ${formatPaymentMoney(selectedBillingPlan.amount)}`;
+        const note = [String(form.get("payerNote") || "").trim() || `Cancha: ${venueName}`, billingNote].filter(Boolean).join(" / ");
+        const metadata = {
+          billing_period: billingPeriod,
+          billing_model: "one_time",
+          coverage_months: billingPeriod === "annual" ? 12 : 0,
+          paid_months: billingPeriod === "annual" ? 11 : 1,
+          monthly_amount: effectivePlan.amount,
+          annual_savings: billingPeriod === "annual" ? annualSavings : 0,
+          promotion_id: venueFounderPromotion?.id ?? null,
+          promotion_badge: venueFounderPromotion?.badge ?? null,
+          payment_method: paymentMethod,
+          auto_debit_requested: false,
+          mercadopago_fulfillment_draft: fulfillmentDraft,
+          mercadopago_post_approval_venue_update: postApprovalVenueUpdate
+        };
+        const created = await createMercadoPagoCheckoutRequest({
+          plan: selectedBillingPlan,
+          targetType: "venue",
+          targetId: venueId || null,
+          title: `Cancha destacada${billingPeriod === "annual" ? " anual" : ""} - ${venueName}`,
+          note,
+          metadata
+        });
+        onCreated(created.request);
+        rememberMercadoPagoCheckout(created.request.id);
+        window.location.href = created.checkoutUrl;
+        return;
+      }
+
+      const supabase = createSupabaseBrowserClient();
+      let venueId = String(form.get("venueId") || selectedVenueId || "");
+      let venueName = availableOwnedVenues.find((venue) => venue.id === venueId)?.name ?? "";
+
+      if (mode === "existing" && !venueId) throw new Error("Elegi una cancha para activar Cancha Pro.");
+
+      if (mode === "new" || !venueId) {
+        venueName = String(form.get("venueName") || "").trim();
+        if (!venueName) throw new Error("La cancha necesita nombre.");
+        const selectedModes = normalizeVenueSurfaces(form.getAll("surface"));
+        const formatPrices = readVenueFormatPrices(form, selectedModes);
+        const phoneCountry = getPhoneCountry(String(form.get("phoneCountryIso") || "AR"));
+        const phoneNational = normalizeVenuePhoneForCountry(phoneCountry.iso, String(form.get("phoneNational") || ""));
+        if (!phoneNational) throw new Error("Carga un WhatsApp de contacto para la cancha.");
+        const address = String(form.get("address") || "").trim();
+        if (!address) throw new Error("Carga el domicilio de la cancha.");
+        const { data: venue, error } = await supabase
+          .from("venues")
+          .insert({
+            owner_id: data.user.id,
+            name: venueName,
+            slug: `${slugify(venueName)}-${Date.now().toString(36)}`,
+            neighborhood: String(form.get("neighborhood") || "").trim() || "Barrio a confirmar",
+            address,
+            phone: composeInternationalPhone(phoneCountry.iso, phoneNational),
+            phone_country_iso: phoneCountry.iso,
+            phone_country_code: phoneCountry.dialCode,
+            phone_national: phoneNational || null,
+            surface: selectedModes.join(","),
+            field_modes: selectedModes,
+            format_prices: formatPrices,
+            price_per_hour: primaryVenuePrice(formatPrices, selectedModes),
+            inscription_fee: Number(form.get("reserveFee") || 0),
+            status: "pending_pro"
+          })
+          .select("id,name")
+          .single();
+        if (error) throw error;
+        venueId = venue.id;
+        venueName = venue.name;
+      }
+
+      const venueModesForPro = mode === "existing" && selectedVenue
+        ? venueSurfacesFromStored(selectedVenue.field_modes, selectedVenue.surface)
+        : normalizeVenueSurfaces(form.getAll("surface"));
+      const submittedFormatPrices = readVenueFormatPrices(form, venueModesForPro);
+      const venueFormatPrices = venueModesForPro.reduce<Partial<Record<VenueSurfaceValue, number>>>((prices, surface) => {
+        const submittedPrice = Number(submittedFormatPrices[surface] || 0);
+        const currentPrice = Number(selectedVenue?.format_prices?.[surface] || 0);
+        prices[surface] = submittedPrice > 0 ? submittedPrice : currentPrice;
+        return prices;
+      }, {});
+      const mediaSet = await uploadVenueMediaSet(data.user.id, venueId, form.get("coverFile"), readImageFrameOptions(form, "coverFile", { shape: "rounded" }));
+      const reserveFeeValue = String(form.get("reserveFee") || "").trim();
+      const openHoursValue = String(form.get("openHours") || "").trim();
+      const updatePayload: Record<string, unknown> = {
+        field_modes: venueModesForPro,
+        format_prices: venueFormatPrices,
+        price_per_hour: primaryVenuePrice(venueFormatPrices, venueModesForPro),
+        inscription_fee: reserveFeeValue ? Number(reserveFeeValue) : selectedVenue?.inscription_fee ?? 0,
+        open_hours: openHoursValue || selectedVenue?.open_hours || null
+      };
+      if (mediaSet?.heroUrl) updatePayload.cover_url = mediaSet.heroUrl;
+      if (mediaSet?.logoUrl) updatePayload.logo_url = mediaSet.logoUrl;
+      if (mediaSet?.markerUrl) updatePayload.marker_url = mediaSet.markerUrl;
+      if (mediaSet?.cardUrl) updatePayload.card_url = mediaSet.cardUrl;
+      if (mediaSet?.heroUrl) updatePayload.hero_url = mediaSet.heroUrl;
+      if (mediaSet) updatePayload.media_frame = mediaSet.frame;
+      const { error: venueUpdateError } = await supabase
+        .from("venues")
+        .update(updatePayload)
+        .eq("id", venueId)
+        .eq("owner_id", data.user.id);
+      if (venueUpdateError) throw venueUpdateError;
+
+      const googleMapsUrl = String(form.get("googleMapsUrl") || "").trim();
+      if (venueFounderPromotion?.requiresGoogleMaps && !googleMapsUrl) throw new Error("Carga el enlace de Google Maps para validar que la cancha existe.");
+      if (googleMapsUrl && !/^https?:\/\/(www\.)?(google\.[^/]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(googleMapsUrl)) throw new Error("El enlace de Google Maps no parece valido.");
+      if (googleMapsUrl) {
+        const { error: mapsError } = await supabase
+          .from("venues")
+          .update({ google_maps_url: googleMapsUrl, verification_note: "Enlace Google Maps enviado para validacion Cancha Pro." })
+          .eq("id", venueId)
+          .eq("owner_id", data.user.id);
+        if (mapsError) throw mapsError;
+      }
+
+      const billingNote = billingPeriod === "annual" && selectedBillingPlan.amount > 0
+        ? `Pago anual: 12 meses de Cancha Pro pagando 11 (${formatPaymentMoney(selectedBillingPlan.amount)})`
+        : selectedBillingPlan.amount > 0
+          ? `Pago mensual: ${formatPaymentMoney(selectedBillingPlan.amount)}`
+          : "";
+      const promoNote = venueFounderPromotion
+        ? `${venueFounderPromotion.badge}: ${venueFounderPromotion.freeMonths || 3} meses bonificados${venueFounderPromotion.renewalDiscountPercent ? ` y luego ${venueFounderPromotion.renewalDiscountPercent}% OFF hasta ${venueFounderPromotion.renewalDiscountEndsAt ? new Date(venueFounderPromotion.renewalDiscountEndsAt).getFullYear() : "2027"}` : ""}`
+        : "";
+      const note = [String(form.get("payerNote") || "").trim() || `Cancha: ${venueName}`, googleMapsUrl ? `Google Maps: ${googleMapsUrl}` : "", billingNote, promoNote].filter(Boolean).join(" / ");
+      const metadata = {
+        billing_period: selectedBillingPlan.amount > 0 ? billingPeriod : "founder_free",
+        coverage_months: billingPeriod === "annual" && selectedBillingPlan.amount > 0 ? 12 : 0,
+        paid_months: billingPeriod === "annual" && selectedBillingPlan.amount > 0 ? 11 : selectedBillingPlan.amount > 0 ? 1 : 0,
+        monthly_amount: effectivePlan.amount,
+        annual_savings: billingPeriod === "annual" && selectedBillingPlan.amount > 0 ? annualSavings : 0,
+        promotion_id: venueFounderPromotion?.id ?? null,
+        promotion_badge: venueFounderPromotion?.badge ?? null,
+        free_months: venueFounderPromotion?.freeMonths ?? 0,
+        renewal_discount_percent: venueFounderPromotion?.renewalDiscountPercent ?? null,
+        renewal_discount_ends_at: venueFounderPromotion?.renewalDiscountEndsAt ?? null,
+        google_maps_url: googleMapsUrl || null,
+        requires_google_maps: venueFounderPromotion?.requiresGoogleMaps ?? false,
+        founder_venue_promo: Boolean(venueFounderPromotion),
+        payment_method: paymentMethod
+      };
+      const created = await createPaymentRequest({
+        userId: data.user.id,
+        plan: selectedBillingPlan,
+        targetType: "venue",
+        targetId: venueId,
+        title: `Cancha destacada${billingPeriod === "annual" && selectedBillingPlan.amount > 0 ? " anual" : ""} - ${venueName}`,
+        note,
+        proofFile: form.get("proofFile"),
+        metadata
+      });
+      onCreated(created.request, created.message);
+      formElement.reset();
+      setProofReady(false);
+      setSent(true);
+      setMessage(selectedBillingPlan.amount === 0 ? "Cancha enviada para validar bonificacion fundacional." : "Cancha enviada para destacar. Fulbito valida el comprobante.");
+    } catch (error) {
+      submitLockedRef.current = false;
+      setMessage(error instanceof Error ? error.message : "No se pudo enviar la cancha.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  if (embeddedVenueRegistration && !availableOwnedVenues.length) {
+    return (
+      <div className="venue-pro-waiting">
+        <MapPinned size={18} />
+        <div>
+          <strong>Primero guarda la sede</strong>
+          <span>Completa ubicacion, nombre, domicilio y WhatsApp. Al deslizar, aparece aca el comprobante para activar Cancha PRO.</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <form className="creator-form" onChange={refreshFormReady} onInput={refreshFormReady} onSubmit={submit} ref={formRef}>
+      {availableOwnedVenues.length && !embeddedVenueRegistration ? (
+        <div className="creator-toggle">
+          <button className={mode === "existing" ? "is-active" : ""} onClick={() => setMode("existing")} type="button">Elegir cancha</button>
+          <button className={mode === "new" ? "is-active" : ""} onClick={() => setMode("new")} type="button">Crear cancha</button>
+        </div>
+      ) : null}
+      {mode === "existing" && availableOwnedVenues.length ? (
+        <>
+          <select name="venueId" value={selectedVenueId} onChange={(event) => setSelectedVenueId(event.target.value)}>
+            {availableOwnedVenues.map((venue) => <option key={venue.id} value={venue.id}>{venue.name}</option>)}
+          </select>
+          {selectedVenue ? (
+            <section className="venue-pro-panel">
+              <div className="venue-pro-panel__header">
+                <div>
+                  <span>Cancha seleccionada</span>
+                  <strong>{selectedVenue.name}</strong>
+                  <small>{selectedVenue.address || selectedVenue.neighborhood} / {venueSurfaceSummary(selectedVenue.field_modes, selectedVenue.surface)}</small>
+                </div>
+                {selectedVenue.logo_url || selectedVenue.marker_url || selectedVenue.cover_url ? <img alt="" src={selectedVenue.logo_url || selectedVenue.marker_url || selectedVenue.cover_url || ""} /> : <MapPinned size={28} />}
+              </div>
+              <VenueCoverFrameField currentUrl={selectedVenue.logo_url || selectedVenue.hero_url || selectedVenue.cover_url} />
+              <section className="venue-format-price-list">
+                <span>Precio por formato</span>
+                {selectedVenueModes.map((surface) => {
+                  const option = venueSurfaceOptions.find((item) => item.value === surface);
+                  return (
+                    <label key={surface}>
+                      <small>{option?.label ?? surface}</small>
+                      <input defaultValue={selectedVenueFormatPrices?.[surface] ? String(selectedVenueFormatPrices[surface]) : ""} inputMode="numeric" name={`price_${surface}`} placeholder={`Precio ${option?.label ?? surface}`} />
+                    </label>
+                  );
+                })}
+              </section>
+              <input defaultValue={selectedVenue.google_maps_url ?? ""} name="googleMapsUrl" placeholder="Link de Google Maps de la cancha" required={Boolean(venueFounderPromotion?.requiresGoogleMaps)} />
+              <div className="creator-inline">
+                <input defaultValue={selectedVenue.inscription_fee ? String(selectedVenue.inscription_fee) : ""} inputMode="numeric" name="reserveFee" placeholder="Sena para reservar (opcional)" />
+                <input defaultValue={selectedVenue.open_hours || ""} name="openHours" placeholder="Horarios visibles, ej. Lun a Dom 17 a 01" />
+              </div>
+            </section>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <input name="venueName" placeholder="Nombre de la cancha" required />
+          <input name="neighborhood" placeholder="Barrio" />
+          <input name="address" placeholder="Domicilio de la cancha" required />
+          <div className="venue-phone-input">
+            <FlagCountrySelect name="phoneCountryIso" value={phoneCountryIso} onChange={setPhoneCountryIso} />
+            <input name="phoneNational" inputMode="tel" placeholder={`WhatsApp ${selectedPhoneCountry.placeholder}`} required />
+            <small>Fulbito guarda {selectedPhoneCountry.dialCode} automaticamente.</small>
+          </div>
+          <section className="venue-surface-panel venue-surface-panel--compact" aria-label="Formato de cancha">
+            {surfaces.map((surface) => <input key={surface} name="surface" type="hidden" value={surface} />)}
+            <span>Formato de cancha</span>
+            <div className="venue-surface-options">
+              {venueSurfaceOptions.map((option) => (
+                <button
+                  aria-pressed={surfaces.includes(option.value)}
+                  className={surfaces.includes(option.value) ? "is-active" : ""}
+                  key={option.value}
+                  onClick={() => toggleSurface(option.value)}
+                  type="button"
+                >
+                  <strong>{option.label}</strong>
+                  <small>{option.detail}</small>
+                </button>
+              ))}
+            </div>
+          </section>
+          <section className="venue-format-price-list">
+            <span>Precio por formato</span>
+            {surfaces.map((surface) => {
+              const option = venueSurfaceOptions.find((item) => item.value === surface);
+              return (
+                <label key={surface}>
+                  <small>{option?.label ?? surface}</small>
+                  <input inputMode="numeric" name={`price_${surface}`} placeholder={`Precio ${option?.label ?? surface}`} />
+                </label>
+              );
+            })}
+          </section>
+          <input name="googleMapsUrl" placeholder="Link de Google Maps de la cancha" required={Boolean(venueFounderPromotion?.requiresGoogleMaps)} />
+          <input name="openHours" placeholder="Horarios visibles, ej. Lun a Dom 17 a 01" />
+          <VenueCoverFrameField />
+          <input name="reserveFee" inputMode="numeric" placeholder="Sena para reservar (opcional)" />
+        </>
+      )}
+      <input name="payerNote" placeholder="Nota: horarios, telefono o zona" />
+      {venueFounderPromotion ? <section className="venue-founder-promo"><strong>{venueFounderPromotion.badge}</strong><span>{venueFounderPromotion.freeMonths || 3} meses bonificados para las primeras {venueFounderPromotion.maxRedemptions ?? 1000} canchas verificadas.</span>{venueFounderPromotion.renewalDiscountPercent ? <small>Luego {venueFounderPromotion.renewalDiscountPercent}% OFF hasta {venueFounderPromotion.renewalDiscountEndsAt ? formatPromoDate(venueFounderPromotion.renewalDiscountEndsAt) : "2027"}.</small> : null}</section> : null}
+      {effectivePlan.amount > 0 ? (
+        <section className="venue-billing-choice" aria-label="Modalidad de pago Cancha Pro">
+          <header>
+            <strong>Modalidad de pago</strong>
+            <span>El precio mensual sale del panel admin. El anual bonifica 1 mes.</span>
+          </header>
+          <div>
+            <button className={billingPeriod === "monthly" ? "is-active" : ""} onClick={() => setBillingPeriod("monthly")} type="button">
+              <span>Mensual</span>
+              <strong>{formatPaymentMoney(effectivePlan.amount)}</strong>
+              <small>Renovacion cada 30 dias</small>
+            </button>
+            <button className={billingPeriod === "annual" ? "is-active" : ""} onClick={() => setBillingPeriod("annual")} type="button">
+              <span>Anual</span>
+              <strong>{formatPaymentMoney(annualVenuePlan(effectivePlan).amount)}</strong>
+              <small>12 meses, pagas 11. Ahorras {formatPaymentMoney(annualSavings)}</small>
+            </button>
+          </div>
+          {effectivePlan.promotion?.renewalDiscountPercent ? <small>Incluye la promo vigente de {effectivePlan.promotion.renewalDiscountPercent}% OFF hasta {effectivePlan.promotion.renewalDiscountEndsAt ? formatPromoDate(effectivePlan.promotion.renewalDiscountEndsAt) : "2027"}.</small> : null}
+        </section>
+      ) : (
+        <section className="venue-billing-choice venue-billing-choice--free">
+          <strong>Alta bonificada</strong>
+          <span>No se pide transferencia inicial. Al renovar, vas a poder elegir mensual o anual con 1 mes gratis.</span>
+        </section>
+      )}
+      <PaymentMethodChoice
+        amount={selectedBillingPlan.amount}
+        billingPeriod={billingPeriod}
+        disabled={pending || sent}
+        onChange={(method) => {
+          setPaymentMethod(method);
+        }}
+        user={data.user}
+        value={paymentMethod}
+      />
+      {manualPayment ? <InlinePaymentAccount amount={selectedBillingPlan.amount} periodLabel={billingPeriod === "annual" && selectedBillingPlan.amount > 0 ? "12 meses" : "mes"} /> : null}
+      {proofRequired && manualPayment ? <ProofField disabled={pending || sent} onReady={setProofReady} ready={proofReady} sent={sent} /> : null}
+      <SubmitButton disabled={!formReady || (proofRequired && manualPayment && !proofReady) || sent} disabledLabel={!formReady ? "Completa los datos" : "Adjunta comprobante"} idle={selectedBillingPlan.amount === 0 ? "Solicitar bonificacion Cancha Pro" : paymentMethod === "mercadopago_checkout" ? billingPeriod === "annual" ? "Pagar anual con Mercado Pago" : "Pagar con Mercado Pago" : billingPeriod === "annual" ? "Enviar Cancha Pro anual" : "Crear cancha destacada"} mercadoPago={selectedBillingPlan.amount > 0 && paymentMethod === "mercadopago_checkout"} pending={pending} sent={sent} />
+      {!formReady && !sent ? <small>Completa nombre, domicilio, WhatsApp y Google Maps si la promo lo pide.</small> : null}
+      {formReady && proofRequired && manualPayment && !proofReady && !sent ? <small>El boton se habilita cuando adjuntas el comprobante.</small> : null}
+      {message ? <small>{message}</small> : null}
+    </form>
+  );
+}
+
+const professorDisciplineOptions = [
+  { value: "futbol", label: "Futbol", detail: "Entrenamiento y partidos" },
+  { value: "futsal", label: "Futsal", detail: "Cancha cubierta" },
+  { value: "arqueros", label: "Arqueros", detail: "Trabajo especifico de arco" },
+  { value: "preparacion-fisica", label: "Preparacion fisica", detail: "Rutinas y movilidad" },
+  { value: "femenino", label: "Futbol femenino", detail: "Planteles y escuelita" },
+  { value: "infantil", label: "Escuelita", detail: "Ninas y ninos" }
+];
+
+function ProfessorProForm({
+  plan,
+  data,
+  existingRequest,
+  onCreated
+}: {
+  plan: PaymentPlan;
+  data: ArenaData;
+  existingRequest?: PaymentRequest;
+  onCreated: (request: PaymentRequest, message?: PaymentMessage) => void;
+}) {
+  const supabase = useMemo(() => createSupabaseBrowserClient(), []);
+  const [mode, setMode] = useState<"new" | "existing">("new");
+  const [ownProfessors, setOwnProfessors] = useState<Array<{ id: string; name: string; neighborhood: string }>>([]);
+  const [selectedProfessorId, setSelectedProfessorId] = useState("");
+  const [disciplines, setDisciplines] = useState<string[]>(["futbol"]);
+  const [phoneCountryIso, setPhoneCountryIso] = useState<SouthAmericanPhoneCountryIso>(southAmericanPhoneCountries[0].iso);
+  const [billingPeriod, setBillingPeriod] = useState<"monthly" | "annual">("monthly");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("mercadopago_checkout");
+  const [formReady, setFormReady] = useState(false);
+  const [proofReady, setProofReady] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [message, setMessage] = useState("");
+  const formRef = useRef<HTMLFormElement | null>(null);
+
+  // Los profesores propios se leen del cliente para que el consolador de pagos no
+  // dependa de que ArenaData ya los traiga.
+  useEffect(() => {
+    if (!data.user) return;
+    let active = true;
+    supabase
+      .from("professors")
+      .select("id,name,neighborhood")
+      .eq("owner_id", data.user.id)
+      .order("created_at", { ascending: false })
+      .then(({ data: rows, error }) => {
+        if (!active || error || !rows) return;
+        setOwnProfessors(rows as Array<{ id: string; name: string; neighborhood: string }>);
+      });
+    return () => {
+      active = false;
+    };
+  }, [data.user, supabase]);
+
+  useEffect(() => {
+    if (!ownProfessors.length) setMode("new");
+  }, [ownProfessors.length]);
+
+  const selectedBillingPlan = useMemo(() => billingPeriod === "annual" ? annualPaymentPlan(plan) : plan, [billingPeriod, plan]);
+  const annualSavings = useMemo(() => annualPaymentPlan(plan).amount - plan.amount, [plan]);
+  const selectedProfessor = useMemo(
+    () => ownProfessors.find((professor) => professor.id === selectedProfessorId) ?? null,
+    [ownProfessors, selectedProfessorId]
+  );
+  const selectedPhoneCountry = getPhoneCountry(phoneCountryIso);
+  const manualPayment = paymentMethod === "manual";
+  const alreadySent = sent || isRequestPending(existingRequest);
+  const proofRequired = selectedBillingPlan.amount > 0 && manualPayment;
+
+  function toggleDiscipline(value: string) {
+    setDisciplines((current) => current.includes(value)
+      ? current.filter((item) => item !== value)
+      : [...current, value]);
+  }
+
+  function refreshFormReady() {
+    const form = formRef.current;
+    if (!form) return;
+    const formData = new FormData(form);
+    if (mode === "existing") {
+      setFormReady(Boolean(selectedProfessorId));
+      return;
+    }
+    const name = String(formData.get("name") || "").trim();
+    const neighborhood = String(formData.get("neighborhood") || "").trim();
+    const phoneNational = String(formData.get("phoneNational") || "").trim();
+    setFormReady(Boolean(name && neighborhood && phoneNational && disciplines.length));
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setMessage("");
+    if (!data.user) {
+      setMessage("Entra con tu cuenta para activar Professor Pro.");
+      return;
+    }
+    if (alreadySent) {
+      setMessage("Ya tenes un envio para este plan. Espera la revision de Fulbito.");
+      return;
+    }
+    const form = event.currentTarget;
+    formRef.current = form;
+    const formData = new FormData(form);
+    const isExisting = mode === "existing";
+    const name = String(formData.get("name") || "").trim();
+    const neighborhood = String(formData.get("neighborhood") || "").trim();
+    const phoneNational = String(formData.get("phoneNational") || "").trim();
+    if (!isExisting && (!name || !neighborhood || !phoneNational)) {
+      setMessage("Completa nombre, barrio y WhatsApp del profesor.");
+      return;
+    }
+    if (!isExisting && !disciplines.length) {
+      setMessage("Elegi al menos una disciplina.");
+      return;
+    }
+
+    setPending(true);
+    try {
+      const professorName = isExisting ? selectedProfessor?.name ?? "profesor" : name;
+      const title = `Professor Pro mensual - ${professorName}`;
+      const note = String(formData.get("payerNote") || "").trim() || `Profesor: ${professorName}`;
+      const metadata: Record<string, unknown> = {
+        billing_period: billingPeriod,
+        coverage_months: billingPeriod === "annual" ? 12 : 0,
+        paid_months: billingPeriod === "annual" ? 11 : 1,
+        monthly_amount: plan.amount,
+        annual_savings: billingPeriod === "annual" ? annualSavings : 0,
+        payment_method: paymentMethod
+      };
+      if (!isExisting) {
+        metadata.mercadopago_fulfillment_draft = {
+          kind: "professor",
+          name,
+          neighborhood,
+          disciplines,
+          bio: String(formData.get("bio") || "").trim() || null,
+          phone: `${selectedPhoneCountry.dialCode} ${phoneNational}`.trim(),
+          phoneCountryIso,
+          phoneCountryCode: selectedPhoneCountry.dialCode,
+          phoneNational,
+          instagramUrl: String(formData.get("instagramUrl") || "").trim() || null
+        };
+      }
+      const targetId = isExisting ? selectedProfessorId : null;
+
+      if (selectedBillingPlan.amount > 0 && paymentMethod === "mercadopago_checkout") {
+        const { checkoutUrl } = await createMercadoPagoCheckoutRequest({
+          plan: selectedBillingPlan,
+          targetType: "professor",
+          targetId,
+          title,
+          note,
+          metadata
+        });
+        window.location.href = checkoutUrl;
+        return;
+      }
+
+      const created = await createPaymentRequest({
+        userId: data.user.id,
+        plan: selectedBillingPlan,
+        targetType: "professor",
+        targetId,
+        title,
+        note,
+        proofFile: formData.get("proofFile"),
+        metadata
+      });
+      setSent(true);
+      onCreated(created.request, created.message);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "No se pudo enviar la solicitud de Professor Pro.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form className="creator-form" onChange={refreshFormReady} onInput={refreshFormReady} onSubmit={submit} ref={formRef}>
+      {ownProfessors.length ? (
+        <div className="creator-toggle">
+          <button className={mode === "new" ? "is-active" : ""} onClick={() => setMode("new")} type="button">Anotar profesor</button>
+          <button className={mode === "existing" ? "is-active" : ""} onClick={() => setMode("existing")} type="button">Elegir profesor</button>
+        </div>
+      ) : null}
+      {mode === "existing" && ownProfessors.length ? (
+        <select name="professorId" value={selectedProfessorId} onChange={(event) => setSelectedProfessorId(event.target.value)}>
+          <option value="">Elegi un profesor</option>
+          {ownProfessors.map((professor) => (
+            <option key={professor.id} value={professor.id}>{professor.name}</option>
+          ))}
+        </select>
+      ) : (
+        <>
+          <input name="name" placeholder="Nombre y apellido del profesor" required />
+          <input name="neighborhood" placeholder="Barrio donde das las clases" required />
+          <div className="venue-phone-input">
+            <FlagCountrySelect name="phoneCountryIso" value={phoneCountryIso} onChange={setPhoneCountryIso} />
+            <input name="phoneNational" inputMode="tel" placeholder={`WhatsApp ${selectedPhoneCountry.placeholder}`} required />
+            <small>Fulbito guarda {selectedPhoneCountry.dialCode} automaticamente.</small>
+          </div>
+          <section className="venue-surface-panel venue-surface-panel--compact" aria-label="Disciplinas del profesor">
+            {disciplines.map((discipline) => <input key={discipline} name="discipline" type="hidden" value={discipline} />)}
+            <span>Disciplinas que ensenas</span>
+            <div className="venue-surface-options">
+              {professorDisciplineOptions.map((option) => (
+                <button
+                  aria-pressed={disciplines.includes(option.value)}
+                  className={disciplines.includes(option.value) ? "is-active" : ""}
+                  key={option.value}
+                  onClick={() => toggleDiscipline(option.value)}
+                  type="button"
+                >
+                  <strong>{option.label}</strong>
+                  <small>{option.detail}</small>
+                </button>
+              ))}
+            </div>
+          </section>
+          <input name="instagramUrl" placeholder="Instagram del profesor (opcional)" />
+          <input name="bio" placeholder="Que ensenas, para quien y donde (opcional)" />
+        </>
+      )}
+      <section className="venue-billing-choice" aria-label="Modalidad de pago Professor Pro">
+        <header>
+          <strong>Modalidad de pago</strong>
+          <span>El precio mensual sale del panel admin. El anual bonifica 1 mes.</span>
+        </header>
+        <div>
+          <button className={billingPeriod === "monthly" ? "is-active" : ""} onClick={() => setBillingPeriod("monthly")} type="button">
+            <span>Mensual</span>
+            <strong>{formatPaymentMoney(plan.amount)}</strong>
+            <small>Renovacion cada 30 dias</small>
+          </button>
+          <button className={billingPeriod === "annual" ? "is-active" : ""} onClick={() => setBillingPeriod("annual")} type="button">
+            <span>Anual</span>
+            <strong>{formatPaymentMoney(annualPaymentPlan(plan).amount)}</strong>
+            <small>12 meses, pagas 11. Ahorras {formatPaymentMoney(annualSavings)}</small>
+          </button>
+        </div>
+      </section>
+      <input name="payerNote" placeholder="Nota: disciplinas, zona o clases" />
+      <p className="venue-pro-included-note">Con Professor Pro activo, este profesor crea torneos sin pagar, igual que una cancha PRO.</p>
+      <PaymentMethodChoice
+        amount={selectedBillingPlan.amount}
+        billingPeriod={billingPeriod}
+        disabled={pending || alreadySent}
+        onChange={(method) => setPaymentMethod(method)}
+        user={data.user}
+        value={paymentMethod}
+      />
+      {manualPayment ? <InlinePaymentAccount amount={selectedBillingPlan.amount} periodLabel={billingPeriod === "annual" && selectedBillingPlan.amount > 0 ? "12 meses" : "mes"} /> : null}
+      {proofRequired ? <ProofField disabled={pending || alreadySent} onReady={setProofReady} ready={proofReady} sent={alreadySent} /> : null}
+      <SubmitButton
+        disabled={!formReady || (proofRequired && !proofReady) || alreadySent}
+        disabledLabel={!formReady ? "Completa los datos" : "Adjunta comprobante"}
+        idle={paymentMethod === "mercadopago_checkout"
+          ? billingPeriod === "annual" ? "Pagar anual con Mercado Pago" : "Pagar con Mercado Pago"
+          : billingPeriod === "annual" ? "Enviar Professor Pro anual" : "Activar Professor Pro"}
+        mercadoPago={selectedBillingPlan.amount > 0 && paymentMethod === "mercadopago_checkout"}
+        pending={pending}
+        sent={alreadySent}
+      />
+      {!formReady && !alreadySent ? <small>Completa nombre, barrio, WhatsApp y al menos una disciplina.</small> : null}
+      {formReady && proofRequired && !proofReady && !alreadySent ? <small>El boton se habilita cuando adjuntas el comprobante.</small> : null}
+      {message ? <small>{message}</small> : null}
+    </form>
+  );
+}
+
+function PaymentPlanFormRouter({
+  data,
+  embeddedVenueRegistration,
+  existingRequest,
+  onCreated,
+  plan
+}: {
+  plan: PaymentPlan;
+  data: ArenaData;
+  existingRequest?: PaymentRequest;
+  onCreated: (request: PaymentRequest, message?: PaymentMessage) => void;
+  embeddedVenueRegistration?: boolean;
+}) {
+  if (plan.code === "team_pro") return <TeamProForm data={data} existingRequest={existingRequest} onCreated={onCreated} plan={plan} />;
+  if (plan.code === "tournament_pro") return <TournamentProForm data={data} existingRequest={existingRequest} onCreated={onCreated} plan={plan} />;
+  if (plan.code === "sponsor") return <SponsorForm data={data} existingRequest={existingRequest} onCreated={onCreated} plan={plan} />;
+  if (plan.code === "featured_venue") return <FeaturedVenueForm data={data} embeddedVenueRegistration={embeddedVenueRegistration} existingRequest={existingRequest} onCreated={onCreated} plan={plan} />;
+  if (plan.code === "professor_pro") return <ProfessorProForm data={data} existingRequest={existingRequest} onCreated={onCreated} plan={plan} />;
+  return null;
+}
+
+export function CreatorPaymentCard({
+  plan,
+  data,
+  existingRequest,
+  onCreated,
+  onCancelled,
+  embeddedVenueRegistration = false
+}: {
+  plan: PaymentPlan;
+  data: ArenaData;
+  existingRequest?: PaymentRequest;
+  onCreated: (request: PaymentRequest, message?: PaymentMessage) => void;
+  onCancelled: (request: PaymentRequest) => void;
+  embeddedVenueRegistration?: boolean;
+}) {
+  const [open, setOpen] = useState(embeddedVenueRegistration && plan.code === "featured_venue");
+  const cardRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (embeddedVenueRegistration && plan.code === "featured_venue") setOpen(true);
+  }, [embeddedVenueRegistration, plan.code]);
+
+  useEffect(() => {
+    function openRequested(event: Event) {
+      const detail = (event as CustomEvent<PaymentPlan["code"] | { planCode?: PaymentPlan["code"]; targetId?: string }>).detail;
+      const requestedPlan = typeof detail === "string" ? detail : detail?.planCode;
+      const targetId = typeof detail === "string" ? "" : detail?.targetId ?? "";
+      if (requestedPlan !== plan.code) return;
+      setOpen(true);
+      if (targetId) {
+        window.setTimeout(() => window.dispatchEvent(new CustomEvent("fulbito:focus-featured-venue", { detail: targetId })), 90);
+      }
+      window.setTimeout(() => cardRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
+    }
+
+    window.addEventListener("fulbito:open-payment-plan", openRequested);
+    return () => window.removeEventListener("fulbito:open-payment-plan", openRequested);
+  }, [plan.code]);
+
+  return (
+    <PaymentPlanCardShell
+      embeddedVenueRegistration={embeddedVenueRegistration}
+      existingRequest={existingRequest}
+      onToggle={() => setOpen((current) => !current)}
+      open={open}
+      plan={plan}
+      ref={cardRef}
+    >
+      <CheckoutPendingReset request={existingRequest} onCancelled={onCancelled} />
+      <PaymentPlanFormRouter
+        data={data}
+        embeddedVenueRegistration={embeddedVenueRegistration}
+        existingRequest={existingRequest}
+        onCreated={onCreated}
+        plan={plan}
+      />
+    </PaymentPlanCardShell>
+  );
+}
+
+

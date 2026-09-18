@@ -1,0 +1,10 @@
+﻿id,severity,category,screen,evidence,recommendation,status
+BA-003,P1,Navegacion,Home,"Probe mobile Canchas: click ejecutado; URL/texto sin cambio visible","Abrir /app?start=venues o mostrar feedback/estado claro desde Home",confirmed
+AUTH-001,P1,Onboarding,Home/OAuth,"Amistoso y Torneos redirigen directo a Google sin puente contextual","Agregar pantalla puente por intencion antes de OAuth y retorno exacto post-login",confirmed
+FLOW-001,P1,Confiabilidad,Flujo autenticado,"No se ejecuto end-to-end real por restriccion anti efectos reales","Probar con usuarios sandbox: torneo -> equipo -> jugadores -> admin",needs-sandbox
+UX-TERM-001,P2,Terminologia,Home/Nav,"Home usa Torneos y bottom nav usa Torneo","Normalizar nomenclatura: Torneo / Crear torneo / Mis torneos",confirmed
+PAY-001,P2,Pagos,Suscripciones,"Codigo contiene Mercado Pago activo y tambien estados/promesas de pago","Unificar copy publica: transferencia activa, Mercado Pago proximamente si no esta operativo",needs-review
+A11Y-001,P2,Accesibilidad,Global,"No hubo corrida completa axe/TalkBack por alcance y herramientas","Ejecutar axe, teclado y TalkBack antes de campana publica",needs-tooling
+ADMIN-001,P2,Admin,Panel admin,"Panel segmentado existe, pero colas no fueron ejecutadas con datos sandbox","Validar solicitudes de pagos, canchas, sponsors y torneos con fixtures de prueba",needs-sandbox
+PERF-001,P3,Performance,Global,"3D, mapa y publicidad pueden impactar celulares medios","Medir Lighthouse mobile y lazy-load de MapLibre/3D/publicidad",risk
+PWA-001,P3,PWA,Service worker,"SW y manifest existen; falta auditoria Lighthouse instalada","Correr Lighthouse PWA y corregir installability/cache warnings",needs-tooling

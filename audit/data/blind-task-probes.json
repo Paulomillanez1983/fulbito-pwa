@@ -1,0 +1,88 @@
+{
+  "captured_at": "2026-07-28T11:52:06.972Z",
+  "results": [
+    {
+      "action": "Amistoso",
+      "clicked": true,
+      "error": null,
+      "before": "https://fulbito-pwa.vercel.app/",
+      "after": "https://accounts.google.com/v3/signin/identifier?opparams=%253Fredirect_to%253Dhttps%25253A%25252F%25252Ffulbito-pwa.vercel.app%25252Fauth%25252Fcallback%25253Fnext%25253D%2525252Fapp%2525253Fstart%2525253Dfriendly%25252523friendly%252526role%25253Dcaptain&dsh=S-570165064%3A1785239501752938&client_id=112416194672-36f0u6vs5v6392ide9plhiglhm9dgp2i.apps.googleusercontent.com&o2v=2&redirect_uri=https%3A%2F%2Ftlggovsdkeptwsyytbsz.supabase.co%2Fauth%2Fv1%2Fcallback&response_type=code&scope=email+profile&service=lso&state=b140174f-a8dc-4824-8e00-9d70c26bf0c3&flowName=GeneralOAuthFlow&continue=https%3A%2F%2Faccounts.google.com%2Fsignin%2Foauth%2Fconsent%3Fauthuser%3Dunknown%26part%3DAJi8hAMAGy4APje9llqPNeQu68dMW7gMsQbiIJmE08N41Lu8fhikz2fgWhpJWvGqyRT1d3tKevZfza9koXknBe-NvkkjCxWxrXzKcXq69qQvTEsv13Fomf9Kpm61AZGRpL9cu0v1NG7XhkyfexTw-cu0qpHVrbu86qk8nPILksrH6dQjjhTrOlj2GtdKt5VWwQlhoyadgKjyAQtVKGzPzqrblf4Lpi4wnJxmsmg5ecFN72nki9J_rKX4ZBs0Rqwou5ONBcrB67mdqG0xH10_tdnKWoraBZF6wy_Cm5AI1hkrFppTkuPYk8G8P2_rIRGqZ_zcMHVfgmKTo9PbJ6VJHjZxaCdbpC9p2sX3HHTh_oDVUR0wBCOYkgbv6z3ZDIyPRt4CIou6rWJp6du2dloZIA_9IKD5XH7dcRQ57o8IdM8MFq6S5wyErOP9y2e3R8eTLbLyKhyue5DMtnEVWv4AHZYb5TDAkUYQ478DlPWA7nFyV_iRcNDWD4U%26flowName%3DGeneralOAuthFlow%26as%3DS-570165064%253A1785239501752938%26client_id%3D112416194672-36f0u6vs5v6392ide9plhiglhm9dgp2i.apps.googleusercontent.com%26requestPath%3D%252Fsignin%252Foauth%252Fconsent%23&app_domain=https%3A%2F%2Ftlggovsdkeptwsyytbsz.supabase.co&rart=ANgoxccg4c8HNprkW2hpLyguNM14EKPnbsCkabMI8OSgceqqgVmxvR0xBc3KIKFJAwPoMLf1cmq428F27H8mKk8AVjEWubGqR3sOC7d9_ABj0no7yh_2uEs",
+      "text": "Cargando\nAcceder con Google\nAccede a tu cuenta\nIr a tlggovsdkeptwsyytbsz.supabase.co\nCorreo electrónico o teléfono\n¿Olvidaste el correo electrónico?\nSiguiente\nCrear cuenta\nEspañol (Latinoamérica)\nAyuda\nPrivacidad\nCondiciones",
+      "screenshot": "audit/screenshots/probe-mobile-amistoso.png",
+      "events": {
+        "console": [
+          {
+            "type": "log",
+            "text": "%c%s color: red; background: yellow; font-size: 24px; ADVERTENCIA"
+          },
+          {
+            "type": "log",
+            "text": "%c%s font-size: 18px; Si usas esta consola, un atacante podría suplantar tu identidad y robar tu información a través de un ataque llamado Self-XSS.\nNo ingreses ni pegues ningún código que no entiendas."
+          }
+        ],
+        "pageErrors": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "action": "Torneos",
+      "clicked": true,
+      "error": null,
+      "before": "https://fulbito-pwa.vercel.app/",
+      "after": "https://accounts.google.com/v3/signin/identifier?opparams=%253Fredirect_to%253Dhttps%25253A%25252F%25252Ffulbito-pwa.vercel.app%25252Fauth%25252Fcallback%25253Fnext%25253D%2525252Fapp%2525253Fstart%2525253Dtournament%25252523pro%252526role%25253Dorganizer&dsh=S1376412856%3A1785239509214722&client_id=112416194672-36f0u6vs5v6392ide9plhiglhm9dgp2i.apps.googleusercontent.com&o2v=2&redirect_uri=https%3A%2F%2Ftlggovsdkeptwsyytbsz.supabase.co%2Fauth%2Fv1%2Fcallback&response_type=code&scope=email+profile&service=lso&state=685c166b-6b13-4a02-bad3-14f1dd9aa5c0&flowName=GeneralOAuthFlow&continue=https%3A%2F%2Faccounts.google.com%2Fsignin%2Foauth%2Fconsent%3Fauthuser%3Dunknown%26part%3DAJi8hAMbH5olIYsb5W2VJEl5jWB1yhFbHEPf7YPo6ESX9lg-FR05Kj6smTKpfUrZ-qeK-jlewJ5nbxHF0sxuI3e858HERuRYlpEZ3Yw-fGYeREwK7DFgo3zyxbDWkFqqkGE4Skg3HHWTbLBh_7KFYjofKyhee7-qFOGFs_hxUGdIAlb-DaouobpRSORdfJNEM0s0uEpr1kGphDCefV65eTBdyVxCqjXdBEqs2uVGDWZiwNC8hl-zLjb7iMIae4iKxLaRif19l-WL59QVh1QOCmkqbT-YhJyYF1RhNpWNfIWng22zfyaToSKD5tf9UJTIddweM73RfbbkkfKbiAP1MWtTeoetwUCxGoOVFmpn3Kc9ngGcfRGDxUki_FXorTNDvoUMIXM4bicueP95lcVyPyCjNwuBNwjuXDqjTaL_LiiQ30VaMFyLniIIvjq1ffiXB053Q3kfMpSHKqBC8a8okWZaEfbQvvav-d854jr3xOdFO5MDbVv9QKY%26flowName%3DGeneralOAuthFlow%26as%3DS1376412856%253A1785239509214722%26client_id%3D112416194672-36f0u6vs5v6392ide9plhiglhm9dgp2i.apps.googleusercontent.com%26requestPath%3D%252Fsignin%252Foauth%252Fconsent%23&app_domain=https%3A%2F%2Ftlggovsdkeptwsyytbsz.supabase.co&rart=ANgoxcdT2R-O8hFrrGkBqhZBYn0-HwT2SM_zDOhAN06yYMSPlpo1zFRAg7kp7Hhjpst-ytU0A_O-DSdemrzHeafl4aCXWw9HchmBU-K14NMNEbzbb8-L058",
+      "text": "Cargando\nAcceder con Google\nAccede a tu cuenta\nIr a tlggovsdkeptwsyytbsz.supabase.co\nCorreo electrónico o teléfono\n¿Olvidaste el correo electrónico?\nSiguiente\nCrear cuenta\nEspañol (Latinoamérica)\nAyuda\nPrivacidad\nCondiciones",
+      "screenshot": "audit/screenshots/probe-mobile-torneos.png",
+      "events": {
+        "console": [
+          {
+            "type": "log",
+            "text": "%c%s color: red; background: yellow; font-size: 24px; ADVERTENCIA"
+          },
+          {
+            "type": "log",
+            "text": "%c%s font-size: 18px; Si usas esta consola, un atacante podría suplantar tu identidad y robar tu información a través de un ataque llamado Self-XSS.\nNo ingreses ni pegues ningún código que no entiendas."
+          }
+        ],
+        "pageErrors": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "action": "Canchas",
+      "clicked": true,
+      "error": null,
+      "before": "https://fulbito-pwa.vercel.app/",
+      "after": "https://fulbito-pwa.vercel.app/",
+      "text": "FULBITO ARENA\nONLINE\nContinuar con Google\nFIXTURE\nTABLA\nCANCHAS\nFULBITO ARENA 2026\nTu liga por fechas entra en modo juego.\n\nFixture, tabla de posiciones, plantel y canchas con una experiencia de torneo para futbol amateur.\n\nAmistoso\nTorneos\nCanchas\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+      "screenshot": "audit/screenshots/probe-mobile-canchas.png",
+      "events": {
+        "console": [],
+        "pageErrors": [],
+        "failedRequests": []
+      }
+    },
+    {
+      "action": "Continuar con Google",
+      "clicked": true,
+      "error": null,
+      "before": "https://fulbito-pwa.vercel.app/",
+      "after": "https://accounts.google.com/v3/signin/identifier?opparams=%253Fredirect_to%253Dhttps%25253A%25252F%25252Ffulbito-pwa.vercel.app%25252Fauth%25252Fcallback%25253Fnext%25253D%2525252Fapp%252526role%25253Dplayer&dsh=S34692994%3A1785239523658321&client_id=112416194672-36f0u6vs5v6392ide9plhiglhm9dgp2i.apps.googleusercontent.com&o2v=2&redirect_uri=https%3A%2F%2Ftlggovsdkeptwsyytbsz.supabase.co%2Fauth%2Fv1%2Fcallback&response_type=code&scope=email+profile&service=lso&state=db41c2d0-3e4e-484b-b020-0f6a106ab3c4&flowName=GeneralOAuthFlow&continue=https%3A%2F%2Faccounts.google.com%2Fsignin%2Foauth%2Fconsent%3Fauthuser%3Dunknown%26part%3DAJi8hAPzXOPRfW1hCIhxnEkgh-cEjXdp84jYXoWJshD2nhe4b-CwCoWv8HAKnJVI5wFEOFI0OLI3tm5poU3VWMGCdgw8N-IboRqjf1L5a70oXP4vfwc6Jh9CWOqnGjMC_vSZDo0s6sFntkslCWJczehTynsJKwQoc8GGbjkWDAgcW_T5g-DlF0F3pArq1MAuEnEBYW9xlh7KXHo6JU7VZ8BPAwlSZCS80rOQtufKZ-I9l_f2SR2NtLWagqCNDm-XBJxSmvhfbY6rFQoo2YuJAhKws3P4LWx_X--Tc87h14XHaNo0OqEb5cffFn5AZnKb3MRZJyibblcpZnzqNtJKeLPwE82c_f9bzK6tK89fCuZ4L8GB9-fVpdynCkO-zGI-gO8CvytO5uMz8d3Yw5Gk3N7wM6SV82jUBapkCuM44U_Unk2OVfBTIT73pZQp1EX2U6NBKVmwFbex21e9-aZ81uZflTucz74nICnko9p7qmzzdOMENInYQY0%26flowName%3DGeneralOAuthFlow%26as%3DS34692994%253A1785239523658321%26client_id%3D112416194672-36f0u6vs5v6392ide9plhiglhm9dgp2i.apps.googleusercontent.com%26requestPath%3D%252Fsignin%252Foauth%252Fconsent%23&app_domain=https%3A%2F%2Ftlggovsdkeptwsyytbsz.supabase.co&rart=ANgoxccd8yY5-Se-jcNLxNIUddoGwZG77kvhylWELhvvJLLL4uAd--48y8Fh9b0i0ev5SX7b65e9MmDW4cxCBUyVxXh3mgIZjeXnP0rOobuerISD-uFbBns",
+      "text": "Cargando\nAcceder con Google\nAccede a tu cuenta\nIr a tlggovsdkeptwsyytbsz.supabase.co\nCorreo electrónico o teléfono\n¿Olvidaste el correo electrónico?\nSiguiente\nCrear cuenta\nEspañol (Latinoamérica)\nAyuda\nPrivacidad\nCondiciones",
+      "screenshot": "audit/screenshots/probe-mobile-continuar-con-google.png",
+      "events": {
+        "console": [
+          {
+            "type": "log",
+            "text": "%c%s color: red; background: yellow; font-size: 24px; ADVERTENCIA"
+          },
+          {
+            "type": "log",
+            "text": "%c%s font-size: 18px; Si usas esta consola, un atacante podría suplantar tu identidad y robar tu información a través de un ataque llamado Self-XSS.\nNo ingreses ni pegues ningún código que no entiendas."
+          }
+        ],
+        "pageErrors": [],
+        "failedRequests": []
+      }
+    }
+  ]
+}

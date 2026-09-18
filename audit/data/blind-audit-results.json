@@ -1,0 +1,686 @@
+{
+  "captured_at": "2026-07-28T11:49:01.921Z",
+  "url": "https://fulbito-pwa.vercel.app",
+  "viewports": [
+    {
+      "label": "mobile-pixel",
+      "url": "https://fulbito-pwa.vercel.app",
+      "screenshots": [
+        "audit/screenshots/blind-mobile-pixel-home.png",
+        "audit/screenshots/blind-mobile-pixel-inicio.png",
+        "audit/screenshots/blind-mobile-pixel-partidos.png"
+      ],
+      "screens": [
+        {
+          "name": "home",
+          "text": "FULBITO ARENA\nONLINE\nContinuar con Google\nFIXTURE\nTABLA\nCANCHAS\nFULBITO ARENA 2026\nTu liga por fechas entra en modo juego.\n\nFixture, tabla de posiciones, plantel y canchas con una experiencia de torneo para futbol amateur.\n\nAmistoso\nTorneos\nCanchas\nInicio\nPartidos\nTorneo\nEquipo\nCanchas"
+        },
+        {
+          "name": "Inicio",
+          "text": "FULBITO ARENA\nONLINE\nContinuar con Google\nFIXTURE\nTABLA\nCANCHAS\nFULBITO ARENA 2026\nTu liga por fechas entra en modo juego.\n\nFixture, tabla de posiciones, plantel y canchas con una experiencia de torneo para futbol amateur.\n\nAmistoso\nTorneos\nCanchas\nInicio\nPartidos\nTorneo\nEquipo\nCanchas"
+        },
+        {
+          "name": "Partidos",
+          "text": "Cargando\nAcceder con Google\nAccede a tu cuenta\nIr a tlggovsdkeptwsyytbsz.supabase.co\nCorreo electrónico o teléfono\n¿Olvidaste el correo electrónico?\nSiguiente\nCrear cuenta\nEspañol (Latinoamérica)\nAyuda\nPrivacidad\nCondiciones"
+        }
+      ],
+      "controls": [
+        {
+          "screen": "home",
+          "controls": [
+            {
+              "index": 0,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "FULBITO ARENA ONLINE",
+              "disabled": false,
+              "href": "/"
+            },
+            {
+              "index": 1,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Continuar con Google",
+              "disabled": false,
+              "href": "/auth/start?role=player&next=%2Fapp"
+            },
+            {
+              "index": 2,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Amistoso",
+              "disabled": false,
+              "href": "/auth/start?role=captain&next=%2Fapp%3Fstart%3Dfriendly%23friendly"
+            },
+            {
+              "index": 3,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Torneos",
+              "disabled": false,
+              "href": "/auth/start?role=organizer&next=%2Fapp%3Fstart%3Dtournament%23pro"
+            },
+            {
+              "index": 4,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Canchas",
+              "disabled": false,
+              "href": "/app?start=venues"
+            },
+            {
+              "index": 5,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Inicio",
+              "disabled": false,
+              "href": "/"
+            },
+            {
+              "index": 6,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Partidos",
+              "disabled": false,
+              "href": "/auth/start?role=player&next=%2Fapp"
+            },
+            {
+              "index": 7,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Torneo",
+              "disabled": false,
+              "href": "/auth/start?role=organizer&next=%2Fapp%3Fstart%3Dtournament%23pro"
+            },
+            {
+              "index": 8,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Equipo",
+              "disabled": false,
+              "href": "/auth/start?role=captain&next=%2Fapp%3Fstart%3Dsquad"
+            },
+            {
+              "index": 9,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Canchas",
+              "disabled": false,
+              "href": "/app?start=venues"
+            }
+          ]
+        },
+        {
+          "screen": "Inicio",
+          "controls": [
+            {
+              "index": 0,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "FULBITO ARENA ONLINE",
+              "disabled": false,
+              "href": "/"
+            },
+            {
+              "index": 1,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Continuar con Google",
+              "disabled": false,
+              "href": "/auth/start?role=player&next=%2Fapp"
+            },
+            {
+              "index": 2,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Amistoso",
+              "disabled": false,
+              "href": "/auth/start?role=captain&next=%2Fapp%3Fstart%3Dfriendly%23friendly"
+            },
+            {
+              "index": 3,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Torneos",
+              "disabled": false,
+              "href": "/auth/start?role=organizer&next=%2Fapp%3Fstart%3Dtournament%23pro"
+            },
+            {
+              "index": 4,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Canchas",
+              "disabled": false,
+              "href": "/app?start=venues"
+            },
+            {
+              "index": 5,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Inicio",
+              "disabled": false,
+              "href": "/"
+            },
+            {
+              "index": 6,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Partidos",
+              "disabled": false,
+              "href": "/auth/start?role=player&next=%2Fapp"
+            },
+            {
+              "index": 7,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Torneo",
+              "disabled": false,
+              "href": "/auth/start?role=organizer&next=%2Fapp%3Fstart%3Dtournament%23pro"
+            },
+            {
+              "index": 8,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Equipo",
+              "disabled": false,
+              "href": "/auth/start?role=captain&next=%2Fapp%3Fstart%3Dsquad"
+            },
+            {
+              "index": 9,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Canchas",
+              "disabled": false,
+              "href": "/app?start=venues"
+            }
+          ]
+        },
+        {
+          "screen": "Partidos",
+          "controls": [
+            {
+              "index": 0,
+              "tag": "button",
+              "role": "",
+              "type": "button",
+              "text": "tlggovsdkeptwsyytbsz.supabase.co",
+              "disabled": false,
+              "href": ""
+            },
+            {
+              "index": 1,
+              "tag": "input",
+              "role": "",
+              "type": "text",
+              "text": "Correo electrónico o teléfono",
+              "disabled": false,
+              "href": ""
+            },
+            {
+              "index": 2,
+              "tag": "button",
+              "role": "",
+              "type": "button",
+              "text": "¿Olvidaste el correo electrónico?",
+              "disabled": false,
+              "href": ""
+            },
+            {
+              "index": 4,
+              "tag": "button",
+              "role": "",
+              "type": "button",
+              "text": "Anota los números que escuches",
+              "disabled": false,
+              "href": ""
+            },
+            {
+              "index": 5,
+              "tag": "input",
+              "role": "",
+              "type": "text",
+              "text": "Escribe el texto que escuches o veas",
+              "disabled": false,
+              "href": ""
+            },
+            {
+              "index": 7,
+              "tag": "input",
+              "role": "",
+              "type": "hidden",
+              "text": "S2097829184:1785239330169528",
+              "disabled": false,
+              "href": ""
+            },
+            {
+              "index": 9,
+              "tag": "input",
+              "role": "",
+              "type": "hidden",
+              "text": "AR",
+              "disabled": false,
+              "href": ""
+            },
+            {
+              "index": 11,
+              "tag": "button",
+              "role": "",
+              "type": "button",
+              "text": "Siguiente",
+              "disabled": false,
+              "href": ""
+            },
+            {
+              "index": 12,
+              "tag": "button",
+              "role": "",
+              "type": "button",
+              "text": "Crear cuenta",
+              "disabled": false,
+              "href": ""
+            },
+            {
+              "index": 13,
+              "tag": "button",
+              "role": "",
+              "type": "",
+              "text": "Desplazar hacia abajo",
+              "disabled": false,
+              "href": ""
+            },
+            {
+              "index": 14,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Ayuda",
+              "disabled": false,
+              "href": "https://support.google.com/accounts?hl=es-419&p=account_iph"
+            },
+            {
+              "index": 15,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Privacidad",
+              "disabled": false,
+              "href": "https://accounts.google.com/TOS?loc=AR&hl=es-419&privacy=true"
+            },
+            {
+              "index": 16,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Condiciones",
+              "disabled": false,
+              "href": "https://accounts.google.com/TOS?loc=AR&hl=es-419"
+            }
+          ]
+        }
+      ],
+      "consoleMessages": [
+        {
+          "type": "log",
+          "text": "%c%s color: red; background: yellow; font-size: 24px; ADVERTENCIA"
+        },
+        {
+          "type": "log",
+          "text": "%c%s font-size: 18px; Si usas esta consola, un atacante podría suplantar tu identidad y robar tu información a través de un ataque llamado Self-XSS.\nNo ingreses ni pegues ningún código que no entiendas."
+        }
+      ],
+      "pageErrors": [],
+      "failedRequests": []
+    },
+    {
+      "label": "desktop",
+      "url": "https://fulbito-pwa.vercel.app",
+      "screenshots": [
+        "audit/screenshots/blind-desktop-home.png",
+        "audit/screenshots/blind-desktop-inicio.png",
+        "audit/screenshots/blind-desktop-partidos.png"
+      ],
+      "screens": [
+        {
+          "name": "home",
+          "text": "FULBITO ARENA\nONLINE\nContinuar con Google\nFIXTURE\nTABLA\nCANCHAS\nFULBITO ARENA 2026\nTu liga por fechas entra en modo juego.\n\nFixture, tabla de posiciones, plantel y canchas con una experiencia de torneo para futbol amateur.\n\nAmistoso\nTorneos\nCanchas\nInicio\nPartidos\nTorneo\nEquipo\nCanchas"
+        },
+        {
+          "name": "Inicio",
+          "text": "FULBITO ARENA\nONLINE\nContinuar con Google\nFIXTURE\nTABLA\nCANCHAS\nFULBITO ARENA 2026\nTu liga por fechas entra en modo juego.\n\nFixture, tabla de posiciones, plantel y canchas con una experiencia de torneo para futbol amateur.\n\nAmistoso\nTorneos\nCanchas\nInicio\nPartidos\nTorneo\nEquipo\nCanchas"
+        },
+        {
+          "name": "Partidos",
+          "text": "Acceder con Google\nAccede a tu cuenta\n\nIr a tlggovsdkeptwsyytbsz.supabase.co\n\nCorreo electrónico o teléfono\n\n¿Olvidaste el correo electrónico?\n\nSiguiente\nCrear cuenta\nAfrikaans\nazərbaycan\nbosanski\ncatalà\nČeština\nCymraeg\nDansk\nDeutsch\neesti\nEnglish (United Kingdom)\nEnglish (United States)\nEspañol (España)\nEspañol (Latinoamérica)\neuskara\nFilipino\nFrançais (Canada)\nFrançais (France)\nGaeilge\ngalego\nHrvatski\nIndonesia\nisiZulu\níslenska\nItaliano\nKiswahili\nlatviešu\nlietuvių\nmagyar\nMelayu\nNederlands\nnorsk\no‘zbek\npolski\nPortuguês (Brasil)\nPortuguês (Portugal)\nromână\nshqip\nSlovenčina\nslovenščina\nsrpski (latinica)\nSuomi\nSvenska\nTiếng Việt\nTürkçe\nΕλληνικά\nбеларуская\nбългарски\nкыргызча\nқазақ тілі\nмакедонски\nмонгол\nРусский\nсрпски (ћирилица)\nУкраїнська\nქართული\nհայերեն\n‫עברית‬‎\n‫اردو‬‎\n‫العربية‬‎\n‫فارسی‬‎\nአማርኛ\nनेपाली\nमराठी\nहिन्दी\nঅসমীয়া\nবাংলা\nਪੰਜਾਬੀ\nગુજરાતી\nଓଡ଼ିଆ\nதமிழ்\nతెలుగు\nಕನ್ನಡ\nമലയാളം\nසිංහල\nไทย\nລາວ\nမြန်မာ\nខ្មែរ\n한국어\n中文（香港）\n日本語\n简体中文\n繁體中文\nAyudaPrivacidadCondiciones"
+        }
+      ],
+      "controls": [
+        {
+          "screen": "home",
+          "controls": [
+            {
+              "index": 0,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "FULBITO ARENA ONLINE",
+              "disabled": false,
+              "href": "/"
+            },
+            {
+              "index": 1,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Continuar con Google",
+              "disabled": false,
+              "href": "/auth/start?role=player&next=%2Fapp"
+            },
+            {
+              "index": 2,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Amistoso",
+              "disabled": false,
+              "href": "/auth/start?role=captain&next=%2Fapp%3Fstart%3Dfriendly%23friendly"
+            },
+            {
+              "index": 3,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Torneos",
+              "disabled": false,
+              "href": "/auth/start?role=organizer&next=%2Fapp%3Fstart%3Dtournament%23pro"
+            },
+            {
+              "index": 4,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Canchas",
+              "disabled": false,
+              "href": "/app?start=venues"
+            },
+            {
+              "index": 5,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Inicio",
+              "disabled": false,
+              "href": "/"
+            },
+            {
+              "index": 6,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Partidos",
+              "disabled": false,
+              "href": "/auth/start?role=player&next=%2Fapp"
+            },
+            {
+              "index": 7,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Torneo",
+              "disabled": false,
+              "href": "/auth/start?role=organizer&next=%2Fapp%3Fstart%3Dtournament%23pro"
+            },
+            {
+              "index": 8,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Equipo",
+              "disabled": false,
+              "href": "/auth/start?role=captain&next=%2Fapp%3Fstart%3Dsquad"
+            },
+            {
+              "index": 9,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Canchas",
+              "disabled": false,
+              "href": "/app?start=venues"
+            }
+          ]
+        },
+        {
+          "screen": "Inicio",
+          "controls": [
+            {
+              "index": 0,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "FULBITO ARENA ONLINE",
+              "disabled": false,
+              "href": "/"
+            },
+            {
+              "index": 1,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Continuar con Google",
+              "disabled": false,
+              "href": "/auth/start?role=player&next=%2Fapp"
+            },
+            {
+              "index": 2,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Amistoso",
+              "disabled": false,
+              "href": "/auth/start?role=captain&next=%2Fapp%3Fstart%3Dfriendly%23friendly"
+            },
+            {
+              "index": 3,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Torneos",
+              "disabled": false,
+              "href": "/auth/start?role=organizer&next=%2Fapp%3Fstart%3Dtournament%23pro"
+            },
+            {
+              "index": 4,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Canchas",
+              "disabled": false,
+              "href": "/app?start=venues"
+            },
+            {
+              "index": 5,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Inicio",
+              "disabled": false,
+              "href": "/"
+            },
+            {
+              "index": 6,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Partidos",
+              "disabled": false,
+              "href": "/auth/start?role=player&next=%2Fapp"
+            },
+            {
+              "index": 7,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Torneo",
+              "disabled": false,
+              "href": "/auth/start?role=organizer&next=%2Fapp%3Fstart%3Dtournament%23pro"
+            },
+            {
+              "index": 8,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Equipo",
+              "disabled": false,
+              "href": "/auth/start?role=captain&next=%2Fapp%3Fstart%3Dsquad"
+            },
+            {
+              "index": 9,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Canchas",
+              "disabled": false,
+              "href": "/app?start=venues"
+            }
+          ]
+        },
+        {
+          "screen": "Partidos",
+          "controls": [
+            {
+              "index": 0,
+              "tag": "button",
+              "role": "",
+              "type": "button",
+              "text": "tlggovsdkeptwsyytbsz.supabase.co",
+              "disabled": false,
+              "href": ""
+            },
+            {
+              "index": 2,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "¿Olvidaste el correo electrónico?",
+              "disabled": false,
+              "href": "/signin/v2/usernamerecovery?app_domain=https://tlggovsdkeptwsyytbsz.supabase.co&client_id=112416194672-36f0u6vs5v6392ide9plhiglhm9dgp2i.apps.googleusercontent.com&continue=https://accounts.google.com/signin/oauth/legacy/consent?authuser%3Dunknown%26part%3DAJi8hAPkgcXw9oCtZcW0hoeo1C5pLtCsCo1RzPoM3FKMYAjKMKKqcy65aDGq3flBRbFwJo7dQgH0x5eKy-Iw7BuPlXO4LR4ENGNnvu632TL_HAIlTzwREfXbWKPkw9hz54XSvku6qFJ7wwAxCPsn1LmCTOo-5BVDAlkL5Uq6jC2Afw6304vOftsKehwGN7gFA14kwwimGqpc6QdSdITmuL-3jv8tgU0q5CbYqlowWQzvys5plnevseJ3kplHajiL3V2aDSXGilqenIEvrtts-mjwDxZncgk62fhsuTA3viSSdk9Fjy9haahAPLwKhdUHPY4MDRD1lV2lt2X3D0OLeYBMEMfdZ9XU9Y1PUSUtn3YaumBR5jnofErO8-jGtjwbVPHVAM6hScuwvV9ZGoCxn8d17WUYnnG-qxvMPEJjNWb9c28vLdre9XyDoSfLWOUR1tzEx2ZUkKQetn6nzNt44dNsRfaiguWsQv1McQmCk2zMjaWQWH9ZcOI%26flowName%3DGeneralOAuthFlow%26as%3DS370031352%253A1785239339889763%26client_id%3D112416194672-36f0u6vs5v6392ide9plhiglhm9dgp2i.apps.googleusercontent.com%23&dsh=S370031352:1785239339889763&flowName=GeneralOAuthLite&o2v=2&opparams=%253Fredirect_to%253Dhttps%25253A%25252F%25252Ffulbito-pwa.vercel.app%25252Fauth%25252Fcallback%25253Fnext%25253D%2525252Fapp%252526role%25253Dplayer&rart=ANgoxccWnmajU0YlCHwQNDMadOFCyc5iDfBbbqLlbUfDRkiW7EsqXdUZ-WX0RIjQariqvxdEPJFVlm7ZBXY2vMmRM_mStiwOZdxYlBRKDxn8B5tqZg_K6lg&redirect_uri=https://tlggovsdkeptwsyytbsz.supabase.co/auth/v1/callback&response_type=code&scope=email+profile&service=lso&state=9d554542-f56c-498e-97b3-56a78bc56937"
+            },
+            {
+              "index": 4,
+              "tag": "input",
+              "role": "",
+              "type": "hidden",
+              "text": "S370031352:1785239339889763",
+              "disabled": false,
+              "href": ""
+            },
+            {
+              "index": 6,
+              "tag": "input",
+              "role": "",
+              "type": "hidden",
+              "text": "AR",
+              "disabled": false,
+              "href": ""
+            },
+            {
+              "index": 8,
+              "tag": "input",
+              "role": "",
+              "type": "hidden",
+              "text": "js_disabled",
+              "disabled": false,
+              "href": ""
+            },
+            {
+              "index": 9,
+              "tag": "button",
+              "role": "",
+              "type": "",
+              "text": "Siguiente",
+              "disabled": false,
+              "href": ""
+            },
+            {
+              "index": 10,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Crear cuenta",
+              "disabled": false,
+              "href": "/lifecycle/flows/signup?app_domain=https://tlggovsdkeptwsyytbsz.supabase.co&client_id=112416194672-36f0u6vs5v6392ide9plhiglhm9dgp2i.apps.googleusercontent.com&continue=https://accounts.google.com/signin/oauth/legacy/consent?authuser%3Dunknown%26part%3DAJi8hAPkgcXw9oCtZcW0hoeo1C5pLtCsCo1RzPoM3FKMYAjKMKKqcy65aDGq3flBRbFwJo7dQgH0x5eKy-Iw7BuPlXO4LR4ENGNnvu632TL_HAIlTzwREfXbWKPkw9hz54XSvku6qFJ7wwAxCPsn1LmCTOo-5BVDAlkL5Uq6jC2Afw6304vOftsKehwGN7gFA14kwwimGqpc6QdSdITmuL-3jv8tgU0q5CbYqlowWQzvys5plnevseJ3kplHajiL3V2aDSXGilqenIEvrtts-mjwDxZncgk62fhsuTA3viSSdk9Fjy9haahAPLwKhdUHPY4MDRD1lV2lt2X3D0OLeYBMEMfdZ9XU9Y1PUSUtn3YaumBR5jnofErO8-jGtjwbVPHVAM6hScuwvV9ZGoCxn8d17WUYnnG-qxvMPEJjNWb9c28vLdre9XyDoSfLWOUR1tzEx2ZUkKQetn6nzNt44dNsRfaiguWsQv1McQmCk2zMjaWQWH9ZcOI%26flowName%3DGeneralOAuthFlow%26as%3DS370031352%253A1785239339889763%26client_id%3D112416194672-36f0u6vs5v6392ide9plhiglhm9dgp2i.apps.googleusercontent.com%23&dsh=S370031352:1785239339889763&flowEntry=SignUp&flowName=GlifWebSignIn&o2v=2&opparams=%253Fredirect_to%253Dhttps%25253A%25252F%25252Ffulbito-pwa.vercel.app%25252Fauth%25252Fcallback%25253Fnext%25253D%2525252Fapp%252526role%25253Dplayer&rart=ANgoxccWnmajU0YlCHwQNDMadOFCyc5iDfBbbqLlbUfDRkiW7EsqXdUZ-WX0RIjQariqvxdEPJFVlm7ZBXY2vMmRM_mStiwOZdxYlBRKDxn8B5tqZg_K6lg&redirect_uri=https://tlggovsdkeptwsyytbsz.supabase.co/auth/v1/callback&response_type=code&scope=email+profile&service=lso&signInUrl=https://accounts.google.com/signin/oauth?app_domain%3Dhttps://tlggovsdkeptwsyytbsz.supabase.co%26client_id%3D112416194672-36f0u6vs5v6392ide9plhiglhm9dgp2i.apps.googleusercontent.com%26continue%3Dhttps://accounts.google.com/signin/oauth/legacy/consent?authuser%253Dunknown%2526part%253DAJi8hAPkgcXw9oCtZcW0hoeo1C5pLtCsCo1RzPoM3FKMYAjKMKKqcy65aDGq3flBRbFwJo7dQgH0x5eKy-Iw7BuPlXO4LR4ENGNnvu632TL_HAIlTzwREfXbWKPkw9hz54XSvku6qFJ7wwAxCPsn1LmCTOo-5BVDAlkL5Uq6jC2Afw6304vOftsKehwGN7gFA14kwwimGqpc6QdSdITmuL-3jv8tgU0q5CbYqlowWQzvys5plnevseJ3kplHajiL3V2aDSXGilqenIEvrtts-mjwDxZncgk62fhsuTA3viSSdk9Fjy9haahAPLwKhdUHPY4MDRD1lV2lt2X3D0OLeYBMEMfdZ9XU9Y1PUSUtn3YaumBR5jnofErO8-jGtjwbVPHVAM6hScuwvV9ZGoCxn8d17WUYnnG-qxvMPEJjNWb9c28vLdre9XyDoSfLWOUR1tzEx2ZUkKQetn6nzNt44dNsRfaiguWsQv1McQmCk2zMjaWQWH9ZcOI%2526flowName%253DGeneralOAuthFlow%2526as%253DS370031352%25253A1785239339889763%2526client_id%253D112416194672-36f0u6vs5v6392ide9plhiglhm9dgp2i.apps.googleusercontent.com%2523%26dsh%3DS370031352:1785239339889763%26flowName%3DGeneralOAuthLite%26o2v%3D2%26opparams%3D%25253Fredirect_to%25253Dhttps%2525253A%2525252F%2525252Ffulbito-pwa.vercel.app%2525252Fauth%2525252Fcallback%2525253Fnext%2525253D%252525252Fapp%25252526role%2525253Dplayer%26rart%3DANgoxccWnmajU0YlCHwQNDMadOFCyc5iDfBbbqLlbUfDRkiW7EsqXdUZ-WX0RIjQariqvxdEPJFVlm7ZBXY2vMmRM_mStiwOZdxYlBRKDxn8B5tqZg_K6lg%26redirect_uri%3Dhttps://tlggovsdkeptwsyytbsz.supabase.co/auth/v1/callback%26response_type%3Dcode%26scope%3Demail%2Bprofile%26service%3Dlso%26state%3D9d554542-f56c-498e-97b3-56a78bc56937&state=9d554542-f56c-498e-97b3-56a78bc56937"
+            },
+            {
+              "index": 11,
+              "tag": "input",
+              "role": "",
+              "type": "hidden",
+              "text": "ALX_P8uxPmTLM60gljN6p82g8YIz:1785239340166",
+              "disabled": false,
+              "href": ""
+            },
+            {
+              "index": 12,
+              "tag": "select",
+              "role": "",
+              "type": "",
+              "text": "Afrikaans azərbaycan bosanski català Čeština Cymraeg Dansk Deutsch eesti English (United Kingdom) English (United States",
+              "disabled": false,
+              "href": ""
+            },
+            {
+              "index": 13,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Ayuda",
+              "disabled": false,
+              "href": "https://support.google.com/accounts?hl=es-419&p=account_iph"
+            },
+            {
+              "index": 14,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Privacidad",
+              "disabled": false,
+              "href": "https://accounts.google.com/TOS?loc=AR&hl=es-419&privacy=true"
+            },
+            {
+              "index": 15,
+              "tag": "a",
+              "role": "",
+              "type": "",
+              "text": "Condiciones",
+              "disabled": false,
+              "href": "https://accounts.google.com/TOS?loc=AR&hl=es-419"
+            }
+          ]
+        }
+      ],
+      "consoleMessages": [],
+      "pageErrors": [],
+      "failedRequests": []
+    }
+  ]
+}

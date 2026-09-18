@@ -1,0 +1,143 @@
+{
+  "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+  "url": "https://fulbito-pwa.vercel.app/app?tab=venues",
+  "bodyText": "FULBITO ARENA\nONLINE\nALTA DE SEDE\nCANCHAS\n\nMapa, fotos, precios y contacto directo para jugar o mostrar tu sede en Fulbito.\n\nBuscar canchas\nMira fotos\nConsulta por WhatsApp\nRegistra tu sede\nCANCHAS\nQUE QUERES HACER?\n\nElegis si venis a jugar, si queres registrar una sede o si ya gestionas tus canchas.\n\nBuscar\nMapa sedes\nRegistrar sede\nGratis + Pro opcional\nGestionar\nRequiere login\n1\nDatos\n2\nUbicacion\n3\nContacto\nPRIMERAS 1000 CANCHAS\nCANCHA PRO BONIFICADA 3 MESES\nSOLICITAR BONIFICACION\nMAPA BARRIAL\nEncontra sede, precio y contacto sin salir de Fulbito.\n\nBuscando canchas a 50 km de tu ubicacion...\n\nActivar ubicacion\nCompartir canchas\nENVIAR MAPA A JUGADORES\nMapa listo\nVista general\n0\nCanchas PRO\nWhatsApp\nConsulta directa\nSEDES ACTIVAS\nToca un pin para ver fotos, precios y acceso a Maps.\nActiva ubicacion\nEl mapa se activa con sedes reales\n\nCuando haya canchas cargadas, aca aparecen los pines, fotos, precios y contacto directo.\n\nBuscar por zona\nRegistrar sede\nNo hay canchas registradas cerca\n\nSe muestran solo sedes reales cargadas por usuarios. Registra la tuya para que aparezca en el mapa.\n\nRegistrar una cancha\n\nAlta guiada para publicar una sede real desde tu cuenta, sin pedir permisos internos.\n\n1\nNombre y barrio\n2\nMaps y WhatsApp\n3\nFotos y precios\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+  "controls": [
+    {
+      "tag": "button",
+      "text": "FULBITO ARENA\nONLINE",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Abrir soporte",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Abrir notificaciones",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Abrir menu de cuenta",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Buscar\nMapa sedes",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Registrar sede\nGratis + Pro opcional",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Gestionar\nRequiere login",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "SOLICITAR BONIFICACION",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Activar ubicacion",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Compartir canchas\nENVIAR MAPA A JUGADORES",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Buscar por zona",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Registrar sede",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Registrar una cancha",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Inicio",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Partidos",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Torneo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Equipo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Canchas",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    }
+  ],
+  "counts": {
+    "googleButtons": 0,
+    "crearTorneo": 0,
+    "crearAmistoso": 0,
+    "invitarWhatsApp": 0,
+    "linkNoDisponible": 0,
+    "mercadoPago": 0,
+    "youtube": 0,
+    "kick": 0
+  }
+}

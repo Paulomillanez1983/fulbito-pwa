@@ -1,0 +1,94 @@
+{
+  "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+  "url": "https://fulbito-pwa.vercel.app/app?tab=league",
+  "bodyText": "FULBITO ARENA\nONLINE\nCAMINO A LA COPA\nLIGA\n\nClasificacion por grupos, tabla automatica y eliminatorias con camino visual hacia la final.\n\nClasificacion\nEliminatorias\nSin tabla todavia\n\nLa clasificacion aparece cuando haya equipos reales en tu torneo.\n\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+  "controls": [
+    {
+      "tag": "button",
+      "text": "FULBITO ARENA\nONLINE",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Abrir soporte",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Abrir notificaciones",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Abrir menu de cuenta",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Clasificacion",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Eliminatorias",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Inicio",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Partidos",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Torneo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Equipo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Canchas",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    }
+  ],
+  "counts": {
+    "googleButtons": 0,
+    "crearTorneo": 0,
+    "crearAmistoso": 0,
+    "invitarWhatsApp": 0,
+    "linkNoDisponible": 0,
+    "mercadoPago": 0,
+    "youtube": 0,
+    "kick": 0
+  }
+}

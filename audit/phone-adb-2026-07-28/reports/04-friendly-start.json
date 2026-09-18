@@ -1,0 +1,136 @@
+{
+  "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+  "url": "https://fulbito-pwa.vercel.app/app",
+  "bodyText": "FULBITO ARENA\nONLINE\nMODO AMISTOSO\nAMISTOSO\n\nElegis tu equipo, dia, hora y cancha. Despues mandas la invitacion por WhatsApp para que el rival confirme el partido.\n\nActiva ubicacion o carga barrio/cancha en tu club para ver desafios cercanos y no mezclar ciudades.\n0 PENDIENTES\n0 RECIBIDOS\n0 CONFIRMADOS\nInicio\nNUEVO AMISTOSO\nElegir equipo y rival\nCrea una invitacion y compartila por WhatsApp.\nFC\nTU EQUIPO\nCrea tu club\nEquipo propio\nVS\n5VS5\n?\nRIVAL PENDIENTE\nA confirmar\nSe completa al aceptar el link\nCLUB GRATIS\nCrear equipo basico\n\nNombre, sigla y barrio para jugar amistosos e invitar rivales por WhatsApp.\n\nCrear club gratis\nCLUB PRO\nEscudo, fotos y cartas\n\nActiva identidad premium: logo del club, fotos de jugadores, cards pro y mejores invitaciones visuales.\n\nEscudo y portada del club\nFotos en fichas de jugadores\nInvitaciones con marca del equipo\nActivar Club Pro\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+  "controls": [
+    {
+      "tag": "button",
+      "text": "FULBITO ARENA\nONLINE",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Abrir soporte",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Abrir notificaciones",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Abrir menu de cuenta",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Inicio",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "FC\nTU EQUIPO\nCrea tu club\nEquipo propio",
+      "type": "button",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "button",
+      "text": "?\nRIVAL PENDIENTE\nA confirmar\nSe completa al aceptar el link",
+      "type": "button",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "input",
+      "text": "Nombre del club",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "Sigla",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "Barrio",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Crear club gratis",
+      "type": "submit",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Activar Club Pro",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Inicio",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Partidos",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Torneo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Equipo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Canchas",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    }
+  ],
+  "counts": {
+    "googleButtons": 0,
+    "crearTorneo": 0,
+    "crearAmistoso": 0,
+    "invitarWhatsApp": 0,
+    "linkNoDisponible": 0,
+    "mercadoPago": 0,
+    "youtube": 0,
+    "kick": 0
+  }
+}

@@ -1,0 +1,367 @@
+{
+  "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+  "url": "https://fulbito-pwa.vercel.app/app",
+  "bodyText": "FULBITO ARENA\nONLINE\n4\nMODO TORNEO\nTORNEOS\n\nRevisa torneos donde participa tu equipo, ligas que organizas y pagos pendientes. Crear un torneo nuevo es una accion separada.\n\nInicio\nPANEL DE TORNEOS\nTORNEOS\n\nPrimero ves los torneos donde participa tu equipo y los que organizas. El pago aparece solo si elegis crear un torneo nuevo.\n\nTus torneos\n2 participando / 1 organizando / 0 pagos pendientes.\nTodos\n2\nParticipo\n2\nOrganizo\n1\nPendientes\n0\nORGANIZO\nCbs\n5v5 / Inscripcion abierta / 8 equipos max.\nInicio 24-jun-2026 / Fixture pendiente\n1 equipos\n7 jugadores\nSin Pro activo\nTU EQUIPO EN ESTA COPA\nRayo\n7/10 jugadores / Equipo Pro\nCAR\nRayo\n7/10 jugadores\nEquipo Pro\nVer torneo\nFixture\nVer mi equipo\nAgenda y horarios\nPARTICIPO\nCopa Custom Arguello\n5v5 / Inscripcion abierta / 16 equipos max.\nInicio 15-jun-2026 / Fixture pendiente\n4 equipos\n8 jugadores\nParticipante\nTU EQUIPO EN ESTA COPA\nRayo\n7/10 jugadores / Equipo Pro\nPKR\nPocker\n0/10 jugadores\nGratis\nCARP\nRiber\n1/10 jugadores\nGratis\nQLS\nQ7\n0/10 jugadores\nGratis\nCAR\nRayo\n7/10 jugadores\nEquipo Pro\nVer torneo\nFixture\nVer mi equipo\nAgenda y horarios\nCrear nuevo torneo\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+  "controls": [
+    {
+      "tag": "button",
+      "text": "FULBITO ARENA\nONLINE",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Abrir soporte",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "4",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Abrir menu de cuenta",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Inicio",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Tus torneos\n2 participando / 1 organizando / 0 pagos pendientes.",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Todos\n2",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Participo\n2",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Organizo\n1",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Pendientes\n0",
+      "type": "button",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "button",
+      "text": "Rayo\n7/10 jugadores / Equipo Pro",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Ver torneo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Fixture",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Ver mi equipo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "2026-06-25",
+      "type": "date",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "2026-10-29",
+      "type": "date",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "1",
+      "type": "checkbox",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "2",
+      "type": "checkbox",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "3",
+      "type": "checkbox",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "4",
+      "type": "checkbox",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "5",
+      "type": "checkbox",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "6",
+      "type": "checkbox",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "0",
+      "type": "checkbox",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "18:00",
+      "type": "time",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "23:00",
+      "type": "time",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "Notas: lluvia, feriados, cancha, excepciones",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "submit",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Rayo\n7/10 jugadores / Equipo Pro",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Ver torneo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Fixture",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Ver mi equipo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "input",
+      "text": "2026-06-16",
+      "type": "date",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "input",
+      "text": "2026-07-16",
+      "type": "date",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "input",
+      "text": "1",
+      "type": "checkbox",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "input",
+      "text": "2",
+      "type": "checkbox",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "input",
+      "text": "3",
+      "type": "checkbox",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "input",
+      "text": "4",
+      "type": "checkbox",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "input",
+      "text": "5",
+      "type": "checkbox",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "input",
+      "text": "6",
+      "type": "checkbox",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "input",
+      "text": "0",
+      "type": "checkbox",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "input",
+      "text": "18:00",
+      "type": "time",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "input",
+      "text": "00:00",
+      "type": "time",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "input",
+      "text": "Notas: lluvia, feriados, cancha, excepciones",
+      "type": "",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "tag": "button",
+      "text": "Crear nuevo torneo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Inicio",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Partidos",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Torneo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Equipo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Canchas",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    }
+  ],
+  "counts": {
+    "googleButtons": 0,
+    "crearTorneo": 0,
+    "crearAmistoso": 0,
+    "invitarWhatsApp": 0,
+    "linkNoDisponible": 0,
+    "mercadoPago": 0,
+    "youtube": 0,
+    "kick": 0
+  }
+}

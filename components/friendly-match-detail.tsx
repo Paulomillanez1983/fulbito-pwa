@@ -1,0 +1,610 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { CSSProperties, FormEvent } from "react";
+import { BadgeCheck, CalendarDays, ExternalLink, MapPinned, RadioTower, Share2, ShieldCheck } from "lucide-react";
+import type { AppRole, ArenaPlayer, ArenaTeam, ArenaTeamFormation, FriendlyMatch } from "@/lib/types";
+
+const fulbitoLiveWatchUrl = "https://www.youtube.com/@FulbitoLIVE/live";
+const fulbitoKickChannelUrl = "https://kick.com/fulbitolatam";
+const youtubeStudioUrl = "https://studio.youtube.com/";
+const kickStreamDashboardUrl = "https://dashboard.kick.com/channel/stream";
+const broadcastLeadMs = 2 * 60 * 60 * 1000;
+const broadcastTailMs = 3 * 60 * 60 * 1000;
+
+type FriendlyMatchDetailProps = {
+  effectiveRoles: AppRole[];
+  match: FriendlyMatch;
+  onBack: () => void;
+  onOpenTeam: (teamId: string) => void;
+  onOpenVenue: (venueId: string) => void;
+  ownedTeamIds: Set<string>;
+  players: ArenaPlayer[];
+  teamFormations: ArenaTeamFormation[];
+  userId?: string | null;
+};
+
+type FriendlyStreamSafety = {
+  safety_status: "not_declared" | "no_minors" | "minors_authorized" | "needs_review" | "minors_blocked";
+  review_status?: "draft" | "pending_review" | "approved" | "rejected" | "revoked";
+  guardian_consent_confirmed: boolean;
+  guardian_consent_count: number;
+};
+
+function formatDate(value?: string | null) {
+  if (!value) return "A confirmar";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "A confirmar";
+  return new Intl.DateTimeFormat("es-AR", {
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    month: "short"
+  }).format(date);
+}
+
+function fieldModeCompactLabel(mode: string) {
+  return mode.replace("v", "vs").toUpperCase();
+}
+
+function statusLabel(status: FriendlyMatch["status"], hasAwayTeam: boolean) {
+  if (!hasAwayTeam && status !== "final") return "busca rival";
+  if (status === "accepted") return "confirmado";
+  if (status === "scheduled") return "programado";
+  if (status === "result_pending") return "en juego";
+  if (status === "final") return "finalizado";
+  if (status === "cancelled") return "cancelado";
+  return status;
+}
+
+function scoreLabel(match: FriendlyMatch) {
+  return match.home_score !== null && match.away_score !== null ? `${match.home_score} - ${match.away_score}` : "VS";
+}
+
+function resultEnabled(match: FriendlyMatch, now = Date.now()) {
+  return Boolean(match.scheduled_at && new Date(match.scheduled_at).getTime() <= now);
+}
+
+function shareHref(match: FriendlyMatch) {
+  if (typeof window === "undefined") return "#";
+  const home = match.homeTeam?.name ?? "Local";
+  const away = match.awayTeam?.name ?? "Visitante";
+  const venue = match.venue?.name ? ` en ${match.venue.name}` : " con cancha a confirmar";
+  const url = `${window.location.origin}/f/${encodeURIComponent(match.invite_code)}?share=match`;
+  const text = `${home} vs ${away}: ${scoreLabel(match)} / ${formatDate(match.scheduled_at)}${venue}. Seguilo en Fulbito Arena: ${url}`;
+  const encoded = encodeURIComponent(text);
+  const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
+  return mobile ? `whatsapp://send?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+}
+
+function TeamBadge({ team }: { team?: ArenaTeam | null }) {
+  const image = team?.badge_icon_url || team?.badge_card_url || team?.badge_url || "";
+  return (
+    <span className="friendly-detail-team-badge" style={{ "--team-color": team?.primary_color || "#78f6ff" } as CSSProperties}>
+      {image ? <img src={image} alt="" loading="lazy" /> : <b>{team?.short_name?.slice(0, 3) ?? "FA"}</b>}
+    </span>
+  );
+}
+
+function YouTubeGlyph() {
+  return (
+    <svg aria-hidden="true" className="youtube-logo" height="20" viewBox="0 0 28 20" width="28">
+      <path d="M27.42 3.1A3.55 3.55 0 0 0 24.93.58C22.72 0 14 0 14 0S5.28 0 3.07.58A3.55 3.55 0 0 0 .58 3.1C0 5.33 0 10 0 10s0 4.67.58 6.9a3.55 3.55 0 0 0 2.49 2.52C5.28 20 14 20 14 20s8.72 0 10.93-.58a3.55 3.55 0 0 0 2.49-2.52C28 14.67 28 10 28 10s0-4.67-.58-6.9Z" fill="#ff0033" />
+      <path d="M11.2 14.28V5.72L18.56 10 11.2 14.28Z" fill="#fff" />
+    </svg>
+  );
+}
+
+function KickGlyph() {
+  return <span aria-hidden="true" className="friendly-broadcast-action__kick">K</span>;
+}
+
+function LineupSummary({
+  formation,
+  players,
+  team
+}: {
+  formation?: ArenaTeamFormation | null;
+  players: ArenaPlayer[];
+  team?: ArenaTeam | null;
+}) {
+  if (!team) return null;
+  const sortedPlayers = [...players].sort((left, right) => (left.jersey_number ?? 99) - (right.jersey_number ?? 99)).slice(0, 8);
+  return (
+    <article className="friendly-detail-lineup-card">
+      <header>
+        <TeamBadge team={team} />
+        <div>
+          <span>{formation?.formation ?? "Plantel"}</span>
+          <strong>{team.name}</strong>
+          <small>{players.length} jugadores cargados</small>
+        </div>
+      </header>
+      {sortedPlayers.length ? (
+        <div className="friendly-detail-player-list">
+          {sortedPlayers.map((player) => (
+            <span key={player.id}>
+              <b>{player.jersey_number ?? "-"}</b>
+              {player.alias || player.display_name}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <p>Sin jugadores cargados para mostrar.</p>
+      )}
+    </article>
+  );
+}
+
+export function FriendlyMatchDetail({
+  effectiveRoles,
+  match,
+  onBack,
+  onOpenTeam,
+  onOpenVenue,
+  ownedTeamIds,
+  players,
+  teamFormations,
+  userId
+}: FriendlyMatchDetailProps) {
+  const [message, setMessage] = useState("");
+  const [pending, setPending] = useState(false);
+  const [streamSafetyPending, setStreamSafetyPending] = useState(false);
+  const [minorDeclaration, setMinorDeclaration] = useState<"unset" | "no" | "yes">("unset");
+  const [responsibleAdultName, setResponsibleAdultName] = useState("");
+  const [guardianConsentConfirmed, setGuardianConsentConfirmed] = useState(false);
+  const [organizationAuthorized, setOrganizationAuthorized] = useState(false);
+  const [privacyNoticeAccepted, setPrivacyNoticeAccepted] = useState(false);
+  const [friendlySafety, setFriendlySafety] = useState<FriendlyStreamSafety | null>(null);
+  const [consentParticipant, setConsentParticipant] = useState("");
+  const [consentContact, setConsentContact] = useState("");
+  const [consentLink, setConsentLink] = useState("");
+  const isFinal = match.status === "final";
+  const hasRival = Boolean(match.away_team_id);
+  const scheduledAtMs = match.scheduled_at ? new Date(match.scheduled_at).getTime() : 0;
+  const now = Date.now();
+  const hasSchedule = scheduledAtMs > 0;
+  const broadcastStartsAtMs = scheduledAtMs - broadcastLeadMs;
+  const broadcastEndsAtMs = scheduledAtMs + broadcastTailMs;
+  const broadcastNotStarted = hasSchedule && now < broadcastStartsAtMs;
+  const broadcastExpired = hasSchedule && now > broadcastEndsAtMs;
+  const broadcastEnabled = hasRival && hasSchedule && now >= broadcastStartsAtMs && now <= broadcastEndsAtMs;
+  const liveEnabled = hasRival && !isFinal && broadcastEnabled;
+  const finalEnabled = hasRival && !isFinal && resultEnabled(match, now);
+  const canManage = Boolean(
+    userId &&
+    (
+      effectiveRoles.includes("admin") ||
+      match.created_by === userId ||
+      ownedTeamIds.has(match.home_team_id) ||
+      Boolean(match.away_team_id && ownedTeamIds.has(match.away_team_id))
+    )
+  );
+  const minorFlowApproved = friendlySafety?.safety_status === "minors_authorized" && friendlySafety?.review_status === "approved";
+  const streamSafetyReady = minorDeclaration === "no" || minorFlowApproved || (
+    minorDeclaration === "yes" &&
+    responsibleAdultName.trim().length >= 3 &&
+    guardianConsentConfirmed &&
+    organizationAuthorized &&
+    privacyNoticeAccepted
+  );
+  const canManageBroadcastWindow = canManage && broadcastEnabled;
+  const canOperateBroadcast = canManageBroadcastWindow && (minorDeclaration === "yes" ? minorFlowApproved : streamSafetyReady);
+  const youtubeBroadcastHref = canOperateBroadcast ? youtubeStudioUrl : fulbitoLiveWatchUrl;
+  const kickBroadcastHref = canOperateBroadcast ? kickStreamDashboardUrl : fulbitoKickChannelUrl;
+  const youtubeBroadcastLabel = canOperateBroadcast ? "YouTube Studio" : "Ver YouTube";
+  const kickBroadcastLabel = canOperateBroadcast ? "Kick Live" : "Ver Kick";
+  const homePlayers = players.filter((player) => player.team_id === match.home_team_id);
+  const awayPlayers = match.away_team_id ? players.filter((player) => player.team_id === match.away_team_id) : [];
+  const homeFormation = teamFormations.find((formation) => formation.team_id === match.home_team_id && formation.field_mode === match.field_mode)
+    ?? teamFormations.find((formation) => formation.team_id === match.home_team_id)
+    ?? null;
+  const awayFormation = match.away_team_id
+    ? teamFormations.find((formation) => formation.team_id === match.away_team_id && formation.field_mode === match.field_mode)
+      ?? teamFormations.find((formation) => formation.team_id === match.away_team_id)
+      ?? null
+    : null;
+
+  useEffect(() => {
+    if (!userId || !canManage) return;
+    let cancelled = false;
+    async function loadFriendlySafety() {
+      try {
+        const { createSupabaseBrowserClient } = await import("@/lib/supabase/browser");
+        const supabase = createSupabaseBrowserClient();
+        const { data } = await supabase
+          .from("friendly_match_stream_safety")
+          .select("safety_status,review_status,guardian_consent_confirmed,guardian_consent_count")
+          .eq("friendly_match_id", match.id)
+          .maybeSingle();
+        if (!cancelled && data) {
+          const next = data as FriendlyStreamSafety;
+          setFriendlySafety(next);
+          if (next.safety_status === "minors_authorized" || next.safety_status === "needs_review" || next.safety_status === "minors_blocked") {
+            setMinorDeclaration("yes");
+          }
+        }
+      } catch {
+        if (!cancelled) setFriendlySafety(null);
+      }
+    }
+    loadFriendlySafety();
+    return () => {
+      cancelled = true;
+    };
+  }, [canManage, match.id, userId]);
+
+  async function saveScore(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!userId) return setMessage("Entra con Google para cargar el marcador.");
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const intent = submitter?.value === "final" ? "final" : "live";
+    if (intent === "final" && !resultEnabled(match)) return setMessage("El resultado final se habilita despues del horario del partido.");
+    const form = new FormData(event.currentTarget);
+    const homeScore = Number(form.get("homeScore"));
+    const awayScore = Number(form.get("awayScore"));
+    if (!Number.isInteger(homeScore) || !Number.isInteger(awayScore) || homeScore < 0 || awayScore < 0) {
+      return setMessage("Carga goles validos: numeros enteros desde 0.");
+    }
+    setPending(true);
+    setMessage("");
+    try {
+      const { createSupabaseBrowserClient } = await import("@/lib/supabase/browser");
+      const supabase = createSupabaseBrowserClient();
+      const payload = intent === "final"
+        ? { home_score: homeScore, away_score: awayScore, status: "final", result_locked_at: new Date().toISOString() }
+        : { home_score: homeScore, away_score: awayScore, status: "result_pending", result_locked_at: null };
+      const { error } = await supabase.from("friendly_matches").update(payload).eq("id", match.id);
+      if (error) throw error;
+      setMessage(intent === "final" ? "Resultado final guardado." : "Marcador en vivo actualizado.");
+      window.setTimeout(() => window.location.reload(), intent === "final" ? 750 : 450);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "No se pudo guardar el marcador.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function openBroadcastDashboard(url: string, label: string) {
+    if (!userId) return setMessage("Entra con Google para transmitir.");
+    if (!streamSafetyReady) return setMessage("Completa la seguridad del vivo antes de abrir la transmision.");
+    setStreamSafetyPending(true);
+    setMessage("");
+    try {
+      const { createSupabaseBrowserClient } = await import("@/lib/supabase/browser");
+      const supabase = createSupabaseBrowserClient();
+      const containsMinors = minorDeclaration === "yes";
+      if (containsMinors && !minorFlowApproved) {
+        const { data, error } = await supabase.from("friendly_match_stream_safety").upsert({
+          friendly_match_id: match.id,
+          declared_by_user_id: userId,
+          contains_minors: true,
+          safety_status: "needs_review",
+          review_status: "pending_review",
+          responsible_adult_name: responsibleAdultName.trim() || null,
+          guardian_consent_confirmed: false,
+          organization_authorized: true,
+          privacy_notice_accepted: true,
+          chat_policy: "off",
+          replay_policy: "blocked",
+          declared_at: new Date().toISOString()
+        }, { onConflict: "friendly_match_id" }).select("safety_status,review_status,guardian_consent_confirmed,guardian_consent_count").single();
+        if (error) throw error;
+        setFriendlySafety(data as FriendlyStreamSafety);
+        setMessage("Hay menores: generá y enviá el link de autorizacion. El vivo se habilita cuando el admin lo aprueba.");
+        return;
+      }
+      const { error } = await supabase.from("friendly_match_stream_safety").upsert({
+        friendly_match_id: match.id,
+        declared_by_user_id: userId,
+        contains_minors: containsMinors,
+        safety_status: containsMinors ? "minors_authorized" : "no_minors",
+        review_status: "approved",
+        responsible_adult_name: containsMinors ? responsibleAdultName.trim() : null,
+        guardian_consent_confirmed: containsMinors,
+        organization_authorized: containsMinors,
+        privacy_notice_accepted: true,
+        chat_policy: containsMinors ? "off" : "platform_default",
+        replay_policy: "available",
+        declared_at: new Date().toISOString()
+      }, { onConflict: "friendly_match_id" });
+      if (error) throw error;
+      window.open(url, "_blank", "noopener,noreferrer");
+      setMessage(`${label} abierto con declaracion de seguridad guardada.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "No se pudo guardar la seguridad del vivo.");
+    } finally {
+      setStreamSafetyPending(false);
+    }
+  }
+
+  async function createConsentRequest() {
+    if (!userId) return setMessage("Entra con Google para crear el consentimiento.");
+    const participantLabel = consentParticipant.trim();
+    if (participantLabel.length < 2) return setMessage("Carga el nombre, apodo o referencia del participante.");
+    setStreamSafetyPending(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/stream-consents", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          targetType: "friendly_match",
+          friendlyMatchId: match.id,
+          participantLabel,
+          guardianContact: consentContact,
+          consentScope: ["live", "replay", "clips", "photo"]
+        })
+      });
+      const result = await response.json() as { consentUrl?: string; whatsappUrl?: string; error?: string };
+      if (!response.ok || !result.consentUrl) throw new Error(result.error || "No se pudo crear el link.");
+      setConsentLink(result.consentUrl);
+      setMessage("Link de autorizacion creado. Envialo por WhatsApp y espera la aprobacion admin.");
+      if (result.whatsappUrl) window.open(result.whatsappUrl, "_blank", "noopener,noreferrer");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "No se pudo crear el consentimiento.");
+    } finally {
+      setStreamSafetyPending(false);
+    }
+  }
+
+  const blockedLiveCopy = !hasRival
+    ? "Primero tiene que aceptar un rival."
+    : !hasSchedule
+      ? "Carga fecha y hora para habilitar el vivo."
+      : broadcastNotStarted
+        ? "El vivo se habilita 2 horas antes del horario."
+        : broadcastExpired
+          ? "La ventana de vivo cerro 3 horas despues del horario."
+          : "El marcador en vivo esta habilitado.";
+  const blockedFinalCopy = !hasRival
+    ? "Primero tiene que aceptar un rival."
+    : "El resultado final se habilita despues del horario del partido.";
+  const broadcastStatus = !hasRival
+    ? "Esperando rival"
+    : !hasSchedule
+      ? "Horario a confirmar"
+      : broadcastEnabled
+        ? canManage
+          ? minorDeclaration === "yes" && !minorFlowApproved
+            ? friendlySafety?.review_status === "rejected" || friendlySafety?.review_status === "revoked" ? "Menores bloqueado" : "Menores a aprobar"
+            : streamSafetyReady ? "Listo para transmitir" : "Requiere seguridad"
+          : "Vivo disponible"
+        : broadcastNotStarted
+          ? "Se habilita 2 h antes"
+          : "Ventana cerrada";
+  const broadcastCopy = !hasRival
+    ? "Cuando el rival acepta, este partido ya queda listo para anunciar el vivo."
+    : !hasSchedule
+      ? "Carga fecha y hora para activar YouTube/Kick alrededor del partido."
+      : broadcastEnabled
+        ? canManage
+          ? minorDeclaration === "yes" && !minorFlowApproved
+            ? "Con menores, primero envia el link de autorizacion y espera aprobacion admin. YouTube/Kick se habilitan despues."
+            : streamSafetyReady
+            ? "Abri Studio o Kick Live para transmitir. Fulbito queda abierto para marcador y resultado."
+            : "Antes de abrir el vivo, confirma si hay menores y quien es el adulto responsable."
+          : "El partido esta en ventana de vivo. Abri el canal oficial para verlo."
+        : broadcastNotStarted
+          ? "Los botones se activan 2 horas antes y quedan disponibles hasta 3 horas despues."
+          : "La transmision del partido ya cerro; el resultado y replays quedan por separado.";
+  const streamSafetyCopy = minorDeclaration === "yes"
+      ? minorFlowApproved
+        ? "Menores aprobado por admin: podes operar el vivo con chat controlado."
+        : "Modo menores: requiere link de autorizacion y aprobacion admin antes de abrir el vivo."
+    : minorDeclaration === "no"
+      ? "Declaraste que no hay menores identificables en este amistoso."
+      : "Elegí una declaracion para habilitar YouTube Studio o Kick Live.";
+
+  return (
+    <section className="friendly-match-detail-console" aria-label="Detalle del amistoso">
+      <header className="friendly-match-detail-console__head">
+        <button className="friendly-match-detail-console__back" onClick={onBack} type="button">
+          <CalendarDays size={16} />
+          Agenda
+        </button>
+        <div>
+          <span>{fieldModeCompactLabel(match.field_mode)} / {statusLabel(match.status, hasRival)}</span>
+          <h2>{match.homeTeam?.name ?? "Local"} vs {match.awayTeam?.name ?? (hasRival ? "Visitante" : "Rival pendiente")}</h2>
+          <p>{formatDate(match.scheduled_at)} / {match.venue?.name ?? "Cancha a confirmar"}</p>
+        </div>
+      </header>
+
+      <div className="friendly-match-scoreboard">
+        <button onClick={() => match.homeTeam && onOpenTeam(match.homeTeam.id)} type="button">
+          <TeamBadge team={match.homeTeam} />
+          <span>Local</span>
+          <strong>{match.homeTeam?.short_name ?? "LOC"}</strong>
+        </button>
+        <em className={isFinal ? "is-final" : liveEnabled ? "is-live" : ""}>{scoreLabel(match)}</em>
+        <button disabled={!match.awayTeam} onClick={() => match.awayTeam && onOpenTeam(match.awayTeam.id)} type="button">
+          <TeamBadge team={match.awayTeam} />
+          <span>Visitante</span>
+          <strong>{match.awayTeam?.short_name ?? "VIS"}</strong>
+        </button>
+      </div>
+
+      <div className="friendly-match-detail-console__meta">
+        <article><CalendarDays size={16} /><span>Horario</span><strong>{formatDate(match.scheduled_at)}</strong></article>
+        <article><MapPinned size={16} /><span>Cancha</span><strong>{match.venue?.name ?? "A confirmar"}</strong></article>
+        <article><RadioTower size={16} /><span>Vivo</span><strong>{broadcastStatus}</strong></article>
+      </div>
+
+      <div className="friendly-match-detail-console__actions">
+        <a href={shareHref(match)} rel="noreferrer" target="_blank">
+          <Share2 size={16} />
+          Compartir partido
+        </a>
+        {match.venue ? (
+          <button onClick={() => onOpenVenue(match.venue?.id ?? "")} type="button">
+            <MapPinned size={16} />
+            Ver cancha
+          </button>
+        ) : null}
+      </div>
+
+      <section className={`friendly-broadcast-panel ${broadcastEnabled ? "is-live-ready" : "is-locked"}`} aria-label="Transmision del amistoso">
+        <header>
+          <RadioTower size={17} />
+          <div>
+            <span>Transmision</span>
+            <strong>{broadcastStatus}</strong>
+            <small>{broadcastCopy}</small>
+          </div>
+        </header>
+        <div className="friendly-broadcast-actions friendly-broadcast-actions--split" aria-label={canOperateBroadcast ? "Acciones para transmitir el amistoso" : "Canales para ver el amistoso"}>
+          {canManageBroadcastWindow ? (
+            <button
+              aria-label="Abrir YouTube Studio para transmitir el amistoso"
+              className="friendly-broadcast-action friendly-broadcast-action--youtube"
+              disabled={!canOperateBroadcast || streamSafetyPending}
+              onClick={() => openBroadcastDashboard(youtubeStudioUrl, "YouTube Studio")}
+              type="button"
+            >
+              <YouTubeGlyph />
+              <span>{canOperateBroadcast ? youtubeBroadcastLabel : "Preparar YouTube"}</span>
+              <ExternalLink size={15} />
+            </button>
+          ) : broadcastEnabled ? (
+            <a aria-label="Abrir vivo de Fulbito en YouTube" className="friendly-broadcast-action friendly-broadcast-action--youtube" href={youtubeBroadcastHref} rel="noreferrer" target="_blank">
+              <YouTubeGlyph />
+              <span>{youtubeBroadcastLabel}</span>
+              <ExternalLink size={15} />
+            </a>
+          ) : (
+            <button aria-label="YouTube se habilita dentro de la ventana del partido" className="friendly-broadcast-action friendly-broadcast-action--youtube" disabled type="button">
+              <YouTubeGlyph />
+              <span>YouTube</span>
+              <ExternalLink size={15} />
+            </button>
+          )}
+          {canManageBroadcastWindow ? (
+            <button
+              aria-label="Abrir dashboard de Kick para transmitir el amistoso"
+              className="friendly-broadcast-action friendly-broadcast-action--kick"
+              disabled={!canOperateBroadcast || streamSafetyPending}
+              onClick={() => openBroadcastDashboard(kickStreamDashboardUrl, "Kick Live")}
+              type="button"
+            >
+              <KickGlyph />
+              <span>{canOperateBroadcast ? kickBroadcastLabel : "Preparar Kick"}</span>
+              <ExternalLink size={15} />
+            </button>
+          ) : broadcastEnabled ? (
+            <a aria-label="Abrir canal de Fulbito en Kick" className="friendly-broadcast-action friendly-broadcast-action--kick" href={kickBroadcastHref} rel="noreferrer" target="_blank">
+              <KickGlyph />
+              <span>{kickBroadcastLabel}</span>
+              <ExternalLink size={15} />
+            </a>
+          ) : (
+            <button aria-label="Kick se habilita dentro de la ventana del partido" className="friendly-broadcast-action friendly-broadcast-action--kick" disabled type="button">
+              <KickGlyph />
+              <span>Kick</span>
+              <ExternalLink size={15} />
+            </button>
+          )}
+        </div>
+        {canManage && broadcastEnabled ? (
+          <section className="friendly-stream-safety" aria-label="Seguridad para transmitir el amistoso">
+            <header>
+              <ShieldCheck size={15} />
+              <strong>Seguridad del vivo</strong>
+              <span>{streamSafetyCopy}</span>
+            </header>
+            <div className="friendly-stream-safety__choice" role="radiogroup" aria-label="Declaracion de menores">
+              <label>
+                <input checked={minorDeclaration === "no"} name="friendlyMinorDeclaration" onChange={() => setMinorDeclaration("no")} type="radio" />
+                No hay menores
+              </label>
+              <label>
+                <input checked={minorDeclaration === "yes"} name="friendlyMinorDeclaration" onChange={() => setMinorDeclaration("yes")} type="radio" />
+                Hay menores autorizados
+              </label>
+            </div>
+            {minorDeclaration === "yes" ? (
+              <div className="friendly-stream-safety__minor">
+                <input
+                  maxLength={120}
+                  onChange={(event) => setResponsibleAdultName(event.target.value)}
+                  placeholder="Adulto responsable"
+                  value={responsibleAdultName}
+                />
+                <label>
+                  <input checked={guardianConsentConfirmed} onChange={(event) => setGuardianConsentConfirmed(event.target.checked)} type="checkbox" />
+                  Tengo autorizacion de imagen/voz.
+                </label>
+                <label>
+                  <input checked={organizationAuthorized} onChange={(event) => setOrganizationAuthorized(event.target.checked)} type="checkbox" />
+                  La organizacion habilito el vivo.
+                </label>
+                <label>
+                  <input checked={privacyNoticeAccepted} onChange={(event) => setPrivacyNoticeAccepted(event.target.checked)} type="checkbox" />
+                  Acepto modo protegido de menores.
+                </label>
+                <div className="friendly-stream-consent-tools">
+                  <input
+                    maxLength={140}
+                    onChange={(event) => setConsentParticipant(event.target.value)}
+                    placeholder="Participante a autorizar"
+                    value={consentParticipant}
+                  />
+                  <input
+                    maxLength={140}
+                    onChange={(event) => setConsentContact(event.target.value)}
+                    placeholder="WhatsApp del responsable"
+                    value={consentContact}
+                  />
+                  <button disabled={streamSafetyPending} onClick={createConsentRequest} type="button">
+                    Crear link WhatsApp
+                  </button>
+                  {consentLink ? <a href={consentLink} rel="noreferrer" target="_blank">Abrir consentimiento</a> : null}
+                </div>
+              </div>
+            ) : null}
+          </section>
+        ) : null}
+      </section>
+
+      {canManage && hasRival && !isFinal ? (
+        <form className="friendly-live-score-form" onSubmit={saveScore}>
+          <header>
+            <span>Operar partido</span>
+            <strong>Marcador en vivo y resultado final</strong>
+            <small>Durante el partido actualizas goles. Cuando termina, guardas el final y queda bloqueado.</small>
+          </header>
+          <label>
+            <span>{match.homeTeam?.short_name ?? "LOC"}</span>
+            <input defaultValue={match.home_score ?? 0} inputMode="numeric" min={0} name="homeScore" type="number" />
+          </label>
+          <label>
+            <span>{match.awayTeam?.short_name ?? "VIS"}</span>
+            <input defaultValue={match.away_score ?? 0} inputMode="numeric" min={0} name="awayScore" type="number" />
+          </label>
+          <button disabled={pending || !liveEnabled} name="intent" type="submit" value="live">
+            {pending ? "Guardando" : "Actualizar en vivo"}
+          </button>
+          <button disabled={pending || !finalEnabled} name="intent" type="submit" value="final">
+            Guardar resultado final
+          </button>
+          {!liveEnabled || !finalEnabled ? <p>{liveEnabled ? blockedFinalCopy : blockedLiveCopy}</p> : null}
+        </form>
+      ) : isFinal ? (
+        <section className="friendly-final-result-card">
+          <BadgeCheck size={18} />
+          <div>
+            <span>Resultado final</span>
+            <strong>{scoreLabel(match)}</strong>
+            <small>El resultado ya quedo publicado para compartir.</small>
+          </div>
+        </section>
+      ) : null}
+
+      {message ? <p className="console-message">{message}</p> : null}
+
+      <section className="friendly-match-lineups">
+        <LineupSummary formation={homeFormation} players={homePlayers} team={match.homeTeam} />
+        <LineupSummary formation={awayFormation} players={awayPlayers} team={match.awayTeam} />
+      </section>
+    </section>
+  );
+}

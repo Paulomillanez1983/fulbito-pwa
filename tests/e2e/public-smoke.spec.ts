@@ -1,0 +1,69 @@
+import { expect, test } from "@playwright/test";
+
+test.describe("Fulbito public smoke", () => {
+  test("loads the home experience without client errors", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (message) => {
+      if (message.type() !== "error") return;
+      const text = message.text();
+      if (/Failed to load resource: the server responded with a status of 5\d\d/i.test(text)) return;
+      errors.push(text);
+    });
+
+    await page.goto("/?qa=smoke", { waitUntil: "domcontentloaded" });
+    await expect(page.getByText(/Fulbito Arena/i).first()).toBeVisible();
+    await expect(page.locator("body")).toContainText(/Amistoso|Torneo|Entrar|Google/i);
+    expect(errors).toEqual([]);
+  });
+
+  test("keeps mobile start actions visible and first-run help collapsed", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 740 });
+    await page.addInitScript(() => {
+      window.localStorage.removeItem("fulbito:first-run-tutorial:v1");
+    });
+    await page.goto("/?qa=mobile-start", { waitUntil: "domcontentloaded" });
+
+    await expect(page.locator(".start-mobile-priority, .hero-actions--mode-entry").first()).toBeVisible();
+    await expect(page.locator(".hero-actions--mode-entry :is(a, button)", { hasText: /^Amistoso$|^Jugar$/i }).first()).toBeVisible();
+    await expect(page.locator(".hero-actions--mode-entry :is(a, button)", { hasText: /^Torneos$/i }).first()).toBeVisible();
+    await expect(page.locator(".game-tabbar")).toBeVisible();
+    await page.waitForTimeout(1200);
+    await expect(page.locator(".first-run-tutorial__panel.is-expanded")).toHaveCount(0);
+  });
+
+  test("keeps the venues entry on the stable root route", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (message) => {
+      if (message.type() !== "error") return;
+      const text = message.text();
+      if (/Failed to load resource: the server responded with a status of 5\d\d/i.test(text)) return;
+      errors.push(text);
+    });
+
+    await page.goto("/?start=venues", { waitUntil: "domcontentloaded" });
+    await expect(page.getByText(/Fulbito Arena/i).first()).toBeVisible();
+    await expect(page.locator(".game-tabbar")).toBeVisible();
+    await expect(page.locator(".is-venue-tab").first()).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test("serves PWA manifest and service worker", async ({ page, request }) => {
+    await page.goto("/?qa=pwa", { waitUntil: "domcontentloaded" });
+
+    const manifest = await request.get("/manifest.webmanifest");
+    expect(manifest.ok()).toBeTruthy();
+    await expect.poll(async () => (await manifest.json()).name).toContain("Fulbito");
+
+    const serviceWorker = await request.get("/sw.js");
+    expect(serviceWorker.ok()).toBeTruthy();
+    await expect.poll(async () => await serviceWorker.text()).toContain("push");
+  });
+
+  test("keeps admin private when visitor is not logged in", async ({ page }) => {
+    await page.goto("/admin", { waitUntil: "domcontentloaded" });
+    await expect(page.getByText(/Entrar como admin|Conecta tu cuenta de Google/i).first()).toBeVisible();
+    await expect(page.getByText(/Revisar pagos|Soporte admin|Operaciones/i)).toHaveCount(0);
+  });
+});

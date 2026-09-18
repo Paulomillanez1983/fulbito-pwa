@@ -1,0 +1,124 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { FieldMode } from "@/lib/types";
+import {
+  composeInternationalPhone,
+  getPhoneCountry,
+  normalizePhoneNational,
+  normalizeVenueSurfaces,
+  primaryVenuePrice,
+  type VenueSurfaceValue
+} from "@/lib/venue-options";
+
+type VenueUpdateBody = {
+  name?: unknown;
+  neighborhood?: unknown;
+  address?: unknown;
+  phoneCountryIso?: unknown;
+  phoneNational?: unknown;
+  googleMapsUrl?: unknown;
+  openHours?: unknown;
+  fieldModes?: unknown;
+  formatPrices?: unknown;
+};
+
+function asText(value: unknown, maxLength: number) {
+  const text = typeof value === "string" ? value.trim() : "";
+  return text.length > maxLength ? text.slice(0, maxLength) : text;
+}
+
+function nullableText(value: unknown, maxLength: number) {
+  const text = asText(value, maxLength);
+  return text || null;
+}
+
+function isAllowedMapsUrl(value: string | null) {
+  if (!value) return true;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return false;
+    const host = url.hostname.toLowerCase();
+    return host.includes("google.") || host === "maps.app.goo.gl" || host === "goo.gl";
+  } catch {
+    return false;
+  }
+}
+
+function readModes(value: unknown) {
+  if (!Array.isArray(value)) return ["5v5" as VenueSurfaceValue];
+  return normalizeVenueSurfaces(value);
+}
+
+function readPrices(value: unknown, modes: VenueSurfaceValue[]) {
+  const source = value && typeof value === "object" ? value as Record<string, unknown> : {};
+  return modes.reduce<Partial<Record<FieldMode, number>>>((prices, mode) => {
+    const raw = Number(source[mode] ?? 0);
+    prices[mode] = Number.isFinite(raw) && raw > 0 ? Math.round(raw) : 0;
+    return prices;
+  }, {});
+}
+
+export async function PATCH(request: NextRequest, context: { params: Promise<{ venueId: string }> }) {
+  const { venueId } = await context.params;
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return NextResponse.json({ error: "Supabase no configurado." }, { status: 503 });
+
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  const authUser = authData.user;
+  if (authError || !authUser) return NextResponse.json({ error: "Sesion requerida." }, { status: 401 });
+
+  let body: VenueUpdateBody;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "JSON invalido." }, { status: 400 });
+  }
+
+  const name = asText(body.name, 80);
+  const neighborhood = asText(body.neighborhood, 80);
+  if (name.length < 2) return NextResponse.json({ error: "El nombre de la cancha es obligatorio." }, { status: 400 });
+  if (neighborhood.length < 2) return NextResponse.json({ error: "El barrio o zona es obligatorio." }, { status: 400 });
+
+  const phoneCountry = getPhoneCountry(typeof body.phoneCountryIso === "string" ? body.phoneCountryIso : "AR");
+  const phoneNational = normalizePhoneNational(typeof body.phoneNational === "string" ? body.phoneNational : "");
+  const phone = composeInternationalPhone(phoneCountry.iso, phoneNational);
+  const googleMapsUrl = nullableText(body.googleMapsUrl, 500);
+  if (!isAllowedMapsUrl(googleMapsUrl)) {
+    return NextResponse.json({ error: "Usa un link valido de Google Maps." }, { status: 400 });
+  }
+
+  const fieldModes = readModes(body.fieldModes);
+  const formatPrices = readPrices(body.formatPrices, fieldModes);
+  const pricePerHour = primaryVenuePrice(formatPrices, fieldModes);
+
+  const updatePayload = {
+    address: nullableText(body.address, 180),
+    field_modes: fieldModes,
+    format_prices: formatPrices,
+    google_maps_url: googleMapsUrl,
+    name,
+    neighborhood,
+    open_hours: nullableText(body.openHours, 180),
+    phone,
+    phone_country_code: phone ? phoneCountry.dialCode : null,
+    phone_country_iso: phone ? phoneCountry.iso : null,
+    phone_national: phone ? phoneNational : null,
+    price_per_hour: pricePerHour,
+    surface: fieldModes.join(",")
+  };
+
+  const { data: venue, error } = await supabase
+    .from("venues")
+    .update(updatePayload)
+    .eq("id", venueId)
+    .eq("owner_id", authUser.id)
+    .select("*")
+    .single();
+
+  if (error) {
+    const status = error.code === "PGRST116" ? 404 : 400;
+    return NextResponse.json({ error: status === 404 ? "Cancha no encontrada para esta cuenta." : error.message }, { status });
+  }
+
+  return NextResponse.json({ venue });
+}

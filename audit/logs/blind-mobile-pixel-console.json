@@ -1,0 +1,14 @@
+{
+  "consoleMessages": [
+    {
+      "type": "log",
+      "text": "%c%s color: red; background: yellow; font-size: 24px; ADVERTENCIA"
+    },
+    {
+      "type": "log",
+      "text": "%c%s font-size: 18px; Si usas esta consola, un atacante podría suplantar tu identidad y robar tu información a través de un ataque llamado Self-XSS.\nNo ingreses ni pegues ningún código que no entiendas."
+    }
+  ],
+  "pageErrors": [],
+  "failedRequests": []
+}

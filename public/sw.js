@@ -1,0 +1,113 @@
+const CACHE_NAME = "fulbito-arena-v21";
+const CORE_ASSETS = [
+  "/",
+  "/offline",
+  "/manifest.webmanifest",
+  "/assets/icon.svg",
+  "/assets/icon-192.png",
+  "/assets/icon-512.png",
+  "/assets/fulbito-2026-official-ball.webp",
+  "/assets/fulbito-live-channel-logo.jpg",
+  "/og-image.jpg",
+  "/social-preview.png"
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(CORE_ASSETS))
+      .catch(() => undefined)
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    Promise.all([
+      caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))),
+      self.registration.navigationPreload?.disable?.().catch(() => undefined)
+    ])
+  );
+  self.clients.claim();
+});
+
+function shouldCache(request, response) {
+  if (request.method !== "GET") return false;
+  if (!response || !response.ok) return false;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return false;
+
+  return (
+    request.destination === "style" ||
+    request.destination === "script" ||
+    request.destination === "image" ||
+    request.destination === "font" ||
+    url.pathname.startsWith("/assets/")
+  );
+}
+
+self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
+  const request = event.request;
+
+  if (request.mode === "navigate") {
+    event.respondWith(fetch(request).catch(() => caches.match("/offline")));
+    return;
+  }
+
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      if (cached) return cached;
+      return fetch(request).then((response) => {
+        if (shouldCache(request, response)) {
+          const copy = response.clone();
+          event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => undefined));
+        }
+        return response;
+      });
+    })
+  );
+});
+
+function readPushPayload(event) {
+  if (!event.data) return {};
+
+  try {
+    return event.data.json();
+  } catch {
+    return { body: event.data.text() };
+  }
+}
+
+self.addEventListener("push", (event) => {
+  const payload = readPushPayload(event);
+  const title = payload.title || "Fulbito Arena";
+  const options = {
+    body: payload.body || "Tenes una novedad en Fulbito.",
+    icon: payload.icon || "/assets/icon-192.png",
+    badge: payload.badge || "/assets/icon-192.png",
+    tag: payload.tag || "fulbito-notification",
+    data: { url: payload.url || "/" }
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+
+  const targetUrl = event.notification.data?.url || "/";
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      const url = new URL(targetUrl, self.location.origin).toString();
+
+      for (const client of clientList) {
+        if ("focus" in client && client.url === url) return client.focus();
+      }
+
+      return clients.openWindow(url);
+    })
+  );
+});

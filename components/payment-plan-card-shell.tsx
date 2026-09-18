@@ -1,0 +1,117 @@
+"use client";
+
+import { forwardRef, type ReactNode } from "react";
+import { BadgeCheck, CheckCircle2, ChevronDown, Clock3, ShieldCheck, Sparkles } from "lucide-react";
+import { MercadoPagoBrandMark } from "@/components/mercadopago-payment-ui";
+import { formatPaymentMoney, type PaymentPlan } from "@/lib/payments";
+import type { PaymentRequest } from "@/lib/types";
+
+type PlanStatusTone = "idle" | "pending" | "active";
+
+type PaymentPlanCardShellProps = {
+  children: ReactNode;
+  embeddedVenueRegistration?: boolean;
+  existingRequest?: PaymentRequest;
+  open: boolean;
+  onToggle: () => void;
+  plan: PaymentPlan;
+};
+
+export function paymentPlanAudienceLabel(code: PaymentPlan["code"]) {
+  if (code === "team_pro") return "Para DTs";
+  if (code === "tournament_pro") return "Para organizadores";
+  if (code === "featured_venue") return "Para duenos de cancha";
+  if (code === "professor_pro") return "Para profes";
+  if (code === "sponsor") return "Para marcas";
+  return "Beneficio";
+}
+
+export function paymentPlanOutcomeLabel(code: PaymentPlan["code"]) {
+  if (code === "team_pro") return "Activa identidad, plantel y estadisticas";
+  if (code === "tournament_pro") return "Activa copa, fixture e invitaciones";
+  if (code === "featured_venue") return "Activa visibilidad, precios y contacto";
+  if (code === "professor_pro") return "Activa perfil verificado y torneos sin costo";
+  if (code === "sponsor") return "Activa presencia publicitaria";
+  return "Activa beneficios premium";
+}
+
+function paymentPlanStatus(request?: PaymentRequest): { label: string; tone: PlanStatusTone; helper: string } {
+  if (request?.status === "checkout_pending") {
+    return {
+      label: "Pago sin terminar",
+      tone: "pending",
+      helper: "Reintenta desde aca si volviste sin pagar."
+    };
+  }
+  if (request?.status === "pending_review") {
+    return {
+      label: "En revision",
+      tone: "pending",
+      helper: "Fulbito revisa el comprobante."
+    };
+  }
+  if (request?.status === "approved") {
+    return {
+      label: "Activo",
+      tone: "active",
+      helper: "Beneficio aprobado."
+    };
+  }
+  return {
+    label: "Disponible",
+    tone: "idle",
+    helper: "Abrilo para completar el alta."
+  };
+}
+
+export const PaymentPlanCardShell = forwardRef<HTMLElement, PaymentPlanCardShellProps>(function PaymentPlanCardShell(
+  { children, embeddedVenueRegistration = false, existingRequest, open, onToggle, plan },
+  ref
+) {
+  const status = paymentPlanStatus(existingRequest);
+  const codeClass = plan.code.replaceAll("_", "-");
+
+  return (
+    <article className={`payment-plan-card payment-plan-card--${codeClass} creator-card ${open ? "is-open" : ""}`} ref={ref}>
+      <button
+        aria-expanded={open}
+        className="payment-plan-card__summary"
+        onClick={onToggle}
+        type="button"
+      >
+        <span className="payment-plan-card__icon"><Sparkles size={18} /></span>
+        <span className="payment-plan-card__copy">
+          <small>{plan.kicker}</small>
+          <b>{plan.title}</b>
+          <em>{plan.description}</em>
+          {plan.promotion ? <i>{plan.promotion.badge}: {plan.promotion.title}</i> : null}
+        </span>
+        <span className="payment-plan-card__badges" aria-label="Resumen del beneficio">
+          <span><BadgeCheck size={14} />{paymentPlanAudienceLabel(plan.code)}</span>
+          <span><CheckCircle2 size={14} />{paymentPlanOutcomeLabel(plan.code)}</span>
+        </span>
+        <span className="payment-plan-card__price">
+          {plan.regularAmount ? <del>{formatPaymentMoney(plan.regularAmount)}</del> : null}
+          {formatPaymentMoney(plan.amount)}
+          <small>/ mes</small>
+          {plan.amount > 0 ? <small className="payment-plan-card__annual">Anual: 12 meses pagando 11</small> : null}
+        </span>
+        <span className={`payment-plan-card__status is-${status.tone}`}>
+          {status.tone === "pending" ? <Clock3 size={13} /> : <CheckCircle2 size={13} />}
+          {status.label}
+        </span>
+        <ChevronDown className="payment-plan-card__chevron" size={20} />
+      </button>
+      <div className="payment-plan-card__trust">
+        <span><ShieldCheck size={14} />{status.helper}</span>
+        {plan.amount > 0 ? <span><MercadoPagoBrandMark /> disponible al pagar online</span> : <span>Beneficio bonificado con validacion de Fulbito</span>}
+        {embeddedVenueRegistration && plan.code === "featured_venue" ? <span>Alta de cancha guiada</span> : null}
+      </div>
+      {open ? (
+        <div className="payment-plan-card__body">
+          {children}
+        </div>
+      ) : null}
+    </article>
+  );
+});

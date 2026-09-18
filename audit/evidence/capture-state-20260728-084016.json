@@ -1,0 +1,16 @@
+﻿{
+    "captured_at":  "2026-07-28T08:40:16.0284086-03:00",
+    "repo":  "C:/Users/paulo/OneDrive/Documentos/GitHub/fulbito-pwa",
+    "branch":  "main",
+    "head":  "13642229779fb3fb7e594e17855dca050c11d53f",
+    "url":  "https://fulbito-pwa.vercel.app",
+    "adb_available":  false,
+    "adb_devices":  [
+
+                    ],
+    "notes":  [
+                  "Captura no destructiva.",
+                  "No ejecuta pagos, mensajes, invitaciones ni notificaciones reales.",
+                  "No modifica codigo de producto."
+              ]
+}

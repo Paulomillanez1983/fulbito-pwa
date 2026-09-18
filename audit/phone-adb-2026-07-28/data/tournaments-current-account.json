@@ -1,0 +1,145 @@
+﻿{
+  "activePage": {
+    "index": 0,
+    "url": "https://fulbito-pwa.vercel.app/app?tab=league",
+    "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+    "visibility": "visible",
+    "viewport": null
+  },
+  "openPages": [
+    {
+      "index": 0,
+      "url": "https://fulbito-pwa.vercel.app/app?tab=squad",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "visibility": "visible"
+    },
+    {
+      "index": 1,
+      "url": "https://fulbito-pwa.vercel.app/app?tab=venues",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "visibility": "visible"
+    }
+  ],
+  "mode": "tournaments",
+  "headings": [
+    {
+      "text": "Cbs",
+      "level": "h1"
+    }
+  ],
+  "controls": [
+    {
+      "tag": "button",
+      "text": "Fulbito ArenaOnline",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "ariaLabel": "Abrir soporte",
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "4",
+      "ariaLabel": "Abrir notificaciones",
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "ariaLabel": "Abrir menu de cuenta",
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "ADM",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "1CAR00 PJ / GF 0 / GC 0 / DG 0",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "1CAR000000",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Inicio",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Partidos",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Torneo",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Equipo",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    },
+    {
+      "tag": "button",
+      "text": "Canchas",
+      "ariaLabel": null,
+      "name": null,
+      "type": "button",
+      "disabled": false,
+      "href": null
+    }
+  ],
+  "bodyText": "FULBITO ARENA\nONLINE\n4\nLIGA POR FECHAS\nCBS\n\nApertura todos contra todos: fechas, resultados, posiciones y placas listas para mover el torneo.\n\n1\nCAR\n0\n0 PJ / GF 0 / GC 0 / DG 0\nPOSICIONES\nCbs\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+  "consoleErrors": [],
+  "pageErrors": [],
+  "screenshotPath": "C:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\\audit\\phone-adb-2026-07-28\\tournaments-current-account.png",
+  "screenshotError": "page.screenshot: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - taking page screenshot\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n"
+}

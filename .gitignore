@@ -1,6 +1,11 @@
 _zip_source/
 qa/*.png
 qa/*.jpg
+.env
+.env.*
+!.env.example
+.next/
+out/
 .DS_Store
 Thumbs.db
 node_modules/
@@ -8,3 +13,13 @@ dist/
 coverage/
 
 .vercel
+test-results/
+playwright-report/
+*.log
+*.err.log
+*.out.log
+lh-*.json
+qa-*.png
+qa-*.jpg
+*-LAPTOP-CQ20EVLH.*
+**/*-LAPTOP-CQ20EVLH.*

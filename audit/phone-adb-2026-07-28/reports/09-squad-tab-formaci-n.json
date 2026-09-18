@@ -1,0 +1,290 @@
+{
+  "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+  "url": "https://fulbito-pwa.vercel.app/app?tab=squad",
+  "bodyText": "FULBITO ARENA\nONLINE\n4\nPANEL DEL CLUB\nEQUIPO\n\nRayo: toca un jugador para ver su card o usa los botones para gestionar formacion, suplentes e invitaciones.\n\nTitulares\nFormacion\nSuplentes\nInvitar\nEditar club\n\nFORMACION: ESQUEMA.\n\nENTRADA DE JUGADOR\nTu ficha ya esta en el plantel\nFutbol 5: 5 titulares + 5 suplentes. Una cuenta, una ficha por club. Solo vos podes editar tu ficha.\nLorenzo\n#11 / Lolo / Delantero\nEDITAR MI FICHA\nEDITAR\nRayo\nTOCA UN PUESTO Y CARGA JUGADOR\n5v5\n7v7\n11v11\n3-2-1\nEquilibrada\n2-3-1\nPosesion\n2-2-2\nAtaque\n10\nUnico\n1\nLolo\n7\nGruñon\n7\nElo\n3\nMax\n11\nPupi\n11\nLolo\nFORMACION\nRayo\n7/10 jugadores / Equipo gratis\nGuardar formacion\nPUESTO SELECCIONADO\nVOL 5\nMaximo / #3\nDejar puesto libre\n#1 Lorenzo / Delantero\n#3 Maximo / MP\n#7 Chimu / Delantero\n#7 Juan Cruz / Delantero\n#10 Unicornio / Mp\n#11 Paulo Millanez / Delantero\n#11 Lorenzo / Delantero\nLiberar\nARQ 1\nUnico\nDEF 2\nLolo\nDEF 3\nGruñon\nVOL 4\nElo\nVOL 5\nMax\nVOL 6\nPupi\nDEL 7\nLolo\nVOL 5\nPuesto ocupado\n\nEste puesto lo ocupa Maximo. Para reemplazarlo elegi un suplente en el panel del creador y guarda la formacion.\n\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+  "controls": [
+    {
+      "tag": "button",
+      "text": "FULBITO ARENA\nONLINE",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Abrir soporte",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "4",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Abrir menu de cuenta",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Titulares",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Formacion",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Suplentes",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Invitar",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Editar club",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "EDITAR",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "5v5",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "7v7",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "11v11",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "3-2-1\nEquilibrada",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "2-3-1\nPosesion",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "2-2-2\nAtaque",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "10\nUnico",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "1\nLolo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "7\nGruñon",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "7\nElo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "3\nMax",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "11\nPupi",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "11\nLolo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Guardar formacion",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "select",
+      "text": "Dejar puesto libre\n#1 Lorenzo / Delantero\n#3 Maximo / MP\n#7 Chimu / Delantero\n#7 Juan Cruz / Delantero\n#10 Unicornio / Mp\n#11 Paulo Millanez / Delantero\n#11 Lorenzo / Delantero",
+      "type": "",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Liberar",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "ARQ 1\nUnico",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "DEF 2\nLolo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "DEF 3\nGruñon",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "VOL 4\nElo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "VOL 5\nMax",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "VOL 6\nPupi",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "DEL 7\nLolo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Inicio",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Partidos",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Torneo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Equipo",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    },
+    {
+      "tag": "button",
+      "text": "Canchas",
+      "type": "button",
+      "href": "",
+      "disabled": false
+    }
+  ],
+  "counts": {
+    "googleButtons": 0,
+    "crearTorneo": 0,
+    "crearAmistoso": 0,
+    "invitarWhatsApp": 0,
+    "linkNoDisponible": 0,
+    "mercadoPago": 0,
+    "youtube": 0,
+    "kick": 0
+  }
+}

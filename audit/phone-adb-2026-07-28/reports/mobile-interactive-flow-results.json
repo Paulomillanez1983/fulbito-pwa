@@ -1,0 +1,5200 @@
+{
+  "startedAt": "2026-07-28T16:32:06.915Z",
+  "baseUrl": "https://fulbito-pwa.vercel.app",
+  "device": "ADB Chrome CDP",
+  "auth": "already-authenticated-or-no-gate",
+  "flows": [
+    {
+      "label": "entry /app?start=tournament",
+      "screenshotPath": "C:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\\audit\\phone-adb-2026-07-28\\screenshots\\01-entry-app-start-tournament.png",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "url": "https://fulbito-pwa.vercel.app/app",
+      "bodyText": "FULBITO ARENA\nONLINE\n4\nAMISTOSO\n1 confirmado\nTORNEOS\n2 torneos vinculados\nTu calendario empieza vacio\n\nCrea un torneo, carga tu equipo o espera una invitacion. Cuando haya fixtures reales, aparecen aca.\n\nCbs\nLiga por fechas\n1\nMis equipos\n0\nPartidos\n2\nMis torneos\nCANALES OFICIALES\nFulbito TV\nCanal abierto\nK\nFulbitoLatam\nVer canal\nFULBITO LIVE DRAW\nCbs\nOFICIAL AL COMPLETAR CUPO\nBOMBO\nESPERANDO CUPO\n1/8 equipos\nPROXIMA BOLILLA\nFA\nEquipo por revelar\n\nCuando empiece el show, cada bolilla revela la orden de tabla del equipo.\n\nEscenario listo\n1/8 equipos reales\nListo para probar el show\nLas bolillas van cayendo en tabla general.\nEsperando primera extraccion\nTABLA GENERAL\nEsperando sorteo\nVer equipos\nDemo 41s\nVer Fulbito Live\nROL ACTIVO\nOrganizador\nEquipo rapido: Rayo\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+      "controls": [
+        {
+          "tag": "button",
+          "text": "FULBITO ARENA\nONLINE",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir soporte",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "4",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir menu de cuenta",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "AMISTOSO\n1 confirmado",
+          "type": "",
+          "href": "/app?start=friendly#friendly",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "TORNEOS\n2 torneos vinculados",
+          "type": "",
+          "href": "/app?start=tournament#pro",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Cbs\nLiga por fechas",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "1\nMis equipos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "0\nPartidos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "2\nMis torneos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Fulbito TV\nCanal abierto",
+          "type": "",
+          "href": "https://www.youtube.com/@FulbitoLIVE?sub_confirmation=1",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "K\nFulbitoLatam\nVer canal",
+          "type": "",
+          "href": "https://kick.com/fulbitolatam",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "ESPERANDO CUPO\n1/8 equipos",
+          "type": "button",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "button",
+          "text": "Ver equipos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Demo 41s",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Ver Fulbito Live",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Vivo de YouTube opcional para asociar al sorteo oficial",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "ROL ACTIVO\nOrganizador\nEquipo rapido: Rayo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Inicio",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Partidos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Torneo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Equipo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Canchas",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        }
+      ],
+      "counts": {
+        "googleButtons": 0,
+        "crearTorneo": 0,
+        "crearAmistoso": 0,
+        "invitarWhatsApp": 0,
+        "linkNoDisponible": 0,
+        "mercadoPago": 0,
+        "youtube": 0,
+        "kick": 0
+      }
+    },
+    {
+      "label": "home app",
+      "screenshotPath": "C:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\\audit\\phone-adb-2026-07-28\\screenshots\\02-home-app.png",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "url": "https://fulbito-pwa.vercel.app/app",
+      "bodyText": "FULBITO ARENA\nONLINE\n4\nAMISTOSO\n1 confirmado\nTORNEOS\n2 torneos vinculados\nTu calendario empieza vacio\n\nCrea un torneo, carga tu equipo o espera una invitacion. Cuando haya fixtures reales, aparecen aca.\n\nCbs\nLiga por fechas\n1\nMis equipos\n0\nPartidos\n2\nMis torneos\nCANALES OFICIALES\nFulbito TV\nCanal abierto\nK\nFulbitoLatam\nVer canal\nFULBITO LIVE DRAW\nCbs\nOFICIAL AL COMPLETAR CUPO\nBOMBO\nESPERANDO CUPO\n1/8 equipos\nPROXIMA BOLILLA\nFA\nEquipo por revelar\n\nCuando empiece el show, cada bolilla revela la orden de tabla del equipo.\n\nEscenario listo\n1/8 equipos reales\nListo para probar el show\nLas bolillas van cayendo en tabla general.\nEsperando primera extraccion\nTABLA GENERAL\nEsperando sorteo\nVer equipos\nDemo 41s\nVer Fulbito Live\nROL ACTIVO\nOrganizador\nEquipo rapido: Rayo\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+      "controls": [
+        {
+          "tag": "button",
+          "text": "FULBITO ARENA\nONLINE",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir soporte",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "4",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir menu de cuenta",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "AMISTOSO\n1 confirmado",
+          "type": "",
+          "href": "/app?start=friendly#friendly",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "TORNEOS\n2 torneos vinculados",
+          "type": "",
+          "href": "/app?start=tournament#pro",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Cbs\nLiga por fechas",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "1\nMis equipos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "0\nPartidos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "2\nMis torneos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Fulbito TV\nCanal abierto",
+          "type": "",
+          "href": "https://www.youtube.com/@FulbitoLIVE?sub_confirmation=1",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "K\nFulbitoLatam\nVer canal",
+          "type": "",
+          "href": "https://kick.com/fulbitolatam",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "ESPERANDO CUPO\n1/8 equipos",
+          "type": "button",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "button",
+          "text": "Ver equipos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Demo 41s",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Ver Fulbito Live",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Vivo de YouTube opcional para asociar al sorteo oficial",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "ROL ACTIVO\nOrganizador\nEquipo rapido: Rayo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Inicio",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Partidos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Torneo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Equipo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Canchas",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        }
+      ],
+      "counts": {
+        "googleButtons": 0,
+        "crearTorneo": 0,
+        "crearAmistoso": 0,
+        "invitarWhatsApp": 0,
+        "linkNoDisponible": 0,
+        "mercadoPago": 0,
+        "youtube": 0,
+        "kick": 0
+      }
+    },
+    {
+      "label": "friendly start",
+      "screenshotPath": "C:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\\audit\\phone-adb-2026-07-28\\screenshots\\03-friendly-start.png",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "url": "https://fulbito-pwa.vercel.app/app",
+      "bodyText": "FULBITO ARENA\nONLINE\n4\nMODO AMISTOSO\nAMISTOSO\n\nElegis tu equipo, dia, hora y cancha. Despues mandas la invitacion por WhatsApp para que el rival confirme el partido.\n\n0 PENDIENTES\n0 RECIBIDOS\n1 CONFIRMADOS\nInicio\nCONFIRMADO\nRayo vs LosSigmaBoys\nA confirmar / Cancha a confirmar\nCompartir partido\nLOCAL\nRayo\nVer formacion\nVS\n5VS5\nLSB\nVISITANTE\nLosSigmaBoys\nVer formacion\n7V7 / 2-3-1\nRayo\n7 jugadores cargados\n10\nUnico\n1\nLolo\n7\nGruñon\n7\nElo\n3\nMax\n11\nPupi\n11\nLolo\nCrear amistoso nuevo\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+      "controls": [
+        {
+          "tag": "button",
+          "text": "FULBITO ARENA\nONLINE",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir soporte",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "4",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir menu de cuenta",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Inicio",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Compartir partido",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "LOCAL\nRayo\nVer formacion",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "LSB\nVISITANTE\nLosSigmaBoys\nVer formacion",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Crear amistoso nuevo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Inicio",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Partidos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Torneo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Equipo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Canchas",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        }
+      ],
+      "counts": {
+        "googleButtons": 0,
+        "crearTorneo": 0,
+        "crearAmistoso": 1,
+        "invitarWhatsApp": 0,
+        "linkNoDisponible": 0,
+        "mercadoPago": 0,
+        "youtube": 0,
+        "kick": 0
+      }
+    },
+    {
+      "label": "friendly after create attempt",
+      "screenshotPath": "C:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\\audit\\phone-adb-2026-07-28\\screenshots\\04-friendly-after-create-attempt.png",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "url": "https://fulbito-pwa.vercel.app/app",
+      "bodyText": "FULBITO ARENA\nONLINE\n4\nMODO AMISTOSO\nAMISTOSO\n\nElegis tu equipo, dia, hora y cancha. Despues mandas la invitacion por WhatsApp para que el rival confirme el partido.\n\n0 PENDIENTES\n0 RECIBIDOS\n1 CONFIRMADOS\nInicio\nCONFIRMADO\nRayo vs LosSigmaBoys\nA confirmar / Cancha a confirmar\nCompartir partido\nLOCAL\nRayo\nVer formacion\nVS\n5VS5\nLSB\nVISITANTE\nLosSigmaBoys\nVer formacion\n7V7 / 2-3-1\nRayo\n7 jugadores cargados\n10\nUnico\n1\nLolo\n7\nGruñon\n7\nElo\n3\nMax\n11\nPupi\n11\nLolo\nCrear amistoso nuevo\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+      "controls": [
+        {
+          "tag": "button",
+          "text": "FULBITO ARENA\nONLINE",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir soporte",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "4",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir menu de cuenta",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Inicio",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Compartir partido",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "LOCAL\nRayo\nVer formacion",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "LSB\nVISITANTE\nLosSigmaBoys\nVer formacion",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Crear amistoso nuevo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Inicio",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Partidos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Torneo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Equipo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Canchas",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        }
+      ],
+      "counts": {
+        "googleButtons": 0,
+        "crearTorneo": 0,
+        "crearAmistoso": 1,
+        "invitarWhatsApp": 0,
+        "linkNoDisponible": 0,
+        "mercadoPago": 0,
+        "youtube": 0,
+        "kick": 0
+      }
+    },
+    {
+      "label": "tournament start",
+      "screenshotPath": "C:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\\audit\\phone-adb-2026-07-28\\screenshots\\05-tournament-start.png",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "url": "https://fulbito-pwa.vercel.app/app",
+      "bodyText": "FULBITO ARENA\nONLINE\n4\nMODO TORNEO\nTORNEOS\n\nRevisa torneos donde participa tu equipo, ligas que organizas y pagos pendientes. Crear un torneo nuevo es una accion separada.\n\nInicio\nPANEL DE TORNEOS\nTORNEOS\n\nPrimero ves los torneos donde participa tu equipo y los que organizas. El pago aparece solo si elegis crear un torneo nuevo.\n\nTus torneos\n2 participando / 1 organizando / 0 pagos pendientes.\nTodos\n2\nParticipo\n2\nOrganizo\n1\nPendientes\n0\nORGANIZO\nCbs\n5v5 / Inscripcion abierta / 8 equipos max.\nInicio 24-jun-2026 / Fixture pendiente\n1 equipos\n7 jugadores\nSin Pro activo\nTU EQUIPO EN ESTA COPA\nRayo\n7/10 jugadores / Equipo Pro\nCAR\nRayo\n7/10 jugadores\nEquipo Pro\nVer torneo\nFixture\nVer mi equipo\nAgenda y horarios\nPARTICIPO\nCopa Custom Arguello\n5v5 / Inscripcion abierta / 16 equipos max.\nInicio 15-jun-2026 / Fixture pendiente\n4 equipos\n8 jugadores\nParticipante\nTU EQUIPO EN ESTA COPA\nRayo\n7/10 jugadores / Equipo Pro\nPKR\nPocker\n0/10 jugadores\nGratis\nCARP\nRiber\n1/10 jugadores\nGratis\nQLS\nQ7\n0/10 jugadores\nGratis\nCAR\nRayo\n7/10 jugadores\nEquipo Pro\nVer torneo\nFixture\nVer mi equipo\nAgenda y horarios\nCrear nuevo torneo\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+      "controls": [
+        {
+          "tag": "button",
+          "text": "FULBITO ARENA\nONLINE",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir soporte",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "4",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir menu de cuenta",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Inicio",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Tus torneos\n2 participando / 1 organizando / 0 pagos pendientes.",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Todos\n2",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Participo\n2",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Organizo\n1",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Pendientes\n0",
+          "type": "button",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "button",
+          "text": "Rayo\n7/10 jugadores / Equipo Pro",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Ver torneo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Fixture",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Ver mi equipo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "2026-06-25",
+          "type": "date",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "2026-10-29",
+          "type": "date",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "1",
+          "type": "checkbox",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "2",
+          "type": "checkbox",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "3",
+          "type": "checkbox",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "4",
+          "type": "checkbox",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "5",
+          "type": "checkbox",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "6",
+          "type": "checkbox",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "0",
+          "type": "checkbox",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "18:00",
+          "type": "time",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "23:00",
+          "type": "time",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Notas: lluvia, feriados, cancha, excepciones",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "submit",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Rayo\n7/10 jugadores / Equipo Pro",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Ver torneo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Fixture",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Ver mi equipo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "2026-06-16",
+          "type": "date",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "input",
+          "text": "2026-07-16",
+          "type": "date",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "input",
+          "text": "1",
+          "type": "checkbox",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "input",
+          "text": "2",
+          "type": "checkbox",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "input",
+          "text": "3",
+          "type": "checkbox",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "input",
+          "text": "4",
+          "type": "checkbox",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "input",
+          "text": "5",
+          "type": "checkbox",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "input",
+          "text": "6",
+          "type": "checkbox",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "input",
+          "text": "0",
+          "type": "checkbox",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "input",
+          "text": "18:00",
+          "type": "time",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "input",
+          "text": "00:00",
+          "type": "time",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "input",
+          "text": "Notas: lluvia, feriados, cancha, excepciones",
+          "type": "",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "button",
+          "text": "Crear nuevo torneo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Inicio",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Partidos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Torneo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Equipo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Canchas",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        }
+      ],
+      "counts": {
+        "googleButtons": 0,
+        "crearTorneo": 0,
+        "crearAmistoso": 0,
+        "invitarWhatsApp": 0,
+        "linkNoDisponible": 0,
+        "mercadoPago": 0,
+        "youtube": 0,
+        "kick": 0
+      }
+    },
+    {
+      "label": "squad main",
+      "screenshotPath": "C:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\\audit\\phone-adb-2026-07-28\\screenshots\\06-squad-main.png",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "url": "https://fulbito-pwa.vercel.app/app?tab=squad",
+      "bodyText": "FULBITO ARENA\nONLINE\n4\nPANEL DEL CLUB\nEQUIPO\n\nRayo: toca un jugador para ver su card o usa los botones para gestionar formacion, suplentes e invitaciones.\n\nTitulares\nFormacion\nSuplentes\nInvitar\nEditar club\n\nTITULARES: CANCHA.\n\nENTRADA DE JUGADOR\nTu ficha ya esta en el plantel\nFutbol 5: 5 titulares + 5 suplentes. Una cuenta, una ficha por club. Solo vos podes editar tu ficha.\nLorenzo\n#11 / Lolo / Delantero\nEDITAR MI FICHA\nEDITAR\nRayo\nTOCA UN PUESTO Y CARGA JUGADOR\n5v5\n7v7\n11v11\n3-2-1\n2-3-1\n2-2-2\n10\nUnico\n1\nLolo\n7\nGruñon\n7\nElo\n3\nMax\n11\nPupi\n11\nLolo\nJUG #3\nMax\nMaximo / MP\n69\nVEL\n65\nGOL\n58\nPAS\n67\nREG\n69\n0 goles\nDisponible\nCAR\nVer card\nCompartir\nCambiar\nSUPLENTES\n0/5\nFutbol 5: 5 titulares + 5 suplentes\nCompartir plantilla\n\nSin suplentes cargados. El creador puede sumar jugadores para armar el banco.\n\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+      "controls": [
+        {
+          "tag": "button",
+          "text": "FULBITO ARENA\nONLINE",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir soporte",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "4",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir menu de cuenta",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Titulares",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Formacion",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Suplentes",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Invitar",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Editar club",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "EDITAR",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "5v5",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7v7",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11v11",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "3-2-1",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "2-3-1",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "2-2-2",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "10\nUnico",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "1\nLolo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7\nGruñon",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7\nElo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "3\nMax",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11\nPupi",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11\nLolo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Ver card",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Compartir",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Cambiar",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Compartir plantilla",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Inicio",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Partidos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Torneo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Equipo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Canchas",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        }
+      ],
+      "counts": {
+        "googleButtons": 0,
+        "crearTorneo": 0,
+        "crearAmistoso": 0,
+        "invitarWhatsApp": 0,
+        "linkNoDisponible": 0,
+        "mercadoPago": 0,
+        "youtube": 0,
+        "kick": 0
+      }
+    },
+    {
+      "label": "squad tab Titulares",
+      "screenshotPath": "C:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\\audit\\phone-adb-2026-07-28\\screenshots\\07-squad-tab-titulares.png",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "url": "https://fulbito-pwa.vercel.app/app?tab=squad",
+      "bodyText": "FULBITO ARENA\nONLINE\n4\nPANEL DEL CLUB\nEQUIPO\n\nRayo: toca un jugador para ver su card o usa los botones para gestionar formacion, suplentes e invitaciones.\n\nTitulares\nFormacion\nSuplentes\nInvitar\nEditar club\n\nTITULARES: CANCHA.\n\nENTRADA DE JUGADOR\nTu ficha ya esta en el plantel\nFutbol 5: 5 titulares + 5 suplentes. Una cuenta, una ficha por club. Solo vos podes editar tu ficha.\nLorenzo\n#11 / Lolo / Delantero\nEDITAR MI FICHA\nEDITAR\nRayo\nTOCA UN PUESTO Y CARGA JUGADOR\n5v5\n7v7\n11v11\n3-2-1\n2-3-1\n2-2-2\n10\nUnico\n1\nLolo\n7\nGruñon\n7\nElo\n3\nMax\n11\nPupi\n11\nLolo\nJUG #3\nMax\nMaximo / MP\n69\nVEL\n65\nGOL\n58\nPAS\n67\nREG\n69\n0 goles\nDisponible\nCAR\nVer card\nCompartir\nCambiar\nSUPLENTES\n0/5\nFutbol 5: 5 titulares + 5 suplentes\nCompartir plantilla\nInvitar jugadores\n\nSin suplentes cargados. El creador puede sumar jugadores para armar el banco.\n\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+      "controls": [
+        {
+          "tag": "button",
+          "text": "FULBITO ARENA\nONLINE",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir soporte",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "4",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir menu de cuenta",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Titulares",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Formacion",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Suplentes",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Invitar",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Editar club",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "EDITAR",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "5v5",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7v7",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11v11",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "3-2-1",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "2-3-1",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "2-2-2",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "10\nUnico",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "1\nLolo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7\nGruñon",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7\nElo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "3\nMax",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11\nPupi",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11\nLolo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Ver card",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Compartir",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Cambiar",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Compartir plantilla",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Invitar jugadores",
+          "type": "",
+          "href": "whatsapp://send?text=Te%20invito%20a%20sumarte%20a%20Rayo%20en%20Cbs.%20Entra%20a%20https%3A%2F%2Ffulbito-pwa.vercel.app%2Fi%2F39c670bcba294969a3f951ad555a7f59%2C%20carga%20tu%20ficha%20y%20queda%20en%20el%20plantel.%20En%20modo%20gratis%20cargas%20nombre%2C%20dorsal%20y%20apodo%3B%20la%20foto%20se%20habilita%20si%20el%20club%20activa%20Equipo%20Pro.",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Inicio",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Partidos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Torneo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Equipo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Canchas",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        }
+      ],
+      "counts": {
+        "googleButtons": 0,
+        "crearTorneo": 0,
+        "crearAmistoso": 0,
+        "invitarWhatsApp": 0,
+        "linkNoDisponible": 0,
+        "mercadoPago": 0,
+        "youtube": 0,
+        "kick": 0
+      }
+    },
+    {
+      "label": "squad tab Formacion",
+      "screenshotPath": "C:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\\audit\\phone-adb-2026-07-28\\screenshots\\08-squad-tab-formacion.png",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "url": "https://fulbito-pwa.vercel.app/app?tab=squad",
+      "bodyText": "FULBITO ARENA\nONLINE\n4\nPANEL DEL CLUB\nEQUIPO\n\nRayo: toca un jugador para ver su card o usa los botones para gestionar formacion, suplentes e invitaciones.\n\nTitulares\nFormacion\nSuplentes\nInvitar\nEditar club\n\nFORMACION: ESQUEMA.\n\nENTRADA DE JUGADOR\nTu ficha ya esta en el plantel\nFutbol 5: 5 titulares + 5 suplentes. Una cuenta, una ficha por club. Solo vos podes editar tu ficha.\nLorenzo\n#11 / Lolo / Delantero\nEDITAR MI FICHA\nEDITAR\nRayo\nTOCA UN PUESTO Y CARGA JUGADOR\n5v5\n7v7\n11v11\n3-2-1\nEquilibrada\n2-3-1\nPosesion\n2-2-2\nAtaque\n10\nUnico\n1\nLolo\n7\nGruñon\n7\nElo\n3\nMax\n11\nPupi\n11\nLolo\nFORMACION\nRayo\n7/10 jugadores / Equipo gratis\nGuardar formacion\nPUESTO SELECCIONADO\nVOL 5\nMaximo / #3\nDejar puesto libre\n#1 Lorenzo / Delantero\n#3 Maximo / MP\n#7 Chimu / Delantero\n#7 Juan Cruz / Delantero\n#10 Unicornio / Mp\n#11 Paulo Millanez / Delantero\n#11 Lorenzo / Delantero\nLiberar\nARQ 1\nUnico\nDEF 2\nLolo\nDEF 3\nGruñon\nVOL 4\nElo\nVOL 5\nMax\nVOL 6\nPupi\nDEL 7\nLolo\nVOL 5\nPuesto ocupado\n\nEste puesto lo ocupa Maximo. Para reemplazarlo elegi un suplente en el panel del creador y guarda la formacion.\n\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+      "controls": [
+        {
+          "tag": "button",
+          "text": "FULBITO ARENA\nONLINE",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir soporte",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "4",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir menu de cuenta",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Titulares",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Formacion",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Suplentes",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Invitar",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Editar club",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "EDITAR",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "5v5",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7v7",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11v11",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "3-2-1\nEquilibrada",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "2-3-1\nPosesion",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "2-2-2\nAtaque",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "10\nUnico",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "1\nLolo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7\nGruñon",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7\nElo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "3\nMax",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11\nPupi",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11\nLolo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Guardar formacion",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "select",
+          "text": "Dejar puesto libre\n#1 Lorenzo / Delantero\n#3 Maximo / MP\n#7 Chimu / Delantero\n#7 Juan Cruz / Delantero\n#10 Unicornio / Mp\n#11 Paulo Millanez / Delantero\n#11 Lorenzo / Delantero",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Liberar",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "ARQ 1\nUnico",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "DEF 2\nLolo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "DEF 3\nGruñon",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "VOL 4\nElo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "VOL 5\nMax",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "VOL 6\nPupi",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "DEL 7\nLolo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Inicio",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Partidos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Torneo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Equipo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Canchas",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        }
+      ],
+      "counts": {
+        "googleButtons": 0,
+        "crearTorneo": 0,
+        "crearAmistoso": 0,
+        "invitarWhatsApp": 0,
+        "linkNoDisponible": 0,
+        "mercadoPago": 0,
+        "youtube": 0,
+        "kick": 0
+      }
+    },
+    {
+      "label": "squad tab Formación",
+      "screenshotPath": "C:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\\audit\\phone-adb-2026-07-28\\screenshots\\09-squad-tab-formaci-n.png",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "url": "https://fulbito-pwa.vercel.app/app?tab=squad",
+      "bodyText": "FULBITO ARENA\nONLINE\n4\nPANEL DEL CLUB\nEQUIPO\n\nRayo: toca un jugador para ver su card o usa los botones para gestionar formacion, suplentes e invitaciones.\n\nTitulares\nFormacion\nSuplentes\nInvitar\nEditar club\n\nFORMACION: ESQUEMA.\n\nENTRADA DE JUGADOR\nTu ficha ya esta en el plantel\nFutbol 5: 5 titulares + 5 suplentes. Una cuenta, una ficha por club. Solo vos podes editar tu ficha.\nLorenzo\n#11 / Lolo / Delantero\nEDITAR MI FICHA\nEDITAR\nRayo\nTOCA UN PUESTO Y CARGA JUGADOR\n5v5\n7v7\n11v11\n3-2-1\nEquilibrada\n2-3-1\nPosesion\n2-2-2\nAtaque\n10\nUnico\n1\nLolo\n7\nGruñon\n7\nElo\n3\nMax\n11\nPupi\n11\nLolo\nFORMACION\nRayo\n7/10 jugadores / Equipo gratis\nGuardar formacion\nPUESTO SELECCIONADO\nVOL 5\nMaximo / #3\nDejar puesto libre\n#1 Lorenzo / Delantero\n#3 Maximo / MP\n#7 Chimu / Delantero\n#7 Juan Cruz / Delantero\n#10 Unicornio / Mp\n#11 Paulo Millanez / Delantero\n#11 Lorenzo / Delantero\nLiberar\nARQ 1\nUnico\nDEF 2\nLolo\nDEF 3\nGruñon\nVOL 4\nElo\nVOL 5\nMax\nVOL 6\nPupi\nDEL 7\nLolo\nVOL 5\nPuesto ocupado\n\nEste puesto lo ocupa Maximo. Para reemplazarlo elegi un suplente en el panel del creador y guarda la formacion.\n\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+      "controls": [
+        {
+          "tag": "button",
+          "text": "FULBITO ARENA\nONLINE",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir soporte",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "4",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir menu de cuenta",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Titulares",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Formacion",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Suplentes",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Invitar",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Editar club",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "EDITAR",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "5v5",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7v7",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11v11",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "3-2-1\nEquilibrada",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "2-3-1\nPosesion",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "2-2-2\nAtaque",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "10\nUnico",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "1\nLolo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7\nGruñon",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7\nElo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "3\nMax",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11\nPupi",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11\nLolo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Guardar formacion",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "select",
+          "text": "Dejar puesto libre\n#1 Lorenzo / Delantero\n#3 Maximo / MP\n#7 Chimu / Delantero\n#7 Juan Cruz / Delantero\n#10 Unicornio / Mp\n#11 Paulo Millanez / Delantero\n#11 Lorenzo / Delantero",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Liberar",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "ARQ 1\nUnico",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "DEF 2\nLolo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "DEF 3\nGruñon",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "VOL 4\nElo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "VOL 5\nMax",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "VOL 6\nPupi",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "DEL 7\nLolo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Inicio",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Partidos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Torneo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Equipo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Canchas",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        }
+      ],
+      "counts": {
+        "googleButtons": 0,
+        "crearTorneo": 0,
+        "crearAmistoso": 0,
+        "invitarWhatsApp": 0,
+        "linkNoDisponible": 0,
+        "mercadoPago": 0,
+        "youtube": 0,
+        "kick": 0
+      }
+    },
+    {
+      "label": "squad tab Suplentes",
+      "screenshotPath": "C:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\\audit\\phone-adb-2026-07-28\\screenshots\\10-squad-tab-suplentes.png",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "url": "https://fulbito-pwa.vercel.app/app?tab=squad",
+      "bodyText": "FULBITO ARENA\nONLINE\n4\nPANEL DEL CLUB\nEQUIPO\n\nRayo: toca un jugador para ver su card o usa los botones para gestionar formacion, suplentes e invitaciones.\n\nTitulares\nFormacion\nSuplentes\nInvitar\nEditar club\n\nSUPLENTES: BANCO.\n\nENTRADA DE JUGADOR\nTu ficha ya esta en el plantel\nFutbol 5: 5 titulares + 5 suplentes. Una cuenta, una ficha por club. Solo vos podes editar tu ficha.\nLorenzo\n#11 / Lolo / Delantero\nEDITAR MI FICHA\nEDITAR\nRayo\nTOCA UN PUESTO Y CARGA JUGADOR\n5v5\n7v7\n11v11\n3-2-1\nEquilibrada\n2-3-1\nPosesion\n2-2-2\nAtaque\n10\nUnico\n1\nLolo\n7\nGruñon\n7\nElo\n3\nMax\n11\nPupi\n11\nLolo\nSUPLENTES Y CAMBIOS\nRayo\n7/10 jugadores / Equipo gratis\nSuplentes\n0/5\n\nSin suplentes cargados.\n\nInvitar jugadores por WhatsApp\nInvitar jugadores\nFutbol 5: 5 titulares + 5 suplentes\nEDITAR PLANTEL\nLorenzo\n#1 / Delantero / 0 goles / Capitan\nCapitan\nQuitar\nMaximo\n#3 / MP / 0 goles\nHacer capitan\nQuitar\nChimu\n#7 / Delantero / 0 goles\nHacer capitan\nQuitar\nJuan Cruz\n#7 / Delantero / 0 goles\nHacer capitan\nQuitar\nUnicornio\n#10 / Mp / 0 goles\nHacer capitan\nQuitar\nPaulo Millanez\n#11 / Delantero / 0 goles\nHacer capitan\nQuitar\nLorenzo\n#11 / Delantero / 0 goles\nHacer capitan\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+      "controls": [
+        {
+          "tag": "button",
+          "text": "FULBITO ARENA\nONLINE",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir soporte",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "4",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir menu de cuenta",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Titulares",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Formacion",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Suplentes",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Invitar",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Editar club",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "EDITAR",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "5v5",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7v7",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11v11",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "3-2-1\nEquilibrada",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "2-3-1\nPosesion",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "2-2-2\nAtaque",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "10\nUnico",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "1\nLolo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7\nGruñon",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7\nElo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "3\nMax",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11\nPupi",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11\nLolo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Invitar jugadores por WhatsApp",
+          "type": "",
+          "href": "whatsapp://send?text=Te%20invito%20a%20sumarte%20a%20Rayo%20en%20Cbs.%20Entra%20a%20https%3A%2F%2Ffulbito-pwa.vercel.app%2Fi%2F39c670bcba294969a3f951ad555a7f59%2C%20carga%20tu%20ficha%20y%20queda%20en%20el%20plantel.%20En%20modo%20gratis%20cargas%20nombre%2C%20dorsal%20y%20apodo%3B%20la%20foto%20se%20habilita%20si%20el%20club%20activa%20Equipo%20Pro.",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Invitar jugadores",
+          "type": "",
+          "href": "whatsapp://send?text=Te%20invito%20a%20sumarte%20a%20Rayo%20en%20Cbs.%20Entra%20a%20https%3A%2F%2Ffulbito-pwa.vercel.app%2Fi%2F39c670bcba294969a3f951ad555a7f59%2C%20carga%20tu%20ficha%20y%20queda%20en%20el%20plantel.%20En%20modo%20gratis%20cargas%20nombre%2C%20dorsal%20y%20apodo%3B%20la%20foto%20se%20habilita%20si%20el%20club%20activa%20Equipo%20Pro.",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Lorenzo\n#1 / Delantero / 0 goles / Capitan",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Capitan",
+          "type": "button",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "button",
+          "text": "Quitar",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Maximo\n#3 / MP / 0 goles",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Hacer capitan",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Quitar",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Chimu\n#7 / Delantero / 0 goles",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Hacer capitan",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Quitar",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Juan Cruz\n#7 / Delantero / 0 goles",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Hacer capitan",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Quitar",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Unicornio\n#10 / Mp / 0 goles",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Hacer capitan",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Quitar",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Paulo Millanez\n#11 / Delantero / 0 goles",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Hacer capitan",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Quitar",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Lorenzo\n#11 / Delantero / 0 goles",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Hacer capitan",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Inicio",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Partidos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Torneo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Equipo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Canchas",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        }
+      ],
+      "counts": {
+        "googleButtons": 0,
+        "crearTorneo": 0,
+        "crearAmistoso": 0,
+        "invitarWhatsApp": 0,
+        "linkNoDisponible": 0,
+        "mercadoPago": 0,
+        "youtube": 0,
+        "kick": 0
+      }
+    },
+    {
+      "label": "squad tab Invitar",
+      "screenshotPath": "C:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\\audit\\phone-adb-2026-07-28\\screenshots\\11-squad-tab-invitar.png",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "url": "https://fulbito-pwa.vercel.app/app?tab=squad",
+      "bodyText": "FULBITO ARENA\nONLINE\n4\nPANEL DEL CLUB\nEQUIPO\n\nRayo: toca un jugador para ver su card o usa los botones para gestionar formacion, suplentes e invitaciones.\n\nTitulares\nFormacion\nSuplentes\nInvitar\nEditar club\n\nINVITAR: WHATSAPP.\n\nENTRADA DE JUGADOR\nTu ficha ya esta en el plantel\nFutbol 5: 5 titulares + 5 suplentes. Una cuenta, una ficha por club. Solo vos podes editar tu ficha.\nLorenzo\n#11 / Lolo / Delantero\nEDITAR MI FICHA\nEDITAR\nRayo\nTOCA UN PUESTO Y CARGA JUGADOR\n5v5\n7v7\n11v11\n3-2-1\nEquilibrada\n2-3-1\nPosesion\n2-2-2\nAtaque\n10\nUnico\n1\nLolo\n7\nGruñon\n7\nElo\n3\nMax\n11\nPupi\n11\nLolo\nINVITAR PLANTEL\nRayo\n7/10 jugadores / Equipo gratis\nLINK DEL PLANTEL\nInvita jugadores a tu equipo\n\nEl enlace abre la ficha de Rayo y respeta el limite de 5 titulares + 5 suplentes.\n\nEnviar enlace por WhatsApp\nEDITAR PLANTEL\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+      "controls": [
+        {
+          "tag": "button",
+          "text": "FULBITO ARENA\nONLINE",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir soporte",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "4",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir menu de cuenta",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Titulares",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Formacion",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Suplentes",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Invitar",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Editar club",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "EDITAR",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "5v5",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7v7",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11v11",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "3-2-1\nEquilibrada",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "2-3-1\nPosesion",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "2-2-2\nAtaque",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "10\nUnico",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "1\nLolo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7\nGruñon",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7\nElo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "3\nMax",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11\nPupi",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11\nLolo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Enviar enlace por WhatsApp",
+          "type": "",
+          "href": "whatsapp://send?text=Te%20invito%20a%20sumarte%20a%20Rayo%20en%20Cbs.%20Entra%20a%20https%3A%2F%2Ffulbito-pwa.vercel.app%2Fi%2F39c670bcba294969a3f951ad555a7f59%2C%20carga%20tu%20ficha%20y%20queda%20en%20el%20plantel.%20En%20modo%20gratis%20cargas%20nombre%2C%20dorsal%20y%20apodo%3B%20la%20foto%20se%20habilita%20si%20el%20club%20activa%20Equipo%20Pro.",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Inicio",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Partidos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Torneo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Equipo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Canchas",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        }
+      ],
+      "counts": {
+        "googleButtons": 0,
+        "crearTorneo": 0,
+        "crearAmistoso": 0,
+        "invitarWhatsApp": 0,
+        "linkNoDisponible": 0,
+        "mercadoPago": 0,
+        "youtube": 0,
+        "kick": 0
+      }
+    },
+    {
+      "label": "squad tab Editar club",
+      "screenshotPath": "C:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\\audit\\phone-adb-2026-07-28\\screenshots\\12-squad-tab-editar-club.png",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "url": "https://fulbito-pwa.vercel.app/app?tab=squad",
+      "bodyText": "FULBITO ARENA\nONLINE\n4\nPANEL DEL CLUB\nEQUIPO\n\nRayo: toca un jugador para ver su card o usa los botones para gestionar formacion, suplentes e invitaciones.\n\nTitulares\nFormacion\nSuplentes\nInvitar\nEditar club\n\nEDITAR CLUB: ESCUDO.\n\nENTRADA DE JUGADOR\nTu ficha ya esta en el plantel\nFutbol 5: 5 titulares + 5 suplentes. Una cuenta, una ficha por club. Solo vos podes editar tu ficha.\nLorenzo\n#11 / Lolo / Delantero\nEDITAR MI FICHA\nEDITAR\nRayo\nTOCA UN PUESTO Y CARGA JUGADOR\n5v5\n7v7\n11v11\n3-2-1\nEquilibrada\n2-3-1\nPosesion\n2-2-2\nAtaque\n10\nUnico\n1\nLolo\n7\nGruñon\n7\nElo\n3\nMax\n11\nPupi\n11\nLolo\nEditar identidad del club\n\nActualiza el escudo de Rayo. Fulbito genera version principal, icono y card en WebP para que se vea bien en mapa, liga, equipo y cartas.\n\nEscudo bloqueado\n\nLa carga de escudo, icono y carta del club usa storage de Supabase. Se habilita con Equipo Pro y queda protegida por el limite de 3 cambios por mes.\n\nEQUIPO PRO\nACTIVA IDENTIDAD PREMIUM\n\nEl equipo gratis puede inscribirse con nombre, sigla y plantel. Equipo Pro habilita escudo, fotos de jugadores, cartas estilo juego y estadisticas premium.\n\nIDENTIDAD DEL CLUB\nEQUIPO PRO\nFotos, escudo premium, cartas estilo juego y estadisticas del plantel.\nPara DTs\nActiva identidad, plantel y estadisticas\n$ 14.999/ mes\nAnual: 12 meses pagando 11\nDISPONIBLE\nAbrilo para completar el alta.\nMercado Pago\ndisponible al pagar online\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+      "controls": [
+        {
+          "tag": "button",
+          "text": "FULBITO ARENA\nONLINE",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir soporte",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "4",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir menu de cuenta",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Titulares",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Formacion",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Suplentes",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Invitar",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Editar club",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "EDITAR",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "5v5",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7v7",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11v11",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "3-2-1\nEquilibrada",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "2-3-1\nPosesion",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "2-2-2\nAtaque",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "10\nUnico",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "1\nLolo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7\nGruñon",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7\nElo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "3\nMax",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11\nPupi",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11\nLolo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "IDENTIDAD DEL CLUB\nEQUIPO PRO\nFotos, escudo premium, cartas estilo juego y estadisticas del plantel.\nPara DTs\nActiva identidad, plantel y estadisticas\n$ 14.999/ mes\nAnual: 12 meses pagando 11\nDISPONIBLE",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Inicio",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Partidos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Torneo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Equipo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Canchas",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        }
+      ],
+      "counts": {
+        "googleButtons": 0,
+        "crearTorneo": 0,
+        "crearAmistoso": 0,
+        "invitarWhatsApp": 0,
+        "linkNoDisponible": 0,
+        "mercadoPago": 1,
+        "youtube": 0,
+        "kick": 0
+      }
+    },
+    {
+      "label": "squad final",
+      "screenshotPath": "C:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\\audit\\phone-adb-2026-07-28\\screenshots\\13-squad-final.png",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "url": "https://fulbito-pwa.vercel.app/app?tab=squad",
+      "bodyText": "FULBITO ARENA\nONLINE\n4\nPANEL DEL CLUB\nEQUIPO\n\nRayo: toca un jugador para ver su card o usa los botones para gestionar formacion, suplentes e invitaciones.\n\nTitulares\nFormacion\nSuplentes\nInvitar\nEditar club\n\nEDITAR CLUB: ESCUDO.\n\nENTRADA DE JUGADOR\nTu ficha ya esta en el plantel\nFutbol 5: 5 titulares + 5 suplentes. Una cuenta, una ficha por club. Solo vos podes editar tu ficha.\nLorenzo\n#11 / Lolo / Delantero\nEDITAR MI FICHA\nEDITAR\nRayo\nTOCA UN PUESTO Y CARGA JUGADOR\n5v5\n7v7\n11v11\n3-2-1\nEquilibrada\n2-3-1\nPosesion\n2-2-2\nAtaque\n10\nUnico\n1\nLolo\n7\nGruñon\n7\nElo\n3\nMax\n11\nPupi\n11\nLolo\nEditar identidad del club\n\nActualiza el escudo de Rayo. Fulbito genera version principal, icono y card en WebP para que se vea bien en mapa, liga, equipo y cartas.\n\nEscudo bloqueado\n\nLa carga de escudo, icono y carta del club usa storage de Supabase. Se habilita con Equipo Pro y queda protegida por el limite de 3 cambios por mes.\n\nEQUIPO PRO\nACTIVA IDENTIDAD PREMIUM\n\nEl equipo gratis puede inscribirse con nombre, sigla y plantel. Equipo Pro habilita escudo, fotos de jugadores, cartas estilo juego y estadisticas premium.\n\nIDENTIDAD DEL CLUB\nEQUIPO PRO\nFotos, escudo premium, cartas estilo juego y estadisticas del plantel.\nPara DTs\nActiva identidad, plantel y estadisticas\n$ 14.999/ mes\nAnual: 12 meses pagando 11\nDISPONIBLE\nAbrilo para completar el alta.\nMercado Pago\ndisponible al pagar online\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+      "controls": [
+        {
+          "tag": "button",
+          "text": "FULBITO ARENA\nONLINE",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir soporte",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "4",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir menu de cuenta",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Titulares",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Formacion",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Suplentes",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Invitar",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Editar club",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "EDITAR",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "5v5",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7v7",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11v11",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "3-2-1\nEquilibrada",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "2-3-1\nPosesion",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "2-2-2\nAtaque",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "10\nUnico",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "1\nLolo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7\nGruñon",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7\nElo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "3\nMax",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11\nPupi",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11\nLolo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "IDENTIDAD DEL CLUB\nEQUIPO PRO\nFotos, escudo premium, cartas estilo juego y estadisticas del plantel.\nPara DTs\nActiva identidad, plantel y estadisticas\n$ 14.999/ mes\nAnual: 12 meses pagando 11\nDISPONIBLE",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Inicio",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Partidos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Torneo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Equipo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Canchas",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        }
+      ],
+      "counts": {
+        "googleButtons": 0,
+        "crearTorneo": 0,
+        "crearAmistoso": 0,
+        "invitarWhatsApp": 0,
+        "linkNoDisponible": 0,
+        "mercadoPago": 1,
+        "youtube": 0,
+        "kick": 0
+      }
+    },
+    {
+      "label": "venues main",
+      "screenshotPath": "C:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\\audit\\phone-adb-2026-07-28\\screenshots\\14-venues-main.png",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "url": "https://fulbito-pwa.vercel.app/app?tab=venues",
+      "bodyText": "FULBITO ARENA\nONLINE\n4\nALTA DE SEDE\nCANCHAS\n\nMapa, fotos, precios y contacto directo para jugar o mostrar tu sede en Fulbito.\n\nBuscar canchas\nMira fotos\nConsulta por WhatsApp\nRegistra tu sede\nCANCHAS\nQUE QUERES HACER?\n\nElegis si venis a jugar, si queres registrar una sede o si ya gestionas tus canchas.\n\nBuscar\nMapa sedes\nRegistrar sede\nGratis + Pro opcional\nGestionar\nRequiere login\n1\nDatos\n2\nUbicacion\n3\nContacto\nPRIMERAS 1000 CANCHAS\nCANCHA PRO BONIFICADA 3 MESES\nSOLICITAR BONIFICACION\nMAPA BARRIAL\nEncontra sede, precio y contacto sin salir de Fulbito.\n\nBuscando canchas a 50 km de tu ubicacion...\n\nActivar ubicacion\nCompartir canchas\nENVIAR MAPA A JUGADORES\nMapa listo\nVista general\n0\nCanchas PRO\nWhatsApp\nConsulta directa\nSEDES ACTIVAS\nToca un pin para ver fotos, precios y acceso a Maps.\nActiva ubicacion\nEl mapa se activa con sedes reales\n\nCuando haya canchas cargadas, aca aparecen los pines, fotos, precios y contacto directo.\n\nBuscar por zona\nRegistrar sede\nNo hay canchas registradas cerca\n\nSe muestran solo sedes reales cargadas por usuarios. Registra la tuya para que aparezca en el mapa.\n\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+      "controls": [
+        {
+          "tag": "button",
+          "text": "FULBITO ARENA\nONLINE",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir soporte",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "4",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir menu de cuenta",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Buscar\nMapa sedes",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Registrar sede\nGratis + Pro opcional",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Gestionar\nRequiere login",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "SOLICITAR BONIFICACION",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Activar ubicacion",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Compartir canchas\nENVIAR MAPA A JUGADORES",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Buscar por zona",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Registrar sede",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Inicio",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Partidos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Torneo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Equipo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Canchas",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        }
+      ],
+      "counts": {
+        "googleButtons": 0,
+        "crearTorneo": 0,
+        "crearAmistoso": 0,
+        "invitarWhatsApp": 0,
+        "linkNoDisponible": 0,
+        "mercadoPago": 0,
+        "youtube": 0,
+        "kick": 0
+      }
+    },
+    {
+      "label": "venues registration open",
+      "screenshotPath": "C:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\\audit\\phone-adb-2026-07-28\\screenshots\\15-venues-registration-open.png",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "url": "https://fulbito-pwa.vercel.app/app?tab=venues",
+      "bodyText": "FULBITO ARENA\nONLINE\n4\nALTA DE SEDE\nCANCHAS\n\nMapa, fotos, precios y contacto directo para jugar o mostrar tu sede en Fulbito.\n\nBuscar canchas\nMira fotos\nConsulta por WhatsApp\nRegistra tu sede\nCANCHAS\nQUE QUERES HACER?\n\nElegis si venis a jugar, si queres registrar una sede o si ya gestionas tus canchas.\n\nBuscar\nMapa sedes\nRegistrar sede\nGratis + Pro opcional\nGestionar\nRequiere login\n1\nDatos\n2\nUbicacion\n3\nContacto\nPRIMERAS 1000 CANCHAS\nCANCHA PRO BONIFICADA 3 MESES\nSOLICITAR BONIFICACION\nMAPA BARRIAL\nEncontra sede, precio y contacto sin salir de Fulbito.\n\nMostrando canchas registradas hasta 50 km de tu ubicacion.\n\nActualizar zona\nCompartir canchas\nENVIAR MAPA A JUGADORES\n0 sedes hasta 50 km\nRadio real\n0\nCanchas PRO\nWhatsApp\nConsulta directa\nSEDES ACTIVAS\nToca un pin para ver fotos, precios y acceso a Maps.\n0 a 50 km\nEl mapa se activa con sedes reales\n\nCuando haya canchas cargadas, aca aparecen los pines, fotos, precios y contacto directo.\n\nBuscar por zona\nRegistrar sede\nNo hay canchas registradas cerca\n\nSe muestran solo sedes reales cargadas por usuarios. Registra la tuya para que aparezca en el mapa.\n\nRegistrar una cancha\n\nAlta guiada para publicar una sede real desde tu cuenta, sin pedir permisos internos.\n\n1\nNombre y barrio\n2\nMaps y WhatsApp\n3\nFotos y precios\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+      "controls": [
+        {
+          "tag": "button",
+          "text": "FULBITO ARENA\nONLINE",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir soporte",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "4",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir menu de cuenta",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Buscar\nMapa sedes",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Registrar sede\nGratis + Pro opcional",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Gestionar\nRequiere login",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "SOLICITAR BONIFICACION",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Actualizar zona",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Compartir canchas\nENVIAR MAPA A JUGADORES",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Buscar por zona",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Registrar sede",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Registrar una cancha",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Inicio",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Partidos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Torneo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Equipo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Canchas",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        }
+      ],
+      "counts": {
+        "googleButtons": 0,
+        "crearTorneo": 0,
+        "crearAmistoso": 0,
+        "invitarWhatsApp": 0,
+        "linkNoDisponible": 0,
+        "mercadoPago": 0,
+        "youtube": 0,
+        "kick": 0
+      }
+    },
+    {
+      "label": "venues free mode",
+      "screenshotPath": "C:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\\audit\\phone-adb-2026-07-28\\screenshots\\16-venues-free-mode.png",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "url": "https://fulbito-pwa.vercel.app/app?tab=venues",
+      "bodyText": "FULBITO ARENA\nONLINE\n4\nALTA DE SEDE\nCANCHAS\n\nMapa, fotos, precios y contacto directo para jugar o mostrar tu sede en Fulbito.\n\nBuscar canchas\nMira fotos\nConsulta por WhatsApp\nRegistra tu sede\nCANCHAS\nQUE QUERES HACER?\n\nElegis si venis a jugar, si queres registrar una sede o si ya gestionas tus canchas.\n\nBuscar\nMapa sedes\nRegistrar sede\nGratis + Pro opcional\nGestionar\nRequiere login\n1\nDatos\n2\nUbicacion\n3\nContacto\nPRIMERAS 1000 CANCHAS\nCANCHA PRO BONIFICADA 3 MESES\nSOLICITAR BONIFICACION\nMAPA BARRIAL\nEncontra sede, precio y contacto sin salir de Fulbito.\n\nMostrando canchas registradas hasta 50 km de tu ubicacion.\n\nActualizar zona\nCompartir canchas\nENVIAR MAPA A JUGADORES\n0 sedes hasta 50 km\nRadio real\n0\nCanchas PRO\nWhatsApp\nConsulta directa\nSEDES ACTIVAS\nToca un pin para ver fotos, precios y acceso a Maps.\n0 a 50 km\nEl mapa se activa con sedes reales\n\nCuando haya canchas cargadas, aca aparecen los pines, fotos, precios y contacto directo.\n\nBuscar por zona\nRegistrar sede\nNo hay canchas registradas cerca\n\nSe muestran solo sedes reales cargadas por usuarios. Registra la tuya para que aparezca en el mapa.\n\nRegistrar una cancha\nRegistra tu cancha\n\nTe guiamos en cuatro pasos: ubicacion real, datos de contacto, beneficios Pro y envio final.\n\n01\nUBICACION\nMarca el punto exacto o usa tu ubicacion.\n02\nDATOS\nNombre, domicilio y WhatsApp de contacto.\n03\nCANCHA PRO\nFotos, precios, comprobante y visibilidad.\n04\nENVIAR\nFulbito revisa el pago y activa la sede.\nGratis\nUbicacion + WhatsApp\nCancha PRO\nFoto, precios y publicidad\nVISTA CANCHA PRO\nAsi queda publicada destacada\n\nFoto o logo, precios por formato, boton de WhatsApp, mapa destacado y aparicion en carteleria LED.\n\nPRO\nFOTO / LOGO\nCANCHA DESTACADA\nArena Fulbito Norte\nDireccion visible en el mapa\n5 vs 5\nWhatsApp visible\nPrecio por hora\n1\n2\n3\nLED SPONSOR\nTU CANCHA EN FULBITO ARENA\nUsar mi ubicacion actual\nPENDIENTE\n\nUsa tu ubicacion actual, toca el mapa o arrastra el pin para confirmar la sede.\n\nLa ubicacion exacta se guarda por coordenadas. Podes mover el pin antes de registrar la cancha.\nFORMATO DE CANCHA\n5 vs 5\nFutbol 5\n7 vs 7\nFutbol 7\n11 vs 11\nFutbol 11\n🇦🇷\n🇦🇷\n🇧🇴\n🇧🇷\n🇨🇱\n🇨🇴\n🇪🇨\n🇬🇫\n🇬🇾\n🇵🇾\n🇵🇪\n🇸🇷\n🇺🇾\n🇻🇪\nFulbito arma el prefijo +54. En Argentina podes escribirlo con o sin 9.\nCANCHA PRO\nFoto, precios visibles, mapa destacado y carteleria LED.\nBonificada\nLogo o foto principal de la cancha\nHasta 3 imagenes. La primera arma logo, pin y portada; Fulbito convierte todo a WebP liviano.\nPRECIO POR FORMATO SELECCIONADO\n5 vs 5\nPRIMERAS 1000 CANCHAS\n3 meses bonificados para primeras 1000 canchas.\nLuego 50% OFF hasta 2027.\nALTA BONIFICADA\nNo se pide transferencia inicial. Al renovar, vas a poder elegir mensual o anual con 1 mes gratis.\nBonificacion activa: no hace falta transferencia inicial.\nPromo bonificada: Fulbito valida la cancha en Google Maps antes de activar Pro.\nAGREGA NOMBRE, DOMICILIO Y WHATSAPP\nOK\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+      "controls": [
+        {
+          "tag": "button",
+          "text": "FULBITO ARENA\nONLINE",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir soporte",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "4",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir menu de cuenta",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Buscar\nMapa sedes",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Registrar sede\nGratis + Pro opcional",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Gestionar\nRequiere login",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "SOLICITAR BONIFICACION",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Actualizar zona",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Compartir canchas\nENVIAR MAPA A JUGADORES",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Buscar por zona",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Registrar sede",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Registrar una cancha",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Gratis\nUbicacion + WhatsApp",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Cancha PRO\nFoto, precios y publicidad",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Usar mi ubicacion actual",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "5 vs 5\nFutbol 5",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7 vs 7\nFutbol 7",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11 vs 11\nFutbol 11",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Nombre de la cancha",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Domicilio de la cancha",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Barrio o zona (opcional)",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "select",
+          "text": "🇦🇷\n🇧🇴\n🇧🇷\n🇨🇱\n🇨🇴\n🇪🇨\n🇬🇫\n🇬🇾\n🇵🇾\n🇵🇪\n🇸🇷\n🇺🇾\n🇻🇪",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "WhatsApp 9 11 1234 5678",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "",
+          "type": "file",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Precio 5 vs 5",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Horarios visibles, ej. Lun a Dom 17 a 01",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Sena o reserva sugerida (opcional)",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Link de Google Maps de la cancha",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Nota para Fulbito o alias desde donde pagaste",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "AGREGA NOMBRE, DOMICILIO Y WHATSAPP\nOK",
+          "type": "button",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "button",
+          "text": "Inicio",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Partidos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Torneo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Equipo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Canchas",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        }
+      ],
+      "counts": {
+        "googleButtons": 1,
+        "crearTorneo": 0,
+        "crearAmistoso": 0,
+        "invitarWhatsApp": 0,
+        "linkNoDisponible": 0,
+        "mercadoPago": 0,
+        "youtube": 0,
+        "kick": 0
+      }
+    },
+    {
+      "label": "venues pro mode",
+      "screenshotPath": "C:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\\audit\\phone-adb-2026-07-28\\screenshots\\17-venues-pro-mode.png",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "url": "https://fulbito-pwa.vercel.app/app?tab=venues",
+      "bodyText": "FULBITO ARENA\nONLINE\n4\nALTA DE SEDE\nCANCHAS\n\nMapa, fotos, precios y contacto directo para jugar o mostrar tu sede en Fulbito.\n\nBuscar canchas\nMira fotos\nConsulta por WhatsApp\nRegistra tu sede\nCANCHAS\nQUE QUERES HACER?\n\nElegis si venis a jugar, si queres registrar una sede o si ya gestionas tus canchas.\n\nBuscar\nMapa sedes\nRegistrar sede\nGratis + Pro opcional\nGestionar\nRequiere login\n1\nDatos\n2\nUbicacion\n3\nContacto\nMAPA BARRIAL\nEncontra sede, precio y contacto sin salir de Fulbito.\n\nMostrando canchas registradas hasta 50 km de tu ubicacion.\n\nActualizar zona\nCompartir canchas\nENVIAR MAPA A JUGADORES\n0 sedes hasta 50 km\nRadio real\n0\nCanchas PRO\nWhatsApp\nConsulta directa\nSEDES ACTIVAS\nToca un pin para ver fotos, precios y acceso a Maps.\n0 a 50 km\nEl mapa se activa con sedes reales\n\nCuando haya canchas cargadas, aca aparecen los pines, fotos, precios y contacto directo.\n\nBuscar por zona\nRegistrar sede\nNo hay canchas registradas cerca\n\nSe muestran solo sedes reales cargadas por usuarios. Registra la tuya para que aparezca en el mapa.\n\nRegistrar una cancha\nRegistra tu cancha\n\nTe guiamos en cuatro pasos: ubicacion real, datos de contacto, beneficios Pro y envio final.\n\n01\nUBICACION\nMarca el punto exacto o usa tu ubicacion.\n02\nDATOS\nNombre, domicilio y WhatsApp de contacto.\n03\nCANCHA PRO\nFotos, precios, comprobante y visibilidad.\n04\nENVIAR\nFulbito revisa el pago y activa la sede.\nGratis\nUbicacion + WhatsApp\nCancha PRO\nFoto, precios y publicidad\nVISTA CANCHA PRO\nAsi queda publicada destacada\n\nFoto o logo, precios por formato, boton de WhatsApp, mapa destacado y aparicion en carteleria LED.\n\nPRO\nFOTO / LOGO\nCANCHA DESTACADA\nArena Fulbito Norte\nDireccion visible en el mapa\n5 vs 5\nWhatsApp visible\nPrecio por hora\n1\n2\n3\nLED SPONSOR\nTU CANCHA EN FULBITO ARENA\nUsar mi ubicacion actual\nPENDIENTE\n\nUsa tu ubicacion actual, toca el mapa o arrastra el pin para confirmar la sede.\n\nLa ubicacion exacta se guarda por coordenadas. Podes mover el pin antes de registrar la cancha.\nFORMATO DE CANCHA\n5 vs 5\nFutbol 5\n7 vs 7\nFutbol 7\n11 vs 11\nFutbol 11\n🇦🇷\n🇦🇷\n🇧🇴\n🇧🇷\n🇨🇱\n🇨🇴\n🇪🇨\n🇬🇫\n🇬🇾\n🇵🇾\n🇵🇪\n🇸🇷\n🇺🇾\n🇻🇪\nFulbito arma el prefijo +54. En Argentina podes escribirlo con o sin 9.\nCANCHA PRO\nFoto, precios visibles, mapa destacado y carteleria LED.\nBonificada\nLogo o foto principal de la cancha\nHasta 3 imagenes. La primera arma logo, pin y portada; Fulbito convierte todo a WebP liviano.\nPRECIO POR FORMATO SELECCIONADO\n5 vs 5\nPRIMERAS 1000 CANCHAS\n3 meses bonificados para primeras 1000 canchas.\nLuego 50% OFF hasta 2027.\nALTA BONIFICADA\nNo se pide transferencia inicial. Al renovar, vas a poder elegir mensual o anual con 1 mes gratis.\nBonificacion activa: no hace falta transferencia inicial.\nPromo bonificada: Fulbito valida la cancha en Google Maps antes de activar Pro.\nAGREGA NOMBRE, DOMICILIO Y WHATSAPP\nOK\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+      "controls": [
+        {
+          "tag": "button",
+          "text": "FULBITO ARENA\nONLINE",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir soporte",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "4",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir menu de cuenta",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Buscar\nMapa sedes",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Registrar sede\nGratis + Pro opcional",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Gestionar\nRequiere login",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Actualizar zona",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Compartir canchas\nENVIAR MAPA A JUGADORES",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Buscar por zona",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Registrar sede",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Registrar una cancha",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Gratis\nUbicacion + WhatsApp",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Cancha PRO\nFoto, precios y publicidad",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Usar mi ubicacion actual",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "5 vs 5\nFutbol 5",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "7 vs 7\nFutbol 7",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "11 vs 11\nFutbol 11",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Nombre de la cancha",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Domicilio de la cancha",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Barrio o zona (opcional)",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "select",
+          "text": "🇦🇷\n🇧🇴\n🇧🇷\n🇨🇱\n🇨🇴\n🇪🇨\n🇬🇫\n🇬🇾\n🇵🇾\n🇵🇪\n🇸🇷\n🇺🇾\n🇻🇪",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "WhatsApp 9 11 1234 5678",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "",
+          "type": "file",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Precio 5 vs 5",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Horarios visibles, ej. Lun a Dom 17 a 01",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Sena o reserva sugerida (opcional)",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Link de Google Maps de la cancha",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Nota para Fulbito o alias desde donde pagaste",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "AGREGA NOMBRE, DOMICILIO Y WHATSAPP\nOK",
+          "type": "button",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "button",
+          "text": "Inicio",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Partidos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Torneo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Equipo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Canchas",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        }
+      ],
+      "counts": {
+        "googleButtons": 1,
+        "crearTorneo": 0,
+        "crearAmistoso": 0,
+        "invitarWhatsApp": 0,
+        "linkNoDisponible": 0,
+        "mercadoPago": 0,
+        "youtube": 0,
+        "kick": 0
+      }
+    },
+    {
+      "label": "matches",
+      "screenshotPath": "C:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\\audit\\phone-adb-2026-07-28\\screenshots\\18-matches.png",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "url": "https://fulbito-pwa.vercel.app/app?tab=matches",
+      "bodyText": "FULBITO ARENA\nONLINE\n4\nAGENDA\nPARTIDOS\n\nTu fixture personal separa amistosos, partidos propios de torneo y el calendario general de la copa.\n\nFULBITO LIVE\nCAR vs LSB\nAmistoso - YouTube o Kick, sin subir video a Fulbito\nK\nAbrir partido\nMI AGENDA\n1 partidos vinculados\nAMISTOSO\nCONFIRMADO\nCAR\nVS\nLSB\nLSB\nCancha a confirmar\nA confirmar\nCompartir partido\nFIXTURE DEL TORNEO\nCbs\nSin fixture adicional\n\nLos partidos de torneo que no sean tuyos aparecen aca cuando la copa tenga calendario.\n\nVeedor\nCarga marcador\nCancha\nValida acta\nTabla\nSe recalcula\nCARGAR RESULTADO\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+      "controls": [
+        {
+          "tag": "button",
+          "text": "FULBITO ARENA\nONLINE",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir soporte",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "4",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir menu de cuenta",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir partido",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "AMISTOSO\nCONFIRMADO\nCAR\nVS\nLSB\nLSB\nCancha a confirmar\nA confirmar",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Compartir partido",
+          "type": "",
+          "href": "whatsapp://send?text=Rayo%20vs%20LosSigmaBoys%3A%20amistoso%20confirmado%205vs5%20para%20A%20confirmar%20con%20cancha%20a%20confirmar.%20Seguilo%20en%20Fulbito%20Arena%3A%20https%3A%2F%2Ffulbito-pwa.vercel.app%2Ff%2Fcar-mqkt9h92-8s5v%3Fshare%3Dmatch",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Inicio",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Partidos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Torneo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Equipo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Canchas",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        }
+      ],
+      "counts": {
+        "googleButtons": 0,
+        "crearTorneo": 0,
+        "crearAmistoso": 0,
+        "invitarWhatsApp": 0,
+        "linkNoDisponible": 0,
+        "mercadoPago": 0,
+        "youtube": 1,
+        "kick": 1
+      }
+    },
+    {
+      "label": "league",
+      "screenshotPath": "C:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\\audit\\phone-adb-2026-07-28\\screenshots\\19-league.png",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "url": "https://fulbito-pwa.vercel.app/app?tab=league",
+      "bodyText": "FULBITO ARENA\nONLINE\n4\nLIGA POR FECHAS\nCBS\n\nApertura todos contra todos: fechas, resultados, posiciones y placas listas para mover el torneo.\n\n1\nCAR\n0\n0 PJ / GF 0 / GC 0 / DG 0\nPOSICIONES\nCbs\nTabla general\nPJ\nG\nE\nP\nDG\nPts\n1\nCAR\n0\n0\n0\n0\n0\n0\nInicio\nPartidos\nTorneo\nEquipo\nCanchas",
+      "controls": [
+        {
+          "tag": "button",
+          "text": "FULBITO ARENA\nONLINE",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir soporte",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "4",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Abrir menu de cuenta",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "1\nCAR\n0\n0 PJ / GF 0 / GC 0 / DG 0",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "1\nCAR\n0\n0\n0\n0\n0\n0",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Inicio",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Partidos",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Torneo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Equipo",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Canchas",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        }
+      ],
+      "counts": {
+        "googleButtons": 0,
+        "crearTorneo": 0,
+        "crearAmistoso": 0,
+        "invitarWhatsApp": 0,
+        "linkNoDisponible": 0,
+        "mercadoPago": 0,
+        "youtube": 0,
+        "kick": 0
+      }
+    },
+    {
+      "label": "admin",
+      "screenshotPath": "C:\\Users\\paulo\\OneDrive\\Documentos\\GitHub\\fulbito-pwa\\audit\\phone-adb-2026-07-28\\screenshots\\20-admin.png",
+      "title": "Fulbito Arena | Torneos barriales con experiencia de juego",
+      "url": "https://fulbito-pwa.vercel.app/admin",
+      "bodyText": "FA\nFULBITO ARENA\nPANEL ADMIN\nAdmin activo\nTORNEOS\nPRECIOS\nPUBLICIDAD\nCANCHAS\nVER APP\nADM\nCENTRAL DE MANDO\nOPERACIONES FULBITO\n\nControla pagos, soporte, resultados, torneos, canchas y publicidad desde una sola vista.\n\nMonitor pagos\nRevisar pagos\nSoporte\nValidar resultados\nPanel torneos\nPanel precios\nPanel publicidad\nPanel canchas\n0\nComprobantes pendientes\n0\nResultados por validar\n0\nVivos o pruebas activas\n0\nClubes con Equipo Pro\n0\nUsuarios bloqueados\n$ 14.999\nIngresos activados\nMONITOR DE PAGOS\nEstado comercial en tiempo real\n\nHay pagos aprobados sin activar o errores del proveedor para revisar.\n\nATENCION INMEDIATA\nMercado Pago visible para usuarios\n1\nMP APROBADOS AUTO\n0\nMP PENDIENTES\n0\nMP RECHAZADOS\n0\nACTIVACION PENDIENTE\n2\nERRORES PROVEEDOR\n2\nVENCIDOS O DEMORADOS\n0\nMANUAL PENDIENTE\nReconciliar Mercado Pago ahora\nUsa esta accion si un usuario volvio de Mercado Pago y no ve su beneficio.\nUltimas 20 operaciones\nPAGOS MANUALES, MERCADO PAGO, APROBACIONES Y RECHAZOS.\nCANCELADO\nTorneo barrial - India\nMP checkout expired without provider / $ 29.999\n28-jun, 09:48\nCANCELADO\nTorneo barrial - xnfmfmx\nMP checkout abandoned by user / $ 29.999\n26-jun, 19:42\nCANCELADO\nTorneo barrial - Kkkoo\nMP checkout abandoned by user / $ 29.999\n26-jun, 18:56\nCANCELADO\nEquipo Pro - LosSigmaBoys\nMP checkout abandoned by user / $ 14.999\n26-jun, 18:03\nAPROBADO\nEquipo Pro - Rayo\nMP approved / $ 14.999\n26-jun, 13:45\nCANCELADO\nEquipo Pro - Rayo\nMP checkout abandoned by user / $ 14.999\n26-jun, 13:42\nCANCELADO\nTorneo barrial mensual - scsc\nMP checkout abandoned by user / $ 29.999\n26-jun, 13:22\nCANCELADO\nEquipo Pro mensual - Rayo\nMP checkout abandoned by user / $ 14.999\n26-jun, 12:15\nCANCELADO\nEquipo Pro mensual - Rayo\nMP checkout expired preapproval plan / $ 14.999\n25-jun, 09:23\nCANCELADO\nEquipo Pro mensual - Rayo\nMP preapproval error / $ 14.999\n24-jun, 19:32\nCANCELADO\nEquipo Pro mensual - Rayo\nMP preapproval error / $ 14.999\n24-jun, 19:32\nMonitor\nPagos y MP\nPagos\n0 pendientes\nSoporte\n0 abiertos\nLegales\n8 aceptaciones\nResultados\n0 por validar\nTorneos\n5 copas\nFulbito Live\n0 activos\nPublicidad\n3 activas\nCanchas\nMapa y Pro\nPrecios\nPromos y renovacion\nClubes\n18 equipos\nFULBITO LIVE\nLinks, permisos y auditoria\n\nFulbito no aloja video: solo guarda metadatos, links YouTube/Kick/externos, permisos, sponsor y estado.\n\n0\nEn vivo/prueba\n0\nActivos o programados\n3\nPermisos activos\n0\nConsentimientos pendientes\n0\nRevisiones menores\nFulbito TV\nYouTube / @FulbitoLIVE / active\nAbrir canal\nFulbito LATAM\nYouTube / @fulbitolatam / active\nAbrir canal\nFulbitoLatam Kick\nKick / fulbitolatam / active\nAbrir canal\nMenores, consentimientos y aprobacion\nNo hay transmisiones con menores pendientes.\nCuando un vivo o amistoso declare menores, aparece aca para consentimiento y aprobacion.\nHabilitar torneos\nCbs\n5v5 / registration / Paulo Millanez\nACTIVE\nRehabilitar\naffff\n5v5 / registration / Paulo Millanez\nACTIVE\nRehabilitar\ndoña nana\n7v7 / registration / Leonel Sanabria\nACTIVE\nRehabilitar\nCopa Custom Arguello\n5v5 / registration / Voltex\nEXPIRED\nRehabilitar\nFulbito Arena Apertura\n7v7 / active / Sin organizador visible\nSIN LIVE\nHabilitar Live\nVivos y links\nNo hay transmisiones creadas.\nCuando un organizador habilitado cree un vivo, aparece aca.\nCupos y sanciones Live\ndoña nana\nLeonel Sanabria / external si / oficial si\nActivo\nSuspendido\nVencido\nGuardar\naffff\nPaulo Millanez / external si / oficial si\nActivo\nSuspendido\nVencido\nGuardar\nCbs\nPaulo Millanez / external si / oficial si\nActivo\nSuspendido\nVencido\nGuardar\nCopa Custom Arguello\nVoltex / external si / oficial si\nActivo\nSuspendido\nVencido\nGuardar",
+      "controls": [
+        {
+          "tag": "a",
+          "text": "FA\nFULBITO ARENA\nPANEL ADMIN",
+          "type": "",
+          "href": "/",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "TORNEOS",
+          "type": "",
+          "href": "/admin/torneos",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "PRECIOS",
+          "type": "",
+          "href": "/admin/precios",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "PUBLICIDAD",
+          "type": "",
+          "href": "/admin/publicidad",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "CANCHAS",
+          "type": "",
+          "href": "/admin/canchas",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "VER APP",
+          "type": "",
+          "href": "/app",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "ADM",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Monitor pagos",
+          "type": "",
+          "href": "#monitor-pagos",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Revisar pagos",
+          "type": "",
+          "href": "#pagos",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Soporte",
+          "type": "",
+          "href": "#soporte",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Validar resultados",
+          "type": "",
+          "href": "#resultados",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Panel torneos",
+          "type": "",
+          "href": "/admin/torneos",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Panel precios",
+          "type": "",
+          "href": "/admin/precios",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Panel publicidad",
+          "type": "",
+          "href": "/admin/publicidad",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Panel canchas",
+          "type": "",
+          "href": "/admin/canchas",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Reconciliar Mercado Pago ahora",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Monitor\nPagos y MP",
+          "type": "",
+          "href": "#monitor-pagos",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Pagos\n0 pendientes",
+          "type": "",
+          "href": "#pagos",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Soporte\n0 abiertos",
+          "type": "",
+          "href": "#soporte",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Legales\n8 aceptaciones",
+          "type": "",
+          "href": "#legales",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Resultados\n0 por validar",
+          "type": "",
+          "href": "#resultados",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Torneos\n5 copas",
+          "type": "",
+          "href": "/admin/torneos",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Fulbito Live\n0 activos",
+          "type": "",
+          "href": "#live",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Publicidad\n3 activas",
+          "type": "",
+          "href": "/admin/publicidad",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Canchas\nMapa y Pro",
+          "type": "",
+          "href": "/admin/canchas",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Precios\nPromos y renovacion",
+          "type": "",
+          "href": "/admin/precios",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Clubes\n18 equipos",
+          "type": "",
+          "href": "#clubes",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Buscar soporte, usuario o prioridad",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Pagina anterior",
+          "type": "button",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "button",
+          "text": "Pagina siguiente",
+          "type": "button",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "input",
+          "text": "Buscar usuario, version, IP u origen",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Pagina anterior",
+          "type": "button",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "button",
+          "text": "Pagina siguiente",
+          "type": "button",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "input",
+          "text": "Buscar usuario, copa, plan o archivo",
+          "type": "search",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Pagina anterior",
+          "type": "button",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "button",
+          "text": "Pagina siguiente",
+          "type": "button",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "input",
+          "text": "Buscar partido, equipo o estado",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Pagina anterior",
+          "type": "button",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "button",
+          "text": "Pagina siguiente",
+          "type": "button",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Abrir canal",
+          "type": "",
+          "href": "https://www.youtube.com/@FulbitoLIVE",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Abrir canal",
+          "type": "",
+          "href": "https://www.youtube.com/@fulbitolatam",
+          "disabled": false
+        },
+        {
+          "tag": "a",
+          "text": "Abrir canal",
+          "type": "",
+          "href": "https://kick.com/fulbitolatam",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Rehabilitar",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Rehabilitar",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Rehabilitar",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Rehabilitar",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Habilitar Live",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "3",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "12",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "select",
+          "text": "Activo\nSuspendido\nVencido",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Guardar",
+          "type": "submit",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "3",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "12",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "select",
+          "text": "Activo\nSuspendido\nVencido",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Guardar",
+          "type": "submit",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "3",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "12",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "select",
+          "text": "Activo\nSuspendido\nVencido",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Guardar",
+          "type": "submit",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "3",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "12",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "select",
+          "text": "Activo\nSuspendido\nVencido",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Guardar",
+          "type": "submit",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Nombre del comercio",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Texto principal del sponsor",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Subtexto corto: promo, barrio o rubro",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Link web / Instagram / WhatsApp",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "select",
+          "text": "both",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "select",
+          "text": "national",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "select",
+          "text": "active",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Latitud local",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Longitud local",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "50",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "12",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "5",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Ver sponsor",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "1",
+          "type": "range",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "select",
+          "text": "stadium_bounce",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "select",
+          "text": "stadium_whistle",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "100",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "on",
+          "type": "checkbox",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "",
+          "type": "datetime-local",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "",
+          "type": "datetime-local",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "submit",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Buscar sponsor, estado o ubicacion",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Pagina anterior",
+          "type": "button",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "button",
+          "text": "Pagina siguiente",
+          "type": "button",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "input",
+          "text": "Buscar club, usuario o torneo",
+          "type": "",
+          "href": "",
+          "disabled": false
+        },
+        {
+          "tag": "button",
+          "text": "Pagina anterior",
+          "type": "button",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "tag": "button",
+          "text": "Pagina siguiente",
+          "type": "button",
+          "href": "",
+          "disabled": false
+        }
+      ],
+      "counts": {
+        "googleButtons": 0,
+        "crearTorneo": 0,
+        "crearAmistoso": 0,
+        "invitarWhatsApp": 0,
+        "linkNoDisponible": 0,
+        "mercadoPago": 3,
+        "youtube": 3,
+        "kick": 3
+      }
+    }
+  ],
+  "issues": [],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "finishedAt": "2026-07-28T16:33:04.085Z",
+  "summary": {
+    "flowSnapshots": 20,
+    "issues": 0,
+    "consoleErrors": 0,
+    "pageErrors": 0
+  }
+}

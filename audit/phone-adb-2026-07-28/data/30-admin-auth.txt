@@ -1,0 +1,22 @@
+https://fulbito-pwa.vercel.app/admin
+
+PANEL ADMINISTRADOR
+ENTRAR COMO ADMIN
+
+Conecta tu cuenta de Google y despues vuelve a abrir /admin.
+
+TU COPA EMPIEZA ACA
+
+Elegi tu rol inicial
+
+Una misma cuenta puede tener varios permisos. Elegi lo que queres hacer ahora; despues podes activar otros roles.
+
+Jugador
+Capitan/DT
+Cancha
+Organizador
+Jugador: Ver mi equipo y completar ficha
+Para jugadores que quieren ver partidos, cargar dorsal, apodo y confirmar presencia.
+Continuar con Google
+
+Al continuar aceptas los Terminos, la Politica de Privacidad y el Aviso de Responsabilidad.

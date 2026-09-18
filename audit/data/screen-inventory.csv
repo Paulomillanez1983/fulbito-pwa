@@ -1,0 +1,11 @@
+﻿screen,path_or_entry,viewport,status,notes
+Home publico,/,mobile+desktop,audited,CTAs Amistoso Torneos Canchas y Google visibles
+Google OAuth,external,mobile,audited,Redireccion correcta por intencion; falta puente contextual
+Inicio app,/app,mobile+desktop,audited,Entrada generica detectada
+Partidos,/app bottom nav,mobile+desktop,audited,Estado vacio claro
+Canchas,/app?start=venues,mobile,audited,CTA publico sin cambio visible desde Home
+Admin pagos,/admin,code-inspected,partial,No ejecutar aprobaciones reales
+Admin publicidad,/admin/publicidad,code-inspected,partial,No publicar sponsors reales
+Admin canchas,/admin/canchas,code-inspected,partial,No aprobar sedes reales
+Admin precios,/admin/precios,code-inspected,partial,Campanas detectadas a validar con sandbox
+Admin torneos,/admin/torneos,code-inspected,partial,Requiere pruebas con torneos activos/finalizados
