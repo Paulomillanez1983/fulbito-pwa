@@ -5928,7 +5928,9 @@ export function ArenaExperience({
 
       <GameTabbar
         active={active}
-        getItemClassName={(item) => item.id === "venues" && active === item.id ? "is-venue-tab" : ""}
+        getItemClassName={(item) => item.id === "venues" && active === item.id
+          ? "is-venue-tab"
+          : item.id === "professors" && active === item.id ? "is-professors-tab" : ""}
         items={tabs}
         onSelect={handleTabSelect}
       />

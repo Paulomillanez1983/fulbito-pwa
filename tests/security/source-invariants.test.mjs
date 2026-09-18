@@ -714,4 +714,33 @@ describe("professor actor parity with venues", () => {
     assert.match(arena, /professors: renderProfessors/);
     assert.match(arena, /\{ id: "professors", label: "Profesores", icon: GraduationCap \}/);
   });
+
+  it("ships an admin panel that verifies professors without letting them self-verify", () => {
+    const panel = read("components/admin-professors-panel.tsx");
+    const page = read("app/admin/profesores/page.tsx");
+    const shell = read("components/admin-payments-panel.tsx");
+
+    assert.match(panel, /export function AdminProfessorsPanel/);
+    assert.match(panel, /\.update\(\{ status: nextStatus, verification_note: note \}\)/);
+    assert.match(panel, /"pending_pro"/);
+    assert.match(panel, /formatAdminDate/);
+
+    // La ruta repite el mismo guard que el resto del admin.
+    assert.match(page, /hasAllowedAdminAccess\(roles, user\.email\)/);
+    assert.match(page, /from\("professors"\)\.select\("\*"\)/);
+    assert.match(page, /eq\("plan_code", "professor_pro"\)/);
+
+    // Y queda enlazado desde la navegacion compartida del admin.
+    assert.match(shell, /\{ href: "\/admin\/profesores", label: "Profesores", meta: "Alta y Pro", Icon: GraduationCap \}/);
+  });
+
+  it("keeps the admin legible on phones by neutralising nowrap labels and fixed heights", () => {
+    const css = read("app/globals.css");
+    const mobileBlock = css.slice(css.indexOf("@media (max-width: 760px)"));
+    assert.match(mobileBlock, /\.admin-section-nav span,[\s\S]*?white-space: normal;/);
+    assert.match(mobileBlock, /\.admin-empty \{ height: auto;/);
+    assert.match(mobileBlock, /\.admin-tournament-filters \{ grid-template-columns: 1fr; \}/);
+    assert.match(mobileBlock, /\.admin-venue-cover \{ height: auto; aspect-ratio: 16 \/ 9; \}/);
+    assert.match(mobileBlock, /\.admin-professor-card__meta dt \{ flex: 0 0 auto; \}/);
+  });
 });

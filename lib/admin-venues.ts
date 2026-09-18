@@ -17,7 +17,12 @@ export function isActiveVenueEntitlement(entitlement: AccountEntitlement) {
   return !entitlement.expires_at || new Date(entitlement.expires_at).getTime() >= Date.now();
 }
 
-export function formatAdminVenueDate(value?: string | null) {
+/**
+ * Formato de fecha unico del panel admin. Antes vivia solo aca con nombre de
+ * canchas; al sumar profesores se generaliza para que todo el admin muestre la
+ * misma fecha para el mismo dia.
+ */
+export function formatAdminDate(value?: string | null) {
   if (!value) return "Sin fecha";
   const timestamp = new Date(value).getTime();
   if (!Number.isFinite(timestamp)) return "Sin fecha";
@@ -27,6 +32,10 @@ export function formatAdminVenueDate(value?: string | null) {
   const month = months[date.getUTCMonth()] ?? "mes";
   const year = date.getUTCFullYear();
   return `${day}-${month}-${year}`;
+}
+
+export function formatAdminVenueDate(value?: string | null) {
+  return formatAdminDate(value);
 }
 
 export function venueRequestMetaText(request: PaymentRequest) {

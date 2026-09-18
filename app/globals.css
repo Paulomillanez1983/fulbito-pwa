@@ -37526,3 +37526,205 @@ body:has(.arena-splash) {
 
 .professor-card footer a + a { background: rgba(155, 124, 255, .16); color: var(--violet); }
 .professor-card__no-contact { color: var(--muted); font-size: .78rem; }
+
+/* --- Admin: Profesores (mobile-first) --- */
+.admin-professor-metrics {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
+  margin-bottom: 12px;
+}
+
+.admin-professor-metrics article {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.admin-professor-metrics strong { color: var(--ink); font-size: 1.4rem; line-height: 1; }
+.admin-professor-metrics small { color: var(--muted); font-size: .74rem; }
+
+.admin-professor-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+
+.admin-professor-filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: .82rem;
+  cursor: pointer;
+}
+
+.admin-professor-filters button strong { color: var(--ink); font-size: .82rem; }
+
+.admin-professor-filters button.is-active {
+  border-color: rgba(155, 124, 255, .5);
+  background: rgba(155, 124, 255, .16);
+  color: var(--ink);
+}
+
+.admin-professor-list { display: flex; flex-direction: column; gap: 10px; }
+
+.admin-professor-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.admin-professor-card > header { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 10px; }
+
+.admin-professor-card__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 50%;
+  background: rgba(155, 124, 255, .18);
+  color: var(--violet);
+}
+
+.admin-professor-card__title { display: flex; flex-direction: column; gap: 2px; flex: 1 1 130px; min-width: 0; }
+.admin-professor-card__title strong { color: var(--ink); font-size: .96rem; overflow-wrap: anywhere; }
+.admin-professor-card__title small { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: .76rem; overflow-wrap: anywhere; }
+
+.admin-professor-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border: 1px solid rgba(241, 199, 91, .45);
+  border-radius: 999px;
+  background: rgba(241, 199, 91, .12);
+  color: var(--gold);
+  font-size: .72rem;
+  font-weight: 700;
+  white-space: normal;
+}
+
+.admin-professor-status.is-verified { border-color: rgba(66, 230, 140, .45); background: rgba(66, 230, 140, .12); color: var(--green); }
+.admin-professor-status.is-suspended { border-color: rgba(255, 90, 95, .45); background: rgba(255, 90, 95, .12); color: var(--red); }
+
+.admin-professor-card__disciplines { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.admin-professor-card__disciplines span {
+  padding: 3px 8px;
+  border: 1px solid rgba(52, 201, 255, .35);
+  border-radius: 999px;
+  color: var(--cyan);
+  font-size: .7rem;
+}
+
+.admin-professor-card__bio { margin: 0; color: var(--muted); font-size: .82rem; line-height: 1.45; overflow-wrap: anywhere; }
+
+.admin-professor-card__meta { display: grid; gap: 6px; margin: 0; }
+.admin-professor-card__meta > div { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.admin-professor-card__meta dt { flex: 0 0 96px; color: var(--muted); font-size: .74rem; }
+.admin-professor-card__meta dd { flex: 1 1 auto; margin: 0; min-width: 0; color: var(--ink); font-size: .82rem; overflow-wrap: anywhere; }
+
+.admin-professor-card__note {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 2px solid rgba(155, 124, 255, .5);
+  background: rgba(155, 124, 255, .08);
+  color: var(--muted);
+  font-size: .78rem;
+  line-height: 1.4;
+}
+
+.admin-professor-card > footer { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.admin-professor-card > footer a,
+.admin-professor-card > footer button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-strong);
+  color: var(--ink);
+  font-size: .8rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.admin-professor-card > footer a { border-color: rgba(66, 230, 140, .4); color: var(--green); }
+.admin-professor-card > footer button { border-color: rgba(52, 201, 255, .4); color: var(--cyan); }
+.admin-professor-card > footer button.is-danger { border-color: rgba(255, 90, 95, .4); color: var(--red); }
+.admin-professor-card > footer button:disabled { opacity: .55; cursor: not-allowed; }
+
+.admin-professor-footnote { margin: 14px 0 0; color: var(--muted); font-size: .76rem; line-height: 1.45; }
+
+/* --- Admin en celular: correccion de solapamientos ---
+   El admin se diseno para escritorio. En pantallas angostas los rotulos con
+   `white-space: nowrap` se desbordaban de su contenedor, las alturas fijas
+   recortaban contenido y dos grillas pedia columnas mas anchas que la pantalla.
+   Todo se corrige aca, sin tocar el layout de escritorio. */
+@media (max-width: 760px) {
+  .admin-section-nav span,
+  .admin-section-nav small,
+  .admin-ops-dashboard strong,
+  .admin-payment-monitor__timeline article strong,
+  .admin-team-card > header strong,
+  .admin-legal-card > header b,
+  .admin-legal-card dd,
+  .admin-tournament-scoreboard strong,
+  .admin-tournament-card__meta strong,
+  .admin-tournament-rank-row strong,
+  .admin-tournament-rank-row small,
+  .admin-global-ranking article strong,
+  .admin-global-ranking article small,
+  .admin-tournament-ops span,
+  .admin-tournament-ops strong,
+  .admin-tournament-ops small {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-section-nav { grid-template-columns: repeat(auto-fit, minmax(102px, 1fr)); }
+
+  .admin-chat > div,
+  .payment-thread__messages { height: auto; max-height: 55vh; }
+
+  .admin-payment-monitor__timeline > div { height: auto; max-height: 60vh; overflow-y: auto; }
+
+  .admin-empty { height: auto; min-height: 132px; padding: 16px; }
+  .admin-tournaments-hero { height: auto; min-height: 148px; }
+  .admin-venue-cover { height: auto; aspect-ratio: 16 / 9; }
+  .admin-venue-cover img { height: 100%; object-fit: cover; }
+  .admin-pricing-scoreboard article { height: auto; min-height: 96px; }
+
+  .admin-venue-frame-preview > span,
+  .admin-ad-frame-preview > span,
+  .venue-cover-frame-preview > span { height: auto; aspect-ratio: 1 / 1; }
+
+  .admin-live-metrics-form { grid-template-columns: 1fr 1fr; }
+  .admin-tournament-filters { grid-template-columns: 1fr; }
+
+  .admin-venue-cover b,
+  .admin-realtime__button b {
+    max-width: calc(100% - 16px);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-professor-card__meta > div { flex-wrap: wrap; }
+  .admin-professor-card__meta dt { flex: 0 0 auto; }
+}

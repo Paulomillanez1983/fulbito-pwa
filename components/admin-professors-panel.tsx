@@ -1,0 +1,259 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { BadgeCheck, Ban, CheckCircle2, Clock3, GraduationCap, MapPin, MessageCircle, RotateCcw } from "lucide-react";
+import { AdminListControls, matchesAdminQuery, useAdminPager } from "@/components/admin-list-controls";
+import { formatAdminDate } from "@/lib/admin-venues";
+import type { AdminProfile } from "@/lib/admin-venues";
+import type { AccountEntitlement } from "@/lib/types";
+import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+
+export type AdminProfessor = {
+  id: string;
+  owner_id: string | null;
+  name: string;
+  slug: string;
+  neighborhood: string;
+  disciplines: string[] | null;
+  bio: string | null;
+  phone: string | null;
+  instagram_url: string | null;
+  status: string;
+  verification_note: string | null;
+  created_at?: string;
+  updated_at?: string;
+};
+
+type ProfessorFilter = "all" | "pending" | "verified" | "suspended";
+
+const disciplineLabels: Record<string, string> = {
+  futbol: "Futbol",
+  futsal: "Futsal",
+  arqueros: "Arqueros",
+  "preparacion-fisica": "Preparacion fisica",
+  femenino: "Futbol femenino",
+  infantil: "Escuelita"
+};
+
+function statusLabel(status: string) {
+  if (status === "verified") return "Verificado";
+  if (status === "suspended") return "Suspendido";
+  return "En revision";
+}
+
+function isActiveEntitlement(entitlement: AccountEntitlement) {
+  return !entitlement.expires_at || new Date(entitlement.expires_at).getTime() >= Date.now();
+}
+
+function whatsappLink(phone: string | null, name: string) {
+  const digits = (phone ?? "").replace(/\D/g, "");
+  if (!digits) return null;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(`Hola ${name}, te escribo de Fulbito por tu perfil de profesor.`)}`;
+}
+
+export function AdminProfessorsPanel({
+  entitlements,
+  professors: initialProfessors,
+  profiles
+}: {
+  entitlements: AccountEntitlement[];
+  professors: AdminProfessor[];
+  profiles: AdminProfile[];
+}) {
+  const supabase = useMemo(() => createSupabaseBrowserClient(), []);
+  const [professors, setProfessors] = useState(initialProfessors);
+  const [filter, setFilter] = useState<ProfessorFilter>("pending");
+  const [query, setQuery] = useState("");
+  const [busyId, setBusyId] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const profileById = useMemo(() => new Map(profiles.map((profile) => [profile.id, profile])), [profiles]);
+  const proOwners = useMemo(
+    () => new Set(entitlements.filter(isActiveEntitlement).map((entitlement) => entitlement.owner_id)),
+    [entitlements]
+  );
+
+  const counts = useMemo(() => ({
+    all: professors.length,
+    pending: professors.filter((professor) => professor.status === "pending_pro").length,
+    verified: professors.filter((professor) => professor.status === "verified").length,
+    suspended: professors.filter((professor) => professor.status === "suspended").length
+  }), [professors]);
+
+  const filtered = useMemo(() => professors.filter((professor) => {
+    const matchesFilter = filter === "all"
+      || (filter === "pending" && professor.status === "pending_pro")
+      || (filter === "verified" && professor.status === "verified")
+      || (filter === "suspended" && professor.status === "suspended");
+    if (!matchesFilter) return false;
+    return matchesAdminQuery(query, [
+      professor.name,
+      professor.neighborhood,
+      professor.phone,
+      (professor.disciplines ?? []).map((discipline) => disciplineLabels[discipline] ?? discipline).join(" "),
+      profileById.get(professor.owner_id ?? "")?.display_name
+    ]);
+  }), [professors, filter, query, profileById]);
+
+  const { page, pageItems, setPage, totalPages } = useAdminPager(filtered, 10);
+
+  async function setStatus(professor: AdminProfessor, nextStatus: "verified" | "suspended" | "pending_pro") {
+    setBusyId(professor.id);
+    setNotice("");
+    try {
+      const note = nextStatus === "verified"
+        ? "Perfil verificado por Fulbito."
+        : nextStatus === "suspended"
+          ? "Perfil suspendido por Fulbito."
+          : "Devuelto a revision.";
+      const { error } = await supabase
+        .from("professors")
+        .update({ status: nextStatus, verification_note: note })
+        .eq("id", professor.id);
+      if (error) throw error;
+      setProfessors((current) => current.map((item) => item.id === professor.id
+        ? { ...item, status: nextStatus, verification_note: note }
+        : item));
+      setNotice(`Profesor ${nextStatus === "verified" ? "verificado" : nextStatus === "suspended" ? "suspendido" : "devuelto a revision"}: ${professor.name}.`);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "No se pudo actualizar el profesor.");
+    } finally {
+      setBusyId("");
+    }
+  }
+
+  const filters: Array<{ id: ProfessorFilter; label: string; count: number }> = [
+    { id: "pending", label: "En revision", count: counts.pending },
+    { id: "verified", label: "Verificados", count: counts.verified },
+    { id: "suspended", label: "Suspendidos", count: counts.suspended },
+    { id: "all", label: "Todos", count: counts.all }
+  ];
+
+  return (
+    <main className="admin-shell">
+      <header className="admin-topbar">
+        <a href="/admin">Fulbito Arena</a>
+        <span>Profesores</span>
+      </header>
+
+      <section className="admin-hero">
+        <span>Profesores</span>
+        <h1>Alta y verificacion de profesores</h1>
+        <p>Valida el WhatsApp antes de publicar. Un profesor verificado con Professor Pro crea torneos sin pagar, igual que una cancha PRO.</p>
+      </section>
+
+      <section className="admin-professor-metrics" aria-label="Resumen de profesores">
+        <article><strong>{counts.pending}</strong><small>Por revisar</small></article>
+        <article><strong>{counts.verified}</strong><small>Publicados</small></article>
+        <article><strong>{counts.suspended}</strong><small>Suspendidos</small></article>
+        <article><strong>{proOwners.size}</strong><small>Con Professor Pro</small></article>
+      </section>
+
+      <nav className="admin-professor-filters" aria-label="Filtrar profesores">
+        {filters.map((item) => (
+          <button
+            aria-pressed={filter === item.id}
+            className={filter === item.id ? "is-active" : ""}
+            key={item.id}
+            onClick={() => setFilter(item.id)}
+            type="button"
+          >
+            <span>{item.label}</span>
+            <strong>{item.count}</strong>
+          </button>
+        ))}
+      </nav>
+
+      {notice ? <p className="admin-notice">{notice}</p> : null}
+
+      <AdminListControls
+        count={filtered.length}
+        label="profesores"
+        onQueryChange={setQuery}
+        page={page}
+        placeholder="Buscar por nombre, barrio o WhatsApp"
+        query={query}
+        setPage={setPage}
+        totalPages={totalPages}
+      />
+
+      {pageItems.length ? (
+        <section className="admin-professor-list" aria-label="Profesores">
+          {pageItems.map((professor) => {
+            const owner = profileById.get(professor.owner_id ?? "");
+            const hasPro = Boolean(professor.owner_id && proOwners.has(professor.owner_id));
+            const waLink = whatsappLink(professor.phone, professor.name);
+            const disciplines = (professor.disciplines ?? []).filter(Boolean);
+            const busy = busyId === professor.id;
+            return (
+              <article className="admin-professor-card" key={professor.id}>
+                <header>
+                  <span className="admin-professor-card__avatar"><GraduationCap size={18} /></span>
+                  <div className="admin-professor-card__title">
+                    <strong>{professor.name}</strong>
+                    <small><MapPin size={12} />{professor.neighborhood}</small>
+                  </div>
+                  <span className={`admin-professor-status is-${professor.status}`}>
+                    {professor.status === "pending_pro" ? <Clock3 size={12} /> : professor.status === "verified" ? <BadgeCheck size={12} /> : <Ban size={12} />}
+                    {statusLabel(professor.status)}
+                  </span>
+                </header>
+
+                {disciplines.length ? (
+                  <div className="admin-professor-card__disciplines">
+                    {disciplines.map((discipline) => (
+                      <span key={discipline}>{disciplineLabels[discipline] ?? discipline}</span>
+                    ))}
+                  </div>
+                ) : null}
+
+                {professor.bio ? <p className="admin-professor-card__bio">{professor.bio}</p> : null}
+
+                <dl className="admin-professor-card__meta">
+                  <div><dt>WhatsApp</dt><dd>{professor.phone || "Sin telefono"}</dd></div>
+                  <div><dt>Titular</dt><dd>{owner?.display_name || "Usuario Fulbito"}</dd></div>
+                  <div><dt>Alta</dt><dd>{formatAdminDate(professor.created_at)}</dd></div>
+                  <div><dt>Professor Pro</dt><dd>{hasPro ? "Activo" : "Sin plan"}</dd></div>
+                </dl>
+
+                {professor.verification_note ? <p className="admin-professor-card__note">{professor.verification_note}</p> : null}
+
+                <footer>
+                  {waLink ? <a href={waLink} rel="noopener noreferrer" target="_blank"><MessageCircle size={14} />WhatsApp</a> : null}
+                  {professor.instagram_url ? <a href={professor.instagram_url} rel="noopener noreferrer" target="_blank">Instagram</a> : null}
+                  {professor.status !== "verified" ? (
+                    <button disabled={busy} onClick={() => setStatus(professor, "verified")} type="button">
+                      <CheckCircle2 size={14} />{busy ? "Guardando..." : "Verificar"}
+                    </button>
+                  ) : null}
+                  {professor.status === "verified" ? (
+                    <button className="is-danger" disabled={busy} onClick={() => setStatus(professor, "suspended")} type="button">
+                      <Ban size={14} />{busy ? "Guardando..." : "Suspender"}
+                    </button>
+                  ) : null}
+                  {professor.status === "suspended" ? (
+                    <button disabled={busy} onClick={() => setStatus(professor, "pending_pro")} type="button">
+                      <RotateCcw size={14} />{busy ? "Guardando..." : "Volver a revision"}
+                    </button>
+                  ) : null}
+                </footer>
+              </article>
+            );
+          })}
+        </section>
+      ) : (
+        <section className="admin-empty">
+          <GraduationCap size={22} />
+          <strong>{filter === "pending" ? "No hay profesores por revisar" : "Sin profesores en este filtro"}</strong>
+          <span>{filter === "pending"
+            ? "Cuando alguien se anote como profesor desde la app, aparece aca para verificar."
+            : "Proba con otro filtro o limpia la busqueda."}</span>
+        </section>
+      )}
+
+      <p className="admin-professor-footnote">
+        El estado del profesor solo se cambia desde aca: los profesores no pueden autoverificarse. Al verificar se publica en el directorio de la app.
+      </p>
+    </main>
+  );
+}
