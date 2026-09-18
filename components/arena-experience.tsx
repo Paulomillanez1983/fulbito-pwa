@@ -5013,10 +5013,11 @@ export function ArenaExperience({
       || startTarget === "friendly"
       || startTarget === "squad"
       || startTarget === "venues"
+      || startTarget === "professors"
       || startHash === "#pro"
       || startHash === "#friendly";
     if (!hasStartIntent) return;
-    if (!data.user && startTarget !== "venues") return;
+    if (!data.user && startTarget !== "venues" && startTarget !== "professors") return;
     if (startTarget === "tournament" || startHash === "#pro") {
       activeRef.current = "home";
       setActive("home");
@@ -5044,6 +5045,10 @@ export function ArenaExperience({
       activeRef.current = "venues";
       setActive("venues");
       setShowVenueForm(Boolean(data.user));
+    } else if (startTarget === "professors") {
+      // El directorio de profesores es publico: entra sin sesion, igual que Canchas.
+      activeRef.current = "professors";
+      setActive("professors");
     }
     const modeTarget = startTarget === "friendly" || startHash === "#friendly"
       ? "friendly"

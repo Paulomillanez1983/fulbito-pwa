@@ -738,8 +738,8 @@ describe("professor actor parity with venues", () => {
     assert.match(app, /\{ id: "professors", label: "Profes", icon: GraduationCap \}/);
     assert.match(loader, /"Inicio", "Partidos", "Torneo", "Equipo", "Canchas", "Profes"/);
     assert.match(loader, /\["Canchas", ""\],\s*\["Profes", ""\]/);
-    assert.match(loader, /onOpenFullExperience\?\.\("\/app\?tab=professors"\)/);
-    assert.match(boot, /<a className="is-professors-tab" href="\/app\?tab=professors">/);
+    assert.match(loader, /onOpenFullExperience\?\.\("\/app\?start=professors"\)/);
+    assert.match(boot, /<a className="is-professors-tab" href="\/app\?start=professors">/);
     assert.match(boot, /<span>Profes<\/span>/);
     // Y la pestaña tiene identidad visual propia, como la de Canchas.
     assert.match(read("app/globals.css"), /\.game-tabbar button\.is-professors-tab,/);
@@ -750,18 +750,37 @@ describe("professor actor parity with venues", () => {
     const boot = read("components/home-boot-shell.tsx");
     const css = read("app/globals.css");
     // El acceso a profesores usa la misma pieza que el boton Canchas.
-    assert.match(boot, /<a className="hero-field-button hero-field-button--professors" href="\/app\?tab=professors">/);
+    assert.match(boot, /<a className="hero-field-button hero-field-button--professors" href="\/app\?start=professors">/);
     assert.match(boot, /<span className="hero-field-button__label">Profes<\/span>/);
     assert.equal((boot.match(/hero-field-button__surface/g) || []).length, 2, "Canchas y Profes comparten la superficie dibujada");
     // La pantalla de carga tiene su propia copia del hero: tambien lleva a Profes.
     const loader = read("components/arena-experience-loader.tsx");
-    assert.match(loader, /<button className="hero-field-button hero-field-button--professors" onClick=\{\(\) => onOpenFullExperience\?\.\("\/app\?tab=professors"\)\} type="button">/);
+    assert.match(loader, /<button className="hero-field-button hero-field-button--professors" onClick=\{\(\) => onOpenFullExperience\?\.\("\/app\?start=professors"\)\} type="button">/);
     // Identidad violeta propia, sin inventar otro lenguaje visual.
     assert.match(css, /\.hero-actions--mode-entry \.hero-field-button--professors \{/);
     assert.match(css, /\.hero-field-button--professors \.hero-field-button__surface \{/);
     // Y los cuatro entran en una fila en pantalla de telefono.
     assert.match(css, /\.hero-actions--mode-entry \{\s*display: grid;\s*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);\s*gap: 6px;/);
     assert.match(css, /\.hero-actions--mode-entry > a > span,[\s\S]{0,120}font-size: \.68rem;/);
+  });
+
+  it("lets guests reach the professors directory the same way as venues", () => {
+    // `start=venues` era el unico destino habilitado sin sesion: por eso Canchas
+    // entraba y Profes dejaba al visitante en la guia de ingreso.
+    const arena = read("components/arena-experience.tsx");
+    assert.match(arena, /\|\| startTarget === "professors"/);
+    assert.match(arena, /if \(!data\.user && startTarget !== "venues" && startTarget !== "professors"\) return;/);
+    assert.match(arena, /\} else if \(startTarget === "professors"\) \{/);
+
+    // Y la guia de ingreso ofrece el modo, junto a los otros tres.
+    const guide = read("components/start-guide-panel.tsx");
+    assert.match(guide, /type PressedMode = "friendly" \| "tournament" \| "venues" \| "professors";/);
+    assert.match(guide, /professor: \[\s*\{ label: accountStepLabel, done: signedIn \},/);
+    assert.match(guide, /start-mode-card start-mode-card--professors/);
+    assert.match(guide, /<strong>Doy clases o armo torneos<\/strong>/);
+    assert.match(guide, /<span>Profes<\/span>/);
+    assert.match(guide, /window\.location\.assign\("\/app\?start=professors"\)/);
+    assert.match(read("app/globals.css"), /\.start-mode-card--professors \{/);
   });
 
   it("keeps the bottom tab bar on one row no matter how many tabs exist", () => {

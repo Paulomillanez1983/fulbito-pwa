@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { ArrowRight, BadgeCheck, Flag, LoaderCircle, MapPinned, Shield, Trophy, UserCheck } from "lucide-react";
+import { ArrowRight, BadgeCheck, Flag, GraduationCap, LoaderCircle, MapPinned, Shield, Trophy, UserCheck } from "lucide-react";
 import { venueFounderPromoCopy } from "@/lib/venue-promotions";
 import type { ArenaData, ArenaTeam } from "@/lib/types";
 
-type StartJourneyId = "organizer" | "friendly" | "captain" | "player" | "venue";
-type PressedMode = "friendly" | "tournament" | "venues";
+type StartJourneyId = "organizer" | "friendly" | "captain" | "player" | "venue" | "professor";
+type PressedMode = "friendly" | "tournament" | "venues" | "professors";
 
 type StartGuidePanelProps = {
   data: ArenaData;
@@ -19,6 +19,7 @@ type StartGuidePanelProps = {
   onCreateFriendly: () => void;
   onOpenTeam: (teamId: string) => void;
   onOpenVenues: () => void;
+  onOpenProfessors?: () => void;
   children?: ReactNode;
 };
 
@@ -32,8 +33,12 @@ export function StartGuidePanel({
   onCreateFriendly,
   onOpenTeam,
   onOpenVenues,
+  onOpenProfessors,
   children
 }: StartGuidePanelProps) {
+  // El directorio de profesores es publico, asi que el acceso funciona igual sin
+  // sesion. Es el mismo mecanismo que usa Canchas (?start=venues).
+  const openProfessors = onOpenProfessors ?? (() => window.location.assign("/app?start=professors"));
   const signedIn = Boolean(data.user);
   const playerProfile = data.user ? data.players.find((player) => player.profile_id === data.user?.id) : null;
   const ownedVenue = data.user ? data.venues.find((venue) => venue.owner_id === data.user?.id) : null;
@@ -97,6 +102,12 @@ export function StartGuidePanel({
       { label: "Marcar ubicacion", done: signedIn && Boolean(ownedVenue?.latitude && ownedVenue?.longitude) },
       { label: "WhatsApp visible", done: signedIn && Boolean(ownedVenue?.phone) },
       { label: "Destacar Pro", done: signedIn && venueProActive }
+    ],
+    professor: [
+      { label: accountStepLabel, done: signedIn },
+      { label: "Anotar tu perfil", done: false },
+      { label: "Sumar disciplinas", done: false },
+      { label: "Armar tu torneo", done: signedIn && ownedTournaments.length > 0 }
     ]
   };
   const [pressedMode, setPressedMode] = useState<PressedMode | null>(null);
@@ -196,6 +207,10 @@ export function StartGuidePanel({
           <MapPinned size={17} />
           <span>Canchas</span>
         </button>
+        <button className={pressedMode === "professors" ? "is-loading" : ""} disabled={pressedMode === "professors"} onClick={() => pressMode("professors", openProfessors)} type="button">
+          <GraduationCap size={17} />
+          <span>Profes</span>
+        </button>
       </div>
       <div className="start-mode-grid" aria-label="Elegir modo principal">
         <button className={`start-mode-card start-mode-card--friendly ${pressedMode === "friendly" ? "is-loading" : ""}`} disabled={pressedMode === "friendly"} onClick={() => pressMode("friendly", onCreateFriendly)} type="button">
@@ -247,6 +262,21 @@ export function StartGuidePanel({
             ))}
           </ol>
           <span className="start-mode-card__cta">{pressedMode === "venues" ? <LoaderCircle className="button-spinner" size={16} /> : <ArrowRight size={16} />} {pressedMode === "venues" ? "Abriendo" : "Registrar cancha"}</span>
+        </button>
+        <button className={`start-mode-card start-mode-card--professors ${pressedMode === "professors" ? "is-loading" : ""}`} disabled={pressedMode === "professors"} onClick={() => pressMode("professors", openProfessors)} type="button">
+          <span className="start-mode-card__icon"><GraduationCap size={22} /></span>
+          <span className="start-mode-card__eyebrow">Profesores</span>
+          <strong>Doy clases o armo torneos</strong>
+          <small>Anota tu perfil, publica tus disciplinas y arma torneos con tus alumnos sin pagar.</small>
+          <ol>
+            {stepsByJourney.professor.slice(0, 3).map((step, index) => (
+              <li className={step.done ? "is-done" : ""} key={step.label}>
+                <span>{step.done ? <BadgeCheck size={13} /> : index + 1}</span>
+                <b>{step.label}</b>
+              </li>
+            ))}
+          </ol>
+          <span className="start-mode-card__cta">{pressedMode === "professors" ? <LoaderCircle className="button-spinner" size={16} /> : <ArrowRight size={16} />} {pressedMode === "professors" ? "Abriendo" : "Anotarme como profesor"}</span>
         </button>
       </div>
       <article className="start-guide-panel__secondary-action" aria-label="Continuidad de usuario">

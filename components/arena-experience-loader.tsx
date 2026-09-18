@@ -188,7 +188,7 @@ function ArenaBootShell({
               <span className="hero-field-button__surface" aria-hidden="true" />
               <span className="hero-field-button__label">Canchas</span>
             </button>
-            <button className="hero-field-button hero-field-button--professors" onClick={() => onOpenFullExperience?.("/app?tab=professors")} type="button">
+            <button className="hero-field-button hero-field-button--professors" onClick={() => onOpenFullExperience?.("/app?start=professors")} type="button">
               <span className="hero-field-button__surface" aria-hidden="true" />
               <span className="hero-field-button__label">Profes</span>
             </button>
@@ -207,7 +207,7 @@ function ArenaBootShell({
           <button
             className={`${cls} ${label === "Canchas" ? "is-venue-tab" : label === "Profes" ? "is-professors-tab" : ""}`.trim()}
             key={label}
-            onClick={() => label === "Canchas" ? onOpenFullExperience?.("/app?start=venues") : label === "Profes" ? onOpenFullExperience?.("/app?tab=professors") : label === "Inicio" ? undefined : onStartGoogleLogin?.(label === "Torneo" ? "/app?start=tournament#pro" : label === "Equipo" ? "/app?start=squad" : "/app", label === "Torneo" ? "organizer" : label === "Equipo" ? "captain" : "player")}
+            onClick={() => label === "Canchas" ? onOpenFullExperience?.("/app?start=venues") : label === "Profes" ? onOpenFullExperience?.("/app?start=professors") : label === "Inicio" ? undefined : onStartGoogleLogin?.(label === "Torneo" ? "/app?start=tournament#pro" : label === "Equipo" ? "/app?start=squad" : "/app", label === "Torneo" ? "organizer" : label === "Equipo" ? "captain" : "player")}
             type="button"
           >
             <span>{label}</span>

@@ -37876,3 +37876,17 @@ body:has(.arena-splash) {
     overflow: hidden;
   }
 }
+
+/* --- Modo Profesores en la guia de ingreso ---
+   Solo tintes de color sobre la tarjeta existente: no se redefinen
+   backgrounds ni medidas, asi hereda exactamente la misma pieza que las otras
+   tres tarjetas y no puede quedar visualmente rota. */
+.start-mode-card--professors {
+  border-color: rgba(186, 165, 255, .34);
+}
+
+.start-mode-card--professors .start-mode-card__icon,
+.start-mode-card--professors .start-mode-card__eyebrow,
+.start-mode-card--professors .start-mode-card__cta {
+  color: #cbb6ff;
+}
