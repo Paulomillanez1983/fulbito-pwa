@@ -14,6 +14,7 @@ import {
   Flag,
   Gamepad2,
   Globe2,
+  GraduationCap,
   LoaderCircle,
   LogIn,
   LogOut,
@@ -38,6 +39,7 @@ import { ArenaActions } from "@/components/arena-actions";
 import { InstallAppButton } from "@/components/install-app-button";
 import { LoginPanel } from "@/components/login-panel";
 import { PaymentConsole } from "@/components/payment-console";
+import { ProfesPanel } from "@/components/profes-panel";
 import { VenueMap } from "@/components/venue-map";
 import { isSponsorSoundVariant } from "@/lib/ad-sounds";
 import { buildTournamentDraw, type DrawResult } from "@/lib/draw";
@@ -49,7 +51,7 @@ import { getKnockoutBracketSize } from "@/lib/tournament-structure";
 import type { AccountEntitlement, AdCampaign, AppRole, ArenaData, ArenaMatch, ArenaPlayer, ArenaTeam, ArenaTournament, ArenaTournamentDraw, ArenaTournamentTeam, ArenaVenue, FieldMode, FriendlyMatch, LiveStreamEvent, LiveStreamMode, PaymentRequest, UserNotification } from "@/lib/types";
 import { primaryVenuePrice, venueSurfaceSummary, venueSurfacesFromStored } from "@/lib/venue-options";
 
-type TabId = "home" | "matches" | "league" | "squad" | "venues";
+type TabId = "home" | "matches" | "league" | "squad" | "venues" | "profes";
 type LeagueView = "classification" | "bracket";
 type CupTier = "local" | "regional" | "provincial" | "world";
 type StartJourneyId = "organizer" | "captain" | "player" | "venue";
@@ -66,14 +68,15 @@ const tabs: Array<{ id: TabId; label: string; icon: typeof Gamepad2 }> = [
   { id: "matches", label: "Partidos", icon: CalendarDays },
   { id: "league", label: "Liga", icon: Trophy },
   { id: "squad", label: "Equipo", icon: Shield },
-  { id: "venues", label: "Canchas", icon: MapPinned }
+  { id: "venues", label: "Canchas", icon: MapPinned },
+  { id: "profes", label: "Profes", icon: GraduationCap }
 ];
 
 function isTabId(value: unknown): value is TabId {
   return typeof value === "string" && tabs.some((tab) => tab.id === value);
 }
 
-const playableRoles: AppRole[] = ["player", "captain", "venue_owner", "organizer", "referee"];
+const playableRoles: AppRole[] = ["player", "captain", "venue_owner", "organizer", "referee", "profesor"];
 
 function uniqueRoles(roles: AppRole[]) {
   return Array.from(new Set(roles));
@@ -171,6 +174,7 @@ const cupTierCatalog: Array<{
 
 const fulbitoLiveChannelUrl = "https://www.youtube.com/@FulbitoLIVE?sub_confirmation=1";
 const youtubeFollowStorageKey = "fulbito-youtube-followed";
+const splashSeenKey = "fulbito:splash-seen";
 
 function useYouTubeFollowState() {
   const [followed, setFollowed] = useState(false);
@@ -5656,8 +5660,30 @@ export function ArenaExperience({
     return inferredAccountRoles[0] ?? "player";
   }, [data.tournaments, data.user, data.venues, inferredAccountRoles, inviteMode, memberTeam, ownedTeam, playerInviteMode]);
 
+  // Entrada directa a Canchas para quien tiene una cancha: es la pantalla donde
+  // da el alta y publica la sede para que aparezca en el mapa.
+  const ownsVenue = useMemo(() => {
+    const user = data.user;
+    if (!user) return false;
+    return data.venues.some((venue) => venue.owner_id === user.id);
+  }, [data.user, data.venues]);
+
+  const hasVenueOwnerRole = useMemo(() => {
+    const user = data.user;
+    if (!user) return false;
+    return user.roles.includes("venue_owner") || inferredAccountRoles.includes("venue_owner");
+  }, [data.user, inferredAccountRoles]);
+
+  // Tiene el rol de cancha pero todavía no cargó ninguna sede: viene a darla de alta.
+  const needsVenueRegistration = hasVenueOwnerRole && !ownsVenue;
+
   const [showSplash, setShowSplash] = useState(true);
-  const [active, setActive] = useState<TabId>(() => (inviteMode || playerInviteMode) && data.user ? "squad" : venueRegister ? "venues" : "home");
+  const [active, setActive] = useState<TabId>(() => {
+    if ((inviteMode || playerInviteMode) && data.user) return "squad";
+    if (venueRegister) return "venues";
+    if (ownsVenue || needsVenueRegistration) return "venues";
+    return "home";
+  });
   const [mainHubMode, setMainHubMode] = useState<"all" | "friendly" | "tournament">(() => initialStartMode === "friendly" ? "friendly" : initialStartMode === "tournament" ? "tournament" : "all");
   const [leagueView, setLeagueView] = useState<LeagueView>("classification");
   const [formationMode, setFormationMode] = useState<FieldMode>(data.activeTournament?.field_mode ?? "7v7");
@@ -5684,7 +5710,7 @@ export function ArenaExperience({
   const [venueLocation, setVenueLocation] = useState<GeoPoint | null>(null);
   const [venueLocationAsked, setVenueLocationAsked] = useState(false);
   const [venueLocationStatus, setVenueLocationStatus] = useState("Mostrando canchas registradas.");
-  const [showVenueForm, setShowVenueForm] = useState(Boolean(venueRegister));
+  const [showVenueForm, setShowVenueForm] = useState(Boolean(venueRegister || needsVenueRegistration));
   const [friendlyFocus, setFriendlyFocus] = useState(Boolean(friendlyCode || initialStartMode === "friendly"));
   const [tournamentFocus, setTournamentFocus] = useState(Boolean(initialStartMode === "tournament"));
   const [loginNextTarget, setLoginNextTarget] = useState("/");
@@ -5693,8 +5719,29 @@ export function ArenaExperience({
   const historyReadyRef = useRef(false);
   const sponsorTabSwitchCountRef = useRef(0);
 
+  // El splash quedó como cortina de marca, no como indicador de carga: de eso se
+  // encarga app/loading.tsx, que el servidor transmite al instante. Antes este
+  // splash bloqueaba 3,4 s en CADA visita. Ahora se muestra una sola vez por
+  // sesión y por 1,2 s, así el arranque es notablemente más rápido.
   useEffect(() => {
-    const timer = window.setTimeout(() => setShowSplash(false), 3400);
+    let alreadySeen = false;
+    try {
+      alreadySeen = window.sessionStorage.getItem(splashSeenKey) === "1";
+    } catch {
+      alreadySeen = false;
+    }
+    if (alreadySeen) {
+      setShowSplash(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setShowSplash(false);
+      try {
+        window.sessionStorage.setItem(splashSeenKey, "1");
+      } catch {
+        /* storage bloqueado: se vuelve a mostrar en la próxima visita */
+      }
+    }, 1200);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -6148,6 +6195,9 @@ export function ArenaExperience({
       activeRef.current = "venues";
       setActive("venues");
       setShowVenueForm(true);
+    } else if (startTarget === "profes") {
+      activeRef.current = "profes";
+      setActive("profes");
     } else {
       return;
     }
@@ -6836,10 +6886,15 @@ export function ArenaExperience({
           )}
         </section>
         <section className="venue-register-panel" id="venue-register-anchor">
-          {venueRegister ? (
-            <div className="mb-3 p-3 rounded-xl bg-emerald-950/80 border border-emerald-500/50 text-emerald-300 text-xs font-bold flex items-center gap-2 shadow-lg">
-              <MapPinned className="w-5 h-5 text-emerald-400 shrink-0 animate-bounce" />
-              <span>📍 <strong>Modo Alta Rápida de Cancha:</strong> Completá el formulario a continuación para publicar tu sede en el mapa de Fulbito Arena.</span>
+          {venueRegister || needsVenueRegistration ? (
+            <div className="venue-register-panel__banner">
+              <MapPinned className="venue-register-panel__banner-icon" size={20} />
+              <span>
+                <strong>{needsVenueRegistration ? "Publicá tu cancha" : "Alta rápida de cancha"}:</strong>{" "}
+                {needsVenueRegistration
+                  ? "Ya te dejamos el formulario abierto. Completalo y tu sede queda visible en el mapa al instante."
+                  : "Completá el formulario para publicar tu sede en el mapa de Fulbito Arena."}
+              </span>
             </div>
           ) : null}
           <button aria-expanded={showVenueForm} onClick={() => setShowVenueForm((current) => !current)} type="button">
@@ -6857,12 +6912,23 @@ export function ArenaExperience({
     );
   }
 
+  function renderProfes() {
+    return (
+      <ProfesPanel
+        currentUser={data.user}
+        onLogin={() => openLoginPanel("/?start=profes")}
+        venues={data.venues}
+      />
+    );
+  }
+
   const screens: Record<TabId, () => ReactNode> = {
     home: renderHome,
     matches: renderMatches,
     league: renderLeague,
     squad: renderSquad,
-    venues: renderVenues
+    venues: renderVenues,
+    profes: renderProfes
   };
 
   return (

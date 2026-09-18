@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { AppRole } from "@/lib/types";
 
-const allowedRoles: AppRole[] = ["player", "captain", "venue_owner", "organizer", "referee"];
+const allowedRoles: AppRole[] = ["player", "captain", "venue_owner", "organizer", "referee", "profesor"];
 
 function safeRedirectUrl(next: string | null, origin: string) {
   try {

@@ -74,6 +74,10 @@ export interface SlideSubmitButtonProps {
   submittingText?: string;
   successText?: string;
   disabled?: boolean;
+  /** Controlled state: the parent already knows a submit is in flight. ORs with form status. */
+  submitting?: boolean;
+  /** Controlled state: the parent already knows the action completed. ORs with the internal slide confirmation. */
+  complete?: boolean;
   onConfirm?: () => void;
   className?: string;
 }
@@ -86,15 +90,21 @@ export function SlideSubmitButton({
   submittingText,
   successText = "¡Confirmado!",
   disabled = false,
+  submitting = false,
+  complete = false,
   onConfirm,
   className = "",
 }: SlideSubmitButtonProps) {
-  const { pending } = useFormStatus();
+  const { pending: formPending } = useFormStatus();
   const [sliderPos, setSliderPos] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
-  const [confirmed, setConfirmed] = useState(false);
+  const [internallyConfirmed, setInternallyConfirmed] = useState(false);
   const trackRef = useRef<HTMLDivElement>(null);
   const startXRef = useRef<number>(0);
+
+  // A parent that already tracks the request lifecycle can drive these states too.
+  const pending = formPending || submitting;
+  const confirmed = complete || internallyConfirmed;
 
   const isLocked = disabled || pending || confirmed;
   const activeIdle = idleText || idle;
@@ -129,7 +139,7 @@ export function SlideSubmitButton({
     const maxOffset = trackRef.current.clientWidth - 52;
     if (sliderPos >= maxOffset * 0.85) {
       setSliderPos(maxOffset);
-      setConfirmed(true);
+      setInternallyConfirmed(true);
       triggerHaptic("success");
       playGoalTap();
       if (onConfirm) onConfirm();

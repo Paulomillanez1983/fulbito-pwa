@@ -1,4 +1,38 @@
-export type AppRole = "player" | "captain" | "venue_owner" | "organizer" | "referee" | "admin";
+export type AppRole = "player" | "captain" | "venue_owner" | "organizer" | "referee" | "profesor" | "admin";
+
+/**
+ * Profesor/a que dicta clases o entrenamientos y se muestra en el directorio de
+ * "Profes". Cualquier cuenta autenticada puede publicar su propio perfil.
+ */
+export type ArenaProfessor = {
+  id: string;
+  owner_id: string;
+  display_name: string;
+  headline: string;
+  specialty: string;
+  venue_id: string | null;
+  neighborhood: string | null;
+  availability: string | null;
+  price_note: string | null;
+  phone: string | null;
+  photo_url: string | null;
+  status: string;
+  created_at?: string;
+  updated_at?: string;
+  /** Resuelto en el cliente a partir de `venue_id`. */
+  venueName?: string | null;
+};
+
+export type ProfessorFormState = {
+  display_name: string;
+  headline: string;
+  specialty: string;
+  venue_id: string;
+  neighborhood: string;
+  availability: string;
+  price_note: string;
+  phone: string;
+};
 
 export type FieldMode = "5v5" | "7v7" | "11v11";
 

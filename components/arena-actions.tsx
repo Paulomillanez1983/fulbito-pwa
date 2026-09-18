@@ -521,7 +521,12 @@ async function optimizeProofFile(file: File) {
   return optimizeImageForUpload(file, "payment_proof");
 }
 
-function VenueLocationPicker() {
+function VenueLocationPicker({
+  onReadyChange
+}: {
+  /** Avisa al formulario padre cuando hay una ubicación confirmada. */
+  onReadyChange?: (ready: boolean) => void;
+} = {}) {
   const [coordinates, setCoordinates] = useState({ latitude: -34.6037, longitude: -58.3816 });
   const [locationReady, setLocationReady] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -535,6 +540,9 @@ function VenueLocationPicker() {
   function setMapPoint(next: { latitude: number; longitude: number }, ready = true) {
     setCoordinates(next);
     setLocationReady(ready);
+    // El padre necesita saberlo para habilitar el envío: antes el botón se
+    // activaba sin ubicación y el envío fallaba recién al presionarlo.
+    onReadyChange?.(ready);
     markerRef.current?.setLngLat([next.longitude, next.latitude]);
     mapRef.current?.flyTo({ center: [next.longitude, next.latitude], zoom: ready ? 15 : 12.4 });
     if (ready) {
@@ -729,6 +737,9 @@ export function ArenaActions({
   const [venuePhoneCountryIso, setVenuePhoneCountryIso] = useState<SouthAmericanPhoneCountryIso>(southAmericanPhoneCountries[0].iso);
   const [venueDraft, setVenueDraft] = useState({ name: "", address: "", phone: "" });
   const [venueProofReady, setVenueProofReady] = useState(false);
+  // Lo informa VenueLocationPicker: sin ubicación confirmada el alta no puede
+  // publicarse, así que el botón no debe habilitarse antes de tiempo.
+  const [venueLocationReady, setVenueLocationReady] = useState(false);
   const [venueImagePreviews, setVenueImagePreviews] = useState<string[]>([]);
   const selectedPhoneCountry = getPhoneCountry(venuePhoneCountryIso);
   const venuePreviewPhone = normalizeVenuePhoneForCountry(venuePhoneCountryIso, venueDraft.phone)
@@ -739,13 +750,16 @@ export function ArenaActions({
     venueDraft.name.trim() &&
     venueDraft.address.trim() &&
     normalizeVenuePhoneForCountry(venuePhoneCountryIso, venueDraft.phone) &&
+    venueLocationReady &&
     (venueMode === "simple" || venueProofReady)
   );
   const venueSubmitDisabledLabel = !venueDraft.name.trim() || !venueDraft.address.trim() || !normalizeVenuePhoneForCountry(venuePhoneCountryIso, venueDraft.phone)
     ? "Completa nombre, domicilio y WhatsApp"
-    : venueMode === "pro" && !venueProofReady
-      ? "Adjunta el comprobante para enviar Cancha Pro"
-      : "Completa los datos";
+    : !venueLocationReady
+      ? "Confirma la ubicacion en el mapa"
+      : venueMode === "pro" && !venueProofReady
+        ? "Adjunta el comprobante para enviar Cancha Pro"
+        : "Completa los datos";
   const jerseyNumberValue = Number(playerDraft.jersey);
   const playerCanSubmit = Boolean(
     playerTeamId &&
@@ -1139,6 +1153,27 @@ export function ArenaActions({
     }
     const { supabase, userId } = await getUserId();
     if (!userId) return setMessage("Entra con Google para continuar.");
+
+    // Publicar una sede exige el rol venue_owner a nivel base de datos. Antes,
+    // una cuenta sin ese rol recibía un error crudo de RLS al enviar el
+    // formulario y quedaba trabada sin saber por qué. El usuario puede
+    // activarse ese rol por su cuenta (la policy "users can choose allowed
+    // roles" lo permite), así que lo hacemos por él antes de insertar.
+    const venueRoles: string[] = data.user?.roles ?? [];
+    const canPublishVenue = venueRoles.some(
+      (role) => role === "venue_owner" || role === "organizer" || role === "admin"
+    );
+    if (!canPublishVenue) {
+      const { error: roleError } = await supabase
+        .from("user_roles")
+        .upsert({ user_id: userId, role: "venue_owner" }, { onConflict: "user_id,role" });
+      if (roleError) {
+        return setMessage(
+          "Para publicar una sede tu cuenta necesita el rol de Cancha. Activalo desde tu perfil y volve a intentar."
+        );
+      }
+    }
+
     const selectedModes = normalizeVenueSurfaces(formData.getAll("venueSurface"));
     const phoneCountryIso = String(formData.get("phoneCountryIso") || "AR");
     const phoneCountry = getPhoneCountry(phoneCountryIso);
@@ -1231,7 +1266,9 @@ export function ArenaActions({
       setMessage("Cancha Pro enviada. Fulbito revisa el comprobante y habilita foto, precios y publicidad.");
       return;
     }
-    setMessage("Cancha registrada gratis. Ya queda visible con ubicacion, domicilio y WhatsApp.");
+    setMessage(
+      "Listo: tu cancha ya esta publicada en el mapa. Aparece en la lista de Canchas con ubicacion, domicilio y WhatsApp para que te consulten."
+    );
   }
 
   async function submitResult(formData: FormData) {
@@ -1438,7 +1475,7 @@ export function ArenaActions({
             phone={venuePreviewPhone ?? ""}
             surfaces={venueSurfaces}
           />
-          <VenueLocationPicker />
+          <VenueLocationPicker onReadyChange={setVenueLocationReady} />
           <section className="venue-surface-panel" aria-label="Formato de cancha">
             {venueSurfaces.map((surface) => <input key={surface} name="venueSurface" type="hidden" value={surface} />)}
             <span>Formato de cancha</span>

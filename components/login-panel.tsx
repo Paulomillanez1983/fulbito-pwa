@@ -7,7 +7,7 @@ import { getSiteUrl } from "@/lib/supabase/config";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import type { AppRole } from "@/lib/types";
 
-const loginRoles: AppRole[] = ["player", "captain", "venue_owner", "organizer", "referee"];
+const loginRoles: AppRole[] = ["player", "captain", "venue_owner", "organizer", "referee", "profesor"];
 
 const roleEntryCopy: Record<AppRole, { action: string; body: string; cta: string }> = {
   player: {
@@ -34,6 +34,11 @@ const roleEntryCopy: Record<AppRole, { action: string; body: string; cta: string
     action: "Cargar resultados oficiales",
     body: "Para veedores que cargan marcador, tarjetas, MVP y validan actas cuando esten habilitados.",
     cta: "Entrar como veedor"
+  },
+  profesor: {
+    action: "Publicar tus clases",
+    body: "Para profes y entrenadores que quieren mostrar que dictan, en que cancha y en que horarios.",
+    cta: "Entrar como profesor"
   },
   admin: {
     action: "Administrar Fulbito",

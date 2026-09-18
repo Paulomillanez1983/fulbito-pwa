@@ -22110,3 +22110,894 @@ html.outdoor-mode button, html.outdoor-mode a { font-weight: 700 !important; }
   color: #ffffff;
 }
 
+
+/* ==========================================================================
+   UX · Feedback táctil, pantalla de carga y de error
+   --------------------------------------------------------------------------
+   Este bloque va al FINAL del archivo a propósito: tiene que ganar la cascada
+   sobre las ~22.000 líneas anteriores.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Respuesta visual al presionar
+   --------------------------------------------------------------------------
+   Antes de este bloque la hoja tenía CERO reglas `:active`, y la línea 69
+   apaga el destello nativo del toque con `-webkit-tap-highlight-color:
+   transparent`. Resultado: presionar un botón no producía ninguna señal.
+
+   Se usa la propiedad independiente `scale` y NO `transform`, porque `scale`
+   se compone con el `transform` que el elemento ya tenga. En este archivo hay
+   26 selectores que se posicionan con `translate(-50%)`; una regla global con
+   `transform` los desplazaría al presionarlos. Con `scale` eso no ocurre.
+   -------------------------------------------------------------------------- */
+
+button,
+[role="button"],
+input[type="submit"],
+input[type="button"] {
+  /* Quita el retardo de ~300 ms y el zoom por doble toque en móvil. */
+  touch-action: manipulation;
+}
+
+input[type="submit"],
+input[type="button"],
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+button:disabled,
+input[type="submit"]:disabled,
+input[type="button"]:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+/* El efecto de presión. El `transition` vive sólo dentro de `:active` para que
+   la entrada se anime y la salida sea instantánea (se siente más inmediato),
+   y para no pisar las transiciones que cada componente ya declara. */
+button:not(:disabled):active,
+a.button:not([aria-disabled="true"]):active,
+label[role="button"]:active,
+input[type="submit"]:not(:disabled):active,
+input[type="button"]:not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active {
+  scale: 0.962;
+  filter: brightness(1.16);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.32),
+    inset 0 3px 12px rgba(0, 0, 0, 0.42);
+  transition:
+    scale 0.08s ease-out,
+    filter 0.08s ease-out,
+    box-shadow 0.08s ease-out;
+}
+
+/* Estado ocupado: cualquier control que se marque con aria-busy mientras
+   espera una respuesta del servidor. */
+button[aria-busy="true"],
+[role="button"][aria-busy="true"],
+button[data-busy="true"] {
+  cursor: progress;
+  opacity: 0.78;
+  scale: 1;
+  filter: none;
+}
+
+/* Foco visible consistente para navegación con teclado. */
+button:focus-visible,
+a.button:focus-visible,
+[role="button"]:focus-visible,
+input[type="submit"]:focus-visible,
+input[type="button"]:focus-visible {
+  outline: 2px solid rgba(241, 199, 91, 0.85);
+  outline-offset: 3px;
+}
+
+/* --------------------------------------------------------------------------
+   2. Pantalla de carga (app/loading.tsx)
+   --------------------------------------------------------------------------
+   Se transmite desde el servidor antes de que resuelva getArenaData(), así que
+   no puede depender de JS ni de WebGL. Todo el movimiento es CSS.
+   -------------------------------------------------------------------------- */
+
+.app-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
+  place-items: center;
+  align-content: center;
+  gap: clamp(14px, 2.8dvh, 26px);
+  padding: clamp(20px, 5vw, 40px);
+  overflow: hidden;
+  color: #e6edf7;
+  background:
+    radial-gradient(circle at 50% 36%, rgba(85, 246, 255, 0.17), transparent 44%),
+    radial-gradient(circle at 50% 94%, rgba(241, 199, 91, 0.13), transparent 48%),
+    linear-gradient(180deg, #06192a 0%, #05070d 62%, #02040a 100%);
+  animation: app-loader-in 0.3s ease-out both;
+}
+
+.app-loader__pitch {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 46%;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 34px, transparent 34px 68px),
+    linear-gradient(180deg, transparent, rgba(9, 46, 30, 0.5));
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 68%);
+  mask-image: linear-gradient(180deg, transparent, #000 68%);
+}
+
+.app-loader__glow {
+  position: absolute;
+  width: min(430px, 88vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(85, 246, 255, 0.2), transparent 62%);
+  filter: blur(14px);
+  animation: app-loader-glow 2.6s ease-in-out infinite alternate;
+}
+
+.app-loader__scene {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(186px, 50vw, 264px);
+  aspect-ratio: 1;
+}
+
+.app-loader__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(85, 246, 255, 0.3);
+  border-top-color: rgba(255, 226, 139, 0.9);
+  transform: rotateX(70deg);
+  animation: app-loader-ring 1.8s linear infinite;
+}
+
+.app-loader__ring--delay {
+  inset: 15%;
+  border-color: rgba(241, 199, 91, 0.22);
+  border-bottom-color: rgba(85, 246, 255, 0.75);
+  animation-duration: 2.5s;
+  animation-direction: reverse;
+}
+
+.app-loader__ball {
+  position: relative;
+  width: clamp(110px, 29vw, 150px);
+  height: auto;
+  filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.55));
+  animation: app-loader-ball 2s linear infinite;
+}
+
+.app-loader__ball-shine {
+  position: absolute;
+  width: clamp(110px, 29vw, 150px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: linear-gradient(118deg, transparent 42%, rgba(255, 255, 255, 0.55) 50%, transparent 58%);
+  animation: app-loader-shine 2s ease-in-out infinite;
+}
+
+.app-loader__shadow {
+  position: absolute;
+  bottom: 4%;
+  width: clamp(94px, 25vw, 130px);
+  height: 16px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(ellipse, rgba(0, 0, 0, 0.62), transparent 72%);
+  filter: blur(5px);
+  animation: app-loader-shadow 2s ease-in-out infinite;
+}
+
+.app-loader__copy {
+  display: grid;
+  gap: 7px;
+  place-items: center;
+  text-align: center;
+}
+
+.app-loader__copy strong {
+  font-size: clamp(1.15rem, 4.6vw, 1.5rem);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.app-loader__copy span {
+  color: #f1c75b;
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.app-loader__bar {
+  position: relative;
+  display: block;
+  width: min(214px, 54vw);
+  height: 5px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.app-loader__bar i {
+  display: block;
+  width: 46%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #57f6ff, #ffe28b, #c78622);
+  box-shadow: 0 0 16px rgba(255, 226, 139, 0.42);
+  animation: app-loader-bar 1.15s ease-in-out infinite;
+}
+
+@keyframes app-loader-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes app-loader-glow {
+  from { opacity: 0.55; scale: 0.94; }
+  to { opacity: 1; scale: 1.06; }
+}
+
+@keyframes app-loader-ring {
+  from { transform: rotateX(70deg) rotateZ(0deg); }
+  to { transform: rotateX(70deg) rotateZ(360deg); }
+}
+
+/* El giro del fútbol: rotación 2D continua sobre el patrón de pentágonos. */
+@keyframes app-loader-ball {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes app-loader-shine {
+  0%, 100% { opacity: 0; transform: translateX(-32%); }
+  45% { opacity: 0.9; }
+  55% { opacity: 0.9; }
+  70% { opacity: 0; transform: translateX(32%); }
+}
+
+@keyframes app-loader-shadow {
+  0%, 100% { opacity: 0.5; scale: 0.88; }
+  50% { opacity: 0.78; scale: 1.06; }
+}
+
+@keyframes app-loader-bar {
+  0% { transform: translateX(-105%); }
+  55% { transform: translateX(55%); }
+  100% { transform: translateX(215%); }
+}
+
+/* --------------------------------------------------------------------------
+   3. Pantalla de error (app/error.tsx)
+   -------------------------------------------------------------------------- */
+
+.app-error {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 24px;
+  color: #e6edf7;
+  background: linear-gradient(180deg, #06192a 0%, #05070d 68%);
+}
+
+.app-error__card {
+  display: grid;
+  gap: 12px;
+  width: min(430px, 100%);
+  padding: clamp(22px, 6vw, 34px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  background: rgba(9, 15, 26, 0.9);
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.5);
+  text-align: center;
+  justify-items: center;
+}
+
+.app-error__badge {
+  color: #f1c75b;
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.app-error__card h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+
+.app-error__card p {
+  margin: 0;
+  color: #9fb0c7;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.app-error__digest {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #7f8ea4;
+  font-size: 0.68rem;
+  word-break: break-all;
+}
+
+.app-error__actions {
+  display: grid;
+  grid-auto-flow: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.app-error__actions button,
+.app-error__actions a {
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  text-decoration: none;
+  background: linear-gradient(135deg, #34d399, #22d3ee);
+  color: #04140d;
+}
+
+.app-error__actions a {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e6edf7;
+}
+
+/* --------------------------------------------------------------------------
+   4. Accesibilidad: menos movimiento
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  /* La presión se mantiene, pero sin desplazamiento: sólo brillo y contorno. */
+  button:not(:disabled):active,
+  a.button:not([aria-disabled="true"]):active,
+  label[role="button"]:active,
+  input[type="submit"]:not(:disabled):active,
+  input[type="button"]:not(:disabled):active,
+  [role="button"]:not([aria-disabled="true"]):active {
+    scale: 1;
+  }
+
+  .app-loader__glow,
+  .app-loader__ring,
+  .app-loader__ball,
+  .app-loader__ball-shine,
+  .app-loader__shadow {
+    animation: none;
+  }
+
+  /* Sin giro: la carga se comunica con un latido de opacidad. */
+  .app-loader__bar i {
+    width: 100%;
+    transform: none;
+    animation: app-loader-bar-calm 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes app-loader-bar-calm {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+/* ==========================================================================
+   5. Directorio de Profes (components/profes-panel.tsx)
+   ========================================================================== */
+
+.profes-console {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(16, 26, 42, 0.92), rgba(8, 12, 20, 0.92));
+}
+
+.profes-console__copy span {
+  display: block;
+  color: #f1c75b;
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.profes-console__copy strong {
+  display: block;
+  margin-top: 3px;
+  color: #ffffff;
+  font-size: 1.05rem;
+  font-weight: 900;
+}
+
+.profes-console__copy p {
+  margin: 5px 0 0;
+  color: #9fb0c7;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.profes-console > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 11px 16px;
+  border: 1px solid rgba(85, 246, 255, 0.4);
+  border-radius: 999px;
+  background: rgba(85, 246, 255, 0.1);
+  color: #bff4ff;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.profes-console__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.profes-console__stats article {
+  display: grid;
+  gap: 2px;
+  padding: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  text-align: center;
+}
+
+.profes-console__stats b {
+  color: #ffffff;
+  font-size: 0.98rem;
+  font-weight: 900;
+}
+
+.profes-console__stats small {
+  color: #64748b;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* --- Directorio ---------------------------------------------------------- */
+
+.profes-directory {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.profes-directory > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.profes-directory > header span {
+  display: block;
+  color: #e6edf7;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.profes-directory > header small {
+  color: #64748b;
+  font-size: 0.72rem;
+}
+
+.profes-directory > header strong {
+  color: #f1c75b;
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.profes-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+}
+
+.profe-card {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(16, 26, 42, 0.9), rgba(8, 12, 20, 0.92));
+}
+
+.profe-card > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.profe-card__avatar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(85, 246, 255, 0.28), rgba(241, 199, 91, 0.28));
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 900;
+}
+
+.profe-card > header div {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.profe-card > header strong {
+  color: #ffffff;
+  font-size: 0.94rem;
+  font-weight: 900;
+}
+
+.profe-card > header small {
+  color: #7dd3fc;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.profe-card__mine {
+  margin-left: auto;
+  padding: 3px 9px;
+  border: 1px solid rgba(52, 211, 153, 0.5);
+  border-radius: 999px;
+  background: rgba(52, 211, 153, 0.12);
+  color: #6ee7b7;
+  font-size: 0.58rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.profe-card__headline {
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.profe-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profe-card__meta li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #9fb0c7;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.profe-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.profe-card__actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #34d399, #22d3ee);
+  color: #04140d;
+  font-size: 0.76rem;
+  font-weight: 900;
+  text-decoration: none;
+}
+
+.profe-card__actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 13px;
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  border-radius: 999px;
+  background: rgba(248, 113, 113, 0.1);
+  color: #fca5a5;
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.profe-card__nochat {
+  color: #64748b;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+/* --- Estados ------------------------------------------------------------- */
+
+.profes-state {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  padding: 22px 16px;
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.02);
+  color: #9fb0c7;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.profes-state strong {
+  color: #e6edf7;
+  font-size: 0.9rem;
+  font-weight: 900;
+}
+
+.profes-state--warn {
+  border-color: rgba(241, 199, 91, 0.42);
+  background: rgba(241, 199, 91, 0.07);
+}
+
+.profes-state--warn button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 9px 15px;
+  border: 1px solid rgba(241, 199, 91, 0.45);
+  border-radius: 999px;
+  background: rgba(241, 199, 91, 0.12);
+  color: #f7d98a;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.profes-state__spin {
+  animation: profes-spin 0.8s linear infinite;
+}
+
+@keyframes profes-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* --- Publicar ------------------------------------------------------------ */
+
+.profes-publish {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(12, 20, 34, 0.94), rgba(8, 12, 20, 0.94));
+}
+
+.profes-publish__login {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  text-align: center;
+}
+
+.profes-publish__login strong {
+  display: block;
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 900;
+}
+
+.profes-publish__login span {
+  display: block;
+  margin-top: 3px;
+  color: #9fb0c7;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.profes-publish__login button {
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #34d399, #22d3ee);
+  color: #04140d;
+  font-size: 0.82rem;
+  font-weight: 900;
+}
+
+.profes-publish > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 13px 15px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #e6edf7;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.profes-publish > button span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.profes-publish > button small {
+  color: #f1c75b;
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.profes-publish__hint {
+  margin: 0;
+  color: #9fb0c7;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.profes-form {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+}
+
+.profes-form label {
+  display: grid;
+  gap: 5px;
+}
+
+.profes-form label > span {
+  color: #8ea0b8;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.profes-form input,
+.profes-form select {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 11px;
+  background: rgba(4, 8, 15, 0.72);
+  color: #e6edf7;
+  font-size: 0.84rem;
+}
+
+.profes-form input::placeholder {
+  color: #55637a;
+}
+
+.profes-form__actions {
+  display: grid;
+  gap: 8px;
+  grid-column: 1 / -1;
+}
+
+.profes-form__actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #34d399, #22d3ee);
+  color: #04140d;
+  font-size: 0.86rem;
+  font-weight: 900;
+}
+
+.profes-form__message {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(85, 246, 255, 0.32);
+  border-radius: 11px;
+  background: rgba(85, 246, 255, 0.08);
+  color: #bff4ff;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+@media (max-width: 560px) {
+  .profes-console__stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .profes-console__stats small {
+    font-size: 0.56rem;
+  }
+}
+
+/* ==========================================================================
+   6. Alta de cancha — banner de modo alta rápida
+   --------------------------------------------------------------------------
+   Reemplaza las clases utilitarias Tailwind que traía el marcado. Este proyecto
+   NO tiene Tailwind instalado (no está en package.json y globals.css no tiene
+   directivas @tailwind), así que esas clases no aplicaban ningún estilo y el
+   banner se veía como texto suelto.
+   ========================================================================== */
+
+.venue-register-panel__banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(52, 211, 153, 0.5);
+  border-radius: 14px;
+  background: rgba(6, 46, 32, 0.82);
+  color: #6ee7b7;
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.45;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.34);
+}
+
+.venue-register-panel__banner strong {
+  color: #a7f3d0;
+  font-weight: 900;
+}
+
+.venue-register-panel__banner-icon {
+  flex: 0 0 auto;
+  color: #34d399;
+  animation: venue-banner-nudge 1.5s ease-in-out infinite;
+}
+
+@keyframes venue-banner-nudge {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .venue-register-panel__banner-icon {
+    animation: none;
+  }
+}

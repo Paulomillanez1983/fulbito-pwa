@@ -36,6 +36,12 @@ export const roleCatalog: Record<AppRole, {
     consumes: ["Partidos asignados", "Planteles", "Historial de incidencias"],
     actions: ["Cargar marcador", "Registrar tarjetas", "Elegir MVP", "Enviar acta"]
   },
+  profesor: {
+    label: "Profesor",
+    headline: "Llena la cancha con tus clases",
+    consumes: ["Tus clases publicadas", "Consultas de alumnos", "Canchas donde dictas", "Tu perfil publico"],
+    actions: ["Publicar tu perfil", "Definir dias y horarios", "Elegir sede", "Recibir consultas por WhatsApp"]
+  },
   admin: {
     label: "Admin Fulbito",
     headline: "Opera la red completa",
