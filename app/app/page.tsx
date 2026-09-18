@@ -12,7 +12,7 @@ type AppPageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
-const appTabs = new Set(["home", "matches", "league", "squad", "venues"]);
+const appTabs = new Set(["home", "matches", "league", "squad", "venues", "professors"]);
 
 function firstParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
@@ -82,6 +82,13 @@ export default async function AppExperiencePage({ searchParams }: AppPageProps) 
   await connection();
   const data = await getArenaData({ joinCode, inviteCode, friendlyCode, teamCode: inviteTeamCode });
 
+  // Dueno de cancha: abrir directo en Canchas. Antes solo llegaba ahi si venia del
+  // alta (?start=venues); al abrir la app caia en Inicio y tenia que buscar la
+  // seccion a mano. Se resuelve en el servidor, donde ya estan las sedes y el
+  // usuario, y se respeta cualquier pestaña o destino pedido por parametro.
+  const ownsVenue = Boolean(data.user && data.venues.some((venue) => venue.owner_id === data.user?.id));
+  const resolvedInitialTab = initialTab ?? (ownsVenue && !startTarget ? "venues" : undefined);
+
   if (browserInfo.isInAppBrowser && !data.user) {
     return <ExternalBrowserGate initialInfo={browserInfo} nextTarget={currentAppHref} />;
   }
@@ -93,7 +100,7 @@ export default async function AppExperiencePage({ searchParams }: AppPageProps) 
       initialFullExperience={shouldStartFullExperience}
       initialFriendlyMatchId={initialFriendlyMatchId}
       initialMatchId={initialMatchId}
-      initialTab={initialTab}
+      initialTab={resolvedInitialTab}
       inviteCode={inviteCode}
       inviteTeamCode={inviteTeamCode}
       joinCode={joinCode}

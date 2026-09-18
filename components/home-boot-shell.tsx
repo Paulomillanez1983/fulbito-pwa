@@ -85,6 +85,9 @@ export function HomeBootShell({ configured }: HomeBootShellProps) {
         <a className="is-venue-tab" href="/app?start=venues">
           <span>Canchas</span>
         </a>
+        <a className="is-professors-tab" href="/app?tab=professors">
+          <span>Profes</span>
+        </a>
       </nav>
     </div>
   );

@@ -37764,3 +37764,42 @@ body:has(.arena-splash) {
     scroll-margin-bottom: max(124px, calc(env(safe-area-inset-bottom) + 116px));
   }
 }
+
+/* --- Pestana Profes: mismo tratamiento que la de Canchas, en violeta --- */
+.game-tabbar button.is-professors-tab,
+.game-tabbar a.is-professors-tab {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(155, 124, 255, .4);
+  background:
+    radial-gradient(circle at 50% 42%, rgba(155, 124, 255, .5) 0 12px, transparent 13px),
+    linear-gradient(180deg, rgba(155, 124, 255, .22) 0 2px, transparent 2px calc(100% - 2px)),
+    linear-gradient(90deg, rgba(52, 201, 255, .14) 0 2px, transparent 2px calc(100% - 2px)),
+    rgba(38, 26, 74, .82);
+  color: #ece4ff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .04), 0 0 18px rgba(155, 124, 255, .12);
+}
+
+.game-tabbar button.is-professors-tab svg,
+.game-tabbar a.is-professors-tab svg {
+  color: #f3edff;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .34));
+}
+
+.game-tabbar button.is-professors-tab span,
+.game-tabbar a.is-professors-tab span {
+  color: #f6f1ff;
+  font-weight: 950;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, .5);
+}
+
+.game-tabbar button.is-professors-tab.is-active,
+.game-tabbar a.is-professors-tab.is-active {
+  border-color: rgba(186, 165, 255, .75);
+  background:
+    radial-gradient(circle at 50% 42%, rgba(206, 190, 255, .62) 0 13px, transparent 14px),
+    linear-gradient(180deg, rgba(186, 165, 255, .3) 0 2px, transparent 2px calc(100% - 2px)),
+    linear-gradient(90deg, rgba(52, 201, 255, .2) 0 2px, transparent 2px calc(100% - 2px)),
+    rgba(52, 34, 102, .94);
+  box-shadow: 0 0 0 1px rgba(186, 165, 255, .2), 0 10px 26px rgba(84, 58, 182, .26), inset 0 0 24px rgba(255, 255, 255, .07);
+}

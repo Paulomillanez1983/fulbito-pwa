@@ -715,6 +715,37 @@ describe("professor actor parity with venues", () => {
     assert.match(arena, /\{ id: "professors", label: "Profes", icon: GraduationCap \}/);
   });
 
+  it("opens venue owners straight on the Canchas tab", () => {
+    // El dueno de sede caia en Inicio salvo que viniera del alta (?start=venues).
+    // Ahora el servidor lo manda directo a Canchas, sin una pestaña pedida.
+    const page = read("app/app/page.tsx");
+    assert.match(page, /const appTabs = new Set\(\["home", "matches", "league", "squad", "venues", "professors"\]\);/);
+    assert.match(page, /const ownsVenue = Boolean\(data\.user && data\.venues\.some\(\(venue\) => venue\.owner_id === data\.user\?\.id\)\);/);
+    assert.match(page, /const resolvedInitialTab = initialTab \?\? \(ownsVenue && !startTarget \? "venues" : undefined\);/);
+    assert.match(page, /initialTab=\{resolvedInitialTab\}/);
+    // Una pestaña pedida por parametro siempre gana sobre el default por rol.
+    assert.doesNotMatch(page, /initialTab=\{initialTab\}/);
+  });
+
+  it("keeps every tab bar showing the same tabs", () => {
+    // La barra vive en cuatro lugares: la app, dos estados de carga y la pantalla
+    // de inicio. Si una lista queda atras, el usuario ve 5 pestañas mientras carga
+    // y 6 despues. Este test las obliga a coincidir.
+    const app = read("components/arena-experience.tsx");
+    const loader = read("components/arena-experience-loader.tsx");
+    const boot = read("components/home-boot-shell.tsx");
+
+    assert.match(app, /\{ id: "professors", label: "Profes", icon: GraduationCap \}/);
+    assert.match(loader, /"Inicio", "Partidos", "Torneo", "Equipo", "Canchas", "Profes"/);
+    assert.match(loader, /\["Canchas", ""\],\s*\["Profes", ""\]/);
+    assert.match(loader, /onOpenFullExperience\?\.\("\/app\?tab=professors"\)/);
+    assert.match(boot, /<a className="is-professors-tab" href="\/app\?tab=professors">/);
+    assert.match(boot, /<span>Profes<\/span>/);
+    // Y la pestaña tiene identidad visual propia, como la de Canchas.
+    assert.match(read("app/globals.css"), /\.game-tabbar button\.is-professors-tab,/);
+    assert.match(read("app/globals.css"), /\.game-tabbar button\.is-professors-tab\.is-active,/);
+  });
+
   it("keeps the bottom tab bar on one row no matter how many tabs exist", () => {
     // `repeat(5, 1fr)` con una sexta pestaña la mandaba a una segunda fila
     // implicita que, siendo la barra position fixed, crecia hacia abajo y quedaba

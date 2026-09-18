@@ -121,8 +121,13 @@ function ArenaLoadingShell() {
         </section>
       </main>
       <nav className="game-tabbar" aria-label="Navegacion principal">
-        {["Inicio", "Partidos", "Torneo", "Equipo", "Canchas"].map((label) => (
-          <button className={label === "Canchas" ? "is-venue-tab" : ""} disabled key={label} type="button">
+        {["Inicio", "Partidos", "Torneo", "Equipo", "Canchas", "Profes"].map((label) => (
+          <button
+            className={label === "Canchas" ? "is-venue-tab" : label === "Profes" ? "is-professors-tab" : ""}
+            disabled
+            key={label}
+            type="button"
+          >
             <span>{label}</span>
           </button>
         ))}
@@ -192,12 +197,13 @@ function ArenaBootShell({
           ["Partidos", ""],
           ["Torneo", ""],
           ["Equipo", ""],
-          ["Canchas", ""]
+          ["Canchas", ""],
+          ["Profes", ""]
         ].map(([label, cls]) => (
           <button
-            className={`${cls} ${label === "Canchas" ? "is-venue-tab" : ""}`.trim()}
+            className={`${cls} ${label === "Canchas" ? "is-venue-tab" : label === "Profes" ? "is-professors-tab" : ""}`.trim()}
             key={label}
-            onClick={() => label === "Canchas" ? onOpenFullExperience?.("/app?start=venues") : label === "Inicio" ? undefined : onStartGoogleLogin?.(label === "Torneo" ? "/app?start=tournament#pro" : label === "Equipo" ? "/app?start=squad" : "/app", label === "Torneo" ? "organizer" : label === "Equipo" ? "captain" : "player")}
+            onClick={() => label === "Canchas" ? onOpenFullExperience?.("/app?start=venues") : label === "Profes" ? onOpenFullExperience?.("/app?tab=professors") : label === "Inicio" ? undefined : onStartGoogleLogin?.(label === "Torneo" ? "/app?start=tournament#pro" : label === "Equipo" ? "/app?start=squad" : "/app", label === "Torneo" ? "organizer" : label === "Equipo" ? "captain" : "player")}
             type="button"
           >
             <span>{label}</span>
