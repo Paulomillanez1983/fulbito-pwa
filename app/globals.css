@@ -37855,6 +37855,24 @@ body:has(.arena-splash) {
   }
 }
 
+/* --- Estado del envio de emails en telefono ---
+   Se apila: el boton de prueba pasa abajo y ocupa el ancho completo, que es como
+   se usa el panel desde el celular. Va antes del bloque blindado de la barra de
+   pestañas y con !important (igual que el resto de los ajustes de celular),
+   porque las reglas de escritorio de este bloque se declaran mas abajo en el
+   archivo y si no ganarian por orden. */
+@media (max-width: 760px) {
+  .admin-email-delivery {
+    grid-template-columns: auto minmax(0, 1fr) !important;
+    align-items: flex-start !important;
+  }
+
+  .admin-email-delivery > button {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+}
+
 /* --- Barra de pestañas: una sola fila, blindado ---
    La barra tiene 6 pestañas y ya no queda ninguna regla que fije la cantidad de
    columnas. Estos overrides van al final del archivo (ganan el empate de
@@ -38103,3 +38121,388 @@ body:has(.arena-splash) {
 .admin-email-toggle > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .admin-email-toggle strong { color: var(--ink); font-size: .86rem; }
 .admin-email-toggle small { color: var(--muted); font-size: .74rem; line-height: 1.4; overflow-wrap: anywhere; }
+
+/* Estado del envio. El panel muestra el remitente real que va a ver el
+   destinatario y, si falta la credencial, el nombre exacto de la variable que
+   hay que cargar en Vercel. Antes esto no existia y el admin no sabia por que
+   los mails no salian. */
+.admin-email-delivery {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-strong);
+}
+
+.admin-email-delivery > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.admin-email-delivery strong { color: var(--ink); font-size: .9rem; }
+.admin-email-delivery small { color: var(--muted); font-size: .76rem; line-height: 1.45; overflow-wrap: anywhere; }
+.admin-email-delivery small b { color: var(--ink); }
+.admin-email-delivery code {
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .08);
+  color: var(--ink);
+  font-size: .72rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-email-delivery.is-ready { border-color: rgba(66, 230, 140, .4); background: rgba(66, 230, 140, .08); }
+.admin-email-delivery.is-ready > svg { color: var(--green); }
+.admin-email-delivery.is-missing { border-color: rgba(241, 199, 91, .45); background: rgba(241, 199, 91, .1); }
+.admin-email-delivery.is-missing > svg { color: var(--gold); }
+
+.admin-email-delivery > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 13px;
+  border: 1px solid rgba(66, 230, 140, .45);
+  border-radius: 999px;
+  background: rgba(66, 230, 140, .14);
+  color: var(--green);
+  font-size: .78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-email-delivery > button:disabled { opacity: .55; cursor: not-allowed; }
+
+/* Reintento de lo que quedo pendiente: mismo peso visual, sin competir con el
+   boton principal de enviar. */
+.admin-email-generate.is-secondary {
+  margin-top: 8px;
+  border-color: var(--line);
+  background: var(--panel-strong);
+  color: var(--ink);
+}
+
+.admin-notice.is-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  border-color: rgba(255, 118, 118, .45);
+  background: rgba(255, 118, 118, .1);
+  color: #ff9b9b;
+}
+
+.admin-email-messages__subject em {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(241, 199, 91, .45);
+  background: rgba(241, 199, 91, .12);
+  color: var(--gold);
+  font-size: .68rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.admin-email-messages__subject em.is-sent {
+  border-color: rgba(66, 230, 140, .45);
+  background: rgba(66, 230, 140, .12);
+  color: var(--green);
+}
+
+.admin-email-messages__subject em.is-failed {
+  border-color: rgba(255, 118, 118, .45);
+  background: rgba(255, 118, 118, .12);
+  color: #ff9b9b;
+}
+
+.admin-email-messages__error {
+  display: block;
+  margin-top: 4px;
+  color: #ff9b9b;
+  font-size: .72rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* --- Alta de profesor: tarjeta de arranque + flujo guiado ---
+   Antes era un panel plegable con una flechita que escondia un formulario largo.
+   Ahora es una tarjeta que invita a empezar y un flujo de 3 pasos con progreso,
+   opciones táctiles y vista previa en vivo. */
+
+.professor-start-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid rgba(186, 165, 255, .32);
+  border-radius: var(--radius);
+  background: linear-gradient(160deg, rgba(155, 124, 255, .16), rgba(5, 7, 13, .86));
+}
+
+.professor-start-card.is-open {
+  background: var(--panel);
+  border-color: var(--line);
+}
+
+.professor-start-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: rgba(155, 124, 255, .2);
+  color: #cbb6ff;
+}
+
+.professor-start-card > strong { color: var(--ink); font-size: 1.1rem; }
+.professor-start-card > p { margin: 0; color: var(--muted); font-size: .84rem; line-height: 1.45; }
+
+.professor-start-card__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  width: 100%;
+}
+
+.professor-start-card__steps li { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+.professor-start-card__steps li > b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border-radius: 50%;
+  background: rgba(155, 124, 255, .18);
+  color: #cbb6ff;
+  font-size: .74rem;
+}
+
+.professor-start-card__steps li > div { display: flex; flex-direction: column; min-width: 0; }
+.professor-start-card__steps strong { color: var(--ink); font-size: .84rem; }
+.professor-start-card__steps small { color: var(--muted); font-size: .74rem; overflow-wrap: anywhere; }
+
+.professor-start-card__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 4px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--violet), var(--cyan));
+  color: #05070d;
+  font-size: .94rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.professor-start-card__close {
+  align-self: flex-start;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: .78rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Flujo de 3 pasos */
+.professor-flow { position: relative; }
+
+.professor-flow__bar {
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .08);
+  overflow: hidden;
+}
+
+.professor-flow__bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--violet), var(--cyan));
+  transition: width .25s ease;
+}
+
+.professor-flow__steps { display: flex; gap: 6px; }
+
+.professor-flow__steps button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-strong);
+  color: var(--muted);
+  font-size: .74rem;
+  cursor: pointer;
+}
+
+.professor-flow__steps button > b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .08);
+  font-size: .68rem;
+}
+
+.professor-flow__steps button > span { min-width: 0; overflow-wrap: anywhere; text-align: left; }
+.professor-flow__steps button.is-done > b { background: rgba(66, 230, 140, .2); color: var(--green); }
+.professor-flow__steps button.is-current { border-color: rgba(155, 124, 255, .55); background: rgba(155, 124, 255, .14); color: var(--ink); }
+
+.professor-flow__panel { display: flex; flex-direction: column; gap: 8px; }
+
+.professor-flow__panel h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 2px 0 0;
+  color: var(--ink);
+  font-size: .92rem;
+}
+
+.professor-flow__panel h3 small { color: var(--muted); font-size: .72rem; font-weight: 400; }
+
+.professor-flow__disciplines {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.professor-flow__disciplines button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-strong);
+  color: var(--muted);
+  font-size: .84rem;
+  cursor: pointer;
+}
+
+.professor-flow__disciplines button.is-active {
+  border-color: rgba(155, 124, 255, .55);
+  background: rgba(155, 124, 255, .16);
+  color: var(--ink);
+}
+
+.professor-flow__nav { display: flex; gap: 8px; }
+
+.professor-flow__nav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 1 0;
+  min-height: 46px;
+  padding: 12px 14px;
+  border: 1px solid rgba(52, 201, 255, .4);
+  border-radius: var(--radius);
+  background: var(--panel-strong);
+  color: var(--cyan);
+  font-size: .88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.professor-flow__nav button.is-ghost { flex: 0 0 auto; border-color: var(--line); color: var(--muted); }
+.professor-flow__nav button:disabled { opacity: .5; cursor: not-allowed; }
+.professor-flow__nav .professor-register-submit { border: 0; color: #05070d; }
+
+.professor-flow__hint { color: var(--muted); font-size: .74rem; }
+
+.professor-preview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 14px;
+  border: 1px dashed rgba(155, 124, 255, .45);
+  border-radius: var(--radius);
+  background: rgba(155, 124, 255, .07);
+}
+
+.professor-preview-card > span { display: inline-flex; align-items: center; gap: 5px; color: #cbb6ff; font-size: .72rem; }
+.professor-preview-card > strong { color: var(--ink); font-size: 1rem; overflow-wrap: anywhere; }
+.professor-preview-card > small { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: .76rem; }
+.professor-preview-card > div { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.professor-preview-card > div em {
+  padding: 3px 9px;
+  border: 1px solid rgba(52, 201, 255, .35);
+  border-radius: 999px;
+  color: var(--cyan);
+  font-size: .7rem;
+  font-style: normal;
+}
+
+.professor-preview-card > p { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.45; overflow-wrap: anywhere; }
+.professor-preview-card > footer { color: var(--green); font-size: .74rem; }
+
+/* --- Alta de cancha: lo esencial primero, el resto opcional ---
+   El formulario pedia nombre + domicilio + WhatsApp + horarios + superficies +
+   precios + fotos de una sola tirada. Ahora pide dos datos, sugiere el barrio con
+   los que ya existen, muestra como queda publicada y esconde el resto. */
+.venue-quick-form { display: flex; flex-direction: column; gap: 9px; }
+
+.venue-quick-form > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.venue-quick-form > header strong { color: var(--ink); font-size: .9rem; }
+.venue-quick-form > header small { color: var(--green); font-size: .74rem; }
+
+.venue-quick-form__more {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-strong);
+}
+
+.venue-quick-form__more > summary { color: var(--muted); font-size: .8rem; cursor: pointer; }
+.venue-quick-form__more > small { color: var(--muted); font-size: .72rem; line-height: 1.4; overflow-wrap: anywhere; }
+
+.venue-preview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border: 1px dashed rgba(52, 201, 255, .4);
+  border-radius: var(--radius);
+  background: rgba(52, 201, 255, .06);
+}
+
+.venue-preview-card > span { color: var(--cyan); font-size: .72rem; }
+.venue-preview-card > strong { color: var(--ink); font-size: .98rem; overflow-wrap: anywhere; }
+.venue-preview-card > small { color: var(--muted); font-size: .76rem; overflow-wrap: anywhere; }
+.venue-preview-card > em { color: var(--green); font-size: .74rem; font-style: normal; }

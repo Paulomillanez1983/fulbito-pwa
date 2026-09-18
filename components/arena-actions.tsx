@@ -769,18 +769,26 @@ export function ArenaActions({
     : "";
   const venueProPlan = mergePaymentPlans(data.billingPlans, data.billingPromotions).find((plan) => plan.code === "featured_venue");
   const venueFounderPromotion = venueProPlan?.amount === 0 ? venueProPlan.promotion : null;
+  // Sugerencias de barrio con datos reales: los barrios donde ya hay canchas.
+  // Es lo que hace que el alta sea predictiva en vez de un campo en blanco.
+  const venueNeighborhoodSuggestions = Array.from(
+    new Set((data.venues ?? []).map((venue) => venue.neighborhood).filter(Boolean))
+  ).sort((a, b) => a.localeCompare(b)).slice(0, 12);
+
   const venueMonthlyAmount = venueProPlan?.amount ?? 0;
   const venueAnnualAmount = venueMonthlyAmount > 0 ? venueMonthlyAmount * 11 : 0;
   const venueSelectedAmount = venueBillingPeriod === "annual" && venueMonthlyAmount > 0 ? venueAnnualAmount : venueMonthlyAmount;
   const venueProofRequired = venueMode === "pro" && venueSelectedAmount > 0;
+  // El domicilio dejo de ser obligatorio: es lo mas costoso de completar en el
+  // celular y la sede se publica igual (la columna ya guarda "Barrio sin cargar"
+  // y el dueno puede sumarlo despues desde su panel). Con nombre y WhatsApp basta.
   const venueCanSubmit = Boolean(
     venueDraft.name.trim() &&
-    venueDraft.address.trim() &&
     normalizeVenuePhoneForCountry(venuePhoneCountryIso, venueDraft.phone) &&
     (venueMode === "simple" || !venueProofRequired || venueProofReady)
   );
-  const venueSubmitDisabledLabel = !venueDraft.name.trim() || !venueDraft.address.trim() || !normalizeVenuePhoneForCountry(venuePhoneCountryIso, venueDraft.phone)
-    ? "Agrega nombre, domicilio y WhatsApp"
+  const venueSubmitDisabledLabel = !venueDraft.name.trim() || !normalizeVenuePhoneForCountry(venuePhoneCountryIso, venueDraft.phone)
+    ? "Agrega nombre y WhatsApp"
     : venueMode === "pro" && venueProofRequired && !venueProofReady
       ? "Adjunta el comprobante de Cancha Pro"
       : "Revisa los datos de la sede";
@@ -1606,16 +1614,33 @@ export function ArenaActions({
               ))}
             </div>
           </section>
-          <div className="venue-form-grid">
+          <section className="venue-quick-form" aria-label="Datos de la cancha">
+            <header>
+              <strong>Lo esencial</strong>
+              <small>{venueCanSubmit ? "Listo para publicar" : "Con nombre y WhatsApp ya alcanza"}</small>
+            </header>
             <input aria-label="Nombre de la cancha" autoComplete="organization" name="venueName" onChange={(event) => updateVenueDraft("name", event.target.value)} placeholder="Nombre de la cancha" required value={venueDraft.name} />
-            <input aria-label="Domicilio de la cancha" autoComplete="street-address" name="venueAddress" onChange={(event) => updateVenueDraft("address", event.target.value)} placeholder="Domicilio de la cancha" required value={venueDraft.address} />
-            <input aria-label="Barrio o zona" autoComplete="address-level3" name="venueNeighborhood" placeholder="Barrio o zona (opcional)" />
+            <input aria-label="Barrio o zona" autoComplete="address-level3" list="venue-neighborhood-options" name="venueNeighborhood" placeholder="Barrio o zona (te sugerimos los que ya usan)" />
+            <datalist id="venue-neighborhood-options">
+              {venueNeighborhoodSuggestions.map((option) => <option key={option} value={option} />)}
+            </datalist>
             <div className="venue-phone-input">
               <FlagCountrySelect name="phoneCountryIso" value={venuePhoneCountryIso} onChange={setVenuePhoneCountryIso} />
               <input aria-label="Numero de WhatsApp" autoComplete="tel-national" name="venuePhoneNational" inputMode="tel" onChange={(event) => updateVenueDraft("phone", event.target.value)} placeholder={`WhatsApp ${selectedPhoneCountry.placeholder}`} required value={venueDraft.phone} />
               <small>Fulbito arma el prefijo {selectedPhoneCountry.dialCode}. En Argentina podes escribirlo con o sin 9.</small>
             </div>
-          </div>
+            <details className="venue-quick-form__more">
+              <summary>Sumar el domicilio exacto (opcional)</summary>
+              <input aria-label="Domicilio de la cancha" autoComplete="street-address" name="venueAddress" onChange={(event) => updateVenueDraft("address", event.target.value)} placeholder="Calle y numero" value={venueDraft.address} />
+              <small>Si lo dejas vacio la cancha igual se publica: el domicilio lo podes sumar despues desde tu panel.</small>
+            </details>
+            <article className="venue-preview-card" aria-live="polite">
+              <span>Asi va a aparecer en Canchas</span>
+              <strong>{venueDraft.name.trim() || "Tu cancha"}</strong>
+              <small>{venueDraft.address.trim() || "Domicilio a completar cuando quieras"}</small>
+              <em>{normalizeVenuePhoneForCountry(venuePhoneCountryIso, venueDraft.phone) ? "WhatsApp listo para que te escriban" : "Falta tu WhatsApp"}</em>
+            </article>
+          </section>
           {venueMode === "pro" && venueProPlan ? (
             <section className="venue-pro-inline">
               <div className="venue-pro-inline__headline">

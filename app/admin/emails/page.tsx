@@ -79,6 +79,7 @@ export default async function AdminEmailsPage() {
 
   return (
     <AdminEmailsPanel
+      adminEmail={user.email ?? ""}
       adminId={user.id}
       campaigns={(campaignsResult.data ?? []) as EmailCampaign[]}
       recipients={recipients}

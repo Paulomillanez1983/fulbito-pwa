@@ -710,6 +710,14 @@ describe("professor actor parity with venues", () => {
     // El alta entra en revision y suma el rol sin exigirlo de antemano.
     assert.match(screen, /status: "pending_pro"/);
     assert.match(screen, /role: "professor"/);
+    // El alta de profesor es un flujo guiado, ya no un panel plegable con flechita.
+    assert.match(screen, /const professorFlowSteps = \[/);
+    assert.match(screen, /className="professor-start-card__cta"/);
+    assert.match(screen, /className="professor-preview-card"/);
+    assert.match(screen, /list="professor-neighborhood-options"/);
+    assert.match(screen, /neighborhoods=\{neighborhoodSuggestions\}/);
+    assert.doesNotMatch(screen, /ChevronDown/);
+    assert.doesNotMatch(screen, /professor-register-panel/);
     assert.match(arena, /from "@\/components\/professors-screen"/);
     assert.match(arena, /professors: renderProfessors/);
     assert.match(arena, /\{ id: "professors", label: "Profes", icon: GraduationCap \}/);
@@ -863,6 +871,23 @@ describe("professor actor parity with venues", () => {
 
     // Y queda enlazado desde la navegacion del admin.
     assert.match(shell, /\{ href: "\/admin\/emails", label: "Emails", meta: "Mensajes y promos", Icon: Mail \}/);
+  });
+
+  it("keeps the venue signup short and predictive, without a mandatory address", () => {
+    const actions = read("components/arena-actions.tsx");
+    // El domicilio dejo de bloquear el alta: es lo mas costoso de completar en el celular.
+    assert.match(actions, /const venueCanSubmit = Boolean\([\s\S]{0,200}venueDraft\.name\.trim\(\) &&[\s\S]{0,200}normalizeVenuePhoneForCountry/);
+    assert.doesNotMatch(actions, /venueCanSubmit = Boolean\([\s\S]{0,140}venueDraft\.address\.trim\(\)/);
+    assert.match(actions, /\? "Agrega nombre y WhatsApp"/);
+    // Sugerencias de barrio con datos reales de las canchas que ya existen.
+    assert.match(actions, /const venueNeighborhoodSuggestions = Array\.from\(/);
+    assert.match(actions, /list="venue-neighborhood-options"/);
+    // Vista previa en vivo de como queda publicada.
+    assert.match(actions, /className="venue-preview-card"/);
+    // Y el domicilio pasa a un bloque opcional, explicado.
+    assert.match(actions, /Sumar el domicilio exacto \(opcional\)/);
+    assert.match(read("app/globals.css"), /\.venue-quick-form \{/);
+    assert.match(read("app/globals.css"), /\.venue-preview-card \{/);
   });
 
   it("keeps the bottom tab bar on one row no matter how many tabs exist", () => {

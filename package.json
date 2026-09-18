@@ -8,7 +8,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test:security": "node --test tests/security/source-invariants.test.mjs tests/security/browser-auth-routing.test.mjs",
+    "test:security": "node --test tests/security/source-invariants.test.mjs tests/security/browser-auth-routing.test.mjs tests/security/email-delivery.test.mjs",
     "test:e2e": "playwright test",
     "test:e2e:mobile": "playwright test --project=mobile-chrome",
     "qa:check": "npm run typecheck && npm run test:security && npm run test:e2e"
@@ -29,6 +29,7 @@
     "lucide-react": "1.17.0",
     "maplibre-gl": "^5.24.0",
     "next": "16.2.7",
+    "nodemailer": "^10.0.10",
     "react": "19.2.7",
     "react-dom": "19.2.7",
     "sharp": "^0.34.5",

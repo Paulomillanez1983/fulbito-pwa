@@ -56,6 +56,9 @@ export type EmailCampaignMessage = {
   subject: string;
   body: string;
   status: string;
+  /** Motivo en castellano cuando el envio falla: lo escribe el servidor. */
+  error?: string | null;
+  sent_at?: string | null;
 };
 
 export function audienceLabel(id: string) {

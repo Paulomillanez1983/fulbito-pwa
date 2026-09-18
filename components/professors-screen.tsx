@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { ChevronDown, GraduationCap, MapPin, MessageCircle, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, GraduationCap, MapPin, MessageCircle, Search, Sparkles } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { composeInternationalPhone, getPhoneCountry, southAmericanPhoneCountries } from "@/lib/venue-options";
 import type { SouthAmericanPhoneCountryIso } from "@/lib/venue-options";
@@ -75,29 +75,38 @@ function ProfessorCard({ professor }: { professor: PublicProfessor }) {
 
 function ProfessorsRegisterPanel({ children, open, onToggle }: { children: ReactNode; open: boolean; onToggle: () => void }) {
   return (
-    <section className={`professor-register-panel ${open ? "is-open" : "is-collapsed"}`}>
-      <button aria-expanded={open} onClick={onToggle} type="button">
-        <span>
-          <GraduationCap size={18} />
-          Anotarme como profesor
-        </span>
-        <ChevronDown className={open ? "is-open" : ""} size={18} />
-      </button>
-      {open ? children : (
-        <div className="professor-register-panel__preview">
-          <p>Publica tu perfil de profesor gratis. Fulbito valida los datos y te habilita para crear torneos sin pagar.</p>
-          <ol>
-            <li><b>1</b><span>Nombre, barrio y WhatsApp</span></li>
-            <li><b>2</b><span>Disciplinas que ensenas</span></li>
-            <li><b>3</b><span>Validacion de Fulbito</span></li>
+    <section className={`professor-start-card ${open ? "is-open" : ""}`}>
+      {open ? (
+        <>
+          {children}
+          <button className="professor-start-card__close" onClick={onToggle} type="button">Cerrar</button>
+        </>
+      ) : (
+        <>
+          <span className="professor-start-card__icon"><GraduationCap size={24} /></span>
+          <strong>Anotate como profesor</strong>
+          <p>Publicá tu perfil gratis, aparecé en el directorio y, con Professor PRO, creá torneos sin pagar.</p>
+          <ol className="professor-start-card__steps">
+            <li><b>1</b><div><strong>Quien sos</strong><small>Nombre, barrio y WhatsApp</small></div></li>
+            <li><b>2</b><div><strong>Que ensenas</strong><small>Disciplinas y presentacion</small></div></li>
+            <li><b>3</b><div><strong>Listo</strong><small>Fulbito valida y publica</small></div></li>
           </ol>
-        </div>
+          <button className="professor-start-card__cta" onClick={onToggle} type="button">
+            Empezar<ArrowRight size={16} />
+          </button>
+        </>
       )}
     </section>
   );
 }
 
-function ProfessorRegisterForm({ onRegistered, userId }: { onRegistered: () => void; userId: string }) {
+const professorFlowSteps = [
+  { title: "Quien sos" },
+  { title: "Que ensenas" },
+  { title: "Publicar" }
+];
+
+function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { neighborhoods?: string[]; onRegistered: () => void; userId: string }) {
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const [disciplines, setDisciplines] = useState<string[]>(["futbol"]);
   const [phoneCountryIso, setPhoneCountryIso] = useState<SouthAmericanPhoneCountryIso>(southAmericanPhoneCountries[0].iso);
@@ -109,9 +118,14 @@ function ProfessorRegisterForm({ onRegistered, userId }: { onRegistered: () => v
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const [done, setDone] = useState(false);
+  // Flujo guiado en 3 pasos en vez de un formulario largo de una sola tirada.
+  const [step, setStep] = useState(0);
 
   const selectedPhoneCountry = getPhoneCountry(phoneCountryIso);
   const formReady = Boolean(name.trim() && neighborhood.trim() && phoneNational.trim() && disciplines.length);
+  const identityReady = Boolean(name.trim() && neighborhood.trim() && phoneNational.trim());
+  const stepDone = [identityReady, disciplines.length > 0, formReady];
+  const currentStepReady = stepDone[step];
 
   function toggleDiscipline(value: string) {
     setDisciplines((current) => current.includes(value)
@@ -172,41 +186,117 @@ function ProfessorRegisterForm({ onRegistered, userId }: { onRegistered: () => v
   }
 
   return (
-    <form className="creator-form" onSubmit={submit}>
-      <input onChange={(event) => setName(event.target.value)} placeholder="Nombre y apellido del profesor" required value={name} />
-      <input onChange={(event) => setNeighborhood(event.target.value)} placeholder="Barrio donde das las clases" required value={neighborhood} />
-      <div className="venue-phone-input">
-        <FlagCountrySelect name="phoneCountryIso" onChange={setPhoneCountryIso} value={phoneCountryIso} />
-        <input
-          inputMode="tel"
-          onChange={(event) => setPhoneNational(event.target.value)}
-          placeholder={`WhatsApp ${selectedPhoneCountry.placeholder}`}
-          required
-          value={phoneNational}
-        />
-        <small>Fulbito guarda {selectedPhoneCountry.dialCode} automaticamente.</small>
+    <form className="creator-form professor-flow" onSubmit={submit}>
+      <div className="professor-flow__bar" aria-hidden="true">
+        <i style={{ width: `${((step + 1) / professorFlowSteps.length) * 100}%` }} />
       </div>
-      <section className="venue-surface-panel venue-surface-panel--compact" aria-label="Disciplinas del profesor">
-        <span>Disciplinas que ensenas</span>
-        <div className="venue-surface-options">
-          {disciplineOptions.map((option) => (
-            <button
-              aria-pressed={disciplines.includes(option)}
-              className={disciplines.includes(option) ? "is-active" : ""}
-              key={option}
-              onClick={() => toggleDiscipline(option)}
-              type="button"
-            >
-              <strong>{disciplineLabel(option)}</strong>
-            </button>
-          ))}
-        </div>
-      </section>
-      <input onChange={(event) => setInstagramUrl(event.target.value)} placeholder="Instagram del profesor (opcional)" value={instagramUrl} />
-      <input onChange={(event) => setBio(event.target.value)} placeholder="Que ensenas, para quien y donde (opcional)" value={bio} />
-      <button className="professor-register-submit" disabled={!formReady || pending} type="submit">
-        {pending ? "Enviando..." : "Publicar mi perfil de profesor"}
-      </button>
+
+      <nav className="professor-flow__steps" aria-label="Pasos del alta">
+        {professorFlowSteps.map((item, index) => (
+          <button
+            aria-current={index === step ? "step" : undefined}
+            className={index === step ? "is-current" : stepDone[index] ? "is-done" : ""}
+            key={item.title}
+            onClick={() => (index < step || stepDone[step]) && setStep(index)}
+            type="button"
+          >
+            <b>{stepDone[index] && index !== step ? <Check size={12} /> : index + 1}</b>
+            <span>{item.title}</span>
+          </button>
+        ))}
+      </nav>
+
+      {step === 0 ? (
+        <section className="professor-flow__panel" aria-label="Quien sos">
+          <h3>Quien sos</h3>
+          <input autoComplete="name" onChange={(event) => setName(event.target.value)} placeholder="Nombre y apellido del profesor" value={name} />
+          <input
+            autoComplete="address-level3"
+            list="professor-neighborhood-options"
+            onChange={(event) => setNeighborhood(event.target.value)}
+            placeholder="Barrio donde das las clases"
+            value={neighborhood}
+          />
+          <datalist id="professor-neighborhood-options">
+            {neighborhoods.map((option) => <option key={option} value={option} />)}
+          </datalist>
+          <div className="venue-phone-input">
+            <FlagCountrySelect name="phoneCountryIso" onChange={setPhoneCountryIso} value={phoneCountryIso} />
+            <input
+              autoComplete="tel-national"
+              inputMode="tel"
+              onChange={(event) => setPhoneNational(event.target.value)}
+              placeholder={`WhatsApp ${selectedPhoneCountry.placeholder}`}
+              value={phoneNational}
+            />
+            <small>Fulbito guarda {selectedPhoneCountry.dialCode} automaticamente.</small>
+          </div>
+        </section>
+      ) : null}
+
+      {step === 1 ? (
+        <section className="professor-flow__panel" aria-label="Que ensenas">
+          <h3>Que ensenas<small>{disciplines.length} elegida(s)</small></h3>
+          <div className="professor-flow__disciplines">
+            {disciplineOptions.map((option) => (
+              <button
+                aria-pressed={disciplines.includes(option)}
+                className={disciplines.includes(option) ? "is-active" : ""}
+                key={option}
+                onClick={() => toggleDiscipline(option)}
+                type="button"
+              >
+                <strong>{disciplineLabel(option)}</strong>
+                {disciplines.includes(option) ? <Check size={13} /> : null}
+              </button>
+            ))}
+          </div>
+          <textarea
+            onChange={(event) => setBio(event.target.value)}
+            placeholder="Contá en una linea para quien son tus clases (opcional)"
+            rows={3}
+            value={bio}
+          />
+        </section>
+      ) : null}
+
+      {step === 2 ? (
+        <section className="professor-flow__panel" aria-label="Como te encuentran">
+          <h3>Como te encuentran</h3>
+          <input onChange={(event) => setInstagramUrl(event.target.value)} placeholder="Instagram del profesor (opcional)" value={instagramUrl} />
+          <article className="professor-preview-card">
+            <span><Sparkles size={13} />Asi te van a ver</span>
+            <strong>{name.trim() || "Tu nombre"}</strong>
+            <small><MapPin size={12} />{neighborhood.trim() || "Tu barrio"}</small>
+            <div>{disciplines.map((discipline) => <em key={discipline}>{disciplineLabel(discipline)}</em>)}</div>
+            {bio.trim() ? <p>{bio.trim()}</p> : null}
+            <footer>{phoneNational.trim() ? "WhatsApp listo para que te escriban" : "Falta tu WhatsApp"}</footer>
+          </article>
+        </section>
+      ) : null}
+
+      <div className="professor-flow__nav">
+        {step > 0 ? (
+          <button className="is-ghost" onClick={() => setStep((current) => current - 1)} type="button">
+            <ArrowLeft size={15} />Volver
+          </button>
+        ) : null}
+        {step < professorFlowSteps.length - 1 ? (
+          <button disabled={!currentStepReady} onClick={() => setStep((current) => current + 1)} type="button">
+            Siguiente<ArrowRight size={15} />
+          </button>
+        ) : (
+          <button className="professor-register-submit" disabled={!formReady || pending} type="submit">
+            {pending ? "Enviando..." : "Publicar mi perfil"}
+          </button>
+        )}
+      </div>
+
+      {!currentStepReady && step < professorFlowSteps.length - 1 ? (
+        <small className="professor-flow__hint">
+          {step === 0 ? "Completa nombre, barrio y WhatsApp para seguir." : "Elegí al menos una disciplina."}
+        </small>
+      ) : null}
       {message ? <p className="professor-register-message">{message}</p> : null}
     </form>
   );
@@ -264,6 +354,10 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
   }, [userId, supabase]);
 
   const pendingOwn = ownProfessors.filter((professor) => professor.status !== "verified");
+  // Sugerencias de barrio con datos reales: los que ya usan otros profesores.
+  const neighborhoodSuggestions = Array.from(
+    new Set(professors.map((professor) => professor.neighborhood).filter(Boolean))
+  ).sort((a, b) => a.localeCompare(b)).slice(0, 12);
 
   const filtered = professors.filter((professor) => {
     const matchesDiscipline = !disciplineFilter || (professor.disciplines ?? []).includes(disciplineFilter);
@@ -294,7 +388,7 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
 
       <ProfessorsRegisterPanel onToggle={() => setShowForm((current) => !current)} open={showForm}>
         {userId ? (
-          <ProfessorRegisterForm onRegistered={loadProfessors} userId={userId} />
+          <ProfessorRegisterForm neighborhoods={neighborhoodSuggestions} onRegistered={loadProfessors} userId={userId} />
         ) : (
           <p className="professor-register-message">Entra con tu cuenta de Google para anotarte como profesor.</p>
         )}
