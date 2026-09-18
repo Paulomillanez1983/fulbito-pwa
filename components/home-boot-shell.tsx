@@ -66,6 +66,10 @@ export function HomeBootShell({ configured }: HomeBootShellProps) {
               <span className="hero-field-button__surface" aria-hidden="true" />
               <span className="hero-field-button__label">Canchas</span>
             </a>
+            <a className="hero-field-button hero-field-button--professors" href="/app?tab=professors">
+              <span className="hero-field-button__surface" aria-hidden="true" />
+              <span className="hero-field-button__label">Profes</span>
+            </a>
           </div>
         </section>
       </main>

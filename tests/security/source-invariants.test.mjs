@@ -746,6 +746,24 @@ describe("professor actor parity with venues", () => {
     assert.match(read("app/globals.css"), /\.game-tabbar button\.is-professors-tab\.is-active,/);
   });
 
+  it("offers professors next to the other three hero entries, in one phone row", () => {
+    const boot = read("components/home-boot-shell.tsx");
+    const css = read("app/globals.css");
+    // El acceso a profesores usa la misma pieza que el boton Canchas.
+    assert.match(boot, /<a className="hero-field-button hero-field-button--professors" href="\/app\?tab=professors">/);
+    assert.match(boot, /<span className="hero-field-button__label">Profes<\/span>/);
+    assert.equal((boot.match(/hero-field-button__surface/g) || []).length, 2, "Canchas y Profes comparten la superficie dibujada");
+    // La pantalla de carga tiene su propia copia del hero: tambien lleva a Profes.
+    const loader = read("components/arena-experience-loader.tsx");
+    assert.match(loader, /<button className="hero-field-button hero-field-button--professors" onClick=\{\(\) => onOpenFullExperience\?\.\("\/app\?tab=professors"\)\} type="button">/);
+    // Identidad violeta propia, sin inventar otro lenguaje visual.
+    assert.match(css, /\.hero-actions--mode-entry \.hero-field-button--professors \{/);
+    assert.match(css, /\.hero-field-button--professors \.hero-field-button__surface \{/);
+    // Y los cuatro entran en una fila en pantalla de telefono.
+    assert.match(css, /\.hero-actions--mode-entry \{\s*display: grid;\s*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);\s*gap: 6px;/);
+    assert.match(css, /\.hero-actions--mode-entry > a > span,[\s\S]{0,120}font-size: \.68rem;/);
+  });
+
   it("keeps the bottom tab bar on one row no matter how many tabs exist", () => {
     // `repeat(5, 1fr)` con una sexta pestaña la mandaba a una segunda fila
     // implicita que, siendo la barra position fixed, crecia hacia abajo y quedaba
@@ -756,6 +774,11 @@ describe("professor actor parity with venues", () => {
     assert.match(tabbar, /grid-auto-columns: 1fr;/);
     assert.doesNotMatch(tabbar, /grid-template-columns: repeat\(/);
     assert.match(css, /\.game-tabbar button > span,[\s\S]{0,80}overflow-wrap: anywhere;/);
+    // Y el override final lo deja blindado contra cualquier regla anterior de celular.
+    const lastMobile = css.slice(css.lastIndexOf("@media (max-width: 760px)"));
+    assert.match(lastMobile, /grid-template-columns: none !important;/);
+    assert.match(lastMobile, /grid-auto-flow: column !important;/);
+    assert.match(lastMobile, /grid-auto-columns: 1fr !important;/);
     // Con 6 pestañas en una pantalla de 360px cada celda queda en ~49px: el
     // rotulo tiene que entrar sin crecer de alto.
     assert.match(read("components/arena-experience.tsx"), /\{ id: "professors", label: "Profes", icon: GraduationCap \}/);

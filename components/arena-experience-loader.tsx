@@ -188,6 +188,10 @@ function ArenaBootShell({
               <span className="hero-field-button__surface" aria-hidden="true" />
               <span className="hero-field-button__label">Canchas</span>
             </button>
+            <button className="hero-field-button hero-field-button--professors" onClick={() => onOpenFullExperience?.("/app?tab=professors")} type="button">
+              <span className="hero-field-button__surface" aria-hidden="true" />
+              <span className="hero-field-button__label">Profes</span>
+            </button>
           </div>
         </section>
       </main>
