@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.cwd();
@@ -742,6 +742,64 @@ describe("professor actor parity with venues", () => {
     assert.match(mobileBlock, /\.admin-tournament-filters \{ grid-template-columns: 1fr; \}/);
     assert.match(mobileBlock, /\.admin-venue-cover \{ height: auto; aspect-ratio: 16 \/ 9; \}/);
     assert.match(mobileBlock, /\.admin-professor-card__meta dt \{ flex: 0 0 auto; \}/);
+  });
+
+  it("keeps the admin shell clear of the fixed view-app button on phones", () => {
+    // `.admin-floating-app-link` es fixed con bottom 14px + safe-area. Con los 58px
+    // que reservaba `.admin-shell`, el ultimo boton de cada tarjeta quedaba debajo
+    // y no se podia ver ni tocar en un telefono con barra de gestos.
+    const css = read("app/globals.css");
+    assert.match(css, /\.admin-floating-app-link \{[\s\S]*?position: fixed;[\s\S]*?bottom: calc\(14px \+ env\(safe-area-inset-bottom\)\);/);
+    const mobileBlock = css.slice(css.indexOf("@media (max-width: 760px)"));
+    assert.match(mobileBlock, /\.admin-shell \{\s*padding-bottom: max\(124px, calc\(env\(safe-area-inset-bottom\) \+ 116px\)\);\s*\}/);
+    assert.match(mobileBlock, /scroll-margin-bottom: max\(124px, calc\(env\(safe-area-inset-bottom\) \+ 116px\)\);/);
+    assert.match(mobileBlock, /\.professors-screen-flow \{\s*padding-bottom: calc\(var\(--fulbito-mobile-nav-clearance\) \+ 34px\);\s*\}/);
+    // La holgura no puede quedar declarada fuera de la media query: la variable
+    // solo existe en ancho de telefono.
+    assert.doesNotMatch(css, /^\.professors-screen-flow \{[\s\S]{0,200}padding-bottom: var\(--fulbito-mobile-nav-clearance\);/m);
+  });
+
+  it("adds every professor enum value before the migration that uses it", () => {
+    // Los enums de Postgres no aceptan un valor nuevo dentro de la misma
+    // transaccion que lo crea: cada `add value` va en su propio archivo y antes
+    // del archivo que lo usa. Este test recorre las migraciones en orden y
+    // verifica las tres que necesita el actor profesor.
+    const dir = "supabase/migrations";
+    const files = readdirSync(join(root, dir)).filter((name) => name.endsWith(".sql")).sort();
+
+    const enumValues = new Map();
+    const addedAt = new Map();
+    let actorIndex = -1;
+
+    files.forEach((name, index) => {
+      const sql = readFileSync(join(root, dir, name), "utf8");
+      if (name.endsWith("_add_professors_actor.sql")) actorIndex = index;
+      for (const match of sql.matchAll(/create type public\.(\w+) as enum \(([\s\S]*?)\);/g)) {
+        enumValues.set(match[1], new Set([...match[2].matchAll(/'([^']+)'/g)].map((value) => value[1])));
+      }
+      for (const match of sql.matchAll(/alter type public\.(\w+) add value if not exists '([^']+)'/g)) {
+        if (!enumValues.has(match[1])) enumValues.set(match[1], new Set());
+        enumValues.get(match[1]).add(match[2]);
+        addedAt.set(`${match[1]}.${match[2]}`, index);
+      }
+    });
+
+    assert.ok(actorIndex >= 0, "No se encontro la migracion del actor profesor");
+
+    const required = [
+      ["app_role", "professor"],
+      ["billing_plan_code", "professor_pro"],
+      ["tournament_commercial_origin", "professor_pro_included"]
+    ];
+
+    for (const [enumName, value] of required) {
+      const values = enumValues.get(enumName);
+      assert.ok(values, `El enum ${enumName} no existe en ninguna migracion`);
+      assert.ok(values.has(value), `Falta agregar ${value} al enum ${enumName}`);
+      const index = addedAt.get(`${enumName}.${value}`);
+      assert.notEqual(index, undefined, `${enumName}.${value} debe agregarse con 'add value' en su propia migracion`);
+      assert.ok(index < actorIndex, `${enumName}.${value} se agrega despues de la migracion que lo usa`);
+    }
   });
 
   it("keeps Playwright artifacts out of the OneDrive-synced tree", () => {

@@ -37318,7 +37318,6 @@ body:has(.arena-splash) {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding-bottom: var(--fulbito-mobile-nav-clearance);
 }
 
 .professors-hero {
@@ -37725,6 +37724,29 @@ body:has(.arena-splash) {
     overflow-wrap: anywhere;
   }
 
+  /* Misma holgura que la pantalla de canchas: se declara dentro de la media query
+     porque la variable de holgura solo existe en ancho de telefono. */
+  .professors-screen-flow {
+    padding-bottom: calc(var(--fulbito-mobile-nav-clearance) + 34px);
+  }
+
   .admin-professor-card__meta > div { flex-wrap: wrap; }
   .admin-professor-card__meta dt { flex: 0 0 auto; }
+
+  /* El boton flotante "Ver app" es `position: fixed` con bottom 14px + safe-area,
+     asi que en un telefono con barra de gestos ocupa hasta ~92px desde el borde.
+     El admin-shell solo reservaba 58px: el ultimo boton de cada tarjeta quedaba
+     debajo del flotante y no se podia ver ni tocar. Se reserva el alto del
+     elemento flotante mas su margen, como ya hacen las otras pantallas del admin
+     (108px a 158px de holgura). Aplica a todas las areas del admin a la vez. */
+  .admin-shell {
+    padding-bottom: max(124px, calc(env(safe-area-inset-bottom) + 116px));
+  }
+
+  .admin-professor-card > footer a,
+  .admin-professor-card > footer button,
+  .admin-professor-metrics article,
+  .admin-professor-filters button {
+    scroll-margin-bottom: max(124px, calc(env(safe-area-inset-bottom) + 116px));
+  }
 }
