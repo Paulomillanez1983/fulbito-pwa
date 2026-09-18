@@ -783,6 +783,88 @@ describe("professor actor parity with venues", () => {
     assert.match(read("app/globals.css"), /\.start-mode-card--professors \{/);
   });
 
+  it("keeps user emails out of the publicly readable profiles table", () => {
+    // `profiles` tiene lectura publica (`using (true)`): guardar el email ahi
+    // habria dejado el email de todos los usuarios visible para cualquiera.
+    const init = read("supabase/migrations/20260608133909_init_fulbito_arena_schema.sql");
+    assert.match(init, /on public\.profiles for select[\s\S]{0,90}using \(true\);/);
+
+    const migration = read("supabase/migrations/20260918140000_add_admin_email_campaigns.sql");
+    assert.match(migration, /create table if not exists public\.profile_emails/);
+    assert.doesNotMatch(migration, /alter table public\.profiles[^;]*email/i);
+    assert.match(migration, /alter table public\.profile_emails enable row level security/);
+    assert.match(migration, /using \(app_private\.has_role\('admin'\)\)/);
+    // No puede existir una politica de lectura para anon o public.
+    assert.doesNotMatch(migration, /on public\.profile_emails for select[\s\S]{0,140}to anon/);
+    assert.doesNotMatch(migration, /on public\.profile_emails for select[\s\S]{0,140}using \(true\)/);
+    // El alta guarda el email sin perder la logica de roles (incluido professor).
+    assert.match(migration, /insert into public\.profile_emails \(user_id, email, source\)/);
+    assert.match(migration, /requested_role in \('player', 'captain', 'venue_owner', 'organizer', 'professor'\)/);
+    // Backfill para las cuentas que ya existen.
+    assert.match(migration, /from public\.profiles p\s*join auth\.users u on u\.id = p\.id/);
+  });
+
+  it("ships an admin email generator with templates, segments and a way to send", () => {
+    const migration = read("supabase/migrations/20260918140000_add_admin_email_campaigns.sql");
+    const lib = read("lib/email-campaigns.ts");
+    const panel = read("components/admin-emails-panel.tsx");
+    const page = read("app/admin/emails/page.tsx");
+    const shell = read("components/admin-payments-panel.tsx");
+
+    // Los mensajes predeterminados que pidio el usuario.
+    for (const slug of ["promo_torneo", "descuento_pro", "encuesta", "bienvenida"]) {
+      assert.match(migration, new RegExp(`'${slug}'`), `Falta la plantilla ${slug}`);
+    }
+    assert.match(migration, /create table if not exists public\.email_campaigns/);
+    assert.match(migration, /create table if not exists public\.email_campaign_messages/);
+
+    // Segmentos y utilidades.
+    assert.match(lib, /export const emailAudiences = \[/);
+    for (const audience of ["todos", "jugadores", "organic", "canchas_pro", "professor_pro", "sin_beneficio"]) {
+      if (audience === "organic") continue;
+      assert.match(lib, new RegExp(`id: "${audience}"`), `Falta el segmento ${audience}`);
+    }
+    assert.match(lib, /export function renderEmailText/);
+    assert.match(lib, /export function buildMailtoUrl/);
+    assert.match(lib, /export function messagesToCsv/);
+
+    // El panel: genera, muestra y permite enviar.
+    assert.match(page, /hasAllowedAdminAccess\(roles, user\.email\)/);
+    assert.match(page, /from\("profile_emails"\)\.select\("user_id,email"\)/);
+    assert.match(panel, /export function AdminEmailsPanel/);
+    assert.match(panel, /from\("email_campaigns"\)/);
+    assert.match(panel, /from\("email_campaign_messages"\)/);
+    assert.match(panel, /buildMailtoUrl\(message\)/);
+    assert.match(panel, /messagesToCsv\(activeCampaign\.messages\)/);
+    assert.match(panel, /navigator\.clipboard\.writeText/);
+
+    // Segunda via: el mismo mensaje como aviso dentro de la app. No necesita
+    // migracion (la RLS ya deja insertar al admin y la app lee sin filtrar tipo),
+    // y el tipo no puede empezar con `admin_` porque esa campanita es del admin.
+    assert.match(panel, /from\("user_notifications"\)\.insert\(chunk\)/);
+    assert.match(panel, /notification_type: "campaign"/);
+    assert.match(panel, /action_url: audienceActionUrl\(audience\)/);
+    assert.doesNotMatch(panel, /notification_type: "admin_/);
+    assert.match(panel, /notify_in_app: notifyInApp/);
+    assert.match(lib, /export function audienceActionUrl/);
+    assert.match(lib, /export function notificationSummary/);
+    assert.match(migration, /notify_in_app boolean not null default true/);
+    assert.match(migration, /notified_count integer not null default 0/);
+    // El aviso abre la pantalla del segmento, no siempre el inicio.
+    assert.match(lib, /if \(audience === "professor_pro"\) return "\/app\?start=professors";/);
+    assert.match(read("app/globals.css"), /\.admin-email-toggle \{/);
+
+    // El aviso se lee con etiqueta humana: el tipo crudo mostraba "campaign".
+    const userMenu = read("components/user-menu.tsx");
+    assert.match(userMenu, /campaign: "Novedad"/);
+    assert.match(userMenu, /function notificationTypeLabel\(type: string\)/);
+    assert.match(userMenu, /<span>\{notificationTypeLabel\(notification\.notification_type\)\}<\/span>/);
+    assert.doesNotMatch(userMenu, /notification\.notification_type\.replaceAll\("_", " "\)<\/span>/);
+
+    // Y queda enlazado desde la navegacion del admin.
+    assert.match(shell, /\{ href: "\/admin\/emails", label: "Emails", meta: "Mensajes y promos", Icon: Mail \}/);
+  });
+
   it("keeps the bottom tab bar on one row no matter how many tabs exist", () => {
     // `repeat(5, 1fr)` con una sexta pestaña la mandaba a una segunda fila
     // implicita que, siendo la barra position fixed, crecia hacia abajo y quedaba

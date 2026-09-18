@@ -130,6 +130,26 @@ type UserMenuProps = {
   loginPending?: boolean;
 };
 
+/**
+ * Etiquetas legibles para la lista de novedades. Antes se mostraba el tipo crudo
+ * (`replaceAll("_", " ")`), asi que un aviso de campaña decia literalmente
+ * "campaign" en la pantalla del usuario.
+ */
+const notificationTypeLabels: Record<string, string> = {
+  campaign: "Novedad",
+  payment_approved: "Beneficio aprobado",
+  payment_rejected: "Comprobante rechazado",
+  renewal_expiring: "Renovacion por vencer",
+  renewal_expired: "Renovacion vencida",
+  tournament_reminder: "Recordatorio de torneo",
+  admin_payment_request: "Pago",
+  support_request: "Soporte"
+};
+
+function notificationTypeLabel(type: string) {
+  return notificationTypeLabels[type] ?? type.replaceAll("_", " ");
+}
+
 export function UserMenu({
   user,
   configured,
@@ -326,7 +346,7 @@ export function UserMenu({
             <div className="notification-list">
               {visibleUserNotifications.map((notification) => (
                 <article className={`notification-item notification-item--${notification.priority === "high" ? "approved" : "pending_review"}`} key={notification.id}>
-                  <span>{notification.notification_type.replaceAll("_", " ")}</span>
+                   <span>{notificationTypeLabel(notification.notification_type)}</span>
                   <strong>{notification.title}</strong>
                   <small>{notification.body}</small>
                   {notification.action_url ? <a href={notification.action_url}>Abrir</a> : null}

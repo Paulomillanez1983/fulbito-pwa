@@ -37890,3 +37890,216 @@ body:has(.arena-splash) {
 .start-mode-card--professors .start-mode-card__cta {
   color: #cbb6ff;
 }
+
+/* --- Admin: generador de emails (mobile-first) ---
+   Reusa los bloques ya probados en celular de profesores (metricas, filtros en
+   chips) y solo agrega lo propio del editor. */
+.admin-email-composer,
+.admin-email-batch,
+.admin-email-history {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.admin-email-composer h2,
+.admin-email-history h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  color: var(--ink);
+  font-size: .9rem;
+}
+
+.admin-email-composer h2:first-child { margin-top: 0; }
+
+.admin-email-templates {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.admin-email-templates button {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-strong);
+  color: var(--muted);
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-email-templates button strong { color: var(--ink); font-size: .86rem; }
+.admin-email-templates button small { font-size: .74rem; line-height: 1.35; overflow-wrap: anywhere; }
+
+.admin-email-templates button.is-active {
+  border-color: rgba(155, 124, 255, .55);
+  background: rgba(155, 124, 255, .14);
+}
+
+.admin-email-field { display: flex; flex-direction: column; gap: 4px; }
+.admin-email-field > span { color: var(--muted); font-size: .74rem; }
+
+.admin-email-field input,
+.admin-email-field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-strong);
+  color: var(--ink);
+  font-size: .86rem;
+  font-family: inherit;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.admin-email-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border: 1px dashed rgba(52, 201, 255, .4);
+  border-radius: var(--radius);
+  background: rgba(52, 201, 255, .06);
+}
+
+.admin-email-preview small { color: var(--muted); font-size: .72rem; }
+.admin-email-preview strong { color: var(--ink); font-size: .86rem; }
+.admin-email-preview p { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.admin-email-generate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--violet), var(--cyan));
+  color: #05070d;
+  font-size: .92rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.admin-email-generate:disabled { opacity: .5; cursor: not-allowed; }
+
+.admin-email-batch > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.admin-email-batch > header strong { display: block; color: var(--ink); font-size: .96rem; }
+.admin-email-batch > header small { color: var(--muted); font-size: .76rem; }
+.admin-email-batch__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.admin-email-batch__actions button,
+.admin-email-messages__actions a,
+.admin-email-messages__actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-strong);
+  color: var(--ink);
+  font-size: .78rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.admin-email-messages { display: flex; flex-direction: column; gap: 8px; max-height: 60vh; overflow-y: auto; }
+
+.admin-email-messages article {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-strong);
+}
+
+.admin-email-messages__to { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.admin-email-messages__to strong { color: var(--ink); font-size: .86rem; overflow-wrap: anywhere; }
+.admin-email-messages__to small { color: var(--muted); font-size: .74rem; overflow-wrap: anywhere; }
+.admin-email-messages__subject { color: var(--muted); font-size: .78rem; overflow-wrap: anywhere; }
+.admin-email-messages__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.admin-email-history__list { display: flex; flex-direction: column; gap: 8px; }
+
+.admin-email-history__list button {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-strong);
+  color: var(--muted);
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-email-history__list strong { display: block; color: var(--ink); font-size: .86rem; overflow-wrap: anywhere; }
+.admin-email-history__list small { font-size: .74rem; overflow-wrap: anywhere; }
+
+.admin-email-history__list em {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(241, 199, 91, .45);
+  background: rgba(241, 199, 91, .12);
+  color: var(--gold);
+  font-size: .72rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.admin-email-history__list em.is-sent {
+  border-color: rgba(66, 230, 140, .45);
+  background: rgba(66, 230, 140, .12);
+  color: var(--green);
+}
+
+/* Interruptor de la segunda via: aviso dentro de la app. */
+.admin-email-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-strong);
+  cursor: pointer;
+}
+
+.admin-email-toggle input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex: 0 0 18px;
+  accent-color: #9b7cff;
+}
+
+.admin-email-toggle > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.admin-email-toggle strong { color: var(--ink); font-size: .86rem; }
+.admin-email-toggle small { color: var(--muted); font-size: .74rem; line-height: 1.4; overflow-wrap: anywhere; }

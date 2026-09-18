@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent, CSSProperties, FormEvent } from "react";
-import { Ban, CheckCircle2, Clock3, ExternalLink, Flag, GraduationCap, LifeBuoy, LoaderCircle, MapPin, Megaphone, MessageCircle, RadioTower, Search, ShieldCheck, Trophy, Users, Send, Upload, Video, XCircle } from "lucide-react";
+import { Ban, CheckCircle2, Clock3, ExternalLink, Flag, GraduationCap, LifeBuoy, LoaderCircle, Mail, MapPin, Megaphone, MessageCircle, RadioTower, Search, ShieldCheck, Trophy, Users, Send, Upload, Video, XCircle } from "lucide-react";
 import { AdminRealtimeNotifications } from "@/components/admin-realtime-notifications";
 import { AdminListControls, matchesAdminQuery, useAdminPager } from "@/components/admin-list-controls";
 import { FrameHiddenInputs, ImageFrameTuner, defaultImageFrame, framePreviewStyle } from "@/components/image-frame-controls";
@@ -2244,6 +2244,7 @@ export function AdminPaymentsPanel({
           { href: "/admin/publicidad", label: "Publicidad", meta: `${adCampaigns.filter((item) => item.status === "active").length} activas`, Icon: Megaphone },
           { href: "/admin/canchas", label: "Canchas", meta: "Mapa y Pro", Icon: MapPin },
           { href: "/admin/profesores", label: "Profesores", meta: "Alta y Pro", Icon: GraduationCap },
+          { href: "/admin/emails", label: "Emails", meta: "Mensajes y promos", Icon: Mail },
           { href: "/admin/precios", label: "Precios", meta: "Promos y renovacion", Icon: ShieldCheck },
           { href: "#clubes", label: "Clubes", meta: `${teamAudit.length} equipos`, Icon: Users }
         ]}
