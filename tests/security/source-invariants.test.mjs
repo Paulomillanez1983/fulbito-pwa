@@ -743,4 +743,15 @@ describe("professor actor parity with venues", () => {
     assert.match(mobileBlock, /\.admin-venue-cover \{ height: auto; aspect-ratio: 16 \/ 9; \}/);
     assert.match(mobileBlock, /\.admin-professor-card__meta dt \{ flex: 0 0 auto; \}/);
   });
+
+  it("keeps Playwright artifacts out of the OneDrive-synced tree", () => {
+    // OneDrive marca las carpetas como punto de reanalisis y el rmdir de Playwright
+    // falla con EPERM, abortando la corrida entera antes del primer test.
+    const config = read("playwright.config.ts");
+    assert.match(config, /const outputDir = process\.env\.PLAYWRIGHT_OUTPUT_DIR \|\| path\.join\(os\.tmpdir\(\), "fulbito-playwright-results"\);/);
+    assert.match(config, /const reportFolder = process\.env\.PLAYWRIGHT_REPORT_DIR \|\| "qa\/playwright-report";/);
+    assert.match(config, /^\s*outputDir,$/m);
+    assert.match(config, /outputFolder: reportFolder/);
+    assert.doesNotMatch(config, /outputFolder: "qa\/playwright-report"/);
+  });
 });
