@@ -64,28 +64,35 @@ export function IconPinPitch({ size = 48 }: IconProps) {
   return (
     <svg aria-hidden="true" height={size} viewBox="0 0 24 24" width={size}>
       <path d="M12 22c4.5-4.2 6.9-8.1 6.9-11.2a6.9 6.9 0 1 0-13.8 0C5.1 13.9 7.5 17.8 12 22Z" {...line} />
-      {/* Apaisada y con areas: un cuadrado con un circulo centrado es una camara.
-          La linea de mitad, el circulo central chico y las dos areas hacen que se
-          lea como cancha. */}
-      <rect height="5.6" rx="0.6" width="11.2" x="6.4" y="7.5" {...line} strokeWidth={1.5} />
-      <path d="M12 7.5v5.6" {...line} strokeWidth={1.5} />
-      <circle cx="12" cy="10.3" r="1.25" {...line} strokeWidth={1.4} />
-      <path d="M9 8.5v3.6" {...line} strokeWidth={1.3} />
-      <path d="M15 8.5v3.6" {...line} strokeWidth={1.3} />
+      {/* Apaisada y con la linea de mitad: un cuadrado con un circulo centrado es
+          una camara. Se dejaron solo la linea y el circulo: las areas sumaban
+          ruido a este tamaño y no agregaban legibilidad. */}
+      <rect height="5.8" rx="0.7" width="11.4" x="6.3" y="7.4" {...line} strokeWidth={1.5} />
+      <path d="M12 7.4v5.8" {...line} strokeWidth={1.5} />
+      <circle cx="12" cy="10.3" r="1.45" {...line} strokeWidth={1.4} />
     </svg>
   );
 }
 
-/** Profes y Escuelas: silbato de entrenador, inclinado. */
+/**
+ * Profes y Escuelas: silbato de entrenador.
+ *
+ * Es el icono mas dificil del set y lleva dos intentos. Cualquier forma con un
+ * circulo y un mango se lee como LUPA; cualquier rectangulo con un circulo
+ * centrado se lee como CAMARA; y un contorno que se afina hacia un lado se lee
+ * como ZAPATILLA. Lo que lo hace silbato es la combinacion: cuerpo redondo,
+ * agujero DESCENTRADO (centrado seria la lente de una lupa), boquilla plana
+ * hacia un costado y el anillo para colgarlo arriba.
+ */
 export function IconWhistle({ size = 48 }: IconProps) {
   return (
     <svg aria-hidden="true" height={size} viewBox="0 0 24 24" width={size}>
-      {/* Inclinado a proposito: un silbato derecho se confunde con una camara. */}
-      <g transform="rotate(-21 12 12)">
-        <path d="M4.4 13.7a4.5 4.5 0 0 1 4.5-4.5h6.3l4.9 1.2a1.4 1.4 0 0 1 1.1 1.4v1.3a1.4 1.4 0 0 1-1.1 1.4l-4.9 1.2H8.9a4.5 4.5 0 0 1-4.5-4.5Z" {...line} />
-        {/* Agujero descentrado: es lo que lo separa de la lente de una camara. */}
-        <circle cx="8.6" cy="13.7" r="1.75" {...line} strokeWidth={1.6} />
-        <path d="M11.4 9.2V7.4a1.7 1.7 0 0 1 1.7-1.7h2.2" {...line} strokeWidth={1.6} />
+      <g transform="rotate(-8 12 12)">
+        <circle cx="9.4" cy="13.8" r="4.7" {...line} />
+        <circle cx="8.1" cy="12.9" r="1.55" {...line} strokeWidth={1.5} />
+        <path d="M13.4 11.4h5.6a1.6 1.6 0 0 1 1.6 1.6v.6a1.6 1.6 0 0 1-1.6 1.6h-5.6" {...line} strokeWidth={1.7} />
+        <circle cx="11.3" cy="6.7" r="1.5" {...line} strokeWidth={1.6} />
+        <path d="M10.5 8.2 9.8 9.4" {...line} strokeWidth={1.5} />
       </g>
     </svg>
   );
