@@ -736,20 +736,24 @@ describe("professor actor parity with venues", () => {
   });
 
   it("keeps every tab bar showing the same tabs", () => {
-    // La barra vive en cuatro lugares: la app, dos estados de carga y la pantalla
-    // de inicio. Si una lista queda atras, el usuario ve 5 pestañas mientras carga
-    // y 6 despues. Este test las obliga a coincidir.
+    // La barra vive en cuatro lugares: la app, dos estados del arranque y la
+    // pantalla de inicio. Si una lista queda atras, el usuario ve una barra al
+    // cargar y otra distinta despues. Este test las obliga a coincidir.
+    const order = ["Inicio", "Partidos", "Torneos", "Canchas", "Equipo", "Profes"];
     const app = read("components/arena-experience.tsx");
     const loader = read("components/arena-experience-loader.tsx");
     const boot = read("components/home-boot-shell.tsx");
 
-    assert.match(app, /\{ id: "professors", label: "Profes", icon: GraduationCap \}/);
-    assert.match(loader, /"Inicio", "Partidos", "Torneo", "Equipo", "Canchas", "Profes"/);
-    assert.match(loader, /\["Canchas", ""\],\s*\["Profes", ""\]/);
+    // El recorte arranca en `const tabs:` porque el archivo tiene OTROS arreglos
+    // con `label:` (las sub-pestañas de la plantilla) que no son la barra.
+    const appTabs = app.slice(app.indexOf("const tabs:"));
+    assert.deepEqual([...appTabs.matchAll(/label: "(\w+)"/g)].map((m) => m[1]).slice(0, 6), order);
+    assert.match(loader, /\["Inicio", "Partidos", "Torneos", "Canchas", "Equipo", "Profes"\]\.map/);
+    assert.deepEqual([...loader.matchAll(/\{ (?:className: "[\w -]*", )?label: "(\w+)"/g)].map((m) => m[1]), order);
     assert.match(loader, /onOpenFullExperience\?\.\("\/app\?start=professors"\)/);
+    assert.deepEqual([...boot.matchAll(/<span>(\w+)<\/span>/g)].map((m) => m[1]), order);
     assert.match(boot, /<a className="is-professors-tab" href="\/app\?start=professors">/);
-    assert.match(boot, /<span>Profes<\/span>/);
-    // Y la pestaña tiene identidad visual propia, como la de Canchas.
+    // Y la pestaña de Profes sigue con identidad visual propia, como la de Canchas.
     assert.match(read("app/globals.css"), /\.game-tabbar button\.is-professors-tab,/);
     assert.match(read("app/globals.css"), /\.game-tabbar button\.is-professors-tab\.is-active,/);
   });

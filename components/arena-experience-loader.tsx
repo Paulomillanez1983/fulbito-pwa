@@ -121,7 +121,7 @@ function ArenaLoadingShell() {
         </section>
       </main>
       <nav className="game-tabbar" aria-label="Navegacion principal">
-        {["Inicio", "Partidos", "Torneo", "Equipo", "Canchas", "Profes"].map((label) => (
+        {["Inicio", "Partidos", "Torneos", "Canchas", "Equipo", "Profes"].map((label) => (
           <button
             className={label === "Canchas" ? "is-venue-tab" : label === "Profes" ? "is-professors-tab" : ""}
             disabled
@@ -205,21 +205,19 @@ function ArenaBootShell({
         </section>
       </main>
       <nav className="game-tabbar" aria-label="Navegacion principal">
-        {[
-          ["Inicio", "is-active"],
-          ["Partidos", ""],
-          ["Torneo", ""],
-          ["Equipo", ""],
-          ["Canchas", ""],
-          ["Profes", ""]
-        ].map(([label, cls]) => (
-          <button
-            className={`${cls} ${label === "Canchas" ? "is-venue-tab" : label === "Profes" ? "is-professors-tab" : ""}`.trim()}
-            key={label}
-            onClick={() => label === "Canchas" ? onOpenFullExperience?.("/app?start=venues") : label === "Profes" ? onOpenFullExperience?.("/app?start=professors") : label === "Inicio" ? undefined : onStartGoogleLogin?.(label === "Torneo" ? "/app?start=tournament#pro" : label === "Equipo" ? "/app?start=squad" : "/app", label === "Torneo" ? "organizer" : label === "Equipo" ? "captain" : "player")}
-            type="button"
-          >
-            <span>{label}</span>
+        {/* Mismo orden y mismas etiquetas que la maqueta. Cada pestaña lleva su
+            accion escrita al lado en vez de una cadena de condiciones: asi el
+            orden nuevo no puede desalinear el destino de cada boton. */}
+        {([
+          { className: "is-active", label: "Inicio", run: () => undefined },
+          { label: "Partidos", run: () => onStartGoogleLogin?.("/app", "player") },
+          { label: "Torneos", run: () => onStartGoogleLogin?.("/app?start=tournament#pro", "organizer") },
+          { className: "is-venue-tab", label: "Canchas", run: () => onOpenFullExperience?.("/app?start=venues") },
+          { label: "Equipo", run: () => onStartGoogleLogin?.("/app?start=squad", "captain") },
+          { className: "is-professors-tab", label: "Profes", run: () => onOpenFullExperience?.("/app?start=professors") }
+        ] as Array<{ className?: string; label: string; run: () => void }>).map((item) => (
+          <button className={item.className ?? ""} key={item.label} onClick={item.run} type="button">
+            <span>{item.label}</span>
           </button>
         ))}
       </nav>

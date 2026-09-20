@@ -32,20 +32,26 @@ describe("tarjetas grandes de inicio", () => {
     assert.match(grid, /className="hero-mode-card__icon"/);
     assert.match(grid, /className="hero-mode-card__name"/);
     assert.match(grid, /className="hero-mode-card__hint"/);
-    // Cada tarjeta tiene su propio icono: si todos cayeran en el default no se
-    // distinguirian entre si.
-    for (const icon of ["Handshake", "Trophy", "BadgePercent"]) {
+    // Los cinco son dibujos propios: mezclar el set generico con dibujos sueltos
+    // hacia que unos se vieran finos y otros gruesos, y que el silbato pareciera
+    // una lupa y el de descuentos un cartel de prohibido.
+    for (const icon of ["IconHandshakeBall", "IconTrophyCup", "IconPinPitch", "IconWhistle", "IconStorefront"]) {
       assert.match(grid, new RegExp(`<${icon} `), `falta el icono ${icon}`);
     }
-    // El silbato y el pin con cancha no existen en el set generico: son dibujos
-    // propios, que es lo que hacia que los iconos no se parecieran a la maqueta.
-    assert.match(grid, /<IconPinPitch /);
-    assert.match(grid, /<IconWhistle /);
     const icons = read("components/mode-card-icons.tsx");
-    assert.match(icons, /export function IconPinPitch/);
-    assert.match(icons, /export function IconWhistle/);
-    // Mismo trazo para las dos familias, si no se nota el cambio de origen.
-    assert.match(icons, /strokeWidth: 1.7/);
+    for (const icon of ["IconHandshakeBall", "IconTrophyCup", "IconPinPitch", "IconWhistle", "IconStorefront"]) {
+      assert.match(icons, new RegExp(`export function ${icon}`), `no esta dibujado ${icon}`);
+    }
+    // Un solo grosor de trazo para todo el set.
+    assert.match(icons, /strokeWidth: 1\.8/);
+    assert.doesNotMatch(grid, /from "lucide-react"[\s\S]{0,80}\b(Handshake|Trophy|BadgePercent|GraduationCap|MapPin)\b/);
+  });
+
+  it("el icono llena el halo en vez de quedar chico adentro", () => {
+    // Con el icono chico y un halo grande quedaba un aire que se veia pobre al
+    // lado de la maqueta, donde el icono es el protagonista.
+    assert.match(grid, /const iconSize = 40;/);
+    assert.match(css, /\.hero-mode-card__icon \{[\s\S]{0,240}width: 64px;/);
   });
 
   it("no manda la tarjeta de tiendas a ningun lado", () => {

@@ -1,7 +1,7 @@
 "use client";
 
-import { BadgePercent, ChevronRight, Handshake, Trophy } from "lucide-react";
-import { IconPinPitch, IconWhistle } from "@/components/mode-card-icons";
+import { ChevronRight } from "lucide-react";
+import { IconHandshakeBall, IconPinPitch, IconStorefront, IconTrophyCup, IconWhistle } from "@/components/mode-card-icons";
 
 /**
  * Las tarjetas grandes de la pantalla de inicio.
@@ -52,23 +52,23 @@ const modeCardCatalog: Record<ModeCardKey, ModeCardDefinition> = {
 };
 
 /**
- * El tamano es mas grande que el de un icono comun: en la maqueta el icono es el
- * protagonista de la tarjeta, no un detalle al lado del texto.
+ * El icono llena el halo: en la maqueta es el protagonista de la tarjeta. Con un
+ * icono chico dentro de un halo grande quedaba un aire que se veia pobre.
  */
-const iconSize = 32;
+const iconSize = 40;
 
 function ModeCardIcon({ cardKey }: { cardKey: ModeCardKey }) {
   switch (cardKey) {
     case "friendly":
-      return <Handshake aria-hidden="true" size={iconSize} strokeWidth={1.7} />;
+      return <IconHandshakeBall size={iconSize} />;
     case "tournament":
-      return <Trophy aria-hidden="true" size={iconSize} strokeWidth={1.7} />;
+      return <IconTrophyCup size={iconSize} />;
     case "venues":
       return <IconPinPitch size={iconSize} />;
     case "professors":
       return <IconWhistle size={iconSize} />;
     case "stores":
-      return <BadgePercent aria-hidden="true" size={iconSize} strokeWidth={1.7} />;
+      return <IconStorefront size={iconSize} />;
     default:
       return null;
   }

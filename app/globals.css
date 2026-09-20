@@ -37990,6 +37990,20 @@ button.hero-mode-card:active {
   box-shadow: 0 0 0 1px rgba(186, 165, 255, .2), 0 10px 26px rgba(84, 58, 182, .26), inset 0 0 24px rgba(255, 255, 255, .07);
 }
 
+/* En la maqueta la fila tiene pintada UNA sola pestaña: la activa. Sin esto, la
+   barra mostraba tres pestañas "activas" a la vez (Inicio con borde, Canchas en
+   verde y Profes en violeta) y no se entendia cual estaba seleccionada. El color
+   de cada una no se pierde: aparece cuando la elegis. Va despues de las reglas de
+   arriba a proposito, para poder neutralizarlas sin borrarlas. */
+.game-tabbar button.is-venue-tab:not(.is-active),
+.game-tabbar a.is-venue-tab:not(.is-active),
+.game-tabbar button.is-professors-tab:not(.is-active),
+.game-tabbar a.is-professors-tab:not(.is-active) {
+  border-color: rgba(255, 255, 255, .12);
+  background: rgba(255, 255, 255, .045);
+  color: var(--muted);
+}
+
 /* --- Profes: la misma pieza que el boton Canchas, en violeta ---
    Usa la misma geometria de cancha dibujada, con franjas violetas para que el
    acceso a profesores tenga identidad propia sin inventar otro lenguaje visual. */

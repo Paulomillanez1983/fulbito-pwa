@@ -101,12 +101,14 @@ type DrawReveal = {
   total: number;
 } | null;
 
+// El orden y las etiquetas siguen la maqueta: Torneos (en plural), despues
+// Canchas y recien despues Equipo.
 const tabs: Array<{ id: TabId; label: string; icon: typeof Gamepad2 }> = [
   { id: "home", label: "Inicio", icon: Gamepad2 },
   { id: "matches", label: "Partidos", icon: CalendarDays },
-  { id: "league", label: "Torneo", icon: Trophy },
-  { id: "squad", label: "Equipo", icon: Shield },
+  { id: "league", label: "Torneos", icon: Trophy },
   { id: "venues", label: "Canchas", icon: MapPinned },
+  { id: "squad", label: "Equipo", icon: Shield },
   { id: "professors", label: "Profes", icon: GraduationCap }
 ];
 
