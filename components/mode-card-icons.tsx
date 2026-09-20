@@ -30,11 +30,13 @@ const line = {
 export function IconHandshakeBall({ size = 48 }: IconProps) {
   return (
     <svg aria-hidden="true" height={size} viewBox="0 0 24 24" width={size}>
-      {/* La pelota tiene que leerse como pelota y no como cabeza: por eso el
-          pentagono es grande y de trazo fino. */}
-      <circle cx="12" cy="3.8" r="2.9" {...line} strokeWidth={1.6} />
-      <path d="M12 2.15 13.5 3.24 12.93 5.03h-1.86L10.5 3.24Z" {...line} strokeWidth={1.15} />
-      <g transform="translate(2.7 4.9) scale(0.8)">
+      {/* Dos cosas que costaron una iteracion: el pentagono tiene que verse (si es
+          diminuto la pelota parece una cabeza con cara) y la pelota tiene que
+          quedar SEPARADA de las manos. Pegada al apaisado de abajo, el conjunto se
+          lee como una persona de cuerpo entero. */}
+      <circle cx="12" cy="3.3" r="3" {...line} strokeWidth={1.5} />
+      <path d="M12 1.95 13.28 2.88 12.79 4.39 11.21 4.39 10.72 2.88Z" {...line} strokeWidth={1.1} />
+      <g transform="translate(3.2 6) scale(0.76)">
         <path d="m11 17 2 2a1 1 0 1 0 3-3" {...line} />
         <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4" {...line} />
         <path d="m21 3 1 11h-2" {...line} />
