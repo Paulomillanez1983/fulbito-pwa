@@ -1,4 +1,6 @@
 import type { AppRole } from "@/lib/types";
+import { BootLoadingIndicator } from "@/components/boot-loading-indicator";
+import { ModeCardGrid } from "@/components/mode-card-grid";
 
 type HomeBootShellProps = {
   configured: boolean;
@@ -55,22 +57,16 @@ export function HomeBootShell({ configured }: HomeBootShellProps) {
           <span>Fulbito Arena 2026</span>
           <h1>Tu liga por fechas entra en modo juego.</h1>
           <p>Fixture, tabla de posiciones, plantel y canchas con una experiencia de torneo para futbol amateur.</p>
-          <div className="hero-actions hero-actions--mode-entry">
-            <a href={googleEntryHref("captain", "/app?start=friendly#friendly", configured)}>
-              <span>Amistoso</span>
-            </a>
-            <a href={googleEntryHref("organizer", "/app?start=tournament#pro", configured)}>
-              <span>Torneos</span>
-            </a>
-            <a className="hero-field-button" href="/app?start=venues">
-              <span className="hero-field-button__surface" aria-hidden="true" />
-              <span className="hero-field-button__label">Canchas</span>
-            </a>
-            <a className="hero-field-button hero-field-button--professors" href="/app?start=professors">
-              <span className="hero-field-button__surface" aria-hidden="true" />
-              <span className="hero-field-button__label">Profes</span>
-            </a>
-          </div>
+          <BootLoadingIndicator label="Preparando la cancha" />
+          <ModeCardGrid
+            entries={[
+              { href: googleEntryHref("captain", "/app?start=friendly#friendly", configured), key: "friendly" },
+              { href: googleEntryHref("organizer", "/app?start=tournament#pro", configured), key: "tournament" },
+              { href: "/app?start=venues", key: "venues" },
+              { href: "/app?start=professors", key: "professors" },
+              { key: "stores" }
+            ]}
+          />
         </section>
       </main>
       <nav className="game-tabbar" aria-label="Navegacion principal">

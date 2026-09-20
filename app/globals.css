@@ -28215,6 +28215,185 @@ body:has(.arena-splash) {
   color: #fff8df;
 }
 
+/* --- Tarjetas grandes de la pantalla de inicio ---
+   Reemplazan a las cuatro tarjetas chicas en una sola fila. Las dos pantallas de
+   arranque (home sin sesion y arranque de la app) usan el MISMO componente
+   `ModeCardGrid`, asi que ya no pueden verse distinto entre si.
+
+   Sin media queries a proposito: la grilla de dos columnas es mobile-first, y
+   este bloque no debe quedar como el ultimo de celular del archivo, porque el
+   blindado de la barra de pestañas tiene que seguir siendo el final. */
+.hero-mode-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.hero-mode-card {
+  /* Cada tarjeta fija su tono con .is-* y todo lo demas sale de esta variable. */
+  --tone-rgb: 255, 255, 255;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 132px;
+  padding: 16px 14px 14px;
+  border: 1px solid rgba(var(--tone-rgb), .34);
+  border-radius: 16px;
+  background:
+    radial-gradient(130% 90% at 50% 0%, rgba(var(--tone-rgb), .17), transparent 62%),
+    linear-gradient(160deg, rgba(10, 16, 27, .96), rgba(3, 7, 13, .98));
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, .04),
+    0 0 22px rgba(var(--tone-rgb), .13),
+    0 10px 26px rgba(0, 0, 0, .42);
+  color: #fff;
+  text-align: left;
+  text-decoration: none;
+  transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+
+a.hero-mode-card,
+button.hero-mode-card {
+  cursor: pointer;
+}
+
+button.hero-mode-card {
+  font: inherit;
+}
+
+.hero-mode-card.is-teal { --tone-rgb: 49, 224, 180; }
+.hero-mode-card.is-gold { --tone-rgb: 241, 199, 91; }
+.hero-mode-card.is-green { --tone-rgb: 61, 220, 132; }
+.hero-mode-card.is-purple { --tone-rgb: 185, 140, 255; }
+.hero-mode-card.is-magenta { --tone-rgb: 255, 107, 181; }
+
+.hero-mode-card__icon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border: 1px solid rgba(var(--tone-rgb), .45);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 28%, rgba(var(--tone-rgb), .30), rgba(var(--tone-rgb), .05) 72%);
+  color: rgb(var(--tone-rgb));
+  box-shadow: 0 0 18px rgba(var(--tone-rgb), .28);
+}
+
+.hero-mode-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: auto;
+}
+
+.hero-mode-card__name {
+  color: #fff;
+  font-size: .95rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.hero-mode-card__hint {
+  color: rgba(var(--tone-rgb), .92);
+  font-size: .62rem;
+  font-weight: 700;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+
+.hero-mode-card__chevron {
+  position: absolute;
+  top: 12px;
+  right: 10px;
+  color: rgba(255, 255, 255, .32);
+}
+
+/* La tarjeta que cierra la grilla ocupa las dos columnas y se lee como banner:
+   icono a la izquierda, texto al lado. */
+.hero-mode-card.is-wide {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  min-height: 0;
+  padding: 14px;
+}
+
+.hero-mode-card.is-wide .hero-mode-card__body { margin-top: 0; }
+.hero-mode-card.is-wide .hero-mode-card__icon { width: 46px; height: 46px; flex-shrink: 0; }
+
+.hero-mode-card.is-soon { cursor: default; opacity: .72; }
+.hero-mode-card.is-soon .hero-mode-card__hint { color: rgba(255, 255, 255, .55); }
+.hero-mode-card.is-pending { opacity: .7; }
+
+.hero-mode-card:active { transform: scale(.985); }
+
+a.hero-mode-card:active,
+button.hero-mode-card:active {
+  box-shadow: 0 0 22px rgba(var(--tone-rgb), .30), 0 6px 16px rgba(0, 0, 0, .42);
+}
+
+/* --- Indicador de carga del arranque ---
+   La pantalla que dibuja Android al abrir la app es estatica y no se puede
+   animar, asi que mientras carga parece congelada. Esto aparece apenas la app
+   pinta para que haya movimiento desde el primer momento. */
+.boot-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 9px 15px;
+  border: 1px solid rgba(255, 255, 255, .10);
+  border-radius: 999px;
+  background: rgba(6, 11, 20, .72);
+  color: #fff8df;
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+
+.boot-loading__ring {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, .18);
+  border-top-color: #31e0b4;
+  border-right-color: #f1c75b;
+  border-radius: 50%;
+  animation: boot-ring-spin .9s linear infinite;
+}
+
+.boot-loading__label { white-space: nowrap; }
+
+.boot-loading__dots { display: inline-flex; gap: 3px; }
+
+.boot-loading__dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .75);
+  animation: boot-dot-pulse 1.1s ease-in-out infinite;
+}
+
+.boot-loading__dots i:nth-child(2) { animation-delay: .16s; }
+.boot-loading__dots i:nth-child(3) { animation-delay: .32s; }
+
+@keyframes boot-ring-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes boot-dot-pulse {
+  0%, 100% { opacity: .25; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(-2px); }
+}
+
+/* Quien pidio menos movimiento no ve nada girando, pero el texto sigue ahi. */
+@media (prefers-reduced-motion: reduce) {
+  .boot-loading__ring { animation: none; border-top-color: #31e0b4; border-right-color: rgba(255, 255, 255, .18); }
+  .boot-loading__dots i { animation: none; opacity: .6; }
+}
+
 .arena-boot-shell .console-hero-panel--2026 {
   overflow: hidden;
   border-color: rgba(255, 223, 117, .82);

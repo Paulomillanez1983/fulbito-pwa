@@ -8,7 +8,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test:security": "node --test tests/security/source-invariants.test.mjs tests/security/browser-auth-routing.test.mjs tests/security/email-delivery.test.mjs tests/security/push-notifications.test.mjs tests/security/professor-location.test.mjs",
+    "test:security": "node --test tests/security/source-invariants.test.mjs tests/security/browser-auth-routing.test.mjs tests/security/email-delivery.test.mjs tests/security/push-notifications.test.mjs tests/security/professor-location.test.mjs tests/security/home-mode-cards.test.mjs",
     "test:e2e": "playwright test",
     "test:e2e:mobile": "playwright test --project=mobile-chrome",
     "qa:check": "npm run typecheck && npm run test:security && npm run test:e2e"

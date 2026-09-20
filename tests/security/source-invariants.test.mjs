@@ -754,22 +754,29 @@ describe("professor actor parity with venues", () => {
     assert.match(read("app/globals.css"), /\.game-tabbar button\.is-professors-tab\.is-active,/);
   });
 
-  it("offers professors next to the other three hero entries, in one phone row", () => {
+  it("offers professors next to the other entries, from the shared card grid", () => {
     const boot = read("components/home-boot-shell.tsx");
-    const css = read("app/globals.css");
-    // El acceso a profesores usa la misma pieza que el boton Canchas.
-    assert.match(boot, /<a className="hero-field-button hero-field-button--professors" href="\/app\?start=professors">/);
-    assert.match(boot, /<span className="hero-field-button__label">Profes<\/span>/);
-    assert.equal((boot.match(/hero-field-button__surface/g) || []).length, 2, "Canchas y Profes comparten la superficie dibujada");
-    // La pantalla de carga tiene su propia copia del hero: tambien lleva a Profes.
     const loader = read("components/arena-experience-loader.tsx");
-    assert.match(loader, /<button className="hero-field-button hero-field-button--professors" onClick=\{\(\) => onOpenFullExperience\?\.\("\/app\?start=professors"\)\} type="button">/);
-    // Identidad violeta propia, sin inventar otro lenguaje visual.
-    assert.match(css, /\.hero-actions--mode-entry \.hero-field-button--professors \{/);
-    assert.match(css, /\.hero-field-button--professors \.hero-field-button__surface \{/);
-    // Y los cuatro entran en una fila en pantalla de telefono.
-    assert.match(css, /\.hero-actions--mode-entry \{\s*display: grid;\s*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);\s*gap: 6px;/);
-    assert.match(css, /\.hero-actions--mode-entry > a > span,[\s\S]{0,120}font-size: \.68rem;/);
+    const grid = read("components/mode-card-grid.tsx");
+    const css = read("app/globals.css");
+
+    // Las dos pantallas de arranque usan el MISMO componente. Antes cada una
+    // tenia su propia copia del markup: por eso podian quedar distintas entre
+    // si, que es justo el problema que habia que sacar.
+    assert.match(boot, /import \{ ModeCardGrid \} from "@\/components\/mode-card-grid"/);
+    assert.match(loader, /import \{ ModeCardGrid \} from "@\/components\/mode-card-grid"/);
+    assert.equal((boot.match(/<ModeCardGrid/g) || []).length, 1);
+    assert.equal((loader.match(/<ModeCardGrid/g) || []).length, 1);
+    assert.doesNotMatch(boot, /hero-field-button/);
+    assert.doesNotMatch(loader, /hero-field-button/);
+
+    // Profes sigue al lado de las otras, con su identidad violeta propia.
+    assert.match(grid, /professors: \{ name: "Profes y Escuelas"/);
+    assert.match(grid, /case "professors":/);
+    assert.match(css, /\.hero-mode-card\.is-purple \{ --tone-rgb: 185, 140, 255; \}/);
+
+    // Y entran en la grilla de dos columnas, pensada para el telefono.
+    assert.match(css, /\.hero-mode-cards \{[\s\S]{0,120}grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
   });
 
   it("lets guests reach the professors directory the same way as venues", () => {

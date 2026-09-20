@@ -2,8 +2,9 @@
 
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
-import { LoaderCircle } from "lucide-react";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
+import { BootLoadingIndicator } from "@/components/boot-loading-indicator";
+import { ModeCardGrid } from "@/components/mode-card-grid";
 import { sanitizeInternalNext } from "@/lib/safe-next";
 import type { AppRole, ArenaData } from "@/lib/types";
 
@@ -115,8 +116,7 @@ function ArenaLoadingShell() {
           <h1>Volviendo a tu jugada.</h1>
           <p>Estamos recuperando la pantalla donde estabas. Tu sesion sigue activa.</p>
           <div className="arena-loading-shell__status">
-            <LoaderCircle className="button-spinner" size={18} />
-            <strong>Cargando app</strong>
+            <BootLoadingIndicator label="Cargando app" />
           </div>
         </section>
       </main>
@@ -181,18 +181,26 @@ function ArenaBootShell({
           <span>Fulbito Arena 2026</span>
           <h1>Tu liga por fechas entra en modo juego.</h1>
           <p>Fixture, tabla de posiciones, plantel y canchas con una experiencia de torneo para futbol amateur.</p>
-          <div className="hero-actions hero-actions--mode-entry">
-            <button disabled={!configured || loginPending === "captain"} onClick={() => onStartGoogleLogin?.("/app?start=friendly#friendly", "captain")} type="button"><span>{loginPending === "captain" ? "Entrando" : "Amistoso"}</span></button>
-            <button disabled={!configured || loginPending === "organizer"} onClick={() => onStartGoogleLogin?.("/app?start=tournament#pro", "organizer")} type="button"><span>{loginPending === "organizer" ? "Entrando" : "Torneos"}</span></button>
-            <button className="hero-field-button" onClick={() => onOpenFullExperience?.("/app?start=venues")} type="button">
-              <span className="hero-field-button__surface" aria-hidden="true" />
-              <span className="hero-field-button__label">Canchas</span>
-            </button>
-            <button className="hero-field-button hero-field-button--professors" onClick={() => onOpenFullExperience?.("/app?start=professors")} type="button">
-              <span className="hero-field-button__surface" aria-hidden="true" />
-              <span className="hero-field-button__label">Profes</span>
-            </button>
-          </div>
+          <BootLoadingIndicator label="Preparando la cancha" />
+          <ModeCardGrid
+            entries={[
+              {
+                disabled: !configured || loginPending === "captain",
+                key: "friendly",
+                onClick: () => onStartGoogleLogin?.("/app?start=friendly#friendly", "captain"),
+                pendingLabel: loginPending === "captain" ? "Entrando" : undefined
+              },
+              {
+                disabled: !configured || loginPending === "organizer",
+                key: "tournament",
+                onClick: () => onStartGoogleLogin?.("/app?start=tournament#pro", "organizer"),
+                pendingLabel: loginPending === "organizer" ? "Entrando" : undefined
+              },
+              { key: "venues", onClick: () => onOpenFullExperience?.("/app?start=venues") },
+              { key: "professors", onClick: () => onOpenFullExperience?.("/app?start=professors") },
+              { key: "stores" }
+            ]}
+          />
         </section>
       </main>
       <nav className="game-tabbar" aria-label="Navegacion principal">
