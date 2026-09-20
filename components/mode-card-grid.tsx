@@ -52,23 +52,28 @@ const modeCardCatalog: Record<ModeCardKey, ModeCardDefinition> = {
 };
 
 /**
- * El icono llena el halo: en la maqueta es el protagonista de la tarjeta. Con un
- * icono chico dentro de un halo grande quedaba un aire que se veia pobre.
+ * El icono tiene que ocupar el halo, no flotar adentro. Medido: con 40px dentro
+ * del circulo de 64px quedaba en 63% y se veia un aire de 12px por lado, que es
+ * justo lo que hacia que las tarjetas se vieran pobres al lado de la maqueta.
+ * Con 48px queda en 75%, que es la proporcion de la maqueta.
  */
-const iconSize = 40;
+const iconSize = 48;
+/** La tarjeta ancha tiene el circulo mas chico: 52px, asi que el icono baja. */
+const wideIconSize = 40;
 
-function ModeCardIcon({ cardKey }: { cardKey: ModeCardKey }) {
+function ModeCardIcon({ cardKey, wide }: { cardKey: ModeCardKey; wide?: boolean }) {
+  const size = wide ? wideIconSize : iconSize;
   switch (cardKey) {
     case "friendly":
-      return <IconHandshakeBall size={iconSize} />;
+      return <IconHandshakeBall size={size} />;
     case "tournament":
-      return <IconTrophyCup size={iconSize} />;
+      return <IconTrophyCup size={size} />;
     case "venues":
-      return <IconPinPitch size={iconSize} />;
+      return <IconPinPitch size={size} />;
     case "professors":
-      return <IconWhistle size={iconSize} />;
+      return <IconWhistle size={size} />;
     case "stores":
-      return <IconStorefront size={iconSize} />;
+      return <IconStorefront size={size} />;
     default:
       return null;
   }
@@ -79,7 +84,7 @@ function ModeCardBody({ cardKey, entry }: { cardKey: ModeCardKey; entry: ModeCar
   return (
     <>
       <span className="hero-mode-card__icon">
-        <ModeCardIcon cardKey={cardKey} />
+        <ModeCardIcon cardKey={cardKey} wide={definition.wide} />
       </span>
       <span className="hero-mode-card__body">
         <strong className="hero-mode-card__name">{entry.pendingLabel ?? definition.name}</strong>

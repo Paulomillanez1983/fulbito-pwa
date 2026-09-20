@@ -48,10 +48,17 @@ describe("tarjetas grandes de inicio", () => {
   });
 
   it("el icono llena el halo en vez de quedar chico adentro", () => {
-    // Con el icono chico y un halo grande quedaba un aire que se veia pobre al
-    // lado de la maqueta, donde el icono es el protagonista.
-    assert.match(grid, /const iconSize = 40;/);
+    // Medido: con 40px dentro del circulo de 64px el icono ocupaba 63% y quedaba
+    // un aire de 12px por lado, que es lo que hacia ver las tarjetas pobres al
+    // lado de la maqueta. La proporcion de la maqueta es 75%.
+    assert.match(grid, /const iconSize = 48;/);
     assert.match(css, /\.hero-mode-card__icon \{[\s\S]{0,240}width: 64px;/);
+    const icon = Number(grid.match(/const iconSize = (\d+);/)[1]);
+    const container = Number(css.match(/\.hero-mode-card__icon \{[\s\S]{0,240}width: (\d+)px;/)[1]);
+    assert.ok(icon / container >= 0.72, `el icono ocupa solo ${Math.round((icon / container) * 100)}% del circulo`);
+    // La tarjeta ancha tiene el circulo mas chico, asi que su icono tambien.
+    assert.match(grid, /const wideIconSize = 40;/);
+    assert.match(grid, /const size = wide \? wideIconSize : iconSize;/);
   });
 
   it("no manda la tarjeta de tiendas a ningun lado", () => {
