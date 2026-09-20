@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
-import { IconHandshakeBall, IconPinPitch, IconStorefront, IconTrophyCup, IconWhistle } from "@/components/mode-card-icons";
+import { IconPinPitch, IconSoccerBall, IconStorefront, IconTrophyCup, IconWhistle } from "@/components/mode-card-icons";
 
 /**
  * Las tarjetas grandes de la pantalla de inicio.
@@ -65,7 +65,7 @@ function ModeCardIcon({ cardKey, wide }: { cardKey: ModeCardKey; wide?: boolean 
   const size = wide ? wideIconSize : iconSize;
   switch (cardKey) {
     case "friendly":
-      return <IconHandshakeBall size={size} />;
+      return <IconSoccerBall size={size} />;
     case "tournament":
       return <IconTrophyCup size={size} />;
     case "venues":

@@ -388,7 +388,9 @@ button {
   max-width: 650px;
   margin: 14px 0 0;
   color: var(--critical-ink);
-  font-size: clamp(2.15rem, 9.8vw, 5rem);
+  /* El titulo estaba en clamp(2.15rem, 9.8vw, 5rem): a 626px de ancho daba 61px,
+     ocupaba tres lineas y empujaba todo. Ahora es una linea como la maqueta. */
+  font-size: clamp(1.6rem, 4.4vw, 3rem);
   font-weight: 950;
   letter-spacing: 0;
   line-height: 0.96;
@@ -829,7 +831,11 @@ button.hero-mode-card:active {
   text-shadow: none;
 }
 
-@media (max-width: 620px) {
+/* El corte estaba en 620px. Un celular real puede medir mas que eso (el del
+   usuario ronda los 626), y al quedar del lado de escritorio veia el titulo
+   gigante y las tarjetas grandes: de ahi el recorte y el desborde. El bloque se
+   aplica hasta 900px, que cubre cualquier celular y las tablets chicas. */
+@media (max-width: 900px) {
   .game-app-shell {
     width: min(100% - 18px, 460px);
     padding-top: 8px;
@@ -936,8 +942,7 @@ button.hero-mode-card:active {
     /* Entra en UNA linea, como la maqueta. Con el limite de ancho anterior se
        partia en dos y empujaba el contenido hacia abajo. */
     max-width: none;
-    font-size: clamp(1.75rem, 7.4vw, 4.4rem);
-    line-height: 1.02;
+    line-height: 1.05;
   }
 
   .hero-actions--mode-entry {

@@ -35,13 +35,17 @@ describe("tarjetas grandes de inicio", () => {
     // Los cinco son dibujos propios: mezclar el set generico con dibujos sueltos
     // hacia que unos se vieran finos y otros gruesos, y que el silbato pareciera
     // una lupa y el de descuentos un cartel de prohibido.
-    for (const icon of ["IconHandshakeBall", "IconTrophyCup", "IconPinPitch", "IconWhistle", "IconStorefront"]) {
+    for (const icon of ["IconSoccerBall", "IconTrophyCup", "IconPinPitch", "IconWhistle", "IconStorefront"]) {
       assert.match(grid, new RegExp(`<${icon} `), `falta el icono ${icon}`);
     }
     const icons = read("components/mode-card-icons.tsx");
-    for (const icon of ["IconHandshakeBall", "IconTrophyCup", "IconPinPitch", "IconWhistle", "IconStorefront"]) {
+    for (const icon of ["IconSoccerBall", "IconTrophyCup", "IconPinPitch", "IconWhistle", "IconStorefront"]) {
       assert.match(icons, new RegExp(`export function ${icon}`), `no esta dibujado ${icon}`);
     }
+    // Amistoso es una pelota de futbol, no dos manos con un circulo arriba: el
+    // circulito se leia como una cabeza y el conjunto parecia una persona.
+    assert.doesNotMatch(icons, /IconHandshakeBall/);
+    assert.match(icons, /costuras hacia el borde/);
     // Un solo grosor de trazo para todo el set.
     assert.match(icons, /strokeWidth: 1\.8/);
     assert.doesNotMatch(grid, /from "lucide-react"[\s\S]{0,80}\b(Handshake|Trophy|BadgePercent|GraduationCap|MapPin)\b/);
@@ -187,6 +191,14 @@ describe("el encabezado del inicio entra en el celular", () => {
     const critical = read("app/critical.css");
     const mobile = critical.slice(critical.lastIndexOf(".console-hero-panel--2026 h1 {"));
     assert.match(mobile, /max-width: none;/);
-    assert.match(mobile, /font-size: clamp\(1\.75rem, 7\.4vw, 4\.4rem\)/);
+    // Un solo tamaño para todos los anchos. El de antes escalaba con la pantalla y
+    // a 626px daba 61px, que son tres lineas y empujan todo hacia arriba. Se mira
+    // solo la regla, no el archivo entero, porque los comentarios nombran el valor
+    // viejo a proposito.
+    assert.ok(critical.includes("font-size: clamp(1.6rem, 4.4vw, 3rem)"), "falta el tamaño de una linea");
+    assert.ok(
+      !critical.includes("font-size: clamp(2.15rem, 9.8vw, 5rem)"),
+      "sigue el tamaño que escalaba con la pantalla"
+    );
   });
 });

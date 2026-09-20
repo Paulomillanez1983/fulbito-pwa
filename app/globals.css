@@ -13220,8 +13220,10 @@ body::after {
   }
 
   .console-hero-panel--2026 h1 {
-    max-width: 320px;
-    font-size: clamp(2.4rem, 11vw, 3.5rem);
+    /* Una sola linea, como la maqueta. Con clamp(2.4rem, 11vw, 3.5rem) el titulo
+       ocupaba tres lineas y empujaba el contenido hacia arriba. */
+    max-width: none;
+    font-size: clamp(1.6rem, 4.4vw, 3rem);
   }
 
   .console-hero-panel--2026 .hero-actions {
@@ -38849,3 +38851,18 @@ button.hero-mode-card:active {
 .venue-preview-card > strong { color: var(--ink); font-size: .98rem; overflow-wrap: anywhere; }
 .venue-preview-card > small { color: var(--muted); font-size: .76rem; overflow-wrap: anywhere; }
 .venue-preview-card > em { color: var(--green); font-size: .74rem; font-style: normal; }
+
+/* En pantallas de celular la barra de arriba NO se pega.
+   Era `position: sticky; top: 12px`, asi que al bajar un poco el contenido pasaba
+   por DEBAJO de la barra y esta tapaba el titulo: "Tu liga por..." quedaba a
+   medias. Como con el titulo de una linea el contenido entra sin scroll, no hace
+   falta que la barra quede fija.
+   Nota: este bloque va despues del blindado de la barra de pestañas a proposito.
+   No es un `max-width: 760px` (es 900px) y no toca `.game-tabbar`, asi que no
+   puede pisar el blindado. */
+@media (max-width: 900px) {
+  .game-topbar {
+    position: relative;
+    top: auto;
+  }
+}

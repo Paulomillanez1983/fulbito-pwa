@@ -26,23 +26,26 @@ const line = {
   strokeWidth: 1.8
 };
 
-/** Amistoso: dos manos que se estrechan y una pelota. */
-export function IconHandshakeBall({ size = 48 }: IconProps) {
+/**
+ * Amistoso: una pelota de futbol.
+ *
+ * Antes eran dos manos con un circulito arriba, y el circulito se leia como una
+ * cabeza: el conjunto parecia una persona, no una pelota. Ahora es la pelota
+ * sola, con el pentagono central y las costuras, que es lo que la vuelve
+ * inconfundible a cualquier tamaño.
+ */
+export function IconSoccerBall({ size = 48 }: IconProps) {
   return (
     <svg aria-hidden="true" height={size} viewBox="0 0 24 24" width={size}>
-      {/* Dos cosas que costaron una iteracion: el pentagono tiene que verse (si es
-          diminuto la pelota parece una cabeza con cara) y la pelota tiene que
-          quedar SEPARADA de las manos. Pegada al apaisado de abajo, el conjunto se
-          lee como una persona de cuerpo entero. */}
-      <circle cx="12" cy="3.3" r="3" {...line} strokeWidth={1.5} />
-      <path d="M12 1.95 13.28 2.88 12.79 4.39 11.21 4.39 10.72 2.88Z" {...line} strokeWidth={1.1} />
-      <g transform="translate(3.2 6) scale(0.76)">
-        <path d="m11 17 2 2a1 1 0 1 0 3-3" {...line} />
-        <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4" {...line} />
-        <path d="m21 3 1 11h-2" {...line} />
-        <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3" {...line} />
-        <path d="M3 4h8" {...line} />
-      </g>
+      <circle cx="12" cy="12" r="9.1" {...line} />
+      {/* Pentagono central + cinco costuras hacia el borde. Sin esto es un circulo
+          cualquiera; con esto se sabe que es futbol. */}
+      <path d="M12 7.5 15.4 10 14.1 14H9.9L8.6 10Z" {...line} strokeWidth={1.5} />
+      <path d="M12 2.9v4.6" {...line} strokeWidth={1.4} />
+      <path d="M20.1 9.3 15.4 10" {...line} strokeWidth={1.4} />
+      <path d="M17.5 19.5 14.1 14" {...line} strokeWidth={1.4} />
+      <path d="M6.5 19.5 9.9 14" {...line} strokeWidth={1.4} />
+      <path d="M3.9 9.3 8.6 10" {...line} strokeWidth={1.4} />
     </svg>
   );
 }
