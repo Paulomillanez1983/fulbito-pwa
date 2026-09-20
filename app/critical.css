@@ -600,6 +600,13 @@ button.hero-mode-card {
 }
 
 .hero-mode-card__name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Dos lineas de alto SIEMPRE: asi una tarjeta cuyo nombre ocupa dos lineas
+     ("Profes y Escuelas") mide lo mismo que una de una sola ("Canchas"), y las
+     dos filas de la grilla quedan parejas. */
+  min-height: 2.4em;
   color: #fff;
   font-size: 0.95rem;
   font-weight: 800;
@@ -839,7 +846,53 @@ button.hero-mode-card:active {
     align-content: start;
     min-height: 62svh;
     border-radius: 18px;
-    padding: 18px;
+    /* Menos relleno arriba y aire abajo. Medido a 360x760: la pagina media 904
+       contra 760 de pantalla, asi que el contenido no entraba y la parte de
+       arriba se veia cortada. El aire de abajo evita que la ultima tarjeta quede
+       debajo de la barra fija. */
+    padding: 14px 14px 74px;
+  }
+
+  .console-hero-panel--2026 p {
+    margin-top: 8px;
+    font-size: 0.8rem;
+    line-height: 1.34;
+  }
+
+  /* El encabezado decorativo no esta en la maqueta y ocupa alto. */
+  .hero-match-strip {
+    display: none;
+  }
+
+  .hero-mode-cards {
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .hero-mode-card {
+    min-height: 124px;
+    padding: 12px 10px;
+  }
+
+  .hero-mode-card__icon {
+    width: 54px;
+    height: 54px;
+  }
+
+  /* Que el subtitulo entre en una linea: si parte en dos, la fila crece y la
+     grilla queda despareja. */
+  .hero-mode-card__hint {
+    font-size: 0.54rem;
+    letter-spacing: 0.07em;
+  }
+
+  .hero-mode-card.is-wide {
+    padding: 10px 12px;
+  }
+
+  .hero-mode-card.is-wide .hero-mode-card__icon {
+    width: 42px;
+    height: 42px;
   }
 
   .console-hero-panel--2026::before {

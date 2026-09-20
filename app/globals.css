@@ -28304,6 +28304,13 @@ button.hero-mode-card {
 }
 
 .hero-mode-card__name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Dos lineas de alto SIEMPRE: asi una tarjeta cuyo nombre ocupa dos lineas
+     ("Profes y Escuelas") mide lo mismo que una de una sola ("Canchas"), y las
+     dos filas de la grilla quedan parejas. */
+  min-height: 2.4em;
   color: #fff;
   font-size: .95rem;
   font-weight: 800;
