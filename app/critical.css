@@ -526,6 +526,32 @@ button {
    /app carga globals.css. Los estilos de las tarjetas del inicio tienen que
    estar en LAS DOS, o la home muestra el HTML sin estilo. Es el patron que ya
    seguian las tarjetas viejas de .hero-actions--mode-entry. */
+/* Pill de temporada en la barra de arriba: el mismo tratamiento que tenia adentro
+   del panel, ahora al lado del logo como en la maqueta. */
+.game-brand__season {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 215, 109, 0.55);
+  border-radius: 999px;
+  background: rgba(255, 215, 109, 0.06);
+  color: #ffd76d;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.game-brand__season::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ffd76d;
+}
+
 .hero-mode-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

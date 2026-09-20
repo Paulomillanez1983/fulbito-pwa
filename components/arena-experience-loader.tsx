@@ -153,8 +153,10 @@ function ArenaBootShell({
         <button className="game-brand" type="button">
           <img alt="" className="game-brand__logo" height={48} src="/assets/icon.svg" width={48} />
           <span>
-            <strong>Fulbito Arena</strong>
-            <small>Online</small>
+            {/* El pill de temporada va en la barra, al lado del logo, como la
+                maqueta. Antes vivia adentro del panel y empujaba el contenido
+                hacia abajo. */}
+            <strong className="game-brand__season">Fulbito Arena 2026</strong>
           </span>
         </button>
         <GoogleSignInButton
@@ -178,7 +180,6 @@ function ArenaBootShell({
             <i />
             <b>Canchas</b>
           </div>
-          <span>Fulbito Arena 2026</span>
           <h1>
             Tu liga por <em>fechas</em>
           </h1>

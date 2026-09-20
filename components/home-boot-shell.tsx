@@ -28,10 +28,10 @@ export function HomeBootShell({ configured }: HomeBootShellProps) {
       <header className="game-topbar">
         <a className="game-brand" href="/">
           <img alt="" className="game-brand__logo" height={48} src="/assets/icon.svg" width={48} />
-          <span>
-            <strong>Fulbito Arena</strong>
-            <small>Online</small>
-          </span>
+          {/* El pill de temporada va en la barra, al lado del logo, como la
+              maqueta. Antes vivia adentro del panel y empujaba el contenido hacia
+              abajo, que es lo que hacia que se recortara la parte de arriba. */}
+          <span className="game-brand__season">Fulbito Arena 2026</span>
         </a>
         <a
           aria-disabled={!configured}
@@ -53,7 +53,6 @@ export function HomeBootShell({ configured }: HomeBootShellProps) {
             <i />
             <b>Canchas</b>
           </div>
-          <span>Fulbito Arena 2026</span>
           <h1>
             Tu liga por <em>fechas</em>
           </h1>
