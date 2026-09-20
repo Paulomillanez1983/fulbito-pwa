@@ -876,7 +876,7 @@ button.hero-mode-card:active {
        contra 760 de pantalla, asi que el contenido no entraba y la parte de
        arriba se veia cortada. El aire de abajo evita que la ultima tarjeta quede
        debajo de la barra fija. */
-    padding: 14px 14px 74px;
+    padding: 14px 14px 36px;
   }
 
   .console-hero-panel--2026 p {
