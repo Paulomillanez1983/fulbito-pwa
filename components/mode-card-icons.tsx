@@ -1,17 +1,19 @@
 /**
  * Iconos de las tarjetas del inicio.
  *
- * Los cinco se dibujan aca, en un solo lugar, con el mismo trazo. Antes eran dos
- * iconos propios y tres del set generico, y se notaba: el silbato parecia una
- * lupa, la copa salia finita y el de descuentos parecia un cartel de prohibido.
- * Al dibujarlos juntos se controla el grosor de linea, el tamaño y el nivel de
- * detalle, que es lo que hace que se lean como la maqueta.
+ * Los cinco se dibujan aca, en un solo lugar, con el mismo trazo.
  *
- * Reglas del set:
- * - 24x24, solo linea, sin relleno, puntas redondeadas.
- * - Trazo grueso (1.8): a este tamaño un trazo fino se desarma.
- * - El dibujo ocupa casi todo el cuadro, porque en la tarjeta el icono es el
- *   protagonista y no un adorno al lado del texto.
+ * Ojo con dos trampas que ya costaron una iteracion, detectadas ampliando la
+ * captura real en el navegador:
+ * - Amistoso: la pelota chica con un pentagono diminuto se leia como la CABEZA
+ *   de una persona sobre las manos. Ahora la pelota es mas grande y el pentagono
+ *   se ve como pentagono.
+ * - Canchas y Profes: un rectangulo con un circulo centrado se lee como CAMARA,
+ *   no como cancha ni como silbato. La cancha ahora es apaisada y con areas, y
+ *   el silbato va inclinado y con el agujero descentrado, que es lo que lo
+ *   separa de una camara.
+ *
+ * Reglas del set: 24x24, solo linea, sin relleno, puntas redondeadas, trazo 1.8.
  */
 
 type IconProps = { size?: number };
@@ -25,13 +27,14 @@ const line = {
 };
 
 /** Amistoso: dos manos que se estrechan y una pelota. */
-export function IconHandshakeBall({ size = 40 }: IconProps) {
+export function IconHandshakeBall({ size = 48 }: IconProps) {
   return (
     <svg aria-hidden="true" height={size} viewBox="0 0 24 24" width={size}>
-      {/* La pelota arriba, para que se lea "partido" y no solo "acuerdo". */}
-      <circle cx="12" cy="3.4" r="2.3" {...line} />
-      <path d="M12 1.9l.95.7-.36 1.12h-1.18L11.05 2.6Z" {...line} strokeWidth={1.1} />
-      <g transform="translate(1.1 3.6) scale(0.9)">
+      {/* La pelota tiene que leerse como pelota y no como cabeza: por eso el
+          pentagono es grande y de trazo fino. */}
+      <circle cx="12" cy="3.8" r="2.9" {...line} strokeWidth={1.6} />
+      <path d="M12 2.15 13.5 3.24 12.93 5.03h-1.86L10.5 3.24Z" {...line} strokeWidth={1.15} />
+      <g transform="translate(2.7 4.9) scale(0.8)">
         <path d="m11 17 2 2a1 1 0 1 0 3-3" {...line} />
         <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4" {...line} />
         <path d="m21 3 1 11h-2" {...line} />
@@ -43,7 +46,7 @@ export function IconHandshakeBall({ size = 40 }: IconProps) {
 }
 
 /** Torneos: copa con asas, cuello y base. */
-export function IconTrophyCup({ size = 40 }: IconProps) {
+export function IconTrophyCup({ size = 48 }: IconProps) {
   return (
     <svg aria-hidden="true" height={size} viewBox="0 0 24 24" width={size}>
       <path d="M7.2 2.7h9.6v5.5a4.8 4.8 0 0 1-9.6 0V2.7Z" {...line} />
@@ -56,35 +59,40 @@ export function IconTrophyCup({ size = 40 }: IconProps) {
   );
 }
 
-/** Canchas: pin de mapa con una cancha completa adentro. */
-export function IconPinPitch({ size = 40 }: IconProps) {
+/** Canchas: pin de mapa con una cancha apaisada adentro. */
+export function IconPinPitch({ size = 48 }: IconProps) {
   return (
     <svg aria-hidden="true" height={size} viewBox="0 0 24 24" width={size}>
       <path d="M12 22c4.5-4.2 6.9-8.1 6.9-11.2a6.9 6.9 0 1 0-13.8 0C5.1 13.9 7.5 17.8 12 22Z" {...line} />
-      {/* La cancha con su linea de mitad y su circulo central: sin eso es solo un pin. */}
-      <rect height="6.8" rx="0.9" width="9.5" x="7.25" y="7" {...line} strokeWidth={1.5} />
-      <path d="M12 7v6.8" {...line} strokeWidth={1.5} />
-      <circle cx="12" cy="10.4" r="1.7" {...line} strokeWidth={1.5} />
+      {/* Apaisada y con areas: un cuadrado con un circulo centrado es una camara.
+          La linea de mitad, el circulo central chico y las dos areas hacen que se
+          lea como cancha. */}
+      <rect height="5.6" rx="0.6" width="11.2" x="6.4" y="7.5" {...line} strokeWidth={1.5} />
+      <path d="M12 7.5v5.6" {...line} strokeWidth={1.5} />
+      <circle cx="12" cy="10.3" r="1.25" {...line} strokeWidth={1.4} />
+      <path d="M9 8.5v3.6" {...line} strokeWidth={1.3} />
+      <path d="M15 8.5v3.6" {...line} strokeWidth={1.3} />
     </svg>
   );
 }
 
-/** Profes y Escuelas: silbato de entrenador, de costado. */
-export function IconWhistle({ size = 40 }: IconProps) {
+/** Profes y Escuelas: silbato de entrenador, inclinado. */
+export function IconWhistle({ size = 48 }: IconProps) {
   return (
     <svg aria-hidden="true" height={size} viewBox="0 0 24 24" width={size}>
-      {/* La camara de aire redonda y el pito hacia la derecha: es lo que lo
-          distingue de una lupa, que era como se leia antes. */}
-      <circle cx="9.3" cy="14.1" r="4.9" {...line} />
-      <circle cx="8.1" cy="13.7" r="1.5" {...line} />
-      <path d="M13.4 10.7h5.2a1.6 1.6 0 0 1 0 6.8h-3.4" {...line} />
-      <path d="M9.3 9.2V7.7a2.1 2.1 0 0 1 2.1-2.1h1.9" {...line} />
+      {/* Inclinado a proposito: un silbato derecho se confunde con una camara. */}
+      <g transform="rotate(-21 12 12)">
+        <path d="M4.4 13.7a4.5 4.5 0 0 1 4.5-4.5h6.3l4.9 1.2a1.4 1.4 0 0 1 1.1 1.4v1.3a1.4 1.4 0 0 1-1.1 1.4l-4.9 1.2H8.9a4.5 4.5 0 0 1-4.5-4.5Z" {...line} />
+        {/* Agujero descentrado: es lo que lo separa de la lente de una camara. */}
+        <circle cx="8.6" cy="13.7" r="1.75" {...line} strokeWidth={1.6} />
+        <path d="M11.4 9.2V7.4a1.7 1.7 0 0 1 1.7-1.7h2.2" {...line} strokeWidth={1.6} />
+      </g>
     </svg>
   );
 }
 
 /** Tiendas: local con toldo. */
-export function IconStorefront({ size = 40 }: IconProps) {
+export function IconStorefront({ size = 48 }: IconProps) {
   return (
     <svg aria-hidden="true" height={size} viewBox="0 0 24 24" width={size}>
       <path d="M3.7 9.1 5.2 4.4a1.4 1.4 0 0 1 1.3-1h11a1.4 1.4 0 0 1 1.3 1l1.5 4.7" {...line} />

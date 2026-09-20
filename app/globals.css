@@ -28243,7 +28243,10 @@ body:has(.arena-splash) {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  min-height: 132px;
+  /* La altura se fija para que las dos filas midan lo mismo: con la altura puesta
+     por el contenido, la fila de abajo crecia si el subtitulo ocupaba dos lineas y
+     la grilla quedaba despareja. */
+  min-height: 150px;
   padding: 16px 14px 14px;
   border: 1px solid rgba(var(--tone-rgb), .34);
   border-radius: 16px;
