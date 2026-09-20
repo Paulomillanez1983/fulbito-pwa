@@ -69,6 +69,23 @@ describe("tarjetas grandes de inicio", () => {
     assert.match(css, /\.hero-mode-card:active \{ transform: scale\(\.985\); \}/);
   });
 
+  it("define los estilos en las DOS hojas, no en una sola", () => {
+    // La home carga SOLO app/critical.css y /app carga globals.css. Los estilos de
+    // estas tarjetas tienen que estar en las dos: si quedan solo en globals.css,
+    // la pantalla de inicio muestra el HTML sin estilo, sin fondo y sin grilla.
+    // Este bug ya paso una vez y ningun test lo vio, porque todos miraban
+    // globals.css.
+    for (const file of ["app/critical.css", "app/globals.css"]) {
+      const sheet = read(file);
+      assert.match(sheet, /\.hero-mode-cards \{/, `${file} no define la grilla`);
+      assert.match(sheet, /\.hero-mode-card \{/, `${file} no define la tarjeta`);
+      assert.match(sheet, /\.hero-mode-card__icon \{/, `${file} no define el icono`);
+      assert.match(sheet, /\.hero-mode-card\.is-wide \{/, `${file} no define la tarjeta ancha`);
+      assert.match(sheet, /\.boot-loading__ring \{/, `${file} no define el anillo de carga`);
+      assert.match(sheet, /@keyframes boot-ring-spin/, `${file} no define la animacion`);
+    }
+  });
+
   it("no agrega bloques de celular al final del archivo", () => {
     // Regla del proyecto: el ultimo bloque `@media (max-width: 760px)` del CSS
     // es el que blinda la barra de pestañas. Si este cambio agregara uno despues,
