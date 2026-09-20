@@ -325,12 +325,12 @@ button {
   border: 1px solid rgba(255, 215, 109, 0.52);
   border-radius: 20px;
   padding: clamp(22px, 6vw, 48px);
-  /* El verde de cancha va mas apagado que antes: con la cancha casi opaca el
-     panel quedaba verde entero y los halos de los iconos no resaltaban. En la
-     maqueta el fondo es oscuro y el color lo ponen los iconos. */
+  /* Fondo oscuro liso, como la maqueta: ahi no hay cancha dibujada y el color lo
+     ponen los iconos. Con la cancha verde de fondo el panel entero quedaba
+     verdoso y los halos no resaltaban. */
   background:
-    linear-gradient(90deg, rgba(2, 7, 11, 0.95), rgba(4, 13, 15, 0.86)),
-    repeating-linear-gradient(90deg, rgba(16, 128, 65, 0.5) 0 12%, rgba(10, 93, 51, 0.62) 12% 24%);
+    radial-gradient(120% 78% at 80% 12%, rgba(255, 199, 76, 0.07), transparent 60%),
+    linear-gradient(160deg, #080d16, #03060b);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 24px 70px rgba(0, 0, 0, 0.4);
 }
 
@@ -544,6 +544,9 @@ button {
      lineas y la grilla quedaba despareja. */
   min-height: 150px;
   padding: 16px 14px 14px;
+  /* Todo centrado, como la maqueta: icono arriba al medio, nombre y subtitulo
+     debajo, tambien centrados. */
+  align-items: center;
   border: 1px solid rgba(var(--tone-rgb), 0.34);
   border-radius: 16px;
   background:
@@ -554,7 +557,7 @@ button {
     0 0 22px rgba(var(--tone-rgb), 0.13),
     0 10px 26px rgba(0, 0, 0, 0.42);
   color: #fff;
-  text-align: left;
+  text-align: center;
   text-decoration: none;
   transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 }
@@ -590,8 +593,10 @@ button.hero-mode-card {
 .hero-mode-card__body {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 3px;
   margin-top: auto;
+  text-align: center;
 }
 
 .hero-mode-card__name {
@@ -625,7 +630,12 @@ button.hero-mode-card {
   padding: 14px;
 }
 
-.hero-mode-card.is-wide .hero-mode-card__body { margin-top: 0; }
+/* La tarjeta ancha es un banner: ahi el texto va a la izquierda del icono. */
+.hero-mode-card.is-wide .hero-mode-card__body {
+  align-items: flex-start;
+  margin-top: 0;
+  text-align: left;
+}
 .hero-mode-card.is-wide .hero-mode-card__icon { width: 52px; height: 52px; flex-shrink: 0; }
 
 .hero-mode-card.is-soon { cursor: default; opacity: 0.72; }
@@ -767,6 +777,25 @@ button.hero-mode-card:active {
   color: var(--critical-muted);
 }
 
+/* La activa va ULTIMA para ganarle a las identidades de Canchas y Profes: si no,
+   con Canchas seleccionada la teja quedaba verde en vez de dorada. En la maqueta
+   es una teja dorada solida con el icono oscuro, que es lo que deja claro de un
+   vistazo donde estas parado. */
+.game-tabbar .is-active,
+.game-tabbar .is-venue-tab.is-active,
+.game-tabbar .is-professors-tab.is-active {
+  border-color: rgba(255, 215, 109, 0.92);
+  background: linear-gradient(180deg, #ffd76d, #dfa32c);
+  box-shadow: 0 6px 18px rgba(255, 199, 76, 0.26);
+  color: #24180a;
+}
+
+.game-tabbar .is-active svg,
+.game-tabbar .is-active span {
+  color: #24180a;
+  text-shadow: none;
+}
+
 @media (max-width: 620px) {
   .game-app-shell {
     width: min(100% - 18px, 460px);
@@ -825,9 +854,11 @@ button.hero-mode-card:active {
   }
 
   .console-hero-panel--2026 h1 {
-    /* El titulo corto necesita mas ancho maximo: con el limite anterior se partia
-       en tres lineas y empujaba el contenido fuera de la tarjeta. */
-    max-width: 14ch;
+    /* Entra en UNA linea, como la maqueta. Con el limite de ancho anterior se
+       partia en dos y empujaba el contenido hacia abajo. */
+    max-width: none;
+    font-size: clamp(1.75rem, 7.4vw, 4.4rem);
+    line-height: 1.02;
   }
 
   .hero-actions--mode-entry {

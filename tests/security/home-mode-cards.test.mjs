@@ -180,11 +180,13 @@ describe("el encabezado del inicio entra en el celular", () => {
     }
   });
 
-  it("deja respirar el titulo en pantallas chicas", () => {
-    // 10ch era para el titulo largo. Con el corto, 10ch lo partia en tres lineas y
-    // volvia a empujar el contenido fuera de la tarjeta.
+  it("el titulo entra en una linea, como la maqueta", () => {
+    // En la maqueta el titulo es UNA linea. Con un limite de ancho en `ch` se
+    // partia en dos y empujaba el contenido hacia abajo, que es lo que hacia que
+    // se recortara la parte de arriba del panel.
     const critical = read("app/critical.css");
-    assert.match(critical, /max-width: 14ch;/);
-    assert.doesNotMatch(critical, /\.console-hero-panel--2026 h1 \{[\s\S]{0,400}10ch/);
+    const mobile = critical.slice(critical.lastIndexOf(".console-hero-panel--2026 h1 {"));
+    assert.match(mobile, /max-width: none;/);
+    assert.match(mobile, /font-size: clamp\(1\.75rem, 7\.4vw, 4\.4rem\)/);
   });
 });
