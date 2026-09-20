@@ -1,5 +1,4 @@
 import type { AppRole } from "@/lib/types";
-import { BootLoadingIndicator } from "@/components/boot-loading-indicator";
 import { ModeCardGrid } from "@/components/mode-card-grid";
 
 type HomeBootShellProps = {
@@ -55,9 +54,10 @@ export function HomeBootShell({ configured }: HomeBootShellProps) {
             <b>Canchas</b>
           </div>
           <span>Fulbito Arena 2026</span>
-          <h1>Tu liga por fechas entra en modo juego.</h1>
-          <p>Fixture, tabla de posiciones, plantel y canchas con una experiencia de torneo para futbol amateur.</p>
-          <BootLoadingIndicator label="Preparando la cancha" />
+          <h1>
+            Tu liga por <em>fechas</em>
+          </h1>
+          <p>Fixture, tabla de posiciones, plantel y canchas · experiencia de torneo profesional para futbol amateur.</p>
           <ModeCardGrid
             entries={[
               { href: googleEntryHref("captain", "/app?start=friendly#friendly", configured), key: "friendly" },

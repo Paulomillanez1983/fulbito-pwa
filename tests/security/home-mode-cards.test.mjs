@@ -34,9 +34,18 @@ describe("tarjetas grandes de inicio", () => {
     assert.match(grid, /className="hero-mode-card__hint"/);
     // Cada tarjeta tiene su propio icono: si todos cayeran en el default no se
     // distinguirian entre si.
-    for (const icon of ["Handshake", "Trophy", "MapPin", "GraduationCap", "BadgePercent"]) {
+    for (const icon of ["Handshake", "Trophy", "BadgePercent"]) {
       assert.match(grid, new RegExp(`<${icon} `), `falta el icono ${icon}`);
     }
+    // El silbato y el pin con cancha no existen en el set generico: son dibujos
+    // propios, que es lo que hacia que los iconos no se parecieran a la maqueta.
+    assert.match(grid, /<IconPinPitch /);
+    assert.match(grid, /<IconWhistle /);
+    const icons = read("components/mode-card-icons.tsx");
+    assert.match(icons, /export function IconPinPitch/);
+    assert.match(icons, /export function IconWhistle/);
+    // Mismo trazo para las dos familias, si no se nota el cambio de origen.
+    assert.match(icons, /strokeWidth: 1.7/);
   });
 
   it("no manda la tarjeta de tiendas a ningun lado", () => {
@@ -83,6 +92,8 @@ describe("tarjetas grandes de inicio", () => {
       assert.match(sheet, /\.hero-mode-card\.is-wide \{/, `${file} no define la tarjeta ancha`);
       assert.match(sheet, /\.boot-loading__ring \{/, `${file} no define el anillo de carga`);
       assert.match(sheet, /@keyframes boot-ring-spin/, `${file} no define la animacion`);
+      // El halo del icono, sin circulo dibujado, tambien tiene que estar en las dos.
+      assert.match(sheet, /filter: drop-shadow\(0 0 10px rgba\(var\(--tone-rgb\)/, `${file} no define el halo del icono`);
     }
   });
 
@@ -120,15 +131,47 @@ describe("indicador de carga del arranque", () => {
     assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]{0,240}boot-loading__ring \{ animation: none;/);
   });
 
-  it("aparece en los tres estados del arranque", () => {
+  it("solo aparece cuando la app realmente esta cargando", () => {
     const boot = read("components/home-boot-shell.tsx");
     const loader = read("components/arena-experience-loader.tsx");
-    // Home sin sesion.
-    assert.match(boot, /<BootLoadingIndicator label="Preparando la cancha" \/>/);
-    // Arranque de la app (ArenaBootShell) y restauracion de sesion (ArenaLoadingShell).
-    assert.equal((loader.match(/<BootLoadingIndicator/g) || []).length, 2);
+
+    // La home se dibuja al instante: un cartel de "cargando" ahi no informa nada
+    // y encima empuja las tarjetas fuera de lugar en el celular.
+    assert.doesNotMatch(boot, /BootLoadingIndicator/);
+
+    // Queda solo en la pantalla que si espera algo: la restauracion de sesion.
+    assert.equal((loader.match(/<BootLoadingIndicator/g) || []).length, 1);
     assert.match(loader, /<BootLoadingIndicator label="Cargando app" \/>/);
-    // Ya no queda el spinner suelto que solo existia en la pantalla de carga.
+    assert.doesNotMatch(loader, /Preparando la cancha/);
     assert.doesNotMatch(loader, /LoaderCircle/);
+  });
+});
+
+describe("el encabezado del inicio entra en el celular", () => {
+  const shell = read("components/home-boot-shell.tsx");
+  const loader = read("components/arena-experience-loader.tsx");
+
+  it("usa el titulo corto de la maqueta, no el largo", () => {
+    // El titulo de cuatro lineas era lo que empujaba el contenido fuera de la
+    // tarjeta y hacia que el texto de arriba quedara tapado por el header.
+    assert.match(shell, /Tu liga por <em>fechas<\/em>/);
+    assert.match(loader, /Tu liga por <em>fechas<\/em>/);
+    assert.doesNotMatch(shell, /entra en modo juego/i);
+    assert.doesNotMatch(loader, /entra en modo juego/i);
+  });
+
+  it("destaca la palabra en dorado", () => {
+    assert.match(shell, /<em>fechas<\/em>/);
+    for (const file of ["app/critical.css", "app/globals.css"]) {
+      assert.match(read(file), /\.console-hero-panel--2026 h1 em \{[\s\S]{0,60}color: #ffd76d;/, `${file} no pinta el destacado`);
+    }
+  });
+
+  it("deja respirar el titulo en pantallas chicas", () => {
+    // 10ch era para el titulo largo. Con el corto, 10ch lo partia en tres lineas y
+    // volvia a empujar el contenido fuera de la tarjeta.
+    const critical = read("app/critical.css");
+    assert.match(critical, /max-width: 14ch;/);
+    assert.doesNotMatch(critical, /\.console-hero-panel--2026 h1 \{[\s\S]{0,400}10ch/);
   });
 });

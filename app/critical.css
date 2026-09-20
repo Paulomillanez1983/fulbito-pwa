@@ -392,6 +392,12 @@ button {
   text-wrap: balance;
 }
 
+/* La palabra destacada del titulo, en dorado, como en la maqueta. */
+.console-hero-panel--2026 h1 em {
+  color: #ffd76d;
+  font-style: normal;
+}
+
 .console-hero-panel--2026 p {
   max-width: 560px;
   margin: 12px 0 0;
@@ -565,13 +571,14 @@ button.hero-mode-card {
 .hero-mode-card__icon {
   display: grid;
   place-items: center;
-  width: 54px;
-  height: 54px;
-  border: 1px solid rgba(var(--tone-rgb), 0.45);
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 28%, rgba(var(--tone-rgb), 0.30), rgba(var(--tone-rgb), 0.05) 72%);
+  /* Sin anillo duro: en la maqueta el icono se apoya en un halo suave, no dentro
+     de un circulo dibujado. El brillo sale del propio trazo. */
+  background: radial-gradient(circle at 50% 45%, rgba(var(--tone-rgb), 0.34), rgba(var(--tone-rgb), 0.07) 66%, transparent 78%);
   color: rgb(var(--tone-rgb));
-  box-shadow: 0 0 18px rgba(var(--tone-rgb), 0.28);
+  filter: drop-shadow(0 0 10px rgba(var(--tone-rgb), 0.5));
 }
 
 .hero-mode-card__body {
@@ -613,7 +620,7 @@ button.hero-mode-card {
 }
 
 .hero-mode-card.is-wide .hero-mode-card__body { margin-top: 0; }
-.hero-mode-card.is-wide .hero-mode-card__icon { width: 46px; height: 46px; flex-shrink: 0; }
+.hero-mode-card.is-wide .hero-mode-card__icon { width: 52px; height: 52px; flex-shrink: 0; }
 
 .hero-mode-card.is-soon { cursor: default; opacity: 0.72; }
 .hero-mode-card.is-soon .hero-mode-card__hint { color: rgba(255, 255, 255, 0.55); }
@@ -789,7 +796,9 @@ button.hero-mode-card:active {
   }
 
   .console-hero-panel--2026 h1 {
-    max-width: 10ch;
+    /* El titulo corto necesita mas ancho maximo: con el limite anterior se partia
+       en tres lineas y empujaba el contenido fuera de la tarjeta. */
+    max-width: 14ch;
   }
 
   .hero-actions--mode-entry {
