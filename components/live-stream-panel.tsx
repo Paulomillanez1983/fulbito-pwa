@@ -48,10 +48,18 @@ const estadoTexto: Record<Estado, { clase: string; detalle: string; titulo: stri
   "sin-empezar": { clase: "", detalle: "Todavía no empezó nada.", titulo: "Sin empezar" }
 };
 
+/**
+ * Los pasos, con la verdad sobre las apps gratuitas.
+ *
+ * Decir "Larix es gratis" a secas no alcanza: la version gratuita **corta la transmision a los 60
+ * minutos** (30 limpios + 30 con un aviso encima, segun el fabricante) y deja marca de agua. Un
+ * partido dura mas que eso, asi que el que va a transmitir tiene que saberlo ANTES de empezar, no
+ * cuando se le corta el segundo tiempo. Desde una computadora, OBS es gratis y sin limites.
+ */
 const pasos = [
-  "Instalá Larix Broadcaster (es gratis).",
-  "Tocá \"Copiar\" acá y pegalo en Larix, en la dirección y la clave.",
-  "Tocá transmitir en Larix. Acá va a decir \"Estás al aire\"."
+  "Instalá una app de transmisión en el teléfono: Larix o Prism (gratis). Ojo: la versión gratis de Larix corta a los 60 minutos y las dos agregan una marca de agua.",
+  "Tocá \"Copiar\" acá y pegá la dirección y la clave en esa app.",
+  "Tocá transmitir. Acá va a decir \"Estás al aire\"."
 ];
 
 export function LiveStreamPanel({
@@ -180,10 +188,11 @@ export function LiveStreamPanel({
             {pasos.map((paso) => <li key={paso}>{paso}</li>)}
           </ol>
           <a className="live-stream-panel__instalar" href="https://play.google.com/store/apps/details?id=com.wmspanel.larix_broadcaster" rel="noreferrer" target="_blank">
-            <ExternalLink size={15} />Instalar Larix Broadcaster (gratis)
+            <ExternalLink size={15} />Instalar Larix Broadcaster
           </a>
           <p className="live-stream-panel__nota">
-            La dirección y la clave son de este partido. Larix las guarda: la próxima vez es abrir y tocar transmitir.
+            La dirección y la clave son de este partido. La app las guarda: la próxima vez es abrir y tocar transmitir.{" "}
+            <b>Desde una computadora</b>, OBS es gratis, sin límites y sin marca de agua, y admite la gráfica del marcador con transparencia.
           </p>
         </>
       ) : null}

@@ -494,7 +494,7 @@ export function FriendlyMatchDetail({
           ? minorDeclaration === "yes" && !minorFlowApproved
             ? "Con menores, primero envia el link de autorizacion y espera aprobacion admin. YouTube/Kick se habilitan despues."
             : streamSafetyReady
-            ? "Pega la direccion y la clave en Larix, o abri YouTube y transmiti desde ahi. Fulbito queda abierto para marcador y resultado."
+            ? "Pega la direccion y la clave en tu app de transmision (Larix, Prism u OBS), o abri YouTube y transmiti desde ahi. Fulbito queda abierto para marcador y resultado."
             : "Antes de abrir el vivo, confirma si hay menores y quien es el adulto responsable."
           : "El partido esta en ventana de vivo. Abri el canal oficial para verlo."
         : broadcastNotStarted
