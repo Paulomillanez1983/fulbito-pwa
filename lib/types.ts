@@ -346,6 +346,9 @@ export type ArenaMatch = {
   status: MatchStatus;
   home_score: number | null;
   away_score: number | null;
+  // La columna existe en `matches` y la escribe el cierre del resultado (revision admin).
+  // Va opcional porque hay filas de demo que no la traen.
+  result_locked_at?: string | null;
   homeTeam?: ArenaTeam | null;
   awayTeam?: ArenaTeam | null;
   venue?: ArenaVenue | null;
@@ -432,6 +435,8 @@ export type LiveStreamPermission = {
 export type LiveStreamEvent = {
   id: string;
   tournament_id: string;
+  // Un vivo de amistoso no tiene torneo: apunta al amistoso en lugar de al torneo.
+  friendly_match_id?: string | null;
   match_id: string | null;
   created_by_user_id: string | null;
   channel_id: string | null;

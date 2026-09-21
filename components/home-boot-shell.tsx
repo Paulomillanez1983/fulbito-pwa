@@ -1,15 +1,10 @@
-import type { AppRole } from "@/lib/types";
+import { InstallAppButton } from "@/components/install-app-button";
 import { ModeCardGrid } from "@/components/mode-card-grid";
+import { googleEntryHref } from "@/lib/auth-entry";
 
 type HomeBootShellProps = {
   configured: boolean;
 };
-
-function googleEntryHref(role: AppRole, next: string, configured: boolean) {
-  if (!configured) return next;
-  const params = new URLSearchParams({ role, next });
-  return `/auth/start?${params.toString()}`;
-}
 
 function GoogleMark() {
   return (
@@ -61,11 +56,19 @@ export function HomeBootShell({ configured }: HomeBootShellProps) {
             entries={[
               { href: googleEntryHref("captain", "/app?start=friendly#friendly", configured), key: "friendly" },
               { href: googleEntryHref("organizer", "/app?start=tournament#pro", configured), key: "tournament" },
-              { href: "/app?start=venues", key: "venues" },
-              { href: "/app?start=professors", key: "professors" },
-              { key: "stores" }
+              // `tab` es lo que elige la pantalla; `start` solo adelanta el arranque
+              // de la app. Sin el `tab`, la tarjeta prometia Canchas y abria Inicio.
+              { href: "/app?start=venues&tab=venues", key: "venues" },
+              { href: "/app?start=professors&tab=professors", key: "professors" },
+              // Tiendas es la unica tarjeta que pide sesion antes de entrar: adentro estan los
+              // datos del vendedor (razon social y CUIT) y a donde reclamarle, y eso es para la
+              // comunidad con cuenta, no para cualquiera que pase por la portada.
+              { href: googleEntryHref("player", "/app?start=stores&tab=stores", configured), key: "stores" }
             ]}
           />
+          {/* Descargar la app. El boton se dibuja solo si el navegador ofrece instalarla y el
+              telefono todavia no la tiene; si ya esta instalada, no aparece nada. */}
+          <InstallAppButton variant="hero" />
         </section>
       </main>
       <nav className="game-tabbar" aria-label="Navegacion principal">
@@ -78,13 +81,13 @@ export function HomeBootShell({ configured }: HomeBootShellProps) {
         <a href={googleEntryHref("organizer", "/app?start=tournament#pro", configured)}>
           <span>Torneos</span>
         </a>
-        <a className="is-venue-tab" href="/app?start=venues">
+        <a className="is-venue-tab" href="/app?start=venues&tab=venues">
           <span>Canchas</span>
         </a>
         <a href={googleEntryHref("captain", "/app?start=squad", configured)}>
           <span>Equipo</span>
         </a>
-        <a className="is-professors-tab" href="/app?start=professors">
+        <a className="is-professors-tab" href="/app?start=professors&tab=professors">
           <span>Profes</span>
         </a>
       </nav>

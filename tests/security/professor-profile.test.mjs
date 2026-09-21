@@ -1,0 +1,148 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const root = process.cwd();
+
+function read(path) {
+  return readFileSync(join(root, path), "utf8");
+}
+
+describe("perfil del profesor: la foto", () => {
+  const screen = read("components/professors-screen.tsx");
+  const actions = read("components/professor-actions.ts");
+  const lib = read("lib/professors.ts");
+  const optimizer = read("lib/image-optimizer.ts");
+  const css = read("app/globals.css");
+
+  it("la tarjeta muestra la foto y, si no hay, las iniciales", () => {
+    // Antes todas las tarjetas tenian el mismo icono violeta: no habia forma de reconocer a
+    // nadie de un vistazo en el directorio.
+    assert.match(screen, /const photo = professorPhotoUrl\(professor\);/);
+    assert.match(screen, /style=\{photo \? photoLayer\(photo\) : undefined\}/);
+    assert.match(screen, /photo \? <img alt="" loading="lazy" src=\{photo\} \/> : professorInitials\(professor\.name\)/);
+    assert.match(lib, /export function professorInitials\(name: string\) \{/);
+  });
+
+  it("la foto se ve ENTERA, sin recortar", () => {
+    // Mismo criterio que la tienda: recortar al centro deja afuera lo que la persona quiso
+    // mostrar. Lo que sobra lo llena la misma foto difuminada.
+    // El bloque del preset lleva su explicacion larga adentro: el margen tiene que ser
+    // suficiente para que el comentario no rompa la prueba.
+    assert.match(optimizer, /professor_photo: \{[\s\S]{0,900}fit: "contain",\s*\n\s*background: "#0b1019",\s*\n\s*fallbackName: "profe"/);
+    assert.match(css, /\.professor-card\.has-photo \.professor-card__avatar img \{[\s\S]{0,120}object-fit: contain;/);
+    assert.match(css, /\.professor-card\.has-photo \.professor-card__avatar::before \{[\s\S]{0,200}background: var\(--photo\) center \/ cover no-repeat;/);
+    assert.match(css, /filter: blur\(16px\) brightness\(\.48\) saturate\(1\.15\);/);
+  });
+
+  it("la subida usa el mismo camino que la tienda", () => {
+    // La logica de subir (optimizar, plan B con canvas, errores traducidos) vive en un solo
+    // archivo: con dos copias, un arreglo quedaba en una sola de las dos.
+    assert.match(actions, /import \{ photoPathInBucket, uploadPhoto \} from "@\/lib\/photo-upload";/);
+    assert.match(actions, /preset: "professor_photo"/);
+    // Bucket publico con politicas por dueno: sube, reemplaza y borra lo suyo sin un bucket nuevo.
+    assert.match(actions, /export const professorPhotoBucket = "player-photos";/);
+    assert.match(actions, /folder: `profesores\/\$\{userId\}`/);
+  });
+
+  it("la foto se puede cambiar y tambien sacar", () => {
+    const panel = read("components/professor-profile-panel.tsx");
+    assert.match(panel, /export async function removeProfessorPhoto|import \{[\s\S]{0,400}removeProfessorPhoto/);
+    assert.match(actions, /export async function removeProfessorPhoto\(professor: \{ id: string; photo_url: string \| null \}\)/);
+    // Sacar la foto no puede dejar el archivo colgado en el bucket.
+    assert.match(actions, /const path = photoPathInBucket\(professor\.photo_url, professorPhotoBucket\);\s*\n\s*if \(path\) await supabase\.storage\.from\(professorPhotoBucket\)\.remove\(\[path\]\);/);
+  });
+
+  it("la foto no puede tumbar el alta ni la edicion", () => {
+    // El caso real con la tienda: la subida fallaba y el producto no se publicaba. Ahora el
+    // perfil se guarda igual y se avisa por que fallo la foto.
+    assert.match(screen, /warning = photoFailure instanceof Error/);
+    assert.match(screen, /La foto no subió: \{photoWarning\}/);
+    assert.match(actions, /photoError = error instanceof Error \? error\.message : "No se pudo subir la foto\.";/);
+  });
+});
+
+describe("perfil del profesor: el mapa", () => {
+  const map = read("components/professors-map.tsx");
+  const screen = read("components/professors-screen.tsx");
+  const lib = read("lib/professors.ts");
+  const css = read("app/globals.css");
+
+  it("el pin del mapa es un birrete, no un pin generico", () => {
+    // El alta prometia "aparecer en el mapa" y ese mapa no existia. Ahora existe, y el pin se
+    // lee como "profe": en el mismo barrio hay sedes (gota dorada) y profesores.
+    assert.match(map, /const capSvg = \[/);
+    assert.match(map, /M21\.42 10\.922a1 1 0 0 0-\.019-1\.838L12\.83 5\.18/);
+    assert.match(map, /cap\.className = "professor-map-marker__cap";/);
+    assert.match(css, /\.professor-map-marker__cap \{[\s\S]{0,300}color: var\(--gold\);/);
+    assert.match(css, /\.professor-map-marker \{[\s\S]{0,300}border-radius: 50%;/);
+  });
+
+  it("la foto del profe va adentro del pin", () => {
+    assert.match(map, /markerNode\.className = photo \? "professor-map-marker has-photo" : "professor-map-marker";/);
+    assert.match(map, /image\.src = photo;/);
+    assert.match(css, /\.professor-map-marker__face img \{[\s\S]{0,80}object-fit: cover;/);
+  });
+
+  it("solo se dibujan los publicados y con ubicacion", () => {
+    // El que no marco donde da clases aparece en el directorio pero no tiene punto que dibujar.
+    assert.match(lib, /export function professorsWithLocation<T extends Pick<PublicProfessor, "latitude" \| "longitude">>\(professors: T\[\]\) \{/);
+    assert.match(lib, /typeof professor\.latitude === "number" && typeof professor\.longitude === "number"/);
+    assert.match(map, /if \(!points\.length\) return null;/);
+    assert.match(screen, /<ProfessorsMap professors=\{professors\} \/>/);
+  });
+
+  it("no arrastra maplibre al bundle inicial", () => {
+    assert.match(map, /await import\("maplibre-gl"\)/);
+    assert.match(screen, /const ProfessorsMap = dynamic\(\(\) => import\("@\/components\/professors-map"\)/);
+    assert.match(screen, /ssr: false/);
+  });
+});
+
+describe("perfil del profesor: darse de baja", () => {
+  const screen = read("components/professors-screen.tsx");
+  const panel = read("components/professor-profile-panel.tsx");
+  const actions = read("components/professor-actions.ts");
+  const migration = read("supabase/migrations/20260920160000_professor_profile.sql");
+  const admin = read("components/admin-professors-panel.tsx");
+
+  it("la puerta a lo propio reemplaza a la invitacion a anotarse", () => {
+    // Si ya tiene perfil, ofrecerle el alta otra vez lo llevaba a tener dos perfiles.
+    assert.match(screen, /const ownProfile = ownProfessors\[0\] \?\? null;/);
+    assert.match(screen, /ownProfile \? \(\s*\n\s*renderOwnPanel\(ownProfile\)/);
+    assert.match(screen, /<strong>Mi perfil<\/strong>|Mi perfil<ArrowRight size=\{15\} \/>/);
+  });
+
+  it("se puede dar de baja y volver, sin borrar nada", () => {
+    assert.match(actions, /export async function setProfessorStatus\(professorId: string, status: "paused" \| "verified"\) \{/);
+    assert.match(panel, /setProfessorStatus\(professor\.id, paused \? "verified" : "paused"\)/);
+    assert.match(panel, /Darme de baja del directorio/);
+    assert.match(panel, /Volver a publicar/);
+    // El estado lo autoriza la base y no la pantalla: el dueno no puede ponerse cualquier cosa.
+    assert.match(migration, /check \(status in \('pending_pro', 'verified', 'suspended', 'paused'\)\);/);
+    assert.match(migration, /\(old\.status = 'verified' and new\.status = 'paused'\)\s*\n\s*or \(old\.status = 'paused' and new\.status = 'verified'\)/);
+    assert.match(migration, /raise exception 'El estado del profesor lo define Fulbito\.';/);
+  });
+
+  it("la baja saca el perfil del directorio y del mapa", () => {
+    // La lista publica solo muestra `verified`: por eso `paused` alcanza y no hace falta
+    // borrar nada para desaparecer.
+    assert.match(screen, /\.eq\("status", "verified"\)/);
+  });
+
+  it("se puede borrar el perfil, con la politica que hace falta", () => {
+    // Sin politica de DELETE la pantalla ofrecia el boton y la base lo rechazaba: el profesor
+    // quedaba atrapado en el directorio.
+    assert.match(migration, /create policy "owners can delete own professors"[\s\S]{0,160}using \(owner_id = \(select auth\.uid\(\)\)\);/);
+    assert.match(actions, /export async function deleteProfessor\(professor: \{ id: string; photo_url: string \| null \}\)/);
+    // Los dos pasos: borrar no se deshace.
+    assert.match(panel, /<DeleteConfirm[\s\S]{0,400}No se puede deshacer/);
+  });
+
+  it("el admin distingue la baja del profesor de una sancion", () => {
+    // Caia en "En revision" y parecia que habia algo pendiente de aprobar.
+    assert.match(admin, /if \(status === "paused"\) return "Dado de baja por el profe";/);
+    assert.match(admin, /professor\.photo_url\s*\n\s*\? <img alt="" height=\{42\} src=\{professor\.photo_url\} width=\{42\} \/>/);
+  });
+});

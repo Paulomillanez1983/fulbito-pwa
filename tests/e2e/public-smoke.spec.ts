@@ -17,16 +17,19 @@ test.describe("Fulbito public smoke", () => {
     expect(errors).toEqual([]);
   });
 
-  test("keeps mobile start actions visible and first-run help collapsed", async ({ page }) => {
+  test("keeps the mobile start entries visible and first-run help collapsed", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 740 });
     await page.addInitScript(() => {
       window.localStorage.removeItem("fulbito:first-run-tutorial:v1");
     });
     await page.goto("/?qa=mobile-start", { waitUntil: "domcontentloaded" });
 
-    await expect(page.locator(".start-mobile-priority, .hero-actions--mode-entry").first()).toBeVisible();
-    await expect(page.locator(".hero-actions--mode-entry :is(a, button)", { hasText: /^Amistoso$|^Jugar$/i }).first()).toBeVisible();
-    await expect(page.locator(".hero-actions--mode-entry :is(a, button)", { hasText: /^Torneos$/i }).first()).toBeVisible();
+    // La grilla de tarjetas reemplazo a la fila de acciones del inicio. Lo que se
+    // cuida es lo mismo de antes: que las dos entradas que abren el partido y el
+    // torneo esten a la vista en un telefono, y que la barra de abajo este.
+    await expect(page.locator(".hero-mode-cards, .start-mobile-priority").first()).toBeVisible();
+    await expect(page.locator(".hero-mode-card", { hasText: "Amistoso" }).first()).toBeVisible();
+    await expect(page.locator(".hero-mode-card", { hasText: "Torneos" }).first()).toBeVisible();
     await expect(page.locator(".game-tabbar")).toBeVisible();
     await page.waitForTimeout(1200);
     await expect(page.locator(".first-run-tutorial__panel.is-expanded")).toHaveCount(0);

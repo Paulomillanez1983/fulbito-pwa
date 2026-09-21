@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { BootLoadingIndicator } from "@/components/boot-loading-indicator";
+import { InstallAppButton } from "@/components/install-app-button";
 import { ModeCardGrid } from "@/components/mode-card-grid";
 import { sanitizeInternalNext } from "@/lib/safe-next";
 import type { AppRole, ArenaData } from "@/lib/types";
@@ -46,10 +47,16 @@ export function ArenaExperienceLoader(props: ArenaExperienceLoaderProps) {
   }, [props.data.source, props.data.user, props.friendlyCode, props.inviteCode, props.joinCode, props.inviteTeamCode, props.paymentStatus, props.subscriptionPlan, props.initialTab, props.initialMatchId, props.initialFriendlyMatchId, props.initialFullExperience]);
   const [loadFullExperience, setLoadFullExperience] = useState(shouldStartFullExperience);
   const [loginPending, setLoginPending] = useState<"player" | "captain" | "organizer" | null>(null);
+  const [requestedTab, setRequestedTab] = useState(props.initialTab ?? "");
 
   function openFullExperience(nextUrl = "/app") {
     if (typeof window !== "undefined" && nextUrl !== "/") {
       window.history.replaceState(window.history.state ?? {}, "", nextUrl);
+      // La pestaña la resuelve el servidor al renderizar, y aca no hay recarga: hay
+      // que leerla del link que se acaba de abrir. Sin esto la tarjeta de Tiendas (y
+      // antes la de Canchas y la de Profes) prometia una seccion y abria Inicio.
+      const tab = new URL(nextUrl, window.location.origin).searchParams.get("tab");
+      if (tab) setRequestedTab(tab);
     }
     setLoadFullExperience(true);
   }
@@ -94,7 +101,7 @@ export function ArenaExperienceLoader(props: ArenaExperienceLoaderProps) {
     );
   }
 
-  return <ArenaExperience {...props} />;
+  return <ArenaExperience {...props} initialTab={requestedTab || props.initialTab} />;
 }
 
 function ArenaLoadingShell() {
@@ -198,11 +205,17 @@ function ArenaBootShell({
                 onClick: () => onStartGoogleLogin?.("/app?start=tournament#pro", "organizer"),
                 pendingLabel: loginPending === "organizer" ? "Entrando" : undefined
               },
-              { key: "venues", onClick: () => onOpenFullExperience?.("/app?start=venues") },
-              { key: "professors", onClick: () => onOpenFullExperience?.("/app?start=professors") },
-              { key: "stores" }
+              // El `tab` es el que elige la pantalla; `start` solo adelanta el arranque.
+              { key: "venues", onClick: () => onOpenFullExperience?.("/app?start=venues&tab=venues") },
+              { key: "professors", onClick: () => onOpenFullExperience?.("/app?start=professors&tab=professors") },
+              // Tiendas pide sesion antes de abrir: la tienda de un vecino la ve la comunidad
+              // con cuenta, no cualquiera que entre a mirar. El destino vuelve a Tiendas.
+              { key: "stores", onClick: () => onStartGoogleLogin?.("/app?start=stores&tab=stores", "player") }
             ]}
           />
+          {/* Descargar la app. Se dibuja solo si el navegador ofrece instalarla y el telefono
+              todavia no la tiene; si ya esta instalada, no aparece nada. */}
+          <InstallAppButton variant="hero" />
         </section>
       </main>
       <nav className="game-tabbar" aria-label="Navegacion principal">
@@ -213,9 +226,9 @@ function ArenaBootShell({
           { className: "is-active", label: "Inicio", run: () => undefined },
           { label: "Partidos", run: () => onStartGoogleLogin?.("/app", "player") },
           { label: "Torneos", run: () => onStartGoogleLogin?.("/app?start=tournament#pro", "organizer") },
-          { className: "is-venue-tab", label: "Canchas", run: () => onOpenFullExperience?.("/app?start=venues") },
+          { className: "is-venue-tab", label: "Canchas", run: () => onOpenFullExperience?.("/app?start=venues&tab=venues") },
           { label: "Equipo", run: () => onStartGoogleLogin?.("/app?start=squad", "captain") },
-          { className: "is-professors-tab", label: "Profes", run: () => onOpenFullExperience?.("/app?start=professors") }
+          { className: "is-professors-tab", label: "Profes", run: () => onOpenFullExperience?.("/app?start=professors&tab=professors") }
         ] as Array<{ className?: string; label: string; run: () => void }>).map((item) => (
           <button className={item.className ?? ""} key={item.label} onClick={item.run} type="button">
             <span>{item.label}</span>

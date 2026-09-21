@@ -14,14 +14,25 @@
   box-sizing: border-box;
 }
 
+/* En el telefono, tocar un boton o un enlace no tiene que dejar el recuadro gris del
+   navegador encima. El estado de :active de cada componente es el que responde. */
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
 html {
   min-height: 100%;
   background: var(--critical-bg);
   text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   min-height: 100vh;
+  /* En iOS el 100vh se mide con la barra del navegador escondida: queda mas alto que la
+     pantalla y el fondo corta. `dvh` sigue el alto real; el 100vh queda como respaldo. */
+  min-height: 100dvh;
   margin: 0;
   overflow-x: hidden;
   background:
@@ -450,6 +461,29 @@ button {
   background: linear-gradient(135deg, #eaffe2, #4dcc68);
 }
 
+/* Descargar la app, al pie de las tarjetas del inicio.
+   Va debajo y no entre las tarjetas: las seis de arriba son las puertas de la app, y el boton
+   de instalar se lee despues de ver que hay adentro. El componente no se dibuja si el telefono
+   ya tiene la app (ver `InstallAppButton`). */
+.console-hero-panel--2026 .install-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  width: max-content;
+  min-height: 56px;
+  margin-top: 16px;
+  border: 1px solid rgba(255, 215, 109, 0.46);
+  border-radius: 13px;
+  padding: 0 22px;
+  background: linear-gradient(135deg, rgba(255, 215, 109, 0.22), rgba(57, 235, 255, 0.1));
+  color: var(--critical-ink);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 0 24px rgba(241, 199, 91, 0.22);
+}
+
 .hero-match-strip {
   position: absolute;
   top: clamp(18px, 5vw, 34px);
@@ -539,9 +573,11 @@ button {
   border-radius: 999px;
   background: rgba(255, 215, 109, 0.06);
   color: #ffd76d;
-  font-size: 0.62rem;
+  /* 11,5px: en un telefono una etiqueta de 9,9px no se lee. Medido a 320px entra
+     igual en la barra de arriba, al lado del logo y del boton de Google. */
+  font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -847,6 +883,11 @@ button.hero-mode-card:active {
     padding: 8px 10px;
   }
 
+  /* 44px de alto: el minimo comodo para el dedo. Medía 42. */
+  .game-brand {
+    min-height: 44px;
+  }
+
   .game-brand__logo {
     width: 42px;
     height: 42px;
@@ -911,11 +952,20 @@ button.hero-mode-card:active {
     height: 54px;
   }
 
-  /* Que el subtitulo entre en una linea: si parte en dos, la fila crece y la
-     grilla queda despareja. */
+  /* El subtitulo ("Juga ya", "Compra y vende") estaba en 8,6px para que entrara en
+     una sola linea. En un telefono eso no se lee. Ahora tiene letra de verdad y el
+     alto de dos lineas queda RESERVADO, que era el motivo real de achicarla: asi un
+     subtitulo largo ("Publicita tu complejo") puede partir en dos sin que la fila
+     crezca y la grilla quede despareja. */
   .hero-mode-card__hint {
-    font-size: 0.54rem;
-    letter-spacing: 0.07em;
+    font-size: 0.7rem;
+    letter-spacing: 0.05em;
+    line-height: 1.15;
+    min-height: 2.3em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
   }
 
   .hero-mode-card.is-wide {
@@ -978,7 +1028,26 @@ button.hero-mode-card:active {
   .game-tabbar a,
   .game-tabbar button {
     min-height: 50px;
-    font-size: 0.6rem;
+    /* Las seis etiquetas de la barra estaban en 9,6px: en el telefono no se leen.
+       El ancho se gana achicando la separacion y el relleno de la barra, no la letra. */
+    font-size: 0.7rem;
+    overflow-wrap: normal;
+    hyphens: none;
+  }
+}
+
+/* Telefonos angostos: la barra llega al limite. Se recorta la separacion y el relleno
+   para que las seis etiquetas entren completas sin partirse al medio. */
+@media (max-width: 400px) {
+  .game-tabbar {
+    width: calc(100% - 8px);
+    gap: 2px;
+    padding: 3px;
+  }
+
+  .game-tabbar a,
+  .game-tabbar button {
+    font-size: 0.66rem;
   }
 }
 

@@ -25,7 +25,10 @@ describe("tarjetas grandes de inicio", () => {
     assert.match(grid, /name: "Torneos", hint: "Competí"/);
     assert.match(grid, /name: "Canchas", hint: "Publicitá tu complejo"/);
     assert.match(grid, /name: "Profes y Escuelas", hint: "Escuelas y DTs"/);
-    assert.match(grid, /name: "Tiendas y otros descuentos"/);
+    // La quinta cambio de nombre con el modelo: ya no hay promociones ni cupones, es la
+    // vitrina de lo que venden los usuarios con el link a su tienda. El nombre es corto
+    // a pedido de Fulbito.
+    assert.match(grid, /name: "Tiendas"/);
   });
 
   it("dibuja el icono, el nombre y el subtitulo de cada tarjeta", () => {
@@ -65,14 +68,20 @@ describe("tarjetas grandes de inicio", () => {
     assert.match(grid, /const size = wide \? wideIconSize : iconSize;/);
   });
 
-  it("no manda la tarjeta de tiendas a ningun lado", () => {
-    // Todavia no existe una seccion de tiendas. Un link que no lleva a nada se
-    // lee como bug, asi que la tarjeta va marcada como proximamente y sin tocar.
-    assert.match(grid, /stores: \{[^}]*soon: true/);
-    assert.match(grid, /name: "Tiendas y otros descuentos", hint: "Próximamente"/);
+  it("manda la tarjeta de tiendas a la seccion, ya no es un cartel de proximamente", () => {
+    // Antes no existia la seccion y la tarjeta se dibujaba deshabilitada. Ahora
+    // lleva al directorio de comercios, asi que tiene que navegar y mostrar la
+    // flecha como las otras cuatro.
+    assert.doesNotMatch(grid, /stores: \{[^}]*soon: true/);
+    assert.match(grid, /stores: \{ name: "Tiendas", hint: "Comprá y vendé"/);
+    assert.match(grid, /stores: \{[^}]*wide: true \}/);
+  });
+
+  it("el modo deshabilitado sigue existiendo para una tarjeta sin destino", () => {
+    // La grilla tiene que poder dibujar un bloque que no navega: sin esto, una
+    // tarjeta sin href quedaria como un enlace roto.
     assert.match(grid, /if \(definition\.soon \|\| \(!entry\.href && !entry\.onClick\)\)/);
     assert.match(grid, /aria-disabled="true"/);
-    // Y sin flecha: la flecha promete navegacion.
     assert.match(grid, /\{definition\.soon \? null : <ChevronRight/);
   });
 

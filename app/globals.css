@@ -19,11 +19,19 @@
 
 * { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; }
+html {
+  scroll-behavior: smooth;
+  /* Sin esto iOS puede agrandar solo el texto de un bloque al girar el telefono y la
+     pantalla queda despareja. La otra hoja (critical.css) ya lo tenia. */
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
 
 body {
   margin: 0;
   min-height: 100vh;
+  /* En iOS el 100vh se mide con la barra del navegador escondida y el fondo corta. */
+  min-height: 100dvh;
   background:
     radial-gradient(circle at 18% 12%, rgba(52, 201, 255, .18), transparent 28%),
     radial-gradient(circle at 88% 8%, rgba(241, 199, 91, .18), transparent 24%),
@@ -36,7 +44,7 @@ body::before {
   position: fixed;
   inset: 0;
   z-index: -3;
-  background-image: url("/brand-reference.png");
+  background-image: url("/brand-reference.webp");
   background-position: center top;
   background-size: min(1450px, 150vw) auto;
   background-repeat: no-repeat;
@@ -143,6 +151,63 @@ body:has(.obs-overlay-page)::after {
   padding: 0 20px;
   font-weight: 900;
   text-decoration: none;
+}
+
+/* Bloque "Ver el partido" del enlace compartido: lo primero que busca el que recibe el amistoso. */
+.friendly-watch {
+  width: 100%;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding: 16px 18px;
+  border: 1px solid rgba(238, 193, 92, .34);
+  border-radius: 10px;
+  background: rgba(6, 12, 11, .62);
+}
+
+.friendly-watch__kicker {
+  color: #eec15c;
+  font-size: .74rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+
+.friendly-watch[data-stage="live"] .friendly-watch__kicker {
+  color: #ff5a5f;
+}
+
+.friendly-watch__headline {
+  color: #f7fbf5;
+  font-size: 1.22rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.friendly-watch .friendly-watch__detail {
+  margin: 0;
+  color: rgba(247, 251, 245, .8);
+  font-size: .95rem;
+  line-height: 1.5;
+}
+
+.friendly-watch__cta {
+  min-height: 52px;
+  margin-top: 4px;
+  border-radius: 10px;
+  background: #eec15c;
+  color: #08110f;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 26px;
+  font-size: 1.05rem;
+  font-weight: 900;
+  text-decoration: none;
+}
+
+.friendly-watch[data-stage="live"] .friendly-watch__cta {
+  background: #ff2d3f;
+  color: #fff8f8;
 }
 
 button,
@@ -1419,7 +1484,7 @@ th {
   background:
     linear-gradient(180deg, rgba(5, 9, 18, .2), rgba(5, 9, 18, .9)),
     linear-gradient(120deg, rgba(10, 120, 71, .55), transparent 44%),
-    url("/brand-reference.png") center / cover no-repeat;
+    url("/brand-reference.webp") center / cover no-repeat;
 }
 
 .console-hero-panel h1 {
@@ -3808,34 +3873,54 @@ body::after {
   gap: 8px;
 }
 
-.draw-official-console {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-
-.draw-official-console input,
-.draw-official-console button {
-  min-height: 42px;
-  border: 1px solid rgba(255,255,255,.13);
+/* El link de la transmision, plegado.
+   Antes era un cuadro de texto suelto arriba del boton del sorteo, sin etiqueta: parecia
+   obligatorio y no se entendia que habia que poner. */
+.draw-stream {
+  border: 1px dashed rgba(255,255,255,.16);
   border-radius: 11px;
-  padding: 0 12px;
+  padding: 10px 12px;
+  background: rgba(255,255,255,.03);
 }
 
-.draw-official-console input {
-  background: rgba(2,6,12,.7);
-  color: var(--ink);
-}
-
-.draw-official-console button {
-  background: linear-gradient(135deg, #ffe077, #b87510);
-  color: #080b10;
-  font-weight: 950;
+.draw-stream summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
   cursor: pointer;
+  font-size: .78rem;
+  font-weight: 800;
+  list-style: none;
 }
 
-.draw-official-console button:disabled {
-  opacity: .62;
-  cursor: not-allowed;
+.draw-stream summary::-webkit-details-marker { display: none; }
+.draw-stream[open] summary { margin-bottom: 8px; color: var(--ink); }
+.draw-stream p { margin: 0 0 9px; color: var(--muted); font-size: .74rem; line-height: 1.45; }
+
+/* Los canales donde se transmite el sorteo: es a donde conviene que entre la gente, porque ahi
+   se mira y se monetiza. Van como enlaces y no como texto para que se puedan tocar. */
+.draw-channels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
+
+.draw-channels a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 999px;
+  padding: 8px 12px;
+  background: rgba(255,255,255,.04);
+  color: var(--ink);
+  font-size: .76rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.draw-channels a:hover { border-color: rgba(241, 199, 91, .5); }
 
 .draw-youtube-link {
   grid-column: 1 / -1;
@@ -3893,44 +3978,170 @@ body::after {
   pointer-events: none;
 }
 
-.draw-broadcast__mast {
-  position: relative;
-  z-index: 2;
+/* Encabezado del sorteo: que es, en que estado esta y que falta.
+   Reemplaza al "mast" del estilo television ("Fulbito Live Draw" + "cupo completo para sorteo
+   oficial"), que solo se entendia si ya sabias como funcionaba el sorteo. */
+.draw-panel__head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px 10px;
+  gap: 4px;
   border-bottom: 1px solid rgba(255,255,255,.1);
-  padding: 10px 12px;
-  background: rgba(2, 6, 12, .42);
+  padding: 4px 2px 12px;
 }
 
-.draw-broadcast__mast span {
+.draw-panel__kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--gold);
   font-size: .7rem;
   font-weight: 1000;
+  letter-spacing: .06em;
   text-transform: uppercase;
 }
 
-.draw-broadcast__mast strong {
+.draw-panel__head strong {
   overflow: hidden;
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 1.15rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.draw-broadcast__mast small {
-  align-self: center;
-  grid-row: 1 / 3;
-  grid-column: 2;
-  border: 1px solid rgba(52,201,255,.25);
+.draw-panel__head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: .8rem;
+  line-height: 1.45;
+}
+
+.draw-panel__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  margin-top: 4px;
+  border: 1px solid rgba(255,255,255,.16);
   border-radius: 999px;
-  padding: 6px 8px;
-  background: rgba(52,201,255,.09);
-  color: #bff7ff;
-  font-size: .64rem;
+  padding: 6px 11px;
+  font-size: .68rem;
   font-weight: 1000;
   text-transform: uppercase;
+}
+
+.draw-panel__state.is-waiting { border-color: rgba(255,255,255,.18); color: var(--muted); }
+.draw-panel__state.is-ready { border-color: rgba(241,199,91,.45); background: rgba(241,199,91,.12); color: var(--gold); }
+.draw-panel__state.is-done { border-color: rgba(32,199,124,.42); background: rgba(32,199,124,.12); color: #9ffeed; }
+
+/* Los tres pasos del sorteo. El que toca queda marcado: es lo que contesta "y ahora que hago". */
+.draw-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.draw-steps li {
+  display: grid;
+  gap: 2px;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 11px;
+  padding: 9px 10px;
+  background: rgba(255,255,255,.03);
+}
+
+.draw-steps li span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.1);
+  color: var(--muted);
+  font-size: .68rem;
+  font-weight: 1000;
+}
+
+.draw-steps li b { font-size: .76rem; }
+.draw-steps li small { color: var(--muted); font-size: .68rem; }
+.draw-steps li.is-now { border-color: rgba(241,199,91,.45); background: rgba(241,199,91,.1); }
+.draw-steps li.is-now span { background: var(--gold); color: #17120a; }
+.draw-steps li.is-done { border-color: rgba(32,199,124,.34); }
+.draw-steps li.is-done span { background: rgba(32,199,124,.3); color: #d9ffee; }
+
+/* El que no organiza necesita saber por que no tiene el boton. */
+.draw-official-hint {
+  position: relative;
+  z-index: 2;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: .72rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* La prueba del show va plegada y explicada: es una simulacion, no una accion del torneo. */
+.draw-demo {
+  grid-column: 1 / -1;
+  border: 1px dashed rgba(255,255,255,.16);
+  border-radius: 11px;
+  padding: 10px 12px;
+  background: rgba(255,255,255,.03);
+}
+
+.draw-demo summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: .78rem;
+  font-weight: 800;
+  list-style: none;
+}
+
+.draw-demo summary::-webkit-details-marker { display: none; }
+.draw-demo[open] summary { margin-bottom: 8px; color: var(--ink); }
+.draw-demo[open] summary svg { transform: rotate(180deg); }
+.draw-demo p { margin: 0 0 9px; color: var(--muted); font-size: .74rem; line-height: 1.45; }
+.draw-demo__row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.draw-board-block h4 {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: .72rem;
+  font-weight: 1000;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+/* Secciones de la pantalla de inicio.
+   La home era una pila de bloques sin titulos: se leia entera para saber que habia en cada
+   lugar. Con encabezado, se escanea (agenda, que puedo hacer, lo mio, el sorteo). */
+.home-section {
+  display: grid;
+  gap: 10px;
+}
+
+.home-section__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.home-section__head h3 {
+  margin: 0;
+  font-size: .95rem;
+  font-weight: 1000;
+  letter-spacing: -.01em;
+}
+
+.home-section__head small {
+  color: var(--muted);
+  font-size: .72rem;
+  text-align: right;
 }
 
 .draw-broadcast__stage {
@@ -10753,6 +10964,39 @@ body::after {
   box-shadow: 0 0 24px rgba(52,201,255,.16), 0 10px 28px rgba(0,0,0,.34);
 }
 
+/* "Mi tienda": el acceso del vendedor, al lado de Soporte y del avatar.
+   Mismo alto y misma familia visual que el resto de la barra, con el magenta de Tiendas para
+   que se lea de que seccion es. Lleva texto ademas del icono: "tienda" y "mi tienda" se
+   parecen demasiado, y dos iconos redondos pegados no dicen cual es cual. */
+.top-my-store-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 46px;
+  border: 1px solid rgba(255,107,181,.44);
+  border-radius: 16px;
+  padding: 0 13px;
+  background:
+    radial-gradient(circle at 35% 20%, rgba(255,168,210,.2), transparent 36%),
+    linear-gradient(135deg, rgba(72,15,44,.92), rgba(5,10,18,.94));
+  color: #ffa8d2;
+  cursor: pointer;
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 10px 28px rgba(0,0,0,.34);
+}
+
+.top-my-store-button:hover {
+  border-color: rgba(255,107,181,.72);
+  box-shadow: 0 0 24px rgba(255,107,181,.18), 0 10px 28px rgba(0,0,0,.34);
+}
+
+.top-my-store-button svg {
+  flex: 0 0 auto;
+}
+
 .top-notification-button.is-pending {
   border-color: rgba(241,199,91,.48);
   color: #ffe39a;
@@ -13136,6 +13380,24 @@ body::after {
   min-height: 62px;
   border-radius: 13px;
   box-shadow: 0 0 24px rgba(241,199,91,.24);
+}
+
+/* Descargar la app desde el inicio. Va en su propia regla y no en la de arriba: esa la
+   comparten las tarjetas de modo, y darle color y relleno ahi las pintaria a todas.
+   (La portada del servidor usa `critical.css`, que tiene la misma regla: son hojas separadas.) */
+.console-hero-panel--2026 .install-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  width: max-content;
+  margin-top: 16px;
+  border: 1px solid rgba(241, 199, 91, .44);
+  padding: 0 22px;
+  background: linear-gradient(135deg, rgba(241,199,91,.2), rgba(52,201,255,.09));
+  color: #fff8e6;
+  font: inherit;
+  font-weight: 900;
+  cursor: pointer;
 }
 
 .match-tile--featured {
@@ -28242,9 +28504,10 @@ body:has(.arena-splash) {
   border-radius: 999px;
   background: rgba(255, 215, 109, .06);
   color: #ffd76d;
-  font-size: .62rem;
+  /* 11,5px: en un telefono una etiqueta de 9,9px no se lee. */
+  font-size: .72rem;
   font-weight: 700;
-  letter-spacing: .1em;
+  letter-spacing: .08em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -28347,9 +28610,18 @@ button.hero-mode-card {
 
 .hero-mode-card__hint {
   color: rgba(var(--tone-rgb), .92);
-  font-size: .62rem;
+  /* 9,9px en un telefono no se lee. El alto de dos lineas queda reservado, igual que
+     en el nombre de la tarjeta: asi un subtitulo largo puede partir en dos sin que la
+     fila crezca y la grilla quede despareja. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.3em;
+  font-size: .72rem;
   font-weight: 700;
-  letter-spacing: .11em;
+  line-height: 1.15;
+  letter-spacing: .06em;
+  text-align: center;
   text-transform: uppercase;
 }
 
@@ -31912,9 +32184,32 @@ button.hero-mode-card:active {
     height: 42px;
     min-width: 42px;
   }
+
+  /* En la barra angosta el boton del vendedor se achica con los demas: mismo alto y menos
+     relleno, para no empujar el nombre de la app fuera de la pantalla. */
+  .top-my-store-button {
+    height: 42px;
+    padding: 0 11px;
+    font-size: .72rem;
+  }
 }
 
 @media (max-width: 430px) {
+  /* La barra de un telefono ya estaba llena: con un cuarto boton, el nombre de la app se
+     partia en dos lineas (medido: con 98px entra, con 95px no). Se recuperan 11px sin tocar
+     nada del diseño: el boton de soporte se mide igual que los otros dos redondos y el grupo
+     se aprieta un punto. */
+  .top-user-menu--with-notifications {
+    gap: 4px;
+  }
+
+  /* Eran 46 al lado de 40 y 42: esa diferencia se la comia el nombre de la app. */
+  .top-support-button {
+    width: 40px;
+    height: 40px;
+    border-radius: 14px;
+  }
+
   .top-team-pill {
     width: 42px;
     max-width: 42px;
@@ -31930,6 +32225,24 @@ button.hero-mode-card:active {
   .top-team-pill .team-crest {
     width: 30px;
     height: 32px;
+  }
+}
+
+/* "Mi tienda" con el texto a la vista recien cuando hay lugar para el texto Y para el nombre
+   de la app. La pildora con texto pide 100px y el nombre necesita 98: medido en produccion, con
+   el texto visible el nombre se parte en dos lineas hasta los 478px (a 450px queda a 1px de
+   entrar) y entra a partir de 479px. Por eso hasta 480px queda el icono, con su etiqueta
+   accesible, igual que el boton de entrar con Google. */
+@media (max-width: 480px) {
+  .top-my-store-button {
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+
+  .top-my-store-button span {
+    display: none;
   }
 }
 
@@ -37774,6 +38087,329 @@ button.hero-mode-card:active {
 .professor-card footer a + a { background: rgba(155, 124, 255, .16); color: var(--violet); }
 .professor-card__no-contact { color: var(--muted); font-size: .78rem; }
 
+/* --- Perfil del profesor: la foto ---
+   La foto sube al frente de la tarjeta. Antes el perfil era un icono violeta igual para todos:
+   con la foto del profe o del club, el que busca reconoce de un vistazo. Se ve ENTERA (sin
+   recortar) y lo que sobra lo llena una copia difuminada de la misma foto, igual que en las
+   publicaciones de la tienda: mostrar el recuadro entero deja franjas que parecen un error. */
+.professor-card__avatar.is-initials {
+  font-size: .95rem;
+  font-weight: 800;
+  letter-spacing: .02em;
+}
+
+.professor-card.has-photo { gap: 12px; }
+
+.professor-card.has-photo .professor-card__avatar {
+  position: relative;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  flex: none;
+  border-radius: calc(var(--radius) - 3px);
+  background: #0b1019;
+  overflow: hidden;
+}
+
+.professor-card.has-photo .professor-card__avatar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--photo) center / cover no-repeat;
+  filter: blur(16px) brightness(.48) saturate(1.15);
+}
+
+.professor-card.has-photo .professor-card__avatar img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* --- Mapa de profesores ---
+   Pin circular violeta con birrete. En el mapa del barrio conviven las sedes (gota dorada) y
+   los profes (circulo violeta con el birrete): lo que se busca de un vistazo es quien ensena,
+   no donde se juega. La punta hace que el pin se apoye en el punto y no flote sobre el. */
+.professor-map-marker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 2px solid rgba(255, 255, 255, .88);
+  border-radius: 50%;
+  background: linear-gradient(135deg, #b79bff, #6c3cf0);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .42);
+}
+
+.professor-map-marker::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  width: 11px;
+  height: 11px;
+  transform: translateX(-50%) rotate(45deg);
+  border-right: 2px solid rgba(255, 255, 255, .88);
+  border-bottom: 2px solid rgba(255, 255, 255, .88);
+  border-radius: 2px;
+  background: #6c3cf0;
+}
+
+.professor-map-marker__face {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  font-size: .74rem;
+  font-weight: 1000;
+  letter-spacing: .02em;
+}
+
+.professor-map-marker__face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.professor-map-marker__cap {
+  position: absolute;
+  right: -7px;
+  top: -7px;
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border: 1.5px solid rgba(255, 255, 255, .9);
+  border-radius: 50%;
+  background: #05070d;
+  color: var(--gold);
+}
+
+.professor-map-marker__cap svg {
+  width: 13px;
+  height: 13px;
+}
+
+.professor-map-fallback-item {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  transform: translate(-50%, -50%);
+  padding: 6px 11px;
+  border: 1px solid rgba(155, 124, 255, .5);
+  border-radius: 999px;
+  background: rgba(9, 10, 22, .92);
+  color: var(--ink);
+  font-size: .72rem;
+  white-space: nowrap;
+}
+
+.professor-map-fallback-item .professor-map-marker__cap {
+  position: static;
+}
+
+/* --- "Mi perfil": la puerta y el panel --- */
+.professors-own-panel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(160deg, rgba(155, 124, 255, .16), rgba(5, 7, 13, .9));
+}
+
+.professors-own-panel.is-open {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+}
+
+.professors-own-panel > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.professors-own-panel strong { color: var(--ink); font-size: .95rem; }
+.professors-own-panel small { color: var(--muted); font-size: .76rem; }
+
+.professors-own-panel__icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: 14px;
+  background: rgba(155, 124, 255, .2);
+  color: var(--violet);
+}
+
+.professors-own-panel__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: var(--radius);
+  padding: 11px 16px;
+  background: linear-gradient(135deg, #b79bff, #6c3cf0);
+  color: #0b0714;
+  cursor: pointer;
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 900;
+}
+
+.professor-profile {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.professor-profile__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.professor-profile__photo {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  flex: 0 0 72px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0b1019;
+  color: var(--violet);
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+.professor-profile__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.professor-profile__head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.professor-profile__head strong { color: var(--ink); font-size: 1rem; }
+.professor-profile__head small { color: var(--muted); font-size: .74rem; line-height: 1.4; }
+
+.professor-profile__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 800;
+}
+
+.professor-profile__status.is-live { color: var(--green); }
+.professor-profile__status.is-paused { color: var(--gold); }
+
+.professor-profile__photo-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+}
+
+.professor-profile__photo-tools small {
+  flex: 1 1 220px;
+  color: var(--muted);
+  font-size: .74rem;
+  line-height: 1.4;
+}
+
+/* El input de archivo, escondido detras de una etiqueta que si se ve. El nativo no se puede
+   estilar y en un telefono se ve como un boton gris de otra app. */
+.professor-photo-input {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(155, 124, 255, .45);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  background: rgba(155, 124, 255, .14);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: .82rem;
+  font-weight: 800;
+}
+
+.professor-photo-input input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.professor-photo-input span {
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.professor-profile__fields { display: flex; flex-direction: column; gap: 12px; }
+.professor-profile__disciplines { display: flex; flex-direction: column; gap: 8px; }
+.professor-profile__disciplines > span { color: var(--muted); font-size: .78rem; }
+
+.professor-profile__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.professor-profile__actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 11px 16px;
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 800;
+}
+
+.professor-profile__actions .professor-profile__save {
+  border-color: transparent;
+  background: linear-gradient(135deg, #b79bff, #6c3cf0);
+  color: #0b0714;
+}
+
+.professor-profile__actions .is-warn { border-color: rgba(241, 199, 91, .45); color: var(--gold); }
+.professor-profile__actions .is-danger { border-color: rgba(255, 120, 120, .4); color: #ff9a9a; }
+.professor-profile__notice { margin: 0; color: var(--green); font-size: .8rem; }
+.professor-profile__notice.is-error { color: #ffb1b1; }
+.professor-profile__hint { margin: 0; color: var(--muted); font-size: .74rem; line-height: 1.45; }
+
 /* --- Admin: Profesores (mobile-first) --- */
 .admin-professor-metrics {
   display: grid;
@@ -38566,6 +39202,10 @@ button.hero-mode-card:active {
 .professor-start-card.is-open {
   background: var(--panel);
   border-color: var(--line);
+  /* Con `flex-start` heredado de la tarjeta cerrada, el formulario de adentro se
+     encogia al ancho de su contenido: la grilla quedaba angosta y el boton de publicar
+     terminaba aplastado al final, casi invisible. Abierto, los hijos ocupan el panel. */
+  align-items: stretch;
 }
 
 .professor-start-card__icon {
@@ -38866,3 +39506,1392 @@ button.hero-mode-card:active {
     top: auto;
   }
 }
+
+/* --- Comercios del barrio (directorio de datos) -----------------------------
+   El tono es el mismo magenta de la tarjeta del inicio: entrando desde esa tarjeta,
+   el color confirma que se llego al lugar correcto.
+   Este bloque vive SOLO en globals.css porque la seccion se renderiza dentro de
+   /app, que carga esta hoja. La home (critical.css) no dibuja nada de comercios:
+   solo la tarjeta, que ya tiene sus estilos en las dos hojas.
+   Aca NO hay estilos de cupones ni de ofertas porque esas funciones ya no existen:
+   el directorio publica datos del comercio, no promociones. */
+
+.stores-screen-flow { display: flex; flex-direction: column; gap: 14px; }
+
+.stores-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px;
+  border: 1px solid rgba(255, 107, 181, .38);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(120% 90% at 12% 0%, rgba(255, 107, 181, .18), transparent 60%),
+    var(--panel-strong);
+  box-shadow: var(--shadow);
+}
+
+.stores-hero > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #ff8ec5;
+  font-size: .72rem;
+  font-weight: 900;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.stores-hero > strong { color: var(--ink); font-size: 1.15rem; line-height: 1.25; }
+.stores-hero > p { margin: 0; color: var(--muted); font-size: .86rem; line-height: 1.5; }
+
+.stores-directory { display: flex; flex-direction: column; gap: 12px; }
+
+/* El aviso legal va arriba de la lista y se repite compacto en cada ficha: el deber
+   de informacion no se cumple escondiendolo en los terminos. */
+.store-directory-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(120, 247, 255, .3);
+  border-radius: 10px;
+  background: rgba(120, 247, 255, .07);
+  color: var(--muted);
+  font-size: .76rem;
+  line-height: 1.45;
+}
+
+.store-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+.store-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.store-card header { display: flex; align-items: center; gap: 10px; }
+
+.store-card__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 50%;
+  background: rgba(255, 107, 181, .18);
+  color: #ff8ec5;
+}
+
+.store-card header > div { flex: 1; min-width: 0; }
+.store-card header strong { display: block; color: var(--ink); font-size: .98rem; }
+.store-card header small { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: .76rem; }
+
+.store-card__category {
+  padding: 4px 9px;
+  border: 1px solid rgba(255, 107, 181, .35);
+  border-radius: 999px;
+  background: rgba(255, 107, 181, .1);
+  color: #ff8ec5;
+  font-size: .68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.store-card__description { margin: 0; color: var(--muted); font-size: .84rem; line-height: 1.45; }
+.store-card__hours { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: .76rem; }
+.store-card__address { color: var(--muted); font-size: .76rem; }
+
+/* Razon social y CUIT a la vista: es el dato que le da destino a un reclamo. */
+.store-card__identity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .03);
+  color: var(--ink);
+  font-size: .74rem;
+  line-height: 1.35;
+}
+
+.store-card footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.store-card footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: .78rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.store-card footer a.is-primary {
+  border-color: rgba(255, 107, 181, .45);
+  background: rgba(255, 107, 181, .12);
+  color: #ff8ec5;
+}
+
+.store-card footer a:not(.is-primary) { border-color: rgba(66, 230, 140, .35); color: var(--green); }
+
+.store-card__report {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  margin-left: auto;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: .74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.store-card__disclaimer { color: var(--muted); font-size: .68rem; line-height: 1.4; }
+
+/* Panel del comerciante: solo estado y datos. Ya no administra promociones. */
+.store-owner-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid rgba(255, 107, 181, .34);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.store-owner-panel > header { display: flex; flex-direction: column; gap: 4px; }
+.store-owner-panel > header strong { display: inline-flex; align-items: center; gap: 7px; color: var(--ink); font-size: 1rem; }
+.store-owner-panel > header small { color: var(--muted); font-size: .78rem; line-height: 1.45; }
+
+.store-owner-panel__list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+
+.store-owner-panel__list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .03);
+}
+
+.store-owner-panel__list li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.store-owner-panel__list strong { color: var(--ink); font-size: .88rem; }
+.store-owner-panel__list small { color: var(--muted); font-size: .74rem; }
+
+/* --- Modal (reportar) --- */
+.store-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(3, 5, 10, .78);
+}
+
+.store-modal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(420px, 100%);
+  max-height: 88svh;
+  overflow-y: auto;
+  padding: 20px;
+  border: 1px solid rgba(255, 107, 181, .5);
+  border-radius: 16px;
+  background: linear-gradient(160deg, #1a0b16, #080510);
+  box-shadow: var(--shadow);
+}
+
+.store-modal__close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .06);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.store-modal__kicker { color: #ff8ec5; font-size: .68rem; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; }
+.store-modal__title { color: var(--ink); font-size: 1.05rem; }
+.store-modal__text { margin: 0; color: var(--muted); font-size: .84rem; line-height: 1.45; }
+
+.store-report__submit {
+  min-height: 46px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #ffd0e6, #ff6bb5);
+  color: #1a0512;
+  font: inherit;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.store-report__submit:disabled { opacity: .6; cursor: progress; }
+
+/* Campos sueltos del panel y del modal. El alta reusa las clases del flujo de
+   profesores (`.creator-form`), pero estos formularios son sueltos y necesitan los
+   mismos campos con el mismo aspecto sobre fondo oscuro. */
+.store-field { display: flex; flex-direction: column; gap: 4px; }
+.store-field > span { color: var(--muted); font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+
+.store-field input,
+.store-field select,
+.store-field textarea,
+.store-owner-panel > select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(5, 8, 14, .82);
+  color: var(--ink);
+  font: inherit;
+  font-size: .88rem;
+}
+
+.store-field textarea { min-height: 88px; resize: vertical; }
+
+/* Piezas del alta y de la vista previa. */
+.store-disclaimer {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(120, 247, 255, .3);
+  border-radius: 10px;
+  background: rgba(120, 247, 255, .07);
+  color: var(--muted);
+  font-size: .76rem;
+  line-height: 1.45;
+}
+
+.store-preview-offer {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 10px;
+  border: 1px dashed rgba(255, 107, 181, .5);
+  border-radius: 10px;
+  background: rgba(255, 107, 181, .08);
+}
+
+.store-preview-offer b { color: #ff8ec5; font-size: .9rem; }
+.store-preview-offer span { color: var(--ink); font-size: .82rem; }
+
+.store-terms-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .03);
+}
+
+.store-terms-check input { margin-top: 3px; width: 18px; height: 18px; flex: 0 0 18px; }
+.store-terms-check span { color: var(--muted); font-size: .78rem; line-height: 1.45; }
+
+/* Ficha del panel admin: identidad y reportes. */
+.admin-store-identity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid rgba(120, 247, 255, .28);
+  border-radius: 8px;
+  background: rgba(120, 247, 255, .06);
+  color: var(--ink);
+  font-size: .78rem;
+}
+
+.admin-store-reports { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+
+.admin-store-reports li {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px;
+  border: 1px solid rgba(255, 107, 181, .35);
+  border-radius: 10px;
+  background: rgba(255, 107, 181, .07);
+}
+
+.admin-store-reports strong { display: inline-flex; align-items: center; gap: 5px; color: #ff8ec5; font-size: .8rem; }
+.admin-store-reports small { color: var(--muted); font-size: .72rem; }
+.admin-store-reports em { color: var(--ink); font-size: .78rem; font-style: normal; line-height: 1.4; }
+.admin-store-reports div { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+
+@media (max-width: 640px) {
+  .store-grid { grid-template-columns: minmax(0, 1fr); }
+  .store-card__report { margin-left: 0; }
+}
+
+/* Reintento del estado vacio: cuando la lectura del directorio falla, el error tiene
+   que poder resolverse sin recargar la app entera. */
+.empty-arena-state button {
+  align-self: flex-start;
+  margin-top: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 107, 181, .45);
+  border-radius: 999px;
+  background: rgba(255, 107, 181, .12);
+  color: #ff8ec5;
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* Pasos del alta guiada que quedan montados y ocultos. NO se desmontan a proposito:
+   el formulario lee el producto del DOM al enviar, y desmontar el paso perderia la
+   foto y los datos cargados. */
+.professor-flow__panel.is-hidden { display: none; }
+
+/* --- Tarjeta de producto de la vitrina --- */
+.product-card { gap: 10px; }
+
+/* 4:3 y no 1:1: en un telefono de 360px una foto cuadrada ocupa 360px de alto por
+   tarjeta, o sea una sola publicacion por pantalla. Con 4:3 entra mas de una y la foto
+   llena el espacio sin margenes. Es la MISMA proporcion con la que se guarda la imagen
+   (preset `store_product`), asi que no hay recorte doble. */
+.product-card__media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .04);
+}
+
+.product-card__media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.product-card__placeholder {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--muted);
+}
+
+.product-card__media .store-card__category {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: rgba(8, 5, 12, .82);
+}
+
+.product-card__title { color: var(--ink); font-size: .96rem; line-height: 1.25; }
+.product-card__seller { display: inline-flex; align-items: center; gap: 5px; color: #ff8ec5; font-size: .78rem; font-weight: 800; }
+
+/* --- Panel del vendedor --- */
+.store-products { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.store-products > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.store-products > header strong { display: inline-flex; align-items: center; gap: 7px; color: var(--ink); font-size: .96rem; }
+
+.store-products > header button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 107, 181, .4);
+  border-radius: 999px;
+  background: rgba(255, 107, 181, .1);
+  color: #ff8ec5;
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.store-products__form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid rgba(255, 107, 181, .3);
+  border-radius: 10px;
+  background: rgba(255, 107, 181, .06);
+}
+
+.store-products__form input,
+.store-products__form textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(5, 8, 14, .82);
+  color: var(--ink);
+  font: inherit;
+  font-size: .88rem;
+}
+
+.store-products__form input[type="file"] { padding: 8px; font-size: .78rem; }
+.store-products__form textarea { min-height: 84px; resize: vertical; }
+.store-products__form input::placeholder,
+.store-products__form textarea::placeholder { color: var(--muted); }
+
+.store-products__submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 46px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #ffd0e6, #ff6bb5);
+  color: #1a0512;
+  font: inherit;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.store-products__submit:disabled { opacity: .6; cursor: progress; }
+
+.store-products__list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+
+.store-products__list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .03);
+}
+
+.store-products__list li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.store-products__list strong { color: var(--ink); font-size: .86rem; }
+.store-products__list small { color: var(--muted); font-size: .72rem; }
+.store-products__list small.is-ok { color: var(--green); }
+
+.store-products__thumb,
+.admin-store-products__thumb {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  flex: 0 0 54px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .04);
+  color: var(--muted);
+}
+
+.store-products__thumb img,
+.admin-store-products__thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+.store-products__actions { display: flex; flex-direction: column; gap: 6px; }
+
+.store-products__actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid rgba(66, 230, 140, .35);
+  border-radius: 999px;
+  background: rgba(66, 230, 140, .08);
+  color: var(--green);
+  font: inherit;
+  font-size: .72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.store-products__actions button.is-danger { border-color: rgba(255, 107, 107, .4); background: rgba(255, 107, 107, .08); color: #ff8f8f; }
+.store-products__empty { margin: 0; color: var(--muted); font-size: .8rem; }
+
+/* Productos dentro de la ficha del panel admin. */
+.admin-store-products { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+
+.admin-store-products li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .03);
+}
+
+.admin-store-products li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.admin-store-products strong { color: var(--ink); font-size: .84rem; }
+.admin-store-products small { color: var(--muted); font-size: .72rem; }
+.admin-store-products em { color: var(--ink); font-size: .78rem; font-style: normal; line-height: 1.4; }
+
+/* Reglas visibles antes de aceptar: el aviso escondido adentro de un checkbox no
+   cumple ninguna funcion. */
+.store-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 12px 12px 30px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .03);
+  color: var(--muted);
+  font-size: .78rem;
+  line-height: 1.45;
+}
+
+/* Boton de "Vende desde Fulbito" al final de la vitrina: lo ve quien recorrio y no
+   encontro lo suyo, que es el momento en que tiene sentido ofrecerle publicar. */
+.store-sell-cta {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border: 1px dashed rgba(255, 107, 181, .45);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(120% 90% at 12% 0%, rgba(255, 107, 181, .14), transparent 60%),
+    var(--panel);
+}
+
+.store-sell-cta > div { display: flex; flex-direction: column; gap: 4px; }
+.store-sell-cta strong { color: var(--ink); font-size: 1.02rem; }
+.store-sell-cta p { margin: 0; color: var(--muted); font-size: .84rem; line-height: 1.45; }
+
+.store-sell-cta button {
+  min-height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #ffd0e6, #ff6bb5);
+  color: #1a0512;
+  font: inherit;
+  font-size: .92rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+@media (min-width: 720px) {
+  .store-sell-cta { flex-direction: row; align-items: center; justify-content: space-between; }
+  .store-sell-cta button { padding: 0 22px; }
+}
+
+/* --- Publicidad de la vitrina ---
+   El rotulo dorado y la aclaracion de que el aviso lo escribe el anunciante son la
+   pieza central: son lo que distingue un espacio publicitario (un tercero identificado,
+   a la vista) de un orden natural manipulado. Sin el rotulo, cobrar por aparecer
+   primero se lee como publicidad enganosa y como manipulacion del orden. */
+.store-ads { display: flex; flex-direction: column; gap: 8px; }
+.store-ads > header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+.store-ads__label {
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 215, 109, .5);
+  border-radius: 999px;
+  background: rgba(255, 215, 109, .1);
+  color: #ffd76d;
+  font-size: .66rem;
+  font-weight: 900;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.store-ads > header small { color: var(--muted); font-size: .72rem; }
+.store-ads__grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+
+.store-ad {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid rgba(255, 215, 109, .32);
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(255, 215, 109, .08), rgba(255, 255, 255, .02));
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.store-ad img { width: 46px; height: 46px; flex: 0 0 46px; border-radius: 10px; object-fit: cover; }
+.store-ad > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.store-ad strong { font-size: .9rem; }
+.store-ad p { margin: 0; color: var(--muted); font-size: .78rem; line-height: 1.35; }
+.store-ad small { color: #ffd76d; font-size: .72rem; font-weight: 800; }
+
+/* Aviso para el vendedor que ya esta publicado pero no tiene nada que mostrar: en la
+   vitrina se ven los productos, no las tiendas, y de ahi salio el "publique y no
+   aparece". */
+.store-needs-product {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid rgba(255, 215, 109, .4);
+  border-radius: var(--radius);
+  background: rgba(255, 215, 109, .08);
+}
+
+.store-needs-product strong { color: var(--ink); font-size: .96rem; }
+.store-needs-product p { margin: 0; color: var(--muted); font-size: .82rem; line-height: 1.45; }
+
+.store-needs-product button {
+  align-self: flex-start;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #ffe591, #d48916);
+  color: #1a1005;
+  font: inherit;
+  font-size: .86rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+/* Producto sin foto: la tarjeta se achica en vez de reservar un cuadrado entero para un
+   icono. Un hueco grande arriba del titulo se lee como imagen rota. */
+.product-card__media.is-empty {
+  aspect-ratio: auto;
+  min-height: 88px;
+  place-items: center;
+  background: rgba(255, 255, 255, .03);
+}
+
+/* "Cambiar foto" se dibuja como un boton mas de la fila, pero por dentro es un
+   `<label>` con un input de archivo escondido: es la unica forma de abrir el selector
+   de fotos sin un boton que dispare JavaScript. */
+.store-products__actions label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .05);
+  color: var(--ink);
+  font-size: .76rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.store-products__actions label.is-busy { opacity: .55; cursor: progress; }
+.store-products__actions label input[type="file"] { display: none; }
+
+/* --- Tiendas: grilla de tiendas (el modelo de navegacion) ---------------------
+   La unidad es la TIENDA, no el producto. El usuario entra, ve las tiendas con su
+   recuadro de identificacion y entra a una para ver lo que vende.
+   Antes la primera pantalla completa eran 700px de presentacion (encabezado grande,
+   invitacion a vender y un aviso legal de cuatro lineas) y no mostraba ni una tienda. */
+
+.stores-hero {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 14px;
+  border: 1px solid rgba(255, 107, 181, .38);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(120% 90% at 12% 0%, rgba(255, 107, 181, .16), transparent 62%),
+    var(--panel);
+}
+
+.stores-hero > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #ff8ec5;
+  font-size: .72rem;
+  font-weight: 900;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.stores-hero > strong { grid-column: 1; color: var(--ink); font-size: 1.05rem; line-height: 1.2; }
+.stores-hero > p { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.4; }
+
+.stores-hero__action {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ffd0e6, #ff6bb5);
+  color: #1a0512;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+/* Buscador + chips de categoria en una fila que se desliza, en vez de un selector
+   desplegable: en el telefono elegir categoria es un toque, no dos y una lista. */
+.stores-toolbar { display: flex; flex-direction: column; gap: 8px; }
+
+.stores-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.stores-chips::-webkit-scrollbar { display: none; }
+
+.stores-chips button {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .04);
+  color: var(--muted);
+  font: inherit;
+  font-size: .76rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.stores-chips button.is-active {
+  border-color: rgba(255, 107, 181, .5);
+  background: rgba(255, 107, 181, .14);
+  color: #ff8ec5;
+}
+
+.store-tiles {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.store-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .01));
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.store-tile__image {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-height: 132px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .05);
+}
+
+.store-tile__image img { width: 100%; height: 100%; object-fit: cover; }
+
+.store-tile__image b {
+  font-size: 2rem;
+  font-weight: 950;
+  letter-spacing: .02em;
+}
+
+.store-tile__image.is-teal { background: linear-gradient(160deg, rgba(49, 224, 180, .3), rgba(49, 224, 180, .08)); color: #7ff2d8; }
+.store-tile__image.is-gold { background: linear-gradient(160deg, rgba(241, 199, 91, .3), rgba(241, 199, 91, .08)); color: #ffdf9a; }
+.store-tile__image.is-green { background: linear-gradient(160deg, rgba(61, 220, 132, .3), rgba(61, 220, 132, .08)); color: #93f0b8; }
+.store-tile__image.is-purple { background: linear-gradient(160deg, rgba(185, 140, 255, .3), rgba(185, 140, 255, .08)); color: #d3bcff; }
+.store-tile__image.is-magenta { background: linear-gradient(160deg, rgba(255, 107, 181, .3), rgba(255, 107, 181, .08)); color: #ffa8d2; }
+
+.store-tile__name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: .86rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.store-tile__category { color: #ff8ec5; font-size: .68rem; font-weight: 800; text-transform: uppercase; }
+.store-tile__meta { color: var(--muted); font-size: .7rem; }
+
+.stores-more {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .04);
+  color: var(--ink);
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.stores-results { display: flex; flex-direction: column; gap: 10px; }
+.stores-results__title { color: var(--ink); font-size: .9rem; }
+
+/* --- Ficha de una tienda --- */
+.store-profile { display: flex; flex-direction: column; gap: 10px; }
+
+.store-profile__back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 12px 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .04);
+  color: var(--ink);
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.store-profile__head { display: flex; align-items: center; gap: 12px; }
+
+.store-profile__logo {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .05);
+}
+
+.store-profile__logo img { width: 100%; height: 100%; object-fit: cover; }
+.store-profile__logo b { font-size: 1.5rem; font-weight: 950; }
+.store-profile__logo.is-teal { background: linear-gradient(160deg, rgba(49, 224, 180, .3), rgba(49, 224, 180, .08)); color: #7ff2d8; }
+.store-profile__logo.is-gold { background: linear-gradient(160deg, rgba(241, 199, 91, .3), rgba(241, 199, 91, .08)); color: #ffdf9a; }
+.store-profile__logo.is-green { background: linear-gradient(160deg, rgba(61, 220, 132, .3), rgba(61, 220, 132, .08)); color: #93f0b8; }
+.store-profile__logo.is-purple { background: linear-gradient(160deg, rgba(185, 140, 255, .3), rgba(185, 140, 255, .08)); color: #d3bcff; }
+.store-profile__logo.is-magenta { background: linear-gradient(160deg, rgba(255, 107, 181, .3), rgba(255, 107, 181, .08)); color: #ffa8d2; }
+
+.store-profile__head strong { display: block; color: var(--ink); font-size: 1.05rem; }
+.store-profile__head small { color: var(--muted); font-size: .78rem; }
+.store-profile__bio { margin: 0; color: var(--muted); font-size: .84rem; line-height: 1.45; }
+
+.store-profile__identity {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: var(--muted);
+  font-size: .74rem;
+}
+
+.store-profile__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #9ffeed, #20c77c);
+  color: #06100c;
+  font-size: .9rem;
+  font-weight: 950;
+  text-decoration: none;
+}
+
+.store-profile__disclaimer { margin: 0; color: var(--muted); font-size: .72rem; line-height: 1.45; }
+.store-profile__products { display: flex; flex-direction: column; gap: 10px; }
+.store-profile__empty { margin: 0; color: var(--muted); font-size: .84rem; }
+
+.product-card__title { color: var(--ink); font-size: .92rem; line-height: 1.25; }
+.product-card__seller { color: #ff8ec5; font-size: .72rem; font-weight: 800; text-transform: uppercase; }
+
+/* --- Los campos donde se escribe, en 16px en el telefono ---------------------------
+   En iOS un campo con letra menor a 16px hace que la pantalla se ACERQUE SOLA al
+   enfocarlo: el teclado tapa el campo, la pagina queda corrida y hay que pellizcar para
+   volver. No es una preferencia de diseño, es como se comporta el navegador.
+   Medido en este archivo, estos campos estaban entre 12,5px y 14,1px.
+
+   El alcance es A PROPOSITO solo los campos de texto: los de archivo, los de marcar y
+   los deslizadores no disparan el zoom, y cambiarlos solo serviria para tocar diseños
+   que ya estan medidos. Si se agrega un campo de texto nuevo, se suma a esta lista. */
+@media (max-width: 900px) {
+  .admin-match-sheet select,
+  .admin-match-sheet input,
+  .operator-card input,
+  .operator-card select,
+  .admin-email-field input,
+  .admin-email-field textarea,
+  .store-field input,
+  .store-field select,
+  .store-field textarea,
+  .store-owner-panel > select,
+  .store-products__form input,
+  .store-products__form textarea,
+  .professors-search input,
+  .professors-directory__filters select {
+    font-size: 16px;
+  }
+}
+
+/* --- El encabezado decorativo del arranque no va en el telefono -------------------
+   Es la filita con "Fixture / Tabla / Canchas" arriba a la derecha del panel: no esta
+   en la maqueta, come alto de pantalla y en un telefono sus tres etiquetas quedaban en
+   8,9px. La hoja del inicio ya lo esconde desde 900px; aca se hace lo mismo, asi las
+   dos pantallas de arranque se ven igual en el telefono. */
+@media (max-width: 900px) {
+  .hero-match-strip {
+    display: none;
+  }
+}
+
+/* --- El rotulo de la barra de abajo se lee en el telefono --------------------------
+   El bloque de celular de mas arriba deja la letra en 10,2px (y en 9,6px en los
+   telefonos mas angostos). En una pantalla de mano eso no se lee.
+   Se sube por tramos, midiendo que SIEMPRE entre completo en su celda: los seis
+   rotulos son de una sola palabra y no tienen donde cortarse, asi que si no entran no
+   se parten, se salen de la barra. Medido en Chromium a 320, 360, 390 y 414px:
+     - 401px o mas: la celda mide 50px o mas -> 11,2px entran con aire.
+     - 400px o menos: 10,56px, y la barra se aprieta (ver abajo) para ganar ancho. */
+@media (min-width: 401px) and (max-width: 900px) {
+  .game-tabbar button > span,
+  .game-tabbar a > span {
+    font-size: .7rem;
+    hyphens: none;
+    overflow-wrap: normal;
+  }
+}
+
+/* La letra NO se achica mas: el ancho se gana recortando la separacion y el relleno, y
+   el corte al medio de la palabra queda prohibido. */
+@media (max-width: 400px) {
+  /* El `!important` no es un adorno: mas arriba hay un bloque de celular que fija el
+     relleno y la separacion de la barra con `!important`, y sin esto el ancho ganado
+     aca no se aplicaba (medido: la barra quedaba en 286px a 320px de pantalla). */
+  .game-tabbar {
+    width: calc(100% - 8px) !important;
+    gap: 2px !important;
+    padding: 3px !important;
+  }
+
+  .game-tabbar button > span,
+  .game-tabbar a > span {
+    font-size: .66rem;
+    hyphens: none;
+    overflow-wrap: normal;
+  }
+}
+
+/* El buscador medía 200px de ALTO. `.professors-search` trae `flex: 1 1 200px` pensado
+   para la fila horizontal de Profesores, donde 200px es el ancho; dentro de una columna
+   ese mismo valor se interpreta como `flex-basis` del alto. Medido en el navegador:
+   `.professors-search { alto: 200, flex: 1/1/200px }`. Aca se anula. */
+.stores-toolbar .professors-search { flex: 0 0 auto; }
+
+/* Recuadro de la tienda con alto fijo en vez de `aspect-ratio` + `max-height`: la pelea
+   entre las dos reglas daba 145x132 (casi cuadrado pero no). Con alto fijo es siempre
+   igual y la grilla queda pareja. */
+.store-tile__image { aspect-ratio: auto; height: 132px; max-height: none; }
+
+/* --- La imagen del producto se ve ENTERA -------------------------------------------
+   A pedido de Fulbito: no se puede ver solo una parte del producto. Estaba `cover`
+   (recorte al centro) y de un envase se veia el medio.
+
+   La foto ya se guarda regenerada con `contain` y el fondo del recuadro, asi que aca
+   `contain` es la red que garantiza el resultado tambien para las fotos que quedaron
+   guardadas antes del cambio. El fondo del contenedor es EL MISMO que usa la imagen
+   regenerada: asi el margen que deja el `contain` no se nota como un parche. */
+.product-card__media { background: #0b1019; }
+.product-card__media img { object-fit: contain; }
+
+.store-tile__image { background: #0b1019; }
+.store-tile__image img { object-fit: contain; }
+
+.store-profile__logo { background: #0b1019; }
+.store-profile__logo img { object-fit: contain; }
+
+/* El logo del aviso tambien entero: recortar el logo de un anunciante es lo peor que se
+   le puede hacer a un espacio publicitario. */
+.store-ad img { object-fit: contain; }
+
+/* --- Paginacion ------------------------------------------------------------------
+   Con flechas y numero de pagina, no "ver mas" acumulando: en una vidriera conviene
+   saber donde estas y poder volver, y ademas la lista no crece sin control. */
+.stores-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .03);
+}
+
+.stores-pager button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .05);
+  color: var(--ink);
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.stores-pager button:disabled { opacity: .38; cursor: default; }
+
+.stores-pager span {
+  color: var(--muted);
+  font-size: .76rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* --- Fondo que llena el recuadro sin recortar el producto -------------------------
+   Mostrar el producto ENTERO deja espacio libre: si ese espacio queda negro, parece un
+   error de carga. La solucion es la que usan todos: el mismo foto agrandada y difuminada
+   detras, y el producto completo y nitido adelante. El recuadro se ve lleno y el producto
+   no se corta.
+
+   La foto llega como variable CSS (`--photo`) porque es distinta en cada tarjeta. */
+.product-card__media,
+.store-tile__image,
+.store-profile__logo { position: relative; }
+
+.product-card__media::before,
+.store-tile__image::before,
+.store-profile__logo::before {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  z-index: 0;
+  background: var(--photo) center / cover no-repeat;
+  filter: blur(16px) brightness(.48) saturate(1.15);
+}
+
+/* La imagen real va adelante y por encima del fondo. */
+.product-card__media img,
+.store-tile__image img,
+.store-profile__logo img { position: relative; z-index: 1; }
+
+/* El icono del estado sin foto tambien tiene que quedar sobre el fondo. */
+.product-card__media > svg { position: relative; z-index: 1; }
+
+/* Los chips de categoria y cualquier texto de la tarjeta, por encima del fondo. */
+.product-card__media > .store-card__category { z-index: 2; }
+
+/* --- Editar y borrar ---------------------------------------------------------------
+   El vendedor corrige sus datos y sus publicaciones, y Fulbito puede corregir o dar de
+   baja cualquier cosa desde el panel. Antes, para arreglar un titulo habia que borrar la
+   publicacion y cargarla de nuevo, y para corregir los datos de la tienda habia que
+   escribirle a Fulbito.
+
+   `flex: 1 1 100%` hace que el formulario ocupe la fila entera dentro de la lista, en vez
+   de apretarse al lado del titulo. */
+.store-edit,
+.store-delete {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid rgba(255, 107, 181, .3);
+  border-radius: 10px;
+  background: rgba(255, 107, 181, .06);
+}
+
+.store-edit input[type="file"] { font-size: .76rem; }
+.store-edit__message { margin: 0; color: #ffb4d4; font-size: .78rem; line-height: 1.4; }
+
+.store-edit__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.store-edit__actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .05);
+  color: var(--ink);
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.store-edit__actions button.is-primary {
+  border: 0;
+  background: linear-gradient(135deg, #9ffeed, #20c77c);
+  color: #06100c;
+}
+
+.store-edit__actions button.is-danger {
+  border-color: rgba(255, 107, 107, .5);
+  background: rgba(255, 107, 107, .12);
+  color: #ff9b9b;
+}
+
+.store-delete strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font-size: .9rem;
+}
+
+.store-delete p { margin: 0; color: var(--muted); font-size: .78rem; line-height: 1.45; }
+
+.store-owner-panel__manage { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.store-owner-panel__manage button,
+.admin-store-products__actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .05);
+  color: var(--ink);
+  font: inherit;
+  font-size: .76rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.store-owner-panel__manage button.is-danger,
+.admin-store-products__actions button.is-danger {
+  border-color: rgba(255, 107, 107, .45);
+  background: rgba(255, 107, 107, .1);
+  color: #ff9b9b;
+}
+
+.admin-store-products__actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* --- Pantalla de transmision del partido ---
+   El que transmite necesita tres cosas: la direccion, la clave y saber si su video llego. Va
+   todo junto y con un boton de copiar, porque el destino es otra app (Larix, OBS). */
+.live-stream-panel {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  border: 1px solid rgba(52, 201, 255, .28);
+  border-radius: 14px;
+  padding: 16px;
+  background: linear-gradient(165deg, rgba(52, 201, 255, .1), rgba(5, 7, 13, .92));
+}
+
+.live-stream-panel__close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 10px;
+  background: rgba(5, 7, 13, .6);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.live-stream-panel__kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #9ef7ff;
+  font-size: .7rem;
+  font-weight: 1000;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.live-stream-panel__title { font-size: 1.05rem; }
+
+.live-stream-panel__estado { display: grid; gap: 3px; margin: 0; }
+.live-stream-panel__estado b { display: inline-flex; align-items: center; gap: 7px; font-size: .95rem; }
+.live-stream-panel__estado small { color: var(--muted); font-size: .78rem; line-height: 1.45; }
+.live-stream-panel__estado.is-live b { color: #6ef0a8; }
+.live-stream-panel__estado.is-testing b { color: var(--gold); }
+.live-stream-panel__estado.is-waiting b { color: #9ef7ff; }
+.live-stream-panel__error { margin: 0; color: #ffb1b1; font-size: .82rem; line-height: 1.45; }
+
+.live-stream-panel__dato {
+  display: grid;
+  gap: 4px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 11px;
+  padding: 12px;
+  background: rgba(2, 6, 12, .58);
+}
+
+.live-stream-panel__dato span { color: var(--muted); font-size: .72rem; font-weight: 800; text-transform: uppercase; }
+.live-stream-panel__dato code { overflow-wrap: anywhere; font-size: .82rem; color: var(--ink); }
+
+.live-stream-panel__acciones { display: flex; flex-wrap: wrap; gap: 9px; }
+.live-stream-panel__acciones button,
+.live-stream-panel__acciones a,
+.live-stream-panel__instalar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 11px;
+  padding: 0 14px;
+  background: rgba(255, 255, 255, .04);
+  color: var(--ink);
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.live-stream-panel__acciones button.is-primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, #9ef7ff, #34c9ff);
+  color: #041018;
+}
+
+.live-stream-panel__instalar { justify-self: start; border-color: rgba(52, 201, 255, .45); color: #9ef7ff; }
+.live-stream-panel__pasos { display: grid; gap: 6px; margin: 0; padding-left: 20px; color: var(--muted); font-size: .8rem; line-height: 1.45; }
+.live-stream-panel__nota { margin: 0; color: var(--muted); font-size: .74rem; line-height: 1.45; }
+.is-spinning { animation: live-stream-spin 1s linear infinite; }
+@keyframes live-stream-spin { to { transform: rotate(360deg); } }
+
+/* --- Camino directo para transmitir ---
+   El que quiere salir por el canal de Fulbito no tiene que descubrir que hay que elegir "Canal
+   oficial" en un selector: lo elige este boton y le dice que sigue. */
+.live-fast-path {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  border: 1px solid rgba(52, 201, 255, .42);
+  border-radius: 13px;
+  padding: 13px 14px;
+  background: linear-gradient(135deg, rgba(52, 201, 255, .16), rgba(5, 7, 13, .9));
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.live-fast-path > svg { flex: 0 0 auto; color: #9ef7ff; }
+.live-fast-path span { display: grid; gap: 2px; min-width: 0; }
+.live-fast-path strong { font-size: .92rem; }
+.live-fast-path small { color: var(--muted); font-size: .76rem; line-height: 1.35; }
+.live-fast-path.is-active { border-color: #34c9ff; box-shadow: 0 0 22px rgba(52, 201, 255, .18); }
+
+/* Bloque corto de marcador en vivo: el que maneja el partido carga goles en dos toques. */
+.live-score-control {
+  display: grid;
+  gap: 10px;
+  border: 1px solid rgba(52, 201, 255, .28);
+  border-radius: 14px;
+  padding: 12px 13px;
+  background:
+    radial-gradient(circle at 92% 10%, rgba(52, 201, 255, .14), transparent 34%),
+    linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .02)),
+    rgba(5, 10, 18, .84);
+}
+
+.live-score-control header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.live-score-control header > svg { flex: 0 0 auto; color: #9ef7ff; }
+.live-score-control header div { display: grid; gap: 2px; min-width: 0; }
+.live-score-control header span { color: var(--muted); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
+.live-score-control header strong { font-size: 1.4rem; }
+.live-score-control header small { color: var(--muted); font-size: .76rem; line-height: 1.35; }
+
+.live-score-control__teams { display: grid; gap: 8px; }
+
+.live-score-control__team {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+
+.live-score-control__team span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-score-control__team em { font-style: normal; font-size: 1.1rem; font-weight: 700; }
+.live-score-control__buttons { display: flex; gap: 6px; }
+
+.live-score-control__buttons button {
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(52, 201, 255, .35);
+  border-radius: 10px;
+  background: rgba(52, 201, 255, .12);
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.live-score-control__buttons button:disabled { opacity: .4; cursor: not-allowed; }

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { FriendlyLandingRedirect } from "@/components/friendly-landing-redirect";
+import { FriendlyWatchBlock } from "@/components/friendly-watch-block";
 import { getFriendlyPreview } from "@/lib/friendly-preview";
+import { getFriendlyWatch } from "@/lib/friendly-watch-server";
 import { siteUrl } from "@/lib/site";
 
 type FriendlyPageProps = {
@@ -56,6 +58,15 @@ export async function generateMetadata({ params }: FriendlyPageProps): Promise<M
 export default async function FriendlyPage({ params }: FriendlyPageProps) {
   const { code } = await params;
   const preview = await getFriendlyPreview(code);
+  /**
+   * El enlace que se comparte tiene que servir para VER el partido.
+   *
+   * El bloque solo tiene sentido cuando hay partido: un amistoso sin rival todavia no se juega y su
+   * enlace es una invitacion a aceptar el desafio, no una funcion.
+   */
+  const watch = preview.valid && preview.awayTeamName
+    ? await getFriendlyWatch(preview.matchId, preview.scheduledAt, preview.status)
+    : null;
 
   return (
     <main className="invite-landing invite-landing--friendly">
@@ -67,7 +78,20 @@ export default async function FriendlyPage({ params }: FriendlyPageProps) {
           <span>Modo amistoso / {preview.brandLabel}</span>
           <h1>{preview.title}</h1>
           <p>{preview.description}</p>
-          <FriendlyLandingRedirect code={preview.code} label={preview.ctaLabel} />
+          {watch ? <FriendlyWatchBlock watch={watch} /> : null}
+          {/*
+            Con un partido para mirar, la pagina NO se manda sola a la app: el que abre el enlace
+            tiene que llegar a ver el boton del canal de Fulbito TV, que es donde entran a mirar y a
+            suscribirse. Antes se redirigia a los 650 ms y ese boton no se veia nunca. Entrar a la
+            app queda como boton.
+            Sin partido (invitacion a jugar, enlace roto) se mantiene el ingreso directo: ahi lo que
+            hay que hacer es aceptar el desafio, no mirar.
+          */}
+          <FriendlyLandingRedirect
+            code={preview.code}
+            label={preview.ctaLabel}
+            autoRedirect={!watch}
+          />
         </div>
       </section>
     </main>

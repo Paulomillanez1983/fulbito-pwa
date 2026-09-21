@@ -7,8 +7,9 @@ import { ReplayPlayer } from "@/components/replay-player";
 import type { ArenaMatch, LiveReplayClip, LiveStreamEvent } from "@/lib/types";
 import { getLiveEventEmbedUrl, getLiveEventProvider, getLiveEventWatchUrl, streamProviderLabel } from "@/lib/streaming";
 import { parseYouTubeUrl } from "@/lib/youtube";
+import { fulbitoYouTubeChannelUrl as fulbitoLiveChannelUrl } from "@/lib/live-channels";
 
-const fulbitoLiveChannelUrl = "https://www.youtube.com/@FulbitoLIVE";
+// La direccion del canal vive en lib/live-channels.ts
 
 type MatchReplayPanelProps = {
   canManageLive: boolean;

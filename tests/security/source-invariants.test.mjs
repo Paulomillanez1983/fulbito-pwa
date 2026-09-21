@@ -457,7 +457,9 @@ describe("component maintainability boundaries", () => {
     assert.match(player, /navigator\.clipboard\.writeText/);
     assert.match(player, /\/assets\/fulbito-2026-official-ball\.webp/);
     assert.match(player, /\/assets\/fulbito-live-channel-logo\.jpg/);
-    assert.match(panel, /https:\/\/www\.youtube\.com\/@FulbitoLIVE/);
+    // La direccion del canal vive en `lib/live-channels.ts`: aca se comprueba que la use.
+    assert.match(panel, /from "@\/lib\/live-channels"/);
+    assert.match(read("lib/live-channels.ts"), /https:\/\/www\.youtube\.com\/@FulbitoLIVE/);
     assert.match(panel, /\/assets\/fulbito-live-channel-logo\.jpg/);
     assert.match(arena, /dynamic\(\(\) => import\("@\/components\/match-replay-panel"\)/);
     assert.doesNotMatch(arena, /from "@\/components\/match-replay-panel"/);
@@ -727,7 +729,9 @@ describe("professor actor parity with venues", () => {
     // El dueno de sede caia en Inicio salvo que viniera del alta (?start=venues).
     // Ahora el servidor lo manda directo a Canchas, sin una pestaña pedida.
     const page = read("app/app/page.tsx");
-    assert.match(page, /const appTabs = new Set\(\["home", "matches", "league", "squad", "venues", "professors"\]\);/);
+    // Tiendas entra en la lista sin pestana propia: se llega desde la tarjeta del
+    // inicio, y `tab=stores` tiene que ser un valor aceptado o el pedido cae en Inicio.
+    assert.match(page, /const appTabs = new Set\(\["home", "matches", "league", "squad", "venues", "professors", "stores"\]\);/);
     assert.match(page, /const ownsVenue = Boolean\(data\.user && data\.venues\.some\(\(venue\) => venue\.owner_id === data\.user\?\.id\)\);/);
     assert.match(page, /const resolvedInitialTab = initialTab \?\? \(ownsVenue && !startTarget \? "venues" : undefined\);/);
     assert.match(page, /initialTab=\{resolvedInitialTab\}/);
@@ -750,9 +754,11 @@ describe("professor actor parity with venues", () => {
     assert.deepEqual([...appTabs.matchAll(/label: "(\w+)"/g)].map((m) => m[1]).slice(0, 6), order);
     assert.match(loader, /\["Inicio", "Partidos", "Torneos", "Canchas", "Equipo", "Profes"\]\.map/);
     assert.deepEqual([...loader.matchAll(/\{ (?:className: "[\w -]*", )?label: "(\w+)"/g)].map((m) => m[1]), order);
-    assert.match(loader, /onOpenFullExperience\?\.\("\/app\?start=professors"\)/);
+    // Con `tab=` ademas de `start=`: `start` solo adelanta el arranque de la app y
+    // el que elige la pantalla es `tab`. Sin el, la pestaña Profes abria Inicio.
+    assert.match(loader, /onOpenFullExperience\?\.\("\/app\?start=professors&tab=professors"\)/);
     assert.deepEqual([...boot.matchAll(/<span>(\w+)<\/span>/g)].map((m) => m[1]), order);
-    assert.match(boot, /<a className="is-professors-tab" href="\/app\?start=professors">/);
+    assert.match(boot, /<a className="is-professors-tab" href="\/app\?start=professors&tab=professors">/);
     // Y la pestaña de Profes sigue con identidad visual propia, como la de Canchas.
     assert.match(read("app/globals.css"), /\.game-tabbar button\.is-professors-tab,/);
     assert.match(read("app/globals.css"), /\.game-tabbar button\.is-professors-tab\.is-active,/);

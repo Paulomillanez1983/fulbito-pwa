@@ -1,0 +1,162 @@
+"use client";
+
+import { optimizeImageForUpload } from "@/lib/image-optimizer";
+import type { UploadImagePreset } from "@/lib/image-optimizer";
+import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+
+/**
+ * Subida de fotos a Storage, escrita una sola vez para toda la app.
+ *
+ * Estaba adentro de las acciones de la tienda y ahora tambien la usa el perfil del profesor. Lo
+ * que no se puede duplicar es lo de abajo: el plan B del canvas y la traduccion de los errores
+ * de Storage. Con dos copias, un arreglo en una dejaba a la otra con el problema viejo — y ese
+ * problema (la foto que no sube y la publicacion que se pierde) ya nos costo una tarde.
+ */
+
+type PhotoSize = { height: number; width: number };
+
+/**
+ * Plan B cuando el optimizador no puede con la imagen.
+ *
+ * Dibuja la foto en un canvas del tamano del recuadro y la exporta en WebP. Rescata los casos
+ * que antes se caian enteros: fotos enormes (las de 48 MP dejan sin memoria a
+ * `createImageBitmap`) y archivos con metadatos raros.
+ *
+ * El canvas trabaja con cualquier imagen que el navegador pueda MOSTRAR, asi que si esto
+ * devuelve null es porque el formato es ilegible de verdad (HEIC en Android) y ahi no hay nada
+ * que se pueda hacer desde el telefono.
+ */
+export async function convertPhotoWithCanvas({
+  background,
+  fallbackName,
+  file,
+  size
+}: {
+  background: string;
+  fallbackName: string;
+  file: File;
+  size: PhotoSize;
+}) {
+  const url = URL.createObjectURL(file);
+  try {
+    const image = await new Promise<HTMLImageElement | null>((resolve) => {
+      const probe = new Image();
+      probe.onload = () => resolve(probe);
+      probe.onerror = () => resolve(null);
+      probe.src = url;
+    });
+    if (!image || !image.naturalWidth) return null;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = size.width;
+    canvas.height = size.height;
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+
+    /**
+     * Mismo criterio que el preset: la imagen ENTERA, centrada y sin recortar (`contain`).
+     *
+     * Con `Math.max` (recorte centrado) se veia solo una parte del producto y ese fue el
+     * reclamo. El fondo rellena lo que sobra para que el recuadro quede parejo.
+     */
+    context.fillStyle = background;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    const scale = Math.min(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
+    const drawWidth = image.naturalWidth * scale;
+    const drawHeight = image.naturalHeight * scale;
+    context.drawImage(
+      image,
+      (canvas.width - drawWidth) / 2,
+      (canvas.height - drawHeight) / 2,
+      drawWidth,
+      drawHeight
+    );
+
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.74));
+    if (!blob) return null;
+    // Safari viejo devuelve PNG cuando le piden WebP: el nombre tiene que decir la verdad,
+    // porque de ahi sale la extension del archivo guardado.
+    const webp = blob.type === "image/webp";
+    return new File([blob], webp ? `${fallbackName}.webp` : `${fallbackName}.png`, { type: blob.type || "image/png" });
+  } catch {
+    return null;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/**
+ * Optimiza y sube. Devuelve la direccion publica.
+ *
+ * `folder` es la primera parte de la ruta y tiene que ser el id del usuario: es la condicion
+ * que piden las politicas de Storage (cada uno escribe en su carpeta, salvo en los buckets que
+ * se conforman con ser el dueno del archivo).
+ */
+export async function uploadPhoto({
+  background,
+  bucket,
+  fallbackName,
+  file,
+  folder,
+  preset,
+  size
+}: {
+  background: string;
+  bucket: string;
+  fallbackName: string;
+  file: File;
+  folder: string;
+  preset: UploadImagePreset;
+  size: PhotoSize;
+}) {
+  const supabase = createSupabaseBrowserClient();
+
+  let upload = file;
+  try {
+    upload = await optimizeImageForUpload(file, preset, null);
+  } catch (optimizeError) {
+    const converted = await convertPhotoWithCanvas({ background, fallbackName, file, size });
+    if (!converted) {
+      // Caso real: foto HEIC de iPhone abierta desde un Android. El navegador no la puede NI
+      // MOSTRAR, asi que subirla daria una imagen rota para casi todos. Se explica como
+      // conseguir una que si sirva, en vez de guardar algo que no se va a ver.
+      const detail = optimizeError instanceof Error ? optimizeError.message : "";
+      throw new Error(`No pudimos leer esa foto${file.type ? ` (${file.type})` : ""}. Pasa con las fotos HEIC de iPhone abiertas desde Android. Mandatela por WhatsApp y subi la que te llega (ya viene en JPG), o cambiala a JPG en el telefono.${detail ? ` [${detail.slice(0, 80)}]` : ""}`);
+    }
+    upload = converted;
+  }
+
+  const extension = upload.type === "image/webp"
+    ? "webp"
+    : upload.name.split(".").pop()?.toLowerCase() || "jpg";
+  const path = `${folder}/${Date.now().toString(36)}-${crypto.randomUUID()}.${extension}`;
+  const { error } = await supabase.storage.from(bucket).upload(path, upload, {
+    cacheControl: "31536000",
+    contentType: upload.type || undefined,
+    upsert: false
+  });
+  if (error) {
+    // El error crudo de Storage no le dice nada a nadie. Los dos casos que pueden pasar se
+    // traducen a algo accionable, con el detalle tecnico entre corchetes para poder
+    // diagnosticar sin adivinar.
+    if (/bucket/i.test(error.message)) {
+      throw new Error(`Falta crear el espacio de fotos (bucket ${bucket}) en Supabase. [${error.message.slice(0, 80)}]`);
+    }
+    if (/row-level security|policy/i.test(error.message)) {
+      throw new Error(`El espacio de fotos no acepto la subida de tu usuario. Fulbito tiene que revisar los permisos del bucket ${bucket}. [${error.message.slice(0, 80)}]`);
+    }
+    throw new Error(`No se pudo subir la foto: ${error.message}`);
+  }
+  return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+}
+
+/** La ruta dentro del bucket, para poder borrar el archivo cuando se borra el perfil. */
+export function photoPathInBucket(url: string | null | undefined, bucket: string) {
+  const raw = (url ?? "").trim();
+  if (!raw) return null;
+  const marker = `/${bucket}/`;
+  const index = raw.indexOf(marker);
+  if (index < 0) return null;
+  const path = raw.slice(index + marker.length).split("?")[0];
+  return path || null;
+}

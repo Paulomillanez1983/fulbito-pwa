@@ -6,8 +6,9 @@ import { ExternalLink, Globe2, Megaphone, X } from "lucide-react";
 import { isSponsorSoundVariant } from "@/lib/ad-sounds";
 import { loadThreeModule } from "@/lib/load-three-module";
 import type { AdCampaign } from "@/lib/types";
+import { fulbitoYouTubeSubscribeUrl as fulbitoLiveChannelUrl } from "@/lib/live-channels";
 
-const fulbitoLiveChannelUrl = "https://www.youtube.com/@FulbitoLIVE?sub_confirmation=1";
+// La direccion del canal vive en lib/live-channels.ts
 
 async function getBrowserSupabaseClient() {
   const { createSupabaseBrowserClient } = await import("@/lib/supabase/browser");

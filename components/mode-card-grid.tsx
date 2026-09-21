@@ -45,10 +45,14 @@ const modeCardCatalog: Record<ModeCardKey, ModeCardDefinition> = {
   tournament: { name: "Torneos", hint: "Competí", tone: "gold" },
   venues: { name: "Canchas", hint: "Publicitá tu complejo", tone: "green" },
   professors: { name: "Profes y Escuelas", hint: "Escuelas y DTs", tone: "purple" },
-  // Todavia no hay seccion de tiendas en la app. La tarjeta existe y se ve
-  // terminada, pero marcada como proximamente en vez de mandar a un link roto:
-  // un link que no lleva a ningun lado se lee como bug.
-  stores: { name: "Tiendas y otros descuentos", hint: "Próximamente", tone: "magenta", wide: true, soon: true }
+  // Tiendas ya tiene seccion: el directorio de comercios del barrio con los
+  // descuentos vigentes. Se saca `soon`, asi la tarjeta navega y muestra la flecha
+  // como las otras cuatro; antes era el unico bloque de la grilla que no llevaba a
+  // ningun lado.
+  // El nombre es corto a pedido de Fulbito: "Tiendas". El subtitulo sigue el patron de
+  // las otras cuatro tarjetas, que son acciones (Juga ya, Competi, Publicita tu
+  // complejo): aca la accion es comprar y vender.
+  stores: { name: "Tiendas", hint: "Comprá y vendé", tone: "magenta", wide: true }
 };
 
 /**

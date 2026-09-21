@@ -18,6 +18,7 @@ export type AdminProfessor = {
   bio: string | null;
   phone: string | null;
   instagram_url: string | null;
+  photo_url?: string | null;
   status: string;
   verification_note: string | null;
   created_at?: string;
@@ -38,6 +39,9 @@ const disciplineLabels: Record<string, string> = {
 function statusLabel(status: string) {
   if (status === "verified") return "Verificado";
   if (status === "suspended") return "Suspendido";
+  // La baja la pide el propio profesor. Sin esta linea caia en "En revision" y el admin podia
+  // creer que habia algo pendiente de aprobar cuando en realidad el profesor se fue.
+  if (status === "paused") return "Dado de baja por el profe";
   return "En revision";
 }
 
@@ -134,6 +138,7 @@ export function AdminProfessorsPanel({
       <header className="admin-topbar">
         <a href="/admin">Fulbito Arena</a>
         <span>Profesores</span>
+        <a href="/admin/tiendas">Tiendas</a>
       </header>
 
       <section className="admin-hero">
@@ -188,7 +193,13 @@ export function AdminProfessorsPanel({
             return (
               <article className="admin-professor-card" key={professor.id}>
                 <header>
-                  <span className="admin-professor-card__avatar"><GraduationCap size={18} /></span>
+                  {/* La foto que sube el profesor se ve aca: es parte de lo que Fulbito valida
+                      antes de publicar el perfil, y revisarla mirando un icono no se puede. */}
+                  <span className={`admin-professor-card__avatar${professor.photo_url ? " has-photo" : ""}`}>
+                    {professor.photo_url
+                      ? <img alt="" height={42} src={professor.photo_url} width={42} />
+                      : <GraduationCap size={18} />}
+                  </span>
                   <div className="admin-professor-card__title">
                     <strong>{professor.name}</strong>
                     <small><MapPin size={12} />{professor.neighborhood}</small>

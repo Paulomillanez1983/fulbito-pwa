@@ -13,6 +13,9 @@ export type UploadImagePreset =
   | "venue_cover"
   | "tournament_cover"
   | "ad_logo"
+  | "store_logo"
+  | "store_product"
+  | "professor_photo"
   | "payment_proof";
 
 type FitMode = "cover" | "contain" | "inside";
@@ -173,6 +176,67 @@ const imageTargets: Record<UploadImagePreset, ImageTarget> = {
     fit: "inside",
     background: "#ffffff",
     fallbackName: "comprobante"
+  },
+  store_logo: {
+    /**
+     * Cuadrada y con `contain`, NO recortada.
+     *
+     * Antes era `cover` (recorte al centro) y el resultado fue el reclamo de Fulbito: el
+     * producto aparecia cortado, se veia solo una parte. El logo se completa con el fondo
+     * del recuadro y el contenido entra entero, aunque quede mas chico.
+     */
+    width: 512,
+    height: 512,
+    quality: 0.76,
+    minQuality: 0.5,
+    minScale: 0.6,
+    maxBytes: 40 * 1024,
+    fit: "contain",
+    background: "#0b1019",
+    fallbackName: "tienda"
+  },
+  store_product: {
+    /**
+     * La foto se REGENERA para la app: se guarda entera, sin recortar, con la proporcion
+     * de la tarjeta (4:3) y el fondo del recuadro rellenando lo que sobra.
+     *
+     * Antes era `cover` (recorte al centro) y el resultado fue el reclamo: de un envase
+     * se veia solo el medio y el producto quedaba irreconocible. `contain` garantiza que
+     * se vea TODO el producto, que es lo unico que le importa a quien mira la vitrina.
+     *
+     * 800x600 en WebP calidad 0.74 da ~30-45 KB: la grilla se ve nitida en un telefono
+     * retina y entran ~25.000 productos en el gigabyte gratis de Storage.
+     */
+    width: 800,
+    height: 600,
+    quality: 0.74,
+    minQuality: 0.5,
+    minScale: 0.6,
+    maxBytes: 60 * 1024,
+    fit: "contain",
+    background: "#0b1019",
+    fallbackName: "producto"
+  },
+  professor_photo: {
+    /**
+     * La foto del profe o de su club, cuadrada y sin recortar.
+     *
+     * `contain` y no `cover` por la misma razon que las otras fotos: recortar al centro deja
+     * afuera lo que la persona quiso mostrar (una cara cortada por la mitad, por ejemplo). Lo
+     * que sobra lo llena la misma foto difuminada, como en las tarjetas de la tienda, asi el
+     * recuadro se ve parejo en vez de con franjas.
+     *
+     * 512x512 en WebP calidad 0.76 da ~20-35 KB.
+     */
+    width: 512,
+    height: 512,
+    quality: 0.76,
+    minQuality: 0.52,
+    minScale: 0.6,
+    maxBytes: 45 * 1024,
+    fit: "contain",
+    background: "#0b1019",
+    fallbackName: "profe"
   }
 };
 

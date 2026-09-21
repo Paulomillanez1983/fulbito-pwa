@@ -5,8 +5,10 @@ import { streamInfoFromWatchUrl } from "@/lib/streaming";
 type CanCreateLiveStreamArgs = {
   supabase: SupabaseClient;
   userId: string;
-  tournamentId: string;
-  matchId: string;
+  // Un amistoso no pertenece a ningun torneo: se reconoce por no traer torneo.
+  // El torneo y el partido van vacios o ausentes solo en ese caso.
+  tournamentId?: string | null;
+  matchId?: string | null;
   mode: LiveStreamMode;
   streamType?: LiveStreamType;
   scheduledStartAt?: string | null;
@@ -80,9 +82,12 @@ export async function canCreateLiveStream({
     return { allowed: false, reason: "Fulbito Live no esta activo en este momento.", limits: emptyLimits, availableChannels: [], permission: null };
   }
 
-  const [{ data: tournament }, { data: match }, { data: block }, { data: roles }] = await Promise.all([
-    supabase.from("tournaments").select("id,organizer_id,status,name,venue_id").eq("id", tournamentId).maybeSingle(),
-    supabase.from("matches").select("id,tournament_id,scheduled_at,round_name").eq("id", matchId).maybeSingle(),
+  const friendlyTournamentId = String(tournamentId ?? "").trim();
+  const friendlyMatchId = String(matchId ?? "").trim();
+  // Sin torneo no hay torneo: eso es un amistoso. El camino de torneo sigue igual que siempre.
+  const isFriendlyMatch = friendlyTournamentId.length === 0;
+
+  const [{ data: block }, { data: roles }] = await Promise.all([
     supabase.from("user_blocks").select("id").eq("blocked_user_id", userId).maybeSingle(),
     supabase.from("user_roles").select("role").eq("user_id", userId)
   ]);
@@ -91,48 +96,96 @@ export async function canCreateLiveStream({
   if (block) {
     return { allowed: false, reason: "Tu cuenta esta sancionada para crear transmisiones.", limits: emptyLimits, availableChannels: [], permission: null };
   }
-  if (!tournament) {
-    return { allowed: false, reason: "No se encontro el torneo.", limits: emptyLimits, availableChannels: [], permission: null };
-  }
-  let venueOwner = false;
-  if (tournament.venue_id) {
-    const { data: venue } = await supabase.from("venues").select("owner_id").eq("id", tournament.venue_id).maybeSingle();
-    venueOwner = venue?.owner_id === userId;
-  }
-  if (tournament.organizer_id !== userId && !venueOwner && !isAdmin) {
-    return { allowed: false, reason: "Necesitas ser creador o admin del torneo.", limits: emptyLimits, availableChannels: [], permission: null };
-  }
-  if (!["registration", "active"].includes(tournament.status)) {
-    return { allowed: false, reason: "Tu torneo no tiene Fulbito Live habilitado.", limits: emptyLimits, availableChannels: [], permission: null };
-  }
-  if (!match || match.tournament_id !== tournamentId) {
-    return { allowed: false, reason: "Este partido no pertenece a tu torneo.", limits: emptyLimits, availableChannels: [], permission: null };
-  }
 
-  const { data: permission } = await supabase
-    .from("live_stream_permissions")
-    .select("*")
-    .eq("user_id", userId)
-    .eq("tournament_id", tournamentId)
-    .eq("status", "active")
-    .maybeSingle();
+  // Permiso que gobierna el resto de la funcion. Con torneo sale de `live_stream_permissions`;
+  // en un amistoso no hay fila y se arma aca abajo.
+  let activePermission: LiveStreamPermission;
+  // Horario del partido del torneo, cuando existe. Un amistoso solo puede traer `scheduledStartAt`.
+  let tournamentMatchStartAt: string | null = null;
 
-  if (!permission) {
-    return { allowed: false, reason: "Tu torneo no tiene Fulbito Live habilitado.", limits: emptyLimits, availableChannels: [], permission: null };
-  }
+  if (isFriendlyMatch) {
+    /**
+     * AMISTOSO: transmite por el canal oficial de Fulbito TV sin pedir permiso previo a nadie.
+     *
+     * Un amistoso no cuelga de un torneo, asi que nunca tendria una fila en
+     * `live_stream_permissions` y quedaba afuera del canal oficial. La decision se arma en el
+     * codigo: canal oficial habilitado, link externo habilitado y cupo propio.
+     *
+     * El cupo real es 1 por dia (un amistoso suelto se transmite una vez y listo). El tope
+     * semanal se deja en 3 para que un mismo usuario no monopolice el canal oficial de Fulbito
+     * TV todos los dias; quien necesite mas volumen tiene que pasar por el canal de su torneo.
+     */
+    if (mode === "official_manual") {
+      return { allowed: false, reason: "El modo oficial manual lo controla Fulbito desde admin.", limits: emptyLimits, availableChannels: [], permission: null };
+    }
+    activePermission = {
+      // No es una fila de la tabla: el id lo marca porque la decision se armo en el codigo.
+      id: `amistoso:${userId}`,
+      user_id: userId,
+      tournament_id: null,
+      can_use_external_link: true,
+      can_use_official_auto: true,
+      max_streams_per_day: 1,
+      max_streams_per_week: 3,
+      allowed_stream_types: ["match", "final", "draw", "training", "press", "other"],
+      // Sin lista de canales: le sirve cualquier canal oficial activo.
+      allowed_channel_ids: [],
+      status: "active",
+      enabled_by_user_id: null,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    };
+  } else {
+    const [{ data: tournament }, { data: match }] = await Promise.all([
+      supabase.from("tournaments").select("id,organizer_id,status,name,venue_id").eq("id", friendlyTournamentId).maybeSingle(),
+      supabase.from("matches").select("id,tournament_id,scheduled_at,round_name").eq("id", friendlyMatchId).maybeSingle()
+    ]);
+    if (!tournament) {
+      return { allowed: false, reason: "No se encontro el torneo.", limits: emptyLimits, availableChannels: [], permission: null };
+    }
+    let venueOwner = false;
+    if (tournament.venue_id) {
+      const { data: venue } = await supabase.from("venues").select("owner_id").eq("id", tournament.venue_id).maybeSingle();
+      venueOwner = venue?.owner_id === userId;
+    }
+    if (tournament.organizer_id !== userId && !venueOwner && !isAdmin) {
+      return { allowed: false, reason: "Necesitas ser creador o admin del torneo.", limits: emptyLimits, availableChannels: [], permission: null };
+    }
+    if (!["registration", "active"].includes(tournament.status)) {
+      return { allowed: false, reason: "Tu torneo no tiene Fulbito Live habilitado.", limits: emptyLimits, availableChannels: [], permission: null };
+    }
+    if (!match || match.tournament_id !== friendlyTournamentId) {
+      return { allowed: false, reason: "Este partido no pertenece a tu torneo.", limits: emptyLimits, availableChannels: [], permission: null };
+    }
 
-  const typedPermission = permission as LiveStreamPermission;
-  if (!typedPermission.allowed_stream_types.includes(streamType)) {
-    return { allowed: false, reason: "Este tipo de transmision no esta habilitado para tu torneo.", limits: emptyLimits, availableChannels: [], permission: typedPermission };
-  }
-  if (mode === "external_link" && !typedPermission.can_use_external_link) {
-    return { allowed: false, reason: "Tu torneo no permite links externos.", limits: emptyLimits, availableChannels: [], permission: typedPermission };
-  }
-  if (mode === "official_auto" && !typedPermission.can_use_official_auto) {
-    return { allowed: false, reason: "Tu torneo no tiene Fulbito Live oficial automatico habilitado.", limits: emptyLimits, availableChannels: [], permission: typedPermission };
-  }
-  if (mode === "official_manual") {
-    return { allowed: false, reason: "El modo oficial manual lo controla Fulbito desde admin.", limits: emptyLimits, availableChannels: [], permission: typedPermission };
+    const { data: permission } = await supabase
+      .from("live_stream_permissions")
+      .select("*")
+      .eq("user_id", userId)
+      .eq("tournament_id", friendlyTournamentId)
+      .eq("status", "active")
+      .maybeSingle();
+
+    if (!permission) {
+      return { allowed: false, reason: "Tu torneo no tiene Fulbito Live habilitado.", limits: emptyLimits, availableChannels: [], permission: null };
+    }
+
+    const typedPermission = permission as LiveStreamPermission;
+    if (!typedPermission.allowed_stream_types.includes(streamType)) {
+      return { allowed: false, reason: "Este tipo de transmision no esta habilitado para tu torneo.", limits: emptyLimits, availableChannels: [], permission: typedPermission };
+    }
+    if (mode === "external_link" && !typedPermission.can_use_external_link) {
+      return { allowed: false, reason: "Tu torneo no permite links externos.", limits: emptyLimits, availableChannels: [], permission: typedPermission };
+    }
+    if (mode === "official_auto" && !typedPermission.can_use_official_auto) {
+      return { allowed: false, reason: "Tu torneo no tiene Fulbito Live oficial automatico habilitado.", limits: emptyLimits, availableChannels: [], permission: typedPermission };
+    }
+    if (mode === "official_manual") {
+      return { allowed: false, reason: "El modo oficial manual lo controla Fulbito desde admin.", limits: emptyLimits, availableChannels: [], permission: typedPermission };
+    }
+
+    tournamentMatchStartAt = match.scheduled_at ?? null;
+    activePermission = typedPermission;
   }
 
   const now = new Date();
@@ -152,14 +205,14 @@ export async function canCreateLiveStream({
   ]);
 
   const limits = {
-    maxStreamsPerDay: typedPermission.max_streams_per_day,
-    maxStreamsPerWeek: typedPermission.max_streams_per_week,
+    maxStreamsPerDay: activePermission.max_streams_per_day,
+    maxStreamsPerWeek: activePermission.max_streams_per_week,
     usedToday: usedToday ?? 0,
     usedThisWeek: usedThisWeek ?? 0
   };
 
   if (limits.usedToday >= limits.maxStreamsPerDay || limits.usedThisWeek >= limits.maxStreamsPerWeek) {
-    return { allowed: false, reason: "Superaste tu cupo de transmisiones.", limits, availableChannels: [], permission: typedPermission };
+    return { allowed: false, reason: "Superaste tu cupo de transmisiones.", limits, availableChannels: [], permission: activePermission };
   }
 
   let availableChannels: LiveStreamChannel[] = [];
@@ -171,12 +224,12 @@ export async function canCreateLiveStream({
       .eq("is_official", true)
       .eq("supports_auto_mock", true);
 
-    if (typedPermission.allowed_channel_ids.length) {
-      channelQuery = channelQuery.in("id", typedPermission.allowed_channel_ids);
+    if (activePermission.allowed_channel_ids.length) {
+      channelQuery = channelQuery.in("id", activePermission.allowed_channel_ids);
     }
 
     const { data: channels } = await channelQuery.order("created_at", { ascending: true });
-    const requestedStart = scheduledStartAt ? new Date(scheduledStartAt) : match.scheduled_at ? new Date(match.scheduled_at) : null;
+    const requestedStart = scheduledStartAt ? new Date(scheduledStartAt) : tournamentMatchStartAt ? new Date(tournamentMatchStartAt) : null;
     const busyChannelIds = new Set<string>();
 
     if (requestedStart && channels?.length) {
@@ -196,9 +249,9 @@ export async function canCreateLiveStream({
 
     availableChannels = ((channels ?? []) as LiveStreamChannel[]).filter((channel) => !busyChannelIds.has(channel.id));
     if (!availableChannels.length) {
-      return { allowed: false, reason: "No hay canal disponible en este horario.", limits, availableChannels: [], permission: typedPermission };
+      return { allowed: false, reason: "No hay canal disponible en este horario.", limits, availableChannels: [], permission: activePermission };
     }
   }
 
-  return { allowed: true, reason: "Fulbito Live disponible.", limits, availableChannels, permission: typedPermission };
+  return { allowed: true, reason: "Fulbito Live disponible.", limits, availableChannels, permission: activePermission };
 }

@@ -80,6 +80,11 @@ export const paymentPlans: PaymentPlan[] = [
     description: "Tu perfil de profesor queda verificado y podes crear torneos sin pagar, igual que una cancha PRO.",
     features: ["Perfil verificado", "Crear torneos incluidos", "Contacto visible"]
   }
+  // Tienda PRO se quito a proposito y NO se vuelve a agregar. Cobrar al comerciante
+  // por publicar o por "destacar" su ficha es lo que convierte a Fulbito en parte de
+  // la cadena comercial (el argumento de la condena a Mercado Libre en "Claps") y el
+  // destacado es el rol activo que la Camara Federal observo en "Nike". El directorio
+  // de comercios es gratis justamente para quedar del lado del "mero canal" neutral.
 ];
 
 export const paymentStatusMeta: Record<PaymentRequest["status"], { label: string; tone: string }> = {

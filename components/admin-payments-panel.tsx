@@ -762,6 +762,7 @@ function AdminAdFields({ campaign, defaultScope = "national" }: { campaign?: AdC
         <option value="both">LED + pantalla completa</option>
         <option value="arena_led">Solo LED</option>
         <option value="sponsor_splash">Solo Sponsor Splash</option>
+        <option value="store_spotlight">Tiendas (destacado en la vitrina)</option>
       </select>
       <select name="scope" defaultValue={campaign?.scope ?? defaultScope}>
         <option value="local">Local 50 km</option>
@@ -1079,7 +1080,13 @@ export function AdminAdCampaignPanel({
           const metrics = metricsByCampaign[campaign.id] ?? { impressions: 0, ledImpressions: 0, splashImpressions: 0, clicks: 0, dismisses: 0 };
           const ctr = metrics.impressions ? Math.round((metrics.clicks / metrics.impressions) * 1000) / 10 : 0;
           const isSplash = campaign.splash_enabled || campaign.placement === "sponsor_splash" || campaign.placement === "both";
-          const placementLabel = campaign.placement === "both" ? "LED + Splash" : campaign.placement === "sponsor_splash" ? "Splash" : "LED";
+                const placementLabel = campaign.placement === "both"
+                  ? "LED + Splash"
+                  : campaign.placement === "sponsor_splash"
+                    ? "Splash"
+                    : campaign.placement === "store_spotlight"
+                      ? "Destacado en Tiendas"
+                      : "LED";
           const isEditing = editingId === campaign.id;
           const editBusy = busyId === `edit-${campaign.id}`;
           const deleteBusy = busyId === `delete-${campaign.id}`;
@@ -2196,6 +2203,7 @@ export function AdminPaymentsPanel({
           <a href="/admin/precios">Precios</a>
           <a href="/admin/publicidad">Publicidad</a>
           <a href="/admin/canchas">Canchas</a>
+          <a href="/admin/tiendas">Tiendas</a>
           <a href="/app">Ver app</a>
         </div>
       </header>
@@ -2214,6 +2222,7 @@ export function AdminPaymentsPanel({
           <a href="/admin/precios">Panel precios</a>
           <a href="/admin/publicidad">Panel publicidad</a>
           <a href="/admin/canchas">Panel canchas</a>
+          <a href="/admin/tiendas">Panel tiendas</a>
         </div>
       </section>
 

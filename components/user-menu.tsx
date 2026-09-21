@@ -8,6 +8,8 @@ import { hasAllowedAdminAccess } from "@/lib/admin-access";
 import { isAudioFeedbackMuted, playFulbitoCue, setAudioFeedbackMuted, setupFulbitoAudioFeedback } from "@/lib/audio-feedback";
 import type { AccountEntitlement, ArenaData, ArenaTeam, ArenaTournament, ArenaVenue, PaymentRequest, SupportMessage, SupportTicket, UserNotification } from "@/lib/types";
 import { PushPermissionButton } from "@/components/push-permission-button";
+import { InstallAppButton } from "@/components/install-app-button";
+import { MyStoreButton } from "@/components/my-store-button";
 
 const SupportPanel = dynamic(() => import("@/components/account-modals").then((mod) => mod.SupportPanel), {
   ssr: false,
@@ -128,6 +130,12 @@ type UserMenuProps = {
   supportMessages: SupportMessage[];
   userNotifications: UserNotification[];
   onLogin: () => void;
+  /**
+   * Abre "Mi tienda" desde la barra superior. El boton lo dibuja `MyStoreButton`, que solo
+   * aparece si el usuario tiene tienda propia: asi la barra no le suma un boton inutil a
+   * quien no vende.
+   */
+  onOpenMyStore: () => void;
   loginPending?: boolean;
 };
 
@@ -163,6 +171,7 @@ export function UserMenu({
   supportMessages,
   userNotifications,
   onLogin,
+  onOpenMyStore,
   loginPending = false
 }: UserMenuProps) {
   const [open, setOpen] = useState(false);
@@ -300,6 +309,9 @@ export function UserMenu({
 
   return (
     <div className="top-user-menu top-user-menu--with-notifications">
+      {/* Va primero, al lado de Soporte: es el acceso del vendedor y tiene que estar a la
+          vista en cualquier pantalla, no escondido en el menu de cuenta. */}
+      <MyStoreButton onOpen={onOpenMyStore} userId={user.id} />
       <button
         aria-label="Abrir soporte"
         className="top-support-button"
@@ -425,6 +437,9 @@ export function UserMenu({
             <LifeBuoy size={16} />
             Soporte
           </button>
+          {/* Descargar la app, tambien adentro. Se dibuja solo si el navegador ofrece
+              instalarla y el telefono todavia no la tiene; instalada, desaparece. */}
+          <InstallAppButton />
           <nav className="top-user-legal-links" aria-label="Documentos legales">
             <a href="/privacidad">Privacidad</a>
             <a href="/terminos">Terminos</a>

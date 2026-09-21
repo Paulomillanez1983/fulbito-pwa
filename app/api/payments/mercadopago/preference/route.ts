@@ -5,6 +5,9 @@ import { readJsonObject } from "@/lib/request-json";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { BillingPlanCode, BillingPlanSetting, BillingPromotion, PaymentRequest } from "@/lib/types";
 
+// Agregar una vertical nueva obliga a sumarla en LOS DOS lugares: si falta el plan,
+// el checkout responde "Plan invalido"; si falta el destino, "Destino invalido".
+// Los comercios NO estan aca a proposito: el directorio es gratis y no se cobra.
 const allowedPlanCodes: BillingPlanCode[] = ["team_pro", "tournament_pro", "featured_venue", "sponsor", "professor_pro"];
 const allowedTargetTypes = ["team", "tournament", "venue", "sponsor", "professor"] as const;
 

@@ -46,6 +46,9 @@ type FriendlyPreviewVenue = {
 export type FriendlyPreview = {
   code: string;
   valid: boolean;
+  /** El id del amistoso: lo necesita el bloque "Ver el partido" para buscar su vivo. */
+  matchId: string;
+  scheduledAt: string | null;
   title: string;
   description: string;
   imageUrl: string;
@@ -87,6 +90,8 @@ function fallbackPreview(code: string): FriendlyPreview {
   return {
     code: safeCode,
     valid: false,
+    matchId: "",
+    scheduledAt: null,
     title: "Amistoso Fulbito",
     description: "Desafios entre clubes, fixture social y marketing barrial con Fulbito Arena.",
     imageUrl: defaultSocialImageUrl,
@@ -190,6 +195,8 @@ export const getFriendlyPreview = cache(async (rawCode: string): Promise<Friendl
   return {
     code,
     valid: true,
+    matchId: match.id,
+    scheduledAt: match.scheduled_at,
     title,
     description,
     imageUrl: homeImageUrl,

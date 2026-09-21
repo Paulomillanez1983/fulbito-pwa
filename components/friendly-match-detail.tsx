@@ -4,13 +4,18 @@ import { useEffect, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import { BadgeCheck, CalendarDays, ExternalLink, MapPinned, RadioTower, Share2, ShieldCheck } from "lucide-react";
 import type { AppRole, ArenaPlayer, ArenaTeam, ArenaTeamFormation, FriendlyMatch } from "@/lib/types";
+import { fulbitoKickChannelUrl, fulbitoYouTubeLiveUrl as fulbitoLiveWatchUrl } from "@/lib/live-channels";
+import { LiveScoreControl } from "@/components/live-score-control";
+import { LiveStreamPanel } from "@/components/live-stream-panel";
+// La ventana del partido (45 minutos antes del horario y hasta 4 horas despues del inicio) vive en
+// lib/live-score.ts: la comparten el vivo, la carga de goles en vivo y el endpoint, asi todos
+// abren y cierran a la misma hora y los numeros no quedan repetidos en cada pantalla.
+import { liveWindowLeadMs, liveWindowTailMs } from "@/lib/live-score";
 
-const fulbitoLiveWatchUrl = "https://www.youtube.com/@FulbitoLIVE/live";
-const fulbitoKickChannelUrl = "https://kick.com/fulbitolatam";
+// La direccion del canal vive en lib/live-channels.ts
+// (el canal de Kick tambien viene del modulo)
 const youtubeStudioUrl = "https://studio.youtube.com/";
 const kickStreamDashboardUrl = "https://dashboard.kick.com/channel/stream";
-const broadcastLeadMs = 2 * 60 * 60 * 1000;
-const broadcastTailMs = 3 * 60 * 60 * 1000;
 
 type FriendlyMatchDetailProps = {
   effectiveRoles: AppRole[];
@@ -65,13 +70,20 @@ function resultEnabled(match: FriendlyMatch, now = Date.now()) {
   return Boolean(match.scheduled_at && new Date(match.scheduled_at).getTime() <= now);
 }
 
+/**
+ * El mensaje que sale por WhatsApp.
+ *
+ * El enlace es la pagina publica del amistoso: ahi esta el bloque "Ver el partido", que ofrece el
+ * vivo cuando esta al aire, la fecha y hora cuando falta, y el partido completo cuando ya termino.
+ */
 function shareHref(match: FriendlyMatch) {
   if (typeof window === "undefined") return "#";
   const home = match.homeTeam?.name ?? "Local";
   const away = match.awayTeam?.name ?? "Visitante";
   const venue = match.venue?.name ? ` en ${match.venue.name}` : " con cancha a confirmar";
+  const marcador = match.home_score !== null && match.away_score !== null ? ` (${match.home_score} - ${match.away_score})` : "";
   const url = `${window.location.origin}/f/${encodeURIComponent(match.invite_code)}?share=match`;
-  const text = `${home} vs ${away}: ${scoreLabel(match)} / ${formatDate(match.scheduled_at)}${venue}. Seguilo en Fulbito Arena: ${url}`;
+  const text = `Mirá ${home} vs ${away} en Fulbito TV${marcador}: ${formatDate(match.scheduled_at)}${venue}. Entrá a verlo: ${url}`;
   const encoded = encodeURIComponent(text);
   const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
   return mobile ? `whatsapp://send?text=${encoded}` : `https://wa.me/?text=${encoded}`;
@@ -159,13 +171,16 @@ export function FriendlyMatchDetail({
   const [consentParticipant, setConsentParticipant] = useState("");
   const [consentContact, setConsentContact] = useState("");
   const [consentLink, setConsentLink] = useState("");
+  // Vivo oficial del amistoso: cuando existe, la pantalla muestra la direccion y la clave.
+  const [officialLiveId, setOfficialLiveId] = useState<string | null>(null);
+  const [officialLivePending, setOfficialLivePending] = useState(false);
   const isFinal = match.status === "final";
   const hasRival = Boolean(match.away_team_id);
   const scheduledAtMs = match.scheduled_at ? new Date(match.scheduled_at).getTime() : 0;
   const now = Date.now();
   const hasSchedule = scheduledAtMs > 0;
-  const broadcastStartsAtMs = scheduledAtMs - broadcastLeadMs;
-  const broadcastEndsAtMs = scheduledAtMs + broadcastTailMs;
+  const broadcastStartsAtMs = scheduledAtMs - liveWindowLeadMs;
+  const broadcastEndsAtMs = scheduledAtMs + liveWindowTailMs;
   const broadcastNotStarted = hasSchedule && now < broadcastStartsAtMs;
   const broadcastExpired = hasSchedule && now > broadcastEndsAtMs;
   const broadcastEnabled = hasRival && hasSchedule && now >= broadcastStartsAtMs && now <= broadcastEndsAtMs;
@@ -229,6 +244,33 @@ export function FriendlyMatchDetail({
       }
     }
     loadFriendlySafety();
+    return () => {
+      cancelled = true;
+    };
+  }, [canManage, match.id, userId]);
+
+  // Si el amistoso ya tiene su vivo oficial, la pantalla abre directo con la direccion y la clave.
+  useEffect(() => {
+    if (!userId || !canManage) return;
+    let cancelled = false;
+    async function loadOfficialLive() {
+      try {
+        const { createSupabaseBrowserClient } = await import("@/lib/supabase/browser");
+        const supabase = createSupabaseBrowserClient();
+        const { data } = await supabase
+          .from("live_stream_events")
+          .select("id")
+          .eq("friendly_match_id", match.id)
+          .not("lifecycle_status", "in", "(complete,cancelled,failed)")
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (!cancelled && data?.id) setOfficialLiveId(String(data.id));
+      } catch {
+        if (!cancelled) setOfficialLiveId(null);
+      }
+    }
+    loadOfficialLive();
     return () => {
       cancelled = true;
     };
@@ -318,6 +360,48 @@ export function FriendlyMatchDetail({
     }
   }
 
+  /**
+   * Un toque para salir por el canal oficial de Fulbito TV: sin pegar links ni claves a mano.
+   *
+   * Crea el vivo del amistoso en el canal de Fulbito y deja abierto el panel con la direccion y
+   * la clave. La declaracion de seguridad viaja con el pedido, igual que en los torneos.
+   */
+  async function createOfficialLive() {
+    if (!userId) return setMessage("Entra con Google para transmitir.");
+    if (!streamSafetyReady) return setMessage("Completa la seguridad del vivo antes de transmitir.");
+    setOfficialLivePending(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/live/events/auto-create", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          friendlyMatchId: match.id,
+          mode: "official_auto",
+          streamType: "match",
+          title: `${match.homeTeam?.short_name ?? "Local"} vs ${match.awayTeam?.short_name ?? "Visitante"} - Fulbito Live`,
+          scheduledStartAt: match.scheduled_at,
+          minorSafety: {
+            containsMinors: minorDeclaration === "yes",
+            noMinorsConfirmed: minorDeclaration === "no",
+            guardianConsentConfirmed,
+            organizationAuthorized,
+            privacyNoticeAccepted,
+            responsibleAdultName
+          }
+        })
+      });
+      const result = await response.json() as { event?: { id: string }; reason?: string; error?: string };
+      if (!response.ok || !result.event) throw new Error(result.reason || result.error || "No se pudo crear el vivo.");
+      setOfficialLiveId(result.event.id);
+      setMessage(result.reason || "Vivo creado en Fulbito TV.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "No se pudo crear el vivo.");
+    } finally {
+      setOfficialLivePending(false);
+    }
+  }
+
   async function createConsentRequest() {
     if (!userId) return setMessage("Entra con Google para crear el consentimiento.");
     const participantLabel = consentParticipant.trim();
@@ -353,9 +437,9 @@ export function FriendlyMatchDetail({
     : !hasSchedule
       ? "Carga fecha y hora para habilitar el vivo."
       : broadcastNotStarted
-        ? "El vivo se habilita 2 horas antes del horario."
+        ? "El vivo se habilita 45 minutos antes del horario."
         : broadcastExpired
-          ? "La ventana de vivo cerro 3 horas despues del horario."
+          ? "La ventana de vivo cerro 4 horas despues del horario."
           : "El marcador en vivo esta habilitado.";
   const blockedFinalCopy = !hasRival
     ? "Primero tiene que aceptar un rival."
@@ -386,7 +470,7 @@ export function FriendlyMatchDetail({
             : "Antes de abrir el vivo, confirma si hay menores y quien es el adulto responsable."
           : "El partido esta en ventana de vivo. Abri el canal oficial para verlo."
         : broadcastNotStarted
-          ? "Los botones se activan 2 horas antes y quedan disponibles hasta 3 horas despues."
+          ? "Los botones se activan 45 minutos antes y quedan disponibles hasta 4 horas despues."
           : "La transmision del partido ya cerro; el resultado y replays quedan por separado.";
   const streamSafetyCopy = minorDeclaration === "yes"
       ? minorFlowApproved
@@ -423,6 +507,19 @@ export function FriendlyMatchDetail({
           <strong>{match.awayTeam?.short_name ?? "VIS"}</strong>
         </button>
       </div>
+
+      <LiveScoreControl
+        awayLabel={match.awayTeam?.short_name ?? "Visitante"}
+        awayScore={match.away_score}
+        canLoad={canManage && hasRival}
+        homeLabel={match.homeTeam?.short_name ?? "Local"}
+        homeScore={match.home_score}
+        kind="friendly"
+        matchId={match.id}
+        resultLockedAt={match.result_locked_at}
+        scheduledAt={match.scheduled_at}
+        status={match.status}
+      />
 
       <div className="friendly-match-detail-console__meta">
         <article><CalendarDays size={16} /><span>Horario</span><strong>{formatDate(match.scheduled_at)}</strong></article>
@@ -504,6 +601,29 @@ export function FriendlyMatchDetail({
             </button>
           )}
         </div>
+        {canManageBroadcastWindow && !officialLiveId ? (
+          <button
+            aria-label="Transmitir el amistoso en Fulbito TV"
+            className="live-fast-path"
+            disabled={!canOperateBroadcast || officialLivePending}
+            onClick={createOfficialLive}
+            type="button"
+          >
+            <RadioTower size={16} />
+            <span>
+              <strong>Transmitir en Fulbito TV</strong>
+              <small>Sale por el canal de Fulbito. Un toque, sin cargar links.</small>
+            </span>
+          </button>
+        ) : null}
+        {officialLiveId ? (
+          <LiveStreamPanel
+            eventId={officialLiveId}
+            matchId={match.id}
+            onClose={() => setOfficialLiveId(null)}
+            titulo="Transmitir este amistoso"
+          />
+        ) : null}
         {canManage && broadcastEnabled ? (
           <section className="friendly-stream-safety" aria-label="Seguridad para transmitir el amistoso">
             <header>

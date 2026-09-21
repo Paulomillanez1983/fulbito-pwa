@@ -51,6 +51,7 @@
   ],
   "exclude": [
     "node_modules",
+    "audit",
     "**/*-LAPTOP-CQ20EVLH.*"
   ]
 }

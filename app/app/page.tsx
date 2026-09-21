@@ -12,7 +12,10 @@ type AppPageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
-const appTabs = new Set(["home", "matches", "league", "squad", "venues", "professors"]);
+// Tiendas entra en la lista aunque no tenga pestana propia en la barra de abajo:
+// se llega desde la tarjeta del inicio y la pantalla existe, asi que el parametro
+// `tab=stores` tiene que ser valido o el pedido cae en Inicio.
+const appTabs = new Set(["home", "matches", "league", "squad", "venues", "professors", "stores"]);
 
 function firstParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;

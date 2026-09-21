@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es">
+  <!--
+    Tarjeta de vista previa del enlace (1200x630, la medida que piden WhatsApp, X y LinkedIn).
+
+    Se arma SOLO con activos de la app: su icono real (`public/assets/icon.svg`), su nombre y
+    su paleta. Antes esta imagen salia de `public/brand-reference.png`, una maqueta con otro
+    logo y pantallas que no existen en la app: era lo primero que veia alguien al recibir el
+    enlace y no se parecia a lo que iba a encontrar al abrirlo.
+
+    Se rasteriza con Playwright desde `scripts/generate-brand-assets.ps1`.
+  -->
+  <meta charset="utf-8" />
+  <title>Fulbito Arena - vista previa del enlace</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      width: 1200px;
+      height: 630px;
+      overflow: hidden;
+      /* Misma paleta que la app: noche, dorado, menta y cian. */
+      background:
+        radial-gradient(circle at 16% 10%, rgba(241, 199, 91, .22), transparent 42%),
+        radial-gradient(circle at 84% 6%, rgba(57, 235, 255, .18), transparent 40%),
+        radial-gradient(circle at 50% 120%, rgba(32, 199, 124, .22), transparent 48%),
+        #05070d;
+      color: #f7fbff;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    /* Los anillos del escudo, repetidos de fondo, dan profundidad sin agregar nada que no
+       exista en la identidad. */
+    .rings { position: absolute; inset: 0; }
+    .rings i {
+      position: absolute;
+      left: 50%;
+      top: 44%;
+      border: 1px solid rgba(255, 255, 255, .07);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+    }
+    .rings i:nth-child(1) { width: 420px; height: 420px; border-color: rgba(241, 199, 91, .22); }
+    .rings i:nth-child(2) { width: 560px; height: 560px; }
+    .rings i:nth-child(3) { width: 720px; height: 720px; border-color: rgba(57, 235, 255, .12); }
+
+    .card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 26px;
+      height: 100%;
+      padding: 42px 60px;
+    }
+
+    /* El icono de la app es cuadrado y con fondo propio. Se muestra como ficha de app
+       (esquinas redondeadas + borde), que es como se lee en el telefono: crudo sobre el
+       gradiente, su recuadro queda como un parche oscuro. */
+    .mark {
+      width: 178px;
+      height: 178px;
+      border: 1px solid rgba(255, 255, 255, .14);
+      border-radius: 26%;
+      box-shadow: 0 30px 60px rgba(0, 0, 0, .55), 0 0 42px rgba(241, 199, 91, .12);
+    }
+
+    h1 {
+      font-size: 88px;
+      font-weight: 900;
+      line-height: .96;
+      letter-spacing: -1.5px;
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    p {
+      max-width: 900px;
+      color: #a9b6c9;
+      font-size: 31px;
+      font-weight: 600;
+      line-height: 1.3;
+      text-align: center;
+    }
+
+    .pillars {
+      display: flex;
+      gap: 14px;
+    }
+
+    .pillars span {
+      border: 1px solid rgba(255, 255, 255, .16);
+      border-radius: 999px;
+      padding: 11px 22px;
+      background: rgba(255, 255, 255, .05);
+      font-size: 25px;
+      font-weight: 800;
+      letter-spacing: .2px;
+    }
+
+    .pillars span:nth-child(1) { color: #ffe591; border-color: rgba(241, 199, 91, .38); }
+    .pillars span:nth-child(2) { color: #9ffeed; border-color: rgba(32, 199, 124, .38); }
+    .pillars span:nth-child(3) { color: #9ef7ff; border-color: rgba(57, 235, 255, .34); }
+    .pillars span:nth-child(4) { color: #ffa8d2; border-color: rgba(255, 95, 168, .34); }
+    .pillars span:nth-child(5) { color: #f7fbff; }
+
+    .where {
+      position: absolute;
+      bottom: 26px;
+      color: #6f7d92;
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: .6px;
+    }
+  </style>
+
+  <div class="rings"><i></i><i></i><i></i></div>
+
+  <div class="card">
+    <img class="mark" src="../public/assets/icon.svg" alt="" />
+    <h1>Fulbito Arena</h1>
+    <p>Torneos barriales con experiencia de juego</p>
+    <div class="pillars">
+      <span>Fixture</span>
+      <span>Tabla</span>
+      <span>Canchas</span>
+      <span>Equipos</span>
+      <span>Tiendas</span>
+    </div>
+    <span class="where">fulbito-pwa.vercel.app</span>
+  </div>
+</html>

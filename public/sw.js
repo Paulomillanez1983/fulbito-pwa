@@ -1,4 +1,4 @@
-const CACHE_NAME = "fulbito-arena-v21";
+const CACHE_NAME = "fulbito-arena-v22";
 const CORE_ASSETS = [
   "/",
   "/offline",
@@ -8,8 +8,7 @@ const CORE_ASSETS = [
   "/assets/icon-512.png",
   "/assets/fulbito-2026-official-ball.webp",
   "/assets/fulbito-live-channel-logo.jpg",
-  "/og-image.jpg",
-  "/social-preview.png"
+  "/og-fulbito-arena.jpg"
 ];
 
 self.addEventListener("install", (event) => {

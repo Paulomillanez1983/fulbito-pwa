@@ -23,5 +23,15 @@ Thumbs.db
 *.out.log
 lh-*.json
 qa-*.png
+# Capturas y mediciones locales: son herramientas de trabajo, no parte del sitio, y
+# las capturas pesan varios MB que no tienen por que subir en cada despliegue.
+capturas/
+capturas-movil/
+auditar-*.mjs
+# Imagenes que el sitio ya no pide: el fondo decorativo paso a brand-reference.webp
+# (1,8 MB -> 106 KB) y la vista previa social la arma scripts/generate-og-card.mjs.
+# Quedan en el repo, pero no tienen por que subir en cada despliegue.
+brand-reference.png
+social-preview.png
 *-LAPTOP-CQ20EVLH.*
 **/*-LAPTOP-CQ20EVLH.*

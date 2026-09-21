@@ -33,8 +33,17 @@ function wrapText(value: string, maxLength: number, maxLines: number) {
   return lines;
 }
 
+/**
+ * Respaldo cuando no hay ninguna foto que poner de fondo.
+ *
+ * Es el icono de la app y no la tarjeta del enlace: aca la imagen va DIFUMINADA detras del
+ * texto de la invitacion, y la tarjeta tiene su propio titulo, que quedaria repetido y
+ * manchado. Antes leia la vista previa social vieja, una maqueta con otro logo y pantallas
+ * que no existen en la app, y era lo que salia en la vista previa de cada invitacion sin
+ * foto.
+ */
 async function readDefaultImage() {
-  return readFile(join(process.cwd(), "public", "og-image.jpg"));
+  return readFile(join(process.cwd(), "public", "assets", "icon-512.png"));
 }
 
 async function readFubiaLogo() {

@@ -31,22 +31,26 @@ import {
   Users,
   X
 } from "lucide-react";
-import { InstallAppButton } from "@/components/install-app-button";
 import { LoginPanel } from "@/components/login-panel";
 import { MatchesLiveGateway } from "@/components/matches-live-gateway";
 import { PaymentReturnModal, paymentReturnDetails } from "@/components/payment-return-modal";
 import { FirstRunTutorial } from "@/components/first-run-tutorial";
 import { FriendlyMatchDetail } from "@/components/friendly-match-detail";
 import { PublicInteractiveDemo } from "@/components/public-interactive-demo";
+import { ModeCardGrid } from "@/components/mode-card-grid";
 import { StartGuidePanel } from "@/components/start-guide-panel";
 import { UserMenu } from "@/components/user-menu";
 import { GameTabbar, GameTopbar } from "@/components/game-navigation";
+import { LiveScoreControl } from "@/components/live-score-control";
 import { LiveStreamSafetyFields } from "@/components/live-stream-safety-fields";
+import { LiveStreamPanel } from "@/components/live-stream-panel";
 import { VenuesScreen } from "@/components/venues-screen";
 import { ProfessorsScreen } from "@/components/professors-screen";
+import { StoresScreen } from "@/components/stores-screen";
 import { hasAllowedAdminAccess } from "@/lib/admin-access";
 import { useTeamPlayerInviteHref } from "@/lib/use-team-player-invite";
 import { cupTierCatalog, formatLabels, type CupTier } from "@/lib/cup-tier-catalog";
+import { buildSimulatedDrawTeams, DrawBolillero3D, findDrawDestination, resolveDrawDurationSeconds, resolveDrawRoundLabel, type DrawReveal } from "@/components/draw-bolillero";
 import { buildTournamentDraw, type DrawResult } from "@/lib/draw";
 import { storedImageFrameCssVars, storedImageFrameShape } from "@/lib/image-frame";
 import { hasAcceptedCurrentLegalVersions } from "@/lib/legal";
@@ -58,48 +62,11 @@ import { minorSafetyFromFormData } from "@/lib/stream-safety";
 import { roleCatalog } from "@/lib/demo";
 import { getRosterRule } from "@/lib/roster";
 import { getKnockoutBracketSize } from "@/lib/tournament-structure";
-import type { AccountEntitlement, AdCampaign, AppRole, ArenaData, ArenaMatch, ArenaPlayer, ArenaTeam, ArenaTournament, ArenaTournamentDraw, ArenaTournamentTeam, ArenaVenue, BillingPlanCode, FieldMode, FriendlyMatch, LiveStreamEvent, LiveStreamMode, LiveStreamProvider, PaymentRequest, SupportMessage, SupportTicket, UserNotification } from "@/lib/types";
+import type { AccountEntitlement, AppRole, ArenaData, ArenaMatch, ArenaPlayer, ArenaTeam, ArenaTournament, ArenaTournamentDraw, ArenaTournamentTeam, ArenaVenue, BillingPlanCode, FieldMode, FriendlyMatch, LiveStreamEvent, LiveStreamMode, LiveStreamProvider, PaymentRequest } from "@/lib/types";
 import { venueSurfaceSummary } from "@/lib/venue-options";
 import { venueFounderPromoCopy } from "@/lib/venue-promotions";
 import { distanceKm, hasVenueCoordinates, venuePriceSummary, venueReservationWhatsappUrl, type VenueGeoPoint } from "@/lib/venues/public-venue";
-
-const ArenaActions = dynamic(() => import("@/components/arena-actions").then((mod) => mod.ArenaActions), {
-  ssr: false,
-  loading: () => null
-});
-const PaymentConsole = dynamic(() => import("@/components/payment-console").then((mod) => mod.PaymentConsole), {
-  ssr: false,
-  loading: () => null
-});
-const AdminRealtimeNotifications = dynamic(() => import("@/components/admin-realtime-notifications").then((mod) => mod.AdminRealtimeNotifications), {
-  ssr: false,
-  loading: () => null
-});
-const MatchReplayPanel = dynamic(() => import("@/components/match-replay-panel").then((mod) => mod.MatchReplayPanel), {
-  ssr: false,
-  loading: () => null
-});
-const ArenaAdBoards = dynamic(() => import("@/components/sponsor-experience").then((mod) => mod.ArenaAdBoards), {
-  ssr: false,
-  loading: () => null
-});
-const SponsorSplashOverlay = dynamic(() => import("@/components/sponsor-experience").then((mod) => mod.SponsorSplashOverlay), {
-  ssr: false,
-  loading: () => null
-});
-const SponsorShowpiece3D = dynamic(() => import("@/components/sponsor-experience").then((mod) => mod.SponsorShowpiece3D), {
-  ssr: false,
-  loading: () => null
-});
-type TabId = "home" | "matches" | "league" | "squad" | "venues" | "professors";
-type LeagueView = "classification" | "bracket";
-type SquadPanel = "field" | "formation" | "bench" | "invite" | "edit";
-type DrawReveal = {
-  team: DrawResult["teams"][number];
-  destination: string;
-  index: number;
-  total: number;
-} | null;
+import { fulbitoKickChannelUrl, fulbitoYouTubeSubscribeUrl as fulbitoLiveChannelUrl, officialChannelsFrom, officialWatchUrl } from "@/lib/live-channels";
 
 // El orden y las etiquetas siguen la maqueta: Torneos (en plural), despues
 // Canchas y recien despues Equipo.
@@ -111,6 +78,11 @@ const tabs: Array<{ id: TabId; label: string; icon: typeof Gamepad2 }> = [
   { id: "squad", label: "Equipo", icon: Shield },
   { id: "professors", label: "Profes", icon: GraduationCap }
 ];
+
+// Tiendas se abre desde la tarjeta del inicio, no desde la barra: sumarle una
+// septima pestana desalinearia la barra de 6 de la maqueta. Igual tiene que ser un
+// TabId valido, porque `isTabId` es lo que acepta el parametro `tab=stores`.
+const standaloneTabIds: TabId[] = ["stores"];
 
 const benefitOverviewPlanCodes: BillingPlanCode[] = ["team_pro", "tournament_pro", "featured_venue", "sponsor"];
 
@@ -128,7 +100,8 @@ function loadShareCardRenderers() {
 }
 
 function isTabId(value: unknown): value is TabId {
-  return typeof value === "string" && tabs.some((tab) => tab.id === value);
+  return typeof value === "string"
+    && (tabs.some((tab) => tab.id === value) || standaloneTabIds.includes(value as TabId));
 }
 
 const playableRoles: AppRole[] = ["player", "captain", "venue_owner", "organizer", "professor"];
@@ -150,8 +123,13 @@ function sameRoles(left: AppRole[], right: AppRole[]) {
   return left.every((role, index) => role === right[index]);
 }
 
-const fulbitoLiveChannelUrl = "https://www.youtube.com/@FulbitoLIVE?sub_confirmation=1";
-const fulbitoKickChannelUrl = "https://kick.com/fulbitolatam";
+/**
+ * Los canales oficiales viven en `lib/live-channels.ts`.
+ *
+ * Estaban copiados aca, en el detalle del amistoso, en los replays y en la pantalla de
+ * auspiciantes. Una direccion vieja en uno de esos lugares no es un detalle cosmetico: es a
+ * donde entra la gente para mirar y suscribirse, o sea la monetizacion de las transmisiones.
+ */
 const youtubeFollowStorageKey = "fulbito-youtube-followed";
 
 function useYouTubeFollowState() {
@@ -200,6 +178,39 @@ const positionLabels: Record<string, string> = {
   VOL: "Volante",
   DEL: "Delantero"
 };
+
+const ArenaActions = dynamic(() => import("@/components/arena-actions").then((mod) => mod.ArenaActions), {
+  ssr: false,
+  loading: () => null
+});
+const PaymentConsole = dynamic(() => import("@/components/payment-console").then((mod) => mod.PaymentConsole), {
+  ssr: false,
+  loading: () => null
+});
+const AdminRealtimeNotifications = dynamic(() => import("@/components/admin-realtime-notifications").then((mod) => mod.AdminRealtimeNotifications), {
+  ssr: false,
+  loading: () => null
+});
+const MatchReplayPanel = dynamic(() => import("@/components/match-replay-panel").then((mod) => mod.MatchReplayPanel), {
+  ssr: false,
+  loading: () => null
+});
+const ArenaAdBoards = dynamic(() => import("@/components/sponsor-experience").then((mod) => mod.ArenaAdBoards), {
+  ssr: false,
+  loading: () => null
+});
+const SponsorSplashOverlay = dynamic(() => import("@/components/sponsor-experience").then((mod) => mod.SponsorSplashOverlay), {
+  ssr: false,
+  loading: () => null
+});
+const SponsorShowpiece3D = dynamic(() => import("@/components/sponsor-experience").then((mod) => mod.SponsorShowpiece3D), {
+  ssr: false,
+  loading: () => null
+});
+type TabId = "home" | "matches" | "league" | "squad" | "venues" | "professors" | "stores";
+type LeagueView = "classification" | "bracket";
+type SquadPanel = "field" | "formation" | "bench" | "invite" | "edit";
+
 
 type FormationSlot = { x: number; y: number; label: string };
 type FormationPreset = { id: string; name: string; shape: string; slots: FormationSlot[] };
@@ -512,12 +523,6 @@ function computeTeamRating(team: ArenaTeam, matches: ArenaMatch[], friendlies: F
   return { rating, stars, tier, played: Math.round(played), wins: Math.round(wins), goalsFor: Math.round(goalsFor), goalsAgainst: Math.round(goalsAgainst) };
 }
 
-function playerLevel(player: ArenaPlayer) {
-  const rating = Math.max(42, Math.min(91, 48 + player.goals * 4 - (player.red_cards ?? 0) * 6 - (player.yellow_cards ?? 0)));
-  const tier = rating >= 82 ? "oro" : rating >= 68 ? "plata" : "bronce";
-  return { rating, tier };
-}
-
 function groupTeams(teams: ArenaTeam[], size = 4) {
   return teams.reduce<ArenaTeam[][]>((groups, team, index) => {
     const groupIndex = Math.floor(index / size);
@@ -562,11 +567,6 @@ function buildClassificationGroups({
         left.name.localeCompare(right.name)
       );
   });
-}
-
-function buildKnockoutRounds(teams: ArenaTeam[]) {
-  const bracketSize = Math.pow(2, Math.ceil(Math.log2(Math.max(2, teams.length))));
-  return buildKnockoutRoundsBySize(bracketSize);
 }
 
 function buildKnockoutRoundsBySize(size: number) {
@@ -714,272 +714,13 @@ function getTournamentChampion(matches: ArenaMatch[], teamsById: Map<string, Are
   return winnerId ? teamsById.get(winnerId) ?? null : null;
 }
 
-function buildSimulatedDrawTeams(teams: ArenaTeam[], maxTeams: number) {
-  const plannedCount = Math.max(4, maxTeams, teams.length);
-  const nextTeams = teams.map((team) => ({ ...team, badge_url: teamBadgeCardImage(team) || team.badge_url }));
-  for (let index = nextTeams.length; index < plannedCount; index += 1) {
-    const teamNumber = index + 1;
-    nextTeams.push({
-      id: `demo-team-${teamNumber}`,
-      name: `Equipo demo ${String(teamNumber).padStart(2, "0")}`,
-      slug: `equipo-demo-${teamNumber}`,
-      short_name: `D${String(teamNumber).padStart(2, "0")}`,
-      badge_url: null,
-      primary_color: index % 2 === 0 ? "#34c9ff" : "#f1c75b",
-      neighborhood: "Demo",
-      home_venue_id: null,
-      points: 0,
-      played: 0,
-      won: 0,
-      drawn: 0,
-      lost: 0,
-      goalsFor: 0,
-      goalsAgainst: 0,
-      goalDiff: 0
-    });
-  }
-  return nextTeams;
-}
 
-function resolveDrawRoundLabel(teamTotal: number) {
-  const size = Math.pow(2, Math.ceil(Math.log2(Math.max(2, teamTotal))));
-  if (size >= 16) return "Octavos";
-  if (size === 8) return "Cuartos";
-  if (size === 4) return "Semis";
-  return "Final";
-}
-function resolveDrawDurationSeconds(teamTotal: number) {
-  const total = Math.max(2, teamTotal || 0);
-  return Math.max(35, Math.min(75, Math.round(24 + total * 2.1)));
-}
-function findDrawDestination(draw: DrawResult, team: DrawResult["teams"][number]) {
-  const group = draw.groups.find((item) => item.teams.some((groupTeam) => groupTeam.id === team.id));
-  if (group) return `Grupo ${group.code}`;
-  const bracketSlot = draw.bracket.find((slot) => slot.home === team.shortName || slot.away === team.shortName);
-  if (bracketSlot) {
-    const side = bracketSlot.home === team.shortName ? "local" : "visitante";
-    return `${bracketSlot.label} / ${side}`;
-  }
-  return "Bombo principal";
-}
 
-function DrawBolillero3D({ active, balls, currentBall, revealKey }: { active: boolean; balls: Array<{ id: string; shortName: string }>; currentBall: string; revealKey: string }) {
-  const mountRef = useRef<HTMLDivElement | null>(null);
-  const ballSignature = balls.map((ball) => `${ball.id}:${ball.shortName}`).join("|");
 
-  useEffect(() => {
-    let cancelled = false;
-    let frame = 0;
-    let cleanup = () => {};
 
-    async function mountScene() {
-      const mount = mountRef.current;
-      if (!mount) return;
-      const THREE = await loadThreeModule();
-      if (cancelled || !mountRef.current) return;
 
-      const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
-      camera.position.set(0, 0.12, 4.2);
 
-      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "high-performance" });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.45));
-      renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.08;
-      mount.appendChild(renderer.domElement);
 
-      const geometries: import("three").BufferGeometry[] = [];
-      const materials: import("three").Material[] = [];
-      const textures: import("three").Texture[] = [];
-      const addGeometry = <T extends import("three").BufferGeometry>(geometry: T) => {
-        geometries.push(geometry);
-        return geometry;
-      };
-      const addMaterial = <T extends import("three").Material>(material: T) => {
-        materials.push(material);
-        return material;
-      };
-
-      const makeBallTexture = (label: string, index: number) => {
-        const canvas = document.createElement("canvas");
-        canvas.width = 256;
-        canvas.height = 256;
-        const ctx = canvas.getContext("2d");
-        if (ctx) {
-          const accent = ["#f0b73a", "#38d8ff", "#39df8a", "#f46a4d"][index % 4];
-          const gradient = ctx.createRadialGradient(72, 54, 18, 128, 128, 132);
-          gradient.addColorStop(0, "#ffffff");
-          gradient.addColorStop(.28, "#fff5c9");
-          gradient.addColorStop(.7, accent);
-          gradient.addColorStop(1, "#5c3307");
-          ctx.fillStyle = gradient;
-          ctx.beginPath();
-          ctx.arc(128, 128, 120, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = "rgba(6, 15, 22, .42)";
-          ctx.lineWidth = 10;
-          ctx.stroke();
-          ctx.fillStyle = "rgba(5, 14, 20, .82)";
-          ctx.beginPath();
-          ctx.roundRect(50, 94, 156, 68, 28);
-          ctx.fill();
-          ctx.strokeStyle = "rgba(255,255,255,.54)";
-          ctx.lineWidth = 4;
-          ctx.stroke();
-          ctx.fillStyle = "#fff7c7";
-          ctx.font = "900 42px system-ui, sans-serif";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(label.slice(0, 3).toUpperCase(), 128, 128, 136);
-        }
-        const texture = new THREE.CanvasTexture(canvas);
-        texture.colorSpace = THREE.SRGBColorSpace;
-        texture.anisotropy = 2;
-        textures.push(texture);
-        return texture;
-      };
-
-      const root = new THREE.Group();
-      scene.add(root);
-
-      const glassMaterial = addMaterial(new THREE.MeshPhysicalMaterial({
-        color: 0xd9fbff,
-        roughness: 0.04,
-        metalness: 0,
-        transmission: 0.42,
-        transparent: true,
-        opacity: 0.24,
-        clearcoat: 1,
-        clearcoatRoughness: 0.04,
-        depthWrite: false
-      }));
-      const glass = new THREE.Mesh(addGeometry(new THREE.SphereGeometry(1.18, 64, 48)), glassMaterial);
-      root.add(glass);
-
-      const rimMaterial = addMaterial(new THREE.MeshPhysicalMaterial({ color: 0xd7a536, roughness: 0.18, metalness: 0.74, clearcoat: 0.8 }));
-      const innerRing = new THREE.Mesh(addGeometry(new THREE.TorusGeometry(1.19, 0.024, 10, 96)), rimMaterial);
-      innerRing.rotation.x = Math.PI / 2;
-      root.add(innerRing);
-      const outerRing = new THREE.Mesh(addGeometry(new THREE.TorusGeometry(1.02, 0.018, 10, 96)), rimMaterial);
-      outerRing.rotation.y = Math.PI / 2;
-      root.add(outerRing);
-
-      const visibleBalls = (balls.length ? balls : [{ id: "FA", shortName: "FA" }]).slice(0, 14);
-      const ballMeshes = visibleBalls.map((ball, index) => {
-        const material = addMaterial(new THREE.MeshPhysicalMaterial({
-          map: makeBallTexture(ball.shortName, index),
-          roughness: 0.28,
-          metalness: 0.05,
-          clearcoat: 0.72,
-          clearcoatRoughness: 0.08
-        }));
-        const mesh = new THREE.Mesh(addGeometry(new THREE.SphereGeometry(0.165, 32, 24)), material);
-        const angle = (index / visibleBalls.length) * Math.PI * 2;
-        mesh.position.set(Math.cos(angle) * 0.64, Math.sin(angle * 1.7) * 0.42, Math.sin(angle) * 0.5);
-        mesh.userData.angle = angle;
-        mesh.userData.speed = 0.55 + (index % 5) * 0.045;
-        root.add(mesh);
-        return mesh;
-      });
-
-      const exitMaterial = addMaterial(new THREE.MeshPhysicalMaterial({
-        map: makeBallTexture(currentBall || "FA", 99),
-        roughness: 0.25,
-        metalness: 0.04,
-        clearcoat: 0.82,
-        clearcoatRoughness: 0.06
-      }));
-      const exitBall = new THREE.Mesh(addGeometry(new THREE.SphereGeometry(0.2, 36, 28)), exitMaterial);
-      exitBall.visible = false;
-      scene.add(exitBall);
-
-      const baseMaterial = addMaterial(new THREE.MeshPhysicalMaterial({ color: 0x07111a, roughness: 0.32, metalness: 0.48, clearcoat: 0.7 }));
-      const base = new THREE.Mesh(addGeometry(new THREE.CylinderGeometry(0.96, 1.16, 0.18, 64)), baseMaterial);
-      base.position.set(0, -1.25, 0);
-      base.scale.z = 0.46;
-      scene.add(base);
-      const tube = new THREE.Mesh(addGeometry(new THREE.CylinderGeometry(0.048, 0.048, 0.78, 24)), glassMaterial);
-      tube.position.set(1.2, -0.36, 0.16);
-      tube.rotation.z = Math.PI / 2.8;
-      tube.rotation.y = Math.PI / 2;
-      scene.add(tube);
-
-      const rimLight = new THREE.DirectionalLight(0x66f3ff, 2.15);
-      rimLight.position.set(-2.4, 1.8, 3.2);
-      scene.add(rimLight);
-      const keyLight = new THREE.DirectionalLight(0xffdf84, 2.35);
-      keyLight.position.set(2.2, 2.4, 3.6);
-      scene.add(keyLight);
-      scene.add(new THREE.AmbientLight(0xffffff, 0.72));
-      const glow = new THREE.PointLight(0xffd56a, 1.2, 4.8);
-      glow.position.set(0.2, 0.2, 2.1);
-      scene.add(glow);
-
-      const resize = () => {
-        const rect = mount.getBoundingClientRect();
-        const width = Math.max(180, Math.round(rect.width || mount.clientWidth || 220));
-        const height = Math.max(180, Math.round(rect.height || mount.clientHeight || width));
-        renderer.setSize(width, height, false);
-        camera.aspect = width / height;
-        camera.updateProjectionMatrix();
-        renderer.render(scene, camera);
-      };
-      resize();
-      const observer = new ResizeObserver(resize);
-      observer.observe(mount);
-      const revealStartedAt = currentBall ? performance.now() : 0;
-
-      const animate = () => {
-        if (cancelled) return;
-        if (!active && !currentBall) {
-          renderer.render(scene, camera);
-          return;
-        }
-        frame = window.requestAnimationFrame(animate);
-        const now = performance.now();
-        root.rotation.y += active ? 0.0085 : 0;
-        root.rotation.x = -0.04 + Math.sin(now * 0.001) * 0.025;
-        ballMeshes.forEach((mesh, index) => {
-          const angle = Number(mesh.userData.angle) + now * 0.001 * Number(mesh.userData.speed);
-          mesh.position.x = Math.cos(angle) * (0.5 + (index % 3) * 0.06);
-          mesh.position.y = Math.sin(angle * 1.42 + index) * 0.44;
-          mesh.position.z = Math.sin(angle) * 0.48;
-          mesh.rotation.x += 0.028;
-          mesh.rotation.y += 0.02;
-        });
-        if (currentBall && revealStartedAt) {
-          const progress = Math.min(1, (now - revealStartedAt) / 1050);
-          exitBall.visible = progress < 1;
-          if (exitBall.visible) {
-            exitBall.position.set(0.78 + progress * 0.82, -0.24 - progress * 0.36, 0.18 + progress * 0.04);
-            exitBall.scale.setScalar(0.75 + Math.sin(progress * Math.PI) * 0.34);
-            exitBall.rotation.x += 0.04;
-            exitBall.rotation.y += 0.055;
-          }
-        }
-        renderer.render(scene, camera);
-      };
-      animate();
-
-      cleanup = () => {
-        cancelled = true;
-        window.cancelAnimationFrame(frame);
-        observer.disconnect();
-        geometries.forEach((geometry) => geometry.dispose());
-        materials.forEach((material) => material.dispose());
-        textures.forEach((texture) => texture.dispose());
-        renderer.dispose();
-        renderer.domElement.remove();
-      };
-    }
-
-    mountScene();
-    return () => cleanup();
-  }, [active, ballSignature, currentBall, revealKey]);
-
-  return <div className="draw-bolillero3d" ref={mountRef} />;
-}
 function TeamCrest({ team, size = "normal" }: { team?: ArenaTeam | null; size?: "normal" | "large" }) {
   const badgeUrl = teamBadgeImage(team);
   return (
@@ -1494,6 +1235,26 @@ function MiniStat({
   );
 }
 
+/**
+ * Bloque de la pantalla de inicio con su titulo.
+ *
+ * La home era una pila de ocho bloques sueltos sin un solo titulo: un partido, una grilla de
+ * tarjetas, cuatro numeros, la tele y el sorte. Sin encabezados habia que leer todo para saber
+ * que habia en cada lugar. Con secciones, se escanea: agenda, que puedo hacer, lo mio, el canal
+ * y el sorteo.
+ */
+function HomeSection({ children, hint, title }: { children: ReactNode; hint?: string; title: string }) {
+  return (
+    <section className="home-section">
+      <header className="home-section__head">
+        <h3>{title}</h3>
+        {hint ? <small>{hint}</small> : null}
+      </header>
+      {children}
+    </section>
+  );
+}
+
 function DrawLiveTeaser({
   data,
   tournament,
@@ -1516,7 +1277,7 @@ function DrawLiveTeaser({
   const [revealedTeamIds, setRevealedTeamIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [youtubeWatchUrl, setYoutubeWatchUrl] = useState("");
+  // Ya no hay campo de link: el sorteo se transmite por los canales de Fulbito.
   const demoTimersRef = useRef<number[]>([]);
   const { followed: youtubeFollowed, markFollowed: markYouTubeFollowed } = useYouTubeFollowState();
 
@@ -1661,7 +1422,9 @@ function DrawLiveTeaser({
       const response = await fetch(`/api/tournaments/${activeDrawTournament.id}/draw`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ youtubeWatchUrl })
+        // El sorteo se transmite por NUESTRO canal: no se le pide el link a nadie. El que entra
+        // al resultado cae en el vivo de Fulbito TV, que es donde se mira y se monetiza.
+        body: JSON.stringify({ youtubeWatchUrl: officialWatchUrl(data.liveChannels) })
       });
       const result = await response.json() as { draw?: ArenaTournamentDraw; reason?: string; error?: string };
       if (!response.ok || !result.draw) throw new Error(result.error || "No se pudo guardar el sorteo oficial.");
@@ -1679,12 +1442,48 @@ function DrawLiveTeaser({
 
   return (
     <section className={`draw-live-teaser ${demoRunning ? "is-running" : ""}`}>
+      {/* El encabezado dice que es esto y en que estado esta, en palabras de la app: "Fulbito
+          Live Draw" y "cupo completo para sorteo oficial" se entendian solo si ya sabias como
+          funcionaba el sorteo. */}
+      <header className="draw-panel__head">
+        {/* Se dice que se ve en Fulbito TV: el sorteo es un momento para mirar, y antes no habia
+            nada que lo dijera. */}
+        <span className="draw-panel__kicker"><RadioTower size={14} />Fulbito TV · Sorteo</span>
+        <strong title={activeDrawTournament.name}>{compactTournamentName(activeDrawTournament.name)}</strong>
+        <p>
+          {savedDraw
+            ? "El sorteo ya esta hecho y guardado: cada equipo sabe donde juega."
+            : isReady
+              ? "Ya estan los equipos anotados. El bolillero reparte al azar quien va con quien."
+              : `Faltan ${maxTeams - teamCount} equipo${maxTeams - teamCount === 1 ? "" : "s"} para poder sortear. Mientras tanto podes ver como funciona.`}
+        </p>
+        <span className={`draw-panel__state ${savedDraw ? "is-done" : isReady ? "is-ready" : "is-waiting"}`}>
+          {savedDraw ? <BadgeCheck size={13} /> : isReady ? <Star size={13} /> : <Users size={13} />}
+          {savedDraw ? "Sorteo hecho" : isReady ? "Listo para sortear" : `${teamCount} de ${maxTeams} equipos`}
+        </span>
+      </header>
+
+      {/* Tres pasos, con el que toca resaltado. Sin esto habia que adivinar si faltaba anotar
+          equipos, apretar algo o esperar. */}
+      <ol className="draw-steps" aria-label="Como funciona el sorteo">
+        <li className={savedDraw || isReady ? "is-done" : "is-now"}>
+          <span>1</span>
+          <b>Anotar los equipos</b>
+          <small>{teamCount}/{maxTeams}</small>
+        </li>
+        <li className={savedDraw ? "is-done" : isReady ? "is-now" : ""}>
+          <span>2</span>
+          <b>Sortear</b>
+          <small>{savedDraw ? "hecho" : isReady ? "te toca" : "falta cupo"}</small>
+        </li>
+        <li className={savedDraw ? "is-now" : ""}>
+          <span>3</span>
+          <b>Ver el fixture</b>
+          <small>{savedDraw ? "disponible" : "despues del sorteo"}</small>
+        </li>
+      </ol>
+
       <div className="draw-broadcast">
-        <div className="draw-broadcast__mast">
-          <span>Fulbito Live Draw</span>
-          <strong title={activeDrawTournament.name}>{compactTournamentName(activeDrawTournament.name)}</strong>
-          <small>{savedDraw ? "Sorteo oficial auditado" : demoRunning ? "En vivo simulado" : isReady ? "Cupo completo para sorteo oficial" : "Oficial al completar cupo"}</small>
-        </div>
         <div className="draw-broadcast__stage">
           <span className="draw-broadcast__beam draw-broadcast__beam--left" />
           <span className="draw-broadcast__beam draw-broadcast__beam--right" />
@@ -1706,18 +1505,28 @@ function DrawLiveTeaser({
                   revealKey={currentReveal ? `${currentReveal.team.id}-${currentReveal.index}` : "idle"}
                 />
                 <span className="draw-live-teaser__tube" />
-                <span className="draw-live-teaser__tray">{currentBall || "Bombo"}</span>
+                <span className="draw-live-teaser__tray">{currentBall || "Sin extraer"}</span>
                 <span className="draw-live-teaser__base" />
-                {canManage && !busy ? (
+                {/* El boton dice que hace y que pasa si se toca. "Iniciar sorteo / Esperando
+                    cupo" no decia ni que se guarda ni cuanto falta. */}
+                {canManage && !busy && !drawCompleted ? (
                   <button
                     className={`draw-official-start ${isReady ? "is-ready" : ""}`.trim()}
                     disabled={!isReady || demoRunning}
                     onClick={createOfficialDraw}
                     type="button"
                   >
-                    <strong>{isReady ? "Iniciar sorteo" : "Esperando cupo"}</strong>
-                    <span title={isReady ? activeDrawTournament.name : undefined}>{isReady ? compactTournamentName(activeDrawTournament.name, 26) : `${teamCount}/${maxTeams} equipos`}</span>
+                    <strong>{isReady ? "Sortear ahora" : `Faltan ${maxTeams - teamCount} equipos`}</strong>
+                    <span title={isReady ? activeDrawTournament.name : undefined}>
+                      {isReady ? "Un toque: reparte al azar y queda guardado" : "Se habilita con el cupo completo"}
+                    </span>
                   </button>
+                ) : null}
+                {/* El que no organiza necesita saber por que no tiene el boton. */}
+                {!canManage && !drawCompleted ? (
+                  <p className="draw-official-hint">
+                    El sorteo lo hace quien organiza el torneo. Cuando lo haga, acá aparece el fixture.
+                  </p>
                 ) : null}
               </div>
               <div className="draw-reveal-card">
@@ -1746,14 +1555,18 @@ function DrawLiveTeaser({
           <span style={{ width: `${demoProgress}%` }} />
         </div>
         <div className="draw-show__meta">
-          <b>{demoRunning ? `Demo en curso ${String(Math.floor(demoSecondsLeft / 60)).padStart(2, "0")}:${String(demoSecondsLeft % 60).padStart(2, "0")}` : savedDraw ? "Resultado oficial guardado" : "Listo para probar el show"}</b>
-          <small>{drawCompleted ? "Bolillero apagado para este torneo." : currentBall ? `Sale bolilla ${currentBall}` : `Las bolillas van cayendo en ${drawStageLabel}.`}</small>
+          <b>{demoRunning ? `Prueba en curso ${String(Math.floor(demoSecondsLeft / 60)).padStart(2, "0")}:${String(demoSecondsLeft % 60).padStart(2, "0")}` : savedDraw ? "Resultado oficial guardado" : "Todavía no se sorteó"}</b>
+          <small>{drawCompleted ? "El bolillero queda apagado para este torneo." : currentBall ? `Salió la bolilla ${currentBall}` : `Cada bolilla revela la ${drawDestinationLabel} del equipo.`}</small>
         </div>
         <div className="draw-show__events">
-          {drawEvents.length ? drawEvents.map((event) => <span key={event}>{event}</span>) : <span>Esperando primera extraccion</span>}
+          {drawEvents.length ? drawEvents.map((event) => <span key={event}>{event}</span>) : <span>Sin extracciones todavía</span>}
         </div>
       </div>
-      <div className="draw-live-board">
+      {/* Con titulo propio: antes era una grilla suelta de recuadros ("Llave 1", "Grupo A") sin
+          decir que eran, y se leian como si ya hubiera un resultado. */}
+      <section className="draw-board-block">
+        <h4>Como va quedando el sorteo</h4>
+        <div className="draw-live-board">
         {drawBoardItems.length ? drawBoardItems.slice(0, 8).map((item) => (
           <article key={item.key}>
             <strong>{item.title}</strong>
@@ -1764,37 +1577,72 @@ function DrawLiveTeaser({
           drawBoardPlaceholders.map((label) => (
             <article key={label}>
               <strong>{label}</strong>
-              <span>Esperando sorteo</span>
+              <span>Sin sortear</span>
             </article>
           ))
         )}
-      </div>
+        </div>
+      </section>
+      {/* Ordenado por para que sirve cada cosa. Antes estaban los cinco botones en una fila y
+          el "Demo 62s" parecia una accion del torneo, cuando es una prueba del show. El boton
+          de "Ver Fulbito Live" se saco: hacia lo mismo que "Ver partidos" y los canales ya
+          estan en la franja de Fulbito TV. */}
       <div className="draw-live-teaser__actions">
-        <button onClick={onOpenTournaments} type="button">Ver equipos</button>
-        <button disabled={demoRunning} onClick={runDemoDraw} type="button">{demoRunning ? "Demo corriendo" : `Demo ${drawDurationSeconds}s`}</button>
-        {demoRunning ? <button className="draw-skip-demo" onClick={finishDemoDrawNow} type="button">Omitir simulacion</button> : null}
+        <button onClick={onOpenTournaments} type="button">Ver equipos anotados</button>
+        <button onClick={onOpenMatches} type="button">Ver partidos</button>
+        <details className="draw-demo">
+          <summary>
+            <ChevronDown size={15} />
+            {demoRunning ? "Probando el show" : "Probar el show sin guardar nada"}
+          </summary>
+          <p>
+            Es una prueba de cómo sale una bolilla por equipo. No toca el torneo: el sorteo de
+            verdad es el del organizador y queda guardado.
+          </p>
+          <div className="draw-demo__row">
+            <button disabled={demoRunning} onClick={runDemoDraw} type="button">
+              {demoRunning
+                ? `Corriendo (${String(Math.floor(demoSecondsLeft / 60)).padStart(2, "0")}:${String(demoSecondsLeft % 60).padStart(2, "0")})`
+                : `Ver la prueba (${drawDurationSeconds}s)`}
+            </button>
+            {demoRunning ? <button className="draw-skip-demo" onClick={finishDemoDrawNow} type="button">Terminar ya</button> : null}
+          </div>
+        </details>
         {!youtubeFollowed ? (
           <a href={fulbitoLiveChannelUrl} onClick={markYouTubeFollowed} rel="noreferrer" target="_blank">
             <YouTubeLogo size={18} />
             Seguir Fulbito TV
           </a>
         ) : null}
-        <button onClick={onOpenMatches} type="button">
-          <YouTubeLogo size={18} />
-          Ver Fulbito Live
-        </button>
       </div>
+      {/* Este cuadro de texto era lo que no se entendia: un campo suelto, sin etiqueta, arriba
+          del boton, que parecia obligatorio y no decia que poner. Ahora esta plegado, explica
+          para que sirve y el sorteo se hace de un toque igual. */}
       {canManage && !savedDraw ? (
-        <div className="draw-official-console">
-          <input
-            onChange={(event) => setYoutubeWatchUrl(event.target.value)}
-            placeholder="Vivo de YouTube opcional para asociar al sorteo oficial"
-            value={youtubeWatchUrl}
-          />
-        </div>
+        <details className="draw-stream">
+          <summary>
+            <RadioTower size={15} />
+            El sorteo se transmite en vivo en nuestros canales
+          </summary>
+          <p>
+            No hay nada que cargar: la transmisión es de Fulbito. El resultado queda con el enlace
+            al vivo, así el que entra después lo puede ver completo.
+          </p>
+          <div className="draw-channels">
+            {officialChannelsFrom(data.liveChannels).map((channel) => (
+              <a href={channel.watchUrl} key={channel.provider} rel="noreferrer" target="_blank">
+                <ExternalLink size={14} />
+                {channel.label}
+              </a>
+            ))}
+          </div>
+        </details>
       ) : null}
       {savedDraw?.youtube_watch_url ? (
-        <a className="draw-youtube-link" href={savedDraw.youtube_watch_url} rel="noreferrer" target="_blank">Ver sorteo en YouTube</a>
+        <a className="draw-youtube-link" href={savedDraw.youtube_watch_url} rel="noreferrer" target="_blank">
+          <ExternalLink size={15} />
+          Ver el sorteo completo en Fulbito TV
+        </a>
       ) : null}
       {message ? <p className="draw-live-teaser__message">{message}</p> : null}
     </section>
@@ -2325,7 +2173,6 @@ function FriendlyPanel({
   const [teamPending, setTeamPending] = useState(false);
   const ownedTeamIds = new Set(ownedTeams.map((team) => team.id));
   const selectedTeam = ownedTeams.find((team) => team.id === selectedTeamId) ?? ownedTeams[0] ?? null;
-  const focusedHomeIsMine = focusedFriendly ? ownedTeamIds.has(focusedFriendly.home_team_id) : false;
   const panelOpen = focusMode || open || Boolean(focusedFriendly);
   const friendlyVenueOptions = nearbyVenues.length ? nearbyVenues : data.venues;
   const selectedFriendlyVenue = friendlyVenueOptions.find((venue) => venue.id === selectedFriendlyVenueId) ?? null;
@@ -2402,11 +2249,6 @@ function FriendlyPanel({
   const needsAwayTeam = Boolean(hydratedFeaturedFriendly && friendlyResolvedStatus(hydratedFeaturedFriendly) !== "open");
   const emptyAwayLabel = needsAwayTeam ? "Rival no cargado" : hydratedFeaturedFriendly && !featuredHomeIsMine ? "Tu equipo" : "Rival pendiente";
   const expandedFormationTeam = [stageHomeTeam, stageAwayTeam].find((team) => team?.id === expandedFormationTeamId) ?? stageHomeTeam ?? stageAwayTeam ?? null;
-  const shareableFriendlyId = !inviteHref
-    ? focusedFriendly && focusedHomeIsMine
-      ? focusedFriendly.id
-      : latestOwnOpenFriendly?.id
-    : null;
   const visibleFriendlies = inviteHref
     ? []
     : focusedFriendly
@@ -2912,42 +2754,6 @@ function FriendlyPanel({
           {message ? <p className="console-message">{message}</p> : null}
         </div>
       ) : null}
-    </section>
-  );
-}
-
-function TeamProfile({
-  team,
-  players,
-  isManager,
-  rating
-}: {
-  team?: ArenaTeam;
-  players: ArenaPlayer[];
-  isManager: boolean;
-  rating?: ReturnType<typeof computeTeamRating>;
-}) {
-  if (!team) return null;
-  const goals = players.reduce((total, player) => total + player.goals, 0);
-  const teamRating = rating ?? { rating: 50, stars: 3, tier: "bronce", played: 0, wins: 0, goalsFor: goals, goalsAgainst: 0 };
-  return (
-    <section className="team-profile-console">
-      <div className="team-profile-console__identity">
-        <TeamCrest team={team} size="large" />
-        <div>
-          <span>{isManager ? "Panel del club" : "Vista publica"}</span>
-          <h2>{team.name}</h2>
-          <p>{team.neighborhood ?? "Barrio"} / {players.length} jugadores / {goals} goles</p>
-          <small className={`team-rating-badge team-rating-badge--${teamRating.tier}`}>
-            {teamRating.rating} OVR / {"?".repeat(teamRating.stars)}{"?".repeat(5 - teamRating.stars)} / {teamRating.tier.toUpperCase()}
-          </small>
-        </div>
-      </div>
-      <div className="team-profile-console__stats">
-        <strong>{team.points ?? 0}<span>PTS</span></strong>
-        <strong>{team.played ?? 0}<span>PJ</span></strong>
-        <strong>{team.goalDiff ?? 0}<span>DG</span></strong>
-      </div>
     </section>
   );
 }
@@ -3648,73 +3454,6 @@ function SplashScreen() {
   );
 }
 
-function TeamPlayerInvitePanel({
-  players,
-  rosterRule,
-  team,
-  teamProActive,
-  tournament
-}: {
-  players: ArenaPlayer[];
-  rosterRule: ReturnType<typeof getRosterRule>;
-  team: ArenaTeam;
-  teamProActive: boolean;
-  tournament: ArenaTournament | null;
-}) {
-  const [href, setHref] = useState("");
-  const rosterFull = players.length >= rosterRule.maxPlayers;
-
-  useEffect(() => {
-    const currentTournament = tournament;
-    if (!currentTournament?.slug || !team.slug) return;
-    const tournamentId = currentTournament.id;
-    const tournamentName = currentTournament.name;
-    const tournamentSlug = currentTournament.slug;
-    let cancelled = false;
-    async function buildHref() {
-      let joinUrl = `${window.location.origin}/?join=${encodeURIComponent(tournamentSlug)}&team=${encodeURIComponent(team.slug)}`;
-      try {
-        const response = await fetch("/api/invite-links", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ kind: "team_player", tournamentId, teamId: team.id })
-        });
-        const result = (await response.json()) as { invite?: { code?: string }; error?: string };
-        if (response.ok && result.invite?.code) {
-          joinUrl = `${window.location.origin}/i/${encodeURIComponent(result.invite.code)}`;
-        }
-      } catch {
-        // Keep legacy links usable if the token service is unavailable.
-      }
-      const premiumCopy = teamProActive ? " Tambien podes subir foto para tu carta Fulbito." : " En modo gratis cargas nombre, dorsal y apodo; la foto se habilita si el club activa Equipo Pro.";
-      const text = `Te invito a sumarte a ${team.name} en ${tournamentName}. Entra a ${joinUrl}, carga tu ficha y queda en el plantel.${premiumCopy}`;
-      if (!cancelled) setHref(whatsappShareHref(text));
-    }
-    buildHref();
-    return () => {
-      cancelled = true;
-    };
-  }, [team.id, team.name, team.slug, teamProActive, tournament?.id, tournament?.name, tournament?.slug]);
-
-  return (
-    <section className="player-invite-panel">
-      <div>
-        <span>Invitar plantel</span>
-        <strong>{players.length}/{rosterRule.maxPlayers} jugadores</strong>
-        <p>
-          Compartile este link a los jugadores. Cada uno entra con Google y completa su ficha dentro de {team.name}.
-          {teamProActive ? " Equipo Pro activo: fotos y cartas disponibles." : " Equipo gratis: sin fotos para cuidar storage."}
-        </p>
-      </div>
-      {href && !rosterFull ? (
-        <a href={href} rel="noreferrer" target="_blank">Invitar jugadores por WhatsApp</a>
-      ) : (
-        <button disabled type="button">{rosterFull ? "Plantel completo" : "Preparando link"}</button>
-      )}
-    </section>
-  );
-}
-
 function PlayerSelfJoinPanel({
   data,
   players,
@@ -3866,6 +3605,20 @@ function LiveMatchPanel({
 
       {canCreate ? (
         <form className="live-create-form" onSubmit={submit}>
+          {/* Camino directo. Antes, para transmitir por el canal de Fulbito habia que adivinar
+              que primero se elige "Canal oficial" en un selector, tildar una casilla y recien
+              despues reservar. Este boton deja el canal oficial elegido y explica que sigue. */}
+          <button
+            className={`live-fast-path${mode === "official_auto" ? " is-active" : ""}`}
+            onClick={() => setMode("official_auto")}
+            type="button"
+          >
+            <RadioTower size={16} />
+            <span>
+              <strong>Transmitir en Fulbito TV</strong>
+              <small>Sale por el canal de Fulbito, desde cualquier lado. Sin cargar links.</small>
+            </span>
+          </button>
           <div className="live-mode-switch">
             <button className={mode === "external_link" ? "is-active" : ""} onClick={() => setMode("external_link")} type="button">Link externo</button>
             <button className={mode === "official_auto" ? "is-active" : ""} onClick={() => setMode("official_auto")} type="button">Canal oficial</button>
@@ -3889,7 +3642,7 @@ function LiveMatchPanel({
             <>
               <input
                 name="watchUrl"
-                placeholder={provider === "kick" ? "Link Kick, ejemplo https://kick.com/fulbitolatam" : provider === "youtube" ? "Link YouTube del vivo o replay" : "Link publico del vivo"}
+                placeholder={provider === "kick" ? `Link Kick, ejemplo ${fulbitoKickChannelUrl}` : provider === "youtube" ? "Link YouTube del vivo o replay" : "Link publico del vivo"}
               />
               <p className="live-provider-note">
                 {provider === "kick"
@@ -3915,7 +3668,17 @@ function LiveMatchPanel({
         </form>
       ) : !liveEvent ? (
         <p className="live-match-note">El creador del torneo habilitado puede activar Fulbito Live para este partido.</p>
-      ) : null}
+      ) : (
+        // El vivo ya esta reservado: aca estan la direccion y la clave para salir al aire, con
+        // el cartel que dice si el video ya llego. Antes, despues de reservar el canal, la
+        // pantalla no mostraba nada mas: el que transmitia no tenia con que salir al aire.
+        <LiveStreamPanel
+          eventId={liveEvent.id}
+          matchId={match.id}
+          onClose={() => setLiveEvent(null)}
+          titulo="Transmitir este partido"
+        />
+      )}
 
       {message ? <p className="live-match-message">{message}</p> : null}
     </section>
@@ -4049,6 +3812,10 @@ export function ArenaExperience({
   const [paymentReturnStatus, setPaymentReturnStatus] = useState(paymentStatus ?? "");
   const [sponsorTriggerKey, setSponsorTriggerKey] = useState(0);
   const [sponsorOverlayVisible, setSponsorOverlayVisible] = useState(false);
+  // Cada pedido de "Mi tienda" desde la barra superior suma uno. Se usa un contador y no un
+  // booleano porque el boton tiene que funcionar tambien cuando ya se esta en Tiendas: con un
+  // booleano, el segundo clic no cambiaria nada y el vendedor se quedaria mirando la vitrina.
+  const [myStoreRequest, setMyStoreRequest] = useState(0);
   const activeRef = useRef<TabId>(active);
   const modeFocusRef = useRef<"friendly" | "tournament" | null>(friendlyFocus ? "friendly" : tournamentFocus ? "tournament" : null);
   const historyReadyRef = useRef(false);
@@ -5310,7 +5077,23 @@ export function ArenaExperience({
           </section>
         ) : null}
 
+        {/* La agenda va PRIMERO: es lo unico que contesta "que tengo ahora". Antes estaba
+            tercera, despues de dos bloques de eleccion de modo, y habia que bajar media
+            pantalla para ver si habia partido. */}
+        {!inviteMode && data.user && !showModeFocus ? (
+          <HomeSection hint={nextMatch ? "Lo que viene" : undefined} title="Tu agenda">
+            {nextMatch ? (
+              <MatchTile liveEvent={liveEventByMatch.get(nextMatch.id)} match={nextMatch} featured onOpen={() => openMatch(nextMatch)} />
+            ) : (
+              <EmptyState icon={<CalendarDays />} title="Tu calendario empieza vacio">
+                Crea un torneo, carga tu equipo o espera una invitacion. Cuando haya fixtures reales, aparecen aca.
+              </EmptyState>
+            )}
+          </HomeSection>
+        ) : null}
+
         {!inviteMode && !showModeFocus ? (
+          <HomeSection hint={data.user ? "Elegí por dónde empezar" : "Sin cuenta también se puede mirar"} title="¿Qué querés hacer?">
           <StartGuidePanel
             data={data}
             hasCreatedTournament={hasCreatedTournament}
@@ -5331,6 +5114,15 @@ export function ArenaExperience({
           >
             <PublicInteractiveDemo data={data} onOpenTeam={openTeam} />
           </StartGuidePanel>
+          </HomeSection>
+        ) : null}
+
+        {/* La tarjeta de Tiendas tambien va aca. El inicio de la app NO es la portada
+            previa al login: son dos pantallas distintas, y hasta ahora la seccion de
+            tiendas solo se podia alcanzar desde la portada. Estando adentro de la app
+            no habia ningun camino a Tiendas. */}
+        {!inviteMode && !showModeFocus ? (
+          <ModeCardGrid entries={[{ key: "stores", onClick: () => setActiveTab("stores") }]} />
         ) : null}
 
         {showTournamentFocus ? (
@@ -5344,21 +5136,15 @@ export function ArenaExperience({
           </section>
         ) : null}
 
-        {!inviteMode && data.user && !showModeFocus && nextMatch ? (
-          <MatchTile liveEvent={liveEventByMatch.get(nextMatch.id)} match={nextMatch} featured onOpen={() => openMatch(nextMatch)} />
-        ) : !inviteMode && data.user && !showModeFocus ? (
-          <EmptyState icon={<CalendarDays />} title="Tu calendario empieza vacio">
-            Crea un torneo, carga tu equipo o espera una invitacion. Cuando haya fixtures reales, aparecen aca.
-          </EmptyState>
-        ) : null}
-
         {data.user && !inviteMode && !showModeFocus ? (
-          <section className="mini-grid">
-            <MiniStat icon={<Trophy />} label={data.activeTournament ? formatLabels[data.activeTournament.format] : "Formato"} onClick={() => setActiveTab("league")} value={data.activeTournament?.name ?? "Torneo"} />
-            <MiniStat icon={<Users />} label="Mis equipos" onClick={openPersonalSquad} value={squadTeams.length} />
-            <MiniStat icon={<CalendarDays />} label="Partidos" onClick={() => setActiveTab("matches")} value={data.matches.length} />
-            <MiniStat icon={<Trophy />} label="Mis torneos" onClick={openMyTournaments} value={data.tournaments.length} />
-          </section>
+          <HomeSection hint="Tus equipos, tus partidos y tus torneos" title="Lo tuyo">
+            <section className="mini-grid">
+              <MiniStat icon={<Trophy />} label={data.activeTournament ? formatLabels[data.activeTournament.format] : "Formato"} onClick={() => setActiveTab("league")} value={data.activeTournament?.name ?? "Torneo"} />
+              <MiniStat icon={<Users />} label="Mis equipos" onClick={openPersonalSquad} value={squadTeams.length} />
+              <MiniStat icon={<CalendarDays />} label="Partidos" onClick={() => setActiveTab("matches")} value={data.matches.length} />
+              <MiniStat icon={<Trophy />} label="Mis torneos" onClick={openMyTournaments} value={data.tournaments.length} />
+            </section>
+          </HomeSection>
         ) : null}
 
         {!inviteMode && data.user && showFriendlyFocus ? (
@@ -5565,6 +5351,18 @@ export function ArenaExperience({
               ) : null}
               {fixtureShareMessage ? <p>{fixtureShareMessage}</p> : null}
             </section>
+            <LiveScoreControl
+              awayLabel={selectedMatch.awayTeam?.short_name ?? "Visitante"}
+              awayScore={selectedMatch.away_score}
+              canLoad={canManageSelectedMatchLive}
+              homeLabel={selectedMatch.homeTeam?.short_name ?? "Local"}
+              homeScore={selectedMatch.home_score}
+              kind="tournament"
+              matchId={selectedMatch.id}
+              resultLockedAt={selectedMatch.result_locked_at}
+              scheduledAt={selectedMatch.scheduled_at}
+              status={selectedMatch.status}
+            />
             <MatchReplayPanel canManageLive={canManageSelectedMatchLive} clips={selectedMatchReplayClips} event={selectedMatchLiveEvent} match={selectedMatch} />
             <LiveMatchPanel canManageLive={canManageSelectedMatchLive} data={data} initialEvent={selectedMatchLiveEvent} match={selectedMatch} />
           </>
@@ -5837,6 +5635,12 @@ export function ArenaExperience({
     return <ProfessorsScreen userId={data.user?.id ?? null} />;
   }
 
+  function renderStores() {
+    // Solo `data`: la pantalla resuelve todo contra Supabase. `mineRequest` es el pedido de
+    // "Mi tienda" que llega desde el boton de la barra superior.
+    return <StoresScreen data={data} mineRequest={myStoreRequest} />;
+  }
+
   function renderVenues() {
     return (
       <VenuesScreen
@@ -5872,8 +5676,22 @@ export function ArenaExperience({
     league: renderLeague,
     squad: renderSquad,
     venues: renderVenues,
-    professors: renderProfessors
+    professors: renderProfessors,
+    stores: renderStores
   };
+
+  /**
+   * Acceso del vendedor desde la barra superior.
+   *
+   * Lleva a la seccion de Tiendas y pide la vista "Mi tienda". Los dos movimientos van juntos:
+   * cambiar de pestana y no avisar dejaria al vendedor en la vitrina, buscando su propio panel.
+   */
+  function openMyStore() {
+    setFriendlyFocus(false);
+    setTournamentFocus(false);
+    setActiveTab("stores");
+    setMyStoreRequest((current) => current + 1);
+  }
 
   function handleTabSelect(tabId: TabId) {
     if (tabId === "squad") {
@@ -5918,6 +5736,7 @@ export function ArenaExperience({
             entitlements={data.entitlements}
             loginPending={loginFlow === "top"}
             onLogin={() => { void startGoogleLogin(loginNextTarget, playerInviteMode ? "player" : inviteMode ? "captain" : "player", "top"); }}
+            onOpenMyStore={openMyStore}
             paymentRequests={data.paymentRequests}
             supportMessages={data.supportMessages}
             supportTickets={data.supportTickets}
@@ -5934,7 +5753,10 @@ export function ArenaExperience({
       </main>
 
       <GameTabbar
-        active={active}
+        // Tiendas no tiene pestana propia: se entra desde el inicio, asi que la barra
+        // marca Inicio mientras se esta adentro. Sin esto quedaba sin ningun resaltado
+        // y parecia que la app se habia perdido.
+        active={active === "stores" ? "home" : active}
         getItemClassName={(item) => item.id === "venues" && active === item.id
           ? "is-venue-tab"
           : item.id === "professors" && active === item.id ? "is-professors-tab" : ""}

@@ -26,20 +26,16 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: "maskable"
       }
     ],
+    // Lo que muestra el dialogo de instalacion de Android. Apuntaba a dos maquetas con otro
+    // logo y pantallas que no existen en la app: las mismas que se veian al recibir el enlace.
+    // Ahora es la tarjeta de la app real, la misma que se comparte.
     screenshots: [
       {
-        src: "/og-image.jpg",
+        src: "/og-fulbito-arena.jpg",
         sizes: "1200x630",
         type: "image/jpeg",
         form_factor: "wide",
-        label: "Fulbito Arena social preview"
-      },
-      {
-        src: "/social-preview.png",
-        sizes: "1200x630",
-        type: "image/png",
-        form_factor: "wide",
-        label: "Fulbito Arena app preview"
+        label: "Fulbito Arena: torneos barriales con fixture, tabla, canchas y tiendas"
       }
     ],
     shortcuts: [

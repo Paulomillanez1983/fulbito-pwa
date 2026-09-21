@@ -1,55 +1,57 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Check, GraduationCap, MapPin, MessageCircle, Search, Sparkles } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { CSSProperties, FormEvent, ReactNode } from "react";
+import dynamic from "next/dynamic";
+import { ArrowLeft, ArrowRight, Camera, Check, GraduationCap, MapPin, MessageCircle, Search, Sparkles } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { composeInternationalPhone, getPhoneCountry, southAmericanPhoneCountries } from "@/lib/venue-options";
 import type { SouthAmericanPhoneCountryIso } from "@/lib/venue-options";
 import { FlagCountrySelect, slugify } from "@/components/payment-plan-form-utils";
 import { LocationPicker } from "@/components/location-picker";
 import type { PickerCoordinates } from "@/components/location-picker";
+import { ProfessorProfilePanel } from "@/components/professor-profile-panel";
+import { uploadProfessorPhoto } from "@/components/professor-actions";
+import {
+  disciplineLabel,
+  disciplineOptions,
+  professorInitials,
+  professorPhotoUrl,
+  professorStatusLabels,
+  professorWhatsAppLink
+} from "@/lib/professors";
+import type { OwnProfessor, PublicProfessor } from "@/lib/professors";
 
-type PublicProfessor = {
-  id: string;
-  name: string;
-  neighborhood: string;
-  disciplines: string[] | null;
-  bio: string | null;
-  phone: string | null;
-  instagram_url: string | null;
-};
+/**
+ * El mapa se carga aparte y solo cuando esta pantalla se abre: `maplibre-gl` es pesado y no
+ * tiene por que viajar en la carga inicial de la app (mismo criterio que el mapa de sedes).
+ */
+const ProfessorsMap = dynamic(() => import("@/components/professors-map").then((mod) => mod.ProfessorsMap), {
+  loading: () => <p className="professors-directory__state">Cargando el mapa...</p>,
+  ssr: false
+});
 
-type OwnProfessor = PublicProfessor & { status: string };
-
-const disciplineLabels: Record<string, string> = {
-  futbol: "Futbol",
-  futsal: "Futsal",
-  arqueros: "Arqueros",
-  "preparacion-fisica": "Preparacion fisica",
-  femenino: "Futbol femenino",
-  infantil: "Escuelita"
-};
-
-const disciplineOptions = Object.keys(disciplineLabels);
-
-function disciplineLabel(value: string) {
-  return disciplineLabels[value] ?? value;
-}
-
-function whatsappLink(phone: string | null, professorName: string) {
-  const digits = (phone ?? "").replace(/\D/g, "");
-  if (!digits) return null;
-  return `https://wa.me/${digits}?text=${encodeURIComponent(`Hola ${professorName}, te escribo desde Fulbito por las clases.`)}`;
+/**
+ * La foto como fondo difuminado del recuadro.
+ *
+ * Es la misma pieza que usa la tienda y resuelve el mismo problema: la foto entra ENTERA (sin
+ * recortar) y el espacio que sobra lo llena una copia agrandada de la misma foto, asi el
+ * recuadro no queda con franjas vacias que parecen un error de carga.
+ */
+function photoLayer(src: string) {
+  return { "--photo": `url("${src}")` } as CSSProperties;
 }
 
 function ProfessorCard({ professor }: { professor: PublicProfessor }) {
   const disciplines = (professor.disciplines ?? []).filter(Boolean);
-  const link = whatsappLink(professor.phone, professor.name);
+  const link = professorWhatsAppLink(professor.phone, professor.name);
+  const photo = professorPhotoUrl(professor);
   return (
-    <article className="professor-card">
+    <article className={`professor-card${photo ? " has-photo" : ""}`}>
+      <span className={`professor-card__avatar${photo ? "" : " is-initials"}`} style={photo ? photoLayer(photo) : undefined}>
+        {photo ? <img alt="" loading="lazy" src={photo} /> : professorInitials(professor.name)}
+      </span>
       <header>
-        <span className="professor-card__avatar"><GraduationCap size={20} /></span>
         <div>
           <strong>{professor.name}</strong>
           <small><MapPin size={13} />{professor.neighborhood}</small>
@@ -126,6 +128,11 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
   // arrancando, no conviene frenar la primera anotacion. El que no la carga
   // aparece igual en la lista; solo que no se dibuja en el mapa, y se lo avisa.
   const [coordinates, setCoordinates] = useState<PickerCoordinates | null>(null);
+  // La foto es opcional: sin ella el perfil se publica igual y queda con las iniciales. Se pide
+  // en el alta porque es lo primero que mira quien busca profe, y se puede cambiar despues
+  // desde "Mi perfil".
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoWarning, setPhotoWarning] = useState("");
 
   const selectedPhoneCountry = getPhoneCountry(phoneCountryIso);
   const formReady = Boolean(name.trim() && neighborhood.trim() && phoneNational.trim() && disciplines.length);
@@ -148,10 +155,28 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
     }
     setPending(true);
     try {
+      /**
+       * La foto no puede tumbar el alta.
+       *
+       * Si la subida falla, el perfil se publica igual sin foto y se dice por que: perder todo
+       * el trabajo por una imagen es el peor resultado posible (fue el reclamo con la tienda,
+       * "publique y no aparece").
+       */
+      let photoUrl: string | null = null;
+      let warning = "";
+      if (photo) {
+        try {
+          photoUrl = await uploadProfessorPhoto(userId, photo);
+        } catch (photoFailure) {
+          warning = photoFailure instanceof Error ? photoFailure.message : "No se pudo subir la foto.";
+        }
+      }
+      setPhotoWarning(warning);
       const { error: professorError } = await supabase
         .from("professors")
         .insert({
           owner_id: userId,
+          photo_url: photoUrl,
           name: name.trim(),
           slug: `${slugify(name.trim())}-${Date.now().toString(36)}`,
           neighborhood: neighborhood.trim(),
@@ -189,6 +214,11 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
       <div className="professor-register-done">
         <strong>Perfil enviado</strong>
         <span>Fulbito valida el WhatsApp y publica tu perfil en el directorio. Te avisamos cuando este activo.</span>
+        {photoWarning ? (
+          <span className="professor-register-message">
+            La foto no subió: {photoWarning} Podés agregarla después desde "Mi perfil".
+          </span>
+        ) : null}
       </div>
     );
   }
@@ -217,6 +247,15 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
       {step === 0 ? (
         <section className="professor-flow__panel" aria-label="Quien sos">
           <h3>Quien sos</h3>
+          <label className="professor-photo-input">
+            <Camera size={16} />
+            <span>{photo ? photo.name : "Tu foto o la de tu club (opcional)"}</span>
+            <input
+              accept="image/*"
+              onChange={(event) => setPhoto(event.target.files?.[0] ?? null)}
+              type="file"
+            />
+          </label>
           <input autoComplete="name" onChange={(event) => setName(event.target.value)} placeholder="Nombre y apellido del profesor" value={name} />
           <input
             autoComplete="address-level3"
@@ -335,11 +374,14 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
   const [query, setQuery] = useState("");
   const [disciplineFilter, setDisciplineFilter] = useState("");
   const [showForm, setShowForm] = useState(false);
+  // El panel de "Mi perfil" del que ya esta anotado. Es la unica puerta para cambiar la foto,
+  // corregir un dato o darse de baja.
+  const [showMine, setShowMine] = useState(false);
 
   async function loadProfessors() {
     const { data: rows, error } = await supabase
       .from("professors")
-      .select("id,name,neighborhood,disciplines,bio,phone,instagram_url")
+      .select("id,name,neighborhood,disciplines,bio,phone,instagram_url,photo_url,latitude,longitude")
       .eq("status", "verified")
       .order("created_at", { ascending: false });
     if (error || !rows) return;
@@ -358,27 +400,62 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [supabase]);
 
-  useEffect(() => {
+  /**
+   * Los perfiles propios, en una funcion y no dentro del efecto: despues de guardar la foto o
+   * darse de baja hay que volver a leerlos, y el panel no puede quedar mostrando el estado
+   * viejo hasta que se recargue la pantalla.
+   */
+  const loadOwn = useCallback(async () => {
     if (!userId) {
       setOwnProfessors([]);
       return;
     }
-    let active = true;
-    supabase
+    const { data: rows, error } = await supabase
       .from("professors")
-      .select("id,name,neighborhood,disciplines,bio,phone,instagram_url,status")
+      .select("id,name,neighborhood,disciplines,bio,phone,instagram_url,photo_url,latitude,longitude,status")
       .eq("owner_id", userId)
-      .order("created_at", { ascending: false })
-      .then(({ data: rows, error }) => {
-        if (!active || error || !rows) return;
-        setOwnProfessors(rows as OwnProfessor[]);
-      });
-    return () => {
-      active = false;
-    };
-  }, [userId, supabase]);
+      .order("created_at", { ascending: false });
+    if (error || !rows) return;
+    setOwnProfessors(rows as OwnProfessor[]);
+  }, [supabase, userId]);
 
+  useEffect(() => {
+    void loadOwn();
+  }, [loadOwn]);
+
+  /** El perfil propio que administra el panel "Mi perfil". */
+  const ownProfile = ownProfessors[0] ?? null;
   const pendingOwn = ownProfessors.filter((professor) => professor.status !== "verified");
+
+  /**
+   * La puerta a lo propio.
+   *
+   * Mismo patron que la tienda del vendedor: cuando ya hay perfil, en lugar de la invitacion a
+   * anotarse aparece el estado real y el boton "Mi perfil" — que es donde se cambia la foto, se
+   * corrigen los datos y se pide la baja.
+   */
+  function renderOwnPanel(professor: OwnProfessor) {
+    if (showMine) {
+      return (
+        <section className="professors-own-panel is-open">
+          <ProfessorProfilePanel onChanged={() => void loadOwn()} professor={professor} userId={userId ?? ""} />
+          <button className="professor-start-card__close" onClick={() => setShowMine(false)} type="button">Cerrar</button>
+        </section>
+      );
+    }
+    return (
+      <section className="professors-own-panel">
+        <span className="professors-own-panel__icon"><GraduationCap size={22} /></span>
+        <div>
+          <strong>{professor.name}</strong>
+          <small>{professorStatusLabels[professor.status] ?? professor.status} · tu perfil de profesor</small>
+        </div>
+        <button className="professors-own-panel__cta" onClick={() => setShowMine(true)} type="button">
+          Mi perfil<ArrowRight size={15} />
+        </button>
+      </section>
+    );
+  }
   // Sugerencias de barrio con datos reales: los que ya usan otros profesores.
   const neighborhoodSuggestions = Array.from(
     new Set(professors.map((professor) => professor.neighborhood).filter(Boolean))
@@ -411,13 +488,23 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
         </section>
       ) : null}
 
-      <ProfessorsRegisterPanel onToggle={() => setShowForm((current) => !current)} open={showForm}>
-        {userId ? (
-          <ProfessorRegisterForm neighborhoods={neighborhoodSuggestions} onRegistered={loadProfessors} userId={userId} />
-        ) : (
-          <p className="professor-register-message">Entra con tu cuenta de Google para anotarte como profesor.</p>
-        )}
-      </ProfessorsRegisterPanel>
+      {/* Quien ya tiene perfil no ve la invitacion a anotarse: ve la puerta a lo suyo. Antes se
+          le ofrecia el alta igual y podia terminar con dos perfiles de la misma persona. */}
+      {ownProfile ? (
+        renderOwnPanel(ownProfile)
+      ) : (
+        <ProfessorsRegisterPanel onToggle={() => setShowForm((current) => !current)} open={showForm}>
+          {userId ? (
+            <ProfessorRegisterForm neighborhoods={neighborhoodSuggestions} onRegistered={loadProfessors} userId={userId} />
+          ) : (
+            <p className="professor-register-message">Entra con tu cuenta de Google para anotarte como profesor.</p>
+          )}
+        </ProfessorsRegisterPanel>
+      )}
+
+      {/* El mapa que el alta promete desde el primer dia ("para aparecer en el mapa"). Solo se
+          dibuja si hay alguien con ubicacion: un mapa vacio no le sirve a nadie. */}
+      <ProfessorsMap professors={professors} />
 
       <section className="professors-directory" aria-label="Directorio de profesores">
         <div className="professors-directory__filters">

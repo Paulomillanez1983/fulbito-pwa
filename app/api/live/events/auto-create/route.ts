@@ -3,10 +3,13 @@ import { canCreateLiveStream, liveStreamInfoFromWatchUrl, normalizeLiveWatchUrl 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { buildOfficialChannelWatchUrl, isLiveStreamProvider, streamProviderLabel } from "@/lib/streaming";
 import { decideStreamSafety, type StreamSafetyInput } from "@/lib/stream-safety";
+import { crearTransmision } from "@/lib/youtube-live";
 import type { LiveStreamEvent, LiveStreamMode, LiveStreamProvider, LiveStreamType, LiveStreamVisibility } from "@/lib/types";
 
 type LiveCreateBody = {
   tournamentId?: string;
+  // Un amistoso no cuelga de un torneo: se identifica solo con su propio id.
+  friendlyMatchId?: string;
   matchId?: string;
   mode?: LiveStreamMode;
   streamType?: LiveStreamType;
@@ -47,7 +50,10 @@ export async function POST(request: NextRequest) {
   }
 
   const tournamentId = String(body.tournamentId || "").trim();
+  const friendlyMatchId = String(body.friendlyMatchId || "").trim();
   const matchId = String(body.matchId || "").trim();
+  // Sin torneo pero con amistoso: ese es el unico caso que no trae partido de fixture.
+  const isFriendlyMatch = !tournamentId && Boolean(friendlyMatchId);
   const mode = validModes.includes(body.mode as LiveStreamMode) ? body.mode as LiveStreamMode : "external_link";
   const streamType = validStreamTypes.includes(body.streamType as LiveStreamType) ? body.streamType as LiveStreamType : "match";
   const requestedProvider: LiveStreamProvider = isLiveStreamProvider(body.streamProvider) ? body.streamProvider : "youtube";
@@ -55,10 +61,17 @@ export async function POST(request: NextRequest) {
   const scheduledStartAt = futureOrNow(body.scheduledStartAt);
   const safety = decideStreamSafety(body.minorSafety, visibility);
 
-  if (!tournamentId) return NextResponse.json({ error: "Falta el torneo." }, { status: 400 });
-  if (!matchId) return NextResponse.json({ error: "Falta el partido." }, { status: 400 });
+  // El camino de torneos sigue pidiendo torneo y partido. Un amistoso reemplaza al torneo.
+  if (!tournamentId && !friendlyMatchId) return NextResponse.json({ error: "Falta el torneo." }, { status: 400 });
+  if (!isFriendlyMatch && !matchId) return NextResponse.json({ error: "Falta el partido." }, { status: 400 });
   if (mode === "official_manual") return NextResponse.json({ error: "El modo oficial manual lo controla Fulbito desde admin." }, { status: 403 });
   if (!safety.allowed) return NextResponse.json({ error: safety.error, safety: safety.values }, { status: 400 });
+
+  // El amistoso tiene que existir. Si el usuario puede transmitirlo lo decide la politica de la tabla.
+  if (isFriendlyMatch) {
+    const { data: friendlyMatch } = await supabase.from("friendly_matches").select("id").eq("id", friendlyMatchId).maybeSingle();
+    if (!friendlyMatch) return NextResponse.json({ error: "No se encontro el amistoso." }, { status: 404 });
+  }
 
   await supabase.from("profiles").upsert({
     id: auth.user.id,
@@ -66,15 +79,22 @@ export async function POST(request: NextRequest) {
     avatar_url: auth.user.user_metadata?.avatar_url ?? null
   });
 
-  const { data: existing } = await supabase
+  /**
+   * El vivo ya creado se busca por partido de torneo o por amistoso.
+   *
+   * En un amistoso alcanza con que exista uno: lo manejan los dos equipos, y dos vivos para el
+   * mismo partido se pisarian en el canal oficial.
+   */
+  const existingBase = supabase
     .from("live_stream_events")
     .select("*")
-    .eq("match_id", matchId)
-    .eq("created_by_user_id", auth.user.id)
     .not("lifecycle_status", "in", "(complete,cancelled,failed)")
     .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .limit(1);
+  const { data: existing } = await (isFriendlyMatch
+    ? existingBase.eq("friendly_match_id", friendlyMatchId)
+    : existingBase.eq("match_id", matchId).eq("created_by_user_id", auth.user.id)
+  ).maybeSingle();
 
   if (existing) {
     return NextResponse.json({
@@ -117,11 +137,43 @@ export async function POST(request: NextRequest) {
 
   const channel = mode === "official_auto" ? eligibility.availableChannels[0] : null;
   const officialProvider = isLiveStreamProvider(channel?.provider) ? channel.provider : "youtube";
-  const watchUrl = mode === "official_auto" ? buildOfficialChannelWatchUrl(officialProvider, channel?.channel_url) : streamInfo?.watchUrl ?? "";
+  let watchUrl = mode === "official_auto" ? buildOfficialChannelWatchUrl(officialProvider, channel?.channel_url) : streamInfo?.watchUrl ?? "";
   const streamProvider = mode === "official_auto" ? officialProvider : streamInfo?.provider ?? requestedProvider;
-  const embedUrl = mode === "official_auto" ? liveStreamInfoFromWatchUrl(watchUrl, streamProvider)?.embedUrl ?? null : streamInfo?.embedUrl ?? null;
+  let embedUrl = mode === "official_auto" ? liveStreamInfoFromWatchUrl(watchUrl, streamProvider)?.embedUrl ?? null : streamInfo?.embedUrl ?? null;
   const title = String(body.title || "").trim() || "Fulbito Live";
   const description = String(body.description || "").trim() || null;
+
+  /**
+   * La transmision oficial se crea de verdad en el canal de Fulbito.
+   *
+   * Antes aca se guardaba un identificador inventado (`mock-broadcast-...`) y nadie quedaba al
+   * aire: la app decia "en vivo" apuntando al canal, pero no creaba nada. Ahora se crea la
+   * transmision y la publicacion queda con su direccion real.
+   *
+   * La clave de ingesta NO se guarda en la fila: se le entrega solo a quien tiene permiso para
+   * transmitir, cuando la pide. Guardarla aca la dejaria al alcance de cualquiera que lea la
+   * tabla.
+   */
+  let transmision: { broadcastId: string; streamId: string; urlDelVivo: string } | null = null;
+  if (mode === "official_auto" && streamProvider === "youtube") {
+    try {
+      // La hora del partido va a la publicacion: YouTube la exige. Si ya paso, el modulo
+      // programa unos minutos despues de ahora.
+      transmision = await crearTransmision({
+        descripcion: description ?? undefined,
+        programadoPara: scheduledStartAt ?? undefined,
+        titulo: title
+      });
+      watchUrl = transmision.urlDelVivo;
+      embedUrl = liveStreamInfoFromWatchUrl(watchUrl, streamProvider)?.embedUrl ?? null;
+    } catch (error) {
+      // Si YouTube no acepta, no se inventa un vivo: se dice por que y listo.
+      return NextResponse.json({
+        error: error instanceof Error ? error.message : "No se pudo crear la transmision en el canal."
+      }, { status: 502 });
+    }
+  }
+
   const now = new Date();
   const scheduled = scheduledStartAt ?? now.toISOString();
   const lifecycleStatus = mode === "external_link"
@@ -133,8 +185,10 @@ export async function POST(request: NextRequest) {
   const { data: event, error: insertError } = await supabase
     .from("live_stream_events")
     .insert({
-      tournament_id: tournamentId,
-      match_id: matchId,
+      // O torneo o amistoso: la fila guarda de donde sale el vivo.
+      tournament_id: tournamentId || null,
+      friendly_match_id: friendlyMatchId || null,
+      match_id: matchId || null,
       created_by_user_id: auth.user.id,
       channel_id: channel?.id ?? null,
       mode,
@@ -146,8 +200,9 @@ export async function POST(request: NextRequest) {
       embed_url: embedUrl,
       youtube_watch_url: streamProvider === "youtube" ? watchUrl : null,
       youtube_embed_url: streamProvider === "youtube" ? embedUrl : null,
-      youtube_broadcast_id: mode === "official_auto" && streamProvider === "youtube" ? `mock-broadcast-${crypto.randomUUID()}` : null,
-      youtube_stream_id: mode === "official_auto" && streamProvider === "youtube" ? `mock-stream-${crypto.randomUUID()}` : null,
+      // Los dos son los reales que devolvio YouTube, o null cuando el vivo es un link externo.
+      youtube_broadcast_id: transmision?.broadcastId ?? null,
+      youtube_stream_id: transmision?.streamId ?? null,
       lifecycle_status: lifecycleStatus,
       visibility: safety.visibility,
       sponsor_name: String(body.sponsorName || "").trim() || null,

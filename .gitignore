@@ -23,3 +23,8 @@ qa-*.png
 qa-*.jpg
 *-LAPTOP-CQ20EVLH.*
 **/*-LAPTOP-CQ20EVLH.*
+
+# Capturas de las mediciones de celular: son el resultado de una prueba, no parte del sitio.
+capturas-movil/
+
+.vercel
