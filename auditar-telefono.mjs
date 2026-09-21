@@ -17,6 +17,8 @@ import { chromium } from "@playwright/test";
 
 const accion = process.argv[2] ?? "ver";
 const argumento = process.argv[3] ?? "";
+// Con --url <texto> se elige otra pestaña del telefono (por ejemplo la de YouTube Studio).
+const filtroUrl = (process.argv.find((a) => a.startsWith("--url=")) ?? "--url=fulbito").replace("--url=", "");
 
 const browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
 const contexts = browser.contexts();
@@ -24,7 +26,7 @@ let pagina = null;
 for (const contexto of contexts) {
   for (const p of contexto.pages()) {
     const url = p.url();
-    if (url.includes("fulbito")) pagina = p;
+    if (url.includes(filtroUrl)) pagina = p;
   }
 }
 if (!pagina) {
@@ -34,10 +36,30 @@ if (!pagina) {
   process.exit(1);
 }
 
+/**
+ * Una pagina que se esta navegando sola (YouTube Studio redirige varias veces al entrar) destruye
+ * el contexto y la lectura falla con "Execution context was destroyed". Se reintenta en vez de
+ * darse por vencido: esperar no alcanza porque la redireccion puede venir despues.
+ */
+async function conReintentos(accion, intentos = 5) {
+  let ultimo;
+  for (let i = 0; i < intentos; i++) {
+    try {
+      return await accion();
+    } catch (error) {
+      ultimo = error;
+      const mensaje = String(error?.message ?? error);
+      if (!/Execution context was destroyed|Target closed|navigat/i.test(mensaje)) throw error;
+      await new Promise((listo) => setTimeout(listo, 2500));
+    }
+  }
+  throw ultimo;
+}
+
 if (accion === "ver") {
   console.log(`pagina: ${pagina.url()}`);
-  console.log(`titulo: ${await pagina.title()}`);
-  const datos = await pagina.evaluate(() => {
+  console.log(`titulo: ${await conReintentos(() => pagina.title())}`);
+  const datos = await conReintentos(() => pagina.evaluate(() => {
     const botones = Array.from(document.querySelectorAll("button, a, [role=button]"))
       .map((el) => (el.textContent ?? "").trim().replace(/\s+/g, " "))
       .filter((t) => t.length > 1 && t.length < 60);
@@ -47,7 +69,7 @@ if (accion === "ver") {
       texto: (document.body.innerText ?? "").slice(0, 2500),
       botones: Array.from(new Set(botones)).slice(0, 60)
     };
-  });
+  }));
   console.log(`alto de la pagina: ${datos.alto} · alto visible: ${datos.ventana}`);
   console.log("\n--- BOTONES ---");
   for (const b of datos.botones) console.log(`  ${b}`);

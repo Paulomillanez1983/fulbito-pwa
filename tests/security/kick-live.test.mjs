@@ -56,6 +56,18 @@ describe("canal de Kick", () => {
     assert.doesNotMatch(callback, /access_token|refresh_token/);
   });
 
+  it("entrega la direccion, la clave y la grafica de Kick para el amistoso", () => {
+    const ruta = read("app/api/live/kick/ingest/route.ts");
+    // Sin sesion no se entrega la clave de nuestro canal.
+    assert.match(ruta, /authError \|\| !auth\.user/);
+    // Un vivo por amistoso: el segundo se reusa en vez de pisar el primero.
+    assert.match(ruta, /eq\("friendly_match_id", friendlyMatchId\)[\s\S]{0,120}stream_provider", "kick"/);
+    // La misma grafica que YouTube (la marca, los escudos, el marcador y la pelota).
+    assert.match(ruta, /grafica: `\$\{origen\}\/overlay\/\$\{friendlyMatchId\}`/);
+    // La politica de la tabla sigue decidiendo quien puede transmitir.
+    assert.match(ruta, /canCreateLiveStream\(/);
+  });
+
   it("la tabla del token no la puede leer ninguna sesion de usuario", () => {
     const migracion = read("supabase/migrations/20260921180000_live_stream_credentials.sql");
     assert.match(migracion, /enable row level security/);

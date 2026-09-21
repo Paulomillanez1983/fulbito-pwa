@@ -189,6 +189,34 @@ async function accessTokenDeKick() {
   return tokens.access_token!;
 }
 
+/**
+ * Direccion y clave guardadas a mano, sin pasar por la API.
+ *
+ * Es el camino corto: se copian una vez del panel de Kick (`dashboard.kick.com/stream`) y **no
+ * rotan**, asi que la app puede repartirlas sin depender de la aplicacion de la API (que exige 2FA
+ * en la cuenta). Si mas adelante se conecta la API, `canalDeKick()` las prefiere: son las oficiales.
+ */
+export async function credencialesGuardadasDeKick() {
+  const supabase = createSupabaseServiceClient();
+  if (!supabase) throw new ErrorDeKick("Falta configurar la clave de servicio de Supabase.");
+  const { data, error } = await supabase
+    .from("live_stream_credentials")
+    .select("stream_url, stream_key")
+    .eq("provider", "kick")
+    .maybeSingle();
+  if (error) throw new ErrorDeKick("No se pudo leer la direccion y la clave de Kick.", error.message);
+  if (!data?.stream_url || !data.stream_key) return null;
+  return { clave: data.stream_key as string, servidor: data.stream_url as string };
+}
+
+/** Deja el canal de Kick listo para transmitir, con lo que haya guardado. */
+export async function datosParaTransmitirEnKick() {
+  const guardadas = await credencialesGuardadasDeKick();
+  if (guardadas) return { ...guardadas, origen: "guardadas" as const, titulo: "" };
+  const canal = await canalDeKick();
+  return { clave: canal.clave, servidor: canal.servidor, origen: "api" as const, titulo: canal.titulo };
+}
+
 export type CanalDeKick = {
   alAire: boolean;
   clave: string;

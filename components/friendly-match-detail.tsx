@@ -190,6 +190,9 @@ export function FriendlyMatchDetail({
   const [consentContact, setConsentContact] = useState("");
   const [consentLink, setConsentLink] = useState("");
   // Vivo oficial del amistoso: cuando existe, la pantalla muestra la direccion y la clave.
+  // La direccion, la clave y la grafica de Kick, cuando se piden.
+  const [kickDatos, setKickDatos] = useState<{ clave: string; grafica: string; servidor: string } | null>(null);
+  const [kickCopiado, setKickCopiado] = useState("");
   const [officialLiveId, setOfficialLiveId] = useState<string | null>(null);
   const [officialLivePending, setOfficialLivePending] = useState(false);
   const isFinal = match.status === "final";
@@ -325,6 +328,51 @@ export function FriendlyMatchDetail({
       setMessage(error instanceof Error ? error.message : "No se pudo guardar el marcador.");
     } finally {
       setPending(false);
+    }
+  }
+
+  /**
+   * Pide la direccion, la clave y la grafica de Kick.
+   *
+   * Kick no tiene el "un toque" de YouTube, pero la direccion y la clave del canal no rotan: con
+   * esto el que transmite las pega en OBS o en una app de encoder y sale por nuestro canal, con la
+   * misma grafica que en YouTube.
+   */
+  async function prepararKick() {
+    setPending(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/live/kick/ingest", {
+        body: JSON.stringify({ friendlyMatchId: match.id, scheduledStartAt: match.scheduled_at ?? undefined }),
+        headers: { "Content-Type": "application/json" },
+        method: "POST"
+      });
+      const resultado = (await response.json().catch(() => ({}))) as {
+        clave?: string;
+        error?: string;
+        grafica?: string;
+        reason?: string;
+        servidor?: string;
+      };
+      if (!response.ok || !resultado.servidor || !resultado.clave) {
+        throw new Error(resultado.error ?? resultado.reason ?? "No se pudo preparar la transmision de Kick.");
+      }
+      setKickDatos({ clave: resultado.clave, grafica: resultado.grafica ?? "", servidor: resultado.servidor });
+      setMessage("Kick listo: pega la direccion y la clave en OBS o en tu app de transmision.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "No se pudo preparar la transmision de Kick.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function copiarDeKick(valor: string, etiqueta: string) {
+    try {
+      await navigator.clipboard.writeText(valor);
+      setKickCopiado(etiqueta);
+      setTimeout(() => setKickCopiado(""), 2000);
+    } catch {
+      setMessage("No se pudo copiar. Copialo a mano.");
     }
   }
 
@@ -608,7 +656,7 @@ export function FriendlyMatchDetail({
               aria-label="Abrir dashboard de Kick para transmitir el amistoso"
               className="friendly-broadcast-action friendly-broadcast-action--kick"
               disabled={!canOperateBroadcast || streamSafetyPending}
-              onClick={() => openBroadcastDashboard(kickStreamDashboardUrl, "Kick Live")}
+              onClick={() => (canOperateBroadcast ? void prepararKick() : openBroadcastDashboard(kickStreamDashboardUrl, "Kick Live"))}
               type="button"
             >
               <KickGlyph />
@@ -628,8 +676,41 @@ export function FriendlyMatchDetail({
               <ExternalLink size={15} />
             </button>
           )}
-        </div>
-        {canManageBroadcastWindow && !officialLiveId ? (
+          </div>
+          {/*
+            Lo que hay que pegar en OBS (o en la app de encoder) para transmitir por Kick a nuestro
+            canal, con la misma grafica que en YouTube. La direccion y la clave no rotan.
+          */}
+          {kickDatos ? (
+            <div className="friendly-broadcast-kick">
+              <strong>Transmitir por Kick</strong>
+              <p>
+                Pegá esto en OBS (o en Streamlabs) como destino. La dirección y la clave son de nuestro canal de
+                Kick, así que el partido sale en Fulbito TV igual que en YouTube.
+              </p>
+              <div className="friendly-broadcast-kick__dato">
+                <small>Dirección</small>
+                <code>{kickDatos.servidor}</code>
+              </div>
+              <div className="friendly-broadcast-kick__dato">
+                <small>Clave</small>
+                <code>{kickDatos.clave}</code>
+              </div>
+              <div className="friendly-broadcast-kick__acciones">
+                <button onClick={() => void copiarDeKick(`${kickDatos.servidor}\n${kickDatos.clave}`, "clave")} type="button">
+                  {kickCopiado === "clave" ? "Copiado" : "Copiar dirección y clave"}
+                </button>
+                <button onClick={() => void copiarDeKick(kickDatos.grafica, "grafica")} type="button">
+                  {kickCopiado === "grafica" ? "Copiada" : "Copiar la gráfica"}
+                </button>
+              </div>
+              <p className="friendly-broadcast-kick__nota">
+                <b>La gráfica:</b> en OBS, Fuentes → Navegador → pegá <code>{kickDatos.grafica}</code> con 1920×1080 y
+                fondo transparente. Ahí van el logo, los escudos, el marcador y la pelota de Fulbito.
+              </p>
+            </div>
+          ) : null}
+          {canManageBroadcastWindow && !officialLiveId ? (
           <button
             aria-label="Transmitir el amistoso en Fulbito TV"
             className="live-fast-path"

@@ -40479,6 +40479,55 @@ button.hero-mode-card:active {
   }
 }
 
+/* --- Transmitir por Kick: direccion, clave y grafica ------------------------------
+   Kick no tiene el "un toque" de YouTube, asi que se muestran los datos para pegar en OBS o en
+   una app de encoder. Se usan los mismos tonos que el resto de la consola. */
+.friendly-broadcast-kick {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 14px;
+  border: 1px solid rgba(83, 252, 24, .38);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(83, 252, 24, .08), rgba(10, 15, 26, .72));
+}
+
+.friendly-broadcast-kick > strong { color: #b8ff9a; font-size: .95rem; letter-spacing: .02em; }
+.friendly-broadcast-kick > p { color: var(--muted); font-size: .84rem; line-height: 1.4; margin: 0; }
+
+.friendly-broadcast-kick__dato { display: grid; gap: 3px; }
+.friendly-broadcast-kick__dato small { color: var(--muted); font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; }
+
+.friendly-broadcast-kick__dato code {
+  /* Rutas largas: que corten en vez de desbordar el panel. */
+  overflow-wrap: anywhere;
+  padding: 7px 9px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 9px;
+  background: rgba(4, 8, 14, .7);
+  color: var(--ink);
+  font-size: .84rem;
+}
+
+.friendly-broadcast-kick__acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.friendly-broadcast-kick__acciones button {
+  /* 44px de alto: el minimo comodo con el dedo. */
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid rgba(83, 252, 24, .5);
+  border-radius: 11px;
+  background: rgba(83, 252, 24, .12);
+  color: #d7ffc7;
+  font-weight: 700;
+  font-size: .86rem;
+}
+
+.friendly-broadcast-kick__acciones button:active { transform: scale(.98); }
+
+.friendly-broadcast-kick__nota { color: var(--muted); font-size: .8rem; line-height: 1.45; margin: 0; }
+.friendly-broadcast-kick__nota code { overflow-wrap: anywhere; color: #b8ff9a; }
+
 /* --- El encabezado decorativo del arranque no va en el telefono -------------------
    Es la filita con "Fixture / Tabla / Canchas" arriba a la derecha del panel: no esta
    en la maqueta, come alto de pantalla y en un telefono sus tres etiquetas quedaban en
