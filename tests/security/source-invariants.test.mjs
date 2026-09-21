@@ -148,7 +148,9 @@ describe("session persistence routing", () => {
     assert.match(gate, /Abrir Fulbito en Chrome/);
     assert.match(gate, /Abr[ií] Fulbito en tu navegador para continuar de forma segura con Google/);
     assert.match(gate, /Copiar enlace/);
-    assert.match(externalBrowser, /package=com\.android\.chrome/);
+    // El respaldo de /open-external sigue abriendo Chrome. El paquete quedo como argumento al
+    // generalizar el constructor, para poder pedir tambien la app de YouTube cuando corresponde.
+    assert.match(externalBrowser, /buildAndroidChromeIntentUrl\(targetUrl: string\)[\s\S]{0,90}com\.android\.chrome/);
     assert.match(start, /sanitizeInternalNext/);
     assert.match(callback, /exchangeCodeForSession\(code\)/);
     assert.match(callback, /sanitizeInternalNext/);

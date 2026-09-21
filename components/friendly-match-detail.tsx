@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import { BadgeCheck, CalendarDays, ExternalLink, MapPinned, RadioTower, Share2, ShieldCheck } from "lucide-react";
 import type { AppRole, ArenaPlayer, ArenaTeam, ArenaTeamFormation, FriendlyMatch } from "@/lib/types";
+import { buildAndroidAppIntentUrl } from "@/lib/external-browser";
 import { fulbitoKickChannelUrl, fulbitoYouTubeLiveUrl as fulbitoLiveWatchUrl } from "@/lib/live-channels";
 import { LiveScoreControl } from "@/components/live-score-control";
 import { LiveStreamPanel } from "@/components/live-stream-panel";
@@ -14,8 +15,25 @@ import { liveWindowLeadMs, liveWindowTailMs } from "@/lib/live-score";
 
 // La direccion del canal vive en lib/live-channels.ts
 // (el canal de Kick tambien viene del modulo)
-const youtubeStudioUrl = "https://studio.youtube.com/";
 const kickStreamDashboardUrl = "https://dashboard.kick.com/channel/stream";
+
+/**
+ * Abrir el enlace en la app del telefono y, si no esta, en el navegador.
+ *
+ * Cual elegir no es una opinion: se probo en el telefono, direccion por direccion.
+ *
+ * - **YouTube comun** (`com.google.android.youtube`): es la que tiene casi todo el mundo. Reconoce
+ *   las direcciones del canal (`youtube.com/@canal/...`). NO reconoce el panel de Studio
+ *   (`studio.youtube.com` ni `youtube.com/live_dashboard`): esas las abre el navegador, y peor
+ *   todavia, `youtube.com/studio` la interpreta como un canal llamado "studio". Por eso el boton
+ *   apunta a la pagina del canal y no al panel.
+ * - **YouTube Studio** (`com.google.android.apps.youtube.creator`): si reconoce
+ *   `studio.youtube.com`, pero la mayoria de la gente no la tiene instalada.
+ * - **Kick** (`com.kick.streaming`): no acepta enlaces web (ni `kick.com` ni
+ *   `dashboard.kick.com`), asi que Kick sigue abriendo en el navegador. Pedirle al sistema una app
+ *   que no reconoce la direccion no abriria nada.
+ */
+const youtubeAppAndroid = "com.google.android.youtube";
 
 type FriendlyMatchDetailProps = {
   effectiveRoles: AppRole[];
@@ -205,9 +223,12 @@ export function FriendlyMatchDetail({
   );
   const canManageBroadcastWindow = canManage && broadcastEnabled;
   const canOperateBroadcast = canManageBroadcastWindow && (minorDeclaration === "yes" ? minorFlowApproved : streamSafetyReady);
-  const youtubeBroadcastHref = canOperateBroadcast ? youtubeStudioUrl : fulbitoLiveWatchUrl;
+  // El canal, en la app que casi todos tienen. El panel de Studio no se puede abrir desde la app
+  // comun (ver el comentario de `youtubeAppAndroid`), asi que el boton lleva al canal y el vivo
+  // queda a la vista; la direccion y la clave para transmitir ya estan en este panel.
+  const youtubeBroadcastHref = fulbitoLiveWatchUrl;
   const kickBroadcastHref = canOperateBroadcast ? kickStreamDashboardUrl : fulbitoKickChannelUrl;
-  const youtubeBroadcastLabel = canOperateBroadcast ? "YouTube Studio" : "Ver YouTube";
+  const youtubeBroadcastLabel = canOperateBroadcast ? "YouTube" : "Ver YouTube";
   const kickBroadcastLabel = canOperateBroadcast ? "Kick Live" : "Ver Kick";
   const homePlayers = players.filter((player) => player.team_id === match.home_team_id);
   const awayPlayers = match.away_team_id ? players.filter((player) => player.team_id === match.away_team_id) : [];
@@ -307,7 +328,7 @@ export function FriendlyMatchDetail({
     }
   }
 
-  async function openBroadcastDashboard(url: string, label: string) {
+  async function openBroadcastDashboard(url: string, label: string, appAndroid?: string) {
     if (!userId) return setMessage("Entra con Google para transmitir.");
     if (!streamSafetyReady) return setMessage("Completa la seguridad del vivo antes de abrir la transmision.");
     setStreamSafetyPending(true);
@@ -351,7 +372,14 @@ export function FriendlyMatchDetail({
         declared_at: new Date().toISOString()
       }, { onConflict: "friendly_match_id" });
       if (error) throw error;
-      window.open(url, "_blank", "noopener,noreferrer");
+      /**
+       * En Android, si se indico una app, se le pide esa primero y Android cae en la web sola
+       * cuando no esta instalada. Es el mismo comportamiento para todos los usuarios: no hay
+       * nada que configurar por persona.
+       */
+      const enAndroid = typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
+      const destino = enAndroid && appAndroid ? buildAndroidAppIntentUrl(url, appAndroid) : url;
+      window.open(destino, "_blank", "noopener,noreferrer");
       setMessage(`${label} abierto con declaracion de seguridad guardada.`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "No se pudo guardar la seguridad del vivo.");
@@ -466,7 +494,7 @@ export function FriendlyMatchDetail({
           ? minorDeclaration === "yes" && !minorFlowApproved
             ? "Con menores, primero envia el link de autorizacion y espera aprobacion admin. YouTube/Kick se habilitan despues."
             : streamSafetyReady
-            ? "Abri Studio o Kick Live para transmitir. Fulbito queda abierto para marcador y resultado."
+            ? "Pega la direccion y la clave en Larix, o abri YouTube y transmiti desde ahi. Fulbito queda abierto para marcador y resultado."
             : "Antes de abrir el vivo, confirma si hay menores y quien es el adulto responsable."
           : "El partido esta en ventana de vivo. Abri el canal oficial para verlo."
         : broadcastNotStarted
@@ -478,7 +506,7 @@ export function FriendlyMatchDetail({
         : "Modo menores: requiere link de autorizacion y aprobacion admin antes de abrir el vivo."
     : minorDeclaration === "no"
       ? "Declaraste que no hay menores identificables en este amistoso."
-      : "Elegí una declaracion para habilitar YouTube Studio o Kick Live.";
+      : "Elegí una declaracion para habilitar YouTube o Kick Live.";
 
   return (
     <section className="friendly-match-detail-console" aria-label="Detalle del amistoso">
@@ -552,10 +580,10 @@ export function FriendlyMatchDetail({
         <div className="friendly-broadcast-actions friendly-broadcast-actions--split" aria-label={canOperateBroadcast ? "Acciones para transmitir el amistoso" : "Canales para ver el amistoso"}>
           {canManageBroadcastWindow ? (
             <button
-              aria-label="Abrir YouTube Studio para transmitir el amistoso"
+              aria-label="Abrir YouTube en la app del telefono para seguir el amistoso"
               className="friendly-broadcast-action friendly-broadcast-action--youtube"
               disabled={!canOperateBroadcast || streamSafetyPending}
-              onClick={() => openBroadcastDashboard(youtubeStudioUrl, "YouTube Studio")}
+              onClick={() => openBroadcastDashboard(fulbitoLiveWatchUrl, "YouTube", youtubeAppAndroid)}
               type="button"
             >
               <YouTubeGlyph />

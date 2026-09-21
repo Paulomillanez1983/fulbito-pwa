@@ -8,7 +8,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test:security": "node --test tests/security/source-invariants.test.mjs tests/security/browser-auth-routing.test.mjs tests/security/email-delivery.test.mjs tests/security/push-notifications.test.mjs tests/security/professor-location.test.mjs tests/security/home-mode-cards.test.mjs tests/security/bottom-tabbar.test.mjs tests/security/stores.test.mjs tests/security/youtube-live-api.test.mjs tests/security/link-preview-and-install.test.mjs tests/security/professor-profile.test.mjs tests/security/home-and-draw-ui.test.mjs tests/security/live-score-lock.test.mjs tests/security/live-overlay-graphics.test.mjs tests/security/friendly-watch-link.test.mjs",
+    "test:security": "node --test tests/security/source-invariants.test.mjs tests/security/browser-auth-routing.test.mjs tests/security/email-delivery.test.mjs tests/security/push-notifications.test.mjs tests/security/professor-location.test.mjs tests/security/home-mode-cards.test.mjs tests/security/bottom-tabbar.test.mjs tests/security/stores.test.mjs tests/security/youtube-live-api.test.mjs tests/security/link-preview-and-install.test.mjs tests/security/professor-profile.test.mjs tests/security/home-and-draw-ui.test.mjs tests/security/live-score-lock.test.mjs tests/security/live-overlay-graphics.test.mjs tests/security/friendly-watch-link.test.mjs tests/security/app-links.test.mjs",
     "test:e2e": "playwright test",
     "test:e2e:mobile": "playwright test --project=mobile-chrome",
     "qa:check": "npm run typecheck && npm run test:security && npm run test:e2e"
