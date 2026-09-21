@@ -56,6 +56,15 @@ describe("canal de Kick", () => {
     assert.doesNotMatch(callback, /access_token|refresh_token/);
   });
 
+  it("la direccion de vuelta que se pide es la que existe", () => {
+    // `kickRedirectUri()` arma `.../api/live/kick/callback` (es la registrada en la aplicacion de
+    // Kick). Esa ruta tiene que existir: sin ella, el que autoriza el canal termina en un 404.
+    const modulo = read("lib/kick-live.ts");
+    assert.match(modulo, /\/api\/live\/kick\/callback`/);
+    const alias = read("app/api/live/kick/callback/route.ts");
+    assert.match(alias, /export \{ GET \} from "\.\.\/oauth\/callback\/route"/);
+  });
+
   it("entrega la direccion, la clave y la grafica de Kick para el amistoso", () => {
     const ruta = read("app/api/live/kick/ingest/route.ts");
     // Sin sesion no se entrega la clave de nuestro canal.

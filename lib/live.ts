@@ -125,8 +125,11 @@ export async function canCreateLiveStream({
       tournament_id: null,
       can_use_external_link: true,
       can_use_official_auto: true,
-      max_streams_per_day: 1,
-      max_streams_per_week: 3,
+      // Un dia de futbol amateur tiene mas de un partido: con 1 por dia, el organizador que
+      // transmite dos amistosos seguidos se queda afuera del segundo. El tope existe para frenar
+      // el abuso, no para frenar un dia normal de cancha.
+      max_streams_per_day: 4,
+      max_streams_per_week: 10,
       allowed_stream_types: ["match", "final", "draw", "training", "press", "other"],
       // Sin lista de canales: le sirve cualquier canal oficial activo.
       allowed_channel_ids: [],
