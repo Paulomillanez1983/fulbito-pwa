@@ -6,7 +6,7 @@ import { Check, Copy, ExternalLink, LoaderCircle, RadioTower, RefreshCw, X } fro
 /**
  * Pantalla del que va a transmitir un partido.
  *
- * Muestra lo unico que necesita para salir al aire con una app gratuita (Larix, OBS): la
+ * Muestra lo unico que necesita para salir al aire con una app gratuita (Streamlabs, OBS): la
  * direccion y la clave, con un boton que las copia en un toque. El video va del telefono
  * directo al canal de Fulbito: no pasa por nosotros, asi que no cuesta transferencia.
  *
@@ -49,16 +49,17 @@ const estadoTexto: Record<Estado, { clase: string; detalle: string; titulo: stri
 };
 
 /**
- * Los pasos, con la verdad sobre las apps gratuitas.
+ * Los pasos, con la app que conviene de verdad.
  *
- * Decir "Larix es gratis" a secas no alcanza: la version gratuita **corta la transmision a los 60
- * minutos** (30 limpios + 30 con un aviso encima, segun el fabricante) y deja marca de agua. Un
- * partido dura mas que eso, asi que el que va a transmitir tiene que saberlo ANTES de empezar, no
- * cuando se le corta el segundo tiempo. Desde una computadora, OBS es gratis y sin limites.
+ * Se recomienda **Streamlabs** y no Larix porque la version gratuita de Larix **corta la
+ * transmision a los 60 minutos** (30 limpios + 30 con un aviso encima, segun el fabricante) y deja
+ * marca de agua, y un partido dura mas que eso. De Streamlabs, su propia web dice que es gratis
+ * "to one platform ... as much as you like" y acepta un destino RTMP propio; hay reseñas de
+ * transmisiones de 10 horas desde el telefono. Larix y OBS quedan como alternativas.
  */
 const pasos = [
-  "Instalá una app de transmisión en el teléfono: Larix o Prism (gratis). Ojo: la versión gratis de Larix corta a los 60 minutos y las dos agregan una marca de agua.",
-  "Tocá \"Copiar\" acá y pegá la dirección y la clave en esa app.",
+  "Instalá Streamlabs (gratis y sin límite de tiempo; también sirve Larix u OBS en la computadora).",
+  "Tocá \"Copiar\" acá y pegá la dirección y la clave en la app, como destino RTMP.",
   "Tocá transmitir. Acá va a decir \"Estás al aire\"."
 ];
 
@@ -187,8 +188,8 @@ export function LiveStreamPanel({
           <ol className="live-stream-panel__pasos">
             {pasos.map((paso) => <li key={paso}>{paso}</li>)}
           </ol>
-          <a className="live-stream-panel__instalar" href="https://play.google.com/store/apps/details?id=com.wmspanel.larix_broadcaster" rel="noreferrer" target="_blank">
-            <ExternalLink size={15} />Instalar Larix Broadcaster
+          <a className="live-stream-panel__instalar" href="https://play.google.com/store/apps/details?id=com.streamlabs" rel="noreferrer" target="_blank">
+            <ExternalLink size={15} />Instalar Streamlabs (gratis)
           </a>
           <p className="live-stream-panel__nota">
             La dirección y la clave son de este partido. La app las guarda: la próxima vez es abrir y tocar transmitir.{" "}

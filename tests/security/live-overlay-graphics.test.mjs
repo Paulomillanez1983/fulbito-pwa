@@ -129,6 +129,17 @@ describe("grafica de transmision de Fulbito TV", () => {
     assert.match(read("components/friendly-match-detail.tsx"), /eventId=\{officialLiveId\}\r?\n\s*matchId=\{match\.id\}/);
   });
 
+  it("recomienda una app de transmision que no se corte a la mitad del partido", () => {
+    // La version gratuita de Larix corta a los 60 minutos (30 limpios + 30 con aviso encima) y
+    // deja marca de agua, segun el propio fabricante. Un partido dura mas que eso, asi que la app
+    // recomienda Streamlabs (gratis, a un destino, con destino RTMP propio) y deja Larix como
+    // alternativa. La pantalla tambien tiene que poder abrirse en la app elegida.
+    const panel = read("components/live-stream-panel.tsx");
+    assert.match(panel, /play\.google\.com\/store\/apps\/details\?id=com\.streamlabs/);
+    assert.match(panel, /sin límite de tiempo/);
+    assert.match(panel, /destino RTMP/);
+  });
+
   it("el marcador de la grafica nunca muestra un numero raro", () => {
     assert.equal(overlayScore(null), 0);
     assert.equal(overlayScore(undefined), 0);
