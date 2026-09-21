@@ -12,7 +12,18 @@ import type { LiveStreamChannel } from "@/lib/types";
  * app nunca apunte a la nada.
  */
 
-export const fulbitoYouTubeChannelUrl = "https://www.youtube.com/@FulbitoLIVE";
+/**
+ * El canal de YouTube donde Fulbito transmite de verdad.
+ *
+ * Es `@fulbitolatam` ("Fulbito LATAM"): el unico canal que administra la cuenta de Fulbito, el
+ * que autorizo el permiso de transmision y el que ya estaba cargado en la tabla `live_channels`.
+ *
+ * Antes apuntaba a `@FulbitoLIVE` ("Fulbito TV"), **otro canal que la cuenta de Fulbito no
+ * administra**: el vivo salia por un lado y el boton de suscribirse mandaba al otro, que es
+ * justo donde se pierde la monetizacion. "Fulbito TV" sigue siendo el nombre del producto en
+ * pantalla y en la grafica; lo que cambio es a donde lleva.
+ */
+export const fulbitoYouTubeChannelUrl = "https://www.youtube.com/@fulbitolatam";
 
 /** Con `sub_confirmation=1` YouTube ofrece la campanita al entrar: es la via de monetizacion. */
 export const fulbitoYouTubeSubscribeUrl = `${fulbitoYouTubeChannelUrl}?sub_confirmation=1`;

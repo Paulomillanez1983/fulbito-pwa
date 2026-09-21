@@ -15,7 +15,7 @@ function read(path) {
 const kickoff = new Date("2026-09-21T23:00:00.000Z").getTime();
 const scheduledAt = new Date(kickoff).toISOString();
 const minute = 60 * 1000;
-const channelUrl = "https://www.youtube.com/@FulbitoLIVE/live";
+const channelUrl = "https://www.youtube.com/@fulbitolatam/live";
 const streamUrl = "https://www.youtube.com/watch?v=amistoso123";
 
 function plan(overrides = {}) {

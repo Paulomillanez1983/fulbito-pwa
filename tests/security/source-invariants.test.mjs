@@ -459,7 +459,8 @@ describe("component maintainability boundaries", () => {
     assert.match(player, /\/assets\/fulbito-live-channel-logo\.jpg/);
     // La direccion del canal vive en `lib/live-channels.ts`: aca se comprueba que la use.
     assert.match(panel, /from "@\/lib\/live-channels"/);
-    assert.match(read("lib/live-channels.ts"), /https:\/\/www\.youtube\.com\/@FulbitoLIVE/);
+    // El canal oficial es el que administra la cuenta que transmite.
+    assert.match(read("lib/live-channels.ts"), /https:\/\/www\.youtube\.com\/@fulbitolatam/);
     assert.match(panel, /\/assets\/fulbito-live-channel-logo\.jpg/);
     assert.match(arena, /dynamic\(\(\) => import\("@\/components\/match-replay-panel"\)/);
     assert.doesNotMatch(arena, /from "@\/components\/match-replay-panel"/);

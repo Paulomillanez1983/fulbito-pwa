@@ -80,7 +80,13 @@ describe("sorteo: el panel explica en que estado esta y que falta", () => {
     // Estaban copiadas en cuatro componentes. Una direccion vieja en cualquiera de esos lugares
     // se lleva puesta la monetizacion: es a donde entra la gente para mirar y suscribirse.
     const canales = read("lib/live-channels.ts");
-    assert.match(canales, /export const fulbitoYouTubeChannelUrl = "https:\/\/www\.youtube\.com\/@FulbitoLIVE";/);
+    // El canal de YouTube tiene que ser el que transmite de verdad: el que administra la cuenta
+    // de Fulbito y autorizo el permiso. Con `@FulbitoLIVE` el vivo salia por un canal y el boton
+    // de suscribirse mandaba a otro, que es justo donde se pierde la monetizacion.
+    assert.match(canales, /export const fulbitoYouTubeChannelUrl = "https:\/\/www\.youtube\.com\/@fulbitolatam";/);
+    // Solo se vigila la linea de la constante: el comentario de arriba si puede nombrar el
+    // canal viejo para explicar por que se cambio.
+    assert.doesNotMatch(canales, /fulbitoYouTubeChannelUrl = "[^"]*@FulbitoLIVE/);
     assert.match(canales, /export const fulbitoKickChannelUrl = "https:\/\/kick\.com\/fulbitolatam";/);
     assert.match(canales, /export function officialChannelsFrom\(channels: LiveStreamChannel\[\] \| null \| undefined\): OfficialChannel\[\] \{/);
     assert.match(canales, /export function officialWatchUrl\(channels: LiveStreamChannel\[\] \| null \| undefined\) \{/);

@@ -1,3 +1,4 @@
+import { fulbitoKickChannelUrl, fulbitoYouTubeLiveUrl } from "@/lib/live-channels";
 import type { LiveStreamEvent, LiveStreamProvider } from "@/lib/types";
 import { parseYouTubeUrl } from "@/lib/youtube";
 
@@ -115,7 +116,8 @@ export function getLiveEventEmbedUrl(event?: LiveStreamEvent | null) {
 
 export function buildOfficialChannelWatchUrl(provider: LiveStreamProvider | string | null | undefined, channelUrl?: string | null) {
   const base = safeUrl(channelUrl);
-  if (!base) return provider === "kick" ? "https://kick.com/fulbitolatam" : "https://www.youtube.com/@FulbitoLIVE/live";
+  // Sin canal cargado se cae a los canales oficiales: una sola fuente para las direcciones.
+  if (!base) return provider === "kick" ? fulbitoKickChannelUrl : fulbitoYouTubeLiveUrl;
   if (provider === "youtube") return `${base.replace(/\/$/, "")}/live`;
   return base;
 }
