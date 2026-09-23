@@ -48,7 +48,7 @@ import { VenuesScreen } from "@/components/venues-screen";
 import { ProfessorsScreen } from "@/components/professors-screen";
 import { StoresScreen } from "@/components/stores-screen";
 import { hasAllowedAdminAccess } from "@/lib/admin-access";
-import { useTeamPlayerInviteHref } from "@/lib/use-team-player-invite";
+import { buildPositionInviteHref, useTeamPlayerInviteHref } from "@/lib/use-team-player-invite";
 import { cupTierCatalog, formatLabels, type CupTier } from "@/lib/cup-tier-catalog";
 import { buildSimulatedDrawTeams, DrawBolillero3D, findDrawDestination, resolveDrawDurationSeconds, resolveDrawRoundLabel, type DrawReveal } from "@/components/draw-bolillero";
 import { buildTournamentDraw, type DrawResult } from "@/lib/draw";
@@ -2902,6 +2902,7 @@ function TeamFormationManager({
   onUseBenchPlayer,
   pendingSwapSlotIndex,
   players,
+  positionInviteHref,
   rosterRule,
   saveState,
   selectedSlotIndex,
@@ -2925,6 +2926,7 @@ function TeamFormationManager({
   onUseBenchPlayer?: (playerId: string) => void;
   pendingSwapSlotIndex?: number | null;
   players: ArenaPlayer[];
+  positionInviteHref?: (position: string) => string;
   rosterRule: ReturnType<typeof getRosterRule>;
   saveState: string;
   selectedSlotIndex: number;
@@ -2942,6 +2944,15 @@ function TeamFormationManager({
   const showFormationTools = activePanel === "formation";
   const showBenchTools = activePanel === "bench";
   const showInviteTools = activePanel === "invite";
+  /*
+    Los puestos que esta formacion pide de verdad, sin repetir: son los que se pueden ofrecer en el
+    aviso. Uno por puesto y no un enlace suelto, porque la vista previa de WhatsApp la elige el
+    rastreador leyendo la direccion: un aviso generico se pierde, y ofrecerle a alguien el puesto que
+    ya juega es lo que hace que conteste.
+  */
+  const puestosQuePideLaFormacion = Array.from(
+    new Set(slots.map((slot) => positionLabels[slot.label] ?? slot.label).filter(Boolean))
+  );
 
   async function deletePlayer(playerId: string) {
     setDeletingId(playerId);
@@ -3076,6 +3087,16 @@ function TeamFormationManager({
               {rosterFull ? "Plantel completo" : inviteUnavailableReason}
             </button>
           )}
+          {!rosterFull && positionInviteHref && puestosQuePideLaFormacion.length ? (
+            <div className="team-invite-actions">
+              {puestosQuePideLaFormacion.map((position) => (
+                <a href={positionInviteHref(position)} key={position} rel="noreferrer" target="_blank">
+                  <UserCheck size={17} />
+                  Busco {position.toLowerCase()}
+                </a>
+              ))}
+            </div>
+          ) : null}
         </section>
       ) : null}
 
@@ -4336,6 +4357,36 @@ export function ArenaExperience({
     tournamentName: data.activeTournament?.name ?? "",
     tournamentSlug: data.activeTournament?.slug ?? ""
   });
+  /*
+    El mismo aviso del plantel, pero con el puesto en la direccion. No es decoracion: WhatsApp elige
+    la imagen leyendo la URL, asi que sin `&puesto=` el arquero recibe la tarjeta generica de la marca
+    en vez de la del arquero. Si al equipo todavia le falta inscribirse en la copa el enlace no se
+    arma, igual que el enlace general.
+  */
+  const puestoInviteHref = useCallback(
+    (position: string) =>
+      selectedTeamNeedsTournamentEnrollment
+        ? ""
+        : buildPositionInviteHref({
+            origin,
+            position,
+            teamCode: selectedTeam?.slug || selectedTeam?.id || "",
+            teamName: selectedTeam?.name ?? "",
+            teamProActive: selectedTeamProActive,
+            tournamentName: data.activeTournament?.name ?? "",
+            tournamentSlug: data.activeTournament?.slug ?? ""
+          }),
+    [
+      data.activeTournament?.name,
+      data.activeTournament?.slug,
+      origin,
+      selectedTeam?.id,
+      selectedTeam?.name,
+      selectedTeam?.slug,
+      selectedTeamNeedsTournamentEnrollment,
+      selectedTeamProActive
+    ]
+  );
   const inviteUnavailableReason = selectedTeamNeedsTournamentEnrollment
     ? "Primero inscribi el equipo"
     : "Preparando enlace";
@@ -5594,6 +5645,7 @@ export function ArenaExperience({
             onUseBenchPlayer={useBenchPlayerForPendingSwap}
             pendingSwapSlotIndex={pendingSwapSlotIndex}
             players={selectedPlayers}
+            positionInviteHref={puestoInviteHref}
             rosterRule={rosterRule}
             saveState={formationSaveState}
             selectedSlotIndex={selectedSlotIndex}
