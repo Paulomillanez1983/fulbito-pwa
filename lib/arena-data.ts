@@ -387,6 +387,40 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
     const supportMessages = ((supportMessagesResult.data ?? []) as SupportMessage[])
       .filter((message) => supportTicketIds.has(message.ticket_id));
 
+    /*
+      ── Filtro de vencimiento de Equipo Pro ──────────────────────────────────────────────────
+
+      Lo que se genero con el plan -- el escudo del club y las fotos de los jugadores -- deja de
+      MOSTRARSE cuando el plan no esta activo, sin borrar nada: los archivos siguen en el deposito y
+      al reactivar el plan vuelven a verse solos, sin que nadie los suba de nuevo.
+
+      Se aplica ACA, en el armado de los datos, y no en cada pantalla. Un solo lugar decide y todas
+      las vistas -- plantel, cancha, carta, encabezado del club, compartir -- respetan lo mismo. Si
+      viviera en la presentacion habria que acordarse en cada lugar nuevo, y el dia que se olvide uno
+      el club vencido seguiria mostrando lo que no paga.
+    */
+    const entitlements = (entitlementsResult.data ?? []) as AccountEntitlement[];
+    const equiposConPro = new Set(
+      entitlements
+        .filter((item) => item.plan_code === "team_pro" && item.target_type === "team" && item.target_id)
+        .filter((item) => !item.expires_at || new Date(item.expires_at).getTime() > Date.now())
+        .map((item) => item.target_id as string)
+    );
+    const ocultarMedios = <T extends { id?: string | null }>(entidad: T): T =>
+      ({
+        ...entidad,
+        avatar_url: null,
+        badge_card_url: null,
+        badge_icon_url: null,
+        badge_url: null,
+        card_photo_url: null,
+        photo_url: null
+      }) as unknown as T;
+    const equiposVisibles = teams.map((equipo) => (equiposConPro.has(equipo.id) ? equipo : ocultarMedios(equipo)));
+    const jugadoresVisibles = players.map((jugador) =>
+      jugador.team_id && equiposConPro.has(jugador.team_id) ? jugador : ocultarMedios(jugador)
+    );
+
     return {
       source: "supabase",
       configured: true,
@@ -403,8 +437,8 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
       tournamentTeams: tournamentTeamRows,
       teamFormations,
       venues,
-      teams,
-      players,
+      teams: equiposVisibles,
+      players: jugadoresVisibles,
       matches,
       friendlyMatches,
       standings: computeStandings(standingsTeams, standingsMatches),
@@ -413,7 +447,7 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
       supportTickets,
       supportMessages,
       legalAcceptances: (legalAcceptancesResult.data ?? []) as LegalAcceptance[],
-      entitlements: (entitlementsResult.data ?? []) as AccountEntitlement[],
+      entitlements,
       billingPlans: (billingPlansResult.data ?? []) as BillingPlanSetting[],
       billingPromotions: (billingPromotionsResult.data ?? []) as BillingPromotion[],
       userNotifications: (userNotificationsResult.data ?? []) as UserNotification[],

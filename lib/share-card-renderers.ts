@@ -78,6 +78,8 @@ function playerPositionCode(player: ArenaPlayer) {
   if (position.includes("def")) return "DEF";
   if (position.includes("vol") || position.includes("med")) return "MED";
   if (position.includes("del") || position.includes("ata")) return "DEL";
+  // El pivot es un puesto propio del futbol 5 y caia en el generico "JUG", que no dice nada.
+  if (position.includes("piv")) return "PIV";
   return "JUG";
 }
 
@@ -440,124 +442,203 @@ export async function createVenueRegistrationShareFile() {
   return new File([blob], venueRegistrationShareFileName(), { type: blob.type || "image/webp" });
 }
 
+/**
+ * Dibuja la carta del jugador: la FOTO al mando, el OVR en un disco dorado y el borde
+ * iridiscente de las versiones "de coleccion".
+ *
+ * Decisiones de diseno, y por que:
+ *
+ *  - **La foto manda.** Ocupa la parte de arriba de lado a lado, sin ventana: es lo primero que
+ *    mira el ojo y lo que hace que la carta sea DE ESA persona y no una ficha generica.
+ *  - **El OVR va en un disco dorado montado sobre el borde** entre la foto y los datos. El numero
+ *    es el dato que se presume al compartir, asi que tiene peso propio y no compite con nada.
+ *  - **El velo es lo unico que hace legible el conjunto.** La foto se funde con la franja de datos
+ *    con un degradado, nunca con un corte seco: si no, la carta se ve armada en dos pedazos.
+ *  - **Formato vertical 5:7 (900x1260).** Entra completo en un estado de WhatsApp y en una
+ *    historia, que es donde estas cartas se comparten de verdad.
+ *  - **Legible en miniatura.** El OVR y el nombre sobreviven a una reduccion fuerte; las barras de
+ *    atributos se pueden perder sin que la carta deje de entenderse. Por eso el orden de la
+ *    jerarquia es foto > OVR > nombre > atributos.
+ *  - **El borde iridiscente senala jerarquia**, como el color en una carta coleccionable.
+ *  - **Funciona con y sin recorte de fondo.** Las fotos viejas del equipo son JPG sin transparencia:
+ *    la foto se dibuja en modo "cubrir", asi que una foto recortada queda flotando sobre la carta y
+ *    una foto con fondo queda integrada por el velo. Nunca se rompe.
+ */
 export async function createPlayerCardShareFile(player: ArenaPlayer, team?: ArenaTeam) {
+  const ANCHO = 900;
+  const ALTO = 1260;
+  const ALTO_FOTO = 812;
+  const MARGEN = 74;
+
   const canvas = document.createElement("canvas");
-  canvas.width = 900;
-  canvas.height = 1260;
+  canvas.width = ANCHO;
+  canvas.height = ALTO;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("No se pudo preparar la carta.");
 
   const rating = getPlayerRating(player, team);
   const status = getPlayerStatus(player);
   const positionCode = playerPositionCode(player);
-  const portraitUrl = playerCardImage(player);
-  const badgeUrl = teamBadgeCardImage(team);
-  const [portrait, badge] = await Promise.all([loadCanvasImage(portraitUrl), loadCanvasImage(badgeUrl)]);
-
-  const accent = status === "Suspendido" ? "#ff6b84" : "#ffd95a";
   const traitTitle = playerTraitTitle(player, team);
-  const bg = ctx.createLinearGradient(0, 0, 900, 1260);
-  bg.addColorStop(0, "#101820");
-  bg.addColorStop(.5, "#071018");
-  bg.addColorStop(1, "#03060b");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 900, 1260);
+  const [portrait, badge] = await Promise.all([
+    loadCanvasImage(playerCardImage(player)),
+    loadCanvasImage(teamBadgeCardImage(team))
+  ]);
 
-  const glow = ctx.createRadialGradient(450, 130, 20, 450, 130, 430);
-  glow.addColorStop(0, `${accent}66`);
-  glow.addColorStop(1, "rgba(255,217,90,0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, 900, 620);
+  const acento = status === "Suspendido" ? "#ff6b84" : "#f0c14b";
 
-  ctx.globalAlpha = .36;
-  ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = 2;
-  for (let x = -220; x < 920; x += 48) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x + 420, 1260);
-    ctx.stroke();
+  /* 1. Base: negro azulado en degradado, el mismo tono de la app. */
+  const fondo = ctx.createLinearGradient(0, 0, ANCHO, ALTO);
+  fondo.addColorStop(0, "#16202e");
+  fondo.addColorStop(.45, "#0d1420");
+  fondo.addColorStop(1, "#05080d");
+  ctx.fillStyle = fondo;
+  ctx.fillRect(0, 0, ANCHO, ALTO);
+
+  /* 2. La foto, de lado a lado, recortada para cubrir el area sin deformarse. */
+  if (portrait) {
+    const escala = Math.max(ANCHO / portrait.width, ALTO_FOTO / portrait.height);
+    const ancho = portrait.width * escala;
+    const alto = portrait.height * escala;
+    // Se apoya arriba: en un retrato lo que importa (la cara) suele estar en la parte superior.
+    ctx.drawImage(portrait, (ANCHO - ancho) / 2, -(alto - ALTO_FOTO) * 0.18, ancho, alto);
+  } else {
+    const sinFoto = ctx.createLinearGradient(0, 0, ANCHO, ALTO_FOTO);
+    sinFoto.addColorStop(0, "#103d5d");
+    sinFoto.addColorStop(1, "#0d1222");
+    ctx.fillStyle = sinFoto;
+    ctx.fillRect(0, 0, ANCHO, ALTO_FOTO);
+    ctx.fillStyle = "#ffdf6f";
+    ctx.font = "900 190px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(getPlayerInitials(player), ANCHO / 2, ALTO_FOTO / 2 + 60);
+    ctx.textAlign = "left";
   }
-  ctx.globalAlpha = 1;
 
-  const frame = ctx.createLinearGradient(0, 0, 900, 1260);
-  frame.addColorStop(0, accent);
-  frame.addColorStop(.5, "#fff7c7");
-  frame.addColorStop(1, accent);
-  ctx.strokeStyle = frame;
-  ctx.lineWidth = 12;
-  roundRectPath(ctx, 48, 46, 804, 1168, 72);
+  /* 3. Velo superior: da fondo al escudo y al nombre del club sobre la foto. */
+  const superior = ctx.createLinearGradient(0, 0, 0, 260);
+  superior.addColorStop(0, "rgba(5,8,13,.82)");
+  superior.addColorStop(1, "rgba(5,8,13,0)");
+  ctx.fillStyle = superior;
+  ctx.fillRect(0, 0, ANCHO, 260);
+
+  /* 4. Escudo del club, arriba a la derecha. */
+  if (badge) {
+    drawFramedBadge(ctx, badge, ANCHO - 194, 66, 118, 118, team?.badge_frame);
+  }
+
+  /* 5. Velo inferior: funde la foto con la franja de datos. Nunca un corte seco. */
+  const inferior = ctx.createLinearGradient(0, 430, 0, ALTO_FOTO);
+  inferior.addColorStop(0, "rgba(11,17,25,0)");
+  inferior.addColorStop(.62, "rgba(11,17,25,.7)");
+  inferior.addColorStop(1, "#0b1119");
+  ctx.fillStyle = inferior;
+  ctx.fillRect(0, 430, ANCHO, ALTO_FOTO - 430);
+
+  /* 6. Franja de datos: el fondo de la mitad de abajo. */
+  const franja = ctx.createLinearGradient(0, ALTO_FOTO, 0, ALTO);
+  franja.addColorStop(0, "#0b1119");
+  franja.addColorStop(1, "#101927");
+  ctx.fillStyle = franja;
+  ctx.fillRect(0, ALTO_FOTO, ANCHO, ALTO - ALTO_FOTO);
+
+  /* 7. Borde iridiscente + brillo diagonal: la parte "de coleccion". */
+  const holo = ctx.createLinearGradient(0, 0, ANCHO, ALTO);
+  holo.addColorStop(0, "#f0c14b");
+  holo.addColorStop(.26, "#7ce0c0");
+  holo.addColorStop(.5, "#7aa8ff");
+  holo.addColorStop(.72, "#e07cf0");
+  holo.addColorStop(1, "#f0c14b");
+  ctx.strokeStyle = holo;
+  ctx.lineWidth = 10;
+  roundRectPath(ctx, 22, 22, ANCHO - 44, ALTO - 44, 54);
   ctx.stroke();
 
-  const inner = ctx.createLinearGradient(80, 130, 820, 1100);
-  inner.addColorStop(0, "rgba(255,255,255,.16)");
-  inner.addColorStop(.6, "rgba(255,255,255,.04)");
-  inner.addColorStop(1, "rgba(0,0,0,.28)");
-  ctx.fillStyle = inner;
-  roundRectPath(ctx, 86, 108, 728, 1044, 42);
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
+  ctx.globalAlpha = .13;
+  const brillo = ctx.createLinearGradient(120, 180, ANCHO - 120, 760);
+  brillo.addColorStop(.28, "rgba(0,0,0,0)");
+  brillo.addColorStop(.5, "#7ce0c0");
+  brillo.addColorStop(.72, "rgba(0,0,0,0)");
+  ctx.fillStyle = brillo;
+  ctx.fillRect(22, 22, ANCHO - 44, ALTO - 44);
+  ctx.restore();
+
+  /* 8. El OVR, en un disco dorado montado sobre el borde de la franja. */
+  const discoX = ANCHO - 178;
+  const discoY = ALTO_FOTO;
+  const disco = ctx.createLinearGradient(discoX - 92, discoY - 92, discoX + 92, discoY + 92);
+  disco.addColorStop(0, "#f9dc8b");
+  disco.addColorStop(.55, "#eec256");
+  disco.addColorStop(1, "#b8862a");
+  ctx.fillStyle = disco;
+  ctx.beginPath();
+  ctx.arc(discoX, discoY, 92, 0, Math.PI * 2);
   ctx.fill();
-
-  ctx.fillStyle = accent;
-  ctx.font = "900 74px Arial";
-  ctx.fillText((player.alias || player.display_name).toUpperCase().slice(0, 10), 116, 176);
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "900 164px Arial";
-  ctx.fillText(String(player.jersey_number ?? "--"), 116, 315);
-
-  if (badge) {
-    drawFramedBadge(ctx, badge, 706, 126, 96, 96, team?.badge_frame);
-  }
-
-  const portraitBox = { x: 232, y: 230, width: 436, height: 520 };
-  if (portrait) {
-    drawFadedCoverImage(ctx, portrait, portraitBox.x, portraitBox.y, portraitBox.width, portraitBox.height);
-  } else {
-    const avatarBg = ctx.createLinearGradient(portraitBox.x, portraitBox.y, portraitBox.x + portraitBox.width, portraitBox.y + portraitBox.height);
-    avatarBg.addColorStop(0, "#103d5d");
-    avatarBg.addColorStop(1, "#0d1222");
-    ctx.fillStyle = avatarBg;
-    ctx.fillRect(portraitBox.x, portraitBox.y, portraitBox.width, portraitBox.height);
-    ctx.fillStyle = "#ffdf6f";
-    ctx.font = "900 110px Arial";
-    ctx.textAlign = "center";
-    ctx.fillText(getPlayerInitials(player), portraitBox.x + portraitBox.width / 2, portraitBox.y + 290);
-    ctx.textAlign = "left";
-  }
-
-  const lowerFog = ctx.createLinearGradient(0, 600, 0, 850);
-  lowerFog.addColorStop(0, "rgba(3,6,10,0)");
-  lowerFog.addColorStop(.6, "rgba(3,6,10,.76)");
-  lowerFog.addColorStop(1, "rgba(3,6,10,.98)");
-  ctx.fillStyle = lowerFog;
-  ctx.fillRect(86, 570, 728, 310);
-
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "900 74px Arial";
-  ctx.fillText((player.position ?? "Jugador").toUpperCase().slice(0, 14), 140, 768, 620);
-  ctx.fillStyle = accent;
-  ctx.font = "900 64px Arial";
-  ctx.fillText(traitTitle.toUpperCase().slice(0, 18), 140, 840, 620);
-  ctx.fillStyle = "rgba(255,255,255,.78)";
-  ctx.font = "800 30px Arial";
-  ctx.fillText(`${rating} OVR / ${positionCode} / ${team?.short_name ?? "FA"}`.slice(0, 34), 140, 892);
+  ctx.strokeStyle = "#0b1119";
+  ctx.lineWidth = 11;
+  ctx.stroke();
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#0b1119";
+  ctx.font = "900 84px Arial";
+  ctx.fillText(String(rating), discoX, discoY + 8);
+  ctx.font = "800 21px Arial";
+  ctx.fillText("OVR", discoX, discoY + 42);
   ctx.textAlign = "left";
 
-  const stats = playerGameStats(player, team);
-  ctx.font = "900 42px Arial";
-  stats.slice(0, 4).forEach((stat, index) => {
-    const y = 972 + index * 62;
-    ctx.fillStyle = "#fff4bf";
-    ctx.fillText(stat.label, 150, y);
-    ctx.fillStyle = "#ffffff";
+  /* 9. Nombre, apellido y dorsal. */
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 92px Arial";
+  ctx.fillText((player.alias || player.display_name || "Jugador").toUpperCase().slice(0, 10), MARGEN, 900);
+  ctx.fillStyle = acento;
+  ctx.font = "800 27px Arial";
+  ctx.fillText((player.display_name || "").toUpperCase().slice(0, 24), MARGEN, 942);
+  ctx.textAlign = "right";
+  ctx.fillStyle = "rgba(240,193,75,.92)";
+  ctx.font = "900 96px Arial";
+  ctx.fillText(String(player.jersey_number ?? "--"), discoX - 128, 900);
+  ctx.textAlign = "left";
+
+  /* 10. Puesto y rasgo. */
+  ctx.fillStyle = "rgba(232,238,247,.86)";
+  ctx.font = "800 29px Arial";
+  ctx.fillText(`${positionCode} · ${(player.position ?? "Jugador").toUpperCase()}`.slice(0, 28), MARGEN, 986);
+  ctx.fillStyle = "rgba(240,193,75,.78)";
+  ctx.font = "800 24px Arial";
+  ctx.fillText(traitTitle.toUpperCase().slice(0, 22), MARGEN, 1018);
+
+  /* 11. Las seis estadisticas, en dos columnas con barra: se pueden perder sin romper la carta. */
+  const stats = playerGameStats(player, team).slice(0, 6);
+  stats.forEach((stat, index) => {
+    const columna = index % 2;
+    const fila = Math.floor(index / 2);
+    const x = MARGEN + columna * 396;
+    const y = 1068 + fila * 46;
+    const maxAncho = 320;
+    ctx.fillStyle = "rgba(159,180,204,.92)";
+    ctx.font = "800 21px Arial";
+    ctx.fillText(stat.label, x, y);
     ctx.textAlign = "right";
-    ctx.fillText(String(stat.value), 748, y);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 25px Arial";
+    ctx.fillText(String(stat.value), x + maxAncho, y);
     ctx.textAlign = "left";
+    ctx.fillStyle = "rgba(159,180,204,.2)";
+    ctx.fillRect(x, y + 8, maxAncho, 5);
+    const relleno = ctx.createLinearGradient(x, 0, x + maxAncho, 0);
+    relleno.addColorStop(0, "#7ce0c0");
+    relleno.addColorStop(1, "#f0c14b");
+    ctx.fillStyle = relleno;
+    ctx.fillRect(x, y + 8, maxAncho * Math.max(0, Math.min(1, stat.value / 99)), 5);
   });
 
-  ctx.fillStyle = accent;
-  ctx.font = "900 24px Arial";
+  /* 12. Sello. */
+  ctx.fillStyle = "rgba(240,193,75,.8)";
+  ctx.font = "800 21px Arial";
   ctx.textAlign = "center";
-  ctx.fillText("FULBITO ARENA", 450, 1210);
+  ctx.fillText("FULBITO", ANCHO / 2, ALTO - 44);
+  ctx.textAlign = "left";
 
   const blob = await canvasToBlob(canvas, "image/webp", .9) ?? await canvasToBlob(canvas, "image/png");
   if (!blob) throw new Error("No se pudo generar la imagen.");

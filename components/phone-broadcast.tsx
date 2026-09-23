@@ -1,0 +1,1324 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+import {
+  Maximize2,
+  MessageCircle,
+  Minimize2,
+  Plus,
+  RotateCcw,
+  Scissors,
+  Share2,
+  Undo2,
+  Video,
+  ZoomIn
+} from "lucide-react";
+
+import { fulbitoKickChannelUrl } from "@/lib/live-channels";
+
+import { overlayPollMs, type LiveOverlaySnapshot } from "@/lib/live-overlay";
+
+/**
+ * Una tienda que se suma a la app: se muestra en el banner de la pantalla de arranque.
+ *
+ * La lista NO se escribe a mano: sale de la tabla `stores` de Fulbito (las que estan publicadas y
+ * activas), asi el banner se actualiza solo cuando entra una tienda nueva. Si no hay ninguna, se ven
+ * los lugares libres marcados "Tu tienda acá".
+ */
+export type Auspiciante = {
+  nombre: string;
+  logo: string | null;
+};
+
+/**
+ * Transmitir el partido DESDE EL NAVEGADOR DEL TELEFONO.
+ *
+ * Por que existe: un navegador no puede hablar el idioma que piden Kick y YouTube (RTMP), pero SI puede
+ * mandar video como en una videollamada (WebRTC). El telefono le manda el video al "puente" (MediaMTX,
+ * que corre en nuestro servidor) y el puente lo reenvia al canal en RTMP. Del lado de la persona: entra,
+ * acepta la camara y ya esta al aire. Sin instalar nada, sin cuenta, sin pegar la clave.
+ *
+ * Lo que se ve en pantalla es EXACTAMENTE lo que sale al canal: todo se dibuja en el canvas.
+ * - Los dos equipos con su nombre y el resultado.
+ * - Arriba a la derecha, el logo de Fulbito girando como una moneda (siempre hacia la derecha).
+ * - Cada 5 minutos entra el bumper de marca unos segundos (marketing dentro del partido).
+ * - Los goles se anotan desde esta misma pantalla y quedan guardados en el partido.
+ *
+ * Orientacion: si el telefono se pone horizontal o vertical, el video se acomoda para ocupar TODA la
+ * pantalla (nunca se recorta lo que sale al canal: se recorta lo que no entra, centrado).
+ *
+ * Lo unico que NO se puede esquivar: si la persona cambia de app o bloquea la pantalla, los navegadores
+ * cortan la camara. Por eso la pantalla pide que el telefono quede enchufado y adelante.
+ */
+
+type Estado = "listo" | "conectando" | "al-aire" | "error";
+
+/** Cada cuanto entra el bumper de marca, y cuanto dura (en milisegundos). */
+const bumperCadaMs = 5 * 60 * 1000;
+const bumperDuraMs = 4000;
+// Los auspiciantes: uno cada 90 segundos y 4 segundos en pantalla. Son las tiendas que se suman a la
+// app, asi que se ven dentro de la grabacion, como el logo de Fulbito.
+const auspicianteCadaMs = 90 * 1000;
+const auspicianteDuraMs = 4000;
+
+/** El nombre que se muestra: si es larguisimo, la sigla del equipo. */
+function nombreDe(equipo: LiveOverlaySnapshot["home"]) {
+  const completo = (equipo.name ?? "").trim();
+  const corto = (equipo.shortName ?? "").trim();
+  if (completo.length > 26 && corto) return corto;
+  return completo || corto;
+}
+
+/**
+ * El nombre de la camara, en palabras de persona.
+ * Los navegadores devuelven cosas como "camera 1, facing front": eso no se entiende. Aca se traduce a
+ * "Camara frontal" / "Camara trasera", y si es una camara externa (una capturadora) se deja su nombre.
+ */
+function nombreDeCamara(etiqueta: string, indice: number) {
+  const limpio = (etiqueta ?? "").trim();
+  if (/facing\s*front|frontal|\bfront\b/i.test(limpio)) return "Cámara frontal";
+  if (/facing\s*back|trasera|rear|\bback\b/i.test(limpio)) return "Cámara trasera";
+  if (!limpio || /^camera\s*\d+$/i.test(limpio)) return `Cámara ${indice + 1}`;
+  return limpio.length > 24 ? `${limpio.slice(0, 23)}…` : limpio;
+}
+
+/** Dibuja la camara llenando el cuadro: se recorta lo que sobra, centrado, sin deformar. */
+/**
+ * De donde salen las tiendas que se van mostrando: una "bolsa" mezclada.
+ *
+ * Como puede haber muchas tiendas y no queremos que salgan todas juntas ni que se repitan, se mezclan
+ * todos los indices y se van sacando de a uno. Cuando la bolsa se vacia se vuelve a mezclar, asi en cada
+ * vuelta el orden es distinto pero TODAS las que auspician tienen su turno (ninguna queda sin salir).
+ */
+function proximaTienda(bolsa: number[], total: number, evitar: number) {
+  if (total <= 1) return 0;
+  if (bolsa.length === 0) {
+    for (let indice = 0; indice < total; indice += 1) bolsa.push(indice);
+    // Mezcla al azar (Fisher-Yates).
+    for (let i = bolsa.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [bolsa[i], bolsa[j]] = [bolsa[j], bolsa[i]];
+    }
+    // La primera de la vuelta nueva no puede ser la misma con la que cerro la anterior.
+    if (bolsa.length > 1 && bolsa[bolsa.length - 1] === evitar) {
+      [bolsa[bolsa.length - 1], bolsa[0]] = [bolsa[0], bolsa[bolsa.length - 1]];
+    }
+  }
+  return bolsa.pop() ?? 0;
+}
+
+/**
+ * Un auspiciante adentro del video: entra, se ve unos segundos y se va.
+ *
+ * Sale distinto cada vez (el lugar, la forma y la animacion se eligen al azar) para que no canse:
+ * se desliza desde un costado, pica en una esquina, cruza por abajo o aparece arriba creciendo.
+ * Se dibuja siempre sobre una placa oscura con borde dorado, asi se lee sobre cualquier imagen.
+ */
+function dibujarAuspiciante(
+  lienzo: CanvasRenderingContext2D,
+  tienda: { nombre: string; imagen: HTMLImageElement | null },
+  ancho: number,
+  alto: number,
+  avance: number,
+  variante: number,
+  lado: number
+) {
+  // Entra en el primer 15% del tiempo y se va en el ultimo 15%: aparece y desaparece suave.
+  const entrada = Math.min(1, avance / 0.15);
+  const salida = Math.min(1, Math.max(0, (1 - avance) / 0.15));
+  const vida = Math.min(entrada, salida);
+  if (vida <= 0) return;
+
+  const placaAlto = alto * 0.12;
+  const texto = tienda.nombre.toUpperCase();
+  lienzo.save();
+  lienzo.globalAlpha = vida;
+  lienzo.font = `900 ${Math.round(placaAlto * 0.34)}px system-ui, sans-serif`;
+  const anchoTexto = lienzo.measureText(texto).width;
+  const anchoLogo = tienda.imagen ? placaAlto * 0.8 : 0;
+  const anchoPlaca = Math.min(ancho * 0.88, anchoLogo + anchoTexto + placaAlto * 0.9);
+
+  let centroX = ancho / 2;
+  let centroY = alto - placaAlto - alto * 0.18;
+  let escala = 1;
+  let giro = 0;
+
+  /*
+   * El piso: la franja de abajo es del cartel (escudos y resultado). La publicidad nunca baja de ahi, para
+   * no tapar el marcador. Lo pidio el dueno del canal despues de ver una placa apoyada sobre el cartel.
+   */
+  const piso = alto * 0.78;
+
+  if (variante === 0) {
+    // Se desliza desde un costado, por arriba.
+    centroX = ancho / 2 + (1 - entrada) * ancho * 0.7 * lado;
+    centroY = alto * 0.2;
+  } else if (variante === 1) {
+    // Pica en una esquina, arriba del cartel (rebote con escala, como una pelota).
+    const pique = Math.abs(Math.sin(avance * Math.PI * 3)) * (1 - avance);
+    centroY = piso - placaAlto * 0.6 - alto * 0.24 * pique;
+    centroX = lado > 0 ? ancho - anchoPlaca / 2 - ancho * 0.04 : anchoPlaca / 2 + ancho * 0.04;
+    escala = 0.92 + pique * 0.16;
+  } else if (variante === 2) {
+    // Cruza por abajo, de un lado al otro, justo arriba del cartel.
+    centroX = ancho * (0.18 + avance * 0.64);
+    if (lado < 0) centroX = ancho - centroX;
+    centroY = piso - placaAlto * 0.55;
+  } else if (variante === 3) {
+    // Aparece arriba al medio, creciendo.
+    centroY = alto * 0.14;
+    escala = 0.7 + entrada * 0.3;
+  } else if (variante === 4) {
+    // Modo pelota: entra saltando y va picando cada vez mas bajo, estirandose como una pelota.
+    const salto = Math.abs(Math.sin(avance * Math.PI * 4)) * (1 - avance * 0.6);
+    centroY = piso - placaAlto * 0.6 - alto * 0.26 * salto;
+    centroX = ancho / 2 + (1 - entrada) * ancho * 0.45 * lado;
+    escala = 0.9 + salto * 0.18;
+  } else {
+    // Modo choque: entra volando de costado, choca contra el borde de la pantalla y queda temblando.
+    const temblor = avance > 0.3 ? Math.sin(avance * 40) * 0.012 * (1 - avance) : 0;
+    centroX = (lado > 0 ? ancho - anchoPlaca / 2 : anchoPlaca / 2) - (1 - entrada) * ancho * 0.9 * lado;
+    centroY = alto * 0.3 + temblor * alto;
+    giro = temblor * 1.4;
+    escala = 0.97 + (1 - entrada) * 0.06;
+  }
+
+  // El limite del piso, para todas las formas.
+  centroY = Math.min(centroY, piso - (placaAlto * escala) / 2);
+
+  const placaAncho = anchoPlaca * escala;
+  const placaAltoReal = placaAlto * escala;
+  const x = centroX - placaAncho / 2;
+  const y = centroY - placaAltoReal / 2;
+  const radio = placaAltoReal * 0.32;
+
+  // El modo choque la deja temblando de costado: se gira un poco desde su propio centro.
+  if (giro !== 0) {
+    lienzo.translate(centroX, centroY);
+    lienzo.rotate(giro);
+    lienzo.translate(-centroX, -centroY);
+  }
+
+  lienzo.beginPath();
+  lienzo.moveTo(x + radio, y);
+  lienzo.arcTo(x + placaAncho, y, x + placaAncho, y + placaAltoReal, radio);
+  lienzo.arcTo(x + placaAncho, y + placaAltoReal, x, y + placaAltoReal, radio);
+  lienzo.arcTo(x, y + placaAltoReal, x, y, radio);
+  lienzo.arcTo(x, y, x + placaAncho, y, radio);
+  lienzo.closePath();
+  lienzo.fillStyle = "rgba(6, 10, 18, .82)";
+  lienzo.fill();
+  lienzo.lineWidth = 3;
+  lienzo.strokeStyle = "rgba(241, 199, 91, .85)";
+  lienzo.stroke();
+
+  const centroPlaca = x + placaAncho / 2;
+  let textoX = centroPlaca;
+  if (tienda.imagen) {
+    const ladoLogo = Math.min(placaAltoReal * 0.76, placaAncho * 0.45);
+    const xLogo = x + placaAltoReal * 0.14;
+    lienzo.drawImage(tienda.imagen, xLogo, y + (placaAltoReal - ladoLogo) / 2, ladoLogo, ladoLogo);
+    textoX = xLogo + ladoLogo + (placaAncho - (xLogo - x) - ladoLogo) / 2 - placaAltoReal * 0.1;
+  }
+
+  lienzo.textAlign = "center";
+  lienzo.textBaseline = "middle";
+  lienzo.fillStyle = "#fff8e6";
+  lienzo.fillText(texto, textoX, y + placaAltoReal / 2, placaAncho - placaAltoReal);
+  lienzo.restore();
+}
+
+function dibujarCamara(lienzo: CanvasRenderingContext2D, video: HTMLVideoElement, ancho: number, alto: number) {
+  const vw = video.videoWidth || 1280;
+  const vh = video.videoHeight || 720;
+  const escala = Math.max(ancho / vw, alto / vh);
+  const dw = vw * escala;
+  const dh = vh * escala;
+  lienzo.drawImage(video, (ancho - dw) / 2, (alto - dh) / 2, dw, dh);
+}
+
+/** El logo de Fulbito, girando como una moneda (siempre para el mismo lado). */
+function dibujarLogoGirando(
+  lienzo: CanvasRenderingContext2D,
+  logo: HTMLImageElement,
+  x: number,
+  y: number,
+  tamano: number,
+  momento: number
+) {
+  // El ancho aparente sigue al coseno del angulo: asi se ve como una moneda dando vueltas.
+  const vuelta = ((momento % 3600) / 3600) * Math.PI * 2;
+  const ancho = Math.abs(Math.cos(vuelta)) * 0.92 + 0.08;
+  lienzo.save();
+  lienzo.translate(x, y);
+  lienzo.scale(ancho, 1);
+  lienzo.drawImage(logo, -tamano / 2, -tamano / 2, tamano, tamano);
+  lienzo.restore();
+}
+
+/**
+ * El escudo del equipo, redondo, con el anillo de su color (como en la grafica de OBS).
+ * Si el equipo todavia no subio escudo, van sus iniciales: nunca queda un hueco vacio.
+ */
+function dibujarEscudo(
+  lienzo: CanvasRenderingContext2D,
+  escudo: HTMLImageElement | null,
+  iniciales: string,
+  color: string,
+  cx: number,
+  cy: number,
+  radio: number
+) {
+  lienzo.save();
+  lienzo.beginPath();
+  lienzo.arc(cx, cy, radio, 0, Math.PI * 2);
+  lienzo.closePath();
+  lienzo.fillStyle = "rgba(3, 6, 12, .92)";
+  lienzo.fill();
+
+  if (escudo && escudo.complete && escudo.naturalWidth > 0) {
+    lienzo.save();
+    lienzo.clip();
+    lienzo.drawImage(escudo, cx - radio, cy - radio, radio * 2, radio * 2);
+    lienzo.restore();
+  } else {
+    lienzo.fillStyle = "#fff8e6";
+    lienzo.textAlign = "center";
+    lienzo.textBaseline = "middle";
+    lienzo.font = `900 ${Math.round(radio * 0.82)}px Inter, system-ui, sans-serif`;
+    lienzo.fillText((iniciales || "").toUpperCase().slice(0, 3), cx, cy + 1);
+  }
+
+  lienzo.lineWidth = Math.max(2, radio * 0.1);
+  lienzo.strokeStyle = color || "#34c9ff";
+  lienzo.beginPath();
+  lienzo.arc(cx, cy, radio - lienzo.lineWidth / 2, 0, Math.PI * 2);
+  lienzo.stroke();
+  lienzo.restore();
+}
+
+/** El cartel del partido: los dos equipos (con su escudo) y el resultado. */
+function dibujarCartel(
+  lienzo: CanvasRenderingContext2D,
+  partido: LiveOverlaySnapshot,
+  ancho: number,
+  alto: number,
+  escudos: { casa: HTMLImageElement | null; fuera: HTMLImageElement | null }
+) {
+  /*
+   * Dos formas de cartel, segun como este el telefono:
+   * - Horizontal: escudo y nombre uno al lado del otro, como en una transmision de liga.
+   * - Vertical: hay mucho menos ancho, asi que el cartel se estira y el escudo va ARRIBA del nombre
+   *   (si se ponen al lado, el escudo se come el lugar del nombre y el nombre desaparece).
+   */
+  const vertical = ancho < alto;
+  const margen = Math.round(ancho * 0.03);
+  const cajaAlto = Math.round(alto * (vertical ? 0.17 : 0.15));
+  const cajaAncho = Math.round(Math.min(ancho * (vertical ? 0.92 : 0.72), 760));
+  const x = margen;
+  const y = alto - cajaAlto - margen;
+
+  lienzo.save();
+  lienzo.fillStyle = "rgba(3, 6, 12, .68)";
+  lienzo.strokeStyle = "rgba(255, 255, 255, .16)";
+  lienzo.lineWidth = 2;
+  lienzo.beginPath();
+  lienzo.roundRect(x, y, cajaAncho, cajaAlto, 14);
+  lienzo.fill();
+  lienzo.stroke();
+
+  lienzo.fillStyle = partido.live ? "#ff4152" : "#f1c75b";
+  lienzo.beginPath();
+  lienzo.roundRect(x, y, 6, cajaAlto, 3);
+  lienzo.fill();
+
+  const centro = y + cajaAlto / 2;
+  const placa = Math.round(cajaAlto * (vertical ? 0.5 : 0.62));
+  const placaAncho = Math.round(placa * 1.8);
+
+  /*
+   * El cartel se arma en tres columnas: nombre del local, resultado al medio, nombre del visitante.
+   * Cada nombre tiene su columna y se achica para entrar ahi: asi el resultado nunca se pisa con un
+   * nombre largo (que es lo que pasaba con "MIXIS BALON CLUB").
+   */
+  const separacion = Math.round(cajaAlto * 0.16);
+  const columna = (cajaAncho - placaAncho - separacion * 2 - 12) / 2;
+  const nombreIzq = nombreDe(partido.home).toUpperCase();
+  const nombreDer = nombreDe(partido.away).toUpperCase();
+
+  // El escudo: al lado del nombre en horizontal, arriba del nombre en vertical.
+  const radio = cajaAlto * (vertical ? 0.22 : 0.31);
+  const hueco = cajaAlto * (vertical ? 0.06 : 0.13);
+  const anchoNombre = vertical ? columna : columna - radio * 2 - hueco;
+
+  /** Cuanto puede medir la letra para que el nombre entre en su lugar (negrita mayuscula ~0.62em). */
+  function tamanoDe(nombre: string) {
+    const porAlto = cajaAlto * (vertical ? 0.19 : 0.3);
+    const porAncho = (anchoNombre * 0.98) / (Math.max(nombre.length, 1) * 0.62);
+    return Math.round(Math.max(cajaAlto * 0.12, Math.min(porAlto, porAncho)));
+  }
+
+  const centroIzq = x + 10 + columna / 2;
+  const centroDer = x + cajaAncho - 10 - columna / 2;
+  const centroEscudoY = vertical ? y + cajaAlto * 0.31 : centro;
+  const centroNombreY = vertical ? y + cajaAlto * 0.75 : centro;
+  const centroIzqEscudo = vertical ? centroIzq : x + 8 + radio;
+  const centroIzqNombre = vertical ? centroIzq : x + 8 + radio * 2 + hueco + anchoNombre / 2;
+  const centroDerEscudo = vertical ? centroDer : x + cajaAncho - 8 - radio;
+  const centroDerNombre = vertical ? centroDer : x + cajaAncho - 8 - radio * 2 - hueco - anchoNombre / 2;
+
+  dibujarEscudo(lienzo, escudos.casa, partido.home.initials, partido.home.color, centroIzqEscudo, centroEscudoY, radio);
+  dibujarEscudo(lienzo, escudos.fuera, partido.away.initials, partido.away.color, centroDerEscudo, centroEscudoY, radio);
+
+  lienzo.textAlign = "center";
+  lienzo.textBaseline = "middle";
+  lienzo.fillStyle = "#fff8e6";
+  lienzo.font = `900 ${tamanoDe(nombreIzq)}px Inter, system-ui, sans-serif`;
+  lienzo.fillText(nombreIzq, centroIzqNombre, centroNombreY, anchoNombre);
+
+  const placaX = x + cajaAncho / 2 - placaAncho / 2;
+  const placaY = centro - placa / 2;
+  const degradado = lienzo.createLinearGradient(placaX, placaY, placaX + placaAncho, placaY + placa);
+  degradado.addColorStop(0, "rgba(255, 244, 214, .96)");
+  degradado.addColorStop(1, "rgba(214, 164, 58, .94)");
+  lienzo.fillStyle = degradado;
+  lienzo.beginPath();
+  lienzo.roundRect(placaX, placaY, placaAncho, placa, 10);
+  lienzo.fill();
+
+  lienzo.fillStyle = "#06080d";
+  lienzo.font = `900 ${Math.round(placa * 0.62)}px Inter, system-ui, sans-serif`;
+  lienzo.fillText(`${partido.home.score} - ${partido.away.score}`, x + cajaAncho / 2, centro + 1);
+
+  lienzo.fillStyle = "#fff8e6";
+  lienzo.font = `900 ${tamanoDe(nombreDer)}px Inter, system-ui, sans-serif`;
+  lienzo.fillText(nombreDer, centroDerNombre, centroNombreY, anchoNombre);
+  lienzo.restore();
+}
+
+/** El bumper de marca: entra cada tanto unos segundos, para que Fulbito se vea dentro del partido. */
+function dibujarBumper(lienzo: CanvasRenderingContext2D, logo: HTMLImageElement, ancho: number, alto: number, avance: number) {
+  const entra = Math.min(1, avance / 0.25);
+  const sale = Math.min(1, (1 - avance) / 0.25);
+  const opacidad = Math.max(0, Math.min(entra, sale));
+  const tamano = Math.round(Math.min(ancho, alto) * (0.26 + 0.04 * (1 - opacidad)));
+
+  lienzo.save();
+  lienzo.fillStyle = `rgba(3, 6, 12, ${0.55 * opacidad})`;
+  lienzo.fillRect(0, 0, ancho, alto);
+  lienzo.globalAlpha = opacidad;
+  lienzo.drawImage(logo, ancho / 2 - tamano / 2, alto / 2 - tamano / 2 - tamano * 0.12, tamano, tamano);
+  lienzo.textAlign = "center";
+  lienzo.textBaseline = "middle";
+  lienzo.fillStyle = "#fff8e6";
+  lienzo.font = `900 ${Math.round(tamano * 0.26)}px Inter, system-ui, sans-serif`;
+  lienzo.fillText("FULBITO TV", ancho / 2, alto / 2 + tamano * 0.62);
+  lienzo.restore();
+}
+
+function relojDe(segundos: number) {
+  const minutos = Math.floor(segundos / 60);
+  const resto = segundos % 60;
+  return `${String(minutos).padStart(2, "0")}:${String(resto).padStart(2, "0")}`;
+}
+
+export function PhoneBroadcast({
+  auspiciantes,
+  matchId,
+  partidoInicial,
+  puenteDePrueba,
+  youtubeConectado = false
+}: {
+  /** Las tiendas publicadas en la app, para el banner de auspiciantes de la pantalla de arranque. */
+  auspiciantes?: Auspiciante[];
+  /** Si el canal de YouTube de Fulbito ya esta conectado: recien ahi se puede elegir ese destino. */
+  youtubeConectado?: boolean;
+  matchId: string;
+  partidoInicial: LiveOverlaySnapshot;
+  /** Solo para las pruebas locales: si viene, se usa esta direccion en vez de pedirla al servidor. */
+  puenteDePrueba?: string;
+}) {
+  const contenedorRef = useRef<HTMLDivElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const equipoRef = useRef<RTCPeerConnection | null>(null);
+  const logoRef = useRef<HTMLImageElement | null>(null);
+  // Los escudos de los equipos. Se piden por nuestra propia direccion (ver app/api/live/escudo): si el
+  // canvas dibujara una imagen de otro dominio, el navegador lo "marca" y prohibe transmitirlo.
+  const escudosRef = useRef<{ casa: HTMLImageElement | null; fuera: HTMLImageElement | null }>({
+    casa: null,
+    fuera: null
+  });
+  /*
+   * Las tiendas que auspician, ya cargadas como imagen para poder dibujarlas dentro del video. Se piden
+   * por NUESTRA direccion (/api/live/escudo): una imagen de otro dominio "marca" el canvas y el navegador
+   * prohibiria transmitirlo.
+   */
+  const auspiciantesRef = useRef<Array<{ nombre: string; imagen: HTMLImageElement | null }>>([]);
+  // Cual esta saliendo ahora (y como), y cuando le toca al proximo.
+  const auspicianteRef = useRef<{ indice: number; inicio: number; variante: number; lado: number } | null>(null);
+  const proximoAuspicianteRef = useRef<number>(45000);
+  // La bolsa mezclada de tiendas: de aca sale cual se muestra cada vez (ver `proximaTienda`).
+  const bolsaAuspiciantesRef = useRef<number[]>([]);
+  // Si estamos al aire. Se guarda en una referencia para poder consultarlo desde los avisos del
+  // telefono (el giro) sin volver a dibujar la pantalla entera.
+  const alAireRef = useRef(false);
+  const relojRef = useRef<number | null>(null);
+  const inicioRef = useRef<number>(0);
+  const pistaVideoRef = useRef<MediaStreamTrack | null>(null);
+  const partidoRef = useRef<LiveOverlaySnapshot>(partidoInicial);
+  const historialRef = useRef<Array<{ casa: number; fuera: number }>>([]);
+  const [estado, setEstado] = useState<Estado>("listo");
+  const [detalle, setDetalle] = useState("Tocá el botón y aceptá la cámara.");
+  const [frente, setFrente] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [zoomMax, setZoomMax] = useState(0);
+  // Las camaras que ve el dispositivo y cual se esta usando (para camaras externas / capturadoras).
+  const [camaras, setCamaras] = useState<Array<{ id: string; nombre: string }>>([]);
+  const [camaraElegida, setCamaraElegida] = useState("");
+  const [completa, setCompleta] = useState(false);
+  const [segundos, setSegundos] = useState(0);
+  const [marcador, setMarcador] = useState({
+    casa: partidoInicial.home.score,
+    fuera: partidoInicial.away.score
+  });
+  const [guardando, setGuardando] = useState(false);
+  // El boton de deshacer tiene que aparecer solo cuando hay algo que deshacer: con una referencia no
+  // alcanza, porque el dibujado no se vuelve a hacer solo cuando cambia.
+  const [puedeDeshacer, setPuedeDeshacer] = useState(false);
+  // La ayuda de "toca + para el gol" se va sola despues del primer gol: no queda tapando el video.
+  const [pistaGol, setPistaGol] = useState(true);
+  // Cortar de un toque es peligroso: el segundo toque confirma, y a los 4 segundos se olvida.
+  const [confirmarCorte, setConfirmarCorte] = useState(false);
+  // Si ya compartio, para avisarle (y que no toque dos veces creyendo que no funciono).
+  const [compartido, setCompartido] = useState<"nada" | "compartido" | "copiado">("nada");
+  // Anotar un gol tambien confirma: el primer toque pregunta, el segundo suma. Un roce en el bolsillo
+  // no puede cambiar el resultado de un partido.
+  const [confirmarGol, setConfirmarGol] = useState<"casa" | "fuera" | null>(null);
+  // Por cual de los dos canales nuestros sale la transmision: Kick (Fulbito TV) o YouTube (Fulbito LATAM).
+  const [canal, setCanal] = useState<"kick" | "youtube">("kick");
+
+  // El logo de Fulbito, que se dibuja en el video (arriba a la derecha y en el bumper).
+  useEffect(() => {
+    const imagen = new Image();
+    imagen.src = "/assets/logo-fulbito-transparente.png";
+    imagen.onload = () => {
+      logoRef.current = imagen;
+    };
+  }, []);
+
+  // Las tiendas que auspician (las publicadas en la app), listas para dibujar: con logo si tienen, y
+  // con el nombre si no. Se cargan una vez y quedan en memoria para que aparecer no cueste nada.
+  useEffect(() => {
+    /*
+     * Solo las tiendas publicadas de la app. Se saco el atajo de prueba que permitia dibujar una tienda
+     * que no existia: ya no hace falta (la lista sale de la base) y era una puerta de mas.
+     */
+    const lista = auspiciantes ?? [];
+    auspiciantesRef.current = lista.map((tienda) => ({ imagen: null, nombre: tienda.nombre }));
+    lista.forEach((tienda, indice) => {
+      if (!tienda.logo) return;
+      const imagen = new Image();
+      imagen.src = `/api/live/escudo?url=${encodeURIComponent(tienda.logo)}`;
+      imagen.onload = () => {
+        const actual = auspiciantesRef.current[indice];
+        if (actual) actual.imagen = imagen;
+      };
+    });
+  }, [auspiciantes]);
+
+  // Los escudos del partido, listos para dibujar en el cartel.
+  useEffect(() => {
+    const cargar = (badgeUrl?: string | null) => {
+      if (!badgeUrl) return null;
+      const imagen = new Image();
+      imagen.src = `/api/live/escudo?url=${encodeURIComponent(badgeUrl)}`;
+      return imagen;
+    };
+    escudosRef.current = {
+      casa: cargar(partidoInicial.home.badgeUrl),
+      fuera: cargar(partidoInicial.away.badgeUrl)
+    };
+  }, [partidoInicial.home.badgeUrl, partidoInicial.away.badgeUrl]);
+
+  // El marcador se relee cada pocos segundos: si otro lo cambia, esta pantalla se entera.
+  useEffect(() => {
+    const reloj = window.setInterval(() => {
+      void (async () => {
+        try {
+          const respuesta = await fetch(`/api/live/overlay/${matchId}`, { cache: "no-store" });
+          if (!respuesta.ok) return;
+          const datos = (await respuesta.json()) as LiveOverlaySnapshot;
+          if (datos?.home && datos?.away) {
+            partidoRef.current = datos;
+            setMarcador({ casa: datos.home.score, fuera: datos.away.score });
+          }
+        } catch {
+          // Sin red queda el ultimo marcador bueno: nunca se inventa un resultado.
+        }
+      })();
+    }, overlayPollMs);
+    return () => window.clearInterval(reloj);
+  }, [matchId]);
+
+  // El reloj de "al aire" y el estado de pantalla completa.
+  useEffect(() => {
+    if (estado !== "al-aire") return;
+    const reloj = window.setInterval(() => setSegundos((valor) => valor + 1), 1000);
+    return () => window.clearInterval(reloj);
+  }, [estado]);
+
+  useEffect(() => {
+    const mirar = () => setCompleta(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", mirar);
+    return () => document.removeEventListener("fullscreenchange", mirar);
+  }, []);
+
+  // La pregunta de "¿cortar?" se olvida sola: si no, el boton queda armado y el proximo roce corta.
+  useEffect(() => {
+    if (!confirmarCorte) return;
+    const reloj = window.setTimeout(() => setConfirmarCorte(false), 4000);
+    return () => window.clearTimeout(reloj);
+  }, [confirmarCorte]);
+
+  // La pregunta de "¿anotar el gol?" tambien se olvida sola, para que no quede un boton armado.
+  useEffect(() => {
+    if (!confirmarGol) return;
+    const reloj = window.setTimeout(() => setConfirmarGol(null), 4000);
+    return () => window.clearTimeout(reloj);
+  }, [confirmarGol]);
+
+  // Al aire queda anotado tambien en la referencia, que es lo que mira el aviso del giro.
+  useEffect(() => {
+    alAireRef.current = estado === "al-aire";
+  }, [estado]);
+
+  /*
+   * El cuadro cambia de forma: vertical (720x1280) u horizontal (1280x720).
+   *
+   * Manda la CAMARA, no la pantalla. Si el telefono entrega el video horizontal (porque se giro, o
+   * porque el navegador no acompana el giro: pasa en varios Android con el bloqueo de rotacion), el
+   * cuadro tiene que ir horizontal igual. Antes mandaba la pantalla y, al girar el telefono, el video
+   * salia torcido y el cartel quedaba en el lugar de siempre.
+   */
+  useEffect(() => {
+    const medio = window.matchMedia("(orientation: portrait)");
+    const ajustar = () => {
+      const cuadro = canvasRef.current;
+      if (!cuadro) return;
+      const camara = videoRef.current?.srcObject;
+      const pista = camara instanceof MediaStream ? camara.getVideoTracks()[0] : null;
+      const ajustes = (pista?.getSettings?.() ?? {}) as MediaTrackSettings;
+      const anchoCamara = Number(ajustes.width ?? 0);
+      const altoCamara = Number(ajustes.height ?? 0);
+      const horizontal = anchoCamara && altoCamara ? anchoCamara >= altoCamara : !medio.matches;
+      cuadro.width = horizontal ? 1280 : 720;
+      cuadro.height = horizontal ? 720 : 1280;
+
+      /*
+       * Al girar tambien se pide pantalla completa: asi el video se agranda y no queda con franjas.
+       * Algunos navegadores solo la dan con un toque previo de la persona; si la rechazan, no pasa nada
+       * (la pantalla queda igual que estaba).
+       */
+      if (alAireRef.current && document.fullscreenEnabled && !document.fullscreenElement) {
+        void document.documentElement.requestFullscreen?.().catch(() => undefined);
+      }
+    };
+    ajustar();
+    medio.addEventListener("change", ajustar);
+    // Estos dos avisan cuando el aparato se gira aunque el navegador tarde en reacomodar la pantalla.
+    window.addEventListener("orientationchange", ajustar);
+    window.addEventListener("resize", ajustar);
+    return () => {
+      medio.removeEventListener("change", ajustar);
+      window.removeEventListener("orientationchange", ajustar);
+      window.removeEventListener("resize", ajustar);
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (relojRef.current !== null) window.cancelAnimationFrame(relojRef.current);
+      equipoRef.current?.close();
+      const origen = videoRef.current?.srcObject;
+      if (origen instanceof MediaStream) origen.getTracks().forEach((pista) => pista.stop());
+    };
+  }, []);
+
+  /** Pide pantalla completa: en el telefono, ademas, se van las barras del navegador. */
+  async function alternarPantallaCompleta() {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await contenedorRef.current?.requestFullscreen();
+      }
+    } catch {
+      // Si el telefono no lo permite, se sigue transmitiendo igual: no se rompe nada.
+    }
+  }
+
+  /** Le pide al navegador H.264 primero: es lo que el puente puede reenviar por RTMP. */
+  function preferirH264(equipo: RTCPeerConnection) {
+    const codecs = RTCRtpSender.getCapabilities("video")?.codecs ?? [];
+    const h264 = codecs.filter((codec) => codec.mimeType.toLowerCase() === "video/h264");
+    if (!h264.length) return;
+    const resto = codecs.filter((codec) => codec.mimeType.toLowerCase() !== "video/h264");
+    for (const transceptor of equipo.getTransceivers()) {
+      if (transceptor.sender.track?.kind === "video" && "setCodecPreferences" in transceptor) {
+        transceptor.setCodecPreferences([...h264, ...resto]);
+      }
+    }
+  }
+
+  /**
+   * Lista las camaras que ve el dispositivo.
+   *
+   * Con esto se puede elegir una camara concreta: sirve para camaras externas conectadas por USB y,
+   * sobre todo, para una placa capturadora (una camara de cancha entra por HDMI y la computadora la ve
+   * como una camara mas). Los nombres solo aparecen despues de dar permiso, por eso se lista al abrir.
+   */
+  async function listarCamaras() {
+    try {
+      const dispositivos = await navigator.mediaDevices.enumerateDevices();
+      const video = dispositivos
+        .filter((dispositivo) => dispositivo.kind === "videoinput")
+        .map((dispositivo, indice) => ({
+          id: dispositivo.deviceId,
+          nombre: nombreDeCamara(dispositivo.label, indice)
+        }));
+      setCamaras(video);
+    } catch {
+      // Si el dispositivo no deja listarlas, queda el boton de camara frontal y trasera.
+    }
+  }
+
+  /** Pide una camara concreta y la deja andando en el <video>. Devuelve la pista de video. */
+  async function abrirCamara(restriccion: MediaTrackConstraints) {
+    const anterior = videoRef.current?.srcObject;
+    if (anterior instanceof MediaStream) anterior.getTracks().forEach((pista) => pista.stop());
+
+    const camara = await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 1280 }, height: { ideal: 720 }, ...restriccion },
+      audio: true
+    });
+    const video = videoRef.current;
+    if (!video) throw new Error("No se pudo preparar la pantalla.");
+    video.srcObject = camara;
+    await video.play();
+
+    const pista = camara.getVideoTracks()[0] ?? null;
+    pistaVideoRef.current = pista;
+
+    /*
+     * El cuadro sigue a la camara en el mismo momento en que se abre: si el telefono entrega el video
+     * horizontal (telefono girado, o rotacion bloqueada y el navegador no acompana), la transmision sale
+     * horizontal. Sin esto quedaba el cuadro vertical de antes y el video se veia torcido.
+     */
+    const cuadro = canvasRef.current;
+    const ajustes = (pista?.getSettings?.() ?? {}) as MediaTrackSettings;
+    const anchoCamara = Number(ajustes.width ?? 0);
+    const altoCamara = Number(ajustes.height ?? 0);
+    if (cuadro && anchoCamara && altoCamara) {
+      cuadro.width = anchoCamara >= altoCamara ? 1280 : 720;
+      cuadro.height = anchoCamara >= altoCamara ? 720 : 1280;
+    }
+    const capacidades = (pista?.getCapabilities?.() ?? {}) as MediaTrackCapabilities & { zoom?: { max?: number } };
+    setZoomMax(Number(capacidades.zoom?.max ?? 0));
+    setZoom(1);
+    return camara;
+  }
+
+  /**
+   * A donde se manda el ofrecimiento de video.
+   *
+   * En produccion es una ruta NUESTRA: ahi el servidor verifica el permiso y le agrega el usuario y la
+   * clave del puente. El navegador nunca ve esas credenciales, y el puente no necesita certificado,
+   * porque el telefono habla con una direccion segura de la app.
+   */
+  function urlDelApreton() {
+    if (puenteDePrueba) return puenteDePrueba;
+    // El canal viaja en el pedido: el puente publica en el camino que le toca (Kick o YouTube).
+    return `/api/live/puente/whip?matchId=${encodeURIComponent(matchId)}&canal=${canal}`;
+  }
+
+  /**
+   * Compartir el partido para que lo vean: abre el menu del telefono, donde estan WhatsApp, Instagram,
+   * TikTok, Facebook y lo que tenga instalado. Si el telefono no tiene ese menu, deja el enlace copiado
+   * (y abajo queda el boton de WhatsApp, que anda en todos).
+   */
+  async function compartir() {
+    const texto = `¡Mirá el partido en vivo! ${nombreCasa} vs ${nombreFuera}, por Fulbito TV`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ text: `${texto} ${fulbitoKickChannelUrl}`, title: "Fulbito TV", url: fulbitoKickChannelUrl });
+        setCompartido("compartido");
+        return;
+      }
+      await navigator.clipboard.writeText(`${texto} ${fulbitoKickChannelUrl}`);
+      setCompartido("copiado");
+    } catch {
+      // Si cierra el menu sin elegir nada, no hay nada que avisar.
+    }
+  }
+
+  async function empezar() {
+    try {
+      setEstado("conectando");
+      setDetalle("Pidiendo la cámara…");
+      // La pantalla completa se pide en el mismo toque: despues de un "await" el telefono ya no lo permite.
+      void alternarPantallaCompleta();
+
+      const camara = await abrirCamara({ facingMode: { ideal: "environment" } });
+      await listarCamaras();
+
+      const video = videoRef.current;
+      const cuadro = canvasRef.current;
+      if (!video || !cuadro) throw new Error("No se pudo preparar la pantalla.");
+      const lienzo = cuadro.getContext("2d");
+      if (!lienzo) throw new Error("El teléfono no soporta el dibujado del cartel.");
+
+      inicioRef.current = Date.now();
+      // Lo que se transmite es el canvas: ahi van la camara, el cartel, el logo y el bumper juntos.
+      const dibujar = () => {
+        const ancho = cuadro.width;
+        const alto = cuadro.height;
+        dibujarCamara(lienzo, video, ancho, alto);
+        dibujarCartel(lienzo, partidoRef.current, ancho, alto, escudosRef.current);
+
+        const logo = logoRef.current;
+        if (logo) {
+          dibujarLogoGirando(lienzo, logo, ancho - alto * 0.09, alto * 0.09, alto * 0.12, Date.now());
+        }
+
+        /*
+         * El bumper de marca: entra a los 20 segundos (para que se vea aunque la transmision sea corta)
+         * y despues cada 5 minutos. Es marketing adentro del partido.
+         */
+        const desde = Date.now() - inicioRef.current;
+
+        /*
+         * Los auspiciantes: cada 90 segundos sale uno (el primero a los 45), durante 4 segundos y
+         * distinto cada vez. La tienda, el lugar y la animacion se eligen al azar: no sale siempre de la
+         * misma forma, que es lo que lo hace publicidad y no decorado.
+         */
+        const tiendas = auspiciantesRef.current;
+        if (tiendas.length > 0 && desde >= proximoAuspicianteRef.current) {
+          auspicianteRef.current = {
+            indice: proximaTienda(bolsaAuspiciantesRef.current, tiendas.length, auspicianteRef.current?.indice ?? -1),
+            inicio: desde,
+            lado: Math.random() < 0.5 ? -1 : 1,
+            // Seis formas distintas: deslizar, picar, cruzar, crecer, modo pelota y choque contra la pantalla.
+            variante: Math.floor(Math.random() * 6)
+          };
+          // El rato hasta la proxima no es siempre igual (75 a 105 segundos): asi no se siente como un
+          // reloj y el partido no queda interrumpido todo el tiempo.
+          proximoAuspicianteRef.current = desde + auspicianteCadaMs + Math.floor(Math.random() * 30000) - 15000;
+        }
+        const saliendo = auspicianteRef.current;
+        if (saliendo && desde - saliendo.inicio <= auspicianteDuraMs && tiendas[saliendo.indice]) {
+          const avance = (desde - saliendo.inicio) / auspicianteDuraMs;
+          dibujarAuspiciante(lienzo, tiendas[saliendo.indice], ancho, alto, avance, saliendo.variante, saliendo.lado);
+        }
+
+        const enCiclo = desde % bumperCadaMs;
+        const primeraVez = desde > 20000 && desde < 20000 + bumperDuraMs;
+        if (logo && (primeraVez || (desde > 60000 && enCiclo < bumperDuraMs))) {
+          const avance = primeraVez ? (desde - 20000) / bumperDuraMs : enCiclo / bumperDuraMs;
+          dibujarBumper(lienzo, logo, ancho, alto, avance);
+        }
+
+        relojRef.current = window.requestAnimationFrame(dibujar);
+      };
+      dibujar();
+
+      const salida = cuadro.captureStream(30);
+      for (const pista of camara.getAudioTracks()) salida.addTrack(pista);
+
+      setDetalle("Conectando con el puente…");
+      const equipo = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+      equipoRef.current = equipo;
+      for (const pista of salida.getTracks()) equipo.addTrack(pista, salida);
+      preferirH264(equipo);
+
+      const oferta = await equipo.createOffer();
+      await equipo.setLocalDescription(oferta);
+      // WHIP manda el ofrecimiento con los candidatos ya juntados: hay que esperar a que termine.
+      await new Promise<void>((listo) => {
+        if (equipo.iceGatheringState === "complete") return listo();
+        const mirar = () => {
+          if (equipo.iceGatheringState === "complete") {
+            equipo.removeEventListener("icegatheringstatechange", mirar);
+            listo();
+          }
+        };
+        equipo.addEventListener("icegatheringstatechange", mirar);
+        window.setTimeout(listo, 4000);
+      });
+
+      // El ofrecimiento va a nuestra direccion: el servidor le agrega las credenciales del puente.
+      const respuesta = await fetch(urlDelApreton(), {
+        method: "POST",
+        headers: { "Content-Type": "application/sdp" },
+        body: equipo.localDescription?.sdp ?? ""
+      });
+      if (!respuesta.ok) {
+        const texto = (await respuesta.text()).trim();
+        throw new Error(texto || `El puente respondió ${respuesta.status}.`);
+      }
+      await equipo.setRemoteDescription({ type: "answer", sdp: await respuesta.text() });
+
+      // Que la pantalla no se apague: sin esto, a los minutos se corta la cámara.
+      try {
+        await navigator.wakeLock?.request("screen");
+      } catch {
+        // Si el teléfono no lo permite, igual se transmite; solo hay que no bloquearlo a mano.
+      }
+
+      setSegundos(0);
+      setEstado("al-aire");
+      setDetalle("Estás al aire.");
+    } catch (error) {
+      setEstado("error");
+      setDetalle(error instanceof Error ? error.message : "No se pudo empezar a transmitir.");
+    }
+  }
+
+  /** Guarda el marcador en el partido: asi lo ven igual la app, la grafica de OBS y la transmision. */
+  async function guardarMarcador(casa: number, fuera: number) {
+    setGuardando(true);
+    try {
+      const { createSupabaseBrowserClient } = await import("@/lib/supabase/browser");
+      const supabase = createSupabaseBrowserClient();
+      const { error } = await supabase
+        .from("friendly_matches")
+        .update({ home_score: casa, away_score: fuera })
+        .eq("id", matchId);
+      if (error) throw new Error(error.message);
+    } catch {
+      setDetalle("No se pudo guardar el gol. Probá de nuevo.");
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  /** Anota un gol desde la pantalla: se ve en el video al instante y queda guardado en el partido. */
+  async function anotar(lado: "casa" | "fuera") {
+    // Primer toque: pregunta. Segundo toque (sobre el mismo equipo): suma el gol.
+    if (confirmarGol !== lado) {
+      setConfirmarGol(lado);
+      return;
+    }
+    setConfirmarGol(null);
+    const siguiente = { ...marcador, [lado]: marcador[lado] + 1 };
+    historialRef.current.push(marcador);
+    setMarcador(siguiente);
+    setPuedeDeshacer(true);
+    setPistaGol(false);
+    partidoRef.current = {
+      ...partidoRef.current,
+      home: { ...partidoRef.current.home, score: siguiente.casa },
+      away: { ...partidoRef.current.away, score: siguiente.fuera }
+    };
+    await guardarMarcador(siguiente.casa, siguiente.fuera);
+  }
+
+  /** Deshace el ultimo gol (por si se toco de mas). */
+  async function deshacer() {
+    const anterior = historialRef.current.pop();
+    if (!anterior) return;
+    setPuedeDeshacer(historialRef.current.length > 0);
+    setMarcador(anterior);
+    partidoRef.current = {
+      ...partidoRef.current,
+      home: { ...partidoRef.current.home, score: anterior.casa },
+      away: { ...partidoRef.current.away, score: anterior.fuera }
+    };
+    await guardarMarcador(anterior.casa, anterior.fuera);
+  }
+
+  /**
+   * Pone a transmitir la camara elegida, sin cortar: se reemplaza la pista en el mismo envio. Es lo que
+   * permite usar una camara externa (por ejemplo la de la cancha, que llega por una capturadora).
+   */
+  async function usarCamara(restriccion: MediaTrackConstraints, id: string) {
+    try {
+      const camara = await abrirCamara(restriccion);
+      const pista = camara.getVideoTracks()[0];
+      const equipo = equipoRef.current;
+      if (equipo && pista) {
+        const enviador = equipo.getSenders().find((item) => item.track?.kind === "video");
+        await enviador?.replaceTrack(pista);
+      }
+      setCamaraElegida(id);
+    } catch {
+      setDetalle("No se pudo abrir esa cámara.");
+    }
+  }
+
+  /** Cambia entre camara frontal y trasera (lo normal en un telefono), sin cortar la transmision. */
+  async function cambiarCamara() {
+    const nuevo = !frente;
+    setFrente(nuevo);
+    await usarCamara({ facingMode: nuevo ? "user" : { ideal: "environment" } }, "");
+  }
+
+  /** Acerca o aleja, si el teléfono lo permite. */
+  async function cambiarZoom(valor: number) {
+    setZoom(valor);
+    const pista = pistaVideoRef.current;
+    if (!pista) return;
+    try {
+      await pista.applyConstraints({ advanced: [{ zoom: valor } as unknown as MediaTrackConstraintSet] });
+    } catch {
+      // Muchos telefonos no dejan: el control queda igual y no rompe la transmision.
+    }
+  }
+
+  async function cortar() {
+    // El primer toque solo pregunta: si se cortara al primero, un roce en el bolsillo dejaria el partido
+    // sin transmision. El segundo toque corta de verdad.
+    if (!confirmarCorte) {
+      setConfirmarCorte(true);
+      return;
+    }
+    setConfirmarCorte(false);
+    setPuedeDeshacer(false);
+    setPistaGol(true);
+    if (relojRef.current !== null) window.cancelAnimationFrame(relojRef.current);
+    equipoRef.current?.close();
+    equipoRef.current = null;
+    const origen = videoRef.current?.srcObject;
+    if (origen instanceof MediaStream) origen.getTracks().forEach((pista) => pista.stop());
+    setEstado("listo");
+    setDetalle("Transmisión cortada.");
+  }
+
+  const alAire = estado === "al-aire";
+  const nombreCasa = nombreDe(partidoInicial.home) || "Local";
+  const nombreFuera = nombreDe(partidoInicial.away) || "Visitante";
+
+  return (
+    <div className={`enviar${alAire ? " is-vivo" : ""}`} ref={contenedorRef}>
+      {/* La camara cruda no se muestra: lo que se ve es el canvas, con todo lo que sale al canal. */}
+      <video ref={videoRef} playsInline muted style={{ display: "none" }} />
+
+      {/*
+        El canvas esta siempre montado (aunque no se vea hasta que se transmite): ahi se dibuja la camara
+        con el cartel, y es lo que se manda al puente. Si se desmontara, no habria nada que transmitir.
+      */}
+      <div className="enviar__cuadro">
+        <canvas className="enviar__video" ref={canvasRef} />
+      </div>
+
+      {alAire ? (
+        <>
+          {/* Arriba: la senal y el reloj del lado izquierdo. El logo de Fulbito va dibujado en el video
+              (arriba a la derecha): si los controles fueran ahi, lo taparian. */}
+          <div className="enviar__barra enviar__barra--arriba">
+            <span className="enviar__vivo">
+              <i aria-hidden="true" />
+              EN VIVO
+            </span>
+            <span className="enviar__reloj">{relojDe(segundos)}</span>
+            {/* Tambien al aire se puede compartir: engancha gente mientras se juega. */}
+            <button
+              aria-label="Compartir el partido"
+              className="enviar__icono"
+              onClick={() => void compartir()}
+              title="Compartir el partido"
+              type="button"
+            >
+              <Share2 aria-hidden="true" size={20} />
+            </button>
+            <button
+              aria-label={completa ? "Salir de pantalla completa" : "Ver en pantalla completa"}
+              className="enviar__icono"
+              onClick={() => void alternarPantallaCompleta()}
+              title={completa ? "Salir de pantalla completa" : "Ver en pantalla completa"}
+              type="button"
+            >
+              {completa ? <Minimize2 aria-hidden="true" size={20} /> : <Maximize2 aria-hidden="true" size={20} />}
+            </button>
+          </div>
+
+          {/*
+            El mando, abajo y en un solo panel (la zona donde llega el pulgar).
+            - El marcador de bolsillo: el resultado al medio y un boton grande por equipo. Asi se anota un
+              gol sin apuntar a un boton chico, y el resultado se ve sin tener que mirar el video.
+            - Abajo, los tres controles: cambiar de camara, acercar y cortar.
+          */}
+          <div className="enviar__mando">
+            {/*
+              El resultado, en su propio renglon y grande: es lo primero que se mira. Deshacer va al
+              costado, lejos de los botones de gol, para no tocarlo sin querer.
+            */}
+            <div className="enviar__marcador">
+              <span className="enviar__tanteador">
+                <b>{marcador.casa}</b>
+                <i aria-hidden="true">–</i>
+                <b>{marcador.fuera}</b>
+              </span>
+              <button
+                aria-label="Deshacer el último gol"
+                className="enviar__control enviar__control--undo"
+                disabled={!puedeDeshacer || guardando}
+                onClick={() => void deshacer()}
+                title="Deshacer el último gol"
+                type="button"
+              >
+                <Undo2 aria-hidden="true" size={18} />
+              </button>
+            </div>
+
+            {/* Un boton por equipo: anchos, con aire entre ellos y separados del resultado. */}
+            <div className="enviar__goles">
+              <button
+                className={`enviar__gol${confirmarGol === "casa" ? " is-confirmando" : ""}`}
+                disabled={guardando}
+                onClick={() => void anotar("casa")}
+                type="button"
+              >
+                <Plus aria-hidden="true" size={18} />
+                <b>{confirmarGol === "casa" ? "¿Confirmás el gol?" : nombreCasa}</b>
+              </button>
+
+              <button
+                className={`enviar__gol${confirmarGol === "fuera" ? " is-confirmando" : ""}`}
+                disabled={guardando}
+                onClick={() => void anotar("fuera")}
+                type="button"
+              >
+                <Plus aria-hidden="true" size={18} />
+                <b>{confirmarGol === "fuera" ? "¿Confirmás el gol?" : nombreFuera}</b>
+              </button>
+            </div>
+
+            {pistaGol ? (
+              <p className="enviar__pista">
+                Tocá <b>+</b> al lado del equipo que hizo el gol
+              </p>
+            ) : null}
+
+            {/*
+              Acercar, en su propio renglon y a todo el ancho: apretado al lado de "Cortar" no se podia
+              usar (lo pidio el dueno del canal), y asi el dedo tiene toda la barra para arrastrar.
+            */}
+            {zoomMax > 0 ? (
+              <label className="enviar__zoom">
+                <ZoomIn aria-hidden="true" size={16} />
+                <span>Acercar</span>
+                <input
+                  aria-label="Acercar o alejar"
+                  max={zoomMax}
+                  min={1}
+                  onChange={(evento) => void cambiarZoom(Number(evento.target.value))}
+                  step={0.1}
+                  type="range"
+                  value={zoom}
+                />
+                <b>{zoom.toFixed(1)}x</b>
+              </label>
+            ) : null}
+
+            <div className="enviar__barra enviar__barra--abajo">
+              {camaras.length > 2 ? (
+                // Con camaras externas conectadas (por ejemplo una capturadora) se elige cual va al aire.
+                <label className="enviar__control enviar__control--camara">
+                  <RotateCcw aria-hidden="true" size={16} />
+                  <select
+                    aria-label="Cámara que transmite"
+                    onChange={(evento) => void usarCamara({ deviceId: { exact: evento.target.value } }, evento.target.value)}
+                    value={camaraElegida || camaras[0]?.id || ""}
+                  >
+                    {camaras.map((camara) => (
+                      <option key={camara.id} value={camara.id}>
+                        {camara.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <button className="enviar__control" onClick={() => void cambiarCamara()} type="button">
+                  <RotateCcw aria-hidden="true" size={16} />
+                  {frente ? "Cámara trasera" : "Cámara frontal"}
+                </button>
+              )}
+              <button
+                className={`enviar__control enviar__control--cortar${confirmarCorte ? " is-confirmando" : ""}`}
+                onClick={() => void cortar()}
+                type="button"
+              >
+                <Scissors aria-hidden="true" size={16} />
+                {confirmarCorte ? "¿Cortar ahora?" : "Cortar"}
+              </button>
+            </div>
+          </div>
+        </>
+      ) : (
+        <div className="enviar__preparacion">
+          <header className="enviar__marca">
+            <img alt="" className="enviar__pelota" src="/assets/logo-fulbito-transparente.png" />
+            <div className="enviar__marca-texto">
+              <strong>Fulbito TV</strong>
+              <span>El canal del fútbol amateur</span>
+            </div>
+            {/*
+              Arriba a la derecha, el canal como se ve en un telefono: es la marca de la app (el marco
+              redondeado con la notificacion arriba es lo que hace que se lea "pantalla de smartphone").
+            */}
+            <span aria-hidden="true" className="enviar__pantalla">
+              <img alt="" src="/assets/logo-fulbito-transparente.png" />
+            </span>
+          </header>
+
+          <h1 className="enviar__titulo">Transmitir partido</h1>
+          <p className="enviar__chapa">
+            <span>Gratis</span>
+            <span>Se ve en la app</span>
+          </p>
+          {/* El estado es lo unico tecnico que queda: si no hay nada que decir, no se muestra. */}
+          {estado === "error" || detalle !== "Tocá el botón y aceptá la cámara." ? (
+            <p className={`enviar__estado${estado === "error" ? " is-error" : ""}`}>{detalle}</p>
+          ) : null}
+
+          {/* La tarjeta del partido: los dos equipos, con el VS entre medio, como en la previa de una liga. */}
+          <div className="enviar__carta">
+            <span className="enviar__carta-equipo">
+              {partidoInicial.home.badgeUrl ? (
+                <img
+                  alt=""
+                  className="enviar__carta-escudo"
+                  src={`/api/live/escudo?url=${encodeURIComponent(partidoInicial.home.badgeUrl)}`}
+                />
+              ) : (
+                <b className="enviar__carta-escudo is-iniciales" style={{ borderColor: partidoInicial.home.color }}>
+                  {partidoInicial.home.initials}
+                </b>
+              )}
+              <span>{nombreCasa}</span>
+            </span>
+            <b className="enviar__carta-vs">VS</b>
+            <span className="enviar__carta-equipo is-visitante">
+              {partidoInicial.away.badgeUrl ? (
+                <img
+                  alt=""
+                  className="enviar__carta-escudo"
+                  src={`/api/live/escudo?url=${encodeURIComponent(partidoInicial.away.badgeUrl)}`}
+                />
+              ) : (
+                <b className="enviar__carta-escudo is-iniciales" style={{ borderColor: partidoInicial.away.color }}>
+                  {partidoInicial.away.initials}
+                </b>
+              )}
+              <span>{nombreFuera}</span>
+            </span>
+          </div>
+
+          {/* El boton, con el gancho de marketing y el haz de luz que lo ilumina desde abajo. */}
+          <p className="enviar__gancho">Tu partido, en vivo, en Fulbito TV</p>
+          <div className="enviar__accion">
+            <button
+              className="enviar__boton"
+              disabled={estado === "conectando"}
+              onClick={() => void empezar()}
+              type="button"
+            >
+              {estado === "conectando" ? (
+                "Conectando…"
+              ) : (
+                <>
+                  <Video aria-hidden="true" size={19} />
+                  Empezar a transmitir
+                </>
+              )}
+            </button>
+            <span className="enviar__haz" aria-hidden="true" />
+          </div>
+
+          {/*
+            Por cual de los dos canales nuestros sale la transmision. El de Kick ya anda; el de YouTube
+            (Fulbito LATAM) queda apagado y avisado hasta que el canal este conectado: asi nadie cree que
+            va a salir por YouTube cuando todavia no esta.
+          */}
+          <div aria-label="Canal por el que se transmite" className="enviar__canales" role="radiogroup">
+            <button
+              aria-pressed={canal === "kick"}
+              className={`enviar__canal${canal === "kick" ? " is-elegido" : ""}`}
+              onClick={() => setCanal("kick")}
+              type="button"
+            >
+              <b>Kick</b>
+              <small>Fulbito TV</small>
+            </button>
+            <button
+              aria-pressed={canal === "youtube"}
+              className={`enviar__canal${canal === "youtube" ? " is-elegido" : ""}`}
+              disabled={!youtubeConectado}
+              onClick={() => setCanal("youtube")}
+              title="Se habilita al conectar el canal de YouTube"
+              type="button"
+            >
+              <b>YouTube</b>
+              <small>{youtubeConectado ? "Fulbito LATAM" : "Próximamente"}</small>
+            </button>
+          </div>
+
+          {/*
+            Compartir para juntar gente: un toque abre el menu del telefono (WhatsApp, Instagram, TikTok,
+            Facebook, lo que tenga) con el mensaje y el enlace ya armados. El boton de WhatsApp queda a
+            mano porque anda en cualquier telefono, aunque no tenga el menu de compartir.
+          */}
+          <div className="enviar__compartir">
+            <button className="enviar__compartir-boton" onClick={() => void compartir()} type="button">
+              <Share2 aria-hidden="true" size={18} />
+              {compartido === "compartido"
+                ? "¡Compartido!"
+                : compartido === "copiado"
+                  ? "¡Enlace copiado!"
+                  : "Avisar a mis contactos"}
+            </button>
+            <a
+              className="enviar__compartir-wa"
+              href={`https://wa.me/?text=${encodeURIComponent(
+                `¡Mirá el partido en vivo! ${nombreCasa} vs ${nombreFuera}, por Fulbito TV ${fulbitoKickChannelUrl}`
+              )}`}
+              rel="noreferrer"
+              target="_blank"
+            >
+              <MessageCircle aria-hidden="true" size={16} />
+              WhatsApp
+            </a>
+          </div>
+
+          {/* El banner de las tiendas que se suman a la app (las que auspician Fulbito TV). */}
+          <div className="enviar__auspiciantes">
+            <span className="enviar__auspiciantes-titulo">Con el apoyo de</span>
+            <div className="enviar__auspiciantes-lista">
+              {/* Se muestran hasta seis: si hay muchas tiendas, el resto se resume en un "+N" para que la
+                  pantalla no se llene (las que no entran igual salen en el video, de a una). */}
+              {((auspiciantes ?? []).length > 0 ? (auspiciantes ?? []).slice(0, 6) : [null, null, null]).map((tienda, indice) => (
+                <span className="enviar__auspiciante" key={`auspiciante-${indice}`}>
+                  {tienda ? (
+                    tienda.logo ? (
+                      // Con logo se muestra el logo; sin logo, el nombre de la tienda.
+                      <img alt={tienda.nombre} src={tienda.logo} />
+                    ) : (
+                      tienda.nombre
+                    )
+                  ) : (
+                    "Tu tienda acá"
+                  )}
+                </span>
+              ))}
+              {(auspiciantes ?? []).length > 6 ? (
+                <span className="enviar__auspiciante is-mas">+{(auspiciantes ?? []).length - 6} más</span>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

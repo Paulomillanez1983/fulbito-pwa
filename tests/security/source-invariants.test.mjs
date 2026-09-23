@@ -519,7 +519,11 @@ describe("component maintainability boundaries", () => {
     assert.match(safetyFields, /privacyNoticeAccepted/);
     assert.match(friendly, /friendly_match_stream_safety/);
     assert.match(friendly, /Seguridad del vivo/);
-    assert.match(friendly, /Preparar YouTube/);
+    // El boton se llama por lo que hace la persona: transmitir el partido en YouTube (antes decia
+    // "Preparar YouTube" y mandaba a YouTube Studio desde una computadora).
+    // El boton de YouTube dice "Proximamente" en todos lados: el canal todavia no tiene habilitado el
+    // vivo en YouTube (YouTube le pide llegar a los 50 suscriptores).
+    assert.match(friendly, /aria-label="YouTube: próximamente"/);
     assert.match(friendly, /Crear link WhatsApp/);
 
     assert.match(terms, /Transmisiones, replays y menores/);

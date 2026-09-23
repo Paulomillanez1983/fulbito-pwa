@@ -1,0 +1,123 @@
+import type { Metadata } from "next";
+
+import { PhoneBroadcast, type Auspiciante } from "@/components/phone-broadcast";
+
+import "./enviar.css";
+import { canCreateLiveStream } from "@/lib/live";
+import { loadLiveOverlaySnapshot } from "@/lib/live-overlay";
+import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Fulbito TV | Transmitir desde el teléfono",
+  robots: {
+    index: false,
+    follow: false
+  }
+};
+
+type TransmitirPageProps = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ puente?: string }>;
+};
+
+/** La pantalla con el aviso, para los casos en los que no se puede transmitir. */
+function Aviso({ texto }: { texto: string }) {
+  return (
+    <main
+      style={{
+        minHeight: "100dvh",
+        display: "grid",
+        placeItems: "center",
+        padding: "20px",
+        background: "#05070c",
+        color: "#fff8e6",
+        fontFamily: "Inter, system-ui, sans-serif"
+      }}
+    >
+      <p style={{ maxWidth: "40ch", lineHeight: 1.55, margin: 0 }}>{texto}</p>
+    </main>
+  );
+}
+
+/**
+ * Transmitir el partido desde el navegador del telefono, sin instalar nada.
+ *
+ * Como funciona: el telefono manda el video por WebRTC al puente y el puente lo reenvia al canal de
+ * Fulbito en RTMP. El `[id]` es el del partido, y es el mismo que usa la grafica: el marcador que se
+ * dibuja dentro del video sale de ahi.
+ *
+ * La puerta es la misma que la del vivo oficial (`canCreateLiveStream`): sin sesion y sin permiso sobre
+ * ese partido, esta pagina no deja transmitir. La direccion del puente y sus credenciales se piden
+ * recien cuando la persona aprieta el boton, y viajan solo hacia esa sesion.
+ *
+ * El `?puente=` existe solo para las pruebas locales (apuntar a un MediaMTX de prueba).
+ */
+export default async function TransmitirPage({ params, searchParams }: TransmitirPageProps) {
+  const { id } = await params;
+  const { puente } = await searchParams;
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return <Aviso texto="Fulbito no está configurado en este servidor." />;
+
+  const partido = await loadLiveOverlaySnapshot(supabase, id);
+  if (!partido) return <Aviso texto="No encontramos ese partido. La dirección tiene que llevar el id del partido." />;
+
+  /*
+   * La puerta es la misma que la del vivo oficial. El unico camino que no la pide es el de las pruebas
+   * locales (`?puente=`): ese camino no puede publicar en nuestro puente, porque las credenciales las
+   * entrega -con permiso- la ruta /api/live/puente, y sin ellas el puente responde 401.
+   */
+  if (!puente) {
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth?.user) return <Aviso texto="Entrá con Google para transmitir el partido desde el teléfono." />;
+
+    const { data: amistoso } = await supabase
+      .from("friendly_matches")
+      .select("scheduled_at")
+      .eq("id", id)
+      .maybeSingle();
+
+    const permiso = await canCreateLiveStream({
+      supabase,
+      userId: auth.user.id,
+      tournamentId: "",
+      matchId: id,
+      mode: "official_auto",
+      streamType: "match",
+      scheduledStartAt: amistoso?.scheduled_at ?? undefined
+    });
+    if (!permiso.allowed) return <Aviso texto={permiso.reason} />;
+  }
+
+  /*
+   * Las tiendas que ya estan publicadas en la app, para el banner de la pantalla de arranque: es la
+   * vidriera de las que se suman a Fulbito, en la cara del que va a transmitir. Se piden solo las
+   * activas y solo lo publico (nombre y logo). Si la consulta falla o no hay ninguna, la pantalla queda
+   * con los lugares libres y no se rompe nada.
+   */
+  const lectorTiendas = createSupabaseServiceClient() ?? supabase;
+  const { data: tiendas } = await lectorTiendas
+    .from("stores")
+    .select("name, logo_url")
+    .eq("status", "active")
+    .order("name", { ascending: true })
+    .limit(12);
+
+  const auspiciantes: Auspiciante[] = ((tiendas ?? []) as { name: string | null; logo_url: string | null }[])
+    .map((tienda) => ({ nombre: (tienda.name ?? "").trim(), logo: tienda.logo_url ?? null }))
+    .filter((tienda) => tienda.nombre.length > 0);
+
+  return (
+    <PhoneBroadcast
+      auspiciantes={auspiciantes}
+      matchId={id}
+      partidoInicial={partido}
+      puenteDePrueba={puente}
+      // El canal de YouTube ya esta autorizado, pero el puente todavia no tiene el camino de salida
+      // hacia YouTube: hasta que este configurado, la opcion se muestra en preparacion y no se puede
+      // tocar (asi nadie se choca con un error al elegirla).
+    />
+  );
+}

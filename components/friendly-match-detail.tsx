@@ -18,6 +18,21 @@ import { liveWindowLeadMs, liveWindowTailMs } from "@/lib/live-score";
 const kickStreamDashboardUrl = "https://dashboard.kick.com/channel/stream";
 
 /**
+ * Todo lo que hay que pegar en la app de transmision, en UN solo texto.
+ *
+ * Va junto a proposito: asi se copia de un toque y se pega de una sola pasada. La direccion y la
+ * clave son las que pide cualquier app de transmision; la grafica va ultima y solo la usa el que
+ * transmite desde una computadora (desde el telefono se ignora).
+ */
+function paqueteDeKick(datos: { clave: string; grafica: string; servidor: string }) {
+  return [
+    `Direccion: ${datos.servidor}`,
+    `Clave: ${datos.clave}`,
+    datos.grafica ? `Grafica para OBS: ${datos.grafica}` : ""
+  ].filter(Boolean).join("\n");
+}
+
+/**
  * Abrir el enlace en la app del telefono y, si no esta, en el navegador.
  *
  * Cual elegir no es una opinion: se probo en el telefono, direccion por direccion.
@@ -180,6 +195,52 @@ export function FriendlyMatchDetail({
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
   const [streamSafetyPending, setStreamSafetyPending] = useState(false);
+  // Eliminar el amistoso pide confirmacion (dos toques): no se borra un partido por un roce.
+  const [confirmarBorrado, setConfirmarBorrado] = useState(false);
+  /*
+   * Cual de los dos botones se acaba de tocar. Sirve para mostrar el circulito de "cargando" mientras
+   * se abre la pantalla de transmision: asi la persona sabe que el toque entro y no toca de nuevo.
+   */
+  const [yendoA, setYendoA] = useState<"kick" | "youtube" | null>(null);
+
+  /** Abre la pantalla que transmite, mostrando antes el circulito en el boton que se toco. */
+  function irATransmitir(medio: "kick" | "youtube") {
+    setYendoA(medio);
+    window.setTimeout(() => window.location.assign(`/transmitir/${match.id}`), 180);
+  }
+
+  /**
+   * Elimina el amistoso de verdad. Lo pidio el dueno del canal: un partido cargado por error (o de
+   * prueba) no tiene que quedar para siempre ocupando la pantalla. Pide confirmacion antes de borrar.
+   */
+  async function eliminarAmistoso() {
+    if (!confirmarBorrado) {
+      setConfirmarBorrado(true);
+      return;
+    }
+    if (!userId) return setMessage("Entra con tu cuenta para eliminar el amistoso.");
+    setPending(true);
+    const { createSupabaseBrowserClient } = await import("@/lib/supabase/browser");
+    const supabase = createSupabaseBrowserClient();
+    const { error } = await supabase.from("friendly_matches").delete().eq("id", match.id);
+
+    /*
+     * Se comprueba que se haya borrado de verdad. Si la base todavia lo devuelve, no se borro: falta el
+     * permiso de borrado (la migracion `friendly_matches_delete_policy`). Preferimos avisarlo antes que
+     * dejar creer que se elimino cuando no paso nada.
+     */
+    const { data: quedo } = await supabase.from("friendly_matches").select("id").eq("id", match.id).maybeSingle();
+    setPending(false);
+    if (error || quedo) {
+      setMessage(
+        error
+          ? "No se pudo eliminar el amistoso."
+          : "Todavía no se puede borrar: falta habilitar el permiso de borrado en la base."
+      );
+      return;
+    }
+    window.location.assign("/app");
+  }
   const [minorDeclaration, setMinorDeclaration] = useState<"unset" | "no" | "yes">("unset");
   const [responsibleAdultName, setResponsibleAdultName] = useState("");
   const [guardianConsentConfirmed, setGuardianConsentConfirmed] = useState(false);
@@ -232,7 +293,9 @@ export function FriendlyMatchDetail({
   const youtubeBroadcastHref = fulbitoLiveWatchUrl;
   const kickBroadcastHref = canOperateBroadcast ? kickStreamDashboardUrl : fulbitoKickChannelUrl;
   const youtubeBroadcastLabel = canOperateBroadcast ? "YouTube" : "Ver YouTube";
-  const kickBroadcastLabel = canOperateBroadcast ? "Kick Live" : "Ver Kick";
+  // El boton dice lo que hace la persona, no el nombre de la plataforma: toca "Transmitir el partido" y
+  // queda todo copiado para pegar en la app. Por que canal sale se explica abajo, en el panel.
+  const kickBroadcastLabel = canOperateBroadcast ? "Transmitir el partido" : "Ver Kick";
   const homePlayers = players.filter((player) => player.team_id === match.home_team_id);
   const awayPlayers = match.away_team_id ? players.filter((player) => player.team_id === match.away_team_id) : [];
   const homeFormation = teamFormations.find((formation) => formation.team_id === match.home_team_id && formation.field_mode === match.field_mode)
@@ -247,7 +310,8 @@ export function FriendlyMatchDetail({
   useEffect(() => {
     if (!userId || !canManage) return;
     let cancelled = false;
-    async function loadFriendlySafety() {
+
+  async function loadFriendlySafety() {
       try {
         const { createSupabaseBrowserClient } = await import("@/lib/supabase/browser");
         const supabase = createSupabaseBrowserClient();
@@ -332,11 +396,12 @@ export function FriendlyMatchDetail({
   }
 
   /**
-   * Pide la direccion, la clave y la grafica de Kick.
+   * Pide la direccion, la clave y la grafica de Kick, y las deja copiadas.
    *
-   * Kick no tiene el "un toque" de YouTube, pero la direccion y la clave del canal no rotan: con
-   * esto el que transmite las pega en OBS o en una app de encoder y sale por nuestro canal, con la
-   * misma grafica que en YouTube.
+   * Es el "un toque" de Kick: Kick no tiene la conexion de YouTube, pero la direccion y la clave del
+   * canal no rotan, asi que un solo toque ya deja todo en el portapapeles y el que transmite solo
+   * tiene que abrir su app y pegar. Si el navegador no deja copiar sin otro toque (pasa en algunos
+   * telefonos), queda el boton para copiar y el texto a la vista: nunca se pierde el dato.
    */
   async function prepararKick() {
     setPending(true);
@@ -357,8 +422,17 @@ export function FriendlyMatchDetail({
       if (!response.ok || !resultado.servidor || !resultado.clave) {
         throw new Error(resultado.error ?? resultado.reason ?? "No se pudo preparar la transmision de Kick.");
       }
-      setKickDatos({ clave: resultado.clave, grafica: resultado.grafica ?? "", servidor: resultado.servidor });
-      setMessage("Kick listo: pega la direccion y la clave en OBS o en tu app de transmision.");
+      const datos = { clave: resultado.clave, grafica: resultado.grafica ?? "", servidor: resultado.servidor };
+      setKickDatos(datos);
+      // El toque que faltaba: al preparar Kick queda TODO copiado, sin que nadie tenga que apretar otro boton.
+      try {
+        await navigator.clipboard.writeText(paqueteDeKick(datos));
+        setKickCopiado("todo");
+        setTimeout(() => setKickCopiado(""), 4000);
+        setMessage("Listo: ya tenés copiada la dirección, la clave y la gráfica. Abrí tu app, pegá y dale al vivo.");
+      } catch {
+        setMessage("Kick listo. Tocá \"Copiar todo\" y pegalo en tu app de transmisión.");
+      }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "No se pudo preparar la transmision de Kick.");
     } finally {
@@ -542,7 +616,7 @@ export function FriendlyMatchDetail({
           ? minorDeclaration === "yes" && !minorFlowApproved
             ? "Con menores, primero envia el link de autorizacion y espera aprobacion admin. YouTube/Kick se habilitan despues."
             : streamSafetyReady
-            ? "Pega la direccion y la clave en tu app de transmision (Streamlabs, Larix u OBS), o abri YouTube y transmiti desde ahi. Fulbito queda abierto para marcador y resultado."
+            ? "Un toque y queda todo copiado. Necesitas una app de transmision (Streamlabs u OBS) para pegarlos y salir al aire; Fulbito queda abierto para marcador y resultado."
             : "Antes de abrir el vivo, confirma si hay menores y quien es el adulto responsable."
           : "El partido esta en ventana de vivo. Abri el canal oficial para verlo."
         : broadcastNotStarted
@@ -626,22 +700,28 @@ export function FriendlyMatchDetail({
           </div>
         </header>
         <div className="friendly-broadcast-actions friendly-broadcast-actions--split" aria-label={canOperateBroadcast ? "Acciones para transmitir el amistoso" : "Canales para ver el amistoso"}>
+          {/*
+            Los dos botones van al mismo lugar: la pantalla que transmite desde el telefono. Y los dos
+            quedan HABILITADOS recien cuando eligieron la declaracion de seguridad del vivo: sin eso no se
+            puede tocar ninguno (por eso se usa un boton y no un enlace: un enlace no se puede deshabilitar).
+          */}
           {canManageBroadcastWindow ? (
             <button
-              aria-label="Abrir YouTube en la app del telefono para seguir el amistoso"
+              aria-label="YouTube: próximamente"
               className="friendly-broadcast-action friendly-broadcast-action--youtube"
-              disabled={!canOperateBroadcast || streamSafetyPending}
-              onClick={() => openBroadcastDashboard(fulbitoLiveWatchUrl, "YouTube", youtubeAppAndroid)}
+              disabled={!streamSafetyReady || streamSafetyPending || !canOperateBroadcast || yendoA !== null}
+              onClick={() => irATransmitir("youtube")}
+              title="Próximamente: falta que el canal habilite las transmisiones en vivo"
               type="button"
             >
+              <span className="friendly-broadcast-action__rotulo">Próximamente</span>
               <YouTubeGlyph />
-              <span>{canOperateBroadcast ? youtubeBroadcastLabel : "Preparar YouTube"}</span>
-              <ExternalLink size={15} />
+              {yendoA === "youtube" ? <span aria-hidden="true" className="friendly-broadcast-action__cargando" /> : null}
             </button>
           ) : broadcastEnabled ? (
             <a aria-label="Abrir vivo de Fulbito en YouTube" className="friendly-broadcast-action friendly-broadcast-action--youtube" href={youtubeBroadcastHref} rel="noreferrer" target="_blank">
               <YouTubeGlyph />
-              <span>{youtubeBroadcastLabel}</span>
+              <span>Ver el partido en YouTube</span>
               <ExternalLink size={15} />
             </a>
           ) : (
@@ -652,17 +732,37 @@ export function FriendlyMatchDetail({
             </button>
           )}
           {canManageBroadcastWindow ? (
-            <button
-              aria-label="Abrir dashboard de Kick para transmitir el amistoso"
-              className="friendly-broadcast-action friendly-broadcast-action--kick"
-              disabled={!canOperateBroadcast || streamSafetyPending}
-              onClick={() => (canOperateBroadcast ? void prepararKick() : openBroadcastDashboard(kickStreamDashboardUrl, "Kick Live"))}
-              type="button"
-            >
-              <KickGlyph />
-              <span>{canOperateBroadcast ? kickBroadcastLabel : "Preparar Kick"}</span>
-              <ExternalLink size={15} />
-            </button>
+            canOperateBroadcast && streamSafetyReady ? (
+              /*
+               * El boton de Kick ES la pantalla nueva, y solo se puede tocar con la declaracion de
+               * seguridad hecha: toca y sale al aire desde este mismo telefono. Kick sigue estando detras
+               * (el puente le reenvia el video al canal), pero nadie ve claves ni direcciones.
+               */
+              <button
+                aria-label="Transmitir el partido en Kick desde este teléfono"
+                className="friendly-broadcast-action friendly-broadcast-action--kick"
+                disabled={yendoA !== null}
+                onClick={() => irATransmitir("kick")}
+                type="button"
+              >
+                <span className="friendly-broadcast-action__rotulo">Transmitir</span>
+                <KickGlyph />
+                {yendoA === "kick" ? <span aria-hidden="true" className="friendly-broadcast-action__cargando" /> : null}
+              </button>
+            ) : (
+              <button
+                aria-label="Transmitir el partido en Kick"
+                className="friendly-broadcast-action friendly-broadcast-action--kick"
+                // Sin la declaracion de seguridad no se habilita ninguno de los dos medios de transmision.
+                disabled={!streamSafetyReady || streamSafetyPending}
+                onClick={() => openBroadcastDashboard(kickStreamDashboardUrl, "Kick Live")}
+                title="Se habilita al elegir la declaración de seguridad del vivo"
+                type="button"
+              >
+                <KickGlyph />
+                <span>Transmitir el partido en Kick</span>
+              </button>
+            )
           ) : broadcastEnabled ? (
             <a aria-label="Abrir canal de Fulbito en Kick" className="friendly-broadcast-action friendly-broadcast-action--kick" href={kickBroadcastHref} rel="noreferrer" target="_blank">
               <KickGlyph />
@@ -678,37 +778,24 @@ export function FriendlyMatchDetail({
           )}
           </div>
           {/*
-            Lo que hay que pegar en OBS (o en la app de encoder) para transmitir por Kick a nuestro
-            canal, con la misma grafica que en YouTube. La direccion y la clave no rotan.
+            Aca vivia el camino de OBS/Streamlabs: la direccion, la clave, la grafica y los botones para
+            copiarlas. El dueno del canal lo saco de la vista porque eran demasiadas cosas juntas (boton de
+            YouTube, boton de transmitir, OBS, Streamlabs y los datos) y ya no hace falta: el boton de Kick
+            de arriba transmite desde el telefono sin pegar nada. Lo que quedo de ese camino es la ruta del
+            API (/api/live/kick/ingest), por si algun dia se necesita desde una computadora.
           */}
-          {kickDatos ? (
-            <div className="friendly-broadcast-kick">
-              <strong>Transmitir por Kick</strong>
-              <p>
-                Pegá esto en OBS (o en Streamlabs) como destino. La dirección y la clave son de nuestro canal de
-                Kick, así que el partido sale en Fulbito TV igual que en YouTube.
-              </p>
-              <div className="friendly-broadcast-kick__dato">
-                <small>Dirección</small>
-                <code>{kickDatos.servidor}</code>
-              </div>
-              <div className="friendly-broadcast-kick__dato">
-                <small>Clave</small>
-                <code>{kickDatos.clave}</code>
-              </div>
-              <div className="friendly-broadcast-kick__acciones">
-                <button onClick={() => void copiarDeKick(`${kickDatos.servidor}\n${kickDatos.clave}`, "clave")} type="button">
-                  {kickCopiado === "clave" ? "Copiado" : "Copiar dirección y clave"}
-                </button>
-                <button onClick={() => void copiarDeKick(kickDatos.grafica, "grafica")} type="button">
-                  {kickCopiado === "grafica" ? "Copiada" : "Copiar la gráfica"}
-                </button>
-              </div>
-              <p className="friendly-broadcast-kick__nota">
-                <b>La gráfica:</b> en OBS, Fuentes → Navegador → pegá <code>{kickDatos.grafica}</code> con 1920×1080 y
-                fondo transparente. Ahí van el logo, los escudos, el marcador y la pelota de Fulbito.
-              </p>
-            </div>
+
+          {/*
+            Aca estaba la receta de "desde una computadora, abri YouTube Studio, Transmitir en vivo,
+            Camara" (la unica forma de YouTube sin instalar nada). El dueno del canal la saco: no quiere
+            computadora. La idea es que YouTube salga con el MISMO metodo que Kick (telefono -> puente ->
+            canal), asi que esa letra ya no va.
+          */}
+          {canManageBroadcastWindow ? (
+            <p className="friendly-broadcast-simple">
+              <b>Los dos medios usan el mismo método:</b> desde este teléfono, sin computadora. YouTube se
+              habilita al conectar el canal.
+            </p>
           ) : null}
           {canManageBroadcastWindow && !officialLiveId ? (
           <button
@@ -733,21 +820,31 @@ export function FriendlyMatchDetail({
             titulo="Transmitir este amistoso"
           />
         ) : null}
-        {canManage && broadcastEnabled ? (
+        {/* Con el resultado final cerrado ya no hay nada que preparar: no se muestra mas el formulario. */}
+        {canManage && broadcastEnabled && !isFinal ? (
           <section className="friendly-stream-safety" aria-label="Seguridad para transmitir el amistoso">
             <header>
               <ShieldCheck size={15} />
               <strong>Seguridad del vivo</strong>
               <span>{streamSafetyCopy}</span>
             </header>
+            {/*
+              Las dos declaraciones, como dos botones grandes: son EL paso que habilita transmitir. Se
+              toca una y quedan habilitados YouTube y Kick. Se saca la letra chica que confundia.
+            */}
+            <p className="friendly-stream-safety__paso">Elegí una para habilitar YouTube y Kick</p>
             <div className="friendly-stream-safety__choice" role="radiogroup" aria-label="Declaracion de menores">
-              <label>
+              <label className={minorDeclaration === "no" ? "is-elegido" : undefined}>
                 <input checked={minorDeclaration === "no"} name="friendlyMinorDeclaration" onChange={() => setMinorDeclaration("no")} type="radio" />
-                No hay menores
+                <ShieldCheck aria-hidden="true" size={18} />
+                <b>No hay menores</b>
+                <small>En este amistoso juegan solo mayores.</small>
               </label>
-              <label>
+              <label className={minorDeclaration === "yes" ? "is-elegido" : undefined}>
                 <input checked={minorDeclaration === "yes"} name="friendlyMinorDeclaration" onChange={() => setMinorDeclaration("yes")} type="radio" />
-                Hay menores autorizados
+                <ShieldCheck aria-hidden="true" size={18} />
+                <b>Hay menores autorizados</b>
+                <small>Con autorización de imagen y voz.</small>
               </label>
             </div>
             {minorDeclaration === "yes" ? (
@@ -829,6 +926,23 @@ export function FriendlyMatchDetail({
       ) : null}
 
       {message ? <p className="console-message">{message}</p> : null}
+
+      {/*
+        Eliminar el amistoso, al final y bien abajo: es la salida para un partido cargado por error.
+        Pide dos toques y, mientras esta armado, avisa en rojo que va a borrar.
+      */}
+      {canManage ? (
+        <div className="friendly-match-delete">
+          <button
+            className={confirmarBorrado ? "is-confirmando" : undefined}
+            disabled={pending}
+            onClick={() => void eliminarAmistoso()}
+            type="button"
+          >
+            {confirmarBorrado ? "¿Seguro? Tocar de nuevo para eliminar" : "Eliminar amistoso"}
+          </button>
+        </div>
+      ) : null}
 
       <section className="friendly-match-lineups">
         <LineupSummary formation={homeFormation} players={homePlayers} team={match.homeTeam} />

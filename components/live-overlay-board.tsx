@@ -14,6 +14,9 @@ import {
 /**
  * La grafica de Fulbito TV: el cartel que se superpone al video (abajo a la izquierda).
  *
+ * El cartel es traslucido y lleva solo los dos equipos con su escudo y el resultado al medio: la
+ * cancha se sigue viendo por detras. No lleva barra de marca ni renglon de estado.
+ *
  * Es lo que se pega en OBS como fuente de navegador. Dos cosas que hace sola, sin que nadie toque OBS:
  * - Relee el marcador cada pocos segundos (`overlayPollMs`) contra el endpoint publico del partido.
  *   Si la red se cae, se queda el ultimo marcador bueno en pantalla: nunca muestra un cero inventado.
@@ -27,9 +30,28 @@ import {
  * la cancha. Aca no se pinta ningun fondo fuera del propio cartel.
  */
 
+/** Arriba de esta cantidad de letras ni achicando entra: ahi si va la sigla que ya tiene el equipo. */
+const teamNameMaxChars = 26;
+
 function teamLabel(name: string, shortName: string) {
-  // Un nombre largo achica el cartel y desalinea el resultado: arriba de 16 letras va el corto.
-  return name.length > 16 ? shortName : name;
+  const completo = name.trim();
+  const corto = shortName.trim();
+  // El nombre se muestra entero (achicado si hace falta): la sigla queda como ultimo recurso.
+  if (completo.length > teamNameMaxChars && corto) return corto;
+  return completo || corto;
+}
+
+/**
+ * Cuanto hay que achicar la letra del nombre. Con 14 letras o menos va al tamaño lleno del cartel y
+ * de ahi para arriba se achica, con un piso del 60%: asi el nombre entra en un solo renglon.
+ *
+ * Es lo que evita el problema de verdad: cuando el nombre no entra, el navegador lo parte en dos o
+ * tres lineas, el cartel crece hacia arriba y el resultado queda desalineado con los escudos.
+ */
+function teamNameFactor(...labels: string[]) {
+  // El mas largo de los dos manda: los dos nombres quedan del mismo tamaño y el cartel se ve parejo.
+  const masLargo = Math.max(...labels.map((label) => label.length), 1);
+  return String(Math.max(0.6, Math.min(1, 14 / masLargo)));
 }
 
 /** El escudo que ya tiene la app para el equipo; si todavia no subio uno, la sigla o las iniciales. */
@@ -90,49 +112,44 @@ export function LiveOverlayBoard({ apiPath, initial }: { apiPath: string; initia
     };
   }, []);
 
+  // Los dos nombres ya resueltos (con su achique) se calculan una vez por refresco, no en cada renglon.
+  const homeLabel = teamLabel(snapshot.home.name, snapshot.home.shortName);
+  const awayLabel = teamLabel(snapshot.away.name, snapshot.away.shortName);
+  const nameFactor = teamNameFactor(homeLabel, awayLabel);
+
   return (
     <main aria-label="Grafica de Fulbito TV" className="overlay-board-page">
       {/*
-        La pelota del canal, siempre girando. Va afuera del cartel y sin condicional: no depende del
-        bumper ni de ningun temporizador, asi que no desaparece nunca. El logo de al lado es la marca
-        de agua del canal (el PNG con transparencia real).
+        La pelota del canal, siempre girando, en el margen de arriba a la derecha. Va afuera del cartel
+        y sin condicional: no depende del bumper ni de ningun temporizador, asi que no desaparece nunca.
+        Es la unica marca de agua de esa esquina: el logo con el escudo se saco de aca.
       */}
       <div aria-hidden="true" className="overlay-channel-bug">
-        <img alt="" className="overlay-channel-bug__logo" src="/assets/logo-fulbito-transparente.png" />
         <img alt="" className="overlay-channel-bug__ball" src="/assets/fulbito-2026-official-ball.webp" />
       </div>
 
       <section className={`overlay-board${snapshot.live ? " is-live" : ""}`}>
-        <header className="overlay-board__brand">
-          <img alt="" className="overlay-board__ball" src="/assets/fulbito-2026-official-ball.webp" />
-          <strong>Fulbito TV</strong>
-          <img alt="" className="overlay-board__mark" src="/assets/icon-512.png" />
-        </header>
-
         <div className="overlay-board__teams">
-          <span className="overlay-board__team" style={{ "--team-color": snapshot.home.color } as CSSProperties}>
+          <span
+            className="overlay-board__team"
+            style={{ "--team-color": snapshot.home.color, "--team-name-factor": nameFactor } as CSSProperties}
+          >
             <TeamCrest team={snapshot.home} />
-            <span className="overlay-board__name">{teamLabel(snapshot.home.name, snapshot.home.shortName)}</span>
+            <span className="overlay-board__name">{homeLabel}</span>
           </span>
           <b className="overlay-board__score">
             <span>{snapshot.home.score}</span>
             <i aria-hidden="true">-</i>
             <span>{snapshot.away.score}</span>
           </b>
-          <span className="overlay-board__team" style={{ "--team-color": snapshot.away.color } as CSSProperties}>
+          <span
+            className="overlay-board__team"
+            style={{ "--team-color": snapshot.away.color, "--team-name-factor": nameFactor } as CSSProperties}
+          >
             <TeamCrest team={snapshot.away} />
-            <span className="overlay-board__name">{teamLabel(snapshot.away.name, snapshot.away.shortName)}</span>
+            <span className="overlay-board__name">{awayLabel}</span>
           </span>
         </div>
-
-        <p className="overlay-board__meta">
-          <span className={snapshot.live ? "is-live" : ""}>
-            {snapshot.live ? <i aria-hidden="true" /> : null}
-            {snapshot.status}
-          </span>
-          <small className="overlay-board__stage">{snapshot.stage}</small>
-          <small className="overlay-board__competition">{snapshot.competition}</small>
-        </p>
       </section>
 
       {showBumper ? (

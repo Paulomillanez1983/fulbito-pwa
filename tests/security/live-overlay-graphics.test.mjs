@@ -57,7 +57,7 @@ describe("grafica de transmision de Fulbito TV", () => {
     const board = read("components/live-overlay-board.tsx");
     // La marca son los activos que la app ya tiene: no se agregan imagenes nuevas ni mas peso.
     assert.match(board, /\/assets\/fulbito-2026-official-ball\.webp/);
-    assert.match(board, /\/assets\/icon-512\.png/);
+    assert.match(board, /\/assets\/logo-fulbito-transparente\.png/);
     assert.match(board, /className="overlay-bumper"/);
     assert.match(board, /setInterval\(runBumper, overlayBumperIntervalMs\)/);
     assert.match(board, /setTimeout\(\(\) => setShowBumper\(false\), overlayBumperDurationMs\)/);
@@ -95,10 +95,8 @@ describe("grafica de transmision de Fulbito TV", () => {
     assert.match(page, /index: false/);
   });
 
-  it("muestra la marca, los dos equipos, el resultado al medio y el torneo en letra chica", () => {
+  it("el cartel es traslucido y lleva solo los dos equipos y el resultado", () => {
     const board = read("components/live-overlay-board.tsx");
-    assert.match(board, />Fulbito TV</);
-    assert.match(board, /overlay-board__brand/);
     assert.match(board, /overlay-board__teams/);
     assert.match(board, /snapshot\.home\.name/);
     assert.match(board, /snapshot\.away\.name/);
@@ -106,14 +104,23 @@ describe("grafica de transmision de Fulbito TV", () => {
     assert.match(board, /overlay-board__score/);
     assert.match(board, /\{snapshot\.home\.score\}/);
     assert.match(board, /\{snapshot\.away\.score\}/);
-    assert.match(read("app/overlay/[id]/overlay.css"), /\.overlay-board__score \{[\s\S]*?font-size: clamp\(2\.1rem, 3\.6vw, 3\.2rem\)/);
-    // El torneo (o el tipo de partido) va en letra chica.
-    assert.match(board, /overlay-board__meta/);
-    assert.match(board, /\{snapshot\.competition\}/);
-    assert.match(board, /\{snapshot\.stage\}/);
+    // Nada mas que eso: ni barra de marca ni renglon de estado/torneo dentro del cartel.
+    assert.doesNotMatch(board, /overlay-board__brand/);
+    assert.doesNotMatch(board, /overlay-board__meta/);
+
+    const css = read("app/overlay/[id]/overlay.css");
+    assert.match(css, /\.overlay-board__score \{[\s\S]*?font-size: clamp\(2\.1rem, 3\.6vw, 3\.2rem\)/);
+    assert.doesNotMatch(css, /\.overlay-board__meta/);
+    assert.doesNotMatch(css, /\.overlay-board__brand/);
 
     // La grafica vive abajo a la izquierda, como la de una transmision de TV.
-    assert.match(read("app/overlay/[id]/overlay.css"), /\.overlay-board \{[\s\S]*?bottom: 44px;/);
+    assert.match(css, /\.overlay-board \{[\s\S]*?bottom: 44px;/);
+
+    // Y el fondo es traslucido de verdad: alfa bajo y vidrio esmerilado, no un color solido.
+    const fondo = css.match(/\.overlay-board \{[\s\S]*?background: linear-gradient\(180deg, ([^;]+)\);/)?.[1] ?? "";
+    assert.match(fondo, /rgba\(6, 10, 18, \.5\)/);
+    assert.match(fondo, /rgba\(3, 6, 12, \.64\)/);
+    assert.match(css, /\.overlay-board \{[\s\S]*?backdrop-filter: blur\(3px\)/);
   });
 
   it("la pantalla del que transmite da la direccion de la grafica y los pasos de OBS", () => {
@@ -233,22 +240,36 @@ describe("grafica de transmision de Fulbito TV", () => {
     assert.match(board, /team\.badgeUrl \? <img alt="" src=\{team\.badgeUrl\} \/> : <b>\{team\.initials\}<\/b>/);
   });
 
-  it("el torneo se lee y el resultado es el numero mas grande del cartel", () => {
+  it("el resultado es el numero mas grande del cartel y no lo corta el video", () => {
     const css = read("app/overlay/[id]/overlay.css");
     // El resultado se agranda con una regla propia (la base sigue siendo la misma de siempre).
     assert.match(css, /\.overlay-board__teams \.overlay-board__score \{[\s\S]*?font-size: clamp\(2\.6rem, 4\.4vw, 4rem\)/);
-    // Y el torneo o "Amistoso" deja de ser letra diminuta.
-    assert.match(css, /\.overlay-board__meta \.overlay-board__competition \{[\s\S]*?font-size: \.92rem;/);
-
-    const board = read("components/live-overlay-board.tsx");
-    assert.match(board, /className="overlay-board__competition">\{snapshot\.competition\}/);
-    assert.match(board, /className="overlay-board__stage">\{snapshot\.stage\}/);
+    // El marcador tiene su propia placa clara con un punto de transparencia: se lee sobre la cancha.
+    assert.match(css, /\.overlay-board__score \{[\s\S]*?background: linear-gradient\(160deg, rgba\(255, 244, 214, \.92\), rgba\(214, 164, 58, \.88\)\)/);
   });
 
-  it("la pelota del canal gira sin parar arriba a la derecha, sin tapar el marcador", () => {
+  it("el nombre largo no se parte en dos renglones: se achica la letra", () => {
+    const board = read("components/live-overlay-board.tsx");
+    // El achique lo calcula el componente (el nombre mas largo manda) y viaja como variable CSS.
+    assert.match(board, /function teamNameFactor\(\.\.\.labels: string\[\]\)/);
+    assert.match(board, /const nameFactor = teamNameFactor\(homeLabel, awayLabel\);/);
+    assert.match(board, /"--team-name-factor": nameFactor/);
+
+    const css = read("app/overlay/[id]/overlay.css");
+    assert.match(css, /\.overlay-board__team \{[\s\S]*?font-size: calc\(clamp\(1rem, 1\.5vw, 1\.32rem\) \* var\(--team-name-factor, 1\)\)/);
+    // Y ya no se corta el nombre al medio (era lo que lo partia en dos o tres lineas).
+    const equipo = css.match(/\.overlay-board__team \{[\s\S]*?\n\}/)?.[0] ?? "";
+    assert.doesNotMatch(equipo, /overflow-wrap: anywhere/);
+    assert.doesNotMatch(css.match(/\.overlay-board__name \{[\s\S]*?\n\}/)?.[0] ?? "", /overflow-wrap: anywhere/);
+  });
+
+  it("la pelota del canal gira sin parar en el margen derecho, sin logo y sin tapar el marcador", () => {
     const board = read("components/live-overlay-board.tsx");
     assert.match(board, /className="overlay-channel-bug"/);
     assert.match(board, /overlay-channel-bug__ball" src="\/assets\/fulbito-2026-official-ball\.webp"/);
+    // El logo con el escudo se saco del margen: ahi queda solo la pelota.
+    assert.doesNotMatch(board, /overlay-channel-bug__logo/);
+    assert.doesNotMatch(board, /logo-fulbito-transparente\.png" \/>\s*<img/);
 
     // Nunca se va: el bloque de la pelota no esta dentro del condicional del bumper.
     assert.ok(board.split("showBumper ?")[0].includes("overlay-channel-bug"), "la pelota no puede depender del bumper");
@@ -265,8 +286,7 @@ describe("grafica de transmision de Fulbito TV", () => {
     // Arriba a la derecha y chica: el cartel vive abajo a la izquierda, asi que no lo tapa.
     assert.match(css, /\.overlay-channel-bug \{[\s\S]*?top: 34px;[\s\S]*?right: 34px;[\s\S]*?pointer-events: none;/);
     assert.match(css, /\.overlay-channel-bug__ball \{[\s\S]*?width: 54px;[\s\S]*?height: 54px;/);
-    // Y la marca de agua del canal es el logo transparente nuevo.
-    assert.match(css, /\.overlay-channel-bug__logo \{[\s\S]*?width: 48px;/);
-    assert.match(board, /overlay-channel-bug__logo" src="\/assets\/logo-fulbito-transparente\.png"/);
+    // Sin regla para el logo: si vuelve el archivo, vuelve la marca de agua al margen.
+    assert.doesNotMatch(css, /\.overlay-channel-bug__logo/);
   });
 });

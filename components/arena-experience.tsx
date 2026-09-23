@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, ReactNode } from "react";
 import {
@@ -9,6 +10,7 @@ import {
   CalendarDays,
   ChevronDown,
   ChevronRight,
+  Copy,
   Download,
   ExternalLink,
   Flag,
@@ -38,6 +40,8 @@ import { FirstRunTutorial } from "@/components/first-run-tutorial";
 import { FriendlyMatchDetail } from "@/components/friendly-match-detail";
 import { PublicInteractiveDemo } from "@/components/public-interactive-demo";
 import { ModeCardGrid } from "@/components/mode-card-grid";
+import { PitchMiniCard } from "@/components/pitch-mini-card";
+import { SquadBenchRail } from "@/components/squad-bench-rail";
 import { StartGuidePanel } from "@/components/start-guide-panel";
 import { UserMenu } from "@/components/user-menu";
 import { GameTabbar, GameTopbar } from "@/components/game-navigation";
@@ -48,7 +52,7 @@ import { VenuesScreen } from "@/components/venues-screen";
 import { ProfessorsScreen } from "@/components/professors-screen";
 import { StoresScreen } from "@/components/stores-screen";
 import { hasAllowedAdminAccess } from "@/lib/admin-access";
-import { useTeamPlayerInviteHref } from "@/lib/use-team-player-invite";
+import { buildPositionInviteHref, useTeamPlayerInviteHref } from "@/lib/use-team-player-invite";
 import { cupTierCatalog, formatLabels, type CupTier } from "@/lib/cup-tier-catalog";
 import { buildSimulatedDrawTeams, DrawBolillero3D, findDrawDestination, resolveDrawDurationSeconds, resolveDrawRoundLabel, type DrawReveal } from "@/components/draw-bolillero";
 import { buildTournamentDraw, type DrawResult } from "@/lib/draw";
@@ -61,12 +65,15 @@ import { getLiveEventProvider, getLiveEventWatchUrl, streamProviderCta, streamPr
 import { minorSafetyFromFormData } from "@/lib/stream-safety";
 import { roleCatalog } from "@/lib/demo";
 import { getRosterRule } from "@/lib/roster";
+import { getPlayerInitials, playerAvatarImage, playerCardImage } from "@/lib/player-media";
 import { getKnockoutBracketSize } from "@/lib/tournament-structure";
 import type { AccountEntitlement, AppRole, ArenaData, ArenaMatch, ArenaPlayer, ArenaTeam, ArenaTournament, ArenaTournamentDraw, ArenaTournamentTeam, ArenaVenue, BillingPlanCode, FieldMode, FriendlyMatch, LiveStreamEvent, LiveStreamMode, LiveStreamProvider, PaymentRequest } from "@/lib/types";
 import { venueSurfaceSummary } from "@/lib/venue-options";
 import { venueFounderPromoCopy } from "@/lib/venue-promotions";
 import { distanceKm, hasVenueCoordinates, venuePriceSummary, venueReservationWhatsappUrl, type VenueGeoPoint } from "@/lib/venues/public-venue";
 import { fulbitoKickChannelUrl, fulbitoYouTubeSubscribeUrl as fulbitoLiveChannelUrl, officialChannelsFrom, officialWatchUrl } from "@/lib/live-channels";
+import { PlayerAvatar } from "@/components/player-avatar";
+import { PlayerCardFlip } from "@/components/player-card-flip";
 
 // El orden y las etiquetas siguen la maqueta: Torneos (en plural), despues
 // Canchas y recien despues Equipo.
@@ -422,8 +429,9 @@ function friendlyStatusLabel(status: FriendlyMatch["status"]) {
   return status;
 }
 
+/** "5v5" -> "5 vs 5", igual que el selector de canchas (lib/venue-options.ts). */
 function fieldModeCompactLabel(mode: FieldMode | string) {
-  return mode.replace("v", "vs");
+  return mode.replace("v", " vs ");
 }
 
 function friendlyResultLabel(match: FriendlyMatch) {
@@ -453,14 +461,6 @@ function teamBadgeImage(team?: ArenaTeam | null) {
 
 function teamBadgeCardImage(team?: ArenaTeam | null) {
   return team?.badge_card_url || team?.badge_icon_url || team?.badge_url || "";
-}
-
-function playerAvatarImage(player?: ArenaPlayer | null) {
-  return player?.avatar_url || player?.photo_url || player?.card_photo_url || "";
-}
-
-function playerCardImage(player?: ArenaPlayer | null) {
-  return player?.card_photo_url || player?.photo_url || player?.avatar_url || "";
 }
 
 function formatDate(value: string | null) {
@@ -734,15 +734,6 @@ function TeamCrest({ team, size = "normal" }: { team?: ArenaTeam | null; size?: 
   );
 }
 
-function getPlayerInitials(player?: ArenaPlayer | null) {
-  return player?.display_name
-    .split(" ")
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase() || "FA";
-}
-
 function getPlayerRating(player: ArenaPlayer, team?: ArenaTeam) {
   const position = (player.position ?? "").toLowerCase();
   const positionBoost = position.includes("arquero") ? 5 : position.includes("delantero") ? 4 : position.includes("volante") ? 3 : 2;
@@ -798,17 +789,6 @@ function playerTraitTitle(player: ArenaPlayer, team?: ArenaTeam) {
   return rating >= 72 ? "Clave Del Equipo" : "Jugador De Club";
 }
 
-function PlayerAvatar({ player }: { player?: ArenaPlayer | null }) {
-  const initials = getPlayerInitials(player);
-  const avatarUrl = playerAvatarImage(player);
-
-  return (
-    <span className="player-disc">
-      {avatarUrl ? <img alt="" src={avatarUrl} /> : initials}
-    </span>
-  );
-}
-
 function PlayerCardModal({
   canManage = false,
   onChangePlayer,
@@ -834,6 +814,35 @@ function PlayerCardModal({
   const [shareMessage, setShareMessage] = useState("");
   const [shareOptions, setShareOptions] = useState<{ text: string; title: string; url: string } | null>(null);
 
+  const [cardUrl, setCardUrl] = useState("");
+
+  /*
+    La carta se arma UNA vez al abrir, y se libera al cerrar.
+
+    Generar la imagen cuesta cientos de milisegundos: no se puede hacer en cada dibujo del
+    componente. Las dependencias son los identificadores y no los objetos a proposito, porque los
+    objetos cambian de identidad en cada render y el efecto quedaria en un bucle.
+  */
+  useEffect(() => {
+    let vigente = true;
+    let creada = "";
+    (async () => {
+      try {
+        const { createPlayerCardShareFile } = await loadShareCardRenderers();
+        const archivo = await createPlayerCardShareFile(player, team);
+        creada = URL.createObjectURL(archivo);
+        if (vigente) setCardUrl(creada);
+      } catch {
+        if (vigente) setShareMessage("No se pudo armar la carta.");
+      }
+    })();
+    return () => {
+      vigente = false;
+      if (creada) URL.revokeObjectURL(creada);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [player.id, team?.id]);
+
   useEffect(() => {
     function closeWithEscape(event: KeyboardEvent) {
       if (event.key === "Escape") onClose();
@@ -844,7 +853,7 @@ function PlayerCardModal({
   }, [onClose]);
 
   async function createShareFile() {
-    setShareMessage("Generando imagen WebP...");
+    setShareMessage("Armando la imagen...");
     const { createPlayerCardShareFile } = await loadShareCardRenderers();
     return createPlayerCardShareFile(player, team);
   }
@@ -926,49 +935,40 @@ function PlayerCardModal({
       }}
       role="dialog"
     >
-      <article className={`player-ultimate-card player-ultimate-card--${status.toLowerCase()}`}>
+            <article className={`player-ultimate-card player-ultimate-card--${status.toLowerCase()}`}>
         <button aria-label="Cerrar ficha del jugador" className="player-card-close" onClick={onClose} type="button">
           <X size={18} />
         </button>
-        <div className="player-card-edition">Fulbito Ultimate</div>
-        <div className="player-card-identity">
-          <strong>{player.alias || player.display_name}</strong>
-          <span>{player.jersey_number ?? "--"}</span>
-        </div>
-        <header className="player-card-top">
-          <div className="player-card-rating">
-            <strong>{rating}</strong>
-            <span>{positionCode}</span>
-            <small>#{player.jersey_number ?? "--"}</small>
-          </div>
-          <div className="player-card-club">
-            <TeamCrest team={team} />
-            <span>{team?.short_name ?? "FA"}</span>
-          </div>
-        </header>
-        <div className="player-card-art">
-          <span className="player-card-art__flare" />
-          <div className="player-card-portrait">
-            {portraitUrl ? <img alt="" src={portraitUrl} /> : <span>{initials}</span>}
-          </div>
-        </div>
-        <section className="player-card-roleline">
-          <strong>{player.position ?? "Jugador"}</strong>
-          <span>{traitTitle}</span>
-        </section>
-        <section className="player-card-name">
-          <h2 id="player-card-title">{player.alias || player.display_name}</h2>
-          <span>{player.display_name} / {player.position ?? "Posicion"}</span>
-        </section>
-        <div className="player-card-stars" aria-label={`${stars} estrellas`}>
-          {Array.from({ length: 5 }).map((_, index) => (
-            <Star className={index < stars ? "is-active" : ""} fill="currentColor" key={index} size={17} />
-          ))}
-        </div>
+
+        {/*
+          La carta se MUESTRA como imagen, la misma que se comparte.
+
+          Antes habia dos dibujos distintos: este (armado con CSS) y el del motor de canvas que
+          genera la imagen para compartir. Al mejorar uno, el otro quedaba viejo: el usuario veia
+          "caras antiguas" adentro y una carta nueva al compartir, y tenia razon.
+
+          Con una sola fuente de verdad no pueden desincronizarse, y ademas aparece el brillo del
+          holograma sobre la carta real, no sobre una imitacion.
+        */}
+        <PlayerCardFlip
+          cardUrl={cardUrl}
+          dorsal={player.jersey_number ?? "--"}
+          foto={playerAvatarImage(player)}
+          nombre={(player.alias || player.display_name || "Jugador").toUpperCase()}
+          ovr={rating}
+          rasgo={traitTitle}
+        />
+
+        <dl className="player-card-metrics">
+          <div><dt>Goles</dt><dd>{player.goals}</dd></div>
+          <div><dt>PJ</dt><dd>{played}</dd></div>
+          <div><dt>Estado</dt><dd>{status}</dd></div>
+        </dl>
+
         <div className="player-card-actions">
           <button className="player-card-share" onClick={shareCard} type="button">
             <Share2 size={15} />
-            Compartir imagen
+            Compartir
           </button>
           <button className="player-card-share player-card-share--secondary" onClick={downloadCard} type="button">
             <Download size={15} />
@@ -988,6 +988,7 @@ function PlayerCardModal({
             </button>
           ) : null}
         </div>
+
         {shareOptions ? (
           <div className="player-card-social-share" aria-label="Compartir carta en redes">
             <button onClick={() => openSocialShare("whatsapp")} type="button">WhatsApp</button>
@@ -997,210 +998,13 @@ function PlayerCardModal({
           </div>
         ) : null}
         {shareMessage ? <p className="player-card-share-message">{shareMessage}</p> : null}
-        <dl className="player-card-stats-grid">
-          {gameStats.map((item) => (
-            <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>
-          ))}
-        </dl>
-        <dl className="player-card-metrics">
-          <div><dt>Goles</dt><dd>{player.goals}</dd></div>
-          <div><dt>PJ</dt><dd>{played}</dd></div>
-          <div><dt>Estado</dt><dd>{status}</dd></div>
-        </dl>
-        <footer>
+
+        <footer className="player-card-footnote">
           <BadgeCheck size={17} />
-          <span>DT o veedor actualiza goles, tarjetas y estado desde el acta. Foto optimizada en WebP.</span>
+          <span>Esta es la misma imagen que se comparte. Se arma en el telefono y se guarda en WebP.</span>
         </footer>
       </article>
     </div>
-  );
-}
-
-function PlayerTacticalCard({
-  canManage,
-  onChangePlayer,
-  onFullCard,
-  onOpenFormationTools,
-  player,
-  slotLabel,
-  team
-}: {
-  canManage: boolean;
-  onChangePlayer: (playerId: string) => void;
-  onFullCard: (playerId: string) => void;
-  onOpenFormationTools: () => void;
-  player?: ArenaPlayer | null;
-  slotLabel: string;
-  team?: ArenaTeam;
-}) {
-  const [shareMessage, setShareMessage] = useState("");
-
-  if (!player) {
-    return (
-      <aside className="player-tactical-card player-tactical-card--empty">
-        <span className="player-tactical-card__eyebrow">Puesto libre</span>
-        <strong>{slotLabel}</strong>
-        <p>Toca un jugador cargado para ver su ficha. Si sos creador del club, podes completar este puesto desde Formacion.</p>
-        {canManage ? <button onClick={onOpenFormationTools} type="button">Cargar puesto</button> : null}
-      </aside>
-    );
-  }
-
-  const activePlayer = player;
-  const rating = getPlayerRating(activePlayer, team);
-  const stars = getPlayerStars(rating);
-  const status = getPlayerStatus(activePlayer);
-  const portraitUrl = playerCardImage(activePlayer) || playerAvatarImage(activePlayer);
-  const initials = getPlayerInitials(activePlayer);
-  const stats = playerGameStats(activePlayer, team).slice(0, 4);
-
-  async function shareCard() {
-    setShareMessage("Generando WebP...");
-    try {
-      const { createPlayerCardShareFile } = await loadShareCardRenderers();
-      const file = await createPlayerCardShareFile(activePlayer, team);
-      const title = `${activePlayer.alias || activePlayer.display_name} en Fulbito Arena`;
-      const text = `${activePlayer.alias || activePlayer.display_name} | ${rating} OVR | ${team?.name ?? "Fulbito Arena"}`;
-      if (isMobileShareRuntime() && navigator.share && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ title, text, files: [file] });
-        setShareMessage("Carta compartida.");
-      } else {
-        const url = URL.createObjectURL(file);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = file.name;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        window.setTimeout(() => URL.revokeObjectURL(url), 1200);
-        setShareMessage("Carta descargada.");
-      }
-    } catch {
-      setShareMessage("No se pudo compartir.");
-    }
-    window.setTimeout(() => setShareMessage(""), 2200);
-  }
-
-  return (
-    <aside className={`player-tactical-card player-tactical-card--${status.toLowerCase()}`}>
-      <div className="player-tactical-card__head">
-        <div className="player-tactical-card__photo">
-          {portraitUrl ? <img alt="" src={portraitUrl} /> : <span>{initials}</span>}
-        </div>
-        <div>
-          <span className="player-tactical-card__eyebrow">{playerPositionCode(activePlayer)} #{activePlayer.jersey_number ?? "--"}</span>
-          <strong>{activePlayer.alias || activePlayer.display_name}</strong>
-          <small>{activePlayer.display_name} / {activePlayer.position ?? "Posicion"}</small>
-        </div>
-        <b>{rating}</b>
-      </div>
-      <div className="player-tactical-card__stars" aria-label={`${stars} estrellas`}>
-        {Array.from({ length: 5 }).map((_, index) => (
-          <Star className={index < stars ? "is-active" : ""} fill="currentColor" key={index} size={13} />
-        ))}
-      </div>
-      <dl className="player-tactical-card__stats">
-        {stats.map((stat) => (
-          <div key={stat.label}>
-            <dt>{stat.label}</dt>
-            <dd>{stat.value}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className="player-tactical-card__meta">
-        <span>{activePlayer.goals ?? 0} goles</span>
-        <span>{status}</span>
-        <span>{team?.short_name ?? "FA"}</span>
-      </div>
-      <div className="player-tactical-card__actions">
-        <button onClick={() => onFullCard(activePlayer.id)} type="button">Ver card</button>
-        <button onClick={shareCard} type="button">
-          <Share2 size={14} />
-          Compartir
-        </button>
-        {canManage ? (
-          <button onClick={() => onChangePlayer(activePlayer.id)} type="button">
-            <Repeat2 size={14} />
-            Cambiar
-          </button>
-        ) : null}
-      </div>
-      {shareMessage ? <p>{shareMessage}</p> : null}
-    </aside>
-  );
-}
-
-function SquadBenchRail({
-  benchPlayers,
-  canManage,
-  inviteHref,
-  onOpenPlayer,
-  onShareTeam,
-  onUseBenchPlayer,
-  pendingSwap,
-  rosterRule,
-  shareMessage
-}: {
-  benchPlayers: ArenaPlayer[];
-  canManage: boolean;
-  inviteHref?: string;
-  onOpenPlayer: (playerId: string) => void;
-  onShareTeam?: () => void;
-  onUseBenchPlayer?: (playerId: string) => void;
-  pendingSwap?: boolean;
-  rosterRule: ReturnType<typeof getRosterRule>;
-  shareMessage?: string;
-}) {
-  return (
-    <section className={`squad-bench-rail ${pendingSwap ? "squad-bench-rail--swap" : ""}`}>
-      <header>
-        <div>
-          <span>Suplentes</span>
-          <strong>{benchPlayers.length}/{rosterRule.substitutes}</strong>
-        </div>
-        <small>{pendingSwap ? "Elegi quien entra al campo." : `${rosterRule.label}: ${rosterRule.starters} titulares + ${rosterRule.substitutes} suplentes`}</small>
-      </header>
-      <div className="squad-bench-rail__actions">
-        {onShareTeam ? (
-          <button onClick={onShareTeam} type="button">
-            <Share2 size={15} />
-            Compartir plantilla
-          </button>
-        ) : null}
-        {canManage && inviteHref ? (
-          <a href={inviteHref} rel="noreferrer" target="_blank">
-            <UserCheck size={15} />
-            Invitar jugadores
-          </a>
-        ) : null}
-      </div>
-      {shareMessage ? <p className="squad-bench-rail__message">{shareMessage}</p> : null}
-      {benchPlayers.length ? (
-        <div className="squad-bench-rail__list">
-          {benchPlayers.map((player) => (
-            <button
-              key={player.id}
-              onClick={() => {
-                if (pendingSwap && canManage && onUseBenchPlayer) {
-                  onUseBenchPlayer(player.id);
-                  return;
-                }
-                onOpenPlayer(player.id);
-              }}
-              type="button"
-            >
-              <PlayerAvatar player={player} />
-              <span>{player.alias || player.display_name}</span>
-              <small>#{player.jersey_number ?? "-"} / {playerPositionCode(player)}</small>
-            </button>
-          ))}
-        </div>
-      ) : (
-        <div className="squad-bench-rail__empty">
-          <p>Sin suplentes cargados. El creador puede sumar jugadores para armar el banco.</p>
-        </div>
-      )}
-    </section>
   );
 }
 
@@ -2121,7 +1925,7 @@ function FriendlyFormationPreview({
             <span
               className={`friendly-mini-slot ${player ? "is-filled" : "is-empty"}`}
               key={`${team.id}-${savedMode}-${slot.label}-${index}`}
-              style={{ "--x": `${slot.x}%`, "--y": `${slot.y}%` } as CSSProperties}
+              style={{ "--x": `${slot.x}%`, "--y": `${slot.y}%`, "--depth": slot.y } as CSSProperties}
               title={player?.display_name ?? slot.label}
             >
               <PlayerAvatar player={player} />
@@ -2400,7 +2204,7 @@ function FriendlyPanel({
 
   async function shareFriendlyMatch(match: FriendlyMatch) {
     const hydratedMatch = hydrateFriendlyMatch(match);
-    setMessage("Generando imagen WebP del amistoso...");
+    setMessage("Armando la imagen del amistoso...");
     setPending(true);
     try {
       const { createFriendlyMatchShareFile } = await loadShareCardRenderers();
@@ -2759,6 +2563,7 @@ function FriendlyPanel({
 }
 
 function FormationPanel({
+  benchPickPlayerId,
   team,
   players,
   mode,
@@ -2770,11 +2575,16 @@ function FormationPanel({
   onPresetChange,
   onEditTeamPhoto,
   onOpenPlayer,
+  onSaveFormation,
   onSelectSlot,
+  onShareTeam,
   onSwapSlots,
   pendingSwapSlotIndex,
+  saveState,
+  shareMessage,
   lockedMode = false
 }: {
+  benchPickPlayerId?: string | null;
   team?: ArenaTeam;
   players: Array<ArenaPlayer | null>;
   mode: FieldMode;
@@ -2786,9 +2596,13 @@ function FormationPanel({
   onPresetChange: (presetId: string) => void;
   onEditTeamPhoto?: () => void;
   onOpenPlayer: (playerId: string, slotIndex: number) => void;
+  onSaveFormation?: () => void;
   onSelectSlot: (index: number) => void;
+  onShareTeam?: () => void;
   onSwapSlots?: (fromIndex: number, toIndex: number) => void;
   pendingSwapSlotIndex?: number | null;
+  saveState?: string;
+  shareMessage?: string;
   lockedMode?: boolean;
 }) {
   const fieldModes = lockedMode ? [mode] : (["5v5", "7v7", "11v11"] as FieldMode[]);
@@ -2816,12 +2630,34 @@ function FormationPanel({
         <div className="formation-controls" aria-label="Modo de cancha">
           {fieldModes.map((item) => (
             <button className={mode === item ? "is-active" : ""} key={item} onClick={() => onModeChange(item)} type="button">
-              {item}
+              {fieldModeCompactLabel(item)}
             </button>
           ))}
         </div>
       </div>
-      {lockedMode ? <p className="formation-locked-note">Formato fijado por esta copa: {mode}.</p> : null}
+      {/*
+        Compartir el EQUIPO y guardar el esquema viven en el encabezado del club, que es su lugar:
+        antes estaban metidos en el panel del banco (debajo de la cancha) y en la solapa de
+        formacion, dos lugares donde nadie los busca cuando quiere mandar el equipo entero.
+      */}
+      {onShareTeam || (isManager && onSaveFormation) ? (
+        <div className="formation-console__tools">
+          {onShareTeam ? (
+            <button onClick={onShareTeam} type="button">
+              <Share2 size={15} />
+              Compartir equipo
+            </button>
+          ) : null}
+          {isManager && onSaveFormation ? (
+            <button onClick={onSaveFormation} type="button">
+              <Save size={15} />
+              {saveState || "Guardar formación"}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {shareMessage ? <p className="formation-console__message">{shareMessage}</p> : null}
+      {lockedMode ? <p className="formation-locked-note">Formato fijado por esta copa: {fieldModeCompactLabel(mode)}.</p> : null}
       <div className="formation-presets" aria-label="Esquema tactico">
         {formationPresets[mode].map((item) => (
           <button className={item.id === presetId ? "is-active" : ""} key={item.id} onClick={() => onPresetChange(item.id)} type="button">
@@ -2840,26 +2676,42 @@ function FormationPanel({
         {preset.slots.map((slot, index) => {
           const player = players[index] ?? null;
           const selected = selectedSlotIndex === index;
-          const canSwapInto = Boolean(isManager && player && selectedSlotIndex !== index && players[selectedSlotIndex]);
+          /*
+            Intercambiar dos puestos ya no sale de tocar el primero: tocar un puesto es PEDIR LA
+            CARTA. El intercambio queda detras de "Cambiar" (`pendingSwapSlotIndex`); si no, tocar
+            una cara para verla movia de lugar a dos jugadores sin querer.
+          */
+          const canSwapInto = Boolean(isManager && player && pendingSwapSlotIndex != null && pendingSwapSlotIndex !== index && players[pendingSwapSlotIndex]);
+          /*
+            Con un suplente elegido en la mano, TODOS los puestos son destino: se toca uno y el
+            cambio se hace ahi. Es el mismo gesto de "elegir y despues tocar" que ya usa el
+            intercambio entre titulares, y evita arrastrar: en un telefono arrastrar pelea con el
+            scroll de la pagina, y no se puede hacer ni con teclado ni con lector de pantalla.
+          */
+          const dropTarget = Boolean(isManager && benchPickPlayerId);
           const playerName = player?.display_name ?? "jugador";
           return (
             <button
-              className={`formation-slot formation-slot--button ${selected ? "is-selected" : ""} ${canSwapInto ? "is-swap-target" : ""} ${pendingSwapSlotIndex === index ? "is-pending-swap" : ""} ${player ? "is-filled" : "is-empty"}`}
-              aria-label={canSwapInto ? `Cambiar posicion con ${playerName}` : player ? `Abrir ficha de ${player.display_name}` : `Cargar ${slot.label} ${index + 1}`}
+              className={`formation-slot formation-slot--button ${selected ? "is-selected" : ""} ${canSwapInto ? "is-swap-target" : ""} ${dropTarget ? "is-drop-target" : ""} ${pendingSwapSlotIndex === index ? "is-pending-swap" : ""} ${player ? "is-filled" : "is-empty"}`}
+              aria-label={dropTarget ? `Poner un suplente en ${slot.label} ${index + 1}` : canSwapInto ? `Cambiar posicion con ${playerName}` : player ? `Abrir ficha de ${player.display_name}` : `Cargar ${slot.label} ${index + 1}`}
               key={`${mode}-${slot.label}-${index}`}
               onClick={() => {
-                if (canSwapInto && onSwapSlots) {
-                  onSwapSlots(selectedSlotIndex, index);
+                if (canSwapInto && onSwapSlots && pendingSwapSlotIndex != null) {
+                  onSwapSlots(pendingSwapSlotIndex, index);
                   return;
                 }
                 onSelectSlot(index);
-                if (player) onOpenPlayer(player.id, index);
+                // Mientras se acomoda un suplente, el toque NO abre la carta: elige el puesto.
+                if (player && !dropTarget) onOpenPlayer(player.id, index);
               }}
-              style={{ "--x": `${slot.x}%`, "--y": `${slot.y}%` } as CSSProperties}
+              style={{ "--x": `${slot.x}%`, "--y": `${slot.y}%`, "--depth": slot.y } as CSSProperties}
               type="button"
             >
-              <PlayerAvatar player={player} />
-              <strong>{player?.jersey_number ?? index + 1}</strong>
+              <PitchMiniCard
+                dorsal={player?.jersey_number ?? index + 1}
+                ovr={player ? getPlayerRating(player, team) : 0}
+                player={player}
+              />
               <span>{player?.alias || player?.display_name || slot.label}</span>
             </button>
           );
@@ -2935,6 +2787,11 @@ function TeamFormationManager({
 }) {
   const [deletingId, setDeletingId] = useState("");
   const [captainSavingId, setCaptainSavingId] = useState("");
+  // Mensaje de las acciones del plantel (baja y capitan), que se dibuja al lado de la fila.
+  const [rosterMessage, setRosterMessage] = useState("");
+  // Baja en dos pasos: el primer toque pide confirmacion, el segundo borra.
+  const [confirmDeleteId, setConfirmDeleteId] = useState("");
+  const [inviteCopyMessage, setInviteCopyMessage] = useState("");
   const activeSlotIndex = pendingSwapSlotIndex ?? selectedSlotIndex;
   const selectedSlot = slots[activeSlotIndex] ?? slots[0];
   const selectedPlayer = slotPlayers[activeSlotIndex] ?? null;
@@ -2945,20 +2802,41 @@ function TeamFormationManager({
 
   async function deletePlayer(playerId: string) {
     setDeletingId(playerId);
+    setRosterMessage("");
     try {
       await onDeletePlayer(playerId);
+      setConfirmDeleteId("");
+      setRosterMessage("Jugador quitado del plantel.");
+    } catch (error) {
+      setRosterMessage(error instanceof Error ? error.message : "No se pudo quitar al jugador.");
     } finally {
       setDeletingId("");
     }
+    window.setTimeout(() => setRosterMessage(""), 6000);
   }
 
   async function setCaptain(playerId: string) {
     setCaptainSavingId(playerId);
+    setRosterMessage("");
     try {
       await onSetCaptain(playerId);
+      setRosterMessage("Capitan actualizado.");
+    } catch (error) {
+      setRosterMessage(error instanceof Error ? error.message : "No se pudo cambiar el capitan.");
     } finally {
       setCaptainSavingId("");
     }
+    window.setTimeout(() => setRosterMessage(""), 6000);
+  }
+
+  async function copyInviteLink() {
+    try {
+      await navigator.clipboard.writeText(inviteHref);
+      setInviteCopyMessage("Enlace copiado.");
+    } catch {
+      setInviteCopyMessage("No se pudo copiar: mantene presionado el enlace.");
+    }
+    window.setTimeout(() => setInviteCopyMessage(""), 3200);
   }
 
   return (
@@ -3046,9 +2924,9 @@ function TeamFormationManager({
             <p>{players.length ? "Sin suplentes cargados." : "Todavia no hay jugadores en el plantel."}</p>
             {canEdit && inviteHref && !rosterFull ? (
               <a href={inviteHref} rel="noreferrer" target="_blank">
-                <UserCheck size={15} />
-                Invitar jugadores por WhatsApp
-              </a>
+              <UserCheck size={15} />
+              Invitar jugadores
+            </a>
             ) : null}
           </div>
         )}
@@ -3065,17 +2943,28 @@ function TeamFormationManager({
                 : `El enlace abre la ficha de ${team.name} y respeta el limite de ${rosterRule.starters} titulares + ${rosterRule.substitutes} suplentes.`}
             </p>
           </div>
-          {inviteHref && !rosterFull ? (
-            <a href={inviteHref} rel="noreferrer" target="_blank">
-              <UserCheck size={17} />
-              Enviar enlace por WhatsApp
-            </a>
-          ) : (
-            <button disabled type="button">
-              <UserCheck size={17} />
-              {rosterFull ? "Plantel completo" : inviteUnavailableReason}
-            </button>
-          )}
+          <div className="team-invite-console__actions">
+            {inviteHref && !rosterFull ? (
+              <>
+                <a href={inviteHref} rel="noreferrer" target="_blank">
+                  <UserCheck size={17} />
+                  Invitar jugadores
+                </a>
+                {/* El enlace solo se podia mandar por WhatsApp. Muchos capitanes lo pegan en un
+                    grupo o en una historia, y para eso no habia boton. */}
+                <button onClick={copyInviteLink} type="button">
+                  <Copy size={17} />
+                  Copiar enlace
+                </button>
+              </>
+            ) : (
+              <button disabled type="button">
+                <UserCheck size={17} />
+                {rosterFull ? "Plantel completo" : inviteUnavailableReason}
+              </button>
+            )}
+          </div>
+          {inviteCopyMessage ? <p className="team-invite-console__message">{inviteCopyMessage}</p> : null}
         </section>
       ) : null}
 
@@ -3096,71 +2985,59 @@ function TeamFormationManager({
             const canDelete = canEdit && player.profile_id !== team.owner_id;
             return (
               <article key={player.id}>
-                <button className="team-roster-admin__player" onClick={() => onOpenPlayer(player.id)} type="button">
-                  <PlayerAvatar player={player} />
-                  <span>
-                    <strong>{player.display_name}</strong>
-                    <small>#{player.jersey_number ?? "-"} / {player.position ?? "Posicion"} / {player.goals} goles{player.role === "captain" ? " / Capitan" : ""}</small>
-                  </span>
-                </button>
-                {canEdit ? (
-                  <button
-                    className={`team-roster-admin__captain ${player.role === "captain" ? "is-active" : ""}`}
-                    disabled={player.role === "captain" || captainSavingId === player.id}
-                    onClick={() => setCaptain(player.id)}
-                    type="button"
-                  >
-                    {captainSavingId === player.id ? <LoaderCircle className="button-spinner" size={15} /> : <UserCheck size={15} />}
-                    {player.role === "captain" ? "Capitan" : "Hacer capitan"}
-                  </button>
-                ) : null}
-                {canDelete ? (
-                  <button className="team-roster-admin__delete" disabled={deletingId === player.id} onClick={() => deletePlayer(player.id)} type="button">
-                    {deletingId === player.id ? <LoaderCircle className="button-spinner" size={15} /> : <UserMinus size={15} />}
-                    Quitar
-                  </button>
-                ) : null}
+                {confirmDeleteId === player.id ? (
+                  /* Baja en dos pasos: quitar a alguien del plantel no puede depender de un roce.
+                     Antes el boton borraba en el primer toque y sin deshacer. */
+                  <div className="team-roster-admin__confirm">
+                    <span>Quitar a {player.alias || player.display_name} del plantel?</span>
+                    <button
+                      className="team-roster-admin__delete"
+                      disabled={deletingId === player.id}
+                      onClick={() => deletePlayer(player.id)}
+                      type="button"
+                    >
+                      {deletingId === player.id ? <LoaderCircle className="button-spinner" size={15} /> : <UserMinus size={15} />}
+                      Si, quitar
+                    </button>
+                    <button className="team-roster-admin__cancel" onClick={() => setConfirmDeleteId("")} type="button">
+                      Cancelar
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <button className="team-roster-admin__player" onClick={() => onOpenPlayer(player.id)} type="button">
+                      <PlayerAvatar player={player} />
+                      <span>
+                        <strong>{player.display_name}</strong>
+                        <small>#{player.jersey_number ?? "-"} / {player.position ?? "Posicion"} / {player.goals} goles{player.role === "captain" ? " / Capitan" : ""}</small>
+                      </span>
+                    </button>
+                    {canEdit ? (
+                      <button
+                        className={`team-roster-admin__captain ${player.role === "captain" ? "is-active" : ""}`}
+                        disabled={player.role === "captain" || captainSavingId === player.id}
+                        onClick={() => setCaptain(player.id)}
+                        type="button"
+                      >
+                        {captainSavingId === player.id ? <LoaderCircle className="button-spinner" size={15} /> : <UserCheck size={15} />}
+                        {player.role === "captain" ? "Capitan" : "Hacer capitan"}
+                      </button>
+                    ) : null}
+                    {canDelete ? (
+                      <button className="team-roster-admin__delete" onClick={() => setConfirmDeleteId(player.id)} type="button">
+                        <UserMinus size={15} />
+                        Quitar
+                      </button>
+                    ) : null}
+                  </>
+                )}
               </article>
             );
           })}
+          {/* El resultado de la baja o del cambio de capitan se ve ACA, al lado de las filas. */}
+          {rosterMessage ? <p className="team-roster-admin__message">{rosterMessage}</p> : null}
         </div>
       </details> : null}
-    </section>
-  );
-}
-
-function SquadSectionTabs({
-  active,
-  canEdit,
-  onChange
-}: {
-  active: SquadPanel;
-  canEdit: boolean;
-  onChange: (panel: SquadPanel) => void;
-}) {
-  const items: Array<{ id: SquadPanel; label: string; helper: string; icon: ReactNode; managerOnly?: boolean }> = [
-    { id: "field", label: "Titulares", helper: "Cancha", icon: <Shield size={16} /> },
-    { id: "formation", label: "Formacion", helper: "Esquema", icon: <Save size={16} /> },
-    { id: "bench", label: "Suplentes", helper: "Banco", icon: <Users size={16} /> },
-    { id: "invite", label: "Invitar", helper: "WhatsApp", icon: <UserCheck size={16} /> },
-    { id: "edit", label: "Editar club", helper: "Escudo", icon: <ShieldCheck size={16} />, managerOnly: true }
-  ];
-  const activeItem = items.find((item) => item.id === active);
-
-  return (
-    <section className="squad-section-nav" aria-label="Gestion de equipo">
-      <nav className="squad-section-tabs" aria-label="Menu de equipo">
-        {items.filter((item) => !item.managerOnly || canEdit).map((item) => (
-          <button className={active === item.id ? "is-active" : ""} key={item.id} onClick={() => onChange(item.id)} type="button">
-            {item.icon}
-            <span>{item.label}</span>
-            <small>{item.helper}</small>
-          </button>
-        ))}
-      </nav>
-      <p className="squad-section-hint">
-        {activeItem?.label ?? "Equipo"}: {activeItem?.helper ?? "panel del club"}.
-      </p>
     </section>
   );
 }
@@ -3469,15 +3346,9 @@ function PlayerSelfJoinPanel({
   const rosterFull = players.length >= rosterRule.maxPlayers && !ownPlayer;
 
   return (
-    <section className="player-self-panel">
-      <header>
-        <UserCheck size={18} />
-        <div>
-          <span>Entrada de jugador</span>
-          <strong>{ownPlayer ? "Tu ficha ya esta en el plantel" : `Completa tu ficha en ${team.name}`}</strong>
-          <small>{rosterRule.label}: {rosterRule.starters} titulares + {rosterRule.substitutes} suplentes. Una cuenta, una ficha por club. Solo vos podes editar tu ficha.</small>
-        </div>
-      </header>
+    <section aria-label="Tu ficha en el plantel" className="player-self-panel">
+      {/* Sin cartel arriba: la fila de abajo ya dice quien sos, y el formulario de alta trae su
+          propio titulo ("Completar mi ficha"). Sacarlo no deja ningun hueco sin explicar. */}
       {ownPlayer ? (
         <>
           <div className="player-self-panel__ready">
@@ -3768,6 +3639,10 @@ export function ArenaExperience({
     return inferredAccountRoles[0] ?? "player";
   }, [data.tournaments, data.user, data.venues, inferredAccountRoles, inviteMode, memberTeam, ownedTeam, playerInviteMode]);
 
+  // `router.refresh()` vuelve a pedir los datos al servidor SIN recargar la pagina: se conserva
+  // la seccion abierta y la posicion de scroll. Con window.location.reload() el usuario volvia
+  // siempre a "Titulares" y arriba de todo despues de borrar un jugador.
+  const router = useRouter();
   const [showSplash, setShowSplash] = useState(true);
   const [commercialLayersReady, setCommercialLayersReady] = useState(false);
   const [active, setActive] = useState<TabId>(() => (inviteMode || playerInviteMode) && data.user ? "squad" : requestedInitialTab ?? "home");
@@ -3791,6 +3666,14 @@ export function ArenaExperience({
   const [squadPanel, setSquadPanel] = useState<SquadPanel>("field");
   const [focusTeamBadgeEditor, setFocusTeamBadgeEditor] = useState(false);
   const [pendingSwapSlotIndex, setPendingSwapSlotIndex] = useState<number | null>(null);
+  /*
+    El cambio se puede empezar desde cualquiera de los dos lados, con el mismo gesto: elegir una
+    carta y despues tocar el puesto. Si se empieza por el titular, `pendingSwapSlotIndex` guarda el
+    puesto que espera relevo; si se empieza por el suplente, `benchPickPlayerId` guarda a quien hay
+    que hacer entrar. No se arrastra ninguna carta: en un telefono arrastrar pelea con el scroll, y
+    no se puede hacer ni con teclado ni con lector de pantalla.
+  */
+  const [benchPickPlayerId, setBenchPickPlayerId] = useState<string | null>(null);
   const [loginFlow, setLoginFlow] = useState<"top" | "friendly" | "tournament" | null>(null);
   const [origin, setOrigin] = useState("");
   const [userRoles, setUserRoles] = useState<AppRole[]>(() => inferredAccountRoles);
@@ -4292,7 +4175,8 @@ export function ArenaExperience({
   useEffect(() => {
     if (!selectedTeam) return;
     const tournamentFieldMode = (inviteMode || selectedTeamEnrolledInActiveTournament) ? data.activeTournament?.field_mode : undefined;
-    const savedMode = selectedTeamFormation?.field_mode ?? tournamentFieldMode ?? "7v7";
+    // La copa manda: inscripto en una copa, la formacion arranca con el formato de la copa.
+    const savedMode = tournamentFieldMode ?? selectedTeamFormation?.field_mode ?? "7v7";
     const savedPresetId = formationPresets[savedMode].some((preset) => preset.id === selectedTeamFormation?.formation)
       ? selectedTeamFormation?.formation ?? formationPresets[savedMode][0].id
       : formationPresets[savedMode][0].id;
@@ -4366,7 +4250,7 @@ export function ArenaExperience({
   }, [data.activeTournament, inviteCode, selectedTeam]);
   const shareTeamLineup = useCallback(async () => {
     if (!selectedTeam) return;
-    setTeamShareMessage("Generando plantilla WebP...");
+    setTeamShareMessage("Armando la imagen de la plantilla...");
     try {
       const { createTeamLineupShareFile } = await loadShareCardRenderers();
       const file = await createTeamLineupShareFile(selectedTeam, currentFormation.slots, formationSlotPlayers, formationBenchPlayers, formationMode, currentFormation);
@@ -4424,7 +4308,7 @@ export function ArenaExperience({
   const shareMatchFixture = useCallback(async (match?: ArenaMatch | null) => {
     const targetMatch = match ?? selectedMatch;
     if (!targetMatch) return;
-    setFixtureShareMessage("Generando fixture WebP...");
+    setFixtureShareMessage("Armando la imagen del fixture...");
     try {
       const { createMatchFixtureShareFile } = await loadShareCardRenderers();
       const file = await createMatchFixtureShareFile(targetMatch, data.activeTournament);
@@ -4460,7 +4344,7 @@ export function ArenaExperience({
     const url = `${base}/app?start=venues`;
     const title = "Registra tu cancha en Fulbito Arena";
     const text = "Tu cancha puede aparecer en Fulbito Arena: mapa, WhatsApp, fotos, precios, torneos e invitaciones para equipos. Registrala gratis y activa Cancha Pro cuando quieras destacarla.";
-    setFixtureShareMessage("Generando placa WebP para canchas...");
+    setFixtureShareMessage("Armando la placa de canchas...");
     try {
       const { createVenueRegistrationShareFile } = await loadShareCardRenderers();
       const file = await createVenueRegistrationShareFile();
@@ -4514,7 +4398,7 @@ export function ArenaExperience({
   }, [data.venues.length, nearbyVenues.length, origin, venueLocation]);
   const shareGroupFixture = useCallback(async (group: ArenaTeam[], groupIndex: number) => {
     const groupCode = String.fromCharCode(65 + groupIndex);
-    setFixtureShareMessage(`Generando Grupo ${groupCode} WebP...`);
+    setFixtureShareMessage(`Armando la imagen del Grupo ${groupCode}...`);
     try {
       const groupMatches = tournamentMatches
         .filter((match) => match.group_code === groupCode || (!match.group_code && group.some((team) => team.id === match.home_team_id || team.id === match.away_team_id)))
@@ -4542,7 +4426,7 @@ export function ArenaExperience({
     const rankingTeams = data.standings.length ? data.standings : data.teams;
     const targetRound = round ?? currentTournamentRound;
     const tournamentName = data.activeTournament?.name ?? "Fulbito Arena";
-    setFixtureShareMessage(`Generando tabla ${targetRound?.label ?? ""} WebP...`.trim());
+    setFixtureShareMessage(`Armando la imagen de la tabla ${targetRound?.label ?? ""}...`.trim());
     try {
       const { createLeagueRoundShareFile } = await loadShareCardRenderers();
       const file = await createLeagueRoundShareFile({
@@ -4628,14 +4512,13 @@ export function ArenaExperience({
       .delete()
       .eq("id", playerId)
       .eq("team_id", selectedTeam.id);
-    if (error) {
-      setFormationSaveState(error.message);
-      window.setTimeout(() => setFormationSaveState(""), 2600);
-      return;
-    }
+    // El error se TIRA hacia arriba para que lo dibuje la fila que lo disparo: antes se escribia
+    // en formationSaveState, que solo se renderiza en la seccion Formacion, asi que una baja que
+    // fallaba desde Suplentes no mostraba absolutamente nada.
+    if (error) throw new Error(error.message);
     setFormationSlotOrder((current) => current.map((item) => item === playerId ? "" : item));
-    window.setTimeout(() => window.location.reload(), 700);
-  }, [data.user, selectedTeam]);
+    router.refresh();
+  }, [data.user, router, selectedTeam]);
   const setSelectedTeamCaptain = useCallback(async (playerId: string) => {
     if (!data.user || !selectedTeam || selectedTeam.owner_id !== data.user.id) return;
     const supabase = await getBrowserSupabaseClient();
@@ -4644,28 +4527,27 @@ export function ArenaExperience({
       .update({ role: "captain" })
       .eq("id", playerId)
       .eq("team_id", selectedTeam.id);
-    if (error) {
-      setFormationSaveState(error.message);
-      window.setTimeout(() => setFormationSaveState(""), 2600);
-      return;
-    }
+    if (error) throw new Error(error.message);
     const { error: demoteError } = await supabase
       .from("team_members")
       .update({ role: "player" })
       .eq("team_id", selectedTeam.id)
       .eq("role", "captain")
       .neq("id", playerId);
-    if (demoteError) {
-      setFormationSaveState(demoteError.message);
-      window.setTimeout(() => setFormationSaveState(""), 2600);
-      return;
-    }
-    setFormationSaveState("Capitan actualizado");
-    window.setTimeout(() => window.location.reload(), 700);
-  }, [data.user, selectedTeam]);
+    if (demoteError) throw new Error(demoteError.message);
+    router.refresh();
+  }, [data.user, router, selectedTeam]);
+  /*
+    Tocar una mini carta de la cancha ABRE la carta del jugador.
+
+    Antes ese toque solo lo seleccionaba, y su ficha aparecia mas abajo, en el panel del club: el
+    gesto natural (tocar la carta para verla) no hacia lo que parecia. El panel de abajo se sigue
+    actualizando, y la carta se cierra con la cruz o con Escape.
+  */
   const openFormationPlayer = useCallback((playerId: string, slotIndex: number) => {
     setSelectedSlotIndex(slotIndex);
     setSelectedPlayerId(playerId);
+    setPlayerCardModalId(playerId);
   }, []);
   const swapFormationSlots = useCallback((fromIndex: number, toIndex: number) => {
     if (fromIndex === toIndex) return;
@@ -4685,9 +4567,34 @@ export function ArenaExperience({
     const slotIndex = formationSlotPlayers.findIndex((player) => player?.id === playerId);
     if (slotIndex < 0) return;
     setSelectedSlotIndex(slotIndex);
+    setBenchPickPlayerId(null);
     setPendingSwapSlotIndex(slotIndex);
-    setSquadPanel("bench");
   }, [formationSlotPlayers]);
+  /* Tocar la carta de un suplente lo pone en la mano; volver a tocarla lo suelta. */
+  const pickBenchPlayer = useCallback((playerId: string) => {
+    setPendingSwapSlotIndex(null);
+    setBenchPickPlayerId((current) => (current === playerId ? null : playerId));
+  }, []);
+  const placePickedBenchPlayer = useCallback((playerId: string, slotIndex: number) => {
+    const next = slotOrderFromCurrent();
+    next.forEach((value, index) => {
+      if (value === playerId) next[index] = "";
+    });
+    next[slotIndex] = playerId;
+    setFormationSlotOrder(next);
+    setSelectedSlotIndex(slotIndex);
+    setSelectedPlayerId(playerId);
+    setBenchPickPlayerId(null);
+    void persistFormationSlotOrder(next, "Cambio guardado");
+  }, [persistFormationSlotOrder, slotOrderFromCurrent]);
+  /*
+    Un solo punto de entrada para tocar un puesto: si hay un suplente en la mano, el toque lo
+    acomoda; si no, elige el puesto (y la carta del jugador la abre el propio panel de la cancha).
+  */
+  const handleSelectSlot = useCallback((index: number) => {
+    setSelectedSlotIndex(index);
+    if (benchPickPlayerId) placePickedBenchPlayer(benchPickPlayerId, index);
+  }, [benchPickPlayerId, placePickedBenchPlayer]);
   const useBenchPlayerForPendingSwap = useCallback((playerId: string) => {
     if (pendingSwapSlotIndex == null) return;
     const next = slotOrderFromCurrent();
@@ -5467,6 +5374,50 @@ export function ArenaExperience({
       position: positionLabels[selectedSlot.label] ?? selectedSlot.label
     };
 
+    // El texto de la invitacion por puesto vive en lib/use-team-player-invite.ts.
+    const slotInviteHref = buildPositionInviteHref({
+      origin,
+      position: slotDraft.position,
+      teamCode: selectedTeam?.slug || selectedTeam?.id || "",
+      teamName: selectedTeam?.name ?? "",
+      teamProActive: selectedTeamProActive,
+      tournamentName: data.activeTournament?.name,
+      tournamentSlug: data.activeTournament?.slug
+    });
+
+    /*
+      Los puestos que se pueden ofrecer al invitar: primero los de la formacion elegida (que es lo
+      que el club necesita por como juega) y despues los que ya declaro el plantel, sin repetir. Ese
+      mismo orden define el puesto que propone cada carta vacia del banco, asi que por defecto sale
+      acorde a la formacion, y se puede cambiar antes de mandar la invitacion.
+    */
+    const puestosBase = [
+      ...currentFormation.slots.map((slot) => positionLabels[slot.label] ?? slot.label),
+      ...selectedPlayers.map((player) => player.position).filter((position): position is string => Boolean(position))
+    ];
+    /*
+      Sin repetir y SIN distinguir mayusculas: el plantel tenia cargado "MP" y "Mp" y en el selector
+      aparecian como dos puestos distintos, que se lee como un error de la app. Se queda la primera
+      forma escrita, que es la que eligio alguien.
+    */
+    const puestosVistos = new Set<string>();
+    const puestosDelPlantel = puestosBase.filter((position) => {
+      const clave = position.trim().toLowerCase();
+      if (!clave || puestosVistos.has(clave)) return false;
+      puestosVistos.add(clave);
+      return true;
+    });
+    const inviteHrefPorPuesto = (position: string) =>
+      buildPositionInviteHref({
+        origin,
+        position,
+        teamCode: selectedTeam?.slug || selectedTeam?.id || "",
+        teamName: selectedTeam?.name ?? "",
+        teamProActive: selectedTeamProActive,
+        tournamentName: data.activeTournament?.name,
+        tournamentSlug: data.activeTournament?.slug
+      });
+
     if (!selectedTeam) {
       return (
         <div className="squad-screen-flow">
@@ -5484,8 +5435,6 @@ export function ArenaExperience({
       );
     }
 
-    const firstFieldPlayer = formationSlotPlayers.find((player): player is ArenaPlayer => Boolean(player)) ?? null;
-    const tacticalPlayer = selectedPlayer ?? selectedFormationSlotPlayer ?? firstFieldPlayer;
     const ownSelectedTeamPlayer = data.user ? selectedPlayers.find((player) => player.profile_id === data.user?.id) ?? null : null;
     const renderFormationPanel = () => (
       <FormationPanel
@@ -5502,15 +5451,20 @@ export function ArenaExperience({
           setFormationPresetId(presetId);
           setSelectedSlotIndex(Math.min(selectedSlotIndex, nextPreset.slots.length - 1));
         }}
+        benchPickPlayerId={benchPickPlayerId}
         onEditTeamPhoto={openTeamBadgeEditor}
         onOpenPlayer={openFormationPlayer}
-        onSelectSlot={setSelectedSlotIndex}
+        onSaveFormation={saveSelectedTeamFormation}
+        onSelectSlot={handleSelectSlot}
+        onShareTeam={shareTeamLineup}
         onSwapSlots={swapFormationSlots}
         pendingSwapSlotIndex={pendingSwapSlotIndex}
         players={formationSlotPlayers}
         preset={currentFormation}
         presetId={formationPresetId}
+        saveState={formationSaveState}
         selectedSlotIndex={selectedSlotIndex}
+        shareMessage={teamShareMessage}
         team={selectedTeam}
         lockedMode={inviteMode}
       />
@@ -5521,16 +5475,8 @@ export function ArenaExperience({
         <ScreenHeader compact eyebrow={isTeamManager ? "Panel del club" : "Club"} title="Equipo">
           {inviteMode
             ? `${rosterRule.label}: hasta ${rosterRule.maxPlayers} jugadores (${rosterRule.starters} titulares + ${rosterRule.substitutes} suplentes).`
-            : `${selectedTeam.name}: toca un jugador para ver su card o usa los botones para gestionar formacion, suplentes e invitaciones.`}
+            : `${selectedTeam.name}: toca un puesto para ver su carta, y los suplentes de abajo para hacer cambios.`}
         </ScreenHeader>
-        <SquadSectionTabs
-          active={squadPanel}
-          canEdit={isTeamManager}
-          onChange={(panel) => {
-            setSquadPanel(panel);
-            if (panel !== "bench") setPendingSwapSlotIndex(null);
-          }}
-        />
         {selectedTeamNeedsTournamentEnrollment ? (
           <section className="player-invite-panel player-invite-panel--locked">
             <div>
@@ -5545,41 +5491,75 @@ export function ArenaExperience({
             {teamEnrollMessage ? <p className="player-invite-panel__message">{teamEnrollMessage}</p> : null}
           </section>
         ) : null}
+        {/* La ficha propia va donde tiene sentido (cancha) y en el alta por invitacion. */}
         {data.user && (playerInviteMode || selectedTeam.owner_id === data.user.id || ownSelectedTeamPlayer) ? (
           <PlayerSelfJoinPanel data={data} players={selectedPlayers} rosterRule={rosterRule} team={selectedTeam} />
         ) : null}
-        {squadPanel === "field" ? (
-          <section className="squad-tactical-stage">
-            <div className="squad-tactical-stage__pitch">
-              {renderFormationPanel()}
+        {/*
+          UNA SOLA VISTA, Y POR QUE.
+
+          Esto eran cuatro solapas (Titulares, Formacion, Suplentes, Invitar) mas el detalle del
+          jugador con sus estadisticas. Tres motivos concretos para unificarlo:
+
+           - El detalle repetia en texto lo que la carta ya muestra dibujada: el mismo dato en dos
+             lugares, que tarde o temprano se separan (ya nos paso con la carta y con un jugador
+             duplicado).
+           - Elegir el esquema, acomodar titulares y cambiar suplentes son tareas que se hacen
+             ENTRANDO Y SALIENDO de una a otra. La guia de divulgacion progresiva es explicita:
+             cuando los pasos son interdependientes y el usuario alterna entre ellos, van en la
+             misma pantalla.
+           - Cuatro solapas estan en el techo de lo que alguien escanea (el maximo recomendado es
+             tres a cinco, y menos es mejor).
+
+          Lo secundario no se borra: se pliega y se muestra cuando se lo pide.
+        */}
+        <section className="squad-tactical-stage">
+          <div className="squad-tactical-stage__pitch">{renderFormationPanel()}</div>
+        </section>
+        {/*
+          El puesto vacio tiene su accion EN EL LUGAR donde falta el jugador: cargarlo o invitarlo.
+          Antes habia que ir a la solapa "Formacion" y volver a buscar el puesto.
+        */}
+        {isTeamManager && !selectedFormationSlotPlayer ? (
+          <section className="slot-editor-console">
+            <div>
+              <UserCheck size={18} />
+              <strong>{slotDraft.label}</strong>
+              <span>Puesto libre: carga un jugador o invitalo</span>
             </div>
-            <PlayerTacticalCard
-              canManage={isTeamManager}
-              onChangePlayer={startSwapForPlayer}
-              onFullCard={setPlayerCardModalId}
-              onOpenFormationTools={() => setSquadPanel("formation")}
-              player={tacticalPlayer}
-              slotLabel={`${selectedSlot.label} ${selectedSlotIndex + 1}`}
-              team={selectedTeam}
-            />
+            <ArenaActions data={data} mode="slot" selectedTeamId={selectedTeam?.id} slotDraft={slotDraft} />
+            {slotInviteHref && selectedPlayers.length < rosterRule.maxPlayers ? (
+              <a className="slot-editor-console__invite" href={slotInviteHref} rel="noreferrer" target="_blank">
+                <Share2 size={16} />
+                Invitar un {slotDraft.position.toLowerCase()} por WhatsApp
+              </a>
+            ) : null}
           </section>
-        ) : renderFormationPanel()}
-        {squadPanel === "field" ? (
-          <SquadBenchRail
-            benchPlayers={formationBenchPlayers}
-            canManage={isTeamManager}
-            inviteHref={selectedTeamPlayerInviteHref}
-            onOpenPlayer={setSelectedPlayerId}
-            onShareTeam={shareTeamLineup}
-            onUseBenchPlayer={useBenchPlayerForPendingSwap}
-            pendingSwap={pendingSwapSlotIndex != null}
-            rosterRule={rosterRule}
-            shareMessage={teamShareMessage}
-          />
         ) : null}
-        {squadPanel === "formation" || squadPanel === "bench" || squadPanel === "invite" ? (
+        <SquadBenchRail
+          benchPlayers={formationBenchPlayers}
+          canManage={isTeamManager}
+          defaultPositions={puestosDelPlantel}
+          inviteHref={selectedTeamPlayerInviteHref}
+          inviteHrefFor={inviteHrefPorPuesto}
+          onOpenPlayer={setSelectedPlayerId}
+          onPickBenchPlayer={pickBenchPlayer}
+          onUseBenchPlayer={useBenchPlayerForPendingSwap}
+          pendingSwap={pendingSwapSlotIndex != null}
+          pickedPlayerId={benchPickPlayerId}
+          positionOptions={puestosDelPlantel}
+          ratingDe={(player) => getPlayerRating(player, selectedTeam)}
+          rosterRule={rosterRule}
+          totalPlayers={selectedPlayers.length}
+        />
+        {/* Lo secundario, detras de un toque: el link del plantel, los invitados y las bajas. */}
+        <details className="squad-more">
+          <summary>
+            <Users size={16} />
+            Invitaciones y plantel
+          </summary>
           <TeamFormationManager
-            activePanel={squadPanel}
+            activePanel="invite"
             benchPlayers={formationBenchPlayers}
             canEdit={isTeamManager}
             inviteHref={selectedTeamPlayerInviteHref}
@@ -5602,26 +5582,16 @@ export function ArenaExperience({
             team={selectedTeam}
             teamProActive={selectedTeamProActive}
           />
-        ) : null}
-        {squadPanel === "formation" ? <section className={`slot-editor-console ${isTeamManager ? "" : "slot-editor-console--public"}`}>
-          <div>
-            <UserCheck size={18} />
-            <strong>{slotDraft.label}</strong>
-            <span>{isTeamManager ? (selectedFormationSlotPlayer ? "Puesto ocupado" : "Alta rapida desde formacion") : "Ficha publica del puesto"}</span>
-          </div>
-          {isTeamManager && !selectedFormationSlotPlayer ? (
-            <ArenaActions data={data} mode="slot" selectedTeamId={selectedTeam?.id} slotDraft={slotDraft} />
-          ) : isTeamManager && selectedFormationSlotPlayer ? (
-            <p>Este puesto lo ocupa {selectedFormationSlotPlayer.display_name}. Para reemplazarlo elegi un suplente en el panel del creador y guarda la formacion.</p>
-          ) : (
-            <p>Toca un jugador cargado para ver su card. Solo el creador del club puede modificar escudo, formacion, sustituciones y bajas.</p>
-          )}
-        </section> : null}
-        {squadPanel === "field" && selectedTeamIsPersonal && squadTeams.length > 1 ? (
+        </details>
+        {selectedTeamIsPersonal && squadTeams.length > 1 ? (
           <TeamCarousel onSelect={setSelectedTeamId} selectedTeamId={selectedTeam.id} teams={squadTeams} />
         ) : null}
         {squadPanel === "edit" && isTeamManager ? (
           <section className="team-edit-panel-anchor" id="team-edit-panel">
+            {/* Como "Editar club" dejo de ser pestaña, necesita una vuelta clara a la cancha. */}
+            <button className="team-edit-panel__back" onClick={() => setSquadPanel("field")} type="button">
+              Volver a la cancha
+            </button>
             <ArenaActions data={data} mode="squad" selectedTeamId={selectedTeam?.id} teamEditorOnly />
           </section>
         ) : null}

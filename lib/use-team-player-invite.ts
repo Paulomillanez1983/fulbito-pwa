@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { ogPuestoDe } from "@/lib/og-puesto";
+
 type TeamPlayerInviteOptions = {
   blocked: boolean;
   origin: string;
@@ -19,6 +21,53 @@ function whatsappShareHref(text: string) {
   const encoded = encodeURIComponent(text);
   const isMobile = typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   return isMobile ? `whatsapp://send?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+}
+
+type PositionInviteOptions = {
+  origin: string;
+  position: string;
+  teamCode: string;
+  teamName: string;
+  teamProActive: boolean;
+  tournamentName?: string;
+  tournamentSlug?: string;
+};
+
+/**
+ * Invitacion con el puesto en el asunto. Si al equipo le falta un delantero, el mensaje lo dice y
+ * le ofrece ESE puesto a quien juega ahi: un aviso generico ("sumate al equipo") se pierde, y
+ * ofrecer el puesto que el otro ya juega es lo que hace que contesten.
+ */
+export function buildPositionInviteHref({
+  origin,
+  position,
+  teamCode,
+  teamName,
+  teamProActive,
+  tournamentName,
+  tournamentSlug
+}: PositionInviteOptions) {
+  if (!origin || !teamCode || !position) return "";
+  /*
+    El enlace lleva el PUESTO, y no es decoracion: WhatsApp arma el preview con el `og:image` de la
+    URL, asi que sin este parametro la imagen no puede saber que puesto se esta ofreciendo y todos
+    los avisos saldrian con la misma imagen generica. Con el puesto en la URL, el arquero recibe la
+    imagen del arquero.
+  */
+  const puesto = ogPuestoDe(position)?.slug;
+  const puestoQuery = puesto ? `&puesto=${encodeURIComponent(puesto)}` : "";
+  const joinUrl = tournamentSlug
+    ? `${origin}/?join=${encodeURIComponent(tournamentSlug)}&team=${encodeURIComponent(teamCode)}${puestoQuery}`
+    : `${origin}/?team=${encodeURIComponent(teamCode)}${puestoQuery}`;
+  // "para el" y no "en": con "en" quedaba "Falta un delantero en Rayo en Clausura 2026".
+  const donde = tournamentName ? ` para el ${tournamentName}` : "";
+  const premium = teamProActive
+    ? " Ademas podes subir foto para tu carta Fulbito."
+    : " En modo gratis cargas nombre, dorsal y apodo; la foto se habilita si el club activa Equipo Pro.";
+  return whatsappShareHref(
+    `Falta un ${position.toLowerCase()} en ${teamName}${donde} y el puesto es tuyo. ` +
+    `Entra a ${joinUrl}, carga tu ficha y queda en el plantel.${premium}`
+  );
 }
 
 export function useTeamPlayerInviteHref({

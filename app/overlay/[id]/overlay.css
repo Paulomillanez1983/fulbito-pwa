@@ -6,8 +6,9 @@
  * lo pone `critical.css` en `html` y `body`, mas un `body::before` con textura: los tres se apagan aca.
  * Se usa `!important` porque son reglas de nivel raiz que ya cargaron antes que esta hoja.
  *
- * La estetica es de transmision de TV (tipo MLS o Champions): una barra abajo a la izquierda con la
- * marca arriba, los dos equipos con el resultado grande al medio y el torneo en letra chica.
+ * La estetica es de transmision de TV (tipo MLS o Champions): una barra traslucida abajo a la
+ * izquierda con los dos equipos, su escudo y el resultado grande al medio. Nada mas: la cancha se
+ * sigue viendo por detras.
  */
 
 html:has(.overlay-board-page),
@@ -38,80 +39,50 @@ body:has(.overlay-board-page)::after {
   position: fixed;
   left: 44px;
   bottom: 44px;
-  width: min(560px, calc(100vw - 88px));
-  border: 1px solid rgba(255, 255, 255, .16);
+  width: min(620px, calc(100vw - 88px));
+  border: 1px solid rgba(255, 255, 255, .14);
   border-left: 6px solid #f1c75b;
   border-radius: 14px;
   overflow: hidden;
-  background:
-    linear-gradient(100deg, rgba(241, 199, 91, .14), transparent 46%),
-    linear-gradient(180deg, rgba(9, 13, 22, .95), rgba(3, 5, 10, .93));
-  box-shadow: 0 26px 70px rgba(0, 0, 0, .55);
+  /*
+   * Traslucido de verdad: la cancha se sigue viendo por detras del cartel. El vidrio esmerilado
+   * (`backdrop-filter`) es lo que hace que el nombre y el resultado se lean igual sobre el pasto,
+   * sobre una tribuna clara o sobre un primer plano del partido.
+   */
+  background: linear-gradient(180deg, rgba(6, 10, 18, .5), rgba(3, 6, 12, .64));
+  backdrop-filter: blur(3px) saturate(118%);
+  -webkit-backdrop-filter: blur(3px) saturate(118%);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, .38);
   animation: overlay-board-in .7s cubic-bezier(.2, .8, .25, 1) both;
 }
 
 .overlay-board.is-live {
   border-left-color: #ff4152;
-  box-shadow: 0 26px 70px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 65, 82, .22);
-}
-
-.overlay-board__brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 14px;
-  background: linear-gradient(90deg, #f1c75b, #b8741b);
-  color: #100b02;
-}
-
-.overlay-board__brand strong {
-  flex: 1;
-  font-size: 1.02rem;
-  font-weight: 1000;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-
-.overlay-board__ball,
-.overlay-board__mark {
-  flex: 0 0 auto;
-  object-fit: cover;
-  background: rgba(255, 255, 255, .92);
-  box-shadow: 0 0 0 2px rgba(16, 11, 2, .28);
-}
-
-.overlay-board__ball {
-  width: 30px;
-  height: 30px;
-  border-radius: 999px;
-}
-
-.overlay-board__mark {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, .38), 0 0 0 1px rgba(255, 65, 82, .22);
 }
 
 .overlay-board__teams {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  min-height: 86px;
-  padding: 8px 10px;
+  min-height: 96px;
+  padding: 12px 14px;
 }
 
 .overlay-board__team {
   display: grid;
   place-items: center;
-  gap: 7px;
+  gap: 6px;
   min-width: 0;
-  padding: 0 10px;
-  font-size: clamp(1rem, 1.5vw, 1.32rem);
+  padding: 0 8px;
+  /* Cuanto mas largo el nombre, mas chica la letra: el factor lo calcula el componente. */
+  font-size: calc(clamp(1rem, 1.5vw, 1.32rem) * var(--team-name-factor, 1));
   font-weight: 1000;
   letter-spacing: .02em;
   text-align: center;
   text-transform: uppercase;
-  overflow-wrap: anywhere;
+  /* Solo se parte si de verdad no entra, y nunca corta una palabra al medio. */
+  overflow-wrap: break-word;
 }
 
 .overlay-board__team::after {
@@ -154,7 +125,6 @@ body:has(.overlay-board-page)::after {
 
 .overlay-board__name {
   min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 /*
@@ -165,24 +135,14 @@ body:has(.overlay-board-page)::after {
   font-size: clamp(2.6rem, 4.4vw, 4rem);
 }
 
-/* El torneo (o "Amistoso") tiene que leerse de un vistazo, no en letra diminuta. */
-.overlay-board__meta .overlay-board__stage,
-.overlay-board__meta .overlay-board__competition {
-  font-size: .92rem;
-}
-
-.overlay-board__meta .overlay-board__competition {
-  color: #f6dd9c;
-  font-weight: 1000;
-}
-
 .overlay-board__score {
   display: inline-flex;
   align-items: center;
   gap: 12px;
   padding: 9px 18px;
   border-radius: 10px;
-  background: linear-gradient(160deg, rgba(255, 244, 214, .97), rgba(214, 164, 58, .95));
+  /* Un punto de transparencia para que el marcador no corte el video, pero bien legible. */
+  background: linear-gradient(160deg, rgba(255, 244, 214, .92), rgba(214, 164, 58, .88));
   color: #06080d;
   font-size: clamp(2.1rem, 3.6vw, 3.2rem);
   font-weight: 1000;
@@ -194,49 +154,6 @@ body:has(.overlay-board-page)::after {
 .overlay-board__score i {
   font-style: normal;
   opacity: .5;
-}
-
-.overlay-board__meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 0;
-  border-top: 1px solid rgba(255, 255, 255, .1);
-  padding: 9px 14px 11px;
-  background: rgba(2, 4, 9, .82);
-}
-
-.overlay-board__meta span {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: #c9ffdf;
-  font-size: .8rem;
-  font-weight: 1000;
-}
-
-.overlay-board__meta span.is-live {
-  color: #ffb3bc;
-}
-
-.overlay-board__meta span i {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: #ff4055;
-  box-shadow: 0 0 0 4px rgba(255, 64, 85, .2), 0 0 14px rgba(255, 64, 85, .9);
-  animation: overlay-live-pulse 1.6s ease-in-out infinite;
-}
-
-.overlay-board__meta small {
-  color: rgba(255, 255, 255, .7);
-  font-size: .76rem;
-}
-
-.overlay-board__meta small + small::before {
-  content: "· ";
-  opacity: .6;
 }
 
 /* Cuando el id no existe: se avisa en pantalla en vez de mostrar un marcador inventado. */
@@ -318,15 +235,15 @@ body:has(.overlay-board-page)::after {
 }
 
 /*
- * La pelota del canal: gira sin parar en la esquina de arriba a la derecha.
+ * La pelota del canal: gira sin parar en el margen de arriba a la derecha, como el mundo.
  *
  * Tres cosas que la hacen discreta y profesional:
  * - vive en la esquina opuesta al cartel (que esta abajo a la izquierda), asi que no tapa el marcador
  *   ni el partido, y no se come los clics (`pointer-events: none`).
  * - el giro es lineal e infinito: da la vuelta completa y vuelve a empezar en el mismo punto, sin
  *   saltos ni frenadas.
- * - el logo de al lado es la marca de agua del canal, el PNG con transparencia real (sin fondo
- *   cuadrado), asi que sobre el video solo se ve el escudo.
+ * - esta sola: el logo con el escudo que la acompañaba se saco del margen, asi que sobre el video
+ *   solo se ve la pelota girando.
  */
 .overlay-channel-bug {
   position: fixed;
@@ -334,16 +251,8 @@ body:has(.overlay-board-page)::after {
   right: 34px;
   display: flex;
   align-items: center;
-  gap: 12px;
   opacity: .94;
   pointer-events: none;
-}
-
-.overlay-channel-bug__logo {
-  width: 48px;
-  height: 48px;
-  object-fit: contain;
-  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, .55));
 }
 
 .overlay-channel-bug__ball {
@@ -361,10 +270,6 @@ body:has(.overlay-board-page)::after {
 @keyframes overlay-board-in {
   from { opacity: 0; transform: translate3d(-34px, 0, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-
-@keyframes overlay-live-pulse {
-  50% { opacity: .35; }
 }
 
 @keyframes overlay-bumper-life {

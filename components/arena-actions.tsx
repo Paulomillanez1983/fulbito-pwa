@@ -6,9 +6,12 @@ import { Camera, Clipboard, Flag, LoaderCircle, LocateFixed, MapPinned, ShieldPl
 import { FrameHiddenInputs, ImageFrameTuner, defaultImageFrame, framePreviewStyle } from "@/components/image-frame-controls";
 import type { ImageFrameDraft } from "@/components/image-frame-controls";
 import { SlideSubmitButton } from "@/components/slide-submit-button";
+import { prepararFotoParaSubir } from "@/lib/heic";
 import { storedImageFrameTransform } from "@/lib/image-frame";
 import { optimizeImageForUpload, readImageFrameOptions, type ImageFrameOptions, type UploadImagePreset } from "@/lib/image-optimizer";
 import { formatPaymentMoney, mergePaymentPlans, paymentAccount } from "@/lib/payments";
+import { convertPhotoWithCanvas } from "@/lib/photo-upload";
+import { createPersonCutout, precalentarCutout } from "@/lib/photo-cutout";
 import { getRosterRule } from "@/lib/roster";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import type { ArenaData } from "@/lib/types";
@@ -191,12 +194,33 @@ function MediaField({
     if (preview) URL.revokeObjectURL(preview);
   }, [preview]);
 
-  function setPreviewFromFile(file?: File | null) {
+  async function setPreviewFromFile(file?: File | null) {
     setFilename(file?.name ?? "");
-    setStatus(file ? "Ajusta zoom y posicion antes de guardar. Fulbito lo sube en WebP liviano." : "");
+    if (!file) {
+      setStatus("");
+      setPreview((current) => {
+        if (current) URL.revokeObjectURL(current);
+        return null;
+      });
+      return;
+    }
+
+    /*
+      Un HEIC no lo puede mostrar el navegador (medido en Android), asi que la previa salia ROTA:
+      el usuario elegia su foto y veia un cuadro vacio, o sea "no funciona".
+
+      Se convierte ACA, al elegir el archivo, y no al guardar. Son dos ventajas: la previa se ve de
+      verdad, y el formulario ya lleva el archivo convertido, asi que el guardado no repite los
+      segundos de conversion.
+    */
+    setStatus("Preparando la foto...");
+    const listo = await prepararFotoParaSubir(file);
+    if (listo !== file) setInputFile(listo);
+
+    setStatus("Ajusta el zoom y la posicion antes de guardar.");
     setPreview((current) => {
       if (current) URL.revokeObjectURL(current);
-      return file ? URL.createObjectURL(file) : null;
+      return URL.createObjectURL(listo);
     });
   }
 
@@ -209,7 +233,7 @@ function MediaField({
 
   function onFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    setPreviewFromFile(file);
+    void setPreviewFromFile(file);
   }
 
   async function editCurrentImage() {
@@ -229,7 +253,7 @@ function MediaField({
       const file = new File([blob], `${name}-actual.${extension}`, { type: blob.type || "image/jpeg" });
       setInputFile(file);
       setFrame(mediaInitialFrame(variant, initialFrame));
-      setPreviewFromFile(file);
+      void setPreviewFromFile(file);
       setStatus("Foto actual lista para reencuadrar.");
     } catch {
       setStatus("No pude editar la foto actual. Subi una nueva imagen y Fulbito la optimiza.");
@@ -251,7 +275,7 @@ function MediaField({
         </span>
         <span className="media-field__copy">
           <strong>{label}</strong>
-          <small>{filename || (currentSrc ? "Toca para elegir una nueva imagen. Fulbito la guarda en WebP." : helper)}</small>
+          <small>{filename || (currentSrc ? "Toca para elegir una nueva imagen." : helper)}</small>
         </span>
       </label>
       <div className="media-field-actions">
@@ -390,7 +414,7 @@ function VenueGalleryField({
         </span>
         <span className="venue-gallery-field__copy">
           <strong>Logo o foto principal de la cancha</strong>
-          <small>{filename || "Hasta 3 imagenes. La primera arma logo, pin y portada; Fulbito convierte todo a WebP liviano."}</small>
+          <small>{filename || "Hasta 3 imagenes. La primera arma el logo, el pin y la portada."}</small>
         </span>
       </label>
       {previews.length ? (
@@ -749,6 +773,51 @@ export function ArenaActions({
   const defaultPlayerRole = ownManagedPlayer?.role === "captain" ? "captain" : "player";
   const rosterFull = Boolean(playerTeamId && managedTeamPlayers.length >= rosterRule.maxPlayers);
   const showPlayer = !teamEditorOnly && Boolean(managedTeam) && (mode === "all" || mode === "squad" || mode === "slot" || selfPlayerMode);
+
+  /*
+    Cuantos cambios de foto le quedan este mes. Mostrarlo ANTES evita el mal momento de descubrir el
+    limite recien al guardar, que es exactamente lo que hoy le pasa al escudo del club.
+  */
+  const [photoChangesLeft, setPhotoChangesLeft] = useState<number | null>(null);
+  useEffect(() => {
+    if (!selfPlayerMode || !data.user?.id || !playerTeamId || !hasTeamProAccess(playerTeamId)) {
+      setPhotoChangesLeft(null);
+      return;
+    }
+    let activo = true;
+    // Se abre el formulario de la ficha: se empieza a cargar el motor del recorte en segundo plano,
+    // asi al guardar ya esta listo. Antes se cargaba DURANTE el guardado y sin tope de tiempo.
+    precalentarCutout();
+
+    /*
+      El dueno del club no tiene limite de cambios de foto (ver el guardado, mas abajo). Mostrarle
+      "ya usaste los 3 cambios" seria mentirle, y encima asustaria: parece que la app no va a
+      guardar cuando si va a hacerlo.
+    */
+    if (data.teams.find((equipo) => equipo.id === playerTeamId)?.owner_id === data.user.id) {
+      setPhotoChangesLeft(null);
+      return () => { activo = false; };
+    }
+
+    (async () => {
+      try {
+        const supabase = await createSupabaseBrowserClient();
+        const monthStart = new Date();
+        monthStart.setDate(1);
+        monthStart.setHours(0, 0, 0, 0);
+        const { count } = await supabase
+          .from("profile_media_updates")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", data.user?.id ?? "")
+          .eq("target_type", "player_photo")
+          .gte("created_at", monthStart.toISOString());
+        if (activo) setPhotoChangesLeft(Math.max(0, 3 - (count ?? 0)));
+      } catch {
+        if (activo) setPhotoChangesLeft(null);
+      }
+    })();
+    return () => { activo = false; };
+  }, [data.user?.id, playerTeamId, selfPlayerMode]);
   const [playerDraft, setPlayerDraft] = useState({
     name: selfPlayerMode ? ownManagedPlayer?.display_name ?? "" : "",
     alias: selfPlayerMode ? ownManagedPlayer?.alias ?? "" : "",
@@ -953,7 +1022,50 @@ export function ArenaActions({
     suffix = ""
   ) {
     if (!(fileValue instanceof File) || fileValue.size === 0) return null;
-    const optimizedFile = await optimizeImageForUpload(fileValue, presetOverride ?? mediaPresetByBucket[bucket], frameOptions);
+
+    /*
+      Un HEIC no lo puede leer el navegador: se midio en el S23 FE y Chrome no lo decodifica ni
+      con `<img>` ni con `createImageBitmap`. Se pasa a WebP antes de optimizar -- y WebP, no JPG,
+      porque pesa menos: 105 KB contra 122 KB a la medida de la carta. Para cualquier otro formato
+      el archivo vuelve intacto, asi que quien sube un JPG no paga nada.
+    */
+    const origen = await prepararFotoParaSubir(fileValue);
+
+    /*
+      Plan B, el mismo que ya tenian la subida de la tienda y la del perfil del profesor: si el
+      optimizador no puede con la imagen, se dibuja en un canvas y se exporta a mano.
+      Rescata dos casos reales: fotos enormes (dejan sin memoria a `createImageBitmap`) y archivos
+      con metadatos raros. Esta ruta -- la foto del jugador y el escudo -- se habia quedado sin ese
+      blindaje, y el usuario terminaba viendo el error crudo del navegador, en ingles:
+      "The source image could not be decoded".
+    */
+    let optimizedFile: File;
+    try {
+      optimizedFile = await optimizeImageForUpload(origen, presetOverride ?? mediaPresetByBucket[bucket], frameOptions);
+    } catch {
+      const converted = await convertPhotoWithCanvas({
+        background: "#0b1019",
+        fallbackName: "foto",
+        file: origen,
+        size: { width: 640, height: 640 }
+      });
+      if (!converted) {
+        /*
+          Ultimo recurso: ninguna de las dos vias pudo leer el archivo.
+
+          El HEIC ya se convierte antes de llegar aca, asi que este mensaje aparece por otra cosa.
+          Se incluyen los datos reales del archivo -- nombre, peso y tipo -- para poder
+          diagnosticarlo sin adivinar: un tipo vacio fue la pista que costo encontrar el problema
+          de las fotos HEIC la primera vez que aparecio.
+        */
+        throw new Error(
+          `No pudimos leer esa foto (${fileValue.name || "sin nombre"}, ${Math.round(fileValue.size / 1024)} KB${fileValue.type ? `, ${fileValue.type}` : ""}). ` +
+          "Probala de nuevo y, si vuelve a pasar, mandala por WhatsApp y subi la que te llega: llega en un formato que si se puede leer."
+        );
+      }
+      optimizedFile = converted;
+    }
+
     const extension = optimizedFile.type === "image/webp" ? "webp" : optimizedFile.name.split(".").pop()?.toLowerCase() || "png";
     const path = `${userId}/${Date.now().toString(36)}-${crypto.randomUUID()}${suffix ? `-${suffix}` : ""}.${extension}`;
     const { error } = await supabase.storage.from(bucket).upload(path, optimizedFile, {
@@ -961,7 +1073,13 @@ export function ArenaActions({
       contentType: optimizedFile.type || undefined,
       upsert: false
     });
-    if (error) throw error;
+    if (error) {
+      // El error crudo de Storage no le dice nada a nadie.
+      if (/row-level security|policy|bucket/i.test(error.message)) {
+        throw new Error(`El espacio de fotos no aceptó la subida. Fulbito tiene que revisar los permisos del bucket ${bucket}.`);
+      }
+      throw new Error(`No se pudo subir la foto: ${error.message}`);
+    }
     return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
   }
 
@@ -986,10 +1104,50 @@ export function ArenaActions({
     frameOptions: ImageFrameOptions | null
   ) {
     if (!(fileValue instanceof File) || fileValue.size === 0) return null;
-    const photoUrl = await uploadArenaMedia(supabase, "player-photos", userId, fileValue, frameOptions, "player_photo", "photo");
-    const avatarUrl = await uploadArenaMedia(supabase, "player-photos", userId, fileValue, frameForDerivative(frameOptions, "none"), "player_avatar", "avatar");
-    const cardPhotoUrl = await uploadArenaMedia(supabase, "player-photos", userId, fileValue, frameForDerivative(frameOptions, "none"), "player_card", "card");
-    return { photoUrl, avatarUrl, cardPhotoUrl, frame: frameOptions };
+    /*
+      Primero se asegura de que el archivo se pueda LEER.
+
+      El recorte de personas tambien decodifica la foto, asi que con un HEIC fallaba igual que la
+      subida. Se convierte UNA sola vez aca y de ese archivo sale todo: el recorte y las tres
+      variantes. Se avisa en pantalla porque el paso tarda unos segundos (medido en el S23 FE:
+      3,6 s para una foto de 50 MP).
+    */
+    const origen = await prepararFotoParaSubir(fileValue);
+    if (origen !== fileValue) {
+      setMessage("Preparando tu foto de alta eficiencia... puede tardar unos segundos.");
+    }
+
+    /*
+      El recorte de fondo se calcula UNA sola vez y se aplica a las TRES variantes.
+      Antes se aplicaba solo a la carta: la foto de la ficha y el avatar seguian con el fondo
+      original, asi que el usuario veia el cambio en un solo lugar y "con fondo". Ahora la persona
+      aparece recortada en todos lados: ficha, cancha y carta.
+      Corre en el propio telefono: gratis y sin mandar la foto a ningun servicio.
+    */
+    const recorte = await createPersonCutout(origen);
+
+    const subir = (
+      presetNormal: UploadImagePreset,
+      presetRecorte: UploadImagePreset,
+      sufijo: string,
+      marco: ImageFrameOptions | null
+    ) =>
+      uploadArenaMedia(
+        supabase,
+        "player-photos",
+        userId,
+        recorte ?? origen,
+        recorte ? null : marco,
+        recorte ? presetRecorte : presetNormal,
+        sufijo
+      );
+
+    const photoUrl = await subir("player_photo", "player_photo_cutout", "photo", frameOptions);
+    const avatarUrl = await subir("player_avatar", "player_avatar_cutout", "avatar", frameForDerivative(frameOptions, "none"));
+    const cardPhotoUrl = await subir("player_card", "player_card_cutout", "card", frameForDerivative(frameOptions, "none"));
+    // Se informa si el recorte entro o no: si no entro, el que llama lo avisa en pantalla en vez de
+    // dejar al usuario pensando que la app ignoro su foto.
+    return { photoUrl, avatarUrl, cardPhotoUrl, frame: frameOptions, recorteAplicado: Boolean(recorte) };
   }
 
   async function uploadVenueGallery(
@@ -1176,7 +1334,18 @@ export function ArenaActions({
         .eq("target_id", team.id)
         .gte("created_at", monthStart.toISOString());
       if (limitError) return setMessage(limitError.message);
-      if ((count ?? 0) >= 3) return setMessage("Este club ya cambio el escudo 3 veces este mes. Podes volver a cambiarlo el mes que viene.");
+      /*
+        Mismo criterio que la foto del jugador: el limite no traba al dueno del club.
+
+        Es quien administra la imagen del club y, si se equivoca con el escudo, no tiene ninguna
+        forma de arreglarlo hasta el mes siguiente: el conteo vive en `profile_media_updates`, una
+        tabla que por politica de la base NADIE puede borrar (esta hecho asi para que el limite no se
+        pueda burlar). Un bloqueo duro ahi no protege de nada, solo deja al club sin poder corregir.
+      */
+      const esDuenoDelClub = team.owner_id === userId;
+      if ((count ?? 0) >= 3 && !esDuenoDelClub) {
+        return setMessage("Este club ya cambio el escudo 3 veces este mes. Podes volver a cambiarlo el mes que viene.");
+      }
       try {
         badgeSet = await uploadTeamBadgeSet(supabase, userId, badgeFile, frameOptions);
       } catch (error) {
@@ -1386,7 +1555,13 @@ export function ArenaActions({
     const jerseyRaw = String(formData.get("jerseyNumber") || "").trim();
     const jerseyNumber = Number(jerseyRaw);
     const position = String(formData.get("position") || "").trim();
-    const teamId = String(formData.get("playerTeamId") || "");
+    /*
+      El id del equipo NO se puede leer solo del formulario: el campo `playerTeamId` es un <select>
+      que se dibuja en una sola rama del formulario, asi que para un equipo Pro llegaba VACIO y la
+      subida de la foto se salteaba en silencio. Ese era el motivo real de "cambio la foto y no pasa
+      nada". Se usa el valor del formulario si esta, y si no el que ya tiene el componente.
+    */
+    const teamId = String(formData.get("playerTeamId") || "") || playerTeamId;
     const selfRegister = String(formData.get("selfRegister") || "") === "1";
     if (!displayName || !teamId || !alias || !jerseyRaw || !position) {
       return setMessage("Completa nombre, apodo, dorsal y posicion para guardar la ficha.");
@@ -1406,6 +1581,35 @@ export function ArenaActions({
     }
     const photoFile = formData.get("playerPhoto");
     const wantsPhotoUpload = photoFile instanceof File && photoFile.size > 0;
+    /*
+      Los dos motivos por los que una foto no se cambia ahora SE AVISAN, en vez de fallar en silencio:
+      - sin Equipo Pro, antes la foto se ignoraba y el jugador no se enteraba de nada;
+      - con los 3 cambios del mes usados, antes se abortaba la ficha ENTERA y se perdian los otros
+        datos (nombre, dorsal, posicion).
+      En los dos casos se guarda el resto y se explica que paso con la foto.
+    */
+    let photoWarning = "";
+    /*
+      Los 3 cambios de foto del mes son un LIMITE del plan, no un aviso.
+
+      Antes el mensaje decia "quedo la foto anterior" y la foto se subia igual: el texto mentia y el
+      limite no existia. Es el mismo tipo de contradiccion que ya aparecio con el recorte de fondo,
+      asi que se corrige el comportamiento y no el texto.
+    */
+    let sinCambiosDisponibles = false;
+    /*
+      El dueno del club queda fuera del limite de 3 cambios.
+
+      Por que: es quien administra el plantel y necesita poder corregir una foto mala (una foto
+      cortada, un jugador que se fue, el escudo). El limite existe para evitar el abuso de los
+      jugadores, no para trabar al club.
+
+      Y hay un motivo duro: el conteo se apoya en `profile_media_updates`, una tabla que por
+      politica de la base NADIE puede borrar, ni su propio dueno -- esta hecho asi a proposito,
+      para que el limite no se pueda burlar. Sin esta salida, un conteo equivocado deja al club sin
+      poder tocar la foto hasta el mes siguiente.
+    */
+    const esDuenoDelClub = Boolean(currentTeam && currentTeam.owner_id === userId);
     if (selfRegister && wantsPhotoUpload) {
       const monthStart = new Date();
       monthStart.setDate(1);
@@ -1417,17 +1621,25 @@ export function ArenaActions({
         .eq("target_type", "player_photo")
         .gte("created_at", monthStart.toISOString());
       if (limitError) return setMessage(limitError.message);
-      if ((count ?? 0) >= 3) {
-        return setMessage("Ya cambiaste tu foto 3 veces este mes. Podes volver a cambiarla el mes que viene.");
+      if ((count ?? 0) >= 3 && !esDuenoDelClub) {
+        sinCambiosDisponibles = true;
+        photoWarning = " Ya usaste los 3 cambios de foto de este mes: la foto quedo como estaba.";
       }
     }
     let photoSet: Awaited<ReturnType<typeof uploadPlayerPhotoSet>> = null;
-    if (hasTeamProAccess(teamId)) {
+    if (hasTeamProAccess(teamId) && !sinCambiosDisponibles) {
       try {
         photoSet = await uploadPlayerPhotoSet(supabase, userId, photoFile, readImageFrameOptions(formData, "playerPhoto", { shape: "circle", zoom: 1.08 }));
+        if (photoSet && !photoSet.recorteAplicado) {
+          // La foto entro, pero sin fondo transparente. Se dice, en vez de dejar al usuario
+          // pensando que la app ignoro el recorte.
+          photoWarning = " La foto se guardo, pero no pudimos recortar el fondo: proba de nuevo en un minuto.";
+        }
       } catch (error) {
         return setMessage(error instanceof Error ? error.message : "No se pudo subir la foto del jugador.");
       }
+    } else if (wantsPhotoUpload && !photoWarning) {
+      photoWarning = " La foto no se cambio: para subir fotos hace falta Equipo Pro.";
     }
     const resolvedPhotoUrl = photoSet?.photoUrl ?? (selfRegister ? existingSelfPlayer?.photo_url ?? null : null);
     const payload = {
@@ -1443,6 +1655,35 @@ export function ArenaActions({
       card_photo_url: photoSet?.cardPhotoUrl ?? (selfRegister ? existingSelfPlayer?.card_photo_url ?? existingSelfPlayer?.photo_url ?? null : null),
       photo_frame: photoSet?.frame ?? (selfRegister ? existingSelfPlayer?.photo_frame ?? null : null)
     };
+    /*
+      Antes de guardar: si el club ya habia cargado a mano una ficha con el MISMO nombre y apodo, y
+      esa ficha todavia no tiene cuenta, se RECLAMA en vez de crear otra.
+
+      Caso real: el club creo "Lorenzo #1" el 9/6 y el usuario registro su ficha el 16/6. Como la
+      fila vieja tenia `profile_id` nulo, el upsert por (team_id, profile_id) no la reconocio y creo
+      una SEGUNDA ficha. Desde ahi el equipo tuvo dos jugadores iguales: el plantel mostraba la
+      nueva y la cancha la vieja, asi que la foto "cambiaba en un solo lugar" y el resto seguia con
+      la de antes.
+
+      La comparacion se hace en memoria y no con `ilike` a proposito: un apodo con "_" o "%" es un
+      comodin en SQL y reclamaria una ficha ajena. El equipo tiene pocas filas, asi que traerlas y
+      comparar exacto (sin distinguir mayusculas) es barato y no se equivoca.
+    */
+    if (selfRegister && !existingSelfPlayer && displayName && alias) {
+      const normalizar = (valor: string | null | undefined) => (valor ?? "").trim().toLowerCase();
+      const { data: sinDueno } = await supabase
+        .from("team_members")
+        .select("id, display_name, alias")
+        .eq("team_id", teamId)
+        .is("profile_id", null);
+      const candidata = (sinDueno ?? []).find(
+        (ficha) => normalizar(ficha.display_name) === normalizar(displayName) && normalizar(ficha.alias) === normalizar(alias)
+      );
+      if (candidata) {
+        await supabase.from("team_members").update({ profile_id: userId }).eq("id", candidata.id);
+      }
+    }
+
     const { data: savedPlayer, error } = selfRegister
       ? await supabase.from("team_members").upsert(payload, { onConflict: "team_id,profile_id" })
         .select("id")
@@ -1473,7 +1714,7 @@ export function ArenaActions({
       });
     }
     if (!error) window.setTimeout(() => window.location.reload(), 800);
-    setMessage(error ? error.message : selfRegister ? "Tu ficha quedo guardada en el plantel." : "Jugador agregado al plantel.");
+    setMessage((error ? error.message : selfRegister ? "Tu ficha quedo guardada en el plantel." : "Jugador agregado al plantel.") + photoWarning);
   }
 
   const nextMatch = resultMatches[0];
@@ -1488,7 +1729,7 @@ export function ArenaActions({
             <h3>{teamEditorOnly ? "Editar identidad del club" : "Elegir equipo propio"}</h3>
             <p>
               {teamEditorOnly
-                ? `Actualiza el escudo de ${selectedOwnedTeam.name}. Fulbito genera version principal, icono y card en WebP para que se vea bien en mapa, liga, equipo y cartas.`
+                ? `Actualiza el escudo de ${selectedOwnedTeam.name}. Fulbito genera la version principal, el icono y la carta, para que se vea bien en el mapa, la liga, el equipo y las cartas.`
                 : `${selectedOwnedTeam.name} esta asociado a tu cuenta. ${data.activeTournament ? `Lo podes inscribir en ${data.activeTournament.name}.` : "Elegilo para gestionar plantel."} Esta copa permite ${rosterRule.starters} titulares + ${rosterRule.substitutes} suplentes.`}
             </p>
             {ownedTeams.length > 1 && !teamEditorOnly ? (
@@ -1535,7 +1776,7 @@ export function ArenaActions({
             <h3>{teamEditorOnly ? "Subir nuevo escudo" : "Escudo premium"}</h3>
             <p>{selectedOwnedTeam.name} tiene Equipo Pro activo. Elegi la imagen, ajusta forma, zoom y posicion. Limite: 3 cambios por mes.</p>
             <input name="teamId" type="hidden" value={selectedOwnedTeam.id} />
-            <MediaField accept="image/png,image/jpeg,image/webp,image/avif" currentSrc={selectedBadgeUrl} helper="PNG, JPG, AVIF o WebP. Fulbito lo convierte a WebP liviano antes de subir." initialFrame={selectedOwnedTeam.badge_frame} label="Escudo del equipo" name="badgeFile" variant="crest" />
+            <MediaField accept="image/png,image/jpeg,image/webp,image/avif" currentSrc={selectedBadgeUrl} helper="PNG, JPG o AVIF. Hasta 5 MB." initialFrame={selectedOwnedTeam.badge_frame} label="Escudo del equipo" name="badgeFile" variant="crest" />
             <input name="primaryColor" type="color" defaultValue={selectedOwnedTeam.primary_color || "#eec15c"} />
             <SubmitButton idle="Actualizar escudo" pending="Guardando escudo" />
           </form>
@@ -1744,6 +1985,14 @@ export function ArenaActions({
                 ? `Nombre, apodo, dorsal, posicion y foto. Plantel: ${managedTeamPlayers.length}/${rosterRule.maxPlayers}.`
                 : `Carga el plantel gratis con nombre, apodo, dorsal y posicion. Plantel: ${managedTeamPlayers.length}/${rosterRule.maxPlayers}.`}
           </p>
+          {/* El contador de fotos, ANTES de intentar: hoy el limite recien se descubre al guardar. */}
+          {selfPlayerMode && photoChangesLeft !== null ? (
+            <p className="player-photo-counter">
+              {photoChangesLeft > 0
+                ? `Te quedan ${photoChangesLeft} ${photoChangesLeft === 1 ? "cambio" : "cambios"} de foto este mes.`
+                : "Ya usaste los 3 cambios de foto de este mes. El mes que viene se renuevan."}
+            </p>
+          ) : null}
           {selfPlayerMode ? <input name="selfRegister" type="hidden" value="1" /> : null}
           <select name="playerTeamId" defaultValue={playerTeamId}>
             {managedTeam ? <option value={managedTeam.id}>{managedTeam.name}</option> : null}
@@ -1768,7 +2017,7 @@ export function ArenaActions({
               <MediaField
                 accept="image/png,image/jpeg,image/webp"
                 currentSrc={selfPlayerMode ? ownManagedPlayer?.photo_url || ownManagedPlayer?.card_photo_url || ownManagedPlayer?.avatar_url || null : null}
-                helper={selfPlayerMode && ownManagedPlayer ? "Toca editar foto actual para reencuadrarla, ampliar o centrar el rostro. Tambien podes subir una nueva." : "Foto vertical o medio cuerpo. Fulbito la recorta, optimiza y guarda en WebP."}
+                helper={selfPlayerMode && ownManagedPlayer ? "Toca editar foto actual para reencuadrarla, ampliar o centrar el rostro. Tambien podes subir una nueva." : "Foto vertical o de medio cuerpo, con buena luz y el rostro visible."}
                 initialFrame={selfPlayerMode ? ownManagedPlayer?.photo_frame : null}
                 label={selfPlayerMode && ownManagedPlayer ? "Foto actual de mi ficha" : "Foto para carta premium"}
                 name="playerPhoto"
