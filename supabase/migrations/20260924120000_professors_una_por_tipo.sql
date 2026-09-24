@@ -16,9 +16,13 @@
 
 -- 1) `kind` no puede quedar nulo. En un indice unico, dos nulos NO chocan entre si (SQL los considera
 --    distintos), asi que un `kind` nulo dejaria pasar fichas ilimitadas y la restriccion no serviria.
-update public.professors set kind = 'profesor' where kind is null;
+update public.professors set kind = 'profe' where kind is null;
 
-alter table public.professors alter column kind set default 'profesor';
+-- El default va en 'profe', que es el valor canonico: el check de `professors_kind_check` exige
+-- kind in ('profe','club','escuela','federacion') y el alta usa 'profe'. Poner 'profesor' no era
+-- solo un valor distinto: era un valor que el propio check RECHAZA, asi que cualquier insert que
+-- omitiera `kind` habria fallado. Ya lo tenia en 'profe' desde 20260923190000; esto lo reafirma.
+alter table public.professors alter column kind set default 'profe';
 alter table public.professors alter column kind set not null;
 
 -- 2) La restriccion.
