@@ -1,4 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+
+import { enqueueForAdmins, enqueueNotification } from "@/lib/notifications/outbox";
+import {
+  adminMailbox,
+  paymentActivationPendingForAdmin,
+  paymentActivationPendingForUser,
+  paymentAmountMismatchForAdmin
+} from "@/lib/notifications/templates";
 import type { AccountEntitlement, PaymentMessage, PaymentRequest } from "@/lib/types";
 
 type FulfillmentDraft =
@@ -705,6 +713,89 @@ export async function fulfillApprovedPayment({
     await releaseFulfillmentClaim(supabase, payment);
     throw error;
   }
+}
+
+/**
+ * Avisa de un problema con un pago, a los dos lados.
+ *
+ * LOS DOS CASOS QUE NO SE VEIAN
+ * - `amount_mismatch`: el importe que informo Mercado Pago no coincide con el plan. No
+ *   se acredita el beneficio (defensa en profundidad) y queda para revision manual. Hasta
+ *   hoy eso solo se veia entrando al panel: habia plata cobrada sin beneficio entregado y
+ *   el admin se enteraba cuando el comprador reclamaba.
+ * - `activation_pending`: el pago se aprobo y la activacion fallo. La unica huella era un
+ *   `console.error` en los registros de Vercel. Es el peor de los tres: la persona pago y
+ *   no tiene lo que pago.
+ *
+ * Por eso va al admin Y a la persona. A la persona, para que no pague de nuevo ni inicie
+ * un reclamo: alguien que pago y no recibio nada, sin ninguna señal, lo primero que hace
+ * es volver a pagar.
+ *
+ * Va por el buzon y no por un envio directo: el aviso se encola con su categoria, su via
+ * y su clave de idempotencia, y lo reparte el despachador con reintentos. Un envio dentro
+ * del webhook haria que Mercado Pago espere a Gmail.
+ */
+export async function notifyPaymentIncident({
+  existing,
+  kind,
+  detail,
+  paidAmount,
+  supabase
+}: {
+  existing: PaymentRequest;
+  kind: "amount_mismatch" | "activation_pending";
+  detail: string;
+  paidAmount?: number | null;
+  supabase: SupabaseClient;
+}) {
+  const planLabel = paymentPlanLabel(existing.plan_code);
+  const { data: perfil } = await supabase
+    .from("profiles")
+    .select("display_name")
+    .eq("id", existing.requester_id)
+    .maybeSingle();
+  const requesterName = (perfil as { display_name?: string } | null)?.display_name ?? null;
+
+  const paraAdmin = kind === "amount_mismatch"
+    ? paymentAmountMismatchForAdmin({
+      expectedAmount: Math.round(Number(existing.amount) || 0),
+      paidAmount: paidAmount ?? 0,
+      planLabel,
+      requesterName
+    })
+    : paymentActivationPendingForAdmin({ detail, planLabel, requesterName });
+
+  await enqueueForAdmins(supabase, {
+    actionUrl: paraAdmin.actionUrl,
+    body: paraAdmin.body,
+    category: paraAdmin.category,
+    dedupeKey: `payment-incident:${existing.id}:${kind}`,
+    mailbox: adminMailbox,
+    metadata: {
+      detail,
+      kind,
+      payment_request_id: existing.id,
+      plan_code: existing.plan_code
+    },
+    notificationType: paraAdmin.notificationType,
+    priority: paraAdmin.priority,
+    title: paraAdmin.title
+  });
+
+  if (kind !== "activation_pending") return;
+
+  const paraPersona = paymentActivationPendingForUser({ planLabel });
+  await enqueueNotification(supabase, {
+    actionUrl: paraPersona.actionUrl,
+    body: paraPersona.body,
+    category: paraPersona.category,
+    dedupeKey: `payment-activation-pending:${existing.id}`,
+    metadata: { payment_request_id: existing.id, plan_code: existing.plan_code },
+    notificationType: paraPersona.notificationType,
+    priority: paraPersona.priority,
+    title: paraPersona.title,
+    userId: existing.requester_id
+  });
 }
 
 export async function notifyPaymentReview({

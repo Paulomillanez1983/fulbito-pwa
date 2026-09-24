@@ -676,10 +676,21 @@ export type BillingPromotion = {
 
 export type UserNotification = {
   id: string;
-  user_id: string;
+  /**
+   * Cuenta que lo recibe.
+   *
+   * Es nulo en los avisos que van SOLO por mail, como una consulta de contacto o una
+   * invitacion a alguien que todavia no tiene cuenta. La campanita no los puede mostrar
+   * porque no hay a quien mostrarselos: eso no es un error.
+   */
+  user_id: string | null;
   title: string;
   body: string;
   notification_type: string;
+  /** Uno de los cinco casos: account, support, contact, promo, social. */
+  category?: string | null;
+  /** La via: transaccional o campanas. Se deriva de la categoria, no se elige. */
+  lane?: string | null;
   target_type: string | null;
   target_id: string | null;
   action_url: string | null;
@@ -690,6 +701,15 @@ export type UserNotification = {
   expires_at: string | null;
   read_at: string | null;
   created_at: string;
+  /** Cuando el despachador lo proceso. NO significa que haya llegado. */
+  processed_at?: string | null;
+  /** Cuando llego de verdad a un dispositivo: el unico dato que significa entregado. */
+  delivered_at?: string | null;
+  /** Que paso con el push: delivered, no_device, failed, skipped, invalid. */
+  push_status?: string | null;
+  push_last_error?: string | null;
+  /** Que paso con el mail: sent, failed, skipped, no_address. */
+  email_status?: string | null;
 };
 
 export type AdCampaign = {

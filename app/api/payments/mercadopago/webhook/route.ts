@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { fulfillApprovedPayment, notifyPaymentReview, paymentReviewMessage } from "@/lib/payment-fulfillment";
+import { fulfillApprovedPayment, notifyPaymentIncident, notifyPaymentReview, paymentReviewMessage } from "@/lib/payment-fulfillment";
 import { getMercadoPagoPayment, getMercadoPagoPreapproval, getMercadoPagoPreapprovalPlan, mercadoPagoAccessToken, verifyMercadoPagoSignature } from "@/lib/mercadopago";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import type { PaymentRequest } from "@/lib/types";
@@ -177,6 +177,25 @@ export async function POST(request: NextRequest) {
     .single();
   if (updateError) return NextResponse.json({ error: updateError.message }, { status: 400 });
 
+  // El importe que no coincide queda para revision manual, y hasta hoy eso solo se veia
+  // entrando al panel: el admin se enteraba cuando el comprador reclamaba. Se avisa
+  // despues de guardar, para que el aviso y el estado digan lo mismo.
+  if (updates.provider_status === "amount_mismatch") {
+    try {
+      await notifyPaymentIncident({
+        detail: String(updates.admin_note || ""),
+        existing: updated as PaymentRequest,
+        kind: "amount_mismatch",
+        paidAmount,
+        supabase
+      });
+    } catch (error) {
+      // Que no se pueda avisar no puede tumbar el webhook: el estado del pago ya quedo
+      // guardado, y fallar aca haria que Mercado Pago reintente por algo que no es suyo.
+      console.error("[mercadopago-webhook-notify-mismatch]", { paymentRequestId: existing.id, error: errorMessage(error) });
+    }
+  }
+
   const needsFulfillment = existing.status !== "approved" || (!existing.target_id && Boolean(existing.metadata?.mercadopago_fulfillment_draft));
   if (approvedByProvider && needsFulfillment) {
     try {
@@ -204,6 +223,21 @@ export async function POST(request: NextRequest) {
           webhook_received_at: new Date().toISOString()
         })
         .eq("id", existing.id);
+
+      // La persona pago y no tiene el beneficio: la unica huella era este `console.error`.
+      // Se avisa a los dos lados — al admin para que lo resuelva a mano, y a la persona
+      // para que no pague de nuevo ni inicie un reclamo.
+      try {
+        await notifyPaymentIncident({
+          detail: message,
+          existing: updated as PaymentRequest,
+          kind: "activation_pending",
+          supabase
+        });
+      } catch (notifyError) {
+        console.error("[mercadopago-webhook-notify-pending]", { paymentRequestId: existing.id, error: errorMessage(notifyError) });
+      }
+
       return NextResponse.json({ ok: true, status, topic, paymentRequestId: existing.id, activationPending: true });
     }
   }

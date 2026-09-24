@@ -3,15 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, ExternalLink, LoaderCircle, ShieldCheck, Volume2, X } from "lucide-react";
 import { playFulbitoCue, setupFulbitoAudioFeedback } from "@/lib/audio-feedback";
+import { isVisibleNotification } from "@/lib/notifications/types";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import type { UserNotification } from "@/lib/types";
-
-function isVisibleNotification(notification: UserNotification) {
-  if (notification.status === "dismissed") return false;
-  if (!notification.expires_at) return true;
-  const expiresAt = new Date(notification.expires_at).getTime();
-  return !Number.isFinite(expiresAt) || expiresAt > Date.now();
-}
 
 function isAdminOperationalNotification(notification: UserNotification) {
   return notification.notification_type.startsWith("admin_") || notification.notification_type === "support_request";

@@ -1,0 +1,62 @@
+import { NextResponse, type NextRequest } from "next/server";
+
+import { authorizeCronRequest } from "@/lib/cron-auth";
+import { dispatchPendingNotifications } from "@/lib/notifications/dispatch";
+import { emailDeliveryDiagnostic } from "@/lib/email-delivery";
+import { pushDiagnostic } from "@/lib/push-notifications";
+import { createSupabaseServiceClient } from "@/lib/supabase/server";
+
+/**
+ * El disparador del reparto.
+ *
+ * Dos caminos, la misma funcion:
+ * - El trigger de la base (`fulbito_push_on_notification`) pega apenas se encola
+ *   un aviso: es lo que hace que el push llegue en segundos.
+ * - El cron de Vercel pega una vez por dia como red de seguridad: si el webhook
+ *   fallo, el aviso sale igual.
+ *
+ * Exporta GET ademas de POST a proposito: Vercel Cron pega con GET, y una ruta
+ * que solo tenga POST devuelve 405 y el cron nunca corre.
+ *
+ * NO manda el mail ni el push dentro del request del alta: esto lo llama la base
+ * o el cron, nunca la accion del usuario. Si el SMTP tarda cuatro segundos, los
+ * tarda aca y no en la pantalla de quien se esta anotando.
+ */
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+/** El reparto con SMTP puede tardar: hay que darle margen antes de que lo corten. */
+export const maxDuration = 60;
+
+export async function GET(request: NextRequest) {
+  return run(request);
+}
+
+export async function POST(request: NextRequest) {
+  return run(request);
+}
+
+async function run(request: NextRequest) {
+  const unauthorized = await authorizeCronRequest(request);
+  if (unauthorized) return unauthorized;
+
+  const supabase = createSupabaseServiceClient();
+  if (!supabase) {
+    return NextResponse.json({ error: "Falta SUPABASE_SERVICE_ROLE_KEY." }, { status: 503 });
+  }
+
+  const summary = await dispatchPendingNotifications(supabase);
+
+  // El estado de los canales viaja en la respuesta: sin esto, cuando alguien
+  // pregunta "y a mi por que no me llego?", no hay nada que mirar.
+  const health = {
+    push: pushDiagnostic(process.env),
+    email: emailDeliveryDiagnostic(process.env)
+  };
+
+  return NextResponse.json({
+    ok: summary.errors.length === 0,
+    ...summary,
+    health
+  });
+}

@@ -1,0 +1,125 @@
+/**
+ * Canal mail: el aviso que queda y se puede leer despues.
+ *
+ * Envuelve `lib/email-delivery.ts` (logica pura, ya testeada) y agrega el envio
+ * real por SMTP de Gmail.
+ *
+ * UNA CONEXION PARA TODA LA TANDA
+ * Abrir una conexion SMTP por mail es lento y Gmail corta al que se conecta
+ * demasiadas veces. Por eso el transporte se crea una vez y se reusa: el
+ * despachador abre, manda la tanda, cierra.
+ *
+ * `verify()` antes de empezar: con una credencial vencida, sin esto los 20
+ * mensajes se marcan fallidos uno por uno con el mismo error en vez de que la
+ * tanda entera se caiga con un mensaje que explica que pasa.
+ */
+
+import nodemailer from "nodemailer";
+import type { Transporter } from "nodemailer";
+
+import {
+  buildEmailFromHeader,
+  buildEmailHtml,
+  buildEmailReplyTo,
+  isSendableEmail,
+  readableSmtpError,
+  resolveEmailDeliveryConfig
+} from "@/lib/email-delivery";
+import type { EmailDeliveryConfig } from "@/lib/email-delivery";
+
+export type EmailChannelOutcome = {
+  status: "sent" | "skipped" | "failed" | "no_address";
+  detail: string | null;
+};
+
+export type EmailTarget = {
+  id: string;
+  recipient_email: string | null;
+  title: string;
+  body: string;
+  action_url?: string | null;
+};
+
+const smtpHost = "smtp.gmail.com";
+const smtpPort = 465;
+
+/** Deja listo el envio, o explica por que no se puede. */
+export function openEmailTransport(config: EmailDeliveryConfig | null) {
+  if (!config) {
+    return { transport: null, error: "Falta GMAIL_APP_PASSWORD en el servidor: no se pueden mandar mails todavia." };
+  }
+
+  const transport = nodemailer.createTransport({
+    host: smtpHost,
+    port: smtpPort,
+    secure: true,
+    auth: { user: config.user, pass: config.password }
+  });
+
+  return { transport, error: null as string | null };
+}
+
+/** Credencial en condiciones. Si falla, toda la tanda se cae con una explicacion. */
+export async function verifyEmailTransport(transport: Transporter) {
+  try {
+    await transport.verify();
+    return { ok: true, error: null as string | null };
+  } catch (error) {
+    return { ok: false, error: readableSmtpError(error) };
+  }
+}
+
+/**
+ * Manda un aviso por mail.
+ *
+ * El remitente NO se arma aca ni en la pantalla de nadie: sale de
+ * `buildEmailFromHeader`, cuyo unico dueño es `lib/email-delivery.ts`. Si el
+ * nombre del remitente se pudiera elegir desde el panel, terminaria saliendo el
+ * nombre configurado en el cliente de correo de quien lo mando.
+ */
+export async function deliverByEmail(
+  transport: Transporter | null,
+  config: EmailDeliveryConfig | null,
+  target: EmailTarget
+): Promise<EmailChannelOutcome> {
+  if (!transport || !config) {
+    return { status: "failed", detail: "El envio por mail no esta configurado en el servidor." };
+  }
+
+  const destino = (target.recipient_email || "").trim();
+  if (!destino) {
+    // El caso "contacto" puede quedar sin casilla si el formulario no la trae. No
+    // es un error a reintentar: no hay a donde mandarlo.
+    return { status: "no_address", detail: "El aviso no tiene casilla de destino." };
+  }
+  if (!isSendableEmail(destino)) {
+    return { status: "failed", detail: `La casilla "${destino}" no tiene forma de email.` };
+  }
+
+  try {
+    await transport.sendMail({
+      from: buildEmailFromHeader(config.user),
+      replyTo: buildEmailReplyTo(config.user),
+      to: destino,
+      subject: target.title,
+      text: target.body,
+      html: buildEmailHtml(target.body, { preheader: target.title })
+    });
+    return { status: "sent", detail: null };
+  } catch (error) {
+    return { status: "failed", detail: readableSmtpError(error) };
+  }
+}
+
+/** Lee la configuracion del entorno. Un solo archivo toca la credencial. */
+export function emailConfigFromEnv() {
+  return resolveEmailDeliveryConfig(process.env);
+}
+
+export function closeEmailTransport(transport: Transporter | null) {
+  try {
+    transport?.close();
+  } catch {
+    // Cerrar es best-effort: si falla, la conexion se cae sola.
+  }
+}

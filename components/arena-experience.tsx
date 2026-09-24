@@ -217,6 +217,10 @@ const AdminRealtimeNotifications = dynamic(() => import("@/components/admin-real
   ssr: false,
   loading: () => null
 });
+const UserRealtimeNotifications = dynamic(() => import("@/components/user-realtime-notifications").then((mod) => mod.UserRealtimeNotifications), {
+  ssr: false,
+  loading: () => null
+});
 const MatchReplayPanel = dynamic(() => import("@/components/match-replay-panel").then((mod) => mod.MatchReplayPanel), {
   ssr: false,
   loading: () => null
@@ -5712,10 +5716,19 @@ export function ArenaExperience({
         />
       ) : null}
       {ledBoardsVisible ? <ArenaAdBoards campaigns={visibleAdCampaigns} /> : null}
+      {/* Las dos campanitas van en la barra, no dentro de una pestaña: montadas en una
+          pantalla, el aviso solo suena si la persona esta parada justo ahi. Es el error
+          que ya tenia la del admin, y la de la persona es nueva justamente para que el
+          aviso llegue en cualquier pantalla. */}
       <GameTopbar
         adminNotifications={data.user && hasAllowedAdminAccess(data.user.roles, data.user.email) ? (
           <AdminRealtimeNotifications adminId={data.user.id} initialNotifications={data.userNotifications} variant="topbar" />
         ) : null}
+        userNotifications={
+          data.user ? (
+            <UserRealtimeNotifications userId={data.user.id} initialNotifications={data.userNotifications} variant="topbar" />
+          ) : null
+        }
         onHome={() => { closeModeFocus(); setActiveTab("home"); }}
         sourceLabel={data.source === "supabase" ? "Online" : "Demo"}
         userMenu={(

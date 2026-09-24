@@ -4,7 +4,7 @@
  * este. Sin subirla, la version vieja y la nueva comparten el mismo cache y quedan mezcladas —que
  * es la forma mas silenciosa de que una app instalada muestre algo a medio actualizar.
  */
-const CACHE_NAME = "fulbito-arena-v24";
+const CACHE_NAME = "fulbito-arena-v25";
 const CORE_ASSETS = [
   "/",
   "/offline",
@@ -88,15 +88,28 @@ function readPushPayload(event) {
   }
 }
 
+// La presentacion del aviso es lo que decide si se ve como el de una app grande o
+// como un cartel que la persona ignora. Lo que se manda desde el servidor manda:
+// si el payload no lo trae, aca quedan los valores por defecto.
 self.addEventListener("push", (event) => {
   const payload = readPushPayload(event);
   const title = payload.title || "Fulbito Arena";
+  const tag = payload.tag || "fulbito-notification";
+  const priority = payload.priority || "normal";
+
   const options = {
     body: payload.body || "Tenes una novedad en Fulbito.",
     icon: payload.icon || "/assets/icon-192.png",
     badge: payload.badge || "/assets/icon-192.png",
-    tag: payload.tag || "fulbito-notification",
-    data: { url: payload.url || "/" }
+    tag,
+    data: { url: payload.url || "/", priority },
+    // Un aviso que pide accion se queda en pantalla hasta que la persona lo vea.
+    requireInteraction: Boolean(payload.requireInteraction),
+    vibrate: Array.isArray(payload.vibrate) ? payload.vibrate : [140, 90, 140],
+    // Botones para resolver sin abrir la app.
+    actions: Array.isArray(payload.actions) ? payload.actions : [],
+    // `renotify` sin etiqueta es un error del navegador: solo se activa si hay tag.
+    renotify: Boolean(payload.renotify) && Boolean(tag)
   };
 
   event.waitUntil(self.registration.showNotification(title, options));
@@ -133,7 +146,12 @@ self.addEventListener("pushsubscriptionchange", (event) => {
 });
 
 self.addEventListener("notificationclick", (event) => {
+  // "Despues" quiere decir "lo vi y no quiero abrir nada": se cierra y se termina.
+  // Tratarlo como un error o abrir la app igual es lo que hace que la gente deje de
+  // tocar los botones.
+  const dismissAction = event.action === "later" || event.action === "dismiss";
   event.notification.close();
+  if (dismissAction) return;
 
   const targetUrl = event.notification.data?.url || "/";
   event.waitUntil(

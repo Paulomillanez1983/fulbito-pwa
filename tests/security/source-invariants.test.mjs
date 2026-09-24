@@ -944,7 +944,10 @@ describe("professor actor parity with venues", () => {
     const shell = read("components/admin-payments-panel.tsx");
 
     assert.match(panel, /export function AdminProfessorsPanel/);
-    assert.match(panel, /\.update\(\{ status: nextStatus, verification_note: note \}\)/);
+    // El estado se sigue escribiendo junto con su nota: no se puede cambiar el estado de
+    // una ficha sin dejar registrado por que. Y ahora va tambien el motivo, que es lo que
+    // lee el aviso que le llega a la persona (el rechazo explica que hay que corregir).
+    assert.match(panel, /\.update\(\{ status: nextStatus, verification_note: note, status_reason: razon \|\| null \}\)/);
     assert.match(panel, /"pending_pro"/);
     assert.match(panel, /formatAdminDate/);
 

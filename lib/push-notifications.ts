@@ -41,6 +41,13 @@ export type NotifiableMessage = {
   title: string;
   body: string;
   action_url?: string | null;
+  /** `high` es lo que hace que el aviso no se vaya solo de la pantalla. */
+  priority?: string | null;
+};
+
+export type PushAction = {
+  action: string;
+  title: string;
 };
 
 export type PushPayload = {
@@ -50,7 +57,67 @@ export type PushPayload = {
   badge: string;
   tag: string;
   url: string;
+  /** Presentacion en el telefono. Es lo que separa un aviso pobre de uno "nivel Uber". */
+  priority: PushPriority;
+  /** Si el aviso espera a que la persona lo toque en vez de desaparecer solo. */
+  requireInteraction: boolean;
+  /** Patron de vibracion en milisegundos. Vacio = no vibra. */
+  vibrate: number[];
+  /** Botones que se pueden tocar sin abrir la app. */
+  actions: PushAction[];
+  /** Que el aviso vuelva a sonar aunque se repita la etiqueta. */
+  renotify: boolean;
 };
+
+export type PushPriority = "low" | "normal" | "high";
+
+/** El icono chico de la barra de estado tiene que ser monocromo: Android lo pinta. */
+export const pushBadge = "/assets/icon-192.png";
+
+/**
+ * Cuanto vibra y como se comporta cada prioridad.
+ *
+ * Un aviso de cuenta aprobada se gana interrumpir; una novedad no. La diferencia
+ * esta en estos numeros: sin vibracion y sin quedarse en pantalla, el aviso se
+ * pierde entre los demas y parece que no llego.
+ */
+const presentationByPriority: Record<PushPriority, { vibrate: number[]; requireInteraction: boolean }> = {
+  high: { vibrate: [220, 110, 220, 110, 320], requireInteraction: true },
+  normal: { vibrate: [140, 90, 140], requireInteraction: false },
+  low: { vibrate: [], requireInteraction: false }
+};
+
+function normalizePriority(value: string | null | undefined): PushPriority {
+  return value === "high" || value === "low" ? value : "normal";
+}
+
+/**
+ * Huella corta y estable del destinatario, para la etiqueta del aviso.
+ *
+ * POR QUE NO VA EL UUID PELADO
+ * La etiqueta viaja dentro de la notificacion y queda en el telefono. En un
+ * dispositivo compartido (dos personas que usan el mismo navegador) una etiqueta
+ * con el id de la cuenta es un identificador legible que no hace falta exponer.
+ * Lo unico que se necesita es que sea distinta para cada persona.
+ *
+ * FNV-1a: ocho caracteres, sin dependencias, mismo resultado en el servidor y en
+ * el service worker.
+ */
+export function pushScope(value: string) {
+  const clean = (value || "").trim();
+  if (!clean) return "";
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < clean.length; index += 1) {
+    hash ^= clean.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, "0");
+}
+
+/** La etiqueta no admite separadores: se deja solo lo que identifica. */
+function slugifyTagPart(value: string) {
+  return (value || "").trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+}
 
 /**
  * Las claves VAPID son de servidor. La publica viaja al navegador porque el
@@ -99,14 +166,48 @@ export function truncatePushBody(value: string, max = pushBodyLimit) {
  * La forma exacta que espera `readPushPayload` del service worker: si cambia
  * una clave aca hay que cambiarla alla.
  */
-export function buildPushPayload(message: NotifiableMessage, options?: { tag?: string }): PushPayload {
+export function buildPushPayload(
+  message: NotifiableMessage,
+  options?: { tag?: string; group?: string | null }
+): PushPayload {
+  const priority = normalizePriority(message.priority);
+  const presentation = presentationByPriority[priority];
+  const url = safePushUrl(message.action_url);
+
+  /**
+   * Que los avisos se apilen o se reemplacen es una decision de producto, no un
+   * detalle: si se apilan todos, la bandeja se llena de ruido y la persona apaga
+   * los avisos; si se reemplazan todos, un aviso que exigia accion desaparece
+   * cuando llega el siguiente.
+   *
+   * Lo que pide accion se apila (etiqueta propia por aviso) y lo informativo se
+   * reemplaza (etiqueta por grupo).
+   *
+   * LA ETIQUETA LLEVA EL DESTINATARIO, y no es un detalle cosmetico: la etiqueta
+   * se compara por origen, no por cuenta. Si dos personas usaran el mismo
+   * dispositivo, un aviso con la misma etiqueta REEMPLAZA al de la otra y la
+   * segunda persona termina viendo el aviso de la primera. Con la huella del
+   * destinatario adelante, cada uno tiene su propia bandeja.
+   */
+  const scope = pushScope(message.user_id);
+  const tag = options?.tag
+    || (options?.group && scope && priority !== "high"
+      ? `${pushDefaultTag}-${scope}-${slugifyTagPart(options.group)}`
+      : `${pushDefaultTag}-${message.id}`);
+
   return {
     title: (message.title || "").trim() || "Fulbito Arena",
     body: truncatePushBody(message.body) || "Tenes una novedad en Fulbito.",
     icon: pushIcon,
-    badge: pushIcon,
-    tag: options?.tag || `${pushDefaultTag}-${message.id}`,
-    url: safePushUrl(message.action_url)
+    badge: pushBadge,
+    tag,
+    url,
+    priority,
+    requireInteraction: presentation.requireInteraction,
+    vibrate: presentation.vibrate,
+    // Botones para resolver sin abrir la app. Solo tiene sentido si hay a donde ir.
+    actions: url === "/" ? [] : [{ action: "open", title: "Ver" }, { action: "later", title: "Despues" }],
+    renotify: priority === "high"
   };
 }
 

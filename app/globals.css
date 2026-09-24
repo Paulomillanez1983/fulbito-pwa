@@ -43547,3 +43547,541 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   border-right: 0;
   padding: 20px 20px 22px;
 }
+
+
+/* ---------------------------------------------------------------------------
+   La pagina donde aterriza una invitacion y el formulario de contacto.
+
+   Las dos son las unicas pantallas que ve alguien que TODAVIA no es usuario: la de
+   invitacion porque el link llega por mail a gente sin cuenta, y la de contacto porque
+   es el canal de quien entra a la web y no se registra. Por eso llevan el mismo trato
+   que el panel de entrada (`.login-panel`) y no el de una pantalla interna: quien llega
+   aca no tiene barra de navegacion, ni campanita, ni forma de volver a un menu.
+
+   Se reusan los tokens de siempre (--panel, --gold, --line) para que no parezcan de
+   otra aplicacion.
+   --------------------------------------------------------------------------- */
+
+.invite-page,
+.contact-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: 24px 16px;
+  background:
+    radial-gradient(circle at 50% 0, rgba(241,199,91,.10), transparent 42%),
+    var(--bg);
+}
+
+.invite-card,
+.contact-card {
+  width: 100%;
+  max-width: 520px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 22px 20px 24px;
+  background: var(--panel-strong);
+  box-shadow: var(--shadow);
+}
+
+.invite-card > svg,
+.contact-card > svg {
+  color: var(--gold);
+}
+
+.invite-card h1,
+.contact-card h1 {
+  margin: 10px 0 0;
+  font-size: 22px;
+  line-height: 1.24;
+}
+
+.invite-card p,
+.contact-card p {
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.invite-kicker {
+  margin: 8px 0 0;
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.invite-message {
+  margin: 12px 0 0;
+  border-left: 2px solid rgba(241,199,91,.5);
+  padding: 2px 0 2px 12px;
+  color: var(--ink);
+  font-style: italic;
+}
+
+.invite-expiry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 0;
+  font-size: 13px;
+}
+
+.invite-closed {
+  margin: 10px 0 16px;
+}
+
+/* El boton principal es el dorado de la marca: en estas dos pantallas hay una sola
+   accion que importa y no puede competir con nada. */
+.primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  width: 100%;
+  border: 1px solid rgba(241,199,91,.6);
+  border-radius: var(--radius);
+  padding: 11px 16px;
+  background: linear-gradient(180deg, rgba(241,199,91,.95), rgba(161,106,30,.95));
+  color: #16120a;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.primary-button:disabled {
+  opacity: .6;
+  cursor: progress;
+}
+
+.invite-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.invite-error,
+.contact-error {
+  margin: 8px 0 0;
+  border: 1px solid rgba(255,100,117,.4);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  background: rgba(255,100,117,.12);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.invite-ok,
+.contact-success {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  border: 1px solid rgba(66,230,140,.4);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  background: rgba(66,230,140,.12);
+  color: var(--ink);
+}
+
+.invite-ok svg,
+.contact-success svg {
+  color: var(--green);
+  flex: none;
+}
+
+.invite-next {
+  margin: 14px 0 0;
+  font-size: 14px;
+}
+
+.invite-next .primary-button,
+.invite-accepted > .primary-button,
+.invite-declined > .primary-button {
+  margin-top: 12px;
+}
+
+/* El pedido de permiso de notificaciones, despues de aceptar. */
+.invite-push {
+  margin-top: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+  background: rgba(255,255,255,.04);
+}
+
+.invite-push strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+}
+
+.invite-push strong svg {
+  color: var(--gold);
+}
+
+.invite-push p {
+  margin: 6px 0 10px;
+  font-size: 14px;
+}
+
+/* ---------------------------------------------------------------------------
+   Formulario de contacto
+   --------------------------------------------------------------------------- */
+
+.contact-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.contact-field {
+  display: grid;
+  gap: 6px;
+}
+
+.contact-field > span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.contact-input,
+.contact-select,
+.contact-textarea {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  background: rgba(255,255,255,.05);
+  color: var(--ink);
+  font: inherit;
+}
+
+.contact-textarea {
+  min-height: 132px;
+  resize: vertical;
+}
+
+.contact-input:focus,
+.contact-select:focus,
+.contact-textarea:focus {
+  border-color: rgba(241,199,91,.55);
+  outline: none;
+}
+
+/*
+  El campo trampa. Una persona no lo ve; un robot que completa todo lo que encuentra,
+  si. Se esconde con posicion absoluta y no con `display:none` a proposito: los robots
+  mas simples saltean lo que no se muestra, y entonces la trampa no sirve.
+*/
+.contact-honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.contact-note {
+  margin: 12px 0 0;
+  font-size: 13px;
+}
+
+
+/* ---------------------------------------------------------------------------
+   La campanita de la persona.
+
+   Va al lado del menu de usuario en la barra superior. La del admin (`.admin-realtime`)
+   usa el escudo y dice "ADM": son dos cosas distintas y tienen que distinguirse de un
+   vistazo, porque una es "hay trabajo que hacer" y la otra es "te paso algo a vos".
+   --------------------------------------------------------------------------- */
+
+.user-realtime {
+  position: relative;
+  display: inline-flex;
+}
+
+.user-realtime__button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(255,255,255,.05);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+/* Con algo sin leer late despacio: se nota sin tener que mirar el numero. */
+.user-realtime.has-unread .user-realtime__button {
+  border-color: rgba(241,199,91,.55);
+  color: var(--gold);
+  animation: user-realtime-pulse 2.4s ease-in-out infinite;
+}
+
+.user-realtime__button b {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  padding: 0 4px;
+  background: var(--red);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+@keyframes user-realtime-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(241,199,91,.35); }
+  50% { box-shadow: 0 0 0 5px rgba(241,199,91,0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Quien pidio menos movimiento recibe igual el aviso: el numero sigue ahi. */
+  .user-realtime.has-unread .user-realtime__button { animation: none; }
+}
+
+.user-realtime__popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 60;
+  width: min(360px, calc(100vw - 32px));
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-strong);
+  box-shadow: var(--shadow);
+}
+
+.user-realtime__popover > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 14px;
+}
+
+.user-realtime__popover > header div {
+  display: grid;
+}
+
+.user-realtime__popover > header span {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.user-realtime__popover > header button {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.user-realtime__tools {
+  display: flex;
+  justify-content: flex-end;
+  border-bottom: 1px solid var(--line);
+  padding: 8px 10px;
+}
+
+.user-realtime__tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.user-realtime__list {
+  max-height: min(60vh, 460px);
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.user-realtime__empty {
+  margin: 0;
+  padding: 22px 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.user-realtime-item {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 11px;
+  margin: 5px 0;
+  background: rgba(255,255,255,.03);
+}
+
+.user-realtime-item > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.user-realtime-item > strong {
+  display: block;
+  margin-top: 5px;
+  font-size: 14px;
+}
+
+.user-realtime-item > p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: pre-line;
+}
+
+.user-realtime-item > footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 9px;
+}
+
+.user-realtime-item > footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--gold);
+  font-size: 13px;
+}
+
+.user-realtime-item > footer button {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* Lo que pide accion se marca con el borde, no con color de fondo: en una lista larga,
+   el fondo de color se vuelve ruido y deja de señalar nada. */
+.user-realtime-item.is-high {
+  border-color: rgba(241,199,91,.42);
+  background: rgba(241,199,91,.07);
+}
+
+.user-realtime-toast {
+  position: fixed;
+  right: 16px;
+  bottom: 84px;
+  z-index: 70;
+  width: min(340px, calc(100vw - 32px));
+  border: 1px solid rgba(241,199,91,.42);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  background: var(--panel-strong);
+  box-shadow: var(--shadow);
+}
+
+.user-realtime-toast > span {
+  color: var(--gold);
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.user-realtime-toast > strong {
+  display: block;
+  margin-top: 4px;
+}
+
+.user-realtime-toast > p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: pre-line;
+}
+
+.user-realtime-toast > div {
+  display: flex;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.user-realtime-toast > div a {
+  color: var(--gold);
+  font-size: 13px;
+}
+
+.user-realtime-toast > div button {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+
+/* ---------------------------------------------------------------------------
+   El formulario de rechazo de una ficha.
+
+   El rechazo es el unico estado que le llega a la persona con una explicacion, asi que
+   el motivo se pide antes de aplicar y en el mismo lugar donde estaba el boton: si el
+   campo apareciera en otro lado, el admin rechazaria sin escribir nada y del otro lado
+   llegaria un "no" sin nada que hacer al respecto.
+   --------------------------------------------------------------------------- */
+
+.admin-professor-card__reject {
+  display: grid;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+
+.admin-professor-card__reject label {
+  display: grid;
+  gap: 6px;
+}
+
+.admin-professor-card__reject label > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.admin-professor-card__reject textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 9px 11px;
+  background: rgba(255,255,255,.05);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+.admin-professor-card__reject textarea:focus {
+  border-color: rgba(255,100,117,.55);
+  outline: none;
+}
+
+.admin-professor-card__reject > div {
+  display: flex;
+  gap: 10px;
+}

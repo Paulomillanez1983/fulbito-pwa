@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { BadgeCheck, Ban, CheckCircle2, Clock3, GraduationCap, MapPin, Megaphone, MessageCircle, RotateCcw } from "lucide-react";
+import { BadgeCheck, Ban, CheckCircle2, Clock3, GraduationCap, MapPin, Megaphone, MessageCircle, RotateCcw, XCircle } from "lucide-react";
 import { AdminListControls, matchesAdminQuery, useAdminPager } from "@/components/admin-list-controls";
 import { formatAdminDate } from "@/lib/admin-venues";
 import type { AdminProfile } from "@/lib/admin-venues";
@@ -101,24 +101,48 @@ export function AdminProfessorsPanel({
 
   const { page, pageItems, setPage, totalPages } = useAdminPager(filtered, 10);
 
-  async function setStatus(professor: AdminProfessor, nextStatus: "verified" | "suspended" | "pending_pro") {
+  /** Cual ficha tiene el formulario de rechazo abierto, y que se escribio. */
+  const [rejecting, setRejecting] = useState("");
+  const [reason, setReason] = useState("");
+
+  /**
+   * Resolver una ficha.
+   *
+   * EL MOTIVO LO ESCRIBE EL ADMIN, y es lo que le llega a la persona. Antes cada estado
+   * ponia un texto fijo ("Perfil suspendido por Fulbito"): un rechazo con ese texto no
+   * le sirve a nadie, porque la persona no sabe que corregir. El aviso ya sabe mandar el
+   * motivo; lo que faltaba era poder escribirlo.
+   */
+  async function setStatus(
+    professor: AdminProfessor,
+    nextStatus: "verified" | "suspended" | "pending_pro" | "rejected",
+    motivo?: string
+  ) {
     setBusyId(professor.id);
     setNotice("");
     try {
+      const razon = (motivo || "").trim();
       const note = nextStatus === "verified"
         ? "Perfil verificado por Fulbito."
         : nextStatus === "suspended"
-          ? "Perfil suspendido por Fulbito."
-          : "Devuelto a revision.";
+          ? razon || "Perfil suspendido por Fulbito."
+          : nextStatus === "rejected"
+            ? razon || "No paso la verificacion."
+            : "Devuelto a revision.";
       const { error } = await supabase
         .from("professors")
-        .update({ status: nextStatus, verification_note: note })
+        // `verification_note` es lo que se ve en este panel; `status_reason` es lo que
+        // lee el aviso que le llega a la persona. Se escriben juntos a proposito: el
+        // admin tiene que ver exactamente el texto que se mando.
+        .update({ status: nextStatus, verification_note: note, status_reason: razon || null })
         .eq("id", professor.id);
       if (error) throw error;
       setProfessors((current) => current.map((item) => item.id === professor.id
         ? { ...item, status: nextStatus, verification_note: note }
         : item));
-      setNotice(`Profesor ${nextStatus === "verified" ? "verificado" : nextStatus === "suspended" ? "suspendido" : "devuelto a revision"}: ${professor.name}.`);
+      setRejecting("");
+      setReason("");
+      setNotice(`Profesor ${nextStatus === "verified" ? "verificado" : nextStatus === "suspended" ? "suspendido" : nextStatus === "rejected" ? "rechazado" : "devuelto a revision"}: ${professor.name}.`);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "No se pudo actualizar el profesor.");
     } finally {
@@ -296,12 +320,62 @@ export function AdminProfessorsPanel({
                       <Ban size={14} />{busy ? "Guardando..." : "Suspender"}
                     </button>
                   ) : null}
-                  {professor.status === "suspended" ? (
+                  {professor.status === "pending_pro" || professor.status === "suspended" ? (
+                    <button
+                      className="is-danger"
+                      disabled={busy}
+                      onClick={() => {
+                        // El rechazo pide el motivo antes de aplicarse: es el unico
+                        // estado que le llega a la persona con una explicacion, y sin
+                        // motivo seria un "no" sin nada que hacer al respecto.
+                        setRejecting(professor.id);
+                        setReason("");
+                      }}
+                      type="button"
+                    >
+                      <XCircle size={14} />Rechazar
+                    </button>
+                  ) : null}
+                  {professor.status === "suspended" || professor.status === "rejected" ? (
                     <button disabled={busy} onClick={() => setStatus(professor, "pending_pro")} type="button">
                       <RotateCcw size={14} />{busy ? "Guardando..." : "Volver a revision"}
                     </button>
                   ) : null}
                 </footer>
+
+                {rejecting === professor.id ? (
+                  <form
+                    className="admin-professor-card__reject"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void setStatus(professor, "rejected", reason);
+                    }}
+                  >
+                    <label>
+                      <span>Motivo del rechazo (lo lee la persona)</span>
+                      <textarea
+                        maxLength={300}
+                        onChange={(event) => setReason(event.target.value)}
+                        placeholder="Ej: el telefono no corresponde a la localidad de la ficha."
+                        required
+                        rows={3}
+                        value={reason}
+                      />
+                    </label>
+                    <div>
+                      <button
+                        className="is-danger"
+                        disabled={busy || reason.trim().length < 5}
+                        type="submit"
+                      >
+                        <XCircle size={14} />{busy ? "Guardando..." : "Rechazar y avisar"}
+                      </button>
+                      <button disabled={busy} onClick={() => setRejecting("")} type="button">
+                        Cancelar
+                      </button>
+                    </div>
+                  </form>
+                ) : null}
               </article>
             );
           })}

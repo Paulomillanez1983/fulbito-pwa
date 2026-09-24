@@ -18,9 +18,12 @@ type GameTabItem<T extends string> = {
 };
 
 type GameTopbarProps = {
+  /** Tareas operativas del admin: pagos por revisar, consultas, fichas nuevas. */
   adminNotifications?: ReactNode;
   onHome: () => void;
   sourceLabel: string;
+  /** Novedades de la persona: lo que le paso a ella. */
+  userNotifications?: ReactNode;
   userMenu: ReactNode;
 };
 
@@ -31,7 +34,7 @@ type GameTabbarProps<T extends string> = {
   onSelect: (id: T) => void;
 };
 
-export function GameTopbar({ adminNotifications, onHome, sourceLabel, userMenu }: GameTopbarProps) {
+export function GameTopbar({ adminNotifications, onHome, sourceLabel, userNotifications, userMenu }: GameTopbarProps) {
   return (
     <header className="game-topbar">
       <button className="game-brand" onClick={onHome} type="button">
@@ -42,6 +45,7 @@ export function GameTopbar({ adminNotifications, onHome, sourceLabel, userMenu }
         </span>
       </button>
       {userMenu}
+      {userNotifications}
       {adminNotifications}
     </header>
   );

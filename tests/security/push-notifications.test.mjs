@@ -9,6 +9,7 @@ import {
   isExpiredSubscription,
   pushBodyLimit,
   pushDiagnostic,
+  pushScope,
   readablePushError,
   resolvePushConfig,
   safePushUrl,
@@ -69,11 +70,102 @@ describe("armado del aviso", () => {
     const payload = buildPushPayload(message);
     // Si cambia una clave aca hay que cambiarla tambien en readPushPayload de
     // public/sw.js: por eso el test compara las dos puntas.
-    assert.deepEqual(Object.keys(payload).sort(), ["badge", "body", "icon", "tag", "title", "url"]);
+    // El contrato crecio a proposito: ademas de lo que se muestra, el payload lleva
+    // como se muestra (prioridad, vibracion, si espera, botones). Sigue siendo un
+    // contrato de dos puntas y esta prueba lo sigue comparando entero: si se agrega
+    // una clave aca y no se lee alla, falla.
+    assert.deepEqual(Object.keys(payload).sort(), [
+      "actions",
+      "badge",
+      "body",
+      "icon",
+      "priority",
+      "renotify",
+      "requireInteraction",
+      "tag",
+      "title",
+      "url",
+      "vibrate"
+    ]);
     const sw = read("public/sw.js");
-    for (const key of ["title", "body", "icon", "badge", "tag", "url"]) {
+    for (const key of [
+      "title",
+      "body",
+      "icon",
+      "badge",
+      "tag",
+      "url",
+      "priority",
+      "requireInteraction",
+      "vibrate",
+      "actions",
+      "renotify"
+    ]) {
       assert.match(sw, new RegExp(`payload\\.${key}`), `el service worker no lee payload.${key}`);
     }
+  });
+
+  it("le da presentacion de aviso importante a lo que pide accion", () => {
+    // Sin vibracion ni "quedate en pantalla", un aviso urgente se pierde entre los
+    // demas y parece que no llego.
+    const urgent = buildPushPayload({ ...message, priority: "high" });
+    assert.equal(urgent.priority, "high");
+    assert.equal(urgent.requireInteraction, true);
+    assert.ok(urgent.vibrate.length >= 3);
+    assert.equal(urgent.renotify, true);
+    assert.deepEqual(urgent.actions.map((item) => item.action), ["open", "later"]);
+
+    const quiet = buildPushPayload({ ...message, priority: "low" });
+    assert.equal(quiet.requireInteraction, false);
+    assert.deepEqual(quiet.vibrate, []);
+  });
+
+  it("no le pone botones a un aviso que no lleva a ningun lado", () => {
+    const payload = buildPushPayload({ id: "x", user_id: "u", title: "t", body: "b" });
+    assert.equal(payload.url, "/");
+    assert.deepEqual(payload.actions, []);
+  });
+
+  it("reemplaza lo informativo del mismo grupo en vez de apilarlo", () => {
+    // Si todos los avisos se apilan, la bandeja se llena de ruido y la persona apaga
+    // las notificaciones. Si todos se reemplazan, un aviso urgente desaparece cuando
+    // llega el siguiente.
+    const primero = buildPushPayload({ ...message, priority: "normal" }, { group: "professor_verified" });
+    const segundo = buildPushPayload({ ...message, id: "otro", priority: "normal" }, { group: "professor_verified" });
+    assert.equal(primero.tag, segundo.tag);
+
+    const urgente = buildPushPayload({ ...message, id: "uno", priority: "high" }, { group: "professor_verified" });
+    const otroUrgente = buildPushPayload({ ...message, id: "dos", priority: "high" }, { group: "professor_verified" });
+    assert.notEqual(urgente.tag, otroUrgente.tag);
+  });
+
+  it("no deja que el aviso de una persona reemplace al de otra", () => {
+    // La etiqueta de una notificacion se compara POR ORIGEN, no por cuenta. En un
+    // dispositivo compartido (dos personas que usan el mismo navegador), dos avisos
+    // con la misma etiqueta se pisan: la segunda persona termina viendo el aviso de
+    // la primera. Por eso la etiqueta lleva la huella del destinatario.
+    const deAna = buildPushPayload({ ...message, user_id: "ana-1", priority: "normal" }, { group: "professor_verified" });
+    const deBeto = buildPushPayload({ ...message, user_id: "beto-2", priority: "normal" }, { group: "professor_verified" });
+    assert.notEqual(deAna.tag, deBeto.tag, "dos personas distintas comparten etiqueta de aviso");
+
+    // Y para la MISMA persona, si: lo informativo del mismo tipo se reemplaza.
+    const deAnaOtro = buildPushPayload(
+      { ...message, id: "otro-aviso", user_id: "ana-1", priority: "normal" },
+      { group: "professor_verified" }
+    );
+    assert.equal(deAna.tag, deAnaOtro.tag);
+  });
+
+  it("no expone el identificador de la cuenta en la etiqueta", () => {
+    const userId = "d4d46dea-1d2e-4123-8bf9-fb8ecd97c4c8";
+    const payload = buildPushPayload({ ...message, user_id: userId, priority: "normal" }, { group: "account" });
+    assert.doesNotMatch(payload.tag, /d4d46dea/);
+    assert.doesNotMatch(payload.tag, /[^a-z0-9_-]/, "la etiqueta tiene caracteres que el sistema no espera");
+
+    // Estable para la misma persona y distinta para otra: es lo unico que necesita.
+    assert.equal(pushScope(userId), pushScope(userId));
+    assert.notEqual(pushScope(userId), pushScope("otra-cuenta"));
+    assert.equal(pushScope(""), "");
   });
 
   it("completa lo que falta en vez de mandar vacio", () => {
@@ -183,10 +275,26 @@ describe("rutas del push", () => {
     assert.match(route, /\.is\("pushed_at", null\)/);
   });
 
-  it("marca enviado solo si salio, y borra los dispositivos vencidos", () => {
+  it("no confunde procesado con entregado, y borra los dispositivos vencidos", () => {
+    // El contrato cambio a proposito, y a uno mas fuerte.
+    //
+    // Antes esta prueba exigia `update({ pushed_at })` para todo aviso, incluido el
+    // que no tenia ningun dispositivo: "se marca igual para no volver a mirarlo".
+    // Con 76 avisos y UNA sola suscripcion en todo el sistema, el tablero decia que
+    // todo habia salido y no habia llegado nada. Un verde que no significa "llego"
+    // es peor que un rojo.
+    //
+    // Ahora hay tres datos distintos y esta prueba exige que los tres existan:
+    //   - `pushed_at` / `processed_at`: ya se intento (evita el doble envio y el bucle).
+    //   - `push_status`: que paso en realidad, incluido `no_device`.
+    //   - `delivered_at`: llego al telefono. Es el unico que significa entregado.
     const server = read("lib/push-server.ts");
-    assert.match(server, /update\(\{ pushed_at: new Date\(\)\.toISOString\(\) \}\)/);
-    assert.match(server, /if \(delivered\) deliveredIds\.push\(message\.id\)/);
+    assert.match(server, /pushed_at: now/);
+    assert.match(server, /processed_at: now/);
+    assert.match(server, /delivered_at: now/);
+    assert.match(server, /push_status: "delivered"/);
+    assert.match(server, /push_status: "no_device"/);
+    assert.match(server, /status: "no_device"/);
     assert.match(server, /from\("push_subscriptions"\)\.delete\(\)\.in\("endpoint", expiredEndpoints\)/);
   });
 
