@@ -15,7 +15,15 @@
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 
-const URL_APP = "https://fulbitoarena.com.ar/app?start=professors";
+/*
+ * SE ABRE EN INICIO, NO EN PROFES, Y ESO ES PARTE DE LA PRUEBA.
+ *
+ * Con `start=professors` la pestaña de Profes queda ELEGIDA, y la elegida se dibuja en blanco: su
+ * violeta no se ve nunca, asi que comparar "los dos colores son distintos" pasaba por el blanco y no
+ * probaba nada. Abriendo en Inicio, las dos quedan apagadas y se ve el color de identidad de cada una
+ * —que es justamente lo que hay que comprobar.
+ */
+const URL_APP = "https://fulbitoarena.com.ar/app?start=home";
 const UA_ANDROID =
   "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Mobile Safari/537.36";
 const INTENTOS = Number(process.argv[2] ?? 12);
