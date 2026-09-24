@@ -912,13 +912,26 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
                 Y EL TEXTO CAMBIA CON EL COMPORTAMIENTO, no al reves: si dice "descargar" y abre,
                 miente; si dice "abrir" y baja, miente igual. Dice lo que hace.
               */}
+              {/*
+                EL ARCHIVO SE LLAMABA .png Y ADENTRO ERA UN JPEG. ESE ERA EL ERROR.
+
+                Esto se bajo a la nada una vez y se diagnostico mal. El usuario dijo dos cosas que
+                parecian una sola: "se descarga, pero cuando presiono, abre nada". Se entendio como
+                "no pasa nada al tocar el boton" y se cambio el enlace para que abriera la imagen en
+                una pestaña — pero el se referia a que EL ARCHIVO BAJADO NO ABRIA. Y no abria por
+                esto: el enlace lo guardaba como `.png` (`download={...}.png`) mientras la ruta
+                devuelve `image/jpeg`. Android lo guarda con el nombre equivocado, y despues la
+                galeria no puede abrirlo: error al abrir la descarga, no al descargarla.
+
+                Ahora baja con la extension que corresponde al contenido. Y vuelve a bajar, que es lo
+                que el usuario quiere: lo comparte desde el estado, no necesita verlo antes.
+              */}
               <a
                 className="professors-publicidad__placa"
+                download={`fulbito-${professor.slug}.jpg`}
                 href={`/p/${professor.slug}/tarjeta-estado`}
-                rel="noopener noreferrer"
-                target="_blank"
               >
-                Ver mi placa para el estado
+                Descargar mi placa
               </a>
               <a
                 className="professors-publicidad__ver"

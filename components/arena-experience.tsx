@@ -86,12 +86,22 @@ import { PlayerCardFlip } from "@/components/player-card-flip";
 //
 // El `label` NO se borra aunque no se dibuje: es el nombre accesible de la pestaña, y sin el la barra
 // seria seis botones sin nombre para un lector de pantalla.
+/*
+ * ORDEN: CANCHAS VA PEGADA A PROFES, AL LADO DERECHO DE EQUIPO.
+ *
+ * Las dos que tienen identidad propia —cancha verde, profes violeta— quedan juntas al final, asi se
+ * leen como el par de cosas propias de Fulbito y no como dos excepciones sueltas en el medio.
+ *
+ * CANCHAS CONSERVA SU TEXTO Y PROFES NO, y es lo que el usuario pidio: "el boton de cancha tiene que
+ * decir cancha... el de profes, un icono grande". Canchas es una palabra que se entiende sola; "profes"
+ * y el birrete ya se explican con el dibujo, y sacandole el texto el icono puede crecer.
+ */
 const tabs: Array<{ id: TabId; label: string; icon: typeof Gamepad2; soloIcono?: boolean }> = [
   { id: "home", label: "Inicio", icon: Gamepad2 },
   { id: "matches", label: "Partidos", icon: CalendarDays },
   { id: "league", label: "Torneos", icon: Trophy },
-  { id: "venues", label: "Canchas", icon: MapPinned, soloIcono: true },
   { id: "squad", label: "Equipo", icon: Shield },
+  { id: "venues", label: "Canchas", icon: MapPinned },
   { id: "professors", label: "Profes", icon: GraduationCap, soloIcono: true }
 ];
 
@@ -5736,9 +5746,22 @@ export function ArenaExperience({
         // marca Inicio mientras se esta adentro. Sin esto quedaba sin ningun resaltado
         // y parecia que la app se habia perdido.
         active={active === "stores" ? "home" : active}
-        getItemClassName={(item) => item.id === "venues" && active === item.id
-          ? "is-venue-tab"
-          : item.id === "professors" && active === item.id ? "is-professors-tab" : ""}
+        /*
+          LA CLASE DE IDENTIDAD SE PONE SIEMPRE, NO SOLO CUANDO ESTA ACTIVA.
+
+          Estaba con `&& active === item.id`, y por eso el color de Canchas y el de Profes no se veian
+          NUNCA, por dos caminos distintos que se tapaban entre si: apagada, la pestaña no tenia la
+          clase, asi que el color no se aplicaba; y encendida si la tenia, pero ahi el dorado de la
+          activa le ganaba. El color estaba escrito en el archivo desde hace versiones y era
+          inalcanzable — el usuario lo describio como "no se distingue cual es cual", sin saber que
+          estaba ahi.
+
+          Poniendola siempre, la decision pasa al CSS: apagado cuando no esta elegida, encendido
+          cuando lo esta (`is-solo-icono` en las dos reglas).
+        */
+        getItemClassName={(item) =>
+          item.id === "venues" ? "is-venue-tab" : item.id === "professors" ? "is-professors-tab" : ""
+        }
         items={tabs}
         onSelect={handleTabSelect}
       />

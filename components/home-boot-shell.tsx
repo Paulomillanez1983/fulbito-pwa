@@ -81,11 +81,11 @@ export function HomeBootShell({ configured }: HomeBootShellProps) {
         <a href={googleEntryHref("organizer", "/app?start=tournament#pro", configured)}>
           <span>Torneos</span>
         </a>
-        <a className="is-venue-tab" href="/app?start=venues&tab=venues">
-          <span>Canchas</span>
-        </a>
         <a href={googleEntryHref("captain", "/app?start=squad", configured)}>
           <span>Equipo</span>
+        </a>
+        <a className="is-venue-tab" href="/app?start=venues&tab=venues">
+          <span>Canchas</span>
         </a>
         <a className="is-professors-tab" href="/app?start=professors&tab=professors">
           <span>Profes</span>

@@ -128,7 +128,7 @@ function ArenaLoadingShell() {
         </section>
       </main>
       <nav className="game-tabbar" aria-label="Navegacion principal">
-        {["Inicio", "Partidos", "Torneos", "Canchas", "Equipo", "Profes"].map((label) => (
+        {["Inicio", "Partidos", "Torneos", "Equipo", "Canchas", "Profes"].map((label) => (
           <button
             className={label === "Canchas" ? "is-venue-tab" : label === "Profes" ? "is-professors-tab" : ""}
             disabled
@@ -226,8 +226,8 @@ function ArenaBootShell({
           { className: "is-active", label: "Inicio", run: () => undefined },
           { label: "Partidos", run: () => onStartGoogleLogin?.("/app", "player") },
           { label: "Torneos", run: () => onStartGoogleLogin?.("/app?start=tournament#pro", "organizer") },
-          { className: "is-venue-tab", label: "Canchas", run: () => onOpenFullExperience?.("/app?start=venues&tab=venues") },
           { label: "Equipo", run: () => onStartGoogleLogin?.("/app?start=squad", "captain") },
+          { className: "is-venue-tab", label: "Canchas", run: () => onOpenFullExperience?.("/app?start=venues&tab=venues") },
           { className: "is-professors-tab", label: "Profes", run: () => onOpenFullExperience?.("/app?start=professors&tab=professors") }
         ] as Array<{ className?: string; label: string; run: () => void }>).map((item) => (
           <button className={item.className ?? ""} key={item.label} onClick={item.run} type="button">

@@ -10,7 +10,7 @@ function read(path) {
 }
 
 /** Las etiquetas de la barra, en el orden en que se ven. */
-const expectedOrder = ["Inicio", "Partidos", "Torneos", "Canchas", "Equipo", "Profes"];
+const expectedOrder = ["Inicio", "Partidos", "Torneos", "Equipo", "Canchas", "Profes"];
 
 describe("fila de pestañas de abajo", () => {
   const experience = read("components/arena-experience.tsx");
@@ -35,7 +35,7 @@ describe("fila de pestañas de abajo", () => {
 
   it("el arranque de la app usa el mismo orden", () => {
     // El arranque tiene dos barras (la de carga y la de la home): las dos.
-    assert.match(loader, /\["Inicio", "Partidos", "Torneos", "Canchas", "Equipo", "Profes"\]\.map/);
+    assert.match(loader, /\["Inicio", "Partidos", "Torneos", "Equipo", "Canchas", "Profes"\]\.map/);
     const bootBar = [...loader.matchAll(/\{ (?:className: "[\w -]*", )?label: "(\w+)"/g)].map((match) => match[1]);
     assert.deepEqual(bootBar, expectedOrder);
   });

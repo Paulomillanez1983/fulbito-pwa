@@ -146,10 +146,10 @@ describe("perfil del profesor: el mapa", () => {
   });
 });
 
-describe("la placa del estado se abre, no se baja a la nada", () => {
+describe("la placa se baja con el nombre que corresponde al contenido", () => {
   const screen = read("components/professors-screen.tsx");
 
-  it("el enlace abre la placa en vez de forzar la descarga", () => {
+  it("el archivo baja con la extension correcta y no en una pestana", () => {
     // Tenia el atributo `download`: en Android eso manda el archivo a la carpeta de descargas SIN
     // mostrar nada —sin vista previa, sin confirmacion, sin progreso—. El usuario lo describio exacto
     // ("se descarga, pero cuando presiono, abre nada") y desde adentro de la app es imposible saber
@@ -159,10 +159,16 @@ describe("la placa del estado se abre, no se baja a la nada", () => {
     // es el paso que de verdad quiere hacer: para compartir a un estado hay que ver lo que se comparte.
     const enlace = screen.match(/className="professors-publicidad__placa"[\s\S]{0,240}?>/)?.[0] ?? "";
     assert.ok(enlace, "no se encontro el enlace de la placa");
-    assert.doesNotMatch(enlace, /download=/, "volvio a descargar a la nada");
-    assert.match(enlace, /target="_blank"/);
-    // Y el texto dice lo que hace: si dijera "descargar" y abriera, mentiria igual que al reves.
-    assert.match(screen, /Ver mi placa para el estado/);
+    // Y EL NOMBRE DEL ARCHIVO TIENE QUE COINCIDIR CON EL CONTENIDO: ese era el error de verdad.
+    // El enlace lo guardaba como `.png` mientras la ruta devuelve `image/jpeg`. Android lo baja
+    // con el nombre equivocado y despues la galeria no puede abrirlo — el usuario lo conto como
+    // "la descargo, pero me da error la descarga". El error estaba al ABRIR, no al bajar.
+    assert.match(enlace, /download=/, "tiene que bajar");
+    assert.match(enlace, /\.jpg/, "el nombre tiene que decir .jpg");
+    assert.doesNotMatch(enlace, /\.png/, "el contenido es JPEG: llamarlo .png lo vuelve ilegible");
+    // Y no abre una pestana: el usuario lo quiere bajado, porque lo comparte desde el estado.
+    assert.doesNotMatch(enlace, /target="_blank"/);
+    assert.match(screen, /Descargar mi placa/);
   });
 });
 
@@ -198,7 +204,9 @@ describe("Canchas y Profes en la barra: solo icono, con color propio", () => {
     assert.match(nav, /soloIcono\?: boolean;/);
     assert.match(nav, /aria-label=\{item\.soloIcono \? item\.label : undefined\}/);
     assert.match(nav, /item\.soloIcono \? null : <span>\{item\.label\}<\/span>/);
-    assert.match(experience, /id: "venues", label: "Canchas", icon: MapPinned, soloIcono: true/);
+    assert.match(experience, /id: "venues", label: "Canchas", icon: MapPinned \}/, "Canchas conserva su texto");
+    // Y va pegada a Profes, al lado derecho de Equipo: las dos que tienen color propio quedan juntas.
+    assert.match(experience, /id: "squad", label: "Equipo", icon: Shield \},\s*\n\s*\{ id: "venues"/);
     assert.match(experience, /id: "professors", label: "Profes", icon: GraduationCap, soloIcono: true/);
     // Las otras cuatro conservan su etiqueta.
     assert.doesNotMatch(experience, /label: "Inicio", icon: Gamepad2, soloIcono/);
@@ -209,17 +217,27 @@ describe("Canchas y Profes en la barra: solo icono, con color propio", () => {
     // identidad verde de Canchas y la violeta de Profes solo aparecian con la pestaña elegida, y ahi
     // encima las tapaba el dorado de la activa. En la practica las dos se veian grises, iguales a las
     // otras cuatro: el color existia en el archivo y no llegaba a verse nunca.
-    assert.match(css, /\.game-tabbar button\.is-venue-tab\.is-solo-icono svg \{[\s\S]{0,80}color: #7ff0ad;/);
-    assert.match(css, /\.game-tabbar button\.is-professors-tab\.is-solo-icono svg \{[\s\S]{0,80}color: #c3aeff;/);
+    // La regla de Canchas NO puede exigir `is-solo-icono`: esa pestaña conserva su texto, y si el
+    // color dependiera de ir sin texto, se quedaria sin verde.
+    assert.match(css, /\.game-tabbar button\.is-venue-tab svg \{[\s\S]{0,80}color: #7ff0ad;/);
+    assert.match(css, /\.game-tabbar button\.is-professors-tab svg \{[\s\S]{0,80}color: #c3aeff;/);
     // Y la elegida se enciende con SU color, no con el dorado de las otras cuatro: asi el color dice
     // cual es la pestaña y la intensidad dice donde estas parado.
-    assert.match(css, /\.game-tabbar button\.is-venue-tab\.is-solo-icono\.is-active \{/);
-    assert.match(css, /\.game-tabbar button\.is-professors-tab\.is-solo-icono\.is-active \{/);
+    assert.match(css, /\.game-tabbar button\.is-venue-tab\.is-active \{/);
+    assert.match(css, /\.game-tabbar button\.is-professors-tab\.is-active \{/);
     // Estas reglas van DESPUES de la que apaga las identidades cuando no estan activas: tienen la
     // misma especificidad, asi que gana la ultima y el orden es parte del arreglo.
     const apaga = css.indexOf(".game-tabbar button.is-venue-tab:not(.is-active)");
-    const enciende = css.indexOf(".game-tabbar button.is-venue-tab.is-solo-icono {");
+    const enciende = css.indexOf(".game-tabbar button.is-venue-tab {");
     assert.ok(apaga > 0 && enciende > apaga, "las reglas nuevas tienen que ir despues de las que apagan");
+
+    // Y LA CLASE DE IDENTIDAD SE PONE SIEMPRE, QUE ERA LA OTRA MITAD DEL PROBLEMA.
+    // Estaba con `&& active === item.id`: apagada la pestaña no tenia la clase, asi que el color no se
+    // aplicaba; y encendida si la tenia, pero ahi el dorado de la activa le ganaba. Dos caminos, los
+    // dos cerrados: el color existia en el archivo y era inalcanzable. Encontrado midiendo la barra en
+    // produccion — la pestaña sin texto salia con el color gris del texto y no con el suyo.
+    assert.match(experience, /item\.id === "venues" \? "is-venue-tab" : item\.id === "professors" \? "is-professors-tab" : ""/);
+    assert.doesNotMatch(experience, /item\.id === "venues" && active === item\.id/, "la clase volvio a depender de estar activa");
   });
 });
 

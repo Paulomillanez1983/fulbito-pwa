@@ -39330,36 +39330,42 @@ button.hero-mode-card:active {
   filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .34));
 }
 
-.game-tabbar button.is-venue-tab.is-solo-icono {
+/* Canchas conserva su texto, asi que su color NO puede depender de `is-solo-icono`: depende solo de
+   la clase de identidad, que ahora se pone siempre. */
+.game-tabbar button.is-venue-tab {
   border-color: rgba(56, 224, 126, .3);
   background: rgba(24, 181, 88, .16);
 }
 
-.game-tabbar button.is-venue-tab.is-solo-icono svg {
+.game-tabbar button.is-venue-tab svg {
   color: #7ff0ad;
 }
 
-.game-tabbar button.is-professors-tab.is-solo-icono {
+.game-tabbar button.is-professors-tab {
   border-color: rgba(155, 124, 255, .32);
   background: rgba(155, 124, 255, .16);
 }
 
-.game-tabbar button.is-professors-tab.is-solo-icono svg {
+.game-tabbar button.is-professors-tab svg {
   color: #c3aeff;
 }
 
-.game-tabbar button.is-venue-tab.is-solo-icono.is-active {
+.game-tabbar button.is-venue-tab.is-active {
   border-color: rgba(132, 255, 174, .85);
   background: linear-gradient(180deg, rgba(31, 211, 103, .5), rgba(8, 129, 62, .62));
 }
 
-.game-tabbar button.is-professors-tab.is-solo-icono.is-active {
+.game-tabbar button.is-professors-tab.is-active {
   border-color: rgba(186, 165, 255, .85);
   background: linear-gradient(180deg, rgba(155, 124, 255, .5), rgba(84, 58, 182, .66));
 }
 
-.game-tabbar button.is-solo-icono.is-active svg {
+.game-tabbar button.is-venue-tab.is-active span,
+.game-tabbar button.is-venue-tab.is-active svg,
+.game-tabbar button.is-professors-tab.is-active span,
+.game-tabbar button.is-professors-tab.is-active svg {
   color: #ffffff;
+  text-shadow: none;
 }
 
 /* --- Profes: la misma pieza que el boton Canchas, en violeta ---

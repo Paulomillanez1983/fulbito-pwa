@@ -61,7 +61,7 @@ export function GameTabbar<T extends string>({ active, getItemClassName, items, 
             onClick={() => onSelect(item.id)}
             type="button"
           >
-            <Icon size={item.soloIcono ? 26 : 19} />
+            <Icon size={item.soloIcono ? 30 : 19} />
             {item.soloIcono ? null : <span>{item.label}</span>}
           </button>
         );
