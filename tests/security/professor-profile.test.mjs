@@ -266,6 +266,11 @@ describe("el mapa: varios en la misma direccion no quedan encerrados", () => {
     assert.match(map, /if \(mismoLugar\) \{/);
     // Y la salida son enlaces a cada ficha: es donde estan los datos y el WhatsApp de cada uno.
     assert.match(map, /professor-map-popup__hoja/);
+    // EL POPUP SE ABRE HACIA ARRIBA. Verificado con toques reales en el telefono: abriendo hacia
+    // abajo quedaba cortado por el borde del mapa, con los nombres fuera de la vista y la
+    // atribucion de OpenStreetMap encima. El popup estaba completo en el DOM —o sea que ninguna
+    // medicion lo habria delatado— y sin embargo no se podia leer. Se vio mirando el aparato.
+    assert.match(map, /anchor: "bottom", closeButton: true, maxWidth: "260px", offset: 16/);
     assert.match(map, /\/p\/\$\{slug\}/);
     // El slug tiene que viajar en los datos: sin el no se puede enlazar a la ficha desde el mapa.
     assert.match(map, /s: point\.professor\.slug \?\? ""/);

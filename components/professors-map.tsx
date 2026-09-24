@@ -429,7 +429,16 @@ export function ProfessorsMap({
                 caja.appendChild(enlace);
               }
 
-              new maplibregl.Popup({ closeButton: true, offset: 14 })
+              /*
+                EL POPUP SE ANCLA POR ABAJO, O SEA QUE SE ABRE HACIA ARRIBA.
+
+                Probado en el telefono: por defecto se abria hacia abajo y quedaba CORTADO por el borde
+                del mapa —el grupo estaba en la mitad de abajo—, con los nombres de los dos profes
+                fuera de la vista y la atribucion de OpenStreetMap montada encima. El arreglo abria,
+                pero no se podia usar. Se vio solo mirando la pantalla del aparato; ninguna medicion
+                del DOM lo habria mostrado, porque el popup existe completo, simplemente no entra.
+              */
+              new maplibregl.Popup({ anchor: "bottom", closeButton: true, maxWidth: "260px", offset: 16 })
                 .setLngLat(coordenadas)
                 .setDOMContent(caja)
                 .addTo(map);
