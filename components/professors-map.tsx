@@ -195,7 +195,10 @@ export function ProfessorsMap({
               point.professor.disciplines
             ) ?? "",
           p: professorPhotoUrl(point.professor) ?? "",
-          k: point.professor.kind ?? "profe"
+          k: point.professor.kind ?? "profe",
+          /* El slug hace falta para poder ENLAZAR a la ficha cuando varios comparten la direccion: en
+             ese caso el mapa no puede separarlos y la unica salida es la lista. */
+          s: point.professor.slug ?? ""
         }
       }))
     };
@@ -364,8 +367,61 @@ export function ProfessorsMap({
             const fuente = map.getSource("profes") as GeoJSONSource | undefined;
             const geometry = feature?.geometry;
             if (grupo === undefined || !fuente || geometry?.type !== "Point") return;
+
+            const coordenadas = geometry.coordinates as [number, number];
+
+            /*
+              ANTES DE ACERCAR, SE MIRA SI ACERCAR SIRVE.
+              El usuario lo reporto como "no funciona, no abre": con varios profes en la MISMA
+              direccion —la misma cancha, el mismo club— el grupo no se puede partir. El algoritmo
+              agrupa por cercania, y si los puntos estan exactamente en el mismo lugar no hay distancia
+              que los separe: por mas que se acerque, siguen los dos en el mismo pixel y el segundo es
+              inalcanzable. Acercar era un callejon sin salida disfrazado de solucion.
+            */
+            const hojas = await fuente.getClusterLeaves(Number(grupo), 25, 0);
+            const mismoLugar =
+              hojas.length > 1 &&
+              hojas.every((hoja) => {
+                const punto = (hoja.geometry as { coordinates?: [number, number] } | undefined)?.coordinates;
+                return punto && Math.abs(punto[0] - coordenadas[0]) < 1e-6 && Math.abs(punto[1] - coordenadas[1]) < 1e-6;
+              });
+
+            if (mismoLugar) {
+              /* Se abre la lista: es la unica forma de que el segundo profe exista para el dedo. Cada
+                 uno enlaza a su ficha, que es donde estan sus datos y su WhatsApp. */
+              const caja = document.createElement("div");
+              caja.className = "professor-map-popup";
+
+              const titulo = document.createElement("strong");
+              titulo.textContent =
+                hojas.length === 2 ? "2 profes en esta dirección" : `${hojas.length} profes en esta dirección`;
+              caja.appendChild(titulo);
+
+              const aclaracion = document.createElement("small");
+              aclaracion.textContent = "Dan clases en el mismo lugar. Elegí uno para ver su ficha.";
+              caja.appendChild(aclaracion);
+
+              for (const hoja of hojas) {
+                const props = (hoja.properties ?? {}) as Record<string, unknown>;
+                const slug = String(props.s ?? "");
+                const nombre = String(props.n ?? "");
+                if (!slug || !nombre) continue;
+                const enlace = document.createElement("a");
+                enlace.className = "professor-map-popup__hoja";
+                enlace.href = `/p/${slug}`;
+                enlace.textContent = nombre;
+                caja.appendChild(enlace);
+              }
+
+              new maplibregl.Popup({ closeButton: true, offset: 14 })
+                .setLngLat(coordenadas)
+                .setDOMContent(caja)
+                .addTo(map);
+              return;
+            }
+
             const zoom = await fuente.getClusterExpansionZoom(Number(grupo));
-            map.easeTo({ center: geometry.coordinates as [number, number], zoom });
+            map.easeTo({ center: coordenadas, zoom });
           });
 
           /* Suelto: la ficha minima, con la salida a WhatsApp. La foto vuelve aca: en el chinche

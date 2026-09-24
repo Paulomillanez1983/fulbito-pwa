@@ -246,6 +246,33 @@ describe("Canchas y Profes en la barra: solo icono, con color propio", () => {
   });
 });
 
+describe("el mapa: varios en la misma direccion no quedan encerrados", () => {
+  const map = read("components/professors-map.tsx");
+  const css = read("app/globals.css");
+
+  it("si el grupo esta todo en el mismo lugar, se abre la lista en vez de acercar", () => {
+    // El usuario lo reporto exacto: "aparece un numero 3... y si los dos estan en la misma ubicacion
+    // es como que no funciona porque no abre". El algoritmo agrupa por cercania, y si los puntos
+    // estan en la MISMA coordenada no hay distancia que los separe: acercar no los parte nunca y el
+    // segundo profe queda inalcanzable. Acercar era un callejon sin salida disfrazado de solucion.
+    assert.match(map, /const hojas = await fuente\.getClusterLeaves\(Number\(grupo\), 25, 0\);/);
+    assert.match(map, /const mismoLugar =/);
+    // Se comparan las coordenadas de las hojas contra las del grupo: si todas coinciden, acercar no
+    // sirve y hay que dar otra salida.
+    assert.match(map, /Math\.abs\(punto\[0\] - coordenadas\[0\]\) < 1e-6/);
+    assert.match(map, /if \(mismoLugar\) \{/);
+    // Y la salida son enlaces a cada ficha: es donde estan los datos y el WhatsApp de cada uno.
+    assert.match(map, /professor-map-popup__hoja/);
+    assert.match(map, /\/p\/\$\{slug\}/);
+    // El slug tiene que viajar en los datos: sin el no se puede enlazar a la ficha desde el mapa.
+    assert.match(map, /s: point\.professor\.slug \?\? ""/);
+    // Y el acercamiento sigue existiendo para los grupos que SI se pueden separar.
+    assert.match(map, /getClusterExpansionZoom\(Number\(grupo\)\)/);
+    // Las filas de la lista tienen estilo propio, un escalon arriba del enlace suelto del popup.
+    assert.match(css, /\.professor-map-popup a\.professor-map-popup__hoja \{/);
+  });
+});
+
 describe("la placa encuadra la cara, no la foto que le toque", () => {
   const assets = read("lib/og-assets.tsx");
   const tarjeta = read("app/p/[slug]/opengraph-image.tsx");

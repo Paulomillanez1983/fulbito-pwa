@@ -43061,6 +43061,24 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   font-weight: 700;
 }
 
+/* Las fichas de un grupo que NO se puede separar —varios profes en la misma direccion— se apilan
+   como filas, porque son opciones para elegir y no un enlace suelto. La especificidad va un escalon
+   arriba de `.professor-map-popup a` para no tener que usar `!important`. */
+.professor-map-popup a.professor-map-popup__hoja {
+  display: block;
+  margin-top: 6px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .04);
+  color: var(--ink);
+  font-size: .8rem;
+}
+
+.professor-map-popup a.professor-map-popup__hoja:hover {
+  border-color: rgba(155, 124, 255, .5);
+}
+
 /* ============================================================================
    Ficha publica del profe (/p/{slug}).
    Es la pantalla que abre el enlace compartido por WhatsApp, asi que la mayoria de las visitas
