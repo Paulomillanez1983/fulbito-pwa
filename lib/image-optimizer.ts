@@ -6,6 +6,9 @@ export type UploadImagePreset =
   | "player_photo"
   | "player_avatar"
   | "player_card"
+  | "player_photo_cutout"
+  | "player_avatar_cutout"
+  | "player_card_cutout"
   | "venue_photo"
   | "venue_logo"
   | "venue_marker"
@@ -93,6 +96,42 @@ const imageTargets: Record<UploadImagePreset, ImageTarget> = {
     maxBytes: 160 * 1024,
     fit: "cover",
     fallbackName: "jugador-card"
+  },
+  // Variantes con la persona recortada. Van SIN `background` a proposito: asi el optimizador no
+  // rellena el fondo y el WebP conserva la transparencia. Usan `contain`, no `cover`, para que la
+  // persona entre completa en vez de quedar recortada por el encuadre.
+  player_photo_cutout: {
+    width: 640,
+    height: 640,
+    quality: 0.82,
+    minQuality: 0.55,
+    minScale: 0.6,
+    maxBytes: 190 * 1024,
+    fit: "contain",
+    padding: 0.04,
+    fallbackName: "jugador-recorte"
+  },
+  player_avatar_cutout: {
+    width: 320,
+    height: 320,
+    quality: 0.82,
+    minQuality: 0.55,
+    minScale: 0.6,
+    maxBytes: 70 * 1024,
+    fit: "contain",
+    padding: 0.05,
+    fallbackName: "jugador-avatar-recorte"
+  },
+  player_card_cutout: {
+    width: 640,
+    height: 760,
+    quality: 0.82,
+    minQuality: 0.55,
+    minScale: 0.6,
+    maxBytes: 190 * 1024,
+    fit: "contain",
+    padding: 0.04,
+    fallbackName: "jugador-recorte"
   },
   venue_photo: {
     width: 1280,

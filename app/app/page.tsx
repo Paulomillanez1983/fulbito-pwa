@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { headers } from "next/headers";
 import { connection } from "next/server";
@@ -6,6 +7,7 @@ import { ExternalBrowserGate } from "@/components/external-browser-gate";
 import { HomeBootShell } from "@/components/home-boot-shell";
 import { getArenaData } from "@/lib/arena-data";
 import { detectInAppBrowser } from "@/lib/in-app-browser";
+import { ogMetadataDePuesto, ogMetadataDeProfes } from "@/lib/og-metadata";
 import { getSupabaseEnv } from "@/lib/supabase/config";
 
 type AppPageProps = {
@@ -43,6 +45,32 @@ function appHref(params: Record<string, string | string[] | undefined>) {
 async function hasSupabaseSessionCookie() {
   const cookieStore = await cookies();
   return cookieStore.getAll().some((cookie) => cookie.name.startsWith("sb-") && cookie.name.includes("auth-token"));
+}
+
+/**
+ * El preview del enlace de invitacion cuando el club manda el aviso por WhatsApp.
+ *
+ * POR QUE ACA Y NO EN LA RAIZ
+ * ---------------------------
+ * El enlace que arma el club es `/?join=...&team=...&puesto=arquero`, pero la raiz no responde ese
+ * HTML: redirige a `/app?...`. El preview lo lee el rastreador de WhatsApp sobre la pantalla que
+ * finalmente contesta, asi que los metadatos tienen que colgar de la pantalla que contesta. Por eso
+ * el armado vive en `lib/og-metadata.ts`, que es el modulo compartido y no tiene nada de esta
+ * pantalla: si algun dia la raiz deja de redirigir, los dos usan el mismo texto e imagen.
+ *
+ * POR QUE EL PUESTO VIAJA EN LA DIRECCION
+ * ---------------------------------------
+ * WhatsApp elige la imagen leyendo esta direccion. Sin `&puesto=`, no hay forma de saber que puesto
+ * se esta ofreciendo y todos los avisos saldrian con la misma tarjeta generica. Si el puesto no se
+ * reconoce no se devuelve nada y queda el preview de siempre: es preferible la tarjeta de la marca
+ * antes que una que hable de un puesto que nadie pidio.
+ */
+export async function generateMetadata({ searchParams }: AppPageProps): Promise<Metadata> {
+  const params = (await searchParams) ?? {};
+  // El aviso para profes gana sobre el del puesto: son dos enlaces distintos, y el que busca profes
+  // nunca trae `puesto`. Se revisa primero el mas especifico para que no haya duda de cual gana.
+  if (firstParam(params.promo) === "profes") return ogMetadataDeProfes();
+  return ogMetadataDePuesto(firstParam(params.puesto));
 }
 
 export default async function AppExperiencePage({ searchParams }: AppPageProps) {

@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { MapPinned } from "lucide-react";
+import { PROFESSOR_ICON_SVG } from "@/lib/professor-icon";
 import type { PublicProfessor } from "@/lib/professors";
-import { disciplineLabel, professorInitials, professorPhotoUrl, professorsWithLocation } from "@/lib/professors";
+import { disciplineLabel, distanceKm, professorInitials, professorPhotoUrl, professorsWithLocation } from "@/lib/professors";
 
 /**
  * Mapa de profesores.
@@ -21,42 +22,73 @@ import { disciplineLabel, professorInitials, professorPhotoUrl, professorsWithLo
  * y tener dos seria mantener dos veces lo mismo.
  */
 
+// El dibujo del birrete vive en `lib/professor-icon.ts`: es el mismo en la pestaña, en el mapa y
+// en el aviso para profes, y tenerlo suelto aca era la forma de que se desincronicen.
+
 /**
- * El dibujo del birrete: el mismo icono que usa la pestaña Profes (lucide, licencia ISC).
- * Va como texto y no como componente porque el marcador se arma con DOM, no con React.
+ * Donde se centra el mapa cuando no hay ningun profe y nadie dio su ubicacion.
+ *
+ * Existe para que el mapa NUNCA desaparezca. Antes, con el directorio vacio, el mapa no se dibujaba
+ * y la pantalla quedaba como una pila de cajas de texto: el que entra concluye que esta roto. Un
+ * mapa en el barrio, aunque todavia no tenga chinches, dice de que se trata esta pantalla mejor que
+ * cualquier parrafo. Buenos Aires es el punto de partida del circuito barrial; cuando haya profes
+ * publicados, manda el primero de ellos y este valor deja de usarse.
  */
-const capSvg = [
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
-  '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" />',
-  '<path d="M22 10v6" />',
-  '<path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" />',
-  "</svg>"
-].join("");
+const CENTRO_POR_DEFECTO = { latitude: -34.6037, longitude: -58.3816 };
 
 export function ProfessorsMap({
   professors,
-  userLocation
+  userLocation,
+  zonaKm = null
 }: {
   professors: PublicProfessor[];
   userLocation?: { latitude: number; longitude: number } | null;
+  /**
+   * Radio de "tu zona" en kilometros. Solo se usa si ademas hay ubicacion.
+   *
+   * Cuando viene, el mapa deja de mostrar el pais entero y pasa a mostrar lo que hay cerca de quien
+   * esta buscando: se centra en su ubicacion, se acerca, y los profes que quedan lejos no se
+   * dibujan. Antes el mapa elegia el centro solo (el primer profe de la lista), asi que pedir
+   * "cerca mio" no cambiaba nada de lo que se veia.
+   */
+  zonaKm?: number | null;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<{ remove: () => void } | null>(null);
   const [mapUnavailable, setMapUnavailable] = useState(false);
 
   const points = useMemo(
-    () => professorsWithLocation(professors).map((professor) => ({
-      coordinates: [professor.longitude, professor.latitude] as [number, number],
-      professor
-    })),
+    () =>
+      professorsWithLocation(professors).map((professor) => ({
+        coordinates: [professor.longitude, professor.latitude] as [number, number],
+        professor
+      })),
     [professors]
   );
+
+  /**
+   * Los que caen dentro de "tu zona".
+   *
+   * Si no queda ninguno adentro del radio no se deja el mapa pelado: se muestran todos otra vez y el
+   * encabezado lo dice. Un mapa sin marcadores despues de tocar "Cerca mio" parece una app rota, y
+   * justo en ese momento lo que hace falta es lo contrario: ver que hay, aunque este lejos.
+   */
+  const enZona = useMemo(() => {
+    if (!userLocation || !zonaKm) return null;
+    return points.filter(
+      (point) =>
+        distanceKm(userLocation, { latitude: point.professor.latitude, longitude: point.professor.longitude }) <= zonaKm
+    );
+  }, [points, userLocation, zonaKm]);
+
+  const visibles = enZona && enZona.length ? enZona : points;
+  const ampliado = enZona !== null && enZona.length === 0;
 
   useEffect(() => {
     let cancelled = false;
 
     async function mountMap() {
-      if (!containerRef.current || !points.length) return;
+      if (!containerRef.current) return;
       try {
         const maplibregl = await import("maplibre-gl");
         if (cancelled || !containerRef.current) return;
@@ -64,8 +96,15 @@ export function ProfessorsMap({
         const map = new maplibregl.Map({
           container: containerRef.current,
           style: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
-          center: points[0].coordinates,
-          zoom: 11.4,
+          // Con ubicacion, el mapa arranca mirando a quien busca y no al primer profe de la lista:
+          // tocar "Cerca mio" tiene que cambiar lo que se ve, y el zoom de barrio es la diferencia
+          // entre "estoy en Buenos Aires" y "estos son los que tengo a mano".
+          center: userLocation
+            ? [userLocation.longitude, userLocation.latitude]
+            : visibles[0]
+              ? visibles[0].coordinates
+              : [CENTRO_POR_DEFECTO.longitude, CENTRO_POR_DEFECTO.latitude],
+          zoom: userLocation ? 12.2 : visibles.length ? 11.4 : 10.6,
           dragPan: false,
           dragRotate: false,
           scrollZoom: false,
@@ -87,7 +126,7 @@ export function ProfessorsMap({
             .addTo(map);
         }
 
-        points.forEach((point) => {
+        visibles.forEach((point) => {
           const photo = professorPhotoUrl(point.professor);
           const markerNode = document.createElement("button");
           markerNode.type = "button";
@@ -111,7 +150,7 @@ export function ProfessorsMap({
 
           const cap = document.createElement("span");
           cap.className = "professor-map-marker__cap";
-          cap.innerHTML = capSvg;
+          cap.innerHTML = PROFESSOR_ICON_SVG;
 
           markerNode.appendChild(face);
           markerNode.appendChild(cap);
@@ -138,29 +177,47 @@ export function ProfessorsMap({
       mapRef.current?.remove();
       mapRef.current = null;
     };
-  }, [points, userLocation]);
+  }, [visibles, userLocation]);
 
-  if (!points.length) return null;
+  // Ya no se esconde cuando no hay profes: el mapa es la pantalla, no un extra que aparece cuando
+  // hay suerte. Si no hay chinches, el cartel de abajo explica que va a pasar y que hacer.
 
   return (
     <section className="venue-map-console professor-map-console">
       <div className="venue-map-head">
         <MapPinned size={18} />
         <div>
-          <strong>Donde dan las clases</strong>
-          <span>{points.length} profe{points.length === 1 ? "" : "s"} en el mapa</span>
+          <strong>{enZona ? "Los que tenes cerca" : "Donde dan las clases"}</strong>
+          <span>
+            {!visibles.length
+              ? "Todavia no hay ninguno publicado"
+              : ampliado
+                ? `Ninguno a menos de ${zonaKm} km: te mostramos todos (${visibles.length})`
+                : `${visibles.length} profe${visibles.length === 1 ? "" : "s"} ${enZona ? `a menos de ${zonaKm} km` : "en el mapa"}`}
+          </span>
         </div>
       </div>
       <div className="venue-map-canvas" ref={containerRef}>
+        {/* El estado vacio va ADENTRO del mapa y no en lugar del mapa: es lo que enseña de que se
+            trata la pantalla. Dice que va a pasar y que puede hacer el que mira, en ese orden. */}
+        {!visibles.length ? (
+          <div className="professor-map-vacio">
+            <strong>Todavia no hay profes en el mapa</strong>
+            <p>
+              Cuando se publique el primero, aparece aca con su foto y su barrio. Si das clases vos,
+              publicá tu perfil gratis: los que buscan entran por este mapa.
+            </p>
+          </div>
+        ) : null}
         {mapUnavailable ? (
           <div className="venue-map-fallback">
-            {points.map((point, index) => (
+            {visibles.map((point, index) => (
               <article
                 className="professor-map-fallback-item"
                 key={point.professor.id}
                 style={{ "--x": `${18 + (index % 3) * 30}%`, "--y": `${28 + Math.floor(index / 3) * 34}%` } as CSSProperties}
               >
-                <span className="professor-map-marker__cap">{capSvg}</span>
+                <span className="professor-map-marker__cap">{PROFESSOR_ICON_SVG}</span>
                 <b>{point.professor.name}</b>
               </article>
             ))}

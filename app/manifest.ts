@@ -10,7 +10,9 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     background_color: "#05070d",
     theme_color: "#05070d",
-    orientation: "portrait-primary",
+    // "any": la app instalada ya no queda clavada en vertical. Cuando el telefono se gira, la
+    // pantalla gira con el (antes `portrait-primary` la dejaba fija y el telefono parecia trabado).
+    orientation: "any",
     categories: ["sports", "productivity"],
     icons: [
       {

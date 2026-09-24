@@ -77,6 +77,353 @@ describe("canal de Kick", () => {
     assert.match(ruta, /canCreateLiveStream\(/);
   });
 
+  it("deja un solo camino para transmitir: el boton de Kick abre la pantalla del telefono", () => {
+    // Lo pidio el dueno del canal despues de grabar: la pantalla estaba llena de cosas (el boton de
+    // YouTube, el de transmitir, OBS, Streamlabs y "ver los datos") y no se entendia. Quedan los caminos
+    // que funcionan y nada mas: el boton de Kick transmite desde el telefono sin pegar direccion ni
+    // clave, y YouTube sigue aparte como la otra forma que funciona.
+    const detalle = read("components/friendly-match-detail.tsx");
+
+    // El boton se llama por lo que hace la persona, no por la plataforma.
+    assert.match(detalle, /canOperateBroadcast \? "Transmitir el partido" : "Ver Kick"/);
+    // Los dos son botones con el rotulo TRANSMITIR arriba y el logo grande ocupando el boton, y al
+    // tocarlos muestran el circulito de "cargando" antes de abrir la pantalla de transmision: asi la
+    // persona sabe que el toque entro.
+    assert.match(detalle, /function irATransmitir\(medio: "kick" \| "youtube"\)/);
+    assert.match(detalle, /onClick=\{\(\) => irATransmitir\("kick"\)\}/);
+    assert.match(detalle, /onClick=\{\(\) => irATransmitir\("youtube"\)\}/);
+    assert.match(detalle, /className="friendly-broadcast-action__rotulo">Transmitir</);
+    assert.match(detalle, /className="friendly-broadcast-action__cargando"/);
+    assert.match(read("app/globals.css"), /@keyframes friendly-girando \{/);
+
+    // Lo que confundia ya no esta en la vista: ni la app que hay que descargar, ni los datos tecnicos,
+    // ni el paso a paso, ni los enlaces de descarga.
+    assert.doesNotMatch(detalle, /IRL Pro|Streamlabs \(teléfono\)|obsproject\.com|Ver los datos \(dirección/);
+    assert.doesNotMatch(detalle, /friendly-broadcast-kick__pasos/);
+    assert.doesNotMatch(detalle, /¿Usás OBS o Streamlabs\?/);
+
+    // YouTube queda: es el otro camino que funciona (desde una computadora).
+    assert.match(detalle, /friendly-broadcast-action--youtube/);
+
+    // La seguridad del vivo son DOS declaraciones grandes (no hay menores / hay menores autorizados) y es
+    // lo que habilita YouTube y Kick. Se saco la letra chica que confundia.
+    assert.match(detalle, /Elegí una para habilitar YouTube y Kick/);
+    assert.match(detalle, /<b>No hay menores<\/b>/);
+    assert.match(detalle, /<b>Hay menores autorizados<\/b>/);
+    assert.match(read("app/globals.css"), /\.friendly-stream-safety__choice label\.is-elegido \{/);
+
+    // Los amistosos se pueden eliminar. Pide dos toques, verifica que se haya borrado de verdad y, si la
+    // base todavia lo devuelve, lo dice (en vez de dejar creer que se borro).
+    assert.match(detalle, /async function eliminarAmistoso\(\)/);
+    assert.match(detalle, /if \(!confirmarBorrado\) \{/);
+    assert.match(detalle, /\.from\("friendly_matches"\)\.delete\(\)\.eq\("id", match\.id\)/);
+    assert.match(detalle, /Todavía no se puede borrar: falta habilitar el permiso de borrado en la base\./);
+    // Y la migracion que habilita el borrado de verdad, solo para quien lo creo.
+    const migracionBorrado = read("supabase/migrations/20260922190000_friendly_matches_delete_policy.sql");
+    assert.match(migracionBorrado, /on public\.friendly_matches for delete/);
+    assert.match(migracionBorrado, /using \(created_by = auth\.uid\(\)\)/);
+  });
+
+  it("los dos botones de transmision se habilitan recien con la declaracion de seguridad", () => {
+    // Lo pidio el dueno del canal: si no eligieron la declaracion del vivo, no se puede tocar ninguno de
+    // los dos medios. Y los dos dicen a donde van, con su logo, sin la receta de computadora.
+    const detalle = read("components/friendly-match-detail.tsx");
+    const componente = read("components/phone-broadcast.tsx");
+    // El boton de YouTube dice "Proximamente" en todos los lugares donde aparece: el canal todavia no
+    // tiene habilitado el vivo en YouTube (le falta llegar a los 50 suscriptores).
+    assert.match(detalle, /aria-label="YouTube: próximamente"/);
+    assert.match(detalle, /className="friendly-broadcast-action__rotulo">Próximamente</);
+    assert.match(detalle, /Transmitir el partido en Kick/);
+    assert.match(
+      detalle,
+      /disabled=\{!streamSafetyReady \|\| streamSafetyPending \|\| !canOperateBroadcast \|\| yendoA !== null\}/
+    );
+    // El de Kick es un enlace, y un enlace no se puede deshabilitar: solo se dibuja cuando la declaracion
+    // esta hecha (si no, queda el boton apagado con el mismo nombre).
+    assert.match(detalle, /canOperateBroadcast && streamSafetyReady \? \(/);
+    // Y el de YouTube sale por el MISMO camino que el de Kick: la pantalla del telefono (nada de
+    // YouTube Studio ni de computadora).
+    assert.match(detalle, /window\.location\.assign\(`\/transmitir\/\$\{match\.id\}`\)/);
+    // Los dos logos, del mismo tamaño.
+    assert.match(read("app/globals.css"), /\.friendly-broadcast-action svg,\s*\n\.friendly-broadcast-action img \{/);
+
+    // Se puede elegir por cual de los DOS canales nuestros sale: Kick (Fulbito TV) o YouTube (Fulbito LATAM).
+    // El de YouTube queda apagado hasta que el canal este conectado, y el canal elegido viaja en el pedido
+    // al puente, que publica en el camino que le toca.
+    const pantalla = read("components/phone-broadcast.tsx");
+    assert.match(pantalla, /const \[canal, setCanal\] = useState<"kick" \| "youtube">\("kick"\)/);
+    assert.match(pantalla, /<b>Kick<\/b>/);
+    assert.match(pantalla, /<b>YouTube<\/b>/);
+    assert.match(pantalla, /disabled=\{!youtubeConectado\}/);
+    assert.match(pantalla, /youtubeConectado \? "Fulbito LATAM" : "Próximamente"/);
+    assert.match(pantalla, /\?matchId=\$\{encodeURIComponent\(matchId\)\}&canal=\$\{canal\}/);
+    assert.match(read("app/transmitir/[id]/enviar.css"), /\.enviar__canal\.is-elegido \{/);
+  });
+
+  it("no manda a nadie a una computadora: los dos medios salen del telefono", () => {
+    // El dueno del canal saco la receta de YouTube Studio ("desde una computadora, Transmitir en vivo,
+    // Camara"). Lo que queda dice lo que importa: los dos medios son desde el telefono.
+    const detalle = read("components/friendly-match-detail.tsx");
+    assert.match(detalle, /Los dos medios usan el mismo método/);
+    assert.match(detalle, /friendly-broadcast-simple/);
+    assert.match(read("app/globals.css"), /\.friendly-broadcast-simple \{/);
+  });
+
+  it("transmite desde el navegador del telefono, con la grafica dibujada adentro", () => {
+    // Un navegador no puede hablar RTMP: manda el video por WebRTC (WHIP) al puente, y el puente lo
+    // reenvia al canal. Asi el que transmite no instala nada, no abre cuenta y no pega la clave.
+    const pagina = read("app/transmitir/[id]/page.tsx");
+    // La direccion del puente NO va escrita en la pagina: se la pide al servidor la ruta de abajo.
+    assert.match(pagina, /auspiciantes={auspiciantes}/);
+    assert.match(pagina, /partidoInicial={partido}/);
+    // El canal de YouTube esta autorizado, pero la salida del puente todavia no esta configurada: la
+    // opcion viaja apagada hasta que lo este (asi nadie elige YouTube y se choca con un error).
+    assert.doesNotMatch(pagina, /youtubeConectado\s*\n\s*\/>/);
+    // Y el canal elegido cambia el camino del puente: Kick va a `celular`, YouTube a `celular-youtube`.
+    const puente = read("app/api/live/puente/whip/route.ts");
+    assert.match(puente, /canal === "youtube" \? base\.replace\("\/celular\/", "\/celular-youtube\/"\) : base/);
+    // Y el banner de auspiciantes sale de las tiendas YA publicadas en la app (la tabla `stores`), no de
+    // una lista escrita a mano: cuando entra una tienda nueva, aparece sola en la pantalla de transmision.
+    assert.match(pagina, /\.from\("stores"\)\s*\n\s*\.select\("name, logo_url"\)\s*\n\s*\.eq\("status", "active"\)/);
+    // Se leen del lado del servidor con el cliente de servicio: esta pantalla tiene que mostrar las
+    // tiendas publicadas siempre, tambien antes de que la persona entre con su cuenta.
+    assert.match(pagina, /createSupabaseServiceClient\(\) \?\? supabase/);
+    // Solo lo publico: el nombre y el logo de las tiendas publicadas, nada mas.
+    assert.doesNotMatch(pagina, /\.from\("stores"\)[\s\S]{0,80}select\("\*"\)/);
+    assert.doesNotMatch(read("components/phone-broadcast.tsx"), /const AUSPICIANTES/);
+    assert.match(pagina, /index: false/);
+
+    const componente = read("components/phone-broadcast.tsx");
+    // Lo que se transmite es el canvas (camara + cartel dibujado): por eso el marcador sale en el video.
+    assert.match(componente, /cuadro\.captureStream\(30\)/);
+    assert.match(componente, /dibujarCartel\(lienzo, partidoRef\.current/);
+    // H.264 antes que VP8: RTMP no lleva VP8 y el puente reenvia en RTMP.
+    assert.match(componente, /setCodecPreferences\(\[\.\.\.h264, \.\.\.resto\]\)/);
+    // Pide que la pantalla no se apague: si se apaga, el telefono corta la camara.
+    assert.match(componente, /navigator\.wakeLock\?\.request\("screen"\)/);
+    // WHIP: el ofrecimiento viaja con los candidatos ya juntados y en formato SDP.
+    assert.match(componente, /iceGatheringState === "complete"/);
+    assert.match(componente, /application\/sdp/);
+    // Lo que era imposible con las apps de otros y aca si se puede: cambiar de camara y acercar.
+    assert.match(componente, /replaceTrack\(pista\)/);
+    assert.match(componente, /applyConstraints\(\{ advanced: \[\{ zoom: valor \}/);
+
+    // Al aire el video ocupa toda la pantalla, se puede pasar a pantalla completa, y si el telefono se
+    // inclina se acomoda solo (como la app de Kick). Nunca se recorta: lo que se ve es lo que sale.
+    assert.match(componente, /requestFullscreen\(\)/);
+    assert.match(componente, /className=\{`enviar\$\{alAire \? " is-vivo" : ""\}`\}/);
+    const estilos = read("app/transmitir/[id]/enviar.css");
+    assert.match(estilos, /@media \(orientation: landscape\)/);
+    assert.match(estilos, /object-fit: contain/);
+    assert.match(estilos, /\.enviar\.is-vivo \.enviar__cuadro \{\s*\n\s*position: absolute;\s*\n\s*inset: 0;/);
+
+    // El cuadro cambia de forma: manda la CAMARA, no la pantalla. Si el telefono entrega el video
+    // horizontal (girado, o con la rotacion bloqueada), el cuadro va horizontal igual: sin esto el
+    // video salia torcido y el cartel quedaba en el lugar de siempre.
+    assert.match(componente, /const horizontal = anchoCamara && altoCamara \? anchoCamara >= altoCamara : !medio\.matches;/);
+    assert.match(componente, /cuadro\.width = horizontal \? 1280 : 720;/);
+    assert.match(componente, /window\.addEventListener\("orientationchange", ajustar\)/);
+
+    // Compartir para juntar gente: un toque abre el menu del telefono (WhatsApp, Instagram, TikTok,
+    // Facebook...) con el mensaje y el enlace ya armados. Si el aparato no tiene ese menu, queda el
+    // enlace copiado, y el boton de WhatsApp esta siempre.
+    assert.match(componente, /async function compartir\(\)/);
+    assert.match(componente, /await navigator\.share\(/);
+    assert.match(componente, /fulbitoKickChannelUrl/);
+    assert.match(componente, /https:\/\/wa\.me\/\?text=/);
+    assert.match(read("app/transmitir/[id]/enviar.css"), /\.enviar__compartir-boton \{/);
+
+    // Y las tiendas que auspician adentro de la grabacion: una cada 90 segundos, 4 segundos en pantalla,
+    // y distinta cada vez (la tienda, el lugar y la animacion salen al azar, para que no canse).
+    assert.match(componente, /function dibujarAuspiciante\(/);
+    assert.match(componente, /const auspicianteCadaMs = 90 \* 1000;/);
+    assert.match(componente, /const auspicianteDuraMs = 4000;/);
+    assert.match(componente, /variante: Math\.floor\(Math\.random\(\) \* 6\)/);
+    // Seis formas distintas, entre ellas el modo pelota (entra saltando y picando) y el modo choque
+    // contra la pantalla (entra volando y queda temblando).
+    assert.match(componente, /Modo pelota: entra saltando/);
+    assert.match(componente, /Modo choque: entra volando de costado/);
+    // Y la publicidad NUNCA baja de la franja del cartel: no tapa el resultado.
+    assert.match(componente, /const piso = alto \* 0\.78;/);
+    assert.match(componente, /centroY = Math\.min\(centroY, piso - \(placaAlto \* escala\) \/ 2\);/);
+    // Se saco el atajo de prueba que dibujaba una tienda que no existe (la lista sale de la base).
+    assert.doesNotMatch(componente, /get\("auspiciantes"\)/);
+    assert.match(componente, /lado: Math\.random\(\) < 0\.5 \? -1 : 1/);
+    // Con muchas tiendas no salen todas juntas: se mezclan en una "bolsa" y se van sacando de a una, sin
+    // repetir la anterior, y cuando se vacia se vuelve a mezclar. Asi todas tienen su turno (y en la
+    // pantalla de arranque se muestran hasta seis, el resto se resume en "+N").
+    assert.match(componente, /function proximaTienda\(bolsa: number\[\], total: number, evitar: number\)/);
+    assert.match(componente, /const bolsaAuspiciantesRef = useRef<number\[\]>\(\[\]\)/);
+    assert.match(componente, /proximaTienda\(bolsaAuspiciantesRef\.current/);
+    assert.match(componente, /slice\(0, 6\)/);
+    assert.match(componente, /\+N|\+\(auspiciantes \?\? \[\]\)\.length - 6/);
+    // El rato entre auspiciante y auspiciante cambia (75 a 105 segundos): no se siente como un reloj.
+    assert.match(componente, /auspicianteCadaMs \+ Math\.floor\(Math\.random\(\) \* 30000\) - 15000/);
+    // Los logos se piden por NUESTRA direccion: una imagen de otro dominio marca el canvas y el
+    // navegador prohibiria transmitirlo.
+    assert.match(componente, /`\/api\/live\/escudo\?url=\$\{encodeURIComponent\(tienda\.logo\)\}`/);
+
+    // Anotar un gol tambien confirma: el primer toque pregunta y el segundo suma, para que un roce en el
+    // bolsillo no cambie el resultado de un partido.
+    assert.match(componente, /const \[confirmarGol, setConfirmarGol\] = useState<"casa" \| "fuera" \| null>\(null\)/);
+    assert.match(componente, /if \(confirmarGol !== lado\) \{\s*\n\s*setConfirmarGol\(lado\);/);
+    assert.match(componente, /\{confirmarGol === "casa" \? "¿Confirmás el gol\?" : nombreCasa\}/);
+    assert.match(componente, /window\.setTimeout\(\(\) => setConfirmarGol\(null\), 4000\)/);
+    assert.match(read("app/transmitir/[id]/enviar.css"), /\.enviar__gol\.is-confirmando \{/);
+
+    // Y al girar el telefono, ademas de acomodar el cuadro, se pide pantalla completa y el video ocupa
+    // todo el ancho y todo el alto (antes quedaba con franjas y se veia chico).
+    assert.match(componente, /document\.documentElement\.requestFullscreen/);
+    assert.match(read("app/transmitir/[id]/enviar.css"), /\.enviar\.is-vivo \.enviar__video \{\s*\n\s*object-fit: cover;/);
+    // Y en horizontal el mando se acomoda de verdad: el marcador a un lado y los controles al otro,
+    // con la ayuda abajo (si la ayuda ocupa las dos columnas, empuja los controles a una tercera fila).
+    assert.match(estilos, /\.enviar__goles \{\s*\n\s*grid-column: 1;\s*\n\s*grid-row: 1;/);
+    assert.match(estilos, /\.enviar__barra--abajo \{\s*\n\s*grid-column: 2;\s*\n\s*grid-row: 1;/);
+
+    // Marketing DENTRO de la grabacion: el logo girando como una moneda (arriba a la derecha) y el
+    // bumper de marca cada 5 minutos.
+    assert.match(componente, /function dibujarLogoGirando\(/);
+    assert.match(componente, /Math\.abs\(Math\.cos\(vuelta\)\)/);
+    assert.match(componente, /\/assets\/logo-fulbito-transparente\.png/);
+    assert.match(componente, /const bumperCadaMs = 5 \* 60 \* 1000;/);
+    // El cartel se arma en tres columnas: cada nombre se achica para entrar en la suya, asi el
+    // resultado nunca se pisa con un nombre largo.
+    assert.match(componente, /const columna = \(cajaAncho - placaAncho - separacion \* 2 - 12\) \/ 2;/);
+    assert.match(componente, /lienzo\.fillText\(nombreIzq, centroIzqNombre, centroNombreY, anchoNombre\)/);
+    // En vertical el escudo va arriba del nombre: si van al lado, en un telefono parado el escudo se
+    // come el ancho y el nombre no se ve.
+    assert.match(componente, /const vertical = ancho < alto;/);
+    assert.match(componente, /const centroEscudoY = vertical \? y \+ cajaAlto \* 0\.31 : centro;/);
+
+    // Los escudos de los equipos, como en una transmision de liga. Y con un detalle importantisimo: se
+    // piden por NUESTRA direccion, porque dibujar una imagen de otro dominio marca el canvas y el
+    // navegador prohibiria transmitirlo.
+    assert.match(componente, /function dibujarEscudo\(/);
+    assert.match(componente, /`\/api\/live\/escudo\?url=\$\{encodeURIComponent\(badgeUrl\)\}`/);
+    const escudo = read("app/api/live/escudo/route.ts");
+    assert.match(escudo, /\\\.supabase\\\.co\$/);
+    assert.match(escudo, /\/storage\/v1\/object\/public\//);
+    assert.match(escudo, /Solo escudos del almacenamiento de Fulbito/);
+
+    // Y lo que pidio el dueno del canal: anotar los goles desde la misma pantalla, guardado en el partido.
+    assert.match(componente, /async function anotar\(lado: "casa" \| "fuera"\)/);
+    assert.match(componente, /\.from\("friendly_matches"\)/);
+    assert.match(componente, /\.update\(\{ home_score: casa, away_score: fuera \}\)/);
+    assert.match(componente, /async function deshacer\(\)/);
+    assert.match(estilos, /\.enviar__gol \{/);
+
+    // Camaras externas: se pueden listar y elegir. Es el camino para una camara de cancha que entra por
+    // HDMI a una capturadora, o para una camara USB.
+    assert.match(componente, /async function listarCamaras\(\)/);
+    assert.match(componente, /navigator\.mediaDevices\.enumerateDevices\(\)/);
+    assert.match(componente, /async function usarCamara\(restriccion: MediaTrackConstraints, id: string\)/);
+    assert.match(componente, /deviceId: \{ exact: evento\.target\.value \}/);
+    assert.match(estilos, /\.enviar__control--camara/);
+
+    // La pantalla de arranque tiene que tener pertenencia a la app: la pelota de Fulbito, el titulo
+    // "Transmitir partido", el nombre del canal y la tarjeta del partido con los escudos.
+    assert.match(componente, /className="enviar__pelota" src="\/assets\/logo-fulbito-transparente\.png"/);
+    assert.match(componente, />Transmitir partido</);
+    assert.match(componente, /<strong>Fulbito TV<\/strong>/);
+    assert.match(componente, /El canal del fútbol amateur/);
+    assert.match(componente, /className="enviar__carta"/);
+    assert.match(componente, /className="enviar__carta-vs">VS</);
+    assert.match(estilos, /\.enviar__pelota \{/);
+    assert.match(estilos, /\.enviar__carta-escudo \{/);
+  });
+
+  it("deja el mando a mano: el marcador y los controles juntos, abajo y del lado del pulgar", () => {
+    // Lo pidio el dueno del canal despues de ver una transmision de verdad: los botones de gol pisaban el
+    // marcador dibujado en el video y las etiquetas eran tan chicas que no se entendian. Ahora todo lo que
+    // se toca vive en un solo panel abajo: el resultado al medio, un boton ancho por equipo y los controles.
+    const componente = read("components/phone-broadcast.tsx");
+    assert.match(componente, /className="enviar__mando"/);
+    assert.match(componente, /className="enviar__tanteador"/);
+    assert.match(componente, /<b>\{marcador\.casa\}<\/b>/);
+    // El resultado se lee en el mando: no hace falta mirar el video para saber como va el partido.
+    assert.match(componente, /Tocá <b>\+<\/b> al lado del equipo que hizo el gol/);
+    // Y la ayuda se va sola con el primer gol: no queda tapando el video todo el partido.
+    assert.match(componente, /const \[pistaGol, setPistaGol\] = useState\(true\)/);
+    assert.match(componente, /setPistaGol\(false\)/);
+
+    // El boton de deshacer aparece y desaparece de verdad: con una referencia no alcanza, porque el
+    // dibujado no se vuelve a hacer cuando cambia y el boton quedaba escondido.
+    assert.match(componente, /const \[puedeDeshacer, setPuedeDeshacer\] = useState\(false\)/);
+    assert.match(componente, /disabled=\{!puedeDeshacer \|\| guardando\}/);
+    assert.doesNotMatch(componente, /historialRef\.current\.length > 0 \?/);
+
+    // Cortar de un solo toque dejaria el partido sin transmision por un roce: el primero pregunta, el
+    // segundo corta, y la pregunta se olvida a los 4 segundos.
+    assert.match(componente, /if \(!confirmarCorte\) \{\s*\n\s*setConfirmarCorte\(true\);/);
+    assert.match(componente, /\{confirmarCorte \? "¿Cortar ahora\?" : "Cortar"\}/);
+    assert.match(componente, /window\.setTimeout\(\(\) => setConfirmarCorte\(false\), 4000\)/);
+
+    // Los nombres de las camaras vienen en idioma de navegador ("camera 1, facing front"): se traducen.
+    assert.match(componente, /function nombreDeCamara\(/);
+    assert.match(componente, /return "Cámara frontal"/);
+    assert.match(componente, /return "Cámara trasera"/);
+
+    // Pantalla completa con el dibujo solo y del lado izquierdo, para no tapar el logo de Fulbito que va
+    // dibujado arriba a la derecha del video.
+    assert.match(componente, /className="enviar__icono"/);
+    assert.match(componente, /<Maximize2 aria-hidden="true" size=\{20\} \/>/);
+    assert.match(componente, /className="enviar__chapa"/);
+
+    const estilos = read("app/transmitir/[id]/enviar.css");
+    assert.match(estilos, /\.enviar__mando \{/);
+    // Los botones respetan la barra del telefono: sin esto, el gesto de abajo se come el boton de cortar.
+    assert.match(estilos, /padding: 12px 12px max\(12px, env\(safe-area-inset-bottom\)\);/);
+    assert.match(estilos, /\.enviar__tanteador b \{/);
+    assert.match(estilos, /\.enviar__control--cortar\.is-confirmando \{/);
+    // Acercar, con el mismo idioma visual del resto (el control de fabrica viene azul y ajeno).
+    assert.match(estilos, /::-webkit-slider-thumb \{/);
+    // En horizontal el mando se parte en dos columnas: come menos alto y queda mas video a la vista.
+    assert.match(estilos, /\.enviar__mando \{\s*\n\s*grid-template-columns: minmax\(0, 1\.2fr\) minmax\(0, 1fr\);/);
+  });
+
+  it("el audio llega al canal: el puente convierte la voz a AAC antes de reenviarla", () => {
+    // El navegador manda el sonido en Opus (lo que usan las videollamadas) y RTMP solo lleva AAC: el
+    // reenvio nativo copiaba el Opus y el canal salia MUDO. Ahora el puente pasa por ffmpeg, que COPIA
+    // la imagen (sin perder calidad) y convierte el sonido a AAC.
+    const instalador = read("puente/instalar.sh");
+    assert.match(instalador, /runOnReady/);
+    assert.match(instalador, /-c:v copy -c:a aac/);
+    assert.match(instalador, /runOnReadyRestart: yes/);
+    // Ojo con el formato de la clave: ffmpeg la quiere con barra y el reenvio nativo con almohadilla.
+    assert.match(instalador, /DESTINO_PUENTE="\$DESTINO"/);
+  });
+
+  it("el puente no entrega la direccion ni la clave sin permiso", () => {
+    // El candado vive en el servidor: la pagina y la ruta piden el puente recien cuando la persona
+    // aprieta el boton, y las credenciales no quedan escritas en el HTML ni en el JavaScript publico.
+    const ruta = read("app/api/live/puente/whip/route.ts");
+    assert.match(ruta, /if \(!auth\?\.user\)/);
+    assert.match(ruta, /canCreateLiveStream\(/);
+    assert.match(ruta, /if \(!permiso\.allowed\)/);
+    assert.match(ruta, /process\.env\.PUENTE_WHIP_URL/);
+    assert.match(ruta, /process\.env\.PUENTE_CLAVE/);
+
+    const pagina = read("app/transmitir/[id]/page.tsx");
+    assert.match(pagina, /canCreateLiveStream\({/);
+    assert.match(pagina, /return <Aviso texto={permiso\.reason} \/>/);
+
+    // El apreton de manos va a una ruta NUESTRA: las credenciales del puente no llegan al navegador,
+    // y por eso el puente no necesita certificado (el telefono habla con una direccion segura).
+    const apreton = read("app/api/live/puente/whip/route.ts");
+    assert.match(apreton, /canCreateLiveStream\(/);
+    assert.match(apreton, /Authorization: `Basic \$\{Buffer\.from/);
+    assert.match(apreton, /process\.env\.PUENTE_WHIP_URL/);
+    assert.match(read("components/phone-broadcast.tsx"), /\/api\/live\/puente\/whip\?matchId=/);
+
+    // Y tiene que haber una forma de LLEGAR a esa pantalla desde el partido: sin este boton, nadie la
+    // encuentra (la direccion sola no se la sabe nadie).
+    const detalle = read("components/friendly-match-detail.tsx");
+    // El boton de Kick ahora ES la pantalla nueva: toca y sale al aire desde el telefono, sin copiar
+    // nada. Los datos para OBS se sacaron de la vista (quedaron solo en el API).
+    assert.match(detalle, /irATransmitir\("kick"\)/);
+    assert.doesNotMatch(detalle, /¿Usás OBS o Streamlabs\?/);
+  });
+
   it("la tabla del token no la puede leer ninguna sesion de usuario", () => {
     const migracion = read("supabase/migrations/20260921180000_live_stream_credentials.sql");
     assert.match(migracion, /enable row level security/);

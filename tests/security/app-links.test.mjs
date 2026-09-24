@@ -27,7 +27,10 @@ describe("abrir los paneles externos: la app si esta, la web si no", () => {
   it("le pide la app comun de YouTube, que es la que casi todos tienen", () => {
     const detalle = read("components/friendly-match-detail.tsx");
     assert.match(detalle, /const youtubeAppAndroid = "com\.google\.android\.youtube";/);
-    assert.match(detalle, /openBroadcastDashboard\(fulbitoLiveWatchUrl, "YouTube", youtubeAppAndroid\)/);
+    // El boton de TRANSMITIR en YouTube ya no abre el panel de Studio: sale por el mismo camino que Kick
+    // (la pantalla que transmite desde el telefono). El enlace a la app queda para VER el partido.
+    assert.match(detalle, /window\.location\.assign\(`\/transmitir\/\$\{match\.id\}`\)/);
+    assert.match(detalle, /const youtubeAppAndroid = "com\.google\.android\.youtube";/);
     assert.match(detalle, /buildAndroidAppIntentUrl\(url, appAndroid\)/);
     // La app comun NO reconoce el panel de Studio (y `youtube.com/studio` lo toma como un canal
     // llamado "studio"), asi que el boton no apunta al panel. Se vigila el codigo, no los

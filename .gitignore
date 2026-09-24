@@ -28,3 +28,6 @@ qa-*.jpg
 capturas-movil/
 
 .vercel
+
+# Motor del recorte de fondo: se copia solo en la compilacion (scripts/copiar-mediapipe-wasm.mjs)
+public/mediapipe/

@@ -11,6 +11,14 @@ export type PublicProfessor = {
   slug?: string | null;
   name: string;
   neighborhood: string;
+  /**
+   * Que es: un profe particular, un club o una escuelita.
+   *
+   * Es opcional a proposito: las fichas viejas (y cualquier consulta que no lo pida) siguen
+   * funcionando, y el que no lo tenga se trata como `profe`, que es lo que era el directorio cuando
+   * nacio. Con este dato se puede ofrecer "solamente profes" sin adivinar por el nombre.
+   */
+  kind?: string | null;
   disciplines: string[] | null;
   bio: string | null;
   phone: string | null;
@@ -43,6 +51,36 @@ const disciplineLabels: Record<string, string> = {
 };
 
 export const disciplineOptions = Object.keys(disciplineLabels);
+
+/**
+ * Que se ofrece: lo elige quien se anota y es lo unico que despues permite separar "solamente
+ * profes". `profe` es el valor por defecto de la base, asi que una ficha sin dato se lee como profe.
+ */
+export const professorKindLabels: Record<string, string> = {
+  profe: "Profe",
+  club: "Club",
+  escuela: "Escuela",
+  // La federacion se suma a los tres tipos: es una puerta mas del menu, no una categoria aparte.
+  federacion: "Federacion"
+};
+
+/** Los plurales, que es como se leen los filtros ("Solo clubes", "Escuelas"). */
+export const professorKindPlural: Record<string, string> = {
+  profe: "Profe",
+  club: "Clubes",
+  escuela: "Escuelas",
+  federacion: "Federaciones"
+};
+
+export function professorKindLabel(value?: string | null) {
+  return professorKindLabels[value ?? "profe"] ?? professorKindLabels.profe;
+}
+
+/** La insignia que se ve en la tarjeta: club y escuela se muestran, profe no (es la mayoria y no aporta). */
+export function professorKindBadge(value?: string | null) {
+  const limpio = (value ?? "profe").toLowerCase();
+  return limpio === "profe" ? null : professorKindLabels[limpio] ?? null;
+}
 
 export function disciplineLabel(value: string) {
   return disciplineLabels[value] ?? value;
@@ -86,7 +124,63 @@ export function professorsWithLocation<T extends Pick<PublicProfessor, "latitude
   );
 }
 
-/** Enlace de WhatsApp con el mensaje ya escrito, para no dejar al que consulta en un chat vacio. */
+export type ProfessorsOrigin = { latitude: number; longitude: number };
+
+/**
+ * Distancia en kilometros entre dos puntos (haversine).
+ *
+ * Va aca y no en la pantalla porque es una cuenta y no una vista: asi se puede probar sola, y el
+ * dia que haya un mapa de verdad con "cuanto falta" se reusa el mismo numero.
+ */
+export function distanceKm(a: ProfessorsOrigin, b: ProfessorsOrigin) {
+  const radio = 6371;
+  const aRadianes = (grados: number) => (grados * Math.PI) / 180;
+  const dLat = aRadianes(b.latitude - a.latitude);
+  const dLon = aRadianes(b.longitude - a.longitude);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(aRadianes(a.latitude)) * Math.cos(aRadianes(b.latitude)) * Math.sin(dLon / 2) ** 2;
+  return 2 * radio * Math.asin(Math.sqrt(h));
+}
+
+/**
+ * La distancia como la dice una persona: "a 800 m" o "a 3,2 km".
+ *
+ * El decimal solo aparece cuando aporta: a 3,2 km importa, a 30 km no. Los que estan a mas de
+ * 100 km se redondean a la decena, que es lo que hace que el numero sea legible de un vistazo.
+ */
+export function distanceLabel(km: number) {
+  if (km < 1) return `a ${Math.max(50, Math.round((km * 1000) / 50) * 50)} m`;
+  if (km < 10) return `a ${km.toFixed(1).replace(".", ",")} km`;
+  if (km < 100) return `a ${Math.round(km)} km`;
+  return `a ${Math.round(km / 10) * 10} km`;
+}
+
+/**
+ * Los profes ordenados del mas cerca al mas lejos, con la distancia ya calculada.
+ *
+ * Ojo con lo que NO hace: no filtra a nadie. Un profe sin ubicacion sigue apareciendo, solo que al
+ * final y sin distancia — esconderlo seria castigar al que no cargo el mapa, y el que busca prefiere
+ * ver de mas que quedarse sin opciones.
+ */
+export function professorsByDistance<T extends PublicProfessor>(professors: T[], origin: ProfessorsOrigin) {
+  return professors
+    .map((professor) => ({
+      professor,
+      km:
+        typeof professor.latitude === "number" && typeof professor.longitude === "number"
+          ? distanceKm(origin, { latitude: professor.latitude, longitude: professor.longitude })
+          : null
+    }))
+    .sort((a, b) => {
+      if (a.km === null) return 1;
+      if (b.km === null) return -1;
+      return a.km - b.km;
+    });
+}
+
+/**
+ * Enlace de WhatsApp con el mensaje ya escrito, para no dejar al que consulta en un chat vacio. */
 export function professorWhatsAppLink(phone: string | null, professorName: string) {
   const digits = (phone ?? "").replace(/\D/g, "");
   if (!digits) return null;

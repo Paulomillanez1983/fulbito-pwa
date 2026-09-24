@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { BadgeCheck, Ban, CheckCircle2, Clock3, GraduationCap, MapPin, MessageCircle, RotateCcw } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { BadgeCheck, Ban, CheckCircle2, Clock3, GraduationCap, MapPin, Megaphone, MessageCircle, RotateCcw } from "lucide-react";
 import { AdminListControls, matchesAdminQuery, useAdminPager } from "@/components/admin-list-controls";
 import { formatAdminDate } from "@/lib/admin-venues";
 import type { AdminProfile } from "@/lib/admin-venues";
@@ -133,6 +133,35 @@ export function AdminProfessorsPanel({
     { id: "all", label: "Todos", count: counts.all }
   ];
 
+  /**
+   * El aviso para traer profes nuevos.
+   *
+   * El enlace se arma con el origen real de la pantalla y no con una direccion fija: el admin puede
+   * estar entrando por el dominio nuevo o por el de Vercel, y el aviso tiene que apuntar a la
+   * direccion que efectivamente responde. El texto que se manda dice exactamente lo mismo que la
+   * tarjeta; si dijeran cosas distintas, el que recibe desconfia antes de abrir.
+   */
+  const promoMensaje =
+    "¿Sos profe? Sumate a Fulbito y publicá tu perfil gratis. Que te encuentren los equipos del barrio:";
+  const [promoHref, setPromoHref] = useState("/app?promo=profes&start=professors");
+  const [promoNotice, setPromoNotice] = useState("");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setPromoHref(`${window.location.origin}/app?promo=profes&start=professors`);
+  }, []);
+
+  const promoWhatsApp = `https://wa.me/?text=${encodeURIComponent(`${promoMensaje} ${promoHref}`)}`;
+
+  async function copiarPromo() {
+    try {
+      await navigator.clipboard.writeText(promoHref);
+      setPromoNotice("Enlace copiado.");
+    } catch {
+      setPromoNotice("No lo pudimos copiar solo: seleccionalo y copialo a mano.");
+    }
+  }
+
   return (
     <main className="admin-shell">
       <header className="admin-topbar">
@@ -152,6 +181,31 @@ export function AdminProfessorsPanel({
         <article><strong>{counts.verified}</strong><small>Publicados</small></article>
         <article><strong>{counts.suspended}</strong><small>Suspendidos</small></article>
         <article><strong>{proOwners.size}</strong><small>Con Professor Pro</small></article>
+      </section>
+
+      {/* La herramienta para traer profes nuevos. Va arriba y a la vista porque el admin es el unico
+          que puede repartir el aviso: el profe no se entera del directorio por si solo. */}
+      <section aria-label="Promocionar entre profes" className="admin-promo">
+        <div className="admin-promo__texto">
+          <span><Megaphone size={15} />Traer profes</span>
+          <strong>Compartí el aviso del directorio</strong>
+          <p>El enlace abre el directorio y al mandarlo por WhatsApp muestra la tarjeta con el escudo. Publicar el perfil es gratis.</p>
+        </div>
+        <img alt="Vista previa del aviso para profes" className="admin-promo__vista" height={630} src="/og/profes.jpg" width={1200} />
+        <div className="admin-promo__acciones">
+          <input
+            aria-label="Enlace para promocionar entre profes"
+            className="admin-promo__enlace"
+            onFocus={(event) => event.currentTarget.select()}
+            readOnly
+            value={promoHref}
+          />
+          <button onClick={() => void copiarPromo()} type="button">Copiar enlace</button>
+          <a href={promoWhatsApp} rel="noopener noreferrer" target="_blank">
+            <MessageCircle size={15} />Mandar por WhatsApp
+          </a>
+        </div>
+        {promoNotice ? <p className="admin-notice">{promoNotice}</p> : null}
       </section>
 
       <nav className="admin-professor-filters" aria-label="Filtrar profesores">

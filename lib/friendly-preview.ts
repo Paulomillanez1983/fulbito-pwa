@@ -175,7 +175,8 @@ export const getFriendlyPreview = cache(async (rawCode: string): Promise<Friendl
   const backgroundImageUrl = firstText(venueImage(homeVenue), homeImageUrl, awayImageUrl, defaultSocialImageUrl);
   const zoneLabel = homeTeam.neighborhood ? ` de ${homeTeam.neighborhood}` : "";
   const venueLabel = matchVenue ? ` en ${matchVenue.name}` : " con cancha a confirmar";
-  const fieldLabel = match.field_mode.replace("v", "vs");
+  // Misma notacion que el resto de la app: "5 vs 5", no "5vs5".
+  const fieldLabel = match.field_mode.replace("v", " vs ");
   const scoreLabel = match.status === "final" && match.home_score !== null && match.away_score !== null
     ? `${match.home_score} - ${match.away_score}`
     : "";

@@ -571,14 +571,20 @@ describe("tienda: la foto se guarda en la medida justa", () => {
   });
 
   it("cuando la foto no se puede subir, el mensaje dice que hacer", () => {
-    // Sin esto, el vendedor ve "no funciona" y no tiene forma de saber que su foto es
-    // HEIC ni como conseguir una que sirva. Los mensajes viven ahora en `lib/photo-upload.ts`
-    // junto con la subida: los usan la tienda y el perfil del profesor por igual.
+    // El HEIC ya se convierte solo antes de llegar aca (ver `lib/heic.ts`), asi que este
+    // mensaje cubre lo que quede: un archivo que el navegador no puede leer por ninguna via.
+    // Sin esto el vendedor ve "no funciona" y no tiene forma de saber que paso. Los mensajes
+    // viven en `lib/photo-upload.ts` junto con la subida: los usan la tienda y el perfil del
+    // profesor por igual.
     const uploader = read("lib/photo-upload.ts");
-    assert.match(uploader, /Pasa con las fotos HEIC de iPhone abiertas desde Android/);
-    assert.match(uploader, /Mandatela por WhatsApp y subi la que te llega \(ya viene en JPG\)/);
+    assert.match(uploader, /Probala de nuevo y, si vuelve a pasar, mandala por WhatsApp y subi la que te llega/);
+    // Los datos REALES del archivo (nombre, peso y tipo) van en el mensaje. Sin eso no hay
+    // forma de saber que llego: un tipo vacio fue la pista que costo encontrar el HEIC.
+    assert.match(uploader, /sin nombre/);
+    assert.match(uploader, /Math\.round\(file\.size \/ 1024\)\} KB/);
+    assert.match(uploader, /\$\{file\.type \?/);
     // El detalle tecnico va entre corchetes para poder diagnosticar sin adivinar.
-    assert.match(uploader, /\[\$\{detail\.slice\(0, 80\)\}\]/);
+    assert.match(uploader, /\[\$\{detalle\.slice\(0, 80\)\}\]/);
     assert.match(uploader, /El espacio de fotos no acepto la subida de tu usuario/);
   });
 });
@@ -610,8 +616,11 @@ describe("tienda: una publicacion no se pierde por la foto", () => {
     // de entender por que. Ahora hay un plan B que convierte con canvas a WebP con la
     // medida de la tarjeta, asi que SIEMPRE termina en una imagen chica y visible.
     const uploader = read("lib/photo-upload.ts");
-    assert.match(uploader, /upload = await optimizeImageForUpload\(file, preset, null\);/);
-    assert.match(uploader, /const converted = await convertPhotoWithCanvas\(\{ background, fallbackName, file, size \}\);/);
+    // Antes de optimizar se pasa por el puente de HEIC: lo que el navegador no puede leer
+    // (medido en Android) se convierte primero. Para el resto de formatos vuelve intacto.
+    assert.match(uploader, /const origen = await prepararFotoParaSubir\(file\);/);
+    assert.match(uploader, /upload = await optimizeImageForUpload\(origen, preset, null\);/);
+    assert.match(uploader, /const converted = await convertPhotoWithCanvas\(\{ background, fallbackName, file: origen, size \}\);/);
     assert.match(uploader, /canvas\.toBlob\(resolve, "image\/webp", 0\.74\)/);
     assert.match(uploader, /canvas\.width = size\.width;/);
     // Las medidas salen del preset y de `imageSizes`, para que el logo de la tienda y la foto
@@ -620,8 +629,9 @@ describe("tienda: una publicacion no se pierde por la foto", () => {
     assert.match(actions, /store_product: \{ height: 600, width: 800 \}/);
     // Se sube lo que quedo en `upload`: el optimizado o el convertido, nunca el original.
     assert.match(uploader, /\.upload\(path, upload, \{/);
-    // Y si el navegador no puede ni mostrarla, ahi si no hay nada que hacer: se avisa.
-    assert.match(uploader, /Pasa con las fotos HEIC de iPhone abiertas desde Android/);
+    // Y si el navegador no puede ni mostrarla, ahi si no hay nada que hacer: se avisa, con los
+    // datos reales del archivo para poder diagnosticarlo.
+    assert.match(uploader, /Probala de nuevo y, si vuelve a pasar, mandala por WhatsApp y subi la que te llega/);
     assert.match(uploader, /if \(!converted\) \{/);
   });
 
@@ -701,7 +711,7 @@ describe("tienda: fotos de producto", () => {
     // Una foto de celular sin tocar son 4 MB, y el bucket gratis tiene 1 GB: sin
     // optimizar, veinte productos llenan el espacio.
     assert.match(read("lib/image-optimizer.ts"), /store_product: \{/);
-    assert.match(read("lib/photo-upload.ts"), /optimizeImageForUpload\(file, preset, null\)/);
+    assert.match(read("lib/photo-upload.ts"), /optimizeImageForUpload\(origen, preset, null\)/);
     assert.match(actions, /preset: kind,/);
   });
 

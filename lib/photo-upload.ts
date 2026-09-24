@@ -1,5 +1,6 @@
 "use client";
 
+import { prepararFotoParaSubir } from "@/lib/heic";
 import { optimizeImageForUpload } from "@/lib/image-optimizer";
 import type { UploadImagePreset } from "@/lib/image-optimizer";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
@@ -111,17 +112,33 @@ export async function uploadPhoto({
 }) {
   const supabase = createSupabaseBrowserClient();
 
-  let upload = file;
+  /*
+    Un HEIC no lo puede leer el navegador: se midio en el S23 FE y Chrome no lo decodifica por
+    ninguna de las dos vias. Se pasa a WebP antes de optimizar. Para cualquier otro formato el
+    archivo vuelve intacto, asi que esto no le cuesta nada a quien sube un JPG.
+  */
+  const origen = await prepararFotoParaSubir(file);
+
+  let upload = origen;
   try {
-    upload = await optimizeImageForUpload(file, preset, null);
+    upload = await optimizeImageForUpload(origen, preset, null);
   } catch (optimizeError) {
-    const converted = await convertPhotoWithCanvas({ background, fallbackName, file, size });
+    const converted = await convertPhotoWithCanvas({ background, fallbackName, file: origen, size });
     if (!converted) {
-      // Caso real: foto HEIC de iPhone abierta desde un Android. El navegador no la puede NI
-      // MOSTRAR, asi que subirla daria una imagen rota para casi todos. Se explica como
-      // conseguir una que si sirva, en vez de guardar algo que no se va a ver.
-      const detail = optimizeError instanceof Error ? optimizeError.message : "";
-      throw new Error(`No pudimos leer esa foto${file.type ? ` (${file.type})` : ""}. Pasa con las fotos HEIC de iPhone abiertas desde Android. Mandatela por WhatsApp y subi la que te llega (ya viene en JPG), o cambiala a JPG en el telefono.${detail ? ` [${detail.slice(0, 80)}]` : ""}`);
+      /*
+        Ultimo recurso: ninguna de las dos vias pudo leer el archivo.
+
+        El HEIC ya se convierte ANTES de llegar aca, asi que este mensaje aparece por otra cosa. Se
+        incluyen los datos reales del archivo -- nombre, peso y tipo -- para poder diagnosticarlo
+        sin adivinar: un tipo vacio fue justamente la pista que costo encontrar este problema la
+        primera vez que aparecio.
+      */
+      const detalle = optimizeError instanceof Error ? optimizeError.message : "";
+      throw new Error(
+        `No pudimos leer esa foto (${file.name || "sin nombre"}, ${Math.round(file.size / 1024)} KB${file.type ? `, ${file.type}` : ""}). ` +
+        "Probala de nuevo y, si vuelve a pasar, mandala por WhatsApp y subi la que te llega: llega en un formato que si se puede leer." +
+        `${detalle ? ` [${detalle.slice(0, 80)}]` : ""}`
+      );
     }
     upload = converted;
   }
