@@ -43443,18 +43443,16 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   background: rgba(241, 199, 91, .05);
 }
 
-/* La placa del profe, como respaldo de la tarjeta que la ofrece. */
-.professors-publicidad__fondo {
-  position: absolute;
-  inset: -20px;
-  background-position: center 22%;
-  background-size: cover;
-  background-repeat: no-repeat;
-  /* Con blur(9px) y .38 no se veia NADA: medido en el DOM daba "presente", pero en la pantalla el
-     fondo era indistinguible de una tarjeta lisa. De poco sirve un respaldo que no se ve. Ahora el
-     desenfoque es el justo para que se reconozca la foto sin ensuciar el texto. */
-  filter: blur(2px);
-  opacity: .6;
+/* La tarjeta que arma la vista previa del enlace, ENTERA.
+   Va como imagen y no como fondo: con `cover` el recorte mostraba un pedazo cualquiera y no se
+   reconocia nada. `height: auto` mantiene la proporcion, que es lo que garantiza que entre completa. */
+.professors-publicidad__vista {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  border: 1px solid rgba(241, 199, 91, .22);
+  background: rgba(9, 11, 16, .35);
 }
 
 /* El contenido va POR ENCIMA del respaldo: el span es hermano anterior y, sin esto, quedaria tapado

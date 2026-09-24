@@ -883,24 +883,26 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
         {professor.slug ? (
           <section className="professors-publicidad">
             {/*
-              EL FONDO ES SU PROPIA PLACA.
+              SE VE LA MISMA TARJETA QUE SE ENVIA POR WHATSAPP, Y ENTERA.
 
-              Lo que se comparte es la placa, y hasta ahora la placa era invisible: habia que bajarla
-              y abrirla en otro lado para saber que se estaba promocionando. Con el fondo, el profe ve
-              de que se trata antes de tocar el boton.
+              Lo que se comparte es la tarjeta que arma la vista previa del enlace, y hasta ahora era
+              invisible desde la app: habia que bajarla y abrirla en otro lado para saber que se
+              estaba promocionando.
 
-              Va DESENFOCADA y con un velo oscuro encima, y no de adorno: la placa es clara (la foto
-              del profe ocupa el centro) y el texto de esta tarjeta tambien es claro. Sin el
-              desenfoque y el velo, el parrafo se leeria sobre una cara y con la mitad del contraste.
+              VA COMO IMAGEN Y NO COMO FONDO. La tarjeta es apaisada (1200x630) y esta caja es ancha y
+              baja: un fondo con `cover` la recortaba y mostraba un pedazo cualquiera —el medio de la
+              cara, por ejemplo—, que no deja reconocer nada. Como imagen entra entera, y esa es la
+              unica forma de saber que se esta compartiendo.
 
-              `inset` negativo para que el borde del desenfoque no se vea como un marco claro.
+              Es la de la vista previa (`opengraph-image`) y no la placa para el estado
+              (`tarjeta-estado`), porque es exactamente la que va a ver quien reciba el enlace.
             */}
-            <span
-              aria-hidden="true"
-              className="professors-publicidad__fondo"
-              style={{
-                backgroundImage: `linear-gradient(rgba(9, 11, 16, .12), rgba(9, 11, 16, .6)), url("/p/${professor.slug}/tarjeta-estado")`
-              }}
+            <img
+              alt="Así se ve tu ficha cuando la compartís por WhatsApp"
+              className="professors-publicidad__vista"
+              height={630}
+              src={`/p/${professor.slug}/opengraph-image`}
+              width={1200}
             />
             <div className="professors-publicidad__texto">
               <strong>Tu publicidad</strong>
