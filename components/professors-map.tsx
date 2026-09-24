@@ -3,9 +3,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { MapPinned } from "lucide-react";
-import { PROFESSOR_ICON_SVG } from "@/lib/professor-icon";
+import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 import type { PublicProfessor } from "@/lib/professors";
-import { disciplineLabel, distanceKm, professorInitials, professorPhotoUrl, professorsWithLocation } from "@/lib/professors";
+import {
+  RADIO_LISTA_KM,
+  RADIO_MAPA_KM,
+  disciplineLabel,
+  distanceKm,
+  professorInitials,
+  professorPhotoUrl,
+  professorWhatsAppLink,
+  professorsWithLocation
+} from "@/lib/professors";
+import { PROFESSOR_ICON_SVG } from "@/lib/professor-icon";
 
 /**
  * Mapa de profesores.
@@ -13,51 +23,114 @@ import { disciplineLabel, distanceKm, professorInitials, professorPhotoUrl, prof
  * El alta pedia la ubicacion "para aparecer en el mapa" y despues ese mapa no existia: el
  * profesor marcaba donde daba las clases y no habia donde verlo. Este es ese mapa.
  *
- * El marcador es un birrete y no un pin generico: en el mismo mapa del barrio conviven sedes y
- * profesores, y lo que se busca de un vistazo es quien ENSENA, no donde se juega. Ademas, si el
- * profesor subio su foto, la foto va adentro del marcador: se reconoce antes al profe que al
- * barrio.
+ * TRES CAMBIOS DE FONDO respecto de la version anterior:
  *
- * El marco (borde, alto y encabezado) reusa los estilos del mapa de sedes: es el mismo control,
- * y tener dos seria mantener dos veces lo mismo.
+ * 1. LOS MOSAICOS SON LIBRES. Antes se consumia el basemap de CARTO sin API key y con la
+ *    atribucion apagada, que son las dos cosas que sus terminos prohiben. Ahora el estilo sale de
+ *    OpenFreeMap (datos de OpenStreetMap), que es gratis, no pide key, no tiene tope de vistas y
+ *    permite uso comercial. La atribucion queda a la vista: es la condicion del servicio.
+ *
+ * 2. LOS PROFES SON UNA CAPA, NO MIL MARCadores. Antes habia un nodo del navegador por persona
+ *    (un `document.createElement` con foto, birrete y popup cada uno). Con 300 andaba; con 3.000
+ *    el telefono se caia. Ahora todos los profes van en UNA fuente GeoJSON agrupada por MapLibre:
+ *    MapLibre decide cuantos chinches dibujar segun el zoom, y cuando hay muchos junta varios en
+ *    un circulo con el numero. Es la diferencia entre "aguanta el barrio" y "aguanta la provincia".
+ *
+ * 3. EL MAPA SE PUEDE USAR. Antes estaba clavado a proposito (sin arrastre, sin zoom). Para
+ *    buscar en serio hay que poder moverse, asi que se habilito.
+ *
+ * Lo que NO cambio: el marcador propio sigue siendo un nodo del navegador (hay uno solo, el de
+ * "tu ubicacion", y no vale la pena meterlo en la capa), el mapa nunca desaparece aunque no haya
+ * nadie publicado, y si MapLibre no carga se dibuja el plan B con los nombres.
  */
 
-// El dibujo del birrete vive en `lib/professor-icon.ts`: es el mismo en la pestaña, en el mapa y
-// en el aviso para profes, y tenerlo suelto aca era la forma de que se desincronicen.
+/** Donde se centra el mapa cuando no hay nigun profe y nadie dio su ubicacion. */
+const CENTRO_POR_DEFECTO = { latitude: -34.6037, longitude: -58.3816 };
 
 /**
- * Donde se centra el mapa cuando no hay ningun profe y nadie dio su ubicacion.
+ * El estilo del mapa, servido por nosotros.
  *
- * Existe para que el mapa NUNCA desaparezca. Antes, con el directorio vacio, el mapa no se dibujaba
- * y la pantalla quedaba como una pila de cajas de texto: el que entra concluye que esta roto. Un
- * mapa en el barrio, aunque todavia no tenga chinches, dice de que se trata esta pantalla mejor que
- * cualquier parrafo. Buenos Aires es el punto de partida del circuito barrial; cuando haya profes
- * publicados, manda el primero de ellos y este valor deja de usarse.
+ * No se apunta directo a OpenFreeMap porque su estilo publico trae los puntos de interes de
+ * OpenStreetMap (restaurantes, bancos, kioscos) y este mapa es de nuestro rubro. La ruta propia
+ * pide el estilo al origen, le saca esas capas y lo sirve; ver `app/api/map-style/route.ts`.
  */
-const CENTRO_POR_DEFECTO = { latitude: -34.6037, longitude: -58.3816 };
+const ESTILO = "/api/map-style";
+
+const FUENTE = ["Noto Sans Regular"];
+const FUENTE_FUERTE = ["Noto Sans Bold"];
+
+/** Credito obligatorio de OpenFreeMap, OpenMapTiles y OpenStreetMap. No se puede sacar. */
+export const ATRIBUCION_MAPA = "OpenFreeMap · © OpenMapTiles · Datos © OpenStreetMap contributors";
+
+const RADIO_TIERRA_KM = 6371;
+
+const COLECCION_VACIA = { type: "FeatureCollection" as const, features: [] as unknown[] };
+
+export type PuntoReferencia = {
+  id: string;
+  name: string;
+  kind: string;
+  latitude: number;
+  longitude: number;
+};
+
+/**
+ * Un circulo de verdad sobre la esfera, no un circulo dibujado en pantalla.
+ *
+ * La diferencia importa: un circulo en pantalla se deforma al hacer zoom y no representa los
+ * kilometros que dice representar. Este se calcula con la formula de destino (rumbo y distancia
+ * sobre la Tierra) y por eso el borde cae donde tiene que caer en cualquier zoom.
+ */
+function anilloKm(centro: { latitude: number; longitude: number }, radioKm: number, pasos = 72) {
+  const anillo: Array<[number, number]> = [];
+  const latRad = (centro.latitude * Math.PI) / 180;
+  const lngRad = (centro.longitude * Math.PI) / 180;
+  const angular = radioKm / RADIO_TIERRA_KM;
+
+  for (let i = 0; i <= pasos; i += 1) {
+    const rumbo = (i / pasos) * Math.PI * 2;
+    const lat = Math.asin(
+      Math.sin(latRad) * Math.cos(angular) + Math.cos(latRad) * Math.sin(angular) * Math.cos(rumbo)
+    );
+    const lng = lngRad + Math.atan2(
+      Math.sin(rumbo) * Math.sin(angular) * Math.cos(latRad),
+      Math.cos(angular) - Math.sin(latRad) * Math.sin(lat)
+    );
+    anillo.push([(lng * 180) / Math.PI, (lat * 180) / Math.PI]);
+  }
+
+  return anillo;
+}
 
 export function ProfessorsMap({
   professors,
   userLocation,
-  zonaKm = null
+  foco,
+  zonaKm = RADIO_MAPA_KM,
+  radioListaKm = RADIO_LISTA_KM,
+  referencias = []
 }: {
   professors: PublicProfessor[];
   userLocation?: { latitude: number; longitude: number } | null;
   /**
-   * Radio de "tu zona" en kilometros. Solo se usa si ademas hay ubicacion.
-   *
-   * Cuando viene, el mapa deja de mostrar el pais entero y pasa a mostrar lo que hay cerca de quien
-   * esta buscando: se centra en su ubicacion, se acerca, y los profes que quedan lejos no se
-   * dibujan. Antes el mapa elegia el centro solo (el primer profe de la lista), asi que pedir
-   * "cerca mio" no cambiaba nada de lo que se veia.
+   * El punto que el mapa tiene que mostrar cuando NO hay ubicacion de quien mira: la pagina
+   * publica de un profe abre mirando donde da las clases, no mirando una ciudad por defecto.
    */
+  foco?: { latitude: number; longitude: number } | null;
+  /** Radio del mapa: hasta aca se dibuja. */
   zonaKm?: number | null;
+  /** Radio de la lista de abajo. */
+  radioListaKm?: number | null;
+  /** Instituciones de OpenStreetMap, solo para ubicarse. No son fichas de Fulbito. */
+  referencias?: PuntoReferencia[];
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<{ remove: () => void } | null>(null);
+  const mapRef = useRef<MapLibreMap | null>(null);
+  const marcadorPropioRef = useRef<{ remove: () => void } | null>(null);
   const [mapUnavailable, setMapUnavailable] = useState(false);
+  const [listo, setListo] = useState(false);
 
-  const points = useMemo(
+  const puntos = useMemo(
     () =>
       professorsWithLocation(professors).map((professor) => ({
         coordinates: [professor.longitude, professor.latitude] as [number, number],
@@ -67,27 +140,63 @@ export function ProfessorsMap({
   );
 
   /**
-   * Los que caen dentro de "tu zona".
+   * Los que caen dentro del radio del mapa.
    *
-   * Si no queda ninguno adentro del radio no se deja el mapa pelado: se muestran todos otra vez y el
-   * encabezado lo dice. Un mapa sin marcadores despues de tocar "Cerca mio" parece una app rota, y
-   * justo en ese momento lo que hace falta es lo contrario: ver que hay, aunque este lejos.
+   * Si no queda ninguno adentro se muestran todos y el encabezado lo dice. Un mapa sin marcadores
+   * despues de pedir cercania parece una app rota, y justo en ese momento hace falta lo contrario:
+   * ver que hay, aunque este lejos.
    */
   const enZona = useMemo(() => {
     if (!userLocation || !zonaKm) return null;
-    return points.filter(
-      (point) =>
-        distanceKm(userLocation, { latitude: point.professor.latitude, longitude: point.professor.longitude }) <= zonaKm
+    return puntos.filter(
+      (point) => distanceKm(userLocation, { latitude: point.professor.latitude, longitude: point.professor.longitude }) <= zonaKm
     );
-  }, [points, userLocation, zonaKm]);
+  }, [puntos, userLocation, zonaKm]);
 
-  const visibles = enZona && enZona.length ? enZona : points;
+  const visibles = enZona && enZona.length ? enZona : puntos;
   const ampliado = enZona !== null && enZona.length === 0;
 
+  /**
+   * Una sola coleccion para todos los profes, ya agrupados por MapLibre.
+   *
+   * Los nombres de las propiedades van cortos a proposito (`n`, `b`, `i`, `d`, `w`, `p`): con
+   * miles de puntos, cada letra se multiplica por miles y el JSON viaja al telefono.
+   */
+  const geojsonProfes = useMemo(() => {
+    return {
+      type: "FeatureCollection" as const,
+      features: visibles.map((point) => ({
+        type: "Feature" as const,
+        geometry: { type: "Point" as const, coordinates: point.coordinates },
+        properties: {
+          n: point.professor.name,
+          b: point.professor.neighborhood,
+          i: professorInitials(point.professor.name),
+          d: (point.professor.disciplines ?? []).filter(Boolean).map(disciplineLabel).join(" · "),
+          w: professorWhatsAppLink(point.professor.phone, point.professor.name) ?? "",
+          p: professorPhotoUrl(point.professor) ?? "",
+          k: point.professor.kind ?? "profe"
+        }
+      }))
+    };
+  }, [visibles]);
+
+  const geojsonReferencias = useMemo(() => {
+    return {
+      type: "FeatureCollection" as const,
+      features: referencias.map((punto) => ({
+        type: "Feature" as const,
+        geometry: { type: "Point" as const, coordinates: [punto.longitude, punto.latitude] as [number, number] },
+        properties: { n: punto.name, k: punto.kind }
+      }))
+    };
+  }, [referencias]);
+
+  // 1. El mapa se crea una sola vez. Los datos entran despues, por los efectos de abajo.
   useEffect(() => {
     let cancelled = false;
 
-    async function mountMap() {
+    async function montarMapa() {
       if (!containerRef.current) return;
       try {
         const maplibregl = await import("maplibre-gl");
@@ -95,73 +204,196 @@ export function ProfessorsMap({
 
         const map = new maplibregl.Map({
           container: containerRef.current,
-          style: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
-          // Con ubicacion, el mapa arranca mirando a quien busca y no al primer profe de la lista:
-          // tocar "Cerca mio" tiene que cambiar lo que se ve, y el zoom de barrio es la diferencia
-          // entre "estoy en Buenos Aires" y "estos son los que tengo a mano".
-          center: userLocation
-            ? [userLocation.longitude, userLocation.latitude]
-            : visibles[0]
-              ? visibles[0].coordinates
-              : [CENTRO_POR_DEFECTO.longitude, CENTRO_POR_DEFECTO.latitude],
-          zoom: userLocation ? 12.2 : visibles.length ? 11.4 : 10.6,
-          dragPan: false,
+          style: ESTILO,
+          center: [CENTRO_POR_DEFECTO.longitude, CENTRO_POR_DEFECTO.latitude],
+          zoom: 10.6,
           dragRotate: false,
-          scrollZoom: false,
-          touchZoomRotate: false,
-          doubleClickZoom: false,
-          keyboard: false,
-          attributionControl: false
+          // La atribucion es obligatoria y no se toca: es la contraprestacion por usar un mapa
+          // libre y gratuito. `compact` la resume en el boton (i) para que no tape el mapa.
+          attributionControl: { compact: true, customAttribution: ATRIBUCION_MAPA }
         });
 
         map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
 
-        if (userLocation) {
-          const userMarker = document.createElement("span");
-          userMarker.className = "venue-user-marker";
-          userMarker.innerHTML = "<i></i>";
-          new maplibregl.Marker({ element: userMarker, anchor: "center" })
-            .setLngLat([userLocation.longitude, userLocation.latitude])
-            .setPopup(new maplibregl.Popup({ closeButton: false, offset: 16 }).setText("Tu ubicacion"))
-            .addTo(map);
-        }
+        map.on("load", () => {
+          if (cancelled) return;
 
-        visibles.forEach((point) => {
-          const photo = professorPhotoUrl(point.professor);
-          const markerNode = document.createElement("button");
-          markerNode.type = "button";
-          markerNode.className = photo ? "professor-map-marker has-photo" : "professor-map-marker";
-          markerNode.setAttribute("aria-label", `${point.professor.name}, ${point.professor.neighborhood}`);
+          map.addSource("zonas", { type: "geojson", data: COLECCION_VACIA });
+          map.addSource("referencias", { type: "geojson", data: COLECCION_VACIA });
+          map.addSource("profes", {
+            type: "geojson",
+            data: COLECCION_VACIA,
+            cluster: true,
+            clusterRadius: 55,
+            clusterMaxZoom: 14,
+            maxzoom: 12
+          });
 
-          const face = document.createElement("span");
-          face.className = "professor-map-marker__face";
-          if (photo) {
-            // El `img` se arma con DOM y no con texto: una direccion con comillas no puede
-            // romper el marcador ni colar nada raro.
-            const image = document.createElement("img");
-            image.alt = "";
-            image.src = photo;
-            face.appendChild(image);
-          } else {
-            const initials = document.createElement("b");
-            initials.textContent = professorInitials(point.professor.name);
-            face.appendChild(initials);
+          // Las zonas van primero: son el fondo sobre el que se leen los chinches.
+          const colorZona: unknown = ["match", ["get", "km"], 15, "#f1c75b", "#38bdf8"];
+          map.addLayer({
+            id: "zonas-relleno",
+            type: "fill",
+            source: "zonas",
+            paint: { "fill-color": colorZona as never, "fill-opacity": 0.05 }
+          });
+          map.addLayer({
+            id: "zonas-borde",
+            type: "line",
+            source: "zonas",
+            paint: {
+              "line-color": colorZona as never,
+              "line-width": 1,
+              "line-dasharray": [3, 2],
+              "line-opacity": 0.6
+            }
+          });
+
+          /* Los puntos de referencia van apagados y sin nombre hasta que la persona se acerca.
+             Son el barrio, no la oferta: si compiten con los chinches amarillos el mapa deja de
+             decir lo que vino a decir. */
+          map.addLayer({
+            id: "referencias-punto",
+            type: "circle",
+            source: "referencias",
+            minzoom: 9,
+            paint: {
+              "circle-radius": 3,
+              "circle-color": "#8b93a7",
+              "circle-opacity": 0.55,
+              "circle-stroke-width": 1,
+              "circle-stroke-color": "#05070d"
+            }
+          });
+          map.addLayer({
+            id: "referencias-nombre",
+            type: "symbol",
+            source: "referencias",
+            minzoom: 13,
+            layout: {
+              "text-field": ["get", "n"],
+              "text-font": FUENTE,
+              "text-size": 10,
+              "text-offset": [0, 1.1],
+              "text-anchor": "top",
+              "text-optional": true
+            },
+            paint: { "text-color": "#9aa3b8", "text-halo-color": "#05070d", "text-halo-width": 1 }
+          });
+
+          // Los agrupados: un circulo por grupo, con el numero adentro.
+          map.addLayer({
+            id: "profes-grupo",
+            type: "circle",
+            source: "profes",
+            filter: ["has", "point_count"],
+            paint: {
+              "circle-color": ["step", ["get", "point_count"], "#f1c75b", 10, "#ffd98a", 50, "#38bdf8"],
+              "circle-radius": ["step", ["get", "point_count"], 15, 10, 20, 50, 26],
+              "circle-opacity": 0.92,
+              "circle-stroke-width": 2,
+              "circle-stroke-color": "#05070d"
+            }
+          });
+          map.addLayer({
+            id: "profes-grupo-numero",
+            type: "symbol",
+            source: "profes",
+            filter: ["has", "point_count"],
+            layout: {
+              "text-field": ["get", "point_count_abbreviated"],
+              "text-font": FUENTE_FUERTE,
+              "text-size": 12
+            },
+            paint: { "text-color": "#05070d" }
+          });
+
+          // Los sueltos: el chinche con las iniciales. `text-allow-overlap` corta el calculo de
+          // colisiones, que es lo que mas CPU come cuando hay mucha gente junta.
+          map.addLayer({
+            id: "profes-punto",
+            type: "circle",
+            source: "profes",
+            filter: ["!", ["has", "point_count"]],
+            paint: {
+              "circle-radius": 12,
+              "circle-color": ["match", ["get", "k"], "club", "#f1c75b", "escuela", "#38bdf8", "federacion", "#c084fc", "#f1c75b"],
+              "circle-stroke-width": 2,
+              "circle-stroke-color": "#05070d"
+            }
+          });
+          map.addLayer({
+            id: "profes-punto-inicial",
+            type: "symbol",
+            source: "profes",
+            filter: ["!", ["has", "point_count"]],
+            layout: {
+              "text-field": ["get", "i"],
+              "text-font": FUENTE_FUERTE,
+              "text-size": 10,
+              "text-allow-overlap": true
+            },
+            paint: { "text-color": "#05070d" }
+          });
+
+          /* Agrupado: se acerca hasta que el grupo se abre. Es el gesto que todo el mundo espera
+             de un mapa con chinches, y sin esto el numero es un callejon sin salida. */
+          map.on("click", "profes-grupo", async (event) => {
+            const feature = event.features?.[0];
+            const grupo = feature?.properties?.cluster_id;
+            const fuente = map.getSource("profes") as GeoJSONSource | undefined;
+            const geometry = feature?.geometry;
+            if (grupo === undefined || !fuente || geometry?.type !== "Point") return;
+            const zoom = await fuente.getClusterExpansionZoom(Number(grupo));
+            map.easeTo({ center: geometry.coordinates as [number, number], zoom });
+          });
+
+          /* Suelto: la ficha minima, con la salida a WhatsApp. La foto vuelve aca: en el chinche
+             no entra, pero en la ficha es lo primero que mira quien busca. */
+          map.on("click", "profes-punto", (event) => {
+            const feature = event.features?.[0];
+            const geometry = feature?.geometry;
+            if (geometry?.type !== "Point") return;
+            const props = (feature?.properties ?? {}) as Record<string, unknown>;
+            const coordenadas = geometry.coordinates as [number, number];
+
+            const caja = document.createElement("div");
+            caja.className = "professor-map-popup";
+
+            const nombre = document.createElement("strong");
+            nombre.textContent = String(props.n ?? "");
+            caja.appendChild(nombre);
+
+            const detalle = document.createElement("span");
+            detalle.textContent = [props.b, props.d].filter(Boolean).map(String).join(" · ");
+            caja.appendChild(detalle);
+
+            const enlace = String(props.w ?? "");
+            if (enlace.startsWith("https://")) {
+              const whatsapp = document.createElement("a");
+              whatsapp.href = enlace;
+              whatsapp.target = "_blank";
+              whatsapp.rel = "noopener noreferrer";
+              whatsapp.textContent = "Escribir por WhatsApp";
+              caja.appendChild(whatsapp);
+            }
+
+            new maplibregl.Popup({ closeButton: false, offset: 16 })
+              .setLngLat(coordenadas)
+              .setDOMContent(caja)
+              .addTo(map);
+          });
+
+          for (const capa of ["profes-grupo", "profes-punto"]) {
+            map.on("mouseenter", capa, () => {
+              map.getCanvas().style.cursor = "pointer";
+            });
+            map.on("mouseleave", capa, () => {
+              map.getCanvas().style.cursor = "";
+            });
           }
 
-          const cap = document.createElement("span");
-          cap.className = "professor-map-marker__cap";
-          cap.innerHTML = PROFESSOR_ICON_SVG;
-
-          markerNode.appendChild(face);
-          markerNode.appendChild(cap);
-
-          const disciplines = (point.professor.disciplines ?? []).filter(Boolean).map(disciplineLabel).join(" · ");
-          new maplibregl.Marker({ element: markerNode, anchor: "bottom" })
-            .setLngLat(point.coordinates)
-            .setPopup(new maplibregl.Popup({ closeButton: false, offset: 24 }).setText(
-              [point.professor.name, point.professor.neighborhood, disciplines].filter(Boolean).join(" · ")
-            ))
-            .addTo(map);
+          setListo(true);
         });
 
         mapRef.current = map;
@@ -170,18 +402,103 @@ export function ProfessorsMap({
       }
     }
 
-    mountMap();
+    montarMapa();
 
     return () => {
       cancelled = true;
       mapRef.current?.remove();
       mapRef.current = null;
+      setListo(false);
     };
-  }, [visibles, userLocation]);
+  }, []);
+
+  // 2. Los datos entran y salen sin rehacer el mapa (antes cada cambio lo reconstruia entero).
+  useEffect(() => {
+    if (!listo) return;
+    const fuente = mapRef.current?.getSource("profes") as GeoJSONSource | undefined;
+    fuente?.setData(geojsonProfes as never);
+  }, [listo, geojsonProfes]);
+
+  useEffect(() => {
+    if (!listo) return;
+    const fuente = mapRef.current?.getSource("referencias") as GeoJSONSource | undefined;
+    fuente?.setData(geojsonReferencias as never);
+  }, [listo, geojsonReferencias]);
+
+  /* 3. Las zonas y el encuadre. Con ubicacion, el mapa deja de mostrar el pais entero y pasa a
+     mostrar lo que hay cerca de quien busca: se centra en su ubicacion y encuadra el circulo. */
+  useEffect(() => {
+    if (!listo) return;
+    const map = mapRef.current;
+    if (!map) return;
+
+    const fuente = map.getSource("zonas") as GeoJSONSource | undefined;
+    marcadorPropioRef.current?.remove();
+    marcadorPropioRef.current = null;
+
+    /*
+     * El centro del encuadre es el de quien mira (el buscador) o, si no hay nadie mirando desde
+     * ningun lado, el foco. El foco es la pagina publica de un profe: ahi no hay "tu ubicacion",
+     * hay "aca doy las clases", y el mapa tiene que abrir mirando ese punto y no Buenos Aires.
+     */
+    const centro = userLocation ?? foco;
+    if (!centro) {
+      fuente?.setData(COLECCION_VACIA as never);
+      return;
+    }
+
+    const radios = [zonaKm, radioListaKm].filter((km): km is number => typeof km === "number" && km > 0);
+    const unicos = [...new Set(radios)];
+
+    fuente?.setData({
+      type: "FeatureCollection",
+      features: unicos.map((km) => ({
+        type: "Feature",
+        properties: { km },
+        geometry: { type: "Polygon", coordinates: [anilloKm(centro, km)] }
+      }))
+    } as never);
+
+    /* El marcador propio ("estas aca") SOLO se dibuja cuando hay ubicacion de quien mira. En la
+       pagina publica de un profe no hay nadie mirando desde ningun lado: poner un pin verde ahi
+       seria mentirle al que entra, porque ese punto es la cancha del profe, no donde esta el. */
+    if (userLocation) {
+      // El marcador propio sigue siendo un nodo del navegador: hay uno solo, no vale la pena
+      // meterlo en la capa, y asi se puede estilar con el mismo circulo que usa el mapa de sedes.
+      const nodo = document.createElement("span");
+      nodo.className = "venue-user-marker";
+      nodo.innerHTML = "<i></i>";
+      marcadorPropioRef.current = { remove: () => nodo.remove() };
+
+      void (async () => {
+        const maplibregl = await import("maplibre-gl");
+        if (mapRef.current !== map) return;
+        const marcador = new maplibregl.Marker({ element: nodo, anchor: "center" })
+          .setLngLat([userLocation.longitude, userLocation.latitude])
+          .addTo(map);
+        marcadorPropioRef.current = marcador;
+      })();
+    }
+
+    // Encuadre al radio mas grande: el mapa tiene que decir "hasta aca llego", no "el primer profe
+    // de la lista", que era lo que hacia antes. Cuando el centro es un foco (pagina publica) el
+    // circulo todavia no tiene sentido como encuadre —alli no hay "hasta aca llego" de nadie—, asi
+    // que se abre derecho sobre el punto, con el barrio a la vista.
+    const mayor = unicos.length ? Math.max(...unicos) : (zonaKm ?? RADIO_MAPA_KM);
+    const anillo = anilloKm(centro, userLocation ? mayor : Math.min(mayor, 6));
+    const lngs = anillo.map(([lng]) => lng);
+    const lats = anillo.map(([, lat]) => lat);
+    map.fitBounds(
+      [
+        [Math.min(...lngs), Math.min(...lats)],
+        [Math.max(...lngs), Math.max(...lats)]
+      ],
+      { padding: 22, duration: 0, maxZoom: userLocation ? 13 : 14 }
+    );
+  }, [listo, userLocation, foco, zonaKm, radioListaKm]);
 
   // Ya no se esconde cuando no hay profes: el mapa es la pantalla, no un extra que aparece cuando
   // hay suerte. Si no hay chinches, el cartel de abajo explica que va a pasar y que hacer.
-
   return (
     <section className="venue-map-console professor-map-console">
       <div className="venue-map-head">
@@ -194,6 +511,7 @@ export function ProfessorsMap({
               : ampliado
                 ? `Ninguno a menos de ${zonaKm} km: te mostramos todos (${visibles.length})`
                 : `${visibles.length} profe${visibles.length === 1 ? "" : "s"} ${enZona ? `a menos de ${zonaKm} km` : "en el mapa"}`}
+            {referencias.length ? ` · ${referencias.length} punto${referencias.length === 1 ? "" : "s"} de referencia` : ""}
           </span>
         </div>
       </div>

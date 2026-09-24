@@ -13,15 +13,19 @@ import type { PickerCoordinates } from "@/components/location-picker";
 import { ProfessorProfilePanel } from "@/components/professor-profile-panel";
 import { uploadProfessorPhoto } from "@/components/professor-actions";
 import {
+  RADIO_LISTA_KM,
+  RADIO_MAPA_KM,
   disciplineLabel,
   disciplineOptions,
   distanceLabel,
   professorInitials,
+  professorKindBadge,
   professorPhotoUrl,
   professorsByDistance,
   professorStatusLabels,
   professorWhatsAppLink
 } from "@/lib/professors";
+import type { PuntoReferencia } from "@/components/professors-map";
 import type { OwnProfessor, ProfessorsOrigin, PublicProfessor } from "@/lib/professors";
 
 /**
@@ -80,6 +84,49 @@ function ProfessorCard({ distance, professor }: { distance?: string | null; prof
           <a href={professor.instagram_url} rel="noopener noreferrer" target="_blank">Instagram</a>
         ) : null}
       </footer>
+    </article>
+  );
+}
+
+/**
+ * La fila compacta de la lista que va abajo del mapa.
+ *
+ * No es la tarjeta del directorio achicada: son dos cosas distintas con dos trabajos distintos. El
+ * directorio es para BUSCAR y compara (disciplinas, presentacion, Instagram). Esta lista es para
+ * ELEGIR entre los que ya estan cerca, y ahi lo unico que importa es la cara, el nombre, a cuanto
+ * queda y el boton para escribir. Por eso el WhatsApp va como burbuja a la derecha y no como
+ * boton con texto: en una fila de seis, seis botones con la misma frase son una pared.
+ */
+function ProfessorMiniRow({ distance, professor }: { distance?: string | null; professor: PublicProfessor }) {
+  const link = professorWhatsAppLink(professor.phone, professor.name);
+  const photo = professorPhotoUrl(professor);
+  const badge = professorKindBadge(professor.kind);
+  return (
+    <article className={`professor-mini${photo ? " has-photo" : ""}`}>
+      <span className={`professor-mini__foto${photo ? "" : " is-initials"}`} style={photo ? photoLayer(photo) : undefined}>
+        {photo ? <img alt="" loading="lazy" src={photo} /> : professorInitials(professor.name)}
+      </span>
+      <div className="professor-mini__datos">
+        <strong>{professor.name}</strong>
+        <small>
+          {badge ? <em>{badge}</em> : null}
+          <MapPin size={12} />{professor.neighborhood}
+          {distance ? ` · ${distance}` : ""}
+        </small>
+      </div>
+      {link ? (
+        <a
+          aria-label={`Escribir por WhatsApp a ${professor.name}`}
+          className="professor-mini__whatsapp"
+          href={link}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          <MessageCircle size={17} />
+        </a>
+      ) : (
+        <span className="professor-mini__sin-contacto">Sin WhatsApp</span>
+      )}
     </article>
   );
 }
@@ -400,13 +447,13 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
 }
 
 /**
- * Radio de "tu zona" para el mapa, en kilometros.
+ * Hasta donde llega la zona que se pregunta a OpenStreetMap.
  *
- * 25 km es lo que en el area metropolitana sigue significando "puedo ir": mas chico dejaria afuera
- * al profe del barrio de al lado, y mas grande convertiria el mapa en el mapa de siempre. No es una
- * regla del negocio, es el punto de partida para que el boton haga algo visible.
+ * Va un poco mas alla del radio del mapa (25 km) a proposito: un punto de referencia que esta a
+ * 27 km igual sirve para orientarse cuando alguien mira el borde del circulo, y como los pedidos
+ * se cachean por zona redondeada, el margen no cuesta pedidos extra.
  */
-const RADIO_ZONA_KM = 25;
+const RADIO_REFERENCIAS_KM = 30;
 
 /**
  * Si el enlace que abrieron es el aviso para profes ("promo=profes").
@@ -430,8 +477,12 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
   // Que tipo de ficha se esta mirando. Vacio = todos. Es lo que habilita "solamente profes"
   // cuando en el directorio conviven profes, clubes y escuelitas.
   const [kindFilter, setKindFilter] = useState("");
-  // Hasta donde buscar, en kilometros, y como ordenar el resultado.
-  const [radioKm, setRadioKm] = useState(25);
+  // Hasta donde buscar, en kilometros, y como ordenar el resultado. Arranca en el radio de la
+  // lista (15): es el que corresponde a "los que tengo a mano", y los chips dejan ampliarlo.
+  const [radioKm, setRadioKm] = useState(RADIO_LISTA_KM);
+  // Los puntos de referencia de OpenStreetMap (escuelas, predios, clubes). No son fichas de
+  // Fulbito: son el barrio, para poder ubicarse cuando todavia hay poquitos anotados.
+  const [referencias, setReferencias] = useState<PuntoReferencia[]>([]);
   const [orden, setOrden] = useState<"cercania" | "alfabetico">("cercania");
   const [showForm, setShowForm] = useState(false);
   // El panel de "Mi perfil" del que ya esta anotado. Es la unica puerta para cambiar la foto,
@@ -522,6 +573,90 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
   }, [supabase]);
 
   /**
+   * Los puntos de referencia del barrio, solo cuando hay ubicacion.
+   *
+   * Se piden SOLO con ubicacion a proposito: sin ella no hay zona que preguntar, y traer las
+   * escuelas de un pais entero no le sirve a nadie. La ruta del servidor cachea por zona
+   * redondeada, asi que cien personas del mismo barrio generan un solo pedido a OpenStreetMap.
+   *
+   * Si falla, no pasa nada: el mapa es de las fichas de Fulbito y los puntos de referencia son
+   * un extra. Se queda vacio y la pantalla sigue.
+   */
+  useEffect(() => {
+    if (!origin) {
+      setReferencias([]);
+      return;
+    }
+    let active = true;
+    const consulta = new URLSearchParams({
+      lat: String(origin.latitude),
+      lng: String(origin.longitude),
+      km: String(RADIO_REFERENCIAS_KM)
+    });
+    (async () => {
+      try {
+        const respuesta = await fetch(`/api/reference-points?${consulta.toString()}`);
+        if (!respuesta.ok) throw new Error(`Respondio ${respuesta.status}`);
+        const datos = await respuesta.json();
+        if (active) setReferencias(Array.isArray(datos?.puntos) ? datos.puntos : []);
+      } catch {
+        if (active) setReferencias([]);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [origin]);
+
+  /**
+   * Las fichas que dibuja el mapa cuando hay ubicacion.
+   *
+   * POR QUE EL MAPA NO USA `professors` DIRECTO. `professors` es el directorio: se baja entero para
+   * que el buscador pueda encontrar a cualquiera, sin tope, sin paginacion y sin filtro geografico.
+   * Con 40 fichas esta bien. Con 4.000 el telefono se queda sin memoria antes de dibujar el primer
+   * chinche — y el problema no es el mapa, es haber pedido el pais entero para mirar el barrio.
+   *
+   * Con ubicacion, el mapa no necesita el directorio: necesita lo que hay en la zona. Eso lo
+   * resuelve `professors_mapa` en la base (filtra por radio y devuelve solo las columnas del mapa).
+   *
+   * EL DIRECTORIO SIGUE USANDO `professors` COMPLETO, y esa es la decision de fondo: son dos cosas
+   * con dos trabajos distintos. El mapa es local —"que tengo cerca"— y el buscador es amplio: si el
+   * mapa le recortara la lista, alguien de la capital dejaria de encontrar al profe de la ciudad de
+   * al lado. Mezclarlas era el camino facil y le quitaba alcance al buscador.
+   *
+   * Y si la funcion no existiera, o fallara, se vuelve a `professors`: el mapa funciona como antes,
+   * mas pesado pero funcionando. Un error de red no puede dejar la pantalla sin mapa.
+   */
+  const [profesEnZona, setProfesEnZona] = useState<PublicProfessor[] | null>(null);
+
+  useEffect(() => {
+    if (!origin) {
+      setProfesEnZona(null);
+      return;
+    }
+    let active = true;
+    (async () => {
+      const { data, error } = await supabase.rpc("professors_mapa", {
+        p_lat: origin.latitude,
+        p_lng: origin.longitude,
+        p_radio_km: RADIO_MAPA_KM,
+        // Vacio quiere decir "todos los tipos", igual que en los chips del directorio.
+        p_kinds: kindFilter ? [kindFilter] : null,
+        p_limit: 2000
+      });
+      if (!active) return;
+      if (error || !Array.isArray(data)) {
+        setProfesEnZona(null);
+        return;
+      }
+      setProfesEnZona(data as PublicProfessor[]);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [origin, kindFilter, supabase]);
+
+  /**
    * Los perfiles propios, en una funcion y no dentro del efecto: despues de guardar la foto o
    * darse de baja hay que volver a leerlos, y el panel no puede quedar mostrando el estado
    * viejo hasta que se recargue la pantalla.
@@ -547,6 +682,16 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
   /** El perfil propio que administra el panel "Mi perfil". */
   const ownProfile = ownProfessors[0] ?? null;
   const pendingOwn = ownProfessors.filter((professor) => professor.status !== "verified");
+  /**
+   * Quien YA se anoto como profe, este publicado o en revision.
+   *
+   * El titular de arriba ("Tu club, tu escuela o tu profe") le habla al que todavia no se sumo:
+   * le explica que puede anotar su club, su escuela o su perfil. Para el que ya lo hizo es texto
+   * al pedo arriba de todo, y encima le tapa el menu de tipos, que es lo unico que viene a usar.
+   * Para el que ya es profe la pantalla arranca limpia: el menu de profe, escuela, club y
+   * federacion, y despues los resultados.
+   */
+  const yaEsProfe = Boolean(ownProfile) || pendingOwn.length > 0;
 
   /**
    * La puerta a lo propio.
@@ -687,6 +832,20 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
     return dentroDelRadio;
   }, [professors, disciplineFilter, query, origin, radioKm, orden]);
 
+  /**
+   * Los que estan a menos de 15 km, para la lista que va pegada al mapa.
+   *
+   * Se recorta a los que TIENEN ubicacion: el que no la cargo aparece igual en el directorio de
+   * mas abajo, pero de el no se puede afirmar que este cerca. Y esta lista promete cercania en el
+   * titulo: si mezcla fichas sin distancia, deja de ser cierto lo que dice.
+   */
+  const cercaDelMapa = useMemo(() => {
+    if (!origin) return [];
+    return resultados
+      .filter((fila) => typeof fila.km === "number" && fila.km <= RADIO_LISTA_KM)
+      .filter(({ professor }) => !ownProfile || professor.id !== ownProfile.id);
+  }, [resultados, origin, ownProfile]);
+
   return (
     <div className="professors-screen-flow">
       {/* El hero hablaba del profesor que se anota, cuando quien entra aca casi siempre viene a
@@ -725,8 +884,15 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
 
         {vista === "buscar" ? (
           <>
-            <strong>Tu club, tu escuela o tu profe</strong>
-            <p>Clubes con inferiores, escuelitas de futbol, federaciones y profes particulares de tu zona: futbol, futsal, arqueros y preparacion fisica. Le escribis directo por WhatsApp, sin intermediarios.</p>
+            {/* El titular y su parrafo son la presentacion de la pantalla para el que llega de
+                afuera. El que ya se anoto como profe no necesita que se la presenten: entra
+                directo al menu de tipos, que es a lo que viene. */}
+            {yaEsProfe ? null : (
+              <>
+                <strong>Tu club, tu escuela o tu profe</strong>
+                <p>Clubes con inferiores, escuelitas de futbol, federaciones y profes particulares de tu zona: futbol, futsal, arqueros y preparacion fisica. Le escribis directo por WhatsApp, sin intermediarios.</p>
+              </>
+            )}
 
             {/* La promo con su unico boton. No es un formulario: es una invitacion con una salida
                 clara. El boton lleva al alta, y si esa persona ya tiene ficha, arriba aparece "Mi
@@ -803,7 +969,42 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
       {/* Con el alta abierta manda el mapa del panel: mostrar los dos a la vez no informa el
           doble, confunde. */}
       {showForm ? null : (
-        <ProfessorsMap professors={professors} userLocation={origin} zonaKm={RADIO_ZONA_KM} />
+        <>
+          <ProfessorsMap
+            professors={profesEnZona ?? professors}
+            radioListaKm={RADIO_LISTA_KM}
+            referencias={referencias}
+            userLocation={origin}
+            zonaKm={RADIO_MAPA_KM}
+          />
+
+          {/* La lista de abajo del mapa.
+              El mapa dice DONDE estan; esta lista dice QUIENES son, con la cara y la salida
+              directa. Se arma con los mismos resultados que el directorio (respeta la busqueda y
+              los filtros) pero recortada al radio de la lista, asi el mapa y lo que se lee abajo
+              hablan de la misma gente y no de dos conjuntos distintos.
+              Sin ubicacion no se dibuja: no hay cercania que prometer, y el directorio completo
+              ya esta mas abajo. */}
+          {origin && cercaDelMapa.length ? (
+            <section aria-label={`A menos de ${RADIO_LISTA_KM} km`} className="professors-cerca">
+              <header>
+                <strong>A menos de {RADIO_LISTA_KM} km</strong>
+                <span>
+                  {cercaDelMapa.length === 1 ? "1 resultado" : `${cercaDelMapa.length} resultados`} · escribile directo
+                </span>
+              </header>
+              <div className="professors-cerca__lista">
+                {cercaDelMapa.map(({ professor, km }) => (
+                  <ProfessorMiniRow
+                    distance={typeof km === "number" ? distanceLabel(km) : null}
+                    key={professor.id}
+                    professor={professor}
+                  />
+                ))}
+              </div>
+            </section>
+          ) : null}
+        </>
       )}
 
       {/* Las tres dudas que se hacen antes de escribirle a un desconocido: quien responde por el

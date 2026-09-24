@@ -1,0 +1,121 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import sharp from "sharp";
+
+/**
+ * Los materiales con los que se dibujan las placas de Fulbito Arena.
+ *
+ * Vive aparte porque ahora las usan dos placas: la horizontal que se ve al compartir el enlace
+ * (`opengraph-image.tsx`) y la vertical que el profe se baja para el estado de WhatsApp o una
+ * historia de Instagram. Las dos tienen que verse de la misma marca: mismo escudo, misma
+ * tipografia, mismo azul de fondo. Si cada una cargara sus propios materiales, en dos meses se
+ * parecen cada vez menos.
+ *
+ * Solo funciona en el runtime de Node (lee archivos del disco), y por eso quien las use tiene que
+ * declarar `export const runtime = "nodejs"`.
+ */
+
+/** El dominio no se escribe a mano: si algun dia cambia, las placas cambian con el. */
+export const SITIO_VISIBLE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://fulbito-pwa.vercel.app")
+  .replace(/^https?:\/\//, "")
+  .replace(/\/$/, "");
+
+/**
+ * El techo para la foto del profe.
+ *
+ * Una foto de mas de esto haria perder mas tiempo dibujando que lo que aporta: el robot que pide
+ * la placa (WhatsApp, Facebook) tiene paciencia limitada, y si tarda demasiado muestra el enlace
+ * pelado, que es exactamente lo que estas placas vienen a evitar.
+ */
+export const LIMITE_FOTO_BYTES = 3_500_000;
+
+/**
+ * El techo de lo que se baja ANTES de procesarla. Es mas alto que el anterior a proposito: la foto
+ * que llega puede ser un original de celular de varios megas, y el limite real se aplica despues de
+ * achicarla. Si no se cortara tambien aca, un archivo enorme se comeria la memoria del servidor
+ * antes de que sharp llegue a tocarlo.
+ */
+const LIMITE_CRUDO_BYTES = 12_000_000;
+
+/** El lado maximo al que se achica una foto. Mas grande que esto no mejora ninguna placa. */
+const LADO_MAXIMO_FOTO = 1200;
+
+export const AZUL_MARCA = "#050b18";
+
+export async function archivoComoDataUrl(rutaRelativa: string, tipo: string) {
+  try {
+    const bytes = await readFile(path.join(process.cwd(), rutaRelativa));
+    return `data:${tipo};base64,${bytes.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * La foto del profe, bajada y metida en la placa como data URL.
+ *
+ * Se baja nosotros y no se le pasa la URL a `next/og` para que la busque el, por dos razones: un
+ * servidor de imagenes lento hace que la placa tarde, y si la URL es privada o pide credenciales,
+ * del otro lado falla en silencio y sale una placa vacia.
+ *
+ * Devolver `null` NO es un error: es la placa sin foto, que se dibuja igual mas grande el nombre.
+ */
+export async function fotoComoDataUrl(url: string | null) {
+  if (!url) return null;
+  try {
+    const respuesta = await fetch(url, { signal: AbortSignal.timeout(8000), cache: "no-store" });
+    if (!respuesta.ok) return null;
+
+    const tipo = respuesta.headers.get("content-type") ?? "";
+    if (!tipo.startsWith("image/")) return null;
+
+    const crudo = Buffer.from(await respuesta.arrayBuffer());
+    if (!crudo.length || crudo.length > LIMITE_CRUDO_BYTES) return null;
+
+    /*
+     * SE NORMALIZA A JPEG, Y ESTO NO ES UN LUJO: ES LA DIFERENCIA ENTRE UNA PLACA Y UN ERROR.
+     *
+     * Las fotos que sube la gente quedan guardadas en .webp (asi las guarda el alta de perfil), y
+     * el dibujante que usa `next/og` (satori) NO sabe leer webp: tira "TypeError: u2 is not
+     * iterable", la placa devuelve 500 y en WhatsApp aparece el enlace pelado. Se descubrio con la
+     * primera ficha real, no con las de prueba: las de prueba no tenian foto.
+     *
+     * Pasar la foto por sharp la convierte a un formato que si entiende, y de paso la achica: una
+     * foto de 4000 px de ancho no mejora una placa de 1200 y la hace mas lenta.
+     *
+     * Si sharp falla —formato raro, archivo corrupto, sharp no disponible— se devuelve null y la
+     * placa se dibuja sin foto. Una placa sin foto sirve; una que devuelve 500, no.
+     */
+    const normalizada = await sharp(crudo)
+      .rotate() // respeta la orientacion EXIF: si no, las fotos de celular salen acostadas
+      .resize({ width: LADO_MAXIMO_FOTO, height: LADO_MAXIMO_FOTO, fit: "inside", withoutEnlargement: true })
+      .jpeg({ quality: 82 })
+      .toBuffer();
+
+    if (!normalizada.length || normalizada.length > LIMITE_FOTO_BYTES) return null;
+
+    return `data:image/jpeg;base64,${normalizada.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * La tipografia de marca, la misma que ya usan las otras placas del proyecto (Anton, SIL Open Font
+ * License, en `public/fonts`).
+ *
+ * Si el archivo no esta, se sigue sin ella: `next/og` trae una por defecto. El nombre no queda con
+ * el ancho de la marca, pero la placa sale.
+ */
+export async function fuenteDeMarca() {
+  try {
+    return await readFile(path.join(process.cwd(), "public", "fonts", "anton-regular.ttf"));
+  } catch {
+    return null;
+  }
+}
+
+/** El escudo, ya listo para meter en una placa. */
+export function escudoComoDataUrl() {
+  return archivoComoDataUrl(path.join("public", "assets", "logo-fulbito-transparente.png"), "image/png");
+}

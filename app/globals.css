@@ -42748,3 +42748,456 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
 .squad-bench-rail__invitar .squad-bench-rail__invite {
   justify-content: center;
 }
+
+/* ============================================================================
+   Lista "a menos de 15 km" (abajo del mapa) y la ficha del chinche.
+   Va aparte de las tarjetas del directorio a proposito: son dos cosas distintas. El directorio es
+   para BUSCAR y comparar; esta lista es para ELEGIR entre los que ya estan cerca, asi que la fila
+   lleva lo minimo — cara, nombre, a cuanto queda — y el WhatsApp como burbuja a la derecha.
+   Seis botones con la misma frase, uno por fila, serian una pared de texto.
+   ============================================================================ */
+
+.professors-cerca {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.professors-cerca > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.professors-cerca > header strong {
+  color: var(--ink);
+  font-size: .95rem;
+}
+
+.professors-cerca > header span {
+  color: var(--muted);
+  font-size: .78rem;
+}
+
+.professors-cerca__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.professor-mini {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.professor-mini__foto {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  overflow: hidden;
+  border-radius: 12px;
+  background-color: var(--panel-strong);
+  background-image: var(--photo);
+  background-position: center;
+  background-size: cover;
+  color: var(--muted);
+  font-size: .86rem;
+  font-weight: 800;
+}
+
+.professor-mini__foto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.professor-mini__datos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.professor-mini__datos strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: .9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.professor-mini__datos small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: .76rem;
+}
+
+.professor-mini__datos em {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(192, 132, 252, .16);
+  color: #c084fc;
+  font-size: .68rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.professor-mini__whatsapp {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #25d366, #1faa54);
+  color: #04140a;
+  transition: transform .16s ease;
+}
+
+.professor-mini__whatsapp:hover,
+.professor-mini__whatsapp:focus-visible {
+  transform: scale(1.07);
+}
+
+.professor-mini__sin-contacto {
+  color: var(--muted);
+  font-size: .7rem;
+}
+
+/* La ficha que se abre al tocar un chinche suelto. MapLibre trae un popup blanco por defecto que
+   en este mapa oscuro se lee como un error de carga: se reestila con los mismos tokens que el
+   resto de la app, y el link de WhatsApp vuelve a ser la salida clara de la ficha. */
+.professor-map-console .maplibregl-popup-content {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel-strong);
+  box-shadow: 0 16px 34px rgba(5, 11, 24, .55);
+}
+
+.professor-map-console .maplibregl-popup-tip {
+  border-top-color: var(--panel-strong);
+  border-bottom-color: var(--panel-strong);
+}
+
+.professor-map-popup {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 210px;
+}
+
+.professor-map-popup strong {
+  color: var(--ink);
+  font-size: .86rem;
+}
+
+.professor-map-popup span {
+  color: var(--muted);
+  font-size: .74rem;
+}
+
+.professor-map-popup a {
+  margin-top: 5px;
+  color: #25d366;
+  font-size: .78rem;
+  font-weight: 700;
+}
+
+/* ============================================================================
+   Ficha publica del profe (/p/{slug}).
+   Es la pantalla que abre el enlace compartido por WhatsApp, asi que la mayoria de las visitas
+   entran desde el celular y sin cuenta. De ahi las dos reglas que mandan aca: todo se lee de un
+   vistazo con el pulgar, y lo primero que aparece es a quien le estan escribiendo, no la marca.
+   ============================================================================ */
+
+.professor-public {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(100%, 720px);
+  margin: 0 auto;
+  padding: 14px 16px 40px;
+}
+
+.professor-public__barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.professor-public__volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: .82rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.professor-public__compartir {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: .78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.professor-public__ficha {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--panel);
+}
+
+.professor-public__foto {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  overflow: hidden;
+  border: 2px solid var(--gold);
+  border-radius: 24px;
+  background-color: var(--panel-strong);
+  background-position: center;
+  background-size: cover;
+  color: var(--gold);
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.professor-public__foto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.professor-public__datos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.professor-public__tipo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(241, 199, 91, .14);
+  color: var(--gold);
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
+.professor-public__datos h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.32rem;
+  line-height: 1.15;
+}
+
+.professor-public__barrio {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+.professor-public__disciplinas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.professor-public__disciplinas li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: .72rem;
+}
+
+.professor-public__bio {
+  margin: 0;
+  color: var(--ink);
+  font-size: .9rem;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.professor-public__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.professor-public__whatsapp,
+.professor-public__instagram {
+  display: inline-flex;
+  flex: 1 1 190px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 16px;
+  border-radius: 14px;
+  font-size: .88rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+/* El verde de WhatsApp se usa SOLO aca y en la burbuja de la lista: es el color de la accion que
+   mas vale en esta pantalla, y si se repite por todos lados deja de senalar nada. */
+.professor-public__whatsapp {
+  background: linear-gradient(135deg, #25d366, #1faa54);
+  color: #04140a;
+}
+
+.professor-public__instagram {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.professor-public__invitacion {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel-strong);
+}
+
+.professor-public__invitacion strong {
+  color: var(--ink);
+  font-size: .95rem;
+}
+
+.professor-public__invitacion p {
+  margin: 0;
+  color: var(--muted);
+  font-size: .82rem;
+  line-height: 1.5;
+}
+
+.professor-public__invitacion a {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #1a1405;
+  font-size: .82rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.professor-public__aviso {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.professor-public__aviso p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: .84rem;
+}
+
+@media (max-width: 420px) {
+  .professor-public__ficha {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* La aclaracion de que la zona es aproximada. Va discreta y en tono de dato, no de advertencia:
+   no es una limitacion de la app, es como funciona un directorio de personas. */
+.professor-public__zona {
+  margin: 0;
+  padding: 9px 13px;
+  border-left: 3px solid var(--gold);
+  border-radius: 0 10px 10px 0;
+  background: rgba(241, 199, 91, .07);
+  color: var(--muted);
+  font-size: .76rem;
+  line-height: 1.5;
+}
+
+/* La placa para el estado. Se separa visualmente de los botones de contacto (que son para el que
+   busca) porque esta es para el profe: es la unica parte de la ficha que le pide algo a el. */
+.professor-public__placa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px dashed rgba(241, 199, 91, .45);
+  border-radius: 18px;
+  background: rgba(241, 199, 91, .05);
+}
+
+.professor-public__placa strong {
+  color: var(--ink);
+  font-size: .92rem;
+}
+
+.professor-public__placa p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: .78rem;
+  line-height: 1.45;
+}
+
+.professor-public__placa a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #1a1405;
+  font-size: .8rem;
+  font-weight: 800;
+  text-decoration: none;
+}

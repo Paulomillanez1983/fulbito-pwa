@@ -6,6 +6,21 @@
  * `professors-screen.tsx` y cualquier cambio habia que hacerlo dos veces.
  */
 
+/**
+ * Hasta donde llega el mapa y hasta donde llega la lista de abajo.
+ *
+ * Son dos numeros y no uno por una razon: el mapa es para VER (conviene que entre la zona a la
+ * que uno esta dispuesto a viajar) y la lista es para ELEGIR (conviene que sean los que estan de
+ * verdad a mano). Con el mismo numero, o el mapa queda corto o la lista se vuelve una lista para
+ * scrollear en vez de una para decidir.
+ *
+ * 25 km es lo que en el area metropolitana sigue significando "puedo ir": mas chico dejaria
+ * afuera al profe del barrio de al lado, y mas grande convertiria el mapa en el mapa de siempre.
+ * 15 km es lo que alguien esta dispuesto a hacer dos veces por semana con un pibe en el auto.
+ */
+export const RADIO_MAPA_KM = 25;
+export const RADIO_LISTA_KM = 15;
+
 export type PublicProfessor = {
   id: string;
   slug?: string | null;
