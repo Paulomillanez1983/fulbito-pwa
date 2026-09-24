@@ -43430,6 +43430,10 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
    para que se lea como "esto es tuyo y es para que lo uses" y no como una alerta.
    --------------------------------------------------------------------------- */
 .professors-publicidad {
+  position: relative;
+  /* El respaldo de la placa se sale del borde a proposito: sin recortar, el desenfoque deja un halo
+     claro justo en el borde del recuadro. */
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -43437,6 +43441,24 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   border: 1px dashed rgba(241, 199, 91, .45);
   border-radius: 18px;
   background: rgba(241, 199, 91, .05);
+}
+
+/* La placa del profe, como respaldo de la tarjeta que la ofrece. */
+.professors-publicidad__fondo {
+  position: absolute;
+  inset: -20px;
+  background-position: center 22%;
+  background-size: cover;
+  background-repeat: no-repeat;
+  filter: blur(9px);
+  opacity: .38;
+}
+
+/* El contenido va POR ENCIMA del respaldo: el span es hermano anterior y, sin esto, quedaria tapado
+   por el. */
+.professors-publicidad__texto,
+.professors-publicidad__acciones {
+  position: relative;
 }
 
 .professors-publicidad__texto strong {

@@ -882,6 +882,26 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
             Va como seccion aparte y no adentro de la fila de arriba para no tocar ese layout. */}
         {professor.slug ? (
           <section className="professors-publicidad">
+            {/*
+              EL FONDO ES SU PROPIA PLACA.
+
+              Lo que se comparte es la placa, y hasta ahora la placa era invisible: habia que bajarla
+              y abrirla en otro lado para saber que se estaba promocionando. Con el fondo, el profe ve
+              de que se trata antes de tocar el boton.
+
+              Va DESENFOCADA y con un velo oscuro encima, y no de adorno: la placa es clara (la foto
+              del profe ocupa el centro) y el texto de esta tarjeta tambien es claro. Sin el
+              desenfoque y el velo, el parrafo se leeria sobre una cara y con la mitad del contraste.
+
+              `inset` negativo para que el borde del desenfoque no se vea como un marco claro.
+            */}
+            <span
+              aria-hidden="true"
+              className="professors-publicidad__fondo"
+              style={{
+                backgroundImage: `linear-gradient(rgba(9, 11, 16, .35), rgba(9, 11, 16, .75)), url("/p/${professor.slug}/tarjeta-estado")`
+              }}
+            />
             <div className="professors-publicidad__texto">
               <strong>Tu publicidad</strong>
               <p>Compartí tu ficha o abrí tu placa y subila a tu estado de WhatsApp o Instagram. Cada vez que la compartís, te encuentra alguien más.</p>
