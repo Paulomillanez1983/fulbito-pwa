@@ -188,18 +188,28 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
             <div
               style={{
                 display: "flex",
-                alignItems: "center",
+                flexDirection: "column",
                 marginTop: 34,
                 paddingTop: 26,
-                borderTop: "1px solid rgba(169,217,239,0.28)",
-                fontSize: 26,
-                fontWeight: 700,
-                color: "#a9d9ef"
+                borderTop: "1px solid rgba(169,217,239,0.28)"
               }}
             >
-              <span>{SITIO_VISIBLE}</span>
-              <span style={{ margin: "0 12px" }}>·</span>
-              <span>Escribile directo por WhatsApp</span>
+              <div style={{ display: "flex", alignItems: "center", fontSize: 26, fontWeight: 700, color: "#a9d9ef" }}>
+                <span>{SITIO_VISIBLE}</span>
+                <span style={{ margin: "0 12px" }}>·</span>
+                <span>Escribile directo por WhatsApp</span>
+              </div>
+
+              {/* LA SEGUNDA LINEA ES EL MOTIVO DE TODO ESTO.
+                  Esta placa la sube un profe a su estado, y en su estado la ven otros profes, los
+                  padres del club, el coordinador de la escuelita, el delegado de la liga. O sea:
+                  exactamente la gente que puede publicar su propia ficha. Sin esta linea, cada
+                  placa promociona a una sola institucion; con esta linea, cada placa deja un aviso
+                  de Fulbito donde ya hay publico de nuestro rubro. Es la diferencia entre tener
+                  cien fichas y tener un directorio que se arma solo. */}
+              <div style={{ display: "flex", marginTop: 16, fontSize: 24, fontWeight: 700, color: "#f1c75b" }}>
+                ¿Dás clases o tenés club, escuela o federación? Sumate gratis
+              </div>
             </div>
           </div>
         </div>

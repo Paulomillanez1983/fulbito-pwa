@@ -161,10 +161,18 @@ export default async function TarjetaProfesor({ params }: { params: Promise<{ sl
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", fontSize: 19, fontWeight: 700, color: "#a9d9ef" }}>
-            <span>{SITIO_VISIBLE}</span>
-            <span style={{ margin: "0 10px" }}>·</span>
-            <span>Escribile directo por WhatsApp</span>
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <div style={{ display: "flex", alignItems: "center", fontSize: 19, fontWeight: 700, color: "#a9d9ef" }}>
+              <span>{SITIO_VISIBLE}</span>
+              <span style={{ margin: "0 10px" }}>·</span>
+              <span>Escribile directo por WhatsApp</span>
+            </div>
+            {/* Mismo motivo que en la placa vertical: esta imagen circula entre gente de nuestro
+                rubro (el grupo del club, el de la escuelita), y es la unica linea que le habla a
+                OTRO posible club o profe en vez de al que ya esta mirando la ficha. */}
+            <div style={{ display: "flex", marginTop: 8, fontSize: 17, fontWeight: 700, color: "#f1c75b" }}>
+              ¿Dás clases o tenés club, escuela o federación? Sumate gratis
+            </div>
           </div>
         </div>
       </div>
