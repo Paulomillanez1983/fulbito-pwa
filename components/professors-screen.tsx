@@ -1440,12 +1440,31 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
       {/* La invitacion de abajo no repite la de arriba: es la puerta del que YA esta anotado y
           ademas tiene club, escuela o federacion. Para el que todavia no se anoto, la invitacion
           esta una sola vez, arriba. */}
+      {/*
+        LA PUERTA DEL QUE YA ESTA ADENTRO, Y QUE ESTUVO APAGADA.
+
+        Esto ya estaba escrito y nunca se vio: tenia un `display: none` puesto en el codigo. Es la
+        propuesta para el profe que YA tiene su ficha y ademas tiene club, escuela o federacion —
+        sumarlos tambien. Estaba apagada, asi que en la practica era solo costo: montaba una segunda
+        instancia del panel de alta, invisible, para todo el que entra con perfil.
+
+        SE ENCIENDE PORQUE EL LADO QUE HAY QUE HACER CRECER ES LA OFERTA, y este es el candidato mas
+        caliente que existe: alguien que ya tiene ficha ya confia en el producto y ya esta adentro.
+        Conseguir una ficha nueva de alguien que ya esta es mucho mas barato que traer a un
+        desconocido, y el directorio vive de cuantas fichas tiene.
+
+        ANTES DE ENCENDERLA SE COMPROBO LO UNICO QUE LA VOLVIA PELIGROSA: que el alta hace un
+        `insert` de una fila NUEVA (`owner_id` + `kind`), no un `update` sobre la ficha propia. Si
+        hubiera sido un `update`, este boton le habria cambiado el perfil de profe a quien lo tocara
+        —lo contrario de lo que promete—. Al ser un `insert`, suma. La ficha nueva entra como
+        `pending_pro` y pasa por la misma revision que todas.
+      */}
       {ownProfile ? (
-        <section className="professors-teach" aria-label="Anotate como profesor" style={{ display: "none" }}>
+        <section className="professors-teach" aria-label="Sumar un club, escuela o federación">
           <header>
-            <span><Sparkles size={16} />Para profes</span>
-            <strong>Das clases, tenes club o escuela?</strong>
-            <p>Publicar el perfil es gratis y es lo que te pone en el mapa del barrio, con tu foto y tus disciplinas.</p>
+            <span><Sparkles size={16} />Además de tu perfil</span>
+            <strong>¿Tenés club, escuela o federación?</strong>
+            <p>Sumalos: cada uno tiene su propia ficha y aparece en el mapa de su zona. Publicar es gratis.</p>
           </header>
           {panelAltaProfesor()}
         </section>

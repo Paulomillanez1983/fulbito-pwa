@@ -75,7 +75,79 @@ export async function archivoComoDataUrl(rutaRelativa: string, tipo: string) {
  *
  * Devolver `null` NO es un error: es la placa sin foto, que se dibuja igual mas grande el nombre.
  */
-export async function fotoComoDataUrl(url: string | null) {
+/**
+ * Recorta la foto a la ventana del panel: acercada, centrada en horizontal y anclada al techo.
+ *
+ * SE HACE EN TRES PASOS Y NO EN UNO porque la orientacion EXIF se aplica al DIBUJAR, no al leer los
+ * metadatos: calcular la ventana con los metadatos de la foto sin rotar da un recorte corrido en las
+ * fotos de celular, que son casi todas. Primero se endereza, despues se miden las medidas de verdad,
+ * y recien ahi se calcula la ventana.
+ */
+async function recortarAlPanel(crudo: Buffer, panel: { ancho: number; alto: number; acercar?: number }) {
+  const enderezada = await sharp(crudo).rotate().toBuffer();
+  const meta = await sharp(enderezada).metadata();
+  const anchoFoto = meta.width ?? 0;
+  const altoFoto = meta.height ?? 0;
+  if (!anchoFoto || !altoFoto) throw new Error("la foto no tiene medidas");
+
+  const aspecto = panel.ancho / panel.alto;
+  const acercar = panel.acercar ?? ACERCAMIENTO_DE_FOTO;
+
+  /* La ventana se achica por el acercamiento y toma la forma del panel. Si al hacerlo se sale del
+     ancho de la foto, manda el ancho y se recalcula el alto: nunca se pide una ventana que la foto
+     no tiene, que es como `extract` devuelve un error o una imagen negra. */
+  let altoVentana = Math.round(altoFoto / acercar);
+  let anchoVentana = Math.round(altoVentana * aspecto);
+  if (anchoVentana > anchoFoto) {
+    anchoVentana = anchoFoto;
+    altoVentana = Math.round(anchoVentana / aspecto);
+  }
+
+  return sharp(enderezada)
+    .extract({
+      left: Math.round((anchoFoto - anchoVentana) / 2),
+      top: 0,
+      width: anchoVentana,
+      height: altoVentana
+    })
+    .resize(panel.ancho, panel.alto, { fit: "cover" })
+    .jpeg({ quality: 82 })
+    .toBuffer();
+}
+
+/**
+ * Cuanto se ACERCA la foto en las placas.
+ *
+ * POR QUE HACE FALTA UN NUMERO FIJO, Y NO DEJAR QUE LO DECIDA LA FOTO. El usuario mando dos fichas
+ * para comparar y dijo que le gustaba mas una que la otra. Las dos placas tienen el mismo diseno: lo
+ * unico que cambiaba era el encuadre de la foto. Medido, las dos fotos estan normalizadas a 512x512,
+ * asi que el recorte automatico era identico — la diferencia es que en una la cara ocupa casi todo
+ * el cuadro y en la otra comparte el cuadro con el cuarto donde se saco.
+ *
+ * Con la regla vieja, la placa heredaba el encuadre de la foto: la ficha del retrato se veia como un
+ * retrato y la de la foto casera se veia como una foto casera. Con un acercamiento fijo, las dos se
+ * ven parecidas. Se probaron 1,15 / 1,25 / 1,30 / 1,35 sobre las dos fotos reales: 1,25 es el punto
+ * donde la cara de la foto lejana crece de verdad y la del retrato no pierde nada.
+ *
+ * EL RECORTE VA ANCLADO AL TECHO (no centrado) y eso es lo que lo vuelve seguro: la ventana arranca
+ * en el borde de arriba y come desde abajo. Asi arriba NUNCA se pierde nada —la cabeza entera
+ * sobrevive en cualquier foto— y lo que se recorta es pecho y ambiente, que es lo prescindible.
+ */
+const ACERCAMIENTO_DE_FOTO = 1.25;
+
+/**
+ * La foto de la placa, ya recortada al panel y en JPEG.
+ *
+ * `recorte` es la geometria del panel donde va a ir: con ella se calcula la ventana sobre la foto
+ * ORIGINAL y se escala al tamano final. Se recorta antes de escalar, y no al reves, por una razon
+ * concreta que ya salio mal en una prueba: recortar despues de escalar obliga a calcular el sobrante
+ * sobre el tamano real que devuelve el escalado, que no es el que se pidio, y el recorte termina
+ * corrido hacia un costado.
+ */
+export async function fotoComoDataUrl(
+  url: string | null,
+  recorte?: { ancho: number; alto: number; acercar?: number }
+) {
   if (!url) return null;
   try {
     const respuesta = await fetch(url, { signal: AbortSignal.timeout(8000), cache: "no-store" });
@@ -101,11 +173,14 @@ export async function fotoComoDataUrl(url: string | null) {
      * Si sharp falla —formato raro, archivo corrupto, sharp no disponible— se devuelve null y la
      * placa se dibuja sin foto. Una placa sin foto sirve; una que devuelve 500, no.
      */
-    const normalizada = await sharp(crudo)
-      .rotate() // respeta la orientacion EXIF: si no, las fotos de celular salen acostadas
-      .resize({ width: LADO_MAXIMO_FOTO, height: LADO_MAXIMO_FOTO, fit: "inside", withoutEnlargement: true })
-      .jpeg({ quality: 82 })
-      .toBuffer();
+    const normalizada = recorte
+      ? await recortarAlPanel(crudo, recorte)
+      : await sharp(crudo)
+          // respeta la orientacion EXIF: si no, las fotos de celular salen acostadas
+          .rotate()
+          .resize({ width: LADO_MAXIMO_FOTO, height: LADO_MAXIMO_FOTO, fit: "inside", withoutEnlargement: true })
+          .jpeg({ quality: 82 })
+          .toBuffer();
 
     if (!normalizada.length || normalizada.length > LIMITE_FOTO_BYTES) return null;
 

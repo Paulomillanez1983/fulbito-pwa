@@ -48,7 +48,10 @@ export default async function TarjetaProfesor({ params }: { params: Promise<{ sl
 
   const [escudo, foto, anton] = await Promise.all([
     escudoComoDataUrl(),
-    fotoComoDataUrl(profesor ? professorPhotoUrl(profesor) : null),
+    /* El panel de la derecha mide 560x630. Pasarle la geometria hace que la foto llegue ya recortada
+       con el acercamiento de la marca, en vez de que la placa herede el encuadre que traiga la foto:
+       asi una foto sacada en un cuarto se ve tan de retrato como una de estudio. */
+    fotoComoDataUrl(profesor ? professorPhotoUrl(profesor) : null, { ancho: 560, alto: 630 }),
     fuenteDeMarca()
   ]);
 

@@ -146,6 +146,61 @@ describe("perfil del profesor: el mapa", () => {
   });
 });
 
+describe("la placa encuadra la cara, no la foto que le toque", () => {
+  const assets = read("lib/og-assets.tsx");
+  const tarjeta = read("app/p/[slug]/opengraph-image.tsx");
+
+  it("la placa le pasa al recorte la geometria del panel", () => {
+    // El usuario comparo dos fichas: la de Paulo se veia como retrato y la de Maximo mostraba el
+    // cuarto con la cara chica. Medido: las dos fotos estan normalizadas a 512x512, o sea que el
+    // recorte automatico era identico — la placa heredaba el encuadre que traia la foto. Pasando la
+    // geometria, la foto llega ya encuadrada y todas las placas se ven parecidas.
+    assert.match(tarjeta, /fotoComoDataUrl\(profesor \? professorPhotoUrl\(profesor\) : null, \{ ancho: 560, alto: 630 \}\)/);
+    assert.match(assets, /export async function fotoComoDataUrl\(/);
+    assert.match(assets, /recorte\?: \{ ancho: number; alto: number; acercar\?: number \}/);
+  });
+
+  it("el recorte esta anclado al techo, que es lo que lo vuelve seguro", () => {
+    // Se probaron 1,15 / 1,25 / 1,30 / 1,35 sobre las dos fotos reales. Centrado, con 1,30 la cabeza
+    // de Paulo se cortaba. Anclado al techo y con 1,25, las dos quedan bien: la ventana arranca en el
+    // borde de arriba y come desde abajo, asi arriba NUNCA se pierde nada en ninguna foto.
+    assert.match(assets, /const ACERCAMIENTO_DE_FOTO = 1\.25;/);
+    assert.match(assets, /top: 0,/);
+    assert.match(assets, /left: Math\.round\(\(anchoFoto - anchoVentana\) \/ 2\)/);
+    // Y la orientacion EXIF se aplica antes de medir: si no, el recorte sale corrido en las fotos de
+    // celular, que son casi todas.
+    assert.match(assets, /const enderezada = await sharp\(crudo\)\.rotate\(\)\.toBuffer\(\);/);
+  });
+});
+
+describe("las dos decisiones que se delegaron", () => {
+  const screen = read("components/professors-screen.tsx");
+  const venueMap = read("components/venue-map.tsx");
+
+  it("la puerta del que ya tiene ficha esta encendida y no puede volver a apagarse sola", () => {
+    // Estaba escrita y con un `display: none` puesto: en la practica era solo costo, porque montaba
+    // una segunda instancia del panel de alta, invisible, para todo el que entra con perfil. Se
+    // enciende porque la oferta es el lado que hay que hacer crecer, y el que ya tiene ficha es el
+    // candidato mas caliente que existe.
+    assert.match(screen, /className="professors-teach" aria-label="Sumar un club, escuela o federación"/);
+    assert.doesNotMatch(screen, /professors-teach"[^>]*display: "none"/, "la seccion volvio a quedar oculta");
+    // Y nombra a los tres tipos que puede sumar, federacion incluida.
+    assert.match(screen, /¿Tenés club, escuela o federación\?/);
+    // Lo unico que la volvia peligrosa era que el alta pisara la ficha propia. Hace un insert de una
+    // fila nueva, y eso es lo que la hace segura: si algun dia pasa a update, este test avisa.
+    assert.match(screen, /\.from\("professors"\)\s*\n\s*\.insert\(\{/);
+    assert.match(screen, /owner_id: userId,/);
+  });
+
+  it("el mapa de canchas deja el credito de CARTO puesto", () => {
+    // Los estilos base de ese mapa son de CARTO sobre datos de OpenStreetMap, y los dos exigen que se
+    // los nombre. Estaba en `attributionControl: false`: el mapa se veia impecable y el sitio quedaba
+    // fuera de los terminos del proveedor. Es un problema que no da ningun error y por eso sobrevive.
+    assert.match(venueMap, /attributionControl: \{ compact: true, customAttribution: "© CARTO · © OpenStreetMap contributors" \}/);
+    assert.doesNotMatch(venueMap, /attributionControl: false/, "el credito del mapa volvio a apagarse");
+  });
+});
+
 describe("directorio: la presentacion se dice una vez", () => {
   const screen = read("components/professors-screen.tsx");
   const css = read("app/globals.css");

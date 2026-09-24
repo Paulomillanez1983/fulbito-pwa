@@ -86,7 +86,14 @@ export function VenueMap({
           touchZoomRotate: false,
           doubleClickZoom: false,
           keyboard: false,
-          attributionControl: false
+          /* EL CREDITO NO SE PUEDE APAGAR. Estaba en `false`, y los estilos base de este mapa son de
+             CARTO sobre datos de OpenStreetMap: los dos exigen que se los nombre. Sin credito, el
+             mapa se ve impecable y el sitio queda fuera de los terminos del proveedor — un problema
+             que no da ningun error y por eso sobrevive.
+
+             Va en modo compacto (el boton "i" que se despliega) porque estos mapas son chicos y un
+             credito desplegado se come la mitad del recuadro. El mapa de profes ya lo tiene asi. */
+          attributionControl: { compact: true, customAttribution: "© CARTO · © OpenStreetMap contributors" }
         });
 
         map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
