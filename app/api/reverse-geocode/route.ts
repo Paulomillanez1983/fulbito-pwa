@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+﻿import { NextResponse, type NextRequest } from "next/server";
 
 type NominatimReverseResult = {
   display_name?: string;
@@ -43,8 +43,8 @@ export async function GET(request: NextRequest) {
 
   const response = await fetch(`https://nominatim.openstreetmap.org/reverse?${params.toString()}`, {
     headers: {
-      "User-Agent": "Fulbito Arena PWA contact: https://fulbito-pwa.vercel.app",
-      Referer: "https://fulbito-pwa.vercel.app"
+      "User-Agent": "Fulbito Arena PWA contact: https://fulbitoarena.com.ar",
+      Referer: "https://fulbitoarena.com.ar"
     },
     next: { revalidate: 60 * 60 * 24 }
   });

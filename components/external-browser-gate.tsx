@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useState } from "react";
 import { Check, Copy, ExternalLink, LoaderCircle, ShieldCheck } from "lucide-react";
@@ -23,7 +23,7 @@ export function ExternalBrowserGate({ initialInfo, nextTarget = "/app" }: Extern
   const primaryLabel = isAndroid ? "Abrir Fulbito en Chrome" : "Abrir Fulbito en el navegador";
 
   function externalUrl() {
-    const origin = typeof window === "undefined" ? "https://fulbito-pwa.vercel.app" : window.location.origin;
+    const origin = typeof window === "undefined" ? "https://fulbitoarena.com.ar" : window.location.origin;
     return buildOpenExternalUrl(origin, safeNext);
   }
 

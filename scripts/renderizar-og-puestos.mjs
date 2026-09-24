@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Arma la imagen de preview que aparece cuando alguien manda una invitacion por WhatsApp, una por
  * puesto. Salida: `public/og/puesto-<puesto>.jpg` (1200x630, la medida que leen WhatsApp, Facebook,
  * X y Telegram).
@@ -106,7 +106,7 @@ function lienzo({ nombre, figura }) {
       <h1>${nombre}</h1>
       <div class="filete"></div>
       <p class="gancho">El puesto es tuyo.</p>
-      <div class="pie"><b>fulbito-pwa.vercel.app</b> · Cargá tu ficha y quedá en el plantel</div>
+      <div class="pie"><b>fulbitoarena.com.ar</b> Â· CargÃ¡ tu ficha y quedÃ¡ en el plantel</div>
     </div>
   </div>
 </body></html>`;

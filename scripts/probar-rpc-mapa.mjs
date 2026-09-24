@@ -1,13 +1,14 @@
 /**
- * Prueba la llamada que hace el mapa contra la base de verdad.
- *
- * Existe porque compilar no alcanza: el typecheck valida que TypeScript este conforme, pero no que
- * los NOMBRES de los parametros existan del lado del servidor. Si `p_kinds` se llamara distinto, o
- * `p_radio_km` no existiera, todo compilaria igual y el mapa se quedaria sin datos en silencio,
- * cayendo siempre al respaldo sin que nadie se entere.
+ * Pruebas contra la base REAL. Sirven para no afirmar cosas del esquema sin evidencia.
  *
  * Uso: node scripts/probar-rpc-mapa.mjs
  * Lee las claves publicas de .env.local.
+ *
+ * Cubre dos cosas:
+ *  1. `professors_mapa`: la llamada que hace el mapa (los NOMBRES de los parametros no los valida
+ *     el typecheck; si uno se llamara distinto, todo compilaria y el mapa caeria al respaldo en
+ *     silencio).
+ *  2. Que columnas existen de verdad en `professors`, en particular si hay una de Google Maps.
  */
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
@@ -34,20 +35,23 @@ const { data, error } = await supabase.rpc("professors_mapa", {
   p_limit: 2000
 });
 
-console.log("error:", error ? `${error.code ?? ""} ${error.message}` : "ninguno");
-console.log("filas:", Array.isArray(data) ? data.length : "no es array");
+console.log("[professors_mapa] error:", error ? `${error.code ?? ""} ${error.message}` : "ninguno");
+console.log("[professors_mapa] filas:", Array.isArray(data) ? data.length : "no es array");
 if (Array.isArray(data) && data[0]) {
-  const f = data[0];
-  console.log("primera:", JSON.stringify({ name: f.name, kind: f.kind, neighborhood: f.neighborhood, km: f.km }));
-  console.log("columnas:", Object.keys(f).join(", "));
+  console.log("[professors_mapa] columnas:", Object.keys(data[0]).join(", "));
 }
 
-/** Y con el filtro por tipo, para comprobar que `p_kinds` viaja como array de texto. */
-const soloClubes = await supabase.rpc("professors_mapa", {
-  p_lat: -31.310099,
-  p_lng: -64.27541,
-  p_radio_km: 25,
-  p_kinds: ["club"],
-  p_limit: 2000
-});
-console.log("solo clubes -> error:", soloClubes.error ? soloClubes.error.message : "ninguno", "| filas:", soloClubes.data?.length);
+/** ¿Existe `professors.google_maps_url`? Se pregunta de verdad, no se supone. */
+const conMaps = await supabase
+  .from("professors")
+  .select("id,name,slug,neighborhood,google_maps_url")
+  .eq("slug", "paulo-millanez-muff0t4z")
+  .maybeSingle();
+
+console.log(
+  "[professors.google_maps_url] error:",
+  conMaps.error ? `${conMaps.error.code ?? ""} ${conMaps.error.message}` : "ninguno"
+);
+if (conMaps.data) {
+  console.log("[professors.google_maps_url] valor:", JSON.stringify(conMaps.data.google_maps_url));
+}

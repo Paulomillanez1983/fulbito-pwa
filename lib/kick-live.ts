@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Transmisiones reales en el canal de Kick.
  *
  * A diferencia de YouTube, **Kick no tiene espera de 24 horas ni minimo de suscriptores**: con la
@@ -52,7 +52,7 @@ function clientSecret() {
 
 /** La direccion de vuelta tiene que ser EXACTAMENTE la registrada en la aplicacion de Kick. */
 export function kickRedirectUri(origin?: string) {
-  const base = origin ? origin.replace(/\/$/, "") : (process.env.NEXT_PUBLIC_SITE_URL ?? "https://fulbito-pwa.vercel.app").replace(/\/$/, "");
+  const base = origin ? origin.replace(/\/$/, "") : (process.env.NEXT_PUBLIC_SITE_URL ?? "https://fulbitoarena.com.ar").replace(/\/$/, "");
   return `${base}/api/live/kick/callback`;
 }
 
@@ -88,7 +88,7 @@ export function urlDeAutorizacionDeKick({ desafio, estado, origin }: { desafio: 
 async function leerJson<T>(response: Response, etiqueta: string, url: string): Promise<T> {
   const texto = await response.text();
   if (!texto.trim()) {
-    throw new ErrorDeKick(`Kick devolvio una respuesta vacia al ${etiqueta}.`, `HTTP ${response.status} · ${url}`);
+    throw new ErrorDeKick(`Kick devolvio una respuesta vacia al ${etiqueta}.`, `HTTP ${response.status} Â· ${url}`);
   }
   try {
     return JSON.parse(texto) as T;

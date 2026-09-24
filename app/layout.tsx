@@ -1,9 +1,9 @@
-import type { Metadata, Viewport } from "next";
+﻿import type { Metadata, Viewport } from "next";
 import type { ComponentProps, ReactNode } from "react";
 import { ServiceWorkerRegister } from "@/components/service-worker-register";
 import "./critical.css";
 
-const siteUrl = "https://fulbito-pwa.vercel.app";
+const siteUrl = "https://fulbitoarena.com.ar";
 const impactVerificationMeta = {
   name: "impact-site-verification",
   value: "f568ed37-fbe5-45d3-925d-1963e2297e1c",
