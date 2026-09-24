@@ -68,29 +68,63 @@ describe("perfil del profesor: el mapa", () => {
   const screen = read("components/professors-screen.tsx");
   const lib = read("lib/professors.ts");
   const css = read("app/globals.css");
+  const icon = read("lib/professor-icon.ts");
 
-  it("el pin del mapa es un birrete, no un pin generico", () => {
-    // El alta prometia "aparecer en el mapa" y ese mapa no existia. Ahora existe, y el pin se
+  /*
+   * ESTOS TRES TESTS SE REESCRIBIERON, Y CONVIENE SABER POR QUE PARA NO DESHACERLO.
+   *
+   * Afirmaban cosas del mapa VIEJO: un marcador armado con `document.createElement` por cada profe,
+   * con el birrete dibujado a mano adentro del componente. Ese mapa aguantaba 300 puntos; con 3.000
+   * se caia. Cuando se paso a MapLibre con puntos agrupados —que es lo que permite mostrar miles—,
+   * los marcadores de DOM desaparecieron y los tres tests quedaron en rojo.
+   *
+   * Lo que NO se cayo es lo que los tests cuidaban: el icono sigue siendo el birrete y sigue
+   * saliendo de un solo lugar, la foto sigue apareciendo en la ficha del mapa, y al mapa siguen
+   * llegando solo los publicados y con ubicacion. Se reescribieron apuntando a donde vive cada cosa
+   * hoy. Si algun dia vuelven a rojo, hay que mirar el codigo antes de tocar el test.
+   */
+  it("el icono de profe es un birrete, y sale de un solo lugar", () => {
+    // El alta prometia "aparecer en el mapa" y ese mapa no existia. Ahora existe, y el marcador se
     // lee como "profe": en el mismo barrio hay sedes (gota dorada) y profesores.
-    assert.match(map, /const capSvg = \[/);
-    assert.match(map, /M21\.42 10\.922a1 1 0 0 0-\.019-1\.838L12\.83 5\.18/);
-    assert.match(map, /cap\.className = "professor-map-marker__cap";/);
+    //
+    // El dibujo vivia adentro del mapa. Ahora vive en `lib/professor-icon.ts` porque lo usan cuatro
+    // pantallas (la pestaña Profes, el mapa, la franja del directorio y la tarjeta de captacion):
+    // si cada una lo dibujara por su cuenta, el dia que cambie quedan cuatro dibujos distintos.
+    assert.match(icon, /export const PROFESSOR_ICON_SVG/);
+    assert.match(icon, /M21\.42 10\.922a1 1 0 0 0-\.019-1\.838L12\.83 5\.18/);
+    assert.match(map, /import \{ PROFESSOR_ICON_SVG \} from "@\/lib\/professor-icon";/);
     assert.match(css, /\.professor-map-marker__cap \{[\s\S]{0,300}color: var\(--gold\);/);
     assert.match(css, /\.professor-map-marker \{[\s\S]{0,300}border-radius: 50%;/);
+    // Y sigue dibujandose con capas del mapa y no con un nodo del DOM por profe: es la diferencia
+    // entre 300 y miles de puntos.
+    assert.match(map, /cluster: true/);
+    assert.match(map, /id: "profes-punto"/);
   });
 
-  it("la foto del profe va adentro del pin", () => {
-    assert.match(map, /markerNode\.className = photo \? "professor-map-marker has-photo" : "professor-map-marker";/);
-    assert.match(map, /image\.src = photo;/);
-    assert.match(css, /\.professor-map-marker__face img \{[\s\S]{0,80}object-fit: cover;/);
+  it("la foto del profe aparece en la ficha del mapa", () => {
+    // En el chinche no entra: con miles de puntos, una foto por marcador es justo lo que hacia
+    // lento al mapa viejo. Pero la ficha que se abre al tocar el chinche SI la muestra, porque es
+    // lo primero que mira quien busca.
+    //
+    // La foto viaja en la propiedad `p` de CADA punto hasta el telefono. Este test existe porque
+    // esa promesa ya se rompio una vez: el comentario decia que la foto volvia en la ficha y la
+    // propiedad se mandaba... para que no la dibujara nadie.
+    assert.match(map, /p: professorPhotoUrl\(point\.professor\) \?\? ""/);
+    assert.match(map, /const foto = String\(props\.p \?\? ""\);/);
+    assert.match(map, /imagen\.src = foto;/);
+    assert.match(css, /\.professor-map-popup__foto img \{[\s\S]{0,80}object-fit: cover;/);
   });
 
   it("solo se dibujan los publicados y con ubicacion", () => {
     // El que no marco donde da clases aparece en el directorio pero no tiene punto que dibujar.
     assert.match(lib, /export function professorsWithLocation<T extends Pick<PublicProfessor, "latitude" \| "longitude">>\(professors: T\[\]\) \{/);
     assert.match(lib, /typeof professor\.latitude === "number" && typeof professor\.longitude === "number"/);
-    assert.match(map, /if \(!points\.length\) return null;/);
-    assert.match(screen, /<ProfessorsMap professors=\{professors\} \/>/);
+    // El mapa solo dibuja esa lista: si el filtro se saltea, alguien sin ubicacion aparece en el
+    // medio del mapa en el punto (0, 0) o no aparece y nadie se entera.
+    assert.match(map, /professorsWithLocation\(professors\)/);
+    // Y la pantalla le pasa la lista ya buscada y filtrada: el mapa y el directorio hablan de la
+    // misma gente, no de dos conjuntos distintos.
+    assert.match(screen, /<ProfessorsMap\s+professors=\{profesEnZona \?\? professors\}/);
   });
 
   it("no arrastra maplibre al bundle inicial", () => {
@@ -110,8 +144,10 @@ describe("perfil del profesor: darse de baja", () => {
   it("la puerta a lo propio reemplaza a la invitacion a anotarse", () => {
     // Si ya tiene perfil, ofrecerle el alta otra vez lo llevaba a tener dos perfiles.
     assert.match(screen, /const ownProfile = ownProfessors\[0\] \?\? null;/);
-    assert.match(screen, /ownProfile \? \(\s*\n\s*renderOwnPanel\(ownProfile\)/);
-    assert.match(screen, /<strong>Mi perfil<\/strong>|Mi perfil<ArrowRight size=\{15\} \/>/);
+    assert.match(screen, /\{ownProfile \? renderOwnPanel\(ownProfile\) : null\}/);
+    // El boton dice "Editar mi perfil" y no "Mi perfil": con el nombre viejo nadie entendia que
+    // ahi adentro se edita —foto, datos y baja—, y era la unica puerta para hacerlo.
+    assert.match(screen, /Editar mi perfil<ArrowRight size=\{15\} \/>/);
   });
 
   it("se puede dar de baja y volver, sin borrar nada", () => {

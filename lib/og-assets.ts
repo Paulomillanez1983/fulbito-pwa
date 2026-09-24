@@ -26,9 +26,10 @@ import sharp from "sharp";
  * placa: rompe el login de todo el mundo. Esto, en cambio, es lo que se imprime en una imagen.
  * Son dos cosas con dos consecuencias muy distintas si salen mal, asi que van separadas.
  *
- * OJO: hoy `fulbitoarena.com.ar` NO resuelve todavia (no tiene DNS). Mientras siga asi, las placas
- * y la ficha estan mandando gente a una direccion que no abre. Cuando el dominio apunte al sitio,
- * no hay que tocar nada aca.
+ * `fulbitoarena.com.ar` YA RESUELVE y sirve la app (comprobado: A 64.29.17.65 / 64.29.17.1, HTTP 200
+ * por Vercel). Las variantes con "v" —`fulvito.com.ar` y `fulvitoarena.com.ar`— NO existen: dan
+ * NXDOMAIN. Es un dato que se consulta y no se recuerda, porque los dos nombres suenan igual al
+ * dictarlos. Ver `scripts/verificar-dominios.mjs`, que es lo que contesta esto sin adivinar.
  */
 export const DOMINIO_PUBLICO = "fulbitoarena.com.ar";
 
@@ -121,15 +122,67 @@ export async function fotoComoDataUrl(url: string | null) {
  * Si el archivo no esta, se sigue sin ella: `next/og` trae una por defecto. El nombre no queda con
  * el ancho de la marca, pero la placa sale.
  */
+/**
+ * Baja un archivo estatico del propio sitio, como respaldo.
+ *
+ * POR QUE HACE FALTA EL RESPALDO, Y NO ES TEORIA: en produccion, leer los archivos de `public/` con
+ * `readFile` desde una funcion de Vercel NO siempre funciona, porque el empaquetado no incluye esa
+ * carpeta para la funcion —los archivos de `public/` los sirve el CDN, no el servidor—. El
+ * resultado fue una placa sin escudo: el logo estaba en el repositorio, se servia bien por HTTP, y
+ * aun asi no aparecia en la imagen. Se veia a simple vista (el wordmark arrancaba pegado al margen,
+ * sin el badge a la izquierda) pero no daba ningun error.
+ *
+ * El respaldo lo pide por HTTP al propio dominio, que es la via que SI anda en produccion. Cuesta
+ * un pedido extra y solo se usa cuando la lectura del disco falla.
+ */
+async function desdeElSitio(ruta: string, tipo: string) {
+  try {
+    const respuesta = await fetch(`https://${DOMINIO_PUBLICO}${ruta}`, {
+      signal: AbortSignal.timeout(6000),
+      cache: "no-store"
+    });
+    if (!respuesta.ok) return null;
+    const bytes = Buffer.from(await respuesta.arrayBuffer());
+    if (!bytes.length || bytes.length > LIMITE_FOTO_BYTES) return null;
+    return `data:${tipo};base64,${bytes.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
 export async function fuenteDeMarca() {
   try {
-    return await readFile(path.join(process.cwd(), "public", "fonts", "anton-regular.ttf"));
+    const delDisco = await readFile(path.join(process.cwd(), "public", "fonts", "anton-regular.ttf"));
+    if (delDisco?.length) return delDisco;
+  } catch {
+    // Sigue por el respaldo: es el caso normal en produccion.
+  }
+  try {
+    const respuesta = await fetch(`https://${DOMINIO_PUBLICO}/fonts/anton-regular.ttf`, {
+      signal: AbortSignal.timeout(6000),
+      cache: "no-store"
+    });
+    if (!respuesta.ok) return null;
+    const bytes = Buffer.from(await respuesta.arrayBuffer());
+    return bytes.length ? bytes : null;
   } catch {
     return null;
   }
 }
 
 /** El escudo, ya listo para meter en una placa. */
-export function escudoComoDataUrl() {
-  return archivoComoDataUrl(path.join("public", "assets", "logo-fulbito-transparente.png"), "image/png");
+/**
+ * El escudo, para las placas.
+ *
+ * Primero intenta leerlo del disco (rapido) y si no, lo baja del propio sitio. La segunda via es la
+ * que funciona en produccion: leer `public/` desde la funcion no es confiable, y sin este respaldo
+ * las placas salian SIN LOGO, en silencio y sin error.
+ */
+export async function escudoComoDataUrl() {
+  const delDisco = await archivoComoDataUrl(
+    path.join("public", "assets", "logo-fulbito-transparente.png"),
+    "image/png"
+  );
+  if (delDisco) return delDisco;
+  return desdeElSitio("/assets/logo-fulbito-transparente.png", "image/png");
 }

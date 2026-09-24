@@ -77,7 +77,7 @@ export default async function ProfesorPublicoPage({ params }: { params: Promise<
   if (!profesor) notFound();
 
   const foto = professorPhotoUrl(profesor);
-  const whatsapp = professorWhatsAppLink(profesor.phone, profesor.name);
+  const whatsapp = professorWhatsAppLink(profesor.phone, profesor.name, profesor.kind, profesor.disciplines);
   const disciplinas = disciplinasDe(profesor);
   const tipo = professorKindLabel(profesor.kind);
 

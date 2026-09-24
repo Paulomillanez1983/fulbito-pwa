@@ -51,7 +51,7 @@ function photoLayer(src: string) {
 
 function ProfessorCard({ distance, professor }: { distance?: string | null; professor: PublicProfessor }) {
   const disciplines = (professor.disciplines ?? []).filter(Boolean);
-  const link = professorWhatsAppLink(professor.phone, professor.name);
+  const link = professorWhatsAppLink(professor.phone, professor.name, professor.kind, professor.disciplines);
   const photo = professorPhotoUrl(professor);
   return (
     <article className={`professor-card${photo ? " has-photo" : ""}`}>
@@ -99,7 +99,7 @@ function ProfessorCard({ distance, professor }: { distance?: string | null; prof
  * boton con texto: en una fila de seis, seis botones con la misma frase son una pared.
  */
 function ProfessorMiniRow({ distance, professor }: { distance?: string | null; professor: PublicProfessor }) {
-  const link = professorWhatsAppLink(professor.phone, professor.name);
+  const link = professorWhatsAppLink(professor.phone, professor.name, professor.kind, professor.disciplines);
   const photo = professorPhotoUrl(professor);
   const badge = professorKindBadge(professor.kind);
   return (

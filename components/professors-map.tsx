@@ -24,6 +24,7 @@ import {
   disciplineLabel,
   distanceKm,
   professorInitials,
+  professorKindLabel,
   professorPhotoUrl,
   professorWhatsAppLink,
   professorsWithLocation
@@ -186,7 +187,13 @@ export function ProfessorsMap({
           b: point.professor.neighborhood,
           i: professorInitials(point.professor.name),
           d: (point.professor.disciplines ?? []).filter(Boolean).map(disciplineLabel).join(" · "),
-          w: professorWhatsAppLink(point.professor.phone, point.professor.name) ?? "",
+          w:
+            professorWhatsAppLink(
+              point.professor.phone,
+              point.professor.name,
+              point.professor.kind,
+              point.professor.disciplines
+            ) ?? "",
           p: professorPhotoUrl(point.professor) ?? "",
           k: point.professor.kind ?? "profe"
         }
@@ -373,13 +380,43 @@ export function ProfessorsMap({
             const caja = document.createElement("div");
             caja.className = "professor-map-popup";
 
+            /* La fila de arriba es la cara y el nombre.
+               LA FOTO ACA NO ES ADORNO, ES REPARAR UNA PROMESA QUE EL CODIGO NO CUMPLIA: el
+               comentario de arriba ya decia que la foto "vuelve" en la ficha, y la propiedad `p`
+               viaja en CADA punto hasta el telefono... para que no la dibujara nadie. Es lo primero
+               que mira quien busca, y es lo unico que distingue a dos profes del mismo barrio. */
+            const fila = document.createElement("div");
+            fila.className = "professor-map-popup__fila";
+            caja.appendChild(fila);
+
+            const foto = String(props.p ?? "");
+            if (foto.startsWith("https://")) {
+              const marco = document.createElement("span");
+              marco.className = "professor-map-popup__foto";
+              const imagen = document.createElement("img");
+              imagen.alt = "";
+              imagen.loading = "lazy";
+              imagen.src = foto;
+              marco.appendChild(imagen);
+              fila.appendChild(marco);
+            }
+
+            const texto = document.createElement("div");
+            texto.className = "professor-map-popup__texto";
+            fila.appendChild(texto);
+
             const nombre = document.createElement("strong");
             nombre.textContent = String(props.n ?? "");
-            caja.appendChild(nombre);
+            texto.appendChild(nombre);
 
-            const detalle = document.createElement("span");
-            detalle.textContent = [props.b, props.d].filter(Boolean).map(String).join(" · ");
-            caja.appendChild(detalle);
+            /* El tipo va primero en la linea: es lo que hay que entender antes que nada, igual que
+               en la placa y en la ficha publica. */
+            const detalle = document.createElement("small");
+            detalle.textContent = [professorKindLabel(String(props.k ?? "")), props.b, props.d]
+              .filter(Boolean)
+              .map(String)
+              .join(" · ");
+            texto.appendChild(detalle);
 
             const enlace = String(props.w ?? "");
             if (enlace.startsWith("https://")) {

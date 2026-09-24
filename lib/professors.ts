@@ -203,9 +203,45 @@ export function professorsByDistance<T extends PublicProfessor>(professors: T[],
 }
 
 /**
- * Enlace de WhatsApp con el mensaje ya escrito, para no dejar al que consulta en un chat vacio. */
-export function professorWhatsAppLink(phone: string | null, professorName: string) {
+ * Enlace de WhatsApp con el mensaje ya escrito, para no dejar al que consulta en un chat vacio.
+ *
+ * EL MENSAJE CAMBIA SEGUN QUE ES EL DESTINATARIO, y no es un detalle de estilo: al profe se le
+ * escribe por las clases, al club por el club, a la escuelita por la escuelita y a la federacion por
+ * la federacion. Un mensaje unico que le hablara de "clases" a un club arranca la conversacion
+ * dejando en evidencia que el que escribe no miro nada, y asi el club no contesta.
+ *
+ * SON DOS PLANTILLAS Y NO UNA CON LA PALABRA CAMBIADA, porque el trato es distinto: a una persona se
+ * la saluda por su nombre ("Hola Paulo, vi tu anuncio...") y a una institucion se la nombra en
+ * tercera persona ("Hola, vi el anuncio de Club Atletico X..."). Un "Hola Club Atletico X, vi TU
+ * anuncio" suena a mensaje de robot, que es justo lo que hay que evitar en el primer mensaje.
+ *
+ * Si el profe cargo disciplinas, la primera entra en el texto: "por las clases de Futsal" convierte
+ * mejor que "por las clases" a secas, porque delata que el que escribe abrio la ficha.
+ */
+export function professorWhatsAppLink(
+  phone: string | null,
+  professorName: string,
+  kind?: string | null,
+  disciplines?: string[] | null
+) {
   const digits = (phone ?? "").replace(/\D/g, "");
   if (!digits) return null;
-  return `https://wa.me/${digits}?text=${encodeURIComponent(`Hola ${professorName}, te escribo desde Fulbito por las clases.`)}`;
+
+  const tipo = (kind ?? "profe").toLowerCase();
+
+  /* El motivo por el que se escribe: es la parte que se dice distinto en cada caso. */
+  const motivo = (() => {
+    if (tipo === "club") return "el club";
+    if (tipo === "escuela") return "la escuelita";
+    if (tipo === "federacion") return "la federación";
+    const primera = (disciplines ?? []).map((disciplina) => disciplineLabel(disciplina)).find(Boolean);
+    return primera ? `las clases de ${primera}` : "las clases";
+  })();
+
+  const saludo =
+    tipo === "profe"
+      ? `Hola ${professorName}, vi tu anuncio en Fulbito Arena.`
+      : `Hola, vi el anuncio de ${professorName} en Fulbito Arena.`;
+
+  return `https://wa.me/${digits}?text=${encodeURIComponent(`${saludo} Te escribo por ${motivo}.`)}`;
 }
