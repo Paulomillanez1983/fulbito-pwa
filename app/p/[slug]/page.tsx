@@ -191,7 +191,12 @@ export default async function ProfesorPublicoPage({ params }: { params: Promise<
         </p>
       ) : null}
 
-      <section className="professor-public__invitacion">
+      {/* El bloque de marketing va a TODO EL ANCHO.
+          Adentro del ancho de lectura se lee como una tarjeta mas de la ficha; a todo el ancho se
+          lee como lo que es: un aviso aparte, que no habla del profe sino de la persona que esta
+          mirando. Es el pedido para profesor, escuela, club o federacion, y va al pie, que es
+          adonde llega el ojo cuando ya decidio si le sirve o no. */}
+      <section className="professor-public__invitacion professor-public__invitacion--full">
         <strong>¿Das clases, tenes club, escuela o federación?</strong>
         <p>Publicá tu ficha gratis y aparecé en el mapa de tu zona. Los que buscan entran por acá.</p>
         <Link href="/app?start=professors">Sumarme a Fulbito</Link>

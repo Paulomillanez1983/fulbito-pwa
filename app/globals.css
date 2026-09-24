@@ -43335,3 +43335,21 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
 .professors-own-panel > div {
   min-width: 0;
 }
+
+/* ---------------------------------------------------------------------------
+   El bloque de marketing de la ficha, a todo el ancho.
+   La ficha tiene un ancho de lectura de 720 px para que el texto se lea comodo. El aviso de
+   "sumate" NO es texto de la ficha: le habla a quien esta mirando, no al profe, y tiene que verse
+   como un aviso aparte y no como una tarjeta mas. Se lo saca del ancho de lectura con margenes
+   negativos iguales al padding del contenedor.
+   Se usan margenes negativos y no `width: 100vw` a proposito: 100vw incluye la barra de scroll y
+   genera desborde horizontal, que es justo el bug que costó encontrar en la pantalla de Profes.
+   --------------------------------------------------------------------------- */
+.professor-public__invitacion--full {
+  margin-left: -16px;
+  margin-right: -16px;
+  border-radius: 0;
+  border-left: 0;
+  border-right: 0;
+  padding: 20px 20px 22px;
+}
