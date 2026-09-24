@@ -1,5 +1,18 @@
 "use client";
 
+/*
+ * LA HOJA DE ESTILOS DE MAPLIBRE, QUE FALTABA.
+ *
+ * No es opcional: sin ella los controles del mapa son HTML crudo. La atribucion —que es
+ * obligatoria y por eso esta— se dibujaba como un parrafo enorme encima del mapa en vez de quedar
+ * en el botoncito (i) de la esquina. En la captura del telefono se veia el credito gigante tapando
+ * las calles, que es peor que no tener credito: parece un error de la app.
+ *
+ * Se importa aca y no en `globals.css` para que lo cargue solo la pantalla que usa el mapa, en vez
+ * de engordar todas las hojas de la app con estilos de un mapa que la mayoria no abre.
+ */
+import "maplibre-gl/dist/maplibre-gl.css";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { MapPinned } from "lucide-react";
@@ -444,6 +457,41 @@ export function ProfessorsMap({
     const centro = userLocation ?? foco;
     if (!centro) {
       fuente?.setData(COLECCION_VACIA as never);
+
+      /*
+       * SIN UBICACION Y SIN FOCO, EL MAPA NO SE QUEDA EN BUENOS AIRES.
+       *
+       * Esto era un bug visible y tonto: si nadie dio su ubicacion y no hay un foco declarado, el
+       * mapa se quedaba en el centro por defecto —Buenos Aires— mientras todas las fichas estaban
+       * en Cordoba. El encabezado decia "1 profe en el mapa" y en el mapa no habia nadie: la
+       * persona concluye, con razon, que la app anda mal.
+       *
+       * Ahora, en ese caso, el mapa se encuadra en las fichas. Que es lo que el titulo promete:
+       * "donde dan las clases" tiene que mostrar donde dan las clases, no una ciudad cualquiera.
+       */
+      if (puntos.length) {
+        let minLng = Infinity;
+        let minLat = Infinity;
+        let maxLng = -Infinity;
+        let maxLat = -Infinity;
+        for (const punto of puntos) {
+          const [lng, lat] = punto.coordinates;
+          minLng = Math.min(minLng, lng);
+          maxLng = Math.max(maxLng, lng);
+          minLat = Math.min(minLat, lat);
+          maxLat = Math.max(maxLat, lat);
+        }
+        // Una ficha sola da una caja de area cero, y `fitBounds` con eso hace un zoom absurdo.
+        // El margen le da barrio alrededor para que la ficha se entienda en contexto.
+        const margen = 0.04;
+        map.fitBounds(
+          [
+            [minLng - margen, minLat - margen],
+            [maxLng + margen, maxLat + margen]
+          ],
+          { padding: 26, duration: 0, maxZoom: 12 }
+        );
+      }
       return;
     }
 
@@ -495,7 +543,7 @@ export function ProfessorsMap({
       ],
       { padding: 22, duration: 0, maxZoom: userLocation ? 13 : 14 }
     );
-  }, [listo, userLocation, foco, zonaKm, radioListaKm]);
+  }, [listo, userLocation, foco, zonaKm, radioListaKm, puntos]);
 
   // Ya no se esconde cuando no hay profes: el mapa es la pantalla, no un extra que aparece cuando
   // hay suerte. Si no hay chinches, el cartel de abajo explica que va a pasar y que hacer.
