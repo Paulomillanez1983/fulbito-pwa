@@ -191,23 +191,6 @@ export function isVisibleNotification(
   return !Number.isFinite(expiresAt) || expiresAt > now;
 }
 
-/**
- * Si un aviso es para la persona y no una tarea del admin.
- *
- * Fulbito tiene dos campanitas en la barra: la del admin (tareas operativas: pagos por
- * revisar, consultas, fichas nuevas) y la de la persona (lo que le paso a ella). Si un
- * aviso apareciera en las dos, el admin veria dos veces lo mismo y no sabria cual de
- * las dos le falta mirar.
- *
- * La division no es una lista que hay que mantener: los avisos operativos se emiten con
- * el prefijo `admin_` (y `support_request`, que es un pedido que hay que atender). Todo
- * lo demas es de la persona.
- */
-export function isPersonalNotification(notification: { notification_type?: string | null }) {
-  const tipo = notification.notification_type || "";
-  return !tipo.startsWith("admin_") && tipo !== "support_request";
-}
-
 /** Claves de idempotencia de los eventos emitidos por la base. */
 export function professorCreatedDedupeKey(professorId: string, adminId: string) {
   return normalizeDedupeKey(`professor-created:${professorId}:${adminId}`);

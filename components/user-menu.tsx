@@ -183,7 +183,14 @@ export function UserMenu({
   const ownInitialRequests = useMemo(() => paymentRequests.filter((request) => !user || request.requester_id === user.id), [paymentRequests, user?.id]);
   const [menuRequests, setMenuRequests] = useState(ownInitialRequests);
   const freshRequests = useMemo(() => menuRequests.filter((request) => isFreshNotification(request)), [menuRequests]);
-  const visibleUserNotifications = useMemo(() => userNotifications.filter(isNotificationVisible), [userNotifications]);
+  /**
+   * Los avisos viven en estado local ademas del prop, porque llegan por dos caminos: la
+   * lista que armo el servidor al cargar la pagina, y los que aparecen despues, en vivo.
+   * Antes existia solo el primero: el usuario tenia que recargar para enterarse de que le
+   * habian aprobado la cuenta.
+   */
+  const [liveNotifications, setLiveNotifications] = useState(userNotifications);
+  const visibleUserNotifications = useMemo(() => liveNotifications.filter(isNotificationVisible), [liveNotifications]);
   const renewalNotices = useMemo(() => {
     if (!user) return [];
     return entitlements
@@ -243,6 +250,93 @@ export function UserMenu({
   useEffect(() => {
     setMenuRequests(ownInitialRequests);
   }, [ownInitialRequests]);
+
+  /**
+   * La lista del servidor se FUSIONA con la que ya hay, no la reemplaza: si llego un aviso
+   * en vivo y despues el servidor manda una lista que todavia no lo tiene, el aviso no
+   * puede desaparecer de la campanita.
+   */
+  useEffect(() => {
+    setLiveNotifications((current) => {
+      const byId = new Map(userNotifications.map((notification) => [notification.id, notification]));
+      for (const notification of current) {
+        if (!byId.has(notification.id)) byId.set(notification.id, notification);
+      }
+      return Array.from(byId.values()).sort(
+        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      );
+    });
+  }, [userNotifications]);
+
+  /**
+   * Los avisos en vivo.
+   *
+   * El canal escucha solo las filas de esta cuenta (`filter: user_id=eq.`), pero la
+   * garantia NO es el filtro: es la politica de fila de `user_notifications`. Aunque el
+   * filtro estuviera mal, Realtime no entrega filas que la sesion no puede leer.
+   *
+   * Esto es lo unico que le faltaba a la campanita: la campanita ya estaba, y ya mostraba
+   * los avisos al cargar. Lo que no habia era enterarse de que llegaba uno nuevo.
+   */
+  useEffect(() => {
+    if (!user?.id) return;
+    const currentUserId = user.id;
+    let mounted = true;
+    let channel: { unsubscribe: () => void } | null = null;
+
+    function apply(notification: UserNotification) {
+      setLiveNotifications((current) => {
+        const sinDuplicados = current.filter((item) => item.id !== notification.id);
+        if (!isNotificationVisible(notification)) return sinDuplicados;
+        return [notification, ...sinDuplicados];
+      });
+    }
+
+    async function connect() {
+      const supabase = await getBrowserSupabaseClient();
+      if (!mounted) return;
+      channel = supabase
+        .channel(`user-notifications-${currentUserId}`)
+        .on(
+          "postgres_changes",
+          { event: "INSERT", schema: "public", table: "user_notifications", filter: `user_id=eq.${currentUserId}` },
+          (payload: { new: unknown }) => {
+            const notification = payload.new as UserNotification;
+            apply(notification);
+            // Que se note. Sin esto el aviso llega, pero nadie mira el numero del icono.
+            if (!isAudioFeedbackMuted()) playFulbitoCue(notification.priority === "high" ? "approval" : "notice");
+            if ("Notification" in window && Notification.permission === "granted") {
+              const sistema = new Notification(notification.title, {
+                body: notification.body,
+                icon: "/assets/icon-192.png",
+                // Etiqueta unica por aviso: dos avisos distintos no se pisan entre si.
+                tag: notification.id,
+                requireInteraction: notification.priority === "high"
+              });
+              sistema.onclick = () => {
+                window.focus();
+                if (notification.action_url) window.location.href = notification.action_url;
+              };
+            }
+          }
+        )
+        .on(
+          "postgres_changes",
+          { event: "UPDATE", schema: "public", table: "user_notifications", filter: `user_id=eq.${currentUserId}` },
+          (payload: { new: unknown }) => apply(payload.new as UserNotification)
+        )
+        .subscribe();
+    }
+
+    void connect();
+
+    return () => {
+      mounted = false;
+      void getBrowserSupabaseClient().then((supabase) => {
+        if (channel) void supabase.removeChannel(channel as never);
+      });
+    };
+  }, [user?.id]);
 
   useEffect(() => {
     if (!user) return;

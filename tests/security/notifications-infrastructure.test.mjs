@@ -10,7 +10,6 @@ import {
   categoryLabel,
   channelAllowedForLane,
   isNotificationCategory,
-  isPersonalNotification,
   isVisibleNotification,
   laneForCategory,
   maxEmailAttempts,
@@ -890,24 +889,50 @@ describe("bloque 3: el formulario de contacto", () => {
   });
 });
 
-describe("bloque 4: la campanita de la persona", () => {
-  const componente = read("components/user-realtime-notifications.tsx");
-  const topbar = read("components/game-navigation.tsx");
-  const shell = read("components/arena-experience.tsx");
+describe("bloque 4: el tiempo real de la campanita (la campanita YA EXISTIA)", () => {
+  // SEGUNDA VEZ QUE AGREGO ALGO QUE YA ESTABA, Y LA LECCION ES LA MISMA.
+  //
+  // El diagnostico "el usuario no tiene tiempo real" era correcto, pero la conclusion no:
+  // construi una campanita NUEVA al lado de la que ya vivia en `components/user-menu.tsx`.
+  // El dueño lo vio en el telefono antes que yo: "tenemos dos campanitas con 16
+  // notificaciones cada una".
+  //
+  // Lo que faltaba no era la campanita: era el canal. Estas pruebas fijan eso, y la
+  // primera es la que impide que vuelva a haber dos.
+  const menu = read("components/user-menu.tsx");
 
-  it("separa lo que le paso a la persona de las tareas del admin", () => {
-    // Si un aviso apareciera en las dos campanitas, el admin veria dos veces lo mismo y
-    // no sabria cual le falta mirar.
-    assert.equal(isPersonalNotification({ notification_type: "professor_verified" }), true);
-    assert.equal(isPersonalNotification({ notification_type: "venue_rejected" }), true);
-    assert.equal(isPersonalNotification({ notification_type: "team_joined" }), true);
-    assert.equal(isPersonalNotification({ notification_type: "invite_received" }), true);
-    assert.equal(isPersonalNotification({ notification_type: "player_suspended" }), true);
+  it("hay UNA sola campanita", () => {
+    assert.equal(
+      existsSync(join(root, "components", "user-realtime-notifications.tsx")),
+      false,
+      "no puede volver la segunda campanita"
+    );
+    assert.doesNotMatch(read("components/game-navigation.tsx"), /userNotifications/);
+    assert.doesNotMatch(read("components/arena-experience.tsx"), /UserRealtimeNotifications/);
+  });
 
-    assert.equal(isPersonalNotification({ notification_type: "admin_payment_request" }), false);
-    assert.equal(isPersonalNotification({ notification_type: "admin_professor_pending" }), false);
-    assert.equal(isPersonalNotification({ notification_type: "admin_venue_pending" }), false);
-    assert.equal(isPersonalNotification({ notification_type: "support_request" }), false);
+  it("el canal vive en la campanita que ya existia", () => {
+    assert.match(menu, /postgres_changes/);
+    assert.match(menu, /table: "user_notifications"/);
+    assert.match(menu, /filter: `user_id=eq\.\$\{currentUserId\}`/);
+  });
+
+  it("la garantia no es el filtro del canal, es la politica de fila", () => {
+    // Aunque el filtro estuviera mal, Realtime no entrega filas que la sesion no puede leer.
+    assert.match(menu, /la politica de fila de `user_notifications`/);
+  });
+
+  it("la lista del servidor se fusiona y no borra lo que llego en vivo", () => {
+    // Si el servidor manda una lista que todavia no tiene el aviso nuevo, el aviso no
+    // puede desaparecer de la campanita.
+    assert.match(menu, /if \(!byId\.has\(notification\.id\)\) byId\.set\(notification\.id, notification\)/);
+  });
+
+  it("que se note: suena y muestra el aviso del sistema", () => {
+    // Un canal que actualiza un numero que nadie mira no avisa nada.
+    assert.match(menu, /playFulbitoCue\(notification\.priority === "high" \? "approval" : "notice"\)/);
+    assert.match(menu, /Notification\.permission === "granted"/);
+    assert.match(menu, /tag: notification\.id/);
   });
 
   it("un aviso que ya no aplica no se muestra", () => {
@@ -919,48 +944,6 @@ describe("bloque 4: la campanita de la persona", () => {
     assert.equal(isVisibleNotification({ status: "unread", expires_at: new Date(ahora + 1000).toISOString() }, ahora), true);
     // Una fecha ilegible no puede esconder un aviso.
     assert.equal(isVisibleNotification({ status: "unread", expires_at: "no es una fecha" }, ahora), true);
-  });
-
-  it("la campanita vive en la barra, no dentro de una pantalla", () => {
-    // Montada en una pestaña, el aviso solo suena si la persona esta parada justo ahi:
-    // es el error que ya tenia la del admin.
-    assert.match(topbar, /userNotifications\?: ReactNode/);
-    assert.match(topbar, /\{userNotifications\}/);
-    assert.match(shell, /<UserRealtimeNotifications userId=\{data\.user\.id\}/);
-    // Y se le pasa la lista inicial del servidor, para que la campanita no arranque
-    // vacia mientras se conecta el canal.
-    assert.match(shell, /initialNotifications=\{data\.userNotifications\}/);
-  });
-
-  it("el canal escucha solo lo propio", () => {
-    assert.match(componente, /filter: `user_id=eq\.\$\{userId\}`/);
-    assert.match(componente, /\.eq\("user_id", userId\)/);
-    // Y la garantia de fondo no es este filtro: es la politica de fila de la tabla.
-    assert.match(componente, /la politica de fila de `user_notifications`/);
-  });
-
-  it("si el tiempo real se cae, igual se refresca", () => {
-    // Un canal roto no puede ser un silencio: es el mismo fallo invisible que ya nos
-    // comimos con la publicacion de Realtime.
-    assert.match(componente, /const fallbackIntervalMs = 45000/);
-    assert.match(componente, /window\.setInterval\(async \(\) =>/);
-    assert.match(componente, /\.neq\("status", "dismissed"\)/);
-  });
-
-  it("no pide el permiso de notificaciones desde la campanita", () => {
-    // El permiso se pide en el momento en el que tiene sentido (al sumarse a un equipo,
-    // despues de pagar). Pedirlo desde un boton suelto es como se gasta la unica
-    // pregunta que el navegador hace una sola vez.
-    assert.doesNotMatch(componente, /requestPermission/);
-    assert.doesNotMatch(componente, /PushPermissionButton/);
-    // Lo que si hace es USAR el permiso si ya lo tiene.
-    assert.match(componente, /Notification\.permission === "granted"/);
-  });
-
-  it("marca leido sin poder tocar lo ajeno", () => {
-    assert.match(componente, /status, read_at: status === "read"/);
-    assert.match(componente, /\.eq\("id", notification\.id\)/);
-    assert.match(componente, /\.eq\("user_id", userId\)/);
   });
 });
 
