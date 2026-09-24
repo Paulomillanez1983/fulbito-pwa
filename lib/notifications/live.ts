@@ -1,12 +1,12 @@
 "use client";
 
-import type { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
+import type { RealtimePostgresChangesPayload, SupabaseClient } from "@supabase/supabase-js";
 
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import type { UserNotification } from "@/lib/types";
 
 /**
- * UNA suscripcion por persona para toda la app.
+ * UNA suscripcion por persona para toda la app, AUTENTICADA.
  *
  * POR QUE EXISTE ESTE ARCHIVO (y no un canal por componente)
  *
@@ -22,12 +22,36 @@ import type { UserNotification } from "@/lib/types";
  *
  * La solucion no fue otro filtro: fue que haya UN dueño del canal. Los componentes no
  * saben de Realtime, piden escuchar y listo.
+ *
+ * Y EL SEGUNDO FALLO, EL QUE DEJABA LA CAMPANITA MUDA
+ *
+ * El canal hay que abrirlo CON la sesion puesta. Medido en los frames del telefono, el
+ * join de la app salia asi:
+ *
+ *   ["6","6","realtime:user-notifications-<uid>","phx_join",{"config":{...},"private":false}]
+ *
+ * Sin `access_token`. En `realtime-js`, el canal agrega el token al join SOLO si
+ * `socket.accessTokenValue` ya estaba puesto cuando se llama a `subscribe()`
+ * (`RealtimeChannel.subscribe`: `if (this.socket.accessTokenValue) ...`). Como el canal se
+ * creaba apenas se construia el cliente, el token todavia no existia: el join viajaba sin
+ * el.
+ *
+ * Sin token, Realtime evalua las politicas de fila como el rol `anon`, y en
+ * `user_notifications` la politica de lectura es `user_id = auth.uid()`: para `anon` da
+ * nulo. Entonces descarta cada aviso EN SILENCIO. El canal respondia `ok`, el servidor
+ * contestaba "Subscribed to PostgreSQL", y no llegaba nada: ni un error para mirar.
+ *
+ * Probado con dos suscripciones identicas y simultaneas sobre la misma tabla y el mismo
+ * filtro: la que llevaba el token recibio el aviso; la que no lo llevaba, no. Esa es la
+ * prueba de que el problema estaba aca y no en la base.
  */
 
 type Handler = (payload: RealtimePostgresChangesPayload<UserNotification>) => void;
 
 type Registro = {
   handlers: Set<Handler>;
+  /** El cliente dueño del canal. Cerrar el canal tiene que hacerse con ESTE cliente. */
+  cliente: SupabaseClient | null;
   canal: { unsubscribe: () => void } | null;
   /** Si el ultimo componente se va antes de que el canal termine de abrir, se cierra. */
   cerrado: boolean;
@@ -35,9 +59,35 @@ type Registro = {
 
 const registros = new Map<string, Registro>();
 
-function abrir(userId: string, registro: Registro) {
+/**
+ * Pone la sesion en el canal de Realtime ANTES de suscribirse.
+ *
+ * Tiene que ser antes: despues no sirve de nada. Un canal ya abierto sin token se queda
+ * escuchando en el vacio para siempre, porque Realtime ya evaluo las politicas como `anon`
+ * y no vuelve a mirar lo que descarto.
+ */
+async function autenticar(cliente: SupabaseClient) {
+  try {
+    const { data } = await cliente.auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) return false;
+    await cliente.realtime.setAuth(token);
+    return true;
+  } catch {
+    // Si no se puede leer la sesion, igual se abre el canal: la lista que armo el servidor
+    // al cargar la pagina se ve, y los avisos no dependen de esto para existir.
+    return false;
+  }
+}
+
+async function abrir(userId: string, registro: Registro) {
   try {
     const supabase = createSupabaseBrowserClient();
+    registro.cliente = supabase;
+
+    await autenticar(supabase);
+    // Mientras se buscaba la sesion, el ultimo componente se pudo ir.
+    if (registro.cerrado) return;
 
     const canal = supabase
       .channel(`user-notifications-${userId}`)
@@ -71,9 +121,9 @@ export function subscribeToOwnNotifications(userId: string, handler: Handler) {
 
   let registro = registros.get(userId);
   if (!registro) {
-    registro = { canal: null, cerrado: false, handlers: new Set<Handler>() };
+    registro = { canal: null, cliente: null, cerrado: false, handlers: new Set<Handler>() };
     registros.set(userId, registro);
-    abrir(userId, registro);
+    void abrir(userId, registro);
   }
 
   const actual = registro;
@@ -89,9 +139,12 @@ export function subscribeToOwnNotifications(userId: string, handler: Handler) {
     actual.cerrado = true;
     registros.delete(userId);
     const canal = actual.canal;
-    if (!canal) return;
+    const cliente = actual.cliente;
+    if (!canal || !cliente) return;
+    // Con el cliente que lo abrio. Otro cliente no es dueño de ese canal y el canal
+    // quedaria vivo con un topic repetido.
     try {
-      void createSupabaseBrowserClient().removeChannel(canal as never);
+      void cliente.removeChannel(canal as never);
     } catch {
       // Cerrar es best-effort.
     }

@@ -945,6 +945,45 @@ describe("bloque 4: el tiempo real de la campanita (la campanita YA EXISTIA)", (
     assert.doesNotMatch(admin, /\.channel\(/);
   });
 
+  it("el canal se abre CON la sesion puesta, o Realtime descarta todo en silencio", () => {
+    // EL FALLO QUE DEJABA LA CAMPANITA MUDA, tambien medido en los frames del telefono.
+    //
+    // El join de la app salia sin `access_token`:
+    //   ["6","6","realtime:user-notifications-<uid>","phx_join",{"config":{...},"private":false}]
+    //
+    // En `realtime-js`, `RealtimeChannel.subscribe()` agrega el token al join SOLO si
+    // `socket.accessTokenValue` ya estaba puesto cuando se llama a `subscribe()`. Como el
+    // canal se creaba apenas se construia el cliente, el token todavia no existia.
+    //
+    // Sin token, Realtime evalua las politicas de fila como el rol `anon`, y en
+    // `user_notifications` la politica de lectura es `user_id = auth.uid()`: para `anon` da
+    // nulo. Entonces el aviso se descarta SIN error: el canal responde `ok`, el servidor
+    // contesta "Subscribed to PostgreSQL", y no llega nada nunca. Probado con dos
+    // suscripciones identicas y simultaneas sobre la misma tabla y el mismo filtro: la que
+    // llevaba el token recibio el aviso, la que no lo llevaba no.
+    const live = read("lib/notifications/live.ts");
+
+    // La sesion se lee y se le pone al canal...
+    assert.match(live, /await cliente\.auth\.getSession\(\)/);
+    assert.match(live, /await cliente\.realtime\.setAuth\(/);
+
+    // ...ANTES de suscribirse. Despues no sirve de nada: un canal ya abierto sin token se
+    // queda escuchando en el vacio, porque Realtime ya evaluo las politicas y no vuelve a
+    // mirar lo que descarto.
+    const indiceDeLaSesion = live.indexOf("realtime.setAuth(");
+    const indiceDelCanal = live.indexOf(".channel(`user-notifications-");
+    assert.ok(indiceDelCanal > 0, "no encontre la apertura del canal: cambio de forma");
+    assert.ok(
+      indiceDeLaSesion > 0 && indiceDeLaSesion < indiceDelCanal,
+      "la sesion tiene que ponerse en el canal ANTES de abrirlo, si no el join viaja sin token"
+    );
+
+    // El canal se cierra con el cliente que lo abrio: otro cliente no es dueño de ese canal
+    // y quedaria vivo con un topic repetido.
+    assert.match(live, /cliente\.removeChannel\(canal/);
+    assert.doesNotMatch(live, /createSupabaseBrowserClient\(\)\.removeChannel/);
+  });
+
   it("escucha los borrados, que antes quedaban colgados en la lista", () => {
     assert.match(menu, /payload\.eventType === "DELETE"/);
     assert.match(menu, /current\.filter\(\(item\) => item\.id !== viejo\.id\)/);
