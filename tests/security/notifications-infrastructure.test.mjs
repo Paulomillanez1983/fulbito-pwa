@@ -917,6 +917,27 @@ describe("bloque 4: el tiempo real de la campanita (la campanita YA EXISTIA)", (
     assert.match(menu, /filter: `user_id=eq\.\$\{currentUserId\}`/);
   });
 
+  it("escucha con `event: \"*\"` para no chocar con la campanita del admin", () => {
+    // ESTA ES LA PRUEBA QUE IMPIDE QUE VUELVA EL BUG MAS DIFICIL DE ESTA TANDA.
+    //
+    // Realtime identifica cada suscripcion por (tabla, evento, filtro). La campanita del
+    // admin pide el mismo (tabla, INSERT, filtro) para la misma persona, asi que el
+    // servidor las unia en UNA y el evento se entregaba una sola vez: al admin. El aviso
+    // en vivo llegaba al escudo ADM y nunca a la campanita del usuario.
+    //
+    // Se descubrio mirando los frames del websocket: las dos `phx_reply` devolvian el
+    // MISMO id de suscripcion. Con `*` la suscripcion es distinta y el evento llega a las
+    // dos. Si alguien lo cambia a INSERT/UPDATE separados, vuelve el bug y esta falla.
+    assert.match(menu, /event: "\*", schema: "public", table: "user_notifications"/);
+    assert.doesNotMatch(menu, /event: "INSERT", schema: "public", table: "user_notifications"/);
+    assert.doesNotMatch(menu, /event: "UPDATE", schema: "public", table: "user_notifications"/);
+  });
+
+  it("escucha los borrados, que antes quedaban colgados en la lista", () => {
+    assert.match(menu, /payload\.eventType === "DELETE"/);
+    assert.match(menu, /current\.filter\(\(item\) => item\.id !== viejo\.id\)/);
+  });
+
   it("la garantia no es el filtro del canal, es la politica de fila", () => {
     // Aunque el filtro estuviera mal, Realtime no entrega filas que la sesion no puede leer.
     assert.match(menu, /la politica de fila de `user_notifications`/);

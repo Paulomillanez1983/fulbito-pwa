@@ -299,10 +299,34 @@ export function UserMenu({
         .channel(`user-notifications-${currentUserId}`)
         .on(
           "postgres_changes",
-          { event: "INSERT", schema: "public", table: "user_notifications", filter: `user_id=eq.${currentUserId}` },
-          (payload: { new: unknown }) => {
+          /**
+           * `event: "*"` NO es un atajo: es lo que evita una colision que costo encontrar.
+           *
+           * Realtime identifica cada suscripcion por (tabla, evento, filtro). La campanita
+           * del admin pide EXACTAMENTE el mismo (tabla, INSERT, filtro) para esta misma
+           * persona, asi que el servidor las une en una sola suscripcion y entrega el
+           * evento una sola vez: a la del admin, que fue la que quedo registrada.
+           *
+           * Resultado: el aviso en vivo llegaba al escudo ADM y NUNCA a esta campanita.
+           * Se vio en los frames del websocket: las dos `phx_reply` devolvian el MISMO id
+           * de suscripcion (56836869).
+           *
+           * Con `*` la suscripcion es otra (el evento es distinto) y de paso trae los
+           * borrados, que antes no se escuchaban: un aviso borrado quedaba en la lista
+           * hasta recargar.
+           */
+          { event: "*", schema: "public", table: "user_notifications", filter: `user_id=eq.${currentUserId}` },
+          (payload: { eventType?: string; new: unknown; old: unknown }) => {
+            if (payload.eventType === "DELETE") {
+              const viejo = payload.old as { id?: string } | null;
+              if (viejo?.id) setLiveNotifications((current) => current.filter((item) => item.id !== viejo.id));
+              return;
+            }
+
             const notification = payload.new as UserNotification;
             apply(notification);
+
+            if (payload.eventType !== "INSERT") return;
             // Que se note. Sin esto el aviso llega, pero nadie mira el numero del icono.
             if (!isAudioFeedbackMuted()) playFulbitoCue(notification.priority === "high" ? "approval" : "notice");
             if ("Notification" in window && Notification.permission === "granted") {
@@ -319,11 +343,6 @@ export function UserMenu({
               };
             }
           }
-        )
-        .on(
-          "postgres_changes",
-          { event: "UPDATE", schema: "public", table: "user_notifications", filter: `user_id=eq.${currentUserId}` },
-          (payload: { new: unknown }) => apply(payload.new as UserNotification)
         )
         .subscribe();
     }
