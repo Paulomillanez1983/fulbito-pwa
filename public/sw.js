@@ -1,4 +1,10 @@
-const CACHE_NAME = "fulbito-arena-v22";
+/*
+ * El nombre del cache lleva version, y hay que SUBIRLA cada vez que se toca la estrategia de
+ * guardado: al activarse un service worker nuevo, se borran todos los caches cuyo nombre no sea
+ * este. Sin subirla, la version vieja y la nueva comparten el mismo cache y quedan mezcladas —que
+ * es la forma mas silenciosa de que una app instalada muestre algo a medio actualizar.
+ */
+const CACHE_NAME = "fulbito-arena-v23";
 const CORE_ASSETS = [
   "/",
   "/offline",
