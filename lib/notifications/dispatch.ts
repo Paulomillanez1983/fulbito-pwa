@@ -224,7 +224,10 @@ export async function dispatchPendingNotifications(
       priority: row.priority,
       // Los avisos informativos del mismo tipo se reemplazan entre si: la bandeja no
       // se llena de repetidos. Los que piden accion se apilan.
-      group: row.notification_type
+      group: row.notification_type,
+      // El tipo y la via viajan hasta el payload: de ahi sale el icono del aviso.
+      notification_type: row.notification_type,
+      category: row.category
     });
 
     if (outcome.status === "delivered") {

@@ -31,6 +31,15 @@ export type PushTarget = {
   priority?: string | null;
   /** Etiqueta de agrupacion: los avisos informativos del mismo grupo se reemplazan. */
   group?: string | null;
+  /**
+   * De que se trata el aviso. De aca sale el icono que se ve en la bandeja.
+   *
+   * Medido en el telefono: sin estos dos campos, el push salia con la pelota aunque fuera
+   * un pago o un aviso de soporte, porque el constructor del payload no tenia con que
+   * decidir. Los dos tienen que llegar hasta `buildPushPayload`.
+   */
+  notification_type?: string | null;
+  category?: string | null;
 };
 
 /**
@@ -65,7 +74,10 @@ export async function deliverByPush(
       title: target.title,
       body: target.body,
       action_url: target.action_url ?? null,
-      priority: target.priority ?? "normal"
+      priority: target.priority ?? "normal",
+      // Sin estos dos, el aviso sale con el icono de Fulbito aunque sea un pago.
+      notification_type: target.notification_type ?? null,
+      category: target.category ?? null
     },
     { group: target.group ?? null }
   );

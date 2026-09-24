@@ -230,6 +230,22 @@ describe("armado del aviso", () => {
     assert.ok(existsSync(join(root, "public", "assets", "notification-pelota.png")));
   });
 
+  it("el tipo del aviso llega hasta el payload, o todo sale con la pelota", () => {
+    // MEDIDO EN EL TELEFONO: el push de un pago aprobado y el de una respuesta de soporte
+    // llegaron los dos con la pelota, mientras que los mismos avisos mostrados por la app
+    // abierta salieron con su icono. La causa: el canal push armaba el mensaje sin
+    // `notification_type`, asi que el constructor no tenia con que elegir.
+    const canal = read("lib/notifications/channels/push.ts");
+    assert.match(canal, /notification_type: target\.notification_type/);
+    assert.match(canal, /category: target\.category/);
+
+    const despacho = read("lib/notifications/dispatch.ts");
+    assert.match(despacho, /notification_type: row\.notification_type/);
+    assert.match(despacho, /category: row\.category/);
+    // Y si la consulta no trae las columnas, `row` no las tiene: el eslabon se corta ahi.
+    assert.match(despacho, /notification_type,category/);
+  });
+
   it("el push y el aviso con la app abierta eligen el icono con el mismo criterio", () => {
     const payload = buildPushPayload({
       id: "x",
