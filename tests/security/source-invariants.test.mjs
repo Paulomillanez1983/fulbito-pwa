@@ -729,7 +729,10 @@ describe("professor actor parity with venues", () => {
     assert.doesNotMatch(screen, /professor-register-panel/);
     assert.match(arena, /from "@\/components\/professors-screen"/);
     assert.match(arena, /professors: renderProfessors/);
-    assert.match(arena, /\{ id: "professors", label: "Profes", icon: GraduationCap \}/);
+    // `soloIcono` es opcional y va en Profes y Canchas: las dos se dibujan solo con el icono y el
+    // color hace de nombre. El resto de la definicion —id, etiqueta e icono— es lo que este test
+    // cuida, y eso no cambio.
+    assert.match(arena, /\{ id: "professors", label: "Profes", icon: GraduationCap, soloIcono: true \}/);
   });
 
   it("opens venue owners straight on the Canchas tab", () => {
@@ -929,9 +932,10 @@ describe("professor actor parity with venues", () => {
     assert.match(lastMobile, /grid-template-columns: none !important;/);
     assert.match(lastMobile, /grid-auto-flow: column !important;/);
     assert.match(lastMobile, /grid-auto-columns: 1fr !important;/);
-    // Con 6 pestañas en una pantalla de 360px cada celda queda en ~49px: el
-    // rotulo tiene que entrar sin crecer de alto.
-    assert.match(read("components/arena-experience.tsx"), /\{ id: "professors", label: "Profes", icon: GraduationCap \}/);
+    // Con 6 pestañas en una pantalla de 360px cada celda queda en ~49px: el rotulo tiene que entrar
+    // sin crecer de alto. Canchas y Profes van sin rotulo (solo icono y color), asi que para esas dos
+    // el aprieto es menor — y la definicion se sigue exigiendo aca porque son parte de las seis.
+    assert.match(read("components/arena-experience.tsx"), /\{ id: "professors", label: "Profes", icon: GraduationCap, soloIcono: true \}/);
   });
 
   it("ships an admin panel that verifies professors without letting them self-verify", () => {

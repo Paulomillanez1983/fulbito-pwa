@@ -39312,6 +39312,56 @@ button.hero-mode-card:active {
   text-shadow: none;
 }
 
+/* --- Canchas y Profes: solo icono, y con el color SIEMPRE visible ---
+
+   Estas dos son las que hay que reconocer de un vistazo, asi que van sin texto: sacandolo el icono
+   crece y el color hace el trabajo. Pero el color tiene que estar SIEMPRE, y eso es exactamente lo
+   que no pasaba: la identidad verde de Canchas y la violeta de Profes solo aparecian con la pestaña
+   elegida —y ahi encima las tapaba el dorado de la activa—, asi que en la practica las dos se veian
+   grises, iguales a las otras cuatro. El color existia en el archivo y no llegaba a verse nunca.
+
+   Ahora la intensidad hace de estado: APAGADO cuando no esta elegida, ENCENDIDO cuando lo esta. Asi
+   el color dice CUAL es la pestaña y el encendido dice DONDE estas parado, sin que los dos mensajes
+   se peleen por el mismo pixel. Las otras cuatro siguen como estaban.
+
+   Va despues de las reglas de arriba a proposito: la que apaga las identidades cuando no estan
+   activas tiene la misma especificidad, y el que gana es el que viene despues. */
+.game-tabbar button.is-solo-icono svg {
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .34));
+}
+
+.game-tabbar button.is-venue-tab.is-solo-icono {
+  border-color: rgba(56, 224, 126, .3);
+  background: rgba(24, 181, 88, .16);
+}
+
+.game-tabbar button.is-venue-tab.is-solo-icono svg {
+  color: #7ff0ad;
+}
+
+.game-tabbar button.is-professors-tab.is-solo-icono {
+  border-color: rgba(155, 124, 255, .32);
+  background: rgba(155, 124, 255, .16);
+}
+
+.game-tabbar button.is-professors-tab.is-solo-icono svg {
+  color: #c3aeff;
+}
+
+.game-tabbar button.is-venue-tab.is-solo-icono.is-active {
+  border-color: rgba(132, 255, 174, .85);
+  background: linear-gradient(180deg, rgba(31, 211, 103, .5), rgba(8, 129, 62, .62));
+}
+
+.game-tabbar button.is-professors-tab.is-solo-icono.is-active {
+  border-color: rgba(186, 165, 255, .85);
+  background: linear-gradient(180deg, rgba(155, 124, 255, .5), rgba(84, 58, 182, .66));
+}
+
+.game-tabbar button.is-solo-icono.is-active svg {
+  color: #ffffff;
+}
+
 /* --- Profes: la misma pieza que el boton Canchas, en violeta ---
    Usa la misma geometria de cancha dibujada, con franjas violetas para que el
    acceso a profesores tenga identidad propia sin inventar otro lenguaje visual. */

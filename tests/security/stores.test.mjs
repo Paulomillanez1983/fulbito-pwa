@@ -887,7 +887,11 @@ describe("tienda: entrada desde el inicio", () => {
   it("el servidor acepta la pantalla y la barra no suma una septima pestaña", () => {
     assert.match(appPage, /const appTabs = new Set\(\[[^\]]*"stores"\]\)/);
     assert.match(arena, /type TabId = "home" \| "matches" \| "league" \| "squad" \| "venues" \| "professors" \| "stores";/);
-    const tabbar = arena.match(/const tabs: Array<\{ id: TabId; label: string; icon: typeof Gamepad2 \}> = \[[\s\S]*?\];/)?.[0] ?? "";
+    /* El tipo lleva `soloIcono?,` desde que Canchas y Profes van sin texto. La expresion acepta las
+       dos formas a proposito: lo que este test cuida es CUANTAS pestañas hay y que "stores" no este
+       entre ellas, no la forma exacta del tipo. */
+    const tabbar =
+      arena.match(/const tabs: Array<\{ id: TabId; label: string; icon: typeof Gamepad2;?[^}]*\}> = \[[\s\S]*?\];/)?.[0] ?? "";
     assert.ok(tabbar, "no se encontro la definicion de pestanas");
     assert.equal((tabbar.match(/\{ id: "/g) ?? []).length, 6);
     assert.doesNotMatch(tabbar, /id: "stores"/);

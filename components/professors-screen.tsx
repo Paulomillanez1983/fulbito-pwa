@@ -211,7 +211,35 @@ function ProfessorMiniRow({ distance, professor }: { distance?: string | null; p
   );
 }
 
-function ProfessorsRegisterPanel({ children, open, onToggle }: { children: ReactNode; open: boolean; onToggle: () => void }) {
+/**
+ * La tarjeta que presenta el alta: cerrada explica en que consiste, abierta muestra el formulario.
+ *
+ * EL TEXTO ES CONFIGURABLE, Y ESO NO ES FLEXIBILIDAD DE MAS. La misma tarjeta se usa en dos
+ * situaciones que no tienen nada que ver: el que NO tiene ficha y viene a anotarse, y el que YA tiene
+ * su ficha de profe y quiere sumar tambien su club, escuela o federacion. Con el texto fijo, al
+ * segundo le aparecia un cartel que decia "Anotate como profesor" y le explicaba los tres pasos para
+ * algo que ya hizo — el usuario lo vio enseguida y lo reporto como un error.
+ *
+ * `pasos` existe por lo mismo: los tres pasos son los del alta de un profe y no tienen sentido para
+ * quien va a cargar un club.
+ */
+function ProfessorsRegisterPanel({
+  accion = "Empezar",
+  bajada = "Publicá tu perfil gratis, aparecé en el directorio y, con Professor PRO, creá torneos sin pagar.",
+  children,
+  open,
+  onToggle,
+  pasos = true,
+  titulo = "Anotate como profesor"
+}: {
+  accion?: string;
+  bajada?: string;
+  children: ReactNode;
+  open: boolean;
+  onToggle: () => void;
+  pasos?: boolean;
+  titulo?: string;
+}) {
   return (
     <section className={`professor-start-card ${open ? "is-open" : ""}`}>
       {open ? (
@@ -222,15 +250,17 @@ function ProfessorsRegisterPanel({ children, open, onToggle }: { children: React
       ) : (
         <>
           <span className="professor-start-card__icon"><GraduationCap size={24} /></span>
-          <strong>Anotate como profesor</strong>
-          <p>Publicá tu perfil gratis, aparecé en el directorio y, con Professor PRO, creá torneos sin pagar.</p>
-          <ol className="professor-start-card__steps">
-            <li><b>1</b><div><strong>Quien sos</strong><small>Nombre, barrio y WhatsApp</small></div></li>
-            <li><b>2</b><div><strong>Que ensenas</strong><small>Disciplinas y presentacion</small></div></li>
-            <li><b>3</b><div><strong>Listo</strong><small>Fulbito revisa y publica</small></div></li>
-          </ol>
+          <strong>{titulo}</strong>
+          <p>{bajada}</p>
+          {pasos ? (
+            <ol className="professor-start-card__steps">
+              <li><b>1</b><div><strong>Quien sos</strong><small>Nombre, barrio y WhatsApp</small></div></li>
+              <li><b>2</b><div><strong>Que ensenas</strong><small>Disciplinas y presentacion</small></div></li>
+              <li><b>3</b><div><strong>Listo</strong><small>Fulbito revisa y publica</small></div></li>
+            </ol>
+          ) : null}
           <button className="professor-start-card__cta" onClick={onToggle} type="button">
-            Empezar<ArrowRight size={16} />
+            {accion}<ArrowRight size={16} />
           </button>
         </>
       )}
@@ -598,13 +628,16 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
    * vino a buscar), y tenerla duplicada era la forma de que las dos copias se separaran con el
    * primer cambio.
    */
+  const formularioDeAlta = () =>
+    userId ? (
+      <ProfessorRegisterForm neighborhoods={neighborhoodSuggestions} onRegistered={loadProfessors} userId={userId} />
+    ) : (
+      <p className="professor-register-message">Entra con tu cuenta de Google para sumar una ficha.</p>
+    );
+
   const panelAltaProfesor = () => (
     <ProfessorsRegisterPanel onToggle={() => setShowForm((current) => !current)} open={showForm}>
-      {userId ? (
-        <ProfessorRegisterForm neighborhoods={neighborhoodSuggestions} onRegistered={loadProfessors} userId={userId} />
-      ) : (
-        <p className="professor-register-message">Entra con tu cuenta de Google para anotarte como profesor.</p>
-      )}
+      {formularioDeAlta()}
     </ProfessorsRegisterPanel>
   );
 
@@ -851,7 +884,7 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
           <section className="professors-publicidad">
             <div className="professors-publicidad__texto">
               <strong>Tu publicidad</strong>
-              <p>Compartí tu ficha o bajá la placa para subirla a tu estado y a tus historias.</p>
+              <p>Compartí tu ficha o abrí tu placa y subila a tu estado de WhatsApp o Instagram. Cada vez que la compartís, te encuentra alguien más.</p>
             </div>
             <div className="professors-publicidad__acciones">
               <ShareProfileButton
@@ -862,12 +895,30 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
                    `window.location.href` es `/app...`, y de ahi salia una vista previa sin foto. */
                 slug={professor.slug}
               />
+              {/*
+                ESTE ENLACE BAJABA LA IMAGEN A LA NADA.
+
+                Tenia el atributo `download`, y en Android eso manda el archivo a la carpeta de
+                descargas SIN mostrar nada: sin vista previa, sin confirmacion, sin barra de
+                progreso. El usuario lo describio exacto —"se descarga, pero cuando presiono, abre
+                nada"— y desde adentro de la app es imposible saber si funciono o si el boton esta
+                roto. Es el mismo problema de siempre en este proyecto: lo que falla en silencio es
+                lo que tarda meses en descubrirse.
+
+                Abriendola en una pestana, en cambio, la placa SE VE: el que la toca la mira entera,
+                y desde ahi la guarda o la comparte al estado —que es el paso que de verdad quiere
+                hacer—. Ademas, para compartir a un estado hace falta ver lo que se comparte.
+
+                Y EL TEXTO CAMBIA CON EL COMPORTAMIENTO, no al reves: si dice "descargar" y abre,
+                miente; si dice "abrir" y baja, miente igual. Dice lo que hace.
+              */}
               <a
                 className="professors-publicidad__placa"
-                download={`fulbito-${professor.slug}.png`}
                 href={`/p/${professor.slug}/tarjeta-estado`}
+                rel="noopener noreferrer"
+                target="_blank"
               >
-                Placa para el estado
+                Ver mi placa para el estado
               </a>
               <a
                 className="professors-publicidad__ver"
@@ -1461,12 +1512,27 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
       */}
       {ownProfile ? (
         <section className="professors-teach" aria-label="Sumar un club, escuela o federación">
-          <header>
-            <span><Sparkles size={16} />Además de tu perfil</span>
-            <strong>¿Tenés club, escuela o federación?</strong>
-            <p>Sumalos: cada uno tiene su propia ficha y aparece en el mapa de su zona. Publicar es gratis.</p>
-          </header>
-          {panelAltaProfesor()}
+          {/*
+            UN SOLO CARTEL, Y CON LAS PALABRAS DE ESTA SITUACION.
+
+            Con `panelAltaProfesor()` aca aparecia "Anotate como profesor" con los tres pasos del
+            alta: el usuario lo reporto como sobrante, y tiene razon — el que llega a esta seccion YA
+            esta anotado. Le estabamos explicando como hacer algo que ya hizo, y encima con una
+            cabecera propia arriba repitiendo la misma pregunta.
+
+            Va la tarjeta sola: la pregunta, la bajada y la accion, una vez cada una. Los tres pasos
+            se esconden porque son los del alta de un profe, no los de cargar un club.
+          */}
+          <ProfessorsRegisterPanel
+            accion="Sumar"
+            bajada="Cada uno tiene su propia ficha y aparece en el mapa de su zona. Publicar es gratis."
+            open={showForm}
+            onToggle={() => setShowForm((abierto) => !abierto)}
+            pasos={false}
+            titulo="¿Tenés club, escuela o federación?"
+          >
+            {formularioDeAlta()}
+          </ProfessorsRegisterPanel>
         </section>
       ) : null}
     </div>

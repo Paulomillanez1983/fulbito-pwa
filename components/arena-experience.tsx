@@ -77,13 +77,22 @@ import { PlayerCardFlip } from "@/components/player-card-flip";
 
 // El orden y las etiquetas siguen la maqueta: Torneos (en plural), despues
 // Canchas y recien despues Equipo.
-const tabs: Array<{ id: TabId; label: string; icon: typeof Gamepad2 }> = [
+// CANCHAS Y PROFES VAN SIN TEXTO, SOLO CON EL ICONO Y CON COLOR PROPIO.
+//
+// Son las dos que el usuario quiere reconocer de un vistazo, y las dos que mas le cuesta distinguir:
+// en una barra de seis, el texto de cada una queda chico y todas se ven iguales. Sacandoles el texto
+// el icono crece y el color hace el trabajo —canchas en celeste, profes en violeta—, asi se sabe
+// cual es cual sin leer. Las otras cuatro conservan su etiqueta.
+//
+// El `label` NO se borra aunque no se dibuje: es el nombre accesible de la pestaña, y sin el la barra
+// seria seis botones sin nombre para un lector de pantalla.
+const tabs: Array<{ id: TabId; label: string; icon: typeof Gamepad2; soloIcono?: boolean }> = [
   { id: "home", label: "Inicio", icon: Gamepad2 },
   { id: "matches", label: "Partidos", icon: CalendarDays },
   { id: "league", label: "Torneos", icon: Trophy },
-  { id: "venues", label: "Canchas", icon: MapPinned },
+  { id: "venues", label: "Canchas", icon: MapPinned, soloIcono: true },
   { id: "squad", label: "Equipo", icon: Shield },
-  { id: "professors", label: "Profes", icon: GraduationCap }
+  { id: "professors", label: "Profes", icon: GraduationCap, soloIcono: true }
 ];
 
 // Tiendas se abre desde la tarjeta del inicio, no desde la barra: sumarle una

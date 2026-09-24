@@ -146,6 +146,83 @@ describe("perfil del profesor: el mapa", () => {
   });
 });
 
+describe("la placa del estado se abre, no se baja a la nada", () => {
+  const screen = read("components/professors-screen.tsx");
+
+  it("el enlace abre la placa en vez de forzar la descarga", () => {
+    // Tenia el atributo `download`: en Android eso manda el archivo a la carpeta de descargas SIN
+    // mostrar nada —sin vista previa, sin confirmacion, sin progreso—. El usuario lo describio exacto
+    // ("se descarga, pero cuando presiono, abre nada") y desde adentro de la app es imposible saber
+    // si funciono o si el boton esta roto. Es el fallo silencioso de siempre.
+    //
+    // Abriendola en una pestana, la placa SE VE, y desde ahi la guarda o la comparte al estado, que
+    // es el paso que de verdad quiere hacer: para compartir a un estado hay que ver lo que se comparte.
+    const enlace = screen.match(/className="professors-publicidad__placa"[\s\S]{0,240}?>/)?.[0] ?? "";
+    assert.ok(enlace, "no se encontro el enlace de la placa");
+    assert.doesNotMatch(enlace, /download=/, "volvio a descargar a la nada");
+    assert.match(enlace, /target="_blank"/);
+    // Y el texto dice lo que hace: si dijera "descargar" y abriera, mentiria igual que al reves.
+    assert.match(screen, /Ver mi placa para el estado/);
+  });
+});
+
+describe("el alta no le pide anotarse a quien ya esta anotado", () => {
+  const screen = read("components/professors-screen.tsx");
+
+  it("el cartel de alta dice lo que corresponde segun quien lo ve", () => {
+    // La misma tarjeta se usa en dos situaciones opuestas: el que NO tiene ficha y viene a anotarse,
+    // y el que YA tiene su ficha de profe y suma un club. Con el texto fijo, al segundo le aparecia
+    // "Anotate como profesor" y los tres pasos del alta — explicarle como hacer algo que ya hizo. El
+    // usuario lo reporto como sobrante.
+    assert.match(screen, /titulo = "Anotate como profesor"/, "el alta publica tiene que conservar su texto");
+    assert.match(screen, /accion\?: string;/);
+    assert.match(screen, /pasos\?: boolean;/);
+    // La seccion del que ya tiene ficha pide su propio texto y esconde los pasos.
+    assert.match(screen, /titulo="¿Tenés club, escuela o federación\?"/);
+    assert.match(screen, /accion="Sumar"/);
+    assert.match(screen, /pasos=\{false\}/);
+    // Y no repite la pregunta con una cabecera propia arriba del cartel: se dice una sola vez.
+    assert.doesNotMatch(screen, /professors-teach"[\s\S]{0,120}<header>/);
+  });
+});
+
+describe("Canchas y Profes en la barra: solo icono, con color propio", () => {
+  const nav = read("components/game-navigation.tsx");
+  const experience = read("components/arena-experience.tsx");
+  const css = read("app/globals.css");
+
+  it("las dos pestañas van sin texto y el nombre no se pierde", () => {
+    // Son las dos que hay que reconocer de un vistazo. Sacandoles el texto el icono crece y el color
+    // hace el trabajo. El `label` se conserva como nombre accesible: sin el, la barra seria seis
+    // botones sin nombre para un lector de pantalla.
+    assert.match(nav, /soloIcono\?: boolean;/);
+    assert.match(nav, /aria-label=\{item\.soloIcono \? item\.label : undefined\}/);
+    assert.match(nav, /item\.soloIcono \? null : <span>\{item\.label\}<\/span>/);
+    assert.match(experience, /id: "venues", label: "Canchas", icon: MapPinned, soloIcono: true/);
+    assert.match(experience, /id: "professors", label: "Profes", icon: GraduationCap, soloIcono: true/);
+    // Las otras cuatro conservan su etiqueta.
+    assert.doesNotMatch(experience, /label: "Inicio", icon: Gamepad2, soloIcono/);
+  });
+
+  it("el color esta SIEMPRE, apagado o encendido, no solo al elegir", () => {
+    // Esto es lo que el usuario pidio con la palabra "siempre", y era justo lo que no pasaba: la
+    // identidad verde de Canchas y la violeta de Profes solo aparecian con la pestaña elegida, y ahi
+    // encima las tapaba el dorado de la activa. En la practica las dos se veian grises, iguales a las
+    // otras cuatro: el color existia en el archivo y no llegaba a verse nunca.
+    assert.match(css, /\.game-tabbar button\.is-venue-tab\.is-solo-icono svg \{[\s\S]{0,80}color: #7ff0ad;/);
+    assert.match(css, /\.game-tabbar button\.is-professors-tab\.is-solo-icono svg \{[\s\S]{0,80}color: #c3aeff;/);
+    // Y la elegida se enciende con SU color, no con el dorado de las otras cuatro: asi el color dice
+    // cual es la pestaña y la intensidad dice donde estas parado.
+    assert.match(css, /\.game-tabbar button\.is-venue-tab\.is-solo-icono\.is-active \{/);
+    assert.match(css, /\.game-tabbar button\.is-professors-tab\.is-solo-icono\.is-active \{/);
+    // Estas reglas van DESPUES de la que apaga las identidades cuando no estan activas: tienen la
+    // misma especificidad, asi que gana la ultima y el orden es parte del arreglo.
+    const apaga = css.indexOf(".game-tabbar button.is-venue-tab:not(.is-active)");
+    const enciende = css.indexOf(".game-tabbar button.is-venue-tab.is-solo-icono {");
+    assert.ok(apaga > 0 && enciende > apaga, "las reglas nuevas tienen que ir despues de las que apagan");
+  });
+});
+
 describe("la placa encuadra la cara, no la foto que le toque", () => {
   const assets = read("lib/og-assets.tsx");
   const tarjeta = read("app/p/[slug]/opengraph-image.tsx");
