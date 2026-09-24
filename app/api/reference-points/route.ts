@@ -26,6 +26,15 @@ import { NextResponse } from "next/server";
 
 const OVERPASS = "https://overpass-api.de/api/interpreter";
 
+/**
+ * Quienes somos, para Overpass.
+ *
+ * No es opcional ni decorativo: Overpass es un servicio gratuito que sostiene la comunidad, y su
+ * politica de uso exige que cada aplicacion se identifique para que puedan avisarte si algo va mal
+ * en vez de bloquear la IP. Pedirle datos sin decir quien sos es abusar de un recurso compartido.
+ */
+const AGENTE = "FulbitoArena/1.0 (+https://fulbitoarena.com.ar)";
+
 /** El mapa muestra hasta 25 km, pero el listado de referencia puede mirar un poco mas. */
 const RADIO_MAX_KM = 30;
 
@@ -111,10 +120,21 @@ export async function GET(request: Request) {
 
   try {
     const corte = AbortSignal.timeout(20000);
-    const respuesta = await fetch(OVERPASS, {
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ data: consultaOverpass(lat, lng, radioKm) }).toString(),
+    const consulta = consultaOverpass(lat, lng, radioKm);
+
+    /*
+     * GET CON LA CONSULTA EN LA DIRECCION, NO POST.
+     *
+     * Esto se probo y no es un detalle de estilo: con POST, Overpass contesta 406 (No aceptable) y
+     * no devuelve nada. Como el mapa tolera la ausencia de puntos de referencia a proposito, el
+     * sintoma no era un error en pantalla sino un mapa sin escuelas ni clubes alrededor, en
+     * silencio — el peor tipo de falla, la que nadie reporta.
+     *
+     * Con GET y el User-Agent de arriba, la MISMA consulta contesta 200 y trae los puntos.
+     */
+    const respuesta = await fetch(`${OVERPASS}?data=${encodeURIComponent(consulta)}`, {
+      method: "GET",
+      headers: { "user-agent": AGENTE },
       signal: corte,
       cache: "no-store"
     });
