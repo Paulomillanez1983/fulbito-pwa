@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, ReactNode } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { ArrowLeft, ArrowRight, Camera, Check, Eye, GraduationCap, LocateFixed, MapPin, MessageCircle, Search, Sparkles } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { composeInternationalPhone, getPhoneCountry, southAmericanPhoneCountries } from "@/lib/venue-options";
@@ -38,6 +39,30 @@ const ProfessorsMap = dynamic(() => import("@/components/professors-map").then((
   ssr: false
 });
 
+/** Cuantas fichas por pagina del directorio. Diez: entra mas de una pantalla y no se hace eterno. */
+const POR_PAGINA = 10;
+
+/**
+ * Que numeros de pagina mostrar, con puntos suspensivos cuando hay muchos.
+ *
+ * Sin esto, un directorio de cuarenta paginas dibuja cuarenta botones y el paginador se come la
+ * pantalla. Se muestran siempre la primera y la ultima —para poder saltar a los extremos— mas las
+ * vecinas de la actual, y lo del medio se corta.
+ */
+function paginasVisibles(actual: number, total: number): (number | "puntos")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const candidatas = new Set([1, total, actual - 1, actual, actual + 1]);
+  const ordenadas = [...candidatas].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
+  const salida: (number | "puntos")[] = [];
+  let anterior = 0;
+  for (const p of ordenadas) {
+    if (anterior && p - anterior > 1) salida.push("puntos");
+    salida.push(p);
+    anterior = p;
+  }
+  return salida;
+}
+
 /**
  * La foto como fondo difuminado del recuadro.
  *
@@ -49,42 +74,96 @@ function photoLayer(src: string) {
   return { "--photo": `url("${src}")` } as CSSProperties;
 }
 
-function ProfessorCard({ distance, professor }: { distance?: string | null; professor: PublicProfessor }) {
+/**
+ * El glifo de Instagram, dibujado a mano.
+ *
+ * NO SALE DE `lucide-react` POR UN MOTIVO CONCRETO: la version que usa el proyecto (1.17) no trae
+ * iconos de marca. Y el contacto de Instagram es una de las dos acciones de la fila, asi que no
+ * puede quedar librado a un simbolo parecido: un `@` en su lugar se lee como correo, y el que busca
+ * no distingue a donde esta por entrar.
+ */
+function InstagramGlyph({ size = 18 }: { size?: number }) {
+  return (
+    <svg aria-hidden="true" fill="none" height={size} stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" width={size}>
+      <rect height="18" rx="5.4" width="18" x="3" y="3" />
+      <circle cx="12" cy="12" r="4.1" />
+      <circle cx="17.4" cy="6.6" fill="currentColor" r="1.1" stroke="none" />
+    </svg>
+  );
+}
+
+/**
+ * La fila del directorio.
+ *
+ * ANTES ERA UNA TARJETA DE 420 px Y ESO LA VOLVIA INSERVIBLE CUANDO HAY GENTE. Medido en el telefono
+ * (384 px de ancho, 656 px de alto util): la foto ocupaba 338x254 —media pantalla—, el nombre iba
+ * abajo y los dos contactos eran botones con texto, a lo ancho. Entraba UNA fila y media por
+ * pantalla. Con una sola ficha publicada se veia bien; con cien es una pared de posters donde no se
+ * puede comparar nada, y encima obliga a bajar media pantalla entre cada profe.
+ *
+ * AHORA MIDE ~84 px, O SEA OCHO POR PANTALLA EN LUGAR DE UNA Y MEDIA. La cara redonda, el nombre, el
+ * tipo y el barrio, las disciplinas en una linea, y los contactos como burbujas a la derecha. Se
+ * comparan ocho de un vistazo, que es como se busca un profe: mirando varios, no leyendo uno por vez.
+ *
+ * LO QUE NO SE PIERDE: la fila ENTERA lleva a la ficha publica, que es donde vive la presentacion
+ * completa. Antes, para ver de alguien algo mas que la foto, habia que leer el poster entero igual.
+ */
+function ProfessorRow({ distance, professor }: { distance?: string | null; professor: PublicProfessor }) {
   const disciplines = (professor.disciplines ?? []).filter(Boolean);
   const link = professorWhatsAppLink(professor.phone, professor.name, professor.kind, professor.disciplines);
   const photo = professorPhotoUrl(professor);
+  const badge = professorKindBadge(professor.kind);
+  const ficha = professor.slug ? `/p/${professor.slug}` : null;
+
   return (
-    <article className={`professor-card${photo ? " has-photo" : ""}`}>
-      <span className={`professor-card__avatar${photo ? "" : " is-initials"}`} style={photo ? photoLayer(photo) : undefined}>
+    <article className={`professor-row${photo ? " has-photo" : ""}`}>
+      <span className={`professor-row__foto${photo ? "" : " is-initials"}`} style={photo ? photoLayer(photo) : undefined}>
         {photo ? <img alt="" loading="lazy" src={photo} /> : professorInitials(professor.name)}
       </span>
-      <header>
-        <div>
-          <strong>{professor.name}</strong>
-          <small>
-            <MapPin size={13} />{professor.neighborhood}
-            {/* La distancia solo aparece si el que mira dio su ubicacion: sin eso no hay numero
-                que mostrar, y un "a 0 km" o un dato inventado es peor que no decir nada. */}
-            {distance ? ` · ${distance}` : ""}
-          </small>
-        </div>
-      </header>
-      {disciplines.length ? (
-        <div className="professor-card__disciplines">
-          {disciplines.map((discipline) => <span key={discipline}>{disciplineLabel(discipline)}</span>)}
-        </div>
-      ) : null}
-      {professor.bio ? <p className="professor-card__bio">{professor.bio}</p> : null}
-      <footer>
-        {link ? (
-          <a className="professor-card__contact" href={link} rel="noopener noreferrer" target="_blank">
-            <MessageCircle size={15} />Escribir por WhatsApp
-          </a>
-        ) : <span className="professor-card__no-contact">Contacto por confirmar</span>}
-        {professor.instagram_url ? (
-          <a href={professor.instagram_url} rel="noopener noreferrer" target="_blank">Instagram</a>
+      <div className="professor-row__datos">
+        <strong>{professor.name}</strong>
+        <small>
+          {badge ? <em>{badge}</em> : null}
+          <MapPin size={12} />{professor.neighborhood}
+          {/* La distancia solo aparece si el que mira dio su ubicacion: sin eso no hay numero que
+              mostrar, y un "a 0 km" o un dato inventado es peor que no decir nada. */}
+          {distance ? ` · ${distance}` : ""}
+        </small>
+        {disciplines.length ? (
+          <span className="professor-row__disciplinas">
+            {disciplines.map((discipline) => disciplineLabel(discipline)).join(" · ")}
+          </span>
         ) : null}
-      </footer>
+      </div>
+      <div className="professor-row__acciones">
+        {link ? (
+          <a
+            aria-label={`Escribir por WhatsApp a ${professor.name}`}
+            className="professor-row__whatsapp"
+            href={link}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            <MessageCircle size={18} />
+          </a>
+        ) : null}
+        {professor.instagram_url ? (
+          <a
+            aria-label={`Ver el Instagram de ${professor.name}`}
+            className="professor-row__instagram"
+            href={professor.instagram_url}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            <InstagramGlyph size={18} />
+          </a>
+        ) : null}
+        {ficha ? (
+          <Link aria-label={`Ver la ficha de ${professor.name}`} className="professor-row__ficha" href={ficha}>
+            <ArrowRight size={18} />
+          </Link>
+        ) : null}
+      </div>
     </article>
   );
 }
@@ -485,6 +564,12 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
   // Fulbito: son el barrio, para poder ubicarse cuando todavia hay poquitos anotados.
   const [referencias, setReferencias] = useState<PuntoReferencia[]>([]);
   const [orden, setOrden] = useState<"cercania" | "alfabetico">("cercania");
+  // La pagina del directorio. Con la fila compacta entran ocho por pantalla, pero ocho de cien sigue
+  // siendo una lista sin fin: la pagina es lo que deja saber donde se esta y volver.
+  const [pagina, setPagina] = useState(1);
+  // Para volver arriba al cambiar de pagina. Sin esto se cambia de pagina y uno queda a mitad de
+  // camino, sin saber si la lista se movio o si sigue igual.
+  const listaRef = useRef<HTMLParagraphElement | null>(null);
   const [showForm, setShowForm] = useState(false);
   // El panel de "Mi perfil" del que ya esta anotado. Es la unica puerta para cambiar la foto,
   // corregir un dato o darse de baja.
@@ -891,6 +976,36 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
       .filter(({ professor }) => !ownProfile || professor.id !== ownProfile.id);
   }, [resultados, origin, ownProfile]);
 
+  /**
+   * El directorio, recortado a una pagina.
+   *
+   * La propia ficha no aparece: el directorio es para el que busca, y uno no se escribe a si mismo.
+   * El recorte va DESPUES de filtrar y ordenar, asi la pagina 1 empieza por el primero que
+   * corresponde y no por el primero que quedo en memoria.
+   */
+  const sinUnoMismo = useMemo(
+    () => resultados.filter(({ professor }) => !ownProfile || professor.id !== ownProfile.id),
+    [resultados, ownProfile]
+  );
+  const totalPaginas = Math.max(1, Math.ceil(sinUnoMismo.length / POR_PAGINA));
+  /* Si un filtro recorta la lista, la pagina que uno estaba mirando puede dejar de existir: se cae a
+     la ultima valida en vez de dejar la pantalla vacia y sin explicacion. */
+  const paginaActual = Math.min(pagina, totalPaginas);
+  const visibles = sinUnoMismo.slice((paginaActual - 1) * POR_PAGINA, paginaActual * POR_PAGINA);
+
+  /* Cambiar de filtro devuelve a la pagina 1. Quedarse en la 7 de algo que ahora tiene 2 hojas es la
+     forma mas facil de terminar en una lista vacia creyendo que no hay nadie. */
+  useEffect(() => {
+    setPagina(1);
+  }, [query, kindFilter, disciplineFilter, radioKm, orden]);
+
+  function irAPagina(destino: number) {
+    setPagina(destino);
+    /* Se vuelve arriba de la lista: cambiar de pagina y quedar a mitad de camino hace perder el hilo
+       de donde esta uno parado. */
+    listaRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
+
   return (
     <div className="professors-screen-flow">
       {/* El hero hablaba del profesor que se anota, cuando quien entra aca casi siempre viene a
@@ -1197,28 +1312,68 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
         ) : null}
 
         {!loading && resultados.length ? (
-          <p className="professors-directory__count">
+          <p className="professors-directory__count" ref={listaRef}>
             {resultados.length === 1 ? "1 profe" : `${resultados.length} profes`}
             {origin ? " · ordenados por cercania" : " · los mas nuevos primero"}
+            {/* Cuando hay mas de una hoja se dice en que hoja se esta: sin eso, ocho filas parecen
+                todo lo que hay y no se sabe que abajo queda mas gente. */}
+            {totalPaginas > 1 ? ` · pagina ${paginaActual} de ${totalPaginas}` : ""}
           </p>
         ) : null}
 
         {loading ? (
           <p className="professors-directory__state">Buscando profesores...</p>
         ) : resultados.length ? (
-          <div className="professor-grid">
-            {/* Sin la propia ficha: el directorio es para el que busca, y uno no se escribe a
-                si mismo. */}
-            {resultados
-              .filter(({ professor }) => !ownProfile || professor.id !== ownProfile.id)
-              .map(({ professor, km }) => (
-              <ProfessorCard
-                distance={typeof km === "number" ? distanceLabel(km) : null}
-                key={professor.id}
-                professor={professor}
-              />
-            ))}
-          </div>
+          <>
+            <div className="professor-grid">
+              {visibles.map(({ professor, km }) => (
+                <ProfessorRow
+                  distance={typeof km === "number" ? distanceLabel(km) : null}
+                  key={professor.id}
+                  professor={professor}
+                />
+              ))}
+            </div>
+            {totalPaginas > 1 ? (
+              <nav aria-label="Paginas del directorio" className="professor-pager">
+                <button
+                  aria-label="Pagina anterior"
+                  className="professor-pager__flecha"
+                  disabled={paginaActual === 1}
+                  onClick={() => irAPagina(paginaActual - 1)}
+                  type="button"
+                >
+                  <ArrowLeft size={16} />
+                </button>
+                {paginasVisibles(paginaActual, totalPaginas).map((p, i) =>
+                  p === "puntos" ? (
+                    <span className="professor-pager__puntos" key={`puntos-${i}`}>
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      aria-current={p === paginaActual ? "page" : undefined}
+                      className={`professor-pager__numero${p === paginaActual ? " is-on" : ""}`}
+                      key={p}
+                      onClick={() => irAPagina(p)}
+                      type="button"
+                    >
+                      {p}
+                    </button>
+                  )
+                )}
+                <button
+                  aria-label="Pagina siguiente"
+                  className="professor-pager__flecha"
+                  disabled={paginaActual === totalPaginas}
+                  onClick={() => irAPagina(paginaActual + 1)}
+                  type="button"
+                >
+                  <ArrowRight size={16} />
+                </button>
+              </nav>
+            ) : null}
+          </>
         ) : (
           /* Ningun filtro sin salida: si la busqueda no encuentra nada, el estado ofrece la salida
              (soltar lo que se puso) en lugar de dejar a la persona en un callejon. */

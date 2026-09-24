@@ -26,15 +26,26 @@ describe("perfil del profesor: la foto", () => {
     assert.match(lib, /export function professorInitials\(name: string\) \{/);
   });
 
-  it("la foto se ve ENTERA, sin recortar", () => {
-    // Mismo criterio que la tienda: recortar al centro deja afuera lo que la persona quiso
-    // mostrar. Lo que sobra lo llena la misma foto difuminada.
-    // El bloque del preset lleva su explicacion larga adentro: el margen tiene que ser
-    // suficiente para que el comentario no rompa la prueba.
+  it("la foto se GUARDA entera, y en la lista se recorta a un circulo", () => {
+    // AL GUARDAR NO SE RECORTA NADA, y ese criterio no cambio: se normaliza con `contain` para que
+    // la foto quede completa en el archivo, igual que en la tienda. Recortar al centro al guardar
+    // dejaria afuera lo que la persona quiso mostrar, y eso despues no se recupera.
+    // El bloque del preset lleva su explicacion larga adentro: el margen tiene que ser suficiente
+    // para que el comentario no rompa la prueba.
     assert.match(optimizer, /professor_photo: \{[\s\S]{0,900}fit: "contain",\s*\n\s*background: "#0b1019",\s*\n\s*fallbackName: "profe"/);
-    assert.match(css, /\.professor-card\.has-photo \.professor-card__avatar img \{[\s\S]{0,120}object-fit: contain;/);
-    assert.match(css, /\.professor-card\.has-photo \.professor-card__avatar::before \{[\s\S]{0,200}background: var\(--photo\) center \/ cover no-repeat;/);
-    assert.match(css, /filter: blur\(16px\) brightness\(\.48\) saturate\(1\.15\);/);
+
+    // LO QUE SI CAMBIO ES DONDE SE MUESTRA ENTERA, y hay que saber por que para no deshacerlo.
+    // Antes la tarjeta del directorio la mostraba completa, a 338x254 px: media pantalla por profe,
+    // una fila y media por pantalla. Medido en el telefono, con 100 fichas eso es una pared de
+    // posters. En una fila de lista la cara va en un circulo de 54 px —que es como se lee una cara
+    // en una lista— y a ese tamano el recorte no pierde nada que se note. El tratamiento de fondo
+    // difuminado se fue con la tarjeta; sobrevive en la fila del mapa, que sigue leyendo `--photo`.
+    assert.match(css, /\.professor-row__foto \{[\s\S]{0,400}border-radius: 50%;/);
+    assert.match(css, /\.professor-row__foto img \{[\s\S]{0,140}object-fit: cover;/);
+
+    // Y la lista tiene que seguir siendo una LISTA: una sola columna y filas parejas. Si vuelve la
+    // grilla de anchos variables, se pierde lo unico que hace comparable una fila con otra.
+    assert.match(css, /\.professor-grid \{[\s\S]{0,140}grid-template-columns: 1fr;/);
   });
 
   it("la subida usa el mismo camino que la tienda", () => {
@@ -132,6 +143,46 @@ describe("perfil del profesor: el mapa", () => {
     assert.match(map, /await import\("maplibre-gl"\)/);
     assert.match(screen, /const ProfessorsMap = dynamic\(\(\) => import\("@\/components\/professors-map"\)/);
     assert.match(screen, /ssr: false/);
+  });
+});
+
+describe("directorio: la lista y la paginacion", () => {
+  const screen = read("components/professors-screen.tsx");
+  const css = read("app/globals.css");
+
+  it("la fila es una fila, no un poster", () => {
+    // La tarjeta medía 420 px en un telefono de 656 px utiles: entraba UNA fila y media por pantalla,
+    // con la foto a 338x254. El usuario lo reporto mirando el telefono y tiene razon: con cien fichas
+    // eso es una pared. La fila nueva mide ~84 px, o sea ocho por pantalla.
+    assert.match(screen, /function ProfessorRow\(/);
+    assert.doesNotMatch(screen, /function ProfessorCard\(/, "la tarjeta vieja tiene que estar fuera");
+    assert.doesNotMatch(screen, /professor-card/, "no puede quedar ninguna referencia a la tarjeta vieja");
+    assert.doesNotMatch(css, /\.professor-card/, "el CSS de la tarjeta quedo muerto");
+
+    // Las dos acciones de contacto, como burbujas: con texto eran dos botones a lo ancho.
+    assert.match(screen, /className="professor-row__whatsapp"/);
+    assert.match(screen, /className="professor-row__instagram"/);
+    // Y la fila entera lleva a la ficha: es donde vive lo que antes obligaba a leer el poster entero.
+    assert.match(screen, /className="professor-row__ficha" href=\{ficha\}/);
+  });
+
+  it("la lista se corta en paginas y se puede volver", () => {
+    // Ocho filas por pantalla sigue siendo poco para cien fichas: sin paginacion no hay forma de
+    // saber cuanto falta ni de volver a un tramo.
+    assert.match(screen, /const POR_PAGINA = 10;/);
+    assert.match(screen, /const totalPaginas = Math\.max\(1, Math\.ceil\(sinUnoMismo\.length \/ POR_PAGINA\)\)/);
+    assert.match(screen, /sinUnoMismo\.slice\(\(paginaActual - 1\) \* POR_PAGINA, paginaActual \* POR_PAGINA\)/);
+    assert.match(screen, /aria-label="Paginas del directorio"/);
+
+    // Tres detalles que son los que hacen que la paginacion no rompa nada:
+    //  - cambiar un filtro vuelve a la pagina 1 (quedarse en la 7 de algo con 2 hojas termina en una
+    //    lista vacia que parece "no hay nadie");
+    assert.match(screen, /\}, \[query, kindFilter, disciplineFilter, radioKm, orden\]\);/);
+    //  - si un filtro deja menos hojas, se cae a la ultima valida en vez de mostrar la nada;
+    assert.match(screen, /const paginaActual = Math\.min\(pagina, totalPaginas\);/);
+    //  - y la lista se corta mostrando los extremos: cuarenta paginas no pueden ser cuarenta botones.
+    assert.match(screen, /function paginasVisibles\(actual: number, total: number\)/);
+    assert.match(screen, /if \(total <= 7\) return Array\.from/);
   });
 });
 

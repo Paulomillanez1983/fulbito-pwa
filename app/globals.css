@@ -38202,109 +38202,149 @@ button.hero-mode-card:active {
 
 .professors-directory__state { margin: 0; color: var(--muted); font-size: .84rem; }
 
+/* --- El directorio es una LISTA, no una grilla de posters ---
+   La fila mide ~84 px contra los 420 px de la tarjeta anterior. Medido en el telefono (384 px de
+   ancho, 656 px utiles), la tarjeta dejaba entrar UNA fila y media: la foto ocupaba 338x254 —media
+   pantalla— y los contactos eran botones con texto, a lo ancho. Con una ficha se veia bien; con
+   cien, la lista es una pared y hay que bajar media pantalla entre cada profe.
+
+   Una sola columna a proposito: para comparar hay que poder leer la misma linea en varias filas, y
+   eso se pierde cuando las columnas cambian de ancho. */
 .professor-grid {
   display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+  grid-template-columns: 1fr;
 }
 
-.professor-card {
+.professor-row {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--panel);
-  box-shadow: var(--shadow);
 }
 
-.professor-card header { display: flex; align-items: center; gap: 10px; }
-
-.professor-card__avatar {
+.professor-row__foto {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
-  flex: 0 0 38px;
+  width: 54px;
+  height: 54px;
+  flex: 0 0 54px;
+  overflow: hidden;
   border-radius: 50%;
-  background: rgba(155, 124, 255, .18);
+  background-color: rgba(155, 124, 255, .18);
+  /* La misma foto de fondo mientras la de arriba carga: sin esto, la foto va con `loading="lazy"`
+     y el circulo queda vacio hasta que llega, en una lista donde se ven ocho a la vez. */
+  background-image: var(--photo);
+  background-position: center;
+  background-size: cover;
   color: var(--violet);
-}
-
-.professor-card header strong { display: block; color: var(--ink); font-size: .98rem; }
-.professor-card header small { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: .76rem; }
-
-.professor-card__disciplines { display: flex; flex-wrap: wrap; gap: 6px; }
-
-.professor-card__disciplines span {
-  padding: 4px 9px;
-  border: 1px solid rgba(52, 201, 255, .35);
-  border-radius: 999px;
-  color: var(--cyan);
-  font-size: .72rem;
-  font-weight: 600;
-}
-
-.professor-card p { margin: 0; color: var(--muted); font-size: .82rem; line-height: 1.45; }
-
-.professor-card footer { display: flex; align-items: center; gap: 10px; margin-top: auto; }
-
-.professor-card footer a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  border-radius: var(--radius);
-  background: rgba(66, 230, 140, .14);
-  color: var(--green);
-  font-size: .8rem;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.professor-card footer a + a { background: rgba(155, 124, 255, .16); color: var(--violet); }
-.professor-card__no-contact { color: var(--muted); font-size: .78rem; }
-
-/* --- Perfil del profesor: la foto ---
-   La foto sube al frente de la tarjeta. Antes el perfil era un icono violeta igual para todos:
-   con la foto del profe o del club, el que busca reconoce de un vistazo. Se ve ENTERA (sin
-   recortar) y lo que sobra lo llena una copia difuminada de la misma foto, igual que en las
-   publicaciones de la tienda: mostrar el recuadro entero deja franjas que parecen un error. */
-.professor-card__avatar.is-initials {
-  font-size: .95rem;
+  font-size: 1rem;
   font-weight: 800;
   letter-spacing: .02em;
 }
 
-.professor-card.has-photo { gap: 12px; }
-
-.professor-card.has-photo .professor-card__avatar {
-  position: relative;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 3;
-  flex: none;
-  border-radius: calc(var(--radius) - 3px);
-  background: #0b1019;
-  overflow: hidden;
-}
-
-.professor-card.has-photo .professor-card__avatar::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--photo) center / cover no-repeat;
-  filter: blur(16px) brightness(.48) saturate(1.15);
-}
-
-.professor-card.has-photo .professor-card__avatar img {
-  position: relative;
+.professor-row__foto img {
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
 }
+
+.professor-row__datos {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.professor-row__datos strong { color: var(--ink); font-size: .96rem; }
+.professor-row__datos small { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: .75rem; }
+
+.professor-row__datos em {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(155, 124, 255, .16);
+  color: var(--violet);
+  font-size: .66rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+/* Las disciplinas en UNA linea: es el dato que se compara entre filas. Si no entra se corta con
+   puntos suspensivos, en vez de empujar la fila hacia abajo y desalinear la lista. */
+.professor-row__disciplinas {
+  overflow: hidden;
+  color: var(--cyan);
+  font-size: .74rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.professor-row__acciones {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.professor-row__acciones a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(66, 230, 140, .14);
+  color: var(--green);
+  text-decoration: none;
+}
+
+.professor-row__acciones a.professor-row__instagram { background: rgba(155, 124, 255, .16); color: var(--violet); }
+.professor-row__acciones a.professor-row__ficha { background: rgba(255, 255, 255, .07); color: var(--muted); }
+
+/* --- El paginador ---
+   Existe porque ocho filas por pantalla sigue siendo poco para cien fichas: sin esto no hay forma de
+   saber cuanto falta ni de volver a un tramo. Se muestran los extremos y las paginas vecinas, y lo
+   del medio se corta, para que el paginador nunca ocupe mas alto que una fila. */
+.professor-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.professor-pager__flecha,
+.professor-pager__numero {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: .82rem;
+  font-weight: 700;
+}
+
+.professor-pager__numero.is-on {
+  border-color: transparent;
+  background: linear-gradient(135deg, #f1c75b, #ffd98a);
+  color: #0d1526;
+}
+
+.professor-pager__flecha:disabled { cursor: default; opacity: .35; }
+.professor-pager__puntos { color: var(--muted); padding: 0 2px; }
 
 /* --- Profes: buscar, filtrar y confiar ---
    La pantalla resolvia dos tareas de golpe: la persona que busca un profe y el profe que se quiere
@@ -38504,17 +38544,6 @@ button.hero-mode-card:active {
 .professor-map-vacio strong { color: var(--ink); font-size: .88rem; }
 .professor-map-vacio p { margin: 0; color: var(--muted); font-size: .78rem; line-height: 1.45; }
 
-/* La presentacion se corta a 4 lineas: alcanza para saber de que habla y no empuja el boton de
-   contacto fuera de la pantalla, que es lo que tiene que quedar a la vista. */
-.professor-card__bio {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-  overflow: hidden;
-}
-
-.professor-card__contact { justify-content: center; }
-
 /* Las tres dudas que aparecen antes de escribirle a un desconocido: quien lo valida, como se lo
    contacta y cuanto cuesta. Tres columnas en escritorio, una sola en el telefono. */
 .professors-trust {
@@ -38551,9 +38580,12 @@ button.hero-mode-card:active {
 .professors-teach > header > strong { color: var(--ink); font-size: 1.05rem; line-height: 1.3; }
 .professors-teach > header > p { margin: 0; color: var(--muted); font-size: .82rem; line-height: 1.45; }
 
-/* En el telefono el contacto ocupa el ancho entero: es el boton que define la pantalla. */
+/* En el telefono el contacto se achica al minimo tocable: la fila tiene que seguir siendo una fila.
+   Cuando el boton ocupaba el ancho entero, cada profe costaba media pantalla. */
 @media (max-width: 520px) {
-  .professor-card__contact { width: 100%; }
+  .professor-row { gap: 10px; padding: 9px 10px; }
+  .professor-row__foto { width: 48px; height: 48px; flex: 0 0 48px; }
+  .professor-row__acciones a { width: 34px; height: 34px; }
 }
 
 /* --- Admin: el aviso para traer profes ---
