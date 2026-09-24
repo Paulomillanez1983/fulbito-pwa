@@ -43201,3 +43201,25 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   font-weight: 800;
   text-decoration: none;
 }
+
+/* El barrio ahora es un enlace a Google Maps. Se saca el subrayado y el color de link del navegador
+   (que en este fondo oscuro se ve como un error), y se marca la accion con un chip celeste, el
+   mismo tono que ya usa la ficha para lo secundario. */
+.professor-public__barrio {
+  text-decoration: none;
+}
+
+.professor-public__barrio:hover .professor-public__barrio-cta,
+.professor-public__barrio:focus-visible .professor-public__barrio-cta {
+  background: rgba(143, 216, 255, .26);
+}
+
+.professor-public__barrio-cta {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(143, 216, 255, .14);
+  color: #8fd8ff;
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .01em;
+}

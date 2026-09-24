@@ -12,7 +12,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
  */
 
 export const CAMPOS =
-  "id,name,slug,kind,neighborhood,disciplines,bio,phone,instagram_url,photo_url,latitude,longitude";
+  "id,name,slug,kind,neighborhood,disciplines,bio,phone,instagram_url,google_maps_url,photo_url,latitude,longitude";
 
 export type CargaProfesor = { profesor: PublicProfessor | null; configurado: boolean };
 
@@ -82,6 +82,29 @@ export function ubicacionPublica(professor: PublicProfessor): UbicacionPublica |
     longitude: Number(lng.toFixed(DECIMALES_APROXIMADOS)),
     aproximada: true
   };
+}
+
+/**
+ * A donde lleva el toque sobre el barrio, para verlo en Google Maps.
+ *
+ * DOS CAMINOS, Y EL ORDEN IMPORTA:
+ *
+ *  1. Si la institucion cargo su propio enlace de Maps, se usa ese. Lo puso ella, conoce su puerta
+ *     y quiere que la encuentren ahi. Un club, una escuela o una federacion existen para que los
+ *     ubiquen.
+ *  2. Si no lo cargo, se busca por BARRIO, nunca por coordenada. Y esto no es una limitacion
+ *     tecnica: es la misma regla que rige el resto de la ficha. Para un profe particular, mandarlo
+ *     a Google Maps con su coordenada exacta seria publicar su domicilio por la puerta de atras,
+ *     despues de habernos tomado el trabajo de redondearlo en el mapa.
+ *
+ * El barrio ya esta escrito en la ficha, asi que buscar por el no agrega ni un dato nuevo.
+ */
+export function enlaceMapsDe(professor: PublicProfessor) {
+  const propio = (professor.google_maps_url ?? "").trim();
+  if (propio) return propio;
+
+  const consulta = [professor.neighborhood, "Argentina"].filter(Boolean).join(", ");
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(consulta)}`;
 }
 
 /** El texto que se lee en la vista previa del enlace. */

@@ -9,6 +9,7 @@ import {
   cargarProfesorPublico,
   descripcionDe,
   disciplinasDe,
+  enlaceMapsDe,
   tituloDe,
   ubicacionPublica
 } from "@/lib/professor-public";
@@ -115,10 +116,19 @@ export default async function ProfesorPublicoPage({ params }: { params: Promise<
             {tipo}
           </span>
           <h1>{profesor.name}</h1>
-          <p className="professor-public__barrio">
+          {/* El barrio es un enlace, no texto: quien busca un profe lo primero que hace despues de
+              leer donde da clases es querer ver donde queda eso en un mapa. Mandarlo a buscarlo a
+              mano es perderlo ahi. Abre en Google Maps, en otra pestana, sin sacarlo de la ficha. */}
+          <a
+            className="professor-public__barrio"
+            href={enlaceMapsDe(profesor)}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
             <MapPin size={14} />
             {profesor.neighborhood}
-          </p>
+            <span className="professor-public__barrio-cta">Ver en Maps</span>
+          </a>
           {disciplinas.length ? (
             <ul className="professor-public__disciplinas">
               {disciplinas.map((disciplina) => (

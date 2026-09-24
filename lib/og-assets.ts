@@ -15,10 +15,24 @@ import sharp from "sharp";
  * declarar `export const runtime = "nodejs"`.
  */
 
-/** El dominio no se escribe a mano: si algun dia cambia, las placas cambian con el. */
-export const SITIO_VISIBLE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://fulbito-pwa.vercel.app")
-  .replace(/^https?:\/\//, "")
-  .replace(/\/$/, "");
+/**
+ * El dominio que se imprime en las placas.
+ *
+ * ES A PROPOSITO UNA CONSTANTE PROPIA Y NO `NEXT_PUBLIC_SITE_URL`, aunque suenen a lo mismo y uno
+ * tenga ganas de unificarlas.
+ *
+ * `NEXT_PUBLIC_SITE_URL` es infraestructura: la usa el login para armar a donde vuelve el usuario
+ * despues de entrar con Google. Cambiarla por un dominio que todavia no resuelve no rompe una
+ * placa: rompe el login de todo el mundo. Esto, en cambio, es lo que se imprime en una imagen.
+ * Son dos cosas con dos consecuencias muy distintas si salen mal, asi que van separadas.
+ *
+ * OJO: hoy `fulbitoarena.com.ar` NO resuelve todavia (no tiene DNS). Mientras siga asi, las placas
+ * y la ficha estan mandando gente a una direccion que no abre. Cuando el dominio apunte al sitio,
+ * no hay que tocar nada aca.
+ */
+export const DOMINIO_PUBLICO = "fulbitoarena.com.ar";
+
+export const SITIO_VISIBLE = DOMINIO_PUBLICO;
 
 /**
  * El techo para la foto del profe.

@@ -38,6 +38,14 @@ export type PublicProfessor = {
   bio: string | null;
   phone: string | null;
   instagram_url: string | null;
+  /**
+   * El enlace de Google Maps que cargo la institucion, si lo cargo.
+   *
+   * Es opcional y puede venir vacio: la ficha publica igual ofrece ver la zona en Maps, pero
+   * buscando por BARRIO. Para un profe particular eso no es un detalle: su domicilio exacto no se
+   * publica, y mandarlo a Google Maps con la coordenada exacta seria publicarlo igual.
+   */
+  google_maps_url?: string | null;
   photo_url?: string | null;
   latitude?: number | null;
   longitude?: number | null;
