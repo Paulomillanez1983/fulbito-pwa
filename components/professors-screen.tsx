@@ -1122,6 +1122,17 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
           propuesta: el que busca, que le escriben directo; el que enseña, que aparece en el mapa.
           El mapa y el directorio quedan a la vista de los dos: el que da clases tambien quiere ver
           quien ya esta anotado. */}
+      {/*
+        LA CAJA VACIA. Cuando el que mira ya es profe, este bloque se quedaba sin nada adentro —el
+        titular no se le muestra y la invitacion esta oculta— pero conservaba el borde y el relleno.
+        Medido en el telefono: 37 px de caja vacia entre el encabezado y su propia tarjeta, que se
+        lee como algo roto o como algo que no cargo. Si no tiene nada que decir, no se dibuja.
+
+        La condicion es exacta, no aproximada: en "buscar" el bloque esta vacio cuando ya es profe
+        (el titular es lo unico que queda), y en "ensenar" cuando ya tiene perfil (la invitacion se
+        oculta sola). Cualquier otra combinacion si tiene contenido.
+      */}
+      {(vista === "buscar" ? yaEsProfe : ownProfile) ? null : (
       <section className="professors-hero" aria-label="Clubes, escuelas y profes">
         <div aria-label="Elegi que venis a hacer" className="professors-lado" role="tablist" style={{ display: "none" }}>
           <button
@@ -1224,6 +1235,7 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
           </>
         )}
       </section>
+      )}
 
       {pendingOwn.length ? (
         <section className="professors-own-status" aria-label="Tus perfiles en revision">
