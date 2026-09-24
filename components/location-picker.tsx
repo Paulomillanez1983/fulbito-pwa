@@ -190,7 +190,7 @@ export function LocationPicker({
           {locating ? "Buscando ubicacion" : "Usar mi ubicacion actual"}
         </button>
         <span className={value ? "is-ready" : ""}>
-          {geocoding ? "Leyendo zona" : value ? "Ubicacion lista" : "Pendiente"}
+          {geocoding ? "Leyendo zona" : value ? "Ubicacion lista" : "Falta la ubicacion"}
         </span>
       </div>
       <div className="venue-picker__map" ref={mapNode} />

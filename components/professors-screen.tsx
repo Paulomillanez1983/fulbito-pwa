@@ -401,12 +401,12 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
         {professorFlowSteps.map((item, index) => (
           <button
             aria-current={index === step ? "step" : undefined}
-            className={index === step ? "is-current" : stepDone[index] ? "is-done" : ""}
+            className={index === step ? "is-current" : index < step && stepDone[index] ? "is-done" : ""}
             key={item.title}
             onClick={() => (index < step || stepDone[step]) && setStep(index)}
             type="button"
           >
-            <b>{stepDone[index] && index !== step ? <Check size={12} /> : index + 1}</b>
+            <b>{index < step && stepDone[index] ? <Check size={12} /> : index + 1}</b>
             <span>{item.title}</span>
           </button>
         ))}
@@ -1132,7 +1132,7 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
         (el titular es lo unico que queda), y en "ensenar" cuando ya tiene perfil (la invitacion se
         oculta sola). Cualquier otra combinacion si tiene contenido.
       */}
-      {(vista === "buscar" ? yaEsProfe : ownProfile) ? null : (
+      {(showForm || (vista === "buscar" ? yaEsProfe : ownProfile)) ? null : (
       <section className="professors-hero" aria-label="Clubes, escuelas y profes">
         <div aria-label="Elegi que venis a hacer" className="professors-lado" role="tablist" style={{ display: "none" }}>
           <button
