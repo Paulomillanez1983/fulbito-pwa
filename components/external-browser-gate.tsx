@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useMemo, useState } from "react";
 import { Check, Copy, ExternalLink, LoaderCircle, ShieldCheck } from "lucide-react";

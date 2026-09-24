@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CSSProperties, FormEvent, ReactNode } from "react";
@@ -65,7 +65,7 @@ function ProfessorCard({ distance, professor }: { distance?: string | null; prof
             <MapPin size={13} />{professor.neighborhood}
             {/* La distancia solo aparece si el que mira dio su ubicacion: sin eso no hay numero
                 que mostrar, y un "a 0 km" o un dato inventado es peor que no decir nada. */}
-            {distance ? ` Â· ${distance}` : ""}
+            {distance ? ` · ${distance}` : ""}
           </small>
         </div>
       </header>
@@ -112,7 +112,7 @@ function ProfessorMiniRow({ distance, professor }: { distance?: string | null; p
         <small>
           {badge ? <em>{badge}</em> : null}
           <MapPin size={12} />{professor.neighborhood}
-          {distance ? ` Â· ${distance}` : ""}
+          {distance ? ` · ${distance}` : ""}
         </small>
       </div>
       {link ? (
@@ -144,7 +144,7 @@ function ProfessorsRegisterPanel({ children, open, onToggle }: { children: React
         <>
           <span className="professor-start-card__icon"><GraduationCap size={24} /></span>
           <strong>Anotate como profesor</strong>
-          <p>PublicÃ¡ tu perfil gratis, aparecÃ© en el directorio y, con Professor PRO, creÃ¡ torneos sin pagar.</p>
+          <p>Publicá tu perfil gratis, aparecé en el directorio y, con Professor PRO, creá torneos sin pagar.</p>
           <ol className="professor-start-card__steps">
             <li><b>1</b><div><strong>Quien sos</strong><small>Nombre, barrio y WhatsApp</small></div></li>
             <li><b>2</b><div><strong>Que ensenas</strong><small>Disciplinas y presentacion</small></div></li>
@@ -275,7 +275,7 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
         <span>Fulbito chequea el WhatsApp y publica tu perfil en el directorio. Te avisamos cuando este activo.</span>
         {photoWarning ? (
           <span className="professor-register-message">
-            La foto no subiÃ³: {photoWarning} PodÃ©s agregarla despuÃ©s desde "Mi perfil".
+            La foto no subió: {photoWarning} Podés agregarla después desde "Mi perfil".
           </span>
         ) : null}
       </div>
@@ -393,7 +393,7 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
           </div>
           <textarea
             onChange={(event) => setBio(event.target.value)}
-            placeholder="ContÃ¡ en una linea para quien son tus clases (opcional)"
+            placeholder="Contá en una linea para quien son tus clases (opcional)"
             rows={3}
             value={bio}
           />
@@ -439,7 +439,7 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
 
       {!currentStepReady && step < professorFlowSteps.length - 1 ? (
         <small className="professor-flow__hint">
-          {step === 0 ? "Completa nombre, barrio y WhatsApp para seguir." : "ElegÃ­ al menos una disciplina."}
+          {step === 0 ? "Completa nombre, barrio y WhatsApp para seguir." : "Elegí al menos una disciplina."}
         </small>
       ) : null}
       {message ? <p className="professor-register-message">{message}</p> : null}
@@ -460,7 +460,7 @@ const RADIO_REFERENCIAS_KM = 30;
  * Si el enlace que abrieron es el aviso para profes ("promo=profes").
  *
  * Se lee AL CARGAR EL MODULO y no dentro del componente. La app limpia la direccion al arrancar
- * â€”comprobado en el telefono: el enlace para profes termina en /app pelado, sin el parametroâ€”,
+ * —comprobado en el telefono: el enlace para profes termina en /app pelado, sin el parametro—,
  * asi que cuando el componente se monta ya no hay nada que leer. El modulo se evalua antes,
  * cuando la direccion todavia es la que se pidio.
  */
@@ -509,7 +509,7 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
   /**
    * El alta del profe, escrita una sola vez.
    *
-   * Se dibuja en dos lugares distintos segun el lado elegido (arriba si vino a enseÃ±ar, al final si
+   * Se dibuja en dos lugares distintos segun el lado elegido (arriba si vino a enseñar, al final si
    * vino a buscar), y tenerla duplicada era la forma de que las dos copias se separaran con el
    * primer cambio.
    */
@@ -615,13 +615,13 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
    * POR QUE EL MAPA NO USA `professors` DIRECTO. `professors` es el directorio: se baja entero para
    * que el buscador pueda encontrar a cualquiera, sin tope, sin paginacion y sin filtro geografico.
    * Con 40 fichas esta bien. Con 4.000 el telefono se queda sin memoria antes de dibujar el primer
-   * chinche â€” y el problema no es el mapa, es haber pedido el pais entero para mirar el barrio.
+   * chinche — y el problema no es el mapa, es haber pedido el pais entero para mirar el barrio.
    *
    * Con ubicacion, el mapa no necesita el directorio: necesita lo que hay en la zona. Eso lo
    * resuelve `professors_mapa` en la base (filtra por radio y devuelve solo las columnas del mapa).
    *
    * EL DIRECTORIO SIGUE USANDO `professors` COMPLETO, y esa es la decision de fondo: son dos cosas
-   * con dos trabajos distintos. El mapa es local â€”"que tengo cerca"â€” y el buscador es amplio: si el
+   * con dos trabajos distintos. El mapa es local —"que tengo cerca"— y el buscador es amplio: si el
    * mapa le recortara la lista, alguien de la capital dejaria de encontrar al profe de la ciudad de
    * al lado. Mezclarlas era el camino facil y le quitaba alcance al buscador.
    *
@@ -698,7 +698,7 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
    * La puerta a lo propio.
    *
    * Mismo patron que la tienda del vendedor: cuando ya hay perfil, en lugar de la invitacion a
-   * anotarse aparece el estado real y el boton "Mi perfil" â€” que es donde se cambia la foto, se
+   * anotarse aparece el estado real y el boton "Mi perfil" — que es donde se cambia la foto, se
    * corrigen los datos y se pide la baja.
    */
   /**
@@ -747,7 +747,7 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
           <span className="professors-own-panel__icon"><GraduationCap size={22} /></span>
           <div>
             <strong>{professor.name}</strong>
-            <small>{professorStatusLabels[professor.status] ?? professor.status} Â· tu perfil de profesor</small>
+            <small>{professorStatusLabels[professor.status] ?? professor.status} · tu perfil de profesor</small>
           </div>
           {/* Decia "Mi perfil" y no se entendia que ahi adentro se EDITA: foto, datos y baja. El
               boton estaba, pero nadie lo leia como la puerta a corregir lo propio. */}
@@ -766,7 +766,7 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
           <section className="professors-publicidad">
             <div className="professors-publicidad__texto">
               <strong>Tu publicidad</strong>
-              <p>CompartÃ­ tu ficha o bajÃ¡ la placa para subirla a tu estado y a tus historias.</p>
+              <p>Compartí tu ficha o bajá la placa para subirla a tu estado y a tus historias.</p>
             </div>
             <div className="professors-publicidad__acciones">
               <ShareProfileButton
@@ -897,9 +897,9 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
       {/* LA PANTALLA ES DE DOS PUBLICOS y hablaba solo a uno.
           El profe y el que busca no quieren lo mismo: uno quiere alumnos y visibilidad, el otro
           quiere encontrar rapido y no comerse un fiasco. Un texto unico para los dos no le habla a
-          ninguno â€” y en particular el profe no se enteraba de que anotarse es justamente lo que lo
+          ninguno — y en particular el profe no se enteraba de que anotarse es justamente lo que lo
           pone en el mapa. Por eso la pantalla arranca preguntando quien sos, y cada lado ve su
-          propuesta: el que busca, que le escriben directo; el que enseÃ±a, que aparece en el mapa.
+          propuesta: el que busca, que le escriben directo; el que enseña, que aparece en el mapa.
           El mapa y el directorio quedan a la vista de los dos: el que da clases tambien quiere ver
           quien ya esta anotado. */}
       <section className="professors-hero" aria-label="Clubes, escuelas y profes">
@@ -999,7 +999,7 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
 
       {/* Quien ya tiene perfil no ve la invitacion a anotarse: ve la puerta a lo suyo. Antes se
           le ofrecia el alta igual y podia terminar con dos perfiles de la misma persona.
-          El que todavia no enseÃ±a no ve la invitacion aca arriba: la ve despues de los resultados,
+          El que todavia no enseña no ve la invitacion aca arriba: la ve despues de los resultados,
           porque primero esta lo que vino a buscar. */}
       {ownProfile ? renderOwnPanel(ownProfile) : null}
 
@@ -1032,7 +1032,7 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
               <header>
                 <strong>A menos de {RADIO_LISTA_KM} km</strong>
                 <span>
-                  {cercaDelMapa.length === 1 ? "1 resultado" : `${cercaDelMapa.length} resultados`} Â· escribile directo
+                  {cercaDelMapa.length === 1 ? "1 resultado" : `${cercaDelMapa.length} resultados`} · escribile directo
                 </span>
               </header>
               <div className="professors-cerca__lista">
@@ -1056,7 +1056,7 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
           "validado" seria prometer un aval que no existe, y con eso Fulbito se haria cargo de que un
           profe sin capacitacion de clases. La responsabilidad de chequear titulos y referencias es de
           quien contrata, y la pantalla tiene que decirselo, no taparlo. */}
-      {/* Si vino a enseÃ±ar, el alta va aca mismo y no al final de la pantalla: es lo unico que vino
+      {/* Si vino a enseñar, el alta va aca mismo y no al final de la pantalla: es lo unico que vino
           a hacer, y mandarlo a buscarlo abajo es la forma de que no lo haga. */}
       {vista === "ensenar" && !ownProfile ? (
         <section aria-label="Anotate como profesor" className="professors-alta">
@@ -1068,7 +1068,7 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
           muchos rectangulos antes de ver nada. La misma informacion en una linea se lee de un
           vistazo y le deja el espacio al mapa, que es lo que de verdad explica esta pantalla. */}
       {/* La misma linea, dicha para cada lado: al que busca le importa no comerse un fiasco; al que
-          enseÃ±a le importa que le revisen el perfil y que no le cobren comision. Decirle "no
+          enseña le importa que le revisen el perfil y que no le cobren comision. Decirle "no
           certificamos titulos" al profe suena a que le vamos a pedir papeles que no tiene. */}
       <p className="professors-linea">
         <Eye size={15} />
@@ -1087,7 +1087,7 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
       {vista === "buscar" ? (
         <p className="professors-aviso">
           <strong>Antes de contratar, verificalo vos:</strong> Fulbito no certifica titulos ni experiencia.
-          Pedile referencias al profe y coordinÃ¡ una clase de prueba.
+          Pedile referencias al profe y coordiná una clase de prueba.
         </p>
       ) : null}
 
@@ -1195,7 +1195,7 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
         {!loading && resultados.length ? (
           <p className="professors-directory__count">
             {resultados.length === 1 ? "1 profe" : `${resultados.length} profes`}
-            {origin ? " Â· ordenados por cercania" : " Â· los mas nuevos primero"}
+            {origin ? " · ordenados por cercania" : " · los mas nuevos primero"}
           </p>
         ) : null}
 

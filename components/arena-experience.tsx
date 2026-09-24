@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -888,7 +888,7 @@ function PlayerCardModal({
       downloadFile(file);
       setShareOptions({ title: shareTitle, text: shareText, url: shareUrl });
       await navigator.clipboard?.writeText(`${shareText} ${shareUrl}`.trim()).catch(() => null);
-      setShareMessage("ElegÃ­ una red. La imagen WebP ya quedo descargada para adjuntarla.");
+      setShareMessage("Elegí una red. La imagen WebP ya quedo descargada para adjuntarla.");
     } catch {
       setShareMessage("No se pudo compartir la imagen. Proba descargarla nuevamente.");
     }
@@ -1252,7 +1252,7 @@ function DrawLiveTeaser({
       <header className="draw-panel__head">
         {/* Se dice que se ve en Fulbito TV: el sorteo es un momento para mirar, y antes no habia
             nada que lo dijera. */}
-        <span className="draw-panel__kicker"><RadioTower size={14} />Fulbito TV Â· Sorteo</span>
+        <span className="draw-panel__kicker"><RadioTower size={14} />Fulbito TV · Sorteo</span>
         <strong title={activeDrawTournament.name}>{compactTournamentName(activeDrawTournament.name)}</strong>
         <p>
           {savedDraw
@@ -1329,7 +1329,7 @@ function DrawLiveTeaser({
                 {/* El que no organiza necesita saber por que no tiene el boton. */}
                 {!canManage && !drawCompleted ? (
                   <p className="draw-official-hint">
-                    El sorteo lo hace quien organiza el torneo. Cuando lo haga, acÃ¡ aparece el fixture.
+                    El sorteo lo hace quien organiza el torneo. Cuando lo haga, acá aparece el fixture.
                   </p>
                 ) : null}
               </div>
@@ -1359,11 +1359,11 @@ function DrawLiveTeaser({
           <span style={{ width: `${demoProgress}%` }} />
         </div>
         <div className="draw-show__meta">
-          <b>{demoRunning ? `Prueba en curso ${String(Math.floor(demoSecondsLeft / 60)).padStart(2, "0")}:${String(demoSecondsLeft % 60).padStart(2, "0")}` : savedDraw ? "Resultado oficial guardado" : "TodavÃ­a no se sorteÃ³"}</b>
-          <small>{drawCompleted ? "El bolillero queda apagado para este torneo." : currentBall ? `SaliÃ³ la bolilla ${currentBall}` : `Cada bolilla revela la ${drawDestinationLabel} del equipo.`}</small>
+          <b>{demoRunning ? `Prueba en curso ${String(Math.floor(demoSecondsLeft / 60)).padStart(2, "0")}:${String(demoSecondsLeft % 60).padStart(2, "0")}` : savedDraw ? "Resultado oficial guardado" : "Todavía no se sorteó"}</b>
+          <small>{drawCompleted ? "El bolillero queda apagado para este torneo." : currentBall ? `Salió la bolilla ${currentBall}` : `Cada bolilla revela la ${drawDestinationLabel} del equipo.`}</small>
         </div>
         <div className="draw-show__events">
-          {drawEvents.length ? drawEvents.map((event) => <span key={event}>{event}</span>) : <span>Sin extracciones todavÃ­a</span>}
+          {drawEvents.length ? drawEvents.map((event) => <span key={event}>{event}</span>) : <span>Sin extracciones todavía</span>}
         </div>
       </div>
       {/* Con titulo propio: antes era una grilla suelta de recuadros ("Llave 1", "Grupo A") sin
@@ -1400,7 +1400,7 @@ function DrawLiveTeaser({
             {demoRunning ? "Probando el show" : "Probar el show sin guardar nada"}
           </summary>
           <p>
-            Es una prueba de cÃ³mo sale una bolilla por equipo. No toca el torneo: el sorteo de
+            Es una prueba de cómo sale una bolilla por equipo. No toca el torneo: el sorteo de
             verdad es el del organizador y queda guardado.
           </p>
           <div className="draw-demo__row">
@@ -1429,8 +1429,8 @@ function DrawLiveTeaser({
             El sorteo se transmite en vivo en nuestros canales
           </summary>
           <p>
-            No hay nada que cargar: la transmisiÃ³n es de Fulbito. El resultado queda con el enlace
-            al vivo, asÃ­ el que entra despuÃ©s lo puede ver completo.
+            No hay nada que cargar: la transmisión es de Fulbito. El resultado queda con el enlace
+            al vivo, así el que entra después lo puede ver completo.
           </p>
           <div className="draw-channels">
             {officialChannelsFrom(data.liveChannels).map((channel) => (
@@ -2651,7 +2651,7 @@ function FormationPanel({
           {isManager && onSaveFormation ? (
             <button onClick={onSaveFormation} type="button">
               <Save size={15} />
-              {saveState || "Guardar formaciÃ³n"}
+              {saveState || "Guardar formación"}
             </button>
           ) : null}
         </div>
@@ -5000,7 +5000,7 @@ export function ArenaExperience({
         ) : null}
 
         {!inviteMode && !showModeFocus ? (
-          <HomeSection hint={data.user ? "ElegÃ­ por dÃ³nde empezar" : "Sin cuenta tambiÃ©n se puede mirar"} title="Â¿QuÃ© querÃ©s hacer?">
+          <HomeSection hint={data.user ? "Elegí por dónde empezar" : "Sin cuenta también se puede mirar"} title="¿Qué querés hacer?">
           <StartGuidePanel
             data={data}
             hasCreatedTournament={hasCreatedTournament}
@@ -5588,7 +5588,7 @@ export function ArenaExperience({
         ) : null}
         {squadPanel === "edit" && isTeamManager ? (
           <section className="team-edit-panel-anchor" id="team-edit-panel">
-            {/* Como "Editar club" dejo de ser pestaÃ±a, necesita una vuelta clara a la cancha. */}
+            {/* Como "Editar club" dejo de ser pestaña, necesita una vuelta clara a la cancha. */}
             <button className="team-edit-panel__back" onClick={() => setSquadPanel("field")} type="button">
               Volver a la cancha
             </button>

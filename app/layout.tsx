@@ -1,4 +1,4 @@
-﻿import type { Metadata, Viewport } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ComponentProps, ReactNode } from "react";
 import { ServiceWorkerRegister } from "@/components/service-worker-register";
 import "./critical.css";
