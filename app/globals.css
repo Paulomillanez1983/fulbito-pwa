@@ -8329,25 +8329,33 @@ body {
 }
 
 .venue-map-marker,
+/* EL MARCADOR DEL SELECTOR DE UBICACION ES UNA CHINCHE, NO UNA CANCHA.
+   Estaba dibujado como una cancha de futbol en miniatura: rectangulo verde, linea de mitad de campo
+   y circulo central. Como adorno zafa, pero aca el marcador es un CONTROL —senala el punto exacto
+   que se va a guardar y hay que arrastrarlo—. El rectangulo no dice donde esta el punto: ocupa 48x34
+   alrededor de la coordenada. El circulo centrado si, y ademas se lee como algo agarrable.
+   La cancha se queda donde es tematica: en el mapa de canchas, que no se toca. */
 .venue-picker-marker {
   position: relative;
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 34px;
-  border: 2px solid rgba(255,255,255,.88);
-  border-radius: 8px;
-  background:
-    linear-gradient(90deg, transparent 49%, rgba(255,255,255,.8) 49% 51%, transparent 51%),
-    linear-gradient(180deg, rgba(44,224,128,.95), rgba(9,119,62,.98));
+  width: 24px;
+  height: 24px;
+  border: 3px solid rgba(255,255,255,.95);
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(44,224,128,.98), rgba(9,119,62,.99));
   cursor: pointer;
   transform: none;
   touch-action: none;
-  box-shadow: 0 14px 28px rgba(0,0,0,.45), 0 0 24px rgba(49,220,130,.2);
+  box-shadow: 0 10px 22px rgba(0,0,0,.45), 0 0 22px rgba(49,220,130,.3);
 }
 
-.venue-map-marker::before,
-.venue-picker-marker::before {
+/* El puntito de adentro era el circulo central de la cancha. */
+.venue-picker-marker i {
+  display: none;
+}
+
+.venue-map-marker::before {
   content: "";
   position: absolute;
   inset: 5px 7px;
@@ -8356,8 +8364,7 @@ body {
   pointer-events: none;
 }
 
-.venue-map-marker::after,
-.venue-picker-marker::after {
+.venue-map-marker::after {
   content: "";
   position: absolute;
   left: 50%;

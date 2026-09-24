@@ -19,8 +19,15 @@ import type { Map, Marker } from "maplibre-gl";
 
 export type PickerCoordinates = { latitude: number; longitude: number };
 
-/** Centro por defecto: Buenos Aires, para que el mapa arranque en una ciudad real. */
-const defaultCenter: PickerCoordinates = { latitude: -34.6037, longitude: -58.3816 };
+/**
+ * Centro por defecto: LA ZONA DONDE ESTAN LAS FICHAS, no Buenos Aires.
+ *
+ * Arrancaba en Buenos Aires con el comentario de que era "una ciudad real", y eso mandaba al profe
+ * de Cordoba a mirar un mapa a 700 km de su barrio: tenia que arrastrar el pin a mano hasta
+ * encontrarlo, o creer que la ubicacion se habia tomado mal. Se vio en el telefono, en el alta: el
+ * mapa mostraba BUENOS AIRES mientras las tres fichas publicadas estan en Villa Allende.
+ */
+const defaultCenter: PickerCoordinates = { latitude: -31.31, longitude: -64.2753 };
 
 export function LocationPicker({
   value,
