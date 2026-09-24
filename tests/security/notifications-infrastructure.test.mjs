@@ -382,7 +382,8 @@ const notificationMigrations = [
   "supabase/migrations/20260925000000_notifications_infrastructure.sql",
   "supabase/migrations/20260925010000_user_invites.sql",
   "supabase/migrations/20260925020000_social_loop.sql",
-  "supabase/migrations/20260925030000_notify_owned_state_changes.sql"
+  "supabase/migrations/20260925030000_notify_owned_state_changes.sql",
+  "supabase/migrations/20260925050000_realtime_replica_identity.sql"
 ];
 
 describe("a donde llevan los avisos", () => {
@@ -982,6 +983,22 @@ describe("bloque 4: el tiempo real de la campanita (la campanita YA EXISTIA)", (
     // y quedaria vivo con un topic repetido.
     assert.match(live, /cliente\.removeChannel\(canal/);
     assert.doesNotMatch(live, /createSupabaseBrowserClient\(\)\.removeChannel/);
+  });
+
+  it("los borrados pueden llegar: la tabla tiene identidad de replica completa", () => {
+    // Medido en produccion con una suscripcion autenticada y las tres operaciones sobre la
+    // misma fila: INSERT llegaba, UPDATE llegaba, DELETE no llegaba nunca.
+    //
+    // Con `replica identity` por defecto, el registro de WAL de un DELETE lleva SOLO la
+    // clave primaria. Realtime necesita `user_id` en el registro viejo para evaluar el
+    // filtro del canal y la politica de fila; sin eso descarta el borrado EN SILENCIO.
+    //
+    // Sin esto, un aviso oculto desde otro dispositivo sigue apareciendo en el primero
+    // hasta que alguien recargue: la campanita miente.
+    const migracion = read("supabase/migrations/20260925050000_realtime_replica_identity.sql");
+    assert.match(migracion, /alter table public\.user_notifications replica identity full;/);
+    // Y el canal tiene que escuchar las bajas, no solo las altas.
+    assert.match(read("lib/notifications/live.ts"), /event: "\*"/);
   });
 
   it("escucha los borrados, que antes quedaban colgados en la lista", () => {
