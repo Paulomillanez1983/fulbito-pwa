@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, AtSign, BadgeCheck, Download, GraduationCap, MapPin, MessageCircle } from "lucide-react";
 import { ProfessorOwnMap } from "@/components/professor-own-map";
 import { ShareProfileButton } from "@/components/share-profile-button";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { professorInitials, professorKindLabel, professorPhotoUrl, professorWhatsAppLink } from "@/lib/professors";
 import {
   cargarProfesorPublico,
@@ -90,6 +91,21 @@ export default async function ProfesorPublicoPage({ params }: { params: Promise<
     ? { ...profesor, latitude: ubicacion.latitude, longitude: ubicacion.longitude }
     : profesor;
 
+  /*
+   * ¿ESTA MIRANDO EL DUEÑO O UN VISITANTE?
+   *
+   * El bloque de la placa dice "Tu placa para el estado" y ofrece Descargar: esta escrito para el
+   * profe, no para el que llega. Pero la pagina es publica —se comparte por WhatsApp, y tambien se
+   * cae aca desde el mapa— y lo veia todo el mundo: a un visitante le aparecia como propia la placa
+   * de otra persona, y podia bajarsela. Se muestra unicamente cuando quien mira es el dueño.
+   *
+   * Compartir la ficha (el boton de arriba) SI queda para todos: compartir es justamente lo que
+   * tiene que poder hacer cualquiera.
+   */
+  const supabase = await createSupabaseServerClient();
+  const sesion = supabase ? (await supabase.auth.getUser()).data : null;
+  const esDueno = Boolean(sesion?.user && profesor.owner_id && sesion.user.id === profesor.owner_id);
+
   return (
     <main className="professor-public">
       <header className="professor-public__barra">
@@ -165,16 +181,18 @@ export default async function ProfesorPublicoPage({ params }: { params: Promise<
           vez; la placa se puede volver a subir cada vez que arranca una temporada.
           El texto explica DONDE va, porque "descargar placa" no lo dice y sin eso el boton parece
           una funcion tecnica en vez de una herramienta de trabajo. */}
-      <section className="professor-public__placa">
-        <div>
-          <strong>Tu placa para el estado</strong>
-          <p>Descargala y subila a tu estado de WhatsApp o a tus historias de Instagram.</p>
-        </div>
-        <a download={`fulbito-${profesor.slug ?? "ficha"}.png`} href={`/p/${profesor.slug ?? ""}/tarjeta-estado`}>
-          <Download size={17} />
-          Descargar
-        </a>
-      </section>
+      {esDueno ? (
+        <section className="professor-public__placa">
+          <div>
+            <strong>Tu placa para el estado</strong>
+            <p>Descargala y subila a tu estado de WhatsApp o a tus historias de Instagram.</p>
+          </div>
+          <a download={`fulbito-${profesor.slug ?? "ficha"}.png`} href={`/p/${profesor.slug ?? ""}/tarjeta-estado`}>
+            <Download size={17} />
+            Descargar
+          </a>
+        </section>
+      ) : null}
 
       {/* El mapa va despues del contacto y no antes: quien entra por un enlace ya sabe a quien vino a
           ver, y la primera pregunta es "como le escribo", no "donde queda". El mapa responde la

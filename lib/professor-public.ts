@@ -12,7 +12,9 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
  */
 
 export const CAMPOS =
-  "id,name,slug,kind,neighborhood,disciplines,bio,phone,instagram_url,google_maps_url,photo_url,latitude,longitude";
+  /* `owner_id` no se muestra en ningun lado: se lee para poder distinguir al dueño del visitante
+     —la ficha es publica y hay cosas que solo le corresponden al profe, como su placa—. */
+  "id,name,slug,kind,neighborhood,disciplines,bio,phone,instagram_url,google_maps_url,photo_url,latitude,longitude,owner_id";
 
 export type CargaProfesor = { profesor: PublicProfessor | null; configurado: boolean };
 

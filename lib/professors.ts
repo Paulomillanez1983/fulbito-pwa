@@ -55,6 +55,11 @@ export type PublicProfessor = {
    * depender de que la base los devuelva en ese orden.
    */
   created_at?: string | null;
+  /**
+   * Quien creo la ficha. Existe para poder distinguir al dueño del visitante: la ficha es publica
+   * —se comparte por WhatsApp— pero hay cosas que solo le corresponden al profe, como su placa.
+   */
+  owner_id?: string | null;
 };
 
 export type OwnProfessor = PublicProfessor & { status: string };
