@@ -359,7 +359,22 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
           longitude: coordinates?.longitude ?? null,
           status: "pending_pro"
         });
-      if (professorError) throw professorError;
+      /*
+       * SI LA BASE RECHAZA POR DUPLICADO, HAY QUE DECIR QUE YA TIENE FICHA.
+       *
+       * La restriccion `professors_una_por_tipo` frena la segunda publicacion del mismo tipo. Si
+       * esto cayera en el error generico, el usuario leeria "no se pudo publicar", reintentaria
+       * cinco veces y se iria pensando que la app esta rota: la restriccion se sentiria como una
+       * falla en vez de como un limite. 23505 es el codigo de violacion de unicidad en Postgres.
+       */
+      if (professorError) {
+        if (professorError.code === "23505") {
+          throw new Error(
+            "Ya tenés una ficha publicada de este tipo. Editala desde tu perfil en vez de crear otra."
+          );
+        }
+        throw professorError;
+      }
 
       // El alta suma el rol de profesor a la cuenta. Si ya lo tenia, no es un error.
       const { error: roleError } = await supabase
