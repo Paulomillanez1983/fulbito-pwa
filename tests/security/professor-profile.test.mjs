@@ -5,8 +5,9 @@ import { join } from "node:path";
 
 const root = process.cwd();
 
+/** Lee un archivo del repo siempre con fin de linea LF: sin esto el veredicto depende del sistema. */
 function read(path) {
-  return readFileSync(join(root, path), "utf8");
+  return readFileSync(join(root, path), "utf8").replace(/\r\n/g, "\n");
 }
 
 describe("perfil del profesor: la foto", () => {
@@ -131,6 +132,30 @@ describe("perfil del profesor: el mapa", () => {
     assert.match(map, /await import\("maplibre-gl"\)/);
     assert.match(screen, /const ProfessorsMap = dynamic\(\(\) => import\("@\/components\/professors-map"\)/);
     assert.match(screen, /ssr: false/);
+  });
+});
+
+describe("perfil del profesor: compartir", () => {
+  const boton = read("components/share-profile-button.tsx");
+  const ficha = read("app/p/[slug]/page.tsx");
+  const screen = read("components/professors-screen.tsx");
+
+  it("lo que se comparte es la ficha publica, no la pantalla donde esta el boton", () => {
+    // ESTE TEST EXISTE POR UN RETROCESO REAL, no por gusto de cubrir lineas.
+    //
+    // El boton vivia solo en la pagina publica, y ahi `window.location.href` YA ERA la ficha: leer
+    // la direccion del navegador daba lo correcto por casualidad. Cuando el boton tambien aparecio
+    // adentro de la app, ese mismo `href` paso a ser `/app?...`, asi que lo que le llegaba al grupo
+    // de WhatsApp era la tarjeta generica de Fulbito Arena: SIN FOTO, sin nombre y sin barrio. El
+    // profe lo conto como "desaparecio mi foto", y era exactamente eso.
+    //
+    // La direccion ahora se arma con el slug y el dominio publico, asi que es la misma desde
+    // cualquier pantalla y no arrastra parametros de sobra (`?tak=`, `?cb=`) a un grupo de gente.
+    assert.match(boton, /import \{ siteUrl \} from "@\/lib\/site";/);
+    assert.match(boton, /siteUrl\}\/p\/\$\{slug\}/);
+    // Y las dos pantallas que lo usan pasan el slug. Si una se olvida, el problema vuelve entero.
+    assert.match(ficha, /slug=\{profesor\.slug\}/);
+    assert.match(screen, /slug=\{professor\.slug\}/);
   });
 });
 

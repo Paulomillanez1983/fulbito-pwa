@@ -773,6 +773,9 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
                 nombre={professor.name}
                 rol={professorKindBadge(professor.kind) ?? "Profe"}
                 texto="Compartir mi ficha"
+                /* El slug es lo que hace que se comparta LA FICHA y no esta pantalla: aca adentro
+                   `window.location.href` es `/app...`, y de ahi salia una vista previa sin foto. */
+                slug={professor.slug}
               />
               <a
                 className="professors-publicidad__placa"
@@ -955,23 +958,21 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
               </button>
             </div>
 
-            {/* Los caminos de busqueda: uno por tipo, para el que ya sabe que quiere. El que no
-                sabe usa el mapa o los chips. Cada uno filtra su tipo y, si todavia no hay ninguno
-                publicado, cae en el estado vacio, que invita a sumarse: nunca queda una puerta sin
-                salida. */}
-            <div aria-label="Buscar por tipo" className="professors-busquedas" role="group">
-              {[["club", "Buscar club"], ["escuela", "Buscar escuela"], ["profe", "Buscar profe"], ["federacion", "Buscar federacion"]].map(([valor, etiqueta]) => (
-                <button
-                  aria-pressed={kindFilter === valor}
-                  className={`professor-chip${kindFilter === valor ? " is-on" : ""}`}
-                  key={valor}
-                  onClick={() => setKindFilter(kindFilter === valor ? "" : valor)}
-                  type="button"
-                >
-                  {etiqueta}
-                </button>
-              ))}
-            </div>
+            {/*
+              ACA HABIA CUATRO BOTONES QUE DECIAN "Buscar club", "Buscar escuela", "Buscar profe" y
+              "Buscar federacion". Se sacaron, y conviene dejar escrito por que para que no vuelvan.
+
+              Eran EL MISMO FILTRO QUE YA ESTA ABAJO, dos veces en la misma pantalla: tocaban el
+              mismo `kindFilter` que los chips que estan arriba de los resultados. La diferencia era
+              la palabra —arriba "Buscar", abajo "Filtrar"— y la palabra de arriba mentia: no
+              buscaban nada, filtraban. El que los tocaba no entendia por que no pasaba nada visible
+              (el resultado si cambiaba, pero tres pantallas mas abajo, fuera de la vista).
+
+              Y en el caso del profe que ya tiene su perfil era peor todavia: entra a ver LO SUYO y
+              lo primero que encontraba era un menu para buscar a otros. El menu de tipos pertenece
+              al momento de comparar, que es donde ahora vive, al lado de los resultados y con el
+              tipo primero, que es la pregunta que mas descarta.
+            */}
           </>
         ) : (
           <>
@@ -1119,8 +1120,27 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
           </div>
         ) : null}
 
-        {/* Arriba de todo, el tipo: es la pregunta mas gruesa (que es) y la que mas descarta. */}
-        {/* El radio y el orden: aparecen cuando hay mas de una ficha para ordenar. */}
+        {/* EL TIPO VA PRIMERO, y no es un detalle de orden: "que es" es la pregunta mas gruesa y la
+            que mas descarta (de las cuatro cosas que hay —profes, clubes, escuelas, federaciones—
+            alguien ya sabe cual busca). El radio y el orden van despues porque solo tienen sentido
+            despues de haber acotado el tipo, y aparecen unicamente cuando hay mas de una ficha
+            para ordenar. */}
+        {kindChips.length > 1 ? (
+          <div aria-label="Filtrar por tipo" className="professor-chips" role="group">
+            {kindChips.map((kind) => (
+              <button
+                aria-pressed={kindFilter === kind}
+                className={`professor-chip${kindFilter === kind ? " is-on" : ""}`}
+                key={kind}
+                onClick={() => setKindFilter(kindFilter === kind ? "" : kind)}
+                type="button"
+              >
+                {kind === "profe" ? "Solo profes" : kind === "escuela" ? "Escuelas" : kind === "club" ? "Clubes" : "Federaciones"}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
         {professors.length > 1 ? (
           <div className="professor-chips" role="group" aria-label="Distancia">
             {[10, 12, 15, 20, 25].map((km) => (
@@ -1142,22 +1162,6 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
             >
               {orden === "cercania" ? "Por cercania" : "Alfabetico"}
             </button>
-          </div>
-        ) : null}
-
-        {kindChips.length > 1 ? (
-          <div aria-label="Filtrar por tipo" className="professor-chips" role="group">
-            {kindChips.map((kind) => (
-              <button
-                aria-pressed={kindFilter === kind}
-                className={`professor-chip${kindFilter === kind ? " is-on" : ""}`}
-                key={kind}
-                onClick={() => setKindFilter(kindFilter === kind ? "" : kind)}
-                type="button"
-              >
-                {kind === "profe" ? "Solo profes" : kind === "escuela" ? "Escuelas" : kind === "club" ? "Clubes" : "Federaciones"}
-              </button>
-            ))}
           </div>
         ) : null}
 

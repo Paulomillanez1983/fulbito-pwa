@@ -99,7 +99,7 @@ export default async function ProfesorPublicoPage({ params }: { params: Promise<
         </Link>
         {/* El que abre la ficha puede ser un cliente o el propio profe pasandose la suya de vuelta.
             El texto es neutro por eso: sirve para los dos sin mentirle a ninguno. */}
-        <ShareProfileButton nombre={profesor.name} rol={tipo} />
+        <ShareProfileButton nombre={profesor.name} rol={tipo} slug={profesor.slug} />
       </header>
 
       <section className="professor-public__ficha">

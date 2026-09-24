@@ -5,8 +5,17 @@ import { join } from "node:path";
 
 const root = process.cwd();
 
+/**
+ * Lee un archivo del repo, SIEMPRE con fin de linea LF.
+ *
+ * El `.replace` no es adorno y explica un test que estuvo en rojo sin que el producto tuviera nada
+ * roto: git deja el working copy en CRLF en Windows, y una expresion regular que busca el final de
+ * una sentencia (`;\n`) no encuentra nada en un archivo con `;\r\n`. La extraccion devolvia cadena
+ * vacia y el test fallaba por el sistema operativo, no por el codigo. Con la normalizacion, el
+ * veredicto es el mismo en Windows y en Linux.
+ */
 function read(path) {
-  return readFileSync(join(root, path), "utf8");
+  return readFileSync(join(root, path), "utf8").replace(/\r\n/g, "\n");
 }
 
 /**

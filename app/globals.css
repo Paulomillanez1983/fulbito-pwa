@@ -43351,9 +43351,9 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
    viewport 384, contenedor 649, boton en x=498.
 
    El ancho lo estira un hijo que no puede encogerse —tipicamente una fila con scroll horizontal,
-   como los chips de "Buscar club/escuela/profe/federacion"— y el contenedor flex lo sigue. Acotar
-   el contenedor y permitir que sus hijos se encojan corta el efecto en el origen, sin tocar el
-   scroll horizontal de los chips, que es intencional.
+   como los chips de tipo, radio y disciplina— y el contenedor flex lo sigue. Acotar el contenedor
+   y permitir que sus hijos se encojan corta el efecto en el origen, sin tocar el scroll horizontal
+   de los chips, que es intencional.
    --------------------------------------------------------------------------- */
 .professors-screen-flow,
 .professors-own-panel {

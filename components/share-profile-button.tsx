@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Link2, Share2 } from "lucide-react";
+import { siteUrl } from "@/lib/site";
 
 /**
  * Compartir mi ficha.
@@ -15,12 +16,41 @@ import { Check, Link2, Share2 } from "lucide-react";
  * entre las primeras opciones, que es donde estan todos) y solo cae al portapapeles si el sistema
  * no lo soporta o el navegador de escritorio no tiene esa API. El texto que se comparte no es la
  * URL pelada: es el nombre, para que el que lo recibe sepa a quien esta mirando antes de abrir.
+ *
+ * ---------------------------------------------------------------------------
+ * SE COMPARTE LA DIRECCION DE LA FICHA, NO LA DE LA PANTALLA DONDE ESTA EL BOTON.
+ *
+ * Esto ya salio mal una vez y hay que entenderlo: el boton vivia solo en la pagina publica, asi que
+ * "lo que se comparte es `window.location.href`" era cierto por casualidad. Cuando el boton tambien
+ * aparecio adentro de la app, ese mismo `window.location.href` paso a ser `/app?...` — y la vista
+ * previa que le llegaba al otro lado no era la ficha con la foto del profe, sino la imagen generica
+ * de Fulbito Arena sin cara, sin nombre y sin barrio. El que la recibia no sabia a quien estaban
+ * recomendando, y el profe no entendia por que "desaparecio su foto".
+ *
+ * Por eso la direccion se arma de forma explicita con el slug, y no se lee del navegador. Con `slug`
+ * el enlace es el mismo desde cualquier pantalla, y ademas queda sin parametros de sobra (un `?cb=`
+ * o un `?tak=` no tienen por que viajar a un grupo de WhatsApp).
+ *
+ * Se pasa el SLUG y no la URL entera a proposito: el dominio publico ya vive en `lib/site.ts`, y
+ * repetirlo en cada llamada es la forma mas facil de que algun dia dos pantallas digan cosas
+ * distintas del mismo sitio.
  */
-export function ShareProfileButton({ nombre, rol, texto = "Compartir" }: { nombre: string; rol: string; texto?: string }) {
+export function ShareProfileButton({
+  nombre,
+  rol,
+  texto = "Compartir",
+  slug = null
+}: {
+  nombre: string;
+  rol: string;
+  texto?: string;
+  /** El slug de la ficha publica (`/p/{slug}`). Sin slug se cae a la direccion actual. */
+  slug?: string | null;
+}) {
   const [copiado, setCopiado] = useState(false);
 
   async function compartir() {
-    const url = typeof window === "undefined" ? "" : window.location.href;
+    const url = slug ? `${siteUrl}/p/${slug}` : typeof window === "undefined" ? "" : window.location.href;
     if (!url) return;
     const texto = `${nombre} · ${rol} en Fulbito Arena`;
 
