@@ -43223,3 +43223,39 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   font-weight: 700;
   letter-spacing: .01em;
 }
+
+/* ---------------------------------------------------------------------------
+   La atribucion del mapa, chica y en el tema de la app.
+   Es obligatoria (OpenFreeMap, OpenMapTiles y OpenStreetMap la exigen), asi que no se apaga: se
+   hace discreta. Sin esto, el credito se dibuja como un parrafo blanco que tapa las calles del
+   mapa, y eso es peor que no tener credito, porque parece un error de la app.
+   Se fuerza aca ademas de cargar la hoja de MapLibre: el estilo propio no depende de que el
+   mecanismo de "compacto" de la libreria se comporte igual en todas las versiones.
+   --------------------------------------------------------------------------- */
+.professor-map-console .maplibregl-ctrl-attrib,
+.professor-map-console .maplibregl-ctrl-attrib.maplibregl-compact,
+.professor-map-console .maplibregl-ctrl-attrib.maplibregl-compact-show {
+  max-width: 58%;
+  margin: 0 6px 6px 0;
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: rgba(5, 11, 24, .74);
+}
+
+.professor-map-console .maplibregl-ctrl-attrib-inner,
+.professor-map-console .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) .maplibregl-ctrl-attrib-inner {
+  display: block;
+  font-size: 9px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.professor-map-console .maplibregl-ctrl-attrib a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* El boton (i) no hace falta si el texto ya se lee: ocuparia lugar sin agregar nada. */
+.professor-map-console .maplibregl-ctrl-attrib-button {
+  display: none;
+}
