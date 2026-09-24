@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BadgeCheck, BellRing, LifeBuoy, LogOut, MapPinned, ShieldCheck, Volume2, VolumeX } from "lucide-react";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { hasAllowedAdminAccess } from "@/lib/admin-access";
+import { subscribeToOwnNotifications } from "@/lib/notifications/live";
 import { isAudioFeedbackMuted, playFulbitoCue, setAudioFeedbackMuted, setupFulbitoAudioFeedback } from "@/lib/audio-feedback";
 import type { AccountEntitlement, ArenaData, ArenaTeam, ArenaTournament, ArenaVenue, PaymentRequest, SupportMessage, SupportTicket, UserNotification } from "@/lib/types";
 import { PushPermissionButton } from "@/components/push-permission-button";
@@ -281,8 +282,6 @@ export function UserMenu({
   useEffect(() => {
     if (!user?.id) return;
     const currentUserId = user.id;
-    let mounted = true;
-    let channel: { unsubscribe: () => void } | null = null;
 
     function apply(notification: UserNotification) {
       setLiveNotifications((current) => {
@@ -292,74 +291,36 @@ export function UserMenu({
       });
     }
 
-    async function connect() {
-      const supabase = await getBrowserSupabaseClient();
-      if (!mounted) return;
-      channel = supabase
-        .channel(`user-notifications-${currentUserId}`)
-        .on(
-          "postgres_changes",
-          /**
-           * DOS COSAS ACA NO SON DECORACION: SON EL ARREGLO DE UN BUG QUE COSTO ENCONTRAR.
-           *
-           * 1) `event: "*"` en vez de INSERT + UPDATE: de paso escucha los borrados, que
-           *    antes no se escuchaban y dejaban el aviso colgado en la lista hasta recargar.
-           *
-           * 2) `user_id=in.(...)` en vez de `user_id=eq....`: LA CLAVE.
-           *
-           *    Realtime deduplica las suscripciones por (tabla, filtro). La campanita del
-           *    admin pide la misma tabla con `user_id=eq.<la misma persona>`, asi que el
-           *    servidor las trata como UNA y entrega el evento una sola vez: a la del
-           *    admin. El resultado era que el aviso en vivo llegaba al escudo ADM y nunca
-           *    a esta campanita.
-           *
-           *    Se vio en los frames del websocket: primero las dos suscripciones devolvian
-           *    el MISMO id (56836869); al cambiar a `*` los ids se separaron, pero el
-           *    evento SEGUIA yendo solo al admin. Con un filtro textualmente distinto —que
-           *    selecciona exactamente la misma fila— el servidor ya no las confunde.
-           *
-           *    `in.(<id>)` es equivalente a `eq.<id>`: cambia la forma, no lo que trae.
-           */
-          { event: "*", schema: "public", table: "user_notifications", filter: `user_id=in.(${currentUserId})` },
-          (payload: { eventType?: string; new: unknown; old: unknown }) => {
-            if (payload.eventType === "DELETE") {
-              const viejo = payload.old as { id?: string } | null;
-              if (viejo?.id) setLiveNotifications((current) => current.filter((item) => item.id !== viejo.id));
-              return;
-            }
+    // UNA suscripcion por persona, compartida con la campanita del admin. El por que esta
+    // en `lib/notifications/live.ts`: dos canales sobre la misma tabla se pisaban y el
+    // aviso en vivo llegaba al escudo ADM y nunca a esta campanita.
+    return subscribeToOwnNotifications(currentUserId, (payload) => {
+      if (payload.eventType === "DELETE") {
+        const viejo = payload.old as { id?: string } | null;
+        if (viejo?.id) setLiveNotifications((current) => current.filter((item) => item.id !== viejo.id));
+        return;
+      }
 
-            const notification = payload.new as UserNotification;
-            apply(notification);
+      const notification = payload.new as UserNotification;
+      apply(notification);
 
-            if (payload.eventType !== "INSERT") return;
-            // Que se note. Sin esto el aviso llega, pero nadie mira el numero del icono.
-            if (!isAudioFeedbackMuted()) playFulbitoCue(notification.priority === "high" ? "approval" : "notice");
-            if ("Notification" in window && Notification.permission === "granted") {
-              const sistema = new Notification(notification.title, {
-                body: notification.body,
-                icon: "/assets/icon-192.png",
-                // Etiqueta unica por aviso: dos avisos distintos no se pisan entre si.
-                tag: notification.id,
-                requireInteraction: notification.priority === "high"
-              });
-              sistema.onclick = () => {
-                window.focus();
-                if (notification.action_url) window.location.href = notification.action_url;
-              };
-            }
-          }
-        )
-        .subscribe();
-    }
-
-    void connect();
-
-    return () => {
-      mounted = false;
-      void getBrowserSupabaseClient().then((supabase) => {
-        if (channel) void supabase.removeChannel(channel as never);
-      });
-    };
+      if (payload.eventType !== "INSERT") return;
+      // Que se note. Sin esto el aviso llega, pero nadie mira el numero del icono.
+      if (!isAudioFeedbackMuted()) playFulbitoCue(notification.priority === "high" ? "approval" : "notice");
+      if ("Notification" in window && Notification.permission === "granted") {
+        const sistema = new Notification(notification.title, {
+          body: notification.body,
+          icon: "/assets/icon-192.png",
+          // Etiqueta unica por aviso: dos avisos distintos no se pisan entre si.
+          tag: notification.id,
+          requireInteraction: notification.priority === "high"
+        });
+        sistema.onclick = () => {
+          window.focus();
+          if (notification.action_url) window.location.href = notification.action_url;
+        };
+      }
+    });
   }, [user?.id]);
 
   useEffect(() => {

@@ -912,31 +912,37 @@ describe("bloque 4: el tiempo real de la campanita (la campanita YA EXISTIA)", (
   });
 
   it("el canal vive en la campanita que ya existia", () => {
-    assert.match(menu, /postgres_changes/);
-    assert.match(menu, /table: "user_notifications"/);
-    assert.match(menu, /filter: `user_id=in\.\(\$\{currentUserId\}\)`/);
+    const live = read("lib/notifications/live.ts");
+    assert.match(live, /postgres_changes/);
+    assert.match(live, /table: "user_notifications"/);
+    assert.match(menu, /subscribeToOwnNotifications/);
   });
 
-  it("escucha con `event: \"*\"` para no chocar con la campanita del admin", () => {
-    // ESTA ES LA PRUEBA QUE IMPIDE QUE VUELVA EL BUG MAS DIFICIL DE ESTA TANDA.
+  it("HAY UN SOLO DUEÑO DEL CANAL, y esta prueba es la que impide que vuelva el bug", () => {
+    // EL BUG MAS CARO DE TODA LA TANDA, y el unico que hizo falta encontrar mirando los
+    // frames del websocket del telefono.
     //
-    // Realtime identifica cada suscripcion por (tabla, evento, filtro). La campanita del
-    // admin pide el mismo (tabla, INSERT, filtro) para la misma persona, asi que el
-    // servidor las unia en UNA y el evento se entregaba una sola vez: al admin. El aviso
-    // en vivo llegaba al escudo ADM y nunca a la campanita del usuario.
+    // Cada componente abria su propio canal sobre la misma tabla con el mismo filtro.
+    // Realtime los trataba como uno solo: las dos `phx_reply` devolvian el MISMO id de
+    // suscripcion y el evento se entregaba una sola vez, a la campanita del admin. La del
+    // usuario nunca lo recibia. Se probo cambiando el evento (`*`) y despues el filtro
+    // (`in.` en vez de `eq.`): los ids se separaron y el evento SEGUIA yendo solo al admin.
     //
-    // Se descubrio mirando los frames del websocket: las dos `phx_reply` devolvian el
-    // MISMO id de suscripcion. Con `*` la suscripcion es distinta y el evento llega a las
-    // dos. Si alguien lo cambia a INSERT/UPDATE separados, vuelve el bug y esta falla.
-    assert.match(menu, /event: "\*", schema: "public", table: "user_notifications"/);
-    assert.doesNotMatch(menu, /event: "INSERT", schema: "public", table: "user_notifications"/);
-    assert.doesNotMatch(menu, /event: "UPDATE", schema: "public", table: "user_notifications"/);
+    // La solucion no fue otro filtro: fue que haya UN canal por persona, compartido.
+    const live = read("lib/notifications/live.ts");
+    const admin = read("components/admin-realtime-notifications.tsx");
 
-    // Y el filtro tiene que ser textualmente distinto al del admin (`user_id=eq.<id>`),
-    // aunque seleccione exactamente la misma fila: con `eq.` el servidor las confundia y
-    // el evento llegaba solo al escudo ADM. `in.(<id>)` cambia la forma, no lo que trae.
-    assert.match(menu, /filter: `user_id=in\.\(\$\{currentUserId\}\)`/);
-    assert.doesNotMatch(menu, /filter: `user_id=eq\.\$\{currentUserId\}`/);
+    assert.match(live, /export function subscribeToOwnNotifications/);
+    // Un canal por persona y no uno por componente.
+    assert.match(live, /const registros = new Map<string, Registro>\(\)/);
+    // Se cierra cuando se va el ultimo que escuchaba, no antes.
+    assert.match(live, /if \(actual\.handlers\.size > 0\) return;/);
+
+    // Los dos componentes piden escuchar, ninguno abre su propio canal.
+    assert.match(menu, /subscribeToOwnNotifications\(currentUserId/);
+    assert.match(admin, /subscribeToOwnNotifications\(adminId/);
+    assert.doesNotMatch(menu, /\.channel\(/);
+    assert.doesNotMatch(admin, /\.channel\(/);
   });
 
   it("escucha los borrados, que antes quedaban colgados en la lista", () => {

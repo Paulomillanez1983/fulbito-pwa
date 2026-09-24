@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, ExternalLink, LoaderCircle, ShieldCheck, Volume2, X } from "lucide-react";
 import { playFulbitoCue, setupFulbitoAudioFeedback } from "@/lib/audio-feedback";
+import { subscribeToOwnNotifications } from "@/lib/notifications/live";
 import { isVisibleNotification } from "@/lib/notifications/types";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import type { UserNotification } from "@/lib/types";
@@ -63,51 +64,60 @@ export function AdminRealtimeNotifications({
 
   useEffect(() => {
     if (!adminId) return;
-    const supabase = createSupabaseBrowserClient();
-    const channel = supabase
-      .channel(`admin-notifications-${adminId}`)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "user_notifications", filter: `user_id=eq.${adminId}` },
-        (payload) => {
-          const notification = payload.new as UserNotification;
-          if (!isVisibleNotification(notification) || !isAdminOperationalNotification(notification)) return;
-          knownIdsRef.current.add(notification.id);
-          setNotifications((current) => [notification, ...current.filter((item) => item.id !== notification.id)].slice(0, 30));
-          setToast(notification);
-          playFulbitoCue(notification.priority === "high" ? "admin" : "notice");
-          if ("Notification" in window && Notification.permission === "granted") {
-            const systemNotification = new Notification(notification.title, {
-              body: notification.body,
-              icon: "/assets/icon-192.png",
-              badge: "/assets/icon-192.png",
-              tag: notification.id,
-              requireInteraction: notification.priority === "high"
-            });
-            systemNotification.onclick = () => {
-              window.focus();
-              if (notification.action_url) window.location.href = notification.action_url;
-            };
-          }
-        }
-      )
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "user_notifications", filter: `user_id=eq.${adminId}` },
-        (payload) => {
-          const notification = payload.new as UserNotification;
-          setNotifications((current) => {
-            if (!isVisibleNotification(notification) || !isAdminOperationalNotification(notification)) {
-              return current.filter((item) => item.id !== notification.id);
-            }
-            if (!knownIdsRef.current.has(notification.id)) knownIdsRef.current.add(notification.id);
-            return current.map((item) => item.id === notification.id ? notification : item);
-          });
-        }
-      )
-      .subscribe();
 
+    /**
+     * La MISMA suscripcion que usa la campanita del usuario: una por persona, no una por
+     * componente.
+     *
+     * Antes cada componente abria su canal sobre la misma tabla con el mismo filtro, y el
+     * servidor los trataba como uno solo: el evento se entregaba una vez, a uno de los
+     * dos. Con un solo dueño del canal, el problema no puede volver. Ver
+     * `lib/notifications/live.ts`.
+     */
+    const unsubscribe = subscribeToOwnNotifications(adminId, (payload) => {
+      if (payload.eventType === "DELETE") {
+        const viejo = payload.old as { id?: string } | null;
+        if (viejo?.id) setNotifications((current) => current.filter((item) => item.id !== viejo.id));
+        return;
+      }
+
+      const notification = payload.new as UserNotification;
+
+      if (payload.eventType === "UPDATE") {
+        setNotifications((current) => {
+          if (!isVisibleNotification(notification) || !isAdminOperationalNotification(notification)) {
+            return current.filter((item) => item.id !== notification.id);
+          }
+          if (!knownIdsRef.current.has(notification.id)) knownIdsRef.current.add(notification.id);
+          return current.map((item) => item.id === notification.id ? notification : item);
+        });
+        return;
+      }
+
+      if (!isVisibleNotification(notification) || !isAdminOperationalNotification(notification)) return;
+      knownIdsRef.current.add(notification.id);
+      setNotifications((current) => [notification, ...current.filter((item) => item.id !== notification.id)].slice(0, 30));
+      setToast(notification);
+      playFulbitoCue(notification.priority === "high" ? "admin" : "notice");
+      if ("Notification" in window && Notification.permission === "granted") {
+        const systemNotification = new Notification(notification.title, {
+          body: notification.body,
+          icon: "/assets/icon-192.png",
+          badge: "/assets/icon-192.png",
+          tag: notification.id,
+          requireInteraction: notification.priority === "high"
+        });
+        systemNotification.onclick = () => {
+          window.focus();
+          if (notification.action_url) window.location.href = notification.action_url;
+        };
+      }
+    });
+
+    // Red de seguridad: si el canal no trae el evento, igual se refresca. Un canal roto no
+    // puede ser un silencio.
     const refresh = window.setInterval(async () => {
+      const supabase = createSupabaseBrowserClient();
       const { data } = await supabase
         .from("user_notifications")
         .select("*")
@@ -124,7 +134,7 @@ export function AdminRealtimeNotifications({
 
     return () => {
       window.clearInterval(refresh);
-      void supabase.removeChannel(channel);
+      unsubscribe();
     };
   }, [adminId]);
 
