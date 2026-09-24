@@ -378,12 +378,28 @@ export function ProfessorsMap({
               que los separe: por mas que se acerque, siguen los dos en el mismo pixel y el segundo es
               inalcanzable. Acercar era un callejon sin salida disfrazado de solucion.
             */
+            /* A CUANTOS METROS SE CONSIDERAN "EL MISMO LUGAR".
+               No alcanza con "exactamente la misma coordenada": los datos reales muestran dos fichas
+               a 13 METROS una de la otra —comparten la casa, no el numero— y a esa distancia tampoco
+               hay zoom que las separe. Con una tolerancia de centimetros (1e-6 grados) esta salida no
+               se habria activado nunca, que es el error que se encontro justamente por mirar los
+               datos antes de dar el arreglo por bueno.
+               40 metros es la referencia util: mas cerca que eso, los dos chinches caen a menos de un
+               dedo de distancia y el segundo es inalcanzable. */
+            const RADIO_MISMO_LUGAR_METROS = 40;
+            const metrosEntre = (a: [number, number], b: [number, number]) => {
+              const porGradoDeLatitud = 111_320;
+              const dx = (a[0] - b[0]) * porGradoDeLatitud * Math.cos((a[1] * Math.PI) / 180);
+              const dy = (a[1] - b[1]) * porGradoDeLatitud;
+              return Math.hypot(dx, dy);
+            };
+
             const hojas = await fuente.getClusterLeaves(Number(grupo), 25, 0);
             const mismoLugar =
               hojas.length > 1 &&
               hojas.every((hoja) => {
                 const punto = (hoja.geometry as { coordinates?: [number, number] } | undefined)?.coordinates;
-                return punto && Math.abs(punto[0] - coordenadas[0]) < 1e-6 && Math.abs(punto[1] - coordenadas[1]) < 1e-6;
+                return punto && metrosEntre(punto, coordenadas) <= RADIO_MISMO_LUGAR_METROS;
               });
 
             if (mismoLugar) {

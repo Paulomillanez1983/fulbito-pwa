@@ -257,9 +257,12 @@ describe("el mapa: varios en la misma direccion no quedan encerrados", () => {
     // segundo profe queda inalcanzable. Acercar era un callejon sin salida disfrazado de solucion.
     assert.match(map, /const hojas = await fuente\.getClusterLeaves\(Number\(grupo\), 25, 0\);/);
     assert.match(map, /const mismoLugar =/);
-    // Se comparan las coordenadas de las hojas contra las del grupo: si todas coinciden, acercar no
-    // sirve y hay que dar otra salida.
-    assert.match(map, /Math\.abs\(punto\[0\] - coordenadas\[0\]\) < 1e-6/);
+    // LA DISTANCIA SE MIDE EN METROS, NO EN GRADOS. Los datos reales tienen dos fichas a 13 metros
+    // una de la otra —comparten la casa— y a esa distancia tampoco hay zoom que las separe. Con una
+    // tolerancia de centimetros (1e-6 grados) esta salida no se activaba nunca: el arreglo parecia
+    // hecho y su caso seguia roto. Se descubrio mirando los datos antes de darlo por bueno.
+    assert.match(map, /const RADIO_MISMO_LUGAR_METROS = 40;/);
+    assert.match(map, /metrosEntre\(punto, coordenadas\) <= RADIO_MISMO_LUGAR_METROS/);
     assert.match(map, /if \(mismoLugar\) \{/);
     // Y la salida son enlaces a cada ficha: es donde estan los datos y el WhatsApp de cada uno.
     assert.match(map, /professor-map-popup__hoja/);
