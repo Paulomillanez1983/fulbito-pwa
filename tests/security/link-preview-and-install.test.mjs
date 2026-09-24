@@ -86,6 +86,16 @@ describe("vista previa del enlace en las redes", () => {
     assert.match(card, /<span class="where">__DOMINIO__<\/span>/);
     assert.match(generator, /__DOMINIO__/);
     assert.match(generator, /export const siteUrl = "\(\[\^"\]\+\)"/);
+
+    // Y lo mismo para las otras dos familias de tarjetas (la de "Sos profe" y las de puesto), que
+    // imprimian el dominio correcto pero escrito a mano. Hoy no tenian el problema; el riesgo era
+    // exactamente el mismo, y por eso ahora las tres leen el dominio de `lib/site.ts`.
+    for (const otro of ["scripts/renderizar-og-profes.mjs", "scripts/renderizar-og-puestos.mjs"]) {
+      const fuente = read(otro);
+      assert.match(fuente, /dominioPublico/, `${otro} no lee el dominio de lib/site.ts`);
+      assert.match(fuente, /\$\{dominio\}/, `${otro} no imprime el dominio leido`);
+      assert.doesNotMatch(fuente, /vercel\.app/, `${otro} tiene el dominio viejo escrito`);
+    }
     // Nada puede volver a apuntar a las maquetas viejas: ni la metadata, ni los compartidos,
     // ni el dialogo de instalacion de Android (que tambien las mostraba).
     for (const fuente of [

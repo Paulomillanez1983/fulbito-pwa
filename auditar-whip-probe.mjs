@@ -45,7 +45,7 @@ await probar("POST con credenciales", {
 await probar("OPTIONS (lo que pregunta el navegador antes)", {
   method: "OPTIONS",
   headers: {
-    Origin: origen ?? "https://fulbito-pwa.vercel.app",
+    Origin: origen ?? "https://fulbitoarena.com.ar",
     "Access-Control-Request-Method": "POST",
     "Access-Control-Request-Headers": "authorization,content-type"
   }

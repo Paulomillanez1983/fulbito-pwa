@@ -34,7 +34,7 @@ pagina.on("response", async (respuesta) => {
   registros.push({
     estado: respuesta.status(),
     metodo: respuesta.request().method(),
-    url: url.replace("https://fulbito-pwa.vercel.app", ""),
+    url: url.replace("https://fulbitoarena.com.ar", ""),
     envio: respuesta.request().postData()?.slice(0, 600) ?? "",
     cuerpo: cuerpo.slice(0, 900)
   });

@@ -46,7 +46,7 @@ const servidor = String(data.stream_url ?? "").replace(/\/+$/, "");
 const claveDeKick = String(data.stream_key ?? "");
 const destino = claveDeKick && !servidor.endsWith(claveDeKick) ? `${servidor}/${claveDeKick}` : servidor;
 
-const grafica = `https://fulbito-pwa.vercel.app/overlay/${matchId}`;
+const grafica = `https://fulbitoarena.com.ar/overlay/${matchId}`;
 const parametros = [
   `conn[][url]=${encodeURIComponent(destino)}`,
   "conn[][name]=Fulbito%20TV",

@@ -19,8 +19,13 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
+import { dominioPublico } from "./lib/dominio.mjs";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+/* El dominio impreso sale de `lib/site.ts`, no de una linea escrita a mano en la plantilla: una
+   direccion vieja dentro de una imagen no falla, se publica y manda al lugar equivocado. */
+const dominio = dominioPublico(raiz);
 
 /** Mete el archivo en la pagina: con `setContent` la pagina sale con otro origen y las imagenes quedan rotas. */
 function enLinea(ruta, tipo) {
@@ -104,7 +109,7 @@ const paginaHtml = `<!doctype html>
         <p class="bajada">Sumate al directorio y que te encuentren los equipos del barrio.<br><span>Cargá tu perfil en 3 pasos.</span></p>
       </div>
       <div class="pie">
-        <em>fulbitoarena.com.ar</em>
+        <em>${dominio}</em>
         <span>·</span>
         <span>Futbol, futsal, arqueros y escuelita</span>
       </div>

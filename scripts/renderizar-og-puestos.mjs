@@ -26,6 +26,11 @@ import { createRequire } from "node:module";
 const require = createRequire(join(process.cwd(), "package.json"));
 const { chromium } = require("playwright");
 
+/* El dominio impreso sale de `lib/site.ts`, no de una linea escrita a mano en la plantilla: una
+   direccion vieja dentro de una imagen no falla, se publica y manda al lugar equivocado. */
+const { dominioPublico } = await import("./lib/dominio.mjs");
+const dominio = dominioPublico(process.cwd());
+
 const PUESTOS = [
   { slug: "arquero", nombre: "Arquero" },
   { slug: "defensa", nombre: "Defensa" },
@@ -106,7 +111,7 @@ function lienzo({ nombre, figura }) {
       <h1>${nombre}</h1>
       <div class="filete"></div>
       <p class="gancho">El puesto es tuyo.</p>
-      <div class="pie"><b>fulbitoarena.com.ar</b> · Cargá tu ficha y quedá en el plantel</div>
+      <div class="pie"><b>${dominio}</b> · Cargá tu ficha y quedá en el plantel</div>
     </div>
   </div>
 </body></html>`;
