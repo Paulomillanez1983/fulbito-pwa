@@ -1,0 +1,80 @@
+﻿/**
+ * El icono del aviso, segun de que se trate.
+ *
+ * POR QUE
+ * Antes todos los avisos salian con el mismo cuadrado de la app. En la bandeja, un pago
+ * aprobado y una respuesta de soporte se veian IGUALES: habia que leer para saber de que se
+ * trataba, que es justo lo que un icono tiene que evitar.
+ *
+ * COMO
+ * Se decide por el tipo del aviso, que ya viene escrito en cada emision (`notification_type`),
+ * y no por una lista cerrada: si maÃ±ana se agrega un tipo nuevo, cae en la familia que le
+ * corresponde por su nombre. Lo que no se reconoce va a la pelota, que es el icono de
+ * Fulbito: un aviso sin tema conocido no puede salir sin icono.
+ *
+ * Los PNG los genera `scripts/render-notification-icons.mjs` con los mismos trazos de
+ * `lucide` que usa la app, asi que la familia no se despega de la interfaz.
+ */
+
+/** El icono de la barra de estado: la pelota en silueta. Es de Fulbito, no del tema. */
+export const notificationBadge = "/assets/notification-badge.png";
+
+export const notificationIcons = {
+  /** El partido, el torneo, el resultado: el icono de Fulbito. */
+  pelota: "/assets/notification-pelota.png",
+  pago: "/assets/notification-pago.png",
+  perfil: "/assets/notification-perfil.png",
+  soporte: "/assets/notification-soporte.png",
+  mensaje: "/assets/notification-mensaje.png",
+  cancha: "/assets/notification-cancha.png",
+  tienda: "/assets/notification-tienda.png",
+  gente: "/assets/notification-gente.png",
+  recordatorio: "/assets/notification-recordatorio.png",
+  novedad: "/assets/notification-novedad.png"
+} as const;
+
+export type NotificationIconName = keyof typeof notificationIcons;
+
+/**
+ * El orden importa: gana la primera regla que coincide. Por eso lo mas especifico va antes
+ * que lo generico (`suspension` antes que `player`, `renewal` antes que `novedad`).
+ */
+const reglas: Array<{ nombre: NotificationIconName; coincide: RegExp }> = [
+  // La plata y las renovaciones que la piden.
+  { nombre: "pago", coincide: /pago|payment|renewal|renovac|cupon|coupon|amount|importe|refund|devoluc|incident/ },
+  // La ficha de profe y su verificacion.
+  { nombre: "perfil", coincide: /professor|profesor|perfil|profile|tutor|verif|habilita/ },
+  { nombre: "soporte", coincide: /support|soporte|ticket|reclamo/ },
+  { nombre: "mensaje", coincide: /contact|contacto|mensaje|message|mail|correo|consulta/ },
+  { nombre: "cancha", coincide: /venue|cancha|complejo|club/ },
+  { nombre: "tienda", coincide: /store|tienda|shop|oferta|producto/ },
+  // Lo que tiene fecha: suspensiones, vencimientos, recordatorios.
+  { nombre: "recordatorio", coincide: /suspension|suspend|expir|venc|reminder|recordatorio|deadline/ },
+  { nombre: "novedad", coincide: /campaign|campana|promo|novedad|news|aviso_masivo/ },
+  // OJO con "team": un torneo que registra un equipo (`tournament_team_registered`) es una
+  // cosa de la cancha, no una invitacion. Con "team" acá, el aviso del torneo salia con el
+  // icono de gente. Por eso "team|equipo" vive en la regla de la pelota.
+  // Tampoco va "friend" acá: `friendly_accepted` (un amistoso) contiene "friend" y se llevaba
+  // el icono de gente. Las invitaciones ya entran por "invit".
+  { nombre: "gente", coincide: /invit|invite|sumate|roster|plantel|jugador|player|miembro/ },
+  // Lo deportivo: resultados, torneos, partidos, equipos.
+  { nombre: "pelota", coincide: /result|match|partido|tournament|torneo|league|liga|goal|gol|team|equipo|court|amistoso|friendly/ }
+];
+
+/** Cuando el tipo no dice nada, la categoria ayuda. `promo` nunca es de cuenta. */
+const porCategoria: Record<string, NotificationIconName> = {
+  promo: "novedad",
+  social: "gente",
+  support: "soporte",
+  contact: "mensaje",
+  account: "pelota"
+};
+
+export function notificationIconFor(notificationType?: string | null, category?: string | null) {
+  const tipo = String(notificationType || "").toLowerCase();
+  for (const regla of reglas) {
+    if (regla.coincide.test(tipo)) return notificationIcons[regla.nombre];
+  }
+  const nombrePorCategoria = porCategoria[String(category || "").toLowerCase()];
+  return notificationIcons[nombrePorCategoria || "pelota"];
+}

@@ -1,10 +1,10 @@
-/*
+﻿/*
  * El nombre del cache lleva version, y hay que SUBIRLA cada vez que se toca la estrategia de
  * guardado: al activarse un service worker nuevo, se borran todos los caches cuyo nombre no sea
- * este. Sin subirla, la version vieja y la nueva comparten el mismo cache y quedan mezcladas —que
+ * este. Sin subirla, la version vieja y la nueva comparten el mismo cache y quedan mezcladas â€”que
  * es la forma mas silenciosa de que una app instalada muestre algo a medio actualizar.
  */
-const CACHE_NAME = "fulbito-arena-v26";
+const CACHE_NAME = "fulbito-arena-v27";
 const CORE_ASSETS = [
   "/",
   "/offline",
@@ -12,10 +12,20 @@ const CORE_ASSETS = [
   "/assets/icon.svg",
   "/assets/icon-192.png",
   "/assets/icon-512.png",
-  // La pelota de los avisos. Se guardan para que el aviso no salga sin imagen si el
-  // telefono esta con mala conexion justo cuando llega.
-  "/assets/notification-ball.png",
+  // Los iconos de los avisos: uno por tema, mas la pelota. Se guardan para que el aviso no
+  // salga sin imagen si el telefono esta con mala conexion justo cuando llega. Si se agrega
+  // un tema nuevo, hay que sumarlo acÃ¡ y subir la version del cache.
+  "/assets/notification-pelota.png",
   "/assets/notification-badge.png",
+  "/assets/notification-pago.png",
+  "/assets/notification-perfil.png",
+  "/assets/notification-soporte.png",
+  "/assets/notification-mensaje.png",
+  "/assets/notification-cancha.png",
+  "/assets/notification-tienda.png",
+  "/assets/notification-gente.png",
+  "/assets/notification-recordatorio.png",
+  "/assets/notification-novedad.png",
   "/assets/fulbito-2026-official-ball.webp",
   "/assets/fulbito-live-channel-logo.jpg",
   // El nombre lleva version: la tarjeta vieja decia `fulbito-pwa.vercel.app` y las redes guardan la
@@ -103,7 +113,7 @@ self.addEventListener("push", (event) => {
 
   const options = {
     body: payload.body || "Tenes una novedad en Fulbito.",
-    icon: payload.icon || "/assets/notification-ball.png",
+    icon: payload.icon || "/assets/notification-pelota.png",
     badge: payload.badge || "/assets/notification-badge.png",
     tag,
     data: { url: payload.url || "/", priority },

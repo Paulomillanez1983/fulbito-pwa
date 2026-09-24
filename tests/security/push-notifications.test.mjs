@@ -1,8 +1,9 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { notificationIconFor } from "../../lib/notifications/icons.ts";
 import {
   buildPushPayload,
   isDeliverableNotification,
@@ -172,14 +173,14 @@ describe("armado del aviso", () => {
     const payload = buildPushPayload({ id: "x", user_id: "u", title: "  ", body: "" });
     assert.equal(payload.title, "Fulbito Arena");
     assert.ok(payload.body.length > 0);
-    assert.equal(payload.icon, "/assets/notification-ball.png");
+    assert.equal(payload.icon, "/assets/notification-pelota.png");
   });
 
   it("el aviso sale con la pelota, no con el icono cuadrado de la app", () => {
     // El icono de la app es un recuadro: en la notificacion se veia como un cuadro oscuro,
     // no como Fulbito. La pelota se lee a cualquier tamano.
     const payload = buildPushPayload(message);
-    assert.equal(payload.icon, "/assets/notification-ball.png");
+    assert.equal(payload.icon, "/assets/notification-pelota.png");
 
     // Y el globito de la barra de estado va aparte y en silueta: Android lo pinta de un
     // color plano usando solo la transparencia, asi que una pelota llena es una mancha.
@@ -188,9 +189,62 @@ describe("armado del aviso", () => {
 
     // Los dos archivos tienen que existir de verdad: un aviso que apunta a una imagen que
     // no esta sale sin imagen.
-    for (const archivo of ["public/assets/notification-ball.png", "public/assets/notification-badge.png"]) {
+    for (const archivo of ["public/assets/notification-pelota.png", "public/assets/notification-badge.png"]) {
       assert.ok(existsSync(join(root, archivo)), `falta ${archivo}`);
     }
+  });
+
+  it("cada tema tiene su icono, y el archivo existe de verdad", () => {
+    // El icono tiene que decir de que se trata antes de leer. Si todos los temas comparten
+    // un icono, un pago aprobado y una respuesta de soporte se ven iguales en la bandeja.
+    const casos = {
+      payment_approved: "notification-pago",
+      admin_payment_amount_mismatch: "notification-pago",
+      renewal_expiring: "notification-pago",
+      professor_status_changed: "notification-perfil",
+      support_reply: "notification-soporte",
+      admin_contact_message: "notification-mensaje",
+      venue_status_changed: "notification-cancha",
+      store_status_changed: "notification-tienda",
+      // Un amistoso es un partido: va la pelota, no la gente.
+      friendly_accepted: "notification-pelota",
+      player_suspended: "notification-recordatorio",
+      campaign: "notification-novedad",
+      result_submitted: "notification-pelota",
+      tournament_team_registered: "notification-pelota"
+    };
+    for (const [tipo, esperado] of Object.entries(casos)) {
+      const icono = notificationIconFor(tipo, null);
+      assert.equal(icono, `/assets/${esperado}.png`, `${tipo} tendria que usar ${esperado}`);
+      assert.ok(existsSync(join(root, "public", icono)), `falta el archivo ${icono}`);
+    }
+  });
+
+  it("un aviso no puede quedar sin icono nunca", () => {
+    // Un tipo nuevo, un tipo vacio o un tipo desconocido tienen que caer en algo que exista.
+    assert.equal(notificationIconFor("tipo_que_no_existe_todavia", null), "/assets/notification-pelota.png");
+    assert.equal(notificationIconFor(null, null), "/assets/notification-pelota.png");
+    assert.equal(notificationIconFor(undefined, undefined), "/assets/notification-pelota.png");
+    assert.equal(notificationIconFor("", "promo"), "/assets/notification-novedad.png");
+    assert.equal(notificationIconFor("", "social"), "/assets/notification-gente.png");
+    assert.ok(existsSync(join(root, "public", "assets", "notification-pelota.png")));
+  });
+
+  it("el push y el aviso con la app abierta eligen el icono con el mismo criterio", () => {
+    const payload = buildPushPayload({
+      id: "x",
+      user_id: "u",
+      title: "Se aprobo tu beneficio",
+      body: "Ya podes usarlo.",
+      notification_type: "payment_approved",
+      priority: "high"
+    });
+    assert.equal(payload.icon, "/assets/notification-pago.png");
+
+    const ayudante = read("lib/notifications/foreground-notification.ts");
+    assert.match(ayudante, /notificationIconFor\(notification\.notification_type/);
+    // Y el constructor del payload ya no usa el icono fijo para todos.
+    assert.doesNotMatch(read("lib/push-notifications.ts"), /icon: pushIcon/);
   });
 
   it("con la app abierta el aviso va por el service worker", () => {
@@ -279,7 +333,7 @@ describe("rutas del push", () => {
     assert.doesNotMatch(route, /body\.user_id/);
   });
 
-  it("la baja filtra por dueño ademas de la politica de fila", () => {
+  it("la baja filtra por dueÃ±o ademas de la politica de fila", () => {
     const route = read("app/api/push/subscribe/route.ts");
     assert.match(route, /\.eq\("endpoint", endpoint\)\.eq\("user_id", user\.id\)/);
   });

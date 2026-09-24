@@ -13,11 +13,15 @@
  * entorno directamente — para poder testearla sin credenciales.
  */
 
+// Import relativo a proposito: la suite corre estos modulos con Node pelado, que no conoce
+// el alias `@/`. Con el alias, la prueba entera del archivo no carga.
+import { notificationBadge, notificationIconFor, notificationIcons } from "./notifications/icons.ts";
+
 /** Icono y etiqueta que usa el service worker si el payload no los trae. */
-// La pelota del aviso. Antes era el icono cuadrado de la app, que en la notificacion se veia
-// como un recuadro oscuro. Los PNG salen de los SVG que estan al lado
+// La pelota del aviso: es el icono de Fulbito y el que se usa cuando el tema no se
+// reconoce. Los PNG salen de los SVG que estan al lado
 // (`scripts/render-notification-icons.mjs`): el dibujo es el mismo que usa la app.
-export const pushIcon = "/assets/notification-ball.png";
+export const pushIcon = notificationIcons.pelota;
 export const pushDefaultTag = "fulbito-notification";
 
 /** Cuantos avisos drena el cron de respaldo en una corrida. */
@@ -46,6 +50,10 @@ export type NotifiableMessage = {
   action_url?: string | null;
   /** `high` es lo que hace que el aviso no se vaya solo de la pantalla. */
   priority?: string | null;
+  /** De que se trata el aviso. De aca sale el icono: ver `lib/notifications/icons.ts`. */
+  notification_type?: string | null;
+  /** La via a la que pertenece el aviso. Ayuda cuando el tipo no dice nada. */
+  category?: string | null;
 };
 
 export type PushAction = {
@@ -80,7 +88,7 @@ export type PushPriority = "low" | "normal" | "high";
  * El comentario ya decia esto, pero el valor era el icono a color de la app: se veia una
  * mancha. Ahora es la pelota en silueta (aro y paneles, sin relleno).
  */
-export const pushBadge = "/assets/notification-badge.png";
+export const pushBadge = notificationBadge;
 
 /**
  * Cuanto vibra y como se comporta cada prioridad.
@@ -206,7 +214,9 @@ export function buildPushPayload(
   return {
     title: (message.title || "").trim() || "Fulbito Arena",
     body: truncatePushBody(message.body) || "Tenes una novedad en Fulbito.",
-    icon: pushIcon,
+    // El icono dice de que se trata ANTES de leer: un pago, el soporte, una invitacion y un
+    // resultado de partido no pueden verse iguales. El tema sale del propio tipo del aviso.
+    icon: notificationIconFor(message.notification_type, message.category),
     badge: pushBadge,
     tag,
     url,

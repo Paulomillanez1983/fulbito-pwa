@@ -1,6 +1,11 @@
 "use client";
 
+// Relativo, igual que en `lib/push-notifications.ts`: asi el modulo se puede leer desde la
+// suite sin depender del alias `@/`.
+import { notificationBadge, notificationIconFor, notificationIcons } from "./icons.ts";
 import type { UserNotification } from "@/lib/types";
+
+export { notificationBadge, notificationIcons };
 
 /**
  * El aviso que suena con la app ABIERTA.
@@ -22,20 +27,20 @@ import type { UserNotification } from "@/lib/types";
  * En escritorio, si no hay service worker, queda el constructor de siempre.
  */
 
-/** La pelota del aviso: lo que se ve grande en la notificacion. */
-export const notificationIcon = "/assets/notification-ball.png";
-
 /**
- * El globito de la barra de estado. Va en silueta a proposito: Android no muestra este
- * archivo, usa su transparencia y lo pinta de un color plano. Con la pelota a color se
+ * La pelota del aviso: lo que se ve grande cuando el tema no se reconoce.
+ *
+ * El globito de la barra de estado va aparte y en silueta a proposito: Android no muestra
+ * ese archivo, usa su transparencia y lo pinta de un color plano. Con la pelota a color se
  * veria un circulo lleno.
  */
-export const notificationBadge = "/assets/notification-badge.png";
+export const notificationIcon = notificationIcons.pelota;
 
 export async function showSystemNotification(notification: UserNotification) {
   const opciones: NotificationOptions = {
     body: notification.body,
-    icon: notificationIcon,
+    // Mismo criterio que el push: el icono dice el tema del aviso.
+    icon: notificationIconFor(notification.notification_type, (notification as { category?: string | null }).category ?? null),
     badge: notificationBadge,
     // Etiqueta unica por aviso: dos avisos distintos no se pisan entre si.
     tag: notification.id,
