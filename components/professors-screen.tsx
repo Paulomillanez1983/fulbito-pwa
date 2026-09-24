@@ -1046,31 +1046,52 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
           <>
             {/* El titular y su parrafo son la presentacion de la pantalla para el que llega de
                 afuera. El que ya se anoto como profe no necesita que se la presenten: entra
-                directo al menu de tipos, que es a lo que viene. */}
+                directo al menu de tipos, que es a lo que viene.
+
+                EL TITULAR NOMBRA A LOS CUATRO, y antes nombraba a tres. La app tiene profe, club,
+                escuela y federacion; la federacion era la unica que no aparecia ni aca ni en la
+                invitacion de abajo, asi que el que venia a anotar una federacion tenia que leer el
+                parrafo del medio para encontrarse. Es un tipo soportado: se nombra. */}
             {yaEsProfe ? null : (
               <>
-                <strong>Tu club, tu escuela o tu profe</strong>
-                <p>Clubes con inferiores, escuelitas de futbol, federaciones y profes particulares de tu zona: futbol, futsal, arqueros y preparacion fisica. Le escribis directo por WhatsApp, sin intermediarios.</p>
+                <strong>Tu club, tu escuela, tu profe o tu federación</strong>
+                <p>Clubes con inferiores, escuelitas, federaciones y profes de tu zona: fútbol, futsal, arqueros y preparación física. Le escribís directo por WhatsApp, sin intermediarios.</p>
               </>
             )}
 
-            {/* La promo con su unico boton. No es un formulario: es una invitacion con una salida
-                clara. El boton lleva al alta, y si esa persona ya tiene ficha, arriba aparece "Mi
-                perfil" con lo suyo: el mismo lugar, dos estados. */}
+            {/*
+              LA INVITACION, UNA SOLA VEZ.
+
+              Esta caja repetia la lista del titular de arriba —"Suma tu club, tu escuela o tus
+              clases"— con OTRA palabra para el tercer item: arriba decia "tu profe", aca decia "tus
+              clases". O sea que la pantalla presentaba dos listas casi iguales de la misma cosa, y
+              distintas en un item, que es peor que repetir: parece que una de las dos esta mal.
+
+              DUPLICAR NO REFUERZA. NN/g lo tiene medido: la redundancia en una pagina no hace que el
+              mensaje quede, hace que la pagina pese —el que lee no reconoce la repeticion como
+              refuerzo— y cada elemento de mas vuelve el conjunto mas dificil de usar. ("Reduce
+              Redundancy" y "The Same Link Twice on the Same Page".)
+
+              Y el titular no vuelve a enumerar porque no hace falta: al que da clases, tiene club,
+              escuela o federacion le acaba de hablar el titular de arriba. Aca solo quedan la
+              pregunta y el beneficio, que es lo unico que la caja aportaba de verdad.
+            */}
             <div className="professors-promo" style={ownProfile ? { display: "none" } : undefined}>
-              <strong>Suma tu club, tu escuela o tus clases</strong>
-              <small>Apareces en el mapa de tu zona y te escriben directo. Publicar es gratis.</small>
-              <button
-                onClick={() => {
-                  setVista("ensenar");
-                  // Abre el formulario de una: ya dijo que quiere sumarse.
-                  setShowForm(true);
-                }}
-                style={{ marginTop: "6px", padding: "11px 18px", border: 0, borderRadius: "999px", background: "linear-gradient(135deg, #f1c75b, #ffd98a)", color: "#05070d", fontSize: ".86rem", fontWeight: 800, cursor: "pointer" }}
-                type="button"
-              >
-                Sumate gratis
-              </button>
+              <div className="professors-promo__gancho">
+                <span>¿Querés aparecer en el mapa?</span>
+                <button
+                  className="professors-promo__cta"
+                  onClick={() => {
+                    setVista("ensenar");
+                    // Abre el formulario de una: ya dijo que quiere sumarse.
+                    setShowForm(true);
+                  }}
+                  type="button"
+                >
+                  Sumate gratis<ArrowRight size={15} />
+                </button>
+              </div>
+              <small>Publicar es gratis: te escriben directo, sin comisiones.</small>
             </div>
 
             {/*

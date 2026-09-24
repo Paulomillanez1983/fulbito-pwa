@@ -38415,35 +38415,57 @@ button.hero-mode-card:active {
 /* El selector de lado: lo primero que ve el que entra y lo que decide que propuesta lee despues.
    Sin esto, el profe cae en una pantalla que parece hecha solo para quien busca, y no se entera de
    que anotarse es lo que lo pone en el mapa. */
-/* La promo del menu: una invitacion, no un formulario.
-   Fondo con el degradado de la marca en suave, eslogan en dos renglones y UN boton. Es lo primero
-   que ve el que entra, y es lo que le dice de que se trata la pantalla sin pedirle nada. */
+/* --- La invitacion a sumarse, en una linea ---
+   ANTES OCUPABA 147 px DE 656, y con el titular de arriba el bloque se llevaba el 71% de la pantalla
+   antes de que el visitante viera una sola ficha. Ademas decia dos veces lo mismo: su titular volvia
+   a enumerar ("Suma tu club, tu escuela o tus clases") lo que el titular de arriba ya enumeraba
+   ("Tu club, tu escuela o tu profe"), con otra palabra para el tercer item. Duplicar no refuerza: la
+   pagina se vuelve mas larga y el que lee no reconoce la repeticion, solo siente que pesa.
+
+   Ahora es UN renglon: la pregunta, el enlace de accion a la derecha, y la bajada corta. La
+   enumeracion queda una sola vez, arriba. */
 .professors-promo {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  margin-top: 14px;
-  padding: 15px 16px;
-  border: 1px solid rgba(155, 124, 255, .38);
+  gap: 2px;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--gold);
   border-radius: var(--radius);
-  background: linear-gradient(135deg, rgba(124, 77, 255, .18), rgba(34, 211, 238, .10));
+  background: rgba(241, 199, 91, .05);
 }
 
-.professors-promo > strong { color: var(--ink); font-size: 1rem; line-height: 1.25; }
-.professors-promo > small { color: var(--muted); font-size: .8rem; line-height: 1.45; }
+.professors-promo__gancho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--ink);
+  font-size: .85rem;
+  font-weight: 700;
+}
 
-.professors-promo > button {
-  margin-top: 6px;
-  padding: 11px 18px;
+/* El boton se ve chico y MIDE 44 DE ALTO A PROPOSITO: 44 es el minimo que pide Apple para el pulgar
+   (Material pide 48). El anterior tenia 40 — gastaba mas alto del que necesita un dedo y menos del
+   que necesita una mano, que es lo peor de los dos. Lo que se le quita es el peso visual (el relleno
+   dorado, la pildora ancha), no el area tocable. */
+.professors-promo__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 2px;
   border: 0;
-  border-radius: 999px;
-  background: linear-gradient(135deg, var(--violet), var(--cyan));
-  color: #05070d;
-  font-size: .86rem;
-  font-weight: 800;
+  background: none;
+  color: var(--gold);
   cursor: pointer;
+  font-size: .85rem;
+  font-weight: 800;
+  white-space: nowrap;
 }
+
+.professors-promo > small { color: var(--muted); font-size: .78rem; line-height: 1.35; }
 
 .professors-lado {
   display: inline-flex;

@@ -146,6 +146,39 @@ describe("perfil del profesor: el mapa", () => {
   });
 });
 
+describe("directorio: la presentacion se dice una vez", () => {
+  const screen = read("components/professors-screen.tsx");
+  const css = read("app/globals.css");
+
+  it("la lista de a quien le sirve aparece una sola vez, y completa", () => {
+    // El usuario lo pidio mirando la pantalla, y tenia razon: arriba decia "Tu club, tu escuela o tu
+    // profe" y abajo "Suma tu club, tu escuela o tus clases". Dos veces lo mismo, y encima con otro
+    // nombre para el tercer item ("tu profe" / "tus clases") — que se lee como si una de las dos
+    // estuviera mal, no como un refuerzo. NN/g: la redundancia no hace que el mensaje quede, hace que
+    // la pagina pese, y el que lee no reconoce la repeticion como tal.
+    assert.match(screen, /<strong>Tu club, tu escuela, tu profe o tu federación<\/strong>/);
+    assert.doesNotMatch(screen, /Suma tu club, tu escuela o tus clases/, "la invitacion volvio a enumerar");
+    assert.doesNotMatch(screen, /<strong>Tu club, tu escuela o tu profe<\/strong>/, "el titular viejo nombraba tres de cuatro");
+
+    // Y LOS CUATRO TIPOS SE NOMBRAN UNA VEZ. La federacion era la unica que no aparecia en ninguno de
+    // los dos titulares —solo en el parrafo del medio—, y es un tipo soportado: el que venia a anotar
+    // una federacion no se encontraba en la pantalla.
+    assert.match(screen, /profe o tu federación/);
+  });
+
+  it("el boton se ve chico pero mide lo que necesita un dedo", () => {
+    // 44 es el minimo de Apple para el pulgar (Material pide 48; WCAG AA se conforma con 24). El
+    // boton anterior tenia 40: mas alto del que necesita un dedo y menos del que necesita una mano,
+    // que es lo peor de los dos. Lo que se le saca es el peso visual —el relleno dorado, la pildora
+    // ancha—, no el area tocable: el area no puede bajar.
+    assert.match(css, /\.professors-promo__cta \{[\s\S]{0,320}min-height: 44px;/);
+    assert.match(css, /\.professors-promo__cta \{[\s\S]{0,320}background: none;/);
+    // Y el bloque tiene que volver a ser un renglon: la caja de tres pisos medía 147 px de 656, o sea
+    // que con el titular de arriba se llevaba el 71% de la pantalla antes de la primera ficha.
+    assert.match(css, /\.professors-promo \{[\s\S]{0,320}padding: 9px 12px;/);
+  });
+});
+
 describe("directorio: la lista y la paginacion", () => {
   const screen = read("components/professors-screen.tsx");
   const css = read("app/globals.css");
