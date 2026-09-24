@@ -49,6 +49,12 @@ export type PublicProfessor = {
   photo_url?: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  /**
+   * Cuando se anoto. Es opcional por el mismo motivo que `kind`: las consultas que no lo piden
+   * siguen funcionando. Existe para poder ordenar por "los mas nuevos primero" en el telefono y no
+   * depender de que la base los devuelva en ese orden.
+   */
+  created_at?: string | null;
 };
 
 export type OwnProfessor = PublicProfessor & { status: string };

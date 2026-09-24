@@ -593,7 +593,7 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
   // Los puntos de referencia de OpenStreetMap (escuelas, predios, clubes). No son fichas de
   // Fulbito: son el barrio, para poder ubicarse cuando todavia hay poquitos anotados.
   const [referencias, setReferencias] = useState<PuntoReferencia[]>([]);
-  const [orden, setOrden] = useState<"cercania" | "alfabetico">("cercania");
+  const [orden, setOrden] = useState<"cercania" | "nuevos" | "alfabetico">("cercania");
   // La pagina del directorio. Con la fila compacta entran ocho por pantalla, pero ocho de cien sigue
   // siendo una lista sin fin: la pagina es lo que deja saber donde se esta y volver.
   const [pagina, setPagina] = useState(1);
@@ -672,7 +672,7 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
   async function loadProfessors() {
     const { data: rows, error } = await supabase
       .from("professors")
-      .select("id,slug,name,neighborhood,kind,disciplines,bio,phone,instagram_url,photo_url,latitude,longitude")
+      .select("id,slug,name,neighborhood,kind,disciplines,bio,phone,instagram_url,photo_url,latitude,longitude,created_at")
       .eq("status", "verified")
       .order("created_at", { ascending: false });
     if (error || !rows) return;
@@ -1023,6 +1023,22 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
     if (orden === "alfabetico") {
       return [...dentroDelRadio].sort((a, b) => a.professor.name.localeCompare(b.professor.name));
     }
+    /*
+     * LOS MAS NUEVOS PRIMERO.
+     *
+     * Antes esto no era una opcion: era solo lo que quedaba cuando no habia ubicacion. Al tocar
+     * "Cerca mio" el orden pasaba a distancia y no habia forma de volver a ver quien se anoto ultimo.
+     * Ahora es elegible, y por eso se ordena aca y no se confia en el orden que devuelve la consulta.
+     *
+     * El que no trae fecha se va al final: las fichas viejas y las consultas que no piden el campo
+     * tienen que poder seguir entrando a la lista sin romper el orden.
+     */
+    if (orden === "nuevos") {
+      return [...dentroDelRadio].sort(
+        (a, b) =>
+          new Date(b.professor.created_at ?? 0).getTime() - new Date(a.professor.created_at ?? 0).getTime()
+      );
+    }
     return dentroDelRadio;
   }, [professors, disciplineFilter, query, origin, radioKm, orden]);
 
@@ -1355,12 +1371,17 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
                 {km} km
               </button>
             ))}
+            {/* Muestra COMO ESTA ordenado ahora y al tocarlo pasa al siguiente. Son tres y no dos
+                porque "los mas nuevos" no puede depender de si hay ubicacion: es la forma de ver
+                quien se anoto ultimo, y desaparecia al tocar "Cerca mio". */}
             <button
               className="professor-chip"
-              onClick={() => setOrden(orden === "cercania" ? "alfabetico" : "cercania")}
+              onClick={() =>
+                setOrden(orden === "cercania" ? "nuevos" : orden === "nuevos" ? "alfabetico" : "cercania")
+              }
               type="button"
             >
-              {orden === "cercania" ? "Por cercania" : "Alfabetico"}
+              {orden === "cercania" ? "Por cercania" : orden === "nuevos" ? "Los mas nuevos" : "Alfabetico"}
             </button>
           </div>
         ) : null}
@@ -1399,7 +1420,13 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
         {!loading && resultados.length ? (
           <p className="professors-directory__count" ref={listaRef}>
             {resultados.length === 1 ? "1 profe" : `${resultados.length} profes`}
-            {origin ? " · ordenados por cercania" : " · los mas nuevos primero"}
+            {orden === "alfabetico"
+              ? " · por orden alfabetico"
+              : orden === "nuevos"
+                ? " · los mas nuevos primero"
+                : origin
+                  ? " · ordenados por cercania"
+                  : " · los mas nuevos primero"}
             {/* Cuando hay mas de una hoja se dice en que hoja se esta: sin eso, ocho filas parecen
                 todo lo que hay y no se sabe que abajo queda mas gente. */}
             {totalPaginas > 1 ? ` · pagina ${paginaActual} de ${totalPaginas}` : ""}
