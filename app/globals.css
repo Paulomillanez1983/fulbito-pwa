@@ -39326,7 +39326,14 @@ button.hero-mode-card:active {
 
    Va despues de las reglas de arriba a proposito: la que apaga las identidades cuando no estan
    activas tiene la misma especificidad, y el que gana es el que viene despues. */
+/* El icono tiene que crecer EN EL CSS, no con la propiedad del componente.
+   `size={30}` en el JSX no alcanza: hay una regla `.game-tabbar svg` que fija el tamano y le gana,
+   porque el atributo del elemento no compite con una declaracion de hoja de estilo. Medido en
+   produccion: el icono de Profes seguia en 18 px despues de subirlo en el componente — el cambio
+   parecia hecho y no se veia. Es la misma familia de error que el color: lo que decide es el CSS. */
 .game-tabbar button.is-solo-icono svg {
+  width: 30px;
+  height: 30px;
   filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .34));
 }
 

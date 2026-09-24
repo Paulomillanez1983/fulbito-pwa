@@ -220,6 +220,11 @@ describe("Canchas y Profes en la barra: solo icono, con color propio", () => {
     // La regla de Canchas NO puede exigir `is-solo-icono`: esa pestaña conserva su texto, y si el
     // color dependiera de ir sin texto, se quedaria sin verde.
     assert.match(css, /\.game-tabbar button\.is-venue-tab svg \{[\s\S]{0,80}color: #7ff0ad;/);
+    // EL TAMANO DEL ICONO VA EN EL CSS, NO EN EL COMPONENTE. `size={30}` en el JSX no alcanza: hay
+    // una regla `.game-tabbar svg` que fija el tamano y le gana, porque el atributo del elemento no
+    // compite con una declaracion de hoja de estilo. Se descubrio midiendo: el icono seguia en 18 px
+    // con el cambio ya hecho en el componente — parecia hecho y no se veia.
+    assert.match(css, /\.game-tabbar button\.is-solo-icono svg \{[\s\S]{0,140}width: 30px;[\s\S]{0,40}height: 30px;/);
     assert.match(css, /\.game-tabbar button\.is-professors-tab svg \{[\s\S]{0,80}color: #c3aeff;/);
     // Y la elegida se enciende con SU color, no con el dorado de las otras cuatro: asi el color dice
     // cual es la pestaña y la intensidad dice donde estas parado.
