@@ -43259,3 +43259,59 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
 .professor-map-console .maplibregl-ctrl-attrib-button {
   display: none;
 }
+
+/* ---------------------------------------------------------------------------
+   "Tu publicidad": compartir la ficha y bajarse la placa, desde adentro de la app.
+   Va con borde punteado dorado, el mismo recurso que el bloque de la placa en la ficha publica,
+   para que se lea como "esto es tuyo y es para que lo uses" y no como una alerta.
+   --------------------------------------------------------------------------- */
+.professors-publicidad {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px dashed rgba(241, 199, 91, .45);
+  border-radius: 18px;
+  background: rgba(241, 199, 91, .05);
+}
+
+.professors-publicidad__texto strong {
+  color: var(--ink);
+  font-size: .95rem;
+}
+
+.professors-publicidad__texto p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: .8rem;
+  line-height: 1.45;
+}
+
+.professors-publicidad__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.professors-publicidad__placa,
+.professors-publicidad__ver {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.professors-publicidad__placa {
+  background: var(--gold);
+  color: #1a1405;
+}
+
+.professors-publicidad__ver {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+}

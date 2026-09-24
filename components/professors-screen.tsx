@@ -11,6 +11,7 @@ import { FlagCountrySelect, slugify } from "@/components/payment-plan-form-utils
 import { LocationPicker } from "@/components/location-picker";
 import type { PickerCoordinates } from "@/components/location-picker";
 import { ProfessorProfilePanel } from "@/components/professor-profile-panel";
+import { ShareProfileButton } from "@/components/share-profile-button";
 import { uploadProfessorPhoto } from "@/components/professor-actions";
 import {
   RADIO_LISTA_KM,
@@ -741,16 +742,57 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
       );
     }
     return (
-      <section className="professors-own-panel">
-        <span className="professors-own-panel__icon"><GraduationCap size={22} /></span>
-        <div>
-          <strong>{professor.name}</strong>
-          <small>{professorStatusLabels[professor.status] ?? professor.status} · tu perfil de profesor</small>
-        </div>
-        <button className="professors-own-panel__cta" onClick={() => setShowMine(true)} type="button">
-          Mi perfil<ArrowRight size={15} />
-        </button>
-      </section>
+      <>
+        <section className="professors-own-panel">
+          <span className="professors-own-panel__icon"><GraduationCap size={22} /></span>
+          <div>
+            <strong>{professor.name}</strong>
+            <small>{professorStatusLabels[professor.status] ?? professor.status} · tu perfil de profesor</small>
+          </div>
+          {/* Decia "Mi perfil" y no se entendia que ahi adentro se EDITA: foto, datos y baja. El
+              boton estaba, pero nadie lo leia como la puerta a corregir lo propio. */}
+          <button className="professors-own-panel__cta" onClick={() => setShowMine(true)} type="button">
+            Editar mi perfil<ArrowRight size={15} />
+          </button>
+        </section>
+
+        {/* LA PUBLICIDAD, EN LA MANO DEL PROFE.
+            Hasta ahora compartir la ficha y bajarse la placa solo existia en la pagina publica: o
+            sea, habia que abrir el enlace para descubrir que se puede promocionar. El profe que
+            entra a la app no encontraba ninguna forma de hacerlo, que es exactamente lo que noto
+            el usuario. Aca esta donde tiene que estar: en su propia pantalla, sin buscar.
+            Va como seccion aparte y no adentro de la fila de arriba para no tocar ese layout. */}
+        {professor.slug ? (
+          <section className="professors-publicidad">
+            <div className="professors-publicidad__texto">
+              <strong>Tu publicidad</strong>
+              <p>Compartí tu ficha o bajá la placa para subirla a tu estado y a tus historias.</p>
+            </div>
+            <div className="professors-publicidad__acciones">
+              <ShareProfileButton
+                nombre={professor.name}
+                rol={professorKindBadge(professor.kind) ?? "Profe"}
+                texto="Compartir mi ficha"
+              />
+              <a
+                className="professors-publicidad__placa"
+                download={`fulbito-${professor.slug}.png`}
+                href={`/p/${professor.slug}/tarjeta-estado`}
+              >
+                Placa para el estado
+              </a>
+              <a
+                className="professors-publicidad__ver"
+                href={`/p/${professor.slug}`}
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                Ver mi ficha
+              </a>
+            </div>
+          </section>
+        ) : null}
+      </>
     );
   }
   // Sugerencias de barrio con datos reales: los que ya usan otros profesores.
