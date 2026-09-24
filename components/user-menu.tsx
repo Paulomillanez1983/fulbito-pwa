@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BadgeCheck, BellRing, LifeBuoy, LogOut, MapPinned, ShieldCheck, Volume2, VolumeX } from "lucide-react";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { hasAllowedAdminAccess } from "@/lib/admin-access";
+import { showSystemNotification } from "@/lib/notifications/foreground-notification";
 import { subscribeToOwnNotifications } from "@/lib/notifications/live";
 import { isAudioFeedbackMuted, playFulbitoCue, setAudioFeedbackMuted, setupFulbitoAudioFeedback } from "@/lib/audio-feedback";
 import type { AccountEntitlement, ArenaData, ArenaTeam, ArenaTournament, ArenaVenue, PaymentRequest, SupportMessage, SupportTicket, UserNotification } from "@/lib/types";
@@ -307,18 +308,10 @@ export function UserMenu({
       if (payload.eventType !== "INSERT") return;
       // Que se note. Sin esto el aviso llega, pero nadie mira el numero del icono.
       if (!isAudioFeedbackMuted()) playFulbitoCue(notification.priority === "high" ? "approval" : "notice");
+      // El aviso del sistema lo muestra el service worker. El constructor directo de la
+      // pagina no existe en Android, y con el el aviso no aparecia nunca.
       if ("Notification" in window && Notification.permission === "granted") {
-        const sistema = new Notification(notification.title, {
-          body: notification.body,
-          icon: "/assets/icon-192.png",
-          // Etiqueta unica por aviso: dos avisos distintos no se pisan entre si.
-          tag: notification.id,
-          requireInteraction: notification.priority === "high"
-        });
-        sistema.onclick = () => {
-          window.focus();
-          if (notification.action_url) window.location.href = notification.action_url;
-        };
+        void showSystemNotification(notification);
       }
     });
   }, [user?.id]);

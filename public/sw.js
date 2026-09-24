@@ -4,7 +4,7 @@
  * este. Sin subirla, la version vieja y la nueva comparten el mismo cache y quedan mezcladas —que
  * es la forma mas silenciosa de que una app instalada muestre algo a medio actualizar.
  */
-const CACHE_NAME = "fulbito-arena-v25";
+const CACHE_NAME = "fulbito-arena-v26";
 const CORE_ASSETS = [
   "/",
   "/offline",
@@ -12,6 +12,10 @@ const CORE_ASSETS = [
   "/assets/icon.svg",
   "/assets/icon-192.png",
   "/assets/icon-512.png",
+  // La pelota de los avisos. Se guardan para que el aviso no salga sin imagen si el
+  // telefono esta con mala conexion justo cuando llega.
+  "/assets/notification-ball.png",
+  "/assets/notification-badge.png",
   "/assets/fulbito-2026-official-ball.webp",
   "/assets/fulbito-live-channel-logo.jpg",
   // El nombre lleva version: la tarjeta vieja decia `fulbito-pwa.vercel.app` y las redes guardan la
@@ -99,8 +103,8 @@ self.addEventListener("push", (event) => {
 
   const options = {
     body: payload.body || "Tenes una novedad en Fulbito.",
-    icon: payload.icon || "/assets/icon-192.png",
-    badge: payload.badge || "/assets/icon-192.png",
+    icon: payload.icon || "/assets/notification-ball.png",
+    badge: payload.badge || "/assets/notification-badge.png",
     tag,
     data: { url: payload.url || "/", priority },
     // Un aviso que pide accion se queda en pantalla hasta que la persona lo vea.

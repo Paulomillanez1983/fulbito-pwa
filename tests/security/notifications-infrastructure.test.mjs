@@ -1021,7 +1021,9 @@ describe("bloque 4: el tiempo real de la campanita (la campanita YA EXISTIA)", (
     // Un canal que actualiza un numero que nadie mira no avisa nada.
     assert.match(menu, /playFulbitoCue\(notification\.priority === "high" \? "approval" : "notice"\)/);
     assert.match(menu, /Notification\.permission === "granted"/);
-    assert.match(menu, /tag: notification\.id/);
+    // El aviso del sistema lo arma el ayudante, que es el que sabe mostrarlo en Android.
+    assert.match(menu, /showSystemNotification\(notification\)/);
+    assert.match(read("lib/notifications/foreground-notification.ts"), /tag: notification\.id/);
   });
 
   it("un aviso que ya no aplica no se muestra", () => {

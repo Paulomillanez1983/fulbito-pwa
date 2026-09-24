@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, ExternalLink, LoaderCircle, ShieldCheck, Volume2, X } from "lucide-react";
 import { playFulbitoCue, setupFulbitoAudioFeedback } from "@/lib/audio-feedback";
+import { showSystemNotification } from "@/lib/notifications/foreground-notification";
 import { subscribeToOwnNotifications } from "@/lib/notifications/live";
 import { isVisibleNotification } from "@/lib/notifications/types";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
@@ -99,18 +100,10 @@ export function AdminRealtimeNotifications({
       setNotifications((current) => [notification, ...current.filter((item) => item.id !== notification.id)].slice(0, 30));
       setToast(notification);
       playFulbitoCue(notification.priority === "high" ? "admin" : "notice");
+      // Igual que en la campanita del usuario: el aviso del sistema lo muestra el service
+      // worker, porque el constructor directo de la pagina no existe en Android.
       if ("Notification" in window && Notification.permission === "granted") {
-        const systemNotification = new Notification(notification.title, {
-          body: notification.body,
-          icon: "/assets/icon-192.png",
-          badge: "/assets/icon-192.png",
-          tag: notification.id,
-          requireInteraction: notification.priority === "high"
-        });
-        systemNotification.onclick = () => {
-          window.focus();
-          if (notification.action_url) window.location.href = notification.action_url;
-        };
+        void showSystemNotification(notification);
       }
     });
 

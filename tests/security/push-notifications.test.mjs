@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
@@ -172,7 +172,41 @@ describe("armado del aviso", () => {
     const payload = buildPushPayload({ id: "x", user_id: "u", title: "  ", body: "" });
     assert.equal(payload.title, "Fulbito Arena");
     assert.ok(payload.body.length > 0);
-    assert.equal(payload.icon, "/assets/icon-192.png");
+    assert.equal(payload.icon, "/assets/notification-ball.png");
+  });
+
+  it("el aviso sale con la pelota, no con el icono cuadrado de la app", () => {
+    // El icono de la app es un recuadro: en la notificacion se veia como un cuadro oscuro,
+    // no como Fulbito. La pelota se lee a cualquier tamano.
+    const payload = buildPushPayload(message);
+    assert.equal(payload.icon, "/assets/notification-ball.png");
+
+    // Y el globito de la barra de estado va aparte y en silueta: Android lo pinta de un
+    // color plano usando solo la transparencia, asi que una pelota llena es una mancha.
+    assert.equal(payload.badge, "/assets/notification-badge.png");
+    assert.notEqual(payload.icon, payload.badge);
+
+    // Los dos archivos tienen que existir de verdad: un aviso que apunta a una imagen que
+    // no esta sale sin imagen.
+    for (const archivo of ["public/assets/notification-ball.png", "public/assets/notification-badge.png"]) {
+      assert.ok(existsSync(join(root, archivo)), `falta ${archivo}`);
+    }
+  });
+
+  it("con la app abierta el aviso va por el service worker", () => {
+    // En Chrome de Android `new Notification(...)` NO EXISTE: tira "Illegal constructor.
+    // Use ServiceWorkerRegistration.showNotification() instead." y el aviso no aparece
+    // nunca. Medido en el telefono. Por eso los dos componentes delegan en el service
+    // worker, que es el mismo camino que usa el push.
+    for (const componente of ["components/user-menu.tsx", "components/admin-realtime-notifications.tsx"]) {
+      const fuente = read(componente);
+      assert.doesNotMatch(fuente, /new Notification\(/, `${componente} usa el constructor que en Android no existe`);
+      assert.match(fuente, /showSystemNotification\(/, `${componente} tiene que mostrar el aviso por el service worker`);
+    }
+
+    const ayudante = read("lib/notifications/foreground-notification.ts");
+    assert.match(ayudante, /registro\.showNotification\(/);
+    assert.match(ayudante, /navigator\.serviceWorker\?\.getRegistration\(\)/);
   });
 
   it("le da una etiqueta distinta a cada aviso", () => {

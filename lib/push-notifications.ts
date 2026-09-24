@@ -14,7 +14,10 @@
  */
 
 /** Icono y etiqueta que usa el service worker si el payload no los trae. */
-export const pushIcon = "/assets/icon-192.png";
+// La pelota del aviso. Antes era el icono cuadrado de la app, que en la notificacion se veia
+// como un recuadro oscuro. Los PNG salen de los SVG que estan al lado
+// (`scripts/render-notification-icons.mjs`): el dibujo es el mismo que usa la app.
+export const pushIcon = "/assets/notification-ball.png";
 export const pushDefaultTag = "fulbito-notification";
 
 /** Cuantos avisos drena el cron de respaldo en una corrida. */
@@ -71,8 +74,13 @@ export type PushPayload = {
 
 export type PushPriority = "low" | "normal" | "high";
 
-/** El icono chico de la barra de estado tiene que ser monocromo: Android lo pinta. */
-export const pushBadge = "/assets/icon-192.png";
+/**
+ * El icono chico de la barra de estado tiene que ser monocromo: Android lo pinta.
+ *
+ * El comentario ya decia esto, pero el valor era el icono a color de la app: se veia una
+ * mancha. Ahora es la pelota en silueta (aro y paneles, sin relleno).
+ */
+export const pushBadge = "/assets/notification-badge.png";
 
 /**
  * Cuanto vibra y como se comporta cada prioridad.
