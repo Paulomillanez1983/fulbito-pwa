@@ -914,7 +914,7 @@ describe("bloque 4: el tiempo real de la campanita (la campanita YA EXISTIA)", (
   it("el canal vive en la campanita que ya existia", () => {
     assert.match(menu, /postgres_changes/);
     assert.match(menu, /table: "user_notifications"/);
-    assert.match(menu, /filter: `user_id=eq\.\$\{currentUserId\}`/);
+    assert.match(menu, /filter: `user_id=in\.\(\$\{currentUserId\}\)`/);
   });
 
   it("escucha con `event: \"*\"` para no chocar con la campanita del admin", () => {
@@ -931,6 +931,12 @@ describe("bloque 4: el tiempo real de la campanita (la campanita YA EXISTIA)", (
     assert.match(menu, /event: "\*", schema: "public", table: "user_notifications"/);
     assert.doesNotMatch(menu, /event: "INSERT", schema: "public", table: "user_notifications"/);
     assert.doesNotMatch(menu, /event: "UPDATE", schema: "public", table: "user_notifications"/);
+
+    // Y el filtro tiene que ser textualmente distinto al del admin (`user_id=eq.<id>`),
+    // aunque seleccione exactamente la misma fila: con `eq.` el servidor las confundia y
+    // el evento llegaba solo al escudo ADM. `in.(<id>)` cambia la forma, no lo que trae.
+    assert.match(menu, /filter: `user_id=in\.\(\$\{currentUserId\}\)`/);
+    assert.doesNotMatch(menu, /filter: `user_id=eq\.\$\{currentUserId\}`/);
   });
 
   it("escucha los borrados, que antes quedaban colgados en la lista", () => {

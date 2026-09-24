@@ -300,22 +300,27 @@ export function UserMenu({
         .on(
           "postgres_changes",
           /**
-           * `event: "*"` NO es un atajo: es lo que evita una colision que costo encontrar.
+           * DOS COSAS ACA NO SON DECORACION: SON EL ARREGLO DE UN BUG QUE COSTO ENCONTRAR.
            *
-           * Realtime identifica cada suscripcion por (tabla, evento, filtro). La campanita
-           * del admin pide EXACTAMENTE el mismo (tabla, INSERT, filtro) para esta misma
-           * persona, asi que el servidor las une en una sola suscripcion y entrega el
-           * evento una sola vez: a la del admin, que fue la que quedo registrada.
+           * 1) `event: "*"` en vez de INSERT + UPDATE: de paso escucha los borrados, que
+           *    antes no se escuchaban y dejaban el aviso colgado en la lista hasta recargar.
            *
-           * Resultado: el aviso en vivo llegaba al escudo ADM y NUNCA a esta campanita.
-           * Se vio en los frames del websocket: las dos `phx_reply` devolvian el MISMO id
-           * de suscripcion (56836869).
+           * 2) `user_id=in.(...)` en vez de `user_id=eq....`: LA CLAVE.
            *
-           * Con `*` la suscripcion es otra (el evento es distinto) y de paso trae los
-           * borrados, que antes no se escuchaban: un aviso borrado quedaba en la lista
-           * hasta recargar.
+           *    Realtime deduplica las suscripciones por (tabla, filtro). La campanita del
+           *    admin pide la misma tabla con `user_id=eq.<la misma persona>`, asi que el
+           *    servidor las trata como UNA y entrega el evento una sola vez: a la del
+           *    admin. El resultado era que el aviso en vivo llegaba al escudo ADM y nunca
+           *    a esta campanita.
+           *
+           *    Se vio en los frames del websocket: primero las dos suscripciones devolvian
+           *    el MISMO id (56836869); al cambiar a `*` los ids se separaron, pero el
+           *    evento SEGUIA yendo solo al admin. Con un filtro textualmente distinto —que
+           *    selecciona exactamente la misma fila— el servidor ya no las confunde.
+           *
+           *    `in.(<id>)` es equivalente a `eq.<id>`: cambia la forma, no lo que trae.
            */
-          { event: "*", schema: "public", table: "user_notifications", filter: `user_id=eq.${currentUserId}` },
+          { event: "*", schema: "public", table: "user_notifications", filter: `user_id=in.(${currentUserId})` },
           (payload: { eventType?: string; new: unknown; old: unknown }) => {
             if (payload.eventType === "DELETE") {
               const viejo = payload.old as { id?: string } | null;
