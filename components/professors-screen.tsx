@@ -899,7 +899,7 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
               aria-hidden="true"
               className="professors-publicidad__fondo"
               style={{
-                backgroundImage: `linear-gradient(rgba(9, 11, 16, .35), rgba(9, 11, 16, .75)), url("/p/${professor.slug}/tarjeta-estado")`
+                backgroundImage: `linear-gradient(rgba(9, 11, 16, .12), rgba(9, 11, 16, .6)), url("/p/${professor.slug}/tarjeta-estado")`
               }}
             />
             <div className="professors-publicidad__texto">

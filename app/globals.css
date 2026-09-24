@@ -43450,8 +43450,11 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   background-position: center 22%;
   background-size: cover;
   background-repeat: no-repeat;
-  filter: blur(9px);
-  opacity: .38;
+  /* Con blur(9px) y .38 no se veia NADA: medido en el DOM daba "presente", pero en la pantalla el
+     fondo era indistinguible de una tarjeta lisa. De poco sirve un respaldo que no se ve. Ahora el
+     desenfoque es el justo para que se reconozca la foto sin ensuciar el texto. */
+  filter: blur(2px);
+  opacity: .6;
 }
 
 /* El contenido va POR ENCIMA del respaldo: el span es hermano anterior y, sin esto, quedaria tapado
