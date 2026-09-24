@@ -719,77 +719,52 @@ describe("bloque 1: el estado de un dato cambia y su dueño se entera", () => {
   });
 });
 
-describe("bloque 2: la pagina donde aterriza la invitacion", () => {
+describe("bloque 2: la pagina donde aterriza la invitacion (YA EXISTIA)", () => {
+  // APRENDIDO A LA MALA, Y ESTA ES LA PARTE IMPORTANTE DE ESTE BLOQUE.
+  //
+  // Esta pagina ya estaba construida desde antes: tiene su propia imagen OpenGraph para
+  // WhatsApp, su `noindex` y su redireccion al flujo de la app. Yo la sobrescribi
+  // asumiendo que no existia, y con eso perdi la vista previa social — que es justamente
+  // lo que hace que una invitacion se reenvie y el bucle crezca.
+  //
+  // Estas pruebas existen para que no vuelva a pasar: si alguien reescribe esta pagina
+  // sin conservar esas piezas, falla. Lo que hay que agregar (invitaciones dirigidas)
+  // se engancha encima, no reemplazando.
   const page = read("app/i/[code]/page.tsx");
-  const actions = read("app/i/actions.ts");
-  const componente = read("components/invite-response.tsx");
+
+  it("conserva la vista previa social, que es lo que hace que se reenvie", () => {
+    assert.match(page, /getInvitePreview/);
+    assert.match(page, /ogImageUrl/);
+    assert.match(page, /openGraph/);
+    assert.match(page, /summary_large_image/);
+  });
+
+  it("la imagen social tiene su propia ruta generada", () => {
+    // Es la tarjeta que se ve al pegar el link en WhatsApp.
+    assert.ok(existsSync(join(root, "app", "i", "[code]", "og.webp", "route.ts")));
+    assert.ok(existsSync(join(root, "app", "i", "[code]", "layout.tsx")));
+  });
+
+  it("no hay una segunda implementacion de la invitacion", () => {
+    // Dos paginas para el mismo link es como se pierde una de las dos, y la que se
+    // pierde suele ser la que tiene la vista previa.
+    assert.equal(existsSync(join(root, "app", "i", "actions.ts")), false);
+    assert.equal(existsSync(join(root, "components", "invite-response.tsx")), false);
+  });
 
   it("existe y no se indexa", () => {
     // Un codigo de invitacion publicado en Google es una invitacion abierta a
     // cualquiera, para siempre, y de eso no se vuelve.
     assert.ok(existsSync(join(root, "app", "i", "[code]", "page.tsx")));
-    assert.match(page, /robots: \{ index: false, follow: false \}/);
+    assert.match(page, /robots: \{\s*index: false,\s*follow: false\s*\}/);
   });
 
-  it("nunca muestra la casilla a la que se mando la invitacion", () => {
-    // El link se reenvia por WhatsApp y queda en el historial de un grupo: mostrar el
-    // email que escribio quien invito convertiria un link reenviado en la direccion de
-    // otra persona. Y decir si esa casilla tiene cuenta es un oraculo para averiguar
-    // quien esta registrado en Fulbito.
-    // La comprobacion util no es "no aparece la palabra" (un comentario que la nombre
-    // haria fallar el test sin que haya un problema real): es que la consulta pida
-    // EXACTAMENTE estas columnas. Si alguien agrega la casilla al `select`, falla.
-    assert.match(
-      page,
-      /\.select\("id,code,kind,status,message,expires_at,inviter_id,team_id,tournament_id"\)/,
-      "la consulta de la invitacion tiene que pedir solo estas columnas"
-    );
-    assert.doesNotMatch(page, /\.select\("[^"]*email/);
-    assert.doesNotMatch(componente, /email/i);
-    // Y no se revela si la casilla tiene cuenta: es un oraculo para averiguar quien
-    // esta registrado en Fulbito.
-    assert.doesNotMatch(page, /has_account/);
-  });
-
-  it("abre sin sesion, que es el caso normal", () => {
-    // Quien recibe una invitacion por mail no tiene cuenta: si la lectura dependiera de
-    // la sesion, la invitacion seria invisible justo para quien tiene que verla.
-    assert.match(page, /createSupabaseServiceClient/);
-    assert.match(page, /const haySesion = Boolean\(sesion\?\.user\)/);
-  });
-
-  it("manda a entrar con Google y vuelve a la misma invitacion", () => {
-    assert.match(page, /\/auth\/start\?next=/);
-    assert.match(page, /encodeURIComponent\(`\/i\/\$\{invite\.code\}`\)/);
-  });
-
-  it("responder es una accion del servidor que exige sesion", () => {
-    // La tabla no tiene politica de escritura: si el cliente pudiera escribirla,
-    // cualquiera se aceptaria invitaciones ajenas con un update.
-    assert.match(actions, /^"use server";/m);
-    assert.match(actions, /supabase\.auth\.getUser\(\)/);
-    assert.match(actions, /supabase\.rpc\("respond_user_invite"/);
-    assert.match(actions, /Entra con tu cuenta para responder la invitacion/);
-  });
-
-  it("le explica a la persona que falta el paso siguiente", () => {
-    // Aceptar una invitacion de plantel NO mete a nadie en el equipo: el alta del
-    // jugador tiene datos propios (posicion, numero, alias). Si la pantalla no lo dice,
-    // la persona cree que ya esta y el dueño no ve a nadie nuevo.
-    assert.match(componente, /Falta un paso: entrar al equipo y cargar tu ficha en el plantel/);
-    assert.match(componente, /\/app\?tab=squad/);
-  });
-
-  it("pide el permiso de notificaciones DESPUES de aceptar, no antes", () => {
-    // El permiso es de una sola vez: si se pide al abrir, la respuesta por defecto es
-    // "no", el navegador no vuelve a preguntar, y el canal se pierde para siempre sin
-    // haberlo tenido nunca. Despues de aceptar, el aviso tiene un motivo evidente.
-    const aceptado = componente.indexOf('eleccion === "accepted"');
-    const boton = componente.indexOf("<PushPermissionButton />");
-    assert.ok(aceptado >= 0, "no encontre la rama de aceptada");
-    assert.ok(boton > aceptado, "el boton de notificaciones tiene que estar despues de aceptar");
-    // Y el canal base no depende de esto: la campanita funciona igual.
-    assert.match(componente, /la campanita dentro de la app funciona/);
+  it("entra al flujo que ya existe en vez de tener el suyo", () => {
+    // El flujo real: la landing muestra la tarjeta social y redirige a `/?invite=<code>`,
+    // donde el login y `record_invite_acceptance` hacen el resto.
+    const redirect = read("components/invite-landing-redirect.tsx");
+    assert.match(redirect, /\/\?invite=\$\{encodeURIComponent\(code\)\}/);
+    assert.match(page, /InviteLandingRedirect/);
   });
 });
 
