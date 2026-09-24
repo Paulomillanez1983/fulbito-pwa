@@ -7,7 +7,7 @@ page.on("console", (msg) => {
   if (msg.type() === "error") errors.push(msg.text());
 });
 
-await page.goto("https://fulbito-pwa.vercel.app/", { waitUntil: "networkidle", timeout: 60000 });
+await page.goto("https://fulbitoarena.com.ar/", { waitUntil: "networkidle", timeout: 60000 });
 await page.screenshot({ path: "qa/prod-upgrade-mobile-home.png", fullPage: false });
 await page.getByRole("button", { name: "Equipo" }).click();
 await page.waitForTimeout(400);

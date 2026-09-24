@@ -37,6 +37,6 @@ for (const [titulo, url] of ENLACES) {
 
 console.log(
   "\nSi la ficha declara una imagen propia (/p/{slug}/opengraph-image) y /app declara la generica" +
-    "\n(og-fulbito-arena.jpg), entonces compartir desde adentro de la app manda la generica: exactamente" +
+    "\n(og-fulbito-arena-v2.jpg), entonces compartir desde adentro de la app manda la generica: exactamente" +
     "\nla vista previa sin cara que el profe describio."
 );

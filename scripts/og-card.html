@@ -128,6 +128,16 @@
       <span>Equipos</span>
       <span>Tiendas</span>
     </div>
-    <span class="where">fulbito-pwa.vercel.app</span>
+    <!--
+      El dominio NO se escribe aca. Se inyecta desde `lib/site.ts` al generar (ver
+      `generate-og-card.mjs`).
+
+      POR QUE: esta linea decia `fulbito-pwa.vercel.app`, la direccion vieja de Vercel, y quedo
+      mentirosa el dia que el dominio propio empezo a funcionar. Nadie lo noto durante semanas
+      porque una imagen no da error: la tarjeta se veia perfecta, con el logo grande y bien, y
+      mandaba a la direccion anterior en letra chica. Escribir el dominio una sola vez es lo que
+      evita que vuelva a pasar.
+    -->
+    <span class="where">__DOMINIO__</span>
   </div>
 </html>

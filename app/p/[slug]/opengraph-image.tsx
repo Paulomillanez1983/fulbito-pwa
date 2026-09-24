@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import { professorKindLabel, professorPhotoUrl } from "@/lib/professors";
 import { cargarProfesorPublico, disciplinasDe } from "@/lib/professor-public";
-import { AZUL_MARCA, SITIO_VISIBLE, escudoComoDataUrl, fotoComoDataUrl, fuenteDeMarca } from "@/lib/og-assets";
+import { AZUL_MARCA, SITIO_VISIBLE, bloqueDeMarca, escudoComoDataUrl, fotoComoDataUrl, fuenteDeMarca } from "@/lib/og-assets";
 
 /**
  * La tarjeta que se ve cuando alguien pega el enlace de un profe en WhatsApp.
@@ -103,17 +103,10 @@ export default async function TarjetaProfesor({ params }: { params: Promise<{ sl
           }}
         >
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ display: "flex", alignItems: "center" }}>
-              {escudo ? (
-                <img alt="" height={58} src={escudo} style={{ objectFit: "contain" }} width={58} />
-              ) : null}
-              <div style={{ display: "flex", flexDirection: "column", marginLeft: 14 }}>
-                <span style={{ fontSize: 26, fontWeight: 900, letterSpacing: 2 }}>FULBITO ARENA</span>
-                <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: 4, color: "#8fd8ff" }}>
-                  TORNEOS BARRIALES
-                </span>
-              </div>
-            </div>
+            {/* La marca, dibujada en un solo lugar para las dos placas. El escudo sube de 58 a 76:
+                en la miniatura de WhatsApp —que es donde se ve el 99% de las veces— 58 px quedaba
+                como un puntito al lado del nombre, y la marca tiene que leerse sin acercar. */}
+            {bloqueDeMarca(escudo)}
 
             {/* El tipo arriba del nombre: lo primero que hay que entender de una ficha no es como se
                 llama la persona, es QUE es. */}

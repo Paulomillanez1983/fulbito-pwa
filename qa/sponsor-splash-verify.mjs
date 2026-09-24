@@ -19,7 +19,7 @@ for (const [scene, output, viewport, isMobile, extraQuery] of scenes) {
     isMobile
   });
   const page = await context.newPage();
-  const url = new URL("https://fulbito-pwa.vercel.app/");
+  const url = new URL("https://fulbitoarena.com.ar/");
   url.searchParams.set("sponsorPreview", "1");
   url.searchParams.set("sponsorScene", scene);
   if (extraQuery) {

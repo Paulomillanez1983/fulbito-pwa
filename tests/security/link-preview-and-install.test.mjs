@@ -7,8 +7,11 @@ import { join } from "node:path";
 const root = process.cwd();
 const require = createRequire(import.meta.url);
 
+/** La tarjeta generica de la app. El nombre lleva version: ver el porque en `lib/site.ts`. */
+const TARJETA = "public/og-fulbito-arena-v2.jpg";
+
 function read(path) {
-  return readFileSync(join(root, path), "utf8");
+  return readFileSync(join(root, path), "utf8").replace(/\r\n/g, "\n");
 }
 
 describe("vista previa del enlace en las redes", () => {
@@ -35,7 +38,7 @@ describe("vista previa del enlace en las redes", () => {
     // WhatsApp descarta las vistas previas pesadas: la misma tarjeta en PNG pesaba 420 KB y
     // este archivo, en JPEG, queda abajo de 100 KB.
     const sharp = require("sharp");
-    const destino = join(root, "public/og-fulbito-arena.jpg");
+    const destino = join(root, TARJETA);
     const { size } = statSync(destino);
     const { width, height } = await sharp(destino).metadata();
     assert.equal(width, 1200);
@@ -58,9 +61,31 @@ describe("vista previa del enlace en las redes", () => {
   });
 
   it("el enlace pelado y los compartidos muestran esa tarjeta", () => {
-    assert.match(layout, /url: "\/og-fulbito-arena\.jpg",\s*\n\s*width: 1200,\s*\n\s*height: 630,/);
-    assert.match(layout, /images: \["\/og-fulbito-arena\.jpg"\]/);
-    assert.match(site, /export const defaultSocialImageUrl = `\$\{siteUrl\}\/og-fulbito-arena\.jpg`;/);
+    // El nombre lleva version a proposito: las redes guardan la vista previa por direccion, asi que
+    // rehacer el archivo con el mismo nombre no cambia nada de lo que ve el que ya lo compartio.
+    // Estas dos lineas se actualizan juntas cuando la tarjeta se rehace (ver `lib/site.ts`).
+    assert.match(layout, /url: "\/og-fulbito-arena-v2\.jpg",\s*\n\s*width: 1200,\s*\n\s*height: 630,/);
+    assert.match(layout, /images: \["\/og-fulbito-arena-v2\.jpg"\]/);
+    assert.match(site, /export const defaultSocialImageUrl = `\$\{siteUrl\}\/og-fulbito-arena-v2\.jpg`;/);
+    // Y ninguna referencia puede quedar apuntando al archivo viejo: una sola que se olvide y ese
+    // enlace —el de la app, el del dialogo de instalacion, el que precarga el service worker—
+    // sigue mostrando `fulbito-pwa.vercel.app`.
+    for (const fuente of ["app/layout.tsx", "lib/site.ts", "app/manifest.ts", "public/sw.js"]) {
+      assert.doesNotMatch(
+        read(fuente),
+        /og-fulbito-arena\.jpg/,
+        `${fuente} sigue apuntando a la tarjeta sin el arreglo del dominio`
+      );
+    }
+    // Y el dominio impreso en la tarjeta NO se escribe a mano en la plantilla: se inyecta desde
+    // `lib/site.ts`, que es lo unico que impide que una direccion vieja quede impresa en una imagen
+    // y nadie lo note, porque una imagen mal no falla: se ve perfecta y manda al lugar equivocado.
+    //
+    // Se mira el `span` y no todo el archivo a proposito: el comentario de arriba cuenta cual era
+    // la direccion vieja, y ese recuerdo vale la pena conservarlo.
+    assert.match(card, /<span class="where">__DOMINIO__<\/span>/);
+    assert.match(generator, /__DOMINIO__/);
+    assert.match(generator, /export const siteUrl = "\(\[\^"\]\+\)"/);
     // Nada puede volver a apuntar a las maquetas viejas: ni la metadata, ni los compartidos,
     // ni el dialogo de instalacion de Android (que tambien las mostraba).
     for (const fuente of [
@@ -76,7 +101,7 @@ describe("vista previa del enlace en las redes", () => {
       assert.doesNotMatch(read(fuente), /og-image\.jpg/, `${fuente} sigue apuntando a la vista previa vieja`);
       assert.doesNotMatch(read(fuente), /social-preview\.png/, `${fuente} sigue apuntando a la maqueta vieja`);
     }
-    assert.match(read("app/manifest.ts"), /src: "\/og-fulbito-arena\.jpg",\s*\n\s*sizes: "1200x630",\s*\n\s*type: "image\/jpeg",\s*\n\s*form_factor: "wide"/);
+    assert.match(read("app/manifest.ts"), /src: "\/og-fulbito-arena-v2\.jpg",\s*\n\s*sizes: "1200x630",\s*\n\s*type: "image\/jpeg",\s*\n\s*form_factor: "wide"/);
   });
 });
 

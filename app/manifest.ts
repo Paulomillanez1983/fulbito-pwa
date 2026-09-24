@@ -33,7 +33,7 @@ export default function manifest(): MetadataRoute.Manifest {
     // Ahora es la tarjeta de la app real, la misma que se comparte.
     screenshots: [
       {
-        src: "/og-fulbito-arena.jpg",
+        src: "/og-fulbito-arena-v2.jpg",
         sizes: "1200x630",
         type: "image/jpeg",
         form_factor: "wide",

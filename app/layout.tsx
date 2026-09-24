@@ -24,11 +24,11 @@ export const metadata: Metadata = {
     description: "Roles, canchas, equipos, fixture, tabla, grupos, eliminatorias y resultado oficial validado.",
     images: [
       {
-        // La tarjeta la genera `scripts/generate-brand-assets.ps1` con los activos reales de la
-        // app (su icono, su nombre y su paleta). Cuando se cambia, va con nombre nuevo: WhatsApp
-        // y las demas redes guardan la vista previa por direccion, y con el mismo nombre siguen
-        // mostrando la vieja.
-        url: "/og-fulbito-arena.jpg",
+        // La tarjeta la genera `scripts/generate-og-card.mjs` con los activos reales de la app (su
+        // icono, su nombre y su paleta). Cuando se cambia, va con nombre nuevo: WhatsApp y las demas
+        // redes guardan la vista previa por direccion, y con el mismo nombre siguen mostrando la
+        // vieja. El `-v2` es el cambio de `fulbito-pwa.vercel.app` al dominio propio.
+        url: "/og-fulbito-arena-v2.jpg",
         width: 1200,
         height: 630,
         alt: "Fulbito Arena, la app de torneos barriales: fixture, tabla, canchas, equipos y tiendas."
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Fulbito Arena | El barrio entra en modo torneo",
     description: "PWA con Google Login, roles, canchas, equipos, fixture, tabla y resultados validados.",
-    images: ["/og-fulbito-arena.jpg"]
+    images: ["/og-fulbito-arena-v2.jpg"]
   },
   icons: {
     icon: "/assets/icon.svg",

@@ -170,7 +170,6 @@ export async function fuenteDeMarca() {
   }
 }
 
-/** El escudo, ya listo para meter en una placa. */
 /**
  * El escudo, para las placas.
  *
@@ -185,4 +184,64 @@ export async function escudoComoDataUrl() {
   );
   if (delDisco) return delDisco;
   return desdeElSitio("/assets/logo-fulbito-transparente.png", "image/png");
+}
+
+/**
+ * El bloque de marca de las placas: el escudo y el lockup "FULBITO ARENA / TORNEOS BARRIALES".
+ *
+ * VIVE ACA Y NO EN CADA PLACA PORQUE ES LO QUE MAS SE REPITE Y LO QUE MAS SE DESPEGA. Las dos
+ * placas (la horizontal que se ve al compartir el enlace y la vertical que el profe sube al estado)
+ * ya compartian los materiales —escudo, tipografia, azul— pero cada una armaba el lockup a mano, con
+ * sus propios tamanos. Asi es como dos piezas de la misma marca empiezan a parecerse cada vez menos:
+ * alguien toca una y se olvida de la otra. Ahora el bloque se dibuja en un solo lugar y cada placa
+ * solo dice a que escala lo quiere.
+ *
+ * NO ES UN COMPONENTE DE REACT Y SE LLAMA COMO FUNCION. `next/og` dibuja con satori, que recorre el
+ * arbol de elementos y NO ejecuta componentes: si esto se usara como `<BloqueDeMarca />`, satori
+ * veria una etiqueta que no sabe dibujar. Llamandolo como funcion devuelve elementos planos, que es
+ * lo unico que satori entiende.
+ *
+ * SI EL ESCUDO NO CARGO, SE DIBUJA LA MARCA IGUAL. Antes, cuando el escudo venia nulo, el bloque
+ * desaparecia entero y la placa quedaba con el wordmark pegado al margen — sin marca, en silencio,
+ * que es justo el defecto que ya paso una vez. Ahora cae en un anillo dorado con la inicial, asi que
+ * la placa nunca se queda sin la marca, ni siquiera cuando falla la carga.
+ */
+export function bloqueDeMarca(
+  escudo: string | null,
+  opciones: { escudo?: number; titulo?: number; subtitulo?: number } = {}
+) {
+  const lado = opciones.escudo ?? 76;
+  const titulo = opciones.titulo ?? 30;
+  const subtitulo = opciones.subtitulo ?? 13;
+
+  return (
+    <div style={{ display: "flex", alignItems: "center" }}>
+      {escudo ? (
+        <img alt="" height={lado} src={escudo} style={{ objectFit: "contain" }} width={lado} />
+      ) : (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            width: lado,
+            height: lado,
+            border: "3px solid #f1c75b",
+            borderRadius: 999,
+            color: "#f1c75b",
+            fontSize: Math.round(lado * 0.54),
+            fontWeight: 900
+          }}
+        >
+          F
+        </div>
+      )}
+      <div style={{ display: "flex", flexDirection: "column", marginLeft: Math.round(lado * 0.22) }}>
+        <span style={{ fontSize: titulo, fontWeight: 900, letterSpacing: 3 }}>FULBITO ARENA</span>
+        <span style={{ fontSize: subtitulo, fontWeight: 700, letterSpacing: 4, color: "#8fd8ff" }}>
+          TORNEOS BARRIALES
+        </span>
+      </div>
+    </div>
+  );
 }

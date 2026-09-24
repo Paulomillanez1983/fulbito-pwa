@@ -4,7 +4,7 @@
  * este. Sin subirla, la version vieja y la nueva comparten el mismo cache y quedan mezcladas —que
  * es la forma mas silenciosa de que una app instalada muestre algo a medio actualizar.
  */
-const CACHE_NAME = "fulbito-arena-v23";
+const CACHE_NAME = "fulbito-arena-v24";
 const CORE_ASSETS = [
   "/",
   "/offline",
@@ -14,7 +14,9 @@ const CORE_ASSETS = [
   "/assets/icon-512.png",
   "/assets/fulbito-2026-official-ball.webp",
   "/assets/fulbito-live-channel-logo.jpg",
-  "/og-fulbito-arena.jpg"
+  // El nombre lleva version: la tarjeta vieja decia `fulbito-pwa.vercel.app` y las redes guardan la
+  // vista previa por direccion, asi que el arreglo necesita una direccion nueva para verse.
+  "/og-fulbito-arena-v2.jpg"
 ];
 
 self.addEventListener("install", (event) => {

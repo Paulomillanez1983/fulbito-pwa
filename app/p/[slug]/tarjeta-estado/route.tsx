@@ -5,6 +5,7 @@ import { cargarProfesorPublico, disciplinasDe } from "@/lib/professor-public";
 import {
   AZUL_MARCA,
   SITIO_VISIBLE,
+  bloqueDeMarca,
   escudoComoDataUrl,
   fotoComoDataUrl,
   fuenteDeMarca
@@ -118,17 +119,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
             padding: "72px"
           }}
         >
-          <div style={{ display: "flex", alignItems: "center" }}>
-            {escudo ? (
-              <img alt="" height={78} src={escudo} style={{ objectFit: "contain" }} width={78} />
-            ) : null}
-            <div style={{ display: "flex", flexDirection: "column", marginLeft: 18 }}>
-              <span style={{ fontSize: 34, fontWeight: 900, letterSpacing: 2.6 }}>FULBITO ARENA</span>
-              <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: 5, color: "#8fd8ff" }}>
-                TORNEOS BARRIALES
-              </span>
-            </div>
-          </div>
+          {/* Misma marca que la placa horizontal, un poco mas grande porque esta se mira de cerca
+              (la abre quien la recibe) y no en la miniatura de un chat. */}
+          {bloqueDeMarca(escudo, { escudo: 92, titulo: 38, subtitulo: 17 })}
 
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex" }}>
