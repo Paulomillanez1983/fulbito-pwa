@@ -511,3 +511,141 @@ describe("perfil del profesor: darse de baja", () => {
     assert.match(admin, /professor\.photo_url\s*\n\s*\? <img alt="" height=\{42\} src=\{professor\.photo_url\} width=\{42\} \/>/);
   });
 });
+
+describe("directorio: la barra de filtros, en preguntas", () => {
+  const screen = read("components/professors-screen.tsx");
+  const lib = read("lib/professors.ts");
+  const css = read("app/globals.css");
+
+  it("las cuatro puertas se muestran siempre, y ninguna apunta a un valor que ya no existe", () => {
+    // ESTE TEST EXISTE POR UN BUG REAL, no por gusto de cubrir lineas.
+    //
+    // La fila de tipos se armaba cruzando una lista escrita a mano —`["profe", "club", "escuela",
+    // "federacion"]`— contra lo que tuvieran las fichas. El dia que la base paso a guardar
+    // `institucion` (la migracion que renombro "club"), el cruce dejo de encontrar nada: la lista
+    // pedia `club`, las fichas decian `institucion`. Con tres fichas reales quedaba UN tipo
+    // presente, la fila entera se caia por el `length > 1`, y en la pantalla del telefono —lo
+    // reporto el usuario mirandola— no habia ninguna forma de filtrar por club, escuela ni
+    // federacion. El bug no daba error: simplemente no dibujaba.
+    assert.doesNotMatch(screen, /\["profe",\s*"club"/, "volvio la lista escrita a mano");
+    assert.doesNotMatch(screen, /const presentes = new Set<string>\(\);/, "volvio el cruce por lo que hay publicado");
+
+    // Ahora los tipos salen de un solo lugar, y el alias `club -> institucion` se aplica al contar.
+    assert.match(lib, /export const professorKindDoors = \["escuela", "federacion", "institucion", "profe"\] as const;/);
+    assert.match(screen, /const tipo = normalizarTipo\(professor\.kind\);/);
+    assert.match(screen, /professorKindDoors\.map\(\(kind\) => \{/);
+
+    // Y se muestran las CUATRO aunque hoy no haya fichas de ese tipo: el filtro tambien es la
+    // vidriera —que exista la puerta "Escuela" es lo que dice que en Fulbito hay escuelas— y el
+    // estado vacio usa ese momento para pedir que se sume una.
+    assert.doesNotMatch(screen, /kindChips\.length > 1/, "la fila de tipos volvio a esconderse");
+    assert.doesNotMatch(screen, /kindChips/, "quedo la lista vieja, armada desde los datos");
+
+    // El filtro compara con el tipo normalizado: una ficha vieja guardada como `club` entra en la
+    // puerta "Club" igual que una `institucion`.
+    assert.match(screen, /if \(kindFilter && normalizarTipo\(professor\.kind\) !== kindFilter\) return false;/);
+  });
+
+  it("cada fila dice que pregunta responde, y todas arrancan en la misma vertical", () => {
+    // Antes cada filtro vivia en un renglon suelto de un ancho distinto: "Cerca mio" solo, "Solo
+    // futbol adaptado" solo, los kilometros solos, las disciplinas solas. Se veia como una pila de
+    // botones sin relacion entre si. Con el titulo chico arriba de cada grupo, el bloque se lee de
+    // un vistazo y todas las filas alinean a la izquierda.
+    assert.match(screen, /<span className="professors-filtro__titulo">Quien enseña<\/span>/);
+    assert.match(screen, /<span className="professors-filtro__titulo">Disciplina<\/span>/);
+    assert.match(screen, /<span className="professors-filtro__titulo">Distancia<\/span>/);
+    assert.match(css, /\.professors-filtro \{ display: flex; flex-direction: column; gap: 7px; \}/);
+    assert.match(css, /\.professors-filtro__titulo \{[\s\S]{0,220}text-transform: uppercase;/);
+  });
+
+  it("el futbol adaptado es un interruptor con su explicacion, no un chip suelto", () => {
+    // Sigue siendo una MARCA y no una categoria —por eso no va mezclado con las puertas— pero dejo
+    // de ser un chip solo en su renglon. Una fila propia puede decir QUE encuentra quien lo
+    // prende (B1, B2 o talla baja), que es justo lo que necesita saber quien busca futbol para una
+    // persona ciega; un chip de tres palabras no podia decirlo.
+    // El unico chip del adaptado que queda es el del panel "Mi perfil", que si es un chip. El del
+    // directorio ya no: era el que quedaba solo en su renglon.
+    assert.doesNotMatch(
+      screen,
+      /professor-chip is-adaptado\$\{soloAdaptado/,
+      "el adaptado del directorio volvio a ser un chip suelto"
+    );
+    assert.match(screen, /<label className=\{`professors-adaptado\$\{soloAdaptado \? " is-on" : ""\}`\}>/);
+    assert.match(screen, /type="checkbox"/);
+    assert.match(screen, /setSoloAdaptado\(event\.target\.checked\)/);
+    // Y sigue apareciendo solo cuando hay alguna ficha que lo ofrece: un filtro que no puede
+    // devolver nada no se muestra.
+    assert.match(screen, /const hayAdaptado = useMemo\(\(\) => professors\.some\(\(professor\) => professor\.adaptado\), \[professors\]\);/);
+    assert.match(screen, /\{hayAdaptado \? \(/);
+    // La aclaracion sale de un solo lugar, para que la pantalla y la ficha digan lo mismo.
+    assert.match(lib, /export const adaptiveToggleHint = "Fichas que ofrecen B1, B2 o talla baja";/);
+  });
+
+  it("el orden vive al lado de la frase que lo anuncia", () => {
+    // Estaba al final de la fila de los kilometros, que desaparece sin ubicacion, y mostraba un
+    // estado sin decir a que llevaba el toque. Ahora esta pegado a la frase que dice como esta
+    // ordenada la lista, que es la unica informacion con la que se decide cambiarlo, y su etiqueta
+    // accesible nombra el orden al que lleva.
+    assert.match(screen, /className="professors-orden"/);
+    assert.match(screen, /const etiquetaOrden =\n?\s*orden === "cercania" \? "Por cercania"/);
+    assert.match(screen, /aria-label=\{`Ordenar por \$\{proximoOrden\.toLowerCase\(\)\}/);
+    assert.match(css, /\.professors-orden \{[\s\S]{0,260}margin-left: auto;/);
+    // La fila de los kilometros ya no lo lleva adentro.
+    assert.doesNotMatch(screen, /\{km\} km<\/button>\s*\)\}\s*\{?\/\*[\s\S]{0,200}setOrden\(/);
+  });
+
+  it("sin ubicacion no hay fila de distancia: era una fila de botones apagados", () => {
+    // La fila estaba siempre, con los cinco kilometros deshabilitados esperando que alguien tocara
+    // "Cerca mio". Es lo primero que empuja la lista hacia abajo, y no filtra nada.
+    assert.doesNotMatch(screen, /disabled=\{!origin\}/, "volvio la fila de kilometros apagados");
+    assert.match(screen, /\{origin \? \(\n\s*<div className="professors-filtro">\n\s*<div className="professors-filtro__cabecera">/);
+  });
+
+  it("hay una salida de todos los filtros, y suelta los cinco", () => {
+    // El boton del estado vacio decia "Ver todos los profes" pero solo borraba el texto y la
+    // disciplina: con una puerta puesta —"Escuela", y ninguna escuela publicada— tocarlo dejaba la
+    // pantalla igual de vacia. Un boton que promete salir y no sale es peor que no tener el boton.
+    assert.match(screen, /function limpiarFiltros\(\) \{[\s\S]{0,320}setSoloAdaptado\(false\);[\s\S]{0,120}setOrigin\(null\);[\s\S]{0,80}setGeoState\("idle"\);\n  \}/);
+    assert.match(screen, /onClick=\{limpiarFiltros\} type="button">\n\s*Limpiar\n/);
+    assert.match(screen, /onClick=\{limpiarFiltros\} type="button">\n\s*Ver todo el directorio\n/);
+    // Y el titulo del estado vacio distingue la puerta vacia de una busqueda sin resultado: antes
+    // decia "Ningun resultado con esa busqueda" aunque nadie hubiera escrito nada.
+    assert.match(screen, /titulo: `Todavia no hay \$\{\(professorKindPlural\[kindFilter\] \?\? kindFilter\)\.toLowerCase\(\)\} en el directorio`/);
+  });
+
+  it("la linea de datos se parte ENTRE datos, nunca adentro de uno", () => {
+    // Lo que se veia mal en el telefono: con la marca del adaptado puesta, "Futbol adaptado" se
+    // cortaba en dos renglones y "Villa Cornu" en otros dos, cada uno por su lado, y la fila
+    // quedaba con la foto alineada contra una torre de texto. Cada dato es ahora una pieza que no
+    // se puede partir, y lo unico que puede pasar es que el ultimo baje entero.
+    assert.match(css, /\.professor-row__datos small \{\n {2}display: flex;\n {2}align-items: center;\n {2}flex-wrap: wrap;/);
+    assert.match(css, /\.professor-row__lugar,\n\.professor-mini__lugar \{\n {2}display: inline-flex;[\s\S]{0,120}white-space: nowrap;/);
+    assert.match(css, /\.professor-row__datos em \{[\s\S]{0,300}white-space: nowrap;/);
+    assert.match(screen, /<span className="professor-row__lugar">/);
+    assert.match(screen, /<span className="professor-mini__lugar">/);
+  });
+});
+
+describe("admin: la ficha se revisa con la marca a la vista", () => {
+  const admin = read("components/admin-professors-panel.tsx");
+  const css = read("app/globals.css");
+
+  it("el panel del admin muestra el tipo y el futbol adaptado", () => {
+    // El admin es quien PUBLICA la ficha, y la marca del adaptado es lo que va a hacer que esa
+    // ficha aparezca cuando alguien busque futbol para una persona ciega. Revisar sin verla es
+    // publicar a ciegas la parte de la ficha que mas cuidado necesita.
+    assert.match(admin, /adaptado\?: boolean \| null;/);
+    assert.match(admin, /<div className="admin-professor-card__marcas">/);
+    assert.match(admin, /<span className="admin-professor-card__tipo">\{professorKindLabel\(professor\.kind\)\}<\/span>/);
+    assert.match(admin, /\{professor\.adaptado \? \(\n\s*<span className="admin-professor-card__adaptado">/);
+    // El mismo dorado que la insignia del directorio: es la misma cosa en las dos pantallas.
+    assert.match(css, /\.admin-professor-card__adaptado \{[\s\S]{0,260}color: #f1c75b;/);
+  });
+
+  it("se puede buscar por la marca, no solo verla", () => {
+    // Sin esto, encontrar "las fichas que dan futbol adaptado" obligaba a recorrer la lista entera
+    // a ojo — que es exactamente lo que la marca vino a resolver.
+    assert.match(admin, /professor\.adaptado \? adaptiveLabel : "",/);
+    assert.match(admin, /professorKindLabel\(professor\.kind\),/);
+  });
+});

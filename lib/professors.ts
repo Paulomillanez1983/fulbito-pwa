@@ -100,13 +100,31 @@ export const disciplineOptions = Object.keys(disciplineLabels);
  */
 export const professorKindLabels: Record<string, string> = {
   profe: "Profe",
-  // "Institucion" cubre a todos los que no son una persona: clubes, ligas, complejos y
-  // organizadores. Antes esta opcion se llamaba "Club" y dejaba afuera a quien no era uno.
-  institucion: "Institucion",
+  // CLUB, Y NO "INSTITUCION".
+  //
+  // La base guarda `institucion` —es la palabra que cubre tambien ligas, complejos y
+  // organizadores— pero la pantalla dice "Club", que es como se llama esto en el barrio y como lo
+  // nombra el resto de la app (la tarjeta de abajo ya preguntaba "¿Tenés club, escuela o
+  // federación?"). Una sola palabra en los cuatro lugares donde aparece: el filtro, el alta, la
+  // ficha publica y el estado vacio. Si el chip dijera "Institucion" y la tarjeta "club", el que
+  // busca no sabria si son dos cosas distintas.
+  institucion: "Club",
   escuela: "Escuela",
   // La federacion se suma a los tipos: es una puerta mas del menu, no una categoria aparte.
   federacion: "Federacion"
 };
+
+/**
+ * LAS CUATRO PUERTAS DEL DIRECTORIO, en el orden en que se muestran.
+ *
+ * Se muestran SIEMPRE las cuatro, aunque hoy no haya ninguna ficha de ese tipo. Es al reves de la
+ * regla de los filtros de disciplina —donde un filtro que lleva a cero no se dibuja— y la
+ * diferencia tiene un motivo: aca el filtro tambien es la vidriera. Que exista la puerta "Escuela"
+ * le dice al que mira que en Fulbito hay escuelas; esconderla porque todavia no hay ninguna
+ * esconde justamente lo que hay que mostrar. Y si alguien la toca y no hay nada, el estado vacio
+ * le pide que sume la suya, que es la respuesta util.
+ */
+export const professorKindDoors = ["escuela", "federacion", "institucion", "profe"] as const;
 
 /**
  * Las fichas viejas quedaron guardadas como `club`. La migracion las pasa a `institucion`; esto
@@ -119,10 +137,10 @@ export function normalizarTipo(value?: string | null) {
   return aliasDeTipo[limpio] ?? limpio;
 }
 
-/** Los plurales, que es como se leen los filtros ("Solo instituciones", "Escuelas"). */
+/** Los plurales, que es como se leen los enunciados ("hay 3 clubes", "2 escuelas"). */
 export const professorKindPlural: Record<string, string> = {
-  profe: "Profe",
-  institucion: "Instituciones",
+  profe: "Profes",
+  institucion: "Clubes",
   escuela: "Escuelas",
   federacion: "Federaciones"
 };
@@ -151,6 +169,16 @@ export function professorKindBadge(value?: string | null) {
  */
 export const adaptiveLabel = "Futbol adaptado";
 export const adaptiveFilterLabel = "Solo futbol adaptado";
+/**
+ * El enunciado del interruptor del directorio, y su aclaracion.
+ *
+ * "Solo futbol adaptado" describia la accion pero no lo que hay del otro lado. Un filtro de
+ * inclusion tiene que decir QUE ENCUENTRA quien lo prende: quien busca futbol para una persona
+ * ciega necesita saber que ahi estan las categorias B1 y B2, y el que no lo necesita entiende de
+ * un vistazo que eso existe. Es la misma informacion que hoy solo estaba en el comentario del
+ * codigo y en la pagina de contacto.
+ */
+export const adaptiveToggleHint = "Fichas que ofrecen B1, B2 o talla baja";
 
 /** El texto que se muestra en la ficha cuando la ofrece. */
 export function adaptiveBadge(adaptado?: boolean | null) {

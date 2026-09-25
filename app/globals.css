@@ -38340,6 +38340,135 @@ button.hero-mode-card:active {
 .professors-directory { display: flex; flex-direction: column; gap: 12px; }
 .professors-directory__filters { display: flex; gap: 8px; flex-wrap: wrap; }
 
+/* ---------------------------------------------------------------------------------------
+   LA BARRA DE FILTROS DEL DIRECTORIO, EN PREGUNTAS
+
+   Cada fila responde UNA pregunta y arranca en la misma vertical:
+
+     [buscar por nombre o barrio] [Cerca mio]   <- quien ya sabe a quien busca
+     QUIEN ENSEÑA      [Todos][Escuela][Federacion][Club][Profes]
+     (interruptor)     Futbol adaptado
+     QUE ENSEÑA        [Todas][Futbol][Escuelita]
+     A CUANTOS KM      [10 km][12 km]...         <- solo con ubicacion
+
+   ANTES ERA UNA PILA DE BOTONES SUELTOS. "Cerca mio" ocupaba un renglon para ella sola, "Solo
+   futbol adaptado" otro, los kilometros otro y las disciplinas otro; cada fila tenia un ancho
+   distinto y ninguna decia que preguntaba. Se veia desordenado y, peor, no se entendia que los
+   chips de abajo eran otra cosa que los de arriba. Con el titulo chico arriba de cada grupo, el
+   bloque se lee de un vistazo y todas las filas quedan alineadas a la izquierda.
+   --------------------------------------------------------------------------------------- */
+.professors-filtro { display: flex; flex-direction: column; gap: 7px; }
+
+.professors-filtro__cabecera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.professors-filtro__titulo {
+  color: var(--muted);
+  font-size: .66rem;
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+/* La salida de todos los filtros, en el mismo renglon que el titulo del primero: arriba de la
+   lista de opciones, que es donde uno esta parado cuando se da cuenta de que se encerro. */
+.professors-filtro__limpiar {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cyan);
+  font-size: .72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Cuantas fichas hay de cada tipo. Es lo que convierte el chip en un dato y no en una promesa:
+   "Profes 3" dice de antemano a que lleva el toque. Solo se dibuja donde hay algo. */
+.professor-chip__n { margin-left: 5px; font-size: .92em; font-weight: 800; opacity: .6; }
+
+/* ---------------------------------------------------------------------------------------
+   EL FUTBOL ADAPTADO COMO INTERRUPTOR, NO COMO CHIP
+
+   Es una MARCA, no una categoria, y por eso no va mezclado con las puertas: va en su propia fila,
+   con su explicacion. Un chip de tres palabras no puede decir QUE encuentra quien lo prende —B1,
+   B2 o talla baja— y esa es justo la informacion que hace falta para que alguien que busca futbol
+   para una persona ciega sepa que este es su lugar. Ademas el chip suelto era la pieza mas
+   desalineada del bloque: ocupaba un renglon entero el solo, de un ancho distinto al de todos los
+   demas.
+   --------------------------------------------------------------------------------------- */
+.professors-adaptado {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-strong);
+  cursor: pointer;
+}
+
+.professors-adaptado input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.professors-adaptado__icono {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(241, 199, 91, .14);
+  color: #f1c75b;
+}
+
+.professors-adaptado__texto { display: flex; flex: 1 1 auto; flex-direction: column; gap: 1px; min-width: 0; }
+.professors-adaptado__texto strong { color: var(--ink); font-size: .88rem; }
+.professors-adaptado__texto small { color: var(--muted); font-size: .72rem; line-height: 1.3; }
+
+.professors-adaptado__switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 23px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .13);
+  transition: background .18s ease;
+}
+
+.professors-adaptado__switch::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #fff;
+  content: "";
+  transition: transform .18s ease;
+}
+
+.professors-adaptado.is-on { border-color: rgba(241, 199, 91, .55); background: rgba(241, 199, 91, .08); }
+.professors-adaptado.is-on .professors-adaptado__switch { background: rgba(241, 199, 91, .92); }
+.professors-adaptado.is-on .professors-adaptado__switch::after { transform: translateX(17px); }
+
+/* El foco del teclado: el cuadradito real esta escondido, asi que el anillo se dibuja en la fila. */
+.professors-adaptado:focus-within { outline: 2px solid rgba(241, 199, 91, .65); outline-offset: 2px; }
+
 .professors-search {
   display: inline-flex;
   align-items: center;
@@ -38350,6 +38479,22 @@ button.hero-mode-card:active {
   border-radius: var(--radius);
   background: var(--panel-strong);
   color: var(--muted);
+}
+
+/* Borrar lo escrito, sin tener que seleccionar letra por letra en el teclado del telefono. */
+.professors-search__borrar {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .1);
+  color: var(--muted);
+  cursor: pointer;
 }
 
 .professors-search input {
@@ -38433,7 +38578,20 @@ button.hero-mode-card:active {
 }
 
 .professor-row__datos strong { color: var(--ink); font-size: .96rem; }
-.professor-row__datos small { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: .75rem; }
+
+/* La linea de datos: se PARTE ENTRE datos, nunca ADENTRO de un dato.
+   Lo que se veia mal en el telefono era esto: con la marca del adaptado puesta, "Futbol adaptado"
+   se cortaba en dos renglones y "Villa Cornu" en otros dos, cada uno por su lado, y la fila quedaba
+   con la foto alineada contra una torre de texto. Ahora cada dato es una pieza que no se puede
+   partir y lo unico que puede pasar es que el ultimo baje entero a un segundo renglon. */
+.professor-row__datos small {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 6px;
+  color: var(--muted);
+  font-size: .75rem;
+}
 
 .professor-row__datos em {
   padding: 1px 7px;
@@ -38443,6 +38601,15 @@ button.hero-mode-card:active {
   font-size: .66rem;
   font-style: normal;
   font-weight: 700;
+  white-space: nowrap;
+}
+
+.professor-row__lugar,
+.professor-mini__lugar {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
 }
 
 /* Las disciplinas en UNA linea: es el dato que se compara entre filas. Si no entra se corta con
@@ -38577,7 +38744,37 @@ button.hero-mode-card:active {
 
 .professors-nearby.is-asking { opacity: .7; cursor: progress; }
 
-.professors-directory__count { margin: 0; color: var(--muted); font-size: .8rem; font-weight: 600; }
+/* La cuenta, el orden y la pagina en la misma linea: es una sola frase sobre la lista, y el boton
+   que la cambia va pegado a ella en vez de perdido entre los filtros de arriba. */
+.professors-directory__count {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 600;
+}
+
+.professors-orden {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-strong);
+  color: var(--ink);
+  font-size: .72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.professors-orden:hover,
+.professors-orden:focus-visible { border-color: rgba(52, 201, 255, .45); color: var(--cyan); }
 .professors-directory__notice { margin: 0; color: #f1c75b; font-size: .8rem; line-height: 1.4; }
 
 /* La linea de confianza: una sola, con el icono al lado. Antes eran tres cajas apiladas y la
@@ -39273,6 +39470,37 @@ button.hero-mode-card:active {
 
 .admin-professor-status.is-verified { border-color: rgba(66, 230, 140, .45); background: rgba(66, 230, 140, .12); color: var(--green); }
 .admin-professor-status.is-suspended { border-color: rgba(255, 90, 95, .45); background: rgba(255, 90, 95, .12); color: var(--red); }
+
+/* LAS DOS MARCAS DE LA FICHA, EN LA CABECERA.
+   Que es (profe, club, escuela o federacion) y si ofrece futbol adaptado. Van juntas y arriba de
+   las disciplinas porque son lo que el admin tiene que ver mientras decide si publica: la segunda,
+   sobre todo, es la que hace que la ficha aparezca cuando alguien busca futbol para una persona
+   ciega. El dorado es el mismo de la insignia del directorio, para que sea la misma cosa en las
+   dos pantallas. */
+.admin-professor-card__marcas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 3px; }
+
+.admin-professor-card__tipo {
+  padding: 2px 8px;
+  border: 1px solid rgba(155, 124, 255, .35);
+  border-radius: 999px;
+  background: rgba(155, 124, 255, .12);
+  color: var(--violet);
+  font-size: .68rem;
+  font-weight: 700;
+}
+
+.admin-professor-card__adaptado {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid rgba(241, 199, 91, .5);
+  border-radius: 999px;
+  background: rgba(241, 199, 91, .12);
+  color: #f1c75b;
+  font-size: .68rem;
+  font-weight: 700;
+}
 
 .admin-professor-card__disciplines { display: flex; flex-wrap: wrap; gap: 6px; }
 
@@ -43123,10 +43351,12 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   white-space: nowrap;
 }
 
+/* Igual que en la fila grande del directorio: la linea se parte entre datos, no adentro de uno. */
 .professor-mini__datos small {
   display: flex;
   align-items: center;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 3px 6px;
   color: var(--muted);
   font-size: .76rem;
 }
@@ -43139,6 +43369,7 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   font-size: .68rem;
   font-style: normal;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .professor-mini__whatsapp {

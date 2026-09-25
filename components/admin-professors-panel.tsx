@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { BadgeCheck, Ban, CheckCircle2, Clock3, GraduationCap, MapPin, Megaphone, MessageCircle, RotateCcw, XCircle } from "lucide-react";
+import { Accessibility, BadgeCheck, Ban, CheckCircle2, Clock3, GraduationCap, MapPin, Megaphone, MessageCircle, RotateCcw, XCircle } from "lucide-react";
 import { AdminListControls, matchesAdminQuery, useAdminPager } from "@/components/admin-list-controls";
 import { formatAdminDate } from "@/lib/admin-venues";
 import type { AdminProfile } from "@/lib/admin-venues";
 import type { AccountEntitlement } from "@/lib/types";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { adaptiveLabel, professorKindLabel } from "@/lib/professors";
 
 export type AdminProfessor = {
   id: string;
@@ -14,6 +15,16 @@ export type AdminProfessor = {
   name: string;
   slug: string;
   neighborhood: string;
+  kind?: string | null;
+  /**
+   * Si la ficha tambien ofrece futbol adaptado (ciegos B1/B2, talla baja).
+   *
+   * TIENE QUE ESTAR EN ESTA PANTALLA, y no es un dato decorativo: el admin es quien PUBLICa la
+   * ficha, y la marca del adaptado es lo que va a hacer que esa ficha aparezca cuando alguien
+   * busque futbol para una persona ciega. Revisar sin verla es publicar a ciegas la parte de la
+   * ficha que mas cuidado necesita.
+   */
+  adaptado?: boolean | null;
   disciplines: string[] | null;
   bio: string | null;
   phone: string | null;
@@ -94,6 +105,11 @@ export function AdminProfessorsPanel({
       professor.name,
       professor.neighborhood,
       professor.phone,
+      // Se puede buscar por lo que se ve en la tarjeta: el tipo, las disciplinas y la marca del
+      // adaptado. Sin esto, encontrar "las fichas que dan futbol adaptado" obligaba a recorrer la
+      // lista entera a ojo —que es, exactamente, lo que la marca vino a resolver.
+      professorKindLabel(professor.kind),
+      professor.adaptado ? adaptiveLabel : "",
       (professor.disciplines ?? []).map((discipline) => disciplineLabels[discipline] ?? discipline).join(" "),
       profileById.get(professor.owner_id ?? "")?.display_name
     ]);
@@ -281,6 +297,20 @@ export function AdminProfessorsPanel({
                   <div className="admin-professor-card__title">
                     <strong>{professor.name}</strong>
                     <small><MapPin size={12} />{professor.neighborhood}</small>
+                    {/* LAS DOS MARCAS QUE HAY QUE VER AL REVISAR, juntas y arriba de las
+                        disciplinas: QUE ES (profe, club, escuela o federacion) y SI OFRECE FUTBOL
+                        ADAPTADO. La segunda es la que decide si la ficha va a aparecer cuando
+                        alguien busque futbol para una persona ciega: publicar sin verla es publicar
+                        a ciegas la parte de la ficha que mas cuidado necesita. */}
+                    <div className="admin-professor-card__marcas">
+                      <span className="admin-professor-card__tipo">{professorKindLabel(professor.kind)}</span>
+                      {professor.adaptado ? (
+                        <span className="admin-professor-card__adaptado">
+                          <Accessibility size={11} />
+                          {adaptiveLabel}
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
                   <span className={`admin-professor-status is-${professor.status}`}>
                     {professor.status === "pending_pro" ? <Clock3 size={12} /> : professor.status === "verified" ? <BadgeCheck size={12} /> : <Ban size={12} />}

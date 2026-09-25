@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Camera, Check, Eye, GraduationCap, LocateFixed, MapPin, MessageCircle, Search, Sparkles } from "lucide-react";
+import { Accessibility, ArrowLeft, ArrowRight, ArrowUpDown, Camera, Check, Eye, GraduationCap, LocateFixed, MapPin, MessageCircle, Search, Sparkles, X } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { composeInternationalPhone, getPhoneCountry, southAmericanPhoneCountries } from "@/lib/venue-options";
 import type { SouthAmericanPhoneCountryIso } from "@/lib/venue-options";
@@ -20,11 +20,13 @@ import {
   disciplineLabel,
   disciplineOptions,
   adaptiveBadge,
-  adaptiveFilterLabel,
   adaptiveLabel,
+  adaptiveToggleHint,
   distanceLabel,
+  normalizarTipo,
   professorInitials,
   professorKindBadge,
+  professorKindDoors,
   professorKindLabels,
   professorKindPlural,
   professorPhotoUrl,
@@ -127,16 +129,26 @@ function ProfessorRow({ distance, professor }: { distance?: string | null; profe
       </span>
       <div className="professor-row__datos">
         <strong>{professor.name}</strong>
+        {/* EL ORDEN DE ESTA LINEA ES EL QUE LA HACE LEGIBLE, Y ANTES NO SE CUMPLIA.
+            Los dos datos que describen la ficha —que es y donde— van primero y sin partirse, y la
+            distancia va al final, donde se puede perder sin romper nada. El defecto que se veia en
+            el telefono era este: con la marca del adaptado puesta, "Futbol adaptado" se partia en
+            dos renglones y "Villa Cornu" tambien, cada uno por su lado, y la fila quedaba con la
+            foto alineada contra una torre de texto. Agrupando el barrio en su propio bloque y
+            prohibiendo el corte dentro de cada dato, lo unico que puede pasar es que la linea se
+            corra entera abajo: la fila crece, pero sigue ordenada. */}
         <small>
           {badge ? <em>{badge}</em> : null}
           {/* El futbol adaptado, al lado de la categoria. Que este a la vista tiene un motivo
               concreto: quien lo busca lo encuentra de un vistazo, y quien no, se entera de que
               en Fulbito tambien hay lugar para eso. No es una bandera: es una marca mas. */}
           {adaptiveBadge(professor.adaptado) ? <em className="professor-badge-adaptado">{adaptiveBadge(professor.adaptado)}</em> : null}
-          <MapPin size={12} />{professor.neighborhood}
-          {/* La distancia solo aparece si el que mira dio su ubicacion: sin eso no hay numero que
-              mostrar, y un "a 0 km" o un dato inventado es peor que no decir nada. */}
-          {distance ? ` · ${distance}` : ""}
+          <span className="professor-row__lugar">
+            <MapPin size={12} />{professor.neighborhood}
+            {/* La distancia solo aparece si el que mira dio su ubicacion: sin eso no hay numero que
+                mostrar, y un "a 0 km" o un dato inventado es peor que no decir nada. */}
+            {distance ? ` · ${distance}` : ""}
+          </span>
         </small>
         {disciplines.length ? (
           <span className="professor-row__disciplinas">
@@ -201,8 +213,10 @@ function ProfessorMiniRow({ distance, professor }: { distance?: string | null; p
           {badge ? <em>{badge}</em> : null}
           {/* Lo mismo que en la fila grande: la marca del adaptado, a la vista. */}
           {adaptiveBadge(professor.adaptado) ? <em className="professor-badge-adaptado">{adaptiveBadge(professor.adaptado)}</em> : null}
-          <MapPin size={12} />{professor.neighborhood}
-          {distance ? ` · ${distance}` : ""}
+          <span className="professor-mini__lugar">
+            <MapPin size={12} />{professor.neighborhood}
+            {distance ? ` · ${distance}` : ""}
+          </span>
         </small>
       </div>
       {link ? (
@@ -1104,17 +1118,89 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
   ).sort((a, b) => a.localeCompare(b)).slice(0, 12);
 
   /**
-   * Los tipos que existen hoy en el directorio.
+   * Cuantas fichas hay de cada tipo, con el tipo YA normalizado.
    *
-   * La regla es la de la investigacion de facetas: un filtro que lleva a cero resultados no se
-   * muestra. Se arma con lo que hay publicado, asi que el dia que se anote el primer club aparece
-   * "Clubes" solo, sin tocar nada mas. Y si solo hay profes, no hay nada que separar: no se dibuja.
+   * ESTE ERA EL BUG DE LAS CUATRO PUERTAS QUE NO APARECIAN. Los tipos se cruzaban contra una lista
+   * escrita a mano que todavia decia "club". El dia que la base paso a guardar `institucion` (la
+   * migracion que renombro esa categoria), el cruce dejo de encontrar nada: los datos decian
+   * `institucion` y la lista pedia `club`. Con tres fichas reales el resultado era UN solo tipo
+   * presente, la fila entera se caia por el `length > 1` de abajo, y en la pantalla no habia
+   * ninguna forma de filtrar por club, escuela o federacion. El bug no daba error: no dibujaba.
+   *
+   * Ahora los tipos salen de `normalizarTipo`, que es el unico lugar donde vive el alias
+   * `club -> institucion`, asi que la cuenta no puede volver a desincronizarse con la base.
    */
-  const kindChips = useMemo(() => {
-    const presentes = new Set<string>();
-    for (const professor of professors) presentes.add((professor.kind ?? "profe").toLowerCase());
-    return ["profe", "club", "escuela", "federacion"].filter((kind) => presentes.has(kind));
+  const fichasPorTipo = useMemo(() => {
+    const cuenta = new Map<string, number>();
+    for (const professor of professors) {
+      const tipo = normalizarTipo(professor.kind);
+      cuenta.set(tipo, (cuenta.get(tipo) ?? 0) + 1);
+    }
+    return cuenta;
   }, [professors]);
+
+  /** Si alguna ficha ofrece futbol adaptado. El interruptor solo aparece si puede devolver algo. */
+  const hayAdaptado = useMemo(() => professors.some((professor) => professor.adaptado), [professors]);
+
+  /** Si hay algun filtro puesto. Enciende el "Limpiar" de la barra. */
+  const hayFiltros = Boolean(kindFilter || disciplineFilter || query.trim() || soloAdaptado || origin);
+
+  /**
+   * Como se llama el orden que esta puesto.
+   *
+   * Un solo lugar para las tres formas del mismo dato: la frase de arriba de la lista, el boton
+   * que lo cambia y su etiqueta accesible. El boton muestra el orden ACTUAL, y por eso el
+   * `aria-label` dice tambien cual es el proximo: tocarlo a ciegas era la unica forma de saber que
+   * hacia, porque el texto cambia despues del toque.
+   */
+  const etiquetaOrden =
+    orden === "cercania" ? "Por cercania" : orden === "nuevos" ? "Los mas nuevos" : "Alfabetico";
+  const proximoOrden =
+    orden === "cercania" ? "Los mas nuevos" : orden === "nuevos" ? "Alfabetico" : "Por cercania";
+
+  /**
+   * Suelta todo lo que se haya puesto: texto, puerta, disciplina, adaptado y ubicacion.
+   *
+   * Faltaba, y se notaba en el peor momento: el boton del estado vacio decia "Ver todos los profes"
+   * pero solo borraba el texto y la disciplina, asi que con una puerta puesta —"Escuela", por
+   * ejemplo, y ninguna escuela publicada— tocarlo dejaba la pantalla igual de vacia. Un boton que
+   * promete salir y no sale es peor que no tener el boton.
+   */
+  function limpiarFiltros() {
+    setQuery("");
+    setKindFilter("");
+    setDisciplineFilter("");
+    setSoloAdaptado(false);
+    setOrigin(null);
+    setGeoState("idle");
+  }
+
+  /**
+   * Que decir cuando la lista queda vacia.
+   *
+   * SON TRES SITUACIONES DISTINTAS Y ANTES SE CONTABAN COMO UNA. Estaba el texto "Ningun resultado
+   * con esa busqueda" apenas hubiera alguna ficha, sin mirar por que: si alguien tocaba la puerta
+   * "Escuela" y todavia no hay ninguna escuela, leia una frase que hablaba de una busqueda que
+   * nunca hizo. Y la puerta vacia es justamente el momento en que hay que contar que si se puede
+   * sumar una: es la cara util del filtro que se muestra aunque no tenga fichas.
+   */
+  const vacio = !professors.length
+    ? {
+        accion: false,
+        bajada: "Suma la tuya: publicar el perfil es gratis, apareces en el mapa y te escriben directo.",
+        titulo: "Todavia no hay fichas publicadas"
+      }
+    : kindFilter && !(fichasPorTipo.get(kindFilter) ?? 0)
+      ? {
+          accion: true,
+          bajada: "Podes ver todos los que ya estan, o sumar el tuyo: publicar es gratis.",
+          titulo: `Todavia no hay ${(professorKindPlural[kindFilter] ?? kindFilter).toLowerCase()} en el directorio`
+        }
+      : {
+          accion: true,
+          bajada: "Proba con otro barrio, otra disciplina, o solta los filtros para ver el directorio entero.",
+          titulo: "Ningun resultado con esos filtros"
+        };
 
   /**
    * Los filtros de disciplina salen de los datos, no de una lista fija.
@@ -1160,8 +1246,9 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
       const matchesDiscipline = !disciplineFilter || (professor.disciplines ?? []).includes(disciplineFilter);
       if (!matchesDiscipline) return false;
       // Una ficha sin tipo se lee como profe: es lo que era el directorio antes de que existiera
-      // el campo, y asi ninguna queda afuera de los filtros.
-      if (kindFilter && (professor.kind ?? "profe").toLowerCase() !== kindFilter) return false;
+      // el campo, y asi ninguna queda afuera de los filtros. Va por `normalizarTipo` para que las
+      // fichas viejas guardadas como `club` entren en la puerta "Club" igual que las `institucion`.
+      if (kindFilter && normalizarTipo(professor.kind) !== kindFilter) return false;
       // El filtro del adaptado va sobre la marca, no sobre la categoria: una institucion que
       // da las dos cosas aparece en los dos lados.
       if (soloAdaptado && !professor.adaptado) return false;
@@ -1480,17 +1567,35 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
         <div className="professors-directory__filters">
           <label className="professors-search">
             <Search size={15} />
-            <input onChange={(event) => setQuery(event.target.value)} placeholder="Buscar por nombre o barrio" value={query} />
+            <input
+              aria-label="Buscar por nombre o barrio"
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Buscar por nombre o barrio"
+              value={query}
+            />
+            {/* El borrado del buscador. Antes habia que seleccionar el texto y borrarlo a mano, en
+                un teclado de telefono, para volver a ver la lista completa. */}
+            {query ? (
+              <button
+                aria-label="Borrar la busqueda"
+                className="professors-search__borrar"
+                onClick={() => setQuery("")}
+                type="button"
+              >
+                <X size={14} />
+              </button>
+            ) : null}
           </label>
           <button
             aria-pressed={Boolean(origin)}
             className={`professors-nearby${origin ? " is-on" : ""}${geoState === "asking" ? " is-asking" : ""}`}
             disabled={geoState === "asking"}
             onClick={buscarCercaMio}
+            title={origin ? "Quitar la ubicacion" : "Usar mi ubicacion para ordenar y filtrar por distancia"}
             type="button"
           >
             <LocateFixed size={15} />
-            {geoState === "asking" ? "Buscando..." : origin ? "Ordenado por cercania" : "Cerca mio"}
+            {geoState === "asking" ? "Buscando..." : origin ? "Cerca mio: si" : "Cerca mio"}
           </button>
         </div>
 
@@ -1502,98 +1607,148 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
           </div>
         ) : null}
 
-        {/* EL TIPO VA PRIMERO, y no es un detalle de orden: "que es" es la pregunta mas gruesa y la
-            que mas descarta (de las cuatro cosas que hay —profes, clubes, escuelas, federaciones—
-            alguien ya sabe cual busca). El radio y el orden van despues porque solo tienen sentido
-            despues de haber acotado el tipo, y aparecen unicamente cuando hay mas de una ficha
-            para ordenar. */}
-        {kindChips.length > 1 ? (
+        {/* ---------------------------------------------------------------------------------
+            LAS CUATRO PUERTAS DEL DIRECTORIO
+
+            "Que es" es la pregunta mas gruesa y la que mas descarta: de las cuatro cosas que hay
+            —escuelas, federaciones, clubes y profes— alguien ya sabe cual busca. Por eso va
+            primero, antes que el radio y que la disciplina.
+
+            VAN LAS CUATRO, SIEMPRE, aunque hoy no haya ninguna ficha de ese tipo. Y van con su
+            titulo arriba, que es lo que arregla el desalineado: antes cada filtro vivia en una
+            fila suelta de ancho distinto ("Cerca mio" solo, "Solo futbol adaptado" solo, los
+            kilometros solos, las disciplinas solas) y el bloque se leia como una pila de botones
+            sin relacion. Con el titulo, cada fila dice que pregunta responde y todas arrancan en
+            la misma vertical.
+
+            El "length > 1" que habia antes se fue: escondia la fila entera cuando el directorio
+            tenia un solo tipo, y con el renombre de "club" a "institucion" la cuenta daba uno
+            siempre. En la practica, no habia forma de filtrar por club, escuela ni federacion.
+            --------------------------------------------------------------------------------- */}
+        <div className="professors-filtro">
+          <div className="professors-filtro__cabecera">
+            <span className="professors-filtro__titulo">Quien enseña</span>
+            {/* La salida de todos los filtros juntos, en el mismo lugar donde se pusieron. */}
+            {hayFiltros ? (
+              <button className="professors-filtro__limpiar" onClick={limpiarFiltros} type="button">
+                Limpiar
+              </button>
+            ) : null}
+          </div>
           <div aria-label="Filtrar por tipo" className="professor-chips" role="group">
-            {kindChips.map((kind) => (
-              <button
-                aria-pressed={kindFilter === kind}
-                className={`professor-chip${kindFilter === kind ? " is-on" : ""}`}
-                key={kind}
-                onClick={() => setKindFilter(kindFilter === kind ? "" : kind)}
-                type="button"
-              >
-                {/* Las etiquetas salen de un solo lugar. Antes esta lista estaba escrita a mano
-                    y decia "Clubes": con "Institucion" en la base, el chip mostraba
-                    "Federaciones". */}
-                {kind === "profe" ? "Solo profes" : professorKindPlural[kind] ?? kind}
-              </button>
-            ))}
-          </div>
-        ) : null}
-
-        {/* EL FUTBOL ADAPTADO SE PUEDE BUSCAR SOLO.
-            Es el otro lado de la marca: si se puede declarar en la ficha, tiene que poder
-            buscarse. Quien necesita futbol para una persona ciega no puede recorrer el
-            directorio entero. Y el filtro aparece unicamente cuando hay alguna ficha que lo
-            ofrece: un filtro que no puede devolver nada no se muestra. */}
-        {professors.some((professor) => professor.adaptado) ? (
-          <div aria-label="Futbol adaptado" className="professor-chips" role="group">
             <button
-              aria-pressed={soloAdaptado}
-              className={`professor-chip is-adaptado${soloAdaptado ? " is-on" : ""}`}
-              onClick={() => setSoloAdaptado((actual) => !actual)}
-              type="button"
-            >
-              {adaptiveFilterLabel}
-            </button>
-          </div>
-        ) : null}
-
-        {professors.length > 1 ? (
-          <div className="professor-chips" role="group" aria-label="Distancia">
-            {[10, 12, 15, 20, 25].map((km) => (
-              <button
-                aria-pressed={radioKm === km}
-                className={`professor-chip${radioKm === km ? " is-on" : ""}`}
-                disabled={!origin}
-                key={km}
-                onClick={() => setRadioKm(km)}
-                type="button"
-              >
-                {km} km
-              </button>
-            ))}
-            {/* Muestra COMO ESTA ordenado ahora y al tocarlo pasa al siguiente. Son tres y no dos
-                porque "los mas nuevos" no puede depender de si hay ubicacion: es la forma de ver
-                quien se anoto ultimo, y desaparecia al tocar "Cerca mio". */}
-            <button
-              className="professor-chip"
-              onClick={() =>
-                setOrden(orden === "cercania" ? "nuevos" : orden === "nuevos" ? "alfabetico" : "cercania")
-              }
-              type="button"
-            >
-              {orden === "cercania" ? "Por cercania" : orden === "nuevos" ? "Los mas nuevos" : "Alfabetico"}
-            </button>
-          </div>
-        ) : null}
-
-        {disciplineChips.length > 1 ? (
-          <div aria-label="Filtrar por disciplina" className="professor-chips" role="group">
-            <button
-              aria-pressed={!disciplineFilter}
-              className={`professor-chip${!disciplineFilter ? " is-on" : ""}`}
-              onClick={() => setDisciplineFilter("")}
+              aria-pressed={!kindFilter}
+              className={`professor-chip${!kindFilter ? " is-on" : ""}`}
+              onClick={() => setKindFilter("")}
               type="button"
             >
               Todos
             </button>
-            {disciplineChips.map((option) => (
+            {professorKindDoors.map((kind) => {
+              /* La etiqueta sale de un solo lugar y el tipo de la base va normalizado, asi que la
+                 puerta no puede quedar apuntando a un valor que ya no existe. */
+              const cuantas = fichasPorTipo.get(kind) ?? 0;
+              return (
+                <button
+                  aria-pressed={kindFilter === kind}
+                  className={`professor-chip${kindFilter === kind ? " is-on" : ""}`}
+                  key={kind}
+                  onClick={() => setKindFilter(kindFilter === kind ? "" : kind)}
+                  type="button"
+                >
+                  {professorKindLabels[kind] ?? kind}
+                  {/* La cuenta, solo donde hay algo: "Escuela 0" desanima antes de que el estado
+                      vacio tenga la chance de explicar que todavia se puede sumar una. */}
+                  {cuantas ? <span className="professor-chip__n">{cuantas}</span> : null}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* EL FUTBOL ADAPTADO SE PUEDE BUSCAR SOLO.
+            Es el otro lado de la marca: si se puede declarar en la ficha, tiene que poder
+            buscarse. Quien necesita futbol para una persona ciega no puede recorrer el
+            directorio entero. Y el interruptor aparece unicamente cuando hay alguna ficha que lo
+            ofrece: un filtro que no puede devolver nada no se muestra.
+
+            ANTES ERA UN CHIP SUELTO Y AHORA ES UNA FILA ENTERA CON INTERRUPTOR, por dos razones.
+            La primera es de forma: un chip solo en su renglon, de un ancho distinto al de todos
+            los demas, era justamente la pieza que hacia que el bloque se viera desalineado. La
+            segunda es de fondo: esto no es una categoria mas —es una marca, y por eso va aparte—
+            y una fila propia con su aclaracion puede decir QUE encuentra quien lo prende (B1, B2 o
+            talla baja), que es lo que un chip de tres palabras no podia decir. Es la unica parte
+            del bloque que habla de inclusion, y tiene el lugar que se merece. */}
+        {hayAdaptado ? (
+          <label className={`professors-adaptado${soloAdaptado ? " is-on" : ""}`}>
+            <input
+              checked={soloAdaptado}
+              onChange={(event) => setSoloAdaptado(event.target.checked)}
+              type="checkbox"
+            />
+            <span className="professors-adaptado__icono"><Accessibility size={17} /></span>
+            <span className="professors-adaptado__texto">
+              <strong>{adaptiveLabel}</strong>
+              <small>{adaptiveToggleHint}</small>
+            </span>
+            <span aria-hidden="true" className="professors-adaptado__switch" />
+          </label>
+        ) : null}
+
+        {disciplineChips.length > 1 ? (
+          <div className="professors-filtro">
+            <div className="professors-filtro__cabecera">
+              {/* "Disciplina" y no "Que enseña": con "Quien enseña" arriba, las dos preguntas
+                  quedaban demasiado parecidas y la de abajo parecia otra vez la de los tipos. */}
+              <span className="professors-filtro__titulo">Disciplina</span>
+            </div>
+            <div aria-label="Filtrar por disciplina" className="professor-chips" role="group">
               <button
-                aria-pressed={disciplineFilter === option}
-                className={`professor-chip${disciplineFilter === option ? " is-on" : ""}`}
-                key={option}
-                onClick={() => setDisciplineFilter(disciplineFilter === option ? "" : option)}
+                aria-pressed={!disciplineFilter}
+                className={`professor-chip${!disciplineFilter ? " is-on" : ""}`}
+                onClick={() => setDisciplineFilter("")}
                 type="button"
               >
-                {disciplineLabel(option)}
+                Todas
               </button>
-            ))}
+              {disciplineChips.map((option) => (
+                <button
+                  aria-pressed={disciplineFilter === option}
+                  className={`professor-chip${disciplineFilter === option ? " is-on" : ""}`}
+                  key={option}
+                  onClick={() => setDisciplineFilter(disciplineFilter === option ? "" : option)}
+                  type="button"
+                >
+                  {disciplineLabel(option)}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        {/* LA DISTANCIA SOLO APARECE CUANDO HAY UBICACION.
+            Antes la fila estaba siempre, con los cinco kilometros apagados esperando que alguien
+            tocara "Cerca mio": una fila entera de botones muertos arriba de los resultados, que es
+            lo primero que empuja la lista hacia abajo. Sin ubicacion no hay distancia que filtrar,
+            y el boton que la consigue esta tres centimetros mas arriba. */}
+        {origin ? (
+          <div className="professors-filtro">
+            <div className="professors-filtro__cabecera">
+              <span className="professors-filtro__titulo">Distancia</span>
+            </div>
+            <div aria-label="Distancia" className="professor-chips" role="group">
+              {[10, 12, 15, 20, 25].map((km) => (
+                <button
+                  aria-pressed={radioKm === km}
+                  className={`professor-chip${radioKm === km ? " is-on" : ""}`}
+                  key={km}
+                  onClick={() => setRadioKm(km)}
+                  type="button"
+                >
+                  {km} km
+                </button>
+              ))}
+            </div>
           </div>
         ) : null}
 
@@ -1617,6 +1772,25 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
             {/* Cuando hay mas de una hoja se dice en que hoja se esta: sin eso, ocho filas parecen
                 todo lo que hay y no se sabe que abajo queda mas gente. */}
             {totalPaginas > 1 ? ` · pagina ${paginaActual} de ${totalPaginas}` : ""}
+            {/* EL ORDEN, AL LADO DE LA FRASE QUE LO ANUNCIA, y no perdido entre los filtros de
+                arriba. Antes vivia al final de la fila de los kilometros —que desaparece sin
+                ubicacion— y mostraba un estado sin decir a que llevaba el toque. Aca esta pegado a
+                la frase que dice como esta ordenado la lista, que es la unica informacion con la
+                que se decide cambiarlo. */}
+            {professors.length > 1 ? (
+              <button
+                aria-label={`Ordenar por ${proximoOrden.toLowerCase()}. Ahora: ${etiquetaOrden.toLowerCase()}.`}
+                className="professors-orden"
+                onClick={() =>
+                  setOrden(orden === "cercania" ? "nuevos" : orden === "nuevos" ? "alfabetico" : "cercania")
+                }
+                title={`Ordenar por ${proximoOrden.toLowerCase()}`}
+                type="button"
+              >
+                <ArrowUpDown size={13} />
+                {etiquetaOrden}
+              </button>
+            ) : null}
           </p>
         ) : null}
 
@@ -1679,32 +1853,11 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
           <section className="empty-arena-state">
             <span><GraduationCap /></span>
             <div>
-              <strong>
-                {professors.length
-                  ? "Ningun resultado con esa busqueda"
-                  : kindFilter === "club"
-                    ? "Todavia no hay clubes en el directorio"
-                    : kindFilter === "escuela"
-                      ? "Todavia no hay escuelas en el directorio"
-                      : kindFilter === "federacion"
-                        ? "Todavia no hay federaciones en el directorio"
-                        : kindFilter === "profe"
-                          ? "Todavia no hay profes particulares publicados"
-                          : "Todavia no hay clubes, escuelas ni profes publicados"}
-              </strong>
-              <p>{professors.length
-                ? "Proba con otro barrio, otra disciplina, o mira todos los que hay."
-                : "Suma el tuyo: publicar el perfil es gratis, apareces en el mapa y te escriben directo."}</p>
-              {professors.length ? (
-                <button
-                  className="professor-chip is-on"
-                  onClick={() => {
-                    setQuery("");
-                    setDisciplineFilter("");
-                  }}
-                  type="button"
-                >
-                  Ver todos los profes
+              <strong>{vacio.titulo}</strong>
+              <p>{vacio.bajada}</p>
+              {vacio.accion ? (
+                <button className="professor-chip is-on" onClick={limpiarFiltros} type="button">
+                  Ver todo el directorio
                 </button>
               ) : null}
             </div>
