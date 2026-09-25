@@ -844,7 +844,7 @@ describe("professor actor parity with venues", () => {
     const lib = read("lib/email-campaigns.ts");
     const panel = read("components/admin-emails-panel.tsx");
     const page = read("app/admin/emails/page.tsx");
-    const shell = read("components/admin-payments-panel.tsx");
+    const shell = read("components/admin-shell-nav.tsx");
 
     // Los mensajes predeterminados que pidio el usuario.
     for (const slug of ["promo_torneo", "descuento_pro", "encuesta", "bienvenida"]) {
@@ -897,7 +897,7 @@ describe("professor actor parity with venues", () => {
     assert.doesNotMatch(userMenu, /notification\.notification_type\.replaceAll\("_", " "\)<\/span>/);
 
     // Y queda enlazado desde la navegacion del admin.
-    assert.match(shell, /\{ href: "\/admin\/emails", label: "Emails", meta: "Mensajes y promos", Icon: Mail \}/);
+    assert.match(shell, /\{ href: "\/admin\/emails", label: "Campañas" \}/);
   });
 
   it("keeps the venue signup short and predictive, without a mandatory address", () => {
@@ -941,7 +941,7 @@ describe("professor actor parity with venues", () => {
   it("ships an admin panel that verifies professors without letting them self-verify", () => {
     const panel = read("components/admin-professors-panel.tsx");
     const page = read("app/admin/profesores/page.tsx");
-    const shell = read("components/admin-payments-panel.tsx");
+    const shell = read("components/admin-shell-nav.tsx");
 
     assert.match(panel, /export function AdminProfessorsPanel/);
     // El estado se sigue escribiendo junto con su nota: no se puede cambiar el estado de
@@ -957,7 +957,7 @@ describe("professor actor parity with venues", () => {
     assert.match(page, /eq\("plan_code", "professor_pro"\)/);
 
     // Y queda enlazado desde la navegacion compartida del admin.
-    assert.match(shell, /\{ href: "\/admin\/profesores", label: "Profesores", meta: "Alta y Pro", Icon: GraduationCap \}/);
+    assert.match(shell, /\{ href: "\/admin\/profesores", label: "Profesores" \}/);
   });
 
   it("keeps the admin legible on phones by neutralising nowrap labels and fixed heights", () => {
