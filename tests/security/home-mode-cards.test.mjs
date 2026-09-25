@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -209,5 +209,65 @@ describe("el encabezado del inicio entra en el celular", () => {
       !critical.includes("font-size: clamp(2.15rem, 9.8vw, 5rem)"),
       "sigue el tamaño que escalaba con la pantalla"
     );
+  });
+});
+
+describe("la portada cuenta el futbol adaptado", () => {
+  const shell = read("components/home-boot-shell.tsx");
+  const inclusion = read("components/landing-inclusion.tsx");
+  const screen = read("components/professors-screen.tsx");
+  const css = read("app/globals.css");
+
+  it("lo nombra ANTES de entrar, y lleva a la seccion que lo cuenta", () => {
+    // Quien lo necesita —una familia, un jugador— tiene que enterarse de que existe sin entrar:
+    // el directorio hay que abrir, y el que no sabe que existe no lo abre.
+    assert.match(shell, /className="hero-inclusion-link" href="#futbol-adaptado"/);
+    assert.match(shell, /También hay fútbol adaptado/);
+    assert.match(inclusion, /id="futbol-adaptado"/);
+  });
+
+  it("va FUERA del panel del hero, que recorta todo lo que crece adentro", () => {
+    // El panel del hero tiene `overflow: hidden`. Un bloque nuevo adentro se recorta en el
+    // telefono, que es donde se mira la portada.
+    assert.match(css, /\.arena-boot-shell \.console-hero-panel--2026 \{[\s\S]{0,80}overflow: hidden;/);
+    assert.match(
+      shell,
+      /<InstallAppButton variant="hero" \/>\s*<\/section>\s*\{\/\*[\s\S]{0,400}<LandingInclusion configured=\{configured\} \/>/
+    );
+  });
+
+  it("los datos son los del deporte real, no promesas de marketing", () => {
+    // B1 y B2 son las categorias del futbol para personas ciegas: B1 ciegos (con los ojos tapados
+    // para emparejar) y B2 baja vision. Los Murcielagos es el seleccionado argentino, la FADeC la
+    // federacion que rige el deporte, y la Copa Tango se juega todos los años en Buenos Aires.
+    // El futbol talla baja tambien tiene su liga y su seleccion.
+    assert.match(inclusion, /Los Murciélagos/);
+    assert.match(inclusion, /FADeC/);
+    assert.match(inclusion, /Copa Tango/);
+    assert.match(inclusion, /\{ etiqueta: "B1", detalle: "ciegos, ojos tapados para emparejar" \}/);
+    assert.match(inclusion, /\{ etiqueta: "B2", detalle: "baja vision, el arquero puede ver" \}/);
+    assert.match(inclusion, /\{ etiqueta: "Talla baja", detalle: "su propia liga y seleccion" \}/);
+    // Y lo que NO dice tambien es una decision: no promete alumnos ni ingresos, y no trata a quien
+    // lo necesita como un caso.
+    assert.doesNotMatch(inclusion, /alumnos|ingresos|factur|ganá|garantiz/i);
+  });
+
+  it("el que busca llega al directorio con el filtro YA prendido", () => {
+    // El paso donde se pierde es el del interruptor: el que llega desde la portada viene por esto
+    // y nada mas, y no tiene por que saber que hay que ir a prenderlo.
+    assert.match(inclusion, /href="\/app\?start=professors&tab=professors&adaptado=1"/);
+    assert.match(
+      screen,
+      /const ENTRADA_POR_ADAPTADO =\s*typeof window !== "undefined" &&\s*new URLSearchParams\(window\.location\.search\)\.get\("adaptado"\) === "1";/
+    );
+    // Se lee al cargar el modulo, no al montar: la app limpia la direccion al arrancar.
+    assert.match(screen, /const \[soloAdaptado, setSoloAdaptado\] = useState\(ENTRADA_POR_ADAPTADO\);/);
+    assert.doesNotMatch(screen, /const \[soloAdaptado, setSoloAdaptado\] = useState\(false\);/);
+  });
+
+  it("el que da las clases va al alta, y se le dice que NO hacemos", () => {
+    assert.match(inclusion, /googleEntryHref\("player", "\/app\?start=professors&tab=professors", configured\)/);
+    assert.match(inclusion, /Publicar es gratis y no cobramos comisión por clase\./);
+    assert.match(inclusion, /no certificamos títulos/);
   });
 });

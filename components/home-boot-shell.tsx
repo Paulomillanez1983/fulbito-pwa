@@ -1,4 +1,7 @@
+import { Accessibility } from "lucide-react";
+
 import { InstallAppButton } from "@/components/install-app-button";
+import { LandingInclusion } from "@/components/landing-inclusion";
 import { ModeCardGrid } from "@/components/mode-card-grid";
 import { googleEntryHref } from "@/lib/auth-entry";
 
@@ -52,6 +55,14 @@ export function HomeBootShell({ configured }: HomeBootShellProps) {
             Tu liga por <em>fechas</em>
           </h1>
           <p>Fixture, tabla de posiciones, plantel y canchas · experiencia de torneo profesional para futbol amateur.</p>
+          {/* EL FUTBOL ADAPTADO SE NOMBRA EN LA PORTADA, NO SOLO ADENTRO.
+              Quien lo necesita —una familia, un jugador— tiene que enterarse de que existe antes de
+              entrar, y no hay forma de enterarse si no esta escrito. Va como enlace a la seccion
+              que lo cuenta, que es donde estan los datos y los dos botones. */}
+          <a className="hero-inclusion-link" href="#futbol-adaptado">
+            <Accessibility size={15} />
+            También hay fútbol adaptado
+          </a>
           <ModeCardGrid
             entries={[
               { href: googleEntryHref("captain", "/app?start=friendly#friendly", configured), key: "friendly" },
@@ -70,6 +81,10 @@ export function HomeBootShell({ configured }: HomeBootShellProps) {
               telefono todavia no la tiene; si ya esta instalada, no aparece nada. */}
           <InstallAppButton variant="hero" />
         </section>
+        {/* Va FUERA del panel del hero, como hermana: ese panel tiene `overflow: hidden` y todo lo
+            que crezca adentro se recorta. Y va en la misma grilla de `game-screen`, asi hereda el
+            ancho y la separacion que ya tienen los bloques de la portada. */}
+        <LandingInclusion configured={configured} />
       </main>
       <nav className="game-tabbar" aria-label="Navegacion principal">
         <a className="is-active" href="/">

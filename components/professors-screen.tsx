@@ -665,6 +665,21 @@ const AVISO_PARA_PROFES =
   typeof window !== "undefined" &&
   new URLSearchParams(window.location.search).get("promo") === "profes";
 
+/**
+ * Si el enlace que abrieron pide SOLO futbol adaptado ("adaptado=1").
+ *
+ * Es la otra punta del mismo camino: la portada tiene un boton que dice "Buscar quien lo da" y
+ * manda aca con el filtro ya prendido. El que llega desde ahi viene a eso y nada mas —una familia
+ * que necesita futbol para alguien que no ve— y no tiene por que saber que existe un interruptor
+ * que hay que ir a prender; ese paso, justamente, es donde se pierde.
+ *
+ * Se lee AL CARGAR EL MODULO por lo mismo que `AVISO_PARA_PROFES`: la app limpia la direccion al
+ * arrancar, asi que para cuando el componente se monta ya no hay nada que leer.
+ */
+const ENTRADA_POR_ADAPTADO =
+  typeof window !== "undefined" &&
+  new URLSearchParams(window.location.search).get("adaptado") === "1";
+
 export function ProfessorsScreen({ userId = null }: { userId?: string | null }) {
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const [professors, setProfessors] = useState<PublicProfessor[]>([]);
@@ -679,10 +694,13 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
    * Buscar SOLO quien da futbol adaptado.
    *
    * Es el otro lado de la marca: si se puede declarar en la ficha, tiene que poder buscarse.
-   * Quien necesita futbol para una persona ciega no puede recorrer el directorio entero
-   * leyendo barrio por barrio.
-   */
-  const [soloAdaptado, setSoloAdaptado] = useState(false);
+    * Quien necesita futbol para una persona ciega no puede recorrer el directorio entero
+    * leyendo barrio por barrio.
+    *
+    * ARRANCA PRENDIDO SI EL ENLACE LO PIDE (`adaptado=1`, que es a donde manda el boton de la
+    * portada). Ese es el unico caso: entrar a Profes por el menu no prende ningun filtro.
+    */
+  const [soloAdaptado, setSoloAdaptado] = useState(ENTRADA_POR_ADAPTADO);
   // Hasta donde buscar, en kilometros, y como ordenar el resultado. Arranca en el radio de la
   // lista (15): es el que corresponde a "los que tengo a mano", y los chips dejan ampliarlo.
   const [radioKm, setRadioKm] = useState(RADIO_LISTA_KM);
