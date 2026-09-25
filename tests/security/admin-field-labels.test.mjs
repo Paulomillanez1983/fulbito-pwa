@@ -31,6 +31,7 @@ function camposDe(region) {
 const panel = read("components/admin-payments-panel.tsx");
 const formularioDeAnuncio = tramo(panel, "function AdminAdFields(", "export function AdminAdCampaignPanel(");
 const formularioDelVivo = tramo(panel, 'className="admin-live-metrics-form"', "</form>");
+const filaDeCupos = tramo(panel, '<div className="admin-live-permission-list">', "</section>");
 
 describe("cada campo del panel con su nombre", () => {
   it("la etiqueta es un label de verdad, con el nombre adentro", () => {
@@ -86,6 +87,25 @@ describe("cada campo del panel con su nombre", () => {
     const controles = (formularioDelVivo.match(/<(input|select|textarea)\b/g) || []).length;
     assert.equal(campos, 5, "el vivo tiene cinco campos con nombre");
     assert.equal(controles, campos, "quedo un control del vivo sin nombre");
+  });
+
+  it("cada renglon de cupos del vivo nombra sus tres campos", () => {
+    // Los dos numeros se nombraban solo con `aria-label`, que el lector de pantalla lee pero la
+    // persona no ve: en el renglon quedaban dos cifras sin decir de que son. El estado no tenia
+    // nombre de ninguna clase.
+    const campos = camposDe(filaDeCupos);
+    assert.equal(campos.length, 3, "los tres campos del renglon tienen que pasar por Campo");
+    for (const campo of campos) assert.match(campo, /etiqueta="[^"]{2,}"/);
+    assert.match(filaDeCupos, /etiqueta="Por dia"/);
+    assert.match(filaDeCupos, /etiqueta="Por semana"/);
+    assert.match(filaDeCupos, /etiqueta="Estado"/);
+
+    const controles = (filaDeCupos.match(/<(input|select)\b/g) || []).length;
+    assert.equal(controles, campos.length, "quedo un control del renglon sin nombre");
+    // El nombre escondido en un atributo era justamente el problema: no puede volver. Se exige
+    // el `=` para que el comentario que explica el cambio pueda nombrar el atributo que se saco
+    // sin que la propia explicacion haga fallar la prueba.
+    assert.doesNotMatch(filaDeCupos, /aria-label\s*=/);
   });
 
   it("el texto de ejemplo acompana al nombre en vez de repetirlo", () => {

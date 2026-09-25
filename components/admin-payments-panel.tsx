@@ -1655,13 +1655,22 @@ function AdminLivePanel({
                   <strong>{tournament?.name ?? "Torneo"}</strong>
                   <span>{owner?.display_name ?? "Usuario"} / external {permission.can_use_external_link ? "si" : "no"} / oficial {permission.can_use_official_auto ? "si" : "no"}</span>
                 </div>
-                <input defaultValue={permission.max_streams_per_day} inputMode="numeric" name="maxStreamsPerDay" aria-label="Maximo por dia" />
-                <input defaultValue={permission.max_streams_per_week} inputMode="numeric" name="maxStreamsPerWeek" aria-label="Maximo por semana" />
-                <select defaultValue={permission.status} name="status">
-                  <option value="active">Activo</option>
-                  <option value="suspended">Suspendido</option>
-                  <option value="expired">Vencido</option>
-                </select>
+                {/* Los dos numeros se nombraban solo con `aria-label`, que un lector de pantalla
+                    lee pero la persona no ve: en el renglon quedaban dos cifras sin decir de que
+                    son. El estado no tenia nombre de ninguna clase. Ahora los tres lo dicen. */}
+                <Campo etiqueta="Por dia">
+                  <input defaultValue={permission.max_streams_per_day} inputMode="numeric" name="maxStreamsPerDay" />
+                </Campo>
+                <Campo etiqueta="Por semana">
+                  <input defaultValue={permission.max_streams_per_week} inputMode="numeric" name="maxStreamsPerWeek" />
+                </Campo>
+                <Campo etiqueta="Estado">
+                  <select defaultValue={permission.status} name="status">
+                    <option value="active">Activo</option>
+                    <option value="suspended">Suspendido</option>
+                    <option value="expired">Vencido</option>
+                  </select>
+                </Campo>
                 <button disabled={busyId === `permission-${permission.id}`} type="submit">
                   {busyId === `permission-${permission.id}` ? <LoaderCircle className="button-spinner" size={15} /> : null}
                   Guardar
