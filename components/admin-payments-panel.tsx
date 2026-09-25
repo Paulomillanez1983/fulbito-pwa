@@ -2208,11 +2208,6 @@ export function AdminPaymentsPanel({
           <a href="#pagos">Revisar pagos</a>
           <a href="#soporte">Soporte</a>
           <a href="#resultados">Validar resultados</a>
-          <a href="/admin/torneos">Panel torneos</a>
-          <a href="/admin/precios">Panel precios</a>
-          <a href="/admin/publicidad">Panel publicidad</a>
-          <a href="/admin/canchas">Panel canchas</a>
-          <a href="/admin/tiendas">Panel tiendas</a>
         </div>
       </section>
 
@@ -2233,18 +2228,14 @@ export function AdminPaymentsPanel({
 
       <AdminSectionNav
         items={[
+          // Solo anclas de esta pagina, con sus contadores. Los enlaces a otras secciones
+          // viven en la barra del panel: un destino, un lugar.
           { href: "#monitor-pagos", label: "Monitor", meta: "Pagos y MP", Icon: ShieldCheck },
           { href: "#pagos", label: "Pagos", meta: `${filterCounts.pending_review} pendientes`, Icon: Clock3 },
           { href: "#soporte", label: "Soporte", meta: `${initialSupportTickets.filter((item) => item.status === "open").length} abiertos`, Icon: LifeBuoy },
           { href: "#legales", label: "Legales", meta: `${legalAcceptances.length} aceptaciones`, Icon: ShieldCheck },
           { href: "#resultados", label: "Resultados", meta: `${matchResults.filter((item) => item.status === "pending").length} por validar`, Icon: Flag },
-          { href: "/admin/torneos", label: "Torneos", meta: `${tournaments.length} copas`, Icon: Trophy },
           { href: "#live", label: "Fulbito Live", meta: `${liveEvents.filter((event) => event.lifecycle_status === "live" || event.lifecycle_status === "testing").length} activos`, Icon: RadioTower },
-          { href: "/admin/publicidad", label: "Publicidad", meta: `${adCampaigns.filter((item) => item.status === "active").length} activas`, Icon: Megaphone },
-          { href: "/admin/canchas", label: "Canchas", meta: "Mapa y Pro", Icon: MapPin },
-          { href: "/admin/profesores", label: "Profesores", meta: "Alta y Pro", Icon: GraduationCap },
-          { href: "/admin/emails", label: "Emails", meta: "Mensajes y promos", Icon: Mail },
-          { href: "/admin/precios", label: "Precios", meta: "Promos y renovacion", Icon: ShieldCheck },
           { href: "#clubes", label: "Clubes", meta: `${teamAudit.length} equipos`, Icon: Users }
         ]}
       />
