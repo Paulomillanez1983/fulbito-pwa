@@ -11,11 +11,13 @@ import {
   fulbitoEmailFromName,
   isSendableEmail,
   readableSmtpError,
-  resolveEmailDeliveryConfig
+  resolveEmailDeliveryConfig,
+  smtpProviderFromConfig,
+  type EmailDeliveryConfig
 } from "@/lib/email-delivery";
 
 /**
- * Envio de los emails del admin por SMTP de Gmail.
+ * Envio de los emails del admin por SMTP (Gmail o un proveedor del dominio).
  *
  * Vive en el servidor y no en el navegador por dos razones de seguridad:
  * 1. La contraseña de aplicacion de Gmail es un secreto: si estuviera en el
@@ -27,17 +29,17 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const SMTP_HOST = "smtp.gmail.com";
-const SMTP_PORT = 465;
+// El servidor y el puerto salen de la configuracion resuelta, no de aca:
+// puede ser el Gmail historico o un proveedor transaccional del dominio.
 
 type SendOutcome = { id: string; email: string; status: "sent" | "failed"; error?: string };
 
-function buildTransport(config: { user: string; password: string }) {
+function buildTransport(config: EmailDeliveryConfig) {
   return nodemailer.createTransport({
-    host: SMTP_HOST,
-    port: SMTP_PORT,
-    secure: true,
-    auth: { user: config.user, pass: config.password },
+    host: config.host,
+    port: config.port,
+    secure: config.secure,
+    auth: { user: config.login, pass: config.password },
     connectionTimeout: 15000,
     greetingTimeout: 15000,
     socketTimeout: 25000
@@ -63,7 +65,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error:
-          "Falta la contraseña de aplicacion de Gmail. En Vercel, en Settings > Environment Variables, agrega GMAIL_USER (fulbitoarena@gmail.com) y GMAIL_APP_PASSWORD, y volve a desplegar.",
+          "Falta la credencial de correo en el servidor. En Vercel, en Settings > Environment Variables, carga GMAIL_USER y GMAIL_APP_PASSWORD, o bien SMTP_HOST + SMTP_USER + SMTP_PASS + EMAIL_FROM_ADDRESS si usas un proveedor, y volve a desplegar.",
         missing: emailDeliveryDiagnostic(process.env).missing
       },
       { status: 503 }
@@ -97,7 +99,7 @@ export async function POST(request: NextRequest) {
         )
       });
     } catch (sendError) {
-      return NextResponse.json({ error: readableSmtpError(sendError) }, { status: 400 });
+      return NextResponse.json({ error: readableSmtpError(sendError, smtpProviderFromConfig(config)) }, { status: 400 });
     } finally {
       transport.close();
     }
@@ -135,7 +137,7 @@ export async function POST(request: NextRequest) {
     await transport.verify();
   } catch (verifyError) {
     transport.close();
-    return NextResponse.json({ error: readableSmtpError(verifyError), missing: [] }, { status: 400 });
+    return NextResponse.json({ error: readableSmtpError(verifyError, smtpProviderFromConfig(config)), missing: [] }, { status: 400 });
   }
 
   const outcomes: SendOutcome[] = [];
@@ -152,7 +154,7 @@ export async function POST(request: NextRequest) {
       });
       outcomes.push({ id: message.id, email, status: "sent" });
     } catch (sendError) {
-      outcomes.push({ id: message.id, email, status: "failed", error: readableSmtpError(sendError) });
+      outcomes.push({ id: message.id, email, status: "failed", error: readableSmtpError(sendError, smtpProviderFromConfig(config)) });
     }
   }
   transport.close();
