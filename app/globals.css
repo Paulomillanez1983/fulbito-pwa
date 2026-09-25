@@ -17003,6 +17003,11 @@ body::after,
 }
 
 .admin-topbar a {
+  /* Estos enlaces llevan de una pagina del panel a otra y median 19 px de alto: son de los
+     controles mas chicos que quedaban. Ver `--toque`. */
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--toque);
   color: #fff8e8;
   font-weight: 1000;
   text-decoration: none;
@@ -39092,6 +39097,8 @@ button.hero-mode-card:active {
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  /* Medido en el telefono: 37 px. Ver `--toque`. */
+  min-height: var(--toque);
   padding: 10px 14px;
   border: 1px solid transparent;
   border-radius: var(--radius);
