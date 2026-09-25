@@ -17807,6 +17807,49 @@ body::after,
   color: var(--ink);
 }
 
+/*
+ * El campo y su nombre.
+ *
+ * El nombre va arriba, en su propia linea, y no se borra nunca: ademas de verse, es lo que le da
+ * el nombre accesible al control. Envolver el control en la etiqueta no cambia el lugar que
+ * ocupa dentro de la grilla del formulario, porque la etiqueta pasa a ocupar el mismo lugar que
+ * ocupaba el control: un campo, un hijo.
+ */
+.admin-field {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  min-width: 0;
+}
+
+.admin-field > input,
+.admin-field > select {
+  width: 100%;
+}
+
+.admin-field__nombre {
+  color: rgba(199, 216, 232, .78);
+  font-size: .63rem;
+  font-weight: 900;
+  letter-spacing: .11em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+/*
+ * La fila de metricas del vivo tiene seis columnas: cinco campos y el boton. Con el nombre
+ * arriba cada campo crece hacia arriba, asi que el boton se apoya abajo para quedar a la altura
+ * de los controles y no estirado a lo alto de la fila.
+ */
+.admin-live-metrics-form {
+  align-items: end;
+}
+
+.admin-live-metrics-form .admin-field__nombre {
+  font-size: .58rem;
+  letter-spacing: .06em;
+}
+
 .admin-ad-logo-field {
   display: inline-flex;
   align-items: center;

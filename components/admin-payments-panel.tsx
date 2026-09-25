@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent, CSSProperties, FormEvent } from "react";
 import { Ban, CheckCircle2, Clock3, ExternalLink, Flag, GraduationCap, LifeBuoy, LoaderCircle, Mail, MapPin, Megaphone, MessageCircle, RadioTower, Search, ShieldCheck, Trophy, Users, Send, Upload, Video, XCircle } from "lucide-react";
 import { AdminDailyBoard } from "@/components/admin-daily-board";
+import { Campo } from "@/components/admin-field";
 import { AdminRealtimeNotifications } from "@/components/admin-realtime-notifications";
 import { AdminListControls, matchesAdminQuery, useAdminPager } from "@/components/admin-list-controls";
 import { FrameHiddenInputs, ImageFrameTuner, defaultImageFrame, framePreviewStyle } from "@/components/image-frame-controls";
@@ -756,59 +757,98 @@ function AdminAdLogoFrameField({ currentUrl }: { currentUrl?: string | null }) {
 function AdminAdFields({ campaign, defaultScope = "national" }: { campaign?: AdCampaign; defaultScope?: AdCampaignScope }) {
   return (
     <div className="admin-ad-form__grid">
-      <input defaultValue={campaign?.advertiser_name ?? ""} name="advertiserName" placeholder="Nombre del comercio" />
-      <input defaultValue={campaign?.headline ?? ""} name="headline" placeholder="Texto principal del sponsor" />
-      <input defaultValue={campaign?.body ?? ""} name="body" placeholder="Subtexto corto: promo, barrio o rubro" />
-      <input defaultValue={campaign?.target_url ?? ""} name="targetUrl" placeholder="Link web / Instagram / WhatsApp" />
-      <select name="placement" defaultValue={campaign?.placement ?? "both"}>
-        <option value="both">LED + pantalla completa</option>
-        <option value="arena_led">Solo LED</option>
-        <option value="sponsor_splash">Solo Sponsor Splash</option>
-        <option value="store_spotlight">Tiendas (destacado en la vitrina)</option>
-      </select>
-      <select name="scope" defaultValue={campaign?.scope ?? defaultScope}>
-        <option value="local">Local 50 km</option>
-        <option value="national">Nacional / tienda online</option>
-      </select>
-      <select name="status" defaultValue={campaign?.status ?? "active"}>
-        <option value="active">Activa</option>
-        <option value="pending">Pendiente</option>
-        <option value="paused">Pausada</option>
-        <option value="rejected">Rechazada</option>
-        <option value="expired">Vencida</option>
-      </select>
-      <input defaultValue={campaign?.latitude ?? ""} name="latitude" placeholder="Latitud local" />
-      <input defaultValue={campaign?.longitude ?? ""} name="longitude" placeholder="Longitud local" />
-      <input defaultValue={campaign?.radius_km ?? 50} inputMode="numeric" name="radiusKm" placeholder="Radio km" />
-      <input defaultValue={campaign?.splash_frequency_hours ?? 12} inputMode="numeric" name="splashFrequencyHours" placeholder="Frecuencia horas (0 cada apertura)" />
-      <input defaultValue={campaign?.splash_close_after_seconds ?? 5} inputMode="numeric" name="splashCloseAfterSeconds" placeholder="Cerrar despues de seg." />
-      <input defaultValue={campaign?.splash_cta_label ?? "Ver sponsor"} name="splashCtaLabel" placeholder="Texto del boton" />
+      {/* Cada campo con su nombre visible. Antes el unico indicio era el texto de ejemplo, que
+          desaparece al escribir y que un lector de pantalla no puede usar como nombre: la
+          auditoria del panel en el telefono conto 18 controles asi en este formulario. */}
+      <Campo etiqueta="Nombre del comercio">
+        <input defaultValue={campaign?.advertiser_name ?? ""} name="advertiserName" placeholder="Como figura en el sponsor" />
+      </Campo>
+      <Campo etiqueta="Texto principal">
+        <input defaultValue={campaign?.headline ?? ""} name="headline" placeholder="Ej: 2x1 en la previa" />
+      </Campo>
+      <Campo etiqueta="Subtexto">
+        <input defaultValue={campaign?.body ?? ""} name="body" placeholder="Promo, barrio o rubro" />
+      </Campo>
+      <Campo etiqueta="Link">
+        <input defaultValue={campaign?.target_url ?? ""} name="targetUrl" placeholder="Web, Instagram o WhatsApp" />
+      </Campo>
+      <Campo etiqueta="Donde aparece">
+        <select name="placement" defaultValue={campaign?.placement ?? "both"}>
+          <option value="both">LED + pantalla completa</option>
+          <option value="arena_led">Solo LED</option>
+          <option value="sponsor_splash">Solo Sponsor Splash</option>
+          <option value="store_spotlight">Tiendas (destacado en la vitrina)</option>
+        </select>
+      </Campo>
+      <Campo etiqueta="Alcance">
+        <select name="scope" defaultValue={campaign?.scope ?? defaultScope}>
+          <option value="local">Local 50 km</option>
+          <option value="national">Nacional / tienda online</option>
+        </select>
+      </Campo>
+      <Campo etiqueta="Estado">
+        <select name="status" defaultValue={campaign?.status ?? "active"}>
+          <option value="active">Activa</option>
+          <option value="pending">Pendiente</option>
+          <option value="paused">Pausada</option>
+          <option value="rejected">Rechazada</option>
+          <option value="expired">Vencida</option>
+        </select>
+      </Campo>
+      <Campo etiqueta="Latitud del local">
+        <input defaultValue={campaign?.latitude ?? ""} name="latitude" placeholder="Ej: -34.6037" />
+      </Campo>
+      <Campo etiqueta="Longitud del local">
+        <input defaultValue={campaign?.longitude ?? ""} name="longitude" placeholder="Ej: -58.3816" />
+      </Campo>
+      <Campo etiqueta="Radio en km">
+        <input defaultValue={campaign?.radius_km ?? 50} inputMode="numeric" name="radiusKm" placeholder="50" />
+      </Campo>
+      <Campo etiqueta="Frecuencia en horas (0 = en cada apertura)">
+        <input defaultValue={campaign?.splash_frequency_hours ?? 12} inputMode="numeric" name="splashFrequencyHours" placeholder="12" />
+      </Campo>
+      <Campo etiqueta="Cerrar solo, en segundos">
+        <input defaultValue={campaign?.splash_close_after_seconds ?? 5} inputMode="numeric" name="splashCloseAfterSeconds" placeholder="5" />
+      </Campo>
+      <Campo etiqueta="Texto del boton">
+        <input defaultValue={campaign?.splash_cta_label ?? "Ver sponsor"} name="splashCtaLabel" placeholder="Ver sponsor" />
+      </Campo>
       <label className="admin-ad-range-field">
         <span>Tamano logo/arte tarjeta</span>
         <input defaultValue={campaign?.splash_creative_scale ?? 1} max="1.55" min="0.55" name="splashCreativeScale" step="0.05" type="range" />
       </label>
-      <select name="splashCreativeAnimation" defaultValue={campaign?.splash_creative_animation ?? "stadium_bounce"}>
-        <option value="stadium_bounce">Animacion estadio</option>
-        <option value="soft_zoom">Zoom suave</option>
-        <option value="pulse_glow">Pulso brillante</option>
-        <option value="slide_pan">Paneo lateral</option>
-        <option value="none">Sin animacion</option>
-      </select>
-      <select name="splashSoundVariant" defaultValue={campaign?.splash_sound_variant ?? "stadium_whistle"}>
-        {sponsorSoundOptions.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label} - {option.description}
-          </option>
-        ))}
-      </select>
-      <input defaultValue={campaign?.sort_order ?? 100} inputMode="numeric" name="sortOrder" placeholder="Orden" />
+      <Campo etiqueta="Animacion">
+        <select name="splashCreativeAnimation" defaultValue={campaign?.splash_creative_animation ?? "stadium_bounce"}>
+          <option value="stadium_bounce">Animacion estadio</option>
+          <option value="soft_zoom">Zoom suave</option>
+          <option value="pulse_glow">Pulso brillante</option>
+          <option value="slide_pan">Paneo lateral</option>
+          <option value="none">Sin animacion</option>
+        </select>
+      </Campo>
+      <Campo etiqueta="Sonido">
+        <select name="splashSoundVariant" defaultValue={campaign?.splash_sound_variant ?? "stadium_whistle"}>
+          {sponsorSoundOptions.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label} - {option.description}
+            </option>
+          ))}
+        </select>
+      </Campo>
+      <Campo etiqueta="Orden en la rotacion">
+        <input defaultValue={campaign?.sort_order ?? 100} inputMode="numeric" name="sortOrder" placeholder="100" />
+      </Campo>
       <label className="admin-ad-check-field">
         <input defaultChecked={campaign?.splash_enabled ?? true} name="splashEnabled" type="checkbox" />
         <span>Mostrar en pantalla completa</span>
       </label>
       <AdminAdLogoFrameField currentUrl={campaign?.logo_url} />
-      <input defaultValue={localDateTime(campaign?.starts_at)} name="startsAt" type="datetime-local" />
-      <input defaultValue={localDateTime(campaign?.ends_at)} name="endsAt" type="datetime-local" />
+      <Campo etiqueta="Empieza">
+        <input defaultValue={localDateTime(campaign?.starts_at)} name="startsAt" type="datetime-local" />
+      </Campo>
+      <Campo etiqueta="Termina">
+        <input defaultValue={localDateTime(campaign?.ends_at)} name="endsAt" type="datetime-local" />
+      </Campo>
     </div>
   );
 }
@@ -1568,11 +1608,24 @@ function AdminLivePanel({
                   <button disabled={Boolean(busyId)} onClick={() => setEventStatus(event, "cancelled")} type="button">Revocar</button>
                 </div>
                 <form className="admin-live-metrics-form" onSubmit={(formEvent) => updateEventMetrics(formEvent, event)}>
-                  <input defaultValue={event.sponsor_name ?? ""} name="sponsorName" placeholder="Sponsor" />
-                  <input defaultValue={event.sponsor_url ?? ""} name="sponsorUrl" placeholder="URL sponsor" />
-                  <input defaultValue={event.manual_view_count} inputMode="numeric" name="manualViewCount" placeholder="Views" />
-                  <input defaultValue={event.manual_peak_viewers} inputMode="numeric" name="manualPeakViewers" placeholder="Pico" />
-                  <input defaultValue={event.manual_notes ?? ""} name="manualNotes" placeholder="Notas" />
+                  {/* Los dos numeros que se cargaban a mano -vistas y pico- se indicaban solo con
+                      las palabras "Views" y "Pico" en gris, que desaparecen al escribir. Ahora
+                      cada uno tiene su nombre arriba. */}
+                  <Campo etiqueta="Sponsor">
+                    <input defaultValue={event.sponsor_name ?? ""} name="sponsorName" placeholder="Nombre que se muestra" />
+                  </Campo>
+                  <Campo etiqueta="Link del sponsor">
+                    <input defaultValue={event.sponsor_url ?? ""} name="sponsorUrl" placeholder="https://..." />
+                  </Campo>
+                  <Campo etiqueta="Vistas (manual)">
+                    <input defaultValue={event.manual_view_count} inputMode="numeric" name="manualViewCount" placeholder="Ej: 1200" />
+                  </Campo>
+                  <Campo etiqueta="Pico de espectadores">
+                    <input defaultValue={event.manual_peak_viewers} inputMode="numeric" name="manualPeakViewers" placeholder="Ej: 85" />
+                  </Campo>
+                  <Campo etiqueta="Notas">
+                    <input defaultValue={event.manual_notes ?? ""} name="manualNotes" placeholder="Algo para recordar" />
+                  </Campo>
                   <button disabled={busyId === `metrics-${event.id}`} type="submit">
                     {busyId === `metrics-${event.id}` ? <LoaderCircle className="button-spinner" size={15} /> : null}
                     Guardar metricas
