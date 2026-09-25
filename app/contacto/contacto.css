@@ -1,0 +1,151 @@
+/*
+ * ESCRIBINOS: ESTILOS PROPIOS
+ *
+ * POR QUE EXISTE ESTE ARCHIVO
+ *
+ * La pagina se veia rota: los campos se pisaban y el boton flotaba. La causa era simple y
+ * tonta: esta pantalla vive en `/contacto`, y la hoja de estilos de la app (`globals.css`)
+ * solo se cargaba en las secciones `/app` y `/admin`. El layout de esta carpeta la trae
+ * (ver `app/contacto/layout.tsx`), y lo que es especifico de esta pantalla vive aca.
+ *
+ * Es la UNICA pantalla publica para alguien que todavia no es usuario: si se ve rota, la
+ * primera impresion de Fulbito es que esta roto.
+ */
+
+.contact-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px 40px;
+}
+
+.contact-card {
+  width: 100%;
+  max-width: 560px;
+  display: grid;
+  gap: 12px;
+  background: var(--panel, #0b1120);
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.14));
+  border-radius: var(--radius, 18px);
+  box-shadow: var(--shadow, 0 18px 40px rgba(0, 0, 0, 0.45));
+  padding: 22px 18px;
+}
+
+.contact-card > svg { color: var(--gold, #f1c75b); }
+
+.contact-card h1 {
+  margin: 0;
+  font-size: 1.6rem;
+  line-height: 1.15;
+}
+
+.contact-card > p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  opacity: 0.82;
+}
+
+/* Lo que la persona gana, antes del formulario: nadie completa un formulario
+   sin saber que pasa despues. */
+.contact-trust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 4px;
+}
+
+.contact-trust span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.14));
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+.contact-form { display: grid; gap: 12px; }
+
+.contact-field { display: grid; gap: 6px; }
+
+.contact-field span {
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.contact-input,
+.contact-select,
+.contact-textarea {
+  width: 100%;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.16));
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  padding: 12px 12px;
+  font: inherit;
+  font-size: 0.92rem;
+}
+
+.contact-textarea { min-height: 132px; resize: vertical; }
+
+.contact-input:focus,
+.contact-select:focus,
+.contact-textarea:focus {
+  outline: none;
+  border-color: var(--gold, #f1c75b);
+  box-shadow: 0 0 0 3px rgba(241, 199, 91, 0.15);
+}
+
+.contact-select { appearance: none; }
+
+.contact-error {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #ff6475;
+}
+
+.contact-note {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  opacity: 0.65;
+}
+
+.contact-success {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 14px;
+  border: 1px solid rgba(66, 230, 140, 0.45);
+  border-radius: 12px;
+  font-size: 0.9rem;
+}
+
+.contact-success > svg { color: #42e68c; }
+
+/*
+ * LA TRAMPA: escondida de las personas, visible para los robots.
+ *
+ * No se usa `display: none` a proposito: los robots mas simples saltean lo que no se
+ * muestra. Se la saca de la pantalla y se la deja con tamaño, que es lo que un robot
+ * completo igual y una persona no ve nunca.
+ */
+.contact-honeypot {
+  position: absolute;
+  left: -9999px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+@media (min-width: 720px) {
+  .contact-card { padding: 28px 26px; }
+  .contact-card h1 { font-size: 1.9rem; }
+}

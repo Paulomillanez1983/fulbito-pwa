@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, MessageCircle } from "lucide-react";
+import { ArrowLeft, Clock, Lock, MessageCircle } from "lucide-react";
 
 import { ContactForm } from "@/components/contact-form";
 
@@ -15,6 +15,18 @@ import { ContactForm } from "@/components/contact-form";
  * publica y que la gente la encuentre es el punto. Lo que no se publica es la casilla
  * de administracion: el formulario es el canal, y una direccion de correo escrita en
  * una pagina indexada junta spam para siempre.
+ *
+ * COMO ESTA ARMADA (y por que)
+ *
+ *   - Un solo objetivo: mandar la consulta. Todo lo demas (el logo, la explicacion, las
+ *     senales) esta para que eso pase.
+ *   - El titular dice que GANA la persona, y la bajada nombra los cuatro casos reales
+ *     (cancha, club, escuela, torneo) para que cada uno se reconozca y sepa que este es
+ *     su lugar.
+ *   - Tres senales antes del formulario, no despues: cuanto tarda, que no hace falta crear
+ *     cuenta y que los datos no se comparten. Nadie completa un formulario sin saber que
+ *     pasa despues.
+ *   - Un solo boton con verbo y consecuencia: "Mandar consulta".
  */
 
 export const dynamic = "force-dynamic";
@@ -39,6 +51,12 @@ export default function ContactPage() {
           Si tenes una cancha, un club, una escuela o un torneo, contanos y te ayudamos a sumarte. Si tuviste un
           problema con un pago o con tu cuenta, tambien.
         </p>
+
+        <div className="contact-trust">
+          <span><Clock size={13} /> Te contestamos por mail</span>
+          <span><Lock size={13} /> Sin crear cuenta</span>
+          <span><Lock size={13} /> Tus datos no se comparten</span>
+        </div>
 
         <ContactForm />
 
