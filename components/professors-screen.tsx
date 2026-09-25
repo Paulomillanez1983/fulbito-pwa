@@ -1312,7 +1312,19 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
       );
     }
     return dentroDelRadio;
-  }, [professors, disciplineFilter, query, origin, radioKm, orden]);
+    /*
+     * LAS DEPENDENCIAS SON TODAS LAS QUE EL CUERPO LEE, y faltaban dos.
+     *
+     * `kindFilter` y `soloAdaptado` estaban en el filtro de arriba pero no aca, asi que tocar la
+     * puerta "Escuela" o prender el interruptor del futbol adaptado cambiaba el estado, volvia a
+     * dibujar la pantalla y devolvia LA MISMA LISTA cacheada: el filtro parecia no hacer nada.
+     *
+     * SE MIDIO EN LA APP INSTALADA DEL TELEFONO: con el interruptor encendido (la clase `is-on`
+     * puesta y el cuadradito tildado) la lista seguia mostrando las tres fichas, incluidas las dos
+     * que no dan futbol adaptado. Un filtro que se enciende y no filtra es peor que no tenerlo,
+     * porque la persona cree que ya acoto y lee el resultado como si estuviera acotado.
+     */
+  }, [professors, kindFilter, soloAdaptado, disciplineFilter, query, origin, radioKm, orden]);
 
   /**
    * Los que estan a menos de 15 km, para la lista que va pegada al mapa.

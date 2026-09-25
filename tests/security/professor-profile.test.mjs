@@ -594,6 +594,20 @@ describe("directorio: la barra de filtros, en preguntas", () => {
     assert.doesNotMatch(screen, /\{km\} km<\/button>\s*\)\}\s*\{?\/\*[\s\S]{0,200}setOrden\(/);
   });
 
+  it("la puerta y el interruptor vuelven a filtrar la lista", () => {
+    // MEDIDO EN LA APP INSTALADA, no deducido: con el interruptor del futbol adaptado encendido
+    // —la clase `is-on` puesta y el cuadradito tildado— la lista seguia mostrando las tres fichas,
+    // incluidas las dos que no dan adaptado. El memo de resultados leia `kindFilter` y
+    // `soloAdaptado` pero no los tenia en las dependencias, asi que devolvia la lista cacheada:
+    // tocar una puerta o el interruptor no cambiaba nada. Un filtro que se enciende y no filtra es
+    // peor que no tenerlo, porque la persona cree que ya acoto.
+    assert.match(screen, /\}, \[professors, kindFilter, soloAdaptado, disciplineFilter, query, origin, radioKm, orden\]\);/);
+    // Y el cuerpo los usa de verdad: si alguno deja de leerse, esta prueba sobra pero la de arriba
+    // no protege nada.
+    assert.match(screen, /if \(kindFilter && normalizarTipo\(professor\.kind\) !== kindFilter\) return false;/);
+    assert.match(screen, /if \(soloAdaptado && !professor\.adaptado\) return false;/);
+  });
+
   it("el orden que se muestra es el orden que se cumple", () => {
     // LO QUE SE VIO EN EL TELEFONO, leyendo la pantalla instalada: el chip decia "Por cercania"
     // mientras la frase de arriba decia "los mas nuevos primero", y la lista estaba por fecha. Sin
