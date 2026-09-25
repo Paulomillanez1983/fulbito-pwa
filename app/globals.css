@@ -16821,6 +16821,20 @@ body::after,
   opacity: .62;
 }
 
+/*
+ * Acreditar a mano un pago cobrado y sin entregar.
+ *
+ * No puede verse igual que aprobar o rechazar: no es una decision sobre un comprobante, es
+ * reparar una entrega que fallo. Va en el color de lo que se arregla -el verde-, no en el de lo
+ * que se decide, y como es una accion poco frecuente no lleva relleno pleno: se encuentra cuando
+ * hace falta sin competir con los dos botones que se usan todo el dia.
+ */
+.admin-review-actions .admin-credit-button {
+  border-color: rgba(66, 230, 140, .42);
+  background: linear-gradient(135deg, rgba(66, 230, 140, .22), rgba(66, 230, 140, .06));
+  color: #d9ffe9;
+}
+
 .payment-inbox {
   display: grid;
   gap: 10px;

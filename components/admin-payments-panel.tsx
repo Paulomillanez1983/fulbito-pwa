@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent, CSSProperties, FormEvent } from "react";
-import { Ban, CheckCircle2, Clock3, ExternalLink, Flag, GraduationCap, LifeBuoy, LoaderCircle, Mail, MapPin, Megaphone, MessageCircle, RadioTower, Search, ShieldCheck, Trophy, Users, Send, Upload, Video, XCircle } from "lucide-react";
+import { Ban, CheckCircle2, Clock3, ExternalLink, Flag, GraduationCap, HandCoins, LifeBuoy, LoaderCircle, Mail, MapPin, Megaphone, MessageCircle, RadioTower, Search, ShieldCheck, Trophy, Users, Send, Upload, Video, XCircle } from "lucide-react";
 import { AdminDailyBoard } from "@/components/admin-daily-board";
 import { Campo } from "@/components/admin-field";
 import { AdminRealtimeNotifications } from "@/components/admin-realtime-notifications";
@@ -2159,6 +2159,35 @@ export function AdminPaymentsPanel({
     }
   }
 
+  /**
+   * Acreditar a mano un pago cobrado y sin entregar.
+   *
+   * Es la unica salida cuando Mercado Pago aprobo el cobro y la entrega del beneficio fallo: el
+   * pago ya figura aprobado, asi que aprobar no hace nada, y reconciliar no sirve porque no hay
+   * ningun estado nuevo que preguntar. La verificacion de que el cobro existe la hace la persona
+   * en el panel de Mercado Pago; aca solo se reintenta entregar y queda registrado quien lo hizo.
+   */
+  async function creditPayment(request: PaymentRequest) {
+    setNotice("");
+    setBusyId(request.id);
+    try {
+      const response = await fetch("/api/admin/payment-requests/credit", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ requestId: request.id, note: "" })
+      });
+      const result = (await response.json()) as { request?: PaymentRequest; message?: PaymentMessage; error?: string };
+      if (!response.ok || !result.request) throw new Error(result.error || "No se pudo acreditar el beneficio.");
+      replaceRequest(result.request);
+      if (result.message) addMessage(result.message);
+      setNotice("Beneficio acreditado y usuario notificado.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "No se pudo acreditar el beneficio.");
+    } finally {
+      setBusyId("");
+    }
+  }
+
   async function toggleBlockUser(request: PaymentRequest) {
     const isBlocked = blockedUserIds.has(request.requester_id);
     setNotice("");
@@ -2410,6 +2439,22 @@ export function AdminPaymentsPanel({
                   <CheckCircle2 size={17} />
                   Aprobar Pro
                 </button>
+                {/* El pago cobrado y sin entregar. El boton de aprobar queda apagado -el pago ya
+                    figura aprobado-, asi que hasta ahora no habia forma de reintentar la entrega
+                    desde el panel. Esta accion solo aparece en ese estado: si el beneficio esta
+                    entregado, no hay nada que reintentar. */}
+                {request.status === "approved" && request.provider_status === "approved_activation_pending" ? (
+                  <button
+                    className="admin-credit-button"
+                    disabled={busy}
+                    onClick={() => creditPayment(request)}
+                    type="button"
+                    title="Volve a entregar el beneficio de este pago. Verifica antes en Mercado Pago que el cobro exista."
+                  >
+                    {busy ? <LoaderCircle className="button-spinner" size={17} /> : <HandCoins size={17} />}
+                    Acreditar el beneficio
+                  </button>
+                ) : null}
                 <button disabled={busy || request.status === "rejected"} onClick={() => reviewRequest(request, "rejected", "Comprobante no validado. Envia uno nuevo o aclara el pago.")} type="button">
                   <XCircle size={17} />
                   Rechazar
