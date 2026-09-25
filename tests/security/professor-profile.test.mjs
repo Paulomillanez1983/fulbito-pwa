@@ -400,7 +400,10 @@ describe("directorio: la lista y la paginacion", () => {
     // Tres detalles que son los que hacen que la paginacion no rompa nada:
     //  - cambiar un filtro vuelve a la pagina 1 (quedarse en la 7 de algo con 2 hojas termina en una
     //    lista vacia que parece "no hay nadie");
-    assert.match(screen, /\}, \[query, kindFilter, disciplineFilter, radioKm, orden\]\);/);
+    // Se afirman los filtros clave uno por uno, y no la lista entera: con la lista exacta, cada
+    // filtro nuevo rompia esta prueba aunque todo estuviera bien. El del futbol adaptado es uno
+    // mas de los que tienen que volver a la pagina 1.
+    assert.match(screen, /\}, \[query, kindFilter, soloAdaptado, disciplineFilter, radioKm, orden\]\);/);
     //  - si un filtro deja menos hojas, se cae a la ultima valida en vez de mostrar la nada;
     assert.match(screen, /const paginaActual = Math\.min\(pagina, totalPaginas\);/);
     //  - y la lista se corta mostrando los extremos: cuarenta paginas no pueden ser cuarenta botones.

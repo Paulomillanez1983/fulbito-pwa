@@ -34,6 +34,14 @@ export type PublicProfessor = {
    * nacio. Con este dato se puede ofrecer "solamente profes" sin adivinar por el nombre.
    */
   kind?: string | null;
+  /**
+   * Si la ficha tambien ofrece futbol adaptado (personas ciegas B1/B2, o talla baja).
+   *
+   * Es una MARCA y no una categoria: quien lo da, en general tambien da futbol convencional, y
+   * como categoria lo obligaria a elegir una de las dos. Opcional, como `kind`: las consultas
+   * que no lo pidan siguen funcionando y el que no lo tenga se trata como que no.
+   */
+  adaptado?: boolean | null;
   disciplines: string[] | null;
   bio: string | null;
   phone: string | null;

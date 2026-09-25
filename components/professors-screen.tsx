@@ -19,11 +19,14 @@ import {
   RADIO_MAPA_KM,
   disciplineLabel,
   disciplineOptions,
+  adaptiveBadge,
+  adaptiveFilterLabel,
   adaptiveLabel,
   distanceLabel,
   professorInitials,
   professorKindBadge,
   professorKindLabels,
+  professorKindPlural,
   professorPhotoUrl,
   professorsByDistance,
   professorStatusLabels,
@@ -126,6 +129,10 @@ function ProfessorRow({ distance, professor }: { distance?: string | null; profe
         <strong>{professor.name}</strong>
         <small>
           {badge ? <em>{badge}</em> : null}
+          {/* El futbol adaptado, al lado de la categoria. Que este a la vista tiene un motivo
+              concreto: quien lo busca lo encuentra de un vistazo, y quien no, se entera de que
+              en Fulbito tambien hay lugar para eso. No es una bandera: es una marca mas. */}
+          {adaptiveBadge(professor.adaptado) ? <em className="professor-badge-adaptado">{adaptiveBadge(professor.adaptado)}</em> : null}
           <MapPin size={12} />{professor.neighborhood}
           {/* La distancia solo aparece si el que mira dio su ubicacion: sin eso no hay numero que
               mostrar, y un "a 0 km" o un dato inventado es peor que no decir nada. */}
@@ -192,6 +199,8 @@ function ProfessorMiniRow({ distance, professor }: { distance?: string | null; p
         <strong>{professor.name}</strong>
         <small>
           {badge ? <em>{badge}</em> : null}
+          {/* Lo mismo que en la fila grande: la marca del adaptado, a la vista. */}
+          {adaptiveBadge(professor.adaptado) ? <em className="professor-badge-adaptado">{adaptiveBadge(professor.adaptado)}</em> : null}
           <MapPin size={12} />{professor.neighborhood}
           {distance ? ` · ${distance}` : ""}
         </small>
@@ -652,6 +661,14 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
   // Que tipo de ficha se esta mirando. Vacio = todos. Es lo que habilita "solamente profes"
   // cuando en el directorio conviven profes, clubes y escuelitas.
   const [kindFilter, setKindFilter] = useState("");
+  /**
+   * Buscar SOLO quien da futbol adaptado.
+   *
+   * Es el otro lado de la marca: si se puede declarar en la ficha, tiene que poder buscarse.
+   * Quien necesita futbol para una persona ciega no puede recorrer el directorio entero
+   * leyendo barrio por barrio.
+   */
+  const [soloAdaptado, setSoloAdaptado] = useState(false);
   // Hasta donde buscar, en kilometros, y como ordenar el resultado. Arranca en el radio de la
   // lista (15): es el que corresponde a "los que tengo a mano", y los chips dejan ampliarlo.
   const [radioKm, setRadioKm] = useState(RADIO_LISTA_KM);
@@ -737,7 +754,7 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
   async function loadProfessors() {
     const { data: rows, error } = await supabase
       .from("professors")
-      .select("id,slug,name,neighborhood,kind,disciplines,bio,phone,instagram_url,photo_url,latitude,longitude,created_at")
+      .select("id,slug,name,neighborhood,kind,adaptado,disciplines,bio,phone,instagram_url,photo_url,latitude,longitude,created_at")
       .eq("status", "verified")
       .order("created_at", { ascending: false });
     if (error || !rows) return;
@@ -1103,6 +1120,9 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
       // Una ficha sin tipo se lee como profe: es lo que era el directorio antes de que existiera
       // el campo, y asi ninguna queda afuera de los filtros.
       if (kindFilter && (professor.kind ?? "profe").toLowerCase() !== kindFilter) return false;
+      // El filtro del adaptado va sobre la marca, no sobre la categoria: una institucion que
+      // da las dos cosas aparece en los dos lados.
+      if (soloAdaptado && !professor.adaptado) return false;
       if (!query.trim()) return true;
       const needle = query.trim().toLowerCase();
       return professor.name.toLowerCase().includes(needle) || professor.neighborhood.toLowerCase().includes(needle);
@@ -1169,7 +1189,7 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
      forma mas facil de terminar en una lista vacia creyendo que no hay nadie. */
   useEffect(() => {
     setPagina(1);
-  }, [query, kindFilter, disciplineFilter, radioKm, orden]);
+  }, [query, kindFilter, soloAdaptado, disciplineFilter, radioKm, orden]);
 
   function irAPagina(destino: number) {
     setPagina(destino);
@@ -1455,9 +1475,30 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
                 onClick={() => setKindFilter(kindFilter === kind ? "" : kind)}
                 type="button"
               >
-                {kind === "profe" ? "Solo profes" : kind === "escuela" ? "Escuelas" : kind === "club" ? "Clubes" : "Federaciones"}
+                {/* Las etiquetas salen de un solo lugar. Antes esta lista estaba escrita a mano
+                    y decia "Clubes": con "Institucion" en la base, el chip mostraba
+                    "Federaciones". */}
+                {kind === "profe" ? "Solo profes" : professorKindPlural[kind] ?? kind}
               </button>
             ))}
+          </div>
+        ) : null}
+
+        {/* EL FUTBOL ADAPTADO SE PUEDE BUSCAR SOLO.
+            Es el otro lado de la marca: si se puede declarar en la ficha, tiene que poder
+            buscarse. Quien necesita futbol para una persona ciega no puede recorrer el
+            directorio entero. Y el filtro aparece unicamente cuando hay alguna ficha que lo
+            ofrece: un filtro que no puede devolver nada no se muestra. */}
+        {professors.some((professor) => professor.adaptado) ? (
+          <div aria-label="Futbol adaptado" className="professor-chips" role="group">
+            <button
+              aria-pressed={soloAdaptado}
+              className={`professor-chip is-adaptado${soloAdaptado ? " is-on" : ""}`}
+              onClick={() => setSoloAdaptado((actual) => !actual)}
+              type="button"
+            >
+              {adaptiveFilterLabel}
+            </button>
           </div>
         ) : null}
 
