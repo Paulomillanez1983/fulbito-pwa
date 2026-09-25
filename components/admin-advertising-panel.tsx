@@ -242,6 +242,8 @@ export function AdminAdvertisingPanel({
         </header>
 
         <section className="admin-request-tabs admin-advertising-tabs" aria-label="Filtrar solicitudes de publicidad">
+          {/* `aria-pressed` dice cual esta elegido. Sin el, el filtro activo se distingue solo por
+              el color, y un lector de pantalla lee los cinco como si ninguno lo estuviera. */}
           {[
             ["pending_review", "Pendientes"],
             ["approved", "Aprobadas"],
@@ -249,7 +251,7 @@ export function AdminAdvertisingPanel({
             ["cancelled", "Canceladas"],
             ["all", "Todas"]
           ].map(([value, label]) => (
-            <button className={filter === value ? "is-active" : ""} key={value} onClick={() => setFilter(value as AdvertisingRequestFilter)} type="button">
+            <button aria-pressed={filter === value} className={filter === value ? "is-active" : ""} key={value} onClick={() => setFilter(value as AdvertisingRequestFilter)} type="button">
               <span>{label}</span>
               <strong>{filterCounts[value as AdvertisingRequestFilter]}</strong>
             </button>

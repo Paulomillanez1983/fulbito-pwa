@@ -51,7 +51,8 @@
 .admin-sections__item {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  /* El piso de las areas tactiles: ver el bloque al final de este archivo. */
+  min-height: var(--toque);
   padding: 8px 13px;
   border: 1px solid rgba(241, 199, 91, .28);
   border-radius: 999px;
@@ -347,4 +348,47 @@
     justify-content: flex-start;
     border-radius: 10px;
   }
+}
+
+/*
+ * EL PISO DE 44 PX PARA TODO LO QUE SE TOCA
+ *
+ * MEDIDO EN EL TELEFONO, ANTES DE ESCRIBIR ESTO
+ *
+ * Con las áreas táctiles del panel medidas sobre la página real: los campos de los formularios
+ * quedaban en 36 px de alto, las etiquetas de búsqueda en 38, los chips de la barra de secciones
+ * en 36 y el enlace de la marca en 40. Ninguno llegaba a 44.
+ *
+ * POR QUE 44 Y NO 24
+ *
+ * El mínimo que exige el estándar es 24 px, y con 24 el panel pasaría la prueba sin dejar de ser
+ * incómodo. Un dedo no es un puntero: en un panel que se usa de pie y con una mano, por debajo de
+ * 44 se toca el que está al lado. No es una meta de diseño, es un piso: lo de arriba de 44 lo
+ * decide cada pantalla.
+ *
+ * POR QUE EN UN SOLO LUGAR
+ *
+ * El alto venía definido en cada componente por su cuenta -40 en el formulario de publicidad, 36
+ * en los chips, 38 en las búsquedas-, así que arreglar uno dejaba los otros con el piso viejo. El
+ * valor se declara una sola vez, en `--toque`, y acá se aplica de una vez a todo lo que se toca.
+ *
+ * QUÉ QUEDA AFUERA, Y POR QUÉ
+ *
+ * Las casillas y los botones de opción: su cuadradito es chico a propósito y hacerlo de 44 px lo
+ * deformaría. Quien recibe el toque es la etiqueta que los envuelve, y esa sí tiene el piso. Los
+ * campos ocultos tampoco son áreas táctiles.
+ */
+
+.admin-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) {
+  min-height: var(--toque);
+}
+
+.admin-shell :is(
+  .admin-sections__item,
+  .admin-brand-link,
+  .admin-ad-range-field,
+  .admin-list-controls label,
+  .admin-search-field
+) {
+  min-height: var(--toque);
 }

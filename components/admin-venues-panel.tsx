@@ -335,7 +335,7 @@ export function AdminVenuesPanel({
             ["pro", "Pro", proVenues.length],
             ["pending", "Pendientes", pendingVenues.length]
           ].map(([value, label, count]) => (
-            <button className={filter === value ? "is-active" : ""} key={value} onClick={() => setFilter(value as VenueFilter)} type="button">
+            <button aria-pressed={filter === value} className={filter === value ? "is-active" : ""} key={value} onClick={() => setFilter(value as VenueFilter)} type="button">
               <span>{label}</span>
               <strong>{count}</strong>
             </button>

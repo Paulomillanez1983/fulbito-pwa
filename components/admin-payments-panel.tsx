@@ -1806,7 +1806,7 @@ function AdminSupportPanel({
           ["closed", "Cerrados"],
           ["all", "Todos"]
         ].map(([value, label]) => (
-          <button className={filter === value ? "is-active" : ""} key={value} onClick={() => setFilter(value as AdminSupportFilter)} type="button">
+            <button aria-pressed={filter === value} className={filter === value ? "is-active" : ""} key={value} onClick={() => setFilter(value as AdminSupportFilter)} type="button">
             <span>{label}</span>
             <strong>{counts[value as AdminSupportFilter]}</strong>
           </button>
@@ -2344,6 +2344,7 @@ export function AdminPaymentsPanel({
             ["all", "Todos"]
           ].map(([value, label]) => (
             <button
+              aria-pressed={filter === value}
               className={filter === value ? "is-active" : ""}
               key={value}
               onClick={() => setFilter(value as AdminRequestFilter)}
