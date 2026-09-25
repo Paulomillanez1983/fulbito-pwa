@@ -54,6 +54,11 @@ export type NotifiableMessage = {
   notification_type?: string | null;
   /** La via a la que pertenece el aviso. Ayuda cuando el tipo no dice nada. */
   category?: string | null;
+  /**
+   * Avisos que se reemplazan entre si en la bandeja: el partido que va cambiando de
+   * marcador es siempre el MISMO aviso, actualizado. Ver el bloque de la etiqueta mas abajo.
+   */
+  group_key?: string | null;
 };
 
 export type PushAction = {
@@ -206,10 +211,26 @@ export function buildPushPayload(
    * destinatario adelante, cada uno tiene su propia bandeja.
    */
   const scope = pushScope(message.user_id);
+  /**
+   * LA TARJETA QUE SE ACTUALIZA SOLA (el partido en vivo)
+   *
+   * Cuando el aviso trae `group_key`, la etiqueta se arma con eso SIEMPRE, sin mirar la
+   * prioridad. Eso es lo que hace que el marcador se REEMPLACE en el mismo lugar en vez de
+   * apilar una notificacion por cada gol, y que el resultado final tampoco quede como una
+   * tarjeta aparte: el sistema cambia el texto de la que ya estaba.
+   *
+   * El final sale con prioridad alta, y eso mantiene `renotify`: la tarjeta se reemplaza Y
+   * vuelve a avisar, que es lo que corresponde cuando termina el partido.
+   */
+  const grupoEstable = typeof message.group_key === "string" && message.group_key.trim()
+    ? message.group_key.trim()
+    : null;
   const tag = options?.tag
-    || (options?.group && scope && priority !== "high"
-      ? `${pushDefaultTag}-${scope}-${slugifyTagPart(options.group)}`
-      : `${pushDefaultTag}-${message.id}`);
+    || (grupoEstable && scope
+      ? `${pushDefaultTag}-${scope}-${slugifyTagPart(grupoEstable)}`
+      : options?.group && scope && priority !== "high"
+        ? `${pushDefaultTag}-${scope}-${slugifyTagPart(options.group)}`
+        : `${pushDefaultTag}-${message.id}`);
 
   return {
     title: (message.title || "").trim() || "Fulbito Arena",

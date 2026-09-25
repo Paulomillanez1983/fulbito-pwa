@@ -40,6 +40,8 @@ export type PushTarget = {
    */
   notification_type?: string | null;
   category?: string | null;
+  /** Avisos del mismo grupo se reemplazan entre si: la tarjeta del partido en vivo. */
+  group_key?: string | null;
 };
 
 /**
@@ -77,7 +79,8 @@ export async function deliverByPush(
       priority: target.priority ?? "normal",
       // Sin estos dos, el aviso sale con el icono de Fulbito aunque sea un pago.
       notification_type: target.notification_type ?? null,
-      category: target.category ?? null
+      category: target.category ?? null,
+      group_key: target.group_key ?? null
     },
     { group: target.group ?? null }
   );

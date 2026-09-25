@@ -232,6 +232,31 @@ describe("armado del aviso", () => {
     assert.ok(existsSync(join(root, "public", "assets", "notification-pelota.png")));
   });
 
+  it("la tarjeta del partido se actualiza sola: una sola, siempre con el ultimo marcador", () => {
+    // Lo pedido: el aviso del partido cambia gol a gol y termina con el resultado final. Se
+    // logra con la ETIQUETA: misma etiqueta = el sistema reemplaza la anterior en el mismo
+    // lugar en vez de apilar una notificacion por gol.
+    const carga = read("lib/push-notifications.ts");
+    assert.match(carga, /const grupoEstable/);
+    assert.match(carga, /grupoEstable && scope/);
+
+    // Y sale desde la TABLA, para que valga por cualquier camino: el panel del organizador,
+    // el arbitro o la transmision en vivo. Todos escriben en `matches`.
+    const migracion = read("supabase/migrations/20260925060000_live_match_card.sql");
+    assert.match(migracion, /create trigger matches_notify_score_changed/);
+    assert.match(migracion, /after update on public\.matches/);
+    assert.match(migracion, /new\.home_score is not distinct from old\.home_score/);
+    assert.match(migracion, /'partido-' \|\| new\.id::text/);
+    assert.match(migracion, /from public\.team_members/);
+    // Una sola tarjeta por partido: el campo que la agrupa tiene que existir.
+    assert.match(migracion, /add column if not exists group_key text/);
+
+    // El reparto tiene que llevar la etiqueta, y traerla en la consulta de lo pendiente.
+    const despacho = read("lib/notifications/dispatch.ts");
+    assert.match(despacho, /group_key: row\.group_key/);
+    assert.match(despacho, /notification_type,category,lane,priority,group_key/);
+  });
+
   it("los permisos se piden al instalar, de a uno y con el motivo delante", () => {
     // Un permiso que se pide tarde no se da: se da cuando la persona entiende para que es y
     // en el momento en que empieza a usar la app. Antes los avisos vivian escondidos detras

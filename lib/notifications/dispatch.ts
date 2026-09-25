@@ -58,6 +58,8 @@ export type PendingRow = {
   category: string;
   lane: string;
   priority: string;
+  /** Lo que agrupa: los avisos del mismo partido se reemplazan entre si. */
+  group_key: string | null;
   push_attempts: number;
   email_attempts: number;
   expires_at: string | null;
@@ -99,7 +101,7 @@ async function selectPending(
 ): Promise<{ rows: PendingRow[]; error: string | null }> {
   const { data, error } = await supabase
     .from("user_notifications")
-    .select("id,user_id,recipient_email,title,body,action_url,notification_type,category,lane,priority,push_attempts,email_attempts,expires_at")
+    .select("id,user_id,recipient_email,title,body,action_url,notification_type,category,lane,priority,group_key,push_attempts,email_attempts,expires_at")
     .is(options.doneColumn, null)
     .not(options.targetColumn, "is", null)
     .or(`${options.nextColumn}.is.null,${options.nextColumn}.lte.${options.now}`)
@@ -227,7 +229,10 @@ export async function dispatchPendingNotifications(
       group: row.notification_type,
       // El tipo y la via viajan hasta el payload: de ahi sale el icono del aviso.
       notification_type: row.notification_type,
-      category: row.category
+      category: row.category,
+      // Y esto hace que la tarjeta del partido se actualice sola: los avisos del mismo
+      // partido comparten etiqueta y el sistema reemplaza uno por otro en el mismo lugar.
+      group_key: row.group_key
     });
 
     if (outcome.status === "delivered") {
