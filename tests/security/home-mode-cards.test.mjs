@@ -120,6 +120,15 @@ describe("tarjetas grandes de inicio", () => {
       assert.match(sheet, /@keyframes boot-ring-spin/, `${file} no define la animacion`);
       // El halo del icono, sin circulo dibujado, tambien tiene que estar en las dos.
       assert.match(sheet, /filter: drop-shadow\(0 0 10px rgba\(var\(--tone-rgb\)/, `${file} no define el halo del icono`);
+      // Y el bloque del futbol adaptado, que tambien es de la PORTADA. Volvio a pasar lo mismo que
+      // el comentario de arriba cuenta: se agrego el bloque con sus estilos solo en globals.css y
+      // la portada lo mostro como texto pelado —sin panel, sin dorado, los datos como una lista con
+      // vinetas y los dos botones como dos enlaces subrayados—. Esta vez lo delato una captura.
+      assert.match(sheet, /\.landing-inclusion \{/, `${file} no define el bloque de inclusion`);
+      assert.match(sheet, /\.landing-inclusion h2 em \{/, `${file} no define el destacado en dorado`);
+      assert.match(sheet, /\.landing-inclusion__datos li \{/, `${file} no define los recuadros de datos`);
+      assert.match(sheet, /\.landing-inclusion__cta \{/, `${file} no define el boton principal`);
+      assert.match(sheet, /\.hero-inclusion-link \{/, `${file} no define el enlace del hero`);
     }
   });
 
