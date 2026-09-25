@@ -120,15 +120,10 @@ describe("tarjetas grandes de inicio", () => {
       assert.match(sheet, /@keyframes boot-ring-spin/, `${file} no define la animacion`);
       // El halo del icono, sin circulo dibujado, tambien tiene que estar en las dos.
       assert.match(sheet, /filter: drop-shadow\(0 0 10px rgba\(var\(--tone-rgb\)/, `${file} no define el halo del icono`);
-      // Y el bloque del futbol adaptado, que tambien es de la PORTADA. Volvio a pasar lo mismo que
+      // Y la linea del futbol adaptado, que tambien es de la PORTADA. Volvio a pasar lo mismo que
       // el comentario de arriba cuenta: se agrego el bloque con sus estilos solo en globals.css y
-      // la portada lo mostro como texto pelado —sin panel, sin dorado, los datos como una lista con
-      // vinetas y los dos botones como dos enlaces subrayados—. Esta vez lo delato una captura.
-      assert.match(sheet, /\.landing-inclusion \{/, `${file} no define el bloque de inclusion`);
-      assert.match(sheet, /\.landing-inclusion h2 em \{/, `${file} no define el destacado en dorado`);
-      assert.match(sheet, /\.landing-inclusion__datos li \{/, `${file} no define los recuadros de datos`);
-      assert.match(sheet, /\.landing-inclusion__cta \{/, `${file} no define el boton principal`);
-      assert.match(sheet, /\.hero-inclusion-link \{/, `${file} no define el enlace del hero`);
+      // la portada lo mostro como texto pelado. Esta vez lo delato una captura.
+      assert.match(sheet, /\.hero-inclusion-link \{/, `${file} no define la linea del futbol adaptado`);
     }
   });
 
@@ -221,62 +216,31 @@ describe("el encabezado del inicio entra en el celular", () => {
   });
 });
 
-describe("la portada cuenta el futbol adaptado", () => {
+describe("la portada nombra el futbol adaptado, en una linea", () => {
   const shell = read("components/home-boot-shell.tsx");
-  const inclusion = read("components/landing-inclusion.tsx");
   const screen = read("components/professors-screen.tsx");
-  const css = read("app/globals.css");
 
-  it("lo nombra ANTES de entrar, y lleva a la seccion que lo cuenta", () => {
-    // Quien lo necesita —una familia, un jugador— tiene que enterarse de que existe sin entrar:
-    // el directorio hay que abrir, y el que no sabe que existe no lo abre.
-    assert.match(shell, /className="hero-inclusion-link" href="#futbol-adaptado"/);
+  it("lo nombra ANTES de entrar, y lleva al directorio ya filtrado", () => {
+    // Quien lo necesita —una familia, un jugador— no tiene por donde enterarse si no esta escrito.
+    // Pero la portada no es el lugar para contarlo: una linea, un toque, y el directorio abierto
+    // con el filtro puesto. Antes habia aca un bloque entero —dos parrafos, cuatro recuadros de
+    // datos, dos botones y una nota— y era demasiado: la portada dejo de ser una puerta y paso a
+    // ser un folleto. El duenio lo dijo derecho: "algo mas simple".
+    assert.match(shell, /className="hero-inclusion-link" href="\/app\?start=professors&tab=professors&adaptado=1"/);
     assert.match(shell, /También hay fútbol adaptado/);
-    assert.match(inclusion, /id="futbol-adaptado"/);
+    // Y la seccion se fue entera: no queda ni el componente ni nada que la dibuje.
+    assert.doesNotMatch(shell, /LandingInclusion/);
   });
 
-  it("va FUERA del panel del hero, que recorta todo lo que crece adentro", () => {
-    // El panel del hero tiene `overflow: hidden`. Un bloque nuevo adentro se recorta en el
-    // telefono, que es donde se mira la portada.
-    assert.match(css, /\.arena-boot-shell \.console-hero-panel--2026 \{[\s\S]{0,80}overflow: hidden;/);
-    assert.match(
-      shell,
-      /<InstallAppButton variant="hero" \/>\s*<\/section>\s*\{\/\*[\s\S]{0,400}<LandingInclusion configured=\{configured\} \/>/
-    );
-  });
-
-  it("los datos son los del deporte real, no promesas de marketing", () => {
-    // B1 y B2 son las categorias del futbol para personas ciegas: B1 ciegos (con los ojos tapados
-    // para emparejar) y B2 baja vision. Los Murcielagos es el seleccionado argentino, la FADeC la
-    // federacion que rige el deporte, y la Copa Tango se juega todos los años en Buenos Aires.
-    // El futbol talla baja tambien tiene su liga y su seleccion.
-    assert.match(inclusion, /Los Murciélagos/);
-    assert.match(inclusion, /FADeC/);
-    assert.match(inclusion, /Copa Tango/);
-    assert.match(inclusion, /\{ etiqueta: "B1", detalle: "ciegos, ojos tapados para emparejar" \}/);
-    assert.match(inclusion, /\{ etiqueta: "B2", detalle: "baja vision, el arquero puede ver" \}/);
-    assert.match(inclusion, /\{ etiqueta: "Talla baja", detalle: "su propia liga y seleccion" \}/);
-    // Y lo que NO dice tambien es una decision: no promete alumnos ni ingresos, y no trata a quien
-    // lo necesita como un caso.
-    assert.doesNotMatch(inclusion, /alumnos|ingresos|factur|ganá|garantiz/i);
-  });
-
-  it("el que busca llega al directorio con el filtro YA prendido", () => {
-    // El paso donde se pierde es el del interruptor: el que llega desde la portada viene por esto
-    // y nada mas, y no tiene por que saber que hay que ir a prenderlo.
-    assert.match(inclusion, /href="\/app\?start=professors&tab=professors&adaptado=1"/);
+  it("el filtro viaja en la direccion y llega prendido a la pantalla", () => {
+    // El paso donde se pierde es el del interruptor: el que viene desde la portada viene por esto
+    // y nada mas, y no tiene por que saber que hay que ir a prenderlo. Se lee al cargar el modulo,
+    // no al montar, porque la app limpia la direccion al arrancar.
     assert.match(
       screen,
       /const ENTRADA_POR_ADAPTADO =\s*typeof window !== "undefined" &&\s*new URLSearchParams\(window\.location\.search\)\.get\("adaptado"\) === "1";/
     );
-    // Se lee al cargar el modulo, no al montar: la app limpia la direccion al arrancar.
     assert.match(screen, /const \[soloAdaptado, setSoloAdaptado\] = useState\(ENTRADA_POR_ADAPTADO\);/);
     assert.doesNotMatch(screen, /const \[soloAdaptado, setSoloAdaptado\] = useState\(false\);/);
-  });
-
-  it("el que da las clases va al alta, y se le dice que NO hacemos", () => {
-    assert.match(inclusion, /googleEntryHref\("player", "\/app\?start=professors&tab=professors", configured\)/);
-    assert.match(inclusion, /Publicar es gratis y no cobramos comisión por clase\./);
-    assert.match(inclusion, /no certificamos títulos/);
   });
 });

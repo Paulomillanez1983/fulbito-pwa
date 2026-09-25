@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   color-scheme: dark;
   --bg: #05070d;
   --ink: #f8f3e6;
@@ -29112,18 +29112,18 @@ button.hero-mode-card:active {
 }
 
 /* ---------------------------------------------------------------------------------------
-   EL FUTBOL ADAPTADO EN LA PORTADA
+   EL FUTBOL ADAPTADO, EN UNA LINEA
 
-   Es el unico bloque de la portada que no vende un torneo, y por eso no se viste como las cinco
-   tarjetas: va de panel ancho, con el dorado de Fulbito, y con los datos del deporte a la vista.
+   Quien lo necesita —una familia, un jugador— tiene que enterarse de que existe ANTES de entrar,
+   y no hay forma de enterarse si no esta escrito. Pero la portada no es el lugar para contarlo:
+   una linea que lo nombra y lleva derecho al directorio con el filtro ya puesto. Los datos del
+   deporte y las categorias viven adentro, que es donde alguien los va a buscar.
 
-   EL DORADO ES EL MISMO QUE EL DE LA INSIGNIA DEL DIRECTORIO
-   (#f1c75b, el `--gold` de la app) y el mismo del anillo de las fichas adaptadas. No es una
-   eleccion de color suelta: la misma cosa tiene que verse igual en la portada y adentro, o el que
-   llega no relaciona lo que le contaron con lo que encuentra despues.
+   EL DORADO ES EL MISMO QUE EL DE LA INSIGNIA DEL DIRECTORIO (el --gold de la app, #f1c75b): la
+   misma cosa tiene que verse igual en la portada y adentro, o el que llega no relaciona lo que
+   leyo con lo que encuentra.
 
-   El bloque vive FUERA del panel del hero —que tiene `overflow: hidden`— y dentro de la grilla de
-   `game-screen`, asi hereda el ancho y la separacion de los otros bloques de la portada.
+   VA EN LAS DOS HOJAS, globals.css y critical.css, porque la portada carga SOLO critical.css.
    --------------------------------------------------------------------------------------- */
 .hero-inclusion-link {
   display: inline-flex;
@@ -29145,110 +29145,6 @@ button.hero-mode-card:active {
   border-color: rgba(241, 199, 91, .8);
   background: rgba(241, 199, 91, .16);
 }
-
-.landing-inclusion {
-  display: grid;
-  gap: 10px;
-  padding: 18px;
-  border: 1px solid rgba(241, 199, 91, .34);
-  border-radius: 12px;
-  background:
-    radial-gradient(120% 90% at 0% 0%, rgba(241, 199, 91, .1), transparent 60%),
-    linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .02)),
-    rgba(8, 12, 22, .88);
-  box-shadow: 0 22px 60px rgba(0, 0, 0, .34);
-}
-
-.landing-inclusion__kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  width: max-content;
-  color: #f1c75b;
-  font-size: .64rem;
-  font-weight: 1000;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-}
-
-.landing-inclusion h2 {
-  margin: 0;
-  color: #fff;
-  font-size: clamp(1.35rem, 4.6vw, 1.9rem);
-  line-height: 1.1;
-}
-
-.landing-inclusion h2 em { color: #f1c75b; font-style: normal; }
-
-.landing-inclusion p {
-  margin: 0;
-  max-width: 62ch;
-  color: rgba(226, 232, 240, .86);
-  font-size: .86rem;
-  line-height: 1.5;
-}
-
-.landing-inclusion strong { color: #fff; font-weight: 800; }
-
-/* Los datos del deporte, no promesas: B1, B2, futbol 5 y talla baja. Se leen de un vistazo y le
-   dan al que sabe del tema la certeza de que esto no es un cartel de marketing. */
-.landing-inclusion__datos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 2px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.landing-inclusion__datos li {
-  display: grid;
-  flex: 1 1 132px;
-  gap: 1px;
-  min-width: 132px;
-  padding: 8px 10px;
-  border: 1px solid rgba(255, 255, 255, .12);
-  border-radius: 10px;
-  background: rgba(4, 10, 18, .5);
-}
-
-.landing-inclusion__datos b { color: #f1c75b; font-size: .82rem; }
-
-.landing-inclusion__datos small { color: rgba(226, 232, 240, .7); font-size: .68rem; line-height: 1.35; }
-
-.landing-inclusion__acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
-
-.landing-inclusion__cta,
-.landing-inclusion__ghost {
-  display: inline-flex;
-  flex: 1 1 190px;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 12px 16px;
-  border-radius: 10px;
-  font-size: .86rem;
-  font-weight: 900;
-  text-decoration: none;
-}
-
-/* Un solo boton lleno: el que busca. El que da las clases va en fantasma, porque la accion
-   principal de la portada sigue siendo entrar a la app. */
-.landing-inclusion__cta {
-  border: 1px solid rgba(255, 223, 117, .9);
-  background: linear-gradient(180deg, #ffe08a, #f1c75b);
-  color: #17130a;
-}
-
-.landing-inclusion__ghost {
-  border: 1px solid rgba(255, 255, 255, .2);
-  background: rgba(255, 255, 255, .05);
-  color: #e8eefc;
-}
-
-.landing-inclusion__ghost:hover { border-color: rgba(241, 199, 91, .6); color: #f6d98a; }
-
-.landing-inclusion p.landing-inclusion__nota { color: rgba(226, 232, 240, .6); font-size: .74rem; }
 
 .hero-actions--mode-entry .hero-field-button {
   position: relative;
