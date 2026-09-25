@@ -252,14 +252,6 @@ export function AdminVenuesPanel({
             <small>Canchas</small>
           </span>
         </a>
-        <div className="admin-topbar-actions">
-          <span>Admin activo</span>
-          <a href="/admin/torneos">Torneos</a>
-          <a href="/admin/precios">Precios</a>
-          <a href="/admin/publicidad">Publicidad</a>
-          <a href="/admin">Panel completo</a>
-          <a href="/app">Ver app</a>
-        </div>
       </header>
 
       <section className="admin-hero admin-hero--ops">
