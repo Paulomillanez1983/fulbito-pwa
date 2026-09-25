@@ -404,6 +404,33 @@ describe("directorio: la lista y la paginacion", () => {
     // filtro nuevo rompia esta prueba aunque todo estuviera bien. El del futbol adaptado es uno
     // mas de los que tienen que volver a la pagina 1.
     assert.match(screen, /\}, \[query, kindFilter, soloAdaptado, disciplineFilter, radioKm, orden\]\);/);
+  });
+
+  it("el futbol adaptado se marca en cualquier ficha, y se puede apagar", () => {
+    // Pedido concreto: tiene que estar en el ALTA y en la FICHA PROPIA (la de cada uno, no la
+    // de una cuenta en particular). Y tiene que poder APAGARSE: el que lo dio un anio y este
+    // no, no puede quedar marcado para siempre por haberlo probado una vez.
+    const screen = read("components/professors-screen.tsx");
+
+    // En el alta: la casilla y lo que se guarda.
+    assert.match(screen, /checked=\{adaptado\}/);
+    assert.match(screen, /setAdaptado\(event\.target\.checked\)/);
+
+    // En la ficha propia: el interruptor va y vuelve, y lo que se ve es lo GUARDADO.
+    assert.match(screen, /async function cambiarAdaptado\(adaptado: boolean\)/);
+    assert.match(screen, /cambiarAdaptado\(!professor\.adaptado\)/);
+    assert.match(screen, /\.update\(\{ adaptado \}\)/);
+    // La ficha propia tiene que traer el dato, o el interruptor miente.
+    assert.match(screen, /kind,adaptado,disciplines/);
+
+    // En la base: la columna con su valor por defecto, y la categoria con las cuatro opciones.
+    const migracion = read("supabase/migrations/20260925090000_professors_institucion_y_adaptado.sql");
+    assert.match(migracion, /add column if not exists adaptado boolean not null default false/);
+    assert.match(migracion, /check \(kind in \('profe', 'institucion', 'escuela', 'federacion'\)\)/);
+
+    // Y se ve: en la tarjeta del directorio y como filtro.
+    assert.match(screen, /adaptiveBadge\(professor\.adaptado\)/);
+    assert.match(screen, /soloAdaptado && !professor\.adaptado/);
     //  - si un filtro deja menos hojas, se cae a la ultima valida en vez de mostrar la nada;
     assert.match(screen, /const paginaActual = Math\.min\(pagina, totalPaginas\);/);
     //  - y la lista se corta mostrando los extremos: cuarenta paginas no pueden ser cuarenta botones.
