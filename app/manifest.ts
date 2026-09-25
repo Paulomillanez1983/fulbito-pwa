@@ -54,6 +54,13 @@ export default function manifest(): MetadataRoute.Manifest {
         description: "Abrir clasificacion",
         url: "/#tabla",
         icons: [{ src: "/assets/icon-192.png", sizes: "192x192", type: "image/png" }]
+      },
+      {
+        name: "Panel admin",
+        short_name: "Panel",
+        description: "Abrir el panel de administracion",
+        url: "/admin",
+        icons: [{ src: "/assets/icon-192.png", sizes: "192x192", type: "image/png" }]
       }
     ]
   };

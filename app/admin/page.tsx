@@ -116,7 +116,9 @@ export default async function AdminPage() {
     supabase.from("payment_messages").select("*").order("created_at", { ascending: true }).limit(300),
     supabase.from("support_tickets").select("*").order("last_message_at", { ascending: false }).limit(120),
     supabase.from("support_messages").select("*").order("created_at", { ascending: true }).limit(400),
-    supabase.from("user_notifications").select("*").eq("user_id", user.id).in("notification_type", ["admin_payment_request", "support_request"]).neq("status", "dismissed").order("created_at", { ascending: false }).limit(40),
+    // Todos los avisos operativos, no solo pagos y soporte: una ficha de profe esperando
+    // revision es trabajo pendiente igual que un comprobante.
+    supabase.from("user_notifications").select("*").eq("user_id", user.id).in("notification_type", ["admin_payment_request", "admin_payment_amount_mismatch", "admin_payment_activation_pending", "admin_professor_pending", "admin_venue_pending", "admin_store_pending", "admin_contact_message", "support_request"]).neq("status", "dismissed").order("created_at", { ascending: false }).limit(60),
     supabase.from("legal_acceptances").select("*").order("accepted_at", { ascending: false }).limit(400),
     supabase.from("billing_plan_settings").select("*").order("sort_order", { ascending: true }),
     supabase.from("ad_campaigns").select("*").order("sort_order", { ascending: true }).order("created_at", { ascending: false }).limit(200),

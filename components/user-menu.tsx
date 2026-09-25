@@ -161,6 +161,12 @@ const notificationTypeLabels: Record<string, string> = {
   renewal_expired: "Renovacion vencida",
   tournament_reminder: "Recordatorio de torneo",
   admin_payment_request: "Pago",
+  admin_payment_amount_mismatch: "Pago con diferencia",
+  admin_payment_activation_pending: "Activacion pendiente",
+  admin_professor_pending: "Ficha de profe",
+  admin_venue_pending: "Cancha a revisar",
+  admin_store_pending: "Tienda a revisar",
+  admin_contact_message: "Mensaje de contacto",
   support_request: "Soporte"
 };
 
