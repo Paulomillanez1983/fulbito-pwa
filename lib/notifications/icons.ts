@@ -77,11 +77,45 @@ const porCategoria: Record<string, NotificationIconName> = {
   account: "pelota"
 };
 
-export function notificationIconFor(notificationType?: string | null, category?: string | null) {
+/**
+ * La familia del aviso, antes que su icono.
+ *
+ * Existe para que la imagen y el texto no se puedan desincronizar: el mail usa
+ * la familia para la etiqueta y para el texto del boton, y el icono sale de la
+ * misma decision.
+ */
+export function notificationFamilyFor(notificationType?: string | null, category?: string | null): NotificationIconName {
   const tipo = String(notificationType || "").toLowerCase();
   for (const regla of reglas) {
-    if (regla.coincide.test(tipo)) return notificationIcons[regla.nombre];
+    if (regla.coincide.test(tipo)) return regla.nombre;
   }
   const nombrePorCategoria = porCategoria[String(category || "").toLowerCase()];
-  return notificationIcons[nombrePorCategoria || "pelota"];
+  return nombrePorCategoria || "pelota";
+}
+
+export function notificationIconFor(notificationType?: string | null, category?: string | null) {
+  return notificationIcons[notificationFamilyFor(notificationType, category)];
+}
+
+/**
+ * Como se llama cada familia y que dice el boton, en una sola tabla.
+ *
+ * El aviso tiene que entenderse de un vistazo: "Pagos" con "Revisar el pago"
+ * dice mas que un cuerpo de texto sin encabezado.
+ */
+export const notificationFamilias: Record<NotificationIconName, { etiqueta: string; accion: string }> = {
+  pelota: { etiqueta: "Partidos y torneos", accion: "Ver el partido" },
+  pago: { etiqueta: "Pagos", accion: "Revisar el pago" },
+  perfil: { etiqueta: "Tu perfil", accion: "Ver mi perfil" },
+  soporte: { etiqueta: "Soporte", accion: "Responder en Fulbito" },
+  mensaje: { etiqueta: "Mensajes", accion: "Leer el mensaje" },
+  cancha: { etiqueta: "Canchas", accion: "Ver la cancha" },
+  tienda: { etiqueta: "Tiendas", accion: "Ver la tienda" },
+  gente: { etiqueta: "Equipo", accion: "Ver el equipo" },
+  recordatorio: { etiqueta: "Recordatorio", accion: "Ver los detalles" },
+  novedad: { etiqueta: "Novedades", accion: "Ver en Fulbito" }
+};
+
+export function notificationLabelFor(notificationType?: string | null, category?: string | null) {
+  return notificationFamilias[notificationFamilyFor(notificationType, category)];
 }

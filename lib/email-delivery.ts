@@ -192,6 +192,8 @@ export function buildEmailHtml(
     iconPath?: string | null;
     actionUrl?: string | null;
     actionLabel?: string | null;
+    /** La familia del aviso ("Pagos", "Partidos"): el chip de arriba del titulo. */
+    familyLabel?: string | null;
   }
 ) {
   const paragraphs = body
@@ -208,6 +210,7 @@ export function buildEmailHtml(
   const logo = escapeEmailHtml(fulbitoEmailAssetBase + fulbitoEmailLogoPath);
   const enlace = emailActionHref(options?.actionUrl);
   const etiqueta = escapeEmailHtml(options?.actionLabel || "Ver en Fulbito");
+  const familia = options?.familyLabel ? escapeEmailHtml(options.familyLabel) : "";
 
   return `<!doctype html>
 <html lang="es">
@@ -224,6 +227,7 @@ export function buildEmailHtml(
           <td style="padding:22px 20px 2px;">
             <img src="${logo}" alt="${escapeEmailHtml(fulbitoEmailFromName)}" width="148" style="display:block;border:0;outline:none;height:auto;max-width:148px;" />
             <div style="font:600 13px/1.2 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#3ddc97;margin-top:12px;">${escapeEmailHtml(fulbitoEmailFromName)}</div>
+            ${familia ? `<div style="margin-top:12px;"><span style="display:inline-block;background:#16262b;border:1px solid #24383e;border-radius:999px;padding:8px 12px;font:700 11px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#f1c75b;">${familia}</span></div>` : ""}
           </td>
         </tr>
         <tr>
@@ -242,7 +246,7 @@ export function buildEmailHtml(
           </td>
         </tr>
       </table>
-      <p style="font:400 12px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#5e7378;margin:14px 2px 0;">Te escribimos porque tenes cuenta en ${escapeEmailHtml(fulbitoEmailFromName)}. Respondé este mail y lo leemos.</p>
+      <p style="font:400 12px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#5e7378;margin:14px 2px 0;">Te escribimos porque tenes cuenta en ${escapeEmailHtml(fulbitoEmailFromName)}. <a href="${escapeEmailHtml(fulbitoEmailAssetBase + "/app")}" style="color:#3ddc97;text-decoration:none;">Gestioná tus avisos</a> o respondé este mail: lo leemos.</p>
     </div>
   </body>
 </html>`;
@@ -284,9 +288,24 @@ export function resolveEmailFallbackConfig(env: Record<string, string | undefine
  * que son culpa del destinatario. Reintentar una casilla que no existe no la
  * arregla, y podria mandar dos veces el mismo aviso.
  */
-export function shouldFallBackToGmail(error: unknown): boolean {
+export type EmailFallbackReason = "cupo" | "tecnico" | null;
+
+/**
+ * Por que hay que caer al respaldo, o null si no corresponde.
+ *
+ * - "cupo": el proveedor nos corto por tope de envio. La espera termina cuando se
+ *   renueva el cupo, no un mes despues.
+ * - "tecnico": credencial, dominio o conexion. Ahi si conviene esperar cada vez mas.
+ * - null: el problema es del destinatario. Reintentar no lo arregla y podria mandar
+ *   dos veces el mismo aviso.
+ */
+export function emailFallbackReason(error: unknown): EmailFallbackReason {
   const fallo = error as { code?: string; responseCode?: number; response?: string };
   const codigo = String(fallo?.code || "");
+  const respuesta = String(fallo?.response || "");
+  if (fallo?.responseCode === 429 || /rate ?limit|too many|quota|daily limit|limit exceeded/i.test(respuesta)) {
+    return "cupo";
+  }
   if (
     codigo === "EAUTH" ||
     codigo === "ECONNECTION" ||
@@ -295,13 +314,17 @@ export function shouldFallBackToGmail(error: unknown): boolean {
     codigo === "EDNS" ||
     codigo === "ECONNRESET"
   ) {
-    return true;
+    return "tecnico";
   }
-  const respuesta = String(fallo?.response || "");
-  if (/not verified|unverified|verify the domain|domain is not verified/i.test(respuesta)) return true;
-  if (/rate ?limit|too many|quota|daily limit|limit exceeded/i.test(respuesta)) return true;
-  if (fallo?.responseCode === 421 || fallo?.responseCode === 450 || fallo?.responseCode === 451 || fallo?.responseCode === 452) return true;
-  return false;
+  if (/not verified|unverified|verify the domain|domain is not verified/i.test(respuesta)) return "tecnico";
+  if (fallo?.responseCode === 421 || fallo?.responseCode === 450 || fallo?.responseCode === 451 || fallo?.responseCode === 452) return "tecnico";
+  return null;
+}
+
+/** Si hay motivo, hay que caer al respaldo. */
+
+export function shouldFallBackToGmail(error: unknown): boolean {
+  return emailFallbackReason(error) !== null;
 }
 
 /** Si el respaldo esta armado, para poder decirlo desde el panel. */
