@@ -5,6 +5,7 @@ import { dispatchPendingNotifications } from "@/lib/notifications/dispatch";
 import { emailDeliveryDiagnostic } from "@/lib/email-delivery";
 import { pushDiagnostic } from "@/lib/push-notifications";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
+import { probarProveedorDeCorreo } from "@/lib/notifications/channels/email";
 
 /**
  * El disparador del reparto.
@@ -39,6 +40,11 @@ export async function POST(request: NextRequest) {
 async function run(request: NextRequest) {
   const unauthorized = await authorizeCronRequest(request);
   if (unauthorized) return unauthorized;
+
+  // La prueba periodica del proveedor de correo: si estaba en cuarentena por cupo o
+  // por una desvinculacion y ya responde, vuelve solo al camino rapido. No frena el
+  // reparto si falla: es un chequeo, no un requisito.
+  await probarProveedorDeCorreo();
 
   const supabase = createSupabaseServiceClient();
   if (!supabase) {

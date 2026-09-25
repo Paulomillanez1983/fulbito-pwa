@@ -26,11 +26,17 @@ import {
   smtpProviderFromConfig,
   resolveEmailDeliveryConfig,
   resolveEmailFallbackConfig,
-  shouldFallBackToGmail,
+  emailFallbackReason,
   fulbitoEmailDefaultHost
 } from "@/lib/email-delivery";
+import {
+  enCuarentena,
+  limpiarCuarentenaDelProveedor,
+  readEmailProviderHealth,
+  registrarFalloDelProveedor
+} from "@/lib/email-provider-state";
 import type { EmailDeliveryConfig } from "@/lib/email-delivery";
-import { notificationIconFor } from "@/lib/notifications/icons";
+import { notificationIconFor, notificationLabelFor } from "@/lib/notifications/icons";
 
 export type EmailChannelOutcome = {
   status: "sent" | "skipped" | "failed" | "no_address";
@@ -69,6 +75,7 @@ export function openEmailTransport(config: EmailDeliveryConfig | null) {
 
 /** Los datos del mail. El remitente sale del helper dueño, nunca de quien llama. */
 function armarMensaje(config: EmailDeliveryConfig, target: EmailTarget, destino: string) {
+  const familia = notificationLabelFor(target.notification_type, target.category);
   return {
     from: buildEmailFromHeader(config.user),
     replyTo: buildEmailReplyTo(config.replyToAddress),
@@ -79,6 +86,8 @@ function armarMensaje(config: EmailDeliveryConfig, target: EmailTarget, destino:
       preheader: target.title,
       title: target.title,
       iconPath: notificationIconFor(target.notification_type, target.category),
+      familyLabel: familia.etiqueta,
+      actionLabel: familia.accion,
       actionUrl: target.action_url
     })
   };
@@ -121,30 +130,87 @@ export async function deliverByEmail(
     return { status: "failed", detail: `La casilla "${destino}" no tiene forma de email.` };
   }
 
-  try {
-    await transport.sendMail(armarMensaje(config, target, destino));
-    return { status: "sent", detail: null };
-  } catch (error) {
-    const detalle = readableSmtpError(error, smtpProviderFromConfig(config));
-    // Respaldo automatico: el mismo aviso sale por el Gmail de siempre. Se hace
-    // una sola vez y queda anotado en el detalle, para que el problema no se pierda.
-    const respaldoConfig = resolveEmailFallbackConfig(process.env);
-    if (!respaldoConfig || config.host === fulbitoEmailDefaultHost || !shouldFallBackToGmail(error)) {
-      return { status: "failed", detail: detalle };
-    }
+  const respaldoConfig = resolveEmailFallbackConfig(process.env);
+  const esProveedor = config.host !== fulbitoEmailDefaultHost;
+  const salud = await readEmailProviderHealth();
+  const ahora = new Date();
+
+  /** El mismo aviso, por el buzon de Gmail. Se hace una sola vez por aviso. */
+  const enviarPorRespaldo = async (motivo: string) => {
+    if (!respaldoConfig) return { status: "failed" as const, detail: motivo };
     const respaldo = openEmailTransport(respaldoConfig);
-    if (!respaldo.transport) return { status: "failed", detail: detalle };
+    if (!respaldo.transport) return { status: "failed" as const, detail: motivo };
     try {
       await respaldo.transport.sendMail(armarMensaje(respaldoConfig, target, destino));
-      return { status: "sent", detail: `Salio por el respaldo de Gmail porque el proveedor fallo: ${detalle}` };
+      return { status: "sent" as const, detail: `Salio por el respaldo de Gmail: ${motivo}` };
     } catch (respaldoError) {
       return {
-        status: "failed",
-        detail: `${detalle} | El respaldo de Gmail tambien fallo: ${readableSmtpError(respaldoError)}`
+        status: "failed" as const,
+        detail: `${motivo} | El respaldo de Gmail tambien fallo: ${readableSmtpError(respaldoError)}`
       };
     } finally {
       closeEmailTransport(respaldo.transport);
     }
+  };
+
+  // Si el proveedor esta en cuarentena vigente no se lo intenta: el aviso sale por el
+  // respaldo sin pagar la espera. Cuando la cuarentena expire, el proximo aviso lo
+  // prueba de nuevo y, si responde, vuelve solo al camino rapido con el dominio propio.
+  if (esProveedor && enCuarentena(salud, ahora)) {
+    const hasta = salud?.quarantinedUntil || "sin fecha";
+    return enviarPorRespaldo(`el proveedor esta en cuarentena hasta ${hasta}`);
+  }
+
+  try {
+    await transport.sendMail(armarMensaje(config, target, destino));
+    // Respondio: si venia de una racha mala, la cuarentena se limpia sola.
+    if (esProveedor && salud && (salud.consecutiveFailures > 0 || salud.quarantinedUntil)) {
+      await limpiarCuarentenaDelProveedor(ahora);
+    }
+    return { status: "sent", detail: null };
+  } catch (error) {
+    const detalle = readableSmtpError(error, smtpProviderFromConfig(config));
+    const motivo = emailFallbackReason(error);
+    if (!esProveedor || !respaldoConfig || !motivo) {
+      return { status: "failed", detail: detalle };
+    }
+    const cuarentena = await registrarFalloDelProveedor(motivo, detalle, ahora);
+    const desde = cuarentena ? ` y queda en cuarentena hasta ${cuarentena.quarantinedUntil}` : "";
+    return enviarPorRespaldo(`el proveedor fallo por ${motivo}${desde}: ${detalle}`);
+  }
+}
+
+/**
+ * La prueba periodica del proveedor, para que la cuarentena no sea para siempre.
+ *
+ * La llama el cron diario. Si estaba en cuarentena, intenta autenticarse: cuando
+ * responde, limpia la cuarentena y el proximo aviso vuelve a salir por el camino
+ * rapido. Si no responde, no hace nada: el ultimo aviso ya renovo su espera.
+ */
+export async function probarProveedorDeCorreo(
+  env: Record<string, string | undefined> = process.env,
+  now: Date = new Date()
+) {
+  const config = resolveEmailDeliveryConfig(env);
+  if (!config || config.host === fulbitoEmailDefaultHost) {
+    return { proveedor: "gmail", enCuarentena: false, recuperado: false };
+  }
+  const salud = await readEmailProviderHealth();
+  if (!enCuarentena(salud, now)) {
+    return { proveedor: config.host, enCuarentena: false, recuperado: false };
+  }
+  const intento = openEmailTransport(config);
+  if (!intento.transport) {
+    return { proveedor: config.host, enCuarentena: true, recuperado: false };
+  }
+  try {
+    await intento.transport.verify();
+    await limpiarCuarentenaDelProveedor(now);
+    return { proveedor: config.host, enCuarentena: false, recuperado: true };
+  } catch {
+    return { proveedor: config.host, enCuarentena: true, recuperado: false };
+  } finally {
+    closeEmailTransport(intento.transport);
   }
 }
 

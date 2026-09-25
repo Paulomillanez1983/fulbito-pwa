@@ -14,11 +14,11 @@ import {
   resolveEmailDeliveryConfig,
   smtpProviderFromConfig,
   resolveEmailFallbackConfig,
-  shouldFallBackToGmail,
+  emailFallbackReason,
   fulbitoEmailDefaultHost,
   type EmailDeliveryConfig
 } from "@/lib/email-delivery";
-import { notificationIconFor } from "@/lib/notifications/icons";
+import { notificationIconFor, notificationLabelFor } from "@/lib/notifications/icons";
 
 /**
  * Envio de los emails del admin por SMTP (Gmail o un proveedor del dominio).
@@ -105,6 +105,8 @@ export async function POST(request: NextRequest) {
             preheader: `Prueba de envio de ${fulbitoEmailFromName}`,
             title: `Prueba de envio de ${fulbitoEmailFromName}`,
             iconPath: notificationIconFor("campaign", null),
+            familyLabel: notificationLabelFor("campaign", null).etiqueta,
+            actionLabel: notificationLabelFor("campaign", null).accion,
             actionUrl: "/app"
           }
         )
@@ -113,7 +115,7 @@ export async function POST(request: NextRequest) {
       // Respaldo automatico: si el proveedor falla por algo que no es del
       // destinatario, la prueba sale por el Gmail de siempre y se avisa cual se uso.
       const respaldoConfig = resolveEmailFallbackConfig(process.env);
-      if (!respaldoConfig || config.host === fulbitoEmailDefaultHost || !shouldFallBackToGmail(sendError)) {
+      if (!respaldoConfig || config.host === fulbitoEmailDefaultHost || !emailFallbackReason(sendError)) {
         return NextResponse.json({ error: readableSmtpError(sendError, smtpProviderFromConfig(config)) }, { status: 400 });
       }
       transport.close();
@@ -132,6 +134,8 @@ export async function POST(request: NextRequest) {
               preheader: `Prueba de envio de ${fulbitoEmailFromName}`,
               title: `Prueba de envio de ${fulbitoEmailFromName}`,
               iconPath: notificationIconFor("campaign", null),
+              familyLabel: notificationLabelFor("campaign", null).etiqueta,
+              actionLabel: notificationLabelFor("campaign", null).accion,
               actionUrl: "/app"
             }
           )
