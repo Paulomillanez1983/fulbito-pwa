@@ -136,7 +136,13 @@ describe("perfil del profesor: el mapa", () => {
     assert.match(map, /professorsWithLocation\(professors\)/);
     // Y la pantalla le pasa la lista ya buscada y filtrada: el mapa y el directorio hablan de la
     // misma gente, no de dos conjuntos distintos.
-    assert.match(screen, /<ProfessorsMap\s+professors=\{profesEnZona \?\? professors\}/);
+    //
+    // ESTE COMENTARIO DECIA ESO Y LA AFIRMACION DE ABAJO LO CONTRADECIA. Pasaba la lista del mapa
+    // sin los filtros de la pantalla, asi que el mapa dibujaba gente que el directorio acababa de
+    // esconder —y el encabezado del mapa contaba otra cosa que el de la lista—. Ahora el mapa
+    // recibe `profesDelMapa`, que es la lista del mapa pasada por los mismos filtros.
+    assert.match(screen, /<ProfessorsMap\s*professors=\{profesDelMapa\}/);
+    assert.match(screen, /const profesDelMapa = useMemo\(\s*\(\) => \(profesEnZona \?\? professors\)\.filter\(pasaLosFiltros\)/);
   });
 
   it("no arrastra maplibre al bundle inicial", () => {
@@ -601,11 +607,30 @@ describe("directorio: la barra de filtros, en preguntas", () => {
     // `soloAdaptado` pero no los tenia en las dependencias, asi que devolvia la lista cacheada:
     // tocar una puerta o el interruptor no cambiaba nada. Un filtro que se enciende y no filtra es
     // peor que no tenerlo, porque la persona cree que ya acoto.
-    assert.match(screen, /\}, \[professors, kindFilter, soloAdaptado, disciplineFilter, query, origin, radioKm, orden\]\);/);
+    // Los filtros viven ahora en `pasaLosFiltros`, una sola dependencia: sus `useCallback` deps son
+    // los cuatro filtros, asi que no se puede agregar un filtro nuevo al cuerpo y olvidarse de
+    // declararlo —que es exactamente el error que esta prueba nacio para atrapar.
+    assert.match(screen, /const pasaLosFiltros = useCallback\(/);
+    assert.match(screen, /\},\s*\[disciplineFilter, kindFilter, soloAdaptado, query\]\s*\);/);
+    assert.match(screen, /const encontrados = professors\.filter\(pasaLosFiltros\);/);
     // Y el cuerpo los usa de verdad: si alguno deja de leerse, esta prueba sobra pero la de arriba
     // no protege nada.
     assert.match(screen, /if \(kindFilter && normalizarTipo\(professor\.kind\) !== kindFilter\) return false;/);
     assert.match(screen, /if \(soloAdaptado && !professor\.adaptado\) return false;/);
+  });
+
+  it("el mapa muestra lo mismo que la lista, no la lista entera", () => {
+    // LO QUE SE VIO EN LA CAPTURA DE LA PORTADA: con el filtro del adaptado prendido, la lista
+    // decia "1 profe" y arriba del mapa decia "3 PROFES EN EL MAPA". El mapa recibia
+    // `profesEnZona ?? professors`, o sea la lista entera sin filtrar. Los dos numeros eran ciertos
+    // por separado y juntos eran una mentira: el que mira no tiene como saber cual de los dos le
+    // estan diciendo, y encima el mapa dibujaba pines de gente que acababa de filtrar.
+    assert.match(screen, /<ProfessorsMap\s*professors=\{profesDelMapa\}/);
+    assert.doesNotMatch(screen, /professors=\{profesEnZona \?\? professors\}/);
+    assert.match(
+      screen,
+      /const profesDelMapa = useMemo\(\s*\(\) => \(profesEnZona \?\? professors\)\.filter\(pasaLosFiltros\),\s*\[profesEnZona, professors, pasaLosFiltros\]\s*\);/
+    );
   });
 
   it("el orden que se muestra es el orden que se cumple", () => {

@@ -1306,10 +1306,23 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
     return [...propuestas].filter((valor) => valor.toLowerCase() !== texto).slice(0, 4);
   }, [professors, query]);
 
-  const resultados = useMemo(() => {
-    const encontrados = professors.filter((professor) => {
-      const matchesDiscipline = !disciplineFilter || (professor.disciplines ?? []).includes(disciplineFilter);
-      if (!matchesDiscipline) return false;
+  /**
+   * Los filtros que la persona eligio, en un solo lugar.
+   *
+   * LO USA LA LISTA Y LO USA EL MAPA, y por eso vive aparte. Estaban escritos adentro de
+   * `resultados` y el mapa recibia `profesEnZona ?? professors` —la lista entera, sin filtrar—,
+   * asi que en la MISMA pantalla se leian dos numeros distintos: la lista decia "1 profe" y arriba
+   * del mapa decia "3 PROFES EN EL MAPA". Los dos eran ciertos por separado y juntos eran una
+   * mentira: el que mira no tiene como saber cual de los dos le estan diciendo, y el mapa le
+   * mostraba pines de gente que acababa de filtrar.
+   *
+   * LA DISTANCIA NO ESTA ACA, a proposito. El radio es de los dos, pero cada uno mide distinto: la
+   * lista recorta por el chip de kilometros y el mapa tiene su propia zona, mas ancha. Lo que tiene
+   * que coincidir es a QUIEN se muestra, no hasta donde.
+   */
+  const pasaLosFiltros = useCallback(
+    (professor: PublicProfessor) => {
+      if (disciplineFilter && !(professor.disciplines ?? []).includes(disciplineFilter)) return false;
       // Una ficha sin tipo se lee como profe: es lo que era el directorio antes de que existiera
       // el campo, y asi ninguna queda afuera de los filtros. Va por `normalizarTipo` para que las
       // fichas viejas guardadas como `club` entren en la puerta "Club" igual que las `institucion`.
@@ -1320,7 +1333,12 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
       if (!query.trim()) return true;
       const needle = query.trim().toLowerCase();
       return professor.name.toLowerCase().includes(needle) || professor.neighborhood.toLowerCase().includes(needle);
-    });
+    },
+    [disciplineFilter, kindFilter, soloAdaptado, query]
+  );
+
+  const resultados = useMemo(() => {
+    const encontrados = professors.filter(pasaLosFiltros);
     const conDistancia = origin
       ? professorsByDistance(encontrados, origin)
       : encontrados.map((professor) => ({ professor, km: null as number | null }));
@@ -1347,18 +1365,20 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
     }
     return dentroDelRadio;
     /*
-     * LAS DEPENDENCIAS SON TODAS LAS QUE EL CUERPO LEE, y faltaban dos.
+     * LAS DEPENDENCIAS SON TODAS LAS QUE EL CUERPO LEE, y aca ya faltaron una vez.
      *
-     * `kindFilter` y `soloAdaptado` estaban en el filtro de arriba pero no aca, asi que tocar la
-     * puerta "Escuela" o prender el interruptor del futbol adaptado cambiaba el estado, volvia a
-     * dibujar la pantalla y devolvia LA MISMA LISTA cacheada: el filtro parecia no hacer nada.
+     * `kindFilter` y `soloAdaptado` estaban en el filtro de arriba pero no en esta lista, asi que
+     * tocar la puerta "Escuela" o prender el interruptor del futbol adaptado cambiaba el estado,
+     * volvia a dibujar la pantalla y devolvia LA MISMA LISTA cacheada: el filtro parecia no hacer
+     * nada. Se midio en la app instalada del telefono: con el interruptor encendido la lista
+     * seguia mostrando las tres fichas, incluidas las dos que no dan futbol adaptado.
      *
-     * SE MIDIO EN LA APP INSTALADA DEL TELEFONO: con el interruptor encendido (la clase `is-on`
-     * puesta y el cuadradito tildado) la lista seguia mostrando las tres fichas, incluidas las dos
-     * que no dan futbol adaptado. Un filtro que se enciende y no filtra es peor que no tenerlo,
-     * porque la persona cree que ya acoto y lee el resultado como si estuviera acotado.
+     * POR ESO LOS FILTROS VIVEN AHORA EN `pasaLosFiltros`, que es una dependencia sola: sus propios
+     * `useCallback` deps son los cuatro filtros, asi que no hay forma de agregar un filtro nuevo al
+     * cuerpo y olvidarse de declararlo. Un filtro que se enciende y no filtra es peor que no
+     * tenerlo, porque la persona cree que ya acoto y lee el resultado como si estuviera acotado.
      */
-  }, [professors, kindFilter, soloAdaptado, disciplineFilter, query, origin, radioKm, orden]);
+  }, [professors, pasaLosFiltros, origin, radioKm, orden]);
 
   /**
    * Los que estan a menos de 15 km, para la lista que va pegada al mapa.
@@ -1367,6 +1387,19 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
    * mas abajo, pero de el no se puede afirmar que este cerca. Y esta lista promete cercania en el
    * titulo: si mezcla fichas sin distancia, deja de ser cierto lo que dice.
    */
+  /**
+   * Las fichas que se dibujan en el mapa.
+   *
+   * El mapa trabaja con su propio conjunto —`profesEnZona` lo resuelve la base, con las columnas
+   * del mapa y su radio— pero le pasa los MISMOS filtros que a la lista. Es lo que hace que el
+   * numero de arriba del mapa y el de la lista sean el mismo numero: antes el mapa recibia la
+   * lista entera y en la misma pantalla se leian "1 profe" y "3 PROFES EN EL MAPA".
+   */
+  const profesDelMapa = useMemo(
+    () => (profesEnZona ?? professors).filter(pasaLosFiltros),
+    [profesEnZona, professors, pasaLosFiltros]
+  );
+
   const cercaDelMapa = useMemo(() => {
     if (!origin) return [];
     return resultados
@@ -1563,7 +1596,7 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
       {showForm ? null : (
         <>
           <ProfessorsMap
-            professors={profesEnZona ?? professors}
+            professors={profesDelMapa}
             radioListaKm={RADIO_LISTA_KM}
             referencias={referencias}
             userLocation={origin}
