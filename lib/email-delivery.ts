@@ -160,12 +160,40 @@ export function escapeEmailHtml(value: string) {
     .replace(/'/g, "&#39;");
 }
 
+/** La base absoluta de las imagenes del mail: sin dominio, el mail no las encuentra. */
+export const fulbitoEmailAssetBase = "https://fulbitoarena.com.ar";
+export const fulbitoEmailLogoPath = "/assets/logo-fulbito-transparente.png";
+
 /**
- * Un mail solo de texto se ve pobre en el celular, que es donde se lee esto.
- * Se convierte el texto plano en parrafos, con la marca Fulbito arriba y abajo.
+ * Solo rutas internas: el destino del boton sale de la base de datos y no
+ * queremos que un mail nuestro pueda apuntar a cualquier lado.
+ */
+export function emailActionHref(actionUrl?: string | null) {
+  const valor = String(actionUrl || "").trim();
+  if (!valor.startsWith("/") || valor.startsWith("//")) return "";
+  return fulbitoEmailAssetBase + valor;
+}
+
+/**
+ * El mail lleva la identidad de Fulbito: el logo arriba, la imagen del tipo de
+ * aviso y, si hay a donde ir, un boton dorado.
+ *
+ * La imagen la elige quien manda usando `notificationIconFor`, el mismo mapa que
+ * usan las notificaciones del telefono: asi un aviso de pago se ve con la imagen
+ * de pago en la campanita, en el push y en el correo.
+ *
  * Se escapa el HTML: el cuerpo lo escribe el admin y no queremos inyeccion.
  */
-export function buildEmailHtml(body: string, options?: { preheader?: string }) {
+export function buildEmailHtml(
+  body: string,
+  options?: {
+    preheader?: string;
+    title?: string | null;
+    iconPath?: string | null;
+    actionUrl?: string | null;
+    actionLabel?: string | null;
+  }
+) {
   const paragraphs = body
     .replace(/\r\n/g, "\n")
     .split(/\n{2,}/)
@@ -175,6 +203,11 @@ export function buildEmailHtml(body: string, options?: { preheader?: string }) {
     .join("");
 
   const preheader = options?.preheader ? escapeEmailHtml(options.preheader) : "";
+  const titulo = options?.title ? escapeEmailHtml(options.title) : "";
+  const imagen = escapeEmailHtml(fulbitoEmailAssetBase + (options?.iconPath || "/assets/notification-pelota.png?v=30"));
+  const logo = escapeEmailHtml(fulbitoEmailAssetBase + fulbitoEmailLogoPath);
+  const enlace = emailActionHref(options?.actionUrl);
+  const etiqueta = escapeEmailHtml(options?.actionLabel || "Ver en Fulbito");
 
   return `<!doctype html>
 <html lang="es">
@@ -186,10 +219,29 @@ export function buildEmailHtml(body: string, options?: { preheader?: string }) {
   <body style="margin:0;padding:0;background:#0b1114;">
     ${preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${preheader}</div>` : ""}
     <div style="max-width:560px;margin:0 auto;padding:24px 18px;">
-      <div style="background:#111b1f;border:1px solid #1f2c31;border-radius:18px;padding:22px 20px;">
-        <div style="font:600 13px/1.2 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#3ddc97;margin-bottom:16px;">${escapeEmailHtml(fulbitoEmailFromName)}</div>
-        <div style="font:400 16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#e7f0ee;">${paragraphs}</div>
-      </div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#111b1f;border:1px solid #1f2c31;border-radius:18px;">
+        <tr>
+          <td style="padding:22px 20px 2px;">
+            <img src="${logo}" alt="${escapeEmailHtml(fulbitoEmailFromName)}" width="148" style="display:block;border:0;outline:none;height:auto;max-width:148px;" />
+            <div style="font:600 13px/1.2 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#3ddc97;margin-top:12px;">${escapeEmailHtml(fulbitoEmailFromName)}</div>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:16px 20px 0;">
+            <img src="${imagen}" alt="" width="64" height="64" style="display:block;border:0;outline:none;width:64px;height:64px;" />
+          </td>
+        </tr>
+        ${titulo ? `<tr><td align="center" style="padding:12px 20px 0;font:700 21px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#ffffff;">${titulo}</td></tr>` : ""}
+        <tr>
+          <td style="padding:16px 20px 18px;font:400 16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#e7f0ee;">${paragraphs}</td>
+        </tr>
+        ${enlace ? `<tr><td align="center" style="padding:0 20px 20px;"><a href="${escapeEmailHtml(enlace)}" style="display:inline-block;background:#f1c75b;color:#101a1d;font:700 15px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-decoration:none;padding:14px 24px;border-radius:999px;">${etiqueta}</a></td></tr>` : ""}
+        <tr>
+          <td align="center" style="padding:0 20px 22px;font:400 12px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#5e7378;">
+            <a href="${escapeEmailHtml(fulbitoEmailAssetBase)}" style="color:#3ddc97;text-decoration:none;">fulbitoarena.com.ar</a> · Torneos barriales
+          </td>
+        </tr>
+      </table>
       <p style="font:400 12px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#5e7378;margin:14px 2px 0;">Te escribimos porque tenes cuenta en ${escapeEmailHtml(fulbitoEmailFromName)}. Respondé este mail y lo leemos.</p>
     </div>
   </body>
@@ -202,6 +254,60 @@ export function buildEmailHtml(body: string, options?: { preheader?: string }) {
  * aplicacion vencio" si.
  */
 export type SmtpProvider = { label: string; host: string; port: number; credentialVar: string };
+
+/**
+ * El Gmail de respaldo.
+ *
+ * POR QUE EXISTE: el envio ahora depende de un proveedor externo. Si esa
+ * credencial se vence, o el proveedor se cae, o el dominio se desverifica, los
+ * avisos quedarian fallidos esperando que alguien entre a mirar. Con el respaldo
+ * el mismo aviso sale por el buzon de Gmail que el proyecto ya usaba: el peor
+ * caso es que salga de una direccion menos linda, no que no salga.
+ */
+export function resolveEmailFallbackConfig(env: Record<string, string | undefined>): EmailDeliveryConfig | null {
+  const user = (env.GMAIL_USER || fulbitoEmailDefaultUser).trim();
+  const password = (env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "");
+  if (!user || !password) return null;
+  return {
+    user,
+    password,
+    login: user,
+    host: fulbitoEmailDefaultHost,
+    port: fulbitoEmailDefaultPort,
+    secure: true,
+    replyToAddress: user
+  };
+}
+
+/**
+ * Cuando conviene reintentar por el respaldo: fallas del proveedor, NUNCA las
+ * que son culpa del destinatario. Reintentar una casilla que no existe no la
+ * arregla, y podria mandar dos veces el mismo aviso.
+ */
+export function shouldFallBackToGmail(error: unknown): boolean {
+  const fallo = error as { code?: string; responseCode?: number; response?: string };
+  const codigo = String(fallo?.code || "");
+  if (
+    codigo === "EAUTH" ||
+    codigo === "ECONNECTION" ||
+    codigo === "ETIMEDOUT" ||
+    codigo === "ESOCKET" ||
+    codigo === "EDNS" ||
+    codigo === "ECONNRESET"
+  ) {
+    return true;
+  }
+  const respuesta = String(fallo?.response || "");
+  if (/not verified|unverified|verify the domain|domain is not verified/i.test(respuesta)) return true;
+  if (/rate ?limit|too many|quota|daily limit|limit exceeded/i.test(respuesta)) return true;
+  if (fallo?.responseCode === 421 || fallo?.responseCode === 450 || fallo?.responseCode === 451 || fallo?.responseCode === 452) return true;
+  return false;
+}
+
+/** Si el respaldo esta armado, para poder decirlo desde el panel. */
+export function emailFallbackAvailable(env: Record<string, string | undefined>): boolean {
+  return Boolean(resolveEmailFallbackConfig(env));
+}
 
 /** Que proveedor esta hablando, para que el error diga que hay que revisar. */
 export function smtpProviderFromConfig(config: EmailDeliveryConfig | null): SmtpProvider {

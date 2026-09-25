@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny-ps" viewBox="0 0 512 512">
+  <title>Fulbito Arena</title>
+  <rect x="0" y="0" width="512" height="512" rx="104" fill="#0b1114"/>
+  <circle cx="256" cy="262" r="150" fill="#f1c75b"/>
+  <polygon points="256,198 317,242 294,313 218,313 195,242" fill="#0b1114"/>
+  <g stroke="#0b1114" stroke-width="15" fill="none">
+    <path d="M256 198 L256 152"/>
+    <path d="M317 242 L365 222"/>
+    <path d="M294 313 L316 357"/>
+    <path d="M218 313 L196 357"/>
+    <path d="M195 242 L147 222"/>
+  </g>
+  <circle cx="256" cy="262" r="150" fill="none" stroke="#3ddc97" stroke-width="10"/>
+</svg>
