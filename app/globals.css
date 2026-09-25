@@ -16911,6 +16911,14 @@ body::after,
   background: rgba(255,100,117,.16);
 }
 
+/* Un beneficio entregado a mano. Va en el celeste de las acciones del panel, no en el verde de
+   aprobado: no lo aprobo nadie sobre un comprobante, lo entrego una persona. */
+.payment-status--manual {
+  border: 1px solid rgba(52,201,255,.42);
+  color: #cdf4ff;
+  background: rgba(52,201,255,.14);
+}
+
 .payment-thread__messages,
 .admin-chat > div {
   display: grid;

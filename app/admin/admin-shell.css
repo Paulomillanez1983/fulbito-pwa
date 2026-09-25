@@ -392,3 +392,330 @@
 ) {
   min-height: var(--toque);
 }
+
+/*
+ * ACREDITAR A MANO: ELEGIR A LA PERSONA Y ENTREGAR
+ *
+ * POR QUE EN CELESTE Y NO EN DORADO NI EN VERDE
+ *
+ * El dorado del panel es "mirar" -los chips de las barras, los titulos- y el verde es "esto salio
+ * bien". Esta pantalla es una accion del administrador que no aprueba ningun comprobante: crea el
+ * registro de un cobro que verifique a mano y entrega el beneficio. El celeste es el mismo que ya
+ * usa la busqueda del panel para las acciones del administrador, y no se parece ni a aprobar ni a
+ * rechazar, que es lo importante: no es una decision sobre el comprobante de alguien.
+ *
+ * POR QUE TODO LO QUE SE TOCA LLEGA A 44
+ *
+ * Los botones de esta pantalla declaran `min-height: var(--toque)` uno por uno, en vez de sumarse
+ * a la lista del piso general: esa lista es para lo que ya existia. Lo que se agrega de ahora en
+ * adelante trae su piso puesto desde el dia uno, y asi no hay que acordarse de agregarlo despues.
+ * Los botones de opcion son la excepcion a proposito: el cuadradito queda chico y quien recibe el
+ * toque es la etiqueta, que si tiene el piso.
+ */
+
+.admin-grant {
+  display: grid;
+  gap: var(--denso-gap);
+  margin-bottom: 12px;
+  border: 1px solid rgba(52,201,255,.22);
+  border-radius: 15px;
+  padding: 13px;
+  background:
+    radial-gradient(circle at 92% 0, rgba(52,201,255,.12), transparent 28%),
+    linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.025)),
+    rgba(5, 10, 18, .8);
+}
+
+.admin-grant__head {
+  display: grid;
+  gap: 6px;
+}
+
+.admin-grant__head > span {
+  width: max-content;
+  border: 1px solid rgba(52,201,255,.4);
+  border-radius: 999px;
+  padding: 5px 9px;
+  background: rgba(52,201,255,.12);
+  color: #cdf4ff;
+  font-size: .72rem;
+  font-weight: 1000;
+  text-transform: uppercase;
+}
+
+.admin-grant__head h2,
+.admin-grant__head p,
+.admin-grant__form h3 {
+  margin: 0;
+}
+
+.admin-grant__head h2 {
+  font-size: 1.12rem;
+}
+
+.admin-grant__head p {
+  color: var(--muted);
+  font-size: .86rem;
+  line-height: 1.5;
+}
+
+.admin-grant__form {
+  display: grid;
+  gap: var(--denso-gap);
+}
+
+.admin-grant__form h3 {
+  font-size: .98rem;
+}
+
+.admin-grant__pista {
+  margin: 0;
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+.admin-grant__personas {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-grant__personas > li > button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--toque);
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 12px;
+  padding: 8px 11px;
+  background: rgba(2,6,12,.6);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-grant__personas > li > button[aria-pressed="true"] {
+  border-color: rgba(52,201,255,.5);
+  background: rgba(52,201,255,.12);
+}
+
+.admin-grant__avatar {
+  display: grid;
+  place-items: center;
+  inline-size: 38px;
+  block-size: 38px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 999px;
+  background: rgba(241,199,91,.14);
+  color: #ffe39a;
+  font-weight: 1000;
+}
+
+.admin-grant__avatar img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.admin-grant__persona-datos {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-grant__persona-datos small {
+  color: var(--muted);
+  font-size: .77rem;
+}
+
+.admin-grant__vacio {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  border: 1px dashed rgba(255,255,255,.2);
+  border-radius: 12px;
+  padding: 12px;
+  color: var(--muted);
+  font-size: .84rem;
+  line-height: 1.45;
+}
+
+.admin-grant__vacio strong {
+  color: var(--ink);
+}
+
+.admin-grant__grupo {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 13px;
+  padding: 11px;
+  background: rgba(2,6,12,.42);
+}
+
+.admin-grant__grupo legend {
+  padding: 0 5px;
+  color: #ffe39a;
+  font-size: .84rem;
+  font-weight: 900;
+}
+
+.admin-grant__grupo legend small {
+  display: block;
+  color: var(--muted);
+  font-size: .74rem;
+  font-weight: 600;
+}
+
+.admin-grant__grupo > label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: var(--toque);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 11px;
+  padding: 7px 11px;
+  background: rgba(2,6,12,.5);
+  cursor: pointer;
+}
+
+.admin-grant__grupo > label.is-active {
+  border-color: rgba(52,201,255,.5);
+  background: rgba(52,201,255,.12);
+}
+
+.admin-grant__grupo > label > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-grant__grupo > label small {
+  color: var(--muted);
+  font-size: .76rem;
+}
+
+.admin-grant__grupo input[type="radio"] {
+  inline-size: 20px;
+  block-size: 20px;
+  accent-color: #34c9ff;
+}
+
+.admin-grant__meses {
+  display: grid;
+  gap: 6px;
+}
+
+.admin-grant__meses > span {
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+.admin-grant__meses > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.admin-grant__meses button {
+  min-height: var(--toque);
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 11px;
+  background: rgba(2,6,12,.6);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.admin-grant__meses button[aria-pressed="true"] {
+  border-color: rgba(52,201,255,.5);
+  background: rgba(52,201,255,.16);
+  color: #cdf4ff;
+}
+
+.admin-grant__confirmar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--toque);
+  border: 1px solid rgba(241,199,91,.5);
+  border-radius: 12px;
+  background: linear-gradient(135deg, #ffe786, #f1c75b);
+  color: #241a06;
+  font: inherit;
+  font-weight: 1000;
+  cursor: pointer;
+}
+
+.admin-grant__confirmar:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.admin-grant__error {
+  margin: 0;
+  border: 1px solid rgba(255,100,117,.4);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: rgba(255,100,117,.12);
+  color: #ffd2d7;
+  font-size: .85rem;
+  line-height: 1.45;
+}
+
+.admin-grant__resultado {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  border: 1px solid rgba(66,230,140,.36);
+  border-radius: 12px;
+  padding: 11px;
+  background: rgba(66,230,140,.1);
+}
+
+.admin-grant__resultado svg {
+  color: #baffd0;
+}
+
+.admin-grant__resultado strong {
+  display: block;
+  color: #d9ffe9;
+}
+
+.admin-grant__resultado span {
+  display: block;
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+.admin-grant__nota {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--muted);
+  font-size: .78rem;
+  line-height: 1.45;
+}
+
+.admin-grant__nota svg {
+  flex: 0 0 auto;
+  color: #9df6ff;
+}
+
+/* En pantalla ancha el padron entra de a dos: la lista de personas es lo unico que se repite, y
+   el formulario queda en una columna porque los objetivos de cada tipo no miden lo mismo. */
+@media (min-width: 760px) {
+  .admin-grant__personas {
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  }
+}

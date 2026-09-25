@@ -21,6 +21,13 @@ import type { PaymentRequest } from "@/lib/types";
  * aprobado y no hay nada nuevo que preguntar. Son dos fallas distintas y necesitan dos acciones
  * distintas.
  *
+ * Y TAMBIEN REPARA UNA ACREDITACION A MANO
+ *
+ * El mismo estado lo produce una acreditacion a mano cuya entrega fallo (ver
+ * `app/api/admin/grants/route.ts`): la fila queda aprobada, marcada y sin beneficio. Es el mismo
+ * problema, asi que se repara con la misma accion: no hay una segunda forma de reintentar una
+ * entrega.
+ *
  * POR QUE NO ES UNA VIA PARA APROBAR SIN QUERER
  *
  * Solo acredita lo que YA figura aprobado. Un pago sin aprobar se rechaza con un mensaje que dice
@@ -73,12 +80,17 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // La marca de activacion pendiente se saca: si quedara, el monitor seguiria contando plata
-  // cobrada sin beneficio entregado, que es justo lo que este boton acaba de resolver.
+  // La marca de entrega pendiente se saca SIEMPRE, no solo cuando el cobro vino de Mercado Pago.
+  // La marca significa "aprobado y sin entregar", y acaba de entregarse: si quedara, el monitor
+  // seguiria contando plata cobrada sin beneficio, que es justo lo que este boton resolvio. Para
+  // Mercado Pago el estado que corresponde despues de entregar es `approved`; una acreditacion a
+  // mano no tiene proveedor al que rendirle cuentas, asi que queda sin estado de proveedor.
   const { data: updated, error: updateError } = await supabase
     .from("payment_requests")
     .update({
-      provider_status: payment.payment_provider === "mercadopago" ? "approved" : payment.provider_status,
+      provider_status: payment.provider_status === "approved_activation_pending"
+        ? (payment.payment_provider === "mercadopago" ? "approved" : null)
+        : payment.provider_status,
       admin_note: note || "Beneficio acreditado a mano por el administrador.",
       reviewed_by: userId,
       reviewed_at: new Date().toISOString()
