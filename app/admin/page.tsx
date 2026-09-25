@@ -1,6 +1,7 @@
 import { AdminPaymentsPanel } from "@/components/admin-payments-panel";
 import { LoginPanel } from "@/components/login-panel";
 import { hasAllowedAdminAccess } from "@/lib/admin-access";
+import { ventanaDeRevisionDePagos } from "@/lib/health/conditions";
 import { tiposDeTrabajoDelAdministrador } from "@/lib/notifications/aging";
 import { notificationRegistry } from "@/lib/notifications/registry";
 import { getSupabaseEnv } from "@/lib/supabase/config";
@@ -114,7 +115,9 @@ export default async function AdminPage() {
   }
 
   const [requestsResult, messagesResult, supportTicketsResult, supportMessagesResult, userNotificationsResult, legalAcceptancesResult, billingPlansResult, adCampaignsResult, adCampaignEventsResult, teamsResult, teamMembersResult, tournamentTeamsResult, tournamentsAuditResult, entitlementsAuditResult, userBlocksResult, liveChannelsResult, livePermissionsResult, liveEventsResult, streamConsentRequestsResult, friendlyStreamSafetyResult, friendlyMatchesResult, matchResultsResult, matchesAuditResult] = await Promise.all([
-    supabase.from("payment_requests").select("*").order("created_at", { ascending: false }).limit(80),
+    // La misma ventana que usa el barrido de salud: si el tablero mirara mas filas que el
+    // aviso, el aviso diria un numero y la pantalla otro.
+    supabase.from("payment_requests").select("*").order("created_at", { ascending: false }).limit(ventanaDeRevisionDePagos),
     supabase.from("payment_messages").select("*").order("created_at", { ascending: true }).limit(300),
     supabase.from("support_tickets").select("*").order("last_message_at", { ascending: false }).limit(120),
     supabase.from("support_messages").select("*").order("created_at", { ascending: true }).limit(400),

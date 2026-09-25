@@ -9,6 +9,7 @@ import { AdminListControls, matchesAdminQuery, useAdminPager } from "@/component
 import { FrameHiddenInputs, ImageFrameTuner, defaultImageFrame, framePreviewStyle } from "@/components/image-frame-controls";
 import type { ImageFrameDraft } from "@/components/image-frame-controls";
 import { sponsorSoundOptions } from "@/lib/ad-sounds";
+import { esPagoDeMercadoPago, saludDePagos } from "@/lib/health/conditions";
 import { storedImageFrameCssVars, storedImageFrameShape } from "@/lib/image-frame";
 import { optimizeImageForUpload, readImageFrameOptions, type ImageFrameOptions } from "@/lib/image-optimizer";
 import { formatPaymentMoney, mergePaymentPlans, paymentStatusMeta } from "@/lib/payments";
@@ -174,42 +175,44 @@ function requestTime(request: PaymentRequest) {
   return new Date(request.updated_at || request.created_at).getTime();
 }
 
-function isMercadoPagoRequest(request: PaymentRequest) {
-  return request.payment_provider === "mercadopago";
-}
-
-function isMercadoPagoError(request: PaymentRequest) {
-  const status = request.provider_status ?? "";
-  const note = request.admin_note ?? "";
-  return /error|without_approval|update|server|failed|fail|activation_pending/i.test(`${status} ${note}`);
-}
-
-function isCheckoutDelayed(request: PaymentRequest) {
-  if (!isMercadoPagoRequest(request) || request.status !== "checkout_pending") return false;
-  const createdAt = new Date(request.created_at).getTime();
-  return Number.isFinite(createdAt) && Date.now() - createdAt > 45 * 60 * 1000;
+/**
+ * Las condiciones del monitor viven en `lib/health/conditions.ts`, que es puro y esta testeado.
+ *
+ * Antes estaban escritas aca, y el barrido diario que avisa tenia que escribirlas otra vez. Con
+ * dos copias, el dia que una cambie la pantalla dice un numero y el aviso otro. Ahora las dos
+ * salen de la misma funcion, y ademas el monitor deja de contar como pendiente lo que ya cerro:
+ * las cuatro alertas que mostraba eran operaciones de junio canceladas.
+ */
+function condicionesDeSaludDePagos(request: PaymentRequest[], ahora: string) {
+  const salud = saludDePagos(request, new Date(ahora));
+  return {
+    webhookErrors: salud.find((condicion) => condicion.clave === "proveedor-error")?.cantidad ?? 0,
+    vencidosODemorados: salud.find((condicion) => condicion.clave === "vencidos")?.cantidad ?? 0
+  };
 }
 
 function paymentProviderLabel(request: PaymentRequest) {
-  if (!isMercadoPagoRequest(request)) return "Transferencia";
+  if (!esPagoDeMercadoPago(request)) return "Transferencia";
   if (request.provider_status === "approved_activation_pending") return "MP activacion pendiente";
   if (request.provider_status) return `MP ${request.provider_status.replaceAll("_", " ")}`;
   return "Mercado Pago";
 }
 
 function AdminPaymentMonitor({
+  ahora,
   busy,
   onReconcile,
   reconcileResult,
   requests
 }: {
+  ahora: string;
   busy: boolean;
   onReconcile: () => void;
   reconcileResult: ReconcileResult | null;
   requests: PaymentRequest[];
 }) {
-  const mercadoPagoRequests = requests.filter(isMercadoPagoRequest);
-  const manualPending = requests.filter((request) => !isMercadoPagoRequest(request) && request.status === "pending_review").length;
+  const mercadoPagoRequests = requests.filter(esPagoDeMercadoPago);
+  const manualPending = requests.filter((request) => !esPagoDeMercadoPago(request) && request.status === "pending_review").length;
   const automaticApproved = mercadoPagoRequests.filter((request) =>
     request.status === "approved" && mercadoPagoApprovedStatuses.has(request.provider_status ?? "")
   ).length;
@@ -220,11 +223,9 @@ function AdminPaymentMonitor({
     request.status === "rejected" || mercadoPagoRejectedStatuses.has(request.provider_status ?? "")
   ).length;
   const activationPending = mercadoPagoRequests.filter((request) => request.provider_status === "approved_activation_pending").length;
-  const expiredCheckouts = mercadoPagoRequests.filter((request) => (request.provider_status ?? "").startsWith("checkout_expired")).length;
-  const webhookErrors = mercadoPagoRequests.filter(isMercadoPagoError).length;
-  const delayedCheckouts = mercadoPagoRequests.filter(isCheckoutDelayed).length;
+  const { webhookErrors, vencidosODemorados } = condicionesDeSaludDePagos(requests, ahora);
   const latestOperations = [...requests].sort((left, right) => requestTime(right) - requestTime(left)).slice(0, 20);
-  const monitorTone = activationPending || webhookErrors ? "red" : mercadoPagoPending || manualPending || delayedCheckouts ? "yellow" : "green";
+  const monitorTone = activationPending || webhookErrors ? "red" : mercadoPagoPending || manualPending || vencidosODemorados ? "yellow" : "green";
   const monitorLabel = monitorTone === "red" ? "Atencion inmediata" : monitorTone === "yellow" ? "Con pendientes" : "Operativo";
   const monitorDescription = monitorTone === "red"
     ? "Hay pagos aprobados sin activar o errores del proveedor para revisar."
@@ -272,9 +273,9 @@ function AdminPaymentMonitor({
           <strong>{webhookErrors}</strong>
           <span>Errores proveedor</span>
         </article>
-        <article className={expiredCheckouts || delayedCheckouts ? "is-warning" : ""}>
+        <article className={vencidosODemorados ? "is-warning" : ""}>
           <Clock3 size={18} />
-          <strong>{expiredCheckouts + delayedCheckouts}</strong>
+          <strong>{vencidosODemorados}</strong>
           <span>Vencidos o demorados</span>
         </article>
         <article className={manualPending ? "is-warning" : ""}>
@@ -1139,7 +1140,7 @@ export function AdminAdCampaignPanel({
           <article className="admin-empty">
             <Megaphone size={24} />
             <strong>No hay publicidades cargadas.</strong>
-            <span>Cuando cargues una campaña activa, aparece en la tira LED de la app.</span>
+            <span>Cuando cargues una campaÃ±a activa, aparece en la tira LED de la app.</span>
           </article>
         )}
       </div>
@@ -2218,6 +2219,7 @@ export function AdminPaymentsPanel({
       />
 
       <AdminPaymentMonitor
+        ahora={ahora}
         busy={reconcileBusy}
         onReconcile={reconcileMercadoPago}
         reconcileResult={reconcileResult}

@@ -7,6 +7,7 @@ import { pushDiagnostic } from "@/lib/push-notifications";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { probarProveedorDeCorreo } from "@/lib/notifications/channels/email";
 import { avisarPendientesQueEsperan } from "@/lib/notifications/aging-run";
+import { avisarSaludDePagos } from "@/lib/health/sweep";
 
 /**
  * El disparador del reparto.
@@ -59,12 +60,19 @@ async function run(request: NextRequest) {
   // despues del reparto para no demorar los avisos que ya estaban en la cola.
   const espera = await avisarPendientesQueEsperan(supabase);
 
+  // La salud de los pagos: los errores del proveedor y las compras sin completar. El monitor
+  // ya los detectaba, pero no avisaba nada y el administrador se enteraba solo si entraba a
+  // mirar. Avisa una vez por cambio -no todos los dias- y cierra el aviso cuando la condicion
+  // se resuelve, asi la bandeja no sigue mostrando un trabajo que ya no existe.
+  const salud = await avisarSaludDePagos(supabase);
+
   // El estado de los canales viaja en la respuesta: sin esto, cuando alguien
   // pregunta "y a mi por que no me llego?", no hay nada que mirar.
   const health = {
     push: pushDiagnostic(process.env),
     email: emailDeliveryDiagnostic(process.env),
-    espera
+    espera,
+    salud
   };
 
   return NextResponse.json({
