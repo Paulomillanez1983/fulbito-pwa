@@ -1,10 +1,10 @@
-﻿/*
+/*
  * El nombre del cache lleva version, y hay que SUBIRLA cada vez que se toca la estrategia de
  * guardado: al activarse un service worker nuevo, se borran todos los caches cuyo nombre no sea
- * este. Sin subirla, la version vieja y la nueva comparten el mismo cache y quedan mezcladas â€”que
+ * este. Sin subirla, la version vieja y la nueva comparten el mismo cache y quedan mezcladas —que
  * es la forma mas silenciosa de que una app instalada muestre algo a medio actualizar.
  */
-const CACHE_NAME = "fulbito-arena-v28";
+const CACHE_NAME = "fulbito-arena-v29";
 const CORE_ASSETS = [
   "/",
   "/offline",
@@ -14,7 +14,7 @@ const CORE_ASSETS = [
   "/assets/icon-512.png",
   // Los iconos de los avisos: uno por tema, mas la pelota. Se guardan para que el aviso no
   // salga sin imagen si el telefono esta con mala conexion justo cuando llega. Si se agrega
-  // un tema nuevo, hay que sumarlo acÃ¡ y subir la version del cache.
+  // un tema nuevo, hay que sumarlo acá y subir la version del cache.
   "/assets/notification-pelota.png",
   "/assets/notification-badge.png",
   "/assets/notification-pago.png",

@@ -27,9 +27,16 @@ const TINTA = "#06111d";
 async function trazosDe(nombre) {
   const texto = await readFile(path.join(iconosLucide, `${nombre}.mjs`), "utf8");
   const trazos = [];
-  for (const linea of texto.split("\n")) {
-    const m = linea.match(/\["([a-z]+)",\s*\{(.*)\}\]/);
-    if (!m) continue;
+  /**
+   * Se aplana TODO el archivo antes de buscar. Leyendo linea por linea, los dibujos que
+   * lucide escribe en varias lineas (porque el trazo es largo) no se encontraban: `map-pin`
+   * ocupa cinco lineas, y el icono de cancha salia como un circulo vacio. Aplanado, no
+   * importa como este formateado el original.
+   */
+  const plano = texto.replace(/\s+/g, " ");
+  // `\[\s*` y no `\[`: al aplanar los saltos de linea, queda un espacio entre el corchete y
+  // el nombre de la etiqueta, y sin eso no se encontraba ningun dibujo de varias lineas.
+  for (const m of plano.matchAll(/\[\s*"([a-z]+)",\s*\{([^{}]*)\}\s*\]/g)) {
     const [, etiqueta, cuerpo] = m;
     const atributos = [];
     for (const par of cuerpo.matchAll(/([a-zA-Z]+):\s*"([^"]*)"/g)) {
@@ -42,20 +49,37 @@ async function trazosDe(nombre) {
   return trazos;
 }
 
-/** El molde: un disco claro con aro oscuro y el trazo adentro. */
-function disco(contenido, { escala = 3.7, grosorDelTrazo = 1.9 } = {}) {
+/** Oscurece un color de la paleta para el degradado del disco. */
+function oscurecer(hex, cuanto = 0.24) {
+  const n = parseInt(hex.slice(1), 16);
+  const mezcla = (canal) => Math.max(0, Math.round(canal * (1 - cuanto)));
+  const r = mezcla((n >> 16) & 255);
+  const g = mezcla((n >> 8) & 255);
+  const b = mezcla(n & 255);
+  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, "0")}`;
+}
+
+/**
+ * El molde: un disco DEL COLOR DEL TEMA con el trazo en blanco.
+ *
+ * Antes era un disco claro con el trazo oscuro: prolijo, pero en la bandeja los nueve
+ * iconos se veian iguales de lejos, todos grises. El color es lo que hace que la persona
+ * reconozca el tema de un vistazo, sin leer. Los colores NO son inventados: salen de la
+ * paleta de la app (`app/globals.css`).
+ */
+function disco(contenido, { escala = 3.7, grosorDelTrazo = 1.9, color = "#f1c75b" } = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
   <defs>
     <linearGradient id="luz" x1="0" y1="0" x2="0.35" y2="1">
-      <stop offset="0" stop-color="#ffffff" />
-      <stop offset="0.62" stop-color="#f7f9fc" />
-      <stop offset="1" stop-color="#e4e9f2" />
+      <stop offset="0" stop-color="${color}" />
+      <stop offset="0.62" stop-color="${color}" />
+      <stop offset="1" stop-color="${oscurecer(color)}" />
     </linearGradient>
   </defs>
   <circle cx="96" cy="96" r="92" fill="url(#luz)" />
-  <circle cx="96" cy="96" r="92" fill="none" stroke="${TINTA}" stroke-width="4" />
+  <circle cx="96" cy="96" r="92" fill="none" stroke="rgba(0,0,0,0.2)" stroke-width="4" />
   <g transform="translate(96 96) scale(${escala}) translate(-12 -12)"
-     fill="none" stroke="${TINTA}" stroke-width="${grosorDelTrazo}"
+     fill="none" stroke="#ffffff" stroke-width="${grosorDelTrazo}"
      stroke-linecap="round" stroke-linejoin="round">
     ${contenido}
   </g>
@@ -66,15 +90,18 @@ function disco(contenido, { escala = 3.7, grosorDelTrazo = 1.9 } = {}) {
 const temas = [
   // Un billete, no monedas: las monedas de lucide van en diagonal y quedan chicas y
   // descentradas dentro del circulo.
-  { archivo: "notification-pago.png", lucide: "banknote" },
-  { archivo: "notification-perfil.png", lucide: "badge-check" },
-  { archivo: "notification-soporte.png", lucide: "life-buoy" },
-  { archivo: "notification-mensaje.png", lucide: "mail" },
-  { archivo: "notification-cancha.png", lucide: "map-pin" },
-  { archivo: "notification-tienda.png", lucide: "store" },
-  { archivo: "notification-gente.png", lucide: "users" },
-  { archivo: "notification-recordatorio.png", lucide: "clock" },
-  { archivo: "notification-novedad.png", lucide: "megaphone" }
+  // El color de cada tema sale de la paleta de la app. Cuando dos temas comparten color
+  // (perfil y gente en cyan, soporte y gente en violeta) el dibujo es distinto, y el dibujo
+  // es lo que se lee cuando el icono es chico.
+  { archivo: "notification-pago.png", lucide: "banknote", color: "#f1c75b" },
+  { archivo: "notification-perfil.png", lucide: "badge-check", color: "#34c9ff" },
+  { archivo: "notification-soporte.png", lucide: "life-buoy", color: "#9b7cff" },
+  { archivo: "notification-mensaje.png", lucide: "mail", color: "#ff6d6d" },
+  { archivo: "notification-cancha.png", lucide: "map-pin", color: "#42e68c" },
+  { archivo: "notification-tienda.png", lucide: "store", color: "#ff5a88" },
+  { archivo: "notification-gente.png", lucide: "users", color: "#ffcf5f" },
+  { archivo: "notification-recordatorio.png", lucide: "clock", color: "#ff6475" },
+  { archivo: "notification-novedad.png", lucide: "megaphone", color: "#65e8ff" }
 ];
 
 async function dibujarDesdeSvg(dibujo, destino, lado) {
@@ -99,5 +126,5 @@ console.log(await dibujarDesdeSvg(globito.toString(), path.join(assets, "notific
 for (const tema of temas) {
   const trazos = await trazosDe(tema.lucide);
   if (!trazos.length) throw new Error(`no se pudieron leer los trazos de ${tema.lucide}`);
-  console.log(await dibujarDesdeSvg(disco(trazos.join("\n    ")), path.join(assets, tema.archivo), 192));
+  console.log(await dibujarDesdeSvg(disco(trazos.join("\n    "), { color: tema.color }), path.join(assets, tema.archivo), 192));
 }
