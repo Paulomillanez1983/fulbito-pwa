@@ -946,6 +946,27 @@ describe("bloque 4: el tiempo real de la campanita (la campanita YA EXISTIA)", (
     assert.doesNotMatch(admin, /\.channel\(/);
   });
 
+  it("la campanita del usuario puede cerrar un aviso, como la del admin", () => {
+    // HALLAZGO DE LA AUDITORIA: la campanita del ADMIN ya podia marcar leidas y ocultar, y la
+    // del USUARIO no podia hacer nada. El aviso quedaba ahi para siempre y el numero del
+    // icono no bajaba nunca. Un aviso que no se puede cerrar deja de ser una novedad y pasa a
+    // ser un estorbo; y un numero que nunca baja deja de mirarse.
+    const menu = read("components/user-menu.tsx");
+    assert.match(menu, /async function marcarAviso/);
+    assert.match(menu, /async function marcarTodoLeido/);
+    // Se guarda de verdad: estado y fecha de lectura.
+    assert.match(menu, /status, read_at: status === "read"/);
+    // Sin leer y leida se distinguen de un vistazo, y la lista se agrupa por tema.
+    assert.match(menu, /is-sin-leer/);
+    assert.match(menu, /is-leida/);
+    assert.match(menu, /avisosPorTema/);
+    assert.match(menu, /categoryLabel/);
+    // Lo que no se leyo va primero: si no, hay que buscarlo entre las leidas.
+    assert.match(menu, /const sinLeer = Number\(b\.status === "unread"\)/);
+    // Y el estado vacio dice la verdad: antes hablaba de comprobantes en una lista de avisos.
+    assert.match(menu, /No tenes novedades por ahora/);
+  });
+
   it("el canal se abre CON la sesion puesta, o Realtime descarta todo en silencio", () => {
     // EL FALLO QUE DEJABA LA CAMPANITA MUDA, tambien medido en los frames del telefono.
     //
