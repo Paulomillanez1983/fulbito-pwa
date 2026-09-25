@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { destinoDeAviso, esTabDeAviso } from "../../lib/notifications/destination.ts";
 import { notificationBadge, notificationIconFor, notificationIcons } from "../../lib/notifications/icons.ts";
 import {
   buildPushPayload,
@@ -230,6 +231,31 @@ describe("armado del aviso", () => {
     assert.equal(notificationIconFor("", "promo"), notificationIcons.novedad);
     assert.equal(notificationIconFor("", "social"), notificationIcons.gente);
     assert.ok(existsSync(join(root, "public", "assets", "notification-pelota.png")));
+  });
+
+  it("un aviso no puede llevar a la pantalla donde la persona ya esta", () => {
+    // MEDIDO EN PRODUCCION, en la campanita del telefono: los avisos de bienvenida y el pedido
+    // de opinion tenian `action_url = '/app'`, que es exactamente la pantalla donde vive la
+    // campanita. El boton "Abrir" no hacia nada, y eso enseña a desconfiar de todos los avisos.
+    assert.equal(destinoDeAviso("/app", "/app"), null);
+    assert.equal(destinoDeAviso("/app?tab=squad", "/app"), "/app?tab=squad");
+    // Una pestaña inventada: el shell la rechaza en silencio y la persona no entiende nada.
+    assert.equal(destinoDeAviso("/app?tab=pantalla-inventada", "/app"), null);
+    // Otro sitio, o una direccion rara.
+    assert.equal(destinoDeAviso("https://otro-sitio.com", "/app"), null);
+    assert.equal(destinoDeAviso("//otro-sitio.com", "/app"), null);
+    assert.equal(destinoDeAviso("", "/app"), null);
+    assert.equal(destinoDeAviso(null, "/app"), null);
+    // Y una direccion util se respeta.
+    assert.equal(destinoDeAviso("/contacto", "/app"), "/contacto");
+    assert.equal(esTabDeAviso("squad"), true);
+    assert.equal(esTabDeAviso("canchas"), false);
+
+    // La interfaz usa el ayudante: sin destino util NO se muestra el boton.
+    const menu = read("components/user-menu.tsx");
+    assert.match(menu, /const destino = destinoDeAviso\(notification\.action_url, rutaActual\)/);
+    // Y la base lo normaliza al entrar, para que no vuelva a nacer un boton roto.
+    assert.match(read("supabase/migrations/20260925080000_avisos_con_destino_util.sql"), /destino !~ '\^\/'/);
   });
 
   it("la tarjeta del partido se actualiza sola: una sola, siempre con el ultimo marcador", () => {

@@ -7,6 +7,8 @@ import { BadgeCheck, BellRing, Check, LoaderCircle, LifeBuoy, LogOut, MapPinned,
 import { categoryLabel, type NotificationCategory } from "@/lib/notifications/types";
 // El globo en el icono de la app, que se ve desde afuera del telefono.
 import { actualizarGloboDeLaApp } from "@/lib/app-badge";
+// A donde lleva un aviso, y cuando no conviene mostrar el boton.
+import { destinoDeAviso } from "@/lib/notifications/destination";
 import { NotificationPreferences } from "@/components/notification-preferences";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { hasAllowedAdminAccess } from "@/lib/admin-access";
@@ -191,6 +193,8 @@ export function UserMenu({
   /** Si esta mirando los ajustes de avisos en lugar de la lista. */
   const [avisosAjustesAbiertos, setAvisosAjustesAbiertos] = useState(false);
   const [origin, setOrigin] = useState("");
+  /** Donde esta la persona ahora: sirve para no ofrecer "Abrir" hacia la misma pantalla. */
+  const [rutaActual, setRutaActual] = useState("");
   const ownInitialRequests = useMemo(() => paymentRequests.filter((request) => !user || request.requester_id === user.id), [paymentRequests, user?.id]);
   const [menuRequests, setMenuRequests] = useState(ownInitialRequests);
   const freshRequests = useMemo(() => menuRequests.filter((request) => isFreshNotification(request)), [menuRequests]);
@@ -272,6 +276,7 @@ export function UserMenu({
   useEffect(() => {
     if (!user) return;
     setOrigin(window.location.origin);
+    setRutaActual(window.location.pathname);
     const storageKey = `fulbito-approved-count-${user.id}`;
     const previous = Number(window.localStorage.getItem(storageKey) || approvedCount);
     if (approvedCount > previous) playFulbitoCue("approval");
@@ -566,7 +571,14 @@ export function UserMenu({
               {avisosPorTema.map(([tema, avisos]) => (
                 <section className="notification-grupo" key={tema}>
                   <h4>{tema}</h4>
-                  {avisos.map((notification) => (
+                  {avisos.map((notification) => {
+                    /**
+                     * El boton "Abrir" se muestra SOLO si lleva a algun lado distinto.
+                     * Medido en produccion: los de bienvenida apuntaban a `/app`, que es la
+                     * pantalla donde la persona ya estaba, y el boton no hacia nada.
+                     */
+                    const destino = destinoDeAviso(notification.action_url, rutaActual);
+                    return (
                     <article
                       className={`notification-item notification-item--${notification.priority === "high" ? "approved" : "pending_review"} ${notification.status === "unread" ? "is-sin-leer" : "is-leida"}`}
                       key={notification.id}
@@ -575,8 +587,8 @@ export function UserMenu({
                       <strong>{notification.title}</strong>
                       <small>{notification.body}</small>
                       <footer>
-                        {notification.action_url ? (
-                          <a href={notification.action_url} onClick={() => void marcarAviso(notification, "read")}>Abrir</a>
+                        {destino ? (
+                          <a href={destino} onClick={() => void marcarAviso(notification, "read")}>Abrir</a>
                         ) : null}
                         <button
                           disabled={busyNotification === notification.id || notification.status === "read"}
@@ -595,8 +607,9 @@ export function UserMenu({
                           Ocultar
                         </button>
                       </footer>
-                    </article>
-                  ))}
+                     </article>
+                    );
+                  })}
                 </section>
               ))}
               {renewalNotices.map((notice) => (
