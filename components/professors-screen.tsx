@@ -688,6 +688,8 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
   const [showMine, setShowMine] = useState(false);
   // Mientras se guarda el tipo, para que no se pueda tocar dos veces y quede a mitad de camino.
   const [pendingKind, setPendingKind] = useState(false);
+  /** Guardando la marca de futbol adaptado en la ficha propia. */
+  const [pendingAdaptado, setPendingAdaptado] = useState(false);
   // La ubicacion de quien busca. Es opcional: sin permiso el directorio funciona igual, solo que
   // ordenado por los mas nuevos en lugar de por cercania.
   const [origin, setOrigin] = useState<ProfessorsOrigin | null>(null);
@@ -869,7 +871,7 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
     }
     const { data: rows, error } = await supabase
       .from("professors")
-      .select("id,slug,name,neighborhood,kind,disciplines,bio,phone,instagram_url,photo_url,latitude,longitude,status")
+      .select("id,slug,name,neighborhood,kind,adaptado,disciplines,bio,phone,instagram_url,photo_url,latitude,longitude,status")
       .eq("owner_id", userId)
       .order("created_at", { ascending: false });
     if (error || !rows) return;
@@ -916,6 +918,24 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
     await loadOwn();
   }
 
+  /**
+   * Prender y apagar el futbol adaptado en la propia ficha.
+   *
+   * Va al lado del tipo, en la ficha propia, porque es lo mismo: algo que se elige una vez al
+   * anotarse y despues hay que poder corregir. Y tiene que poder APAGARSE — el que lo dio un
+   * anio y este no, no puede quedar marcado para siempre por haberlo probado una vez.
+   *
+   * Se guarda al tocar y despues se recarga la ficha: el boton queda mostrando lo que quedo
+   * guardado de verdad, no lo que se apreto.
+   */
+  async function cambiarAdaptado(adaptado: boolean) {
+    if (!ownProfile || pendingAdaptado) return;
+    setPendingAdaptado(true);
+    await supabase.from("professors").update({ adaptado }).eq("id", ownProfile.id);
+    setPendingAdaptado(false);
+    await loadOwn();
+  }
+
   function renderOwnPanel(professor: OwnProfessor) {
     if (showMine) {
       return (
@@ -941,6 +961,28 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
                 {etiqueta}
               </button>
             ))}
+          </div>
+
+          {/*
+            * LA MARCA DEL FUTBOL ADAPTADO, EN LA FICHA PROPIA
+            *
+            * Es de TODAS las fichas, no de una: el alta lo pregunta una vez y despues hay que
+            * poder cambiarlo, igual que el tipo. Y tiene que poder APAGARSE: el que lo dio un
+            * anio y este no, no puede quedar marcado para siempre por haberlo probado una vez.
+            *
+            * Al tocarlo se guarda y se recarga, asi el boton muestra lo que quedo guardado de
+            * verdad y no lo que se apreto.
+            */}
+          <div aria-label="Futbol adaptado" className="professor-kinds" role="group">
+            <button
+              aria-pressed={Boolean(professor.adaptado)}
+              className={`professor-chip is-adaptado${professor.adaptado ? " is-on" : ""}`}
+              disabled={pendingAdaptado}
+              onClick={() => void cambiarAdaptado(!professor.adaptado)}
+              type="button"
+            >
+              {professor.adaptado ? adaptiveLabel : `Sumar ${adaptiveLabel}`}
+            </button>
           </div>
           <button className="professor-start-card__close" onClick={() => setShowMine(false)} type="button">Cerrar</button>
         </section>
