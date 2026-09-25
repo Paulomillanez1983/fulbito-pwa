@@ -120,10 +120,6 @@ describe("tarjetas grandes de inicio", () => {
       assert.match(sheet, /@keyframes boot-ring-spin/, `${file} no define la animacion`);
       // El halo del icono, sin circulo dibujado, tambien tiene que estar en las dos.
       assert.match(sheet, /filter: drop-shadow\(0 0 10px rgba\(var\(--tone-rgb\)/, `${file} no define el halo del icono`);
-      // Y la linea del futbol adaptado, que tambien es de la PORTADA. Volvio a pasar lo mismo que
-      // el comentario de arriba cuenta: se agrego el bloque con sus estilos solo en globals.css y
-      // la portada lo mostro como texto pelado. Esta vez lo delato una captura.
-      assert.match(sheet, /\.hero-inclusion-link \{/, `${file} no define la linea del futbol adaptado`);
     }
   });
 
@@ -216,31 +212,43 @@ describe("el encabezado del inicio entra en el celular", () => {
   });
 });
 
-describe("la portada nombra el futbol adaptado, en una linea", () => {
+describe("la portada NO vende futbol adaptado", () => {
   const shell = read("components/home-boot-shell.tsx");
   const screen = read("components/professors-screen.tsx");
+  const critical = read("app/critical.css");
 
-  it("lo nombra ANTES de entrar, y lleva al directorio ya filtrado", () => {
-    // Quien lo necesita —una familia, un jugador— no tiene por donde enterarse si no esta escrito.
-    // Pero la portada no es el lugar para contarlo: una linea, un toque, y el directorio abierto
-    // con el filtro puesto. Antes habia aca un bloque entero —dos parrafos, cuatro recuadros de
-    // datos, dos botones y una nota— y era demasiado: la portada dejo de ser una puerta y paso a
-    // ser un folleto. El duenio lo dijo derecho: "algo mas simple".
-    assert.match(shell, /className="hero-inclusion-link" href="\/app\?start=professors&tab=professors&adaptado=1"/);
-    assert.match(shell, /También hay fútbol adaptado/);
-    // Y la seccion se fue entera: no queda ni el componente ni nada que la dibuje.
-    assert.doesNotMatch(shell, /LandingInclusion/);
+  it("no lo nombra ni lo destaca: la app es de futbol, y el adaptado es una marca de la ficha", () => {
+    // DECISION DEL DUENIO, y es de posicionamiento: si la puerta de entrada dice "futbol
+    // adaptado", la app se presenta como la app de futbol adaptado y no lo es. La app es de
+    // futbol; el futbol adaptado lo dan algunos de los que publican, y por eso tiene que verse en
+    // SU publicacion (la ficha), no en la portada.
+    //
+    // Aca hubo primero un bloque entero (dos parrafos, cuatro recuadros de datos, dos botones y
+    // una nota) y despues una linea dorada. Los dos se fueron.
+    assert.doesNotMatch(shell, /adaptado/i);
+    assert.doesNotMatch(critical, /adaptado/i);
   });
 
-  it("el filtro viaja en la direccion y llega prendido a la pantalla", () => {
-    // El paso donde se pierde es el del interruptor: el que viene desde la portada viene por esto
-    // y nada mas, y no tiene por que saber que hay que ir a prenderlo. Se lee al cargar el modulo,
-    // no al montar, porque la app limpia la direccion al arrancar.
+  it("y sigue estando DONDE TIENE QUE ESTAR: en la ficha y en el filtro del directorio", () => {
+    // La marca que el profe prende en su perfil, el anillo dorado de la lista y el interruptor del
+    // directorio no se tocan: eso es el producto, no la vidriera.
+    // La insignia, en las dos filas que la tienen que mostrar: la del directorio y la mini del
+    // mapa. Dos veces y no una: si alguien agrega una fila nueva sin la marca, esta cuenta lo dice.
+    assert.equal((screen.match(/className="professor-badge-adaptado"/g) ?? []).length, 2);
+    // El anillo dorado de la foto.
+    assert.match(screen, /className=\{`professor-row\$\{photo \? " has-photo" : ""\}\$\{professor\.adaptado \? " is-adaptado"/);
+    // Y el interruptor del directorio, que es lo que deja ENCONTRARLO.
+    assert.match(screen, /<span className="professors-filtro__titulo">Quien enseña<\/span>/);
+    assert.match(screen, /className=\{`professors-adaptado\$\{soloAdaptado \? " is-on" : ""\}`\}/);
+  });
+
+  it("el directorio se puede abrir ya filtrado con un enlace", () => {
+    // Sirve para mandar por WhatsApp: "fulbitoarena.com.ar/app?...&adaptado=1". Se lee al cargar el
+    // modulo, no al montar, porque la app limpia la direccion al arrancar.
     assert.match(
       screen,
       /const ENTRADA_POR_ADAPTADO =\s*typeof window !== "undefined" &&\s*new URLSearchParams\(window\.location\.search\)\.get\("adaptado"\) === "1";/
     );
     assert.match(screen, /const \[soloAdaptado, setSoloAdaptado\] = useState\(ENTRADA_POR_ADAPTADO\);/);
-    assert.doesNotMatch(screen, /const \[soloAdaptado, setSoloAdaptado\] = useState\(false\);/);
   });
 });

@@ -1064,38 +1064,3 @@ button.hero-mode-card:active {
   }
 }
 
-/* ---------------------------------------------------------------------------------------
-   EL FUTBOL ADAPTADO, EN UNA LINEA
-
-   Quien lo necesita —una familia, un jugador— tiene que enterarse de que existe ANTES de entrar,
-   y no hay forma de enterarse si no esta escrito. Pero la portada no es el lugar para contarlo:
-   una linea que lo nombra y lleva derecho al directorio con el filtro ya puesto. Los datos del
-   deporte y las categorias viven adentro, que es donde alguien los va a buscar.
-
-   EL DORADO ES EL MISMO QUE EL DE LA INSIGNIA DEL DIRECTORIO (el --gold de la app, #f1c75b): la
-   misma cosa tiene que verse igual en la portada y adentro, o el que llega no relaciona lo que
-   leyo con lo que encuentra.
-
-   VA EN LAS DOS HOJAS, globals.css y critical.css, porque la portada carga SOLO critical.css.
-   --------------------------------------------------------------------------------------- */
-.hero-inclusion-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  width: max-content;
-  max-width: 100%;
-  padding: 7px 13px;
-  border: 1px solid rgba(241, 199, 91, .45);
-  border-radius: 999px;
-  background: rgba(241, 199, 91, .1);
-  color: #f6d98a;
-  font-size: .78rem;
-  font-weight: 800;
-  text-decoration: none;
-}
-
-.hero-inclusion-link:hover {
-  border-color: rgba(241, 199, 91, .8);
-  background: rgba(241, 199, 91, .16);
-}
-

@@ -1,5 +1,3 @@
-import { Accessibility, ArrowRight } from "lucide-react";
-
 import { InstallAppButton } from "@/components/install-app-button";
 import { ModeCardGrid } from "@/components/mode-card-grid";
 import { googleEntryHref } from "@/lib/auth-entry";
@@ -54,17 +52,6 @@ export function HomeBootShell({ configured }: HomeBootShellProps) {
             Tu liga por <em>fechas</em>
           </h1>
           <p>Fixture, tabla de posiciones, plantel y canchas · experiencia de torneo profesional para futbol amateur.</p>
-          {/* EL FUTBOL ADAPTADO SE NOMBRA EN LA PORTADA, EN UNA LINEA Y NADA MAS.
-              Quien lo necesita —una familia, un jugador— tiene que enterarse de que existe antes de
-              entrar, y no hay forma de enterarse si no esta escrito. Pero la portada no es el lugar
-              para contarlo: aca se dice que existe y se lleva derecho al directorio con el filtro
-              puesto. Los datos del deporte y las categorias viven en la ficha y en el directorio,
-              que es donde alguien los va a buscar. */}
-          <a className="hero-inclusion-link" href="/app?start=professors&tab=professors&adaptado=1">
-            <Accessibility size={15} />
-            También hay fútbol adaptado
-            <ArrowRight size={14} />
-          </a>
           <ModeCardGrid
             entries={[
               { href: googleEntryHref("captain", "/app?start=friendly#friendly", configured), key: "friendly" },
