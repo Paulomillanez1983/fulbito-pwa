@@ -8,9 +8,16 @@
  *
  * COMO
  * Se decide por el tipo del aviso, que ya viene escrito en cada emision (`notification_type`),
- * y no por una lista cerrada: si ma√±ana se agrega un tipo nuevo, cae en la familia que le
+ * y no por una lista cerrada: si se agrega un tipo nuevo, cae en la familia que le
  * corresponde por su nombre. Lo que no se reconoce va a la pelota, que es el icono de
  * Fulbito: un aviso sin tema conocido no puede salir sin icono.
+ *
+ * POR QUE LA DIRECCION LLEVA VERSION (`?v=`)
+ * Los archivos de `/assets/` se sirven con `cache-control: max-age=604800`: siete dias. Cuando
+ * se cambio el dibujo de los iconos, el telefono siguio mostrando los viejos por una semana,
+ * porque la direccion era la misma. Con la version en la direccion, un icono nuevo es una
+ * direccion nueva y el telefono lo baja si o si. Si se vuelven a cambiar los dibujos, hay que
+ * subir ese numero (y el nombre del cache del service worker).
  *
  * Los PNG los genera `scripts/render-notification-icons.mjs` con los mismos trazos de
  * `lucide` que usa la app, asi que la familia no se despega de la interfaz.
@@ -52,10 +59,10 @@ const reglas: Array<{ nombre: NotificationIconName; coincide: RegExp }> = [
   { nombre: "recordatorio", coincide: /suspension|suspend|expir|venc|reminder|recordatorio|deadline/ },
   { nombre: "novedad", coincide: /campaign|campana|promo|novedad|news|aviso_masivo/ },
   // OJO con "team": un torneo que registra un equipo (`tournament_team_registered`) es una
-  // cosa de la cancha, no una invitacion. Con "team" ac·, el aviso del torneo salia con el
-  // icono de gente. Por eso "team|equipo" vive en la regla de la pelota.
-  // Tampoco va "friend" ac·: `friendly_accepted` (un amistoso) contiene "friend" y se llevaba
-  // el icono de gente. Las invitaciones ya entran por "invit".
+  // cosa de la cancha, no una invitacion. Con "team" en esta regla, el aviso del torneo
+  // salia con el icono de gente. Por eso "team|equipo" vive en la regla de la pelota.
+  // Tampoco va "friend": `friendly_accepted` (un amistoso) contiene "friend" y se llevaba el
+  // icono de gente. Las invitaciones ya entran por "invit".
   { nombre: "gente", coincide: /invit|invite|sumate|roster|plantel|jugador|player|miembro/ },
   // Lo deportivo: resultados, torneos, partidos, equipos.
   { nombre: "pelota", coincide: /result|match|partido|tournament|torneo|league|liga|goal|gol|team|equipo|court|amistoso|friendly/ }
