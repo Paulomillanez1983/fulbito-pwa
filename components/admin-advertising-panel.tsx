@@ -133,11 +133,6 @@ export function AdminAdvertisingPanel({
               <small>Publicidad</small>
             </span>
           </a>
-          <div className="admin-topbar-actions">
-            <span>Admin activo</span>
-            <a href="/admin">Panel completo</a>
-            <a href="/app">Ver app</a>
-          </div>
         </header>
         <section className="admin-hydration-card" aria-live="polite">
           <span>Sincronizando publicidad</span>
@@ -213,14 +208,6 @@ export function AdminAdvertisingPanel({
             <small>Publicidad</small>
           </span>
         </a>
-        <div className="admin-topbar-actions">
-          <span>Admin activo</span>
-          <a href="/admin/torneos">Torneos</a>
-          <a href="/admin/precios">Precios</a>
-          <a href="/admin/canchas">Canchas</a>
-          <a href="/admin">Panel completo</a>
-          <a href="/app">Ver app</a>
-        </div>
       </header>
 
       <section className="admin-hero admin-hero--ops admin-advertising-hero">

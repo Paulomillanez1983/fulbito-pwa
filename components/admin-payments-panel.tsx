@@ -2173,10 +2173,6 @@ export function AdminPaymentsPanel({
               <small>Panel admin</small>
             </span>
           </a>
-          <div className="admin-topbar-actions">
-            <span>Admin activo</span>
-            <a href="/app">Ver app</a>
-          </div>
         </header>
         <section className="admin-hydration-card" aria-live="polite">
           <span>Sincronizando panel</span>
@@ -2189,6 +2185,9 @@ export function AdminPaymentsPanel({
 
   return (
     <main className="admin-shell">
+      {/* La vuelta a la app. Va flotante e igual que en el resto de los paneles: es la
+          salida del panel y tiene que estar en el mismo lugar en todas las pantallas. */}
+      <a className="admin-floating-app-link" href="/app">Ver app</a>
       <header className="admin-topbar admin-topbar--ops">
         <a className="admin-brand-link" href="/">
           <span className="admin-brand-mark">FA</span>
@@ -2197,15 +2196,6 @@ export function AdminPaymentsPanel({
             <small>Panel admin</small>
           </span>
         </a>
-        <div className="admin-topbar-actions">
-          <span>{roles.includes("admin") ? "Admin activo" : "Sin rol admin"}</span>
-          <a href="/admin/torneos">Torneos</a>
-          <a href="/admin/precios">Precios</a>
-          <a href="/admin/publicidad">Publicidad</a>
-          <a href="/admin/canchas">Canchas</a>
-          <a href="/admin/tiendas">Tiendas</a>
-          <a href="/app">Ver app</a>
-        </div>
       </header>
       {roles.includes("admin") ? <AdminRealtimeNotifications adminId={adminId} initialNotifications={userNotifications} /> : null}
 

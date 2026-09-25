@@ -224,14 +224,6 @@ export function AdminPricingPanel({
             <small>Precios</small>
           </span>
         </a>
-        <div className="admin-topbar-actions">
-          <span>Admin activo</span>
-          <a href="/admin">Pagos</a>
-          <a href="/admin/torneos">Torneos</a>
-          <a href="/admin/publicidad">Publicidad</a>
-          <a href="/admin/canchas">Canchas</a>
-          <a href="/app">Ver app</a>
-        </div>
       </header>
 
       <section className="admin-hero admin-hero--ops admin-pricing-hero">
