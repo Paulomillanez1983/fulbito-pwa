@@ -842,7 +842,7 @@ export function AdminTournamentsPanel({
             ["stale", "Atascados"],
             ["archived", "Archivados"]
           ].map(([value, label]) => (
-            <button className={bucket === value ? "is-active" : ""} key={value} onClick={() => setBucket(value as TournamentBucket)} type="button">
+            <button aria-pressed={bucket === value} className={bucket === value ? "is-active" : ""} key={value} onClick={() => setBucket(value as TournamentBucket)} type="button">
               <span>{label}</span>
               <strong>{counts[value as TournamentBucket]}</strong>
             </button>
