@@ -129,6 +129,22 @@ export const notificationRegistry: Record<string, NotificationContract> = {
     ruta: "/admin#pagos",
     asunto: "Pago cobrado sin beneficio activado"
   },
+  // Los dos avisos de salud. Los emite el barrido diario de `lib/health/`, y solo cuando la
+  // condicion cambio: el mismo problema, con el mismo tamano, se avisa una vez. El destino es
+  // el monitor porque es la pantalla que muestra esos numeros y la que tiene el boton de
+  // reconciliar, que es la accion que los resuelve.
+  admin_salud_proveedor: {
+    familia: "pago",
+    seccion: "comercial",
+    ruta: "/admin#monitor-pagos",
+    asunto: "Mercado Pago devolvio operaciones con error"
+  },
+  admin_salud_vencidos: {
+    familia: "pago",
+    seccion: "comercial",
+    ruta: "/admin#monitor-pagos",
+    asunto: "Compras sin completar en Mercado Pago"
+  },
   support_request: {
     familia: "soporte",
     seccion: "operacion",
