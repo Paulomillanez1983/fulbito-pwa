@@ -51,13 +51,12 @@ export default function ContactPage() {
           Si tenes una cancha, un club, una escuela o un torneo, contanos y te ayudamos a sumarte. Si tuviste un
           problema con un pago o con tu cuenta, tambien.
         </p>
-        <p>
-          {/* Decirlo aca no es un detalle de estilo: si no se nombra, no existe. Quien busca
-              futbol para personas ciegas o futbol talla baja tiene que saber que en Fulbito
-              hay lugar para eso, y quien lo da, que puede anotarse. */}
-          Y si buscas —o das— <strong>futbol adaptado</strong>: para personas ciegas o con baja vision (categorias B1 y B2), o
-          futbol talla baja. Escribinos y lo sumamos.
-        </p>
+        {/* ACA HABIA UN PARRAFO SOBRE FUTBOL ADAPTADO, y se saco a proposito.
+            Este archivo lo nombraba —"si buscas o das futbol adaptado, escribinos"— y la decision
+            es la misma que la de la portada: la app es de futbol, y el futbol adaptado lo dan
+            algunos de los que publican. Se ve en SU ficha, con su insignia, y se encuentra con el
+            filtro del directorio. Nombrarlo en cada pagina publica presenta la app como la app de
+            futbol adaptado, que no es lo que es. */}
 
         <div className="contact-trust">
           <span><Clock size={13} /> Te contestamos por mail</span>
