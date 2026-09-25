@@ -689,7 +689,16 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
   // Los puntos de referencia de OpenStreetMap (escuelas, predios, clubes). No son fichas de
   // Fulbito: son el barrio, para poder ubicarse cuando todavia hay poquitos anotados.
   const [referencias, setReferencias] = useState<PuntoReferencia[]>([]);
-  const [orden, setOrden] = useState<"cercania" | "nuevos" | "alfabetico">("cercania");
+  /**
+   * Como se ordena la lista.
+   *
+   * ARRANCA EN "los mas nuevos" Y NO EN "por cercania", y la diferencia se vio en el telefono: sin
+   * ubicacion no hay distancia que ordenar, asi que la lista salia por fecha mientras el chip decia
+   * "Por cercania" y la frase de arriba decia "los mas nuevos primero". Dos renglones, dos cosas
+   * distintas, ninguna mal: el estado inicial simplemente no era cierto. "Por cercania" se pone
+   * cuando aparece la ubicacion, que es el unico momento en que puede cumplirse.
+   */
+  const [orden, setOrden] = useState<"cercania" | "nuevos" | "alfabetico">("nuevos");
   // La pagina del directorio. Con la fila compacta entran ocho por pantalla, pero ocho de cien sigue
   // siendo una lista sin fin: la pagina es lo que deja saber donde se esta y volver.
   const [pagina, setPagina] = useState(1);
@@ -750,6 +759,9 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
     if (origin) {
       setOrigin(null);
       setGeoState("idle");
+      // Sin ubicacion no se puede ordenar por cercania: se vuelve al unico orden que sigue siendo
+      // cierto, y el chip deja de decir algo que ya no cumple.
+      setOrden((actual) => (actual === "cercania" ? "nuevos" : actual));
       return;
     }
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -761,6 +773,9 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
       (position) => {
         setOrigin({ latitude: position.coords.latitude, longitude: position.coords.longitude });
         setGeoState("idle");
+        // Dar la ubicacion ES pedir el orden por cercania: quien toca "Cerca mio" quiere lo mas
+        // cerca primero, y tener que tocar tambien el chip del orden era un paso de mas.
+        setOrden("cercania");
       },
       () => setGeoState("denied"),
       { enableHighAccuracy: false, maximumAge: 300000, timeout: 8000 }
@@ -1155,8 +1170,21 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
    */
   const etiquetaOrden =
     orden === "cercania" ? "Por cercania" : orden === "nuevos" ? "Los mas nuevos" : "Alfabetico";
-  const proximoOrden =
-    orden === "cercania" ? "Los mas nuevos" : orden === "nuevos" ? "Alfabetico" : "Por cercania";
+  /**
+   * A que orden lleva el toque.
+   *
+   * Sin ubicacion se saltea "por cercania": ofrecerlo seria ofrecer algo que no puede cumplir, y el
+   * chip volveria a mentir. Con ubicacion da la vuelta entera de los tres.
+   */
+  const proximoOrden: typeof orden = !origin
+    ? orden === "alfabetico"
+      ? "nuevos"
+      : "alfabetico"
+    : orden === "cercania"
+      ? "nuevos"
+      : orden === "nuevos"
+        ? "alfabetico"
+        : "cercania";
 
   /**
    * Suelta todo lo que se haya puesto: texto, puerta, disciplina, adaptado y ubicacion.
@@ -1173,6 +1201,9 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
     setSoloAdaptado(false);
     setOrigin(null);
     setGeoState("idle");
+    // Y el orden vuelve al unico que no depende de nada: con la ubicacion fuera, "por cercania"
+    // seria otro estado que no puede cumplirse.
+    setOrden("nuevos");
   }
 
   /**
@@ -1762,13 +1793,14 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
         {!loading && resultados.length ? (
           <p className="professors-directory__count" ref={listaRef}>
             {resultados.length === 1 ? "1 profe" : `${resultados.length} profes`}
+            {/* La frase dice el orden REAL. Antes tenia una rama de mas para el caso "hay orden por
+                cercania pero no hay ubicacion", que era una forma de tapar el estado inicial
+                mentiroso; ahora que el estado no puede quedar asi, alcanza con los tres. */}
             {orden === "alfabetico"
               ? " · por orden alfabetico"
-              : orden === "nuevos"
-                ? " · los mas nuevos primero"
-                : origin
-                  ? " · ordenados por cercania"
-                  : " · los mas nuevos primero"}
+              : orden === "cercania"
+                ? " · ordenados por cercania"
+                : " · los mas nuevos primero"}
             {/* Cuando hay mas de una hoja se dice en que hoja se esta: sin eso, ocho filas parecen
                 todo lo que hay y no se sabe que abajo queda mas gente. */}
             {totalPaginas > 1 ? ` · pagina ${paginaActual} de ${totalPaginas}` : ""}
@@ -1781,9 +1813,7 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
               <button
                 aria-label={`Ordenar por ${proximoOrden.toLowerCase()}. Ahora: ${etiquetaOrden.toLowerCase()}.`}
                 className="professors-orden"
-                onClick={() =>
-                  setOrden(orden === "cercania" ? "nuevos" : orden === "nuevos" ? "alfabetico" : "cercania")
-                }
+                onClick={() => setOrden(proximoOrden)}
                 title={`Ordenar por ${proximoOrden.toLowerCase()}`}
                 type="button"
               >

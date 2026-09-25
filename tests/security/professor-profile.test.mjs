@@ -594,6 +594,27 @@ describe("directorio: la barra de filtros, en preguntas", () => {
     assert.doesNotMatch(screen, /\{km\} km<\/button>\s*\)\}\s*\{?\/\*[\s\S]{0,200}setOrden\(/);
   });
 
+  it("el orden que se muestra es el orden que se cumple", () => {
+    // LO QUE SE VIO EN EL TELEFONO, leyendo la pantalla instalada: el chip decia "Por cercania"
+    // mientras la frase de arriba decia "los mas nuevos primero", y la lista estaba por fecha. Sin
+    // ubicacion no hay distancia que ordenar: el estado inicial simplemente no era cierto, y la
+    // frase de la cuenta tenia una rama de mas para taparlo en vez de arreglarlo.
+    assert.match(screen, /const \[orden, setOrden\] = useState<"cercania" \| "nuevos" \| "alfabetico">\("nuevos"\);/);
+
+    // Dar la ubicacion ES pedir el orden por cercania; quitarla devuelve al unico orden cierto.
+    assert.match(screen, /setOrigin\(\{ latitude: position\.coords\.latitude, longitude: position\.coords\.longitude \}\);[\s\S]{0,300}setOrden\("cercania"\);/);
+    assert.match(screen, /setOrden\(\(actual\) => \(actual === "cercania" \? "nuevos" : actual\)\);/);
+    assert.match(screen, /function limpiarFiltros\(\) \{[\s\S]{0,400}setOrden\("nuevos"\);/);
+
+    // Y el toque lleva al orden siguiente NUNCA a "por cercania" sin ubicacion, que seria volver a
+    // ofrecer algo que no puede cumplir.
+    assert.match(screen, /const proximoOrden: typeof orden = !origin/);
+    assert.match(screen, /onClick=\{\(\) => setOrden\(proximoOrden\)\}/);
+
+    // Sin la rama que tapaba el estado mentiroso: la frase ya se sostiene sola.
+    assert.doesNotMatch(screen, /: origin\s*\n\s*\? " · ordenados por cercania"/);
+  });
+
   it("sin ubicacion no hay fila de distancia: era una fila de botones apagados", () => {
     // La fila estaba siempre, con los cinco kilometros deshabilitados esperando que alguien tocara
     // "Cerca mio". Es lo primero que empuja la lista hacia abajo, y no filtra nada.
@@ -605,7 +626,7 @@ describe("directorio: la barra de filtros, en preguntas", () => {
     // El boton del estado vacio decia "Ver todos los profes" pero solo borraba el texto y la
     // disciplina: con una puerta puesta —"Escuela", y ninguna escuela publicada— tocarlo dejaba la
     // pantalla igual de vacia. Un boton que promete salir y no sale es peor que no tener el boton.
-    assert.match(screen, /function limpiarFiltros\(\) \{[\s\S]{0,320}setSoloAdaptado\(false\);[\s\S]{0,120}setOrigin\(null\);[\s\S]{0,80}setGeoState\("idle"\);\n  \}/);
+    assert.match(screen, /function limpiarFiltros\(\) \{[\s\S]{0,320}setSoloAdaptado\(false\);[\s\S]{0,120}setOrigin\(null\);[\s\S]{0,400}setOrden\("nuevos"\);\n  \}/);
     assert.match(screen, /onClick=\{limpiarFiltros\} type="button">\n\s*Limpiar\n/);
     assert.match(screen, /onClick=\{limpiarFiltros\} type="button">\n\s*Ver todo el directorio\n/);
     // Y el titulo del estado vacio distingue la puerta vacia de una busqueda sin resultado: antes
