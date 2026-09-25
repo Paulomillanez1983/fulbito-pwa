@@ -19,9 +19,11 @@ import {
   RADIO_MAPA_KM,
   disciplineLabel,
   disciplineOptions,
+  adaptiveLabel,
   distanceLabel,
   professorInitials,
   professorKindBadge,
+  professorKindLabels,
   professorPhotoUrl,
   professorsByDistance,
   professorStatusLabels,
@@ -280,6 +282,11 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
   // Que ofrece: profe particular, club o escuelita. Es el dato que despues permite separar
   // "solamente profes" sin tener que adivinar por el nombre.
   const [kind, setKind] = useState("profe");
+  /**
+   * Futbol adaptado: una marca aparte de la categoria, porque quien lo ofrece (futbol para
+   * personas ciegas B1/B2, futbol talla baja) en general tambien da futbol convencional.
+   */
+  const [adaptado, setAdaptado] = useState(false);
   const [phoneCountryIso, setPhoneCountryIso] = useState<SouthAmericanPhoneCountryIso>(southAmericanPhoneCountries[0].iso);
   const [name, setName] = useState("");
   const [neighborhood, setNeighborhood] = useState("");
@@ -349,6 +356,9 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
           neighborhood: neighborhood.trim(),
           kind,
           disciplines,
+          // La marca de futbol adaptado: viaja con la ficha y es lo que permite que alguien
+          // que busca futbol para personas ciegas o talla baja lo encuentre.
+          adaptado,
           bio: bio.trim() || null,
           phone: composeInternationalPhone(phoneCountryIso, phoneNational),
           phone_country_iso: phoneCountryIso,
@@ -494,7 +504,12 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
             ))}
           </div>
           <div aria-label="Que ofreces" role="group" style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-            {[["profe", "Profe"], ["club", "Club"], ["escuela", "Escuela"], ["federacion", "Federacion"]].map(([valor, etiqueta]) => (
+            {/*
+              * Las opciones salen de las etiquetas del codigo, no de una lista escrita a mano:
+              * antes decia "Club" a mano, y cuando la categoria paso a llamarse "Institucion"
+              * la pantalla siguio mostrando el nombre viejo.
+              */}
+            {Object.entries(professorKindLabels).map(([valor, etiqueta]) => (
               <button
                 aria-pressed={kind === valor}
                 key={valor}
@@ -515,6 +530,41 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
               </button>
             ))}
           </div>
+
+          {/*
+            * FUTBOL ADAPTADO
+            *
+            * Va como marca y no como una categoria mas, a proposito: quien da futbol para
+            * personas ciegas (categorias B1 y B2) o futbol talla baja, en general tambien da
+            * futbol convencional. Si fuera una categoria, habria que elegir una y perder la
+            * otra. Asi se suma, y en el directorio se puede buscar solo eso.
+            */}
+          <label
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "10px",
+              padding: "10px 12px",
+              border: adaptado ? "1px solid rgba(66,230,140,.5)" : "1px solid var(--line)",
+              borderRadius: "12px",
+              background: adaptado ? "rgba(66,230,140,.08)" : "var(--panel-strong)",
+              cursor: "pointer",
+              fontSize: ".84rem"
+            }}
+          >
+            <input
+              checked={adaptado}
+              onChange={(event) => setAdaptado(event.target.checked)}
+              type="checkbox"
+              style={{ width: 18, height: 18, accentColor: "#42e68c" }}
+            />
+            <span>
+              Tambien doy <strong>{adaptiveLabel}</strong>
+              <br />
+              <small style={{ opacity: .7 }}>Futbol para personas ciegas o con baja vision (B1/B2), o futbol talla baja.</small>
+            </span>
+          </label>
+
           <textarea
             onChange={(event) => setBio(event.target.value)}
             placeholder="Contá en una linea para quien son tus clases (opcional)"
@@ -857,7 +907,12 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
           {/* Que es esta ficha. Va aca, en la ficha propia, porque el alta lo pregunta una sola
               vez y despues no habia forma de corregirlo. */}
           <div aria-label="Que es esta ficha" className="professor-kinds" role="group">
-            {[["profe", "Profe"], ["club", "Club"], ["escuela", "Escuela"], ["federacion", "Federacion"]].map(([valor, etiqueta]) => (
+            {/*
+              * Las opciones salen de las etiquetas del codigo, no de una lista escrita a mano:
+              * antes decia "Club" a mano, y cuando la categoria paso a llamarse "Institucion"
+              * la pantalla siguio mostrando el nombre viejo.
+              */}
+            {Object.entries(professorKindLabels).map(([valor, etiqueta]) => (
               <button
                 aria-pressed={(professor.kind ?? "profe") === valor}
                 className={`professor-chip${(professor.kind ?? "profe") === valor ? " is-on" : ""}`}

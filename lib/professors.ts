@@ -92,28 +92,61 @@ export const disciplineOptions = Object.keys(disciplineLabels);
  */
 export const professorKindLabels: Record<string, string> = {
   profe: "Profe",
-  club: "Club",
+  // "Institucion" cubre a todos los que no son una persona: clubes, ligas, complejos y
+  // organizadores. Antes esta opcion se llamaba "Club" y dejaba afuera a quien no era uno.
+  institucion: "Institucion",
   escuela: "Escuela",
-  // La federacion se suma a los tres tipos: es una puerta mas del menu, no una categoria aparte.
+  // La federacion se suma a los tipos: es una puerta mas del menu, no una categoria aparte.
   federacion: "Federacion"
 };
 
-/** Los plurales, que es como se leen los filtros ("Solo clubes", "Escuelas"). */
+/**
+ * Las fichas viejas quedaron guardadas como `club`. La migracion las pasa a `institucion`; esto
+ * es la red para que, si alguna quedo, se siga leyendo como lo que es.
+ */
+const aliasDeTipo: Record<string, string> = { club: "institucion" };
+
+export function normalizarTipo(value?: string | null) {
+  const limpio = (value ?? "profe").toLowerCase();
+  return aliasDeTipo[limpio] ?? limpio;
+}
+
+/** Los plurales, que es como se leen los filtros ("Solo instituciones", "Escuelas"). */
 export const professorKindPlural: Record<string, string> = {
   profe: "Profe",
-  club: "Clubes",
+  institucion: "Instituciones",
   escuela: "Escuelas",
   federacion: "Federaciones"
 };
 
 export function professorKindLabel(value?: string | null) {
-  return professorKindLabels[value ?? "profe"] ?? professorKindLabels.profe;
+  const tipo = normalizarTipo(value);
+  return professorKindLabels[tipo] ?? professorKindLabels.profe;
 }
 
-/** La insignia que se ve en la tarjeta: club y escuela se muestran, profe no (es la mayoria y no aporta). */
+/** La insignia que se ve en la tarjeta: profe no se muestra (es la mayoria y no aporta). */
 export function professorKindBadge(value?: string | null) {
-  const limpio = (value ?? "profe").toLowerCase();
-  return limpio === "profe" ? null : professorKindLabels[limpio] ?? null;
+  const tipo = normalizarTipo(value);
+  return tipo === "profe" ? null : professorKindLabels[tipo] ?? null;
+}
+
+/**
+ * EL FUTBOL ADAPTADO
+ *
+ * Es una MARCA, no una categoria, y la diferencia importa: quien da futbol para personas ciegas
+ * (categorias B1 y B2, el mundo de Los Murcielagos y FADeC) o futbol talla baja, en general
+ * TAMBIEN da futbol convencional. Como categoria obligaria a elegir una de las dos y perder la
+ * otra; como marca, se suma.
+ *
+ * Que exista en el directorio tiene un motivo concreto: que quien busca futbol adaptado lo
+ * ENCUENTRE, y que los demas vean que en Fulbito tambien hay lugar para eso.
+ */
+export const adaptiveLabel = "Futbol adaptado";
+export const adaptiveFilterLabel = "Solo futbol adaptado";
+
+/** El texto que se muestra en la ficha cuando la ofrece. */
+export function adaptiveBadge(adaptado?: boolean | null) {
+  return adaptado ? adaptiveLabel : null;
 }
 
 export function disciplineLabel(value: string) {
