@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 
+import { DensidadDeLaLista } from "@/components/admin-density";
+
 export function useAdminPager<T>(items: T[], pageSize = 12) {
   const [page, setPage] = useState(1);
   const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
@@ -75,6 +77,10 @@ export function AdminListControls({
           <ChevronRight size={15} />
         </button>
       </div>
+      {/* La densidad va con los controles de la lista, que es donde molesta o ayuda: no en una
+          pantalla de preferencias que nadie visita. La eleccion es una sola para todo el panel y
+          se recuerda. */}
+      <DensidadDeLaLista />
     </div>
   );
 }

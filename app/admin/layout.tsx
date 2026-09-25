@@ -3,6 +3,7 @@ import "./admin-shell.css";
 import type { ReactNode } from "react";
 
 import { AdminShellNav } from "@/components/admin-shell-nav";
+import { guionDeArranqueDeDensidad } from "@/lib/densidad";
 
 /**
  * EL ENVASE DEL PANEL
@@ -18,6 +19,10 @@ import { AdminShellNav } from "@/components/admin-shell-nav";
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <div className="admin-layout">
+      {/* La densidad elegida se aplica antes del primer pintado. Sin esto, la pagina aparece en
+          el modo neutro y salta al elegido cada vez que se entra al panel. El guion se arma desde
+          `lib/densidad.ts`, asi que la clave y los valores validos estan en un solo lugar. */}
+      <script dangerouslySetInnerHTML={{ __html: guionDeArranqueDeDensidad() }} />
       <AdminShellNav />
       <div className="admin-layout__contenido">{children}</div>
     </div>
