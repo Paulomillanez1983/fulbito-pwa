@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, ReactNode } from "react";
@@ -302,7 +302,7 @@ const professorFlowSteps = [
 function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { neighborhoods?: string[]; onRegistered: () => void; userId: string }) {
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const [disciplines, setDisciplines] = useState<string[]>(["futbol"]);
-  // Que ofrece: profe particular, club o escuelita. Es el dato que despues permite separar
+  // Que ofrece: profe particular, club o escuela. Es el dato que despues permite separar
   // "solamente profes" sin tener que adivinar por el nombre.
   const [kind, setKind] = useState("profe");
   /**
@@ -673,7 +673,7 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
   const [query, setQuery] = useState("");
   const [disciplineFilter, setDisciplineFilter] = useState("");
   // Que tipo de ficha se esta mirando. Vacio = todos. Es lo que habilita "solamente profes"
-  // cuando en el directorio conviven profes, clubes y escuelitas.
+  // cuando en el directorio conviven profes, clubes y escuelas.
   const [kindFilter, setKindFilter] = useState("");
   /**
    * Buscar SOLO quien da futbol adaptado.
@@ -1446,7 +1446,10 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
             {yaEsProfe ? null : (
               <>
                 <strong>Tu club, tu escuela, tu profe o tu federación</strong>
-                <p>Clubes con inferiores, escuelitas, federaciones y profes de tu zona: fútbol, futsal, arqueros y preparación física. Le escribís directo por WhatsApp, sin intermediarios.</p>
+                {/* UNA SOLA PALABRA PARA LA MISMA COSA. Aca decia "escuelitas" y el chip de arriba
+                    dice "Escuela": el que lee la bajada y despues mira el filtro no tiene por que
+                    adivinar que son lo mismo. */}
+                <p>Clubes con inferiores, escuelas, federaciones y profes de tu zona: fútbol, futsal, arqueros y preparación física. Le escribís directo por WhatsApp, sin intermediarios.</p>
               </>
             )}
 
@@ -1504,7 +1507,7 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
         ) : (
           <>
             <strong>Aparece en el mapa del barrio</strong>
-            <p>Si sos profe particular, das clases en un club o tenes una escuelita, publicar es gratis y es lo que te pone en el mapa que miran las familias de tu zona.</p>
+            <p>Si sos profe particular, das clases en un club o tenes una escuela, publicar es gratis y es lo que te pone en el mapa que miran las familias de tu zona.</p>
             <ul className="professors-beneficios">
               <li><MapPin size={14} />Tu barrio en el mapa, con tu foto y las disciplinas que das.</li>
               <li><MessageCircle size={14} />Tu propio WhatsApp: te escriben directo, sin comisiones ni intermediarios.</li>

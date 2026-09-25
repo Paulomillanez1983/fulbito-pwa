@@ -33,7 +33,7 @@ export function ogMetadataDeProfes(): Metadata {
   const imagen = "/og/profes.jpg";
   const titulo = "Sumate como profe | Fulbito Arena";
   const descripcion =
-    "Publicar tu perfil es gratis: que te encuentren los equipos del barrio. Futbol, futsal, arqueros y escuelita.";
+    "Publicar tu perfil es gratis: que te encuentren los equipos del barrio. Futbol, futsal, arqueros e infantil.";
 
   return {
     title: titulo,

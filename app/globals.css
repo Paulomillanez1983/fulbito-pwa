@@ -38345,11 +38345,12 @@ button.hero-mode-card:active {
 
    Cada fila responde UNA pregunta y arranca en la misma vertical:
 
-     [buscar por nombre o barrio] [Cerca mio]   <- quien ya sabe a quien busca
-     QUIEN ENSEÑA      [Todos][Escuela][Federacion][Club][Profes]
-     (interruptor)     Futbol adaptado
-     QUE ENSEÑA        [Todas][Futbol][Escuelita]
-     A CUANTOS KM      [10 km][12 km]...         <- solo con ubicacion
+     [buscar por nombre o barrio] [Cerca mio]        <- quien ya sabe a quien busca
+     QUIEN ENSEÑA   [Todos][Escuela][Federacion][Club][Profes]
+     (interruptor)  Futbol adaptado                  <- con su explicacion y su switch
+     DISCIPLINA     [Todas][Futbol][Futsal][Arqueros][Preparacion fisica]
+                    [Futbol femenino][Infantil]      <- el catalogo entero, no lo que hay
+     DISTANCIA      [10 km][12 km]...                <- solo con ubicacion
 
    ANTES ERA UNA PILA DE BOTONES SUELTOS. "Cerca mio" ocupaba un renglon para ella sola, "Solo
    futbol adaptado" otro, los kilometros otro y las disciplinas otro; cada fila tenia un ancho

@@ -748,3 +748,43 @@ describe("directorio: la fila de disciplinas es el catalogo, no lo que hay", () 
     assert.match(screen, /disciplineFilter && !\(fichasPorDisciplina\.get\(disciplineFilter\) \?\? 0\)/);
   });
 });
+
+describe("una sola palabra para la misma cosa: Escuela", () => {
+  const screen = read("components/professors-screen.tsx");
+  const lib = read("lib/professors.ts");
+  const og = read("lib/og-metadata.ts");
+  const placa = read("app/p/[slug]/tarjeta-estado/route.tsx");
+  const tarjeta = read("app/p/[slug]/opengraph-image.tsx");
+  const generador = read("scripts/renderizar-og-profes.mjs");
+
+  it("no queda 'escuelita' en nada que lea una persona", () => {
+    // El chip de la categoria dice "Escuela" y la bajada del directorio decia "escuelitas": el que
+    // lee la bajada y despues mira el filtro no tiene por que adivinar que son lo mismo. Se unifico
+    // la palabra en TODA la superficie que se lee: la bajada del directorio, el panel del alta, el
+    // mensaje de WhatsApp, la descripcion que viaja en el link y las tres tarjetas que se comparten.
+    assert.doesNotMatch(screen, /Clubes con inferiores, escuelitas/);
+    assert.doesNotMatch(screen, /das clases en un club o tenes una escuelita/);
+    assert.doesNotMatch(lib, /return "la escuelita";/);
+    assert.doesNotMatch(og, /arqueros y escuelita/);
+    assert.doesNotMatch(placa, /arqueros y escuelita/);
+    assert.doesNotMatch(tarjeta, /arqueros y escuelita/);
+    assert.doesNotMatch(generador, /arqueros y escuelita/);
+
+    // Y la lista de disciplinas de los carteles se actualizo con el nombre nuevo de la sexta.
+    assert.match(og, /arqueros e infantil/);
+    assert.match(placa, /arqueros e infantil/);
+    assert.match(tarjeta, /arqueros e infantil/);
+  });
+
+  it("el mensaje de WhatsApp reconoce al club y dice 'la escuela'", () => {
+    // DOS COSAS EN UNA: la palabra, y un bug de la misma familia que los anteriores. El mensaje
+    // comparaba el tipo contra "club" a mano, sin el alias; cuando la base paso a guardar
+    // `institucion`, TODOS los clubes empezaron a recibir el mensaje generico ("te escribo por las
+    // clases") en vez de "te escribo por el club". Es exactamente el mensaje que el comentario de
+    // arriba dice que hay que evitar, porque delata que el que escribe no miro nada.
+    assert.match(lib, /const tipo = normalizarTipo\(kind\);/);
+    assert.match(lib, /if \(tipo === "institucion"\) return "el club";/);
+    assert.doesNotMatch(lib, /if \(tipo === "club"\) return/);
+    assert.match(lib, /if \(tipo === "escuela"\) return "la escuela";/);
+  });
+});

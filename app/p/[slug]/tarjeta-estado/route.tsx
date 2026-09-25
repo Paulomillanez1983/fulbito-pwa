@@ -45,7 +45,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   const nombre = (profesor?.name ?? "Fulbito Arena").toUpperCase();
   const tipo = profesor ? professorKindLabel(profesor.kind).toUpperCase() : "TORNEOS BARRIALES";
   const barrio = profesor?.neighborhood ?? "";
-  const disciplinas = profesor ? disciplinasDe(profesor).join(" · ") : "Futbol, futsal, arqueros y escuelita";
+  /* Sin acentos: este texto se hornea en la placa, y la fuente que lo pinta no es la del navegador.
+     Ver el comentario largo de `disciplineLabels` en lib/professors.ts. */
+  const disciplinas = profesor ? disciplinasDe(profesor).join(" · ") : "Futbol, futsal, arqueros e infantil";
 
   const [escudo, foto, anton] = await Promise.all([
     escudoComoDataUrl(),

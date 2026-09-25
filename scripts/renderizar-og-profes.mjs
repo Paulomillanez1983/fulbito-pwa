@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Arma la tarjeta que aparece cuando el club comparte el aviso para sumar PROFESORES.
  * Salida: `public/og/profes.jpg` (1200x630, la medida que leen WhatsApp, Facebook y X).
  *
@@ -111,7 +111,7 @@ const paginaHtml = `<!doctype html>
       <div class="pie">
         <em>${dominio}</em>
         <span>·</span>
-        <span>Futbol, futsal, arqueros y escuelita</span>
+        <span>Futbol, futsal, arqueros e infantil</span>
       </div>
     </div>
   </div>

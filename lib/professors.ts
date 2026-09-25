@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Perfil del profesor: tipos, etiquetas y ayudas compartidas.
  *
  * Vive en `lib` y no dentro de la pantalla porque ahora lo usan tres lugares: el directorio, el
@@ -27,7 +27,7 @@ export type PublicProfessor = {
   name: string;
   neighborhood: string;
   /**
-   * Que es: un profe particular, un club o una escuelita.
+   * Que es: un profe particular, un club o una escuela.
    *
    * Es opcional a proposito: las fichas viejas (y cualquier consulta que no lo pida) siguen
    * funcionando, y el que no lo tenga se trata como `profe`, que es lo que era el directorio cuando
@@ -196,7 +196,6 @@ export function professorKindBadge(value?: string | null) {
  * ENCUENTRE, y que los demas vean que en Fulbito tambien hay lugar para eso.
  */
 export const adaptiveLabel = "Futbol adaptado";
-export const adaptiveFilterLabel = "Solo futbol adaptado";
 /**
  * El enunciado del interruptor del directorio, y su aclaracion.
  *
@@ -314,7 +313,7 @@ export function professorsByDistance<T extends PublicProfessor>(professors: T[],
  * Enlace de WhatsApp con el mensaje ya escrito, para no dejar al que consulta en un chat vacio.
  *
  * EL MENSAJE CAMBIA SEGUN QUE ES EL DESTINATARIO, y no es un detalle de estilo: al profe se le
- * escribe por las clases, al club por el club, a la escuelita por la escuelita y a la federacion por
+ * escribe por las clases, al club por el club, a la escuela por la escuela y a la federacion por
  * la federacion. Un mensaje unico que le hablara de "clases" a un club arranca la conversacion
  * dejando en evidencia que el que escribe no miro nada, y asi el club no contesta.
  *
@@ -335,12 +334,21 @@ export function professorWhatsAppLink(
   const digits = (phone ?? "").replace(/\D/g, "");
   if (!digits) return null;
 
-  const tipo = (kind ?? "profe").toLowerCase();
+  /*
+   * EL TIPO VA NORMALIZADO, Y ACA NO LO ESTABA.
+   *
+   * Esta comparaba contra `"club"` a mano. El dia que la base paso a guardar `institucion`, la
+   * comparacion dejo de coincidir y TODOS los clubes empezaron a recibir el mensaje generico ("te
+   * escribo por las clases") en vez de "te escribo por el club": justo el mensaje que el comentario
+   * de arriba dice que hay que evitar, porque delata que el que escribe no miro nada. Con
+   * `normalizarTipo` el alias se aplica en un solo lugar y no puede volver a desincronizarse.
+   */
+  const tipo = normalizarTipo(kind);
 
   /* El motivo por el que se escribe: es la parte que se dice distinto en cada caso. */
   const motivo = (() => {
-    if (tipo === "club") return "el club";
-    if (tipo === "escuela") return "la escuelita";
+    if (tipo === "institucion") return "el club";
+    if (tipo === "escuela") return "la escuela";
     if (tipo === "federacion") return "la federación";
     const primera = (disciplines ?? []).map((disciplina) => disciplineLabel(disciplina)).find(Boolean);
     return primera ? `las clases de ${primera}` : "las clases";
