@@ -1,0 +1,109 @@
+/*
+ * La barra de secciones del panel.
+ *
+ * Los colores y las medidas siguen la convencion que ya usa el panel: el mismo ancho de
+ * contenedor que .admin-shell (min(1040px, calc(100% - 24px))) y el dorado #f1c75b de la
+ * marca. No pisa ninguna regla existente: todo vive bajo .admin-sections y .admin-layout.
+ *
+ * En el telefono las secciones se envuelven en varias filas en lugar de desplazarse en
+ * horizontal: una fila que se desplaza esconde lo que no entra, y lo que no se ve no se usa.
+ */
+
+.admin-layout {
+  width: min(1040px, calc(100% - 24px));
+  margin: 0 auto;
+}
+
+/* min-width: 0 para que una tabla ancha no estire la columna del contenido en la grilla. */
+.admin-layout__contenido {
+  min-width: 0;
+}
+
+.admin-sections {
+  width: 100%;
+  padding: 14px 0 2px;
+}
+
+.admin-sections__grupo {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.admin-sections__titulo {
+  min-width: 104px;
+  color: rgba(157, 246, 255, .55);
+  font-size: .66rem;
+  font-weight: 900;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.admin-sections__items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1 1 240px;
+}
+
+.admin-sections__item {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 8px 13px;
+  border: 1px solid rgba(241, 199, 91, .28);
+  border-radius: 999px;
+  background: rgba(5, 9, 17, .72);
+  color: #fff8e8;
+  font-size: .78rem;
+  font-weight: 900;
+  letter-spacing: .02em;
+  text-decoration: none;
+}
+
+.admin-sections__item--activo {
+  border-color: rgba(241, 199, 91, .9);
+  background: #f1c75b;
+  color: #101a1d;
+}
+
+/* En pantalla grande la barra pasa a ser una columna al costado: anida, no tapa y queda
+   a la vista mientras se recorre el contenido. */
+@media (min-width: 1024px) {
+  .admin-layout {
+    display: grid;
+    grid-template-columns: 228px minmax(0, 1fr);
+    gap: 20px;
+    width: min(1280px, calc(100% - 32px));
+    align-items: start;
+  }
+
+  .admin-sections {
+    position: sticky;
+    top: 14px;
+    padding-top: 16px;
+  }
+
+  .admin-sections__grupo {
+    display: block;
+    margin-bottom: 14px;
+  }
+
+  .admin-sections__titulo {
+    display: block;
+    min-width: 0;
+    margin-bottom: 7px;
+  }
+
+  .admin-sections__items {
+    display: grid;
+    gap: 5px;
+  }
+
+  .admin-sections__item {
+    justify-content: flex-start;
+    border-radius: 10px;
+  }
+}
