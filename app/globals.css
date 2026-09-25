@@ -15316,7 +15316,7 @@ body::after,
 .payment-thread form input,
 .admin-chat form input {
   width: 100%;
-  min-height: 42px;
+  min-height: var(--toque);
   border: 1px solid rgba(255,255,255,.12);
   border-radius: 10px;
   padding: 10px 11px;
@@ -16911,7 +16911,7 @@ body::after,
 
 .payment-thread form button,
 .admin-chat form button {
-  min-height: 42px;
+  min-height: var(--toque);
   padding: 0;
 }
 
@@ -17117,7 +17117,7 @@ body::after,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 38px;
+  min-height: var(--toque);
   border: 1px solid rgba(241,199,91,.28);
   border-radius: 11px;
   padding: 0 12px;
@@ -17434,7 +17434,7 @@ body::after,
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 42px;
+  min-height: var(--toque);
   border: 1px solid rgba(241,199,91,.34);
   border-radius: 12px;
   padding: 0 13px;
@@ -17709,7 +17709,7 @@ body::after,
 }
 
 .admin-plan-prices input {
-  min-height: 40px;
+  min-height: var(--toque);
   border: 1px solid rgba(255,255,255,.12);
   border-radius: 10px;
   padding: 9px 10px;
@@ -17722,7 +17722,7 @@ body::after,
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 40px;
+  min-height: var(--toque);
   border: 1px solid rgba(241,199,91,.32);
   border-radius: 10px;
   background: linear-gradient(135deg, rgba(255,231,134,.96), rgba(184,116,27,.96));
@@ -17880,7 +17880,7 @@ body::after,
   display: grid;
   align-items: center;
   gap: 7px;
-  min-height: 40px;
+  min-height: var(--toque);
   border: 1px solid rgba(241,199,91,.26);
   border-radius: 10px;
   padding: 8px 10px;
@@ -17930,7 +17930,7 @@ body::after,
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 40px;
+  min-height: var(--toque);
   border: 1px solid rgba(241,199,91,.32);
   border-radius: 10px;
   padding: 0 12px;
@@ -18223,7 +18223,7 @@ body::after,
 .admin-venue-fields input,
 .admin-venue-fields select {
   min-width: 0;
-  min-height: 42px;
+  min-height: var(--toque);
   border: 1px solid rgba(255,255,255,.12);
   border-radius: 11px;
   padding: 0 11px;
@@ -18481,7 +18481,7 @@ body::after,
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: var(--toque);
   border: 1px solid rgba(241,199,91,.32);
   border-radius: 10px;
   padding: 0 10px;
@@ -18502,7 +18502,7 @@ body::after,
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 36px;
+  min-height: var(--toque);
   border: 1px solid rgba(52,201,255,.26);
   border-radius: 10px;
   padding: 0 10px;
@@ -18513,7 +18513,7 @@ body::after,
 .admin-live-permission-list select,
 .admin-live-metrics-form input {
   width: 100%;
-  min-height: 36px;
+  min-height: var(--toque);
   border: 1px solid rgba(255,255,255,.12);
   border-radius: 9px;
   padding: 8px;
@@ -18533,7 +18533,7 @@ body::after,
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: var(--toque);
   border: 1px solid rgba(52,201,255,.28);
   border-radius: 10px;
   padding: 0 10px;
@@ -32159,7 +32159,7 @@ button.hero-mode-card:active {
 }
 
 .admin-realtime__tools button {
-  min-height: 34px;
+  min-height: var(--toque);
   padding: 0 11px;
   font-size: 11px;
   font-weight: 900;
@@ -32236,7 +32236,7 @@ button.hero-mode-card:active {
 
 .admin-realtime-item footer a,
 .admin-realtime-item footer button {
-  min-height: 30px;
+  min-height: var(--toque);
   padding: 0 10px;
   font-size: 11px;
   font-weight: 900;
@@ -32296,7 +32296,7 @@ button.hero-mode-card:active {
 
 .admin-realtime-toast a,
 .admin-realtime-toast button {
-  min-height: 32px;
+  min-height: var(--toque);
   padding: 0 12px;
   border: 1px solid rgba(255, 255, 255, .14);
   border-radius: 999px;
@@ -33969,7 +33969,7 @@ button.hero-mode-card:active {
 .admin-match-sheet select,
 .admin-match-sheet input {
   width: 100%;
-  min-height: 36px;
+  min-height: var(--toque);
   border: 1px solid rgba(255, 255, 255, .14);
   border-radius: 9px;
   padding: 0 9px;
@@ -33993,7 +33993,7 @@ button.hero-mode-card:active {
 }
 
 .admin-match-sheet__actions button {
-  min-height: 38px;
+  min-height: var(--toque);
   border: 0;
   border-radius: 10px;
   padding: 0 14px;
@@ -36361,6 +36361,8 @@ button.hero-mode-card:active {
     display: none;
   }
 
+  /* El enlace se toca y la insignia no: se separan para poder darle el piso al enlace sin inflar
+     la insignia, que es un dato y no un control. */
   .admin-topbar-actions span,
   .admin-topbar-actions a {
     display: inline-flex !important;
@@ -36373,6 +36375,10 @@ button.hero-mode-card:active {
     font-size: .64rem !important;
     line-height: 1 !important;
     white-space: nowrap !important;
+  }
+
+  .admin-topbar-actions a {
+    min-height: var(--toque) !important;
   }
 
   .admin-topbar-actions span {
@@ -36446,7 +36452,9 @@ button.hero-mode-card:active {
   .admin-hero-actions a,
   .admin-hero-actions button {
     width: 100% !important;
-    min-height: 40px !important;
+    /* El piso de las areas tactiles: ver `--toque`. Esta regla es la que manda en el telefono, y
+       su piso viejo ganaba por `!important` sobre el piso nuevo. */
+    min-height: var(--toque) !important;
     border-radius: 12px !important;
     padding: 6px 8px !important;
     font-size: .72rem !important;
@@ -39458,7 +39466,7 @@ button.hero-mode-card:active {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 38px;
+  min-height: var(--toque);
   padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -39588,7 +39596,7 @@ button.hero-mode-card:active {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 40px;
+  min-height: var(--toque);
   padding: 9px 12px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -40105,7 +40113,7 @@ button.hero-mode-card:active {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 40px;
+  min-height: var(--toque);
   padding: 9px 12px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -41952,7 +41960,7 @@ button.hero-mode-card:active {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 34px;
+  min-height: var(--toque);
   padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: 999px;

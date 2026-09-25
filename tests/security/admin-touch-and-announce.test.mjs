@@ -53,6 +53,48 @@ describe("el piso de las areas tactiles", () => {
     }
   });
 
+  it("ninguna regla del panel deja un control por debajo del piso", () => {
+    // POR QUE SE REVISAN TODAS LAS REGLAS Y NO SOLO LAS QUE SE VEN
+    //
+    // La primera medición en el teléfono encontró las anclas del panel en 40 px aunque el piso ya
+    // estaba escrito: una regla móvil posterior, con `!important`, fijaba el alto viejo y ganaba
+    // sobre el piso nuevo. Y hay superficies que sólo se miden cuando alguien las abre —la
+    // campanita, los avisos, los modales—: ahí el dedo también toca, aunque la auditoría no las
+    // vea. Por eso la revisión es sobre el archivo, no sobre lo que está a la vista.
+    const interactivo = /(^|[\s,>])(a|button|input|select|textarea|summary)([\s,:.{]|$)|__item|hero-actions|list-controls|search-field|ad-check|ad-range|admin-field|request-tabs/;
+    // Una sola regla mezcla una insignia con un enlace. La insignia NO lleva el piso -es un dato,
+    // no un control, e inflarla la deforma-, y el enlace tiene su propia regla con el piso. Esa
+    // regla queda afuera de la revisión, y abajo se exige que la del enlace siga estando.
+    const mezclada = ".admin-topbar-actions span,";
+
+    // Los comentarios se descartan antes de mirar: si no, el comentario que explica una regla
+    // queda pegado a su selector y la comparacion falla por la explicacion, no por el alto.
+    const sinComentarios = (globals + "\n" + shell).replace(/\/\*[\s\S]*?\*\//g, "");
+
+    const faltas = [];
+    for (const regla of sinComentarios.match(/[^{}]+\{[^{}]*\}/g) || []) {
+      const corte = regla.indexOf("{");
+      const selector = regla.slice(0, corte).trim();
+      if (!selector.includes("admin-") && !/plan-payment-form|creator-form|payment-thread/.test(selector)) continue;
+      if (!interactivo.test(selector)) continue;
+      if (selector.replace(/\s+/g, " ").includes(mezclada)) continue;
+
+      for (const [, valor] of regla.slice(corte + 1).matchAll(/min-height:\s*([^;]+);/g)) {
+        const limpio = valor.trim();
+        if (limpio.includes("var(")) continue;
+        const numero = parseInt(limpio, 10);
+        // El cero es a propósito en dos casos: el deslizador y la casilla viven dentro de una
+        // etiqueta que ya tiene el piso, y agrandarlos los deformaría.
+        if (numero === 0) continue;
+        if (Number.isFinite(numero) && numero < 44) faltas.push(`${selector.replace(/\s+/g, " ")} -> ${limpio}`);
+      }
+    }
+
+    assert.deepEqual(faltas, [], `reglas del panel por debajo del piso:\n${faltas.join("\n")}`);
+    // Y la excepción no puede quedar como un agujero: el enlace tiene que tener su piso aparte.
+    assert.match(globals, /\.admin-topbar-actions a \{\s*\n\s*min-height: var\(--toque\) !important;/);
+  });
+
   it("deja afuera lo que tiene que quedar chico, y dice por que", () => {
     const bloque = shell.slice(shell.indexOf("EL PISO DE 44 PX"));
     // La casilla y el boton de opcion son chicos a proposito: agrandarlos los deforma. Quien
