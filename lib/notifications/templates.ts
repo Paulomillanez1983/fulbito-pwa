@@ -104,7 +104,10 @@ export function paymentActivationPendingForAdmin(input: {
   const quien = (input.requesterName || "").trim();
   return {
     title: "Pago aprobado, activacion pendiente",
-    body: `${input.planLabel}${quien ? ` de ${quien}` : ""} se cobro bien pero la activacion fallo: ${input.detail}. Hay que resolverlo a mano: la persona ya pago.`,
+    // Dice cual es la accion, no "revisá el panel": el aviso aburre si manda a buscar. La accion
+    // vive en el propio pago de la cola, y aparece solo cuando el pago esta aprobado y el
+    // beneficio no se entrego.
+    body: `${input.planLabel}${quien ? ` de ${quien}` : ""} se cobro bien pero la activacion fallo: ${input.detail}. Verifica el cobro en Mercado Pago y usa Acreditar el beneficio en ese pago, en la cola: la persona ya pago.`,
     notificationType: "admin_payment_activation_pending",
     category: "account",
     priority: "high",
