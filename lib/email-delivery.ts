@@ -6,7 +6,7 @@
  * envia nada, y el nombre que se ve arriba es el que tenga configurado ese
  * cliente — por eso los mails salian como "emunastor" en vez de Fulbito.
  *
- * El envio de verdad lo hace el servidor por SMTP de Gmail, y ahi el `From` lo
+ * El envio de verdad lo hace el servidor por SMTP (Gmail o un proveedor del dominio), y el `From` lo
  * controla este codigo. Este archivo es logica pura (sin `nodemailer`, sin red,
  * sin variables de entorno leidas directamente) para poder testearlo sin
  * credenciales.
@@ -18,6 +18,10 @@ export const fulbitoEmailFromName = "Fulbito Arena";
 /** El buzon desde el que sale Fulbito. No es un secreto: es publico. */
 export const fulbitoEmailDefaultUser = "fulbitoarena@gmail.com";
 
+/** El servidor SMTP historico del proyecto. */
+export const fulbitoEmailDefaultHost = "smtp.gmail.com";
+export const fulbitoEmailDefaultPort = 465;
+
 /** Cuantos mails por respuesta: Gmail corta la conexion si se le manda de golpe. */
 export const emailBatchSize = 20;
 
@@ -25,8 +29,17 @@ export const emailBatchSize = 20;
 export const emailMaxBatchesPerRequest = 3;
 
 export type EmailDeliveryConfig = {
+  /** La direccion que ve el destinatario. */
   user: string;
   password: string;
+  /** El usuario con el que se autentica el SMTP. Con Gmail es el mismo buzon. */
+  login: string;
+  /** Servidor SMTP. Por defecto Gmail, que es lo que el proyecto venia usando. */
+  host: string;
+  port: number;
+  secure: boolean;
+  /** A donde van las respuestas. Con Gmail es el mismo buzon. */
+  replyToAddress: string;
 };
 
 export type EmailDeliveryDiagnostic = {
@@ -41,20 +54,79 @@ export type EmailDeliveryDiagnostic = {
  * empaqueta el valor en el bundle del navegador y cualquiera podria leer la
  * contraseña de aplicacion de Gmail.
  */
+/**
+ * Hay dos formas de configurar el envio y las dos terminan en el mismo tipo:
+ *
+ * 1. SMTP_HOST + SMTP_USER + SMTP_PASS: un proveedor transaccional del dominio
+ *    (Resend, Brevo, SES). El `login` es el usuario que da el proveedor -en
+ *    Resend es literalmente "resend"- y la direccion visible sale de
+ *    EMAIL_FROM_ADDRESS, que tiene que ser del dominio verificado.
+ * 2. GMAIL_USER + GMAIL_APP_PASSWORD: el camino historico, un buzon de Gmail con
+ *    contraseña de aplicacion.
+ *
+ * Con SMTP_HOST presente manda el proveedor; sin el, Gmail. Nunca se mezclan.
+ */
 export function resolveEmailDeliveryConfig(env: Record<string, string | undefined>): EmailDeliveryConfig | null {
-  const user = (env.GMAIL_USER || fulbitoEmailDefaultUser).trim();
   // Google muestra la contraseña de aplicacion en cuatro bloques ("abcd efgh
   // ijkl mnop"). Si viene pegada con espacios hay que sacarlos o el AUTH falla.
   const password = (env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "");
+  const providerHost = (env.SMTP_HOST || "").trim();
+
+  if (providerHost) {
+    const login = (env.SMTP_USER || "").trim();
+    const providerPassword = (env.SMTP_PASS || "").replace(/\s+/g, "");
+    if (!login || !providerPassword) return null;
+    const user = (env.EMAIL_FROM_ADDRESS || "").trim() || login;
+    const replyToAddress = (env.EMAIL_REPLY_TO || "").trim() || user;
+    const port = Math.trunc(Number(env.SMTP_PORT));
+    return {
+      user,
+      password: providerPassword,
+      login,
+      host: providerHost,
+      port: Number.isFinite(port) && port > 0 ? port : fulbitoEmailDefaultPort,
+      secure: (env.SMTP_SECURE || "true").trim().toLowerCase() !== "false",
+      replyToAddress
+    };
+  }
+
+  const user = (env.GMAIL_USER || fulbitoEmailDefaultUser).trim();
   if (!user || !password) return null;
-  return { user, password };
+  return {
+    user,
+    password,
+    login: user,
+    host: fulbitoEmailDefaultHost,
+    port: fulbitoEmailDefaultPort,
+    secure: true,
+    replyToAddress: user
+  };
 }
 
 /** Estado del envio, para que el panel pueda decir que falta sin adivinar. */
 export function emailDeliveryDiagnostic(env: Record<string, string | undefined>): EmailDeliveryDiagnostic {
-  const user = (env.GMAIL_USER || fulbitoEmailDefaultUser).trim() || fulbitoEmailDefaultUser;
   const password = (env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "");
   const missing: string[] = [];
+  const providerHost = (env.SMTP_HOST || "").trim();
+
+  if (providerHost) {
+    const login = (env.SMTP_USER || "").trim();
+    const providerPassword = (env.SMTP_PASS || "").replace(/\s+/g, "");
+    if (!login) missing.push("SMTP_USER");
+    if (!providerPassword) missing.push("SMTP_PASS");
+    if (!(env.EMAIL_FROM_ADDRESS || "").trim()) {
+      missing.push("EMAIL_FROM_ADDRESS (una direccion del dominio verificado)");
+    }
+    const fromAddress = (env.EMAIL_FROM_ADDRESS || "").trim() || login;
+    return {
+      configured: Boolean(login && providerPassword),
+      from: buildEmailFromHeader(fromAddress),
+      user: fromAddress,
+      missing
+    };
+  }
+
+  const user = (env.GMAIL_USER || fulbitoEmailDefaultUser).trim() || fulbitoEmailDefaultUser;
   if (!(env.GMAIL_USER || "").trim()) missing.push("GMAIL_USER (opcional: si falta se usa " + fulbitoEmailDefaultUser + ")");
   if (!password) missing.push("GMAIL_APP_PASSWORD");
   return {
@@ -129,22 +201,40 @@ export function buildEmailHtml(body: string, options?: { preheader?: string }) {
  * admin ve "Invalid login: 535-5.7.8" no sabe que hacer; si ve "la contraseña de
  * aplicacion vencio" si.
  */
-export function readableSmtpError(error: unknown) {
+export type SmtpProvider = { label: string; host: string; port: number; credentialVar: string };
+
+/** Que proveedor esta hablando, para que el error diga que hay que revisar. */
+export function smtpProviderFromConfig(config: EmailDeliveryConfig | null): SmtpProvider {
+  if (config && config.host !== fulbitoEmailDefaultHost) {
+    return { label: "el proveedor de correo", host: config.host, port: config.port, credentialVar: "SMTP_PASS" };
+  }
+  return {
+    label: "Gmail",
+    host: fulbitoEmailDefaultHost,
+    port: fulbitoEmailDefaultPort,
+    credentialVar: "GMAIL_APP_PASSWORD"
+  };
+}
+
+export function readableSmtpError(error: unknown, provider: SmtpProvider = smtpProviderFromConfig(null)) {
   const raw = error instanceof Error ? error.message : typeof error === "string" ? error : "Error desconocido al enviar.";
   const code = typeof (error as { code?: unknown } | null)?.code === "string" ? String((error as { code?: string }).code) : "";
   const text = `${code} ${raw}`;
 
   if (/EAUTH|535|534-5\.7\.9|Invalid login|Username and Password not accepted/i.test(text)) {
+    if (provider.credentialVar !== "GMAIL_APP_PASSWORD") {
+      return "El proveedor de correo rechazo la credencial. Revisa que " + provider.credentialVar + " tenga la clave correcta y volve a intentar.";
+    }
     return "Gmail rechazo la contraseña. Genera una nueva contraseña de aplicacion (16 letras) y actualiza GMAIL_APP_PASSWORD en Vercel. Ojo: la cuenta necesita verificacion en dos pasos activada y la clave vieja se revoca al cambiarla.";
   }
   if (/ECONNECTION|ETIMEDOUT|ESOCKET|ENOTFOUND|Greeting never received/i.test(text)) {
-    return "No pudimos conectar con Gmail (smtp.gmail.com:465). Revisa la conexion del servidor y vuelve a intentar.";
+    return "No pudimos conectar con " + provider.label + " (" + provider.host + ":" + provider.port + "). Revisa la conexion del servidor y vuelve a intentar.";
   }
   if (/EENVELOPE|550|553|Recipient address rejected/i.test(text)) {
-    return "Gmail rechazo el destinatario. Puede ser una direccion inexistente o un rebote previo. Corregi el email de esa persona y reintenta.";
+    return provider.label + " rechazo el destinatario. Puede ser una direccion inexistente o un rebote previo. Corregi el email de esa persona y reintenta.";
   }
   if (/454|421|Too many login attempts|rate limit|Daily user sending limit/i.test(text)) {
-    return "Gmail limitó el envio por ahora (cuentas gratuitas tienen tope diario). Espera un rato y segui con el resto: los que quedan en pendiente se reenvian solos al reintentar.";
+    return provider.label + " limitó el envio por ahora (los planes gratuitos tienen tope diario). Espera un rato y segui con el resto: los que quedan en pendiente se reenvian solos al reintentar.";
   }
   return raw.slice(0, 300);
 }

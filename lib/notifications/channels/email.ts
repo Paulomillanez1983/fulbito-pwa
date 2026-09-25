@@ -23,6 +23,7 @@ import {
   buildEmailReplyTo,
   isSendableEmail,
   readableSmtpError,
+  smtpProviderFromConfig,
   resolveEmailDeliveryConfig
 } from "@/lib/email-delivery";
 import type { EmailDeliveryConfig } from "@/lib/email-delivery";
@@ -40,20 +41,20 @@ export type EmailTarget = {
   action_url?: string | null;
 };
 
-const smtpHost = "smtp.gmail.com";
-const smtpPort = 465;
+// El servidor y el puerto ya no estan fijos aca: salen de la configuracion
+// resuelta, que puede ser el Gmail historico o un proveedor del dominio.
 
 /** Deja listo el envio, o explica por que no se puede. */
 export function openEmailTransport(config: EmailDeliveryConfig | null) {
   if (!config) {
-    return { transport: null, error: "Falta GMAIL_APP_PASSWORD en el servidor: no se pueden mandar mails todavia." };
+    return { transport: null, error: "Falta GMAIL_APP_PASSWORD en el servidor (o SMTP_PASS si usas un proveedor): no se pueden mandar mails todavia." };
   }
 
   const transport = nodemailer.createTransport({
-    host: smtpHost,
-    port: smtpPort,
-    secure: true,
-    auth: { user: config.user, pass: config.password }
+    host: config.host,
+    port: config.port,
+    secure: config.secure,
+    auth: { user: config.login, pass: config.password }
   });
 
   return { transport, error: null as string | null };
@@ -99,7 +100,7 @@ export async function deliverByEmail(
   try {
     await transport.sendMail({
       from: buildEmailFromHeader(config.user),
-      replyTo: buildEmailReplyTo(config.user),
+      replyTo: buildEmailReplyTo(config.replyToAddress),
       to: destino,
       subject: target.title,
       text: target.body,
@@ -107,7 +108,7 @@ export async function deliverByEmail(
     });
     return { status: "sent", detail: null };
   } catch (error) {
-    return { status: "failed", detail: readableSmtpError(error) };
+    return { status: "failed", detail: readableSmtpError(error, smtpProviderFromConfig(config)) };
   }
 }
 
