@@ -11301,6 +11301,40 @@ body::after {
 
 .avisos-ajustes__aviso { margin: 0; font-size: .74rem; color: var(--gold, #f1c75b); }
 
+/* ---------------------------------------------------------------------------
+   EL BRILLO DEL FUTBOL ADAPTADO EN LA FOTO
+   Un "plus" en el sentido literal: no cambia lo que la persona puede hacer, hace
+   que se VEA. Al recorrer el directorio, la foto con el aro dorado se distingue
+   de lejos, sin tener que leer la ficha.
+   --------------------------------------------------------------------------- */
+
+.professor-mini.is-adaptado .professor-mini__foto,
+.professor-row.is-adaptado .professor-row__foto {
+  box-shadow:
+    0 0 0 2px rgba(241, 199, 91, 0.85),
+    0 0 16px rgba(241, 199, 91, 0.45);
+}
+
+/*
+ * Se eligio el DORADO, y no el azul de "verificado" de otras redes, por una razon concreta: el
+ * azul ya significa otra cosa (identidad confirmada por la plataforma). Usar el mismo color
+ * para dos cosas distintas es mentir en una de las dos. El dorado es el color de Fulbito y aca
+ * dice una sola cosa: en esta ficha tambien hay futbol adaptado.
+ */
+
+/* La insignia del adaptado. */
+.professor-badge-adaptado {
+  border-color: rgba(241, 199, 91, 0.55) !important;
+  color: #f1c75b;
+}
+
+/* El filtro y el interruptor del adaptado, cuando estan encendidos. */
+.professor-chip.is-adaptado.is-on {
+  border-color: rgba(241, 199, 91, 0.6);
+  background: rgba(241, 199, 91, 0.14);
+  color: #f1c75b;
+}
+
 .top-user-popover > div {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr);

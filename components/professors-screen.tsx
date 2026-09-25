@@ -121,7 +121,7 @@ function ProfessorRow({ distance, professor }: { distance?: string | null; profe
   const ficha = professor.slug ? `/p/${professor.slug}` : null;
 
   return (
-    <article className={`professor-row${photo ? " has-photo" : ""}`}>
+    <article className={`professor-row${photo ? " has-photo" : ""}${professor.adaptado ? " is-adaptado" : ""}`}>
       <span className={`professor-row__foto${photo ? "" : " is-initials"}`} style={photo ? photoLayer(photo) : undefined}>
         {photo ? <img alt="" loading="lazy" src={photo} /> : professorInitials(professor.name)}
       </span>
@@ -191,7 +191,7 @@ function ProfessorMiniRow({ distance, professor }: { distance?: string | null; p
   const photo = professorPhotoUrl(professor);
   const badge = professorKindBadge(professor.kind);
   return (
-    <article className={`professor-mini${photo ? " has-photo" : ""}`}>
+    <article className={`professor-mini${photo ? " has-photo" : ""}${professor.adaptado ? " is-adaptado" : ""}`}>
       <span className={`professor-mini__foto${photo ? "" : " is-initials"}`} style={photo ? photoLayer(photo) : undefined}>
         {photo ? <img alt="" loading="lazy" src={photo} /> : professorInitials(professor.name)}
       </span>
