@@ -7,7 +7,7 @@ import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { hasAllowedAdminAccess } from "@/lib/admin-access";
 import { showSystemNotification } from "@/lib/notifications/foreground-notification";
 import { subscribeToOwnNotifications } from "@/lib/notifications/live";
-import { isAudioFeedbackMuted, playFulbitoCue, setAudioFeedbackMuted, setupFulbitoAudioFeedback } from "@/lib/audio-feedback";
+import { audioCueForNotification, isAudioFeedbackMuted, playFulbitoCue, setAudioFeedbackMuted, setupFulbitoAudioFeedback } from "@/lib/audio-feedback";
 import type { AccountEntitlement, ArenaData, ArenaTeam, ArenaTournament, ArenaVenue, PaymentRequest, SupportMessage, SupportTicket, UserNotification } from "@/lib/types";
 import { PushPermissionButton } from "@/components/push-permission-button";
 import { InstallAppButton } from "@/components/install-app-button";
@@ -307,7 +307,7 @@ export function UserMenu({
 
       if (payload.eventType !== "INSERT") return;
       // Que se note. Sin esto el aviso llega, pero nadie mira el numero del icono.
-      if (!isAudioFeedbackMuted()) playFulbitoCue(notification.priority === "high" ? "approval" : "notice");
+      if (!isAudioFeedbackMuted()) playFulbitoCue(audioCueForNotification(notification));
       // El aviso del sistema lo muestra el service worker. El constructor directo de la
       // pagina no existe en Android, y con el el aviso no aparecia nunca.
       if ("Notification" in window && Notification.permission === "granted") {

@@ -99,7 +99,8 @@ export function AdminRealtimeNotifications({
       knownIdsRef.current.add(notification.id);
       setNotifications((current) => [notification, ...current.filter((item) => item.id !== notification.id)].slice(0, 30));
       setToast(notification);
-      playFulbitoCue(notification.priority === "high" ? "admin" : "notice");
+      // El escudo del admin tambien reconoce el gol: el mismo criterio que la campanita.
+      playFulbitoCue(audioCueForNotification(notification) === "gol" ? "gol" : notification.priority === "high" ? "admin" : "notice");
       // Igual que en la campanita del usuario: el aviso del sistema lo muestra el service
       // worker, porque el constructor directo de la pagina no existe en Android.
       if ("Notification" in window && Notification.permission === "granted") {

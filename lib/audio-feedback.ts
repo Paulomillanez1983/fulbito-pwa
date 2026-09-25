@@ -1,4 +1,4 @@
-type FulbitoAudioCue = "approval" | "admin" | "notice" | "error" | "tap";
+export type FulbitoAudioCue = "approval" | "admin" | "notice" | "error" | "tap" | "gol";
 
 const mutedStorageKey = "fulbito:audio-feedback-muted";
 
@@ -95,6 +95,35 @@ function playCueGraph(cue: FulbitoAudioCue) {
     } else if (cue === "notice") {
       addTone(audio, master, now, 0.18, 740, 920, 0.06, "triangle");
       addTone(audio, master, now + 0.16, 0.22, 920, 1160, 0.055, "sine");
+    } else if (cue === "gol") {
+      /**
+       * EL GOL DE FULBITO.
+       *
+       * Se disena, no se copia: son osciladores, sin archivo de por medio. Y el diseno sigue
+       * lo que la evidencia de sonido de marca sostiene (sonidos cortos, con carga positiva
+       * y asociacion inmediata al momento) y lo que la practica de diseno de alertas marca
+       * como lo que la gente TERMINA SILENCIANDO:
+       *
+       *   - LARGO: cansa, se apaga. Este dura 0,7 segundos en total.
+       *   - DESCENDENTE o disonante: el oido lo lee como error o peligro. Este SUBE y termina
+       *     arriba, en la nota mas alta.
+       *   - CHIRRIANTE (sierra, cuadrada): molesta. Este usa seno y triangulo.
+       *   - PARECIDO a los otros avisos de la app: no se distingue. Este es el unico con
+       *     golpe de pie y dos notas de celebracion.
+       *   - SIN CONTROL: la persona tiene que poder apagarlo. Sigue respetando el boton de
+       *     sonido de siempre (`isAudioFeedbackMuted`).
+       *
+       * Y una verdad incomoda que corresponde decir: esto suena con la APP ABIERTA. Con la
+       * app cerrada, el sonido lo elige Android (el canal de notificacion), y ningun sitio
+       * web puede cambiarlo. El gol de la notificacion no es nuestro para elegir.
+       */
+      // 1) El pie contra la pelota: un golpe seco abajo.
+      addTone(audio, master, now, 0.1, 150, 72, 0.08, "triangle");
+      // 2) La red: sube y se abre.
+      addTone(audio, master, now + 0.04, 0.3, 520, 880, 0.055, "sine");
+      // 3) Las dos notas de la hinchada. La ultima es la mas alta: cierra arriba.
+      addTone(audio, master, now + 0.15, 0.26, 880, 1180, 0.085, "sine");
+      addTone(audio, master, now + 0.33, 0.32, 1320, 1760, 0.07, "sine");
     } else if (cue === "error") {
       addTone(audio, master, now, 0.28, 220, 180, 0.075, "sawtooth");
       addTone(audio, master, now + 0.18, 0.22, 180, 150, 0.055, "triangle");
@@ -102,12 +131,24 @@ function playCueGraph(cue: FulbitoAudioCue) {
       addTone(audio, master, now, 0.08, 680, 860, 0.04, "triangle");
     }
 
-    const closeDelay = cue === "approval" ? 1050 : cue === "admin" ? 760 : 520;
+    const closeDelay = cue === "approval" ? 1050 : cue === "gol" ? 980 : cue === "admin" ? 760 : 520;
     window.setTimeout(() => void audio.close(), closeDelay);
     return true;
   } catch {
     return false;
   }
+}
+
+/**
+ * Que suena cuando llega un aviso.
+ *
+ * Un resultado de partido no puede sonar igual que "te aprobamos la cuenta": el gol es el
+ * momento que la persona espera, y suena como tal.
+ */
+export function audioCueForNotification(notification: { notification_type?: string | null; priority?: string | null }): FulbitoAudioCue {
+  const tipo = String(notification?.notification_type || "").toLowerCase();
+  if (/result|goal|gol|match|partido|tournament|torneo|league|liga/.test(tipo)) return "gol";
+  return notification?.priority === "high" ? "approval" : "notice";
 }
 
 export function playFulbitoCue(cue: FulbitoAudioCue, options: { force?: boolean } = {}) {
