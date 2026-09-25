@@ -4,7 +4,7 @@
  * este. Sin subirla, la version vieja y la nueva comparten el mismo cache y quedan mezcladas â€”que
  * es la forma mas silenciosa de que una app instalada muestre algo a medio actualizar.
  */
-const CACHE_NAME = "fulbito-arena-v27";
+const CACHE_NAME = "fulbito-arena-v28";
 const CORE_ASSETS = [
   "/",
   "/offline",
@@ -69,14 +69,55 @@ function shouldCache(request, response) {
   );
 }
 
+/**
+ * Si el pedido no es de los nuestros, el service worker NO lo toca.
+ *
+ * MEDIDO EN EL TELEFONO, y es un fallo que le puede pasar a cualquier usuario: el manejador
+ * de abajo interceptaba TODO pedido GET, incluidos los que van a Supabase y a la propia API
+ * (`/api/...`). Cuando el `fetch` del service worker fallaba por lo que fuera, la aplicacion
+ * veia un `TypeError: Failed to fetch` con la red perfectamente sana: mismo sitio daba error
+ * mientras Supabase contestaba.
+ *
+ * Un pedido que el service worker no necesita para nada no puede depender de que su propio
+ * `fetch` salga bien. Se filtra aca y todo lo demas lo maneja el navegador, como si no
+ * hubiera service worker.
+ */
+function esNuestro(request) {
+  if (request.method !== "GET") return false;
+
+  let url;
+  try {
+    url = new URL(request.url);
+  } catch {
+    return false;
+  }
+
+  // Otro origen (Supabase, por ejemplo): nunca.
+  if (url.origin !== self.location.origin) return false;
+
+  // La API responde distinto en cada llamada y no se guarda nunca: que la maneje el navegador.
+  if (url.pathname.startsWith("/api/")) return false;
+
+  return (
+    request.destination === "style" ||
+    request.destination === "script" ||
+    request.destination === "image" ||
+    request.destination === "font" ||
+    url.pathname.startsWith("/assets/")
+  );
+}
+
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
   const request = event.request;
 
+  // Las pantallas: red primero, y si no hay red, la pantalla de sin conexion.
   if (request.mode === "navigate") {
     event.respondWith(fetch(request).catch(() => caches.match("/offline")));
     return;
   }
+
+  // Todo lo que no es un archivo nuestro pasa de largo, sin tocarlo.
+  if (!esNuestro(request)) return;
 
   event.respondWith(
     caches.match(request).then((cached) => {

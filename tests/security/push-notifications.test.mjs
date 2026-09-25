@@ -230,6 +230,20 @@ describe("armado del aviso", () => {
     assert.ok(existsSync(join(root, "public", "assets", "notification-pelota.png")));
   });
 
+  it("el service worker no se mete en pedidos que no son suyos", () => {
+    // MEDIDO EN EL TELEFONO: el telefono daba "Failed to fetch" pidiendo su PROPIA api
+    // (`/api/push/subscribe`) mientras Supabase contestaba 401 con la misma red. La causa:
+    // el manejador de `fetch` interceptaba TODO GET, tambien los de `/api/` y los de otro
+    // origen, y si su propio `fetch` fallaba, la aplicacion veia un error con la red sana.
+    // Un pedido que el service worker no necesita no puede depender de que su fetch salga
+    // bien: lo maneja el navegador.
+    const sw = read("public/sw.js");
+    assert.match(sw, /function esNuestro\(request\)/);
+    assert.match(sw, /if \(!esNuestro\(request\)\) return;/);
+    assert.match(sw, /url\.origin !== self\.location\.origin\) return false/);
+    assert.match(sw, /url\.pathname\.startsWith\("\/api\/"\)\) return false/);
+  });
+
   it("el tipo del aviso llega hasta el payload, o todo sale con la pelota", () => {
     // MEDIDO EN EL TELEFONO: el push de un pago aprobado y el de una respuesta de soporte
     // llegaron los dos con la pelota, mientras que los mismos avisos mostrados por la app
