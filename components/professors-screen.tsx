@@ -1154,6 +1154,32 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
     return cuenta;
   }, [professors]);
 
+  /**
+   * Cuantas fichas dan cada disciplina. El catalogo en si sale de `disciplineOptions`.
+   *
+   * ANTES LA FILA SE ARMABA CON ESTO Y NADA MAS: se listaban solo las disciplinas que ya tenian
+   * alguna ficha, ordenadas por cuanta oferta habia. Tenia un problema de fondo y uno de forma.
+   * El de fondo: la fila no decia lo que Fulbito abarca, decia lo que ya hay —y con cuatro fichas
+   * eso es casi nada, asi que la pantalla parecia ofrecer menos de lo que ofrece—. El de forma:
+   * el orden cambiaba solo con cada alta, y el chip que ayer estaba primero hoy aparecia cuarto,
+   * asi que el que volvia a buscar "lo de siempre" lo encontraba en otro lado.
+   *
+   * Ahora la fila es el catalogo fijo (ver `disciplineOptions`) y esto solo aporta el numero, que
+   * se muestra unicamente donde hay algo: "Futbol 3" dice de antemano a que lleva el toque, y una
+   * disciplina sin fichas queda sin numero, que se lee como "todavia no hay" sin necesidad de
+   * explicarlo. Si alguien la toca igual, el estado vacio lo dice con todas las letras y lo invita
+   * a sumarse: la puerta que no lleva a ningun lado es la cara util de la vidriera.
+   */
+  const fichasPorDisciplina = useMemo(() => {
+    const cuenta = new Map<string, number>();
+    for (const professor of professors) {
+      for (const discipline of professor.disciplines ?? []) {
+        cuenta.set(discipline, (cuenta.get(discipline) ?? 0) + 1);
+      }
+    }
+    return cuenta;
+  }, [professors]);
+
   /** Si alguna ficha ofrece futbol adaptado. El interruptor solo aparece si puede devolver algo. */
   const hayAdaptado = useMemo(() => professors.some((professor) => professor.adaptado), [professors]);
 
@@ -1227,31 +1253,21 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
           bajada: "Podes ver todos los que ya estan, o sumar el tuyo: publicar es gratis.",
           titulo: `Todavia no hay ${(professorKindPlural[kindFilter] ?? kindFilter).toLowerCase()} en el directorio`
         }
-      : {
-          accion: true,
-          bajada: "Proba con otro barrio, otra disciplina, o solta los filtros para ver el directorio entero.",
-          titulo: "Ningun resultado con esos filtros"
-        };
-
-  /**
-   * Los filtros de disciplina salen de los datos, no de una lista fija.
-   *
-   * Con el catalogo completo siempre a la vista, la mitad de los filtros lleva a "no hay
-   * resultados", y un filtro que no lleva a ningun lado es un filtro en el que se deja de confiar.
-   * Ordenados por cuanta oferta hay de cada uno, el que mas profes tiene queda primero y se toca sin
-   * pensar. Con una sola disciplina disponible no se dibujan: el chip unico no filtra nada.
-   */
-  const disciplineChips = useMemo(() => {
-    const cuenta = new Map<string, number>();
-    for (const professor of professors) {
-      for (const discipline of professor.disciplines ?? []) {
-        cuenta.set(discipline, (cuenta.get(discipline) ?? 0) + 1);
-      }
-    }
-    return [...cuenta.entries()]
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-      .map(([discipline]) => discipline);
-  }, [professors]);
+      : disciplineFilter && !(fichasPorDisciplina.get(disciplineFilter) ?? 0)
+        ? {
+            // La fila muestra el catalogo entero, asi que esta pantalla es la que tiene que
+            // explicar por que el chip existe y la lista esta vacia: no es un error, es un lugar
+            // al que todavia no llego nadie. La frase se arma con la etiqueta de la disciplina,
+            // asi que sirve para las seis sin escribir seis casos.
+            accion: true,
+            bajada: "Podes ver todos los que ya estan, o sumar el tuyo: publicar es gratis y te ponen en el mapa.",
+            titulo: `Todavia no hay nadie que de ${disciplineLabel(disciplineFilter).toLowerCase()}`
+          }
+        : {
+            accion: true,
+            bajada: "Proba con otro barrio, otra disciplina, o solta los filtros para ver el directorio entero.",
+            titulo: "Ningun resultado con esos filtros"
+          };
 
   /**
    * Lo que la pantalla propone mientras se escribe.
@@ -1738,7 +1754,10 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
           </label>
         ) : null}
 
-        {disciplineChips.length > 1 ? (
+        {/* LA FILA DE DISCIPLINAS ES EL CATALOGO, y se muestra entera aunque casi ninguna tenga
+            fichas todavia. Aparece cuando hay al menos una ficha publicada: en un directorio vacio
+            seis chips de disciplinas no filtran nada, y el estado vacio ya explica que hacer. */}
+        {professors.length ? (
           <div className="professors-filtro">
             <div className="professors-filtro__cabecera">
               {/* "Disciplina" y no "Que enseña": con "Quien enseña" arriba, las dos preguntas
@@ -1754,17 +1773,21 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
               >
                 Todas
               </button>
-              {disciplineChips.map((option) => (
-                <button
-                  aria-pressed={disciplineFilter === option}
-                  className={`professor-chip${disciplineFilter === option ? " is-on" : ""}`}
-                  key={option}
-                  onClick={() => setDisciplineFilter(disciplineFilter === option ? "" : option)}
-                  type="button"
-                >
-                  {disciplineLabel(option)}
-                </button>
-              ))}
+              {disciplineOptions.map((option) => {
+                const cuantas = fichasPorDisciplina.get(option) ?? 0;
+                return (
+                  <button
+                    aria-pressed={disciplineFilter === option}
+                    className={`professor-chip${disciplineFilter === option ? " is-on" : ""}`}
+                    key={option}
+                    onClick={() => setDisciplineFilter(disciplineFilter === option ? "" : option)}
+                    type="button"
+                  >
+                    {disciplineLabel(option)}
+                    {cuantas ? <span className="professor-chip__n">{cuantas}</span> : null}
+                  </button>
+                );
+              })}
             </div>
           </div>
         ) : null}

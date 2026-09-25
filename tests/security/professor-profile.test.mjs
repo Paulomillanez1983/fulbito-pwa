@@ -684,3 +684,67 @@ describe("admin: la ficha se revisa con la marca a la vista", () => {
     assert.match(admin, /professorKindLabel\(professor\.kind\),/);
   });
 });
+
+describe("directorio: la fila de disciplinas es el catalogo, no lo que hay", () => {
+  const screen = read("components/professors-screen.tsx");
+  const lib = read("lib/professors.ts");
+  const admin = read("components/admin-professors-panel.tsx");
+  const planes = read("components/payment-plan-forms.tsx");
+
+  it("se muestran las seis, siempre y en el mismo orden", () => {
+    // Antes la fila se armaba SOLO con las disciplinas que ya tenian alguna ficha, ordenadas por
+    // cuanta oferta habia. Con cuatro fichas eso dejaba dos chips, y el orden cambiaba solo con
+    // cada alta: la fila no decia lo que Fulbito abarca, decia lo que ya hay.
+    assert.doesNotMatch(screen, /disciplineChips/, "volvio la lista armada desde los datos");
+    assert.doesNotMatch(screen, /disciplineChips\.length > 1/, "la fila volvio a esconderse sola");
+    assert.match(screen, /\{disciplineOptions\.map\(\(option\) => \{/);
+    assert.match(screen, /const cuantas = fichasPorDisciplina\.get\(option\) \?\? 0;/);
+
+    // El catalogo y su orden viven en un solo lugar, y el mismo orden lo usa el alta.
+    assert.match(lib, /const disciplineLabels: Record<string, string> = \{[\s\S]{0,700}infantil: "Infantil"\n\};/);
+    assert.match(lib, /export const disciplineOptions = Object\.keys\(disciplineLabels\);/);
+
+    // La fila aparece con al menos una ficha: en un directorio vacio seis chips no filtran nada.
+    assert.match(screen, /\{professors\.length \? \(\n\s*<div className="professors-filtro">\n\s*<div className="professors-filtro__cabecera">/);
+  });
+
+  it("la cuenta va solo donde hay algo, para que el chip no prometa de mas", () => {
+    // "Futbol 3" dice de antemano a que lleva el toque. Una disciplina sin fichas queda sin numero,
+    // que se lee como "todavia no hay" sin necesidad de explicarlo — y sin el "0", que desanima
+    // antes de que el estado vacio tenga la chance de contar que si se puede sumar.
+    assert.match(screen, /\{cuantas \? <span className="professor-chip__n">\{cuantas\}<\/span> : null\}/);
+    assert.match(screen, /const cuantas = fichasPorDisciplina\.get\(option\) \?\? 0;/);
+  });
+
+  it("la disciplina de chicos se llama Infantil, no Escuelita", () => {
+    // Con las cuatro puertas a la vista, "Escuela" es una INSTITUCION (quien enseña) y "Escuelita"
+    // era una DISCIPLINA (que se enseña). Dos chips casi iguales, en la misma pantalla, para dos
+    // cosas distintas: el que mira no tiene como saber cual es cual. "Infantil" es como se llama
+    // esta categoria en el futbol argentino, y hace juego con la otra disciplina de publico:
+    // "Futbol femenino".
+    assert.match(lib, /infantil: "Infantil"/);
+    assert.doesNotMatch(lib, /infantil: "Escuelita"/, "volvio la disciplina que se confunde con la puerta");
+    assert.match(screen, /<span className="professors-filtro__titulo">Quien enseña<\/span>/);
+  });
+
+  it("las seis palabras viven en un solo archivo", () => {
+    // Estaban escritas de nuevo en el panel del admin y en el plan de profesor, y ya se habian
+    // desincronizado: la disciplina de chicos decia "Escuelita" en esos dos lados y "Infantil" en
+    // el directorio, asi que el admin revisaba una ficha con una palabra que el publico no ve en
+    // ningun lado, y el profe elegia en el plan un nombre distinto al que despues se mostraba.
+    assert.doesNotMatch(admin, /const disciplineLabels/, "el panel del admin volvio a tener su propia copia");
+    assert.match(admin, /import \{ adaptiveLabel, disciplineLabel, professorKindLabel \} from "@\/lib\/professors";/);
+    assert.match(admin, /<span key=\{discipline\}>\{disciplineLabel\(discipline\)\}<\/span>/);
+    assert.doesNotMatch(planes, /label: "Escuelita"/, "el plan de profesor volvio a nombrar por su cuenta");
+    assert.match(planes, /import \{ disciplineLabel \} from "@\/lib\/professors";/);
+    assert.match(planes, /\{ value: "infantil", label: disciplineLabel\("infantil"\), detail: "Ninas y ninos" \}/);
+  });
+
+  it("un chip sin fichas explica por que esta ahi, en vez de dejar la pantalla muda", () => {
+    // El chip del catalogo puede llevar a cero, y eso se decidio a proposito. Lo que no puede
+    // pasar es que la respuesta sea "Ningun resultado con esos filtros": nadie busco nada, toco
+    // una disciplina que existe en Fulbito y a la que todavia no se anoto nadie.
+    assert.match(screen, /titulo: `Todavia no hay nadie que de \$\{disciplineLabel\(disciplineFilter\)\.toLowerCase\(\)\}`/);
+    assert.match(screen, /disciplineFilter && !\(fichasPorDisciplina\.get\(disciplineFilter\) \?\? 0\)/);
+  });
+});

@@ -83,15 +83,43 @@ export const professorStatusLabels: Record<string, string> = {
   suspended: "Suspendido por Fulbito"
 };
 
+/**
+ * EL CATALOGO DE DISCIPLINAS: que se puede enseñar, y en que orden se muestra.
+ *
+ * EL ORDEN DE ESTE OBJETO ES EL ORDEN DE LA FILA. Antes la fila del directorio se armaba con las
+ * disciplinas que tuvieran las fichas, ordenadas por cuantas habia de cada una, asi que cambiaba
+ * de orden sola segun el dia y escondia las que todavia no tenia nadie. Ahora la fila muestra el
+ * catalogo entero, siempre igual, y la cuenta va al lado de las que si tienen fichas: la fila
+ * ademas de filtrar dice QUE SE PUEDE ENSEÑAR en Fulbito, que es lo que el que llega necesita
+ * saber. El mismo orden lo usan el alta y el plan de profesor, asi que lo que se elige es lo
+ * mismo que se busca.
+ *
+ * SIN ACENTOS, A PROPOSITO. Estas etiquetas no se dibujan solo en el HTML: tambien se hornean
+ * dentro de las tarjetas que se comparten por WhatsApp (las imagenes de `opengraph-image` y de
+ * `tarjeta-estado`), y ahi el texto lo pinta una fuente que no elegi ni puedo probar —hoy no hay
+ * ninguna ficha con una disciplina acentuada que sirva de prueba—. Un acento que no exista en esa
+ * fuente no sale mal: no sale, deja el cuadradito vacio en la tarjeta que se comparte. Cuando haya
+ * con que verificarlo, se agregan los seis de una vez.
+ */
 const disciplineLabels: Record<string, string> = {
   futbol: "Futbol",
   futsal: "Futsal",
   arqueros: "Arqueros",
   "preparacion-fisica": "Preparacion fisica",
   femenino: "Futbol femenino",
-  infantil: "Escuelita"
+  /*
+   * "Infantil" Y NO "Escuelita".
+   *
+   * El dato es el mismo —futbol para chicos— pero la palabra tenia que cambiar: con las cuatro
+   * puertas del directorio a la vista, "Escuela" es una INSTITUCION (quien enseña) y "Escuelita"
+   * era una DISCIPLINA (que se enseña). Dos chips casi iguales, en la misma pantalla, para dos
+   * cosas distintas. "Infantil" es como se llama esta categoria en el futbol argentino y ademas
+   * hace juego con la otra disciplina de publico: "Futbol femenino".
+   */
+  infantil: "Infantil"
 };
 
+/** Las disciplinas del catalogo, en el orden en que se muestran. */
 export const disciplineOptions = Object.keys(disciplineLabels);
 
 /**

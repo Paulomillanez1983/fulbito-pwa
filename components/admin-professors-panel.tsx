@@ -7,7 +7,7 @@ import { formatAdminDate } from "@/lib/admin-venues";
 import type { AdminProfile } from "@/lib/admin-venues";
 import type { AccountEntitlement } from "@/lib/types";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
-import { adaptiveLabel, professorKindLabel } from "@/lib/professors";
+import { adaptiveLabel, disciplineLabel, professorKindLabel } from "@/lib/professors";
 
 export type AdminProfessor = {
   id: string;
@@ -38,14 +38,10 @@ export type AdminProfessor = {
 
 type ProfessorFilter = "all" | "pending" | "verified" | "suspended";
 
-const disciplineLabels: Record<string, string> = {
-  futbol: "Futbol",
-  futsal: "Futsal",
-  arqueros: "Arqueros",
-  "preparacion-fisica": "Preparacion fisica",
-  femenino: "Futbol femenino",
-  infantil: "Escuelita"
-};
+/* Las seis disciplinas ya NO se nombran aca: salen de `disciplineLabel` (lib/professors.ts).
+   Estaban escritas de nuevo en este archivo, y ya se habian desincronizado: la disciplina de
+   chicos decia "Escuelita" aca y "Infantil" en el directorio, asi que el admin revisaba una ficha
+   con una palabra que el publico no ve en ningun lado. */
 
 function statusLabel(status: string) {
   if (status === "verified") return "Verificado";
@@ -110,7 +106,7 @@ export function AdminProfessorsPanel({
       // lista entera a ojo —que es, exactamente, lo que la marca vino a resolver.
       professorKindLabel(professor.kind),
       professor.adaptado ? adaptiveLabel : "",
-      (professor.disciplines ?? []).map((discipline) => disciplineLabels[discipline] ?? discipline).join(" "),
+      (professor.disciplines ?? []).map((discipline) => disciplineLabel(discipline)).join(" "),
       profileById.get(professor.owner_id ?? "")?.display_name
     ]);
   }), [professors, filter, query, profileById]);
@@ -321,7 +317,7 @@ export function AdminProfessorsPanel({
                 {disciplines.length ? (
                   <div className="admin-professor-card__disciplines">
                     {disciplines.map((discipline) => (
-                      <span key={discipline}>{disciplineLabels[discipline] ?? discipline}</span>
+                      <span key={discipline}>{disciplineLabel(discipline)}</span>
                     ))}
                   </div>
                 ) : null}

@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/mercadopago-payment-ui";
 import { PaymentPlanCardShell } from "@/components/payment-plan-card-shell";
 import { readImageFrameOptions } from "@/lib/image-optimizer";
 import { formatPaymentMoney } from "@/lib/payments";
+import { disciplineLabel } from "@/lib/professors";
 import type { PaymentPlan } from "@/lib/payments";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import type { ArenaData, ArenaTournament, FieldMode, PaymentMessage, PaymentRequest, TournamentFormat } from "@/lib/types";
@@ -1311,13 +1312,21 @@ function FeaturedVenueForm({
   );
 }
 
+/**
+ * Lo que el plan de profesor deja elegir, con su detalle.
+ *
+ * LA PALABRA SALE DE `lib/professors.ts` Y NO DE ACA. Estaba escrita de nuevo en este archivo, y
+ * ya se habia desincronizado una vez: la disciplina de chicos se llama "Infantil" en el directorio
+ * y aca seguia diciendo "Escuelita". Con `disciplineLabel` los seis nombres viven en un solo
+ * lugar; lo unico propio de este archivo es el detalle, que es texto de venta.
+ */
 const professorDisciplineOptions = [
-  { value: "futbol", label: "Futbol", detail: "Entrenamiento y partidos" },
-  { value: "futsal", label: "Futsal", detail: "Cancha cubierta" },
-  { value: "arqueros", label: "Arqueros", detail: "Trabajo especifico de arco" },
-  { value: "preparacion-fisica", label: "Preparacion fisica", detail: "Rutinas y movilidad" },
-  { value: "femenino", label: "Futbol femenino", detail: "Planteles y escuelita" },
-  { value: "infantil", label: "Escuelita", detail: "Ninas y ninos" }
+  { value: "futbol", label: disciplineLabel("futbol"), detail: "Entrenamiento y partidos" },
+  { value: "futsal", label: disciplineLabel("futsal"), detail: "Cancha cubierta" },
+  { value: "arqueros", label: disciplineLabel("arqueros"), detail: "Trabajo especifico de arco" },
+  { value: "preparacion-fisica", label: disciplineLabel("preparacion-fisica"), detail: "Rutinas y movilidad" },
+  { value: "femenino", label: disciplineLabel("femenino"), detail: "Planteles y futbol de chicas" },
+  { value: "infantil", label: disciplineLabel("infantil"), detail: "Ninas y ninos" }
 ];
 
 function ProfessorProForm({
