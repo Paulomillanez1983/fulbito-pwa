@@ -2,7 +2,7 @@
  * Canal mail: el aviso que queda y se puede leer despues.
  *
  * Envuelve `lib/email-delivery.ts` (logica pura, ya testeada) y agrega el envio
- * real por SMTP de Gmail.
+ * real por SMTP (Gmail o un proveedor del dominio).
  *
  * UNA CONEXION PARA TODA LA TANDA
  * Abrir una conexion SMTP por mail es lento y Gmail corta al que se conecta
@@ -24,9 +24,13 @@ import {
   isSendableEmail,
   readableSmtpError,
   smtpProviderFromConfig,
-  resolveEmailDeliveryConfig
+  resolveEmailDeliveryConfig,
+  resolveEmailFallbackConfig,
+  shouldFallBackToGmail,
+  fulbitoEmailDefaultHost
 } from "@/lib/email-delivery";
 import type { EmailDeliveryConfig } from "@/lib/email-delivery";
+import { notificationIconFor } from "@/lib/notifications/icons";
 
 export type EmailChannelOutcome = {
   status: "sent" | "skipped" | "failed" | "no_address";
@@ -39,6 +43,9 @@ export type EmailTarget = {
   title: string;
   body: string;
   action_url?: string | null;
+  /** El tipo de aviso: define la imagen del mail, igual que en el push. */
+  notification_type?: string | null;
+  category?: string | null;
 };
 
 // El servidor y el puerto ya no estan fijos aca: salen de la configuracion
@@ -58,6 +65,23 @@ export function openEmailTransport(config: EmailDeliveryConfig | null) {
   });
 
   return { transport, error: null as string | null };
+}
+
+/** Los datos del mail. El remitente sale del helper dueño, nunca de quien llama. */
+function armarMensaje(config: EmailDeliveryConfig, target: EmailTarget, destino: string) {
+  return {
+    from: buildEmailFromHeader(config.user),
+    replyTo: buildEmailReplyTo(config.replyToAddress),
+    to: destino,
+    subject: target.title,
+    text: target.body,
+    html: buildEmailHtml(target.body, {
+      preheader: target.title,
+      title: target.title,
+      iconPath: notificationIconFor(target.notification_type, target.category),
+      actionUrl: target.action_url
+    })
+  };
 }
 
 /** Credencial en condiciones. Si falla, toda la tanda se cae con una explicacion. */
@@ -98,17 +122,29 @@ export async function deliverByEmail(
   }
 
   try {
-    await transport.sendMail({
-      from: buildEmailFromHeader(config.user),
-      replyTo: buildEmailReplyTo(config.replyToAddress),
-      to: destino,
-      subject: target.title,
-      text: target.body,
-      html: buildEmailHtml(target.body, { preheader: target.title })
-    });
+    await transport.sendMail(armarMensaje(config, target, destino));
     return { status: "sent", detail: null };
   } catch (error) {
-    return { status: "failed", detail: readableSmtpError(error, smtpProviderFromConfig(config)) };
+    const detalle = readableSmtpError(error, smtpProviderFromConfig(config));
+    // Respaldo automatico: el mismo aviso sale por el Gmail de siempre. Se hace
+    // una sola vez y queda anotado en el detalle, para que el problema no se pierda.
+    const respaldoConfig = resolveEmailFallbackConfig(process.env);
+    if (!respaldoConfig || config.host === fulbitoEmailDefaultHost || !shouldFallBackToGmail(error)) {
+      return { status: "failed", detail: detalle };
+    }
+    const respaldo = openEmailTransport(respaldoConfig);
+    if (!respaldo.transport) return { status: "failed", detail: detalle };
+    try {
+      await respaldo.transport.sendMail(armarMensaje(respaldoConfig, target, destino));
+      return { status: "sent", detail: `Salio por el respaldo de Gmail porque el proveedor fallo: ${detalle}` };
+    } catch (respaldoError) {
+      return {
+        status: "failed",
+        detail: `${detalle} | El respaldo de Gmail tambien fallo: ${readableSmtpError(respaldoError)}`
+      };
+    } finally {
+      closeEmailTransport(respaldo.transport);
+    }
   }
 }
 

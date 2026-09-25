@@ -320,7 +320,9 @@ export async function dispatchPendingNotifications(
           recipient_email: row.recipient_email,
           title: row.title,
           body: row.body,
-          action_url: row.action_url
+          action_url: row.action_url,
+          notification_type: row.notification_type,
+          category: row.category
         });
 
         if (outcome.status === "sent") {

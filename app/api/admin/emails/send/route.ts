@@ -13,8 +13,12 @@ import {
   readableSmtpError,
   resolveEmailDeliveryConfig,
   smtpProviderFromConfig,
+  resolveEmailFallbackConfig,
+  shouldFallBackToGmail,
+  fulbitoEmailDefaultHost,
   type EmailDeliveryConfig
 } from "@/lib/email-delivery";
+import { notificationIconFor } from "@/lib/notifications/icons";
 
 /**
  * Envio de los emails del admin por SMTP (Gmail o un proveedor del dominio).
@@ -85,7 +89,9 @@ export async function POST(request: NextRequest) {
     if (!isSendableEmail(target)) {
       return NextResponse.json({ error: "Ese correo de prueba no es valido." }, { status: 400 });
     }
-    const transport = buildTransport(config);
+    let transport = buildTransport(config);
+    let activa = config;
+    let usoRespaldo = false;
     try {
       await transport.sendMail({
         from: buildEmailFromHeader(config.user),
@@ -95,15 +101,52 @@ export async function POST(request: NextRequest) {
         text: `Este es un correo de prueba de ${fulbitoEmailFromName}.\n\nSi lo estas viendo, el envio desde ${config.user} funciona y los mails de las campañas van a salir con este mismo remitente.\n\nEquipo de ${fulbitoEmailFromName}`,
         html: buildEmailHtml(
           `Este es un correo de prueba de ${fulbitoEmailFromName}.\n\nSi lo estas viendo, el envio desde ${config.user} funciona y los mails de las campañas van a salir con este mismo remitente.\n\nEquipo de ${fulbitoEmailFromName}`,
-          { preheader: `Prueba de envio de ${fulbitoEmailFromName}` }
+          {
+            preheader: `Prueba de envio de ${fulbitoEmailFromName}`,
+            title: `Prueba de envio de ${fulbitoEmailFromName}`,
+            iconPath: notificationIconFor("campaign", null),
+            actionUrl: "/app"
+          }
         )
       });
     } catch (sendError) {
-      return NextResponse.json({ error: readableSmtpError(sendError, smtpProviderFromConfig(config)) }, { status: 400 });
+      // Respaldo automatico: si el proveedor falla por algo que no es del
+      // destinatario, la prueba sale por el Gmail de siempre y se avisa cual se uso.
+      const respaldoConfig = resolveEmailFallbackConfig(process.env);
+      if (!respaldoConfig || config.host === fulbitoEmailDefaultHost || !shouldFallBackToGmail(sendError)) {
+        return NextResponse.json({ error: readableSmtpError(sendError, smtpProviderFromConfig(config)) }, { status: 400 });
+      }
+      transport.close();
+      transport = buildTransport(respaldoConfig);
+      activa = respaldoConfig;
+      try {
+        await transport.sendMail({
+          from: buildEmailFromHeader(respaldoConfig.user),
+          replyTo: buildEmailReplyTo(respaldoConfig.user),
+          to: target,
+          subject: `Prueba de envio - ${fulbitoEmailFromName}`,
+          text: `Este es un correo de prueba de ${fulbitoEmailFromName}.\\n\\nSi lo estas viendo, el envio desde ${respaldoConfig.user} funciona y los mails de las campañas van a salir con este mismo remitente.\\n\\nEquipo de ${fulbitoEmailFromName}`,
+          html: buildEmailHtml(
+            `Este es un correo de prueba de ${fulbitoEmailFromName}.\\n\\nSi lo estas viendo, el envio desde ${respaldoConfig.user} funciona y los mails de las campañas van a salir con este mismo remitente.\\n\\nEquipo de ${fulbitoEmailFromName}`,
+            {
+              preheader: `Prueba de envio de ${fulbitoEmailFromName}`,
+              title: `Prueba de envio de ${fulbitoEmailFromName}`,
+              iconPath: notificationIconFor("campaign", null),
+              actionUrl: "/app"
+            }
+          )
+        });
+        usoRespaldo = true;
+      } catch (respaldoError) {
+        return NextResponse.json(
+          { error: readableSmtpError(respaldoError, smtpProviderFromConfig(respaldoConfig)) },
+          { status: 400 }
+        );
+      }
     } finally {
       transport.close();
     }
-    return NextResponse.json({ test: true, sent: 1, from: buildEmailFromHeader(config.user), to: target });
+    return NextResponse.json({ test: true, sent: 1, from: buildEmailFromHeader(activa.user), to: target, respaldo: usoRespaldo });
   }
 
   const campaignId = typeof body.campaignId === "string" ? body.campaignId.trim() : "";
