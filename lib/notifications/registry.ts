@@ -154,6 +154,33 @@ export const notificationRegistry: Record<string, NotificationContract> = {
     ruta: null,
     sinDestinoPor: "Depende de cada campaña: lo define quien la manda, no un valor fijo.",
     asunto: "Novedad de Fulbito"
+  },
+
+  // --- Recordatorios de lo que quedo esperando. Los emite el barrido diario, uno por
+  // seccion, para no mezclar la plata con las fichas. ---
+  admin_pendientes_comercial: {
+    familia: "pago",
+    seccion: "comercial",
+    ruta: "/admin",
+    asunto: "Pagos esperando revision"
+  },
+  admin_pendientes_contenido: {
+    familia: "perfil",
+    seccion: "contenido",
+    ruta: "/admin",
+    asunto: "Fichas esperando verificacion"
+  },
+  admin_pendientes_operacion: {
+    familia: "soporte",
+    seccion: "operacion",
+    ruta: "/admin",
+    asunto: "Consultas esperando respuesta"
+  },
+  admin_pendientes_sistema: {
+    familia: "recordatorio",
+    seccion: "sistema",
+    ruta: "/admin",
+    asunto: "Pendientes del sistema"
   }
 };
 

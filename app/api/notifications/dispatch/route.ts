@@ -6,6 +6,7 @@ import { emailDeliveryDiagnostic } from "@/lib/email-delivery";
 import { pushDiagnostic } from "@/lib/push-notifications";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { probarProveedorDeCorreo } from "@/lib/notifications/channels/email";
+import { avisarPendientesQueEsperan } from "@/lib/notifications/aging-run";
 
 /**
  * El disparador del reparto.
@@ -53,11 +54,17 @@ async function run(request: NextRequest) {
 
   const summary = await dispatchPendingNotifications(supabase);
 
+  // El recordatorio de lo que quedo esperando. Avisa solo cuando un pendiente cruza un
+  // escalon de espera, no todos los dias: si no, el aviso se aprende a ignorar. Va
+  // despues del reparto para no demorar los avisos que ya estaban en la cola.
+  const espera = await avisarPendientesQueEsperan(supabase);
+
   // El estado de los canales viaja en la respuesta: sin esto, cuando alguien
   // pregunta "y a mi por que no me llego?", no hay nada que mirar.
   const health = {
     push: pushDiagnostic(process.env),
-    email: emailDeliveryDiagnostic(process.env)
+    email: emailDeliveryDiagnostic(process.env),
+    espera
   };
 
   return NextResponse.json({
