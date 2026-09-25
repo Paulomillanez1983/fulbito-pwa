@@ -5,12 +5,14 @@ import type { ChangeEvent, CSSProperties, FormEvent } from "react";
 import { Ban, CheckCircle2, Clock3, ExternalLink, Flag, GraduationCap, HandCoins, LifeBuoy, LoaderCircle, Mail, MapPin, Megaphone, MessageCircle, RadioTower, Search, ShieldCheck, Trophy, Users, Send, Upload, Video, XCircle } from "lucide-react";
 import { AdminDailyBoard } from "@/components/admin-daily-board";
 import { Campo } from "@/components/admin-field";
+import { AdminManualGrant } from "@/components/admin-manual-grant";
 import { AdminRealtimeNotifications } from "@/components/admin-realtime-notifications";
 import { AdminListControls, matchesAdminQuery, useAdminPager } from "@/components/admin-list-controls";
 import { FrameHiddenInputs, ImageFrameTuner, defaultImageFrame, framePreviewStyle } from "@/components/image-frame-controls";
 import type { ImageFrameDraft } from "@/components/image-frame-controls";
 import { sponsorSoundOptions } from "@/lib/ad-sounds";
-import { esPagoDeMercadoPago, saludDePagos } from "@/lib/health/conditions";
+import { esAcreditacionAMano } from "@/lib/admin-grant";
+import { esActivacionPendiente, esPagoDeMercadoPago, saludDePagos } from "@/lib/health/conditions";
 import { storedImageFrameCssVars, storedImageFrameShape } from "@/lib/image-frame";
 import { optimizeImageForUpload, readImageFrameOptions, type ImageFrameOptions } from "@/lib/image-optimizer";
 import { formatPaymentMoney, mergePaymentPlans, paymentStatusMeta } from "@/lib/payments";
@@ -192,9 +194,20 @@ function condicionesDeSaludDePagos(request: PaymentRequest[], ahora: string) {
   };
 }
 
+/**
+ * De donde salio el cobro, y si el beneficio ya se entrego.
+ *
+ * El estado de entrega se mira primero y sin preguntar por el proveedor: una acreditacion a mano
+ * tambien puede quedar esperando entrega, y esa fila no es una transferencia ni pasa por Mercado
+ * Pago. Antes esta funcion preguntaba primero por el proveedor, asi que una acreditacion a mano se
+ * mostraba como "Transferencia": una etiqueta que describia algo que no habia pasado.
+ */
 function paymentProviderLabel(request: PaymentRequest) {
+  if (esActivacionPendiente(request)) {
+    return esAcreditacionAMano(request) ? "Acreditado a mano, entrega pendiente" : "MP activacion pendiente";
+  }
+  if (esAcreditacionAMano(request)) return "Acreditado a mano";
   if (!esPagoDeMercadoPago(request)) return "Transferencia";
-  if (request.provider_status === "approved_activation_pending") return "MP activacion pendiente";
   if (request.provider_status) return `MP ${request.provider_status.replaceAll("_", " ")}`;
   return "Mercado Pago";
 }
@@ -223,7 +236,11 @@ function AdminPaymentMonitor({
   const mercadoPagoRejected = mercadoPagoRequests.filter((request) =>
     request.status === "rejected" || mercadoPagoRejectedStatuses.has(request.provider_status ?? "")
   ).length;
-  const activationPending = mercadoPagoRequests.filter((request) => request.provider_status === "approved_activation_pending").length;
+  // "Cobrado y sin entregar" no es una condicion de Mercado Pago: es una condicion del beneficio.
+  // Una acreditacion a mano que fallo al entregar tiene exactamente el mismo problema -hay plata o
+  // trabajo sin entregar- y antes quedaba fuera de este contador solo porque no era de Mercado
+  // Pago. El contador mira el estado de entrega, y la etiqueta de al lado dice de donde salio.
+  const activationPending = requests.filter(esActivacionPendiente).length;
   const { webhookErrors, vencidosODemorados } = condicionesDeSaludDePagos(requests, ahora);
   const latestOperations = [...requests].sort((left, right) => requestTime(right) - requestTime(left)).slice(0, 20);
   const monitorTone = activationPending || webhookErrors ? "red" : mercadoPagoPending || manualPending || vencidosODemorados ? "yellow" : "green";
@@ -2091,6 +2108,19 @@ export function AdminPaymentsPanel({
     setRequests((current) => current.map((item) => byId.get(item.id) ?? item));
   }
 
+  /**
+   * La fila nueva de una acreditacion a mano entra a la cola.
+   *
+   * Si la entrega fallo, la fila llega marcada como activacion pendiente: tiene que verse en la
+   * cola en el mismo momento en que se creo, porque es ahi donde vive la accion de reintentar la
+   * entrega. Con un refresco de por medio habria que ir a buscarla.
+   */
+  function addRequest(next: PaymentRequest) {
+    setRequests((current) => current.some((item) => item.id === next.id)
+      ? current.map((item) => item.id === next.id ? next : item)
+      : [next, ...current]);
+  }
+
   function addMessage(message: PaymentMessage) {
     setMessages((current) => [...current, message]);
   }
@@ -2323,6 +2353,7 @@ export function AdminPaymentsPanel({
           // viven en la barra del panel: un destino, un lugar.
           { href: "#monitor-pagos", label: "Monitor", meta: "Pagos y MP", Icon: ShieldCheck },
           { href: "#pagos", label: "Pagos", meta: `${filterCounts.pending_review} pendientes`, Icon: Clock3 },
+          { href: "#acreditar", label: "Acreditar", meta: "beneficios a mano", Icon: HandCoins },
           { href: "#soporte", label: "Soporte", meta: `${initialSupportTickets.filter((item) => item.status === "open").length} abiertos`, Icon: LifeBuoy },
           { href: "#legales", label: "Legales", meta: `${legalAcceptances.length} aceptaciones`, Icon: ShieldCheck },
           { href: "#resultados", label: "Resultados", meta: `${matchResults.filter((item) => item.status === "pending").length} por validar`, Icon: Flag },
@@ -2414,6 +2445,10 @@ export function AdminPaymentsPanel({
                 <Requester profile={requester} />
                 <div className="admin-payment-badges">
                   {blocked ? <b className="payment-status payment-status--blocked"><Ban size={15} />Bloqueado</b> : null}
+                  {/* Una acreditacion a mano no la pidio el usuario: si no dijera de donde salio,
+                      seria indistinguible de un comprobante cargado por el, y con el importe en
+                      cero pareceria una promocion. */}
+                  {esAcreditacionAMano(request) ? <b className="payment-status payment-status--manual"><HandCoins size={15} />Acreditado a mano</b> : null}
                   <b className={`payment-status payment-status--${meta.tone}`}>
                     <StatusIcon size={15} />
                     {meta.label}
@@ -2443,7 +2478,7 @@ export function AdminPaymentsPanel({
                     figura aprobado-, asi que hasta ahora no habia forma de reintentar la entrega
                     desde el panel. Esta accion solo aparece en ese estado: si el beneficio esta
                     entregado, no hay nada que reintentar. */}
-                {request.status === "approved" && request.provider_status === "approved_activation_pending" ? (
+                {esActivacionPendiente(request) ? (
                   <button
                     className="admin-credit-button"
                     disabled={busy}
@@ -2496,6 +2531,8 @@ export function AdminPaymentsPanel({
         )}
         </section>
       </section>
+
+      <AdminManualGrant onAcreditado={addRequest} onAviso={setNotice} />
 
       <AdminResultsPanel
         initialMatches={matches}

@@ -36,12 +36,17 @@ describe("acreditar a mano un pago cobrado y sin entregar", () => {
     assert.match(read("lib/payment-fulfillment.ts"), /const claimed = await claimFulfillment\(supabase, payment\);\s*\n\s*if \(!claimed\) return payment;/);
   });
 
-  it("saca la marca de activacion pendiente", () => {
+  it("saca la marca de entrega pendiente, sea de donde sea el cobro", () => {
     // Si quedara, el monitor seguiria contando plata cobrada sin beneficio entregado, que es
     // justo lo que este boton acaba de resolver.
-    assert.match(ruta, /provider_status: payment\.payment_provider === "mercadopago" \? "approved" : payment\.provider_status/);
-    // Y las transferencias manuales no llevan estado de proveedor: no se les inventa uno.
-    assert.match(panel, /const activationPending = mercadoPagoRequests\.filter\(\(request\) => request\.provider_status === "approved_activation_pending"\)\.length/);
+    // La marca significa "aprobado y sin entregar", y acaba de entregarse. Vale para los dos
+    // origenes: una acreditacion a mano cuya entrega fallo -ver `app/api/admin/grants/route.ts`-
+    // queda en el mismo estado, y tiene que salir del contador con la misma accion.
+    assert.match(ruta, /provider_status: payment\.provider_status === "approved_activation_pending"/);
+    assert.match(ruta, /\? \(payment\.payment_provider === "mercadopago" \? "approved" : null\)/);
+    // Y el contador del monitor mira el estado de entrega, no el proveedor: "cobrado y sin
+    // entregar" no es una condicion de Mercado Pago, es una condicion del beneficio.
+    assert.match(panel, /const activationPending = requests\.filter\(esActivacionPendiente\)\.length/);
   });
 
   it("deja registrado quien lo hizo, cuando y por que", () => {
@@ -68,7 +73,7 @@ describe("la accion en la cola", () => {
   it("aparece solo cuando el pago esta cobrado y el beneficio no se entrego", () => {
     // Es el unico estado en el que aprobar no hace nada -el pago ya figura aprobado- y
     // reconciliar tampoco sirve, porque no hay ningun estado nuevo que preguntar.
-    assert.match(panel, /\{request\.status === "approved" && request\.provider_status === "approved_activation_pending" \? \(/);
+    assert.match(panel, /\{esActivacionPendiente\(request\) \? \(/);
     assert.match(panel, /Acreditar el beneficio/);
     assert.match(panel, /onClick=\{\(\) => creditPayment\(request\)\}/);
     // Con el beneficio entregado no hay nada que reintentar: el boton no esta.

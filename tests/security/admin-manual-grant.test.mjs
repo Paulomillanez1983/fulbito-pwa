@@ -1,0 +1,316 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { describe, it } from "node:test";
+
+import {
+  esAcreditacionAMano,
+  esMesAcreditable,
+  mensajeDeAcreditacion,
+  metadataDeAcreditacion,
+  mesesAcreditables,
+  motivoMinimoDeAcreditacion,
+  motivoValido,
+  planParaTipo,
+  textoDeMeses,
+  tiposAcreditables,
+  tituloDeAcreditacion
+} from "../../lib/admin-grant.ts";
+import { paymentPlans } from "../../lib/payments.ts";
+
+const read = (ruta) => readFileSync(ruta, "utf8");
+
+const ruta = read("app/api/admin/grants/route.ts");
+const modulo = read("lib/admin-grant.ts");
+const panel = read("components/admin-payments-panel.tsx");
+const pantalla = read("components/admin-manual-grant.tsx");
+const credito = read("app/api/admin/payment-requests/credit/route.ts");
+const shell = read("app/admin/admin-shell.css");
+const globals = read("app/globals.css");
+
+/** El cuerpo de una regla de CSS, para poder afirmar sobre lo que declara. */
+function cuerpo(fuente, selector) {
+  const escapado = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const encontrado = fuente.match(new RegExp(`${escapado} \\{([^}]*)\\}`));
+  assert.ok(encontrado, `falta la regla ${selector}`);
+  return encontrado[1];
+}
+
+describe("que se puede acreditar, y con que plan", () => {
+  it("el plan sale del catalogo, buscado por el tipo de objetivo", () => {
+    // La pantalla no manda el plan: manda sobre que se acredita. Es la unica forma de que el
+    // catalogo siga siendo la autoridad sobre que se vende y que no.
+    assert.equal(planParaTipo("team")?.code, "team_pro");
+    assert.equal(planParaTipo("tournament")?.code, "tournament_pro");
+    assert.equal(planParaTipo("sponsor")?.code, "sponsor");
+    assert.equal(planParaTipo("venue")?.code, "featured_venue");
+    assert.equal(planParaTipo("professor")?.code, "professor_pro");
+  });
+
+  it("hay un plan por cada tipo acreditable, y ninguno de mas", () => {
+    const tipos = tiposAcreditables();
+    assert.equal(tipos.length, paymentPlans.length, "cada plan tiene su tipo y cada tipo su plan");
+    for (const plan of paymentPlans) {
+      assert.ok(tipos.includes(plan.targetType), `el tipo ${plan.targetType} falta en la lista`);
+    }
+  });
+
+  it("Tienda PRO no se puede acreditar, y lo decide el catalogo", () => {
+    // Tienda PRO se saco del catalogo a proposito, con el motivo escrito al lado (ver
+    // `paymentPlans`). La acreditacion a mano no puede ser la puerta por la que vuelva a entrar:
+    // como no hay plan para ese tipo, el tipo queda inhabilitado, sin ninguna lista aparte.
+    assert.equal(planParaTipo("store"), null);
+    assert.equal(tiposAcreditables().includes("store"), false);
+    assert.equal(paymentPlans.some((plan) => plan.code === "store_pro"), false);
+    // Y no hay ninguna mencion suelta en la ruta ni en la pantalla: nada que se pueda reencender
+    // sin pasar por el catalogo.
+    assert.doesNotMatch(ruta, /store_pro/);
+    assert.doesNotMatch(pantalla, /store_pro/);
+  });
+
+  it("la ruta no acepta un plan que venga en el cuerpo del pedido", () => {
+    assert.match(ruta, /const plan = planParaTipo\(tipo\);/);
+    assert.match(ruta, /if \(!plan\) \{/);
+    assert.doesNotMatch(ruta, /body\.planCode/);
+  });
+});
+
+describe("la persona y el objetivo", () => {
+  it("el objetivo tiene que ser de la persona elegida", () => {
+    // Es la misma comprobacion que hace el cobro antes de entregar. Sin esto quedaria un beneficio
+    // colgado sobre algo ajeno: nadie lo puede usar y la ficha cuenta algo que no paso.
+    assert.match(ruta, /const objetivo = await duenioDelObjetivo\(supabase, tipo, objetivoId\);/);
+    assert.match(ruta, /if \(objetivo\.ownerId !== profileId\) \{/);
+  });
+
+  it("se comprueba antes de escribir, no despues", () => {
+    const control = ruta.indexOf("await duenioDelObjetivo(");
+    const escritura = ruta.indexOf('.from("payment_requests")');
+    assert.ok(control > 0 && escritura > 0);
+    assert.ok(control < escritura, "la comprobacion de duenio va antes del insert");
+  });
+});
+
+describe("por cuanto tiempo", () => {
+  it("los meses son una lista corta, no un numero libre", () => {
+    // Un campo libre en una pantalla que entrega beneficios sin cobrar es un error esperando.
+    assert.deepEqual([...mesesAcreditables], [1, 3, 6, 12]);
+    for (const mes of [1, 3, 6, 12]) assert.equal(esMesAcreditable(mes), true);
+    for (const otro of [0, 2, 5, 13, 60, -3]) assert.equal(esMesAcreditable(otro), false);
+    for (const otro of ["", "seis", null, undefined, {}]) assert.equal(esMesAcreditable(otro), false);
+  });
+
+  it("no ofrece mas meses de los que el otorgamiento entrega", () => {
+    // Prometer trece y entregar doce seria peor que no ofrecer trece.
+    const otorgamiento = read("lib/payment-fulfillment.ts");
+    assert.match(otorgamiento, /const maxPaidCoverageMonths = 12;/);
+    assert.equal(Math.max(...mesesAcreditables), 12);
+  });
+
+  it("la cobertura se escribe con las claves que ya lee el otorgamiento", () => {
+    const plan = planParaTipo("tournament");
+    const anual = metadataDeAcreditacion({
+      adminId: "admin-1",
+      ahora: "2026-09-25T12:00:00.000Z",
+      meses: 6,
+      motivo: "MP 15000 del 25/9, verificado en la cuenta",
+      plan
+    });
+    assert.equal(anual.coverage_months, 6);
+    assert.equal(anual.paid_months, 6);
+    assert.equal(anual.billing_period, "annual", "es la llave que deja pasar mas de un mes");
+
+    const mensual = metadataDeAcreditacion({
+      adminId: "admin-1",
+      ahora: "2026-09-25T12:00:00.000Z",
+      meses: 1,
+      motivo: "MP 15000 del 25/9, verificado en la cuenta",
+      plan
+    });
+    assert.equal(mensual.coverage_months, 1);
+    assert.equal(mensual.billing_period, "monthly");
+  });
+
+  it("la metadata no trae bonificaciones ni descuentos que nadie prometio", () => {
+    const metadata = metadataDeAcreditacion({
+      adminId: "admin-1",
+      ahora: "2026-09-25T12:00:00.000Z",
+      meses: 3,
+      motivo: "Transferencia del 20/9, esta en la cuenta",
+      plan: planParaTipo("team")
+    });
+    assert.equal(metadata.free_months, 0);
+    assert.equal(metadata.annual_savings, 0);
+    assert.equal(metadata.renewal_discount_percent, null);
+    assert.equal(metadata.founder_venue_promo, false);
+  });
+
+  it("la marca distingue una acreditacion a mano de un comprobante del usuario", () => {
+    const metadata = metadataDeAcreditacion({
+      adminId: "admin-1",
+      ahora: "2026-09-25T12:00:00.000Z",
+      meses: 1,
+      motivo: "MP 15000 del 25/9, verificado en la cuenta",
+      plan: planParaTipo("team")
+    });
+    assert.equal(esAcreditacionAMano({ metadata }), true);
+    assert.equal(esAcreditacionAMano({ metadata: {} }), false);
+    assert.equal(esAcreditacionAMano({}), false);
+    assert.equal(metadata.manual_grant_by, "admin-1");
+    assert.equal(metadata.manual_grant_months, 1);
+  });
+
+  it("nombra el mes en singular y en plural como se lee", () => {
+    assert.equal(textoDeMeses(1), "1 mes");
+    assert.equal(textoDeMeses(6), "6 meses");
+  });
+});
+
+describe("el motivo", () => {
+  it("es obligatorio y tiene un minimo", () => {
+    assert.equal(motivoMinimoDeAcreditacion, 12);
+    assert.equal(motivoValido(""), false);
+    assert.equal(motivoValido("ok"), false);
+    assert.equal(motivoValido("   ok   "), false);
+    assert.equal(motivoValido("MP 15000 del 25/9"), true);
+    assert.equal(motivoValido("             "), false, "espacios no son un motivo");
+  });
+
+  it("se guarda con el nombre de quien lo hizo", () => {
+    assert.match(ruta, /admin_note: `Acreditado a mano: \$\{motivo\}`/);
+    // El motivo viaja a la metadata por el modulo que arma la cobertura, no escrito en la ruta:
+    // ahi queda junto al otorgamiento, donde una reescritura posterior de `admin_note` no lo pisa.
+    assert.match(modulo, /manual_grant_reason: motivo/);
+    assert.match(modulo, /manual_grant_by: adminId/);
+    assert.match(ruta, /reviewed_by: userId/);
+    assert.match(ruta, /reviewed_at: ahora/);
+  });
+
+  it("no se le manda al usuario: es la nota interna de quien verifico el cobro", () => {
+    // El motivo dice numeros de operacion y cuentas. Lo que la persona necesita saber es que se le
+    // entrego, que fue a mano y hasta cuando vale.
+    const mensaje = mensajeDeAcreditacion({
+      meses: 3,
+      objetivoNombre: "Rayo de Barrio",
+      planLabel: "Equipo Pro"
+    });
+    assert.match(mensaje, /Acreditamos a mano Equipo Pro de Rayo de Barrio/);
+    assert.match(mensaje, /3 meses/);
+    assert.doesNotMatch(mensaje, /MP |Mercado Pago 15000|cuenta del banco/i);
+  });
+});
+
+describe("la fila que queda", () => {
+  it("es un pago en cero, aprobado y manual", () => {
+    // Cero porque no se cobra nada nuevo: la plata que esto representa entro por afuera. Aprobado
+    // porque la entrega ya se decidio, y manual porque no hay ningun proveedor atras.
+    assert.match(ruta, /amount: 0,/);
+    assert.match(ruta, /status: "approved",/);
+    assert.match(ruta, /payment_provider: "manual",/);
+    assert.match(ruta, /requester_id: profileId,/);
+  });
+
+  it("entrega por el mismo camino que un pago: no hay una segunda forma de dar beneficios", () => {
+    assert.match(ruta, /import \{ fulfillApprovedPayment, notifyPaymentReview \} from "@\/lib\/payment-fulfillment";/);
+    assert.match(ruta, /await fulfillApprovedPayment\(\{ existing: pago, reviewerId: userId, supabase \}\);/);
+  });
+
+  it("avisa a la persona, y si el aviso falla no se cae el beneficio", () => {
+    const despuesDeEntregar = ruta.slice(ruta.indexOf("await fulfillApprovedPayment"));
+    assert.match(despuesDeEntregar, /await notifyPaymentReview\(/);
+    assert.match(despuesDeEntregar, /catch \{/);
+    assert.match(despuesDeEntregar, /aviso = null;/);
+  });
+
+  it("devuelve hasta cuando vale, que es lo que el administrador acaba de decidir", () => {
+    // El otorgamiento extiende desde lo que ya habia: si el beneficio estaba vigente, la
+    // acreditacion suma meses. Sin leer la fecha resultante, nadie sabe que quedo.
+    assert.match(ruta, /\.from\("account_entitlements"\)/);
+    assert.match(ruta, /venceEl: entitlement\?\.expires_at \?\? null/);
+  });
+
+  it("si la entrega falla, la fila queda visible y reparable en la misma cola", () => {
+    // Si quedara aprobada y sin beneficio, sin ninguna marca, seria trabajo entregado a medias y
+    // sin señal. Se marca como entrega pendiente, que es el estado que el monitor cuenta y que
+    // hace aparecer la accion de reparar en la cola de pagos.
+    assert.match(ruta, /provider_status: "approved_activation_pending",/);
+    assert.match(credito, /provider_status: payment\.provider_status === "approved_activation_pending"/);
+    assert.match(panel, /\{esActivacionPendiente\(request\) \? \(/);
+  });
+});
+
+describe("la pantalla", () => {
+  it("busca por nombre o correo, con un minimo de letras", () => {
+    // El padron entero en pantalla no sirve para elegir: hay que saber de antemano donde esta el
+    // que se busca. El correo esta porque es lo que aparece en el banco y en Mercado Pago.
+    assert.match(pantalla, /const busquedaMinima = 3;/);
+    assert.match(pantalla, /if \(texto\.length < busquedaMinima\) \{/);
+    assert.match(pantalla, /\/api\/admin\/grants\?query=/);
+    assert.match(pantalla, /placeholder="Buscar por nombre o correo"/);
+    assert.match(ruta, /buscarPersonasConObjetivos\(supabase, consulta\)/);
+  });
+
+  it("se elige marcando el objetivo, no en un desplegable", () => {
+    // "Rayo" se reconoce de un vistazo y "Equipo Pro" no: el nombre del equipo, del torneo o de la
+    // campana es el dato que se verifica contra el pago.
+    assert.match(pantalla, /type="radio"/);
+    assert.match(pantalla, /name="objetivo"/);
+    assert.doesNotMatch(pantalla, /<select/);
+  });
+
+  it("los objetivos que ofrece salen de la misma lista que acepta la ruta", () => {
+    assert.match(pantalla, /tiposAcreditables\(\)\.filter\(\(tipo\) => \(elegida\.objetivos\[tipo\]\?\.length \?\? 0\) > 0\)/);
+    assert.match(ruta, /if \(!esTipoDeObjetivo\(tipo\)\)/);
+  });
+
+  it("no deja confirmar sin motivo ni durante el envio", () => {
+    assert.match(pantalla, /const puedeAcreditar = Boolean\(elegida && elegido && plan && motivoValido\(motivo\)\) && !enviando;/);
+    assert.match(pantalla, /disabled=\{!puedeAcreditar\}/);
+  });
+
+  it("la fila nueva entra a la cola de pagos en el momento", () => {
+    // Si la entrega fallo, la fila llega marcada: tiene que verse sin refrescar, porque ahi vive
+    // la accion de reintentar la entrega.
+    assert.match(pantalla, /onAcreditado\(resultado\.request\)/);
+    assert.match(panel, /<AdminManualGrant onAcreditado=\{addRequest\} onAviso=\{setNotice\} \/>/);
+    assert.match(panel, /function addRequest\(next: PaymentRequest\) \{/);
+  });
+
+  it("esta en la barra de secciones, a un toque", () => {
+    assert.match(panel, /\{ href: "#acreditar", label: "Acreditar", meta: "beneficios a mano", Icon: HandCoins \}/);
+    assert.match(pantalla, /<section className="admin-grant" id="acreditar">/);
+  });
+
+  it("no se confunde con aprobar ni con rechazar", () => {
+    // No es una decision sobre el comprobante de alguien: es crear el registro de un cobro que se
+    // verifico afuera. Va en el celeste de las acciones del administrador.
+    assert.match(cuerpo(globals, ".payment-status--manual"), /rgba\(52,201,255/);
+    assert.doesNotMatch(cuerpo(globals, ".payment-status--manual"), /rgba\(66,230,140/);
+  });
+
+  it("la etiqueta del cobro no la llama transferencia", () => {
+    // Una acreditacion a mano no es un comprobante cargado por el usuario ni pasa por Mercado
+    // Pago: antes se mostraba como "Transferencia", que describe algo que no paso.
+    const etiqueta = panel.slice(panel.indexOf("function paymentProviderLabel"), panel.indexOf("function AdminPaymentMonitor"));
+    assert.ok(etiqueta.indexOf("esAcreditacionAMano(request)") < etiqueta.indexOf("esPagoDeMercadoPago(request)"));
+    assert.match(etiqueta, /return "Acreditado a mano";/);
+  });
+});
+
+describe("todo lo que se toca, en el telefono", () => {
+  it("los controles nuevos traen el piso de 44 puesto", () => {
+    // La lista del piso general es para lo que ya existia: lo que se agrega trae su piso desde el
+    // dia uno, y asi no hay que acordarse de sumarlo despues.
+    for (const selector of [
+      ".admin-grant__personas > li > button",
+      ".admin-grant__grupo > label",
+      ".admin-grant__meses button",
+      ".admin-grant__confirmar"
+    ]) {
+      assert.match(cuerpo(shell, selector), /min-height: var\(--toque\)/, `${selector} sin piso`);
+    }
+  });
+
+  it("los meses entran en una linea en pantalla de telefono", () => {
+    assert.match(cuerpo(shell, ".admin-grant__meses > div"), /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
+  });
+});
