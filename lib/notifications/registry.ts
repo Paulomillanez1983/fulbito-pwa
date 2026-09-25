@@ -37,6 +37,28 @@ export const notificationSections = ["operacion", "comercial", "contenido", "sis
 
 export type NotificationSection = (typeof notificationSections)[number];
 
+/**
+ * Como se llama cada seccion, en un solo lugar.
+ *
+ * La barra del panel y la bandeja nombran las mismas secciones. Con dos listas de nombres,
+ * el dia que una cambie la otra sigue diciendo lo viejo y la persona ve dos nombres para la
+ * misma cosa. Se escribe sin tildes, como el resto de los textos de la interfaz.
+ */
+export const notificationSectionNames: Record<NotificationSection, string> = {
+  operacion: "Operacion",
+  comercial: "Comercial",
+  contenido: "Contenido",
+  sistema: "Sistema",
+  app: "La app"
+};
+
+/** El nombre de una seccion, o null si el aviso no pertenece al panel. */
+export function notificationSectionNameOf(notificationType: string | null | undefined): string | null {
+  const seccion = notificationContractFor(notificationType)?.seccion ?? null;
+  if (!seccion || seccion === "app") return null;
+  return notificationSectionNames[seccion];
+}
+
 export type NotificationContract = {
   /** La familia: de aca salen el icono, la etiqueta y el texto del boton. */
   familia: NotificationIconName;
@@ -92,11 +114,35 @@ export const notificationRegistry: Record<string, NotificationContract> = {
     ruta: "/admin#pagos",
     asunto: "Comprobante para revisar"
   },
+  // Los dos peores casos del dinero: hay plata cobrada y ningun beneficio entregado. Son de
+  // la misma cola que un comprobante -se revisan y se acreditan a mano-, no de la lista de
+  // precios: por eso derivan adonde esta la cola y no a la pantalla de planes.
+  admin_payment_amount_mismatch: {
+    familia: "pago",
+    seccion: "comercial",
+    ruta: "/admin#pagos",
+    asunto: "Pago con importe que no coincide"
+  },
+  admin_payment_activation_pending: {
+    familia: "pago",
+    seccion: "comercial",
+    ruta: "/admin#pagos",
+    asunto: "Pago cobrado sin beneficio activado"
+  },
   support_request: {
     familia: "soporte",
     seccion: "operacion",
     ruta: "/admin#soporte",
     asunto: "Consulta de un usuario"
+  },
+  // Llega desde el formulario publico, sin cuenta: viaja por mail y queda en el buzon. El
+  // panel es el destino canonico cuando se lee desde cualquier otra pantalla; leido desde el
+  // propio panel no se muestra boton, porque seria un boton que no lleva a ningun lado.
+  admin_contact_message: {
+    familia: "mensaje",
+    seccion: "operacion",
+    ruta: "/admin",
+    asunto: "Consulta nueva en la web"
   },
 
   // --- Avisos de la persona: derivan a la app, no al panel ---

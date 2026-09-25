@@ -52,8 +52,16 @@ export const adminProfessorsUrl = "/admin/profesores";
 /** El panel del admin. Es donde estan las novedades que hay que mirar. */
 export const adminPanelUrl = "/admin";
 
-/** Donde el admin revisa los pagos. */
-export const adminPaymentsUrl = "/admin/precios";
+/**
+ * Donde el admin revisa los pagos: la cola de comprobantes.
+ *
+ * Apuntaba a `/admin/precios`, que es la pantalla de planes y promociones. Un importe que no
+ * coincide o una activacion que fallo no se arreglan en la lista de precios: se arreglan en la
+ * cola, que es donde esta la solicitud concreta y el boton para acreditarla a mano. Ademas
+ * `/admin/precios` es otra pantalla, asi que el aviso sacaba al admin de donde tiene que
+ * trabajar. Coincide con lo que declara el contrato de avisos para estos dos tipos.
+ */
+export const adminPaymentsUrl = "/admin#pagos";
 
 /**
  * El pago llego con un importe que no coincide con el plan.

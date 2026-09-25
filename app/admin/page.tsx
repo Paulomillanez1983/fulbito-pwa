@@ -1,6 +1,8 @@
 import { AdminPaymentsPanel } from "@/components/admin-payments-panel";
 import { LoginPanel } from "@/components/login-panel";
 import { hasAllowedAdminAccess } from "@/lib/admin-access";
+import { tiposDeTrabajoDelAdministrador } from "@/lib/notifications/aging";
+import { notificationRegistry } from "@/lib/notifications/registry";
 import { getSupabaseEnv } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { AccountEntitlement, AdCampaign, AdCampaignEvent, AppRole, ArenaMatch, BillingPlanSetting, FieldMode, FriendlyMatch, FriendlyMatchStreamSafety, LegalAcceptance, LiveStreamChannel, LiveStreamEvent, LiveStreamPermission, MatchResultSubmission, PaymentMessage, PaymentRequest, StreamConsentRequest, SupportMessage, SupportTicket, UserBlock, UserNotification } from "@/lib/types";
@@ -117,8 +119,11 @@ export default async function AdminPage() {
     supabase.from("support_tickets").select("*").order("last_message_at", { ascending: false }).limit(120),
     supabase.from("support_messages").select("*").order("created_at", { ascending: true }).limit(400),
     // Todos los avisos operativos, no solo pagos y soporte: una ficha de profe esperando
-    // revision es trabajo pendiente igual que un comprobante.
-    supabase.from("user_notifications").select("*").eq("user_id", user.id).in("notification_type", ["admin_payment_request", "admin_payment_amount_mismatch", "admin_payment_activation_pending", "admin_professor_pending", "admin_venue_pending", "admin_store_pending", "admin_contact_message", "support_request"]).neq("status", "dismissed").order("created_at", { ascending: false }).limit(60),
+    // revision es trabajo pendiente igual que un comprobante. La lista NO se escribe aca:
+    // sale del contrato de destinos, que es el mismo que usan los emisores y el barrido
+    // diario. Con la lista escrita a mano, un tipo nuevo en el contrato no llegaba a la
+    // pantalla y un tipo viejo seguia ocupando lugar aca.
+    supabase.from("user_notifications").select("*").eq("user_id", user.id).in("notification_type", tiposDeTrabajoDelAdministrador(notificationRegistry)).neq("status", "dismissed").order("created_at", { ascending: false }).limit(60),
     supabase.from("legal_acceptances").select("*").order("accepted_at", { ascending: false }).limit(400),
     supabase.from("billing_plan_settings").select("*").order("sort_order", { ascending: true }),
     supabase.from("ad_campaigns").select("*").order("sort_order", { ascending: true }).order("created_at", { ascending: false }).limit(200),
@@ -229,6 +234,9 @@ export default async function AdminPage() {
   return (
     <AdminPaymentsPanel
       adminId={user.id}
+      // El instante lo fija el servidor, una sola vez, para que la espera que se ve en el HTML
+      // sea la misma que se ve despues de hidratar. Ver `components/admin-daily-board.tsx`.
+      ahora={new Date().toISOString()}
       adCampaigns={(adCampaignsResult.data ?? []) as AdCampaign[]}
       adCampaignEvents={(adCampaignEventsResult.data ?? []) as AdCampaignEvent[]}
       billingPlans={(billingPlansResult.data ?? []) as BillingPlanSetting[]}

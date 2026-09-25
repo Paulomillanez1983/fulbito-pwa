@@ -119,3 +119,32 @@ export const notificationFamilias: Record<NotificationIconName, { etiqueta: stri
 export function notificationLabelFor(notificationType?: string | null, category?: string | null) {
   return notificationFamilias[notificationFamilyFor(notificationType, category)];
 }
+
+/**
+ * La misma familia, dicha para quien administra.
+ *
+ * POR QUE HAY DOS
+ * La tabla de arriba le habla a la persona: "Tu perfil", "Ver mi perfil". Puesta sobre la
+ * ficha de un profe que hay que verificar, esa etiqueta dice otra cosa de la que hay que
+ * hacer. En el panel una ficha es trabajo, no un perfil propio; un comprobante es plata por
+ * revisar, no un pago hecho.
+ *
+ * POR QUE NO ES UNA LISTA APARTE
+ * Las familias son las mismas y la decision de cual corresponde ya esta tomada en la tabla de
+ * arriba. Aca solo cambia el modo de decirlo, y la prueba
+ * `tests/security/notification-board.test.mjs` exige que las dos tablas tengan exactamente
+ * las mismas familias: agregar una familia nueva sin decir como se llama en el panel rompe
+ * la prueba en vez de aparecer en blanco.
+ */
+export const notificationFamiliasPanel: Record<NotificationIconName, { etiqueta: string; accion: string }> = {
+  pelota: { etiqueta: "Partidos", accion: "Ver el partido" },
+  pago: { etiqueta: "Pagos", accion: "Revisar el pago" },
+  perfil: { etiqueta: "Fichas", accion: "Ver la ficha" },
+  soporte: { etiqueta: "Consultas", accion: "Responder la consulta" },
+  mensaje: { etiqueta: "Mensajes", accion: "Leer el mensaje" },
+  cancha: { etiqueta: "Canchas", accion: "Ver la cancha" },
+  tienda: { etiqueta: "Tiendas", accion: "Ver la tienda" },
+  gente: { etiqueta: "Equipos", accion: "Ver el equipo" },
+  recordatorio: { etiqueta: "Vencimientos", accion: "Ver el detalle" },
+  novedad: { etiqueta: "Novedades", accion: "Ver la novedad" }
+};

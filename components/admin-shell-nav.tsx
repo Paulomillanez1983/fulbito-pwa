@@ -2,6 +2,8 @@
 
 import { usePathname } from "next/navigation";
 
+import { notificationSectionNames } from "@/lib/notifications/registry";
+
 /**
  * LA BARRA DE SECCIONES DEL PANEL
  *
@@ -38,11 +40,13 @@ const secciones: SeccionDelPanel[] = [
     items: [{ href: "/admin", label: "Resumen y pagos" }]
   },
   {
-    grupo: "Operacion",
+    // Los nombres de los tres mundos salen del contrato de avisos, que es donde vive la
+    // seccion de cada asunto: la barra y la bandeja tienen que decir lo mismo.
+    grupo: notificationSectionNames.operacion,
     items: [{ href: "/admin/torneos", label: "Torneos" }]
   },
   {
-    grupo: "Comercial",
+    grupo: notificationSectionNames.comercial,
     items: [
       { href: "/admin/precios", label: "Precios" },
       { href: "/admin/publicidad", label: "Publicidad" },
@@ -50,7 +54,7 @@ const secciones: SeccionDelPanel[] = [
     ]
   },
   {
-    grupo: "Contenido",
+    grupo: notificationSectionNames.contenido,
     items: [
       { href: "/admin/canchas", label: "Canchas" },
       { href: "/admin/profesores", label: "Profesores" },

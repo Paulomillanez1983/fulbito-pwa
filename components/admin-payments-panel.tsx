@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent, CSSProperties, FormEvent } from "react";
 import { Ban, CheckCircle2, Clock3, ExternalLink, Flag, GraduationCap, LifeBuoy, LoaderCircle, Mail, MapPin, Megaphone, MessageCircle, RadioTower, Search, ShieldCheck, Trophy, Users, Send, Upload, Video, XCircle } from "lucide-react";
+import { AdminDailyBoard } from "@/components/admin-daily-board";
 import { AdminRealtimeNotifications } from "@/components/admin-realtime-notifications";
 import { AdminListControls, matchesAdminQuery, useAdminPager } from "@/components/admin-list-controls";
 import { FrameHiddenInputs, ImageFrameTuner, defaultImageFrame, framePreviewStyle } from "@/components/image-frame-controls";
@@ -1902,6 +1903,7 @@ function AdminLegalAuditPanel({
 
 export function AdminPaymentsPanel({
   adminId,
+  ahora,
   adCampaigns,
   adCampaignEvents,
   requests: initialRequests,
@@ -1926,6 +1928,8 @@ export function AdminPaymentsPanel({
   userBlocks
 }: {
   adminId: string;
+  /** El instante con el que se mide la espera. Lo fija el servidor: ver `admin-daily-board.tsx`. */
+  ahora: string;
   adCampaigns: AdCampaign[];
   adCampaignEvents: AdCampaignEvent[];
   requests: PaymentRequest[];
@@ -2199,17 +2203,11 @@ export function AdminPaymentsPanel({
       </header>
       {roles.includes("admin") ? <AdminRealtimeNotifications adminId={adminId} initialNotifications={userNotifications} /> : null}
 
-      <section className="admin-hero admin-hero--ops">
-        <span>Central de mando</span>
-        <h1>Operaciones Fulbito</h1>
-        <p>Controla pagos, soporte, resultados, torneos, canchas y publicidad desde una sola vista.</p>
-        <div className="admin-hero-actions">
-          <a href="#monitor-pagos">Monitor pagos</a>
-          <a href="#pagos">Revisar pagos</a>
-          <a href="#soporte">Soporte</a>
-          <a href="#resultados">Validar resultados</a>
-        </div>
-      </section>
+      {/* La portada "Central de mando" y sus cuatro botones de ancla vivian aca. Los cuatro
+          destinos (#monitor-pagos, #pagos, #soporte, #resultados) siguen a un toque en la
+          barra de secciones de esta misma pagina: nada quedo inalcanzable. En su lugar va la
+          bandeja, que contesta la pregunta del dia en vez de anunciar lo que se puede hacer. */}
+      <AdminDailyBoard ahora={ahora} filas={userNotifications} />
 
       <AdminOpsDashboard
         blocks={blocks}
