@@ -1019,7 +1019,13 @@ describe("bloque 4: el tiempo real de la campanita (la campanita YA EXISTIA)", (
 
   it("que se note: suena y muestra el aviso del sistema", () => {
     // Un canal que actualiza un numero que nadie mira no avisa nada.
-    assert.match(menu, /playFulbitoCue\(notification\.priority === "high" \? "approval" : "notice"\)/);
+    // El sonido lo elige el ayudante: asi el gol tiene el suyo y el resto sigue igual.
+    assert.match(menu, /playFulbitoCue\(audioCueForNotification\(notification\)\)/);
+    const audio = read("lib/audio-feedback.ts");
+    assert.match(audio, /cue === "gol"/);
+    assert.match(audio, /export function audioCueForNotification/);
+    // El gol es corto: mas de un segundo cansa y se termina silenciando.
+    assert.match(audio, /cue === "gol" \? 980/);
     assert.match(menu, /Notification\.permission === "granted"/);
     // El aviso del sistema lo arma el ayudante, que es el que sabe mostrarlo en Android.
     assert.match(menu, /showSystemNotification\(notification\)/);
