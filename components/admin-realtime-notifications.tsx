@@ -116,7 +116,7 @@ export function AdminRealtimeNotifications({
         .from("user_notifications")
         .select("*")
         .eq("user_id", adminId)
-        .in("notification_type", ["admin_payment_request", "support_request"])
+        .in("notification_type", ["admin_payment_request", "admin_payment_amount_mismatch", "admin_payment_activation_pending", "admin_professor_pending", "admin_venue_pending", "admin_store_pending", "admin_contact_message", "support_request"])
         .neq("status", "dismissed")
         .order("created_at", { ascending: false })
         .limit(30);
