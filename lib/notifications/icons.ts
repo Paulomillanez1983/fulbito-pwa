@@ -1,4 +1,4 @@
-﻿/**
+/**
  * El icono del aviso, segun de que se trate.
  *
  * POR QUE
@@ -8,7 +8,7 @@
  *
  * COMO
  * Se decide por el tipo del aviso, que ya viene escrito en cada emision (`notification_type`),
- * y no por una lista cerrada: si maÃ±ana se agrega un tipo nuevo, cae en la familia que le
+ * y no por una lista cerrada: si mañana se agrega un tipo nuevo, cae en la familia que le
  * corresponde por su nombre. Lo que no se reconoce va a la pelota, que es el icono de
  * Fulbito: un aviso sin tema conocido no puede salir sin icono.
  *
@@ -17,20 +17,20 @@
  */
 
 /** El icono de la barra de estado: la pelota en silueta. Es de Fulbito, no del tema. */
-export const notificationBadge = "/assets/notification-badge.png";
+export const notificationBadge = "/assets/notification-badge.png?v=30";
 
 export const notificationIcons = {
   /** El partido, el torneo, el resultado: el icono de Fulbito. */
-  pelota: "/assets/notification-pelota.png",
-  pago: "/assets/notification-pago.png",
-  perfil: "/assets/notification-perfil.png",
-  soporte: "/assets/notification-soporte.png",
-  mensaje: "/assets/notification-mensaje.png",
-  cancha: "/assets/notification-cancha.png",
-  tienda: "/assets/notification-tienda.png",
-  gente: "/assets/notification-gente.png",
-  recordatorio: "/assets/notification-recordatorio.png",
-  novedad: "/assets/notification-novedad.png"
+  pelota: "/assets/notification-pelota.png?v=30",
+  pago: "/assets/notification-pago.png?v=30",
+  perfil: "/assets/notification-perfil.png?v=30",
+  soporte: "/assets/notification-soporte.png?v=30",
+  mensaje: "/assets/notification-mensaje.png?v=30",
+  cancha: "/assets/notification-cancha.png?v=30",
+  tienda: "/assets/notification-tienda.png?v=30",
+  gente: "/assets/notification-gente.png?v=30",
+  recordatorio: "/assets/notification-recordatorio.png?v=30",
+  novedad: "/assets/notification-novedad.png?v=30"
 } as const;
 
 export type NotificationIconName = keyof typeof notificationIcons;
@@ -52,9 +52,9 @@ const reglas: Array<{ nombre: NotificationIconName; coincide: RegExp }> = [
   { nombre: "recordatorio", coincide: /suspension|suspend|expir|venc|reminder|recordatorio|deadline/ },
   { nombre: "novedad", coincide: /campaign|campana|promo|novedad|news|aviso_masivo/ },
   // OJO con "team": un torneo que registra un equipo (`tournament_team_registered`) es una
-  // cosa de la cancha, no una invitacion. Con "team" acá, el aviso del torneo salia con el
+  // cosa de la cancha, no una invitacion. Con "team" ac�, el aviso del torneo salia con el
   // icono de gente. Por eso "team|equipo" vive en la regla de la pelota.
-  // Tampoco va "friend" acá: `friendly_accepted` (un amistoso) contiene "friend" y se llevaba
+  // Tampoco va "friend" ac�: `friendly_accepted` (un amistoso) contiene "friend" y se llevaba
   // el icono de gente. Las invitaciones ya entran por "invit".
   { nombre: "gente", coincide: /invit|invite|sumate|roster|plantel|jugador|player|miembro/ },
   // Lo deportivo: resultados, torneos, partidos, equipos.

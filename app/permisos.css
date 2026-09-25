@@ -1,0 +1,97 @@
+/*
+ * LA PRIMERA VEZ: LOS PERMISOS, CON EL MOTIVO DELANTE
+ *
+ * Va en su propia hoja porque la monta el layout raiz (`app/layout.tsx`), que es el unico
+ * lugar donde aparece en TODA la app, y ahi la hoja que carga es `critical.css`. Meter esto
+ * en `globals.css` habria funcionado solo en /app y /admin, y no en la portada.
+ *
+ * Ver `components/permissions-onboarding.tsx`.
+ */
+
+.permisos {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  width: min(520px, calc(100vw - 24px));
+  background: var(--panel, #0b1120);
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.14));
+  border-radius: var(--radius, 16px);
+  box-shadow: var(--shadow, 0 18px 40px rgba(0, 0, 0, 0.45));
+  padding: 14px 14px 10px;
+  display: grid;
+  gap: 10px;
+}
+
+.permisos header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.permisos header span {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.65;
+}
+
+.permisos header strong {
+  font-size: 16px;
+}
+
+.permisos__entrada {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.permisos__fila {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  gap: 10px;
+  align-items: start;
+  padding: 10px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  border-radius: 12px;
+}
+
+.permisos__fila strong {
+  font-size: 14px;
+}
+
+.permisos__fila p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.permisos__fila button {
+  align-self: center;
+}
+
+.permisos__fila.is-listo {
+  border-color: rgba(66, 230, 140, 0.45);
+}
+
+.permisos__listo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #42e68c;
+}
+
+.permisos__mensaje {
+  margin: 0;
+  font-size: 12px;
+  color: var(--gold, #f1c75b);
+}
+
+.permisos footer {
+  display: flex;
+  justify-content: flex-end;
+}

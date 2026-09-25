@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import type { ComponentProps, ReactNode } from "react";
+import { PermissionsOnboarding } from "@/components/permissions-onboarding";
 import { ServiceWorkerRegister } from "@/components/service-worker-register";
 import "./critical.css";
+import "./permisos.css";
 
 const siteUrl = "https://fulbitoarena.com.ar";
 const impactVerificationMeta = {
@@ -60,6 +62,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <meta {...impactVerificationMeta} />
       </head>
       <body>
+        <PermissionsOnboarding />
         {children}
         <ServiceWorkerRegister />
       </body>

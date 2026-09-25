@@ -1,9 +1,9 @@
-﻿import assert from "node:assert/strict";
+import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { notificationIconFor } from "../../lib/notifications/icons.ts";
+import { notificationBadge, notificationIconFor, notificationIcons } from "../../lib/notifications/icons.ts";
 import {
   buildPushPayload,
   isDeliverableNotification,
@@ -173,18 +173,18 @@ describe("armado del aviso", () => {
     const payload = buildPushPayload({ id: "x", user_id: "u", title: "  ", body: "" });
     assert.equal(payload.title, "Fulbito Arena");
     assert.ok(payload.body.length > 0);
-    assert.equal(payload.icon, "/assets/notification-pelota.png");
+    assert.equal(payload.icon, notificationIcons.pelota);
   });
 
   it("el aviso sale con la pelota, no con el icono cuadrado de la app", () => {
     // El icono de la app es un recuadro: en la notificacion se veia como un cuadro oscuro,
     // no como Fulbito. La pelota se lee a cualquier tamano.
     const payload = buildPushPayload(message);
-    assert.equal(payload.icon, "/assets/notification-pelota.png");
+    assert.equal(payload.icon, notificationIcons.pelota);
 
     // Y el globito de la barra de estado va aparte y en silueta: Android lo pinta de un
     // color plano usando solo la transparencia, asi que una pelota llena es una mancha.
-    assert.equal(payload.badge, "/assets/notification-badge.png");
+    assert.equal(payload.badge, notificationBadge);
     assert.notEqual(payload.icon, payload.badge);
 
     // Los dos archivos tienen que existir de verdad: un aviso que apunta a una imagen que
@@ -215,19 +215,46 @@ describe("armado del aviso", () => {
     };
     for (const [tipo, esperado] of Object.entries(casos)) {
       const icono = notificationIconFor(tipo, null);
-      assert.equal(icono, `/assets/${esperado}.png`, `${tipo} tendria que usar ${esperado}`);
-      assert.ok(existsSync(join(root, "public", icono)), `falta el archivo ${icono}`);
+      // La direccion lleva version (`?v=`) para romper el cache viejo del telefono: aca se
+      // compara el archivo, no la version.
+      assert.equal(String(icono).split("?")[0], `/assets/${esperado}.png`, `${tipo} tendria que usar ${esperado}`);
+      assert.ok(existsSync(join(root, "public", String(icono).split("?")[0])), `falta el archivo ${icono}`);
     }
   });
 
   it("un aviso no puede quedar sin icono nunca", () => {
     // Un tipo nuevo, un tipo vacio o un tipo desconocido tienen que caer en algo que exista.
-    assert.equal(notificationIconFor("tipo_que_no_existe_todavia", null), "/assets/notification-pelota.png");
-    assert.equal(notificationIconFor(null, null), "/assets/notification-pelota.png");
-    assert.equal(notificationIconFor(undefined, undefined), "/assets/notification-pelota.png");
-    assert.equal(notificationIconFor("", "promo"), "/assets/notification-novedad.png");
-    assert.equal(notificationIconFor("", "social"), "/assets/notification-gente.png");
+    assert.equal(notificationIconFor("tipo_que_no_existe_todavia", null), notificationIcons.pelota);
+    assert.equal(notificationIconFor(null, null), notificationIcons.pelota);
+    assert.equal(notificationIconFor(undefined, undefined), notificationIcons.pelota);
+    assert.equal(notificationIconFor("", "promo"), notificationIcons.novedad);
+    assert.equal(notificationIconFor("", "social"), notificationIcons.gente);
     assert.ok(existsSync(join(root, "public", "assets", "notification-pelota.png")));
+  });
+
+  it("los permisos se piden al instalar, de a uno y con el motivo delante", () => {
+    // Un permiso que se pide tarde no se da: se da cuando la persona entiende para que es y
+    // en el momento en que empieza a usar la app. Antes los avisos vivian escondidos detras
+    // de la campanita y la mayoria nunca los activaba; el telefono no sonaba nunca.
+    const onboarding = read("components/permissions-onboarding.tsx");
+    const cliente = read("lib/push-client.ts");
+
+    // Los dos permisos, cada uno con su motivo escrito y su propio boton.
+    assert.match(onboarding, /<BellRing size=\{18\} \/>/);
+    assert.match(onboarding, /<MapPin size=\{18\} \/>/);
+    assert.match(onboarding, /Ninguno es obligatorio/);
+    // No pide camara ni microfono: no los usamos.
+    assert.doesNotMatch(onboarding, /getUserMedia|mediaDevices/);
+    // Se muestra UNA vez, y solo con la app instalada.
+    assert.match(onboarding, /fulbito:permisos-v1/);
+    assert.match(onboarding, /if \(!estaInstalada\(\)\) return;/);
+    // Montado en el layout raiz: si no, la tarjeta no aparece en ningun lado.
+    assert.match(read("app/layout.tsx"), /<PermissionsOnboarding \/>/);
+    // Y el guardado no puede depender de que se vuelva a pedir el permiso: si la suscripcion
+    // ya existe, igual se manda al servidor. Ese fue el fallo silencioso que dejo a dos
+    // telefonos con el cartel de "activado" y sin ninguna direccion del lado del servidor.
+    assert.match(cliente, /Aunque la suscripcion ya existiera/);
+    assert.match(cliente, /const guardado = await guardarEnElServidor\(suscripcion\)/);
   });
 
   it("el service worker no se mete en pedidos que no son suyos", () => {
@@ -269,7 +296,7 @@ describe("armado del aviso", () => {
       notification_type: "payment_approved",
       priority: "high"
     });
-    assert.equal(payload.icon, "/assets/notification-pago.png");
+    assert.equal(payload.icon, notificationIcons.pago);
 
     const ayudante = read("lib/notifications/foreground-notification.ts");
     assert.match(ayudante, /notificationIconFor\(notification\.notification_type/);
@@ -363,7 +390,7 @@ describe("rutas del push", () => {
     assert.doesNotMatch(route, /body\.user_id/);
   });
 
-  it("la baja filtra por dueÃ±o ademas de la politica de fila", () => {
+  it("la baja filtra por dueño ademas de la politica de fila", () => {
     const route = read("app/api/push/subscribe/route.ts");
     assert.match(route, /\.eq\("endpoint", endpoint\)\.eq\("user_id", user\.id\)/);
   });
