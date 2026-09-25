@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { BellRing, Check, LoaderCircle, MapPin, X } from "lucide-react";
 
-import { activarAvisos, avisosSoportados, estaInstalada } from "@/lib/push-client";
+import { activarAvisos, avisosSoportados, estaInstalada, repararAvisos } from "@/lib/push-client";
 
 /**
  * La primera vez: pedir los permisos, con el motivo DELANTE.
@@ -64,6 +64,15 @@ export function PermissionsOnboarding() {
     setVisible(true);
   }, []);
 
+  useEffect(() => {
+    // La otra mitad del alta: si el permiso ya esta dado en este telefono (por ejemplo,
+    // lo dio antes de entrar con Google) hay que avisarle al servidor ahora que si hay
+    // sesion. Sin esto, el dispositivo quedaba sin registrar y no recibia nada nunca.
+    if (!estaInstalada()) return;
+    if (!avisosSoportados()) return;
+    void repararAvisos();
+  }, []);
+
   async function pedirAvisos() {
     setTrabajando("avisos");
     setMensaje("");
@@ -71,6 +80,9 @@ export function PermissionsOnboarding() {
     setTrabajando("");
     setMensaje(resultado.mensaje);
     if (resultado.estado === "activado") setAvisos("si");
+    // Sin sesion el permiso igual quedo dado y el alta se completa al entrar: se marca
+    // listo para no dejar un cartel amarillo por algo que se resuelve solo.
+    else if (resultado.estado === "sin-sesion") setAvisos("si");
     else if (resultado.estado === "bloqueado" || resultado.estado === "no-soportado" || resultado.estado === "sin-configurar") setAvisos("no");
   }
 

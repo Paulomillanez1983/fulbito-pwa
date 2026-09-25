@@ -26,6 +26,8 @@ export type EstadoDeAvisos =
   | "bloqueado"
   | "no-soportado"
   | "sin-configurar"
+  /** El permiso quedo dado en el dispositivo, pero la persona todavia no entro con Google. */
+  | "sin-sesion"
   | "error";
 
 export type ResultadoDeAvisos = {
@@ -68,11 +70,11 @@ async function guardarEnElServidor(suscripcion: PushSubscription) {
     body: JSON.stringify(suscripcion.toJSON())
   }).catch(() => null);
 
-  if (!guardado) return { ok: false, detalle: "No hubo respuesta del servidor." };
-  if (guardado.ok) return { ok: true, detalle: null };
+  if (!guardado) return { ok: false, detalle: "No hubo respuesta del servidor.", status: 0 };
+  if (guardado.ok) return { ok: true, detalle: null, status: guardado.status };
 
   const cuerpo = (await guardado.json().catch(() => ({}))) as { error?: string };
-  return { ok: false, detalle: cuerpo.error || `El servidor respondio ${guardado.status}.` };
+  return { ok: false, detalle: cuerpo.error || `El servidor respondio ${guardado.status}.`, status: guardado.status };
 }
 
 /**
@@ -125,6 +127,18 @@ export async function activarAvisos({ pedirPermiso = true }: { pedirPermiso?: bo
     // Aunque la suscripcion ya existiera: el servidor tiene que enterarse igual.
     const guardado = await guardarEnElServidor(suscripcion);
     if (!guardado.ok) {
+      // Un 401 no es una falla del sistema: es que la persona todavia no entro con
+      // Google. El permiso ya quedo dado en el telefono y el alta se completa sola al
+      // entrar (ver `repararAvisos`). Mostrarle un error amarillo aca era asustar por
+      // algo que se resuelve solo, y encima dejaba el dispositivo sin registrar.
+      if (guardado.status === 401) {
+        return {
+          estado: "sin-sesion",
+          guardado: false,
+          mensaje: "Guardamos el permiso en este telefono. Se activa cuando entres con Google.",
+          detalle: guardado.detalle ?? undefined
+        };
+      }
       return { estado: "error", guardado: false, mensaje: "El telefono quedo listo pero el servidor no lo pudo anotar.", detalle: guardado.detalle ?? undefined };
     }
 
@@ -132,4 +146,25 @@ export async function activarAvisos({ pedirPermiso = true }: { pedirPermiso?: bo
   } catch (error) {
     return { estado: "error", guardado: false, mensaje: "No se pudieron activar los avisos.", detalle: error instanceof Error ? error.message : String(error) };
   }
+}
+
+/**
+ * El alta que habia quedado a medias.
+ *
+ * POR QUE EXISTE
+ * El panel de permisos aparece en la app instalada antes de entrar con Google. Si la
+ * persona tocaba "Activar" en ese momento, el navegador daba el permiso pero el alta
+ * en el servidor rebotaba: no habia sesion. Y como el panel se muestra una sola vez,
+ * ese dispositivo quedaba con el permiso dado y sin ninguna direccion del lado del
+ * servidor: nunca le llegaba un aviso, para siempre.
+ *
+ * Aca se cierra el circulo: si el permiso ya esta dado en este telefono, se manda la
+ * suscripcion que el dispositivo ya tiene. Del lado del servidor es idempotente, asi
+ * que repetirlo al abrir la app no rompe nada. No pide permiso ni muestra nada: es
+ * una reparacion silenciosa.
+ */
+export async function repararAvisos(): Promise<ResultadoDeAvisos | null> {
+  if (!avisosSoportados()) return null;
+  if (Notification.permission !== "granted") return null;
+  return activarAvisos({ pedirPermiso: false });
 }
