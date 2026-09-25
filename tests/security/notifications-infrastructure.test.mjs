@@ -1151,7 +1151,12 @@ describe("bloque 5: los tres huecos del dinero", () => {
     assert.match(draft.body, /15000/);
     assert.match(draft.body, /Ana/);
     assert.equal(draft.priority, "high");
-    assert.equal(draft.actionUrl, "/admin/precios");
+    // La cola de comprobantes, que es donde esta la solicitud concreta y el boton para
+    // acreditarla a mano. Antes apuntaba a /admin/precios, la pantalla de planes: un importe
+    // que no coincide no se arregla en la lista de precios, y ese destino ademas sacaba al
+    // admin de donde tiene que trabajar. El monitor de pagos tampoco sirve: cuenta y
+    // reconcilia, pero no acredita.
+    assert.equal(draft.actionUrl, "/admin#pagos");
     assert.equal(draft.category, "account");
   });
 

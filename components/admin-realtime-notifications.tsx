@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, ExternalLink, LoaderCircle, ShieldCheck, Volume2, X } from "lucide-react";
 import { audioCueForNotification, playFulbitoCue, setupFulbitoAudioFeedback } from "@/lib/audio-feedback";
+import { notificationFamiliasPanel, notificationFamilyFor } from "@/lib/notifications/icons";
 import { showSystemNotification } from "@/lib/notifications/foreground-notification";
 import { subscribeToOwnNotifications } from "@/lib/notifications/live";
 import { isVisibleNotification } from "@/lib/notifications/types";
@@ -13,10 +14,23 @@ function isAdminOperationalNotification(notification: UserNotification) {
   return notification.notification_type.startsWith("admin_") || notification.notification_type === "support_request";
 }
 
+/**
+ * La etiqueta de la campanita sale de la familia del aviso, no de una lista de dos casos.
+ *
+ * Antes solo habia dos: si el tipo era `support_request` decia "Soporte" y en cualquier otro
+ * caso decia "Pago". Una ficha de profesor esperando verificacion llegaba rotulada "Pago", que
+ * es exactamente mezclar un mundo dentro de otro. La familia la decide el mismo modulo que
+ * decide el icono y el rotulo de la bandeja, asi que las tres cosas no pueden discrepar.
+ */
 function notificationTone(notification: UserNotification) {
   if (notification.notification_type === "support_request") return "support";
   if (notification.notification_type === "admin_payment_request") return "payment";
   return notification.priority === "high" ? "high" : "normal";
+}
+
+/** Como se llama, para el panel, la familia de este aviso. */
+function etiquetaDeFamilia(notification: UserNotification) {
+  return notificationFamiliasPanel[notificationFamilyFor(notification.notification_type, notification.category)].etiqueta;
 }
 
 function formatTime(value: string) {
@@ -198,7 +212,10 @@ export function AdminRealtimeNotifications({
           <header>
             <div>
               <span>Tiempo real</span>
-              <strong>Pagos y soporte</strong>
+              {/* Antes decia "Pagos y soporte", que era cierto cuando la campanita solo
+                  traia esos dos tipos. Hoy trae todo el trabajo del panel: fichas de canchas,
+                  de profes y de tiendas incluidas. */}
+              <strong>Trabajo del panel</strong>
             </div>
             <button aria-label="Cerrar notificaciones" onClick={() => setOpen(false)} type="button"><X size={16} /></button>
           </header>
@@ -216,7 +233,7 @@ export function AdminRealtimeNotifications({
             {notifications.length ? notifications.map((notification) => (
               <article className={`admin-realtime-item is-${notificationTone(notification)} is-${notification.status}`} key={notification.id}>
                 <div>
-                  <span>{notification.notification_type === "support_request" ? "Soporte" : "Pago"}</span>
+                  <span>{etiquetaDeFamilia(notification)}</span>
                   <small>{formatTime(notification.created_at)}</small>
                 </div>
                 <strong>{notification.title}</strong>
@@ -236,7 +253,7 @@ export function AdminRealtimeNotifications({
                 </footer>
               </article>
             )) : (
-              <p className="admin-realtime__empty">Sin pagos ni soporte pendientes.</p>
+              <p className="admin-realtime__empty">No hay trabajo pendiente. La bandeja del panel tiene el detalle.</p>
             )}
           </div>
         </section>
@@ -244,7 +261,7 @@ export function AdminRealtimeNotifications({
 
       {toast ? (
         <aside className={`admin-realtime-toast is-${notificationTone(toast)}`} role="status">
-          <span>{toast.notification_type === "support_request" ? "Soporte nuevo" : "Pago nuevo"}</span>
+          <span>{`${etiquetaDeFamilia(toast)}: nuevo`}</span>
           <strong>{toast.title}</strong>
           <p>{toast.body}</p>
           <div>
