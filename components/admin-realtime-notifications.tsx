@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, ExternalLink, LoaderCircle, ShieldCheck, Volume2, X } from "lucide-react";
-import { playFulbitoCue, setupFulbitoAudioFeedback } from "@/lib/audio-feedback";
+import { audioCueForNotification, playFulbitoCue, setupFulbitoAudioFeedback } from "@/lib/audio-feedback";
 import { showSystemNotification } from "@/lib/notifications/foreground-notification";
 import { subscribeToOwnNotifications } from "@/lib/notifications/live";
 import { isVisibleNotification } from "@/lib/notifications/types";
