@@ -11172,6 +11172,74 @@ body::after {
   text-decoration: none;
 }
 
+/* ---------------------------------------------------------------------------
+   LA CAMPANITA: LO QUE FALTABA PARA PODER CERRAR UN AVISO
+   Antes el aviso quedaba ahi para siempre y el numero del icono no bajaba nunca.
+   --------------------------------------------------------------------------- */
+
+.top-notification-popover header div { display: grid; gap: 2px; }
+
+.notification-marcar-todo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--line, rgba(255,255,255,.14));
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  padding: 6px 10px;
+  font-size: .72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.notification-marcar-todo:disabled { opacity: .45; cursor: default; }
+
+.notification-grupo { display: grid; gap: 8px; }
+
+.notification-grupo h4 {
+  margin: 4px 0 0;
+  font-size: .68rem;
+  font-weight: 1000;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  opacity: .55;
+}
+
+/* Sin leer: una barra al costado, que se ve sin leer el texto. */
+.notification-item.is-sin-leer {
+  border-left: 3px solid var(--gold, #f1c75b);
+  background: linear-gradient(90deg, rgba(241,199,91,.07), transparent 55%);
+}
+
+.notification-item.is-leida { opacity: .62; }
+
+.notification-item footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.notification-item footer button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--line, rgba(255,255,255,.14));
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  padding: 6px 9px;
+  font-size: .7rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.notification-item footer button:disabled { opacity: .45; cursor: default; }
+
+.notification-vacio { margin: 0; font-size: .82rem; opacity: .8; }
+
 .top-user-popover > div {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr);

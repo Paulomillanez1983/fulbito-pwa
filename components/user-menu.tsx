@@ -2,7 +2,9 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
-import { BadgeCheck, BellRing, LifeBuoy, LogOut, MapPinned, ShieldCheck, Volume2, VolumeX } from "lucide-react";
+import { BadgeCheck, BellRing, Check, LoaderCircle, LifeBuoy, LogOut, MapPinned, ShieldCheck, Volume2, VolumeX, X } from "lucide-react";
+// Los temas de los avisos: la lista se agrupa con los mismos nombres que usa el resto de la app.
+import { categoryLabel, type NotificationCategory } from "@/lib/notifications/types";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { hasAllowedAdminAccess } from "@/lib/admin-access";
 import { showSystemNotification } from "@/lib/notifications/foreground-notification";
@@ -181,6 +183,8 @@ export function UserMenu({
   const [supportOpen, setSupportOpen] = useState(false);
   const [subscriptionsOpen, setSubscriptionsOpen] = useState(false);
   const [audioMuted, setAudioMuted] = useState(false);
+  /** Que aviso se esta guardando ahora: para no dejar tocar dos veces el mismo boton. */
+  const [busyNotification, setBusyNotification] = useState("");
   const [origin, setOrigin] = useState("");
   const ownInitialRequests = useMemo(() => paymentRequests.filter((request) => !user || request.requester_id === user.id), [paymentRequests, user?.id]);
   const [menuRequests, setMenuRequests] = useState(ownInitialRequests);
@@ -364,6 +368,84 @@ export function UserMenu({
     if (!nextMuted) playFulbitoCue("tap", { force: true });
   }
 
+  /**
+   * MARCAR UN AVISO: lo que faltaba de este lado, y es el arreglo mas grande de la campanita.
+   *
+   * La campanita del ADMIN ya podia marcar leidas y ocultar. La del usuario no podia hacer
+   * NADA: el aviso quedaba ahi para siempre y el numero del icono no bajaba nunca. Un aviso
+   * que no se puede cerrar deja de ser una novedad y pasa a ser un estorbo; y un numero que
+   * nunca baja deja de mirarse.
+   */
+  async function marcarAviso(notification: UserNotification, status: "read" | "dismissed") {
+    setBusyNotification(notification.id);
+    try {
+      const supabase = await getBrowserSupabaseClient();
+      const { data, error } = await supabase
+        .from("user_notifications")
+        .update({ status, read_at: status === "read" ? new Date().toISOString() : notification.read_at })
+        .eq("id", notification.id)
+        .select()
+        .single();
+      if (error) throw error;
+      if (status === "dismissed") {
+        setLiveNotifications((current) => current.filter((item) => item.id !== notification.id));
+      } else if (data) {
+        setLiveNotifications((current) => current.map((item) => item.id === notification.id ? (data as UserNotification) : item));
+      }
+    } catch {
+      // Si no se pudo guardar, la lista no se toca: mostrar como leida algo que no se guardo
+      // es peor que no hacer nada.
+    } finally {
+      setBusyNotification("");
+    }
+  }
+
+  /** Todas de una: lo que espera cualquiera que vuelve despues de unos dias. */
+  async function marcarTodoLeido() {
+    const pendientes = visibleUserNotifications.filter((item) => item.status === "unread").map((item) => item.id);
+    if (!pendientes.length) return;
+    setBusyNotification("todas");
+    try {
+      const supabase = await getBrowserSupabaseClient();
+      const { error } = await supabase
+        .from("user_notifications")
+        .update({ status: "read", read_at: new Date().toISOString() })
+        .in("id", pendientes);
+      if (error) throw error;
+      setLiveNotifications((current) => current.map((item) => pendientes.includes(item.id)
+        ? { ...item, status: "read", read_at: new Date().toISOString() }
+        : item));
+    } catch {
+      /* se reintenta cuando quiera */
+    } finally {
+      setBusyNotification("");
+    }
+  }
+
+  /**
+   * El orden y los grupos de la lista.
+   *
+   * Primero lo que no leyo: si las leidas van mezcladas, la persona tiene que buscarlas. Y se
+   * agrupan por tema (cuenta, soporte, invitaciones, novedades) para que una lista larga se
+   * lea de un vistazo en vez de linea por linea.
+   */
+  const avisosOrdenados = useMemo(() => [...visibleUserNotifications].sort((a, b) => {
+    const sinLeer = Number(b.status === "unread") - Number(a.status === "unread");
+    if (sinLeer) return sinLeer;
+    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+  }), [visibleUserNotifications]);
+
+  const avisosPorTema = useMemo(() => {
+    const grupos = new Map<string, UserNotification[]>();
+    for (const aviso of avisosOrdenados) {
+      const tema = categoryLabel(((aviso as { category?: string | null }).category ?? "account") as NotificationCategory);
+      const lista = grupos.get(tema) || [];
+      lista.push(aviso);
+      grupos.set(tema, lista);
+    }
+    return Array.from(grupos.entries());
+  }, [avisosOrdenados]);
+
   if (!user) {
     return (
       <GoogleSignInButton
@@ -424,18 +506,57 @@ export function UserMenu({
       {notificationsOpen ? (
         <div className="top-notification-popover">
           <header>
-            <strong>Notificaciones</strong>
-            <small>{approvedCount ? "Hay beneficios aprobados." : pendingCount ? "Tenes comprobantes en revision." : visibleUserNotifications.length ? "Tenes avisos del administrador." : renewalNotices.length ? "Hay vencimientos para revisar." : "Sin novedades."}</small>
+            <div>
+              <strong>Notificaciones</strong>
+              <small>{userNotificationCount ? `Tenes ${userNotificationCount} sin leer.` : visibleUserNotifications.length ? "Todo leido." : "Sin novedades."}</small>
+            </div>
+            <button
+              className="notification-marcar-todo"
+              disabled={!userNotificationCount || busyNotification === "todas"}
+              onClick={() => void marcarTodoLeido()}
+              type="button"
+            >
+              {busyNotification === "todas" ? <LoaderCircle className="button-spinner" size={14} /> : <Check size={14} />}
+              Leidas
+            </button>
           </header>
-          {visibleUserNotifications.length || renewalNotices.length || latestRequests.length ? (
+          {avisosPorTema.length || renewalNotices.length || latestRequests.length ? (
             <div className="notification-list">
-              {visibleUserNotifications.map((notification) => (
-                <article className={`notification-item notification-item--${notification.priority === "high" ? "approved" : "pending_review"}`} key={notification.id}>
-                   <span>{notificationTypeLabel(notification.notification_type)}</span>
-                  <strong>{notification.title}</strong>
-                  <small>{notification.body}</small>
-                  {notification.action_url ? <a href={notification.action_url}>Abrir</a> : null}
-                </article>
+              {avisosPorTema.map(([tema, avisos]) => (
+                <section className="notification-grupo" key={tema}>
+                  <h4>{tema}</h4>
+                  {avisos.map((notification) => (
+                    <article
+                      className={`notification-item notification-item--${notification.priority === "high" ? "approved" : "pending_review"} ${notification.status === "unread" ? "is-sin-leer" : "is-leida"}`}
+                      key={notification.id}
+                    >
+                      <span>{notificationTypeLabel(notification.notification_type)}</span>
+                      <strong>{notification.title}</strong>
+                      <small>{notification.body}</small>
+                      <footer>
+                        {notification.action_url ? (
+                          <a href={notification.action_url} onClick={() => void marcarAviso(notification, "read")}>Abrir</a>
+                        ) : null}
+                        <button
+                          disabled={busyNotification === notification.id || notification.status === "read"}
+                          onClick={() => void marcarAviso(notification, "read")}
+                          type="button"
+                        >
+                          {busyNotification === notification.id ? <LoaderCircle className="button-spinner" size={13} /> : <Check size={13} />}
+                          Leida
+                        </button>
+                        <button
+                          disabled={busyNotification === notification.id}
+                          onClick={() => void marcarAviso(notification, "dismissed")}
+                          type="button"
+                        >
+                          <X size={13} />
+                          Ocultar
+                        </button>
+                      </footer>
+                    </article>
+                  ))}
+                </section>
               ))}
               {renewalNotices.map((notice) => (
                 <article className={`notification-item notification-item--${notice.status}`} key={notice.id}>
@@ -454,7 +575,9 @@ export function UserMenu({
               ))}
             </div>
           ) : (
-            <p>Todavia no hay comprobantes ni activaciones.</p>
+            <p className="notification-vacio">
+              No tenes novedades por ahora. Cuando te aprueben la cuenta, te respondan un reclamo o se cargue el resultado de tu partido, aparece aca.
+            </p>
           )}
           {approvedTournamentRequests.length ? <small className="notification-hint">Cada invitacion lleva a los equipos a esta misma copa.</small> : null}
           <PushPermissionButton />
