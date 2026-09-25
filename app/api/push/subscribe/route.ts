@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase/server";
 import { pushDiagnostic, resolvePushConfig } from "@/lib/push-notifications";
 
 /**
@@ -53,21 +53,46 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "La suscripcion del navegador vino incompleta." }, { status: 400 });
   }
 
-  // `upsert` por endpoint: si el mismo dispositivo se vuelve a suscribir, se
-  // actualizan las claves en vez de acumular filas muertas que despues fallan.
-  const { error } = await supabase.from("push_subscriptions").upsert(
-    {
-      user_id: user.id,
-      endpoint,
-      p256dh,
-      auth,
-      user_agent: request.headers.get("user-agent")?.slice(0, 300) ?? null,
-      last_seen_at: new Date().toISOString(),
-      failed_at: null,
-      failure_count: 0
-    },
-    { onConflict: "endpoint" }
-  );
+  /**
+   * LA ESCRITURA VA CON EL CLIENTE DE SERVICIO, Y ESTO ES EL ARREGLO MAS IMPORTANTE
+   * DE TODA LA CADENA.
+   *
+   * Medido en la app instalada del telefono: guardar la suscripcion fallaba con
+   *
+   *   400 · new row violates row-level security policy for table "push_subscriptions"
+   *
+   * El `upsert` por `endpoint` necesita poder reclamar un dispositivo que YA EXISTE a
+   * nombre de otra cuenta (el telefono cambio de usuario, o la fila quedo de una version
+   * anterior). Con la politica de fila (`user_id = auth.uid()`) eso es un UPDATE sobre una
+   * fila ajena: se rechaza, el error vuelve, y la fila NUNCA se guarda.
+   *
+   * La consecuencia era invisible y total: la persona daba el permiso, la app le decia
+   * "ya recibis los avisos", y del lado del servidor no habia a donde mandarle nada. Por
+   * eso el push no le llego a nadie nunca.
+   *
+   * Es seguro porque la persona ya esta autenticada arriba (`auth.getUser()`), y el
+   * `endpoint` es la direccion de SU dispositivo: reclamarla es exactamente lo que
+   * corresponde. Primero se borra esa direccion y despues se inserta, para que no queden
+   * dos filas peleando por el mismo telefono.
+   */
+  const servicio = createSupabaseServiceClient();
+  const escritor = servicio ?? supabase;
+
+  if (servicio) {
+    const { error: borradoError } = await servicio.from("push_subscriptions").delete().eq("endpoint", endpoint);
+    if (borradoError) return NextResponse.json({ error: borradoError.message }, { status: 400 });
+  }
+
+  const { error } = await escritor.from("push_subscriptions").insert({
+    user_id: user.id,
+    endpoint,
+    p256dh,
+    auth,
+    user_agent: request.headers.get("user-agent")?.slice(0, 300) ?? null,
+    last_seen_at: new Date().toISOString(),
+    failed_at: null,
+    failure_count: 0
+  });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
