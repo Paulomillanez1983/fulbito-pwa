@@ -5,6 +5,9 @@ import { useEffect, useMemo, useState } from "react";
 import { BadgeCheck, BellRing, Check, LoaderCircle, LifeBuoy, LogOut, MapPinned, ShieldCheck, Volume2, VolumeX, X } from "lucide-react";
 // Los temas de los avisos: la lista se agrupa con los mismos nombres que usa el resto de la app.
 import { categoryLabel, type NotificationCategory } from "@/lib/notifications/types";
+// El globo en el icono de la app, que se ve desde afuera del telefono.
+import { actualizarGloboDeLaApp } from "@/lib/app-badge";
+import { NotificationPreferences } from "@/components/notification-preferences";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { hasAllowedAdminAccess } from "@/lib/admin-access";
 import { showSystemNotification } from "@/lib/notifications/foreground-notification";
@@ -185,6 +188,8 @@ export function UserMenu({
   const [audioMuted, setAudioMuted] = useState(false);
   /** Que aviso se esta guardando ahora: para no dejar tocar dos veces el mismo boton. */
   const [busyNotification, setBusyNotification] = useState("");
+  /** Si esta mirando los ajustes de avisos en lugar de la lista. */
+  const [avisosAjustesAbiertos, setAvisosAjustesAbiertos] = useState(false);
   const [origin, setOrigin] = useState("");
   const ownInitialRequests = useMemo(() => paymentRequests.filter((request) => !user || request.requester_id === user.id), [paymentRequests, user?.id]);
   const [menuRequests, setMenuRequests] = useState(ownInitialRequests);
@@ -236,13 +241,33 @@ export function UserMenu({
   const userNotificationCount = visibleUserNotifications.filter((notification) => notification.status === "unread").length;
   const latestRequests = freshRequests;
   const approvedTournamentRequests = freshRequests.filter((request) => request.status === "approved" && request.target_type === "tournament");
-  const totalNotificationCount = approvedCount + pendingCount + userNotificationCount + renewalNotices.length;
+  /**
+   * EL NUMERO DE LA CAMPANITA SIGNIFICA UNA SOLA COSA: AVISOS SIN LEER.
+   *
+   * Antes sumaba cuatro cosas distintas (avisos + comprobantes aprobados + comprobantes
+   * pendientes + vencimientos) y por eso no significaba nada: nadie podia saber si el "3" era
+   * un pago, una novedad o un vencimiento. Un numero que no se entiende no se usa.
+   *
+   * Ahora el numero cuenta avisos sin leer. Lo demas que pide atencion (un comprobante, un
+   * vencimiento) se marca con un PUNTO al costado: se ve que hay algo sin mentir sobre cuanto.
+   */
+  const totalNotificationCount = userNotificationCount;
+  const hayOtraAtencion = approvedCount + pendingCount + renewalNotices.length > 0;
   const ownsVenue = useMemo(() => Boolean(user && venues.some((venue) => venue.owner_id === user.id)), [user, venues]);
 
   useEffect(() => {
     setupFulbitoAudioFeedback();
     setAudioMuted(isAudioFeedbackMuted());
   }, []);
+
+  /**
+   * El globo en el icono de la app: el numero sin leer, visible desde AFUERA del telefono,
+   * sin abrir nada. Es distinto del numerito de la campanita, que solo se ve con la app
+   * abierta. Donde el aparato no lo permite, no pasa nada (ver `lib/app-badge.ts`).
+   */
+  useEffect(() => {
+    void actualizarGloboDeLaApp(userNotificationCount);
+  }, [userNotificationCount]);
 
   useEffect(() => {
     if (!user) return;
@@ -490,6 +515,7 @@ export function UserMenu({
       >
         <BellRing size={17} />
         {totalNotificationCount > 0 ? <span>{totalNotificationCount}</span> : null}
+        {hayOtraAtencion ? <i aria-hidden="true" className="top-notification-dot" /> : null}
       </button>
       <button
         aria-expanded={open}
@@ -507,20 +533,35 @@ export function UserMenu({
         <div className="top-notification-popover">
           <header>
             <div>
-              <strong>Notificaciones</strong>
-              <small>{userNotificationCount ? `Tenes ${userNotificationCount} sin leer.` : visibleUserNotifications.length ? "Todo leido." : "Sin novedades."}</small>
+              <strong>{avisosAjustesAbiertos ? "Ajustes de avisos" : "Notificaciones"}</strong>
+              <small>{avisosAjustesAbiertos
+                ? "Elegi por donde te llega cada cosa."
+                : userNotificationCount
+                  ? `Tenes ${userNotificationCount} sin leer.`
+                  : visibleUserNotifications.length ? "Todo leido." : "Sin novedades."}</small>
             </div>
             <button
               className="notification-marcar-todo"
-              disabled={!userNotificationCount || busyNotification === "todas"}
-              onClick={() => void marcarTodoLeido()}
+              onClick={() => setAvisosAjustesAbiertos((actual) => !actual)}
               type="button"
             >
-              {busyNotification === "todas" ? <LoaderCircle className="button-spinner" size={14} /> : <Check size={14} />}
-              Leidas
+              {avisosAjustesAbiertos ? "Volver" : "Ajustes"}
             </button>
+            {avisosAjustesAbiertos ? null : (
+              <button
+                className="notification-marcar-todo"
+                disabled={!userNotificationCount || busyNotification === "todas"}
+                onClick={() => void marcarTodoLeido()}
+                type="button"
+              >
+                {busyNotification === "todas" ? <LoaderCircle className="button-spinner" size={14} /> : <Check size={14} />}
+                Leidas
+              </button>
+            )}
           </header>
-          {avisosPorTema.length || renewalNotices.length || latestRequests.length ? (
+          {avisosAjustesAbiertos ? (
+            <NotificationPreferences />
+          ) : avisosPorTema.length || renewalNotices.length || latestRequests.length ? (
             <div className="notification-list">
               {avisosPorTema.map(([tema, avisos]) => (
                 <section className="notification-grupo" key={tema}>

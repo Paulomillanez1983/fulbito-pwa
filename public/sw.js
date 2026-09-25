@@ -4,7 +4,7 @@
  * este. Sin subirla, la version vieja y la nueva comparten el mismo cache y quedan mezcladas —que
  * es la forma mas silenciosa de que una app instalada muestre algo a medio actualizar.
  */
-const CACHE_NAME = "fulbito-arena-v30";
+const CACHE_NAME = "fulbito-arena-v31";
 const CORE_ASSETS = [
   "/",
   "/offline",
@@ -167,7 +167,26 @@ self.addEventListener("push", (event) => {
     renotify: Boolean(payload.renotify) && Boolean(tag)
   };
 
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil((async () => {
+    await self.registration.showNotification(title, options);
+
+    /**
+     * EL GLOBO EN EL ICONO DE LA APP
+     *
+     * Un punto, para que se vea DESDE AFUERA del telefono, con la app cerrada. El numero
+     * exacto lo pone la app cuando se abre y ya sabe cuantos avisos sin leer hay; aca no lo
+     * sabemos (el service worker no tiene sesion), asi que se marca el punto: "hay algo", sin
+     * inventar una cantidad.
+     *
+     * Todo envuelto: `setAppBadge` no existe en todos los aparatos. Un globo que no se puede
+     * actualizar no puede romper el aviso, que es lo importante.
+     */
+    try {
+      if (typeof self.navigator?.setAppBadge === "function") await self.navigator.setAppBadge();
+    } catch {
+      /* el aparato no lo permite */
+    }
+  })());
 });
 
 // El navegador rota la suscripcion cada tanto (por ejemplo al actualizarse).

@@ -967,6 +967,44 @@ describe("bloque 4: el tiempo real de la campanita (la campanita YA EXISTIA)", (
     assert.match(menu, /No tenes novedades por ahora/);
   });
 
+  it("el numero de la campanita significa una sola cosa, y el globo vive en el icono", () => {
+    // Antes sumaba cuatro cosas distintas (avisos + comprobantes aprobados + pendientes +
+    // vencimientos) y por eso no significaba nada: nadie sabia si el "3" era un pago o una
+    // novedad. Ahora cuenta avisos sin leer, y lo demas se marca con un punto: se ve que hay
+    // algo, sin mentir sobre cuanto.
+    const menu = read("components/user-menu.tsx");
+    assert.match(menu, /const totalNotificationCount = userNotificationCount;/);
+    assert.match(menu, /const hayOtraAtencion = approvedCount \+ pendingCount \+ renewalNotices\.length > 0;/);
+    assert.match(menu, /top-notification-dot/);
+
+    // El globo en el icono de la app: la API que se ve desde afuera del telefono.
+    assert.match(menu, /actualizarGloboDeLaApp\(userNotificationCount\)/);
+    const globo = read("lib/app-badge.ts");
+    assert.match(globo, /typeof posible\.setAppBadge === "function"/);
+    assert.match(globo, /clearAppBadge/);
+    // Con 0 se BORRA el globo: un cero en el icono se lee como una falla.
+    assert.match(globo, /if \(cantidad > 0\)/);
+    // Y el service worker marca el punto cuando llega un aviso con la app cerrada.
+    assert.match(read("public/sw.js"), /setAppBadge\(\)/);
+  });
+
+  it("los avisos se pueden elegir por tema y por canal", () => {
+    // Hasta hoy no habia donde elegir nada: o se recibia todo, o se apagaba la app entera desde
+    // el telefono. Apagar todo es lo peor que puede pasar, porque nadie vuelve a prenderlo.
+    const prefs = read("components/notification-preferences.tsx");
+    // Las cinco vias, incluida `social`: la restriccion de la base no la aceptaba.
+    assert.match(prefs, /"account" \| "support" \| "contact" \| "social" \| "promo"/);
+    assert.match(prefs, /onConflict: "user_id,category"/);
+    // Los valores por defecto son ESPEJO del repartidor: si se separan, la pantalla miente.
+    assert.match(prefs, /const POR_DEFECTO/);
+    assert.match(prefs, /promo: \{ in_app: false, push: false, email: false \}/);
+    // Y si no se pudo guardar, se vuelve atras: mostrar apagado algo que sigue prendido es
+    // peor que no haber tocado nada.
+    assert.match(prefs, /setValores\(\(actual\) => \(\{ \.\.\.actual, \[categoria\]/);
+    // La migracion que destraba la quinta categoria.
+    assert.match(read("supabase/migrations/20260925070000_preferences_social_category.sql"), /'social'/);
+  });
+
   it("el canal se abre CON la sesion puesta, o Realtime descarta todo en silencio", () => {
     // EL FALLO QUE DEJABA LA CAMPANITA MUDA, tambien medido en los frames del telefono.
     //

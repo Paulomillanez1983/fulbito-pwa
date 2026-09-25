@@ -11240,6 +11240,67 @@ body::after {
 
 .notification-vacio { margin: 0; font-size: .82rem; opacity: .8; }
 
+/* El punto: "hay algo mas que pide atencion", sin numero que mienta sobre cuanto. */
+.top-notification-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--gold, #f1c75b);
+  box-shadow: 0 0 0 2px rgba(7, 8, 13, .9);
+}
+
+/* ---------------------------------------------------------------------------
+   LOS INTERRUPTORES DE AVISOS
+   Hasta hoy la persona no podia elegir nada: o recibia todo, o apagaba la app
+   entera desde el telefono. Apagar todo es lo que hay que evitar.
+   --------------------------------------------------------------------------- */
+
+.avisos-ajustes { display: grid; gap: 10px; }
+
+.avisos-ajustes__entrada { margin: 0; font-size: .8rem; opacity: .8; }
+
+.avisos-ajustes__fila {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line, rgba(255,255,255,.12));
+  border-radius: 12px;
+}
+
+.avisos-ajustes__fila strong { font-size: .85rem; }
+
+.avisos-ajustes__fila p { margin: 2px 0 0; font-size: .74rem; opacity: .7; }
+
+.avisos-ajustes__interruptores { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.avisos-ajustes__interruptor {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--line, rgba(255,255,255,.14));
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  padding: 6px 10px;
+  font-size: .7rem;
+  font-weight: 800;
+  opacity: .55;
+  cursor: pointer;
+}
+
+.avisos-ajustes__interruptor.is-on {
+  opacity: 1;
+  border-color: rgba(241, 199, 91, .55);
+  background: rgba(241, 199, 91, .12);
+}
+
+.avisos-ajustes__interruptor:disabled { cursor: default; }
+
+.avisos-ajustes__aviso { margin: 0; font-size: .74rem; color: var(--gold, #f1c75b); }
+
 .top-user-popover > div {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr);
