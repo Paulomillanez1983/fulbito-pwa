@@ -125,6 +125,76 @@ function ArenaLoadingShell() {
           <div className="arena-loading-shell__status">
             <BootLoadingIndicator label="Cargando app" />
           </div>
+
+          {/*
+            La pantalla que va a llegar, dibujada en vacio.
+
+            No son bloques genericos: es la forma exacta del torneo que se esta por abrir -la
+            portada, el podio y la tabla con sus columnas de verdad-. La espera se acorta porque el
+            ojo ya tiene donde mirar, y cuando el contenido entra no salta nada de lugar, porque
+            cada pieza cae sobre una silueta que ya estaba.
+
+            La barra va aparte: es lo unico de este bloque que dice la verdad sobre el tiempo.
+
+            Va `aria-hidden` a proposito. Es una promesa visual; lo que anuncia el estado real es
+            el indicador de arriba, que ya tiene `role="status"`.
+          */}
+          <div aria-hidden="true" className="fa-carga">
+            <span className="fa-carga__barra">
+              <i />
+            </span>
+
+            <div className="fa-carga__pantalla">
+              <article className="fa-carga__portada">
+                <span className="fa-carga__sello" />
+                <b className="fa-carga__titulo" />
+                <i className="fa-carga__texto" />
+                <i className="fa-carga__texto fa-carga__texto--corta" />
+              </article>
+
+              <article className="fa-carga__podio">
+                <span className="fa-carga__puesto" />
+                <span className="fa-carga__escudo" />
+                <b className="fa-carga__equipo" />
+                <span className="fa-carga__puntos" />
+              </article>
+
+              <article className="fa-carga__tabla">
+                <div className="fa-carga__tabla-cabecera">
+                  <span />
+                  <span />
+                  <b />
+                  <span />
+                  <span />
+                  <span className="fa-carga__columna-fuerte" />
+                </div>
+                <div className="fa-carga__tabla-fila">
+                  <span />
+                  <span className="fa-carga__escudo fa-carga__escudo--chico" />
+                  <b />
+                  <span />
+                  <span />
+                  <span className="fa-carga__columna-fuerte" />
+                </div>
+                <div className="fa-carga__tabla-fila">
+                  <span />
+                  <span className="fa-carga__escudo fa-carga__escudo--chico" />
+                  <b />
+                  <span />
+                  <span />
+                  <span className="fa-carga__columna-fuerte" />
+                </div>
+                <div className="fa-carga__tabla-fila">
+                  <span />
+                  <span className="fa-carga__escudo fa-carga__escudo--chico" />
+                  <b />
+                  <span />
+                  <span />
+                  <span className="fa-carga__columna-fuerte" />
+                </div>
+              </article>
+            </div>
+          </div>
         </section>
       </main>
       <nav className="game-tabbar" aria-label="Navegacion principal">

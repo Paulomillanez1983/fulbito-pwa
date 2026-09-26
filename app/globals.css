@@ -1,4 +1,4 @@
-﻿:root {
+:root {
   color-scheme: dark;
   --bg: #05070d;
   --ink: #f8f3e6;
@@ -44373,3 +44373,319 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   gap: 10px;
 }
 
+
+
+/* ==========================================================================
+   PANTALLA DE CARGA: LA PANTALLA QUE VA A LLEGAR, DIBUJADA EN VACIO
+   ==========================================================================
+
+   Cuatro decisiones, y ninguna es de adorno.
+
+   1. NO SON BLOQUES GENERICOS: ES LA PANTALLA REAL
+
+   Un rectangulo gris dice "esperá". Esto dice "esto es lo que va a aparecer": la portada del
+   torneo con su sello, el podio con su puesto y su escudo, y la tabla con la misma grilla de
+   columnas que la de verdad -incluida la de puntos, que es la unica que importa y por eso es la
+   unica pintada de dorado-.
+
+   La espera se acorta porque el ojo ya tiene donde mirar. Y cuando el contenido entra no salta
+   nada de lugar: cada pieza cae sobre una silueta que ya estaba.
+
+   2. LA BARRA NO MIENTE
+
+   Una barra que llega al 100% y se queda ahi miente: nadie sabe cuanto falta para que el modulo
+   termine de bajar. Esta arranca, afloja y sigue avanzando despacio, y se frena cerca del final.
+
+   La curva esta escrita con `linear()`, que permite describir una curva por puntos en una sola
+   declaracion. Antes esto eran cuatro fotogramas a mano que decian lo mismo con mas ruido.
+
+   Para animar el porcentaje hay que declararlo como un tipo que el navegador sepa interpolar: sin
+   `@property`, `--fa-carga` es una cadena de texto y la barra salta de golpe en vez de avanzar.
+
+   3. NO APARECE AL INSTANTE
+
+   Si la carga tarda 80 ms -lo mas comun-, un esqueleto que aparece y se va en dos cuadros se lee
+   como un parpadeo, y un parpadeo se ve peor que no haber puesto nada. Por eso aparece recien a
+   los 250 ms: si la app tardo menos, el usuario nunca lo ve.
+
+   4. LAS SUPERFICIES SE LEEN COMO OBJETOS
+
+   Cada tarjeta fantasma lleva el mismo borde, el mismo brillo de arriba y la misma sombra que las
+   tarjetas reales, y las esquinas son `squircle` donde el navegador lo entienda. Es lo que separa
+   una pantalla que se ve plana de una que se ve fisica.
+
+   Todo respeta `prefers-reduced-motion`: ahi no hay barra avanzando ni brillos, queda la forma.
+*/
+
+@property --fa-carga {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+.fa-carga {
+  --fa-fantasma: color-mix(in oklch, #9fb0d0 17%, transparent);
+  --fa-fantasma-fuerte: color-mix(in oklch, #f1c75b 32%, transparent);
+  --fa-brillo: color-mix(in oklch, #f1c75b 34%, transparent);
+  --fa-borde: color-mix(in oklch, #9fb0d0 13%, transparent);
+  --fa-superficie: color-mix(in oklch, #0a1524 80%, transparent);
+
+  display: grid;
+  gap: 14px;
+  margin-top: 20px;
+  opacity: 0;
+  /* Aparece a los 250 ms, con `forwards` para que se quede. Antes de eso no existe para el ojo. */
+  animation: fa-carga-entra 240ms ease 250ms forwards;
+}
+
+@keyframes fa-carga-entra {
+  to { opacity: 1; }
+}
+
+/* --- La barra --- */
+
+.fa-carga__barra {
+  position: relative;
+  display: block;
+  block-size: 4px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, .07);
+}
+
+.fa-carga__barra i {
+  display: block;
+  block-size: 100%;
+  inline-size: var(--fa-carga);
+  border-radius: inherit;
+  background: linear-gradient(90deg, #31e0b4, #f1c75b);
+  /* Los puntos son el avance: 4% -> 46% -> 74% -> 89%. */
+  animation: fa-carga-avanza 9s linear(0 0%, .49 18%, .82 55%, 1 100%) forwards;
+}
+
+@keyframes fa-carga-avanza {
+  from { --fa-carga: 4%; }
+  to { --fa-carga: 89%; }
+}
+
+/* --- La pantalla fantasma --- */
+
+.fa-carga__pantalla {
+  display: grid;
+  gap: 10px;
+}
+
+.fa-carga__portada,
+.fa-carga__podio,
+.fa-carga__tabla {
+  position: relative;
+  display: grid;
+  padding: 14px;
+  border: 1px solid var(--fa-borde);
+  border-radius: 18px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, 0) 42%),
+    var(--fa-superficie);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 10px 24px -18px rgba(0, 0, 0, .9);
+}
+
+/*
+  Esquinas de superelipse, que es la curva que usan los sistemas para las tarjetas redondeadas: no
+  es un circulo pegado en la esquina, es una curva continua. Donde no este, queda el `border-radius`
+  de siempre.
+
+  El escudo queda afuera a proposito: con `squircle`, un `border-radius: 50%` deja de ser un circulo
+  y pasa a ser una superelipse, o sea un cuadrado de esquinas redondeadas. Se vio en la captura y no
+  es lo que uno espera de un escudo.
+*/
+@supports (corner-shape: squircle) {
+  .fa-carga__portada,
+  .fa-carga__podio,
+  .fa-carga__tabla,
+  .fa-carga__sello {
+    corner-shape: squircle;
+  }
+}
+
+.fa-carga__portada {
+  gap: 10px;
+}
+
+.fa-carga__podio {
+  grid-template-columns: 24px 40px minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 10px;
+}
+
+.fa-carga__tabla {
+  gap: 9px;
+}
+
+.fa-carga__tabla-cabecera,
+.fa-carga__tabla-fila {
+  display: grid;
+  grid-template-columns: 20px 24px minmax(0, 1fr) 34px 34px 40px;
+  align-items: center;
+  gap: 8px;
+}
+
+/* --- Las siluetas --- */
+
+.fa-carga__sello,
+.fa-carga__titulo,
+.fa-carga__texto,
+.fa-carga__puesto,
+.fa-carga__escudo,
+.fa-carga__equipo,
+.fa-carga__puntos,
+.fa-carga__tabla-cabecera > *,
+.fa-carga__tabla-fila > * {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--fa-fantasma);
+}
+
+.fa-carga__sello {
+  inline-size: 104px;
+  block-size: 20px;
+  border-radius: 999px;
+  background: var(--fa-fantasma-fuerte);
+}
+
+.fa-carga__titulo {
+  inline-size: 58%;
+  block-size: 26px;
+  border-radius: 9px;
+}
+
+.fa-carga__texto {
+  inline-size: 100%;
+  block-size: 11px;
+}
+
+.fa-carga__texto--corta {
+  inline-size: 66%;
+}
+
+.fa-carga__puesto {
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 999px;
+}
+
+.fa-carga__escudo {
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 50%;
+}
+
+.fa-carga__escudo--chico {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+.fa-carga__equipo {
+  inline-size: 52%;
+  block-size: 12px;
+}
+
+.fa-carga__puntos {
+  inline-size: 26px;
+  block-size: 17px;
+}
+
+.fa-carga__tabla-cabecera > * {
+  block-size: 8px;
+  border-radius: 4px;
+}
+
+.fa-carga__tabla-cabecera b {
+  inline-size: 68%;
+}
+
+.fa-carga__tabla-fila > * {
+  block-size: 10px;
+  border-radius: 5px;
+}
+
+.fa-carga__tabla-fila b {
+  inline-size: 62%;
+}
+
+/* La ultima columna, la de puntos: la unica con color, porque es la que todos miran. */
+.fa-carga__columna-fuerte {
+  background: var(--fa-fantasma-fuerte);
+}
+
+/* --- El brillo que recorre las siluetas --- */
+
+.fa-carga__portada > *::after,
+.fa-carga__podio > *::after,
+.fa-carga__tabla-cabecera > *::after,
+.fa-carga__tabla-fila > *::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 26%,
+    var(--fa-brillo) 50%,
+    transparent 74%
+  );
+  translate: -100% 0;
+  animation: fa-brillo 1.8s ease-in-out infinite;
+}
+
+@keyframes fa-brillo {
+  to { translate: 100% 0; }
+}
+
+/*
+  El brillo de cada silueta arranca un poco despues que la de su izquierda.
+
+  Se escribe con `sibling-index()`, que es la posicion del elemento entre sus hermanos: una regla
+  en vez de una por silueta, y sigue funcionando si mañana la tabla tiene otra cantidad de
+  columnas o de filas. Donde no exista, el navegador descarta la declaracion y los brillos entran
+  todos juntos. El `- 1` es para que el primero arranque en cero.
+*/
+@supports (animation-delay: calc(sibling-index() * 1s)) {
+  .fa-carga__portada > *::after,
+  .fa-carga__podio > *::after,
+  .fa-carga__tabla-cabecera > *::after,
+  .fa-carga__tabla-fila > *::after {
+    animation-delay: calc((sibling-index() - 1) * 90ms);
+  }
+
+  /* Los tres puntos del indicador de arranque, con el mismo criterio: una regla en vez de dos. */
+  .boot-loading__dots i {
+    animation-delay: calc((sibling-index() - 1) * 160ms);
+  }
+}
+
+/* El titulo de la pantalla de carga, con el ancho repartido entre las lineas en vez de dejar una
+   palabra sola abajo. */
+.arena-loading-shell .console-hero-panel--2026 h1 {
+  text-wrap: balance;
+}
+
+/* Quien pidio menos movimiento ve la forma, quieta. */
+@media (prefers-reduced-motion: reduce) {
+  .fa-carga {
+    opacity: 1;
+    animation: none;
+  }
+
+  .fa-carga__barra i {
+    animation: none;
+    inline-size: 55%;
+  }
+
+  .fa-carga__portada > *::after,
+  .fa-carga__podio > *::after,
+  .fa-carga__tabla-cabecera > *::after,
+  .fa-carga__tabla-fila > *::after {
+    display: none;
+  }
+}
