@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
-import { BadgeCheck, BellRing, Check, LoaderCircle, LifeBuoy, LogOut, MapPinned, ShieldCheck, Volume2, VolumeX, X } from "lucide-react";
+import { BadgeCheck, BellRing, Check, LoaderCircle, LifeBuoy, LogOut, MapPinned, ShieldCheck, Trash2, Volume2, VolumeX, X } from "lucide-react";
 // Los temas de los avisos: la lista se agrupa con los mismos nombres que usa el resto de la app.
 import { categoryLabel, type NotificationCategory } from "@/lib/notifications/types";
 // El globo en el icono de la app, que se ve desde afuera del telefono.
@@ -707,6 +707,13 @@ export function UserMenu({
             <LifeBuoy size={16} />
             Soporte
           </button>
+          {/* Borrar la cuenta. Google Play no acepta una app que deja crear cuenta si no deja
+              borrarla desde adentro, asi que tiene que estar acá, a la vista. La pantalla es
+              publica: tambien sirve para quien perdio el acceso y solo necesita los pasos. */}
+          <button onClick={() => { setOpen(false); window.location.href = "/eliminar-cuenta"; }} type="button">
+            <Trash2 size={16} />
+            Eliminar mi cuenta
+          </button>
           {/* Descargar la app, tambien adentro. Se dibuja solo si el navegador ofrece
               instalarla y el telefono todavia no la tiene; instalada, desaparece. */}
           <InstallAppButton />
@@ -714,6 +721,7 @@ export function UserMenu({
             <a href="/privacidad">Privacidad</a>
             <a href="/terminos">Terminos</a>
             <a href="/responsabilidad">Responsabilidad</a>
+            <a href="/eliminar-cuenta">Eliminar cuenta</a>
           </nav>
         </div>
       ) : null}

@@ -90,7 +90,8 @@ export default function PrivacyPolicyPage() {
         <h2>10. Conservacion y eliminacion</h2>
         <p>
           Conservamos informacion mientras sea necesaria para prestar el servicio, mantener historiales operativos, resolver soporte, cumplir obligaciones
-          legales o prevenir abuso. El usuario puede solicitar acceso, rectificacion, actualizacion o eliminacion de sus datos cuando corresponda.
+          legales o prevenir abuso. Podes borrar tu cuenta cuando quieras, desde la app o desde la pagina{" "}
+          <Link href="/eliminar-cuenta">Eliminar tu cuenta</Link>, que explica paso a paso que se elimina y que se conserva por obligacion legal.
         </p>
 
         <h2>11. Derechos y contacto</h2>
@@ -107,6 +108,7 @@ export default function PrivacyPolicyPage() {
         <nav className="legal-nav">
           <Link href="/terminos">Terminos y condiciones</Link>
           <Link href="/responsabilidad">Aviso de responsabilidad</Link>
+          <Link href="/eliminar-cuenta">Eliminar tu cuenta</Link>
         </nav>
       </section>
     </main>

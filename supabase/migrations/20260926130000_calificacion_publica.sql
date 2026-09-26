@@ -39,12 +39,16 @@ create table if not exists public.app_reviews (
   -- El nombre visible recortado a la primera palabra. Lo llena el trigger.
   author_name text,
   hidden_at timestamptz,
-  hidden_by uuid references auth.users (id),
+  -- `on delete set null` y no `cascade`: la moderacion es de la casa, no de quien la hizo. Si el
+  -- administrador borra su cuenta, la resena tiene que seguir oculta. Sin la accion explicita,
+  -- Postgres la trata como NO ACTION y el borrado de esa cuenta falla entero.
+  hidden_by uuid references auth.users (id) on delete set null,
   -- La respuesta de la casa, una sola. Es lo que en Play Store aparece como "Respuesta del
   -- desarrollador".
   reply text check (reply is null or char_length(reply) <= 600),
   replied_at timestamptz,
-  replied_by uuid references auth.users (id),
+  -- Misma razon que arriba: la respuesta queda publicada aunque quien la escribio ya no este.
+  replied_by uuid references auth.users (id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint app_reviews_una_por_persona unique (author_id)

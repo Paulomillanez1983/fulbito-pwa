@@ -1,0 +1,83 @@
+/*
+ * La pantalla de borrado de cuenta.
+ *
+ * Los textos usan las clases `legal-*`, que ya viven en globals.css y son las mismas de
+ * Privacidad, Terminos y Responsabilidad: esta pantalla tiene que parecer del mismo sitio,
+ * no una isla. Lo unico propio es el bloque de la accion, que es lo que no existe en ninguna
+ * otra pantalla: un boton que no se deshace.
+ */
+
+.eliminar-cuenta-bloque {
+  margin: 30px 0;
+  padding: 22px;
+  border: 1px solid rgba(255, 138, 138, 0.38);
+  border-radius: 18px;
+  background: rgba(255, 138, 138, 0.06);
+}
+
+.eliminar-cuenta-bloque h2 {
+  margin-top: 0;
+}
+
+.eliminar-cuenta-estado {
+  margin: 0 0 14px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.eliminar-cuenta-confirmar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.eliminar-cuenta-confirmar label {
+  flex: 1 1 100%;
+  font-size: 0.92rem;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* 44 px de alto como minimo: es el piso que ya se usa en el resto de la app para lo que se toca. */
+.eliminar-cuenta-confirmar input {
+  flex: 1 1 220px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font: inherit;
+  letter-spacing: 0.08em;
+}
+
+.eliminar-cuenta-boton {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid rgba(255, 138, 138, 0.55);
+  border-radius: 12px;
+  background: rgba(220, 60, 60, 0.24);
+  color: #ffdada;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.eliminar-cuenta-boton:hover:not(:disabled) {
+  background: rgba(220, 60, 60, 0.38);
+}
+
+.eliminar-cuenta-boton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.eliminar-cuenta-error {
+  margin: 0;
+  color: #ff9b9b;
+}
+
+.eliminar-cuenta-listo {
+  margin: 0;
+  color: #8ee6b0;
+}
