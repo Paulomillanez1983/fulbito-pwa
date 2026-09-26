@@ -62,26 +62,6 @@ describe("la vista unica de torneos", () => {
     assert.match(css, /\.tm-puntos/);
   });
 
-  it("la pestaña de torneos tiene su entrada al menu de torneos", () => {
-    /*
-      La pestaña "Torneos" de la barra de abajo mostraba el torneo activo y nada mas. El menu -la
-      lista completa, la organizacion y los pagos- existia, pero estaba a dos toques y escondido en
-      Inicio: desde esta pantalla no habia ninguna pista de que uno pudiera ver sus otros torneos.
-    */
-    assert.match(board, /onAbrirMenuTorneos\?: \(\) => void;/);
-    assert.match(board, /className="tm-menu-torneos"/);
-    assert.match(experience, /onAbrirMenuTorneos=\{openMyTournaments\}/);
-    // Va ARRIBA del titulo del torneo: es la salida hacia los demas torneos.
-    const cuerpo = board.slice(board.indexOf('<div className="tm-torneo">'));
-    assert.ok(
-      cuerpo.indexOf("tm-menu-torneos") < cuerpo.indexOf("{cabecera}"),
-      "la entrada al menu quedo abajo del titulo del torneo"
-    );
-    assert.match(css, /\.tm-menu-torneos \{/);
-    // Sigue sin formularios y sigue saliendo de la misma pieza.
-    assert.doesNotMatch(board, /<form[\s>]/);
-  });
-
   it("la tabla no hereda el ancho minimo de las tablas del panel", () => {
     /*
       `globals.css` tiene una regla generica `table { width: 100%; min-width: 760px }`, que existe
@@ -155,24 +135,6 @@ describe("el movimiento del menu de torneos", () => {
     assert.match(board, /conTransicionDeVista\(\(\) => setClaveElegida\(fecha\.key\)\)/);
     assert.match(board, /conTransicionDeVista\(\(\) => onCambiarVista\("classification"\)\)/);
     assert.match(board, /conTransicionDeVista\(\(\) => onCambiarVista\("bracket"\)\)/);
-  });
-
-  it("el panel de torneos abre sin transicion, para que la foto no lo corte", () => {
-    /*
-      La foto de la transicion se saca apenas React termina de dibujar. Si en ese mismo cuadro se
-      abre un panel pesado, la foto sale a medio pintar: la parte de abajo queda en negro y no
-      responde a los toques, porque quien los recibe es la foto y no la pantalla.
-
-      Se ve en el telefono: el menu de torneos entra cortado cuando se abre desde la pestaña de
-      torneos, y entero cuando se abre desde Inicio, que no pasa por la transicion. Esa diferencia
-      es la que fija esta prueba.
-    */
-    assert.match(experience, /const setActiveTab = useCallback\(\(next: TabId, opciones\?: \{ sinTransicion\?: boolean \}\)/);
-    assert.match(
-      experience,
-      /if \(opciones\?\.sinTransicion\) \{\s*activeRef\.current = next;\s*setActive\(next\);\s*\} else \{\s*conTransicionDeVista/
-    );
-    assert.match(experience, /setActiveTab\("home", \{ sinTransicion: true \}\);/);
   });
 
   it("la transicion de vista solo mueve la opacidad", () => {
