@@ -239,6 +239,40 @@ function PanelFechas<TFecha extends FechaResumen>({
   );
 }
 
+/**
+ * El podio compacto.
+ *
+ * Este bloque YA EXISTIA en la pantalla y se habia quedado afuera al mudar la vista. Se repone tal
+ * cual, con sus clases originales (`standings-compact`, `standings-row`), que siguen definidas en
+ * globals.css: asi se ve exactamente como se veia.
+ *
+ * La tabla completa va AL LADO de esto, no en su lugar. Son dos formas de ver lo mismo -una rapida
+ * para el telefono, una con todas las columnas- y las dos estaban antes.
+ */
+function PodioCompacto({
+  equipos,
+  onAbrirEquipo
+}: {
+  equipos: ArenaTeam[];
+  onAbrirEquipo: (teamId: string) => void;
+}) {
+  return (
+    <div className="standings-compact league-podium">
+      {equipos.map((equipo, indice) => (
+        <button className="standings-row" key={equipo.id} onClick={() => onAbrirEquipo(equipo.id)} type="button">
+          <span>{indice + 1}</span>
+          <Escudo team={equipo} />
+          <strong>{equipo.short_name}</strong>
+          <b>{equipo.points ?? 0}</b>
+          <small>
+            {equipo.played ?? 0} PJ / GF {equipo.goalsFor ?? 0} / GC {equipo.goalsAgainst ?? 0} / DG {equipo.goalDiff ?? 0}
+          </small>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** La tabla de posiciones: un `<table>` de verdad, con encabezados que se anuncian. */
 function TablaPosiciones({
   equipos,
@@ -286,13 +320,19 @@ function TablaPosiciones({
               </th>
               <th scope="col">Equipo</th>
               <th scope="col">PJ</th>
-              <th scope="col">G</th>
-              <th scope="col">E</th>
-              <th scope="col">P</th>
-              <th scope="col" title="Goles a favor">
+              <th className="tm-col-sec" scope="col">
+                G
+              </th>
+              <th className="tm-col-sec" scope="col">
+                E
+              </th>
+              <th className="tm-col-sec" scope="col">
+                P
+              </th>
+              <th className="tm-col-sec" scope="col" title="Goles a favor">
                 GF
               </th>
-              <th scope="col" title="Goles en contra">
+              <th className="tm-col-sec" scope="col" title="Goles en contra">
                 GC
               </th>
               <th scope="col" title="Diferencia de gol">
@@ -312,11 +352,11 @@ function TablaPosiciones({
                   </button>
                 </th>
                 <td>{equipo.played ?? 0}</td>
-                <td>{equipo.won ?? 0}</td>
-                <td>{equipo.drawn ?? 0}</td>
-                <td>{equipo.lost ?? 0}</td>
-                <td>{equipo.goalsFor ?? 0}</td>
-                <td>{equipo.goalsAgainst ?? 0}</td>
+                <td className="tm-col-sec">{equipo.won ?? 0}</td>
+                <td className="tm-col-sec">{equipo.drawn ?? 0}</td>
+                <td className="tm-col-sec">{equipo.lost ?? 0}</td>
+                <td className="tm-col-sec">{equipo.goalsFor ?? 0}</td>
+                <td className="tm-col-sec">{equipo.goalsAgainst ?? 0}</td>
                 <td>{(equipo.goalDiff ?? 0) > 0 ? `+${equipo.goalDiff}` : (equipo.goalDiff ?? 0)}</td>
                 <td className="tm-puntos">{equipo.points ?? 0}</td>
               </tr>
@@ -446,6 +486,7 @@ export function LeagueBoard<TFecha extends FechaResumen>({
         </section>
       ) : mostrarClasificacion ? (
         <>
+          {torneoEsLiga ? <PodioCompacto equipos={ranking} onAbrirEquipo={onAbrirEquipo} /> : null}
           <TablaPosiciones
             clasifican={torneoEsLiga ? clasifican : 0}
             equipos={ranking}
