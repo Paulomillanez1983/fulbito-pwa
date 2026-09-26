@@ -232,10 +232,11 @@ export function supportReplyForUser(input: { ticketId: string; title: string; re
     notificationType: "support_reply",
     category: "support",
     priority: "high",
-    // OJO: `soporte` NO es una pestaña valida del shell (`isTabId` la rechaza), asi que
-    // el aviso lleva a la app y no a una pestaña que no existe. Cuando el hilo tenga
-    // pantalla propia, se cambia aca y el test lo sigue exigiendo.
-    actionUrl: "/app",
+    // `/app#soporte` abre el panel de soporte sobre la app. No es una pestaña -`soporte` no esta
+    // en la lista del shell y `isTabId` la rechazaria en silencio-, es una ancla que la app lee al
+    // cargar para abrir la conversacion. Tiene que coincidir con el contrato de destinos
+    // (`registry.ts`), y el test lo exige.
+    actionUrl: "/app#soporte",
     metadata: { ticket_id: input.ticketId }
   };
 }

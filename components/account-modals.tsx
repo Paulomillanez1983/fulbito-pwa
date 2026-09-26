@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { CalendarDays, CheckCircle2, LifeBuoy, LoaderCircle, Send, Shield, ShieldCheck, X } from "lucide-react";
+import { subscribeToSupportChanges } from "@/lib/support/live";
 import type { AccountEntitlement, ArenaData, ArenaTeam, ArenaTournament, ArenaVenue, BillingPlanCode, PaymentRequest, SupportMessage, SupportTicket, SupportTicketCategory } from "@/lib/types";
 
 async function getBrowserSupabaseClient() {
@@ -382,6 +383,39 @@ export function SupportPanel({
   const ownsVenue = Boolean(user && venues.some((venue) => venue.owner_id === user.id));
   const eligible = proActive || ownsVenue || user?.roles.includes("admin");
 
+  /**
+   * Volver a leer el hilo entero.
+   *
+   * Corre cuando llega un mensaje nuevo -lo avisa Realtime- y cada 25 segundos por si Realtime no
+   * esta disponible. Se leen las dos tablas a proposito: los mensajes traen el texto y los tickets
+   * traen el estado, que es lo otro que el equipo cambia sin que la persona toque nada. Si solo se
+   * leyera el texto, el hilo se actualizaria y el estado seguiria diciendo "abierto".
+   *
+   * Depende del id y no del objeto: si dependiera del objeto, cada render del padre crearia una
+   * funcion nueva y la suscripcion se cerraria y volveria a abrir sin motivo.
+   */
+  const userId = user?.id ?? "";
+  const refrescar = useCallback(async () => {
+    if (!userId) return;
+    try {
+      const supabase = await getBrowserSupabaseClient();
+      const [ticketsResult, messagesResult] = await Promise.all([
+        supabase.from("support_tickets").select("*").order("last_message_at", { ascending: false }),
+        supabase.from("support_messages").select("*").order("created_at", { ascending: true })
+      ]);
+      if (!ticketsResult.error && ticketsResult.data) setTickets(ticketsResult.data as SupportTicket[]);
+      if (!messagesResult.error && messagesResult.data) setMessages(messagesResult.data as SupportMessage[]);
+    } catch {
+      // Si la lectura falla, lo que ya esta en pantalla se queda: no se borra una conversacion
+      // porque una consulta no respondio.
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId || !eligible) return;
+    return subscribeToSupportChanges(`persona:${userId}`, () => void refrescar());
+  }, [eligible, refrescar, userId]);
+
   const modal = (
     <div className="support-modal" role="dialog" aria-modal="true" aria-label="Soporte Fulbito" onClick={onClose}>
       <div className="support-modal__card" onClick={(event) => event.stopPropagation()}>
@@ -438,14 +472,25 @@ export function SupportPanel({
                         </p>
                       ))}
                     </div>
-                    {ticket.status !== "closed" ? (
-                      <form onSubmit={(event) => sendReply(event, ticket)}>
-                        <input name="body" placeholder="Agregar respuesta" />
-                        <button disabled={busy === ticket.id} type="submit" aria-label="Responder soporte">
-                          {busy === ticket.id ? <LoaderCircle className="button-spinner" size={15} /> : <Send size={15} />}
-                        </button>
-                      </form>
-                    ) : null}
+                    {/* El formulario esta SIEMPRE, tambien con la consulta cerrada.
+                        Un cierre no es un punto final: la persona puede volver a escribir -porque
+                        el problema siguio, porque le quedo una duda-, y el trigger de la base ya
+                        reabre el ticket cuando el mensaje no es de un administrador. Ocultar el
+                        formulario obligaba a abrir una consulta nueva por cada respuesta, y el
+                        equipo perdia el hilo de lo que ya se habia hablado. */}
+                    <form onSubmit={(event) => sendReply(event, ticket)}>
+                      <input
+                        name="body"
+                        placeholder={ticket.status === "closed" ? "Responder y reabrir la consulta" : "Agregar respuesta"}
+                      />
+                      <button
+                        aria-label={ticket.status === "closed" ? "Responder y reabrir la consulta" : "Responder soporte"}
+                        disabled={busy === ticket.id}
+                        type="submit"
+                      >
+                        {busy === ticket.id ? <LoaderCircle className="button-spinner" size={15} /> : <Send size={15} />}
+                      </button>
+                    </form>
                     {ticket.status !== "closed" ? (
                       <button className="support-ticket__close" disabled={busy === `close-${ticket.id}`} onClick={() => closeTicket(ticket)} type="button">
                         {busy === `close-${ticket.id}` ? <LoaderCircle className="button-spinner" size={15} /> : <CheckCircle2 size={15} />}
