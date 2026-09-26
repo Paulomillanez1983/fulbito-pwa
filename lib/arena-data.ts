@@ -1,4 +1,11 @@
-import { attachFriendlyRelations, attachMatchRelations, computeStandings, demoArenaData } from "@/lib/demo";
+import { attachFriendlyRelations, attachMatchRelations, demoArenaData } from "@/lib/demo";
+/*
+  Las posiciones que ve la app salian de `lib/demo`. Era la quinta copia del mismo calculo, y la mas
+  silenciosa: dejaba que la app, el portal publico y el avance de llaves tuvieran cada uno su propia
+  tabla, asi que con los mismos partidos dos pantallas podian mostrar ordenes distintos.
+  Ahora sale del motor unico, igual que las otras tres.
+*/
+import { computeStandings } from "@/lib/standings";
 import { getSupabaseEnv } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { AccountEntitlement, AdCampaign, AppFeatureFlag, AppRole, ArenaData, ArenaMatch, ArenaPlayer, ArenaTeam, ArenaTeamFormation, ArenaTournament, ArenaTournamentDraw, ArenaTournamentTeam, ArenaVenue, BillingPlanSetting, BillingPromotion, FriendlyMatch, LegalAcceptance, LiveReplayClip, LiveStreamChannel, LiveStreamEvent, LiveStreamPermission, MatchEvent, PaymentMessage, PaymentRequest, PlayerSuspension, SessionUser, SupportMessage, SupportTicket, TournamentDocument, TournamentPost, TournamentSponsor, TournamentStaff, UserNotification } from "@/lib/types";
@@ -441,7 +448,7 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
       players: jugadoresVisibles,
       matches,
       friendlyMatches,
-      standings: computeStandings(standingsTeams, standingsMatches),
+      standings: computeStandings({ teams: standingsTeams, matches: standingsMatches }),
       paymentRequests,
       paymentMessages,
       supportTickets,

@@ -1,0 +1,574 @@
+/*
+ * EL MENU DE TORNEOS — capa propia de la pantalla
+ *
+ * POR QUE UN ARCHIVO PROPIO
+ *
+ * Todo el CSS del proyecto vive en `globals.css`, que tiene 1.075.980 bytes y 44.376 lineas. La
+ * vista de torneos se saco de `arena-experience.tsx` y con ella se saca su estilo: asi la pantalla
+ * entera se puede leer de una vez.
+ *
+ * POR QUE CLASES CON PREFIJO `tm-`
+ *
+ * En CSS, una regla sin capa le gana a cualquier `@layer`, asi que envolver esto en una capa seria
+ * ponerse POR DEBAJO de las 44.000 lineas de arriba. Con nombres nuevos no hay nada que pisar en
+ * ninguna direccion, y las clases compartidas (`.screen-header`, `.console-panel`, `.team-crest`,
+ * `.match-tile`, `.mini-stat`) quedan intactas porque las usan otras pantallas.
+ *
+ * QUE APORTA, Y POR QUE
+ *
+ *  - container queries: la tabla y la tira de fechas se acomodan segun el ancho de SU columna. La
+ *    app se usa en el telefono, pero tambien se abre en la compu, y el menu de abajo cambia el
+ *    ancho disponible.
+ *  - `:has()`: la fecha que tiene un partido jugandose se marca sola, sin que el componente tenga
+ *    que calcular una clase y pasarla.
+ *  - `@starting-style`: al cambiar de fecha, la lista de partidos entra apareciendo. Es lo que hace
+ *    que el cambio se sienta intencional y no un salto.
+ *  - scroll-snap en la tira de fechas: la fecha queda alineada al soltar, en vez de a mitad de camino.
+ *  - OKLCH: los colores mezclan parejo. Con HSL, dos colores con la misma luminosidad declarada se
+ *    ven distinto y en una tabla de diez filas eso se nota.
+ *  - Encabezado de tabla pegajoso dentro de su contenedor, para que en un torneo de 16 equipos no
+ *    se pierda de vista que columna es cada numero.
+ *
+ * Todo el movimiento respeta `prefers-reduced-motion`.
+ */
+
+.tm-torneo {
+  --tm-superficie: oklch(0.17 0.02 262 / 0.86);
+  --tm-superficie-alta: oklch(0.22 0.025 262);
+  --tm-borde: oklch(0.34 0.02 262);
+  --tm-borde-suave: oklch(0.28 0.02 262);
+  --tm-texto: oklch(0.97 0.01 262);
+  --tm-texto-tenue: oklch(0.76 0.02 262);
+  --tm-oro: oklch(0.85 0.13 90);
+  --tm-clasifica: oklch(0.74 0.13 250);
+  --tm-radio: 16px;
+  --tm-radio-chico: 11px;
+
+  /* El contenedor del que leen las container queries de adentro. */
+  container: menu-torneo / inline-size;
+  display: grid;
+  gap: 14px;
+  color: var(--tm-texto);
+}
+
+/* ==========================================================================
+   FECHAS
+   ========================================================================== */
+
+.tm-fechas {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--tm-borde-suave);
+  border-radius: var(--tm-radio);
+  background: var(--tm-superficie);
+}
+
+.tm-fechas__cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tm-fechas__cabecera h2 {
+  margin: 2px 0 4px;
+  font-size: clamp(1.05rem, 3.4cqi, 1.35rem);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.tm-kicker {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tm-oro);
+}
+
+.tm-nota {
+  margin: 0;
+  color: var(--tm-texto-tenue);
+  font-size: 0.82rem;
+  text-wrap: pretty;
+}
+
+.tm-compartir {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--tm-borde);
+  border-radius: 999px;
+  background: var(--tm-superficie-alta);
+  color: var(--tm-texto);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 180ms ease, transform 180ms ease;
+}
+
+.tm-compartir:hover {
+  border-color: var(--tm-oro);
+  transform: translateY(-1px);
+}
+
+.tm-compartir--chico {
+  min-height: 32px;
+  padding: 0 11px;
+  font-size: 0.76rem;
+}
+
+/* La tira de fechas: desliza y la fecha queda alineada al soltar. */
+.tm-fechas__tira {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.tm-fechas__tira button {
+  scroll-snap-align: start;
+  flex: 0 0 auto;
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  min-width: 84px;
+  min-height: 52px;
+  padding: 7px 12px;
+  border: 1px solid var(--tm-borde-suave);
+  border-radius: var(--tm-radio-chico);
+  background: var(--tm-superficie-alta);
+  color: var(--tm-texto-tenue);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 180ms ease, color 180ms ease, background-color 180ms ease;
+}
+
+.tm-fechas__tira button span {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.tm-fechas__tira button b {
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.tm-fechas__tira button.is-activa {
+  border-color: var(--tm-oro);
+  background: color-mix(in oklch, var(--tm-superficie-alta) 82%, var(--tm-oro));
+  color: var(--tm-texto);
+}
+
+/* Con :has(), la fecha que tiene un partido jugandose se marca sola. */
+.tm-fechas__tira button:has(.tm-vivo) {
+  border-color: var(--tm-clasifica);
+}
+
+.tm-partidos {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  grid-template-columns: 1fr;
+}
+
+@container menu-torneo (min-width: 560px) {
+  .tm-partidos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.tm-partido {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border: 1px solid var(--tm-borde-suave);
+  border-radius: var(--tm-radio-chico);
+  background: var(--tm-superficie-alta);
+
+  /*
+    Al remontarse la lista al cambiar de fecha, este es el estado del que parte. Antes de
+    `@starting-style` no habia forma de describir el punto de entrada de algo que se monta despues.
+  */
+  opacity: 1;
+  transform: none;
+  transition: opacity 260ms ease, transform 260ms ease;
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.tm-partido[data-estado="final"] {
+  border-color: color-mix(in oklch, var(--tm-borde-suave) 65%, var(--tm-clasifica));
+}
+
+.tm-partido[data-estado="en-juego"] {
+  border-color: var(--tm-clasifica);
+  background: color-mix(in oklch, var(--tm-superficie-alta) 88%, var(--tm-clasifica));
+}
+
+.tm-partido__equipo {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tm-partido__equipo strong {
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tm-partido__equipo--visita {
+  justify-items: end;
+  text-align: right;
+}
+
+.tm-partido__equipo small {
+  color: var(--tm-texto-tenue);
+  font-size: 0.68rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.tm-partido__marcador {
+  display: grid;
+  place-items: center;
+  min-width: 56px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: oklch(0.14 0.02 262);
+  font-size: 0.92rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.tm-partido[data-estado="en-juego"] .tm-partido__marcador {
+  color: var(--tm-clasifica);
+}
+
+/* ==========================================================================
+   PESTANIAS DE LA COMPETENCIA
+   ========================================================================== */
+
+.tm-pestanias {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--tm-borde-suave);
+  border-radius: 999px;
+  background: var(--tm-superficie);
+  width: fit-content;
+}
+
+.tm-pestanias button {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tm-texto-tenue);
+  font: inherit;
+  font-size: 0.83rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.tm-pestanias button.is-activa {
+  background: var(--tm-superficie-alta);
+  color: var(--tm-texto);
+}
+
+/* ==========================================================================
+   TABLA DE POSICIONES
+   ========================================================================== */
+
+.tm-tabla-bloque {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--tm-borde-suave);
+  border-radius: var(--tm-radio);
+  background: var(--tm-superficie);
+}
+
+.tm-tabla-bloque__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tm-tabla-bloque__cabecera h2 {
+  margin: 2px 0 0;
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+}
+
+/*
+  El scroll horizontal vive aca y no en la tabla: un torneo de 16 equipos con diez columnas no
+  entra en un telefono, y sin esto lo que se corta es la columna de puntos, que es la que importa.
+*/
+.tm-tabla-scroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+
+.tm-tabla {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 4px;
+  font-size: 0.84rem;
+}
+
+.tm-tabla thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 7px 6px;
+  background: var(--tm-superficie);
+  color: var(--tm-texto-tenue);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tm-tabla thead th:nth-child(2) {
+  text-align: left;
+}
+
+.tm-tabla tbody tr {
+  background: var(--tm-superficie-alta);
+}
+
+.tm-tabla tbody tr:hover {
+  background: color-mix(in oklch, var(--tm-superficie-alta) 90%, var(--tm-oro));
+}
+
+.tm-tabla tbody td,
+.tm-tabla tbody th {
+  padding: 9px 6px;
+  border-top: 1px solid var(--tm-borde-suave);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.tm-tabla tbody tr:first-child td,
+.tm-tabla tbody tr:first-child th {
+  border-top: 0;
+}
+
+.tm-tabla tbody td:first-child {
+  padding-left: 10px;
+  color: var(--tm-texto-tenue);
+  font-weight: 700;
+}
+
+.tm-tabla tbody th {
+  padding: 0;
+  text-align: left;
+  font-weight: 500;
+}
+
+/* La fila que clasifica lleva una barra al costado, sin cambiar los numeros. */
+.tm-tabla tbody tr[data-clasifica="si"] td:first-child {
+  box-shadow: inset 3px 0 0 var(--tm-clasifica);
+}
+
+.tm-equipo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tm-equipo span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tm-puntos {
+  font-weight: 800;
+  color: var(--tm-oro);
+}
+
+/* ==========================================================================
+   GRUPOS (torneos de copa)
+   ========================================================================== */
+
+.tm-grupos {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 1fr;
+}
+
+@container menu-torneo (min-width: 560px) {
+  .tm-grupos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.tm-grupo {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--tm-borde-suave);
+  border-radius: var(--tm-radio);
+  background: var(--tm-superficie);
+}
+
+.tm-grupo > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tm-grupo > header strong {
+  font-size: 0.9rem;
+  letter-spacing: -0.01em;
+}
+
+.tm-grupo ol {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tm-grupo li button {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--tm-superficie-alta);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tm-grupo__puesto {
+  width: 18px;
+  color: var(--tm-texto-tenue);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.tm-grupo li button strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+
+.tm-grupo li button b {
+  font-variant-numeric: tabular-nums;
+  color: var(--tm-oro);
+}
+
+/* ==========================================================================
+   VACIO
+   ========================================================================== */
+
+.tm-vacio {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  padding: 34px 18px;
+  border: 1px dashed var(--tm-borde);
+  border-radius: var(--tm-radio);
+  background: var(--tm-superficie);
+  text-align: center;
+}
+
+.tm-vacio svg {
+  color: var(--tm-oro);
+}
+
+.tm-vacio h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.tm-vacio p {
+  margin: 0;
+  color: var(--tm-texto-tenue);
+  font-size: 0.84rem;
+  text-wrap: pretty;
+}
+
+/* ==========================================================================
+   ACCESIBILIDAD
+   ========================================================================== */
+
+.tm-solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.tm-torneo :is(a, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--tm-oro);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tm-partido {
+    transition: none;
+  }
+
+  .tm-torneo *,
+  .tm-torneo *::before,
+  .tm-torneo *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

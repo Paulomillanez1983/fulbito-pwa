@@ -1,0 +1,466 @@
+"use client";
+
+import { useId, useState } from "react";
+import { Share2, Trophy } from "lucide-react";
+import type { ArenaTeam } from "@/lib/types";
+import { storedImageFrameCssVars, storedImageFrameShape } from "@/lib/image-frame";
+
+/*
+  Estos dos helpers son copias de los que viven en `components/arena-experience.tsx`, donde estan
+  declarados como funciones privadas y no se exportan.
+
+  No se pueden importar de alla: ese archivo importa a este componente, asi que traerlos de vuelta
+  seria un ciclo entre el padre y el hijo. Se replican aca a proposito. Son funciones de formato
+  -que imagen de escudo usar y como escribir una fecha-, no logica de torneo: el escudo y la fecha
+  se ven igual que en el resto de la app porque el codigo es el mismo.
+*/
+function teamBadgeImage(team?: ArenaTeam | null) {
+  return team?.badge_icon_url || team?.badge_url || team?.badge_card_url || "";
+}
+
+function formatDate(value: string | null) {
+  if (!value) return "A confirmar";
+  const source = new Date(value);
+  const argentinaTime = new Date(source.getTime() - 3 * 60 * 60 * 1000);
+  const days = ["dom", "lun", "mar", "mie", "jue", "vie", "sab"];
+  const months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  const day = days[argentinaTime.getUTCDay()];
+  const date = String(argentinaTime.getUTCDate()).padStart(2, "0");
+  const month = months[argentinaTime.getUTCMonth()];
+  const hour = String(argentinaTime.getUTCHours()).padStart(2, "0");
+  const minute = String(argentinaTime.getUTCMinutes()).padStart(2, "0");
+  return `${day}, ${date} ${month}, ${hour}:${minute}`;
+}
+
+/**
+ * LA VISTA DE TORNEOS, ADENTRO DE LA APP
+ *
+ * POR QUE ESTE ARCHIVO EXISTE
+ *
+ * Esta pantalla vivia adentro de `components/arena-experience.tsx`, que tiene 5.773 lineas y
+ * **268.783 bytes**: un limite de 270.000 que una prueba vigila, y que ademas exige que el archivo
+ * siga bajando, no que vuelva a crecer. Quedaban 1.217 bytes de margen. Cualquier mejora ahi era
+ * imposible: no entraba.
+ *
+ * Sacar la vista a su propio archivo resuelve las dos cosas a la vez. El archivo grande baja, y
+ * esta pantalla se puede leer de una sentada, que es lo que hace falta para poder mejorarla.
+ *
+ * LAS DECISIONES DE DISEÑO
+ *
+ * 1. **La fecha es la unidad de navegacion.** Antes la tira de fechas estaba arriba de todo y los
+ *    partidos de la fecha elegida aparecian abajo, pero sin decir cual estaba elegida ni cuanto
+ *    faltaba de cada una. Ahora cada fecha muestra su avance (3/6) y la activa se marca de verdad.
+ *
+ * 2. **La tabla es una tabla.** El portal publico ya se corrigio asi y esta pantalla tenia el mismo
+ *    problema: filas hechas de botones con seis numeros sueltos, sin encabezado que los explique.
+ *    Un lector de pantalla no puede anunciar "Puntos: 12" si no hay columna de puntos.
+ *
+ * 3. **Los datos llegan calculados.** No se suma nada aca: las posiciones vienen del motor unico
+ *    `lib/standings.ts`, el mismo que decide que equipo pasa de ronda. Si esta pantalla calculara
+ *    por su cuenta, el organizador veria una tabla y el sistema clasificaria por otra.
+ *
+ * 4. **La fecha activa la elige quien mira, y se puede compartir.** Los botones de compartir se
+ *    mantienen, porque son la razon por la que esta pantalla se usa el dia del partido.
+ *
+ * NO se toca la barra de pestañas ni las clases compartidas (`.screen-header`, `.console-panel`,
+ * `.team-crest`, `.match-tile`, `.mini-stat`): las usan otras pantallas y cambiarlas rompe en otro
+ * lado. Todo lo propio de esta vista va con prefijo `tm-`.
+ */
+
+/** Lo minimo que necesita un partido de una fecha, para no arrastrar tipos mas grandes. */
+export type PartidoDeFecha = {
+  id: string;
+  status: string;
+  home_score: number | null;
+  away_score: number | null;
+  scheduled_at: string | null;
+  homeTeam?: { id: string; short_name?: string | null; name?: string | null } | null;
+  awayTeam?: { id: string | null; short_name?: string | null; name?: string | null } | null;
+  venue?: { name?: string | null } | null;
+};
+
+/** Una fecha del torneo: su etiqueta, su avance y sus partidos. */
+export type FechaResumen = {
+  key: string;
+  label: string;
+  finalCount: number;
+  matches: PartidoDeFecha[];
+};
+
+/**
+ * El componente es generico sobre el tipo de fecha.
+ *
+ * No es adorno: quien lo usa tiene su propio tipo (`RoundSummary`, definido en arena-experience) y
+ * necesita recibir de vuelta ESE tipo en el callback de compartir, no una copia parecida. Con el
+ * generico, `onCompartirFecha` conserva el tipo exacto del padre y no hay que castear nada.
+ */
+type Props<TFecha extends FechaResumen> = {
+  /** El encabezado de pantalla, que lo sigue armando quien usa este componente. */
+  cabecera: React.ReactNode;
+  /** La placa de la copa, cuando el torneo es de eliminacion directa. */
+  eliminatorias?: React.ReactNode;
+  torneoEsLiga: boolean;
+  vista: "classification" | "bracket";
+  onCambiarVista: (vista: "classification" | "bracket") => void;
+  ranking: ArenaTeam[];
+  grupos: ArenaTeam[][];
+  fechas: TFecha[];
+  fechaActiva: TFecha | null;
+  onCompartirFecha: (fecha?: TFecha | null) => void;
+  onCompartirGrupo?: (grupo: ArenaTeam[], indice: number) => void;
+  onAbrirEquipo: (teamId: string) => void;
+  mensajeCompartir?: string;
+  /** Cuantos puestos clasifican, si el formato lo define. Cero significa que no se resalta ninguno. */
+  clasifican?: number;
+};
+
+/** El escudo del equipo, con el mismo markup y las mismas clases compartidas de siempre. */
+function Escudo({ team }: { team?: ArenaTeam | null }) {
+  const badgeUrl = teamBadgeImage(team);
+  return (
+    <span
+      className="team-crest"
+      data-frame-shape={storedImageFrameShape(team?.badge_frame, "shield")}
+      style={
+        {
+          "--crest": team?.primary_color ?? "#eec15c",
+          ...storedImageFrameCssVars(team?.badge_frame, "shield")
+        } as React.CSSProperties
+      }
+    >
+      {badgeUrl ? <img alt="" src={badgeUrl} /> : <b>{team?.short_name ?? "FC"}</b>}
+    </span>
+  );
+}
+
+/** Un partido, con su marcador y donde se juega. El estado se deduce igual que en el portal. */
+function estadoDe(partido: PartidoDeFecha) {
+  if (partido.status === "final") return "final";
+  return partido.home_score !== null && partido.away_score !== null ? "en-juego" : "programado";
+}
+
+function PartidoDeLaFecha({ partido }: { partido: PartidoDeFecha }) {
+  const estado = estadoDe(partido);
+  const marcador =
+    estado === "programado" ? "VS" : `${partido.home_score ?? 0} - ${partido.away_score ?? 0}`;
+
+  return (
+    <li className="tm-partido" data-estado={estado}>
+      <span className="tm-partido__equipo">
+        <strong>{partido.homeTeam?.short_name ?? partido.homeTeam?.name ?? "LOC"}</strong>
+      </span>
+      <span className="tm-partido__marcador">
+        {marcador}
+        <span className="tm-solo-lectores">
+          {estado === "programado"
+            ? `Programado para el ${formatDate(partido.scheduled_at)}`
+            : `Resultado ${partido.home_score ?? 0} a ${partido.away_score ?? 0}`}
+        </span>
+      </span>
+      <span className="tm-partido__equipo tm-partido__equipo--visita">
+        <strong>{partido.awayTeam?.short_name ?? partido.awayTeam?.name ?? "VIS"}</strong>
+        <small>{partido.venue?.name ?? formatDate(partido.scheduled_at)}</small>
+      </span>
+    </li>
+  );
+}
+
+/** La tira de fechas y los partidos de la fecha elegida. */
+function PanelFechas<TFecha extends FechaResumen>({
+  fechas,
+  activa,
+  onElegir,
+  onCompartir,
+  equipos
+}: {
+  fechas: TFecha[];
+  activa: TFecha;
+  onElegir: (fecha: TFecha) => void;
+  onCompartir: (fecha?: TFecha | null) => void;
+  equipos: ArenaTeam[];
+}) {
+  const completos = activa.matches.filter((partido) => partido.status === "final").length;
+  const completo = completos >= activa.matches.length && activa.matches.length > 0;
+  const proximos = activa.matches.filter((partido) => partido.status !== "final").slice(0, 4);
+  const jugados = activa.matches.filter((partido) => partido.status === "final").slice(0, 4);
+  const aMostrar = proximos.length ? proximos : jugados;
+  const libres = equipos.filter(
+    (equipo) => !activa.matches.some((partido) => partido.homeTeam?.id === equipo.id || partido.awayTeam?.id === equipo.id)
+  );
+
+  return (
+    <section className="tm-fechas" aria-labelledby="tm-fechas-titulo">
+      <header className="tm-fechas__cabecera">
+        <div>
+          <span className="tm-kicker">Liga por fechas</span>
+          <h2 id="tm-fechas-titulo">{activa.label}</h2>
+          <p className="tm-nota">
+            {completo ? "Fecha completa" : `${completos} de ${activa.matches.length} partidos jugados`}
+            {libres.length && libres.length <= 2 ? ` / Libre: ${libres.map((equipo) => equipo.short_name).join(", ")}` : ""}
+          </p>
+        </div>
+        <button className="tm-compartir" onClick={() => onCompartir(activa)} type="button">
+          <Share2 size={15} />
+          Compartir fecha
+        </button>
+      </header>
+
+      <div className="tm-fechas__tira" role="group" aria-label="Elegir una fecha">
+        {fechas.slice(0, 12).map((fecha) => {
+          const jugadosDeLaFecha = fecha.matches.filter((partido) => partido.status === "final").length;
+          const esActiva = fecha.key === activa.key;
+          return (
+            <button
+              aria-current={esActiva ? "true" : undefined}
+              className={esActiva ? "is-activa" : ""}
+              key={fecha.key}
+              onClick={() => onElegir(fecha)}
+              type="button"
+            >
+              <span>{fecha.label}</span>
+              <b>
+                {jugadosDeLaFecha}/{fecha.matches.length}
+              </b>
+            </button>
+          );
+        })}
+      </div>
+
+      {aMostrar.length ? (
+        <ol className="tm-partidos">
+          {aMostrar.map((partido) => (
+            <PartidoDeLaFecha key={partido.id} partido={partido} />
+          ))}
+        </ol>
+      ) : (
+        <p className="tm-nota">Esta fecha todavia no tiene partidos cargados.</p>
+      )}
+    </section>
+  );
+}
+
+/** La tabla de posiciones: un `<table>` de verdad, con encabezados que se anuncian. */
+function TablaPosiciones({
+  equipos,
+  titulo,
+  clasifican,
+  onAbrirEquipo,
+  onCompartirGrupo,
+  mensajeCompartir
+}: {
+  equipos: ArenaTeam[];
+  titulo: string;
+  clasifican: number;
+  onAbrirEquipo: (teamId: string) => void;
+  onCompartirGrupo?: (grupo: ArenaTeam[], indice: number) => void;
+  mensajeCompartir?: string;
+}) {
+  const idTitulo = useId();
+  return (
+    <section className="tm-tabla-bloque" aria-labelledby={idTitulo}>
+      <header className="tm-tabla-bloque__cabecera">
+        <div>
+          <span className="tm-kicker">Posiciones</span>
+          <h2 id={idTitulo}>{titulo}</h2>
+        </div>
+        {onCompartirGrupo ? (
+          <button className="tm-compartir" onClick={() => onCompartirGrupo(equipos, 0)} type="button">
+            <Share2 size={15} />
+            Compartir
+          </button>
+        ) : null}
+      </header>
+
+      {mensajeCompartir ? <p className="tm-nota">{mensajeCompartir}</p> : null}
+
+      <div className="tm-tabla-scroll">
+        <table className="tm-tabla">
+          <caption className="tm-solo-lectores">
+            Tabla de posiciones. Partidos jugados, ganados, empatados, perdidos, goles a favor y en contra, diferencia y puntos.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">
+                <span aria-hidden="true">#</span>
+                <span className="tm-solo-lectores">Puesto</span>
+              </th>
+              <th scope="col">Equipo</th>
+              <th scope="col">PJ</th>
+              <th scope="col">G</th>
+              <th scope="col">E</th>
+              <th scope="col">P</th>
+              <th scope="col" title="Goles a favor">
+                GF
+              </th>
+              <th scope="col" title="Goles en contra">
+                GC
+              </th>
+              <th scope="col" title="Diferencia de gol">
+                DG
+              </th>
+              <th scope="col">Pts</th>
+            </tr>
+          </thead>
+          <tbody>
+            {equipos.map((equipo, indice) => (
+              <tr data-clasifica={clasifican > 0 && indice < clasifican ? "si" : undefined} key={equipo.id}>
+                <td>{indice + 1}</td>
+                <th scope="row">
+                  <button className="tm-equipo" onClick={() => onAbrirEquipo(equipo.id)} type="button">
+                    <Escudo team={equipo} />
+                    <span>{equipo.short_name || equipo.name}</span>
+                  </button>
+                </th>
+                <td>{equipo.played ?? 0}</td>
+                <td>{equipo.won ?? 0}</td>
+                <td>{equipo.drawn ?? 0}</td>
+                <td>{equipo.lost ?? 0}</td>
+                <td>{equipo.goalsFor ?? 0}</td>
+                <td>{equipo.goalsAgainst ?? 0}</td>
+                <td>{(equipo.goalDiff ?? 0) > 0 ? `+${equipo.goalDiff}` : (equipo.goalDiff ?? 0)}</td>
+                <td className="tm-puntos">{equipo.points ?? 0}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+/** Los grupos de un torneo de copa. Se mantiene la tabla corta de cuatro por grupo. */
+function ClasificacionGrupos({
+  grupos,
+  onAbrirEquipo,
+  onCompartirGrupo
+}: {
+  grupos: ArenaTeam[][];
+  onAbrirEquipo: (teamId: string) => void;
+  onCompartirGrupo?: (grupo: ArenaTeam[], indice: number) => void;
+}) {
+  if (!grupos.length) return null;
+  return (
+    <section className="tm-grupos" aria-label="Clasificacion por grupos">
+      {grupos.map((grupo, indice) => (
+        <article className="tm-grupo" key={`grupo-${indice}`}>
+          <header>
+            <strong>Grupo {String.fromCharCode(65 + indice)}</strong>
+            {onCompartirGrupo ? (
+              <button className="tm-compartir tm-compartir--chico" onClick={() => onCompartirGrupo(grupo, indice)} type="button">
+                <Share2 size={14} />
+                Compartir
+              </button>
+            ) : null}
+          </header>
+          <ol>
+            {grupo.map((equipo, puesto) => (
+              <li key={equipo.id}>
+                <button onClick={() => onAbrirEquipo(equipo.id)} type="button">
+                  <span className="tm-grupo__puesto">{puesto + 1}</span>
+                  <Escudo team={equipo} />
+                  <strong>{equipo.short_name || equipo.name}</strong>
+                  <b>{equipo.points ?? 0}</b>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </article>
+      ))}
+    </section>
+  );
+}
+
+export function LeagueBoard<TFecha extends FechaResumen>({
+  cabecera,
+  eliminatorias,
+  torneoEsLiga,
+  vista,
+  onCambiarVista,
+  ranking,
+  grupos,
+  fechas,
+  fechaActiva,
+  onCompartirFecha,
+  onCompartirGrupo,
+  onAbrirEquipo,
+  mensajeCompartir,
+  clasifican = 0
+}: Props<TFecha>) {
+  /*
+    La fecha elegida vive aca adentro, y no en el padre, a proposito.
+
+    En la version anterior la tira de fechas parecia navegacion pero no lo era: cada boton llamaba
+    a `shareLeagueRound`, que genera una imagen para mandar por WhatsApp. O sea que tocar "Fecha 3"
+    abria el menu de compartir en vez de mostrar la fecha 3, y la fecha que se veia era siempre la
+    que `featuredRoundSummary` eligiera por su cuenta. Un control que parece un selector y hace otra
+    cosa es peor que no tenerlo.
+
+    Ahora la tira NAVEGA y el boton "Compartir fecha" compartre. Y como elegir una fecha es una
+    decision de quien mira y no un dato del torneo, el estado se queda aca: el padre no se entera ni
+    tiene que cambiar.
+  */
+  const [claveElegida, setClaveElegida] = useState<string | null>(null);
+  const activa = fechas.find((fecha) => fecha.key === claveElegida) ?? fechaActiva ?? fechas[0] ?? null;
+  const mostrarClasificacion = torneoEsLiga || vista === "classification";
+
+  return (
+    <div className="tm-torneo">
+      {cabecera}
+
+      {torneoEsLiga && fechas.length && activa ? (
+        <PanelFechas
+          activa={activa}
+          equipos={ranking}
+          fechas={fechas}
+          onCompartir={onCompartirFecha}
+          onElegir={(fecha) => setClaveElegida(fecha.key)}
+        />
+      ) : null}
+
+      {!torneoEsLiga ? (
+        <section className="tm-pestanias" aria-label="Vista de la competicion">
+          <button
+            aria-pressed={vista === "classification"}
+            className={vista === "classification" ? "is-activa" : ""}
+            onClick={() => onCambiarVista("classification")}
+            type="button"
+          >
+            Clasificacion
+          </button>
+          <button
+            aria-pressed={vista === "bracket"}
+            className={vista === "bracket" ? "is-activa" : ""}
+            onClick={() => onCambiarVista("bracket")}
+            type="button"
+          >
+            Eliminatorias
+          </button>
+        </section>
+      ) : null}
+
+      {!ranking.length ? (
+        <section className="tm-vacio">
+          <Trophy />
+          <h2>Sin tabla todavia</h2>
+          <p>La clasificacion aparece cuando haya equipos reales en tu torneo.</p>
+        </section>
+      ) : mostrarClasificacion ? (
+        <>
+          <TablaPosiciones
+            clasifican={torneoEsLiga ? clasifican : 0}
+            equipos={ranking}
+            mensajeCompartir={mensajeCompartir}
+            onAbrirEquipo={onAbrirEquipo}
+            onCompartirGrupo={torneoEsLiga ? undefined : onCompartirGrupo}
+            titulo={torneoEsLiga ? "Tabla general" : "Clasificacion"}
+          />
+          {!torneoEsLiga ? (
+            <ClasificacionGrupos grupos={grupos} onAbrirEquipo={onAbrirEquipo} onCompartirGrupo={onCompartirGrupo} />
+          ) : null}
+        </>
+      ) : (
+        eliminatorias ?? null
+      )}
+    </div>
+  );
+}

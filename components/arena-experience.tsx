@@ -55,6 +55,7 @@ import { hasAllowedAdminAccess } from "@/lib/admin-access";
 import { buildPositionInviteHref, useTeamPlayerInviteHref } from "@/lib/use-team-player-invite";
 import { cupTierCatalog, formatLabels, type CupTier } from "@/lib/cup-tier-catalog";
 import { buildSimulatedDrawTeams, DrawBolillero3D, findDrawDestination, resolveDrawDurationSeconds, resolveDrawRoundLabel, type DrawReveal } from "@/components/draw-bolillero";
+import { LeagueBoard } from "@/components/torneo/league-board";
 import { buildTournamentDraw, type DrawResult } from "@/lib/draw";
 import { storedImageFrameCssVars, storedImageFrameShape } from "@/lib/image-frame";
 import { hasAcceptedCurrentLegalVersions } from "@/lib/legal";
@@ -1662,166 +1663,25 @@ function TeamCarousel({
   );
 }
 
-function StandingCompact({ teams, onTeamOpen }: { teams: ArenaTeam[]; onTeamOpen: (teamId: string) => void }) {
-  return (
-    <div className="standings-compact league-podium">
-      {teams.map((team, index) => (
-        <button className="standings-row" key={team.id} onClick={() => onTeamOpen(team.id)} type="button">
-          <span>{index + 1}</span>
-          <TeamCrest team={team} />
-          <strong>{team.short_name}</strong>
-          <b>{team.points ?? 0}</b>
-          <small>{team.played ?? 0} PJ / GF {team.goalsFor ?? 0} / GC {team.goalsAgainst ?? 0} / DG {team.goalDiff ?? 0}</small>
-        </button>
-      ))}
-    </div>
-  );
-}
+/*
+  ACA VIVIAN LAS CUATRO PIEZAS DE LA VISTA DE TORNEOS
 
-function CompetitionTabs({
-  active,
-  onChange
-}: {
-  active: LeagueView;
-  onChange: (view: LeagueView) => void;
-}) {
-  return (
-    <section className="competition-tabs" aria-label="Vista de competicion">
-      <button className={active === "classification" ? "is-active" : ""} onClick={() => onChange("classification")} type="button">Clasificacion</button>
-      <button className={active === "bracket" ? "is-active" : ""} onClick={() => onChange("bracket")} type="button">Eliminatorias</button>
-    </section>
-  );
-}
+  `StandingCompact`, `CompetitionTabs`, `ClassificationTables` y `LeagueRoundPanel` se mudaron a
+  `components/torneo/league-board.tsx`.
 
-function ClassificationTables({
-  groups,
-  variant = "groups",
-  tournamentName,
-  onShareGroup,
-  onTeamOpen,
-  shareMessage
-}: {
-  groups: ArenaTeam[][];
-  variant?: "groups" | "league";
-  tournamentName: string;
-  onShareGroup?: (group: ArenaTeam[], groupIndex: number) => void;
-  onTeamOpen: (teamId: string) => void;
-  shareMessage?: string;
-}) {
-  const isLeague = variant === "league";
-  return (
-    <section className="classification-console">
-      <header>
-        <span>{isLeague ? "Posiciones" : "Clasificacion"}</span>
-        <strong>{tournamentName}</strong>
-      </header>
-      {shareMessage ? <p className="fixture-share-message">{shareMessage}</p> : null}
-      {groups.map((group, groupIndex) => (
-        <article className="classification-group" key={`classification-${groupIndex}`}>
-          <header>
-            <strong>{isLeague ? "Tabla general" : `Grupo ${String.fromCharCode(65 + groupIndex)}`}</strong>
-            {onShareGroup ? (
-              <button className="classification-share-button" onClick={() => onShareGroup(group, groupIndex)} type="button">
-                <Share2 size={14} />
-                Compartir
-              </button>
-            ) : null}
-            <div>
-              <span>PJ</span>
-              <span>G</span>
-              <span>E</span>
-              <span>P</span>
-              <span>DG</span>
-              <span>Pts</span>
-            </div>
-          </header>
-          {group.map((team, index) => (
-            <button className="classification-row" key={team.id} onClick={() => onTeamOpen(team.id)} type="button">
-              <span>{index + 1}</span>
-              <TeamCrest team={team} />
-              <strong>{team.short_name}</strong>
-              <div>
-                <span>{team.played ?? 0}</span>
-                <span>{team.won ?? 0}</span>
-                <span>{team.drawn ?? 0}</span>
-                <span>{team.lost ?? 0}</span>
-                <span>{team.goalDiff ?? 0}</span>
-                <b>{team.points ?? 0}</b>
-              </div>
-            </button>
-          ))}
-          {!isLeague ? Array.from({ length: Math.max(0, 4 - group.length) }).map((_, index) => (
-            <div className="classification-row classification-row--empty" key={`empty-${groupIndex}-${index}`}>
-              <span>{group.length + index + 1}</span>
-              <i />
-              <strong>Por definir</strong>
-              <div>
-                <span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><b>0</b>
-              </div>
-            </div>
-          )) : null}
-        </article>
-      ))}
-    </section>
-  );
-}
+  El motivo es de espacio: este archivo tiene un limite de 270.000 bytes que una prueba vigila, y
+  ademas exige que siga bajando. Estaba a 1.217 bytes de pasarse, asi que no entraba ninguna mejora.
+  Las cuatro son presentacion pura: reciben datos ya calculados y los dibujan.
 
-function LeagueRoundPanel({
-  activeRound,
-  onShareRound,
-  summaries,
-  teams
-}: {
-  activeRound: RoundSummary | null;
-  onShareRound: (round?: RoundSummary | null) => void;
-  summaries: RoundSummary[];
-  teams: ArenaTeam[];
-}) {
-  if (!summaries.length) return null;
-  const active = activeRound ?? summaries[0];
-  const completed = active.finalCount >= active.matches.length && active.matches.length > 0;
-  const nextMatches = active.matches.filter((match) => match.status !== "final").slice(0, 4);
-  const resultMatches = active.matches.filter((match) => match.status === "final").slice(0, 4);
-  const displayMatches = nextMatches.length ? nextMatches : resultMatches;
-  const byeLabel = roundByeLabel(active, teams);
-  const statusLabel = completed ? "Fecha completa" : `${active.finalCount}/${active.matches.length} partidos finalizados`;
+  Y una cosa que conviene dejar dicho, porque se arreglo al mudarlas: la tira de fechas llamaba a
+  `shareLeagueRound`, que genera una imagen para compartir. Los botones parecian un selector de
+  fecha y en realidad abrian el menu de compartir; la fecha que se veia la elegia
+  `featuredRoundSummary` por su cuenta. Ahora la tira navega y el boton "Compartir fecha" comparte.
+*/
 
-  return (
-    <section className="league-round-console">
-      <header>
-        <div>
-          <span>Liga por fechas</span>
-          <strong>{active.label}</strong>
-          <small>{byeLabel ? `${statusLabel} / Libre: ${byeLabel}` : statusLabel}</small>
-        </div>
-        <button onClick={() => onShareRound(active)} type="button">
-          <Share2 size={15} />
-          Compartir tabla
-        </button>
-      </header>
-      <div className="league-round-strip" aria-label="Fechas del torneo">
-        {summaries.slice(0, 8).map((summary) => (
-          <button className={summary.key === active.key ? "is-active" : ""} key={summary.key} onClick={() => onShareRound(summary)} type="button">
-            <span>{summary.label}</span>
-            <b>{summary.finalCount}/{summary.matches.length}</b>
-          </button>
-        ))}
-      </div>
-      {displayMatches.length ? (
-        <div className="league-round-matches">
-          {displayMatches.map((match) => (
-            <article key={match.id}>
-              <span>{match.homeTeam?.short_name ?? "LOC"}</span>
-              <b>{match.status === "final" && match.home_score !== null && match.away_score !== null ? `${match.home_score} - ${match.away_score}` : "VS"}</b>
-              <span>{match.awayTeam?.short_name ?? "VIS"}</span>
-              <small>{match.venue?.name ?? formatDate(match.scheduled_at)}</small>
-            </article>
-          ))}
-        </div>
-      ) : null}
-    </section>
-  );
-}
+/* `ClassificationTables` se mudo a components/torneo/league-board.tsx (ver la nota de arriba). */
+
+/* `LeagueRoundPanel` se mudo a components/torneo/league-board.tsx (ver la nota de arriba). */
 
 function RoleConsole({
   user,
@@ -5348,42 +5208,46 @@ export function ArenaExperience({
     const tournamentName = data.activeTournament?.name ?? "Liga";
     const compactLeagueTournamentName = compactTournamentName(tournamentName, 36);
     const isLeagueTournament = data.activeTournament?.format === "league";
+
+    /*
+      La vista se mudo a `components/torneo/league-board.tsx`.
+
+      Este archivo tiene un limite de 270.000 bytes que una prueba vigila, y ademas exige que siga
+      bajando: estaba a 1.217 bytes de pasarse, asi que no entraba ninguna mejora. La vista de
+      torneos son unas 400 lineas de presentacion pura -recibe datos ya calculados y los dibuja-,
+      que es justo lo que se puede sacar sin arrastrar logica.
+    */
     return (
-      <>
-        <ScreenHeader eyebrow={isLeagueTournament ? "Liga por fechas" : "Camino a la copa"} title={compactLeagueTournamentName}>
-          {isLeagueTournament
-            ? "Apertura todos contra todos: fechas, resultados, posiciones y placas listas para mover el torneo."
-            : "Clasificacion por grupos, tabla automatica y eliminatorias con camino visual hacia la final."}
-        </ScreenHeader>
-        {isLeagueTournament ? (
-          <LeagueRoundPanel activeRound={currentTournamentRound} onShareRound={shareLeagueRound} summaries={tournamentRoundSummaries} teams={rankingTeams} />
-        ) : (
-          <CompetitionTabs active={leagueView} onChange={setLeagueView} />
-        )}
-        {data.teams.length ? (
-          <>
-            {isLeagueTournament || leagueView === "classification" ? (
-              <>
-                <StandingCompact onTeamOpen={openTeam} teams={rankingTeams} />
-                <ClassificationTables
-                  groups={groups}
-                  onShareGroup={isLeagueTournament ? undefined : shareGroupFixture}
-                  onTeamOpen={openTeam}
-                  shareMessage={fixtureShareMessage}
-                  tournamentName={tournamentName}
-                  variant={isLeagueTournament ? "league" : "groups"}
-                />
-              </>
-            ) : (
-              <CompetitionBracket matches={tournamentMatches} onTeamOpen={openTeam} players={data.players} rounds={knockoutRounds} teams={rankingTeams} tournament={data.activeTournament} />
-            )}
-          </>
-        ) : (
-          <EmptyState icon={<Trophy />} title="Sin tabla todavia">
-            La clasificacion aparece cuando haya equipos reales en tu torneo.
-          </EmptyState>
-        )}
-      </>
+      <LeagueBoard
+        cabecera={
+          <ScreenHeader eyebrow={isLeagueTournament ? "Liga por fechas" : "Camino a la copa"} title={compactLeagueTournamentName}>
+            {isLeagueTournament
+              ? "Apertura todos contra todos: fechas, resultados, posiciones y placas listas para mover el torneo."
+              : "Clasificacion por grupos, tabla automatica y eliminatorias con camino visual hacia la final."}
+          </ScreenHeader>
+        }
+        eliminatorias={
+          <CompetitionBracket
+            matches={tournamentMatches}
+            onTeamOpen={openTeam}
+            players={data.players}
+            rounds={knockoutRounds}
+            teams={rankingTeams}
+            tournament={data.activeTournament}
+          />
+        }
+        fechaActiva={currentTournamentRound}
+        fechas={tournamentRoundSummaries}
+        grupos={groups}
+        mensajeCompartir={fixtureShareMessage}
+        onAbrirEquipo={openTeam}
+        onCambiarVista={setLeagueView}
+        onCompartirFecha={shareLeagueRound}
+        onCompartirGrupo={shareGroupFixture}
+        ranking={rankingTeams}
+        torneoEsLiga={isLeagueTournament}
+        vista={leagueView}
+      />
     );
   }
 
