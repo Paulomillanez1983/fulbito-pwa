@@ -279,6 +279,21 @@ export function UserMenu({
     void actualizarGloboDeLaApp(userNotificationCount);
   }, [userNotificationCount]);
 
+  /**
+   * El aviso de soporte lleva a `/app#soporte`, y esta es la mitad que faltaba: sin esto la
+   * persona aterriza en la app y tiene que buscar el boton de soporte para encontrar la respuesta
+   * que el aviso le anuncio. El aviso llegaba, el destino no abria nada.
+   *
+   * El ancla se limpia despues de usarla: si quedara en la barra, recargar volveria a abrir el
+   * panel y el gesto de cerrarlo no se respetaria.
+   */
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.location.hash !== "#soporte") return;
+    setSupportOpen(true);
+    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+  }, []);
+
   useEffect(() => {
     if (!user) return;
     setOrigin(window.location.origin);

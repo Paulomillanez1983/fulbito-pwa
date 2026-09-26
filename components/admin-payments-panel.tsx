@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ChangeEvent, CSSProperties, FormEvent } from "react";
 import { Ban, CheckCircle2, Clock3, ExternalLink, Flag, GraduationCap, HandCoins, LifeBuoy, LoaderCircle, Mail, MapPin, Megaphone, MessageCircle, RadioTower, Search, ShieldCheck, Trophy, Users, Send, Upload, Video, XCircle } from "lucide-react";
 import { AdminDailyBoard } from "@/components/admin-daily-board";
@@ -17,6 +17,7 @@ import { storedImageFrameCssVars, storedImageFrameShape } from "@/lib/image-fram
 import { optimizeImageForUpload, readImageFrameOptions, type ImageFrameOptions } from "@/lib/image-optimizer";
 import { formatPaymentMoney, mergePaymentPlans, paymentStatusMeta } from "@/lib/payments";
 import { getLiveEventProvider, getLiveEventWatchUrl, streamProviderCta, streamProviderLabel } from "@/lib/streaming";
+import { subscribeToSupportChanges } from "@/lib/support/live";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import type { AccountEntitlement, AdCampaign, AdCampaignEvent, AdCampaignScope, AdCampaignStatus, AppRole, ArenaMatch, BillingPlanSetting, FriendlyMatch, FriendlyMatchStreamSafety, LegalAcceptance, LiveStreamChannel, LiveStreamEvent, LiveStreamPermission, LiveStreamLifecycleStatus, MatchResultSubmission, PaymentMessage, PaymentRequest, PaymentRequestStatus, StreamConsentRequest, StreamSafetyReviewStatus, SupportMessage, SupportTicket, SupportTicketStatus, UserBlock, UserNotification } from "@/lib/types";
 
@@ -1721,6 +1722,34 @@ function AdminSupportPanel({
   const [busyId, setBusyId] = useState("");
   const [notice, setNotice] = useState("");
   const profileMap = useMemo(() => new Map(profiles.map((profile) => [profile.id, profile])), [profiles]);
+
+  /**
+   * Volver a leer la bandeja entera.
+   *
+   * Corre cuando entra un mensaje nuevo -lo avisa Realtime- y cada 25 segundos como piso. Antes la
+   * bandeja solo se armaba al cargar la pagina: una consulta que llegaba con el panel abierto no
+   * aparecia hasta recargar, y del otro lado la persona estaba esperando respuesta a algo que aca
+   * todavia no se veia.
+   *
+   * Se leen las dos tablas: los mensajes traen el texto y los tickets traen el estado y la fecha
+   * del ultimo mensaje, que es por donde se ordena la bandeja.
+   */
+  const refrescar = useCallback(async () => {
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const [ticketsResult, messagesResult] = await Promise.all([
+        supabase.from("support_tickets").select("*").order("last_message_at", { ascending: false }),
+        supabase.from("support_messages").select("*").order("created_at", { ascending: true })
+      ]);
+      if (!ticketsResult.error && ticketsResult.data) setTickets(ticketsResult.data as SupportTicket[]);
+      if (!messagesResult.error && messagesResult.data) setMessages(messagesResult.data as SupportMessage[]);
+    } catch {
+      // Si la lectura falla, lo que ya esta en pantalla se queda: no se vacia la bandeja porque
+      // una consulta no respondio.
+    }
+  }, []);
+
+  useEffect(() => subscribeToSupportChanges(`admin:${adminId}`, () => void refrescar()), [adminId, refrescar]);
   const messagesByTicket = useMemo(() => {
     return messages.reduce<Record<string, SupportMessage[]>>((groups, message) => {
       groups[message.ticket_id] = groups[message.ticket_id] ?? [];

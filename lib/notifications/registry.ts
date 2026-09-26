@@ -201,10 +201,11 @@ export const notificationRegistry: Record<string, NotificationContract> = {
   support_reply: {
     familia: "soporte",
     seccion: "app",
-    // Todavia no hay una pantalla del hilo de soporte: vive en el panel de cuenta y no
-    // tiene enlace directo. Mandarlo a /app seria mandarlo a donde la persona ya esta.
-    ruta: null,
-    sinDestinoPor: "El hilo de soporte se lee en el panel de cuenta y todavia no tiene enlace directo.",
+    // El hilo vive en el panel de soporte, y ese panel ahora tiene destino propio: `/app#soporte`
+    // lo abre sobre la app. Antes no habia ninguno -el hilo se leia dentro del menu de cuenta y no
+    // tenia enlace-, asi que el aviso de "te respondimos" llegaba con un boton que no llevaba a la
+    // conversacion, o sin boton. Un aviso que avisa de algo que no se puede ir a leer no sirve.
+    ruta: "/app#soporte",
     asunto: "Respuesta a tu consulta"
   },
   campaign: {

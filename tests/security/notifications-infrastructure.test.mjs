@@ -217,7 +217,9 @@ describe("textos de los avisos", () => {
     assert.ok(urls.length >= 5, `esperaba varios destinos para verificar, encontre ${urls.length}`);
 
     for (const url of urls) {
-      const path = String(url).split("?")[0].replace(/\/+$/, "") || "/";
+      // Se saca la consulta y tambien el ancla: `/app#soporte` es la pantalla `/app` con una
+      // seccion abierta, no una pantalla nueva. El camino es lo unico que tiene que existir.
+      const path = String(url).split("?")[0].split("#")[0].replace(/\/+$/, "") || "/";
       const page = path === "/"
         ? join(root, "app", "page.tsx")
         : join(root, "app", path.replace(/^\//, ""), "page.tsx");
@@ -260,7 +262,10 @@ describe("textos de los avisos", () => {
     assert.equal(paraUsuario.priority, "high");
     // El id del ticket NO va en el link: una pestaña inventada haria que `isTabId` la
     // rechace y la persona aterrice en la pantalla de inicio. Va en el aviso.
-    assert.equal(paraUsuario.actionUrl, "/app");
+    // Ahora va a la conversacion: `/app#soporte` abre el panel de soporte sobre la app, que es
+    // donde esta el hilo. Antes apuntaba a `/app` a secas -la pantalla donde la persona ya esta-
+    // y el aviso llegaba con un boton que no llevaba a la respuesta.
+    assert.equal(paraUsuario.actionUrl, "/app#soporte");
     assert.equal(paraUsuario.metadata.ticket_id, "t1");
     assert.equal(paraAdmin.metadata.ticket_id, "t1");
     assert.doesNotMatch(paraUsuario.actionUrl, /ticket=/);
