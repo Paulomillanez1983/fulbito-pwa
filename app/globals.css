@@ -44727,3 +44727,28 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   background: linear-gradient(180deg, rgba(241, 199, 91, .26), rgba(241, 199, 91, .08));
   color: #ffe9b0;
 }
+
+/*
+  La barra de arriba, en un telefono, con cuatro accesos.
+
+  Con el nombre completo Y los cuatro accesos, la fila se parte en dos: los botones se van a una
+  segunda linea y la barra queda desbalanceada. Antes de que eso pase, el nombre se va y queda el
+  logo -que ya identifica la app- con su linea de estado.
+
+  Se esconde SOLO el nombre, no el estado: "Online" o "Demo" es informacion -dice si lo que se ve
+  son datos reales o de muestra-, y no puede pagarse con tal de ganar unos pixeles.
+*/
+@media (max-width: 430px) {
+  .game-topbar .game-brand strong {
+    display: none;
+  }
+
+  .game-topbar {
+    gap: 8px;
+  }
+
+  .game-topbar__acceso {
+    inline-size: 42px;
+    block-size: 42px;
+  }
+}
