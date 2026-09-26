@@ -24,6 +24,7 @@ type ArenaExperienceLoaderProps = {
   subscriptionPlan?: string;
   initialFullExperience?: boolean;
   initialTab?: string;
+  initialFocus?: string;
   initialMatchId?: string;
   initialFriendlyMatchId?: string;
 };

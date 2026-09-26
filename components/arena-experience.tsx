@@ -3447,7 +3447,8 @@ export function ArenaExperience({
   subscriptionPlan,
   initialTab,
   initialMatchId,
-  initialFriendlyMatchId
+  initialFriendlyMatchId,
+  initialFocus
 }: {
   data: ArenaData;
   joinCode?: string;
@@ -3459,6 +3460,15 @@ export function ArenaExperience({
   initialTab?: string;
   initialMatchId?: string;
   initialFriendlyMatchId?: string;
+  /**
+   * Que foco abrir de entrada: hoy solo "torneos", que abre el menu de torneos sobre Inicio.
+   *
+   * Viene de la direccion (`?foco=torneos`) y no de un cambio de pestaña a mano. Abrir el menu
+   * DESPUES de cambiar de pestaña dejaba el panel cortado: se veia el resumen, los filtros y la
+   * primera tarjeta, y una franja negra abajo, sin responder. Abriendolo como dibujo inicial no se
+   * pasa por ese estado.
+   */
+  initialFocus?: string;
 }) {
   const inviteMode = Boolean(joinCode || inviteCode || inviteTeamCode);
   const ownedTeams = useMemo(
@@ -3567,7 +3577,9 @@ export function ArenaExperience({
   const [venueLocationStatus, setVenueLocationStatus] = useState("Mostrando canchas registradas.");
   const [showVenueForm, setShowVenueForm] = useState(false);
   const [friendlyFocus, setFriendlyFocus] = useState(Boolean(friendlyCode));
-  const [tournamentFocus, setTournamentFocus] = useState(false);
+  /* El menu de torneos puede venir abierto desde la direccion: es el unico camino que no deja el
+     panel cortado. Ver `initialFocus`. */
+  const [tournamentFocus, setTournamentFocus] = useState(initialFocus === "torneos");
   const [quickSubscriptionPlan, setQuickSubscriptionPlan] = useState<BillingPlanCode | null>(null);
   const [benefitsOverviewOpen, setBenefitsOverviewOpen] = useState(false);
   const [benefitsOverviewFocusKey, setBenefitsOverviewFocusKey] = useState(0);

@@ -22,6 +22,8 @@ describe("la vista unica de torneos", () => {
   const board = read("components/torneo/league-board.tsx");
   const css = read("app/app/torneo-menu.css");
   const experience = read("components/arena-experience.tsx");
+  const pagina = read("app/app/page.tsx");
+  const loader = read("components/arena-experience-loader.tsx");
 
   it("el podio compacto se ve en toda clasificacion, no solo en las ligas", () => {
     // La condicion original, en `arena-experience.tsx`, era
@@ -60,6 +62,33 @@ describe("la vista unica de torneos", () => {
     // Y la de puntos se marca aparte para que no se apague nunca.
     assert.match(board, /tm-puntos/);
     assert.match(css, /\.tm-puntos/);
+  });
+
+  it("se entra al menu de torneos desde la pestaña de la barra de abajo", () => {
+    /*
+      La pestaña "Torneos" mostraba el torneo activo y nada mas, y el menu estaba a dos toques,
+      escondido en Inicio.
+
+      Va como ENLACE con su direccion, no como un cambio de pestaña a mano: eso ultimo dejaba el
+      panel cortado cuando se abria despues de cambiar de pestaña.
+    */
+    assert.match(board, /<Link className="tm-menu-torneos" href="\/app\?tab=home&foco=torneos">/);
+    // Arriba del titulo: es la salida hacia los demas torneos.
+    const cuerpo = board.slice(board.indexOf('<div className="tm-torneo">'));
+    assert.ok(cuerpo.indexOf("tm-menu-torneos") < cuerpo.indexOf("{cabecera}"));
+    assert.match(css, /\.tm-menu-torneos \{/);
+    // Y sigue sin formularios, que fue un pedido explicito.
+    assert.doesNotMatch(board, /<form[\s>]/);
+  });
+
+  it("el foco se abre desde la direccion, no desde un cambio de pestaña", () => {
+    // "Abrir el menu despues de cambiar de pestaña dejaba el panel cortado", asi que el foco viaja
+    // en la direccion y la pantalla lo lee antes de dibujar.
+    assert.match(pagina, /const initialFocus = firstParam\(params\?\.foco\);/);
+    assert.match(pagina, /initialFocus \|\|/);
+    assert.match(pagina, /initialFocus=\{initialFocus\}/);
+    assert.match(loader, /initialFocus\?: string;/);
+    assert.match(experience, /const \[tournamentFocus, setTournamentFocus\] = useState\(initialFocus === "torneos"\);/);
   });
 
   it("la tabla no hereda el ancho minimo de las tablas del panel", () => {

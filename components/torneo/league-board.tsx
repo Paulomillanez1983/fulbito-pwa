@@ -1,7 +1,8 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Share2, Trophy } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, Share2, Trophy } from "lucide-react";
 import type { ArenaTeam } from "@/lib/types";
 import { storedImageFrameCssVars, storedImageFrameShape } from "@/lib/image-frame";
 import { conTransicionDeVista, latidoAlTocar } from "@/lib/view-transition";
@@ -447,6 +448,28 @@ export function LeagueBoard<TFecha extends FechaResumen>({
 
   return (
     <div className="tm-torneo">
+      {/*
+        La entrada al menu de torneos, desde la pestaña de la barra de abajo.
+
+        Va como ENLACE y no como un cambio de pestaña a mano, y eso es lo importante: abrir el panel
+        despues de cambiar de pestaña dejaba el menu cortado -el resumen, los filtros y la primera
+        tarjeta, y despues una franja negra que no respondia-. Pidiendolo por la direccion, el panel
+        es el dibujo inicial de la pantalla y no un cambio en el medio. Es el mismo camino que usa
+        cada tarjeta del menu para abrir su torneo.
+
+        Va arriba del titulo porque es la salida de este torneo hacia los demas: en el orden en que
+        se lee la pantalla -de donde puedo ir, que estoy viendo, que dicen los numeros- es lo
+        primero que hace falta si el torneo que aparece no es el que uno queria.
+      */}
+      <Link className="tm-menu-torneos" href="/app?tab=home&foco=torneos">
+        <Trophy aria-hidden="true" size={18} />
+        <span className="tm-menu-torneos__texto">
+          <strong>Menú de torneos</strong>
+          <small>Todos tus torneos, la organización y los pagos</small>
+        </span>
+        <ChevronRight aria-hidden="true" size={16} />
+      </Link>
+
       {cabecera}
 
       {torneoEsLiga && fechas.length && activa ? (

@@ -94,10 +94,14 @@ export default async function AppExperiencePage({ searchParams }: AppPageProps) 
     tocado el boton de otra tarjeta.
   */
   const tournamentId = firstParam(params?.torneo);
+  // Que foco abrir de entrada. Hoy solo "torneos": el menu de torneos sobre Inicio. Va por la
+  // direccion y no por un cambio de pestaña a mano, que era lo que dejaba el panel cortado.
+  const initialFocus = firstParam(params?.foco);
   const shouldStartFullExperience = Boolean(
     startTarget ||
     initialTab ||
     tournamentId ||
+    initialFocus ||
     initialMatchId ||
     initialFriendlyMatchId ||
     joinCode ||
@@ -135,6 +139,7 @@ export default async function AppExperiencePage({ searchParams }: AppPageProps) 
     <ArenaExperienceLoader
       data={data}
       friendlyCode={friendlyCode}
+      initialFocus={initialFocus}
       initialFullExperience={shouldStartFullExperience}
       initialFriendlyMatchId={initialFriendlyMatchId}
       initialMatchId={initialMatchId}
