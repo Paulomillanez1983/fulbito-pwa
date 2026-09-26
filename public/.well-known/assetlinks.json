@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.fulbitoarena.app",
+      "sha256_cert_fingerprints": [
+        "F3:24:D2:1B:06:EE:02:C9:14:6E:4D:E2:76:F7:73:BE:2B:90:13:24:FA:C4:9C:37:D9:97:5B:2B:24:9D:83:05"
+      ]
+    }
+  }
+]
