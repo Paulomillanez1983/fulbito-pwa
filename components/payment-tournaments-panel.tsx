@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { CalendarDays, ChevronDown, Clipboard, PlusCircle, Trophy, Users } from "lucide-react";
 import { getRosterRule } from "@/lib/roster";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
@@ -104,6 +105,25 @@ export function MyTournamentsPanel({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const [filter, setFilter] = useState<TournamentHubFilter>("all");
+  const router = useRouter();
+  const activeTournamentId = data.activeTournament?.id ?? null;
+
+  /*
+    Abrir un torneo del menu.
+
+    El problema que resuelve: "Ver torneo" llamaba siempre al mismo camino, sin decir cual, y la
+    pestaña de torneos dibuja UN torneo -el activo-. Con dos torneos vinculados, tocar el boton de
+    una tarjeta abria el otro. Ahora, si la tarjeta es la del torneo que ya se muestra se usa el
+    camino de siempre -no hace falta ir al servidor por lo mismo-, y si no, se pide ese torneo por
+    la direccion: la pantalla lo lee y recalcula todo para el.
+  */
+  function abrirTorneo(tournamentId: string, tab: "league" | "matches", atajo?: () => void) {
+    if (tournamentId === activeTournamentId) {
+      atajo?.();
+      return;
+    }
+    router.push(`/app?tab=${tab}&torneo=${tournamentId}`);
+  }
   const userId = data.user?.id ?? "";
   const ownedTeamIds = new Set(data.teams.filter((team) => team.owner_id === userId).map((team) => team.id));
   const playerTeamIds = new Set(data.players.filter((player) => player.profile_id === userId).map((player) => player.team_id));
@@ -274,8 +294,8 @@ export function MyTournamentsPanel({
                 <small className="my-tournament-empty">Todavia no hay equipos inscriptos. Cuando un DT use tu link, aparece aca al instante.</small>
               )}
               <div className="my-tournament-actions">
-                {onOpenLeague ? <button onClick={onOpenLeague} type="button">Ver torneo</button> : null}
-                {onOpenMatches ? <button onClick={onOpenMatches} type="button">Fixture</button> : null}
+                {onOpenLeague ? <button onClick={() => abrirTorneo(tournament.id, "league", onOpenLeague)} type="button">Ver torneo</button> : null}
+                {onOpenMatches ? <button onClick={() => abrirTorneo(tournament.id, "matches", onOpenMatches)} type="button">Fixture</button> : null}
                 {userTeams[0] && onOpenTeam ? <button onClick={() => onOpenTeam(userTeams[0].team.id)} type="button">Ver mi equipo</button> : null}
               </div>
               <TournamentScheduleForm canEdit={data.user?.id === tournament.organizer_id} tournament={tournament} />

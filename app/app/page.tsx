@@ -88,9 +88,16 @@ export default async function AppExperiencePage({ searchParams }: AppPageProps) 
   const initialFriendlyMatchId = firstParam(params?.friendlyMatch);
   const paymentStatus = firstParam(params?.payment);
   const subscriptionPlan = firstParam(params?.subscription);
+  /*
+    Que torneo mostrar. Lo usa el menu de torneos: cada tarjeta abre la suya. Sin esto, la pestaña
+    de torneos mostraba siempre el mismo -el que la app elige sola- aunque el usuario hubiera
+    tocado el boton de otra tarjeta.
+  */
+  const tournamentId = firstParam(params?.torneo);
   const shouldStartFullExperience = Boolean(
     startTarget ||
     initialTab ||
+    tournamentId ||
     initialMatchId ||
     initialFriendlyMatchId ||
     joinCode ||
@@ -111,7 +118,7 @@ export default async function AppExperiencePage({ searchParams }: AppPageProps) 
   }
 
   await connection();
-  const data = await getArenaData({ joinCode, inviteCode, friendlyCode, teamCode: inviteTeamCode });
+  const data = await getArenaData({ joinCode, inviteCode, friendlyCode, teamCode: inviteTeamCode, tournamentId });
 
   // Dueno de cancha: abrir directo en Canchas. Antes solo llegaba ahi si venia del
   // alta (?start=venues); al abrir la app caia en Inicio y tenia que buscar la

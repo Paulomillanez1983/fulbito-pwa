@@ -71,7 +71,7 @@ function emptyUserArenaData(user: SessionUser | null): ArenaData {
   };
 }
 
-export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCode }: { joinCode?: string; inviteCode?: string; friendlyCode?: string; teamCode?: string } = {}): Promise<ArenaData> {
+export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCode, tournamentId }: { joinCode?: string; inviteCode?: string; friendlyCode?: string; teamCode?: string; tournamentId?: string } = {}): Promise<ArenaData> {
   const env = getSupabaseEnv();
   const supabase = await createSupabaseServerClient();
   if (!env.configured || !supabase) {
@@ -83,6 +83,7 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
   const normalizedInviteCode = inviteCode?.trim().slice(0, 180) || "";
   const normalizedFriendlyCode = friendlyCode?.trim().slice(0, 180) || "";
   const normalizedTeamCode = teamCode?.trim().slice(0, 140) || "";
+  const normalizedTournamentId = tournamentId?.trim().slice(0, 80) || "";
 
   try {
     const { data: userData } = await supabase.auth.getUser();
@@ -209,6 +210,16 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
     const rawLiveEvents = (liveEventsResult.data ?? []) as LiveStreamEvent[];
     const rawReplayClips = (replayClipsResult.data ?? []) as LiveReplayClip[];
     const tournamentTeams = (tournamentTeamsResult.data ?? []) as TournamentTeamRow[];
+    /*
+      El torneo pedido por la direccion (`?torneo=`), si es uno de los que el usuario puede ver.
+
+      La busqueda se hace sobre `rawTournaments`, que ya viene acotado por las reglas de la base:
+      pedir el id de un torneo ajeno no devuelve nada y se sigue con el de siempre. No hace falta
+      comprobar permisos acá, porque el dato no llego.
+    */
+    const requestedTournament = normalizedTournamentId
+      ? ((rawTournaments.find((tournament) => tournament.id === normalizedTournamentId) ?? null) as ArenaTournament | null)
+      : null;
     const invitedTournament = effectiveJoinCode ? (rawTournaments[0] ?? null) as ArenaTournament | null : null;
     const invitedTeam = effectiveTeamCode
       ? rawTeams.find((team) => {
@@ -216,7 +227,7 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
           return team.id === effectiveTeamCode || team.slug === effectiveTeamCode || team.short_name.toLowerCase() === code;
         }) ?? null
       : null;
-    let activeTournament = (invitedTournament ?? rawTournaments[0] ?? null) as ArenaTournament | null;
+    let activeTournament = (requestedTournament ?? invitedTournament ?? rawTournaments[0] ?? null) as ArenaTournament | null;
     let venues = rawVenues;
     let teams = rawTeams;
     let players = rawPlayers;
@@ -367,7 +378,7 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
       });
 
       venues = rawVenues.filter((venue) => Boolean(venue.owner_id) || relatedVenueIds.has(venue.id));
-      activeTournament = invitedTournament ?? rawTournaments.find((tournament) => relatedTournamentIds.has(tournament.id)) ?? null;
+      activeTournament = requestedTournament ?? invitedTournament ?? rawTournaments.find((tournament) => relatedTournamentIds.has(tournament.id)) ?? null;
       tournaments = rawTournaments.filter((tournament) => relatedTournamentIds.has(tournament.id));
     }
 
