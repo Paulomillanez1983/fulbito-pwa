@@ -2,10 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, LoaderCircle, Send, Star } from "lucide-react";
+import { CheckCircle2, LoaderCircle, Send, Share2, Star } from "lucide-react";
 
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
-import { cuerpoDeResena, esPuntajeValido, largoMaximoDeResena, puntajesValidos, textoDePuntaje } from "@/lib/reviews";
+import {
+  cuerpoDeResena,
+  enlaceDeWhatsApp,
+  esPuntajeValido,
+  largoMaximoDeResena,
+  puntajesValidos,
+  textoDePuntaje,
+  textoParaCompartir
+} from "@/lib/reviews";
+import type { ResumenDeCalificacion } from "@/lib/reviews";
 
 /**
  * CALIFICAR, DE UN TOQUE Y SIN FORMULARIO
@@ -36,7 +45,7 @@ import { cuerpoDeResena, esPuntajeValido, largoMaximoDeResena, puntajesValidos, 
  * estrella- en vez de ofrecer algo que la base va a rechazar.
  */
 
-export function ReviewStars() {
+export function ReviewStars({ resumen }: { resumen: ResumenDeCalificacion }) {
   const router = useRouter();
   const [cargando, setCargando] = useState(true);
   const [sesion, setSesion] = useState(false);
@@ -221,6 +230,22 @@ export function ReviewStars() {
 
       {puntaje && !texto && yaOpino ? (
         <p className="opiniones__pista">Tu opinion publicada todavia no tiene frase.</p>
+      ) : null}
+
+      {/* Compartir en el momento de mayor satisfaccion: justo despues de calificar, cuando la
+          persona tiene algo propio que decir. Y lo que sale dice SU puntaje -"le puse 5 de 5"-, no
+          una frase de la app: el respaldo de alguien que firma es lo mas persuasivo que puede
+          llegar a un chat. */}
+      {gracias ? (
+        <a
+          className="opiniones__compartir"
+          href={enlaceDeWhatsApp(textoParaCompartir(resumen, puntaje))}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          <Share2 size={16} />
+          Contaselo a alguien
+        </a>
       ) : null}
 
       <small className="opiniones__pista">

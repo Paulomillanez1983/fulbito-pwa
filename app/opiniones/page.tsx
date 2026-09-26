@@ -5,12 +5,14 @@ import { ArrowLeft, MessageSquareQuote, Share2, Star, Trophy } from "lucide-reac
 import { ReviewStars } from "@/components/review-stars";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
+  enlaceDeWhatsApp,
   haceCuanto,
   inicialDeAutor,
   puntajeEnLetras,
   resenasVisibles,
   resumenDeCalificacion,
   textoDePuntaje,
+  textoParaCompartir,
   tituloDeCalificacion
 } from "@/lib/reviews";
 import type { Resena } from "@/lib/reviews";
@@ -69,9 +71,6 @@ export const metadata: Metadata = {
 // esperar a que venza una ventana de cache. Es una consulta chica y la pagina lo vale.
 export const dynamic = "force-dynamic";
 
-const textoParaCompartir =
-  "Mira las opiniones de Fulbito, la app para organizar torneos de futbol amateur:";
-
 export default async function OpinionesPage() {
   const supabase = await createSupabaseServerClient();
   const { data } = supabase
@@ -87,7 +86,9 @@ export default async function OpinionesPage() {
   const resumen = resumenDeCalificacion(resenas);
   const maximo = Math.max(1, ...resumen.porPuntaje.map((fila) => fila.cantidad));
   const hay = resumen.cantidad > 0;
-  const compartir = `https://wa.me/?text=${encodeURIComponent(`${textoParaCompartir} https://fulbitoarena.com.ar/opiniones`)}`;
+  // El mensaje que sale por WhatsApp lleva el dato de ESTA pagina: el promedio real, o de que se
+  // trata si todavia no hay opiniones. Un link pelado no dice nada y se pierde entre los mensajes.
+  const compartir = enlaceDeWhatsApp(textoParaCompartir(resumen));
 
   return (
     <main className="opiniones">
@@ -143,11 +144,11 @@ export default async function OpinionesPage() {
               ))}
             </ul>
           </section>
-          <ReviewStars />
+          <ReviewStars resumen={resumen} />
         </>
       ) : (
         <>
-          <ReviewStars />
+          <ReviewStars resumen={resumen} />
           <section className="opiniones__dato opiniones__dato--vacio" aria-label="Resumen de las opiniones">
             <div className="opiniones__promedio">
               <span className="opiniones__estrellas opiniones__estrellas--apagadas" aria-hidden="true">
