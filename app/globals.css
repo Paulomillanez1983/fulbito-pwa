@@ -44689,3 +44689,41 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
     display: none;
   }
 }
+
+/* ==========================================================================
+   EL ACCESO FIJO DE LA BARRA DE ARRIBA
+   ========================================================================== */
+
+/*
+  Un destino de la app, no una accion del usuario: va al lado de las notificaciones y no adentro
+  del desplegable del avatar. Es la tienda, que antes ocupaba una tarjeta entera en el inicio.
+
+  Mide lo mismo que los otros botones de la barra para que la fila no se desalinee, y lleva
+  `aria-current` cuando se esta adentro: la tienda no tiene pestaña propia, asi que la barra de
+  abajo sigue resaltando Inicio, y sin esa marca parecia que la app se habia perdido.
+*/
+.game-topbar__acceso {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  inline-size: 46px;
+  block-size: 46px;
+  border: 1px solid rgba(255, 229, 155, .2);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .01));
+  color: #f1c75b;
+  cursor: pointer;
+  transition: border-color 180ms ease, color 180ms ease, background-color 180ms ease;
+}
+
+.game-topbar__acceso:hover,
+.game-topbar__acceso:focus-visible {
+  border-color: rgba(255, 229, 155, .5);
+  background: rgba(255, 229, 155, .08);
+}
+
+.game-topbar__acceso[aria-current="page"] {
+  border-color: rgba(255, 229, 155, .66);
+  background: linear-gradient(180deg, rgba(241, 199, 91, .26), rgba(241, 199, 91, .08));
+  color: #ffe9b0;
+}

@@ -27,6 +27,7 @@ import {
   ShieldCheck,
   Share2,
   Star,
+  Store,
   Trophy,
   UserCheck,
   UserMinus,
@@ -39,7 +40,6 @@ import { PaymentReturnModal, paymentReturnDetails } from "@/components/payment-r
 import { FirstRunTutorial } from "@/components/first-run-tutorial";
 import { FriendlyMatchDetail } from "@/components/friendly-match-detail";
 import { PublicInteractiveDemo } from "@/components/public-interactive-demo";
-import { ModeCardGrid } from "@/components/mode-card-grid";
 import { PitchMiniCard } from "@/components/pitch-mini-card";
 import { SquadBenchRail } from "@/components/squad-bench-rail";
 import { StartGuidePanel } from "@/components/start-guide-panel";
@@ -4886,18 +4886,20 @@ export function ArenaExperience({
           </section>
         ) : null}
 
-        {/* La agenda va PRIMERO: es lo unico que contesta "que tengo ahora". Antes estaba
-            tercera, despues de dos bloques de eleccion de modo, y habia que bajar media
-            pantalla para ver si habia partido. */}
-        {!inviteMode && data.user && !showModeFocus ? (
-          <HomeSection hint={nextMatch ? "Lo que viene" : undefined} title="Tu agenda">
-            {nextMatch ? (
-              <MatchTile liveEvent={liveEventByMatch.get(nextMatch.id)} match={nextMatch} featured onOpen={() => openMatch(nextMatch)} />
-            ) : (
-              <EmptyState icon={<CalendarDays />} title="Tu calendario empieza vacio">
-                Crea un torneo, carga tu equipo o espera una invitacion. Cuando haya fixtures reales, aparecen aca.
-              </EmptyState>
-            )}
+        {/*
+          La agenda va PRIMERO: es lo unico que contesta "que tengo ahora".
+
+          Pero solo existe cuando HAY algo. Antes estaba siempre, y su estado normal era el vacio:
+          lo primero que veia alguien que volvia era un bloque que decia "tu calendario empieza
+          vacio". Un bloque cuyo contenido es "todavia no" no informa, ocupa: empuja hacia abajo lo
+          que si contesta. Ahora aparece cuando hay partido, que es cuando sirve.
+
+          Y no se pierde nada: los caminos para crear estan en el bloque de abajo, que es
+          justamente el que da las tres formas de empezar.
+        */}
+        {!inviteMode && data.user && !showModeFocus && nextMatch ? (
+          <HomeSection hint="Lo que viene" title="Tu agenda">
+            <MatchTile liveEvent={liveEventByMatch.get(nextMatch.id)} match={nextMatch} featured onOpen={() => openMatch(nextMatch)} />
           </HomeSection>
         ) : null}
 
@@ -4926,13 +4928,15 @@ export function ArenaExperience({
           </HomeSection>
         ) : null}
 
-        {/* La tarjeta de Tiendas tambien va aca. El inicio de la app NO es la portada
-            previa al login: son dos pantallas distintas, y hasta ahora la seccion de
-            tiendas solo se podia alcanzar desde la portada. Estando adentro de la app
-            no habia ningun camino a Tiendas. */}
-        {!inviteMode && !showModeFocus ? (
-          <ModeCardGrid entries={[{ key: "stores", onClick: () => setActiveTab("stores") }]} />
-        ) : null}
+        {/*
+          Tiendas ya NO ocupa una tarjeta entera aca.
+
+          Tenia su bloque porque estando adentro de la app no habia ningun camino a la tienda, y
+          eso habia que resolverlo. Pero una tarjeta grande para algo que se usa cada tanto le
+          come el lugar a lo que se usa siempre, y la tienda ahora tiene su boton fijo arriba,
+          al lado de las notificaciones: se llega en un toque desde cualquier pantalla, que es
+          mejor que bajando por el inicio.
+        */}
 
         {showTournamentFocus ? (
           <section className="mode-focus-panel mode-focus-panel--tournament">
@@ -5600,6 +5604,26 @@ export function ArenaExperience({
       ) : null}
       {ledBoardsVisible ? <ArenaAdBoards campaigns={visibleAdCampaigns} /> : null}
       <GameTopbar
+        /*
+          La tienda, fija arriba y a un toque desde cualquier pantalla.
+
+          Antes ocupaba una tarjeta entera en el inicio. Se llega igual de bien y el inicio recupera
+          ese lugar para lo que se usa siempre. Queda marcada cuando se esta adentro, porque al no
+          tener pestaña propia la barra de abajo sigue resaltando Inicio y sin esto parecia que la
+          app se habia perdido.
+        */
+        actions={(
+          <button
+            aria-current={active === "stores" ? "page" : undefined}
+            aria-label="Tiendas"
+            className="game-topbar__acceso"
+            onClick={() => setActiveTab("stores")}
+            title="Tiendas"
+            type="button"
+          >
+            <Store size={19} />
+          </button>
+        )}
         adminNotifications={data.user && hasAllowedAdminAccess(data.user.roles, data.user.email) ? (
           <AdminRealtimeNotifications adminId={data.user.id} initialNotifications={data.userNotifications} variant="topbar" />
         ) : null}

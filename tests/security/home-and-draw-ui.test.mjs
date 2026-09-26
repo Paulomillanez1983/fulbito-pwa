@@ -17,7 +17,10 @@ describe("inicio: la pantalla esta organizada en secciones", () => {
     // Era una pila de ocho bloques sin un solo titulo: habia que leerla entera para saber que
     // habia en cada lugar.
     assert.match(arena, /function HomeSection\(\{ children, hint, title \}/);
-    assert.match(arena, /<HomeSection hint=\{nextMatch \? "Lo que viene" : undefined\} title="Tu agenda">/);
+    // La agenda sigue teniendo su titulo, pero el BLOQUE entero aparece solo cuando hay partido:
+    // con el calendario vacio, un bloque que dice "todavia no" ocupaba el primer lugar y empujaba
+    // hacia abajo lo que si contesta.
+    assert.match(arena, /<HomeSection hint="Lo que viene" title="Tu agenda">/);
     assert.match(arena, /<HomeSection hint="Tus equipos, tus partidos y tus torneos" title="Lo tuyo">/);
     assert.match(arena, /title="¿Qué querés hacer\?">/);
     assert.match(css, /\.home-section__head h3 \{/);
