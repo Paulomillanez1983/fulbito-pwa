@@ -1,5 +1,9 @@
 import { getSupabaseEnv } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { computeStandings } from "@/lib/standings";
+import { FixtureBoard } from "@/components/torneo/fixture-board";
+import { StandingsTable } from "@/components/torneo/standings-table";
+import { TorneoLive } from "@/components/torneo/torneo-live";
 import type { ArenaMatch, ArenaPlayer, ArenaTeam, ArenaTournament, ArenaTournamentTeam, ArenaVenue, MatchEvent, PlayerSuspension, TournamentDocument, TournamentPost, TournamentSponsor } from "@/lib/types";
 
 type TournamentPageProps = {
@@ -47,60 +51,18 @@ const publicEventCopy: Record<MatchEvent["event_kind"], string> = {
   note: "Nota"
 };
 
+/**
+ * La tabla que ve el publico.
+ *
+ * Era la tercera copia del mismo calculo. Se mudo a `lib/standings.ts`, y con ella se gana algo que
+ * antes no estaba: desempate por enfrentamiento directo y por fair play antes de caer al nombre.
+ *
+ * Aca no puede quedar una version propia. Esta es la tabla que miran el organizador y las familias,
+ * y tiene que decir exactamente lo mismo que la que usa el sistema para decidir que equipo pasa de
+ * ronda. Si las dos se separan, la app miente en una de las dos pantallas.
+ */
 function buildStandings(teams: ArenaTeam[], matches: ArenaMatch[]) {
-  const table = new Map<string, ArenaTeam>();
-  teams.forEach((team) => {
-    table.set(team.id, {
-      ...team,
-      drawn: 0,
-      goalDiff: 0,
-      goalsAgainst: 0,
-      goalsFor: 0,
-      lost: 0,
-      played: 0,
-      points: 0,
-      won: 0
-    });
-  });
-
-  matches.forEach((match) => {
-    if (match.status !== "final" || match.home_score === null || match.away_score === null) return;
-    const home = match.home_team_id ? table.get(match.home_team_id) : null;
-    const away = match.away_team_id ? table.get(match.away_team_id) : null;
-    if (!home || !away) return;
-
-    home.played = (home.played ?? 0) + 1;
-    away.played = (away.played ?? 0) + 1;
-    home.goalsFor = (home.goalsFor ?? 0) + match.home_score;
-    home.goalsAgainst = (home.goalsAgainst ?? 0) + match.away_score;
-    away.goalsFor = (away.goalsFor ?? 0) + match.away_score;
-    away.goalsAgainst = (away.goalsAgainst ?? 0) + match.home_score;
-
-    if (match.home_score > match.away_score) {
-      home.won = (home.won ?? 0) + 1;
-      away.lost = (away.lost ?? 0) + 1;
-      home.points = (home.points ?? 0) + 3;
-    } else if (match.home_score < match.away_score) {
-      away.won = (away.won ?? 0) + 1;
-      home.lost = (home.lost ?? 0) + 1;
-      away.points = (away.points ?? 0) + 3;
-    } else {
-      home.drawn = (home.drawn ?? 0) + 1;
-      away.drawn = (away.drawn ?? 0) + 1;
-      home.points = (home.points ?? 0) + 1;
-      away.points = (away.points ?? 0) + 1;
-    }
-
-    home.goalDiff = (home.goalsFor ?? 0) - (home.goalsAgainst ?? 0);
-    away.goalDiff = (away.goalsFor ?? 0) - (away.goalsAgainst ?? 0);
-  });
-
-  return [...table.values()].sort((left, right) => {
-    return (right.points ?? 0) - (left.points ?? 0) ||
-      (right.goalDiff ?? 0) - (left.goalDiff ?? 0) ||
-      (right.goalsFor ?? 0) - (left.goalsFor ?? 0) ||
-      left.name.localeCompare(right.name);
-  });
+  return computeStandings({ teams, matches });
 }
 
 function buildScorers(events: MatchEvent[], players: ArenaPlayer[], teams: ArenaTeam[]) {
@@ -286,66 +248,24 @@ export default async function PublicTournamentPage({ params }: TournamentPagePro
         </section>
       ) : null}
 
-      <section className="public-tournament-grid">
-        <article className="public-tournament-section public-tournament-section--fixture">
-          <header>
-            <span>Fixture</span>
-            <h2>Partidos</h2>
-          </header>
-          <div className="public-match-list">
-            {matches.length ? matches.map((match) => {
-              const home = match.home_team_id ? teamById.get(match.home_team_id) : null;
-              const away = match.away_team_id ? teamById.get(match.away_team_id) : null;
-              const events = matchEvents
-                .filter((event) => event.match_id === match.id)
-                .sort((left, right) => (left.minute ?? 999) - (right.minute ?? 999) || new Date(left.created_at).getTime() - new Date(right.created_at).getTime());
-              return (
-                <div className="public-match-row" key={match.id}>
-                  <small>{match.round_name} / {match.group_code || match.phase}</small>
-                  <div>
-                    <strong>{home?.short_name || home?.name || "Local"}</strong>
-                    <b>{matchScore(match)}</b>
-                    <strong>{away?.short_name || away?.name || "Visitante"}</strong>
-                  </div>
-                  <span>{formatDateTime(match.scheduled_at)}{events.length ? ` / ${events.length} eventos` : ""}</span>
-                  {events.length ? (
-                    <div className="public-match-events">
-                      {events.slice(0, 6).map((event) => {
-                        const eventPlayer = event.player_id ? playerById.get(event.player_id) : null;
-                        const eventTeam = event.team_id ? teamById.get(event.team_id) : null;
-                        return (
-                          <span data-kind={event.event_kind} key={event.id}>
-                            <b>{event.minute !== null ? `${event.minute}'` : "--"}</b>
-                            <strong>{publicEventCopy[event.event_kind]}</strong>
-                            <small>{eventPlayer?.display_name || eventTeam?.short_name || "Acta"}</small>
-                          </span>
-                        );
-                      })}
-                      {events.length > 6 ? <em>+{events.length - 6}</em> : null}
-                    </div>
-                  ) : null}
-                </div>
-              );
-            }) : <p className="public-empty-line">El fixture todavia no fue publicado.</p>}
-          </div>
-        </article>
+      {/* La clase `tv-portal` no cambia el layout: suma los colores y define el contenedor del que
+          leen las container queries de adentro. La grilla la sigue poniendo globals.css. */}
+      <section className="public-tournament-grid tv-portal">
+        {/*
+          El fixture y la tabla pasaron a componentes propios. El markup viejo era una lista plana de
+          todos los partidos y una tabla hecha de `div`. Los datos son los mismos: lo que cambia es
+          como se agrupa, como se lee y como se mantiene solo.
+        */}
+        <FixtureBoard
+          equipos={teamById}
+          etiquetas={publicEventCopy}
+          eventos={matchEvents}
+          jugadores={playerById}
+          partidos={matches}
+          vivo={<TorneoLive torneoId={tournament.id} />}
+        />
 
-        <article className="public-tournament-section">
-          <header>
-            <span>Tabla</span>
-            <h2>Posiciones</h2>
-          </header>
-          <div className="public-table">
-            {standings.length ? standings.map((team, index) => (
-              <div className="public-table-row" key={team.id}>
-                <span>{index + 1}</span>
-                <strong>{team.name}</strong>
-                <small>{team.played ?? 0} PJ / DG {team.goalDiff ?? 0}</small>
-                <b>{team.points ?? 0}</b>
-              </div>
-            )) : <p className="public-empty-line">La tabla se completa cuando haya equipos y resultados.</p>}
-          </div>
-        </article>
+        <StandingsTable filas={standings} titulo={tournament.name} />
 
         <article className="public-tournament-section">
           <header>

@@ -1,4 +1,5 @@
 import type { ArenaMatch, ArenaTeam, ArenaTournament } from "@/lib/types";
+import { qualifiedFromGroup } from "@/lib/standings";
 
 export function nextPowerOfTwo(value: number) {
   return Math.pow(2, Math.ceil(Math.log2(Math.max(2, value))));
@@ -41,63 +42,16 @@ export function getKnockoutRoundLabels(bracketSize: number) {
   return labels;
 }
 
+/**
+ * Los clasificados de un grupo.
+ *
+ * El calculo se mudo a `lib/standings.ts`. Aca vivia una de las cuatro copias del mismo codigo, y
+ * estas cuatro copias alimentan cosas distintas: esta decide quien avanza en el portal, otra
+ * decide quien avanza de verdad en `advanceTournamentBracket`, otra dibuja la tabla publica y
+ * otra la del panel de administracion. Teniendo una sola implementacion no pueden divergir.
+ *
+ * Se mantiene el nombre y la firma para no tocar a quien ya la llama.
+ */
 export function getQualifiersFromGroup(groupTeams: ArenaTeam[], groupMatches: ArenaMatch[], slots = 2) {
-  if (!groupTeams.length) return [];
-  const table = new Map<string, ArenaTeam>();
-  groupTeams.forEach((team) => {
-    table.set(team.id, {
-      ...team,
-      points: 0,
-      played: 0,
-      won: 0,
-      drawn: 0,
-      lost: 0,
-      goalsFor: 0,
-      goalsAgainst: 0,
-      goalDiff: 0
-    });
-  });
-
-  groupMatches.forEach((match) => {
-    if (match.status !== "final" || match.home_score === null || match.away_score === null) return;
-    const home = match.home_team_id ? table.get(match.home_team_id) : null;
-    const away = match.away_team_id ? table.get(match.away_team_id) : null;
-    if (!home || !away) return;
-    home.played = (home.played ?? 0) + 1;
-    away.played = (away.played ?? 0) + 1;
-    home.goalsFor = (home.goalsFor ?? 0) + match.home_score;
-    home.goalsAgainst = (home.goalsAgainst ?? 0) + match.away_score;
-    away.goalsFor = (away.goalsFor ?? 0) + match.away_score;
-    away.goalsAgainst = (away.goalsAgainst ?? 0) + match.home_score;
-
-    if (match.home_score > match.away_score) {
-      home.won = (home.won ?? 0) + 1;
-      away.lost = (away.lost ?? 0) + 1;
-      home.points = (home.points ?? 0) + 3;
-    } else if (match.home_score < match.away_score) {
-      away.won = (away.won ?? 0) + 1;
-      home.lost = (home.lost ?? 0) + 1;
-      away.points = (away.points ?? 0) + 3;
-    } else {
-      home.drawn = (home.drawn ?? 0) + 1;
-      away.drawn = (away.drawn ?? 0) + 1;
-      home.points = (home.points ?? 0) + 1;
-      away.points = (away.points ?? 0) + 1;
-    }
-
-    home.goalDiff = (home.goalsFor ?? 0) - (home.goalsAgainst ?? 0);
-    away.goalDiff = (away.goalsFor ?? 0) - (away.goalsAgainst ?? 0);
-  });
-
-  const allGroupMatchesFinal = groupMatches.length > 0 && groupMatches.every((match) => match.status === "final");
-  if (!allGroupMatchesFinal) return [];
-
-  return [...table.values()]
-    .sort((a, b) =>
-      (b.points ?? 0) - (a.points ?? 0) ||
-      (b.goalDiff ?? 0) - (a.goalDiff ?? 0) ||
-      (b.goalsFor ?? 0) - (a.goalsFor ?? 0) ||
-      a.name.localeCompare(b.name)
-    )
-    .slice(0, slots);
+  return qualifiedFromGroup(groupTeams, groupMatches, slots);
 }

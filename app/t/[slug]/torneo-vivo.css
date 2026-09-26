@@ -1,0 +1,575 @@
+/*
+ * TORNEO EN VIVO — la capa de estilos del portal del torneo
+ *
+ * POR QUE UN ARCHIVO PROPIO Y NO globals.css
+ *
+ * Todo el CSS del proyecto vive en `globals.css`, que tiene 44.376 lineas. Agregar ahi es la unica
+ * forma de que el proximo cambio de torneos no se pueda encontrar. Esta hoja es del portal del
+ * torneo y nada mas: se importa desde `app/t/[slug]/layout.tsx` y se puede leer entera de una vez.
+ *
+ * Usa clases con prefijo `tv-` por una razon concreta: NO negocia con globals.css. En CSS, una
+ * regla sin capa le gana a cualquier `@layer`, asi que envolver esto en una capa seria ponerse por
+ * debajo de las 44.000 lineas de arriba. En cambio, con nombres nuevos no hay regla vieja que
+ * pisar: no se rompe nada aunque globals.css cambie, y globals.css no rompe esto.
+ *
+ * QUE ES MODERNO ACA, Y POR QUE CADA COSA
+ *
+ *  - container queries: las tarjetas se acomodan segun el ancho de SU columna, no el de la
+ *    pantalla. En el portal el ancho depende de si el usuario mira en el telefono o en la compu, y
+ *    el fixture vive en una grilla: mirar el viewport seria mirar el dato equivocado.
+ *  - Tabla NATIVA, no una grilla: la tabla de posiciones es un <table> de verdad y conserva su
+ *    `display` de tabla. Es una decision en contra de lo que pedia el resto: con `display: grid`
+ *    las columnas se alinean mas facil, pero en Chrome y Safari cambiarle el display a un <table>
+ *    le borra el rol de tabla, y un lector de pantalla deja de anunciar "columna Puntos" antes de
+ *    cada numero. Alinear columnas es estetica; que la tabla se pueda leer, no.
+ *  - :has(): pinta la ronda que tiene un partido en juego, y marca las filas que clasifican, sin
+ *    que el componente tenga que calcular una clase en el servidor.
+ *  - animaciones por scroll (`animation-timeline: view()`): las tarjetas aparecen a medida que
+ *    entran en pantalla, sin JavaScript y sin IntersectionObserver.
+ *  - @starting-style: el punto de "en vivo" puede animarse al aparecer. Antes no se animaba nada
+ *    que se montara despues, porque no habia forma de describir el estado inicial.
+ *  - OKLCH: los colores se mezclan parejo. Con HSL, dos colores con la misma "luminosidad"
+ *    declarada se ven distinto, y en una tabla con filas alternadas eso se nota.
+ *  - text-wrap: balance/pretty, scroll-snap, aspect-ratio y clamp().
+ *  - view transitions: la navegacion entre paginas del portal se anima sola en los navegadores que
+ *    la soportan, y en los que no, no cambia nada.
+ *
+ * TODO lo que se anima respeta `prefers-reduced-motion`. No es un detalle de cortesia: hay gente
+ * que se marea con el movimiento, y una tabla que se desliza sola es de las cosas que peor caen.
+ */
+
+.tv-portal {
+  /* Los colores, en OKLCH. */
+  --tv-superficie: oklch(0.21 0.02 262);
+  --tv-superficie-alta: oklch(0.26 0.03 262);
+  --tv-borde: oklch(0.34 0.02 262);
+  --tv-borde-suave: oklch(0.29 0.02 262);
+  --tv-texto: oklch(0.97 0.01 262);
+  --tv-texto-tenue: oklch(0.76 0.02 262);
+  --tv-oro: oklch(0.84 0.14 85);
+  --tv-vivo: oklch(0.79 0.18 148);
+  --tv-clasifica: oklch(0.74 0.13 250);
+  --tv-alerta: oklch(0.78 0.14 55);
+
+  --tv-radio: 16px;
+  --tv-radio-chico: 11px;
+  --tv-sombra: 0 1px 2px oklch(0 0 0 / 0.4), 0 8px 24px oklch(0 0 0 / 0.22);
+
+  /*
+    El contenedor: de aca leen las container queries de adentro.
+
+    No se toca el `display` ni el `gap`. Esta clase se SUMA a la grilla que ya arma globals.css para
+    la seccion del portal, asi que las tarjetas caen en las mismas columnas que antes y lo unico que
+    cambia es como se ve cada una por dentro. Si esta hoja se hiciera cargo del layout, cambiaria
+    donde cae cada bloque del portal, que es justo lo que no queremos tocar.
+  */
+  container: torneo / inline-size;
+  color: var(--tv-texto);
+}
+
+/* Navegacion animada entre paginas, cuando el navegador la soporta. */
+@view-transition {
+  navigation: auto;
+}
+
+/* ==========================================================================
+   ENCABEZADOS DE SECCION
+   ========================================================================== */
+
+.tv-seccion {
+  display: grid;
+  gap: 14px;
+  padding: clamp(14px, 2.2cqi, 22px);
+  border: 1px solid var(--tv-borde-suave);
+  border-radius: var(--tv-radio);
+  background: var(--tv-superficie);
+  box-shadow: var(--tv-sombra);
+}
+
+.tv-seccion > header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tv-seccion > header h2 {
+  margin: 0;
+  font-size: clamp(1.05rem, 2.6cqi, 1.4rem);
+  letter-spacing: -0.01em;
+  /* El titulo no deja una palabra sola en la ultima linea. */
+  text-wrap: balance;
+}
+
+.tv-kicker {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tv-oro);
+}
+
+.tv-nota {
+  margin: 0;
+  color: var(--tv-texto-tenue);
+  font-size: 0.86rem;
+  text-wrap: pretty;
+}
+
+/* ==========================================================================
+   FIXTURE: TIRA DE FECHAS Y TARJETAS DE PARTIDO
+   ========================================================================== */
+
+.tv-fechas-tira {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scroll-snap-type: x proximity;
+  /* La barra de scroll no tiene que competir con el contenido. */
+  scrollbar-width: thin;
+}
+
+.tv-fechas-tira a {
+  scroll-snap-align: start;
+  flex: 0 0 auto;
+  padding: 7px 13px;
+  border: 1px solid var(--tv-borde);
+  border-radius: 999px;
+  background: var(--tv-superficie-alta);
+  color: var(--tv-texto);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+.tv-fechas-tira a:hover,
+.tv-fechas-tira a:focus-visible {
+  border-color: var(--tv-oro);
+  transform: translateY(-1px);
+}
+
+/* Con :has(), la fecha que tiene un partido jugandose se pinta sola. El componente no tiene que
+   calcular ni pasar ninguna clase: lo dice el propio contenido. */
+.tv-fechas-tira a:has(.tv-vivo-punto) {
+  border-color: var(--tv-vivo);
+  color: var(--tv-vivo);
+}
+
+.tv-ronda {
+  display: grid;
+  gap: 10px;
+}
+
+.tv-ronda-titulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--tv-texto-tenue);
+}
+
+.tv-ronda-titulo::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--tv-borde-suave);
+}
+
+.tv-partidos {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  /* Dos columnas cuando la seccion es ancha, una cuando no. Lo decide la SECCION, no la pantalla. */
+  grid-template-columns: 1fr;
+}
+
+@container torneo (min-width: 620px) {
+  .tv-partidos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.tv-partido {
+  display: grid;
+  /* El marcador siempre en el medio, y los equipos con el mismo ancho: subgrid no hace falta aca,
+     pero si `minmax(0, 1fr)` para que un nombre largo no estire la tarjeta. */
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--tv-borde-suave);
+  border-radius: var(--tv-radio-chico);
+  background: var(--tv-superficie-alta);
+  transition: border-color 200ms ease, background-color 200ms ease;
+
+  /* Aparece al entrar en pantalla, sin JavaScript. */
+  animation: tv-entrar linear both;
+  animation-timeline: view();
+  animation-range: entry 0% entry 42%;
+}
+
+@keyframes tv-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.tv-partido:hover {
+  border-color: var(--tv-borde);
+}
+
+.tv-partido[data-estado="final"] {
+  border-color: color-mix(in oklch, var(--tv-borde) 70%, var(--tv-clasifica));
+}
+
+.tv-partido[data-estado="en-juego"] {
+  border-color: var(--tv-vivo);
+  background: color-mix(in oklch, var(--tv-superficie-alta) 88%, var(--tv-vivo));
+}
+
+.tv-equipo {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tv-equipo strong {
+  font-size: 0.95rem;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tv-equipo small {
+  color: var(--tv-texto-tenue);
+  font-size: 0.72rem;
+}
+
+.tv-equipo--visita {
+  text-align: right;
+}
+
+.tv-marcador {
+  display: grid;
+  place-items: center;
+  min-width: 62px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: oklch(0.18 0.02 262);
+  font-variant-numeric: tabular-nums;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.tv-partido[data-estado="en-juego"] .tv-marcador {
+  color: var(--tv-vivo);
+}
+
+/* El punto de "en vivo". Se anima al aparecer gracias a @starting-style: antes no habia forma de
+   describir el estado inicial de algo que se monta despues. */
+.tv-vivo-punto {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tv-vivo);
+  opacity: 1;
+  transition: opacity 320ms ease, scale 320ms ease;
+  transition-behavior: allow-discrete;
+
+  @starting-style {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+.tv-partido[data-estado="en-juego"] .tv-vivo-punto {
+  animation: tv-latido 1.6s ease-in-out infinite;
+}
+
+@keyframes tv-latido {
+  0%, 100% { box-shadow: 0 0 0 0 oklch(0.79 0.18 148 / 0.5); }
+  50% { box-shadow: 0 0 0 6px oklch(0.79 0.18 148 / 0); }
+}
+
+.tv-eventos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  grid-column: 1 / -1;
+  list-style: none;
+  padding: 0;
+}
+
+.tv-eventos li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1px solid var(--tv-borde-suave);
+  border-radius: 999px;
+  background: oklch(0.19 0.02 262);
+  font-size: 0.72rem;
+  color: var(--tv-texto-tenue);
+}
+
+.tv-eventos li b {
+  color: var(--tv-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Los goles y las rojas se distinguen por color, no solo por el texto. */
+.tv-eventos li[data-kind="goal"] { border-color: color-mix(in oklch, var(--tv-borde-suave) 60%, var(--tv-vivo)); }
+.tv-eventos li[data-kind="red_card"] { border-color: color-mix(in oklch, var(--tv-borde-suave) 55%, oklch(0.6 0.2 25)); }
+.tv-eventos li[data-kind="yellow_card"] { border-color: color-mix(in oklch, var(--tv-borde-suave) 55%, var(--tv-oro)); }
+
+/* ==========================================================================
+   TABLA DE POSICIONES
+   ========================================================================== */
+
+/*
+  La tabla es un <table> de verdad. Antes eran `div` con `span` adentro, que para un lector de
+  pantalla es una sopa de texto sin relacion: no hay forma de saber que "12" es la columna de
+  puntos. Con <table> y `scope="col"`, el lector anuncia cada celda con su encabezado.
+*/
+/*
+  Sin `display: grid`: el <table> conserva su display nativo para no perder el rol de tabla.
+  El ancho de las columnas numericas se fija aca, y la de equipo se queda con lo que sobra.
+*/
+.tv-tabla {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 4px;
+  table-layout: auto;
+}
+
+.tv-tabla col.tv-col-equipo {
+  width: 100%;
+}
+
+.tv-tabla col.tv-col-dato {
+  width: 46px;
+}
+
+.tv-tabla col.tv-col-forma {
+  width: 74px;
+}
+
+.tv-tabla caption {
+  text-align: left;
+  color: var(--tv-texto-tenue);
+  font-size: 0.8rem;
+  padding-bottom: 8px;
+}
+
+.tv-tabla thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px 6px;
+  background: var(--tv-superficie);
+  color: var(--tv-texto-tenue);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tv-tabla thead th:nth-child(2) {
+  text-align: left;
+}
+
+.tv-tabla tbody tr {
+  border-radius: var(--tv-radio-chico);
+  background: var(--tv-superficie-alta);
+  transition: background-color 200ms ease;
+}
+
+.tv-tabla tbody tr:hover {
+  background: color-mix(in oklch, var(--tv-superficie-alta) 88%, var(--tv-oro));
+}
+
+.tv-tabla tbody td {
+  padding: 10px 6px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.88rem;
+  border-top: 1px solid var(--tv-borde-suave);
+}
+
+.tv-tabla tbody td:first-child {
+  padding-left: 10px;
+  color: var(--tv-texto-tenue);
+  font-weight: 700;
+}
+
+.tv-tabla tbody td:nth-child(2) {
+  text-align: left;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.tv-tabla tbody tr:last-child td {
+  padding-right: 10px;
+}
+
+.tv-puntos {
+  font-weight: 800;
+  color: var(--tv-oro);
+}
+
+/* La fila que clasifica se marca con `data-clasifica`, y el borde izquierdo lo pinta CSS. */
+.tv-tabla tbody tr[data-clasifica="si"] td:first-child {
+  box-shadow: inset 3px 0 0 var(--tv-clasifica);
+}
+
+/* Racha: las ultimas cinco. Cada punto es un resultado, con su color. */
+.tv-forma {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.tv-forma i {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--tv-texto-tenue);
+}
+
+.tv-forma i[data-r="W"] { background: var(--tv-vivo); }
+.tv-forma i[data-r="D"] { background: var(--tv-oro); }
+.tv-forma i[data-r="L"] { background: oklch(0.58 0.18 25); }
+
+/*
+  El empate que la tabla no pudo resolver. Aparece SOLO cuando todos los criterios dieron igual, y
+  es informacion, no un adorno: quiere decir que la posicion la tiene que definir el organizador.
+*/
+.tv-aviso-empate {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in oklch, var(--tv-borde) 55%, var(--tv-alerta));
+  border-radius: var(--tv-radio-chico);
+  background: color-mix(in oklch, var(--tv-superficie-alta) 90%, var(--tv-alerta));
+  color: var(--tv-texto);
+  font-size: 0.82rem;
+  text-wrap: pretty;
+}
+
+.tv-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--tv-texto-tenue);
+  font-size: 0.74rem;
+}
+
+.tv-leyenda span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tv-leyenda i {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+/* ==========================================================================
+   ACCESIBILIDAD
+   ========================================================================== */
+
+.tv-solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.tv-portal :is(a, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--tv-oro);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ==========================================================================
+   MOVIMIENTO REDUCIDO
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-partido {
+    animation: none;
+  }
+
+  .tv-vivo-punto {
+    animation: none;
+  }
+
+  .tv-portal *,
+  .tv-portal *::before,
+  .tv-portal *::after {
+    transition-duration: 0.01ms !important;
+  }
+
+  @view-transition {
+    navigation: none;
+  }
+}
+
+/* ==========================================================================
+   IMPRESION: la planilla del torneo se imprime para colgarla en el club
+   ========================================================================== */
+
+@media print {
+  .tv-portal {
+    --tv-superficie: white;
+    --tv-superficie-alta: white;
+    --tv-texto: black;
+    --tv-texto-tenue: #333;
+    --tv-oro: black;
+    --tv-borde: #999;
+    --tv-borde-suave: #ccc;
+    box-shadow: none;
+  }
+
+  .tv-seccion {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .tv-partido {
+    animation: none;
+  }
+
+  .tv-fechas-tira {
+    display: none;
+  }
+}

@@ -1,5 +1,6 @@
 import type { ArenaMatch, ArenaTeam, ArenaTournament, FieldMode } from "@/lib/types";
 import { getKnockoutRoundLabels, getQualifiedTeamCount } from "@/lib/tournament-structure";
+import { qualifiedFromGroup } from "@/lib/standings";
 
 type FixtureTeam = Pick<ArenaTeam, "id" | "name" | "short_name"> & {
   group_code?: string | null;
@@ -285,42 +286,17 @@ export async function advanceTournamentBracket({ supabase, tournamentId }: { sup
       const groupTeamIds = tournamentTeams.filter((team) => team.group_code === code).map((team) => team.team_id);
       const groupTeams = groupTeamIds.map((teamId) => teamsById.get(teamId)).filter((team): team is ArenaTeam => Boolean(team));
       const groupMatches = matches.filter((match) => match.phase === "groups" && match.group_code === code);
-      if (!groupMatches.length || groupMatches.some((match) => match.status !== "final")) return;
-      const table = new Map<string, ArenaTeam>();
-      groupTeams.forEach((team) => table.set(team.id, { ...team, points: 0, played: 0, won: 0, drawn: 0, lost: 0, goalsFor: 0, goalsAgainst: 0, goalDiff: 0 }));
-      groupMatches.forEach((match) => {
-        const home = match.home_team_id ? table.get(match.home_team_id) : null;
-        const away = match.away_team_id ? table.get(match.away_team_id) : null;
-        if (!home || !away || match.home_score === null || match.away_score === null) return;
-        home.played = (home.played ?? 0) + 1;
-        away.played = (away.played ?? 0) + 1;
-        home.goalsFor = (home.goalsFor ?? 0) + match.home_score;
-        home.goalsAgainst = (home.goalsAgainst ?? 0) + match.away_score;
-        away.goalsFor = (away.goalsFor ?? 0) + match.away_score;
-        away.goalsAgainst = (away.goalsAgainst ?? 0) + match.home_score;
-        if (match.home_score > match.away_score) {
-          home.won = (home.won ?? 0) + 1;
-          away.lost = (away.lost ?? 0) + 1;
-          home.points = (home.points ?? 0) + 3;
-        } else if (match.home_score < match.away_score) {
-          away.won = (away.won ?? 0) + 1;
-          home.lost = (home.lost ?? 0) + 1;
-          away.points = (away.points ?? 0) + 3;
-        } else {
-          home.drawn = (home.drawn ?? 0) + 1;
-          away.drawn = (away.drawn ?? 0) + 1;
-          home.points = (home.points ?? 0) + 1;
-          away.points = (away.points ?? 0) + 1;
-        }
-        home.goalDiff = (home.goalsFor ?? 0) - (home.goalsAgainst ?? 0);
-        away.goalDiff = (away.goalsFor ?? 0) - (away.goalsAgainst ?? 0);
-      });
-      qualifiers.push(...[...table.values()].sort((a, b) =>
-        (b.points ?? 0) - (a.points ?? 0) ||
-        (b.goalDiff ?? 0) - (a.goalDiff ?? 0) ||
-        (b.goalsFor ?? 0) - (a.goalsFor ?? 0) ||
-        a.name.localeCompare(b.name)
-      ).slice(0, 2));
+
+      /*
+        Aca vivia la segunda copia del calculo de la tabla, y es la mas delicada de las cuatro:
+        este `advanceTournamentBracket` no MUESTRA posiciones, las USA para decidir que equipo pasa
+        de ronda. Si su copia y la del portal se separaban, el organizador veia una tabla y el
+        sistema clasificaba por otra.
+
+        Ahora sale del motor unico. `qualifiedFromGroup` ya devuelve vacio si el grupo no termino,
+        asi que no hace falta el chequeo previo que habia aca.
+      */
+      qualifiers.push(...qualifiedFromGroup(groupTeams, groupMatches, 2));
     });
 
     const bracketSize = getQualifiedTeamCount(tournament, tournamentTeams.length);
