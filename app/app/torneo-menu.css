@@ -336,6 +336,22 @@
 
 .tm-tabla {
   width: 100%;
+
+  /*
+    `globals.css` tiene una regla generica `table { width: 100%; min-width: 760px }`, que existe
+    para las tablas anchas del panel de administracion: ahi conviene que la tabla no se aplaste y
+    que el usuario deslice.
+
+    Esta tabla es lo contrario. Ya esconde sus columnas secundarias por ancho en el telefono, asi
+    que si ademas hereda los 760px minimos, termina midiendo 760px en una pantalla de 360: se ve
+    el puesto y el equipo, y PUNTOS -lo unico que la mayoria mira- queda afuera hasta deslizar.
+    Medido: 760px de ancho contra 334px disponibles.
+
+    El `min-width: 0` es lo que neutraliza esa regla generica. Una clase le gana a un selector de
+    etiqueta, asi que alcanza con declararlo aca y no hay que tocar `globals.css` ni las tablas
+    del panel.
+  */
+  min-width: 0;
   border-collapse: separate;
   border-spacing: 0 4px;
   font-size: 0.84rem;

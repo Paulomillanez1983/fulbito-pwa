@@ -62,6 +62,24 @@ describe("la vista unica de torneos", () => {
     assert.match(css, /\.tm-puntos/);
   });
 
+  it("la tabla no hereda el ancho minimo de las tablas del panel", () => {
+    /*
+      `globals.css` tiene una regla generica `table { width: 100%; min-width: 760px }`, que existe
+      para las tablas anchas del panel de administracion.
+
+      Sin neutralizarla, la tabla de posiciones mide 760px adentro de un telefono de 360: se ve el
+      puesto y el equipo, y PUNTOS queda fuera de la pantalla hasta deslizar de costado. Medido con
+      las dos hojas reales: 760px de contenido contra 334px visibles; con `min-width: 0`, 334px
+      contra 334px en todos los anchos de telefono.
+
+      Es justo el tipo de choque que no se ve leyendo el componente: las dos reglas son correctas
+      por separado.
+    */
+    assert.match(read("app/globals.css"), /table\s*\{[^}]*min-width:\s*760px/);
+    const bloque = css.slice(css.indexOf(".tm-tabla {"), css.indexOf(".tm-tabla {") + 1600);
+    assert.notEqual(bloque.indexOf("min-width: 0"), -1, "la tabla de posiciones no neutraliza el min-width global");
+  });
+
   it("la vista de torneos no usa formularios", () => {
     // Fue un pedido explicito: mejorar la parte de torneos sin caer en formularios.
     assert.doesNotMatch(board, /<form[\s>]/);
