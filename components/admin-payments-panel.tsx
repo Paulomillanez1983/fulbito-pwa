@@ -6,6 +6,7 @@ import { Ban, CheckCircle2, Clock3, ExternalLink, Flag, GraduationCap, HandCoins
 import { AdminDailyBoard } from "@/components/admin-daily-board";
 import { Campo } from "@/components/admin-field";
 import { AdminManualGrant } from "@/components/admin-manual-grant";
+import { AdminReviews } from "@/components/admin-reviews";
 import { AdminRealtimeNotifications } from "@/components/admin-realtime-notifications";
 import { AdminListControls, matchesAdminQuery, useAdminPager } from "@/components/admin-list-controls";
 import { FrameHiddenInputs, ImageFrameTuner, defaultImageFrame, framePreviewStyle } from "@/components/image-frame-controls";
@@ -17,6 +18,7 @@ import { storedImageFrameCssVars, storedImageFrameShape } from "@/lib/image-fram
 import { optimizeImageForUpload, readImageFrameOptions, type ImageFrameOptions } from "@/lib/image-optimizer";
 import { formatPaymentMoney, mergePaymentPlans, paymentStatusMeta } from "@/lib/payments";
 import { getLiveEventProvider, getLiveEventWatchUrl, streamProviderCta, streamProviderLabel } from "@/lib/streaming";
+import type { ResenaDePanel } from "@/lib/reviews";
 import { subscribeToSupportChanges } from "@/lib/support/live";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import type { AccountEntitlement, AdCampaign, AdCampaignEvent, AdCampaignScope, AdCampaignStatus, AppRole, ArenaMatch, BillingPlanSetting, FriendlyMatch, FriendlyMatchStreamSafety, LegalAcceptance, LiveStreamChannel, LiveStreamEvent, LiveStreamPermission, LiveStreamLifecycleStatus, MatchResultSubmission, PaymentMessage, PaymentRequest, PaymentRequestStatus, StreamConsentRequest, StreamSafetyReviewStatus, SupportMessage, SupportTicket, SupportTicketStatus, UserBlock, UserNotification } from "@/lib/types";
@@ -2017,6 +2019,7 @@ export function AdminPaymentsPanel({
   adCampaignEvents,
   requests: initialRequests,
   messages: initialMessages,
+  appReviews,
   supportMessages: initialSupportMessages,
   supportTickets: initialSupportTickets,
   legalAcceptances,
@@ -2045,6 +2048,8 @@ export function AdminPaymentsPanel({
   messages: PaymentMessage[];
   supportMessages: SupportMessage[];
   supportTickets: SupportTicket[];
+  /** Todas las opiniones de la app, incluidas las ocultas: sin ellas no se puede desocultar. */
+  appReviews: ResenaDePanel[];
   legalAcceptances: LegalAcceptance[];
   userNotifications: UserNotification[];
   profiles: AdminProfile[];
@@ -2399,6 +2404,10 @@ export function AdminPaymentsPanel({
         initialTickets={initialSupportTickets}
         profiles={profiles}
       />
+
+      {/* Va justo despues del soporte: son las dos bandejas de "alguien dijo algo y hay que
+          contestarle o decidir que hacer". */}
+      <AdminReviews adminId={adminId} reviews={appReviews} />
 
       <AdminLegalAuditPanel
         acceptances={legalAcceptances}

@@ -719,3 +719,174 @@
     grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   }
 }
+
+/*
+ * LA MODERACION DE OPINIONES EN EL PANEL
+ *
+ * Tiene sus PROPIAS clases y no reusa las de la pagina publica: esas viven en
+ * pp/opiniones/opiniones.css, que solo se carga en esa ruta. Reusarlas aca daria una lista sin
+ * estilo en el panel. La densidad tambien es distinta: en el panel entran mas por pantalla.
+ *
+ * El estado oculto se marca con el borde y el fondo apagados y no con un color de alarma: no es un
+ * error, es una resena que se dejo de mostrar y que sigue ahi.
+ */
+
+.admin-review-list {
+  display: grid;
+  gap: 10px;
+}
+
+.admin-review-list > article {
+  display: grid;
+  gap: 9px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 15px;
+  padding: 13px;
+  background: rgba(5,10,18,.6);
+}
+
+.admin-review-list > article.is-hidden {
+  border-style: dashed;
+  border-color: rgba(255,255,255,.2);
+  opacity: .72;
+}
+
+.admin-review-list > article > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-review-list > article > header > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-review-list > article > header small {
+  color: var(--muted);
+  font-size: .76rem;
+}
+
+.admin-review-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.admin-review-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: max-content;
+  min-height: var(--toque);
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 11px;
+  padding: 0 14px;
+  background: rgba(2,6,12,.6);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  font-size: .86rem;
+  cursor: pointer;
+}
+
+.admin-review-toggle:disabled {
+  opacity: .5;
+  cursor: progress;
+}
+
+.admin-review-reply {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 999px;
+  padding: 4px 4px 4px 14px;
+  background: rgba(2,6,12,.6);
+}
+
+.admin-review-reply input {
+  min-height: var(--toque);
+  border: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: .9rem;
+}
+
+.admin-review-reply input:focus {
+  outline: none;
+}
+
+.admin-review-reply button {
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ffe786, #f1c75b);
+  color: #241a06;
+  cursor: pointer;
+}
+
+.admin-review-reply button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.admin-review-avatar {
+  display: grid;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(241,199,91,.3), rgba(241,199,91,.12));
+  color: #ffe39a;
+  font-weight: 1000;
+}
+
+.admin-review-stars {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+  color: #f1c75b;
+}
+
+.admin-review-text {
+  margin: 0;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.admin-review-shown {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 9px;
+  border-left: 2px solid rgba(52,201,255,.5);
+  border-radius: 0 12px 12px 0;
+  padding: 9px 11px;
+  background: rgba(52,201,255,.08);
+}
+
+.admin-review-shown svg {
+  color: #9df6ff;
+}
+
+.admin-review-shown strong {
+  display: block;
+  color: #cdf4ff;
+  font-size: .72rem;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+
+.admin-review-shown p {
+  margin: 3px 0 0;
+  font-size: .87rem;
+  line-height: 1.5;
+}
