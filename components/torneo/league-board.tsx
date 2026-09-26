@@ -484,10 +484,18 @@ export function LeagueBoard<TFecha extends FechaResumen>({
           <h2>Sin tabla todavia</h2>
           <p>La clasificacion aparece cuando haya equipos reales en tu torneo.</p>
         </section>
-      ) : mostrarClasificacion ? (
-        <>
-          {torneoEsLiga ? <PodioCompacto equipos={ranking} onAbrirEquipo={onAbrirEquipo} /> : null}
-          <TablaPosiciones
+       ) : mostrarClasificacion ? (
+         <>
+           {/*
+             El podio va SIEMPRE que se vea una clasificacion, no solo en los torneos de liga.
+
+             Esta rama es exactamente `torneoEsLiga || vista === "classification"`, que era la
+             condicion original de `StandingCompact` en `arena-experience.tsx`. Al mudar la vista se
+             habia dejado el podio solo para las ligas, asi que en una copa por grupos -cuando el
+             usuario elige "Clasificacion"- la tabla aparecia sin el resumen de arriba que ya tenia.
+           */}
+           <PodioCompacto equipos={ranking} onAbrirEquipo={onAbrirEquipo} />
+           <TablaPosiciones
             clasifican={torneoEsLiga ? clasifican : 0}
             equipos={ranking}
             mensajeCompartir={mensajeCompartir}
