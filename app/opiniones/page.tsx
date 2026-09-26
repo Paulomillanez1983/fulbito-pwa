@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, MessageSquareQuote, Star } from "lucide-react";
+import { ArrowLeft, MessageSquareQuote, Share2, Star, Trophy } from "lucide-react";
 
-import { ReviewForm } from "@/components/review-form";
+import { ReviewStars } from "@/components/review-stars";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
-  fechaDeResena,
+  haceCuanto,
+  inicialDeAutor,
   puntajeEnLetras,
   resenasVisibles,
   resumenDeCalificacion,
@@ -19,36 +20,57 @@ import type { Resena } from "@/lib/reviews";
  *
  * QUE ES ESTA PANTALLA
  *
- * Lo mismo que la pestaña de resenas de Play Store o las resenas de un lugar en Google Maps: el
+ * Lo mismo que la pestana de resenas de Play Store o las resenas de un lugar en Google Maps: el
  * promedio, cuantas opiniones hay y quien dijo que. **Publica de verdad**: se lee sin cuenta y se
- * deja indexar, porque el punto es que alguien que todavia no nos conoce pueda verla.
+ * deja indexar, porque el punto es que la vea alguien que todavia no nos conoce.
  *
- * POR QUE ACÁ Y NO DENTRO DE LA APP
+ * NO ES UN LISTADO, ES UNA PANTALLA QUE CONVIERTE
  *
- * Dentro de la app la opinion solo la ve quien ya la usa, que es el que ya esta convencido. Y una
- * pagina dentro de un panel con sesion no se puede enlazar ni indexar. Por eso la lectura vive
- * acá -una pantalla publica- y la escritura vive en la app, donde la persona ya tiene sesion.
+ * Quien llega aca viene de un link compartido por WhatsApp o de un buscador. En unos segundos
+ * decide si sigue leyendo. Por eso el orden es: primero la prueba social con forma de dato -el
+ * promedio grande, cuantas opiniones hay, como se reparten-, despues la accion de un toque, despues
+ * las voces, y **al final la conversion**: quien leyo todas las opiniones y todavia no es usuario es
+ * el mejor candidato que hay y hay que decirle que hacer.
  *
- * QUE SE MUESTRA Y QUE NO
+ * POR QUE EL ORDEN CAMBIA CUANDO NO HAY OPINIONES
  *
- * Solo las visibles. Se pide `hidden_at is null` a la base **y** se vuelve a filtrar en memoria:
- * una persona con cuenta recibe tambien su propia resena oculta -para que sepa por que no
- * aparece-, y esa no tiene que terminar dibujada en una pagina publica.
+ * Con cero opiniones no hay prueba social que mostrar, y una tarjeta vacia arriba de todo deja una
+ * pagina que parece abandonada. En ese caso la invitacion a calificar pasa a ser lo primero: la
+ * unica prueba social posible es la que la persona va a dejar si le damos el lugar.
  *
- * El promedio se calcula, no se guarda (ver `lib/reviews.ts`). Si no hay opiniones se dice que no
- * hay, en vez de mostrar un cero: no es lo mismo "sin opiniones" que "malisimo".
+ * QUE NO SE MUESTRA
+ *
+ * Las ocultas. Se pide `hidden_at is null` **y** se vuelve a filtrar en memoria: quien tiene cuenta
+ * recibe tambien su propia resena oculta -para poder ver por que no aparece-, y esa no tiene que
+ * terminar dibujada en una pagina publica.
+ *
+ * Y no hay datos estructurados de estrellas para Google: la politica de datos estructurados no
+ * permite que un sitio publique su propio `AggregateRating` para mostrarlo en los resultados. La
+ * pagina se indexa igual, pero las estrellas en el buscador no se prometen.
  */
 
 export const metadata: Metadata = {
   title: "Opiniones de Fulbito | Lo que dicen los que juegan",
   description:
-    "Puntajes y opiniones de Fulbito Arena, la app para organizar torneos, clubes y canchas de futbol amateur. Publicas y sin filtros de conveniencia.",
-  robots: { index: true, follow: true }
+    "Puntajes y opiniones de Fulbito, la app para organizar torneos, clubes y canchas de futbol amateur. Publicas, sin filtros de conveniencia.",
+  robots: { index: true, follow: true },
+  // Para que el link se vea como una tarjeta cuando lo comparten por WhatsApp, que es por donde
+  // viaja esto. Un link pelado se pierde entre los mensajes.
+  openGraph: {
+    title: "Lo que dicen los que juegan a Fulbito",
+    description: "Puntajes y opiniones de quien organiza torneos, clubes y canchas con Fulbito.",
+    type: "website",
+    url: "https://fulbitoarena.com.ar/opiniones"
+  },
+  twitter: { card: "summary_large_image" }
 };
 
-// La lista cambia cuando alguien opina o cuando el equipo modera: una ventana corta alcanza y
-// evita que la pagina publica sea siempre una lectura a la base.
-export const revalidate = 60;
+// Siempre fresco: la opinion que alguien acaba de publicar tiene que aparecer en la lista sin
+// esperar a que venza una ventana de cache. Es una consulta chica y la pagina lo vale.
+export const dynamic = "force-dynamic";
+
+const textoParaCompartir =
+  "Mira las opiniones de Fulbito, la app para organizar torneos de futbol amateur:";
 
 export default async function OpinionesPage() {
   const supabase = await createSupabaseServerClient();
@@ -64,72 +86,113 @@ export default async function OpinionesPage() {
   const resenas = resenasVisibles((data ?? []) as Resena[]);
   const resumen = resumenDeCalificacion(resenas);
   const maximo = Math.max(1, ...resumen.porPuntaje.map((fila) => fila.cantidad));
+  const hay = resumen.cantidad > 0;
+  const compartir = `https://wa.me/?text=${encodeURIComponent(`${textoParaCompartir} https://fulbitoarena.com.ar/opiniones`)}`;
 
   return (
     <main className="opiniones">
-      <header className="opiniones__cabecera">
+      <div className="opiniones__barra">
         <Link href="/" className="opiniones__volver">
           <ArrowLeft size={16} />
           Volver
         </Link>
+        <a className="opiniones__compartir" href={compartir} rel="noopener noreferrer" target="_blank">
+          <Share2 size={16} />
+          Compartir
+        </a>
+      </div>
+
+      <header className="opiniones__cabecera">
         <span className="opiniones__kicker">Opiniones</span>
         <h1>Lo que dicen los que juegan</h1>
         <p>
-          Los puntajes y las opiniones de quien usa Fulbito para organizar su torneo, su club o su
-          cancha. No se borra lo que no nos gusta: si una opinion esta oculta, es por una razon que
-          contamos en <Link href="/terminos">los terminos</Link>.
+          Los puntajes de quien organiza su torneo, su club o su cancha con Fulbito. Publicamos
+          todas, tambien las que no nos gustan: si alguna no esta, es por una razon que contamos en{" "}
+          <Link href="/terminos">los terminos</Link>.
         </p>
       </header>
 
-      <section className="opiniones__resumen" aria-label="Resumen de las opiniones">
-        <div className="opiniones__promedio">
-          <strong>{puntajeEnLetras(resumen.promedio)}</strong>
-          <span className="opiniones__estrellas" aria-hidden="true">
-            {[1, 2, 3, 4, 5].map((estrella) => (
-              <Star
-                key={estrella}
-                size={20}
-                fill={resumen.promedio !== null && estrella <= Math.round(resumen.promedio) ? "currentColor" : "none"}
-              />
-            ))}
-          </span>
-          <small>{tituloDeCalificacion(resumen)}</small>
-        </div>
-
-        {resumen.cantidad ? (
-          <ul className="opiniones__barras">
-            {resumen.porPuntaje.map((fila) => (
-              <li key={fila.puntaje}>
-                <span>{fila.puntaje}</span>
-                <span className="opiniones__barra" aria-hidden="true">
-                  <i style={{ inlineSize: `${Math.round((fila.cantidad / maximo) * 100)}%` }} />
-                </span>
-                <span>{fila.cantidad}</span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </section>
-
-      <ReviewForm />
-
-      <section className="opiniones__lista" aria-label="Todas las opiniones">
-        {resenas.length ? (
-          resenas.map((resena) => (
-            <article className="opiniones__resena" key={resena.id}>
-              <header>
-                <strong>{resena.author_name || "Jugador de Fulbito"}</strong>
-                <span className="opiniones__estrellas opiniones__estrellas--chica" aria-label={textoDePuntaje(resena.rating)}>
+      {/* Con opiniones, el dato va primero: es la prueba. Sin opiniones, la invitacion va primero
+          y el dato queda abajo, porque no hay nada que probar todavia. */}
+      {hay ? (
+        <>
+          <section className="opiniones__dato" aria-label="Resumen de las opiniones">
+            <div className="opiniones__promedio">
+              <strong>{puntajeEnLetras(resumen.promedio)}</strong>
+              <div>
+                <span className="opiniones__estrellas" aria-hidden="true">
                   {[1, 2, 3, 4, 5].map((estrella) => (
-                    <Star key={estrella} size={14} fill={estrella <= resena.rating ? "currentColor" : "none"} aria-hidden="true" />
+                    <Star
+                      key={estrella}
+                      size={20}
+                      fill={resumen.promedio !== null && estrella <= Math.round(resumen.promedio) ? "currentColor" : "none"}
+                    />
                   ))}
                 </span>
-                <small>{fechaDeResena(resena.created_at)}</small>
+                <small>{tituloDeCalificacion(resumen)}</small>
+              </div>
+            </div>
+            <ul className="opiniones__barras">
+              {resumen.porPuntaje.map((fila) => (
+                <li key={fila.puntaje}>
+                  <span>{fila.puntaje}</span>
+                  <span className="opiniones__barra" aria-hidden="true">
+                    <i style={{ inlineSize: `${Math.round((fila.cantidad / maximo) * 100)}%` }} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <ReviewStars />
+        </>
+      ) : (
+        <>
+          <ReviewStars />
+          <section className="opiniones__dato opiniones__dato--vacio" aria-label="Resumen de las opiniones">
+            <div className="opiniones__promedio">
+              <span className="opiniones__estrellas opiniones__estrellas--apagadas" aria-hidden="true">
+                {[1, 2, 3, 4, 5].map((estrella) => (
+                  <Star key={estrella} size={22} fill="none" />
+                ))}
+              </span>
+              <div>
+                <small>Todavia no hay opiniones publicadas</small>
+              </div>
+            </div>
+            <p className="opiniones__vacio-dato">
+              Cuando alguien califique, su puntaje aparece aca arriba. No hay opiniones inventadas
+              para llenar el espacio: preferimos que se vea vacio antes que escribir una nosotros.
+            </p>
+          </section>
+        </>
+      )}
+
+      {hay ? (
+        <section className="opiniones__lista" aria-label="Todas las opiniones">
+          <div className="opiniones__titulo-lista">
+            <h2>Todas las opiniones</h2>
+            <span>{resumen.cantidad === 1 ? "1 en total" : `${resumen.cantidad} en total`}</span>
+          </div>
+          {resenas.map((resena) => (
+            <article className="opiniones__resena" key={resena.id}>
+              <header>
+                <span className="opiniones__autor" aria-hidden="true">
+                  {inicialDeAutor(resena.author_name)}
+                </span>
+                <div className="opiniones__quien">
+                  <strong>{resena.author_name || "Jugador de Fulbito"}</strong>
+                  <small>{haceCuanto(resena.created_at)}</small>
+                </div>
+                <span className="opiniones__estrellas" aria-label={textoDePuntaje(resena.rating)}>
+                  {[1, 2, 3, 4, 5].map((estrella) => (
+                    <Star key={estrella} size={15} fill={estrella <= resena.rating ? "currentColor" : "none"} aria-hidden="true" />
+                  ))}
+                </span>
               </header>
-              {resena.body ? <p>{resena.body}</p> : null}
+              {resena.body ? <p className="opiniones__texto">{resena.body}</p> : null}
               {resena.reply ? (
                 <div className="opiniones__respuesta">
-                  <MessageSquareQuote size={15} />
+                  <MessageSquareQuote size={16} />
                   <div>
                     <strong>Respuesta de Fulbito</strong>
                     <p>{resena.reply}</p>
@@ -137,14 +200,20 @@ export default async function OpinionesPage() {
                 </div>
               ) : null}
             </article>
-          ))
-        ) : (
-          <article className="opiniones__vacio">
-            <Star size={22} />
-            <strong>Todavia no hay opiniones publicadas.</strong>
-            <span>La primera la podes dejar vos: contá cómo te fue organizando.</span>
-          </article>
-        )}
+          ))}
+        </section>
+      ) : null}
+
+      {/* La conversion: quien llego hasta aca leyendo opiniones y no es usuario es el mejor
+          candidato que hay. Decirle que hacer es la ultima linea de la pantalla. */}
+      <section className="opiniones__cierre">
+        <Trophy size={22} aria-hidden="true" />
+        <strong>Organiza tu torneo gratis</strong>
+        <p>
+          Clubes, torneos, canchas, fixture, tabla y estadisticas. El equipo basico no se paga, y
+          tampoco el directorio de comercios del barrio.
+        </p>
+        <Link href="/">Empezar gratis</Link>
       </section>
     </main>
   );

@@ -5,6 +5,8 @@ import { describe, it } from "node:test";
 import {
   cuerpoDeResena,
   esPuntajeValido,
+  haceCuanto,
+  inicialDeAutor,
   esResenaVisible,
   fechaDeResena,
   largoMaximoDeResena,
@@ -21,8 +23,9 @@ const read = (ruta) => readFileSync(ruta, "utf8");
 
 const migracion = read("supabase/migrations/20260926130000_calificacion_publica.sql");
 const pagina = read("app/opiniones/page.tsx");
-const formulario = read("components/review-form.tsx");
-const globals = read("app/globals.css");
+const formulario = read("components/review-stars.tsx");
+const layout = read("app/opiniones/layout.tsx");
+const estilos = read("app/opiniones/opiniones.css");
 
 const resena = (extra) => ({
   id: extra.id ?? "r1",
@@ -110,6 +113,27 @@ describe("el texto de la resena", () => {
     assert.match(fechaDeResena("2026-09-26T12:00:00.000Z"), /2026/);
     assert.equal(fechaDeResena("no es una fecha"), "");
   });
+
+  it("la antiguedad se dice como la dice la gente", () => {
+    // "Hace 3 dias" prueba mucho mas que "24/09/2026": la fecha exacta obliga a hacer la cuenta.
+    const ahora = new Date("2026-09-26T12:00:00.000Z");
+    const antes = (dias) => new Date(ahora.getTime() - dias * 86400000).toISOString();
+    assert.equal(haceCuanto(antes(0), ahora), "recien");
+    assert.equal(haceCuanto(antes(2), ahora), "hace 2 dias");
+    assert.equal(haceCuanto(antes(1), ahora), "hace 1 dia");
+    assert.equal(haceCuanto(antes(21), ahora), "hace 3 semanas");
+    assert.equal(haceCuanto(antes(90), ahora), "hace 3 meses");
+    // A partir del año vuelve a la fecha: "hace 14 meses" tampoco dice nada.
+    assert.match(haceCuanto(antes(800), ahora), /2024/);
+    assert.equal(haceCuanto("no es una fecha", ahora), "");
+  });
+
+  it("la inicial del autor, para el circulo de la lista", () => {
+    assert.equal(inicialDeAutor("paula"), "P");
+    assert.equal(inicialDeAutor("  Rayo"), "R");
+    assert.equal(inicialDeAutor(""), "J");
+    assert.equal(inicialDeAutor(null), "J");
+  });
 });
 
 describe("la tabla y sus reglas", () => {
@@ -186,46 +210,138 @@ describe("la pagina publica", () => {
   });
 
   it("sin opiniones dice que no hay, en vez de un cero", () => {
-    assert.match(pagina, /Todavia no hay opiniones publicadas\./);
+    assert.match(pagina, /Todavia no hay opiniones publicadas/);
   });
 });
 
-describe("el formulario de opinion", () => {
+describe("la hoja de estilos llega a la pantalla", () => {
+  it("la ruta trae globals.css en su propio layout", () => {
+    // El mismo error que tuvo Contacto: en Next los estilos globales se cargan en un LAYOUT, no en
+    // la pagina, y el layout raiz NO importa globals.css a proposito. Sin este archivo, /opiniones
+    // se desplego sin un solo estilo: link azul subrayado y cajas grises.
+    assert.match(layout, /import "\.\.\/globals\.css";/);
+    assert.match(layout, /import "\.\/opiniones\.css";/);
+    assert.match(layout, /export default function OpinionesLayout/);
+  });
+
+  it("los estilos de esta pantalla no viven en globals.css", () => {
+    // globals.css lo carga toda la app: lo de una pantalla publica va en su propia hoja.
+    assert.match(estilos, /\.opiniones \{/);
+    assert.match(estilos, /\.opiniones__tocar button \{/);
+  });
+});
+
+describe("calificar es un toque, no un formulario", () => {
+  it("no hay formulario en ningun lado", () => {
+    // Cada campo entre la intencion y el hecho es gente que se pierde: el gesto completo es tocar
+    // una estrella.
+    assert.doesNotMatch(formulario, /<form/);
+    assert.doesNotMatch(formulario, /<textarea/);
+    assert.doesNotMatch(formulario, /type="submit"/);
+  });
+
+  it("tocar una estrella publica en ese momento", () => {
+    assert.match(formulario, /onClick=\{\(\) => calificar\(valor\)\}/);
+    assert.match(formulario, /await escribir\(\{ rating: valor \}\)/);
+    // Y no hay estado intermedio de "confirmar": una sola accion.
+    assert.doesNotMatch(formulario, /Confirmar|Estas seguro/);
+  });
+
+  it("la estrella se pinta antes de que la base conteste, y vuelve si falla", () => {
+    // Tocar y que quede pintado en el mismo instante es la mitad de la sensacion.
+    const antesDeEscribir = formulario.slice(formulario.indexOf("async function calificar"));
+    assert.ok(antesDeEscribir.indexOf("setPuntaje(valor);") < antesDeEscribir.indexOf("await escribir({ rating: valor })"));
+    assert.match(antesDeEscribir, /setPuntaje\(anterior\);/);
+    assert.match(antesDeEscribir, /const anterior = puntaje;/);
+  });
+
   it("las estrellas son botones de verdad, con su nombre y su estado", () => {
-    // El dibujo mide 26 pero el objetivo del toque es el boton: cinco estrellas apretadas en una
-    // fila son cinco oportunidades de marcar la equivocada.
     assert.match(formulario, /aria-label=\{textoDePuntaje\(valor\)\}/);
     assert.match(formulario, /aria-pressed=\{puntaje === valor\}/);
     assert.match(formulario, /role="group" aria-label="Tu puntaje de 1 a 5 estrellas"/);
-    const reglaEstrella = globals.slice(
-      globals.indexOf(".opiniones__estrellas--elegir button {"),
-      globals.indexOf(".opiniones__estrellas--elegir button.is-active")
-    );
-    assert.match(reglaEstrella, /inline-size: var\(--toque\)/);
-    assert.match(reglaEstrella, /block-size: var\(--toque\)/);
   });
 
-  it("no se publica sin puntaje, y se puede publicar sin escribir nada", () => {
-    assert.match(formulario, /disabled=\{!esPuntajeValido\(puntaje\) \|\| guardando\}/);
-    assert.match(formulario, /Contá cómo te fue \(opcional\)/);
+  it("el objetivo del toque es el boton, no el dibujo", () => {
+    // Se tocan con el dedo gordo en un telefono: el dibujo mide 34 y el boton 56.
+    const regla = estilos.slice(
+      estilos.indexOf(".opiniones__tocar button {"),
+      estilos.indexOf(".opiniones__tocar button.is-active")
+    );
+    assert.match(regla, /inline-size: 56px/);
+    assert.match(regla, /block-size: 56px/);
+    assert.match(estilos, /\.opiniones__tocar button:active \{\s*transform: scale\(\.92\)/);
+  });
+
+  it("la frase va despues, y es un renglon de chat", () => {
+    // Primero el micro-compromiso -la estrella, un toque-, despues la explicacion. Al reves se pide
+    // trabajo antes de haber conseguido nada.
+    assert.match(formulario, /\{puntaje \? \(/);
+    assert.match(formulario, /Conta por que \(si queres\)/);
+    assert.match(formulario, /if \(event\.key !== "Enter"\) return;/);
+    assert.match(formulario, /aria-label="Guardar la frase"/);
+    // Sin contador en vivo ni etiqueta de campo: no es un formulario.
+    assert.doesNotMatch(formulario, /\.length\} \/ \{largoMaximoDeResena\}/);
+    assert.doesNotMatch(formulario, /<label className="opiniones__campo">/);
   });
 
   it("edita la propia en vez de intentar escribir una segunda", () => {
-    // La base permite una sola: ofrecer un boton que la base va a rechazar es un error de pantalla.
+    // La base permite una sola: ofrecer algo que la base va a rechazar es un error de pantalla.
     assert.match(formulario, /\.eq\("author_id", usuario\.id\)/);
     assert.match(formulario, /onConflict: "author_id"/);
-    assert.match(formulario, /yaOpino \? "Guardar cambios" : "Publicar opinion"/);
+    assert.match(formulario, /aria-pressed=\{puntaje === valor\}/);
   });
 
   it("a quien no tiene cuenta se le dice como entrar", () => {
-    assert.match(formulario, /Entrar para opinar/);
+    assert.match(formulario, /Entrar y calificar/);
     assert.match(formulario, /href="\/app"/);
   });
 
-  it("una opinion nueva no dice que actualizamos nada", () => {
-    // `yaOpino` cambia al publicar: sin guardar el estado anterior, la primera opinion diria
-    // "actualizamos tu opinion", que describe algo que no paso.
-    assert.match(formulario, /setFueEdicion\(yaOpino\)/);
-    assert.match(formulario, /\{fueEdicion \? "Actualizamos tu opinion\." : "Gracias por opinar\."\}/);
+  it("la lista de abajo se refresca sin que nadie recargue", () => {
+    assert.match(formulario, /router\.refresh\(\)/);
+    assert.match(pagina, /export const dynamic = "force-dynamic"/);
+  });
+});
+
+describe("la pantalla esta pensada para convencer", () => {
+  it("el orden cambia segun haya o no opiniones", () => {
+    // Con cero opiniones no hay prueba social que mostrar: la invitacion pasa a ser lo primero,
+    // porque una tarjeta vacia arriba deja una pagina que parece abandonada.
+    assert.match(pagina, /\{hay \? \(\s*<>\s*<section className="opiniones__dato"/);
+    assert.match(pagina, /\) : \(\s*<>\s*<ReviewStars \/>/);
+    assert.match(pagina, /const hay = resumen\.cantidad > 0;/);
+  });
+
+  it("no inventa opiniones para llenar el espacio", () => {
+    assert.match(pagina, /No hay opiniones inventadas/);
+  });
+
+  it("el link se comparte por WhatsApp, que es por donde viaja esto", () => {
+    assert.match(pagina, /https:\/\/wa\.me\/\?text=/);
+    assert.match(pagina, /Compartir/);
+    assert.match(pagina, /openGraph: \{/);
+  });
+
+  it("termina diciendole que hacer a quien todavia no es usuario", () => {
+    // Quien leyo todas las opiniones y no es usuario es el mejor candidato que hay.
+    const cierre = pagina.slice(pagina.indexOf("opiniones__cierre"));
+    assert.match(cierre, /Organiza tu torneo gratis/);
+    assert.match(cierre, /<Link href="\/">Empezar gratis<\/Link>/);
+  });
+
+  it("la fecha se dice como la dice la gente", () => {
+    assert.match(pagina, /haceCuanto\(resena\.created_at\)/);
+  });
+
+  it("no promete estrellas en Google, porque no puede", () => {
+    // La politica de datos estructurados no deja publicar la calificacion propia para mostrarla en
+    // los resultados. La pagina se indexa igual.
+    //
+    // Se afirma sobre el MARCADO y no sobre la palabra: si se buscara la palabra, el dia que un
+    // comentario la nombre para explicar por que no esta, el test fallaria por su propia
+    // documentacion. Ya paso tres veces en este proyecto.
+    assert.doesNotMatch(pagina, /application\/ld\+json/);
+    assert.doesNotMatch(pagina, /"@type": "AggregateRating"/);
+    assert.doesNotMatch(pagina, /itemProp=/);
+    assert.match(pagina, /robots: \{ index: true, follow: true \}/);
   });
 });

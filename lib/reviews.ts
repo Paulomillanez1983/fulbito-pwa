@@ -124,6 +124,35 @@ export function textoDePuntaje(puntaje: number): string {
   return `${puntaje} de 5 estrellas`;
 }
 
+/**
+ * Cuando paso, dicho como lo dice la gente.
+ *
+ * "Hace 3 dias" prueba mucho mas que "24/09/2026": la fecha exacta obliga a hacer la cuenta. A
+ * partir del año se vuelve a la fecha, porque "hace 14 meses" tampoco dice nada.
+ */
+export function haceCuanto(valor: string, ahora: Date = new Date()): string {
+  const fecha = new Date(valor);
+  if (!Number.isFinite(fecha.getTime())) return "";
+  const segundos = Math.max(0, Math.round((ahora.getTime() - fecha.getTime()) / 1000));
+  if (segundos < 60) return "recien";
+  const minutos = Math.round(segundos / 60);
+  if (minutos < 60) return `hace ${minutos} ${minutos === 1 ? "minuto" : "minutos"}`;
+  const horas = Math.round(minutos / 60);
+  if (horas < 24) return `hace ${horas} ${horas === 1 ? "hora" : "horas"}`;
+  const dias = Math.round(horas / 24);
+  if (dias < 7) return `hace ${dias} ${dias === 1 ? "dia" : "dias"}`;
+  const semanas = Math.round(dias / 7);
+  if (semanas < 5) return `hace ${semanas} ${semanas === 1 ? "semana" : "semanas"}`;
+  const meses = Math.round(dias / 30);
+  if (meses < 12) return `hace ${meses} ${meses === 1 ? "mes" : "meses"}`;
+  return fechaDeResena(valor);
+}
+
+/** La inicial para el circulo del autor: una cara -aunque sea una letra- prueba mas que nada. */
+export function inicialDeAutor(nombre: string | null | undefined): string {
+  return (nombre?.trim()[0] ?? "J").toUpperCase();
+}
+
 export function fechaDeResena(valor: string): string {
   const fecha = new Date(valor);
   if (!Number.isFinite(fecha.getTime())) return "";
