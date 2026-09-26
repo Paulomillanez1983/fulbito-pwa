@@ -194,3 +194,14 @@ export function fechaDeResena(valor: string): string {
   if (!Number.isFinite(fecha.getTime())) return "";
   return fecha.toLocaleDateString("es-AR", { day: "2-digit", month: "long", year: "numeric" });
 }
+
+/**
+ * La resena vista desde el panel: la misma, con lo que solo el administrador necesita.
+ *
+ * El panel las pide **todas**, incluidas las ocultas. Una lista que trajera solo las visibles haria
+ * desaparecer de la pantalla justo la que se acaba de ocultar, y desocultarla seria imposible.
+ */
+export type ResenaDePanel = Resena & {
+  hidden_by?: string | null;
+  replied_by?: string | null;
+};

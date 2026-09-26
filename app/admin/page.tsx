@@ -6,6 +6,7 @@ import { tiposDeTrabajoDelAdministrador } from "@/lib/notifications/aging";
 import { notificationRegistry } from "@/lib/notifications/registry";
 import { getSupabaseEnv } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { ResenaDePanel } from "@/lib/reviews";
 import type { AccountEntitlement, AdCampaign, AdCampaignEvent, AppRole, ArenaMatch, BillingPlanSetting, FieldMode, FriendlyMatch, FriendlyMatchStreamSafety, LegalAcceptance, LiveStreamChannel, LiveStreamEvent, LiveStreamPermission, MatchResultSubmission, PaymentMessage, PaymentRequest, StreamConsentRequest, SupportMessage, SupportTicket, UserBlock, UserNotification } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -114,13 +115,16 @@ export default async function AdminPage() {
     );
   }
 
-  const [requestsResult, messagesResult, supportTicketsResult, supportMessagesResult, userNotificationsResult, legalAcceptancesResult, billingPlansResult, adCampaignsResult, adCampaignEventsResult, teamsResult, teamMembersResult, tournamentTeamsResult, tournamentsAuditResult, entitlementsAuditResult, userBlocksResult, liveChannelsResult, livePermissionsResult, liveEventsResult, streamConsentRequestsResult, friendlyStreamSafetyResult, friendlyMatchesResult, matchResultsResult, matchesAuditResult] = await Promise.all([
+  const [requestsResult, messagesResult, supportTicketsResult, supportMessagesResult, appReviewsResult, userNotificationsResult, legalAcceptancesResult, billingPlansResult, adCampaignsResult, adCampaignEventsResult, teamsResult, teamMembersResult, tournamentTeamsResult, tournamentsAuditResult, entitlementsAuditResult, userBlocksResult, liveChannelsResult, livePermissionsResult, liveEventsResult, streamConsentRequestsResult, friendlyStreamSafetyResult, friendlyMatchesResult, matchResultsResult, matchesAuditResult] = await Promise.all([
     // La misma ventana que usa el barrido de salud: si el tablero mirara mas filas que el
     // aviso, el aviso diria un numero y la pantalla otro.
     supabase.from("payment_requests").select("*").order("created_at", { ascending: false }).limit(ventanaDeRevisionDePagos),
     supabase.from("payment_messages").select("*").order("created_at", { ascending: true }).limit(300),
     supabase.from("support_tickets").select("*").order("last_message_at", { ascending: false }).limit(120),
     supabase.from("support_messages").select("*").order("created_at", { ascending: true }).limit(400),
+    // Las opiniones de la app, **incluidas las ocultas**: el panel tiene que poder desocultar, y
+    // una lista que solo trae las visibles haria desaparecer de la pantalla justo la que se oculto.
+    supabase.from("app_reviews").select("*").order("created_at", { ascending: false }).limit(200),
     // Todos los avisos operativos, no solo pagos y soporte: una ficha de profe esperando
     // revision es trabajo pendiente igual que un comprobante. La lista NO se escribe aca:
     // sale del contrato de destinos, que es el mismo que usan los emisores y el barrido
@@ -151,6 +155,7 @@ export default async function AdminPage() {
   const messages = (messagesResult.data ?? []) as PaymentMessage[];
   const supportTickets = (supportTicketsResult.data ?? []) as SupportTicket[];
   const supportMessages = (supportMessagesResult.data ?? []) as SupportMessage[];
+  const appReviews = (appReviewsResult.data ?? []) as ResenaDePanel[];
   const userNotifications = (userNotificationsResult.data ?? []) as UserNotification[];
   const legalAcceptances = (legalAcceptancesResult.data ?? []) as LegalAcceptance[];
   const teamRows = (teamsResult.data ?? []) as AdminTeamRow[];
@@ -253,7 +258,8 @@ export default async function AdminPage() {
       matches={matches}
       messages={messages}
       supportMessages={supportMessages}
-      supportTickets={supportTickets}
+            appReviews={appReviews}
+            supportTickets={supportTickets}
       legalAcceptances={legalAcceptances}
       userNotifications={userNotifications}
       profiles={profiles}
