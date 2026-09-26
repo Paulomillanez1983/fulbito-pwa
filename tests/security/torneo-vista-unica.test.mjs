@@ -157,6 +157,24 @@ describe("el movimiento del menu de torneos", () => {
     assert.match(board, /conTransicionDeVista\(\(\) => onCambiarVista\("bracket"\)\)/);
   });
 
+  it("el panel de torneos abre sin transicion, para que la foto no lo corte", () => {
+    /*
+      La foto de la transicion se saca apenas React termina de dibujar. Si en ese mismo cuadro se
+      abre un panel pesado, la foto sale a medio pintar: la parte de abajo queda en negro y no
+      responde a los toques, porque quien los recibe es la foto y no la pantalla.
+
+      Se ve en el telefono: el menu de torneos entra cortado cuando se abre desde la pestaña de
+      torneos, y entero cuando se abre desde Inicio, que no pasa por la transicion. Esa diferencia
+      es la que fija esta prueba.
+    */
+    assert.match(experience, /const setActiveTab = useCallback\(\(next: TabId, opciones\?: \{ sinTransicion\?: boolean \}\)/);
+    assert.match(
+      experience,
+      /if \(opciones\?\.sinTransicion\) \{\s*activeRef\.current = next;\s*setActive\(next\);\s*\} else \{\s*conTransicionDeVista/
+    );
+    assert.match(experience, /setActiveTab\("home", \{ sinTransicion: true \}\);/);
+  });
+
   it("la transicion de vista solo mueve la opacidad", () => {
     // La barra de abajo es fija y entra en la misma foto que el contenido: si la transicion
     // moviera o escalara, la barra se correria con el contenido.

@@ -3743,7 +3743,21 @@ export function ArenaExperience({
     window.history.pushState(historyState, "", nextHref);
   }, []);
 
-  const setActiveTab = useCallback((next: TabId) => {
+  /*
+    `sinTransicion` es para cuando el cambio de pestaña viene pegado a otro cambio grande en el
+    mismo cuadro.
+
+    La transicion de vista saca una foto de la pantalla nueva apenas React termina de dibujar. Si
+    en ese mismo momento se abre un panel pesado -el menu de torneos-, la foto se saca antes de que
+    el panel termine de pintarse: queda una parte en negro y esa parte no responde, porque quien
+    recibe los toques es la foto y no la pantalla. Se ve en el telefono: el menu de torneos entra
+    cortado cuando se abre desde la pestaña de torneos, y entero cuando se abre desde Inicio, que no
+    pasa por la transicion.
+
+    Los cambios de pestaña de la barra de abajo -los que se repiten decenas de veces por sesion,
+    que es donde la animacion vale- siguen animados.
+  */
+  const setActiveTab = useCallback((next: TabId, opciones?: { sinTransicion?: boolean }) => {
     if (activeRef.current === next) {
       scrollActiveSurfaceToTop("smooth");
       return;
@@ -3758,10 +3772,15 @@ export function ArenaExperience({
       el boton se sienta fisico. Las dos cosas se degradan solas donde no existan.
     */
     latidoAlTocar();
-    conTransicionDeVista(() => {
+    if (opciones?.sinTransicion) {
       activeRef.current = next;
       setActive(next);
-    });
+    } else {
+      conTransicionDeVista(() => {
+        activeRef.current = next;
+        setActive(next);
+      });
+    }
     scrollActiveSurfaceToTop();
     if (data.user && commercialLayersReady && !showSplash && !sponsorOverlayVisible) {
       sponsorTabSwitchCountRef.current += 1;
@@ -4714,7 +4733,9 @@ export function ArenaExperience({
       openLoginPanel();
       return;
     }
-    setActiveTab("home");
+    /* Sin transicion: este cambio de pestaña viene pegado a la apertura del panel de torneos, y la
+       foto de la transicion se sacaria antes de que el panel termine de pintarse. Ver `setActiveTab`. */
+    setActiveTab("home", { sinTransicion: true });
     setFriendlyFocus(false);
     setTournamentFocus(true);
     modeFocusRef.current = "tournament";
