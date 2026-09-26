@@ -44372,3 +44372,323 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   display: flex;
   gap: 10px;
 }
+
+/*
+ * LAS OPINIONES PUBLICAS (/opiniones)
+ *
+ * POR QUE ESTA PANTALLA ES MAS ANCHA QUE LA APP
+ *
+ * Se lee en el escritorio y en el telefono, y muchas veces la va a abrir alguien que llego desde
+ * un buscador y no conoce el producto. Por eso el ancho se limita y el texto se lee comodo: en una
+ * pagina publica, una linea de 120 caracteres es la forma mas rapida de que nadie la lea.
+ *
+ * LAS ESTRELLAS DE ELEGIR LLEGAN AL PISO
+ *
+ * El dibujo mide 26, pero el boton mide 44: el objetivo del toque es el boton, no el icono. Sin el
+ * piso, cinco estrellas apretadas en una fila son cinco oportunidades de marcar la equivocada.
+ */
+
+.opiniones {
+  display: grid;
+  gap: 22px;
+  inline-size: min(100%, 760px);
+  margin: 0 auto;
+  padding: 22px 16px 60px;
+  color: var(--ink);
+}
+
+.opiniones__volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--toque);
+  color: var(--muted);
+  font-size: .86rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.opiniones__cabecera {
+  display: grid;
+  gap: 8px;
+}
+
+.opiniones__kicker {
+  width: max-content;
+  border: 1px solid rgba(241,199,91,.4);
+  border-radius: 999px;
+  padding: 5px 10px;
+  background: rgba(241,199,91,.12);
+  color: #ffe39a;
+  font-size: .72rem;
+  font-weight: 1000;
+  text-transform: uppercase;
+}
+
+.opiniones__cabecera h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 5vw, 2.1rem);
+  line-height: 1.15;
+}
+
+.opiniones__cabecera p {
+  margin: 0;
+  max-inline-size: 62ch;
+  color: var(--muted);
+  font-size: .92rem;
+  line-height: 1.55;
+}
+
+.opiniones__cabecera a {
+  color: #ffe39a;
+}
+
+.opiniones__resumen {
+  display: grid;
+  gap: 16px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 15px;
+  padding: 15px;
+  background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)), rgba(5,10,18,.72);
+}
+
+.opiniones__promedio {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.opiniones__promedio > strong {
+  font-size: 2.4rem;
+  line-height: 1;
+}
+
+.opiniones__promedio > small {
+  color: var(--muted);
+  font-size: .86rem;
+}
+
+.opiniones__estrellas {
+  display: inline-flex;
+  gap: 2px;
+  color: #f1c75b;
+}
+
+.opiniones__estrellas--chica {
+  color: #f1c75b;
+}
+
+.opiniones__estrellas--elegir {
+  gap: 4px;
+}
+
+.opiniones__estrellas--elegir button {
+  display: grid;
+  place-items: center;
+  inline-size: var(--toque);
+  block-size: var(--toque);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  color: rgba(241,199,91,.34);
+  cursor: pointer;
+}
+
+.opiniones__estrellas--elegir button.is-active {
+  color: #f1c75b;
+  border-color: rgba(241,199,91,.34);
+  background: rgba(241,199,91,.1);
+}
+
+.opiniones__barras {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.opiniones__barras li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  font-size: .8rem;
+}
+
+.opiniones__barra {
+  display: block;
+  block-size: 7px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.12);
+  overflow: hidden;
+}
+
+.opiniones__barra i {
+  display: block;
+  block-size: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffe786, #f1c75b);
+}
+
+.opiniones__form {
+  display: grid;
+  gap: 10px;
+  border: 1px solid rgba(241,199,91,.24);
+  border-radius: 15px;
+  padding: 15px;
+  background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02)), rgba(5,10,18,.72);
+}
+
+.opiniones__pista {
+  margin: 0;
+  color: var(--muted);
+  font-size: .84rem;
+  line-height: 1.5;
+}
+
+.opiniones__campo {
+  display: grid;
+  gap: 5px;
+}
+
+.opiniones__campo > span {
+  font-size: .84rem;
+  font-weight: 800;
+}
+
+.opiniones__campo textarea {
+  inline-size: 100%;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 11px;
+  padding: 10px 11px;
+  background: rgba(2,6,12,.6);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+.opiniones__acciones {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.opiniones__acciones small {
+  color: var(--muted);
+  font-size: .76rem;
+}
+
+.opiniones__publicar,
+.opiniones__entrar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--toque);
+  border: 1px solid rgba(241,199,91,.5);
+  border-radius: 12px;
+  padding: 0 16px;
+  background: linear-gradient(135deg, #ffe786, #f1c75b);
+  color: #241a06;
+  font: inherit;
+  font-weight: 1000;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.opiniones__publicar:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.opiniones__error {
+  margin: 0;
+  border: 1px solid rgba(255,100,117,.4);
+  border-radius: 11px;
+  padding: 9px 11px;
+  background: rgba(255,100,117,.12);
+  color: #ffd2d7;
+  font-size: .84rem;
+}
+
+.opiniones__lista {
+  display: grid;
+  gap: 11px;
+}
+
+.opiniones__resena {
+  display: grid;
+  gap: 7px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 14px;
+  padding: 13px;
+  background: rgba(5,10,18,.6);
+}
+
+.opiniones__resena > header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.opiniones__resena > header small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: .76rem;
+}
+
+.opiniones__resena > p {
+  margin: 0;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.opiniones__respuesta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 9px;
+  border-left: 2px solid rgba(52,201,255,.5);
+  border-radius: 0 11px 11px 0;
+  padding: 9px 11px;
+  background: rgba(52,201,255,.08);
+  color: #cdf4ff;
+}
+
+.opiniones__respuesta strong {
+  display: block;
+  font-size: .78rem;
+  text-transform: uppercase;
+}
+
+.opiniones__respuesta p {
+  margin: 3px 0 0;
+  color: var(--ink);
+  font-size: .88rem;
+  line-height: 1.5;
+}
+
+.opiniones__vacio {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  border: 1px dashed rgba(255,255,255,.2);
+  border-radius: 14px;
+  padding: 15px;
+  color: var(--muted);
+}
+
+.opiniones__vacio strong {
+  color: var(--ink);
+}
+
+@media (min-width: 700px) {
+  .opiniones__resumen {
+    grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+    align-items: center;
+  }
+}
