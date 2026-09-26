@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Share2, Trophy } from "lucide-react";
+import { ChevronRight, Share2, Trophy } from "lucide-react";
 import type { ArenaTeam } from "@/lib/types";
 import { storedImageFrameCssVars, storedImageFrameShape } from "@/lib/image-frame";
 import { conTransicionDeVista, latidoAlTocar } from "@/lib/view-transition";
@@ -98,6 +98,15 @@ export type FechaResumen = {
 type Props<TFecha extends FechaResumen> = {
   /** El encabezado de pantalla, que lo sigue armando quien usa este componente. */
   cabecera: React.ReactNode;
+  /**
+   * Abre el menu de torneos: la lista completa, la organizacion y los pagos.
+   *
+   * La pestaña "Torneos" de la barra de abajo mostraba el torneo activo y nada mas. El menu
+   * existia, pero estaba a dos toques y escondido en Inicio: desde acá no habia ninguna pista de
+   * que uno pudiera ver sus otros torneos o crear uno. Esta fila lo deja a un toque, en la misma
+   * pantalla donde uno ya esta mirando un torneo.
+   */
+  onAbrirMenuTorneos?: () => void;
   /** La placa de la copa, cuando el torneo es de eliminacion directa. */
   eliminatorias?: React.ReactNode;
   torneoEsLiga: boolean;
@@ -413,6 +422,7 @@ function ClasificacionGrupos({
 
 export function LeagueBoard<TFecha extends FechaResumen>({
   cabecera,
+  onAbrirMenuTorneos,
   eliminatorias,
   torneoEsLiga,
   vista,
@@ -446,6 +456,24 @@ export function LeagueBoard<TFecha extends FechaResumen>({
 
   return (
     <div className="tm-torneo">
+      {/*
+        La entrada al menu de torneos, arriba del titulo.
+
+        Va arriba y no abajo porque es la salida de este torneo hacia los demas: en el orden en que
+        se lee la pantalla -de donde puedo ir, que estoy viendo, que dicen los numeros- es lo
+        primero que hace falta si el torneo que aparece no es el que uno queria.
+      */}
+      {onAbrirMenuTorneos ? (
+        <button className="tm-menu-torneos" onClick={onAbrirMenuTorneos} type="button">
+          <Trophy aria-hidden="true" size={18} />
+          <span className="tm-menu-torneos__texto">
+            <strong>Menú de torneos</strong>
+            <small>Todos tus torneos, la organización y los pagos</small>
+          </span>
+          <ChevronRight aria-hidden="true" size={16} />
+        </button>
+      ) : null}
+
       {cabecera}
 
       {torneoEsLiga && fechas.length && activa ? (

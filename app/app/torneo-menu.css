@@ -729,3 +729,79 @@
     text-box-edge: cap alphabetic;
   }
 }
+
+/* ==========================================================================
+   LA ENTRADA AL MENU DE TORNEOS
+   ========================================================================== */
+
+/*
+  La pestaña "Torneos" de la barra de abajo mostraba el torneo activo y nada mas. El menu -la
+  lista completa, la organizacion, los pagos- existia, pero estaba a dos toques y escondido en
+  Inicio, y desde esta pantalla no habia ninguna pista de que existiera.
+
+  Va arriba del titulo del torneo: es la salida hacia los demas torneos, y si el que aparece no es
+  el que uno queria, es lo primero que hace falta. Es una fila callada a proposito: la pantalla
+  tiene que seguir siendo del torneo, no del menu.
+*/
+.tm-menu-torneos {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  inline-size: 100%;
+  min-block-size: 60px;
+  padding: 10px 14px;
+  border: 1px solid var(--tm-borde-suave);
+  border-radius: var(--tm-radio);
+  background: color-mix(in oklch, var(--tm-superficie) 90%, var(--tm-oro));
+  color: var(--tm-texto);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.tm-menu-torneos:hover,
+.tm-menu-torneos:focus-visible {
+  border-color: var(--tm-oro);
+  background: color-mix(in oklch, var(--tm-superficie) 80%, var(--tm-oro));
+}
+
+.tm-menu-torneos > svg:first-child {
+  flex: 0 0 auto;
+  color: var(--tm-oro);
+}
+
+.tm-menu-torneos > svg:last-child {
+  flex: 0 0 auto;
+  color: var(--tm-texto-tenue);
+}
+
+.tm-menu-torneos__texto {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.tm-menu-torneos__texto strong {
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.tm-menu-torneos__texto small {
+  color: var(--tm-texto-tenue);
+  font-size: 0.78rem;
+  /* En el telefono el texto de apoyo baja a una linea antes que empujar la flecha. */
+  text-wrap: pretty;
+}
+
+/* En una pantalla angosta el apoyo es lo primero que sobra: el titulo solo alcanza. */
+@container menu-torneo (max-width: 400px) {
+  .tm-menu-torneos__texto small {
+    display: none;
+  }
+
+  .tm-menu-torneos {
+    min-block-size: 52px;
+  }
+}

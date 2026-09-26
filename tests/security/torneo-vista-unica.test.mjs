@@ -62,6 +62,26 @@ describe("la vista unica de torneos", () => {
     assert.match(css, /\.tm-puntos/);
   });
 
+  it("la pestaña de torneos tiene su entrada al menu de torneos", () => {
+    /*
+      La pestaña "Torneos" de la barra de abajo mostraba el torneo activo y nada mas. El menu -la
+      lista completa, la organizacion y los pagos- existia, pero estaba a dos toques y escondido en
+      Inicio: desde esta pantalla no habia ninguna pista de que uno pudiera ver sus otros torneos.
+    */
+    assert.match(board, /onAbrirMenuTorneos\?: \(\) => void;/);
+    assert.match(board, /className="tm-menu-torneos"/);
+    assert.match(experience, /onAbrirMenuTorneos=\{openMyTournaments\}/);
+    // Va ARRIBA del titulo del torneo: es la salida hacia los demas torneos.
+    const cuerpo = board.slice(board.indexOf('<div className="tm-torneo">'));
+    assert.ok(
+      cuerpo.indexOf("tm-menu-torneos") < cuerpo.indexOf("{cabecera}"),
+      "la entrada al menu quedo abajo del titulo del torneo"
+    );
+    assert.match(css, /\.tm-menu-torneos \{/);
+    // Sigue sin formularios y sigue saliendo de la misma pieza.
+    assert.doesNotMatch(board, /<form[\s>]/);
+  });
+
   it("la tabla no hereda el ancho minimo de las tablas del panel", () => {
     /*
       `globals.css` tiene una regla generica `table { width: 100%; min-width: 760px }`, que existe

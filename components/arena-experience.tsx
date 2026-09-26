@@ -5247,6 +5247,7 @@ export function ArenaExperience({
           />
         }
         fechaActiva={currentTournamentRound}
+        onAbrirMenuTorneos={openMyTournaments}
         fechas={tournamentRoundSummaries}
         grupos={groups}
         mensajeCompartir={fixtureShareMessage}
