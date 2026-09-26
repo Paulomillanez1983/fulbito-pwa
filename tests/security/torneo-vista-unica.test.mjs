@@ -96,3 +96,75 @@ describe("la vista unica de torneos", () => {
     assert.doesNotMatch(experience, /function CompetitionTabs\(/);
   });
 });
+
+/*
+  Movimiento e innovacion del menu de torneos.
+
+  Todo lo que sigue suma: ninguna de estas cosas reemplaza algo que ya funcionaba, y todas estan
+  detras de una comprobacion -`@supports`, `prefers-reduced-motion`, o la existencia de la API-
+  asi que en un navegador que no las tenga la pantalla se ve igual que antes.
+*/
+describe("el movimiento del menu de torneos", () => {
+  const puente = read("lib/view-transition.ts");
+  const experience = read("components/arena-experience.tsx");
+  const board = read("components/torneo/league-board.tsx");
+  const css = read("app/app/torneo-menu.css");
+
+  it("envuelve el cambio de estado con flushSync", () => {
+    // Sin `flushSync` React agrupa el cambio, el navegador saca la foto nueva ANTES de que el DOM
+    // cambie y la transicion queda vacia. Es el error clasico de esta API.
+    assert.match(puente, /flushSync\(cambio\)/);
+  });
+
+  it("nunca pierde el cambio por culpa de la animacion", () => {
+    // Donde no hay API, o donde el sistema pide menos movimiento, el cambio se aplica igual.
+    assert.match(puente, /prefers-reduced-motion: reduce/);
+    assert.match(puente, /matchMedia/);
+    // Los dos caminos sin animacion: la API no esta (o el sistema pide menos movimiento), y la
+    // transicion fallo al arrancar.
+    assert.match(puente, /if \(!puedeTransicionar\(\)\) \{\s*cambio\(\);/);
+    assert.match(puente, /catch \{\s*cambio\(\);/);
+  });
+
+  it("el cambio de pestana es el que se anima", () => {
+    assert.match(experience, /latidoAlTocar\(\)/);
+    assert.match(experience, /conTransicionDeVista\(\(\) => \{\s*activeRef\.current = next;\s*setActive\(next\);/);
+  });
+
+  it("cambiar de fecha y de vista tambien se anima", () => {
+    assert.match(board, /conTransicionDeVista\(\(\) => setClaveElegida\(fecha\.key\)\)/);
+    assert.match(board, /conTransicionDeVista\(\(\) => onCambiarVista\("classification"\)\)/);
+    assert.match(board, /conTransicionDeVista\(\(\) => onCambiarVista\("bracket"\)\)/);
+  });
+
+  it("la transicion de vista solo mueve la opacidad", () => {
+    // La barra de abajo es fija y entra en la misma foto que el contenido: si la transicion
+    // moviera o escalara, la barra se correria con el contenido.
+    const bloque = css.slice(css.indexOf("::view-transition-old(root)") - 400);
+    const animaciones = bloque.slice(0, 600);
+    assert.match(animaciones, /@media \(prefers-reduced-motion: no-preference\)/);
+    assert.match(animaciones, /::view-transition-old\(root\)/);
+    assert.match(animaciones, /::view-transition-new\(root\)/);
+    const fotogramas = css.slice(css.indexOf("@keyframes tm-vista-sale"), css.indexOf("@keyframes tm-vista-entra") + 120);
+    assert.doesNotMatch(fotogramas, /transform:/, "la transicion de vista no tiene que mover ni escalar");
+  });
+
+  it("las mejoras nuevas estan detras de su comprobacion", () => {
+    // Ninguna de estas reemplaza algo: donde no esten, la pantalla se ve como antes.
+    assert.match(css, /@supports \(scroll-marker-group: after\)[\s\S]{0,900}::scroll-marker/);
+    assert.match(css, /@supports \(content-visibility: auto\)[\s\S]{0,200}content-visibility: auto/);
+    assert.match(css, /@supports \(text-box-trim: trim-both\)[\s\S]{0,200}text-box-trim: trim-both/);
+    assert.match(css, /interpolate-size: allow-keywords/);
+    // Y la tira de fechas sigue siendo la misma tira deslizable de antes.
+    assert.match(css, /\.tm-fechas__tira \{[\s\S]{0,200}overflow-x: auto/);
+  });
+
+  it("la migracion no toco la barra de abajo ni su orden", () => {
+    // La barra vive en `arena-experience.tsx` y en `game-navigation.tsx`, y este trabajo no
+    // cambio ninguna de las dos: seis pestañas, en el orden de la maqueta.
+    const tabsBlock = experience.slice(experience.indexOf("const tabs:"));
+    const labels = [...tabsBlock.matchAll(/label: "(\w+)"/g)].map((match) => match[1]).slice(0, 6);
+    assert.deepEqual(labels, ["Inicio", "Partidos", "Torneos", "Equipo", "Canchas", "Profes"]);
+    assert.doesNotMatch(css, /\.game-tabbar/, "el CSS del menu de torneos no tiene que tocar la barra de abajo");
+  });
+});

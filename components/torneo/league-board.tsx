@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { Share2, Trophy } from "lucide-react";
 import type { ArenaTeam } from "@/lib/types";
 import { storedImageFrameCssVars, storedImageFrameShape } from "@/lib/image-frame";
+import { conTransicionDeVista, latidoAlTocar } from "@/lib/view-transition";
 
 /*
   Estos dos helpers son copias de los que viven en `components/arena-experience.tsx`, donde estan
@@ -453,7 +454,11 @@ export function LeagueBoard<TFecha extends FechaResumen>({
           equipos={ranking}
           fechas={fechas}
           onCompartir={onCompartirFecha}
-          onElegir={(fecha) => setClaveElegida(fecha.key)}
+          onElegir={(fecha) => {
+            /* Cambiar de fecha reemplaza media pantalla: la transicion evita el salto seco. */
+            latidoAlTocar();
+            conTransicionDeVista(() => setClaveElegida(fecha.key));
+          }}
         />
       ) : null}
 
@@ -462,7 +467,10 @@ export function LeagueBoard<TFecha extends FechaResumen>({
           <button
             aria-pressed={vista === "classification"}
             className={vista === "classification" ? "is-activa" : ""}
-            onClick={() => onCambiarVista("classification")}
+            onClick={() => {
+              latidoAlTocar();
+              conTransicionDeVista(() => onCambiarVista("classification"));
+            }}
             type="button"
           >
             Clasificacion
@@ -470,7 +478,10 @@ export function LeagueBoard<TFecha extends FechaResumen>({
           <button
             aria-pressed={vista === "bracket"}
             className={vista === "bracket" ? "is-activa" : ""}
-            onClick={() => onCambiarVista("bracket")}
+            onClick={() => {
+              latidoAlTocar();
+              conTransicionDeVista(() => onCambiarVista("bracket"));
+            }}
             type="button"
           >
             Eliminatorias

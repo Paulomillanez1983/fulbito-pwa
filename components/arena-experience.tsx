@@ -56,6 +56,7 @@ import { buildPositionInviteHref, useTeamPlayerInviteHref } from "@/lib/use-team
 import { cupTierCatalog, formatLabels, type CupTier } from "@/lib/cup-tier-catalog";
 import { buildSimulatedDrawTeams, DrawBolillero3D, findDrawDestination, resolveDrawDurationSeconds, resolveDrawRoundLabel, type DrawReveal } from "@/components/draw-bolillero";
 import { LeagueBoard } from "@/components/torneo/league-board";
+import { conTransicionDeVista, latidoAlTocar } from "@/lib/view-transition";
 import { buildTournamentDraw, type DrawResult } from "@/lib/draw";
 import { storedImageFrameCssVars, storedImageFrameShape } from "@/lib/image-frame";
 import { hasAcceptedCurrentLegalVersions } from "@/lib/legal";
@@ -3750,8 +3751,17 @@ export function ArenaExperience({
     setShowFirstRunTutorial(false);
     if (next !== "matches") setSelectedFriendlyMatchId("");
     writeAppNavigationState(next);
-    activeRef.current = next;
-    setActive(next);
+    /*
+      El cambio de pestana es EL momento de la app que mas se repite: pasa de una pantalla a otra
+      decenas de veces por sesion. Va envuelto en una transicion de vista -el navegador anima el
+      paso en vez de reemplazar la pantalla de golpe- y con un latido corto, que es lo que hace que
+      el boton se sienta fisico. Las dos cosas se degradan solas donde no existan.
+    */
+    latidoAlTocar();
+    conTransicionDeVista(() => {
+      activeRef.current = next;
+      setActive(next);
+    });
     scrollActiveSurfaceToTop();
     if (data.user && commercialLayersReady && !showSplash && !sponsorOverlayVisible) {
       sponsorTabSwitchCountRef.current += 1;

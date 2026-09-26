@@ -606,3 +606,126 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ==========================================================================
+   MOVIMIENTO: TRANSICION DE VISTA, CARRUSEL NATIVO Y RENDIMIENTO
+   ========================================================================== */
+
+/*
+  1. TRANSICION DE VISTA
+
+  El navegador saca una foto de la pantalla antes y despues de un cambio, y anima el paso. El
+  cambio de pantalla deja de ser un reemplazo seco: pasa a sentirse como el de una app instalada.
+
+  SOLO OPACIDAD, y es a proposito. La barra de abajo es `position: fixed` y forma parte de la
+  misma foto que el contenido. Si la transicion ademas moviera o escalara, la barra se correria
+  con el contenido: una barra que tiembla cada vez que se cambia de pantalla se ve peor que no
+  tener transicion. Con opacidad pura el cambio se siente suave y nada se mueve de lugar.
+
+  `::view-transition-old/new` los crea el navegador. Donde no existan, estas reglas no hacen
+  nada y el cambio de pantalla sigue funcionando igual.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: tm-vista-sale 170ms ease both;
+  }
+
+  ::view-transition-new(root) {
+    animation: tm-vista-entra 260ms ease-out both;
+  }
+}
+
+@keyframes tm-vista-sale {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes tm-vista-entra {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+  2. CARRUSEL NATIVO EN LA TIRA DE FECHAS
+
+  La tira de fechas se desliza y hasta ahora no habia ninguna senal de cuantas fechas hay ni en
+  cual se esta parado: solo se veia el corte del ultimo boton. `::scroll-marker` hace que el
+  navegador dibuje un marcador por fecha, lo mantenga al dia y lo deje navegable, sin una linea
+  de JavaScript y con los roles de accesibilidad y el orden de tabulacion que arma el propio
+  navegador para este patron.
+
+  Chrome 135 y Edge 135. Donde no este, no se dibuja ningun marcador y la tira sigue deslizando
+  exactamente como antes: la mejora es aditiva, no reemplaza nada.
+*/
+@supports (scroll-marker-group: after) {
+  .tm-fechas__tira {
+    scroll-marker-group: after;
+  }
+
+  .tm-fechas__tira button::scroll-marker {
+    content: "";
+    inline-size: 7px;
+    block-size: 7px;
+    border-radius: 999px;
+    background: var(--tm-borde);
+    transition: inline-size 180ms ease, background-color 180ms ease;
+  }
+
+  /* La fecha en la que se esta parado se estira y se pinta de dorado. */
+  .tm-fechas__tira button::scroll-marker:target-current {
+    inline-size: 22px;
+    background: var(--tm-oro);
+  }
+
+  .tm-fechas__tira::scroll-marker-group {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    block-size: 7px;
+    padding-block-start: 10px;
+  }
+}
+
+/*
+  3. ANIMAR HACIA `auto`
+
+  Sin `interpolate-size`, `height: auto` no se puede animar: todo desplegable entra y sale de
+  golpe. Con esto, cualquier panel que abra a su altura natural se puede animar de verdad y no
+  hay que fijarle una altura a mano.
+*/
+:root {
+  interpolate-size: allow-keywords;
+}
+
+/*
+  4. RENDIMIENTO DEL LISTADO DE PARTIDOS
+
+  Una fecha con muchos partidos dibujaba todas las tarjetas aunque estuvieran fuera de la
+  pantalla. `content-visibility: auto` deja que el navegador dibuje solo lo visible y estime el
+  resto; `contain-intrinsic-size` con `auto` es lo que evita que la barra de desplazamiento
+  salte: el navegador usa la estimacion primero y, una vez que midio la tarjeta, se acuerda de
+  su tamano real.
+*/
+@supports (content-visibility: auto) {
+  .tm-partidos > li {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 76px;
+  }
+}
+
+/*
+  5. AJUSTE OPTICO DE LOS TITULOS
+
+  Las fuentes dejan un espacio arriba de la mayuscula y abajo de la linea base. En un titulo
+  grande ese aire de mas hace que el bloque no quede a la distancia que uno diseno. `text-box-trim`
+  lo recorta y el titulo queda pegado donde corresponde.
+*/
+@supports (text-box-trim: trim-both) {
+  .tm-torneo :is(h1, h2) {
+    text-box-trim: trim-both;
+    text-box-edge: cap alphabetic;
+  }
+}
