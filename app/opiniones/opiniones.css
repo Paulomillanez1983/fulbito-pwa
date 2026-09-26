@@ -1,0 +1,519 @@
+/*
+ * LAS OPINIONES PUBLICAS
+ *
+ * QUE SE BUSCA CON ESTA PANTALLA
+ *
+ * No es una pantalla de "listado": es una pantalla que tiene que **convencer**, y despues convertir.
+ * Quien llega aca viene de un link compartido por WhatsApp o de un buscador, no nos conoce, y en
+ * unos pocos segundos decide si sigue leyendo o se va. Por eso, de arriba a abajo:
+ *
+ *   1. Una prueba social honesta y con forma de dato: el promedio grande, cuantas opiniones hay y
+ *      como se reparten. Sin opiniones, el numero grande es lo primero que se lee y por eso no se
+ *      muestra un cero: se muestra la invitacion a ser el primero.
+ *   2. Una sola accion, de un toque. Calificar no tiene formulario: se toca una estrella y ya esta
+ *      publicado. Cada campo que se agrega antes del primer toque es gente que se pierde.
+ *   3. Recien despues, y en opcional, la frase. Primero el micro-compromiso (la estrella), despues
+ *      la explicacion: al reves se pide escribir antes de haber conseguido nada.
+ *   4. Al final, la conversion: quien leyo todas las opiniones y no es usuario es el mejor
+ *      candidato que hay, y hay que decirle que hacer.
+ *
+ * POR QUE TODO LO QUE SE TOCA LLEGA A 44
+ *
+ * Estas estrellas son el objetivo principal de la pantalla y se tocan con el dedo gordo en un
+ * telefono. El dibujo mide 34 y el boton 56: el objetivo del toque es el boton, no el icono.
+ *
+ * POR QUE LOS NUMEROS SON GRANDES Y LAS BARRAS CORTAS
+ *
+ * El promedio es el dato que se lee de un vistazo y va en un tamano que se lee de lejos; las barras
+ * son contexto y van finas, sin numeros a la derecha que compitan. La atencion tiene un solo lugar
+ * donde apoyarse.
+ */
+
+.opiniones {
+  display: grid;
+  gap: 18px;
+  inline-size: min(100%, 720px);
+  margin: 0 auto;
+  padding: 16px 16px 64px;
+  color: var(--ink);
+}
+
+/* --- Barra de arriba: volver y compartir ------------------------------------------------ */
+
+.opiniones__barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.opiniones__volver,
+.opiniones__compartir {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: var(--toque);
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 999px;
+  padding: 0 14px;
+  background: rgba(255,255,255,.05);
+  color: var(--ink);
+  font: inherit;
+  font-size: .86rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.opiniones__compartir {
+  border-color: rgba(52,201,255,.34);
+  background: rgba(52,201,255,.12);
+  color: #cdf4ff;
+}
+
+/* --- Cabecera -------------------------------------------------------------------------- */
+
+.opiniones__cabecera {
+  display: grid;
+  gap: 10px;
+}
+
+.opiniones__kicker {
+  width: max-content;
+  border: 1px solid rgba(241,199,91,.42);
+  border-radius: 999px;
+  padding: 5px 11px;
+  background: rgba(241,199,91,.12);
+  color: #ffe39a;
+  font-size: .72rem;
+  font-weight: 1000;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.opiniones__cabecera h1 {
+  margin: 0;
+  font-size: clamp(1.7rem, 7vw, 2.4rem);
+  line-height: 1.08;
+  letter-spacing: -.02em;
+}
+
+.opiniones__cabecera p {
+  margin: 0;
+  max-inline-size: 54ch;
+  color: var(--muted);
+  font-size: .95rem;
+  line-height: 1.55;
+}
+
+.opiniones__cabecera a {
+  color: #ffe39a;
+}
+
+/* --- El dato: promedio, estrellas y reparto -------------------------------------------- */
+
+.opiniones__dato {
+  display: grid;
+  gap: 14px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 18px;
+  padding: 16px;
+  background:
+    radial-gradient(circle at 88% -10%, rgba(241,199,91,.14), transparent 42%),
+    linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)),
+    rgba(6,11,20,.78);
+}
+
+.opiniones__dato--vacio {
+  border-style: dashed;
+}
+
+.opiniones__promedio {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.opiniones__promedio > strong {
+  font-size: 3.1rem;
+  line-height: .9;
+  letter-spacing: -.03em;
+}
+
+.opiniones__promedio > div {
+  display: grid;
+  gap: 4px;
+}
+
+.opiniones__promedio small {
+  color: var(--muted);
+  font-size: .88rem;
+}
+
+.opiniones__vacio-dato {
+  margin: 0;
+  color: var(--muted);
+  font-size: .92rem;
+  line-height: 1.5;
+}
+
+.opiniones__estrellas {
+  display: inline-flex;
+  gap: 2px;
+  color: #f1c75b;
+}
+
+.opiniones__estrellas--apagadas {
+  color: rgba(241,199,91,.34);
+}
+
+.opiniones__barras {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.opiniones__barras li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: .76rem;
+}
+
+.opiniones__barra {
+  display: block;
+  block-size: 6px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.1);
+  overflow: hidden;
+}
+
+.opiniones__barra i {
+  display: block;
+  block-size: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffe786, #f1c75b);
+  transition: inline-size .45s ease;
+}
+
+/* --- Calificar: un toque, sin formulario ---------------------------------------------- */
+
+.opiniones__calificar {
+  display: grid;
+  gap: 10px;
+  border: 1px solid rgba(241,199,91,.28);
+  border-radius: 18px;
+  padding: 16px;
+  background:
+    radial-gradient(circle at 50% 130%, rgba(241,199,91,.16), transparent 60%),
+    linear-gradient(180deg, rgba(241,199,91,.07), rgba(255,255,255,.02)),
+    rgba(6,11,20,.78);
+}
+
+.opiniones__calificar > strong {
+  font-size: 1.06rem;
+}
+
+.opiniones__pista {
+  margin: 0;
+  color: var(--muted);
+  font-size: .85rem;
+  line-height: 1.5;
+}
+
+.opiniones__tocar {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 2px 0;
+}
+
+.opiniones__tocar button {
+  display: grid;
+  place-items: center;
+  inline-size: 56px;
+  block-size: 56px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: none;
+  color: rgba(241,199,91,.32);
+  cursor: pointer;
+  transition: transform .12s ease, color .12s ease, background .12s ease, border-color .12s ease;
+}
+
+.opiniones__tocar button.is-active {
+  border-color: rgba(241,199,91,.34);
+  background: rgba(241,199,91,.1);
+  color: #f1c75b;
+}
+
+.opiniones__tocar button:active {
+  transform: scale(.92);
+}
+
+.opiniones__tocar button:disabled {
+  cursor: progress;
+}
+
+/* La frase, despues. Es un renglon de chat, no un campo de formulario: sin etiqueta, sin
+   contador de caracteres, y se manda con Enter o con la flecha. */
+.opiniones__frase {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 999px;
+  padding: 4px 4px 4px 15px;
+  background: rgba(2,6,12,.6);
+}
+
+.opiniones__frase input {
+  min-height: 38px;
+  border: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: .92rem;
+}
+
+.opiniones__frase input:focus {
+  outline: none;
+}
+
+.opiniones__frase button {
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ffe786, #f1c75b);
+  color: #241a06;
+  cursor: pointer;
+}
+
+.opiniones__frase button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.opiniones__gracias {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  color: #d9ffe9;
+}
+
+.opiniones__gracias svg {
+  color: #baffd0;
+}
+
+.opiniones__gracias strong {
+  display: block;
+  font-size: 1rem;
+}
+
+.opiniones__error {
+  margin: 0;
+  border: 1px solid rgba(255,100,117,.4);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: rgba(255,100,117,.12);
+  color: #ffd2d7;
+  font-size: .85rem;
+  line-height: 1.45;
+}
+
+.opiniones__entrar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: max-content;
+  min-height: var(--toque);
+  border: 1px solid rgba(241,199,91,.5);
+  border-radius: 999px;
+  padding: 0 18px;
+  background: linear-gradient(135deg, #ffe786, #f1c75b);
+  color: #241a06;
+  font: inherit;
+  font-weight: 1000;
+  text-decoration: none;
+}
+
+/* --- Las opiniones ------------------------------------------------------------------- */
+
+.opiniones__lista {
+  display: grid;
+  gap: 11px;
+}
+
+.opiniones__titulo-lista {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 6px 0 -2px;
+}
+
+.opiniones__titulo-lista h2 {
+  margin: 0;
+  font-size: 1.04rem;
+}
+
+.opiniones__titulo-lista span {
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+.opiniones__resena {
+  display: grid;
+  gap: 9px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 16px;
+  padding: 14px;
+  background: rgba(6,11,20,.6);
+}
+
+.opiniones__resena > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.opiniones__autor {
+  display: grid;
+  place-items: center;
+  inline-size: 38px;
+  block-size: 38px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(241,199,91,.3), rgba(241,199,91,.12));
+  color: #ffe39a;
+  font-weight: 1000;
+}
+
+.opiniones__quien {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.opiniones__quien small {
+  color: var(--muted);
+  font-size: .76rem;
+}
+
+.opiniones__resena > header .opiniones__estrellas {
+  margin-left: auto;
+}
+
+.opiniones__texto {
+  margin: 0;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.opiniones__respuesta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 9px;
+  border-left: 2px solid rgba(52,201,255,.5);
+  border-radius: 0 12px 12px 0;
+  padding: 10px 12px;
+  background: rgba(52,201,255,.08);
+}
+
+.opiniones__respuesta svg {
+  color: #9df6ff;
+}
+
+.opiniones__respuesta strong {
+  display: block;
+  color: #cdf4ff;
+  font-size: .74rem;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+
+.opiniones__respuesta p {
+  margin: 3px 0 0;
+  font-size: .88rem;
+  line-height: 1.5;
+}
+
+/* --- La conversion, al final --------------------------------------------------------- */
+
+.opiniones__cierre {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 18px;
+  padding: 20px 16px;
+  background:
+    radial-gradient(circle at 50% -20%, rgba(66,230,140,.16), transparent 55%),
+    linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)),
+    rgba(6,11,20,.78);
+  text-align: center;
+}
+
+.opiniones__cierre strong {
+  font-size: 1.14rem;
+}
+
+.opiniones__cierre p {
+  margin: 0;
+  max-inline-size: 46ch;
+  color: var(--muted);
+  font-size: .9rem;
+  line-height: 1.5;
+}
+
+.opiniones__cierre a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--toque);
+  border: 1px solid rgba(66,230,140,.44);
+  border-radius: 999px;
+  padding: 0 20px;
+  background: linear-gradient(135deg, rgba(66,230,140,.9), rgba(66,230,140,.6));
+  color: #05210f;
+  font: inherit;
+  font-weight: 1000;
+  text-decoration: none;
+}
+
+/* --- Pantalla ancha ------------------------------------------------------------------ */
+
+@media (min-width: 700px) {
+  .opiniones {
+    gap: 22px;
+    padding-top: 26px;
+  }
+
+  .opiniones__dato {
+    grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .opiniones__calificar {
+    padding: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opiniones__tocar button,
+  .opiniones__barra i {
+    transition: none;
+  }
+}
