@@ -348,6 +348,14 @@
   text-decoration: none;
 }
 
+
+/* El compartir de adentro de la tarjeta: a lo ancho y centrado, porque ahi es una invitacion y no
+   un boton de barra. Aparece despues de calificar, en el momento de mayor satisfaccion. */
+.opiniones__calificar .opiniones__compartir {
+  justify-content: center;
+  inline-size: 100%;
+}
+
 /* --- Las opiniones ------------------------------------------------------------------- */
 
 .opiniones__lista {

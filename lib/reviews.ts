@@ -119,6 +119,42 @@ export function tituloDeCalificacion(resumen: ResumenDeCalificacion): string {
   return `${puntaje} de 5, con ${resumen.cantidad} opiniones`;
 }
 
+/**
+ * LO QUE SE ESCRIBE CUANDO ALGUIEN COMPARTE
+ *
+ * El mensaje tiene que ser sobre LA OPINION, no sobre la app en general: un link pelado no dice nada
+ * y se pierde entre los mensajes del chat. Las tres formas, de la mas fuerte a la mas debil:
+ *
+ *   1. **El propio puntaje.** "Le puse 5 de 5 a Fulbito." Es lo mas persuasivo que puede llegar a un
+ *      chat: no lo dice la app de si misma, lo dice una persona que firma. Se usa cuando quien
+ *      comparte ya califico.
+ *   2. **El promedio real.** "Fulbito tiene 4,5 de 5 con 23 opiniones." Prueba social con numero, y
+ *      el numero es el mismo que muestra la pagina.
+ *   3. **Sin opiniones.** No se inventa un numero: se dice de que se trata, que es lo unico cierto.
+ *
+ * El promedio entra como dato y no como adorno. Si algun dia baja a 3, el mensaje va a decir 3. Un
+ * texto que dijera siempre "5 estrellas" seria publicidad, y publicidad disfrazada de opinion es
+ * justo lo que esta pantalla no hace.
+ */
+export function textoParaCompartir(resumen: ResumenDeCalificacion, propio?: number | null): string {
+  const queSeMira = "Mira lo que dicen los que juegan a Fulbito";
+  if (propio && propio >= 1) {
+    return `Le puse ${propio} de 5 a Fulbito. ${queSeMira}:`;
+  }
+  if (resumen.cantidad > 0) {
+    const cuantas = resumen.cantidad === 1 ? "1 opinion" : `${resumen.cantidad} opiniones`;
+    return `Fulbito tiene ${puntajeEnLetras(resumen.promedio)} de 5 con ${cuantas}. ${queSeMira}:`;
+  }
+  return `${queSeMira}, la app para organizar torneos, clubes y canchas de futbol amateur:`;
+}
+
+export const urlDeOpiniones = "https://fulbitoarena.com.ar/opiniones";
+
+/** El enlace de WhatsApp con el texto ya armado. Es por donde viaja esto. */
+export function enlaceDeWhatsApp(texto: string, url: string = urlDeOpiniones): string {
+  return `https://wa.me/?text=${encodeURIComponent(`${texto} ${url}`)}`;
+}
+
 /** Para el lector de pantalla: la estrella dibujada no dice nada por si sola. */
 export function textoDePuntaje(puntaje: number): string {
   return `${puntaje} de 5 estrellas`;

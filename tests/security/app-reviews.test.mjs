@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 
 import {
   cuerpoDeResena,
+  enlaceDeWhatsApp,
   esPuntajeValido,
   haceCuanto,
   inicialDeAutor,
@@ -16,6 +17,8 @@ import {
   resenasVisibles,
   resumenDeCalificacion,
   textoDePuntaje,
+  textoParaCompartir,
+  urlDeOpiniones,
   tituloDeCalificacion
 } from "../../lib/reviews.ts";
 
@@ -307,7 +310,7 @@ describe("la pantalla esta pensada para convencer", () => {
     // Con cero opiniones no hay prueba social que mostrar: la invitacion pasa a ser lo primero,
     // porque una tarjeta vacia arriba deja una pagina que parece abandonada.
     assert.match(pagina, /\{hay \? \(\s*<>\s*<section className="opiniones__dato"/);
-    assert.match(pagina, /\) : \(\s*<>\s*<ReviewStars \/>/);
+    assert.match(pagina, /\) : \(\s*<>\s*<ReviewStars resumen=\{resumen\} \/>/);
     assert.match(pagina, /const hay = resumen\.cantidad > 0;/);
   });
 
@@ -316,9 +319,43 @@ describe("la pantalla esta pensada para convencer", () => {
   });
 
   it("el link se comparte por WhatsApp, que es por donde viaja esto", () => {
-    assert.match(pagina, /https:\/\/wa\.me\/\?text=/);
+    assert.match(pagina, /const compartir = enlaceDeWhatsApp\(textoParaCompartir\(resumen\)\);/);
     assert.match(pagina, /Compartir/);
     assert.match(pagina, /openGraph: \{/);
+  });
+
+  it("lo que se comparte es sobre la OPINION, no sobre la app", () => {
+    // Un link pelado no dice nada y se pierde entre los mensajes del chat.
+    const sinNada = { cantidad: 0, promedio: null, porPuntaje: [] };
+    assert.match(textoParaCompartir(sinNada), /Mira lo que dicen los que juegan a Fulbito/);
+
+    // Con opiniones sale el promedio REAL. Si un dia baja a 3, el mensaje dice 3: un texto que
+    // dijera siempre "5 estrellas" seria publicidad, y eso es justo lo que esta pantalla no hace.
+    assert.match(textoParaCompartir({ cantidad: 2, promedio: 3, porPuntaje: [] }), /3,0 de 5 con 2 opiniones/);
+    assert.match(textoParaCompartir({ cantidad: 1, promedio: 5, porPuntaje: [] }), /5,0 de 5 con 1 opinion/);
+  });
+
+  it("cuando alguien ya califico, el mensaje lleva SU puntaje", () => {
+    // No lo dice la app de si misma: lo dice una persona que firma, y eso es lo mas persuasivo que
+    // puede llegar a un chat.
+    const resumen = { cantidad: 12, promedio: 4.5, porPuntaje: [] };
+    const mio = textoParaCompartir(resumen, 5);
+    assert.match(mio, /^Le puse 5 de 5 a Fulbito\./);
+    assert.doesNotMatch(mio, /4,5/);
+    assert.match(textoParaCompartir(resumen, null), /4,5 de 5/);
+  });
+
+  it("el enlace lleva el texto y la direccion de la pagina", () => {
+    const enlace = enlaceDeWhatsApp(textoParaCompartir({ cantidad: 0, promedio: null, porPuntaje: [] }));
+    assert.match(enlace, /^https:\/\/wa\.me\/\?text=/);
+    assert.ok(enlace.includes(encodeURIComponent(urlDeOpiniones)));
+    assert.ok(enlace.includes(encodeURIComponent("Mira lo que dicen")));
+  });
+
+  it("despues de calificar aparece el compartir, con el puntaje propio", () => {
+    assert.match(formulario, /\{gracias \? \(\s*<a/);
+    assert.match(formulario, /href=\{enlaceDeWhatsApp\(textoParaCompartir\(resumen, puntaje\)\)\}/);
+    assert.match(formulario, /Contaselo a alguien/);
   });
 
   it("termina diciendole que hacer a quien todavia no es usuario", () => {
