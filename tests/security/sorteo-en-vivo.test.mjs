@@ -341,6 +341,22 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     assert.match(maquina, /if \(!show && !vozPedidaRef\.current && tableroRef\.current\.length\) \{/);
     assert.match(maquina, /if \(local && motor && local\.estado\(\) === "lista"\) \{/);
     assert.match(maquina, /void motor\.decirPiezas\(clips\);/);
+    /*
+      La lista de destinos tiene que cubrir TODO lo que el sorteo puede decir, porque las piezas se
+      generan antes y no al aire: si a una bolilla le falta la suya, esa bolilla se queda con la voz
+      del telefono, que no llega al canal. Con el tope de 32 equipos del organizador son 8 grupos
+      (32 / 4) y 16 llaves (32/2 cruces): las llaves 9 a 16 estaban de menos.
+    */
+    const destinos = maquina.match(/const DESTINOS_DE_VOZ = \[([\s\S]*?)\];/)?.[1] ?? "";
+    for (const grupo of ["A", "B", "C", "D", "E", "F", "G", "H"]) {
+      assert.ok(destinos.includes(`"Grupo ${grupo}"`), `falta el Grupo ${grupo} en los destinos del relator`);
+    }
+    for (let llave = 1; llave <= 16; llave += 1) {
+      assert.ok(destinos.includes(`"Llave ${llave}"`), `falta la Llave ${llave} en los destinos del relator`);
+    }
+    for (const lado of ["local", "visitante", "Sin asignar"]) {
+      assert.ok(destinos.includes(`"${lado}"`), `falta ${lado} en los destinos del relator`);
+    }
     assert.match(maquina, /vozDelSorteo\(\)\?\.bolilla\(revelacion\.team\.name, revelacion\.destination, revelacion\.index, revelacion\.total\);/);
     // El nombre largo del equipo viaja al tablero: es lo que dice el relator.
     assert.match(arena, /const nombresPorShort = new Map\(enrolledTeams\.map\(\(team\) => \[team\.short_name, team\.name\]\)\);/);

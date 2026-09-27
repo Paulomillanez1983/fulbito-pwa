@@ -34,10 +34,18 @@ type TableroEquipo = { badgeUrl?: string | null; nombre?: string; shortName: str
  * Los destinos posibles, en palabras. Se usan para preparar las piezas de la voz ANTES del sorteo:
  * el texto del destino se arma encadenando ("Llave 6" + "local"), asi no hay que generar una frase por
  * equipo y destino.
+ *
+ * LA LISTA TIENE QUE CUBRIR TODO LO QUE EL SORTEO PUEDE DECIR, porque no se genera al aire: si a una
+ * bolilla le falta su pieza, esa bolilla se queda con la voz del telefono, que NO llega al canal.
+ * Van 8 grupos porque con el tope de 32 equipos son 32 / 4 = 8 grupos (A a H), y van 16 llaves porque
+ * un eliminatorio de 32 equipos arma 16 cruces: con 8, las llaves 9 a 16 se quedaban mudas.
+ * Los ultimos dos son el lado de la llave; "Sin asignar" es lo que devuelve el sorteo si el equipo no
+ * entro en ninguna parte.
  */
 const DESTINOS_DE_VOZ = [
   "Grupo A", "Grupo B", "Grupo C", "Grupo D", "Grupo E", "Grupo F", "Grupo G", "Grupo H",
   "Llave 1", "Llave 2", "Llave 3", "Llave 4", "Llave 5", "Llave 6", "Llave 7", "Llave 8",
+  "Llave 9", "Llave 10", "Llave 11", "Llave 12", "Llave 13", "Llave 14", "Llave 15", "Llave 16",
   "local", "visitante", "Sin asignar"
 ];
 
