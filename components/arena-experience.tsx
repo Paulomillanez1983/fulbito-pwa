@@ -47,7 +47,7 @@ import { GameTabbar, GameTopbar } from "@/components/game-navigation";
 import { LiveScoreControl } from "@/components/live-score-control";
 import { LiveStreamSafetyFields } from "@/components/live-stream-safety-fields";
 import { LiveStreamPanel } from "@/components/live-stream-panel";
-import { DrawBroadcastPanel } from "@/components/draw-broadcast-panel";
+import { DrawBroadcast } from "@/components/draw-broadcast";
 import { VenuesScreen } from "@/components/venues-screen";
 import { ProfessorsScreen } from "@/components/professors-screen";
 import { StoresScreen } from "@/components/stores-screen";
@@ -1491,9 +1491,17 @@ function DrawLiveTeaser({
           </div>
         </div>
       ) : null}
-            {/* La transmision del sorteo: el mismo camino que un partido, contra el canal de Kick. */}
+            {/* La transmision del sorteo: canvas propio, por el mismo puente que un partido. Lo que sale
+          al canal es el grafico del sorteo; de la pantalla del telefono no sale nada. */}
       {drawBroadcastOpen ? (
-        <DrawBroadcastPanel onClose={() => setDrawBroadcastOpen(false)} tournamentId={activeDrawTournament.id} />
+        <DrawBroadcast
+          llaves={drawBoardItems.slice(0, 8).map((item) => `${item.title}: ${item.value}`)}
+          onClose={() => setDrawBroadcastOpen(false)}
+          revelacion={currentReveal}
+          stage={stage}
+          torneo={activeDrawTournament.name}
+          tournamentId={activeDrawTournament.id}
+        />
       ) : null}
       {savedDraw?.youtube_watch_url ? (
         <a className="draw-youtube-link" href={savedDraw.youtube_watch_url} rel="noreferrer" target="_blank">

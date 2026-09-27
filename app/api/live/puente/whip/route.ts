@@ -25,26 +25,62 @@ export async function POST(request: NextRequest) {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth?.user) return new NextResponse("Entra con Google para transmitir.", { status: 401 });
 
+  /*
+   * DOS SUJETOS, UN MISMO PUENTE: el amistoso de siempre y ahora el SORTEO de un torneo.
+   *
+   * El sorteo no es un caso aparte del sistema: es un vivo mas, y por eso entra por aca y no por un
+   * camino nuevo. La diferencia es solo de donde sale el permiso: un amistoso lo arma la politica en
+   * el codigo, y un torneo lo mira contra su fila (con el tipo "draw", que ya estaba entre los
+   * permitidos). El resto -canal, credenciales del puente, apretón de manos- es exactamente igual.
+   *
+   * OJO CON LA PRIVACIDAD: por aca no pasa ni un byte de video ni de la pantalla del telefono. Lo que
+   * viaja es el ofrecimiento (unos pocos KB de texto); el video va del telefono al puente por UDP. Y
+   * lo que el telefono manda es un canvas que dibuja la app, nunca una captura de pantalla.
+   */
   const amistosoId = String(request.nextUrl.searchParams.get("matchId") || "").trim();
-  if (!amistosoId) return new NextResponse("Falta el partido.", { status: 400 });
+  const torneoId = String(request.nextUrl.searchParams.get("tournamentId") || "").trim();
+  if (!amistosoId && !torneoId) {
+    return new NextResponse("Falta el partido o el torneo.", { status: 400 });
+  }
 
-  const { data: amistoso } = await supabase
-    .from("friendly_matches")
-    .select("scheduled_at")
-    .eq("id", amistosoId)
-    .maybeSingle();
-  if (!amistoso) return new NextResponse("No se encontro el amistoso.", { status: 404 });
+  if (torneoId && !amistosoId) {
+    const { data: torneo, error: errorTorneo } = await supabase
+      .from("tournaments")
+      .select("id,scheduled_at")
+      .eq("id", torneoId)
+      .maybeSingle();
+    if (errorTorneo) return new NextResponse(errorTorneo.message, { status: 400 });
+    if (!torneo) return new NextResponse("No se encontro el torneo.", { status: 404 });
 
-  const permiso = await canCreateLiveStream({
-    supabase,
-    userId: auth.user.id,
-    tournamentId: "",
-    matchId: amistosoId,
-    mode: "official_auto",
-    streamType: "match",
-    scheduledStartAt: amistoso.scheduled_at ?? undefined
-  });
-  if (!permiso.allowed) return new NextResponse(permiso.reason, { status: 403 });
+    const permisoSorteo = await canCreateLiveStream({
+      supabase,
+      userId: auth.user.id,
+      tournamentId: torneoId,
+      matchId: "",
+      mode: "official_auto",
+      streamType: "draw",
+      scheduledStartAt: torneo.scheduled_at ?? undefined
+    });
+    if (!permisoSorteo.allowed) return new NextResponse(permisoSorteo.reason, { status: 403 });
+  } else {
+    const { data: amistoso } = await supabase
+      .from("friendly_matches")
+      .select("scheduled_at")
+      .eq("id", amistosoId)
+      .maybeSingle();
+    if (!amistoso) return new NextResponse("No se encontro el amistoso.", { status: 404 });
+
+    const permiso = await canCreateLiveStream({
+      supabase,
+      userId: auth.user.id,
+      tournamentId: "",
+      matchId: amistosoId,
+      mode: "official_auto",
+      streamType: "match",
+      scheduledStartAt: amistoso.scheduled_at ?? undefined
+    });
+    if (!permiso.allowed) return new NextResponse(permiso.reason, { status: 403 });
+  }
 
   // El canal que se eligio en la pantalla del telefono viaja hasta aca: en el puente hay un camino por
   // cada canal nuestro (Kick = `celular`, YouTube = `celular-youtube`), igual que el resto del sistema.

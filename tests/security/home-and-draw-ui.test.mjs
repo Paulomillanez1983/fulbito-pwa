@@ -82,7 +82,7 @@ describe("sorteo: el panel explica en que estado esta y que falta", () => {
     // Y ahora la transmision se ABRE de verdad: un toque muestra la direccion y la clave del canal
     // de Kick -las mismas que usa un partido- y arranca el show.
     assert.match(arena, /setDrawBroadcastOpen\(true\)/);
-    assert.match(arena, /<DrawBroadcastPanel onClose=\{\(\) => setDrawBroadcastOpen\(false\)\} tournamentId=\{activeDrawTournament\.id\} \/>/);
+    assert.match(arena, /<DrawBroadcast/);
     assert.match(arena, /No hay nada que cargar: la transmisión es de Fulbito/);
     assert.match(arena, /officialChannelsFrom\(data\.liveChannels\)/);
     assert.match(arena, /Ver el sorteo completo en Fulbito TV/);
