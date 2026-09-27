@@ -65,10 +65,11 @@ describe("sorteo: el panel explica en que estado esta y que falta", () => {
     // El boton del bolillero ya NO se apaga cuando falta cupo. Antes decia "Se habilita con el
     // cupo completo" y quedaba deshabilitado, asi que con 4 de 16 equipos el bolillero nunca se
     // movia. Ahora: con el cupo completo sortea y guarda; sin el cupo corre el show igual.
-    assert.match(arena, /onClick=\{isReady \? createOfficialDraw : runDemoDraw\}/);
-    assert.match(arena, /isReady\s*\n\s*\? "Sortear ahora"\s*\n\s*: "Ver el sorteo funcionando"/);
-    assert.match(arena, /Prueba con \$\{teamCount\} de \$\{maxTeams\} equipos: no toca el torneo/);
-    assert.match(arena, /"Un toque: reparte al azar y queda guardado"/);
+    // El boton que hacia el sorteo oficial sin transmitir ya no existe: el unico boton hace las dos
+    // cosas, y la accion oficial la recibe el control del aire.
+    assert.match(arena, /onSortearOficial=\{createOfficialDraw\}/);
+    // Y ese unico boton vive en el control del aire: dice que hace en cada estado.
+    assert.match(panel, /\? "Sortear y transmitir en vivo" : "Transmitir en vivo"/);
     assert.doesNotMatch(arena, /Se habilita con el cupo completo/);
     /*
       Y EN VIVO ES UN HECHO, NO UN ADORNO.
@@ -78,8 +79,8 @@ describe("sorteo: el panel explica en que estado esta y que falta", () => {
       PRUEBA, y EN VIVO aparece solo cuando la transmision esta de verdad conectada.
     */
     assert.match(arena, /const alAire = aire\.estado === "al-aire";/);
-    assert.match(arena, /\? `EN VIVO · \$\{relojSorteo\}`/);
-    assert.match(arena, /\? `PRUEBA · \$\{relojSorteo\}`/);
+    assert.match(panel, /`Al aire · \$\{reloj\(segundos\)\}`/);
+    assert.match(panel, /estado === "error" \? "No salió" : "Listo"/);
     assert.doesNotMatch(arena, /La transmision esta corriendo y no guarda nada/);
     assert.match(arena, /El sorteo lo hace quien organiza el torneo\. Cuando lo haga, acá aparece el fixture\./);
   });
@@ -98,7 +99,6 @@ describe("sorteo: el panel explica en que estado esta y que falta", () => {
     assert.match(arena, /Ver el sorteo completo en Fulbito TV/);
     assert.match(arena, /body: JSON\.stringify\(\{ youtubeWatchUrl: officialWatchUrl\(data\.liveChannels\) \}\)/);
     assert.doesNotMatch(arena, /youtube\.com\/live/);
-    assert.match(arena, /"Un toque: reparte al azar y queda guardado"/);
     assert.match(css, /\.draw-channels a \{/);
   });
 
@@ -140,11 +140,13 @@ describe("sorteo: el panel explica en que estado esta y que falta", () => {
     */
     assert.doesNotMatch(arena, /<details className="draw-demo">/);
     assert.doesNotMatch(arena, /Probar el show sin guardar nada/);
-    assert.match(arena, /disabled=\{demoRunning && !isReady\}/);
+    // No hay un boton de sorteo en el panel que se apague solo: el unico vive en el control del aire.
+    assert.doesNotMatch(arena, /disabled=\{demoRunning && !isReady\}/);
     // El que arranca el show se puede cortar, y eso tambien esta a la vista.
     assert.match(arena, /className="draw-skip-demo" onClick=\{finishDemoDrawNow\}/);
-    assert.match(css, /\.draw-official-start\.is-show \{/);
-    // El boton de transmitir ya no vive en `.draw-stream__start`: vive en el control del aire.
+    // Y el boton viejo del panel del sorteo se retiro con su CSS: hay UN solo lugar para sortear.
+    assert.doesNotMatch(css, /\.draw-official-start\s*[,{]/);
+    // El boton de transmitir vive en el control del aire.
     assert.match(css, /\.draw-broadcast__acciones \{/);
     assert.doesNotMatch(css, /\.draw-demo \{/);
   });
@@ -171,10 +173,11 @@ describe("sorteo: el panel explica en que estado esta y que falta", () => {
   });
 });
 
-describe("sorteo: el boton del bolillero va debajo del cuadro y su texto no se corta", () => {
+describe("sorteo: hay UN SOLO boton de sorteo en toda la aplicacion", () => {
   const css = read("app/globals.css");
+  const panel = read("components/draw-broadcast.tsx");
 
-  it("el boton esta en el flujo, no colgado del borde", () => {
+  it("el boton viejo del panel del sorteo no existe mas (ni su CSS)", () => {
     /*
       Estaba `position: absolute; left: 50%; bottom: -18px; transform: translateX(-50%)`. Mientras el
       bloque fue la maquina 3D cuadrada (278 px) eso zafaba; cuando el bloque paso a medir lo que mide
@@ -185,16 +188,24 @@ describe("sorteo: el boton del bolillero va debajo del cuadro y su texto no se c
       boton vive ADENTRO del bloque de la maquina. La captura del telefono lo delato: seguia pegado
       al borde inferior y con la linea cortada.
     */
-    assert.match(css, /\.draw-official-start \{[^}]*position: relative/);
-    assert.match(css, /\.draw-official-start \{[^}]*width: 100%/);
-    assert.doesNotMatch(css, /\.draw-official-start \{[^}]*position: absolute/);
-    assert.doesNotMatch(css, /\.draw-official-start \{[^}]*bottom: -/);
+    /*
+      Eran DOS botones: el del panel del sorteo -"el sorteo en la aplicacion"- y el del control del
+      aire -"el sorteo en vivo". Se pidio que quede uno solo. Se fue el del panel, con su CSS: el que
+      queda arranca el show Y sale al aire, y con el cupo completo hace el sorteo de verdad despues de
+      la cuenta.
+
+      (Su historia, por si alguien quiere revivirla: ese boton era un elemento absoluto de 210 px que
+      le caia encima al grafico y mostraba el texto cortado -"...no toc..."-. Se arreglo poniendolo en
+      el flujo, y despues se retiro: con dos botones para lo mismo, el organizador no sabia cual
+      apretar. Esto es lo que impide que vuelva a haber dos.)
+    */
+    assert.doesNotMatch(css, /\.draw-official-start\s*[,{]/);
+    assert.doesNotMatch(read("components/arena-experience.tsx"), /draw-official-start/);
   });
 
-  it("el texto del boton envuelve en vez de cortarse", () => {
-    // Con `white-space: nowrap` y 210 px de ancho, "Prueba con 4 de 16 equipos: no toca el torneo"
-    // salia como "...no toc...". Un texto cortado no se lee.
-    assert.doesNotMatch(css, /\.draw-official-start span \{[^}]*white-space: nowrap/);
-    assert.match(css, /\.draw-official-start span \{[^}]*text-wrap: balance/);
+  it("el unico boton hace las dos cosas: el sorteo y el vivo", () => {
+    assert.match(panel, /<button className="is-primary"/);
+    assert.match(panel, /if \(isReady\) onSortearOficial\(\);/);
+    assert.match(panel, /else if \(!enMarcha\) onArrancarShow\(\);/);
   });
 });

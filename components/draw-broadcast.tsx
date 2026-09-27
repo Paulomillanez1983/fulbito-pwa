@@ -35,6 +35,7 @@ export function DrawBroadcast({
   onAire,
   onArrancarShow,
   onCanal,
+  onSortearOficial,
   tournamentId
 }: {
   /* El canal es del que manda, no de este panel: el aviso previo tiene que mandar al MISMO canal por
@@ -51,6 +52,8 @@ export function DrawBroadcast({
   onAire?: (estado: DrawAirEstado, cuenta: number, segundos: number) => void;
   /** Arranca el show: el boton hace las dos cosas, girar y salir. */
   onArrancarShow: () => void;
+  /** El cupo esta completo: la cuenta termina y se hace el sorteo de verdad. */
+  onSortearOficial: () => void;
   tournamentId: string;
 }) {
   const equipoRef = useRef<RTCPeerConnection | null>(null);
@@ -109,6 +112,8 @@ export function DrawBroadcast({
   }, []);
 
   async function salirAlAire() {
+    // Desde el toque se mide la cuenta: el publico tiene que ver el cierre de la cuenta, no el final.
+    const toque = performance.now();
     const cuadro = cuadroRef.current;
     if (!cuadro) {
       setEstado("error");
@@ -175,10 +180,16 @@ export function DrawBroadcast({
          imagen desde el primer cuadro- y recien ahi se cuenta 10..1. */
       setSegundos(0);
       setEstado("al-aire");
-      setDetalle("Al aire. El sorteo empieza en 19 segundos.");
-      // Cuenta regresiva de 19: el publico la ve en el canal y la escucha, porque empieza a sonar
-      // cuando llega. Al llegar a cero arranca el sorteo.
-      for (let n = 19; n >= 1; n -= 1) {
+      /* LA CUENTA TERMINA A LOS 24 SEGUNDOS DEL TOQUE, y la cuenta se calcula sola.
+         El vivo no aparece en el canal en el mismo instante en que se conecta: Kick (o YouTube) tarda
+         unos segundos en mostrarlo. Si la cuenta fuera un numero fijo, el publico veria el final de la
+         cuenta o una pantalla quieta, segun como venga la conexion.
+         Midiendo desde el toque: si la conexion tarda poco, la cuenta es mas larga; si tarda mucho,
+         mas corta. Lo que el publico ve al entrar es siempre el cierre de la cuenta, y cuando llega a
+         cero arranca el sorteo. */
+      const restante = Math.max(1, Math.round(24 - (performance.now() - toque) / 1000));
+      setDetalle(`Al aire. El sorteo empieza en ${restante} segundos.`);
+      for (let n = restante; n >= 1; n -= 1) {
         if (!equipoRef.current) return; // se corto mientras contaba
         setCuenta(n);
         sonidoDelSorteo()?.cuenta(n);
@@ -186,8 +197,11 @@ export function DrawBroadcast({
       }
       setCuenta(0);
 
-      // Y ahora si el show: las bolillas empiezan a girar y salen una por una.
-      if (!isReady && !enMarcha) onArrancarShow();
+      /* Y ahora si, el sorteo: el de verdad si el cupo esta completo, y si no el ensayo. En los dos
+         casos ya estamos al aire, asi que el publico lo ve. Un solo boton hace las dos cosas: el
+         sorteo en la aplicacion y el sorteo en vivo. */
+      if (isReady) onSortearOficial();
+      else if (!enMarcha) onArrancarShow();
 
       setDetalle("Estás al aire. Lo que sale al canal es solo el gráfico del sorteo.");
     } catch (error) {
@@ -216,7 +230,7 @@ export function DrawBroadcast({
           <button className="is-cortar" onClick={cortar} type="button"><CircleStop size={15} />Cortar</button>
         ) : (
           <button className="is-primary" disabled={estado === "conectando"} onClick={() => void salirAlAire()} type="button">
-            <RadioTower size={15} />{estado === "conectando" ? "Conectando…" : estado === "error" ? "Reintentar" : "Transmitir en vivo"}
+            <RadioTower size={15} />{estado === "conectando" ? "Conectando…" : estado === "error" ? "Reintentar" : isReady ? "Sortear y transmitir en vivo" : "Transmitir en vivo"}
           </button>
         )}
       </div>

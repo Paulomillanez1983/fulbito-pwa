@@ -4,6 +4,7 @@ import { forwardRef, useCallback, useEffect, useRef } from "react";
 import type { DrawReveal } from "@/components/draw-bolillero";
 import { dibujarLogoDeCanal, type CanalDeFulbito } from "@/lib/canal-logos";
 import { sonidoDelSorteo } from "@/lib/draw-audio";
+import { vozDelSorteo } from "@/lib/draw-voz";
 
 /**
  * EL BOLILLERO. UNO SOLO, Y ES EL MISMO EN LOS DOS LADOS.
@@ -214,21 +215,30 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
        El bolillero suena mientras la maquina gira, tambien en el ensayo: el ensayo es para ver como va
        a quedar, y para eso hay que escucharlo. */
     const sonido = show ? sonidoDelSorteo() : null;
+    // La voz del relator: la del propio telefono. Se escucha en el lugar (ver lib/draw-voz.ts).
+    const voz = show ? vozDelSorteo() : null;
     if (sonido) {
       if (!bolilleroSonandoRef.current) {
         bolilleroSonandoRef.current = true;
         sonido.bolillero(true);
+        voz?.comienza(torneoRef.current);
       }
       if (actual) {
         if (faseSonidoRef.current < 1) { sonido.salida(); faseSonidoRef.current = 1; }
         if (salida >= 620 && faseSonidoRef.current < 2) { sonido.golpe(); faseSonidoRef.current = 2; }
         if (salida >= 800 && faseSonidoRef.current < 3) { sonido.abrir(); faseSonidoRef.current = 3; }
-        if (salida >= 1250 && faseSonidoRef.current < 4) { sonido.revelar(); faseSonidoRef.current = 4; }
+        if (salida >= 1250 && faseSonidoRef.current < 4) {
+          sonido.revelar();
+          // Y el relator canta la bolilla: numero, equipo y a donde va.
+          voz?.bolilla(actual.team.name, actual.destination, actual.index, actual.total);
+          faseSonidoRef.current = 4;
+        }
         if (salida >= 3150 && faseSonidoRef.current < 5) { sonido.aterrizar(); faseSonidoRef.current = 5; }
       }
     } else if (bolilleroSonandoRef.current) {
       bolilleroSonandoRef.current = false;
       sonidoDelSorteo()?.bolillero(false);
+      vozDelSorteo()?.cierra();
     }
 
     const fondo = lienzo.createLinearGradient(0, 0, 0, alto);
@@ -603,7 +613,10 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
        Despues queda en reposo hasta la proxima extraccion. Si la cadencia del show es mas rapida, la
        proxima extraccion simplemente reinicia la cuenta: nunca se superponen dos escenas. */
     if (actual && salida >= 0 && salida < 3150) {
-      const destinoEscena = { x: ancho / 2, y: alto * 0.4 };
+      /* LA ESCENA VIVE ARRIBA. Se vio en la transmision real: con la escena centrada, el nombre del
+         equipo y el destino caian ENCIMA de las columnas del tablero y se pisaban los textos. La
+         escena ocupa la franja que va del encabezado al tablero, y ahi entra entera. */
+      const destinoEscena = { x: ancho / 2, y: alto * 0.27 };
       lienzo.textAlign = "left";
       if (salida < 620) {
         const avance = salida / 620;
@@ -671,10 +684,10 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
         lienzo.textAlign = "center";
         lienzo.fillStyle = "#ffffff";
         lienzo.font = "900 56px system-ui, sans-serif";
-        lienzo.fillText(actual.team.name.slice(0, 26), destinoEscena.x, destinoEscena.y + 168);
+        lienzo.fillText(actual.team.name.slice(0, 26), destinoEscena.x, destinoEscena.y + 140);
         lienzo.fillStyle = "#ffd24a";
         lienzo.font = "800 30px system-ui, sans-serif";
-        lienzo.fillText(actual.destination.slice(0, 30), destinoEscena.x, destinoEscena.y + 214);
+        lienzo.fillText(actual.destination.slice(0, 30), destinoEscena.x, destinoEscena.y + 178);
         lienzo.textAlign = "left";
         // Una franja de luz que barre la escena: es lo que hace que se lea como television.
         lienzo.save();
@@ -724,24 +737,41 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
       const seVa = Math.min(1, (5.4 - cicloSello) / 0.5);
       const visible = Math.max(0, Math.min(aparece, seVa));
       const ySello = alto - 60;
+      const xSello = 24 - (1 - visible) * 40;
+      /* EL SELLO ROTA ENTRE LA MARCA Y EL COMERCIAL.
+         Se pidio: "agregarle en el banner el link para descargar o transmitir sus torneos de la forma
+         en que los estan viendo... como un comercial atractivo". La mitad de las veces va la marca con
+         el canal, y la otra mitad el aviso con la direccion: el que esta mirando el sorteo de otro es
+         exactamente quien puede querer el suyo. */
+      const esMarca = Math.floor(transcurrido / 20) % 2 === 0;
       lienzo.save();
       lienzo.globalAlpha = 0.42 * visible;
       lienzo.fillStyle = "#04080d";
       lienzo.beginPath();
-      lienzo.roundRect(24 - (1 - visible) * 40, ySello, 470, 46, 12);
+      lienzo.roundRect(xSello, ySello, esMarca ? 470 : 524, 46, 12);
       lienzo.fill();
-      lienzo.strokeStyle = "rgba(127,227,255,.55)";
+      lienzo.strokeStyle = esMarca ? "rgba(127,227,255,.55)" : "rgba(255,210,74,.6)";
       lienzo.lineWidth = 2;
       lienzo.stroke();
-      lienzo.globalAlpha = 0.92 * visible;
-      lienzo.fillStyle = "#9ef7ff";
+      lienzo.globalAlpha = 0.94 * visible;
       lienzo.textAlign = "left";
-      lienzo.font = "800 22px system-ui, sans-serif";
-      lienzo.fillText("FULBITO", 44 - (1 - visible) * 40, ySello + 24);
-      const anchoFulbito = lienzo.measureText("FULBITO").width;
-      lienzo.fillStyle = "#ffffff";
-      lienzo.fillText("ARENA", 44 - (1 - visible) * 40 + anchoFulbito + 8, ySello + 24);
-      dibujarLogoDeCanal(lienzo, canalRef.current, 268 - (1 - visible) * 40, ySello + 9, 28);
+      if (esMarca) {
+        lienzo.fillStyle = "#9ef7ff";
+        lienzo.font = "800 22px system-ui, sans-serif";
+        lienzo.fillText("FULBITO", xSello + 20, ySello + 24);
+        const anchoFulbito = lienzo.measureText("FULBITO").width;
+        lienzo.fillStyle = "#ffffff";
+        lienzo.fillText("ARENA", xSello + 20 + anchoFulbito + 8, ySello + 24);
+        dibujarLogoDeCanal(lienzo, canalRef.current, xSello + 244, ySello + 9, 28);
+      } else {
+        lienzo.fillStyle = "#ffd24a";
+        lienzo.font = "900 24px system-ui, sans-serif";
+        lienzo.fillText("¿TU TORNEO ASÍ?", xSello + 20, ySello + 24);
+        const anchoAviso = lienzo.measureText("¿TU TORNEO ASÍ?").width;
+        lienzo.fillStyle = "#ffffff";
+        lienzo.font = "800 22px system-ui, sans-serif";
+        lienzo.fillText("fulbitoarena.com.ar", xSello + 34 + anchoAviso, ySello + 24);
+      }
       lienzo.restore();
     }
 

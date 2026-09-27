@@ -1280,7 +1280,11 @@ function DrawLiveTeaser({
       setDemoDraw(null);
       setStage("Sorteo oficial guardado");
       setMessage(result.reason || "Sorteo oficial guardado.");
-      window.setTimeout(() => window.location.reload(), 1200);
+      /* La recarga es para que la app traiga el fixture nuevo, pero NO puede pasar al aire: recargar
+         la pagina cortaria la transmision justo despues de sortear. Si se esta transmitiendo, el
+         estado ya quedo actualizado (`setOfficialDraw`): el publico sigue viendo el sorteo y el
+         organizador tambien. El fixture aparece cuando salga y vuelva a entrar. */
+      if (!alAire) window.setTimeout(() => window.location.reload(), 1200);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "No se pudo iniciar el sorteo oficial.");
     } finally {
@@ -1363,43 +1367,16 @@ function DrawLiveTeaser({
                 <span className="draw-live-teaser__tube" />
                 <span className="draw-live-teaser__tray">{currentBall || "Sin extraer"}</span>
                 <span className="draw-live-teaser__base" />
-                {/* UN SOLO BOTON, Y SIEMPRE RESPONDE.
-                    Antes estaba deshabilitado hasta juntar el cupo completo -"Faltan 12
-                    equipos"-, asi que el bolillero NUNCA se movia y el show habia que ir a
-                    buscarlo plegado mas abajo.
+                {/* ACA ESTABA EL SEGUNDO BOTON DE SORTEO, Y SE FUE.
+                    Habia dos: este -que corria el show en la aplicacion, o hacia el sorteo oficial- y
+                    el del control del aire -que transmitia-. Se pidio que exista UNO SOLO: "un solo
+                    boton de transmitir en la aplicacion, no dos... el sorteo en la aplicacion y
+                    despues el sorteo en vivo".
 
-                    Decidido: el sorteo OFICIAL sigue pidiendo el cupo completo, porque un
-                    fixture repartido con 4 de 16 equipos es un dato mal y queda guardado. Lo que
-                    cambia es que el boton no se apaga: con el cupo listo sortea y guarda, y sin
-                    el cupo corre el show igual -con las bolillas moviendose-, avisando que es una
-                    prueba y que no toca el torneo. */}
-                {canManage && !busy && !drawCompleted ? (
-                  <button
-                    className={`draw-official-start ${isReady ? "is-ready" : "is-show"}`.trim()}
-                    disabled={demoRunning && !isReady}
-                    onClick={isReady ? createOfficialDraw : runDemoDraw}
-                    type="button"
-                  >
-                    <strong>
-                      {alAire
-                        ? `EN VIVO · ${relojSorteo}`
-                        : demoRunning && !isReady
-                          ? `PRUEBA · ${relojSorteo}`
-                          : isReady
-                          ? "Sortear ahora"
-                          : "Ver el sorteo funcionando"}
-                    </strong>
-                    <span title={isReady ? activeDrawTournament.name : undefined}>
-                      {alAire
-                        ? "Estás al aire: sale solo el gráfico del sorteo"
-                        : demoRunning && !isReady
-                        ? "Es un ensayo: no sale al canal ni toca el torneo"
-                        : isReady
-                          ? "Un toque: reparte al azar y queda guardado"
-                          : `Prueba con ${teamCount} de ${maxTeams} equipos: no toca el torneo`}
-                    </span>
-                  </button>
-                ) : null}
+                    Ahora el boton del control del aire hace las dos cosas -arranca el show Y sale al
+                    aire-, y con el cupo completo hace el sorteo de verdad despues de la cuenta. Aca
+                    solo queda el aviso para el que no organiza, que necesita saber por que no hay
+                    boton. */}
                 {/* El que no organiza necesita saber por que no tiene el boton. */}
                 {!canManage && !drawCompleted ? (
                   <p className="draw-official-hint">
@@ -1514,6 +1491,7 @@ function DrawLiveTeaser({
           onAire={reportarAire}
           onArrancarShow={runDemoDraw}
           onCanal={setCanalAire}
+          onSortearOficial={createOfficialDraw}
           tournamentId={activeDrawTournament.id}
         />
       ) : null}

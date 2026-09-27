@@ -140,11 +140,21 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
       publico no la veria -el canal todavia no tiene imagen-. Primero se sale al aire, despues se
       cuenta, y recien cuando llega a cero arranca el sorteo.
     */
-    assert.match(panel, /for \(let n = 19; n >= 1; n -= 1\)/);
+    /*
+      Y LA CUENTA TERMINA A LOS 24 SEGUNDOS DEL TOQUE, calculada sola.
+      Se pidio: "segundo que inicia la transmision en vivo y llega ese en vivo a Kick o a YouTube...
+      tendria que ser mas o menos 23 segundos, aproximadamente 23 o 24". El vivo no aparece en el canal
+      en el mismo instante en que se conecta: si la cuenta fuera un numero fijo, el publico veria el
+      final de la cuenta o una pantalla quieta, segun como venga la conexion. Midiendo desde el toque,
+      lo que el publico alcanza a ver es siempre el cierre de la cuenta.
+    */
+    assert.match(panel, /const toque = performance\.now\(\);/);
+    assert.match(panel, /const restante = Math\.max\(1, Math\.round\(24 - \(performance\.now\(\) - toque\) \/ 1000\)\);/);
+    assert.match(panel, /for \(let n = restante; n >= 1; n -= 1\)/);
     assert.match(panel, /sonidoDelSorteo\(\)\?\.cuenta\(n\);/);
     const limpioPanel = codigo(panel);
     const salirAlAire = limpioPanel.indexOf('setEstado("al-aire")');
-    const cuenta = limpioPanel.indexOf("for (let n = 19;");
+    const cuenta = limpioPanel.indexOf("for (let n = restante;");
     const arranca = limpioPanel.indexOf("onArrancarShow()");
     assert.ok(salirAlAire > 0 && cuenta > salirAlAire, "la cuenta tiene que ir despues de salir al aire");
     assert.ok(arranca > cuenta, "el show tiene que arrancar despues de la cuenta");
@@ -199,8 +209,9 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     assert.match(arena, /cuadroRef=\{cuadroSorteoRef\}/);
     assert.match(arena, /onArrancarShow=\{runDemoDraw\}/);
     assert.match(arena, /tournamentId=\{activeDrawTournament\.id\}/);
-    // Un toque: si el show no venia corriendo, arranca; y sale al aire.
-    assert.match(panel, /if \(!isReady && !enMarcha\) onArrancarShow\(\);/);
+    // Un toque: cuando la cuenta llega a cero, el sorteo de verdad si el cupo esta completo, y si no
+    // el ensayo. Y el mismo boton sale al aire.
+    assert.match(panel, /if \(isReady\) onSortearOficial\(\);\s*\n\s*else if \(!enMarcha\) onArrancarShow\(\);/);
     assert.match(panel, /await salirAlAire\(\)|void salirAlAire\(\)/);
   });
 
@@ -264,6 +275,39 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     // Y mientras tanto la tarjeta de la derecha se corre a un costado, para que el mismo equipo no
     // aparezca tres veces a la vez.
     assert.match(maquina, /lienzo\.globalAlpha = enEscena \? 0\.26 : 1;/);
+    /*
+      LA ESCENA VIVE ARRIBA, NO CENTRADA.
+      Se vio en la transmision real de Kick: con la escena centrada, el nombre del equipo y el destino
+      caian ENCIMA de las columnas del tablero y los textos se pisaban. La escena ocupa la franja que
+      va del encabezado al tablero (que arranca en alto - 322).
+    */
+    assert.match(maquina, /const destinoEscena = \{ x: ancho \/ 2, y: alto \* 0\.27 \};/);
+    assert.match(maquina, /lienzo\.fillText\(actual\.destination\.slice\(0, 30\), destinoEscena\.x, destinoEscena\.y \+ 178\);/);
+  });
+
+  it("el sorteo tiene relator: canta el torneo, cada bolilla y el cierre", () => {
+    /*
+      Se pidio agregarle voz al sorteo, "como sea". Se usa la voz del propio telefono.
+
+      DOS COSAS QUE HAY QUE SABER, y estan escritas en el codigo para no olvidarlas:
+      1. La voz del telefono NO puede mandarse al canal: sale por el parlante sin pasar por el motor de
+         sonido de la pagina, y lo que se transmite es lo que pasa por el motor. Se escucha EN EL LUGAR.
+         Para que tambien vaya al canal hay que pasar por archivos de audio o por una voz sintetizada
+         por nosotros.
+      2. El relator no habla encima de si mismo: si esta diciendo algo, la frase nueva espera.
+    */
+    const voz = read("lib/draw-voz.ts");
+    assert.match(voz, /export function vozDelSorteo\(\): VozDelSorteo \| null \{/);
+    assert.match(voz, /const sintesis = window\.speechSynthesis;/);
+    assert.match(voz, /dicho\.lang = "es-AR";/);
+    assert.match(voz, /Sorteo de \$\{torneo\}\. Empieza el sorteo\./);
+    assert.match(voz, /Bolilla \$\{numero\} de \$\{total\}: \$\{equipo\}\. \$\{paraLeer\(destino\)\}\./);
+    assert.match(voz, /Sorteo terminado\. Gracias por acompañarnos\./);
+    assert.match(voz, /LA VOZ DEL SORTEO NO se puede mandar al canal|NO se puede mandar al canal/);
+    // Y el lienzo la dispara: al arrancar, en cada bolilla (cuando el equipo aparece) y al cerrar.
+    assert.match(maquina, /voz\?\.comienza\(torneoRef\.current\);/);
+    assert.match(maquina, /voz\?\.bolilla\(actual\.team\.name, actual\.destination, actual\.index, actual\.total\);/);
+    assert.match(maquina, /vozDelSorteo\(\)\?\.cierra\(\);/);
   });
 
   it("el sorteo tiene sonido, y el sonido viaja con la transmision", () => {
@@ -294,7 +338,8 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     // La escena dispara cada sonido UNA vez, y el bolillero suena mientras gira y calla cuando para.
     assert.match(maquina, /if \(faseSonidoRef\.current < 1\) \{ sonido\.salida\(\); faseSonidoRef\.current = 1; \}/);
     assert.match(maquina, /if \(salida >= 620 && faseSonidoRef\.current < 2\) \{ sonido\.golpe\(\);/);
-    assert.match(maquina, /if \(salida >= 1250 && faseSonidoRef\.current < 4\) \{ sonido\.revelar\(\);/);
+    assert.match(maquina, /if \(salida >= 1250 && faseSonidoRef\.current < 4\) \{/);
+    assert.match(maquina, /sonido\.revelar\(\);/);
     assert.match(maquina, /if \(salida >= 3150 && faseSonidoRef\.current < 5\) \{ sonido\.aterrizar\(\);/);
     assert.match(maquina, /sonido\.bolillero\(true\);/);
     assert.match(maquina, /sonidoDelSorteo\(\)\?\.bolillero\(false\);/);
@@ -306,7 +351,17 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     assert.match(maquina, /const cicloSello = transcurrido % 20;/);
     assert.match(maquina, /if \(cicloSello < 5\.4\) \{/);
     assert.match(maquina, /lienzo\.globalAlpha = 0\.42 \* visible;/);
-    assert.match(maquina, /lienzo\.fillText\("FULBITO", 44 - \(1 - visible\) \* 40, ySello \+ 24\);/);
+    assert.match(maquina, /lienzo\.fillText\("FULBITO", xSello \+ 20, ySello \+ 24\);/);
+    /*
+      Y LA OTRA MITAD DE LAS VECES, EL COMERCIAL.
+      Se pidio: "agregarle en el banner el link para descargar o transmitir sus torneos de la forma en
+      que los estan viendo... como un comercial atractivo". El sello rota: una vuelta la marca con el
+      canal, la siguiente el aviso con la direccion. El que esta mirando el sorteo de otro es
+      exactamente quien puede querer el suyo.
+    */
+    assert.match(maquina, /const esMarca = Math\.floor\(transcurrido \/ 20\) % 2 === 0;/);
+    assert.match(maquina, /lienzo\.fillText\("¿TU TORNEO ASÍ\?", xSello \+ 20, ySello \+ 24\);/);
+    assert.match(maquina, /lienzo\.fillText\("fulbitoarena\.com\.ar", xSello \+ 34 \+ anchoAviso, ySello \+ 24\);/);
   });
 
   it("el aviso va al canal por el que sale el sorteo, con su enlace y su logo", () => {
@@ -336,7 +391,7 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     assert.match(logos, /ctx\.fillStyle = "#ff2d2d";/);
     assert.match(logos, /ctx\.fillText\("YouTube", x \+ Math\.round\(alto \* 1\.12\), y \+ Math\.round\(alto \/ 2\) \+ 1\);/);
     // Y el sello que aparece cada tanto en el vivo usa ESE mismo logo.
-    assert.match(maquina, /dibujarLogoDeCanal\(lienzo, canalRef\.current, 268 - \(1 - visible\) \* 40, ySello \+ 9, 28\)/);
+    assert.match(maquina, /dibujarLogoDeCanal\(lienzo, canalRef\.current, xSello \+ 244, ySello \+ 9, 28\)/);
     // La placa viaja adjunta cuando el telefono acepta imagenes.
     assert.match(aviso, /navigator\.canShare\?\.\(\{ files: \[archivo as File\] \}\)/);
     assert.match(aviso, /new File\(\[bytes\], `sorteo-\$\{canal\}\.png`, \{ type: "image\/png" \}\)/);
