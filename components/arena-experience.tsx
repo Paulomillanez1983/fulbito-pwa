@@ -1146,7 +1146,7 @@ function DrawLiveTeaser({
   const panel = panelDelSorteo({ format: activeDrawTournament.format, maxTeams, equipos: enrolledTeams });
   const groupLabels = panel.groupLabels;
   const drawDestinationLabel = activeDrawTournament.format === "knockout" ? "posicion de llave" : isLeagueDraw ? "orden de tabla" : "zona";
-  const drawStageLabel = activeDrawTournament.format === "knockout" ? "llave" : isLeagueDraw ? "tabla general" : "zonas";
+  const drawStageLabel = activeDrawTournament.format === "knockout" ? "llave" : panel.zonas > 1 ? "zonas" : "tabla general";
   const drawBoardPlaceholders = panel.columnasVacias;
   const savedDraw = officialDraw ?? data.tournamentDraws.find((draw) => draw.tournament_id === activeDrawTournament.id && draw.mode === "official") ?? null;
   const canManage = Boolean(data.user && data.user.id === activeDrawTournament.organizer_id);
@@ -1177,7 +1177,9 @@ function DrawLiveTeaser({
       const teams = shouldFilterDrawBoard ? group.teams.filter((team) => revealedTeamSet.has(team.id)) : group.teams;
       return {
         key: group.code,
-        title: isLeagueDraw ? "Tabla general" : nombreDeZona(group.code),
+        // Con una sola zona (la liga de hasta seis equipos) la columna es la tabla general. Con mas de
+    // una, cada columna es su zona: es lo que hace que una liga de ocho muestre ZONA A y ZONA B.
+    title: panel.zonas > 1 ? nombreDeZona(group.code) : "Tabla general",
         detail: `${teams.length} equipos`,
         // Los equipos con su escudo, en el orden en que van saliendo del bolillero.
         equipos: teams.map((team) => ({ badgeUrl: escudosPorNombre.get(team.shortName) ?? null, nombre: nombresPorShort.get(team.shortName), shortName: team.shortName })),
