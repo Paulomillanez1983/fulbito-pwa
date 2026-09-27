@@ -1159,6 +1159,8 @@ function DrawLiveTeaser({
      tiene los escudos y la misma con la que se dibujan las bolillas: el sorteo guardado trae el nombre
      corto y nada mas, y el tablero necesita los dos. */
   const escudosPorNombre = new Map(enrolledTeams.map((team) => [team.short_name, teamBadgeCardImage(team) || null]));
+  // Y el nombre largo de cada equipo por su nombre corto, que es lo que dice el relator.
+  const nombresPorShort = new Map(enrolledTeams.map((team) => [team.short_name, team.name]));
   const drawBoardItems = activeDrawTournament.format === "knockout"
     ? (activeDrawSnapshot?.bracket ?? []).map((slot, index) => {
       const home = !shouldFilterDrawBoard || slot.home === "Libre" || revealedShortNameSet.has(slot.home) ? slot.home : "Pendiente";
@@ -1168,7 +1170,7 @@ function DrawLiveTeaser({
         title: slot.round || resolveDrawRoundLabel(Math.max(2, maxTeams)),
         detail: slot.label || `Llave ${index + 1}`,
         // Los dos equipos del par, con su escudo: en las llaves el tablero solo trae los nombres.
-        equipos: [home, away].map((nombre) => ({ badgeUrl: escudosPorNombre.get(nombre) ?? null, shortName: nombre })),
+        equipos: [home, away].map((nombre) => ({ badgeUrl: escudosPorNombre.get(nombre) ?? null, nombre: nombresPorShort.get(nombre), shortName: nombre })),
         value: `${home} vs ${away}`
       };
     })
@@ -1179,7 +1181,7 @@ function DrawLiveTeaser({
         title: isLeagueDraw ? "Tabla general" : `Grupo ${group.code}`,
         detail: `${teams.length} equipos`,
         // Los equipos con su escudo, en el orden en que van saliendo del bolillero.
-        equipos: teams.map((team) => ({ badgeUrl: escudosPorNombre.get(team.shortName) ?? null, shortName: team.shortName })),
+        equipos: teams.map((team) => ({ badgeUrl: escudosPorNombre.get(team.shortName) ?? null, nombre: nombresPorShort.get(team.shortName), shortName: team.shortName })),
         value: teams.map((team) => team.shortName).join(" / ") || "Pendiente"
       };
     });

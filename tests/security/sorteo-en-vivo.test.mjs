@@ -285,6 +285,42 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     assert.match(maquina, /lienzo\.fillText\(actual\.destination\.slice\(0, 30\), destinoEscena\.x, destinoEscena\.y \+ 178\);/);
   });
 
+  it("la voz gratis corre en el telefono: motor libre, sin cuentas, y se prepara fuera del aire", () => {
+    /*
+      Con la regla "gratis o nada" las voces lindas por internet quedan afuera (piden cuenta) y la voz
+      del telefono no se puede transmitir. La que sirve es el motor LIBRE corriendo en el telefono:
+      modelos MIT, sin clave, sin servidor y sin costo por caracter. Y el audio sale por el motor de
+      sonido de la app, que es lo unico que llega al canal.
+
+      Tres cosas que no se pueden aflojar:
+      1. CARGA DIFERIDA: el motor entra con `import(...)`, asi la app no engorda para quien nunca
+         transmite un sorteo.
+      2. SE PREPARA FUERA DEL AIRE: generar voz con WebAssembly come micro, y ese micro hace falta para
+         transmitir con calidad; si se generara al aire se caerian cuadros del video.
+      3. NUNCA SE QUEDA SIN RELATOR: si el motor no esta, si el telefono no lo soporta o si tarda, se
+         vuelve a la voz del telefono.
+    */
+    const vozLibre = read("lib/voz-local.ts");
+    assert.match(vozLibre, /await conLimite\(import\("@mintplex-labs\/piper-tts-web"\), 30000\)/);
+    assert.match(vozLibre, /const preferidas = \["es_MX-claude-high", "es_MX-ald-medium", "es_MX-ald-low"\];/);
+    assert.match(vozLibre, /estado = "sin-voz";/);
+    assert.match(vozLibre, /await conLimite\(tts\.download\(vozElegida\), 300000\)/);
+    // Sin cuentas ni claves: en este camino no hay tokens ni APIs pagas.
+    assert.doesNotMatch(codigo(vozLibre), /apiKey|api_key|Bearer|authorization/i);
+    // El lienzo la usa asi: prepara solo fuera del aire, una sola vez, y canta encadenando las piezas.
+    assert.match(maquina, /if \(!show && !vozPedidaRef\.current && tableroRef\.current\.length\) \{/);
+    assert.match(maquina, /if \(local && motor && local\.estado\(\) === "lista"\) \{/);
+    assert.match(maquina, /void motor\.decirPiezas\(clips\);/);
+    assert.match(maquina, /vozDelSorteo\(\)\?\.bolilla\(revelacion\.team\.name, revelacion\.destination, revelacion\.index, revelacion\.total\);/);
+    // El nombre largo del equipo viaja al tablero: es lo que dice el relator.
+    assert.match(arena, /const nombresPorShort = new Map\(enrolledTeams\.map\(\(team\) => \[team\.short_name, team\.name\]\)\);/);
+    // Y el motor de audio encadena las piezas con su propio reloj, para que suenen como una frase.
+    const audio = read("lib/draw-audio.ts");
+    assert.match(audio, /async decirPiezas\(piezas: Blob\[\]\) \{/);
+    assert.match(audio, /let cursor = contexto\.currentTime \+ 0\.06;/);
+    assert.match(audio, /cursor \+= bufer\.duration \+ 0\.05;/);
+  });
+
   it("el sorteo tiene relator: canta el torneo, cada bolilla y el cierre", () => {
     /*
       Se pidio agregarle voz al sorteo, "como sea". Se usa la voz del propio telefono.
@@ -306,7 +342,7 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     assert.match(voz, /LA VOZ DEL SORTEO NO se puede mandar al canal|NO se puede mandar al canal/);
     // Y el lienzo la dispara: al arrancar, en cada bolilla (cuando el equipo aparece) y al cerrar.
     assert.match(maquina, /voz\?\.comienza\(torneoRef\.current\);/);
-    assert.match(maquina, /voz\?\.bolilla\(actual\.team\.name, actual\.destination, actual\.index, actual\.total\);/);
+    assert.match(maquina, /cantarLaBolilla\(actual\);/);
     assert.match(maquina, /vozDelSorteo\(\)\?\.cierra\(\);/);
   });
 

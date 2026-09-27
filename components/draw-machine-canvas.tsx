@@ -5,6 +5,7 @@ import type { DrawReveal } from "@/components/draw-bolillero";
 import { dibujarLogoDeCanal, type CanalDeFulbito } from "@/lib/canal-logos";
 import { sonidoDelSorteo } from "@/lib/draw-audio";
 import { vozDelSorteo } from "@/lib/draw-voz";
+import { vozLocal } from "@/lib/voz-local";
 
 /**
  * EL BOLILLERO. UNO SOLO, Y ES EL MISMO EN LOS DOS LADOS.
@@ -27,7 +28,18 @@ import { vozDelSorteo } from "@/lib/draw-voz";
  */
 
 /** Un equipo del tablero: lo que se dibuja en su fila. */
-type TableroEquipo = { badgeUrl?: string | null; shortName: string };
+type TableroEquipo = { badgeUrl?: string | null; nombre?: string; shortName: string };
+
+/**
+ * Los destinos posibles, en palabras. Se usan para preparar las piezas de la voz ANTES del sorteo:
+ * el texto del destino se arma encadenando ("Llave 6" + "local"), asi no hay que generar una frase por
+ * equipo y destino.
+ */
+const DESTINOS_DE_VOZ = [
+  "Grupo A", "Grupo B", "Grupo C", "Grupo D", "Grupo E", "Grupo F", "Grupo G", "Grupo H",
+  "Llave 1", "Llave 2", "Llave 3", "Llave 4", "Llave 5", "Llave 6", "Llave 7", "Llave 8",
+  "local", "visitante", "Sin asignar"
+];
 
 /**
  * Una columna del tablero: un grupo (con sus equipos) o una llave (con su par).
@@ -87,6 +99,7 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
   const faseSonidoRef = useRef(0);
   const bolilleroSonandoRef = useRef(false);
   const selloSonadoRef = useRef(-1);
+  const vozPedidaRef = useRef(false);
 
   const aireSegundosRef = useRef(aireSegundos);
   const bolillasRef = useRef(bolillas);
@@ -184,6 +197,44 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
     lienzo.textAlign = "left";
   }, [escudo]);
 
+  /* LAS PIEZAS DE LA VOZ LIBRE.
+     Antes del sorteo no se sabe que equipo sale en que bolilla, asi que no se puede generar una frase
+     por bolilla: se generan las piezas (los numeros, los nombres, los destinos) y en el aire se
+     encadenan. Son unas 35 por torneo y se reusan. */
+  const piezasDeVoz = useCallback(() => {
+    const filas = tableroRef.current;
+    const equipos = filas.flatMap((fila) => fila.equipos).filter((equipo) => !SIN_EQUIPO.test(equipo.shortName));
+    const total = Math.max(2, equipos.length);
+    const piezas: Array<{ clave: string; texto: string }> = [];
+    for (let i = 1; i <= total; i += 1) piezas.push({ clave: `n-${i}-${total}`, texto: `Bolilla ${i} de ${total}` });
+    equipos.forEach((equipo) => piezas.push({ clave: `e-${equipo.shortName}`, texto: equipo.nombre ?? equipo.shortName }));
+    DESTINOS_DE_VOZ.forEach((destino) => piezas.push({ clave: `d-${destino}`, texto: `${destino}.` }));
+    return piezas;
+  }, []);
+
+  /**
+   * Canta la bolilla. Si la voz libre ya esta preparada, encadena sus piezas (y esa voz SI llega al
+   * canal, porque sale por el motor de sonido); si no, canta la voz del telefono, que se escucha en el
+   * lugar. El sorteo nunca se queda sin relator.
+   */
+  const cantarLaBolilla = useCallback((revelacion: NonNullable<DrawReveal>) => {
+    const local = vozLocal();
+    const motor = sonidoDelSorteo();
+    if (local && motor && local.estado() === "lista") {
+      const claves = [
+        `n-${revelacion.index}-${revelacion.total}`,
+        `e-${revelacion.team.shortName}`,
+        ...revelacion.destination.split(" / ").map((parte) => `d-${parte.trim()}`)
+      ];
+      const clips = claves.map((clave) => local.pieza(clave)).filter((clip): clip is Blob => Boolean(clip));
+      if (clips.length === claves.length) {
+        void motor.decirPiezas(clips);
+        return;
+      }
+    }
+    vozDelSorteo()?.bolilla(revelacion.team.name, revelacion.destination, revelacion.index, revelacion.total);
+  }, []);
+
   const dibujar = useCallback(() => {
     const cuadro = cuadroRef.current;
     const lienzo = cuadro?.getContext("2d");
@@ -230,7 +281,7 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
         if (salida >= 1250 && faseSonidoRef.current < 4) {
           sonido.revelar();
           // Y el relator canta la bolilla: numero, equipo y a donde va.
-          voz?.bolilla(actual.team.name, actual.destination, actual.index, actual.total);
+          cantarLaBolilla(actual);
           faseSonidoRef.current = 4;
         }
         if (salida >= 3150 && faseSonidoRef.current < 5) { sonido.aterrizar(); faseSonidoRef.current = 5; }
@@ -239,6 +290,15 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
       bolilleroSonandoRef.current = false;
       sonidoDelSorteo()?.bolillero(false);
       vozDelSorteo()?.cierra();
+    }
+
+    /* LA VOZ SE PREPARA FUERA DEL AIRE, Y UNA SOLA VEZ.
+       Generar voz con WebAssembly come micro, y ese micro hace falta para transmitir con calidad: se
+       prepara mientras el panel esta abierto y no se esta transmitiendo. Si el telefono no puede o el
+       motor no esta, se marca y no se vuelve a intentar: no se gasta micro en algo que no va a andar. */
+    if (!show && !vozPedidaRef.current && tableroRef.current.length) {
+      vozPedidaRef.current = true;
+      void vozLocal()?.preparar(piezasDeVoz());
     }
 
     const fondo = lienzo.createLinearGradient(0, 0, 0, alto);
@@ -793,7 +853,7 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
     }
 
     relojRef.current = window.requestAnimationFrame(dibujar);
-  }, [dibujarEscudo, escudo, reloj]);
+  }, [cantarLaBolilla, dibujarEscudo, escudo, piezasDeVoz, reloj]);
 
   /**
    * Dibuja desde que aparece, no desde que se transmite.

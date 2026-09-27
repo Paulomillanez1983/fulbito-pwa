@@ -27,6 +27,7 @@
   "license": "UNLICENSED",
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.0.1",
+    "@mintplex-labs/piper-tts-web": "^1.0.5",
     "@supabase/ssr": "0.10.3",
     "@supabase/supabase-js": "2.108.0",
     "libheif-js": "^1.23.2",
@@ -53,4 +54,3 @@
     "typescript": "6.0.3"
   }
 }
-

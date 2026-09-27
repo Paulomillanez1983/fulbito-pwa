@@ -37,6 +37,12 @@ export type SonidoDelSorteo = {
   aterrizar: () => void;
   /** Aparece la marca del canal. */
   sello: () => void;
+  /**
+   * Canta la frase encadenando las piezas ya generadas, una atras de la otra y sin silencio en el
+   * medio. Es asi como la voz del motor libre (gratis, corriendo en el telefono) llega al canal: la
+   * frase se arma con las piezas que se prepararon antes.
+   */
+  decirPiezas: (piezas: Blob[]) => Promise<void>;
   /** La pista de audio para mandar con la transmision. */
   pistaDeAudio: () => MediaStreamTrack | null;
   /** Apaga todo (al cortar la transmision). */
@@ -225,6 +231,23 @@ export function sonidoDelSorteo(): SonidoDelSorteo | null {
         const ahora = contexto.currentTime;
         nota(contexto, maestro, 659.25, ahora, 0.34, 0.06, "sine");
         nota(contexto, maestro, 987.77, ahora + 0.09, 0.4, 0.05, "sine");
+      },
+      async decirPiezas(piezas: Blob[]) {
+        // Se programan todas con el reloj del motor de audio: cada una arranca donde termina la
+        // anterior, asi que suenan como una sola frase y no como piezas sueltas.
+        let cursor = contexto.currentTime + 0.06;
+        for (const pieza of piezas) {
+          try {
+            const bufer = await contexto.decodeAudioData(await pieza.arrayBuffer());
+            const fuente = contexto.createBufferSource();
+            fuente.buffer = bufer;
+            fuente.connect(maestro);
+            fuente.start(cursor);
+            cursor += bufer.duration + 0.05;
+          } catch {
+            // Una pieza que no se puede leer no corta la frase: se sigue con la que viene.
+          }
+        }
       },
       pistaDeAudio() {
         return destino.stream.getAudioTracks()[0] ?? null;
