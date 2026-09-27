@@ -55,6 +55,17 @@ describe("el sorteo se transmite por el mismo camino que un partido", () => {
     assert.match(ruta, /eq\("stream_type", "draw"\)/);
   });
 
+  it("no pide columnas que no existen, y el error real se ve", () => {
+    // La primera version pedia `id,name,scheduled_at` de `tournaments`, y esa columna NO existe -el
+    // torneo no tiene un horario unico: lo tienen los partidos-. Postgres rechazaba la consulta
+    // entera y el panel mostraba "No se encontro el torneo", que manda a buscar el problema al lado
+    // equivocado. Se probo en el telefono y salio ese mensaje.
+    assert.doesNotMatch(ruta, /from\("tournaments"\)\s*\n\s*\.select\("id,name,scheduled_at"\)/);
+    assert.match(ruta, /\.select\("id,name"\)/);
+    assert.match(ruta, /if \(errorTorneo\) return NextResponse\.json\(\{ error: errorTorneo\.message \}, \{ status: 400 \}\);/);
+    assert.doesNotMatch(ruta, /torneo\.scheduled_at/);
+  });
+
   it("la direccion y la clave salen del canal, y el sorteo no inventa una grafica", () => {
     assert.match(ruta, /datosParaTransmitirEnKick\(\)/);
     assert.match(ruta, /urlDelVivo: fulbitoKickChannelUrl/);

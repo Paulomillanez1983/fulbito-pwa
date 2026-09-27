@@ -53,11 +53,21 @@ export async function POST(request: NextRequest) {
    * marcador. Por eso `grafica` viaja vacia.
    */
   if (!friendlyMatchId) {
-    const { data: torneo } = await supabase
+    /*
+      SOLO LAS COLUMNAS QUE EXISTEN, Y EL ERROR TAL CUAL.
+
+      La primera version pedia `id,name,scheduled_at`. `scheduled_at` NO existe en `tournaments` -el
+      torneo no tiene un horario unico: lo tienen los partidos-, asi que Postgres rechazaba la
+      consulta entera y el panel mostraba "No se encontro el torneo", que es un mensaje que manda a
+      buscar el problema al lado equivocado. Ahora se piden las dos columnas que seguro estan y, si
+      la consulta falla, se devuelve el error de verdad.
+    */
+    const { data: torneo, error: errorTorneo } = await supabase
       .from("tournaments")
-      .select("id,name,scheduled_at")
+      .select("id,name")
       .eq("id", tournamentId)
       .maybeSingle();
+    if (errorTorneo) return NextResponse.json({ error: errorTorneo.message }, { status: 400 });
     if (!torneo) return NextResponse.json({ error: "No se encontro el torneo." }, { status: 404 });
 
     // Mismo criterio que en un partido: la politica decide si este usuario puede, y "draw" ya
@@ -69,7 +79,7 @@ export async function POST(request: NextRequest) {
       matchId: "",
       mode: "official_auto",
       streamType: "draw",
-      scheduledStartAt: cuerpo.scheduledStartAt ?? torneo.scheduled_at ?? undefined
+      scheduledStartAt: cuerpo.scheduledStartAt ?? undefined
     });
     if (!permisoSorteo.allowed) {
       return NextResponse.json({ allowed: false, reason: permisoSorteo.reason }, { status: 403 });
@@ -112,7 +122,7 @@ export async function POST(request: NextRequest) {
           watch_url: fulbitoKickChannelUrl,
           lifecycle_status: "live",
           visibility: "public",
-          scheduled_start_at: cuerpo.scheduledStartAt ?? torneo.scheduled_at ?? new Date().toISOString(),
+          scheduled_start_at: cuerpo.scheduledStartAt ?? new Date().toISOString(),
           safety_declared_by_user_id: auth.user.id,
           safety_declared_at: new Date().toISOString()
         })
