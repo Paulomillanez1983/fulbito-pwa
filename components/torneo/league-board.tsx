@@ -486,7 +486,7 @@ export function LeagueBoard<TFecha extends FechaResumen>({
         />
       ) : null}
 
-      {!torneoEsLiga ? (
+      {!torneoEsLiga || grupos.length > 1 ? (
         <section className="tm-pestanias" aria-label="Vista de la competicion">
           <button
             aria-pressed={vista === "classification"}
@@ -535,10 +535,10 @@ export function LeagueBoard<TFecha extends FechaResumen>({
             equipos={ranking}
             mensajeCompartir={mensajeCompartir}
             onAbrirEquipo={onAbrirEquipo}
-            onCompartirGrupo={torneoEsLiga ? undefined : onCompartirGrupo}
-            titulo={torneoEsLiga ? "Tabla general" : "Clasificacion"}
+            onCompartirGrupo={torneoEsLiga && grupos.length <= 1 ? undefined : onCompartirGrupo}
+            titulo={torneoEsLiga && grupos.length <= 1 ? "Tabla general" : "Clasificacion"}
           />
-          {!torneoEsLiga ? (
+          {!torneoEsLiga || grupos.length > 1 ? (
             <ClasificacionGrupos grupos={grupos} onAbrirEquipo={onAbrirEquipo} onCompartirGrupo={onCompartirGrupo} />
           ) : null}
         </>
