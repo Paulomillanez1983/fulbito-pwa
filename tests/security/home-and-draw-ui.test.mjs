@@ -70,6 +70,17 @@ describe("sorteo: el panel explica en que estado esta y que falta", () => {
     assert.match(arena, /Prueba con \$\{teamCount\} de \$\{maxTeams\} equipos: no toca el torneo/);
     assert.match(arena, /"Un toque: reparte al azar y queda guardado"/);
     assert.doesNotMatch(arena, /Se habilita con el cupo completo/);
+    /*
+      Y EN VIVO ES UN HECHO, NO UN ADORNO.
+      Mientras corria el ENSAYO -con la transmision apagada- el boton decia "EN VIVO · 00:41 / La
+      transmision esta corriendo y no guarda nada". Se vio en una captura del telefono. Nadie puede
+      confiar en el indicador que dice si estas saliendo al canal si miente; ahora el ensayo dice
+      PRUEBA, y EN VIVO aparece solo cuando la transmision esta de verdad conectada.
+    */
+    assert.match(arena, /const alAire = aire\.estado === "al-aire";/);
+    assert.match(arena, /\? `EN VIVO · \$\{relojSorteo\}`/);
+    assert.match(arena, /\? `PRUEBA · \$\{relojSorteo\}`/);
+    assert.doesNotMatch(arena, /La transmision esta corriendo y no guarda nada/);
     assert.match(arena, /El sorteo lo hace quien organiza el torneo\. Cuando lo haga, acá aparece el fixture\./);
   });
 

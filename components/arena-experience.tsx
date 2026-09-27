@@ -1112,6 +1112,9 @@ function DrawLiveTeaser({
   const cuadroSorteoRef = useRef<HTMLCanvasElement | null>(null);
   const [aire, setAire] = useState<{ cuenta: number; estado: DrawAirEstado; segundos: number }>({ cuenta: 0, estado: "listo", segundos: 0 });
   const reportarAire = useCallback((estado: DrawAirEstado, cuenta: number, segundos: number) => setAire({ cuenta, estado, segundos }), []);
+  /* "Al aire" es un HECHO, no un adorno: el boton decia EN VIVO mientras corria el ENSAYO, con la
+     transmision apagada (se vio en una captura del telefono). Un indicador que miente no sirve. */
+  const alAire = aire.estado === "al-aire";
   // Ya no hay campo de link: el sorteo se transmite por los canales de Fulbito.
   const demoTimersRef = useRef<number[]>([]);
   const { followed: youtubeFollowed, markFollowed: markYouTubeFollowed } = useYouTubeFollowState();
@@ -1181,6 +1184,7 @@ function DrawLiveTeaser({
     });
   const drawDurationSeconds = resolveDrawDurationSeconds(Math.max(maxTeams, teamCount));
   const demoSecondsLeft = Math.max(0, drawDurationSeconds - Math.round(demoProgress * drawDurationSeconds / 100));
+  const relojSorteo = `${String(Math.floor(demoSecondsLeft / 60)).padStart(2, "0")}:${String(demoSecondsLeft % 60).padStart(2, "0")}`;
   const drawCompleted = Boolean(savedDraw && !demoRunning);
   const broadcastBalls = (demoDraw?.teams.length ? demoDraw.teams : enrolledTeams.map((team) => ({
     id: team.id,
@@ -1347,7 +1351,7 @@ function DrawLiveTeaser({
                       bolillas={broadcastBalls.length ? broadcastBalls : groupLabels.map((group) => ({ id: group, shortName: group }))}
                       cinta={stage}
                       cuenta={aire.cuenta}
-                      enVivo={aire.estado === "al-aire"}
+                      enVivo={alAire}
                       girando={demoRunning}
                       ref={cuadroSorteoRef}
                       revelacion={currentReveal}
@@ -1375,15 +1379,19 @@ function DrawLiveTeaser({
                     type="button"
                   >
                     <strong>
-                      {demoRunning && !isReady
-                        ? `EN VIVO · ${String(Math.floor(demoSecondsLeft / 60)).padStart(2, "0")}:${String(demoSecondsLeft % 60).padStart(2, "0")}`
-                        : isReady
+                      {alAire
+                        ? `EN VIVO · ${relojSorteo}`
+                        : demoRunning && !isReady
+                          ? `PRUEBA · ${relojSorteo}`
+                          : isReady
                           ? "Sortear ahora"
                           : "Ver el sorteo funcionando"}
                     </strong>
                     <span title={isReady ? activeDrawTournament.name : undefined}>
-                      {demoRunning && !isReady
-                        ? "La transmision esta corriendo y no guarda nada"
+                      {alAire
+                        ? "Estás al aire: sale solo el gráfico del sorteo"
+                        : demoRunning && !isReady
+                        ? "Es un ensayo: no sale al canal ni toca el torneo"
                         : isReady
                           ? "Un toque: reparte al azar y queda guardado"
                           : `Prueba con ${teamCount} de ${maxTeams} equipos: no toca el torneo`}
