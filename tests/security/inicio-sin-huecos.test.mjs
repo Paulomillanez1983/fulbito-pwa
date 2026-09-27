@@ -15,12 +15,9 @@ function read(path) {
   La agenda ocupaba el primer lugar del inicio SIEMPRE, y su estado normal era el vacio: lo primero
   que veia alguien que volvia era un bloque que decia "tu calendario empieza vacio". Un bloque cuyo
   contenido es "todavia no" no informa, ocupa: empuja hacia abajo lo que si contesta.
-
-  Y la tienda ocupaba una tarjeta entera para algo que se usa cada tanto.
 */
 describe("el inicio no muestra huecos", () => {
   const experience = read("components/arena-experience.tsx");
-  const nav = read("components/game-navigation.tsx");
   const css = read("app/globals.css");
 
   it("la agenda solo existe cuando hay partido", () => {
@@ -28,41 +25,34 @@ describe("el inicio no muestra huecos", () => {
     assert.match(experience, /!showModeFocus && nextMatch \? \(\s*<HomeSection hint="Lo que viene" title="Tu agenda">/);
     // Y el estado vacio que ocupaba el primer lugar ya no esta.
     assert.doesNotMatch(experience, /Tu calendario empieza vacio/);
-    // El resto de los estados vacios de la app siguen existiendo: esto era del inicio, no de todos.
+  });
+
+  it("el resto de los estados vacios de la app siguen existiendo", () => {
+    // Esto era del inicio, no de todos: hay pantallas donde el vacio tambien informa, y ahi se
+    // queda. Si alguna se saca, tiene que ser una decision, no un efecto de este cambio.
     assert.match(experience, /Todavia no tenes fixture personal/);
+    assert.match(experience, /Sin fixture adicional/);
   });
 
-  it("la tienda deja de ocupar una tarjeta en el cuerpo del inicio", () => {
-    assert.doesNotMatch(experience, /<ModeCardGrid/);
-    assert.doesNotMatch(experience, /from "@\/components\/mode-card-grid"/);
+  it("los caminos para empezar siguen a la vista", () => {
+    // Sacar la agenda vacia no deja al usuario nuevo sin saber que hacer: el bloque de abajo es el
+    // que da las tres formas de empezar.
+    assert.match(experience, /title="¿Qué querés hacer\?">/);
+    assert.match(experience, /<StartGuidePanel/);
   });
 
-  it("la tienda pasa a un acceso fijo en la barra de arriba", () => {
-    assert.match(experience, /aria-label="Tiendas"/);
-    assert.match(experience, /className="game-topbar__acceso"/);
-    assert.match(experience, /onClick=\{\(\) => setActiveTab\("stores"\)\}/);
-    // Marcada cuando se esta adentro: la tienda no tiene pestaña propia, asi que la barra de abajo
-    // sigue resaltando Inicio y sin la marca parecia que la app se habia perdido.
-    assert.match(experience, /aria-current=\{active === "stores" \? "page" : undefined\}/);
-    assert.match(css, /\.game-topbar__acceso \{/);
-    assert.match(css, /\.game-topbar__acceso\[aria-current="page"\] \{/);
-  });
+  it("la tarjeta de la tienda sigue estando", () => {
+    /*
+      Se intento mover la tienda a un boton fijo en la barra de arriba, para liberar este lugar.
+      No se pudo: con la marca mas los cuatro accesos que ya hay, la fila se parte en dos lineas en
+      un telefono de 384 px -medido en el dispositivo-, y una barra partida se ve peor que una
+      tarjeta de mas. Moverla necesita reestructurar la barra, y eso no se hace a medias.
 
-  it("el hueco nuevo de la barra es opcional y va antes del menu del usuario", () => {
-    // Opcional: las otras pantallas que usan la barra no tienen que pasar nada.
-    assert.match(nav, /actions\?: ReactNode;/);
-    const cabecera = nav.slice(nav.indexOf("export function GameTopbar"));
-    const orden = cabecera.slice(cabecera.indexOf("<header"), cabecera.indexOf("</header>"));
-    assert.ok(
-      orden.indexOf("{actions}") < orden.indexOf("{userMenu}"),
-      "el acceso fijo tiene que ir antes del menu del usuario"
-    );
-  });
-
-  it("la barra de abajo sigue con sus seis pestañas", () => {
-    // Este trabajo no toca la barra: la garantia esta en `bottom-tabbar.test.mjs`, y aca se deja
-    // dicho que el componente compartido cambio solo en el hueco de arriba.
-    assert.match(nav, /export function GameTabbar/);
-    assert.doesNotMatch(nav, /game-topbar__acceso/);
+      Esta prueba queda para que la tarjeta no desaparezca sin que nadie lo note: la tienda se
+      alcanza desde aca y desde el menu de la cuenta, y perder los dos caminos dejaria la seccion
+      inalcanzable estando adentro de la app.
+    */
+    assert.match(experience, /<ModeCardGrid entries=\{\[\{ key: "stores", onClick: \(\) => setActiveTab\("stores"\) \}\]\} \/>/);
+    assert.match(css, /\.game-topbar \{/);
   });
 });

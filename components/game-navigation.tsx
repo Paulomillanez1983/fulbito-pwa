@@ -18,14 +18,6 @@ type GameTabItem<T extends string> = {
 };
 
 type GameTopbarProps = {
-  /**
-   * Accesos fijos de la barra de arriba, antes del menu del usuario.
-   *
-   * Es un hueco aparte y no parte del menu del usuario porque no es del usuario: es un destino de
-   * la app -hoy la tienda- y tiene que estar a un toque desde cualquier pantalla, no escondido
-   * adentro de un desplegable.
-   */
-  actions?: ReactNode;
   adminNotifications?: ReactNode;
   onHome: () => void;
   sourceLabel: string;
@@ -39,7 +31,7 @@ type GameTabbarProps<T extends string> = {
   onSelect: (id: T) => void;
 };
 
-export function GameTopbar({ actions, adminNotifications, onHome, sourceLabel, userMenu }: GameTopbarProps) {
+export function GameTopbar({ adminNotifications, onHome, sourceLabel, userMenu }: GameTopbarProps) {
   return (
     <header className="game-topbar">
       <button className="game-brand" onClick={onHome} type="button">
@@ -49,7 +41,6 @@ export function GameTopbar({ actions, adminNotifications, onHome, sourceLabel, u
           <small>{sourceLabel}</small>
         </span>
       </button>
-      {actions}
       {userMenu}
       {adminNotifications}
     </header>

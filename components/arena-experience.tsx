@@ -27,7 +27,6 @@ import {
   ShieldCheck,
   Share2,
   Star,
-  Store,
   Trophy,
   UserCheck,
   UserMinus,
@@ -55,6 +54,7 @@ import { hasAllowedAdminAccess } from "@/lib/admin-access";
 import { buildPositionInviteHref, useTeamPlayerInviteHref } from "@/lib/use-team-player-invite";
 import { cupTierCatalog, formatLabels, type CupTier } from "@/lib/cup-tier-catalog";
 import { buildSimulatedDrawTeams, DrawBolillero3D, findDrawDestination, resolveDrawDurationSeconds, resolveDrawRoundLabel, type DrawReveal } from "@/components/draw-bolillero";
+import { ModeCardGrid } from "@/components/mode-card-grid";
 import { LeagueBoard } from "@/components/torneo/league-board";
 import { conTransicionDeVista, latidoAlTocar } from "@/lib/view-transition";
 import { buildTournamentDraw, type DrawResult } from "@/lib/draw";
@@ -4928,15 +4928,19 @@ export function ArenaExperience({
           </HomeSection>
         ) : null}
 
-        {/*
-          Tiendas ya NO ocupa una tarjeta entera aca.
+        {/* La tarjeta de Tiendas tambien va aca. El inicio de la app NO es la portada
+            previa al login: son dos pantallas distintas, y hasta ahora la seccion de
+            tiendas solo se podia alcanzar desde la portada. Estando adentro de la app
+            no habia ningun camino a Tiendas.
 
-          Tenia su bloque porque estando adentro de la app no habia ningun camino a la tienda, y
-          eso habia que resolverlo. Pero una tarjeta grande para algo que se usa cada tanto le
-          come el lugar a lo que se usa siempre, y la tienda ahora tiene su boton fijo arriba,
-          al lado de las notificaciones: se llega en un toque desde cualquier pantalla, que es
-          mejor que bajando por el inicio.
-        */}
+            Se probo moverla a un boton fijo en la barra de arriba, para liberar este lugar. No se
+            pudo: con la marca mas los cuatro accesos que ya hay, la fila se parte en dos lineas en
+            un telefono de 384 px -medido en el dispositivo, esconder el nombre no alcanzo-, y una
+            barra partida se ve peor que una tarjeta de mas. Mover la tienda necesita reestructurar
+            la barra, y eso no se hace a medias. */}
+        {!inviteMode && !showModeFocus ? (
+          <ModeCardGrid entries={[{ key: "stores", onClick: () => setActiveTab("stores") }]} />
+        ) : null}
 
         {showTournamentFocus ? (
           <section className="mode-focus-panel mode-focus-panel--tournament">
@@ -5604,26 +5608,6 @@ export function ArenaExperience({
       ) : null}
       {ledBoardsVisible ? <ArenaAdBoards campaigns={visibleAdCampaigns} /> : null}
       <GameTopbar
-        /*
-          La tienda, fija arriba y a un toque desde cualquier pantalla.
-
-          Antes ocupaba una tarjeta entera en el inicio. Se llega igual de bien y el inicio recupera
-          ese lugar para lo que se usa siempre. Queda marcada cuando se esta adentro, porque al no
-          tener pestaña propia la barra de abajo sigue resaltando Inicio y sin esto parecia que la
-          app se habia perdido.
-        */
-        actions={(
-          <button
-            aria-current={active === "stores" ? "page" : undefined}
-            aria-label="Tiendas"
-            className="game-topbar__acceso"
-            onClick={() => setActiveTab("stores")}
-            title="Tiendas"
-            type="button"
-          >
-            <Store size={19} />
-          </button>
-        )}
         adminNotifications={data.user && hasAllowedAdminAccess(data.user.roles, data.user.email) ? (
           <AdminRealtimeNotifications adminId={data.user.id} initialNotifications={data.userNotifications} variant="topbar" />
         ) : null}

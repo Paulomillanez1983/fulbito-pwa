@@ -862,11 +862,11 @@ describe("tienda: entrada desde el inicio", () => {
     // Esta prueba existe porque una version anterior dejo la tarjeta solo en la
     // portada: estando logueado, la seccion no se podia alcanzar desde ningun lado.
     //
-    // La entrada se movio de una tarjeta del inicio a un boton fijo en la barra de arriba: asi se
-    // llega desde CUALQUIER pantalla y en un toque, y el inicio recupera para lo que se usa siempre
-    // el lugar que la tarjeta ocupaba. Lo que la prueba cuida sigue siendo lo mismo: que estando
-    // adentro de la app se llegue.
-    assert.match(arena, /aria-label="Tiendas"[\s\S]{0,300}setActiveTab\("stores"\)/);
+    // Se probo mover la entrada a un boton fijo en la barra de arriba para liberar el lugar que la
+    // tarjeta ocupa en el inicio. No se pudo: con la marca mas los cuatro accesos que ya hay, la
+    // fila se parte en dos lineas en un telefono de 384 px, medido en el dispositivo. Asi que la
+    // entrada sigue siendo la tarjeta, y la prueba sigue cuidando lo mismo: que se llegue.
+    assert.match(arena, /<ModeCardGrid entries=\{\[\{ key: "stores", onClick: \(\) => setActiveTab\("stores"\) \}\]\} \/>/);
   });
 
   it("la barra de abajo marca Inicio mientras se esta adentro", () => {
