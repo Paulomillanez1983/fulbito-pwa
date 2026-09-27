@@ -94,10 +94,62 @@ function buildBolilleroBracketOrder(bracketSize: number) {
   return [...homeSlots, ...awaySlots];
 }
 
+/**
+ * CUANTAS ZONAS (GRUPOS) LE TOCAN A UN TORNEO, SEGUN COMO SE JUEGA DE VERDAD.
+ *
+ * Esto ya estuvo mal: era `Math.ceil(equipos / 4)`, escrito a mano. Con 8, 16 y 32 equipos -los unicos
+ * que ofrecia la aplicacion- daba bien por casualidad, pero con cualquier otra cantidad repartia mal:
+ * 18 equipos se partian en 5 zonas de 4 y 3, cuando en el futbol de verdad se arman 3 zonas de 6.
+ *
+ * COMO SE JUEGA (revisado en las competencias de la region, no inventado):
+ *   - Copa Libertadores: 32 equipos en 8 grupos de 4.
+ *   - Eliminatorias CONCACAF: 18 selecciones en 3 grupos de 6.
+ *   - Torneo Regional Federal Amateur (el torneo amateur mas grande de la Argentina, 332 clubes): la
+ *     primera ronda se juega en zonas de 4 y de 3.
+ *   - Las copas del mundo: 4 por grupo, y la excepcion mas grande que se acepta son 6 (CONCACAF).
+ * De ahi la franja: **nunca menos de 3, nunca mas de 6** por zona.
+ *
+ * Se elige el tamaño que deja las zonas MAS PAREJAS (que no quede una de 6 y otra de 2, que no se
+ * juega), y entre las opciones igual de parejas gana la de 4, que es la medida de las copas.
+ * Los tamaños de 8 o 15 que existen en los torneos largos no entran aca: esta funcion es para la fase
+ * de zonas que desemboca en eliminatorias, y una zona de 15 no desemboca en nada, es una liga.
+ */
+const ZONAS_MINIMO_POR_GRUPO = 3;
+const ZONAS_MAXIMO_POR_GRUPO = 6;
+const ZONAS_MEDIDA_DE_COPA = 4;
+
+export function zonasDelTorneo(totalEquipos: number): number {
+  const total = Math.max(ZONAS_MINIMO_POR_GRUPO, Math.floor(totalEquipos) || 0);
+  let elegido = { zonas: 1, desparejo: Number.POSITIVE_INFINITY };
+  for (let medida = ZONAS_MEDIDA_DE_COPA; medida <= ZONAS_MAXIMO_POR_GRUPO; medida += 1) {
+    const zonas = Math.max(1, Math.ceil(total / medida));
+    const llena = Math.ceil(total / zonas);
+    const vacia = Math.floor(total / zonas);
+    // Una zona por debajo del minimo no se juega: esa cantidad no sirve.
+    if (vacia < ZONAS_MINIMO_POR_GRUPO && zonas > 1) continue;
+    const desparejo = llena - vacia;
+    const mejor = desparejo < elegido.desparejo;
+    // A igual de parejo gana la medida de copa (4); despues, la zona mas chica.
+    const empateConCopa = desparejo === elegido.desparejo && medida === ZONAS_MEDIDA_DE_COPA;
+    if (mejor || empateConCopa) elegido = { zonas, desparejo };
+  }
+  return elegido.zonas;
+}
+
+/**
+ * CUANTAS LLAVES ARMA UN ELIMINATORIO. Los equipos se acomodan en un cuadro de 2, 4, 8, 16 o 32
+ * (el proximo tamaño que los contenga) y cada llave lleva dos: 4 equipos -> 2 llaves, 8 -> 4, 16 -> 8,
+ * 32 -> 16. Se exporta para que el tablero muestre la misma cantidad de columnas que va a sortear la
+ * maquina: si el tablero muestra 8 y el sorteo reparte 16, media pantalla queda sin lugar.
+ */
+export function llavesDelTorneo(totalEquipos: number): number {
+  return Math.max(1, nextPowerOfTwo(Math.max(2, totalEquipos)) / 2);
+}
+
 function buildGroups(teams: DrawTeam[], format: TournamentFormat, maxTeams?: number | null, scope: DrawScope = "full") {
   if (format === "knockout") return [];
   const plannedTeams = Math.max(teams.length, maxTeams ?? 0, 4);
-  const groupCount = format === "league" && scope === "full" ? 1 : Math.max(1, Math.ceil(plannedTeams / 4));
+  const groupCount = format === "league" && scope === "full" ? 1 : zonasDelTorneo(plannedTeams);
   const groups: DrawGroup[] = Array.from({ length: groupCount }, (_, index) => ({
     code: groupCodes[index] ?? String(index + 1),
     teams: []

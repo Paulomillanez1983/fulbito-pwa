@@ -60,7 +60,7 @@ import { DrawMachineCanvas } from "@/components/draw-machine-canvas";
 import { ModeCardGrid } from "@/components/mode-card-grid";
 import { LeagueBoard } from "@/components/torneo/league-board";
 import { conTransicionDeVista, latidoAlTocar } from "@/lib/view-transition";
-import { buildTournamentDraw, destinosPosibles, type DrawResult } from "@/lib/draw";
+import { buildTournamentDraw, destinosPosibles, llavesDelTorneo, zonasDelTorneo, type DrawResult } from "@/lib/draw";
 import { storedImageFrameCssVars, storedImageFrameShape } from "@/lib/image-frame";
 import { hasAcceptedCurrentLegalVersions } from "@/lib/legal";
 import { loadThreeModule } from "@/lib/load-three-module";
@@ -1141,11 +1141,11 @@ function DrawLiveTeaser({
   const maxTeams = activeDrawTournament.max_teams ?? Math.max(8, teamCount);
   const isReady = teamCount >= maxTeams;
   const isLeagueDraw = activeDrawTournament.format === "league";
-  const groupLabels = Array.from({ length: Math.min(26, Math.max(1, Math.ceil(maxTeams / 4))) }, (_, index) => String.fromCharCode(65 + index));
+  const groupLabels = Array.from({ length: zonasDelTorneo(maxTeams) }, (_, index) => String.fromCharCode(65 + index));
   const drawDestinationLabel = activeDrawTournament.format === "knockout" ? "posicion de llave" : isLeagueDraw ? "orden de tabla" : "grupo";
   const drawStageLabel = activeDrawTournament.format === "knockout" ? "llave" : isLeagueDraw ? "tabla general" : "grupos";
   const drawBoardPlaceholders = activeDrawTournament.format === "knockout"
-    ? Array.from({ length: Math.min(8, Math.max(2, maxTeams / 2)) }, (_, index) => `Llave ${index + 1}`)
+    ? Array.from({ length: llavesDelTorneo(maxTeams) }, (_, index) => `Llave ${index + 1}`)
     : isLeagueDraw
       ? ["Tabla general"]
       : groupLabels.map((group) => `Grupo ${group}`);

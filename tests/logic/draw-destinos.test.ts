@@ -21,7 +21,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildTournamentDraw, destinosPosibles } from "../../lib/draw.ts";
+import { buildTournamentDraw, destinosPosibles, llavesDelTorneo, zonasDelTorneo } from "../../lib/draw.ts";
 import type { ArenaTeam, TournamentFormat } from "../../lib/types.ts";
 
 /**
@@ -117,4 +117,49 @@ test("la lista sigue al torneo y no a un tope escrito a mano", () => {
     destinosPosibles({ format: "world_cup", maxTeams: 16, teamCount: 4 }),
     destinosPosibles({ format: "world_cup", maxTeams: 16, teamCount: 16 })
   );
+});
+
+/*
+ * LAS ZONAS DEL TORNEO, SEGUN COMO SE JUEGA EN LA REGION
+ *
+ * La cantidad de zonas estaba escrita a mano (`Math.ceil(equipos / 4)`). Con 8, 16 y 32 equipos daba
+ * bien por casualidad; con cualquier otra cantidad repartia mal: 18 equipos en 5 zonas de 4 y 3, cuando
+ * en el futbol de verdad se arman 3 zonas de 6 (Eliminatorias CONCACAF) o zonas de 4 y 3 (Torneo
+ * Regional Federal Amateur, el torneo amateur mas grande de la Argentina).
+ *
+ * La franja oficial es: nunca menos de 3, nunca mas de 6 por zona. Esta prueba la fija, y ademas fija
+ * las cantidades que la aplicacion ya ofrecia, que NO pueden cambiar porque hay torneos andando.
+ */
+test("las zonas siguen la practica de la region y no una cuenta escrita a mano", () => {
+  // Copa Libertadores (32 en 8 grupos de 4) y Mundiales: 4 por grupo.
+  assert.equal(zonasDelTorneo(8), 2);
+  assert.equal(zonasDelTorneo(12), 3);
+  assert.equal(zonasDelTorneo(16), 4);
+  assert.equal(zonasDelTorneo(20), 5);
+  assert.equal(zonasDelTorneo(24), 6);
+  assert.equal(zonasDelTorneo(32), 8);
+  // CONCACAF: 18 selecciones en 3 grupos de 6.
+  assert.equal(zonasDelTorneo(18), 3);
+  // Y lo que no da justo se reparte parejo, y a igual de parejo manda la medida de copa (4):
+  // 10 -> 2 zonas de 5; 14 -> 4 zonas de 4 y 3; 19 -> 5 zonas de 4 y 3.
+  assert.equal(zonasDelTorneo(10), 2);
+  assert.equal(zonasDelTorneo(14), 4);
+  assert.equal(zonasDelTorneo(19), 5);
+  // Ninguna zona puede quedar fuera de la franja oficial (3 a 6).
+  for (let equipos = 4; equipos <= 48; equipos += 1) {
+    const zonas = zonasDelTorneo(equipos);
+    const llena = Math.ceil(equipos / zonas);
+    const vacia = Math.floor(equipos / zonas);
+    assert.ok(llena <= 6, `${equipos} equipos: una zona de ${llena} pasa el maximo de 6`);
+    if (zonas > 1) assert.ok(vacia >= 3, `${equipos} equipos: una zona de ${vacia} queda por debajo del minimo de 3`);
+  }
+});
+
+test("las llaves del tablero son las mismas que reparte el sorteo", () => {
+  // Esto estaba topeado en 8 a mano: en un eliminatorio de 32 equipos, el sorteo repartia 16 llaves y
+  // el tablero mostraba 8, asi que media pantalla no tenia lugar.
+  assert.equal(llavesDelTorneo(4), 2);
+  assert.equal(llavesDelTorneo(8), 4);
+  assert.equal(llavesDelTorneo(16), 8);
+  assert.equal(llavesDelTorneo(32), 16);
 });
