@@ -3,6 +3,7 @@
 import { forwardRef, useCallback, useEffect, useRef } from "react";
 import type { DrawReveal } from "@/components/draw-bolillero";
 import { dibujarLogoDeCanal, type CanalDeFulbito } from "@/lib/canal-logos";
+import { sonidoDelSorteo } from "@/lib/draw-audio";
 
 /**
  * EL BOLILLERO. UNO SOLO, Y ES EL MISMO EN LOS DOS LADOS.
@@ -81,6 +82,10 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
   const escudosRef = useRef<Map<string, HTMLImageElement>>(new Map());
   // Cuando salio la bolilla que se esta mostrando: los tiempos de la puesta en escena salen de aca.
   const revelacionInicioRef = useRef(0);
+  // Sonido: cual de los tiempos de la escena ya sono, y si el bolillero ya esta sonando.
+  const faseSonidoRef = useRef(0);
+  const bolilleroSonandoRef = useRef(false);
+  const selloSonadoRef = useRef(-1);
 
   const aireSegundosRef = useRef(aireSegundos);
   const bolillasRef = useRef(bolillas);
@@ -198,10 +203,33 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
       sacudidaRef.current = 16;
       // Y arranca la puesta en escena de esa bolilla (los tiempos estan mas abajo).
       revelacionInicioRef.current = performance.now();
+      faseSonidoRef.current = 0;
     }
     const sacudida = sacudidaRef.current;
     if (sacudida > 0) sacudidaRef.current = sacudida - 1;
     const salida = actual ? performance.now() - revelacionInicioRef.current : -1;
+
+    /* EL SONIDO SIGUE A LA ESCENA.
+       Cada momento tiene su sonido y suena UNA sola vez -no en cada cuadro, que seria un zumbido-.
+       El bolillero suena mientras la maquina gira, tambien en el ensayo: el ensayo es para ver como va
+       a quedar, y para eso hay que escucharlo. */
+    const sonido = show ? sonidoDelSorteo() : null;
+    if (sonido) {
+      if (!bolilleroSonandoRef.current) {
+        bolilleroSonandoRef.current = true;
+        sonido.bolillero(true);
+      }
+      if (actual) {
+        if (faseSonidoRef.current < 1) { sonido.salida(); faseSonidoRef.current = 1; }
+        if (salida >= 620 && faseSonidoRef.current < 2) { sonido.golpe(); faseSonidoRef.current = 2; }
+        if (salida >= 800 && faseSonidoRef.current < 3) { sonido.abrir(); faseSonidoRef.current = 3; }
+        if (salida >= 1250 && faseSonidoRef.current < 4) { sonido.revelar(); faseSonidoRef.current = 4; }
+        if (salida >= 3150 && faseSonidoRef.current < 5) { sonido.aterrizar(); faseSonidoRef.current = 5; }
+      }
+    } else if (bolilleroSonandoRef.current) {
+      bolilleroSonandoRef.current = false;
+      sonidoDelSorteo()?.bolillero(false);
+    }
 
     const fondo = lienzo.createLinearGradient(0, 0, 0, alto);
     fondo.addColorStop(0, "#071a2c");
@@ -686,6 +714,12 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
        si el sorteo sale por Kick, aparece Kick. */
     const cicloSello = transcurrido % 20;
     if (cicloSello < 5.4) {
+      // Un aviso suave cuando entra la marca: es lo que hace un canal cuando pasa su sello.
+      const vueltaSello = Math.floor(transcurrido / 20);
+      if (selloSonadoRef.current !== vueltaSello) {
+        selloSonadoRef.current = vueltaSello;
+        sonido?.sello();
+      }
       const aparece = Math.min(1, cicloSello / 0.5);
       const seVa = Math.min(1, (5.4 - cicloSello) / 0.5);
       const visible = Math.max(0, Math.min(aparece, seVa));

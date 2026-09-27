@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { CircleStop, RadioTower } from "lucide-react";
 
+import { sonidoDelSorteo } from "@/lib/draw-audio";
+
 /**
  * EL AIRE DEL SORTEO: EL CONTROL, NO OTRA MAQUINA.
  *
@@ -96,6 +98,7 @@ export function DrawBroadcast({
 
   /** Corta la transmision, NO el dibujo: el lienzo sigue pintado y listo para volver a salir. */
   const cortar = useCallback(() => {
+    sonidoDelSorteo()?.callar();
     equipoRef.current?.close();
     equipoRef.current = null;
     salidaRef.current?.getTracks().forEach((pista) => pista.stop());
@@ -122,6 +125,11 @@ export function DrawBroadcast({
       const equipo = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
       equipoRef.current = equipo;
       for (const pista of salida.getTracks()) equipo.addTrack(pista, salida);
+      /* Y EL SONIDO VIAJA CON EL VIDEO: el mismo WebRTC lleva las dos cosas. La pista sale del motor de
+         sonido de la escena, que esta sintetizado: NO se toma nada del ambiente, no hay microfono en
+         este camino. Lo que suena en el canal es lo que el codigo construye, igual que la imagen. */
+      const pistaDeAudio = sonidoDelSorteo()?.pistaDeAudio();
+      if (pistaDeAudio) equipo.addTrack(pistaDeAudio, new MediaStream([pistaDeAudio]));
       preferirH264(equipo);
 
       const oferta = await equipo.createOffer();
@@ -167,10 +175,13 @@ export function DrawBroadcast({
          imagen desde el primer cuadro- y recien ahi se cuenta 10..1. */
       setSegundos(0);
       setEstado("al-aire");
-      setDetalle("Al aire. El sorteo empieza en 10 segundos.");
-      for (let n = 10; n >= 1; n -= 1) {
+      setDetalle("Al aire. El sorteo empieza en 19 segundos.");
+      // Cuenta regresiva de 19: el publico la ve en el canal y la escucha, porque empieza a sonar
+      // cuando llega. Al llegar a cero arranca el sorteo.
+      for (let n = 19; n >= 1; n -= 1) {
         if (!equipoRef.current) return; // se corto mientras contaba
         setCuenta(n);
+        sonidoDelSorteo()?.cuenta(n);
         await new Promise((seguir) => window.setTimeout(seguir, 1000));
       }
       setCuenta(0);

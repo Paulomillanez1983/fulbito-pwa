@@ -134,16 +134,17 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     // La maquina dibuja desde que aparece, no cuando se transmite: vale para la app y para el aire.
     assert.match(maquina, /desdeRef\.current = Date\.now\(\);\s*\n\s*dibujar\(\);/);
     /*
-      LA CUENTA ES DE DIEZ, Y SE VE EN EL CANAL.
-      Se pidio: "que cuente 10 segundos antes de empezar el sorteo para que los usuarios lo puedan ver
-      en el canal... que no sea tan inmediato". Diez, y con el orden importando: si la cuenta corriera
-      antes de conectar, el publico no la veria -el canal todavia no tiene imagen-. Primero se sale al
-      aire, despues se cuenta, y recien despues arranca el show.
+      LA CUENTA ES DE 19, SE VE Y SE ESCUCHA EN EL CANAL.
+      Se pidio: "transmision en vivo en 19 con cuenta regresiva, y una vez que llega a cero, empieza el
+      sorteo". Diecinueve, y con el orden importando: si la cuenta corriera antes de conectar, el
+      publico no la veria -el canal todavia no tiene imagen-. Primero se sale al aire, despues se
+      cuenta, y recien cuando llega a cero arranca el sorteo.
     */
-    assert.match(panel, /for \(let n = 10; n >= 1; n -= 1\)/);
+    assert.match(panel, /for \(let n = 19; n >= 1; n -= 1\)/);
+    assert.match(panel, /sonidoDelSorteo\(\)\?\.cuenta\(n\);/);
     const limpioPanel = codigo(panel);
     const salirAlAire = limpioPanel.indexOf('setEstado("al-aire")');
-    const cuenta = limpioPanel.indexOf("for (let n = 10;");
+    const cuenta = limpioPanel.indexOf("for (let n = 19;");
     const arranca = limpioPanel.indexOf("onArrancarShow()");
     assert.ok(salirAlAire > 0 && cuenta > salirAlAire, "la cuenta tiene que ir despues de salir al aire");
     assert.ok(arranca > cuenta, "el show tiene que arrancar despues de la cuenta");
@@ -263,6 +264,42 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     // Y mientras tanto la tarjeta de la derecha se corre a un costado, para que el mismo equipo no
     // aparezca tres veces a la vez.
     assert.match(maquina, /lienzo\.globalAlpha = enEscena \? 0\.26 : 1;/);
+  });
+
+  it("el sorteo tiene sonido, y el sonido viaja con la transmision", () => {
+    /*
+      Se pidio "sonido al evento... ruido de bolillero y un ruido realista en cada momento en que va
+      funcionando el bolillero", como una produccion de television.
+
+      Dos cosas que no se pueden aflojar:
+      1. El sonido esta SINTETIZADO: no se baja ningun archivo. Si el archivo no llega, el vivo queda
+         mudo; y ademas no hay derechos de terceros sobre lo que suena.
+      2. La pista de audio sale del motor de sonido, NO de un microfono: no se captura nada del
+         ambiente. Lo que suena en el canal es lo que el codigo construye, igual que la imagen.
+    */
+    const audio = read("lib/draw-audio.ts");
+    // Los momentos del evento, cada uno con su sonido.
+    ["bolillero", "cuenta", "salida", "golpe", "abrir", "revelar", "aterrizar", "sello"].forEach((momento) => {
+      assert.match(audio, new RegExp(`\\n\\s*${momento}\\(`), `falta el sonido de "${momento}"`);
+    });
+    assert.match(audio, /const destino = contexto\.createMediaStreamDestination\(\);/);
+    assert.match(audio, /export function sonidoDelSorteo\(\): SonidoDelSorteo \| null \{/);
+    // Nada de archivos ni de microfono en este camino.
+    assert.doesNotMatch(codigo(audio), /fetch\(|new Audio\(|\.mp3|getUserMedia|getDisplayMedia/);
+    // Un compresor antes de salir: un golpe fuerte no puede saturar el audio del canal.
+    assert.match(audio, /compresor\.threshold\.value = -12;/);
+    // Y la pista se manda con el video por el mismo WebRTC.
+    assert.match(panel, /const pistaDeAudio = sonidoDelSorteo\(\)\?\.pistaDeAudio\(\);/);
+    assert.match(panel, /if \(pistaDeAudio\) equipo\.addTrack\(pistaDeAudio, new MediaStream\(\[pistaDeAudio\]\)\);/);
+    // La escena dispara cada sonido UNA vez, y el bolillero suena mientras gira y calla cuando para.
+    assert.match(maquina, /if \(faseSonidoRef\.current < 1\) \{ sonido\.salida\(\); faseSonidoRef\.current = 1; \}/);
+    assert.match(maquina, /if \(salida >= 620 && faseSonidoRef\.current < 2\) \{ sonido\.golpe\(\);/);
+    assert.match(maquina, /if \(salida >= 1250 && faseSonidoRef\.current < 4\) \{ sonido\.revelar\(\);/);
+    assert.match(maquina, /if \(salida >= 3150 && faseSonidoRef\.current < 5\) \{ sonido\.aterrizar\(\);/);
+    assert.match(maquina, /sonido\.bolillero\(true\);/);
+    assert.match(maquina, /sonidoDelSorteo\(\)\?\.bolillero\(false\);/);
+    // Y al cortar, se calla.
+    assert.match(panel, /sonidoDelSorteo\(\)\?\.callar\(\);/);
   });
 
   it("la marca del canal aparece cada 20 segundos, como el sello de un canal de aire", () => {
