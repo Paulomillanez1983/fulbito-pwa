@@ -194,7 +194,13 @@ export function buildTournamentFixtureRows(tournament: ArenaTournament, teams: F
             away_team_id: away.id,
             phase: tournament.format === "league" ? "league" : "groups",
             round_name: `Fecha ${roundIndex + 1}`,
-            group_code: tournament.format === "league" ? null : group.code,
+            /*
+             * La zona se guarda siempre que el torneo tenga mas de una. En una liga de una sola tabla
+             * (hasta 6 equipos) no hay zona que guardar y queda vacio, como estaba. Antes se guardaba
+             * vacio en TODA liga, y por eso una liga de ocho equipos no podia tener zonas: el fixture
+             * se armaba igual, pero la tabla no las mostraba.
+             */
+            group_code: tournament.format === "league" && groups.length === 1 ? null : group.code,
             match_order: matchOrder,
             scheduled_at: null,
             status: "scheduled"

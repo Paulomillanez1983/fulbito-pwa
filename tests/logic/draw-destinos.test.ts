@@ -86,7 +86,20 @@ test("todo lugar que el sorteo reparte tiene su destino en la lista del relator"
 test("cada formato arma los destinos como arma el torneo", () => {
   // La liga es UNA tabla general: el sorteo guarda el grupo vacio y todo queda en el grupo A.
   // Por eso el relator tiene un solo destino de grupo y ningun lado de llave.
-  assert.deepEqual(destinosPosibles({ format: "league", maxTeams: 8, teamCount: 8 }), ["Zona A", "Sin asignar"]);
+  /*
+    LA LIGA: UNA TABLA HASTA SEIS EQUIPOS, ZONAS DE AHI PARA ARRIBA.
+
+    Esto se hizo mal dos veces seguidas. Primero la liga entraba al sorteo y, como tenia un solo grupo,
+    TODOS los equipos caian en "Zona A": el organizador veia su liga de ocho equipos amontonada en una
+    zona, que es justo lo que no se juega. Despues se corrigio de mas: se saco a TODA liga del sorteo,
+    cuando una liga de ocho equipos se juega en 2 zonas de 4 y esas zonas SI se sortean.
+  */
+  assert.deepEqual(destinosPosibles({ format: "league", maxTeams: 4, teamCount: 4 }), ["Zona A", "Sin asignar"]);
+  assert.deepEqual(destinosPosibles({ format: "league", maxTeams: 6, teamCount: 6 }), ["Zona A", "Sin asignar"]);
+  assert.deepEqual(destinosPosibles({ format: "league", maxTeams: 8, teamCount: 8 }), ["Zona A", "Zona B", "Sin asignar"]);
+  assert.deepEqual(destinosPosibles({ format: "league", maxTeams: 16, teamCount: 16 }), [
+    "Zona A", "Zona B", "Zona C", "Zona D", "Sin asignar"
+  ]);
 
   // La copa reparte de a 4: 8 -> 2 grupos, 16 -> 4, 32 -> 8.
   assert.deepEqual(destinosPosibles({ format: "world_cup", maxTeams: 8, teamCount: 8 }), ["Zona A", "Zona B", "Sin asignar"]);
@@ -178,9 +191,14 @@ test("las llaves del tablero son las mismas que reparte el sorteo", () => {
  * tiene un solo grupo, TODOS los equipos caian en "Zona A" y el relator cantaba lo mismo en cada
  * bolilla. No habia nada que sortear.
  */
-test("la liga no se sortea, la copa y la eliminatoria si", () => {
-  assert.equal(ameritaSorteo("league", 8), false);
-  assert.equal(ameritaSorteo("league", 32), false);
+test("la liga chica no se sortea, la liga grande si, y la copa y la eliminatoria siempre", () => {
+  // Hasta seis equipos la liga es UNA tabla general: no hay lugares que repartir por suerte.
+  assert.equal(ameritaSorteo("league", 4), false);
+  assert.equal(ameritaSorteo("league", 6), false);
+  // De siete para arriba se juega en zonas (una liga de ocho son 2 zonas de 4), y esas zonas se sortean.
+  assert.equal(ameritaSorteo("league", 7), true);
+  assert.equal(ameritaSorteo("league", 8), true);
+  assert.equal(ameritaSorteo("league", 32), true);
   assert.equal(ameritaSorteo("world_cup", 8), true);
   assert.equal(ameritaSorteo("world_cup", 12), true);
   assert.equal(ameritaSorteo("world_cup", 18), true);

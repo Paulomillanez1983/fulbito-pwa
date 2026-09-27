@@ -1,4 +1,4 @@
-import { ameritaSorteo, destinosPosibles, llavesDelTorneo, nombreDeZona, zonasDelTorneo } from "@/lib/draw";
+import { ameritaSorteo, destinosPosibles, llavesDelTorneo, nombreDeZona, zonasDeUnTorneo } from "@/lib/draw";
 import type { TournamentFormat } from "@/lib/types";
 
 /**
@@ -55,14 +55,16 @@ export function panelDelSorteo({
   // Manda la configuracion del torneo: si el organizador lo armo para 16, se prepara para 16 aunque
   // todavia haya 9 anotados. El sorteo arma las zonas con `maxTeams`, no con los que llegaron.
   const total = Math.max(maxTeams, equipos.length);
-  const zonas = zonasDelTorneo(total);
+  // Una liga de hasta 6 equipos es UNA tabla; una liga mas grande se juega en zonas, como la Primera y
+  // el Federal A. Las copas no cambian: siempre zonas (ver `zonasDeUnTorneo`).
+  const zonas = zonasDeUnTorneo(format, total);
   const groupLabels = Array.from({ length: zonas }, (_, index) => String.fromCharCode(65 + index));
-  const esLiga = format === "league";
+  const tablaUnica = format === "league" && zonas === 1;
 
   const columnasVacias: ColumnaVacia[] =
     format === "knockout"
       ? Array.from({ length: llavesDelTorneo(maxTeams) }, (_, index) => `Llave ${index + 1}`)
-      : esLiga
+      : tablaUnica
         ? ["Tabla general"]
         : groupLabels.map((group) => nombreDeZona(group));
 

@@ -132,6 +132,26 @@ export function nombreDeZona(codigo: string): string {
   return `${ETIQUETA_DE_ZONA} ${codigo}`;
 }
 
+/**
+ * CUANTAS ZONAS TIENE UN TORNEO CONCRETO.
+ *
+ * `zonasDelTorneo` responde por la cantidad de equipos; esto responde por el torneo, porque la LIGA
+ * tiene una excepcion que las copas no tienen:
+ *
+ *   - LIGA de hasta 6 equipos: **una sola tabla general**, sin zonas. Es una liga corta: todos contra
+ *     todos en una tabla y listo.
+ *   - LIGA de mas de 6: **se juega en zonas**. Nadie arma una liga de ocho equipos en una tabla sola:
+ *     en la Argentina la Primera juega en dos zonas y el Federal A en zonas de 4 y de 3. Con 8 equipos
+ *     salen 2 zonas de 4, y como hay que repartir los equipos entre las zonas, **esta liga SI lleva
+ *     sorteo**.
+ *   - COPA y ELIMINATORIA: la cuenta de siempre, segun la cantidad de equipos.
+ */
+export function zonasDeUnTorneo(format: TournamentFormat, totalEquipos: number): number {
+  const planificados = Math.max(totalEquipos, 4);
+  const ligaChica = format === "league" && planificados <= ZONAS_MAXIMO_POR_GRUPO;
+  return ligaChica ? 1 : zonasDelTorneo(planificados);
+}
+
 export function zonasDelTorneo(totalEquipos: number): number {
   const total = Math.max(ZONAS_MINIMO_POR_GRUPO, Math.floor(totalEquipos) || 0);
   let elegido = { zonas: 1, desparejo: Number.POSITIVE_INFINITY };
@@ -166,11 +186,13 @@ export function zonasDelTorneo(totalEquipos: number): number {
  *     en el futbol argentino, donde el fixture de Primera lo arma la AFA, no un bolillero. La tabla es
  *     una sola y no hay lugares que repartir.
  *
- * De ahi sale la regla de producto: la liga NO llega al sorteo, y a la liga no se la puede mandar al
- * aire con el relator cantando la misma zona para todos, porque no hay nada que cantar.
+ * De ahi sale la regla de producto, con una excepcion que importa:
+ *   - LIGA de hasta 6 equipos: NO lleva sorteo. Es una tabla y no hay lugares que repartir.
+ *   - LIGA de mas de 6: SI lleva, porque se juega en zonas y hay que repartir los equipos entre ellas
+ *     (una liga de ocho equipos son 2 zonas de 4, no una tabla de ocho).
  */
 export function ameritaSorteo(format: TournamentFormat, teamCount: number): boolean {
-  if (format === "league") return false;
+  if (format === "league") return teamCount > ZONAS_MAXIMO_POR_GRUPO;
   if (format === "knockout" && teamCount <= 2) return false;
   return true;
 }
@@ -188,7 +210,7 @@ export function llavesDelTorneo(totalEquipos: number): number {
 function buildGroups(teams: DrawTeam[], format: TournamentFormat, maxTeams?: number | null, scope: DrawScope = "full") {
   if (format === "knockout") return [];
   const plannedTeams = Math.max(teams.length, maxTeams ?? 0, 4);
-  const groupCount = format === "league" && scope === "full" ? 1 : zonasDelTorneo(plannedTeams);
+  const groupCount = zonasDeUnTorneo(format, plannedTeams);
   const groups: DrawGroup[] = Array.from({ length: groupCount }, (_, index) => ({
     code: groupCodes[index] ?? String(index + 1),
     teams: []
