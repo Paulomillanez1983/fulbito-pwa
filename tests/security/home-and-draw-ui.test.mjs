@@ -138,13 +138,22 @@ describe("sorteo: el panel explica en que estado esta y que falta", () => {
     assert.doesNotMatch(css, /\.draw-demo \{/);
   });
 
-  it("el bolillero vive en su archivo y la home lo importa", () => {
-    // El panel del sorteo empujo a `arena-experience.tsx` contra su presupuesto de tamano.
-    assert.match(bolillero, /export function DrawBolillero3D\(/);
+  it("el bolillero es uno solo, vive en su archivo, y la home lo importa", () => {
+    /*
+      El panel del sorteo empujo a `arena-experience.tsx` contra su presupuesto de tamano, y el
+      bolillero se fue a su propio archivo.
+      Despues hubo DOS bolilleros -el 3D de la app, con three.js, y el dibujado para la transmision-
+      y encima distintos: lo que el organizador veia en su pantalla no era lo que salia al canal. Se
+      unifico en uno: `DrawMachineCanvas`, el mismo que se transmite. Este archivo queda con el tipo y
+      las cuatro ayudas del sorteo.
+    */
+    assert.match(bolillero, /export type DrawReveal/);
     assert.match(bolillero, /export function buildSimulatedDrawTeams\(/);
     assert.match(bolillero, /export function findDrawDestination\(/);
-    assert.match(bolillero, /await loadThreeModule\(\)/);
-    assert.match(read("components/arena-experience.tsx"), /import \{ buildSimulatedDrawTeams, DrawBolillero3D, findDrawDestination, resolveDrawDurationSeconds, resolveDrawRoundLabel, type DrawReveal \} from "@\/components\/draw-bolillero";/);
+    assert.doesNotMatch(bolillero, /DrawBolillero3D/);
+    assert.doesNotMatch(bolillero, /loadThreeModule/);
+    assert.match(read("components/draw-machine-canvas.tsx"), /export const DrawMachineCanvas = forwardRef/);
+    assert.match(read("components/arena-experience.tsx"), /import \{ DrawMachineCanvas \} from "@\/components\/draw-machine-canvas";/);
     // Y el archivo grande tiene que seguir entrando en su presupuesto.
     const tamano = Buffer.byteLength(read("components/arena-experience.tsx"), "utf8");
     assert.ok(tamano < 270000, `arena-experience.tsx pesa ${tamano} bytes`);

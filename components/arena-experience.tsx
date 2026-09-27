@@ -54,7 +54,8 @@ import { StoresScreen } from "@/components/stores-screen";
 import { hasAllowedAdminAccess } from "@/lib/admin-access";
 import { buildPositionInviteHref, useTeamPlayerInviteHref } from "@/lib/use-team-player-invite";
 import { cupTierCatalog, formatLabels, type CupTier } from "@/lib/cup-tier-catalog";
-import { buildSimulatedDrawTeams, DrawBolillero3D, findDrawDestination, resolveDrawDurationSeconds, resolveDrawRoundLabel, type DrawReveal } from "@/components/draw-bolillero";
+import { buildSimulatedDrawTeams, findDrawDestination, resolveDrawDurationSeconds, resolveDrawRoundLabel, type DrawReveal } from "@/components/draw-bolillero";
+import { DrawMachineCanvas } from "@/components/draw-machine-canvas";
 import { ModeCardGrid } from "@/components/mode-card-grid";
 import { LeagueBoard } from "@/components/torneo/league-board";
 import { conTransicionDeVista, latidoAlTocar } from "@/lib/view-transition";
@@ -1327,12 +1328,15 @@ function DrawLiveTeaser({
             <>
               <div className="draw-live-teaser__machine">
                 <span className="draw-live-teaser__halo" />
-                <DrawBolillero3D
-                  active={demoRunning || busy}
-                  balls={broadcastBalls.length ? broadcastBalls : groupLabels.map((group) => ({ id: group, shortName: group }))}
-                  currentBall={currentBall}
-                  revealKey={currentReveal ? `${currentReveal.team.id}-${currentReveal.index}` : "idle"}
-                />
+                    {/* El MISMO bolillero que sale al aire: lo que se ve aca es lo que se transmite. */}
+                    <DrawMachineCanvas
+                      bolillas={broadcastBalls.length ? broadcastBalls : groupLabels.map((group) => ({ id: group, shortName: group }))}
+                      cinta={stage}
+                      enVivo={demoRunning}
+                      llaves={drawBoardItems.slice(0, 4).map((item) => `${item.title}: ${item.value}`)}
+                      revelacion={currentReveal}
+                      torneo={activeDrawTournament.name}
+                    />
                 <span className="draw-live-teaser__tube" />
                 <span className="draw-live-teaser__tray">{currentBall || "Sin extraer"}</span>
                 <span className="draw-live-teaser__base" />
@@ -1495,6 +1499,7 @@ function DrawLiveTeaser({
           al canal es el grafico del sorteo; de la pantalla del telefono no sale nada. */}
       {drawBroadcastOpen ? (
         <DrawBroadcast
+          bolillas={broadcastBalls.length ? broadcastBalls : groupLabels.map((group) => ({ id: group, shortName: group }))}
           llaves={drawBoardItems.slice(0, 8).map((item) => `${item.title}: ${item.value}`)}
           onClose={() => setDrawBroadcastOpen(false)}
           revelacion={currentReveal}

@@ -31075,44 +31075,35 @@ button.hero-mode-card:active {
     linear-gradient(115deg, transparent 0 48%, rgba(255,255,255,.045) 49% 54%, transparent 55%);
   pointer-events: none;
 }
-/* WebGL bolillero powered by the same deferred Three.js system as the sponsor ball */
-.draw-bolillero3d {
+/*
+  EL BOLILLERO EN LA APP: el MISMO canvas que sale al aire.
+
+  Aca vivia un bolillero 3D (three.js). Se retiro porque habia dos maquinas para el mismo sorteo y
+  encima distintas: lo que el organizador veia en su pantalla no era lo que salia al canal. Ahora es
+  esta, la que se transmite, asi que lo que se ve es lo que sale.
+
+  El canvas dibuja la maquina completa (la esfera, la boca, la tarjeta y las llaves), asi que las
+  piezas decorativas que se apoyaban encima -el halo, el tubo, la bandeja, la base- ya no van: serian
+  una segunda maquina encimada.
+*/
+.draw-machine-canvas {
   position: relative;
   z-index: 3;
-  width: min(50vw, 228px);
-  min-width: 176px;
-  aspect-ratio: 1;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 1px solid rgba(255,210,74,.22);
+  border-radius: 14px;
+  background: #03070b;
   filter: drop-shadow(0 26px 42px rgba(0,0,0,.48)) drop-shadow(0 0 28px rgba(52,201,255,.14));
 }
 
-.draw-bolillero3d canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.draw-live-teaser__machine:has(.draw-bolillero3d) .draw-live-teaser__tube {
-  right: 0;
-  bottom: 82px;
-  z-index: 2;
-}
-
-.draw-live-teaser__machine:has(.draw-bolillero3d) .draw-live-teaser__tray {
-  right: 4px;
-  bottom: 34px;
-}
-
-.draw-live-teaser__machine:has(.draw-bolillero3d) .draw-live-teaser__base {
-  left: 12%;
-  right: 12%;
-  bottom: 1px;
-}
-
-@media (max-width: 520px) {
-  .draw-bolillero3d {
-    width: min(66vw, 230px);
-    min-width: 190px;
-  }
+.draw-live-teaser__machine:has(.draw-machine-canvas) .draw-live-teaser__halo,
+.draw-live-teaser__machine:has(.draw-machine-canvas) .draw-live-teaser__tube,
+.draw-live-teaser__machine:has(.draw-machine-canvas) .draw-live-teaser__tray,
+.draw-live-teaser__machine:has(.draw-machine-canvas) .draw-live-teaser__base {
+  display: none;
 }
 .draw-completed-card {
   position: relative;
@@ -44812,6 +44803,8 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   font-size: 1.08rem;
   font-weight: 1000;
   line-height: 1.18;
+  /* Corta por palabra y no por caracter, donde el navegador ya lo soporta. */
+  text-wrap: balance;
 }
 
 .draw-broadcast__nota {
@@ -44825,15 +44818,20 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   color: #cfe9f4;
 }
 
-/* El lienzo: 16:9, el mismo cuadro que sale al canal. */
+/*
+  El lienzo: 16:9, el mismo cuadro que sale al canal.
+  Dibuja desde que se abre el panel, no desde que se sale al aire: el que transmite ve lo que va a
+  mandar, y puede confirmar con los ojos que no hay nada suyo adentro antes de arrancar.
+*/
 .draw-broadcast__lienzo {
   display: block;
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
-  border: 1px solid rgba(255,255,255,.12);
+  border: 1px solid rgba(255,210,74,.22);
   border-radius: 12px;
   background: #03070b;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.5) inset, 0 10px 30px rgba(0,0,0,.45);
 }
 
 .draw-broadcast__acciones {

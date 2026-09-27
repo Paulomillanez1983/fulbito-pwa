@@ -45,6 +45,7 @@ function codigo(texto) {
 describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
   const puente = read("app/api/live/puente/whip/route.ts");
   const panel = read("components/draw-broadcast.tsx");
+  const maquina = read("components/draw-machine-canvas.tsx");
   const arena = read("components/arena-experience.tsx");
 
   it("entra por el mismo puente que un partido, no por un camino nuevo", () => {
@@ -72,24 +73,29 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
       La regla del dueno: "no se puede imprimir nada de la pantalla del celular del usuario". Aca no
       es una promesa, es la unica fuente de imagen que existe.
     */
-    const limpio = codigo(panel);
-    assert.doesNotMatch(limpio, /getDisplayMedia/);
-    assert.doesNotMatch(limpio, /getUserMedia/);
-    assert.doesNotMatch(limpio, /html2canvas|dom-to-image|foreignObject/);
-    assert.doesNotMatch(limpio, /<video/);
-    // El unico captureStream sale del canvas propio del componente.
-    assert.match(limpio, /const salida = cuadro\.captureStream\(30\);/);
-    assert.doesNotMatch(limpio, /document\.querySelector|documentElement|window\.screen/);
+    // Las dos piezas del camino del aire: el panel que transmite y la maquina que dibuja.
+    for (const pieza of [codigo(panel), codigo(maquina)]) {
+      assert.doesNotMatch(pieza, /getDisplayMedia/);
+      assert.doesNotMatch(pieza, /getUserMedia/);
+      assert.doesNotMatch(pieza, /html2canvas|dom-to-image|foreignObject/);
+      assert.doesNotMatch(pieza, /<video/);
+      assert.doesNotMatch(pieza, /document\.querySelector|documentElement|window\.screen/);
+    }
+    // El unico captureStream sale del canvas propio.
+    assert.match(codigo(panel), /const salida = cuadro\.captureStream\(30\);/);
   });
 
   it("dibuja el sorteo: el bolillero, la bolilla que sale y las llaves", () => {
-    assert.match(panel, /EN VIVO/);
-    assert.match(panel, /EXTRACCION \$\{actual\.index\}\/\$\{actual\.total\}/);
-    assert.match(panel, /COMO VA QUEDANDO EL SORTEO/);
-    assert.match(panel, /revelacionRef\.current/);
-    assert.match(panel, /llavesRef\.current/);
+    // El dibujo vive en la maquina compartida, que es la MISMA en la app y en el aire.
+    assert.match(maquina, /EN VIVO/);
+    assert.match(maquina, /EXTRACCION \$\{actual\.index\}\/\$\{actual\.total\}/);
+    assert.match(maquina, /COMO VA QUEDANDO EL SORTEO/);
+    assert.match(maquina, /revelacionRef\.current/);
+    assert.match(maquina, /llavesRef\.current/);
+    // El "casi acierto": la bolilla que pasa por la boca se enciende. Es lo que sostiene la mirada.
+    assert.match(maquina, /const cercaDelTubo = Math\.cos\(angulo\) > 0\.86;/);
     // Nada de datos del usuario fuera del sorteo.
-    assert.doesNotMatch(panel, /user\.email|displayName|localStorage|sessionStorage/);
+    assert.doesNotMatch(codigo(maquina), /user\.email|displayName|localStorage|sessionStorage/);
   });
 
   it("el apreton de manos es el mismo del partido", () => {
@@ -99,6 +105,49 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     assert.match(panel, /"Content-Type": "application\/sdp"/);
     assert.match(panel, /equipo\.setRemoteDescription\(\{ type: "answer", sdp: await respuesta\.text\(\) \}\)/);
     assert.match(panel, /preferirH264\(equipo\)/);
+  });
+
+  it("la vista previa arranca al abrir, y hay cuenta regresiva antes de salir", () => {
+    /*
+      Mejora de UX, pedida: antes el lienzo quedaba NEGRO hasta apretar "Salir al aire" (se vio en el
+      telefono). El que transmite no veia que iba a mandar. Ahora dibuja desde que se abre el panel
+      -y eso incluye poder confirmar con los ojos que no hay nada suyo adentro antes de arrancar-,
+      hay cuenta regresiva para que los primeros cuadros no salgan vacios, y cortar no borra la
+      vista previa.
+    */
+    // La maquina dibuja desde que aparece, no cuando se transmite: vale para la app y para el aire.
+    assert.match(maquina, /desdeRef\.current = Date\.now\(\);\s*\n\s*dibujar\(\);/);
+    // El 3-2-1 vive en el panel, que es quien sale al aire.
+    assert.match(panel, /for \(let n = 3; n >= 1; n -= 1\)/);
+    assert.match(maquina, /SALIENDO AL AIRE/);
+    // `cortar` corta la transmision y NO el dibujo.
+    const limpio = codigo(panel);
+    const cuerpoCortar = limpio.slice(limpio.indexOf("const cortar = useCallback"), limpio.indexOf("async function salirAlAire"));
+    assert.ok(cuerpoCortar.length > 100, "no se encontro el cuerpo de cortar");
+    assert.doesNotMatch(cuerpoCortar, /cancelAnimationFrame/);
+  });
+
+  it("hay UN solo bolillero en toda la app, y es el que se transmite", () => {
+    /*
+      Se pidio asi: "vamos a tener dos bolilleros y necesitamos uno solo". Habia dos -el 3D dentro de
+      la app, con three.js, y el dibujado para la transmision-, y encima DISTINTOS: lo que el
+      organizador veia en su pantalla no era lo que salia al canal. Queda uno: el que se transmite.
+    */
+    const bolillero = read("components/draw-bolillero.tsx");
+    assert.doesNotMatch(bolillero, /DrawBolillero3D/);
+    assert.doesNotMatch(bolillero, /load-three-module/);
+    assert.match(bolillero, /export type DrawReveal/);
+    // La app usa el mismo canvas que sale al aire.
+    assert.match(arena, /<DrawMachineCanvas/);
+    assert.doesNotMatch(arena, /DrawBolillero3D/);
+    // Y el panel del aire usa esa misma pieza, y de ahi saca el cuadro que captura.
+    assert.match(panel, /<DrawMachineCanvas/);
+    assert.match(panel, /ref=\{cuadroRef\}/);
+    // Las cuatro ayudas del sorteo siguen vivas en su archivo.
+    assert.match(bolillero, /export function buildSimulatedDrawTeams/);
+    assert.match(bolillero, /export function findDrawDestination/);
+    assert.match(bolillero, /export function resolveDrawRoundLabel/);
+    assert.match(bolillero, /export function resolveDrawDurationSeconds/);
   });
 
   it("el boton del sorteo abre la transmision y arranca el show", () => {
