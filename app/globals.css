@@ -31105,6 +31105,26 @@ button.hero-mode-card:active {
 .draw-live-teaser__machine:has(.draw-machine-canvas) .draw-live-teaser__base {
   display: none;
 }
+
+/*
+  Y DOS AJUSTES QUE SALIERON DE MIRARLO EN EL TELEFONO:
+
+  1. El bloque pedia `min-height: 278px` para la maquina 3D cuadrada. Con el canvas 16:9 adentro eso
+     dejaba franjas vacias arriba y abajo. El alto ahora lo pone el propio cuadro.
+  2. El boton del bolillero era `position: absolute; bottom: -18px`, o sea colgado del borde de la
+     maquina. Con el canvas llenando el bloque, ese boton le caia ENCIMA del grafico y tapaba la
+     parte de abajo (se veia en la captura). Ahora va debajo, en el flujo normal: el cuadro se ve
+     entero y el boton se lee.
+*/
+.draw-live-teaser__machine:has(.draw-machine-canvas) {
+  min-height: 0;
+}
+
+.draw-live-teaser__machine:has(.draw-machine-canvas) + .draw-official-start {
+  position: static;
+  margin-top: 10px;
+  transform: none;
+}
 .draw-completed-card {
   position: relative;
   z-index: 4;
