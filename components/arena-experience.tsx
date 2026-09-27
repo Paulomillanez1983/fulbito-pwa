@@ -1421,7 +1421,7 @@ function DrawLiveTeaser({
           {drawEvents.length ? drawEvents.map((event) => <span key={event}>{event}</span>) : <span>Sin extracciones todavía</span>}
         </div>
       </div>
-      {/* Con titulo propio: antes era una grilla suelta de recuadros ("Llave 1", "Grupo A") sin
+      {/* Con titulo propio: antes era una grilla suelta de recuadros ("Llave 1", "Zona A") sin
           decir que eran, y se leian como si ya hubiera un resultado. */}
       <section className="draw-board-block">
         <h4>Como va quedando el sorteo</h4>

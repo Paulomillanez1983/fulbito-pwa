@@ -67,7 +67,7 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
   /** La bolilla que se acaba de sacar. */
   revelacion: DrawReveal;
   /**
-   * Los lugares que ESTE torneo puede llegar a anunciar ("Grupo B", "Llave 12", "local"). Salen de las
+   * Los lugares que ESTE torneo puede llegar a anunciar ("Zona B", "Llave 12", "local"). Salen de las
    * reglas del sorteo (ver `destinosPosibles` en lib/draw.ts): no son una lista fija, porque una liga
    * tiene un solo destino de grupo y un eliminatorio de 32 equipos tiene 16 llaves por lado.
    */

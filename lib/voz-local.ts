@@ -15,7 +15,7 @@
  * COMO SE ARMA LA FRASE (esto es lo importante del diseño):
  * Antes de empezar el sorteo no se sabe que equipo sale en que bolilla, asi que NO se puede generar una
  * frase por bolilla. Se generan las PIEZAS y se encadenan en el aire:
- *     "Bolilla 9 de 16"  +  "Los Pibes del Barrio"  +  "Grupo B"
+ *     "Bolilla 9 de 16"  +  "Los Pibes del Barrio"  +  "Zona B"
  * Son unas 35 piezas por torneo (los numeros, los equipos y los destinos), cada una corta, y se
  * reusan. Encadenadas suenan como una sola frase, porque se programan en el motor de audio una atras
  * de la otra, sin silencio en el medio.

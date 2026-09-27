@@ -217,7 +217,7 @@ export function PublicInteractiveDemo({ data, onOpenTeam }: { data: ArenaData; o
                 <span key={team?.id ?? index}>
                   <TeamCrestMini team={team ?? null} />
                   <b>{team?.short_name ?? `EQ${index + 1}`}</b>
-                  <em>{index < 2 ? "Grupo A" : "Grupo B"}</em>
+                  <em>{index < 2 ? "Zona A" : "Zona B"}</em>
                 </span>
               ))}
             </div>
