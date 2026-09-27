@@ -61,15 +61,25 @@ describe("sorteo: el panel explica en que estado esta y que falta", () => {
   });
 
   it("la accion dice que hace, y el que no organiza sabe por que no la tiene", () => {
-    assert.match(arena, /<strong>\{isReady \? "Sortear ahora" : `Faltan \$\{maxTeams - teamCount\} equipos`\}<\/strong>/);
-    assert.match(arena, /isReady \? "Un toque: reparte al azar y queda guardado" : "Se habilita con el cupo completo"/);
+    // El boton del bolillero ya NO se apaga cuando falta cupo. Antes decia "Se habilita con el
+    // cupo completo" y quedaba deshabilitado, asi que con 4 de 16 equipos el bolillero nunca se
+    // movia. Ahora: con el cupo completo sortea y guarda; sin el cupo corre el show igual.
+    assert.match(arena, /onClick=\{isReady \? createOfficialDraw : runDemoDraw\}/);
+    assert.match(arena, /isReady\s*\n\s*\? "Sortear ahora"\s*\n\s*: "Ver el sorteo funcionando"/);
+    assert.match(arena, /Prueba con \$\{teamCount\} de \$\{maxTeams\} equipos: no toca el torneo/);
+    assert.match(arena, /"Un toque: reparte al azar y queda guardado"/);
+    assert.doesNotMatch(arena, /Se habilita con el cupo completo/);
     assert.match(arena, /El sorteo lo hace quien organiza el torneo\. Cuando lo haga, acá aparece el fixture\./);
   });
 
   it("el sorteo se transmite por los canales de Fulbito, sin pedirle links a nadie", () => {
     // El cuadro de texto suelto que habia era lo que hacia preguntar "que ingreso?". La
     // transmision es de Fulbito: no hay nada que el organizador tenga que pegar.
-    assert.match(arena, /El sorteo se transmite en vivo en nuestros canales/);
+    //
+    // Y dejo de ser un desplegable: presionar "El sorteo se transmite en vivo en nuestros
+    // canales" solo abria una lista de enlaces. Ahora presionarlo arranca el show.
+    assert.match(arena, /Transmitir el sorteo en vivo/);
+    assert.match(arena, /onClick=\{runDemoDraw\}/);
     assert.match(arena, /No hay nada que cargar: la transmisión es de Fulbito/);
     assert.match(arena, /officialChannelsFrom\(data\.liveChannels\)/);
     assert.match(arena, /Ver el sorteo completo en Fulbito TV/);
@@ -104,13 +114,25 @@ describe("sorteo: el panel explica en que estado esta y que falta", () => {
     }
   });
 
-  it("la simulacion va plegada y aclarada", () => {
-    // Antes estaba en la misma fila de botones que las acciones del torneo y el "Demo 62s"
-    // parecia una de ellas.
-    assert.match(arena, /<details className="draw-demo">/);
-    assert.match(arena, /Probar el show sin guardar nada/);
-    assert.match(arena, /Es una prueba de cómo sale una bolilla por equipo\. No toca el torneo/);
-    assert.match(css, /\.draw-demo summary \{/);
+  it("el show ya no va plegado: el bolillero se mueve aunque falte cupo", () => {
+    /*
+      Antes la simulacion vivia dentro de un <details> que decia "Probar el show sin guardar
+      nada", y el boton del bolillero estaba deshabilitado hasta juntar el cupo. Con 4 de 16
+      equipos eso significaba que el bolillero NUNCA se movia: la parte que se quiere mirar era
+      la que no se veia.
+
+      Decidido: se destraba el show -las bolillas se mueven- pero el sorteo OFICIAL sigue
+      exigiendo el cupo completo, porque un fixture repartido con 4 de 16 equipos es un dato mal
+      y queda guardado.
+    */
+    assert.doesNotMatch(arena, /<details className="draw-demo">/);
+    assert.doesNotMatch(arena, /Probar el show sin guardar nada/);
+    assert.match(arena, /disabled=\{demoRunning && !isReady\}/);
+    // El que arranca el show se puede cortar, y eso tambien esta a la vista.
+    assert.match(arena, /className="draw-skip-demo" onClick=\{finishDemoDrawNow\}/);
+    assert.match(css, /\.draw-official-start\.is-show \{/);
+    assert.match(css, /\.draw-stream__start \{/);
+    assert.doesNotMatch(css, /\.draw-demo \{/);
   });
 
   it("el bolillero vive en su archivo y la home lo importa", () => {

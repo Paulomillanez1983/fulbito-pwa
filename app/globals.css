@@ -3926,19 +3926,42 @@ body::after {
   background: rgba(255,255,255,.03);
 }
 
-.draw-stream summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--muted);
+/* La transmision dejo de ser un desplegable: era un texto que al presionarlo solo abria una lista
+   de enlaces. Ahora es el boton que ARRANCA el show de un toque, que es lo que el texto dice. */
+.draw-stream__start {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  border: 1px solid rgba(255,49,49,.32);
+  border-radius: 12px;
+  padding: 11px 13px;
+  background: rgba(255,49,49,.12);
+  color: #ffd9d9;
   cursor: pointer;
-  font-size: .78rem;
-  font-weight: 800;
-  list-style: none;
+  font: inherit;
+  text-align: left;
 }
 
-.draw-stream summary::-webkit-details-marker { display: none; }
-.draw-stream[open] summary { margin-bottom: 8px; color: var(--ink); }
+.draw-stream__start svg {
+  justify-self: start;
+}
+
+.draw-stream__start strong {
+  font-size: .82rem;
+  font-weight: 1000;
+}
+
+.draw-stream__start small {
+  color: rgba(255,217,217,.82);
+  font-size: .7rem;
+  line-height: 1.35;
+}
+
+.draw-stream__start.is-live,
+.draw-stream__start:disabled {
+  cursor: default;
+  opacity: .82;
+}
 .draw-stream p { margin: 0 0 9px; color: var(--muted); font-size: .74rem; line-height: 1.45; }
 
 /* Los canales donde se transmite el sorteo: es a donde conviene que entre la gente, porque ahi
@@ -4125,30 +4148,9 @@ body::after {
 }
 
 /* La prueba del show va plegada y explicada: es una simulacion, no una accion del torneo. */
-.draw-demo {
-  grid-column: 1 / -1;
-  border: 1px dashed rgba(255,255,255,.16);
-  border-radius: 11px;
-  padding: 10px 12px;
-  background: rgba(255,255,255,.03);
-}
-
-.draw-demo summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--muted);
-  cursor: pointer;
-  font-size: .78rem;
-  font-weight: 800;
-  list-style: none;
-}
-
-.draw-demo summary::-webkit-details-marker { display: none; }
-.draw-demo[open] summary { margin-bottom: 8px; color: var(--ink); }
-.draw-demo[open] summary svg { transform: rotate(180deg); }
-.draw-demo p { margin: 0 0 9px; color: var(--muted); font-size: .74rem; line-height: 1.45; }
-.draw-demo__row { display: flex; flex-wrap: wrap; gap: 8px; }
+/* El desplegable `.draw-demo` ("Probar el show sin guardar nada") vivia aca. Su trabajo lo hace
+   ahora el boton del bolillero, a la vista: con el cupo completo sortea y guarda, y sin el cupo
+   corre el show igual. Un desplegable mas era justamente lo que escondia el movimiento. */
 
 .draw-board-block h4 {
   margin: 0 0 8px;
@@ -44706,6 +44708,16 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   Los accesos se miden todos igual y el grupo se aprieta a 4 px: antes convivian 46, 40 y 42 en la
   misma fila, y esa diferencia se la comia el nombre de la app.
 */
+/* El boton del bolillero cuando el cupo todavia NO esta completo: no es el sorteo oficial, es el
+   show. Se tiene que ver que se puede tocar, que es justo lo que faltaba cuando decia "Se
+   habilita con el cupo completo" y quedaba apagado. */
+.draw-official-start.is-show {
+  border-color: rgba(52,201,255,.34);
+  background: rgba(8, 20, 28, .92);
+  color: #c8f6ff;
+  cursor: pointer;
+}
+
 @media (max-width: 430px) {
   .game-topbar .game-brand strong {
     display: none !important;

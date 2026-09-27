@@ -1333,18 +1333,36 @@ function DrawLiveTeaser({
                 <span className="draw-live-teaser__tube" />
                 <span className="draw-live-teaser__tray">{currentBall || "Sin extraer"}</span>
                 <span className="draw-live-teaser__base" />
-                {/* El boton dice que hace y que pasa si se toca. "Iniciar sorteo / Esperando
-                    cupo" no decia ni que se guarda ni cuanto falta. */}
+                {/* UN SOLO BOTON, Y SIEMPRE RESPONDE.
+                    Antes estaba deshabilitado hasta juntar el cupo completo -"Faltan 12
+                    equipos"-, asi que el bolillero NUNCA se movia y el show habia que ir a
+                    buscarlo plegado mas abajo.
+
+                    Decidido: el sorteo OFICIAL sigue pidiendo el cupo completo, porque un
+                    fixture repartido con 4 de 16 equipos es un dato mal y queda guardado. Lo que
+                    cambia es que el boton no se apaga: con el cupo listo sortea y guarda, y sin
+                    el cupo corre el show igual -con las bolillas moviendose-, avisando que es una
+                    prueba y que no toca el torneo. */}
                 {canManage && !busy && !drawCompleted ? (
                   <button
-                    className={`draw-official-start ${isReady ? "is-ready" : ""}`.trim()}
-                    disabled={!isReady || demoRunning}
-                    onClick={createOfficialDraw}
+                    className={`draw-official-start ${isReady ? "is-ready" : "is-show"}`.trim()}
+                    disabled={demoRunning && !isReady}
+                    onClick={isReady ? createOfficialDraw : runDemoDraw}
                     type="button"
                   >
-                    <strong>{isReady ? "Sortear ahora" : `Faltan ${maxTeams - teamCount} equipos`}</strong>
+                    <strong>
+                      {demoRunning && !isReady
+                        ? `EN VIVO · ${String(Math.floor(demoSecondsLeft / 60)).padStart(2, "0")}:${String(demoSecondsLeft % 60).padStart(2, "0")}`
+                        : isReady
+                          ? "Sortear ahora"
+                          : "Ver el sorteo funcionando"}
+                    </strong>
                     <span title={isReady ? activeDrawTournament.name : undefined}>
-                      {isReady ? "Un toque: reparte al azar y queda guardado" : "Se habilita con el cupo completo"}
+                      {demoRunning && !isReady
+                        ? "La transmision esta corriendo y no guarda nada"
+                        : isReady
+                          ? "Un toque: reparte al azar y queda guardado"
+                          : `Prueba con ${teamCount} de ${maxTeams} equipos: no toca el torneo`}
                     </span>
                   </button>
                 ) : null}
@@ -1416,24 +1434,11 @@ function DrawLiveTeaser({
       <div className="draw-live-teaser__actions">
         <button onClick={onOpenTournaments} type="button">Ver equipos anotados</button>
         <button onClick={onOpenMatches} type="button">Ver partidos</button>
-        <details className="draw-demo">
-          <summary>
-            <ChevronDown size={15} />
-            {demoRunning ? "Probando el show" : "Probar el show sin guardar nada"}
-          </summary>
-          <p>
-            Es una prueba de cómo sale una bolilla por equipo. No toca el torneo: el sorteo de
-            verdad es el del organizador y queda guardado.
-          </p>
-          <div className="draw-demo__row">
-            <button disabled={demoRunning} onClick={runDemoDraw} type="button">
-              {demoRunning
-                ? `Corriendo (${String(Math.floor(demoSecondsLeft / 60)).padStart(2, "0")}:${String(demoSecondsLeft % 60).padStart(2, "0")})`
-                : `Ver la prueba (${drawDurationSeconds}s)`}
-            </button>
-            {demoRunning ? <button className="draw-skip-demo" onClick={finishDemoDrawNow} type="button">Terminar ya</button> : null}
-          </div>
-        </details>
+        {demoRunning ? (
+          <button className="draw-skip-demo" onClick={finishDemoDrawNow} type="button">
+            Terminar ya
+          </button>
+        ) : null}
         {!youtubeFollowed ? (
           <a href={fulbitoLiveChannelUrl} onClick={markYouTubeFollowed} rel="noreferrer" target="_blank">
             <YouTubeLogo size={18} />
@@ -1444,12 +1449,26 @@ function DrawLiveTeaser({
       {/* Este cuadro de texto era lo que no se entendia: un campo suelto, sin etiqueta, arriba
           del boton, que parecia obligatorio y no decia que poner. Ahora esta plegado, explica
           para que sirve y el sorteo se hace de un toque igual. */}
+      {/* Esto era un desplegable: se presionaba "El sorteo se transmite en vivo en nuestros
+          canales" y solo abria una lista de enlaces. Ahora presionarlo ARRANCA la transmision
+          -corre el show de un toque-, que es lo que el texto dice. Los canales quedan a la vista
+          abajo, para el que ya decidio seguirlos. */}
       {canManage && !savedDraw ? (
-        <details className="draw-stream">
-          <summary>
+        <div className="draw-stream">
+          <button
+            className={`draw-stream__start ${demoRunning ? "is-live" : ""}`.trim()}
+            disabled={demoRunning || isReady}
+            onClick={runDemoDraw}
+            type="button"
+          >
             <RadioTower size={15} />
-            El sorteo se transmite en vivo en nuestros canales
-          </summary>
+            <strong>{demoRunning ? "Transmitiendo el sorteo" : "Transmitir el sorteo en vivo"}</strong>
+            <small>
+              {isReady
+                ? "El cupo esta completo: el sorteo de verdad se hace con el boton del bolillero"
+                : "Un toque y corre el show en nuestros canales. No guarda nada."}
+            </small>
+          </button>
           <p>
             No hay nada que cargar: la transmisión es de Fulbito. El resultado queda con el enlace
             al vivo, así el que entra después lo puede ver completo.
@@ -1462,7 +1481,7 @@ function DrawLiveTeaser({
               </a>
             ))}
           </div>
-        </details>
+        </div>
       ) : null}
       {savedDraw?.youtube_watch_url ? (
         <a className="draw-youtube-link" href={savedDraw.youtube_watch_url} rel="noreferrer" target="_blank">
@@ -4941,9 +4960,6 @@ export function ArenaExperience({
 
             Esta tarjeta se queda igual: es el segundo camino, el que encuentra quien no esta
             buscando la tienda. */}
-        {!inviteMode && !showModeFocus ? (
-          <ModeCardGrid entries={[{ key: "stores", onClick: () => setActiveTab("stores") }]} />
-        ) : null}
 
         {showTournamentFocus ? (
           <section className="mode-focus-panel mode-focus-panel--tournament">
@@ -4987,6 +5003,14 @@ export function ArenaExperience({
         ) : null}
 
         {!inviteMode && data.user && !showModeFocus ? <LiveChannelStrip /> : null}
+
+        {/* La tarjeta de Tiendas salio de "Que queres hacer?" -donde ocupaba el mejor lugar- y
+            baja hasta aca, arriba del sorteo, como unico acceso a la tienda dentro del inicio. El
+            boton de la barra de arriba ya la alcanza desde cualquier pantalla, asi que este
+            renglon es el camino de quien baja hasta aca buscandola. */}
+        {!inviteMode && !showModeFocus ? (
+          <ModeCardGrid entries={[{ key: "stores", onClick: () => setActiveTab("stores") }]} />
+        ) : null}
 
         {!inviteMode && data.user && !showModeFocus ? (
           <DrawLiveTeaser
