@@ -138,6 +138,56 @@ function buildBracket(teams: DrawTeam[], format: TournamentFormat, groups: DrawG
   }));
 }
 
+/**
+ * LOS DESTINOS POSIBLES DE UN TORNEO, EN PALABRAS.
+ *
+ * Son los lugares que el sorteo puede llegar a anunciar: "Grupo A", "Llave 3", "local". Se usan para
+ * preparar las PIEZAS DE VOZ antes del sorteo (no se puede generar voz al aire), asi que la lista
+ * tiene que ser EXACTAMENTE la del torneo que se va a sortear: si falta un destino, esa bolilla se
+ * queda sin voz propia; si sobran, se gasta tiempo y bateria del telefono generando audio que nadie
+ * va a escuchar.
+ *
+ * POR QUE NO ES UNA LISTA ESCRITA A MANO (esto se hizo mal una vez): los torneos no son todos iguales.
+ * La aplicacion admite ligas de 4 a 32 equipos, copas de 8, 16 o 32 y eliminatorias de 4, 8, 16 o 32,
+ * y las reglas de como se reparten son las de esta misma funcion de al lado:
+ *   - liga: una sola tabla general (el grupo se guarda VACIO: ver fixtures.ts, `group_code: null`).
+ *   - copa: grupos de 4 (8 -> 2 grupos, 16 -> 4, 32 -> 8).
+ *   - eliminatoria: cruces de a dos (4 -> 2 llaves, 8 -> 4, 16 -> 8, 32 -> 16).
+ * Escribir esa cuenta a mano significa que el dia que cambie el tope de equipos hay que acordarse de
+ * tocar este archivo tambien. En cambio aca se arma un torneo de mentira con la misma cantidad de
+ * equipos y se le pregunta a `buildGroups` y a `buildBracket` -las funciones que arman el sorteo de
+ * verdad- que destinos salieron. Si mañana cambian las reglas, esto las sigue solo.
+ */
+export function destinosPosibles({
+  format,
+  maxTeams,
+  teamCount
+}: {
+  format: TournamentFormat;
+  maxTeams?: number | null;
+  teamCount: number;
+}): string[] {
+  const planificados = Math.max(teamCount, maxTeams ?? 0, 4);
+  const deMentira: DrawTeam[] = Array.from({ length: planificados }, (_, index) => ({
+    id: `destino-${index}`,
+    name: `Equipo ${index + 1}`,
+    shortName: `E${index + 1}`,
+    badgeUrl: null
+  }));
+  // La copa sortea primero los grupos; la eliminatoria y la liga van al cuadro completo.
+  const scope: DrawScope = format === "world_cup" ? "groups" : "full";
+  const grupos = buildGroups(deMentira, format, maxTeams, scope);
+  const bracket = buildBracket(deMentira, format, grupos, scope);
+
+  const destinos = grupos.map((grupo) => `Grupo ${grupo.code}`);
+  destinos.push(...bracket.map((slot) => slot.label));
+  // El lado de la llave se canta aparte ("Llave 6" + "local").
+  if (bracket.length) destinos.push("local", "visitante");
+  // Y esto es lo que devuelve el sorteo si un equipo no entro en ninguna parte.
+  destinos.push("Sin asignar");
+  return [...new Set(destinos)];
+}
+
 export function buildTournamentDraw({
   teams,
   format,

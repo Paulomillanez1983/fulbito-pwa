@@ -31,25 +31,6 @@ import { vozLocal } from "@/lib/voz-local";
 type TableroEquipo = { badgeUrl?: string | null; nombre?: string; shortName: string };
 
 /**
- * Los destinos posibles, en palabras. Se usan para preparar las piezas de la voz ANTES del sorteo:
- * el texto del destino se arma encadenando ("Llave 6" + "local"), asi no hay que generar una frase por
- * equipo y destino.
- *
- * LA LISTA TIENE QUE CUBRIR TODO LO QUE EL SORTEO PUEDE DECIR, porque no se genera al aire: si a una
- * bolilla le falta su pieza, esa bolilla se queda con la voz del telefono, que NO llega al canal.
- * Van 8 grupos porque con el tope de 32 equipos son 32 / 4 = 8 grupos (A a H), y van 16 llaves porque
- * un eliminatorio de 32 equipos arma 16 cruces: con 8, las llaves 9 a 16 se quedaban mudas.
- * Los ultimos dos son el lado de la llave; "Sin asignar" es lo que devuelve el sorteo si el equipo no
- * entro en ninguna parte.
- */
-const DESTINOS_DE_VOZ = [
-  "Grupo A", "Grupo B", "Grupo C", "Grupo D", "Grupo E", "Grupo F", "Grupo G", "Grupo H",
-  "Llave 1", "Llave 2", "Llave 3", "Llave 4", "Llave 5", "Llave 6", "Llave 7", "Llave 8",
-  "Llave 9", "Llave 10", "Llave 11", "Llave 12", "Llave 13", "Llave 14", "Llave 15", "Llave 16",
-  "local", "visitante", "Sin asignar"
-];
-
-/**
  * Una columna del tablero: un grupo (con sus equipos) o una llave (con su par).
  * Para los grupos, cada equipo va en su propia fila; para las llaves, los dos del par van juntos.
  */
@@ -85,12 +66,33 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
   girando?: boolean;
   /** La bolilla que se acaba de sacar. */
   revelacion: DrawReveal;
+  /**
+   * Los lugares que ESTE torneo puede llegar a anunciar ("Grupo B", "Llave 12", "local"). Salen de las
+   * reglas del sorteo (ver `destinosPosibles` en lib/draw.ts): no son una lista fija, porque una liga
+   * tiene un solo destino de grupo y un eliminatorio de 32 equipos tiene 16 llaves por lado.
+   */
+  destinos: string[];
+  /** Los equipos anotados del torneo, con el nombre y el nombre corto que usa el sorteo. */
+  equiposDeVoz: Array<{ nombre?: string; shortName: string }>;
   /** El tablero: los grupos (o las llaves) que se van llenando con cada bolilla. */
   tablero: TableroItem[];
   /** El nombre del torneo, arriba. */
   torneo: string;
 }>(function DrawMachineCanvas(
-  { aireSegundos = 0, bolillas, canal = "kick", cinta, cuenta = 0, enVivo = false, girando = false, revelacion, tablero, torneo },
+  {
+    aireSegundos = 0,
+    bolillas,
+    canal = "kick",
+    cinta,
+    cuenta = 0,
+    destinos,
+    enVivo = false,
+    equiposDeVoz,
+    girando = false,
+    revelacion,
+    tablero,
+    torneo
+  },
   ref
 ) {
   const cuadroRef = useRef<HTMLCanvasElement | null>(null);
@@ -107,7 +109,6 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
   const faseSonidoRef = useRef(0);
   const bolilleroSonandoRef = useRef(false);
   const selloSonadoRef = useRef(-1);
-  const vozPedidaRef = useRef(false);
 
   const aireSegundosRef = useRef(aireSegundos);
   const bolillasRef = useRef(bolillas);
@@ -119,6 +120,16 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
   const revelacionRef = useRef(revelacion);
   const tableroRef = useRef(tablero);
   const torneoRef = useRef(torneo);
+  const destinosRef = useRef(destinos);
+  const equiposDeVozRef = useRef(equiposDeVoz);
+  /*
+   * La "firma" de las piezas ya pedidas: los nombres de todas las piezas que el relator necesita.
+   * Se vuelve a preparar SOLO cuando esa firma cambia, o sea cuando el torneo cambia de forma (se
+   * anota un equipo nuevo, se pasa de 8 a 16, cambia el formato). Antes se preparaba una sola vez y
+   * listo: si el torneo todavia no tenia todos los equipos anotados, los que llegaban despues se
+   * quedaban sin voz propia.
+   */
+  const piezasPedidasRef = useRef("");
   useEffect(() => { aireSegundosRef.current = aireSegundos; }, [aireSegundos]);
   useEffect(() => { bolillasRef.current = bolillas; }, [bolillas]);
   useEffect(() => { canalRef.current = canal; }, [canal]);
@@ -129,6 +140,8 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
   useEffect(() => { revelacionRef.current = revelacion; }, [revelacion]);
   useEffect(() => { tableroRef.current = tablero; }, [tablero]);
   useEffect(() => { torneoRef.current = torneo; }, [torneo]);
+  useEffect(() => { destinosRef.current = destinos; }, [destinos]);
+  useEffect(() => { equiposDeVozRef.current = equiposDeVoz; }, [equiposDeVoz]);
 
   const reloj = useCallback((total: number) => {
     const m = Math.floor(total / 60).toString().padStart(2, "0");
@@ -210,13 +223,12 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
      por bolilla: se generan las piezas (los numeros, los nombres, los destinos) y en el aire se
      encadenan. Son unas 35 por torneo y se reusan. */
   const piezasDeVoz = useCallback(() => {
-    const filas = tableroRef.current;
-    const equipos = filas.flatMap((fila) => fila.equipos).filter((equipo) => !SIN_EQUIPO.test(equipo.shortName));
+    const equipos = equiposDeVozRef.current;
     const total = Math.max(2, equipos.length);
     const piezas: Array<{ clave: string; texto: string }> = [];
     for (let i = 1; i <= total; i += 1) piezas.push({ clave: `n-${i}-${total}`, texto: `Bolilla ${i} de ${total}` });
     equipos.forEach((equipo) => piezas.push({ clave: `e-${equipo.shortName}`, texto: equipo.nombre ?? equipo.shortName }));
-    DESTINOS_DE_VOZ.forEach((destino) => piezas.push({ clave: `d-${destino}`, texto: `${destino}.` }));
+    destinosRef.current.forEach((destino) => piezas.push({ clave: `d-${destino}`, texto: `${destino}.` }));
     return piezas;
   }, []);
 
@@ -304,9 +316,13 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
        Generar voz con WebAssembly come micro, y ese micro hace falta para transmitir con calidad: se
        prepara mientras el panel esta abierto y no se esta transmitiendo. Si el telefono no puede o el
        motor no esta, se marca y no se vuelve a intentar: no se gasta micro en algo que no va a andar. */
-    if (!show && !vozPedidaRef.current && tableroRef.current.length) {
-      vozPedidaRef.current = true;
-      void vozLocal()?.preparar(piezasDeVoz());
+    if (!show) {
+      const piezas = piezasDeVoz();
+      const firma = piezas.length > 1 ? piezas.map((pieza) => pieza.clave).join("|") : "";
+      if (firma && firma !== piezasPedidasRef.current) {
+        piezasPedidasRef.current = firma;
+        void vozLocal()?.preparar(piezas);
+      }
     }
 
     const fondo = lienzo.createLinearGradient(0, 0, 0, alto);

@@ -143,7 +143,13 @@ export function vozLocal(): VozLocal | null {
     cuantas: () => guardadas.size,
     pieza: (clave: string) => guardadas.get(clave) ?? null,
     async preparar(piezas) {
-      if (yaPidiendo || estado === "lista" || estado === "sin-voz") return estado;
+      /*
+       * Se puede volver a entrar aunque ya este "lista", y es a proposito: si el torneo cambia de
+       * forma (se anota un equipo nuevo, se pasa de 8 a 16 equipos), las piezas que faltan se generan
+       * y las que ya estaban se conservan. Antes, con el corte en "lista", la primera preparacion
+       * mandaba para siempre y los equipos que llegaban despues se quedaban sin voz propia.
+       */
+      if (yaPidiendo || estado === "sin-voz") return estado;
       yaPidiendo = true;
       try {
         // Carga diferida: el motor solo se baja si de verdad se va a usar. La app no engorda.

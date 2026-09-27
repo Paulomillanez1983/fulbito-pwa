@@ -337,26 +337,30 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     assert.match(vozLibre, /await conLimite\(tts\.download\(vozElegida\), 300000\)/);
     // Sin cuentas ni claves: en este camino no hay tokens ni APIs pagas.
     assert.doesNotMatch(codigo(vozLibre), /apiKey|api_key|Bearer|authorization/i);
-    // El lienzo la usa asi: prepara solo fuera del aire, una sola vez, y canta encadenando las piezas.
-    assert.match(maquina, /if \(!show && !vozPedidaRef\.current && tableroRef\.current\.length\) \{/);
+    // El lienzo la usa asi: prepara solo fuera del aire y canta encadenando las piezas.
+    assert.match(maquina, /const firma = piezas\.length > 1 \? piezas\.map\(\(pieza\) => pieza\.clave\)\.join\("\|"\) : "";/);
+    assert.match(maquina, /if \(firma && firma !== piezasPedidasRef\.current\) \{/);
     assert.match(maquina, /if \(local && motor && local\.estado\(\) === "lista"\) \{/);
     assert.match(maquina, /void motor\.decirPiezas\(clips\);/);
     /*
-      La lista de destinos tiene que cubrir TODO lo que el sorteo puede decir, porque las piezas se
-      generan antes y no al aire: si a una bolilla le falta la suya, esa bolilla se queda con la voz
-      del telefono, que no llega al canal. Con el tope de 32 equipos del organizador son 8 grupos
-      (32 / 4) y 16 llaves (32/2 cruces): las llaves 9 a 16 estaban de menos.
+      LAS PIEZAS SIGUEN AL TORNEO, NO A UNA LISTA ESCRITA A MANO.
+
+      Esto se hizo mal dos veces, y las dos de la misma manera. Primero fueron 8 grupos y 8 llaves
+      escritos a mano, y un eliminatorio de 32 equipos -que arma 16 cruces- se quedaba sin voz de la
+      llave 9 en adelante. Despues se estiro esa misma lista a mano, que es el mismo error con otro
+      numero: los torneos no son todos iguales (ligas de 4 a 32 equipos, copas de 8/16/32, llaves de
+      4/8/16/32), asi que no hay lista que sirva para todos.
+
+      Ahora los destinos salen de `destinosPosibles`, que arma un torneo del tamaño real y le pregunta
+      a las mismas funciones que arman el sorteo, y hay una prueba de comportamiento que lo verifica
+      torneo por torneo (tests/logic/draw-destinos.test.ts).
     */
-    const destinos = maquina.match(/const DESTINOS_DE_VOZ = \[([\s\S]*?)\];/)?.[1] ?? "";
-    for (const grupo of ["A", "B", "C", "D", "E", "F", "G", "H"]) {
-      assert.ok(destinos.includes(`"Grupo ${grupo}"`), `falta el Grupo ${grupo} en los destinos del relator`);
-    }
-    for (let llave = 1; llave <= 16; llave += 1) {
-      assert.ok(destinos.includes(`"Llave ${llave}"`), `falta la Llave ${llave} en los destinos del relator`);
-    }
-    for (const lado of ["local", "visitante", "Sin asignar"]) {
-      assert.ok(destinos.includes(`"${lado}"`), `falta ${lado} en los destinos del relator`);
-    }
+    assert.match(maquina, /destinosRef\.current\.forEach\(\(destino\) => piezas\.push\(\{ clave: `d-\$\{destino\}`, texto: `\$\{destino\}\.` \}\)\);/);
+    assert.match(maquina, /const equipos = equiposDeVozRef\.current;/);
+    assert.doesNotMatch(codigo(maquina), /DESTINOS_DE_VOZ/);
+    assert.match(arena, /const destinosDeVoz = destinosPosibles\(\{ format: activeDrawTournament\.format, maxTeams, teamCount: Math\.max\(maxTeams, enrolledTeams\.length\) \}\);/);
+    assert.match(arena, /destinos=\{destinosDeVoz\}/);
+    assert.match(arena, /equiposDeVoz=\{equiposDeVoz\}/);
     assert.match(maquina, /vozDelSorteo\(\)\?\.bolilla\(revelacion\.team\.name, revelacion\.destination, revelacion\.index, revelacion\.total\);/);
     // El nombre largo del equipo viaja al tablero: es lo que dice el relator.
     assert.match(arena, /const nombresPorShort = new Map\(enrolledTeams\.map\(\(team\) => \[team\.short_name, team\.name\]\)\);/);

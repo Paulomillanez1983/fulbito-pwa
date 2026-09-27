@@ -60,7 +60,7 @@ import { DrawMachineCanvas } from "@/components/draw-machine-canvas";
 import { ModeCardGrid } from "@/components/mode-card-grid";
 import { LeagueBoard } from "@/components/torneo/league-board";
 import { conTransicionDeVista, latidoAlTocar } from "@/lib/view-transition";
-import { buildTournamentDraw, type DrawResult } from "@/lib/draw";
+import { buildTournamentDraw, destinosPosibles, type DrawResult } from "@/lib/draw";
 import { storedImageFrameCssVars, storedImageFrameShape } from "@/lib/image-frame";
 import { hasAcceptedCurrentLegalVersions } from "@/lib/legal";
 import { loadThreeModule } from "@/lib/load-three-module";
@@ -1185,6 +1185,15 @@ function DrawLiveTeaser({
         value: teams.map((team) => team.shortName).join(" / ") || "Pendiente"
       };
     });
+  /*
+    LOS DESTINOS DEL RELATOR, SACADOS DEL TORNEO DE VERDAD.
+    Una liga de 6 equipos tiene un solo destino ("Grupo A": es una tabla general) y un eliminatorio de
+    32 tiene 16 llaves por lado. Se calculan aca, con el formato y la cantidad de equipos del torneo
+    que se esta por sortear, y se le pasan al cuadro: es lo que hace que las piezas de la voz sigan al
+    torneo en vez de a una lista fija (ver `destinosPosibles` en lib/draw.ts).
+  */
+  const destinosDeVoz = destinosPosibles({ format: activeDrawTournament.format, maxTeams, teamCount: Math.max(maxTeams, enrolledTeams.length) });
+  const equiposDeVoz = enrolledTeams.map((team) => ({ nombre: team.name, shortName: team.short_name }));
   const drawDurationSeconds = resolveDrawDurationSeconds(Math.max(maxTeams, teamCount));
   const demoSecondsLeft = Math.max(0, drawDurationSeconds - Math.round(demoProgress * drawDurationSeconds / 100));
   const relojSorteo = `${String(Math.floor(demoSecondsLeft / 60)).padStart(2, "0")}:${String(demoSecondsLeft % 60).padStart(2, "0")}`;
@@ -1362,6 +1371,8 @@ function DrawLiveTeaser({
                       enVivo={alAire}
                       girando={demoRunning}
                       ref={cuadroSorteoRef}
+                      destinos={destinosDeVoz}
+                      equiposDeVoz={equiposDeVoz}
                       revelacion={currentReveal}
                       tablero={drawBoardItems}
                       torneo={activeDrawTournament.name}
