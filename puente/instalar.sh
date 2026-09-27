@@ -94,7 +94,12 @@ if [[ -n "${DESTINO:-}" ]]; then
   DESTINO_PUENTE="$DESTINO"
   BLOQUE_DESTINO="    # El reenvio al canal de Fulbito: la imagen se copia y el sonido se pasa a AAC.
     # La clave del canal vive aca, nunca en la pagina.
-    runOnReady: \"ffmpeg -hide_banner -loglevel warning -nostdin -i rtsp://127.0.0.1:\$RTSP_PORT/\$MTX_PATH -c:v copy -c:a aac -b:a 128k -ar 48000 -f flv ${DESTINO_PUENTE}\"
+    # Los numeros estan elegidos para que la maquina gratis de Oracle casi no gaste: la imagen se copia
+    # (-c:v copy, no se re-comprime), el sonido va en MONO y a 64 kbps (-ac 1 -b:a 64k: la mitad de datos
+    # que 128 kbps estereo), ffmpeg se limita a UN hilo (-threads 1, para no comerse los nucleos y que no
+    # se corte el video que sube el telefono) y sin buffer (-fflags nobuffer -flags low_delay), para que
+    # lo que se ve en el canal este cerca en el tiempo de lo que pasa en el venue.
+    runOnReady: \"ffmpeg -hide_banner -loglevel warning -nostdin -threads 1 -fflags nobuffer -flags low_delay -i rtsp://127.0.0.1:\$RTSP_PORT/\$MTX_PATH -c:v copy -c:a aac -b:a 64k -ac 1 -ar 48000 -flvflags no_duration_filesize -f flv ${DESTINO_PUENTE}\"
     # Si el canal se cae, la red se corta o el telefono se reconecta, el reenvio vuelve solo.
     runOnReadyRestart: yes"
 else
