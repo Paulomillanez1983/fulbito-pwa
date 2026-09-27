@@ -55,6 +55,25 @@ describe("el sorteo se transmite por el mismo camino que un partido", () => {
     assert.match(ruta, /eq\("stream_type", "draw"\)/);
   });
 
+  it("el sorteo no necesita un partido, pero el resto del control sigue igual", () => {
+    /*
+      `canCreateLiveStream` exigia un partido que perteneciera al torneo. Un sorteo no cuelga de un
+      partido, asi que caia SIEMPRE en "Este partido no pertenece a tu torneo" (se vio en el
+      telefono, 27/09 15:19). Para el sorteo la pertenencia ya se valido arriba, con el torneo.
+      Lo que no se toca: el estado del torneo, la fila de permiso activa, el tipo habilitado, el
+      modo y los cupos. El sorteo se transmite si el torneo tiene permiso, igual que un partido.
+    */
+    const live = read("lib/live.ts");
+    assert.match(live, /const esSorteo = streamType === "draw";/);
+    assert.match(live, /if \(!esSorteo && \(!match \|\| match\.tournament_id !== friendlyTournamentId\)\)/);
+    assert.match(live, /tournamentMatchStartAt = match\?\.scheduled_at \?\? null;/);
+    // Y esto sigue en pie, sin cambios:
+    assert.match(live, /if \(tournament\.organizer_id !== userId && !venueOwner && !isAdmin\)/);
+    assert.match(live, /if \(!\["registration", "active"\]\.includes\(tournament\.status\)\)/);
+    assert.match(live, /\.eq\("status", "active"\)/);
+    assert.match(live, /if \(!typedPermission\.allowed_stream_types\.includes\(streamType\)\)/);
+  });
+
   it("no pide columnas que no existen, y el error real se ve", () => {
     // La primera version pedia `id,name,scheduled_at` de `tournaments`, y esa columna NO existe -el
     // torneo no tiene un horario unico: lo tienen los partidos-. Postgres rechazaba la consulta

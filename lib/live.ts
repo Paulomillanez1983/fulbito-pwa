@@ -157,7 +157,20 @@ export async function canCreateLiveStream({
     if (!["registration", "active"].includes(tournament.status)) {
       return { allowed: false, reason: "Tu torneo no tiene Fulbito Live habilitado.", limits: emptyLimits, availableChannels: [], permission: null };
     }
-    if (!match || match.tournament_id !== friendlyTournamentId) {
+    /**
+     * UN SORTEO NO CUELGA DE UN PARTIDO.
+     *
+     * El sorteo pertenece al torneo, no a un encuentro. Pedirle un partido lo dejaba sin poder
+     * transmitirse NUNCA: siempre caia en "Este partido no pertenece a tu torneo" (se vio en el
+     * telefono, porque el sorteo pasa el id del partido vacio).
+     *
+     * La pertenencia del torneo ya se valido arriba -creador, dueno de la cancha o admin-, asi que
+     * para el sorteo esa pregunta ya esta contestada. Lo que NO se toca, porque es lo que de verdad
+     * cuida el canal: el estado del torneo, la fila de permiso activa, el tipo habilitado, el modo y
+     * los cupos. O sea: el sorteo se transmite si el torneo tiene permiso, igual que un partido.
+     */
+    const esSorteo = streamType === "draw";
+    if (!esSorteo && (!match || match.tournament_id !== friendlyTournamentId)) {
       return { allowed: false, reason: "Este partido no pertenece a tu torneo.", limits: emptyLimits, availableChannels: [], permission: null };
     }
 
@@ -187,7 +200,8 @@ export async function canCreateLiveStream({
       return { allowed: false, reason: "El modo oficial manual lo controla Fulbito desde admin.", limits: emptyLimits, availableChannels: [], permission: typedPermission };
     }
 
-    tournamentMatchStartAt = match.scheduled_at ?? null;
+    // Con el sorteo no hay partido, asi que el horario sale de lo que mande el que transmite.
+    tournamentMatchStartAt = match?.scheduled_at ?? null;
     activePermission = typedPermission;
   }
 
