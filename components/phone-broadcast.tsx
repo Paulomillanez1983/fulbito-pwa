@@ -699,9 +699,20 @@ export function PhoneBroadcast({
     const anterior = videoRef.current?.srcObject;
     if (anterior instanceof MediaStream) anterior.getTracks().forEach((pista) => pista.stop());
 
+    /* LA CALIDAD DEL VIVO SE DEFINE ACA.
+       El video: 720p y con la tasa de cuadros limitada a 30. Pedir 60 no se ve mejor en un canal de
+       barrio y come micro, bateria y subida -justo lo que tiene que estar libre para que no se corte-.
+       El audio: se toma con las correcciones puestas. En una cancha hay viento, gente y un eco natural;
+       sin esto, el micro amplifica todo eso y el partido se escucha mal. En MONO (channelCount 1)
+       porque en un partido no hay nada que ubicar en el espacio, y ocupa la mitad. */
     const camara = await navigator.mediaDevices.getUserMedia({
-      video: { width: { ideal: 1280 }, height: { ideal: 720 }, ...restriccion },
-      audio: true
+      video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 }, ...restriccion },
+      audio: {
+        autoGainControl: true,
+        channelCount: 1,
+        echoCancellation: true,
+        noiseSuppression: true
+      }
     });
     const video = videoRef.current;
     if (!video) throw new Error("No se pudo preparar la pantalla.");
@@ -841,6 +852,31 @@ export function PhoneBroadcast({
       equipoRef.current = equipo;
       for (const pista of salida.getTracks()) equipo.addTrack(pista, salida);
       preferirH264(equipo);
+
+      /* EL TOPE DEL BITRATE: LA CALIDAD PAREJA Y EL GASTO BAJO, EN LA MISMA MEDIDA.
+         Sin tope, WebRTC sube el bitrate todo lo que la red le permita: con buena señal puede pedir 6 u
+         8 Mbps para 720p30, que en el canal no se ven mejor -el techo lo pone la plataforma- pero se
+         llevan la subida del venue y el egreso de la maquina de Oracle. Con el tope: la imagen se man-
+         tiene pareja, no se rompe cuando la señal baja un rato, y la subida queda libre para lo que de
+         verdad importa, que es que no se corte.
+         Y "motion": ante la duda, el codificador cuida el movimiento antes que el detalle fino. En un
+         partido, el movimiento es todo. */
+      try {
+        const enviadorVideo = equipo.getSenders().find((item) => item.track?.kind === "video");
+        if (enviadorVideo) {
+          const parametros = enviadorVideo.getParameters();
+          parametros.encodings = (parametros.encodings?.length ? parametros.encodings : [{}]).map((codificacion) => ({
+            ...codificacion,
+            maxBitrate: 3000000
+          }));
+          parametros.degradationPreference = "balanced";
+          await enviadorVideo.setParameters(parametros);
+        }
+        const pistaDelCuadro = salida.getVideoTracks()[0];
+        if (pistaDelCuadro && "contentHint" in pistaDelCuadro) pistaDelCuadro.contentHint = "motion";
+      } catch {
+        // Si el telefono no deja tocar los parametros, se transmite igual: esto mejora, no habilita.
+      }
 
       const oferta = await equipo.createOffer();
       await equipo.setLocalDescription(oferta);

@@ -432,3 +432,39 @@ describe("canal de Kick", () => {
     assert.doesNotMatch(migracion, /create policy/i);
   });
 });
+
+
+describe("partidos: el vivo sale parejo y sin derrochar subida", () => {
+  const componente = read("components/phone-broadcast.tsx");
+
+  /*
+    El vivo de los partidos es el fuerte: tiene que salir parejo SIEMPRE. Y con una maquina gratis de
+    Oracle, gastar lo menos posible. Las dos cosas se resuelven en el mismo lugar, que es el telefono:
+    ahi se decide la calidad que sale y cuanta subida se ocupa.
+
+    Sin tope de bitrate, WebRTC sube todo lo que la red le permita: con buena señal puede pedir 6 u 8
+    Mbps para 720p30, que en el canal no se ven mejor -el techo lo pone la plataforma- pero se llevan la
+    subida del venue y el egreso de la maquina. Con el tope, la imagen se mantiene pareja, aguanta un
+    bache de señal sin romperse, y la subida queda libre para lo unico que importa: que no se corte.
+  */
+  it("tope de bitrate y el codificador cuidando el movimiento", () => {
+    assert.match(componente, /maxBitrate: 3000000/);
+    assert.match(componente, /await enviadorVideo\.setParameters\(parametros\);/);
+    assert.match(componente, /parametros\.degradationPreference = "balanced";/);
+    // En un partido el movimiento es todo: eso se le dice al codificador.
+    assert.match(componente, /pistaDelCuadro\.contentHint = "motion";/);
+    // Y si el telefono no deja tocar los parametros, se transmite igual: esto mejora, no habilita.
+    assert.match(componente, /Si el telefono no deja tocar los parametros, se transmite igual/);
+  });
+
+  it("el micro se toma corregido y la camara no pide mas de lo que hace falta", () => {
+    // Una cancha tiene viento, gente y eco natural: sin las correcciones, el micro amplifica todo eso.
+    assert.match(componente, /echoCancellation: true/);
+    assert.match(componente, /noiseSuppression: true/);
+    assert.match(componente, /autoGainControl: true/);
+    // Mono: en un partido no hay nada que ubicar en el espacio, y ocupa la mitad.
+    assert.match(componente, /channelCount: 1/);
+    // 30 cuadros por segundo: pedir 60 no se ve mejor en el canal y come micro, bateria y subida.
+    assert.match(componente, /frameRate: \{ ideal: 30, max: 30 \}/);
+  });
+});
