@@ -31,3 +31,6 @@ capturas-movil/
 
 # Motor del recorte de fondo: se copia solo en la compilacion (scripts/copiar-mediapipe-wasm.mjs)
 public/mediapipe/
+
+# Motor de la voz libre: se copia solo en la compilacion (scripts/copiar-voz-wasm.mjs)
+public/voz/

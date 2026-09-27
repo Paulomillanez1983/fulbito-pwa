@@ -20,15 +20,31 @@
  * reusan. Encadenadas suenan como una sola frase, porque se programan en el motor de audio una atras
  * de la otra, sin silencio en el medio.
  *
- * DOS REGLAS DE ORO:
+  * DOS REGLAS DE ORO:
  *  1. **Nada de esto puede romper el sorteo.** Todo va con try/catch y con limite de tiempo: si el
  *     motor no baja, si el telefono no lo soporta o si tarda demasiado, se devuelve "sin voz" y el
  *     sorteo sigue con la voz del telefono, como hasta ahora.
  *  2. **Se prepara ANTES, nunca al aire.** Generar voz con WebAssembly come micro, y ese micro hace
  *     falta para transmitir: el preparado arranca solo cuando NO se esta transmitiendo.
+ *
+ * LOS DOS MOTIVOS POR LOS QUE ESTA VOZ NO SONABA (los dos arreglados aca):
+ *  a) La lista de voces se leia mal: la libreria devuelve una LISTA, y se le pedian las "claves", que
+ *     en una lista son los numeros de posicion ("0", "1", "2"...). Ninguno empieza con "es_", asi que
+ *     la app concluia que no habia ninguna voz en español aunque las siete estuvieran ahi.
+ *  b) El motor (ONNX Runtime) pedia sus archivos a un CDN con una version vieja que no los tiene, y
+ *     no arrancaba nunca. Ahora el motor se sirve desde nuestra propia app (ver RUTA_DEL_MOTOR).
  */
 
 type EstadoVoz = "sin-empezar" | "bajando" | "generando" | "lista" | "sin-voz";
+
+/**
+ * DONDE ESTA EL MOTOR DE LA VOZ.
+ *
+ * Los dos archivos se copian solos a `public/voz/wasm` antes de compilar (scripts/copiar-voz-wasm.mjs)
+ * y se sirven desde nuestra propia app, igual que el motor del recorte de fondo. Se saca asi de encima
+ * la dependencia del CDN que traia la libreria, que apuntaba a una version que no existe.
+ */
+const RUTA_DEL_MOTOR = "/voz/wasm/";
 
 export type VozLocal = {
   estado: () => EstadoVoz;
@@ -72,15 +88,44 @@ function conLimite<T>(promesa: Promise<T>, milisegundos: number): Promise<T | nu
 }
 
 /**
- * Elige la voz en español. Se le pregunta al motor cuales tiene (cambian entre versiones): primero la
- * mexicana -que es la que suena latinoamericana, sin el "z" castellano-, despues cualquier otra en
- * español, y si no hay ninguna se devuelve null y se usa la voz del telefono.
+ * LOS NOMBRES DE LAS VOCES QUE TRAE EL MOTOR.
+ *
+ * OJO CON ESTO, QUE FUE EL ERROR QUE DEJO AL SORTEO CON LA VOZ VIEJA: `voices()` NO devuelve un objeto
+ * con las voces por nombre, devuelve una LISTA. Si a una lista se le piden las "claves", lo que sale son
+ * los numeros de posicion ("0", "1", "2"...), que no empiezan con "es_": por eso el motor contestaba
+ * "no hay ninguna en español" aunque las tenga -y son siete-. Aca se lee el nombre de verdad, que esta
+ * en el campo `key` de cada voz, y se deja tambien el camino viejo (si alguna version devolviera un
+ * objeto) para que un cambio del motor no vuelva a dejar el sorteo sin relator.
+ */
+function idsDeCatalogo(catalogo: unknown): string[] {
+  if (!catalogo || typeof catalogo !== "object") return [];
+  const lista = Array.isArray(catalogo) ? catalogo : Object.values(catalogo as Record<string, unknown>);
+  const ids: string[] = [];
+  for (const entrada of lista) {
+    if (typeof entrada === "string") {
+      ids.push(entrada);
+      continue;
+    }
+    const clave = (entrada as { key?: unknown } | null)?.key;
+    if (typeof clave === "string" && clave) ids.push(clave);
+  }
+  return ids;
+}
+
+/**
+ * Elige la voz en español. Se le pregunta al motor cuales tiene (cambian entre versiones): primero las
+ * dos latinoamericanas -las es_MX, que suenan sin el "z" castellano y son las que se probaron y
+ * anduvieron-, y despues cualquier otra en español. Si solo quedara una de España se usa igual, porque
+ * el acento distinto es mejor que un sorteo mudo; el orden esta para no llegar nunca a ese caso.
+ *
+ * Entre las dos mexicanas va primero la "medium" y no la "high": pesan lo mismo (60 MB), pero la
+ * "medium" se genera mas rapido en el telefono, y esa diferencia se paga justo cuando mas molesta.
  */
 function elegirVoz(disponibles: string[]) {
-  const preferidas = ["es_MX-claude-high", "es_MX-ald-medium", "es_MX-ald-low"];
-  const mexicana = disponibles.find((id) => preferidas.includes(id));
-  if (mexicana) return mexicana;
-  return disponibles.find((id) => id.startsWith("es_MX-")) ?? disponibles.find((id) => id.startsWith("es_")) ?? null;
+  const preferidas = ["es_MX-ald-medium", "es_MX-claude-high"];
+  const elegida = preferidas.find((id) => disponibles.includes(id));
+  if (elegida) return elegida;
+  return disponibles.find((id) => id.startsWith("es_")) ?? null;
 }
 
 export function vozLocal(): VozLocal | null {
@@ -109,7 +154,7 @@ export function vozLocal(): VozLocal | null {
         }
         estado = "bajando";
         const catalogo = await conLimite(tts.voices(), 20000);
-        const ids = catalogo ? Object.keys(catalogo) : [];
+        const ids = idsDeCatalogo(catalogo);
         const vozElegida = elegirVoz(ids);
         if (!vozElegida) {
           estado = "sin-voz";
@@ -120,11 +165,39 @@ export function vozLocal(): VozLocal | null {
         if (!Array.isArray(yaEsta) || !yaEsta.includes(vozElegida)) {
           await conLimite(tts.download(vozElegida), 300000);
         }
+        /*
+         * EL MOTOR SE ARRANCA A MANO, Y ESTO ES LO QUE HACIA FALTA PARA QUE HABLE.
+         *
+         * La funcion corta de la libreria (`predict`) trae de fabrica un CDN con la version 1.18.0 del
+         * motor, pero el motor que la app usa de verdad es otro. En esa version vieja no existe uno de
+         * los archivos que el motor pide, asi que el motor no arrancaba NUNCA: la voz libre quedaba
+         * muerta en cualquier telefono y el sorteo seguia con la voz del aparato (la de España).
+         *
+         * Ahora se arma la sesion con las rutas puestas a mano: el motor sale de nuestra propia app
+         * (`/voz/wasm`, lo copia la compilacion: ver scripts/copiar-voz-wasm.mjs) y los sonidos de las
+         * silabas siguen viniendo de donde la libreria sabe que estan.
+         */
+        const sesion = await conLimite(
+          tts.TtsSession.create({
+            voiceId: vozElegida,
+            wasmPaths: {
+              onnxWasm: RUTA_DEL_MOTOR,
+              piperData: `${tts.WASM_BASE}.data`,
+              piperWasm: `${tts.WASM_BASE}.wasm`
+            }
+          }),
+          60000
+        );
+        if (!sesion) {
+          estado = "sin-voz";
+          return estado;
+        }
+
         estado = "generando";
         const pendientes = piezas.filter((pieza) => !guardadas.has(pieza.clave));
         for (let i = 0; i < pendientes.length; i += 1) {
           const { clave, texto } = pendientes[i];
-          const wav = await conLimite(tts.predict({ text: texto, voiceId: vozElegida }), 25000);
+          const wav = await conLimite(sesion.predict(texto), 25000);
           if (wav) guardadas.set(clave, wav);
           progreso = Math.round(((i + 1) / Math.max(1, pendientes.length)) * 100);
         }

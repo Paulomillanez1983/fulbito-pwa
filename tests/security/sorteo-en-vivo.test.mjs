@@ -302,7 +302,37 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     */
     const vozLibre = read("lib/voz-local.ts");
     assert.match(vozLibre, /await conLimite\(import\("@mintplex-labs\/piper-tts-web"\), 30000\)/);
-    assert.match(vozLibre, /const preferidas = \["es_MX-claude-high", "es_MX-ald-medium", "es_MX-ald-low"\];/);
+    /*
+      LA VOZ SE ELIGE POR SU NOMBRE, NO POR SU POSICION EN LA LISTA.
+
+      Esto se aflojo una vez y dejo el sorteo con la voz vieja: la libreria devuelve una LISTA de
+      voces, y pedirle a una lista las "claves" devuelve los numeros de posicion ("0", "1", "2"...).
+      Ninguno empieza con "es_", asi que la app daba por hecho que no habia ninguna voz en español -y
+      las siete si estaban- y caia en la voz del telefono.
+    */
+    assert.match(vozLibre, /const ids = idsDeCatalogo\(catalogo\);/);
+    assert.match(vozLibre, /const clave = \(entrada as \{ key\?: unknown \} \| null\)\?\.key;/);
+    assert.doesNotMatch(codigo(vozLibre), /Object\.keys\(catalogo\)/);
+    // Primero las latinoamericanas: son las que suenan sin el "z" castellano.
+    assert.match(vozLibre, /const preferidas = \["es_MX-ald-medium", "es_MX-claude-high"\];/);
+    /*
+      Y EL MOTOR SALE DE NUESTRA PROPIA APP, NO DE UN CDN.
+
+      La libreria trae escrito a mano un CDN con la version 1.18.0 del motor, pero el motor que la app
+      usa de verdad es otro: en esa version vieja no existe el archivo que el motor pide, asi que el
+      motor no arrancaba NUNCA y la voz libre quedaba muerta en cualquier telefono.
+    */
+    assert.match(vozLibre, /const RUTA_DEL_MOTOR = "\/voz\/wasm\/";/);
+    assert.match(vozLibre, /tts\.TtsSession\.create\(\{/);
+    assert.match(vozLibre, /onnxWasm: RUTA_DEL_MOTOR,/);
+    assert.match(vozLibre, /piperWasm: `\$\{tts\.WASM_BASE\}\.wasm`/);
+    // Los archivos se copian solos antes de compilar, igual que el motor del recorte de fondo.
+    const paquete = JSON.parse(read("package.json"));
+    assert.match(paquete.scripts.prebuild, /copiar-voz-wasm\.mjs/);
+    const copiador = read("scripts/copiar-voz-wasm.mjs");
+    assert.match(copiador, /ort-wasm-simd-threaded\.mjs/);
+    assert.match(copiador, /ort-wasm-simd-threaded\.wasm/);
+    assert.match(read(".gitignore"), /public\/voz\//);
     assert.match(vozLibre, /estado = "sin-voz";/);
     assert.match(vozLibre, /await conLimite\(tts\.download\(vozElegida\), 300000\)/);
     // Sin cuentas ni claves: en este camino no hay tokens ni APIs pagas.
@@ -335,7 +365,19 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     const voz = read("lib/draw-voz.ts");
     assert.match(voz, /export function vozDelSorteo\(\): VozDelSorteo \| null \{/);
     assert.match(voz, /const sintesis = window\.speechSynthesis;/);
-    assert.match(voz, /dicho\.lang = "es-AR";/);
+    /*
+      EL ACENTO NO SE DEJA LIBRADO AL APARATO.
+
+      Pedir "es-AR" y confiar en que el navegador acierte fue justo el motivo de que el sorteo sonara
+      con el "z" de España: cuando el telefono no tiene la voz argentina, el navegador agarra la
+      castellana y nadie se entera. Ahora la voz se elige de la lista del aparato, de la mas cercana a
+      la mas lejana, y la de España queda ultima (ni siquiera esta en la lista: se usa solo si no hay
+      ninguna otra, y eso lo resuelve `elegirAcento`).
+    */
+    assert.match(voz, /const ACENTOS_CERCA = \[/);
+    assert.match(voz, /const elegida = elegirAcento\(\);/);
+    assert.match(voz, /dicho\.voice = elegida;/);
+    assert.match(voz, /dicho\.lang = ACENTOS_CERCA\[0\] \?\? "es-AR";/);
     assert.match(voz, /Sorteo de \$\{torneo\}\. Empieza el sorteo\./);
     assert.match(voz, /Bolilla \$\{numero\} de \$\{total\}: \$\{equipo\}\. \$\{paraLeer\(destino\)\}\./);
     assert.match(voz, /Sorteo terminado\. Gracias por acompañarnos\./);
