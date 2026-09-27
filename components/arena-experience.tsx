@@ -47,7 +47,7 @@ import { GameTabbar, GameTopbar } from "@/components/game-navigation";
 import { LiveScoreControl } from "@/components/live-score-control";
 import { LiveStreamSafetyFields } from "@/components/live-stream-safety-fields";
 import { LiveStreamPanel } from "@/components/live-stream-panel";
-import { DrawBroadcast } from "@/components/draw-broadcast";
+import { DrawBroadcast, type DrawAirEstado } from "@/components/draw-broadcast";
 import { VenuesScreen } from "@/components/venues-screen";
 import { ProfessorsScreen } from "@/components/professors-screen";
 import { StoresScreen } from "@/components/stores-screen";
@@ -1105,8 +1105,12 @@ function DrawLiveTeaser({
   const [revealedTeamIds, setRevealedTeamIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  // El panel de transmision del sorteo: se abre con el boton de "Transmitir el sorteo en vivo".
-  const [drawBroadcastOpen, setDrawBroadcastOpen] = useState(false);
+  /* UN SOLO CUADRO. El del bolillero de arriba es el que se transmite: el control del aire lo captura
+     por ref. Antes el panel del aire dibujaba su propia copia, y por eso se veian dos maquinas, una
+     grande arriba y una chica abajo. */
+  const cuadroSorteoRef = useRef<HTMLCanvasElement | null>(null);
+  const [aire, setAire] = useState<{ cuenta: number; estado: DrawAirEstado; segundos: number }>({ cuenta: 0, estado: "listo", segundos: 0 });
+  const reportarAire = useCallback((estado: DrawAirEstado, cuenta: number, segundos: number) => setAire({ cuenta, estado, segundos }), []);
   // Ya no hay campo de link: el sorteo se transmite por los canales de Fulbito.
   const demoTimersRef = useRef<number[]>([]);
   const { followed: youtubeFollowed, markFollowed: markYouTubeFollowed } = useYouTubeFollowState();
@@ -1330,11 +1334,15 @@ function DrawLiveTeaser({
                 <span className="draw-live-teaser__halo" />
                     {/* El MISMO bolillero que sale al aire: lo que se ve aca es lo que se transmite. */}
                     <DrawMachineCanvas
+                      aireSegundos={aire.segundos}
                       bolillas={broadcastBalls.length ? broadcastBalls : groupLabels.map((group) => ({ id: group, shortName: group }))}
                       cinta={stage}
-                      enVivo={demoRunning}
-                      llaves={drawBoardItems.slice(0, 4).map((item) => `${item.title}: ${item.value}`)}
+                      cuenta={aire.cuenta}
+                      enVivo={aire.estado === "al-aire"}
+                      girando={demoRunning}
+                      ref={cuadroSorteoRef}
                       revelacion={currentReveal}
+                      tablero={drawBoardItems}
                       torneo={activeDrawTournament.name}
                     />
                 <span className="draw-live-teaser__tube" />
@@ -1456,31 +1464,10 @@ function DrawLiveTeaser({
       {/* Este cuadro de texto era lo que no se entendia: un campo suelto, sin etiqueta, arriba
           del boton, que parecia obligatorio y no decia que poner. Ahora esta plegado, explica
           para que sirve y el sorteo se hace de un toque igual. */}
-      {/* Esto era un desplegable: se presionaba "El sorteo se transmite en vivo en nuestros
-          canales" y solo abria una lista de enlaces. Ahora presionarlo ARRANCA la transmision
-          -corre el show de un toque-, que es lo que el texto dice. Los canales quedan a la vista
-          abajo, para el que ya decidio seguirlos. */}
+      {/* Los canales, a la vista para el que ya decidio seguirlos. El boton de transmitir NO vive
+          aca: vive en el control del aire, abajo, y hay uno solo. */}
       {canManage && !savedDraw ? (
         <div className="draw-stream">
-          <button
-            className={`draw-stream__start ${demoRunning ? "is-live" : ""}`.trim()}
-            disabled={demoRunning}
-            onClick={() => {
-              // Un toque hace las dos cosas: abre la transmision por Kick -la misma que usan los
-              // partidos- y arranca el show. Antes solo plegaba una lista de enlaces.
-              if (!isReady) runDemoDraw();
-              setDrawBroadcastOpen(true);
-            }}
-            type="button"
-          >
-            <RadioTower size={15} />
-            <strong>{demoRunning ? "Transmitiendo el sorteo" : "Transmitir el sorteo en vivo"}</strong>
-            <small>
-              {isReady
-                ? "El cupo esta completo: el sorteo de verdad se hace con el boton del bolillero"
-                : "Un toque y corre el show en nuestros canales. No guarda nada."}
-            </small>
-          </button>
           <p>
             No hay nada que cargar: la transmisión es de Fulbito. El resultado queda con el enlace
             al vivo, así el que entra después lo puede ver completo.
@@ -1495,16 +1482,15 @@ function DrawLiveTeaser({
           </div>
         </div>
       ) : null}
-            {/* La transmision del sorteo: canvas propio, por el mismo puente que un partido. Lo que sale
-          al canal es el grafico del sorteo; de la pantalla del telefono no sale nada. */}
-      {drawBroadcastOpen ? (
+      {/* EL CONTROL DEL AIRE. Un solo lugar: elige el canal, sale al aire -y de paso arranca el show-
+          y corta. Captura ESTE cuadro, el de arriba: no hay una segunda copia de la maquina. */}
+      {canManage && !savedDraw ? (
         <DrawBroadcast
-          bolillas={broadcastBalls.length ? broadcastBalls : groupLabels.map((group) => ({ id: group, shortName: group }))}
-          llaves={drawBoardItems.slice(0, 8).map((item) => `${item.title}: ${item.value}`)}
-          onClose={() => setDrawBroadcastOpen(false)}
-          revelacion={currentReveal}
-          stage={stage}
-          torneo={activeDrawTournament.name}
+          cuadroRef={cuadroSorteoRef}
+          enMarcha={demoRunning}
+          isReady={isReady}
+          onAire={reportarAire}
+          onArrancarShow={runDemoDraw}
           tournamentId={activeDrawTournament.id}
         />
       ) : null}

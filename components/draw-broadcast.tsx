@@ -1,48 +1,57 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { CircleStop, RadioTower, X } from "lucide-react";
-import { DrawMachineCanvas } from "@/components/draw-machine-canvas";
-import type { DrawReveal } from "@/components/draw-bolillero";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { CircleStop, RadioTower } from "lucide-react";
 
 /**
- * TRANSMITIR EL SORTEO: EL MISMO BOLILLERO, POR EL PUENTE DE ORACLE.
+ * EL AIRE DEL SORTEO: EL CONTROL, NO OTRA MAQUINA.
  *
- * Lo que sale al canal es el canvas de `DrawMachineCanvas` -el MISMO bolillero que se ve dentro de la
- * app-, capturado a 30 cuadros por segundo. No se pide camara y no se captura la pantalla del
- * telefono: la unica imagen que existe es la que el codigo dibuja. Por eso se puede transmitir sin
- * que se filtre nada de nadie, y por eso lo que el organizador ve en su pantalla es exactamente lo
- * que sale.
+ * Aca vivia un SEGUNDO bolillero: este panel dibujaba su propio `DrawMachineCanvas` mientras el panel
+ * del sorteo mostraba el suyo. Dos maquinas en la misma pantalla, una grande arriba y una chica abajo,
+ * y el dueno pregunto lo obvio: "no entiendo por que esta arriba el mas grande y abajo el mas chico".
  *
- * El camino es el de un partido: el ofrecimiento va a `/api/live/puente/whip`, que verifica el
+ * Decidido: el cuadro es UNO SOLO -el que esta a la vista en el panel del sorteo- y este componente lo
+ * recibe por `cuadroRef` y lo captura. Lo que se transmite es, literalmente, el cuadro que el
+ * organizador esta mirando: no hay una segunda copia que pueda quedar distinta.
+ *
+ * Por que se puede transmitir sin filtrar nada: la unica fuente de imagen es ese canvas. No se pide
+ * camara (`getUserMedia`), no se pide la pantalla del telefono (`getDisplayMedia`) y no se copia el DOM
+ * (`html2canvas`). Lo que el codigo no dibuja, no sale.
+ *
+ * El camino al canal es el de un partido: el ofrecimiento va a `/api/live/puente/whip`, que verifica el
  * permiso y le agrega las credenciales; el video viaja del telefono al puente (MediaMTX) por UDP y de
- * ahi sale por RTMP al canal.
+ * ahi sale por RTMP, al canal de Kick o al de YouTube.
  */
+
+export type DrawAirEstado = "listo" | "conectando" | "al-aire" | "error";
+
 export function DrawBroadcast({
-  bolillas,
-  llaves,
-  onClose,
-  revelacion,
-  stage,
-  torneo,
+  cuadroRef,
+  enMarcha,
+  isReady,
+  onAire,
+  onArrancarShow,
   tournamentId
 }: {
-  bolillas: Array<{ id: string; shortName: string }>;
-  llaves: string[];
-  onClose: () => void;
-  revelacion: DrawReveal;
-  stage: string;
-  torneo: string;
+  /** El cuadro de la app: el unico. De aca sale la imagen. */
+  cuadroRef: RefObject<HTMLCanvasElement | null>;
+  /** Si el show ya esta corriendo (las bolillas girando). */
+  enMarcha: boolean;
+  /** El cupo esta completo: el sorteo de verdad se hace con el boton del bolillero. */
+  isReady: boolean;
+  /** Le avisa a la app el estado del aire, para que el boton diga lo mismo. */
+  onAire?: (estado: DrawAirEstado, cuenta: number, segundos: number) => void;
+  /** Arranca el show: el boton hace las dos cosas, girar y salir. */
+  onArrancarShow: () => void;
   tournamentId: string;
 }) {
-  const cuadroRef = useRef<HTMLCanvasElement | null>(null);
   const equipoRef = useRef<RTCPeerConnection | null>(null);
   const salidaRef = useRef<MediaStream | null>(null);
 
   const [canal, setCanal] = useState<"kick" | "youtube">("kick");
   const [cuenta, setCuenta] = useState(0);
   const [detalle, setDetalle] = useState("Sale solo el gráfico del sorteo. Nada del teléfono.");
-  const [estado, setEstado] = useState<"listo" | "conectando" | "al-aire" | "error">("listo");
+  const [estado, setEstado] = useState<DrawAirEstado>("listo");
   const [segundos, setSegundos] = useState(0);
 
   const reloj = useCallback((total: number) => {
@@ -57,6 +66,11 @@ export function DrawBroadcast({
     const latido = window.setInterval(() => setSegundos((n) => n + 1), 1000);
     return () => window.clearInterval(latido);
   }, [estado]);
+
+  // La app necesita saber lo mismo que dice este panel: si no, el boton de arriba mentiria.
+  useEffect(() => {
+    onAire?.(estado, cuenta, segundos);
+  }, [cuenta, estado, onAire, segundos]);
 
   /**
    * Le pide al navegador H.264 primero: es lo que el puente puede reenviar por RTMP. Es la MISMA
@@ -88,9 +102,16 @@ export function DrawBroadcast({
 
   async function salirAlAire() {
     const cuadro = cuadroRef.current;
-    if (!cuadro) return;
+    if (!cuadro) {
+      setEstado("error");
+      setDetalle("No se encontró el gráfico del sorteo. Cerrá y volvé a abrir la pantalla.");
+      return;
+    }
     try {
       setEstado("conectando");
+      // Un toque hace las dos cosas: el show arranca a girar y la transmision sale. Si el show ya
+      // estaba corriendo, no se reinicia: se transmite lo que esta pasando.
+      if (!isReady && !enMarcha) onArrancarShow();
 
       // Cuenta regresiva sobre el lienzo: el que transmite ve que esta por salir, y los primeros
       // cuadros que llegan al canal ya tienen imagen.
@@ -160,25 +181,11 @@ export function DrawBroadcast({
 
   return (
     <section className="draw-broadcast" aria-label="Transmitir el sorteo">
-      <button aria-label="Cerrar" className="draw-broadcast__close" onClick={onClose} type="button"><X size={16} /></button>
-      <span className="draw-broadcast__kicker"><RadioTower size={14} />Transmitir</span>
-      <strong className="draw-broadcast__title">Sorteo en vivo por el canal de Fulbito</strong>
+      <span className="draw-broadcast__kicker"><RadioTower size={14} />Transmitir en vivo</span>
       <p className="draw-broadcast__nota">
-        Sale <b>solo el gráfico del sorteo</b>: el bolillero, la bolilla que sale y las llaves. No se
+        Sale <b>solo el gráfico del sorteo</b>: el bolillero, la bolilla que sale y el tablero. No se
         ve tu pantalla, ni tus notificaciones, ni nada de tu teléfono.
       </p>
-
-      {/* El lienzo de verdad: lo que se ve acá es exactamente lo que sale al canal. */}
-      <DrawMachineCanvas
-        bolillas={bolillas}
-        cinta={stage}
-        cuenta={cuenta}
-        enVivo={estado === "al-aire"}
-        llaves={llaves}
-        ref={cuadroRef}
-        revelacion={revelacion}
-        torneo={torneo}
-      />
 
       <div className="draw-broadcast__acciones">
         <div className="draw-broadcast__canal" role="group" aria-label="Canal">
@@ -189,7 +196,7 @@ export function DrawBroadcast({
           <button className="is-cortar" onClick={cortar} type="button"><CircleStop size={15} />Cortar</button>
         ) : (
           <button className="is-primary" disabled={estado === "conectando"} onClick={() => void salirAlAire()} type="button">
-            <RadioTower size={15} />{estado === "conectando" ? "Conectando…" : "Salir al aire"}
+            <RadioTower size={15} />{estado === "conectando" ? "Conectando…" : estado === "error" ? "Reintentar" : "Transmitir en vivo"}
           </button>
         )}
       </div>

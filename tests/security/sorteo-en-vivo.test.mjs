@@ -91,7 +91,10 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     assert.match(maquina, /EXTRACCION \$\{actual\.index\}\/\$\{actual\.total\}/);
     assert.match(maquina, /COMO VA QUEDANDO EL SORTEO/);
     assert.match(maquina, /revelacionRef\.current/);
-    assert.match(maquina, /llavesRef\.current/);
+    // El tablero que se va llenando con cada bolilla: los grupos (o las llaves).
+    assert.match(maquina, /tableroRef\.current/);
+    assert.match(maquina, /const equipos = fila\.value === "Pendiente" \? \[\] : fila\.value\.split\(" \/ "\);/);
+    assert.match(maquina, /POR SORTEAR/);
     // El "casi acierto": la bolilla que pasa por la boca se enciende. Es lo que sostiene la mirada.
     assert.match(maquina, /const cercaDelTubo = Math\.cos\(angulo\) > 0\.86;/);
     // Nada de datos del usuario fuera del sorteo.
@@ -140,9 +143,14 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     // La app usa el mismo canvas que sale al aire.
     assert.match(arena, /<DrawMachineCanvas/);
     assert.doesNotMatch(arena, /DrawBolillero3D/);
-    // Y el panel del aire usa esa misma pieza, y de ahi saca el cuadro que captura.
-    assert.match(panel, /<DrawMachineCanvas/);
-    assert.match(panel, /ref=\{cuadroRef\}/);
+    /*
+      Y EL AIRE NO DIBUJA UNA SEGUNDA MAQUINA. Antes si lo hacia: este panel tenia su propio
+      `DrawMachineCanvas`, asi que en la misma pantalla habia dos bolilleros -el grande de arriba y
+      una copia chica abajo- y el dueno pregunto por que. Ahora el panel recibe por ref el cuadro de
+      la app y captura ESE: lo que sale al canal es el cuadro que se esta mirando.
+    */
+    assert.doesNotMatch(panel, /<DrawMachineCanvas/);
+    assert.match(panel, /cuadroRef\.current/);
     // Las cuatro ayudas del sorteo siguen vivas en su archivo.
     assert.match(bolillero, /export function buildSimulatedDrawTeams/);
     assert.match(bolillero, /export function findDrawDestination/);
@@ -150,11 +158,23 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     assert.match(bolillero, /export function resolveDrawDurationSeconds/);
   });
 
-  it("el boton del sorteo abre la transmision y arranca el show", () => {
-    assert.match(arena, /setDrawBroadcastOpen\(true\)/);
-    assert.match(arena, /if \(!isReady\) runDemoDraw\(\);/);
+  it("un solo lugar para transmitir, y un boton que hace las dos cosas", () => {
+    /*
+      Se pidio asi: "si tenes el de arriba y haces un boton Transmitir en vivo y que empiece a girar y
+      que se empiece a transmitir en vivo, me parece que seria mejor. Si no, al haber dos lugares, es
+      como que me confundo. Actualmente presiono Transmitir en vivo y no funciona".
+
+      Los dos problemas eran reales: habia dos lugares (el boton del panel y el "Salir al aire" de
+      adentro, que era el que de verdad transmitia) y el boton se apagaba solo mientras el show
+      corria. Ahora hay un solo control, y su boton arranca el show y sale al aire con el mismo toque.
+    */
     assert.match(arena, /<DrawBroadcast/);
+    assert.match(arena, /cuadroRef=\{cuadroSorteoRef\}/);
+    assert.match(arena, /onArrancarShow=\{runDemoDraw\}/);
     assert.match(arena, /tournamentId=\{activeDrawTournament\.id\}/);
+    // Un toque: si el show no venia corriendo, arranca; y sale al aire.
+    assert.match(panel, /if \(!isReady && !enMarcha\) onArrancarShow\(\);/);
+    assert.match(panel, /await salirAlAire\(\)|void salirAlAire\(\)/);
   });
 
   it("el camino viejo de Streamlabs ya no existe", () => {

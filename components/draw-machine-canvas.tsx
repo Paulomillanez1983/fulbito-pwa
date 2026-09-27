@@ -19,25 +19,44 @@ import type { DrawReveal } from "@/components/draw-bolillero";
  * filtre nada del telefono de nadie.
  *
  * Se expone el canvas por `ref` porque la transmision necesita capturarlo (`captureStream`): el mismo
- * cuadro que se ve es el que se manda.
+ * cuadro que se ve es el que se manda. Lo captura un solo lugar: el control del aire. No hay una
+ * segunda copia del cuadro en la pantalla.
  */
+
+/** Un equipo del tablero, o el texto de una llave. */
+type TableroItem = { detail?: string; title: string; value: string };
+
+/**
+ * Color estable por nombre: el mismo equipo tiene el mismo color siempre, sin guardar nada. Es lo que
+ * hace legible una lista de dieciseis equipos cuando todavia no hay fotos de escudo.
+ */
+function colorEquipo(nombre: string) {
+  let suma = 0;
+  for (let i = 0; i < nombre.length; i += 1) suma = (suma * 31 + nombre.charCodeAt(i)) % 360;
+  return `hsl(${suma} 58% 52%)`;
+}
+
 export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
+  /** Segundos que lleva al aire de verdad. El reloj del canal es este, no el de la pantalla. */
+  aireSegundos?: number;
   /** Las bolillas que estan adentro, con el nombre que se ve en el canal. */
   bolillas: Array<{ id: string; shortName: string }>;
   /** Texto de la cinta de arriba cuando NO se esta transmitiendo ("Escenario listo", etc). */
   cinta: string;
   /** Cuenta regresiva antes de salir al aire. 0 = sin cuenta. */
   cuenta?: number;
-  /** Si esta en el aire: cinta roja EN VIVO y reloj. */
+  /** Si esta EN EL AIRE: cinta roja EN VIVO y reloj. */
   enVivo?: boolean;
-  /** Las llaves que se van formando, ya como texto. */
-  llaves: string[];
+  /** Si el show esta corriendo: las bolillas giran rapido y la maquina se sacude. */
+  girando?: boolean;
   /** La bolilla que se acaba de sacar. */
   revelacion: DrawReveal;
+  /** El tablero: los grupos (o las llaves) que se van llenando con cada bolilla. */
+  tablero: TableroItem[];
   /** El nombre del torneo, arriba. */
   torneo: string;
 }>(function DrawMachineCanvas(
-  { bolillas, cinta, cuenta = 0, enVivo = false, llaves, revelacion, torneo },
+  { aireSegundos = 0, bolillas, cinta, cuenta = 0, enVivo = false, girando = false, revelacion, tablero, torneo },
   ref
 ) {
   const cuadroRef = useRef<HTMLCanvasElement | null>(null);
@@ -46,19 +65,23 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
   const sacudidaRef = useRef(0);
   const ultimaExtraccionRef = useRef(-1);
 
+  const aireSegundosRef = useRef(aireSegundos);
   const bolillasRef = useRef(bolillas);
   const cintaRef = useRef(cinta);
   const cuentaRef = useRef(cuenta);
   const enVivoRef = useRef(enVivo);
-  const llavesRef = useRef(llaves);
+  const girandoRef = useRef(girando);
   const revelacionRef = useRef(revelacion);
+  const tableroRef = useRef(tablero);
   const torneoRef = useRef(torneo);
+  useEffect(() => { aireSegundosRef.current = aireSegundos; }, [aireSegundos]);
   useEffect(() => { bolillasRef.current = bolillas; }, [bolillas]);
   useEffect(() => { cintaRef.current = cinta; }, [cinta]);
   useEffect(() => { cuentaRef.current = cuenta; }, [cuenta]);
   useEffect(() => { enVivoRef.current = enVivo; }, [enVivo]);
-  useEffect(() => { llavesRef.current = llaves; }, [llaves]);
+  useEffect(() => { girandoRef.current = girando; }, [girando]);
   useEffect(() => { revelacionRef.current = revelacion; }, [revelacion]);
+  useEffect(() => { tableroRef.current = tablero; }, [tablero]);
   useEffect(() => { torneoRef.current = torneo; }, [torneo]);
 
   const reloj = useCallback((total: number) => {
@@ -78,6 +101,8 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
     const alto = cuadro.height;
     const transcurrido = Math.max(0, Math.floor((Date.now() - desdeRef.current) / 1000));
     const actual = revelacionRef.current;
+    const alAire = enVivoRef.current;
+    const show = alAire || girandoRef.current;
 
     // Cada extraccion nueva sacude la maquina un instante: se siente que paso algo.
     if (actual && actual.index !== ultimaExtraccionRef.current) {
@@ -88,14 +113,30 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
     if (sacudida > 0) sacudidaRef.current = sacudida - 1;
 
     const fondo = lienzo.createLinearGradient(0, 0, 0, alto);
-    fondo.addColorStop(0, "#0b1a26");
-    fondo.addColorStop(0.55, "#07111a");
-    fondo.addColorStop(1, "#03070b");
+    fondo.addColorStop(0, "#071a2c");
+    fondo.addColorStop(0.55, "#05121f");
+    fondo.addColorStop(1, "#02060c");
     lienzo.fillStyle = fondo;
     lienzo.fillRect(0, 0, ancho, alto);
 
-    const luz = lienzo.createRadialGradient(ancho / 2, alto * 0.36, 20, ancho / 2, alto * 0.36, alto * 0.85);
-    luz.addColorStop(0, "rgba(63,145,180,.22)");
+    /* Las diagonales de luz del fondo de un sorteo de verdad. Son dos trazos: no cuestan nada y son
+       lo que hace que el cuadro se lea como "transmision" y no como una pantalla de sistema. */
+    lienzo.save();
+    lienzo.globalAlpha = 0.14;
+    lienzo.strokeStyle = "#7fe3ff";
+    lienzo.lineWidth = 12;
+    lienzo.beginPath();
+    lienzo.moveTo(ancho * 0.62, -20);
+    lienzo.lineTo(ancho * 0.94, alto + 20);
+    lienzo.stroke();
+    lienzo.beginPath();
+    lienzo.moveTo(ancho * 0.2, alto + 30);
+    lienzo.lineTo(ancho * 0.42, -30);
+    lienzo.stroke();
+    lienzo.restore();
+
+    const luz = lienzo.createRadialGradient(ancho / 2, alto * 0.32, 20, ancho / 2, alto * 0.32, alto * 0.8);
+    luz.addColorStop(0, "rgba(63,145,180,.18)");
     luz.addColorStop(1, "rgba(0,0,0,0)");
     lienzo.fillStyle = luz;
     lienzo.fillRect(0, 0, ancho, alto);
@@ -114,7 +155,7 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
     lienzo.fillStyle = "rgba(226,236,245,.86)";
     lienzo.fillText(torneoRef.current.slice(0, 42), 322, 40);
 
-    if (enVivoRef.current) {
+    if (alAire) {
       lienzo.fillStyle = "#e03030";
       lienzo.beginPath();
       lienzo.roundRect(ancho - 302, 20, 118, 38, 19);
@@ -126,7 +167,7 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
       lienzo.textAlign = "left";
       lienzo.font = "700 22px system-ui, sans-serif";
       lienzo.fillStyle = "rgba(226,236,245,.9)";
-      lienzo.fillText(reloj(transcurrido), ancho - 172, 40);
+      lienzo.fillText(reloj(aireSegundosRef.current || transcurrido), ancho - 172, 40);
     } else {
       lienzo.textAlign = "right";
       lienzo.font = "700 20px system-ui, sans-serif";
@@ -135,11 +176,12 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
       lienzo.textAlign = "left";
     }
 
-    // La maquina: una esfera con las bolillas de verdad girando adentro.
-    const cx = ancho * 0.34 + (sacudida ? (sacudida % 4) - 2 : 0);
-    const cy = alto * 0.52;
-    const radio = 168;
-    const esfera = lienzo.createRadialGradient(cx - 48, cy - 58, 24, cx, cy, radio);
+    /* LA MAQUINA: la esfera con las bolillas de verdad girando adentro. Es la mitad izquierda: el
+       tablero necesita la parte de abajo de la pantalla. */
+    const cx = ancho * 0.24 + (sacudida ? (sacudida % 4) - 2 : 0);
+    const cy = alto * 0.41;
+    const radio = 126;
+    const esfera = lienzo.createRadialGradient(cx - 40, cy - 44, 20, cx, cy, radio);
     esfera.addColorStop(0, "rgba(214,232,242,.20)");
     esfera.addColorStop(0.7, "rgba(120,164,186,.10)");
     esfera.addColorStop(1, "rgba(10,20,28,.10)");
@@ -147,21 +189,21 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
     lienzo.beginPath();
     lienzo.arc(cx, cy, radio, 0, Math.PI * 2);
     lienzo.fill();
-    lienzo.strokeStyle = enVivoRef.current ? "rgba(255,210,74,.75)" : "rgba(255,210,74,.45)";
+    lienzo.strokeStyle = show ? "rgba(255,210,74,.75)" : "rgba(255,210,74,.45)";
     lienzo.lineWidth = 3;
     lienzo.stroke();
 
     const lista = bolillasRef.current.length
       ? bolillasRef.current
       : [{ id: "0", shortName: "FA" }];
-    const giro = (transcurrido * (enVivoRef.current ? 0.85 : 0.5)) % (Math.PI * 2);
+    const giro = (transcurrido * (show ? 0.85 : 0.5)) % (Math.PI * 2);
     lista.slice(0, 12).forEach((bolilla, indice) => {
       const angulo = giro + (indice / Math.max(1, lista.length)) * Math.PI * 2;
-      const orbita = radio * (indice % 2 === 0 ? 0.56 : 0.34);
+      const orbita = radio * (indice % 2 === 0 ? 0.58 : 0.36);
       const bx = cx + Math.cos(angulo) * orbita;
       const by = cy + Math.sin(angulo) * orbita * 0.62;
       const cercaDelTubo = Math.cos(angulo) > 0.86;
-      const tamano = cercaDelTubo ? 33 : indice % 2 === 0 ? 30 : 26;
+      const tamano = cercaDelTubo ? 29 : indice % 2 === 0 ? 26 : 22;
       if (cercaDelTubo) {
         // El "casi acierto": la bolilla que pasa por la boca se enciende. Es lo que sostiene la
         // mirada en un sorteo.
@@ -172,78 +214,143 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
       }
       lienzo.beginPath();
       lienzo.arc(bx, by, tamano, 0, Math.PI * 2);
-      lienzo.fillStyle = indice % 3 === 0 ? "#e8f2f7" : indice % 3 === 1 ? "#d9c27a" : "#bcd8e4";
+      lienzo.fillStyle = colorEquipo(bolilla.shortName);
       lienzo.fill();
-      lienzo.fillStyle = "#0b1a26";
-      lienzo.font = `800 ${tamano * 0.58}px system-ui, sans-serif`;
+      lienzo.strokeStyle = "rgba(6,14,20,.35)";
+      lienzo.lineWidth = 2;
+      lienzo.stroke();
+      lienzo.fillStyle = "#fff";
+      lienzo.font = `800 ${tamano * 0.52}px system-ui, sans-serif`;
       lienzo.textAlign = "center";
       lienzo.fillText(bolilla.shortName.slice(0, 4), bx, by + 1);
       lienzo.textAlign = "left";
     });
 
-    // La boca de salida.
-    lienzo.fillStyle = "rgba(255,210,74,.85)";
+    /* La boca de salida. OJO con el ancho: "SIN EXTRAER" es largo y, si no entra en la pastilla, las
+       letras de las puntas quedan dibujadas sobre el fondo oscuro y desaparecen -se leia "IN EXTRAE"-.
+       La pastilla se mide contra su propio texto. */
+    const bocaTexto = actual ? `#${actual.index}` : "SIN EXTRAER";
+    lienzo.font = "800 16px system-ui, sans-serif";
+    const bocaAncho = Math.max(84, lienzo.measureText(bocaTexto).width + 30);
+    lienzo.fillStyle = "rgba(255,210,74,.9)";
     lienzo.beginPath();
-    lienzo.roundRect(cx + radio - 18, cy - 6, 104, 40, 20);
+    lienzo.roundRect(cx + radio - 16, cy - 4, bocaAncho, 34, 17);
     lienzo.fill();
     lienzo.fillStyle = "#20180a";
-    lienzo.font = "800 19px system-ui, sans-serif";
     lienzo.textAlign = "center";
-    lienzo.fillText(actual ? `#${actual.index}` : "SIN EXTRAER", cx + radio + 34, cy + 14);
+    lienzo.fillText(bocaTexto, cx + radio - 16 + bocaAncho / 2, cy + 13);
     lienzo.textAlign = "left";
 
     // La tarjeta de la extraccion: la bolilla, el equipo y a donde va.
-    const panelX = ancho * 0.62;
+    const panelX = ancho * 0.44;
+    const panelAncho = ancho - panelX - 40;
+    const panelAlto = 324;
     lienzo.fillStyle = "rgba(8,17,24,.86)";
     lienzo.beginPath();
-    lienzo.roundRect(panelX, 128, ancho - panelX - 46, alto - 268, 22);
+    lienzo.roundRect(panelX, 108, panelAncho, panelAlto, 22);
     lienzo.fill();
     lienzo.strokeStyle = "rgba(255,210,74,.28)";
     lienzo.lineWidth = 2;
     lienzo.stroke();
 
     lienzo.textAlign = "center";
-    const centro = panelX + (ancho - panelX - 46) / 2;
+    const centro = panelX + panelAncho / 2;
     lienzo.fillStyle = "rgba(226,236,245,.62)";
     lienzo.font = "700 18px system-ui, sans-serif";
-    lienzo.fillText(actual ? `EXTRACCION ${actual.index}/${actual.total}` : "PROXIMA BOLILLA", centro, 170);
+    lienzo.fillText(actual ? `EXTRACCION ${actual.index}/${actual.total}` : "PROXIMA BOLILLA", centro, 146);
 
     lienzo.beginPath();
-    lienzo.arc(centro, 268, 66, 0, Math.PI * 2);
+    lienzo.arc(centro, 226, 56, 0, Math.PI * 2);
     lienzo.fillStyle = "#e8f2f7";
     lienzo.fill();
     lienzo.strokeStyle = "rgba(255,210,74,.8)";
     lienzo.lineWidth = 4;
     lienzo.stroke();
-    lienzo.fillStyle = "#0b1a26";
-    lienzo.font = "900 44px system-ui, sans-serif";
-    lienzo.fillText((actual?.team.shortName ?? "FA").slice(0, 4), centro, 270);
+    lienzo.fillStyle = "#071a2c";
+    lienzo.font = "900 38px system-ui, sans-serif";
+    lienzo.fillText((actual?.team.shortName ?? "FA").slice(0, 4), centro, 228);
 
     lienzo.fillStyle = "#f6f8fb";
-    lienzo.font = "800 34px system-ui, sans-serif";
-    lienzo.fillText((actual?.team.name ?? "Equipo por revelar").slice(0, 22), centro, 388);
+    lienzo.font = "800 31px system-ui, sans-serif";
+    lienzo.fillText((actual?.team.name ?? "Equipo por revelar").slice(0, 26), centro, 320);
     lienzo.fillStyle = "rgba(226,236,245,.74)";
-    lienzo.font = "600 22px system-ui, sans-serif";
-    lienzo.fillText(actual ? actual.destination.slice(0, 30) : "El sorteo arranca en un momento", centro, 428);
+    lienzo.font = "600 21px system-ui, sans-serif";
+    lienzo.fillText(actual ? actual.destination.slice(0, 34) : "El sorteo arranca en un momento", centro, 358);
     lienzo.textAlign = "left";
 
-    // Abajo: como va quedando.
-    const baseY = alto - 108;
-    lienzo.fillStyle = "rgba(6,14,20,.92)";
-    lienzo.fillRect(30, baseY - 30, ancho - 60, 96);
-    lienzo.fillStyle = "rgba(226,236,245,.55)";
-    lienzo.font = "700 16px system-ui, sans-serif";
-    lienzo.fillText("COMO VA QUEDANDO EL SORTEO", 48, baseY - 10);
-    const visibles = llavesRef.current.slice(0, 4);
-    lienzo.font = "700 21px system-ui, sans-serif";
-    if (visibles.length) {
-      visibles.forEach((linea, indice) => {
-        lienzo.fillStyle = indice === visibles.length - 1 ? "#ffd24a" : "rgba(232,242,247,.9)";
-        lienzo.fillText(linea.slice(0, 30), 48 + indice * ((ancho - 96) / Math.max(1, visibles.length)), baseY + 24);
+    /* EL TABLERO: los grupos que se van llenando, en el orden en que salen las bolillas. Es lo que se
+       pidio: "que en base a los equipos que van saliendo se vayan acomodando en la pantalla". */
+    const filas = tableroRef.current.slice(0, 4);
+    const tableroY = alto - 250;
+    const tableroAlto = 226;
+    lienzo.fillStyle = "rgba(4,10,18,.72)";
+    lienzo.beginPath();
+    lienzo.roundRect(24, tableroY, ancho - 48, tableroAlto, 20);
+    lienzo.fill();
+    lienzo.strokeStyle = "rgba(127,227,255,.16)";
+    lienzo.lineWidth = 2;
+    lienzo.stroke();
+
+    if (filas.length) {
+      /* Los grupos tienen SIEMPRE cuatro lugares -y los que faltan se ven como "POR SORTEAR", que es
+         lo que hace que se entienda que el tablero se esta llenando-. Una llave no: ahi la cantidad de
+         filas es la que hay. */
+      const esGrupos = filas.some((fila) => fila.title.toLowerCase().startsWith("grupo"));
+      const porGrupo = esGrupos
+        ? Math.max(4, ...filas.map((fila) => fila.value.split(" / ").length))
+        : Math.max(1, ...filas.map((fila) => fila.value.split(" / ").length));
+      const anchoCol = Math.min(300, (ancho - 96 - 14 * (filas.length - 1)) / filas.length);
+      const anchoTotal = anchoCol * filas.length + 14 * (filas.length - 1);
+      const arranque = (ancho - anchoTotal) / 2;
+      const altoTitulo = 34;
+      const altoFila = Math.min(44, (tableroAlto - altoTitulo - 22 - (porGrupo - 1) * 6) / porGrupo);
+
+      filas.forEach((fila, columna) => {
+        const x = arranque + columna * (anchoCol + 14);
+        lienzo.fillStyle = "#eaf3fb";
+        lienzo.font = "800 22px system-ui, sans-serif";
+        lienzo.fillText(fila.title.toUpperCase().slice(0, 18), x + 4, tableroY + 24);
+
+        const equipos = fila.value === "Pendiente" ? [] : fila.value.split(" / ");
+        for (let indice = 0; indice < porGrupo; indice += 1) {
+          const nombre = equipos[indice];
+          const y = tableroY + altoTitulo + indice * (altoFila + 6);
+          const acabaDeSalir = Boolean(actual && nombre && actual.team.shortName === nombre);
+          lienzo.beginPath();
+          lienzo.roundRect(x, y, anchoCol, altoFila, 9);
+          lienzo.fillStyle = nombre ? "rgba(240,246,252,.95)" : "rgba(255,255,255,.07)";
+          lienzo.fill();
+          if (acabaDeSalir) {
+            lienzo.strokeStyle = "#ffd24a";
+            lienzo.lineWidth = 3;
+            lienzo.stroke();
+          } else if (!nombre) {
+            lienzo.strokeStyle = "rgba(226,236,245,.18)";
+            lienzo.lineWidth = 2;
+            lienzo.stroke();
+          }
+          lienzo.textAlign = "left";
+          if (nombre) {
+            lienzo.beginPath();
+            lienzo.arc(x + 20, y + altoFila / 2, altoFila * 0.3, 0, Math.PI * 2);
+            lienzo.fillStyle = colorEquipo(nombre);
+            lienzo.fill();
+            lienzo.fillStyle = "#071a2c";
+            lienzo.font = "800 20px system-ui, sans-serif";
+            lienzo.fillText(nombre.toUpperCase().slice(0, 14), x + 38, y + altoFila / 2 + 1);
+          } else {
+            lienzo.fillStyle = "rgba(226,236,245,.42)";
+            lienzo.font = "700 16px system-ui, sans-serif";
+            lienzo.fillText("POR SORTEAR", x + 16, y + altoFila / 2 + 1);
+          }
+        }
       });
     } else {
+      lienzo.fillStyle = "rgba(226,236,245,.55)";
+      lienzo.font = "700 20px system-ui, sans-serif";
+      lienzo.fillText("COMO VA QUEDANDO EL SORTEO", 48, tableroY + 40);
       lienzo.fillStyle = "rgba(232,242,247,.55)";
-      lienzo.fillText("Todavía no hay llaves sorteadas", 48, baseY + 24);
+      lienzo.fillText("Todavía no hay nada sorteado", 48, tableroY + 76);
     }
 
     // Cuenta regresiva antes de salir al aire: los primeros cuadros que llegan al canal ya tienen

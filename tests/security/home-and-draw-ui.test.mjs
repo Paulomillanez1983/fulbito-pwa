@@ -39,6 +39,7 @@ describe("sorteo: el panel explica en que estado esta y que falta", () => {
   const arena = read("components/arena-experience.tsx");
   const css = read("app/globals.css");
   const bolillero = read("components/draw-bolillero.tsx");
+  const panel = read("components/draw-broadcast.tsx");
 
   it("encabezado en palabras de la app, con estado a la vista", () => {
     // "Fulbito Live Draw" y "cupo completo para sorteo oficial" se entendian solo si ya sabias
@@ -76,12 +77,10 @@ describe("sorteo: el panel explica en que estado esta y que falta", () => {
     // El cuadro de texto suelto que habia era lo que hacia preguntar "que ingreso?". La
     // transmision es de Fulbito: no hay nada que el organizador tenga que pegar.
     //
-    // Y dejo de ser un desplegable: presionar "El sorteo se transmite en vivo en nuestros
-    // canales" solo abria una lista de enlaces. Ahora presionarlo arranca el show.
-    assert.match(arena, /Transmitir el sorteo en vivo/);
-    // Y ahora la transmision se ABRE de verdad: un toque muestra la direccion y la clave del canal
-    // de Kick -las mismas que usa un partido- y arranca el show.
-    assert.match(arena, /setDrawBroadcastOpen\(true\)/);
+    // Dejo de ser un desplegable que solo abria una lista de enlaces, y despues dejo de tener su
+    // propio boton: ahora el boton vive en el control del aire, que es UN solo lugar. Aca quedan los
+    // canales y el texto que explica que no hay nada que pegar.
+    assert.match(panel, /Transmitir en vivo/);
     assert.match(arena, /<DrawBroadcast/);
     assert.match(arena, /No hay nada que cargar: la transmisión es de Fulbito/);
     assert.match(arena, /officialChannelsFrom\(data\.liveChannels\)/);
@@ -134,7 +133,8 @@ describe("sorteo: el panel explica en que estado esta y que falta", () => {
     // El que arranca el show se puede cortar, y eso tambien esta a la vista.
     assert.match(arena, /className="draw-skip-demo" onClick=\{finishDemoDrawNow\}/);
     assert.match(css, /\.draw-official-start\.is-show \{/);
-    assert.match(css, /\.draw-stream__start \{/);
+    // El boton de transmitir ya no vive en `.draw-stream__start`: vive en el control del aire.
+    assert.match(css, /\.draw-broadcast__acciones \{/);
     assert.doesNotMatch(css, /\.draw-demo \{/);
   });
 

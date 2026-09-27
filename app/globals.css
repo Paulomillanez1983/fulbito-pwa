@@ -3926,42 +3926,11 @@ body::after {
   background: rgba(255,255,255,.03);
 }
 
-/* La transmision dejo de ser un desplegable: era un texto que al presionarlo solo abria una lista
-   de enlaces. Ahora es el boton que ARRANCA el show de un toque, que es lo que el texto dice. */
-.draw-stream__start {
-  display: grid;
-  gap: 2px;
-  width: 100%;
-  border: 1px solid rgba(255,49,49,.32);
-  border-radius: 12px;
-  padding: 11px 13px;
-  background: rgba(255,49,49,.12);
-  color: #ffd9d9;
-  cursor: pointer;
-  font: inherit;
-  text-align: left;
-}
-
-.draw-stream__start svg {
-  justify-self: start;
-}
-
-.draw-stream__start strong {
-  font-size: .82rem;
-  font-weight: 1000;
-}
-
-.draw-stream__start small {
-  color: rgba(255,217,217,.82);
-  font-size: .7rem;
-  line-height: 1.35;
-}
-
-.draw-stream__start.is-live,
-.draw-stream__start:disabled {
-  cursor: default;
-  opacity: .82;
-}
+/* EL BOTON DE TRANSMITIR YA NO VIVE ACA.
+   Estaba en este bloque, y ademas habia otro "Salir al aire" adentro del panel: dos lugares y dos
+   toques para una sola cosa, y el de arriba se apagaba solo mientras el show corria. Se unifico en el
+   control del aire (`.draw-broadcast`, al final del archivo): un solo boton, que arranca el show y sale
+   al aire de una vez. Aca quedan el texto que explica que no hay nada que pegar y los enlaces. */
 .draw-stream p { margin: 0 0 9px; color: var(--muted); font-size: .74rem; line-height: 1.45; }
 
 /* Los canales donde se transmite el sorteo: es a donde conviene que entre la gente, porque ahi
