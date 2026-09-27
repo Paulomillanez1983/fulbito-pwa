@@ -21,7 +21,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildTournamentDraw, destinosPosibles, llavesDelTorneo, zonasDelTorneo } from "../../lib/draw.ts";
+import { ameritaSorteo, buildTournamentDraw, destinosPosibles, llavesDelTorneo, zonasDelTorneo } from "../../lib/draw.ts";
 import type { ArenaTeam, TournamentFormat } from "../../lib/types.ts";
 
 /**
@@ -36,7 +36,9 @@ const OPCIONES: Array<{ formato: TournamentFormat; equipos: number }> = [
   { formato: "league", equipos: 16 },
   { formato: "league", equipos: 32 },
   { formato: "world_cup", equipos: 8 },
+  { formato: "world_cup", equipos: 12 },
   { formato: "world_cup", equipos: 16 },
+  { formato: "world_cup", equipos: 18 },
   { formato: "world_cup", equipos: 32 },
   { formato: "knockout", equipos: 4 },
   { formato: "knockout", equipos: 8 },
@@ -162,4 +164,41 @@ test("las llaves del tablero son las mismas que reparte el sorteo", () => {
   assert.equal(llavesDelTorneo(8), 4);
   assert.equal(llavesDelTorneo(16), 8);
   assert.equal(llavesDelTorneo(32), 16);
+});
+
+/*
+ * ¿QUE TORNEO AMERITA UN SORTEO?
+ *
+ * Un sorteo reparte por suerte lugares que no tienen orden natural: a que zona va cada equipo, en que
+ * lugar de la llave cae. La liga no tiene nada de eso: es una sola tabla y el fixture sale del
+ * calendario (todos contra todos), igual que en el futbol argentino, donde el fixture de Primera lo
+ * arma la AFA y no un bolillero.
+ *
+ * Esto estaba mal aplicado: la aplicacion corria el bolillero tambien para las ligas, y como una liga
+ * tiene un solo grupo, TODOS los equipos caian en "Grupo A" y el relator cantaba lo mismo en cada
+ * bolilla. No habia nada que sortear.
+ */
+test("la liga no se sortea, la copa y la eliminatoria si", () => {
+  assert.equal(ameritaSorteo("league", 8), false);
+  assert.equal(ameritaSorteo("league", 32), false);
+  assert.equal(ameritaSorteo("world_cup", 8), true);
+  assert.equal(ameritaSorteo("world_cup", 12), true);
+  assert.equal(ameritaSorteo("world_cup", 18), true);
+  assert.equal(ameritaSorteo("knockout", 4), true);
+  assert.equal(ameritaSorteo("knockout", 32), true);
+  // Con dos equipos hay un solo partido posible: no hay nada que decidir por suerte.
+  assert.equal(ameritaSorteo("knockout", 2), false);
+});
+
+/*
+ * Y las dos cantidades nuevas de copa (12 y 18) tienen que armar zonas de verdad, no una tabla.
+ * 12 -> 3 zonas de 4; 18 -> 3 zonas de 6, como las Eliminatorias de CONCACAF.
+ */
+test("las cantidades nuevas de copa arman zonas y no una tabla", () => {
+  assert.deepEqual(destinosPosibles({ format: "world_cup", maxTeams: 12, teamCount: 12 }), [
+    "Grupo A", "Grupo B", "Grupo C", "Sin asignar"
+  ]);
+  assert.deepEqual(destinosPosibles({ format: "world_cup", maxTeams: 18, teamCount: 18 }), [
+    "Grupo A", "Grupo B", "Grupo C", "Sin asignar"
+  ]);
 });

@@ -60,7 +60,8 @@ import { DrawMachineCanvas } from "@/components/draw-machine-canvas";
 import { ModeCardGrid } from "@/components/mode-card-grid";
 import { LeagueBoard } from "@/components/torneo/league-board";
 import { conTransicionDeVista, latidoAlTocar } from "@/lib/view-transition";
-import { buildTournamentDraw, destinosPosibles, llavesDelTorneo, zonasDelTorneo, type DrawResult } from "@/lib/draw";
+import { buildTournamentDraw, type DrawResult } from "@/lib/draw";
+import { panelDelSorteo } from "@/lib/draw-panel";
 import { storedImageFrameCssVars, storedImageFrameShape } from "@/lib/image-frame";
 import { hasAcceptedCurrentLegalVersions } from "@/lib/legal";
 import { loadThreeModule } from "@/lib/load-three-module";
@@ -1141,14 +1142,12 @@ function DrawLiveTeaser({
   const maxTeams = activeDrawTournament.max_teams ?? Math.max(8, teamCount);
   const isReady = teamCount >= maxTeams;
   const isLeagueDraw = activeDrawTournament.format === "league";
-  const groupLabels = Array.from({ length: zonasDelTorneo(maxTeams) }, (_, index) => String.fromCharCode(65 + index));
+  // Zonas, destinos del relator y si el torneo lleva sorteo: todo sale de lib/draw-panel.ts.
+  const panel = panelDelSorteo({ format: activeDrawTournament.format, maxTeams, equipos: enrolledTeams });
+  const groupLabels = panel.groupLabels;
   const drawDestinationLabel = activeDrawTournament.format === "knockout" ? "posicion de llave" : isLeagueDraw ? "orden de tabla" : "grupo";
   const drawStageLabel = activeDrawTournament.format === "knockout" ? "llave" : isLeagueDraw ? "tabla general" : "grupos";
-  const drawBoardPlaceholders = activeDrawTournament.format === "knockout"
-    ? Array.from({ length: llavesDelTorneo(maxTeams) }, (_, index) => `Llave ${index + 1}`)
-    : isLeagueDraw
-      ? ["Tabla general"]
-      : groupLabels.map((group) => `Grupo ${group}`);
+  const drawBoardPlaceholders = panel.columnasVacias;
   const savedDraw = officialDraw ?? data.tournamentDraws.find((draw) => draw.tournament_id === activeDrawTournament.id && draw.mode === "official") ?? null;
   const canManage = Boolean(data.user && data.user.id === activeDrawTournament.organizer_id);
   const revealedTeamSet = new Set(revealedTeamIds);
@@ -1185,15 +1184,7 @@ function DrawLiveTeaser({
         value: teams.map((team) => team.shortName).join(" / ") || "Pendiente"
       };
     });
-  /*
-    LOS DESTINOS DEL RELATOR, SACADOS DEL TORNEO DE VERDAD.
-    Una liga de 6 equipos tiene un solo destino ("Grupo A": es una tabla general) y un eliminatorio de
-    32 tiene 16 llaves por lado. Se calculan aca, con el formato y la cantidad de equipos del torneo
-    que se esta por sortear, y se le pasan al cuadro: es lo que hace que las piezas de la voz sigan al
-    torneo en vez de a una lista fija (ver `destinosPosibles` en lib/draw.ts).
-  */
-  const destinosDeVoz = destinosPosibles({ format: activeDrawTournament.format, maxTeams, teamCount: Math.max(maxTeams, enrolledTeams.length) });
-  const equiposDeVoz = enrolledTeams.map((team) => ({ nombre: team.name, shortName: team.short_name }));
+
   const drawDurationSeconds = resolveDrawDurationSeconds(Math.max(maxTeams, teamCount));
   const demoSecondsLeft = Math.max(0, drawDurationSeconds - Math.round(demoProgress * drawDurationSeconds / 100));
   const relojSorteo = `${String(Math.floor(demoSecondsLeft / 60)).padStart(2, "0")}:${String(demoSecondsLeft % 60).padStart(2, "0")}`;
@@ -1371,8 +1362,8 @@ function DrawLiveTeaser({
                       enVivo={alAire}
                       girando={demoRunning}
                       ref={cuadroSorteoRef}
-                      destinos={destinosDeVoz}
-                      equiposDeVoz={equiposDeVoz}
+                      destinos={panel.destinos}
+                      equiposDeVoz={panel.equiposDeVoz}
                       revelacion={currentReveal}
                       tablero={drawBoardItems}
                       torneo={activeDrawTournament.name}
@@ -1495,7 +1486,14 @@ function DrawLiveTeaser({
         </div>
       ) : null}
       {/* El control del aire: elige canal, sale al aire -arrancando el show- y corta. */}
-      {canManage && !savedDraw ? (
+      {/* La liga no lleva sorteo: es una tabla y el fixture sale por calendario (ver lib/draw-panel.ts). */}
+      {canManage && !savedDraw && !panel.amerita ? (
+        <p className="draw-live-teaser__note">
+          Este torneo es una liga: se juega todos contra todos en una sola tabla, asi que no lleva
+          sorteo. El fixture se arma por calendario.
+        </p>
+      ) : null}
+      {canManage && !savedDraw && panel.amerita ? (
         <DrawBroadcast
           canal={canalAire}
           cuadroRef={cuadroSorteoRef}

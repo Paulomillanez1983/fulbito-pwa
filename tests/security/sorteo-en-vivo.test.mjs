@@ -358,9 +358,12 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     assert.match(maquina, /destinosRef\.current\.forEach\(\(destino\) => piezas\.push\(\{ clave: `d-\$\{destino\}`, texto: `\$\{destino\}\.` \}\)\);/);
     assert.match(maquina, /const equipos = equiposDeVozRef\.current;/);
     assert.doesNotMatch(codigo(maquina), /DESTINOS_DE_VOZ/);
-    assert.match(arena, /const destinosDeVoz = destinosPosibles\(\{ format: activeDrawTournament\.format, maxTeams, teamCount: Math\.max\(maxTeams, enrolledTeams\.length\) \}\);/);
-    assert.match(arena, /destinos=\{destinosDeVoz\}/);
-    assert.match(arena, /equiposDeVoz=\{equiposDeVoz\}/);
+    // Y el tablero recibe las piezas del panel del sorteo, que es quien las saca del torneo.
+    assert.match(arena, /destinos=\{panel\.destinos\}/);
+    assert.match(arena, /equiposDeVoz=\{panel\.equiposDeVoz\}/);
+    const panelSorteo = read("lib/draw-panel.ts");
+    assert.match(panelSorteo, /destinos: destinosPosibles\(\{ format, maxTeams, teamCount: total \}\)/);
+    assert.match(panelSorteo, /equiposDeVoz: equipos\.map\(\(equipo\) => \(\{ nombre: equipo\.name, shortName: equipo\.short_name \}\)\)/);
     assert.match(maquina, /vozDelSorteo\(\)\?\.bolilla\(revelacion\.team\.name, revelacion\.destination, revelacion\.index, revelacion\.total\);/);
     // El nombre largo del equipo viaja al tablero: es lo que dice el relator.
     assert.match(arena, /const nombresPorShort = new Map\(enrolledTeams\.map\(\(team\) => \[team\.short_name, team\.name\]\)\);/);

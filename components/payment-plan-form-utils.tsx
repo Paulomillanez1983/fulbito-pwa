@@ -136,9 +136,23 @@ export const tournamentTeamCountOptions: Record<TournamentFormat, TournamentTeam
     const value = index + 4;
     return { value, label: String(value), detail: describeLeagueTeamCount(value) };
   }),
+  /*
+    LAS CANTIDADES DE LA COPA SALEN DE COMO SE JUEGA EN LA REGION, no de la cuenta comoda de 4.
+
+    Hasta ahora solo habia 8, 16 y 32 (todas multiplos de 4), asi que el organizador que tenia 12 o 18
+    equipos no podia armar su torneo como se arma de verdad. Se agregan los dos tamaños que la practica
+    sostiene:
+      - 12 -> 3 zonas de 4 (formato clasico de copa sudamericana).
+      - 18 -> 3 zonas de 6, tal como las Eliminatorias de CONCACAF.
+    No se agrega 24 todavia: con 6 zonas de 4 pasan 12 equipos y el cuadro queda con cuatro lugares
+    libres. La forma oficial de resolverlo es que pasen tambien los mejores terceros, y eso la
+    aplicacion todavia no lo sabe calcular. Mejor no ofrecerlo que ofrecerlo mal.
+  */
   world_cup: [
     { value: 8, label: "8", detail: "2 grupos de 4. Pasan 2 por grupo y arranca en semifinales." },
+    { value: 12, label: "12", detail: "3 zonas de 4. Pasan 2 por zona." },
     { value: 16, label: "16", detail: "4 grupos de 4. Pasan 2 por grupo y arranca en cuartos." },
+    { value: 18, label: "18", detail: "3 zonas de 6. Pasan 2 por zona, como las Eliminatorias de CONCACAF." },
     { value: 32, label: "32", detail: "8 grupos de 4. Pasan 2 por grupo y arranca en octavos." }
   ],
   knockout: [

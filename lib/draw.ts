@@ -137,6 +137,31 @@ export function zonasDelTorneo(totalEquipos: number): number {
 }
 
 /**
+ * ¿ESTE TORNEO AMERITA UN SORTEO?
+ *
+ * Un sorteo sirve para repartir por suerte algo que NO tiene un orden natural: a que zona va cada
+ * equipo, o en que lugar de la llave cae. Cuando el orden no lo decide la suerte, el sorteo no existe.
+ *
+ *   - COPA (zonas + eliminatorias): **si**. Es el caso de manual: en la Libertadores y en los Mundiales
+ *     los equipos entran en bombos y se sacan del bolillero para armar las zonas.
+ *   - ELIMINATORIA: **si**. Hay que decidir quien cruza con quien y de que lado; eso es suerte.
+ *     La excepcion: con 2 equipos hay un solo partido posible, no hay nada que sortear.
+ *   - LIGA: **no**. Y esto es lo que estaba mal: la aplicacion corria el bolillero para una liga y todos
+ *     los equipos caian en "Grupo A", que no quiere decir nada. Una liga no se sortea, se CALENDARIZA:
+ *     el fixture de todos contra todos sale de un algoritmo (ida y vuelta, fechas, localia), igual que
+ *     en el futbol argentino, donde el fixture de Primera lo arma la AFA, no un bolillero. La tabla es
+ *     una sola y no hay lugares que repartir.
+ *
+ * De ahi sale la regla de producto: la liga NO llega al sorteo, y a la liga no se la puede mandar al
+ * aire con el relator cantando "Grupo A" para todos, porque no hay nada que cantar.
+ */
+export function ameritaSorteo(format: TournamentFormat, teamCount: number): boolean {
+  if (format === "league") return false;
+  if (format === "knockout" && teamCount <= 2) return false;
+  return true;
+}
+
+/**
  * CUANTAS LLAVES ARMA UN ELIMINATORIO. Los equipos se acomodan en un cuadro de 2, 4, 8, 16 o 32
  * (el proximo tamaño que los contenga) y cada llave lleva dos: 4 equipos -> 2 llaves, 8 -> 4, 16 -> 8,
  * 32 -> 16. Se exporta para que el tablero muestre la misma cantidad de columnas que va a sortear la
