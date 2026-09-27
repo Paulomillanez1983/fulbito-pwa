@@ -118,6 +118,20 @@ const ZONAS_MINIMO_POR_GRUPO = 3;
 const ZONAS_MAXIMO_POR_GRUPO = 6;
 const ZONAS_MEDIDA_DE_COPA = 4;
 
+/**
+ * COMO SE LLAMA UNA ZONA EN PANTALLA.
+ *
+ * En la Argentina se dice ZONA (Zona A, Zona B): asi lo nombra la Primera Division en su fase de
+ * zonas y asi lo nombra el Federal A. "Grupo" quedaba corto para la region y ademas chocaba con la
+ * liga, donde la app ya decia "Tabla general". Sale de aca y de ningun otro lado: el tablero, el
+ * relator y las piezas de la voz usan esta misma funcion, asi que no se pueden desincronizar.
+ */
+export const ETIQUETA_DE_ZONA = "Zona";
+
+export function nombreDeZona(codigo: string): string {
+  return `${ETIQUETA_DE_ZONA} ${codigo}`;
+}
+
 export function zonasDelTorneo(totalEquipos: number): number {
   const total = Math.max(ZONAS_MINIMO_POR_GRUPO, Math.floor(totalEquipos) || 0);
   let elegido = { zonas: 1, desparejo: Number.POSITIVE_INFINITY };
@@ -147,13 +161,13 @@ export function zonasDelTorneo(totalEquipos: number): number {
  *   - ELIMINATORIA: **si**. Hay que decidir quien cruza con quien y de que lado; eso es suerte.
  *     La excepcion: con 2 equipos hay un solo partido posible, no hay nada que sortear.
  *   - LIGA: **no**. Y esto es lo que estaba mal: la aplicacion corria el bolillero para una liga y todos
- *     los equipos caian en "Grupo A", que no quiere decir nada. Una liga no se sortea, se CALENDARIZA:
+ *     los equipos caian en la misma zona, que no quiere decir nada. Una liga no se sortea, se CALENDARIZA:
  *     el fixture de todos contra todos sale de un algoritmo (ida y vuelta, fechas, localia), igual que
  *     en el futbol argentino, donde el fixture de Primera lo arma la AFA, no un bolillero. La tabla es
  *     una sola y no hay lugares que repartir.
  *
  * De ahi sale la regla de producto: la liga NO llega al sorteo, y a la liga no se la puede mandar al
- * aire con el relator cantando "Grupo A" para todos, porque no hay nada que cantar.
+ * aire con el relator cantando la misma zona para todos, porque no hay nada que cantar.
  */
 export function ameritaSorteo(format: TournamentFormat, teamCount: number): boolean {
   if (format === "league") return false;
@@ -218,7 +232,7 @@ function buildBracket(teams: DrawTeam[], format: TournamentFormat, groups: DrawG
 /**
  * LOS DESTINOS POSIBLES DE UN TORNEO, EN PALABRAS.
  *
- * Son los lugares que el sorteo puede llegar a anunciar: "Grupo A", "Llave 3", "local". Se usan para
+ * Son los lugares que el sorteo puede llegar a anunciar: "Zona A", "Llave 3", "local". Se usan para
  * preparar las PIEZAS DE VOZ antes del sorteo (no se puede generar voz al aire), asi que la lista
  * tiene que ser EXACTAMENTE la del torneo que se va a sortear: si falta un destino, esa bolilla se
  * queda sin voz propia; si sobran, se gasta tiempo y bateria del telefono generando audio que nadie
@@ -256,7 +270,7 @@ export function destinosPosibles({
   const grupos = buildGroups(deMentira, format, maxTeams, scope);
   const bracket = buildBracket(deMentira, format, grupos, scope);
 
-  const destinos = grupos.map((grupo) => `Grupo ${grupo.code}`);
+  const destinos = grupos.map((grupo) => nombreDeZona(grupo.code));
   destinos.push(...bracket.map((slot) => slot.label));
   // El lado de la llave se canta aparte ("Llave 6" + "local").
   if (bracket.length) destinos.push("local", "visitante");

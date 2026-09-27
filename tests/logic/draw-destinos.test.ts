@@ -3,7 +3,7 @@
  *
  * POR QUE ESTA PRUEBA
  *
- * Los destinos son los lugares que el relator puede llegar a anunciar ("Grupo B", "Llave 12", "local"),
+ * Los destinos son los lugares que el relator puede llegar a anunciar ("Zona B", "Llave 12", "local"),
  * y las piezas de voz se generan ANTES del sorteo porque no se puede generar voz al aire. De esa lista
  * depende que cada bolilla tenga su voz: si falta un destino, esa bolilla se queda con la voz del
  * telefono, que NO llega al canal.
@@ -70,7 +70,7 @@ test("todo lugar que el sorteo reparte tiene su destino en la lista del relator"
 
     // Cada grupo del sorteo tiene que poder cantarse.
     for (const grupo of sorteo.groups) {
-      assert.ok(destinos.includes(`Grupo ${grupo.code}`), `falta el Grupo ${grupo.code} en ${donde}`);
+      assert.ok(destinos.includes(`Zona ${grupo.code}`), `falta la Zona ${grupo.code} en ${donde}`);
     }
     // Y cada llave, con sus dos lados.
     for (const slot of sorteo.bracket) {
@@ -86,13 +86,13 @@ test("todo lugar que el sorteo reparte tiene su destino en la lista del relator"
 test("cada formato arma los destinos como arma el torneo", () => {
   // La liga es UNA tabla general: el sorteo guarda el grupo vacio y todo queda en el grupo A.
   // Por eso el relator tiene un solo destino de grupo y ningun lado de llave.
-  assert.deepEqual(destinosPosibles({ format: "league", maxTeams: 8, teamCount: 8 }), ["Grupo A", "Sin asignar"]);
+  assert.deepEqual(destinosPosibles({ format: "league", maxTeams: 8, teamCount: 8 }), ["Zona A", "Sin asignar"]);
 
   // La copa reparte de a 4: 8 -> 2 grupos, 16 -> 4, 32 -> 8.
-  assert.deepEqual(destinosPosibles({ format: "world_cup", maxTeams: 8, teamCount: 8 }), ["Grupo A", "Grupo B", "Sin asignar"]);
-  assert.deepEqual(destinosPosibles({ format: "world_cup", maxTeams: 16, teamCount: 16 }), ["Grupo A", "Grupo B", "Grupo C", "Grupo D", "Sin asignar"]);
+  assert.deepEqual(destinosPosibles({ format: "world_cup", maxTeams: 8, teamCount: 8 }), ["Zona A", "Zona B", "Sin asignar"]);
+  assert.deepEqual(destinosPosibles({ format: "world_cup", maxTeams: 16, teamCount: 16 }), ["Zona A", "Zona B", "Zona C", "Zona D", "Sin asignar"]);
   assert.deepEqual(destinosPosibles({ format: "world_cup", maxTeams: 32, teamCount: 32 }), [
-    "Grupo A", "Grupo B", "Grupo C", "Grupo D", "Grupo E", "Grupo F", "Grupo G", "Grupo H", "Sin asignar"
+    "Zona A", "Zona B", "Zona C", "Zona D", "Zona E", "Zona F", "Zona G", "Zona H", "Sin asignar"
   ]);
 
   // La eliminatoria cruza de a dos: 4 -> 2 llaves, 8 -> 4, 16 -> 8, 32 -> 16.
@@ -112,7 +112,7 @@ test("la lista sigue al torneo y no a un tope escrito a mano", () => {
   assert.ok(grande.length > chico.length, "un torneo mas grande tiene que tener mas destinos");
   // Un torneo de 8 no puede estar generando voz para los grupos de uno de 32: eso es tiempo y bateria
   // del telefono gastados en audio que nadie va a escuchar.
-  assert.ok(!chico.includes("Grupo E"), "un torneo de 8 equipos no puede tener preparado el Grupo E");
+  assert.ok(!chico.includes("Zona E"), "un torneo de 8 equipos no puede tener preparado el Grupo E");
   // Y si el torneo se configura mas grande de lo que hay anotado, manda la configuracion: el sorteo
   // arma los grupos con `maxTeams`, no con los que ya se anotaron.
   assert.deepEqual(
@@ -175,7 +175,7 @@ test("las llaves del tablero son las mismas que reparte el sorteo", () => {
  * arma la AFA y no un bolillero.
  *
  * Esto estaba mal aplicado: la aplicacion corria el bolillero tambien para las ligas, y como una liga
- * tiene un solo grupo, TODOS los equipos caian en "Grupo A" y el relator cantaba lo mismo en cada
+ * tiene un solo grupo, TODOS los equipos caian en "Zona A" y el relator cantaba lo mismo en cada
  * bolilla. No habia nada que sortear.
  */
 test("la liga no se sortea, la copa y la eliminatoria si", () => {
@@ -196,9 +196,9 @@ test("la liga no se sortea, la copa y la eliminatoria si", () => {
  */
 test("las cantidades nuevas de copa arman zonas y no una tabla", () => {
   assert.deepEqual(destinosPosibles({ format: "world_cup", maxTeams: 12, teamCount: 12 }), [
-    "Grupo A", "Grupo B", "Grupo C", "Sin asignar"
+    "Zona A", "Zona B", "Zona C", "Sin asignar"
   ]);
   assert.deepEqual(destinosPosibles({ format: "world_cup", maxTeams: 18, teamCount: 18 }), [
-    "Grupo A", "Grupo B", "Grupo C", "Sin asignar"
+    "Zona A", "Zona B", "Zona C", "Sin asignar"
   ]);
 });

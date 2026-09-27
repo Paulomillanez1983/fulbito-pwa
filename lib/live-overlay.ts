@@ -216,7 +216,7 @@ export async function loadLiveOverlaySnapshot(supabase: SupabaseClient, matchId:
         : Promise.resolve({ data: null })
     ]);
     const tournament = (tournamentResult.data ?? null) as TournamentRow | null;
-    const stage = [match.round_name?.trim(), match.group_code ? `Grupo ${match.group_code}` : ""].filter(Boolean).join(" / ");
+    const stage = [match.round_name?.trim(), match.group_code ? `Zona ${match.group_code}` : ""].filter(Boolean).join(" / ");
     return {
       matchId: match.id,
       kind: "tournament",

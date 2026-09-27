@@ -833,7 +833,7 @@ export async function createMatchFixtureShareFile(match: ArenaMatch, tournament:
   ctx.fillText(match.status === "final" ? "RESULTADO FINAL" : "PROXIMO PARTIDO", 540, 244);
   ctx.fillStyle = "#5bf5ff";
   ctx.font = "900 34px Arial";
-  ctx.fillText([match.group_code ? `GRUPO ${match.group_code}` : match.phase, match.round_name].filter(Boolean).join(" / ").toUpperCase(), 540, 296);
+  ctx.fillText([match.group_code ? `ZONA ${match.group_code}` : match.phase, match.round_name].filter(Boolean).join(" / ").toUpperCase(), 540, 296);
 
   const homeName = match.homeTeam?.name ?? "Local";
   const awayName = match.awayTeam?.name ?? "Visitante";
@@ -1027,7 +1027,7 @@ export async function createGroupFixtureShareFile({
   ctx.textAlign = "center";
   ctx.fillStyle = "#ffffff";
   ctx.font = "900 84px Arial";
-  ctx.fillText(`GRUPO ${groupCode}`, 540, 250);
+  ctx.fillText(`ZONA ${groupCode}`, 540, 250);
   ctx.fillStyle = "#5bf5ff";
   ctx.font = "900 30px Arial";
   ctx.fillText("TABLA + INTEGRANTES + PROXIMOS PARTIDOS", 540, 302);

@@ -531,7 +531,7 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
          Un grupo tiene SIEMPRE cuatro lugares -los que faltan se ven como "POR SORTEAR", que es lo que
          hace que se entienda que el tablero se esta llenando-. Una llave no: son los dos equipos del
          par, en la misma fila, uno contra el otro. */
-      const esGrupos = filas.some((fila) => fila.title.toLowerCase().startsWith("grupo"));
+      const esGrupos = filas.some((fila) => /^(grupo|zona)/.test(fila.title.trim().toLowerCase()));
       const esPar = (fila: TableroItem) =>
         !esGrupos && fila.equipos.length === 2 && fila.equipos.some((equipo) => !SIN_EQUIPO.test(equipo.shortName));
       const porGrupo = Math.max(4, ...filas.map((fila) => (esPar(fila) ? 1 : fila.equipos.length)));

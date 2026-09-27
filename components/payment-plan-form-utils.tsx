@@ -17,7 +17,7 @@ import type { SouthAmericanPhoneCountryIso } from "@/lib/venue-options";
 
 export const tournamentFormatOptions: Array<{ value: TournamentFormat; label: string; note: string }> = [
   { value: "league", label: "Liga por fechas", note: "Apertura todos contra todos con tabla general" },
-  { value: "world_cup", label: "Grupos + eliminatorias", note: "Ideal para Mundial barrial" },
+  { value: "world_cup", label: "Zonas + eliminatorias", note: "Ideal para Mundial barrial" },
   { value: "knockout", label: "Eliminacion directa", note: "Llave rapida hasta la final" }
 ];
 
@@ -34,7 +34,7 @@ export function canUseMercadoPagoCheckout(_billingPeriod: "monthly" | "annual", 
 
 export const tournamentFormatLabels: Record<TournamentFormat, string> = {
   league: "Liga por fechas",
-  world_cup: "Grupos + eliminatorias",
+  world_cup: "Zonas + eliminatorias",
   knockout: "Eliminacion directa"
 };
 
@@ -149,11 +149,11 @@ export const tournamentTeamCountOptions: Record<TournamentFormat, TournamentTeam
     aplicacion todavia no lo sabe calcular. Mejor no ofrecerlo que ofrecerlo mal.
   */
   world_cup: [
-    { value: 8, label: "8", detail: "2 grupos de 4. Pasan 2 por grupo y arranca en semifinales." },
+    { value: 8, label: "8", detail: "2 zonas de 4. Pasan 2 por zona y arranca en semifinales." },
     { value: 12, label: "12", detail: "3 zonas de 4. Pasan 2 por zona." },
-    { value: 16, label: "16", detail: "4 grupos de 4. Pasan 2 por grupo y arranca en cuartos." },
+    { value: 16, label: "16", detail: "4 zonas de 4. Pasan 2 por zona y arranca en cuartos." },
     { value: 18, label: "18", detail: "3 zonas de 6. Pasan 2 por zona, como las Eliminatorias de CONCACAF." },
-    { value: 32, label: "32", detail: "8 grupos de 4. Pasan 2 por grupo y arranca en octavos." }
+    { value: 32, label: "32", detail: "8 zonas de 4. Pasan 2 por zona y arranca en octavos." }
   ],
   knockout: [
     { value: 4, label: "4", detail: "Llave directa desde semifinales." },

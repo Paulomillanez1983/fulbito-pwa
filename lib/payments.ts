@@ -41,7 +41,7 @@ export const paymentPlans: PaymentPlan[] = [
     amount: 15000,
     targetType: "tournament",
     kicker: "Camino a la copa",
-    description: "Crea una copa con grupos + eliminatorias o eliminacion directa. Despues invita equipos por WhatsApp.",
+    description: "Crea una copa con zonas + eliminatorias o eliminacion directa. Despues invita equipos por WhatsApp.",
     features: ["Fixture premium", "Llave eliminatoria", "Portada social"]
   },
   {

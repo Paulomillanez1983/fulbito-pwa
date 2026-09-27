@@ -74,7 +74,7 @@ const statusCopy: Record<string, { label: string; tone: string }> = {
 
 const formatCopy: Record<TournamentFormat, string> = {
   league: "Liga",
-  world_cup: "Grupos + eliminatoria",
+  world_cup: "Zonas + eliminatoria",
   knockout: "Eliminatoria directa"
 };
 

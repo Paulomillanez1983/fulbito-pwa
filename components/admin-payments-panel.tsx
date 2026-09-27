@@ -619,7 +619,7 @@ function AdminResultsPanel({
                 <div>
                   <span>{match?.round_name ?? "Partido"}</span>
                   <h2>{home} {submission.home_score} - {submission.away_score} {away}</h2>
-                  <small>{formatDate(submission.created_at)} / {match?.group_code ? `Grupo ${match.group_code}` : match?.phase ?? "sin fase"}</small>
+                  <small>{formatDate(submission.created_at)} / {match?.group_code ? `Zona ${match.group_code}` : match?.phase ?? "sin fase"}</small>
                   {submission.note ? <p>{submission.note}</p> : null}
                 </div>
               </div>

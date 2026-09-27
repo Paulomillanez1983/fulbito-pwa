@@ -1,4 +1,4 @@
-import { ameritaSorteo, destinosPosibles, llavesDelTorneo, zonasDelTorneo } from "@/lib/draw";
+import { ameritaSorteo, destinosPosibles, llavesDelTorneo, nombreDeZona, zonasDelTorneo } from "@/lib/draw";
 import type { TournamentFormat } from "@/lib/types";
 
 /**
@@ -14,13 +14,13 @@ import type { TournamentFormat } from "@/lib/types";
  *    va cada equipo, en que lugar de la llave cae. La LIGA no tiene nada de eso: es una sola tabla y el
  *    fixture sale del calendario (todos contra todos), igual que en el futbol argentino, donde el
  *    fixture de Primera lo arma la AFA y no un bolillero. Antes la liga tambien pasaba por el sorteo, y
- *    como tiene un solo grupo, todos los equipos caian en "Grupo A" y el relator cantaba lo mismo en
+ *    como tiene un solo grupo, todos los equipos caian en la misma zona y el relator cantaba lo mismo en
  *    cada bolilla: no habia nada que sortear. Ahora la liga no llega al sorteo.
  *
  * 2. LAS ZONAS. Cuantas y de que tamaño, segun la practica de la region (3 a 6 por zona, 4 de medida
  *    de copa). Ver `zonasDelTorneo`.
  *
- * 3. LOS DESTINOS DEL RELATOR. Las palabras que puede llegar a decir ("Grupo B", "Llave 12", "local"),
+ * 3. LOS DESTINOS DEL RELATOR. Las palabras que puede llegar a decir ("Zona B", "Llave 12", "local"),
  *    con las que se generan las piezas de voz ANTES del aire. Salen de las mismas funciones que arman
  *    el sorteo, asi que siguen al torneo y no a una lista escrita a mano.
  */
@@ -35,7 +35,7 @@ export type PanelDelSorteo = {
   zonas: number;
   /** Las letras de las zonas (A, B, C...), para el tablero y las bolillas vacias. */
   groupLabels: string[];
-  /** Las columnas del tablero antes de sortear ("Grupo A", "Llave 3", "Tabla general"). */
+  /** Las columnas del tablero antes de sortear ("Zona A", "Llave 3", "Tabla general"). */
   columnasVacias: ColumnaVacia[];
   /** Los lugares que el relator puede llegar a anunciar. */
   destinos: string[];
@@ -64,7 +64,7 @@ export function panelDelSorteo({
       ? Array.from({ length: llavesDelTorneo(maxTeams) }, (_, index) => `Llave ${index + 1}`)
       : esLiga
         ? ["Tabla general"]
-        : groupLabels.map((group) => `Grupo ${group}`);
+        : groupLabels.map((group) => nombreDeZona(group));
 
   return {
     amerita: ameritaSorteo(format, total),

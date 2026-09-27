@@ -33,7 +33,7 @@ export const roleCatalog: Record<AppRole, {
   organizer: {
     label: "Organizador",
     headline: "Control total del campeonato",
-    consumes: ["Inscripciones", "Fixture", "Grupos", "Llaves", "Disputas"],
+    consumes: ["Inscripciones", "Fixture", "Zonas", "Llaves", "Disputas"],
     actions: ["Crear torneo", "Aprobar equipos", "Asignar canchas", "Cerrar fechas"]
   },
   referee: {

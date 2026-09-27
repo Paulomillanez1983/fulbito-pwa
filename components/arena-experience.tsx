@@ -60,7 +60,7 @@ import { DrawMachineCanvas } from "@/components/draw-machine-canvas";
 import { ModeCardGrid } from "@/components/mode-card-grid";
 import { LeagueBoard } from "@/components/torneo/league-board";
 import { conTransicionDeVista, latidoAlTocar } from "@/lib/view-transition";
-import { buildTournamentDraw, type DrawResult } from "@/lib/draw";
+import { buildTournamentDraw, nombreDeZona, type DrawResult } from "@/lib/draw";
 import { panelDelSorteo } from "@/lib/draw-panel";
 import { storedImageFrameCssVars, storedImageFrameShape } from "@/lib/image-frame";
 import { hasAcceptedCurrentLegalVersions } from "@/lib/legal";
@@ -1145,8 +1145,8 @@ function DrawLiveTeaser({
   // Zonas, destinos del relator y si el torneo lleva sorteo: todo sale de lib/draw-panel.ts.
   const panel = panelDelSorteo({ format: activeDrawTournament.format, maxTeams, equipos: enrolledTeams });
   const groupLabels = panel.groupLabels;
-  const drawDestinationLabel = activeDrawTournament.format === "knockout" ? "posicion de llave" : isLeagueDraw ? "orden de tabla" : "grupo";
-  const drawStageLabel = activeDrawTournament.format === "knockout" ? "llave" : isLeagueDraw ? "tabla general" : "grupos";
+  const drawDestinationLabel = activeDrawTournament.format === "knockout" ? "posicion de llave" : isLeagueDraw ? "orden de tabla" : "zona";
+  const drawStageLabel = activeDrawTournament.format === "knockout" ? "llave" : isLeagueDraw ? "tabla general" : "zonas";
   const drawBoardPlaceholders = panel.columnasVacias;
   const savedDraw = officialDraw ?? data.tournamentDraws.find((draw) => draw.tournament_id === activeDrawTournament.id && draw.mode === "official") ?? null;
   const canManage = Boolean(data.user && data.user.id === activeDrawTournament.organizer_id);
@@ -1177,7 +1177,7 @@ function DrawLiveTeaser({
       const teams = shouldFilterDrawBoard ? group.teams.filter((team) => revealedTeamSet.has(team.id)) : group.teams;
       return {
         key: group.code,
-        title: isLeagueDraw ? "Tabla general" : `Grupo ${group.code}`,
+        title: isLeagueDraw ? "Tabla general" : nombreDeZona(group.code),
         detail: `${teams.length} equipos`,
         // Los equipos con su escudo, en el orden en que van saliendo del bolillero.
         equipos: teams.map((team) => ({ badgeUrl: escudosPorNombre.get(team.shortName) ?? null, nombre: nombresPorShort.get(team.shortName), shortName: team.shortName })),
@@ -4342,7 +4342,7 @@ export function ArenaExperience({
   }, [data.venues.length, nearbyVenues.length, origin, venueLocation]);
   const shareGroupFixture = useCallback(async (group: ArenaTeam[], groupIndex: number) => {
     const groupCode = String.fromCharCode(65 + groupIndex);
-    setFixtureShareMessage(`Armando la imagen del Grupo ${groupCode}...`);
+    setFixtureShareMessage(`Armando la imagen de la Zona ${groupCode}...`);
     try {
       const groupMatches = tournamentMatches
         .filter((match) => match.group_code === groupCode || (!match.group_code && group.some((team) => team.id === match.home_team_id || team.id === match.away_team_id)))
@@ -4359,8 +4359,8 @@ export function ArenaExperience({
         tournament: data.activeTournament
       });
       const tournamentName = data.activeTournament?.name ?? "Fulbito Arena";
-      const text = `Grupo ${groupCode} de ${tournamentName}: tabla, integrantes y proximos cruces para compartir en WhatsApp.`;
-      await shareMarketingFile(file, `Grupo ${groupCode} / ${tournamentName}`, text, `Grupo ${groupCode} compartido.`);
+      const text = `Zona ${groupCode} de ${tournamentName}: tabla, integrantes y proximos cruces para compartir en WhatsApp.`;
+      await shareMarketingFile(file, `Zona ${groupCode} / ${tournamentName}`, text, `Zona ${groupCode} compartido.`);
     } catch {
       setFixtureShareMessage("No se pudo generar el grupo.");
       window.setTimeout(() => setFixtureShareMessage(""), 2600);

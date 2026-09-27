@@ -1,6 +1,6 @@
 "use client";
 
-import type { DrawResult } from "@/lib/draw";
+import { nombreDeZona, type DrawResult } from "@/lib/draw";
 import type { ArenaTeam } from "@/lib/types";
 
 /**
@@ -68,7 +68,7 @@ export function resolveDrawDurationSeconds(teamTotal: number) {
 
 export function findDrawDestination(draw: DrawResult, team: DrawResult["teams"][number]) {
   const group = draw.groups.find((item) => item.teams.some((groupTeam) => groupTeam.id === team.id));
-  if (group) return `Grupo ${group.code}`;
+  if (group) return nombreDeZona(group.code);
   const bracketSlot = draw.bracket.find((slot) => slot.home === team.shortName || slot.away === team.shortName);
   if (bracketSlot) {
     const side = bracketSlot.home === team.shortName ? "local" : "visitante";
