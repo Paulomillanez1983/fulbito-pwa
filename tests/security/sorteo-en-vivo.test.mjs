@@ -78,6 +78,12 @@ describe("el sorteo se transmite por el mismo camino que un partido", () => {
     assert.match(panel, /fetch\("\/api\/live\/kick\/ingest", \{/);
     assert.match(panel, /body: JSON\.stringify\(\{ tournamentId \}\)/);
     assert.match(panel, /if \(datos\.allowed === false\)/);
+    // El motivo manda sobre el codigo de estado: un 403 trae `reason` y no trae `error`, asi que
+    // mirar `respuesta.ok` primero se come la explicacion. Paso en el telefono.
+    const posError = panel.indexOf("if (datos.error)");
+    const posPermiso = panel.indexOf("if (datos.allowed === false)");
+    const posOk = panel.indexOf("if (!respuesta.ok)");
+    assert.ok(posError > 0 && posPermiso > posError && posOk > posPermiso, "el orden de los controles tiene que ser error, permiso y recien despues el codigo");
     // Nada de claves en el cliente.
     assert.doesNotMatch(panel, /localStorage/);
     assert.doesNotMatch(panel, /KICK_CLIENT_SECRET|PUENTE_CLAVE/);

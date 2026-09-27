@@ -55,14 +55,26 @@ export function DrawBroadcastPanel({
         body: JSON.stringify({ tournamentId })
       });
       const datos = await respuesta.json() as Ingesta & { allowed?: boolean; reason?: string; error?: string };
-      if (!respuesta.ok || datos.error) {
-        setError(datos.error ?? "No se pudieron traer los datos de la transmisión.");
+      /*
+        PRIMERO EL MOTIVO, DESPUES EL CODIGO.
+
+        El servidor explica el porque de dos maneras: `error` cuando algo falla y `reason` cuando la
+        politica no deja. Mirar `respuesta.ok` antes que esos dos campos se come el motivo -un 403
+        trae `reason` y no trae `error`- y deja un mensaje generico que no dice nada y manda a
+        buscar el problema al lado equivocado. Paso exactamente eso, y se vio en el telefono.
+      */
+      if (datos.error) {
+        setError(datos.error);
         setIngesta(null);
         return;
       }
-      // Sin permiso el servidor contesta 403 con el motivo escrito: se muestra tal cual.
       if (datos.allowed === false) {
         setError(datos.reason ?? "Tu cuenta no puede transmitir este sorteo.");
+        setIngesta(null);
+        return;
+      }
+      if (!respuesta.ok) {
+        setError("No se pudieron traer los datos de la transmisión.");
         setIngesta(null);
         return;
       }
