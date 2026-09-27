@@ -74,6 +74,30 @@ describe("el sorteo se transmite por el mismo camino que un partido", () => {
     assert.match(live, /if \(!typedPermission\.allowed_stream_types\.includes\(streamType\)\)/);
   });
 
+  it("el sorteo se deja habilitado, y pagar sigue dando mas", () => {
+    /*
+      DECISION 27/09/2026: el sorteo transmite sin la fila de permiso del torneo. Por que:
+      el canal oficial YA esta abierto por el camino del amistoso -cuyo permiso se arma en el
+      codigo y ya incluye "draw"-, asi que la fila no cuida nada que no este abierto; el sorteo es
+      la puerta de entrada y no el producto; lo que frena el abuso es el CUPO, que se aplica igual
+      para todos; y si el torneo tiene su fila, manda la suya.
+    */
+    const live = read("lib/live.ts");
+    assert.match(live, /const permisoDeSorteo: LiveStreamPermission \| null = esSorteo/);
+    assert.match(live, /const permisoEfectivo = permission \?\? permisoDeSorteo;/);
+    // El cupo no se toca: los mismos topes que el amistoso, y se aplican igual.
+    assert.match(live, /max_streams_per_day: 4,/);
+    assert.match(live, /max_streams_per_week: 10,/);
+    assert.match(live, /if \(limits\.usedToday >= limits\.maxStreamsPerDay \|\| limits\.usedThisWeek >= limits\.maxStreamsPerWeek\)/);
+    // Y el resto de la puerta sigue igual.
+    assert.match(live, /Fulbito Live no esta activo en este momento\./);
+    assert.match(live, /Tu cuenta esta sancionada para crear transmisiones\./);
+    assert.match(live, /Tu torneo no tiene Fulbito Live habilitado\./);
+    assert.match(live, /Necesitas ser creador o admin del torneo\./);
+    // Un partido de torneo sin permiso sigue bloqueado: la fila es obligatoria fuera del sorteo.
+    assert.doesNotMatch(live, /permisoDePartido|permisoDeMatch/);
+  });
+
   it("no pide columnas que no existen, y el error real se ve", () => {
     // La primera version pedia `id,name,scheduled_at` de `tournaments`, y esa columna NO existe -el
     // torneo no tiene un horario unico: lo tienen los partidos-. Postgres rechazaba la consulta

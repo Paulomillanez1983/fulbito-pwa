@@ -182,11 +182,60 @@ export async function canCreateLiveStream({
       .eq("status", "active")
       .maybeSingle();
 
-    if (!permission) {
+    /**
+     * DECISION (27/09/2026): EL SORTEO QUEDA HABILITADO SIN LA FILA DE PERMISO.
+     *
+     * Se pidio determinar si convenia dejarlo habilitado. Decidido: si, y por cuatro razones.
+     *
+     * 1. EL CANAL YA ESTA ABIERTO POR EL AMISTOSO, y el permiso que se arma ahi arriba, en el
+     *    codigo, ya incluye "draw" entre los tipos permitidos. Mantener cerrada la puerta del torneo
+     *    no cuida nada que no este ya abierto: solo frena al organizador legitimo, que es
+     *    justamente el que pasa el id de su torneo.
+     * 2. EL SORTEO ES LA PUERTA DE ENTRADA, NO EL PRODUCTO. Lo que trae gente -y lo que la
+     *    investigacion de marketing marca como el unico eje con evidencia de concentracion de
+     *    atencion- es el sorteo en vivo. Pedir el permiso pago antes del primer vivo mata el
+     *    arranque: sin transmision no hay clip, sin clip no hay difusion, sin difusion no hay
+     *    instalaciones, y sin audiencia nadie paga. El amistoso ya es la muestra gratis del jugador;
+     *    el sorteo es la muestra gratis del organizador.
+     * 3. LO QUE FRENA EL ABUSO ES EL CUPO, NO LA FILA. Los topes de 4 por dia y 10 por semana se
+     *    cuentan sobre `live_stream_events` reales y se aplican mas abajo, igual para todos. Una fila
+     *    de permiso no agrega ninguna proteccion que el cupo no de.
+     * 4. PAGAR SIGUE DANDO MAS. Si el torneo tiene su fila, manda la suya -mas cupo, tipos y modo
+     *    oficial automatico-. El sorteo gratis no le quita nada a quien paga: le da a quien todavia
+     *    no paga el motivo para hacerlo.
+     *
+     * LO QUE NO SE TOCA: el interruptor general de Fulbito Live, la sancion de cuenta, ser creador
+     * del torneo o dueno de la cancha o admin, el estado del torneo, el tipo habilitado, el modo y
+     * el cupo. Un PARTIDO de torneo sin permiso sigue bloqueado exactamente igual que antes.
+     */
+    const permisoDeSorteo: LiveStreamPermission | null = esSorteo
+      ? {
+          // No es una fila de la tabla: el id lo delata, porque la decision se armo en el codigo.
+          id: `sorteo:${userId}:${friendlyTournamentId}`,
+          user_id: userId,
+          tournament_id: friendlyTournamentId,
+          can_use_external_link: true,
+          can_use_official_auto: true,
+          // Los MISMOS topes que el amistoso, a proposito: son los que frenan el abuso del canal
+          // oficial, y no tiene sentido que un sorteo tenga mas margen que un amistoso.
+          max_streams_per_day: 4,
+          max_streams_per_week: 10,
+          allowed_stream_types: ["match", "final", "draw", "training", "press", "other"],
+          allowed_channel_ids: [],
+          status: "active",
+          enabled_by_user_id: null,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        }
+      : null;
+
+    const permisoEfectivo = permission ?? permisoDeSorteo;
+
+    if (!permisoEfectivo) {
       return { allowed: false, reason: "Tu torneo no tiene Fulbito Live habilitado.", limits: emptyLimits, availableChannels: [], permission: null };
     }
 
-    const typedPermission = permission as LiveStreamPermission;
+    const typedPermission = permisoEfectivo as LiveStreamPermission;
     if (!typedPermission.allowed_stream_types.includes(streamType)) {
       return { allowed: false, reason: "Este tipo de transmision no esta habilitado para tu torneo.", limits: emptyLimits, availableChannels: [], permission: typedPermission };
     }
