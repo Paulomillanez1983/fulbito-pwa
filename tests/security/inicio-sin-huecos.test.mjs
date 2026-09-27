@@ -41,18 +41,21 @@ describe("el inicio no muestra huecos", () => {
     assert.match(experience, /<StartGuidePanel/);
   });
 
-  it("la tarjeta de la tienda sigue estando", () => {
+  it("la tienda se alcanza desde la tarjeta del inicio y desde la barra", () => {
     /*
-      Se intento mover la tienda a un boton fijo en la barra de arriba, para liberar este lugar.
-      No se pudo: con la marca mas los cuatro accesos que ya hay, la fila se parte en dos lineas en
-      un telefono de 384 px -medido en el dispositivo-, y una barra partida se ve peor que una
-      tarjeta de mas. Moverla necesita reestructurar la barra, y eso no se hace a medias.
+      La tarjeta del inicio existe porque, estando adentro de la app, la seccion no se alcanzaba
+      desde ningun lado. Despues se probo moverla a un boton en la barra de arriba y no se pudo,
+      pero la razon que se anoto era la equivocada: el intento metia un cuarto hijo en un grid de
+      TRES columnas, asi que la barra se abria en DOS filas -medido con la hoja real a 384 px:
+      122 px de alto contra 72, con la marca y los accesos superpuestos 130 px-. No era el ancho,
+      y por eso esconder el nombre de la app no arreglaba nada.
 
-      Esta prueba queda para que la tarjeta no desaparezca sin que nadie lo note: la tienda se
-      alcanza desde aca y desde el menu de la cuenta, y perder los dos caminos dejaria la seccion
-      inalcanzable estando adentro de la app.
+      Ahora la barra tiene su boton -adentro del grupo de accesos, que es donde el grid sigue
+      teniendo tres hijos- y la tarjeta se queda: es el segundo camino, el que encuentra quien no
+      esta buscando la tienda. Perder los dos dejaria la seccion inalcanzable desde adentro.
     */
     assert.match(experience, /<ModeCardGrid entries=\{\[\{ key: "stores", onClick: \(\) => setActiveTab\("stores"\) \}\]\} \/>/);
-    assert.match(css, /\.game-topbar \{/);
+    assert.match(read("components/topbar-store-access.tsx"), /className="game-topbar__acceso"/);
+    assert.match(css, /\.game-topbar__acceso \{/);
   });
 });

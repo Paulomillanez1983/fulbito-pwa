@@ -18,7 +18,7 @@ import { audioCueForNotification, isAudioFeedbackMuted, playFulbitoCue, setAudio
 import type { AccountEntitlement, ArenaData, ArenaTeam, ArenaTournament, ArenaVenue, PaymentRequest, SupportMessage, SupportTicket, UserNotification } from "@/lib/types";
 import { PushPermissionButton } from "@/components/push-permission-button";
 import { InstallAppButton } from "@/components/install-app-button";
-import { MyStoreButton } from "@/components/my-store-button";
+import { TopbarStoreAccess } from "@/components/topbar-store-access";
 
 const SupportPanel = dynamic(() => import("@/components/account-modals").then((mod) => mod.SupportPanel), {
   ssr: false,
@@ -140,11 +140,14 @@ type UserMenuProps = {
   userNotifications: UserNotification[];
   onLogin: () => void;
   /**
-   * Abre "Mi tienda" desde la barra superior. El boton lo dibuja `MyStoreButton`, que solo
-   * aparece si el usuario tiene tienda propia: asi la barra no le suma un boton inutil a
-   * quien no vende.
+   * El acceso a Tiendas de la barra superior. El boton lo dibuja `TopbarStoreAccess`, que decide
+   * a donde lleva: abre "Mi tienda" si el usuario vende y la vitrina si no.
    */
   onOpenMyStore: () => void;
+  /** Abre la vitrina. Es el destino de quien no vende. */
+  onOpenStores: () => void;
+  /** Si se esta mirando Tiendas: el acceso se marca, porque la barra de abajo no la resalta. */
+  storesActive?: boolean;
   loginPending?: boolean;
 };
 
@@ -187,6 +190,8 @@ export function UserMenu({
   userNotifications,
   onLogin,
   onOpenMyStore,
+  onOpenStores,
+  storesActive = false,
   loginPending = false
 }: UserMenuProps) {
   const [open, setOpen] = useState(false);
@@ -514,9 +519,11 @@ export function UserMenu({
 
   return (
     <div className="top-user-menu top-user-menu--with-notifications">
-      {/* Va primero, al lado de Soporte: es el acceso del vendedor y tiene que estar a la
-          vista en cualquier pantalla, no escondido en el menu de cuenta. */}
-      <MyStoreButton onOpen={onOpenMyStore} userId={user.id} />
+      {/* Va primero, al lado de Soporte: es un destino de la app y tiene que estar a la vista en
+          cualquier pantalla, no escondido en el menu de cuenta. Va ACA ADENTRO, dentro del grupo
+          de accesos: como hijo propio del grid seria una cuarta columna, y el grid -que tiene tres
+          y le clava `grid-column: 3` a la campanita del admin- abriria una segunda fila. */}
+      <TopbarStoreAccess onOpenMine={onOpenMyStore} onOpenStores={onOpenStores} storesActive={storesActive} userId={user.id} />
       <button
         aria-label="Abrir soporte"
         className="top-support-button"

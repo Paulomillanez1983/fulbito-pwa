@@ -361,45 +361,46 @@ describe("tienda: el boton 'Mi tienda' es la puerta del vendedor", () => {
   });
 });
 
-describe("tienda: el acceso del vendedor esta en la barra superior", () => {
+describe("tienda: el acceso esta en la barra superior, y es uno solo", () => {
   // Antes el unico acceso a "Mi tienda" estaba dentro de la seccion de Tiendas: desde
   // Partidos, Torneos o Canchas, el vendedor no tenia como llegar a su propio panel.
+  //
+  // Despues hubo DOS botones de tienda pegados -"Tiendas" y "Mi tienda"- y no entraban juntos:
+  // medido con la hoja real a 384 px, con los dos la marca se queda con 84 px y la linea de estado
+  // no entra en la barra. Ahora es UN boton solo, y el destino depende de quien lo toca.
   const css = read("app/globals.css");
   const menu = read("components/user-menu.tsx");
-  const button = read("components/my-store-button.tsx");
+  const button = read("components/topbar-store-access.tsx");
   const arena = read("components/arena-experience.tsx");
 
   it("va arriba a la derecha, al lado de Soporte", () => {
-    const boton = menu.indexOf("<MyStoreButton");
+    const direccion = menu.indexOf("<TopbarStoreAccess");
     const soporte = menu.indexOf('aria-label="Abrir soporte"');
-    assert.ok(boton > 0, "no se encontro el boton en el menu de cuenta");
-    assert.ok(soporte > boton, "el boton tiene que ir antes del de soporte, en la misma fila");
-    assert.match(menu, /<MyStoreButton onOpen=\{onOpenMyStore\} userId=\{user\.id\} \/>/);
+    assert.ok(direccion > 0, "no se encontro el acceso a Tiendas en el menu de cuenta");
+    assert.ok(soporte > direccion, "el acceso tiene que ir antes del de soporte, en la misma fila");
+    assert.match(menu, /<TopbarStoreAccess onOpenMine=\{onOpenMyStore\} onOpenStores=\{onOpenStores\}/);
     assert.match(menu, /onOpenMyStore: \(\) => void;/);
-    assert.match(button, /className="top-my-store-button"/);
-    // Con texto, no solo el icono: dos redondeles pegados al lado de Soporte no dicen cual es
-    // cual, y "tienda" y "mi tienda" se parecen demasiado.
-    assert.match(button, /<span>Mi tienda<\/span>/);
-    assert.match(css, /\.top-my-store-button \{/);
+    assert.match(button, /className="game-topbar__acceso"/);
+    assert.match(css, /\.game-topbar__acceso \{/);
   });
 
-  it("solo lo ve quien tiene tienda", () => {
-    // A quien no vende, "Mi tienda" no lo lleva a ningun lado y le ocupa el lugar mas visible
-    // de la app: se pregunta una vez si tiene tienda propia y, si no, no se dibuja nada.
+  it("quien vende va a su panel y quien no, a la vitrina", () => {
+    // Una lectura de una columna. Si falla, el boton sigue abriendo la vitrina: es un destino
+    // valido para cualquiera, asi que no hay nada que esconder ni que inventar.
     assert.match(button, /\.from\("stores"\)\s*\n\s*\.select\("id"\)\s*\n\s*\.eq\("owner_id", userId\)/);
-    assert.match(button, /if \(!hasStore\) return null;/);
+    assert.match(button, /onClick=\{hasStore \? onOpenMine : onOpenStores\}/);
     assert.match(button, /const \[hasStore, setHasStore\] = useState\(false\);/);
+    // Ya no se dibuja condicionalmente: el acceso es para todos.
+    assert.doesNotMatch(button, /if \(!hasStore\) return null;/);
   });
 
-  it("aparece y se va sin recargar la app", () => {
-    // El que acaba de publicar tiene que ver el boton en el acto; y el que dio de baja su
-    // tienda no puede quedarse con un acceso que abre una pantalla vacia.
+  it("se entera de los cambios sin recargar la app", () => {
+    // El que acaba de publicar tiene que poder entrar a su tienda en el acto; y el que dio de baja
+    // la suya no puede quedarse con un acceso que abre su panel vacio.
     assert.match(read("lib/stores.ts"), /export const myStoreChangedEvent = "fulbito:my-store-changed";/);
     assert.match(button, /window\.addEventListener\(myStoreChangedEvent, refresh\)/);
     assert.match(button, /window\.removeEventListener\(myStoreChangedEvent, refresh\)/);
     assert.match(screen, /window\.dispatchEvent\(new Event\(myStoreChangedEvent\)\)/);
-    assert.match(screen, /function handleRegistered\(\) \{/);
-    assert.match(screen, /<StoreRegisterForm onRegistered=\{handleRegistered\}/);
   });
 
   it("abre Tiendas directo en 'Mi tienda'", () => {
@@ -412,22 +413,15 @@ describe("tienda: el acceso del vendedor esta en la barra superior", () => {
     assert.match(screen, /useEffect\(\(\) => \{\s*\n\s*if \(!mineRequest\) return;\s*\n\s*openMine\(\);\s*\n\s*\}, \[mineRequest\]\);/);
   });
 
-  it("en el telefono queda el icono, con su etiqueta", () => {
-    // Medido en produccion: el nombre de la app entra en una linea con 98px y se parte en dos
-    // con 95. La pildora con texto cuesta 58px mas que el icono, asi que por debajo de 400px
-    // queda el icono (con `aria-label`) y de 401 a 430 si se ve "Mi tienda".
-    // El texto se lee recien cuando hay lugar para el texto Y para el nombre de la app: medido
-    // en produccion, con la pildora el nombre se parte en dos lineas hasta los 478px y entra a
-    // partir de 479px. Hasta 480px queda el icono con su etiqueta accesible.
-    assert.match(button, /aria-label="Abrir mi tienda"/);
-    assert.match(
-      css,
-      /@media \(max-width: 480px\) \{\s*\n\s*\.top-my-store-button \{\s*\n\s*justify-content: center;\s*\n\s*width: 40px;\s*\n\s*height: 40px;\s*\n\s*padding: 0;\s*\n\s*\}\s*\n\s*\n\s*\.top-my-store-button span \{\s*\n\s*display: none;\s*\n\s*\}/
-    );
-    // Los 11px que se recuperan en la barra angosta: el grupo mas apretado y soporte igualado
-    // con los otros dos botones redondos (46 al lado de 40 y 42).
-    assert.match(css, /\.top-user-menu--with-notifications \{\s*\n\s*gap: 4px;\s*\n\s*\}/);
-    assert.match(css, /\.top-support-button \{\s*\n\s*width: 40px;\s*\n\s*height: 40px;\s*\n\s*border-radius: 14px;/);
+  it("la barra angosta no parte el nombre de la app", () => {
+    // El wordmark pide 98,3 px y a 390 de ancho su columna se queda en 72, asi que se partia en DOS
+    // lineas -medido con la hoja real, que es lo que se veia en el telefono-. Entra completo recien
+    // a partir de 420, asi que el corte en 430 deja margen.
+    assert.match(css, /@media \(max-width: 430px\) \{\s*\n\s*\.game-topbar \.game-brand strong \{\s*\n\s*display: none !important;/);
+    // El estado NO se esconde con el nombre: dice si lo que se ve son datos reales o de muestra.
+    assert.match(css, /\.top-user-menu--with-notifications \{\s*\n\s*gap: 4px !important;\s*\n\s*\}/);
+    // Todos los accesos miden lo mismo en la barra angosta.
+    assert.match(css, /\.game-topbar \.game-topbar__acceso,\s*\n\s*\.game-topbar \.top-support-button,/);
   });
 });
 

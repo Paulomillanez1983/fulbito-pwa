@@ -11024,38 +11024,12 @@ body::after {
   box-shadow: 0 0 24px rgba(52,201,255,.16), 0 10px 28px rgba(0,0,0,.34);
 }
 
-/* "Mi tienda": el acceso del vendedor, al lado de Soporte y del avatar.
-   Mismo alto y misma familia visual que el resto de la barra, con el magenta de Tiendas para
-   que se lea de que seccion es. Lleva texto ademas del icono: "tienda" y "mi tienda" se
-   parecen demasiado, y dos iconos redondos pegados no dicen cual es cual. */
-.top-my-store-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 46px;
-  border: 1px solid rgba(255,107,181,.44);
-  border-radius: 16px;
-  padding: 0 13px;
-  background:
-    radial-gradient(circle at 35% 20%, rgba(255,168,210,.2), transparent 36%),
-    linear-gradient(135deg, rgba(72,15,44,.92), rgba(5,10,18,.94));
-  color: #ffa8d2;
-  cursor: pointer;
-  font: inherit;
-  font-size: .78rem;
-  font-weight: 900;
-  white-space: nowrap;
-  box-shadow: 0 10px 28px rgba(0,0,0,.34);
-}
-
-.top-my-store-button:hover {
-  border-color: rgba(255,107,181,.72);
-  box-shadow: 0 0 24px rgba(255,107,181,.18), 0 10px 28px rgba(0,0,0,.34);
-}
-
-.top-my-store-button svg {
-  flex: 0 0 auto;
-}
+/* El boton del vendedor vivia aca (`.top-my-store-button`).
+   Ahora hay UN solo acceso a Tiendas en la barra, para todos, y es `.game-topbar__acceso`: su
+   historia y sus medidas estan al final del archivo. Dos botones de tienda pegados no entraban
+   -medido con la hoja real a 384 px, la marca se quedaba con 84 px y la linea de estado se
+   caia-, y el propio comentario de este bloque ya avisaba que "tienda" y "mi tienda" se parecen
+   demasiado. */
 
 .top-notification-button.is-pending {
   border-color: rgba(241,199,91,.48);
@@ -32642,13 +32616,6 @@ button.hero-mode-card:active {
     min-width: 42px;
   }
 
-  /* En la barra angosta el boton del vendedor se achica con los demas: mismo alto y menos
-     relleno, para no empujar el nombre de la app fuera de la pantalla. */
-  .top-my-store-button {
-    height: 42px;
-    padding: 0 11px;
-    font-size: .72rem;
-  }
 }
 
 @media (max-width: 430px) {
@@ -32682,24 +32649,6 @@ button.hero-mode-card:active {
   .top-team-pill .team-crest {
     width: 30px;
     height: 32px;
-  }
-}
-
-/* "Mi tienda" con el texto a la vista recien cuando hay lugar para el texto Y para el nombre
-   de la app. La pildora con texto pide 100px y el nombre necesita 98: medido en produccion, con
-   el texto visible el nombre se parte en dos lineas hasta los 478px (a 450px queda a 1px de
-   entrar) y entra a partir de 479px. Por eso hasta 480px queda el icono, con su etiqueta
-   accesible, igual que el boton de entrar con Google. */
-@media (max-width: 480px) {
-  .top-my-store-button {
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-  }
-
-  .top-my-store-button span {
-    display: none;
   }
 }
 
@@ -44671,22 +44620,126 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
 }
 
 /* Quien pidio menos movimiento ve la forma, quieta. */
-@media (prefers-reduced-motion: reduce) {
-  .fa-carga {
-    opacity: 1;
-    animation: none;
+  @media (prefers-reduced-motion: reduce) {
+    .fa-carga {
+      opacity: 1;
+      animation: none;
+    }
+
+    .fa-carga__barra i {
+      animation: none;
+      inline-size: 55%;
+    }
+
+    .fa-carga__portada > *::after,
+    .fa-carga__podio > *::after,
+    .fa-carga__tabla-cabecera > *::after,
+    .fa-carga__tabla-fila > *::after {
+      display: none;
+    }
   }
 
-  .fa-carga__barra i {
-    animation: none;
-    inline-size: 55%;
+/* ==========================================================================
+   EL ACCESO A TIENDAS EN LA BARRA DE ARRIBA
+   ========================================================================== */
+
+/*
+  Un destino de la app, no una accion del usuario: va en la fila de accesos, al lado de Soporte,
+  y no adentro del desplegable del avatar.
+
+  ES UN HIJO DEL GRUPO DE ACCESOS, NO UN HUECO NUEVO DEL GRID.
+
+  La barra es un grid de TRES columnas -marca, accesos y la campanita del admin- y la campanita
+  tiene `grid-column: 3` escrito a mano. Meter un cuarto hijo hace que el navegador abra una
+  SEGUNDA FILA implicita: medido con la hoja real a 384 px de ancho, la barra pasa de 72 a 122 px
+  de alto y la marca y los accesos quedan superpuestos 130 px. No es un problema de ancho, es de
+  cantidad de columnas: por eso esconder el nombre de la app no arreglaba nada.
+
+  Mismo alto y misma familia visual que el resto de la barra, con el magenta de Tiendas para que
+  se lea de que seccion es.
+*/
+.game-topbar__acceso {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid rgba(255, 107, 181, .44);
+  border-radius: 16px;
+  padding: 0;
+  background:
+    radial-gradient(circle at 35% 20%, rgba(255, 168, 210, .2), transparent 36%),
+    linear-gradient(135deg, rgba(72, 15, 44, .92), rgba(5, 10, 18, .94));
+  color: #ffa8d2;
+  cursor: pointer;
+  font: inherit;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .34);
+}
+
+.game-topbar__acceso:hover,
+.game-topbar__acceso:focus-visible {
+  border-color: rgba(255, 107, 181, .72);
+  box-shadow: 0 0 24px rgba(255, 107, 181, .18), 0 10px 28px rgba(0, 0, 0, .34);
+}
+
+/* Tiendas no tiene pestaña propia, asi que la barra de abajo sigue resaltando Inicio: sin esta
+   marca parecia que la app se habia perdido. */
+.game-topbar__acceso[aria-current="page"] {
+  border-color: rgba(255, 107, 181, .9);
+  background: linear-gradient(135deg, rgba(255, 107, 181, .28), rgba(72, 15, 44, .9));
+  color: #ffd7ea;
+}
+
+/*
+  LA BARRA ANGOSTA: LA MARCA QUEDA COMO LOGO Y LINEA DE ESTADO.
+
+  Con el quinto acceso el nombre de la app ya no entra: medido con la hoja real, el wordmark pide
+  98,3 px y su columna se queda en 72 px a 390 de ancho, asi que se partia en DOS lineas -que es lo
+  que se veia en el telefono-. Entra completo a partir de 420 px, o sea que cortando en 430 queda
+  margen de sobra.
+
+  Se esconde SOLO el nombre, no el estado: "Online" o "Demo" dice si lo que se ve son datos reales
+  o de muestra, y eso es informacion; el nombre lo dice el logo, que ya esta arriba a la izquierda.
+  Material lo permite de forma explicita: un logo puede reemplazar todo el texto en las barras
+  chicas de una app.
+
+  Los accesos se miden todos igual y el grupo se aprieta a 4 px: antes convivian 46, 40 y 42 en la
+  misma fila, y esa diferencia se la comia el nombre de la app.
+*/
+@media (max-width: 430px) {
+  .game-topbar .game-brand strong {
+    display: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .game-topbar {
+    column-gap: 5px !important;
   }
 
-  .fa-carga__portada > *::after,
-  .fa-carga__podio > *::after,
-  .fa-carga__tabla-cabecera > *::after,
-  .fa-carga__tabla-fila > *::after {
-    display: none;
+  .game-topbar .top-user-menu--with-notifications {
+    gap: 4px !important;
+  }
+
+  .game-topbar .game-topbar__acceso,
+  .game-topbar .top-support-button,
+  .game-topbar .top-notification-button,
+  .game-topbar .top-user-avatar,
+  .game-topbar .admin-realtime--topbar .admin-realtime__button {
+    flex: 0 0 40px !important;
+    width: 40px !important;
+    min-width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+  }
+
+  /* El avatar queda AFUERA de esta lista a proposito: es un circulo, y `border-radius: 50%` junto
+     con `corner-shape: squircle` deja de ser un circulo y pasa a ser una superelipse. */
+  .game-topbar .game-topbar__acceso,
+  .game-topbar .top-support-button,
+  .game-topbar .top-notification-button,
+  .game-topbar .admin-realtime--topbar .admin-realtime__button {
+    border-radius: 14px !important;
   }
 }
 

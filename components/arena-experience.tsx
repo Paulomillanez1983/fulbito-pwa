@@ -4933,11 +4933,14 @@ export function ArenaExperience({
             tiendas solo se podia alcanzar desde la portada. Estando adentro de la app
             no habia ningun camino a Tiendas.
 
-            Se probo moverla a un boton fijo en la barra de arriba, para liberar este lugar. No se
-            pudo: con la marca mas los cuatro accesos que ya hay, la fila se parte en dos lineas en
-            un telefono de 384 px -medido en el dispositivo, esconder el nombre no alcanzo-, y una
-            barra partida se ve peor que una tarjeta de mas. Mover la tienda necesita reestructurar
-            la barra, y eso no se hace a medias. */}
+            La barra de arriba ya tiene su boton de Tiendas (`TopbarStoreAccess`, en la fila de
+            accesos). El primer intento de moverla ahi no funciono por una razon que no era el
+            ancho: metia un cuarto hijo en un grid de tres columnas, y la barra se abria en DOS
+            filas -medido con la hoja real a 384 px: 122 px de alto contra 72, con la marca y los
+            accesos superpuestos 130 px-. Ahora el boton va dentro del grupo de accesos.
+
+            Esta tarjeta se queda igual: es el segundo camino, el que encuentra quien no esta
+            buscando la tienda. */}
         {!inviteMode && !showModeFocus ? (
           <ModeCardGrid entries={[{ key: "stores", onClick: () => setActiveTab("stores") }]} />
         ) : null}
@@ -5621,7 +5624,9 @@ export function ArenaExperience({
             loginPending={loginFlow === "top"}
             onLogin={() => { void startGoogleLogin(loginNextTarget, playerInviteMode ? "player" : inviteMode ? "captain" : "player", "top"); }}
             onOpenMyStore={openMyStore}
+            onOpenStores={() => setActiveTab("stores")}
             paymentRequests={data.paymentRequests}
+            storesActive={active === "stores"}
             supportMessages={data.supportMessages}
             supportTickets={data.supportTickets}
             team={myTeam}
