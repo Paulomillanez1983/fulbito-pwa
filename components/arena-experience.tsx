@@ -1106,15 +1106,16 @@ function DrawLiveTeaser({
   const [revealedTeamIds, setRevealedTeamIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  /* UN SOLO CUADRO. El del bolillero de arriba es el que se transmite: el control del aire lo captura
-     por ref. Antes el panel del aire dibujaba su propia copia, y por eso se veian dos maquinas, una
-     grande arriba y una chica abajo. */
+  // UN SOLO CUADRO: el de arriba es el que se transmite. El control del aire lo captura por ref.
   const cuadroSorteoRef = useRef<HTMLCanvasElement | null>(null);
   const [aire, setAire] = useState<{ cuenta: number; estado: DrawAirEstado; segundos: number }>({ cuenta: 0, estado: "listo", segundos: 0 });
   const reportarAire = useCallback((estado: DrawAirEstado, cuenta: number, segundos: number) => setAire({ cuenta, estado, segundos }), []);
-  /* "Al aire" es un HECHO, no un adorno: el boton decia EN VIVO mientras corria el ENSAYO, con la
-     transmision apagada (se vio en una captura del telefono). Un indicador que miente no sirve. */
+  // "Al aire" es un HECHO: el boton decia EN VIVO con la transmision apagada (se vio en el telefono).
   const alAire = aire.estado === "al-aire";
+  // POR DONDE SALE: lo elige el control del aire y el aviso usa ESE canal (enlace y logo).
+  const [canalAire, setCanalAire] = useState<"kick" | "youtube">("kick");
+  const canalesSorteo = officialChannelsFrom(data.liveChannels);
+  const urlSorteo = canalesSorteo.find((channel) => channel.provider === canalAire)?.watchUrl ?? officialWatchUrl(data.liveChannels);
   // Ya no hay campo de link: el sorteo se transmite por los canales de Fulbito.
   const demoTimersRef = useRef<number[]>([]);
   const { followed: youtubeFollowed, markFollowed: markYouTubeFollowed } = useYouTubeFollowState();
@@ -1489,10 +1490,11 @@ function DrawLiveTeaser({
             No hay nada que cargar: la transmisión es de Fulbito. El resultado queda con el enlace
             al vivo, así el que entra después lo puede ver completo.
           </p>
-          {/* El aviso, para mandarlo antes: el que participa tiene que enterarse de que hay sorteo. */}
-          <DrawShare torneo={activeDrawTournament.name} url={officialWatchUrl(data.liveChannels)} />
+          {/* El aviso, para mandarlo antes: el que participa tiene que enterarse de que hay sorteo, y
+              tiene que ir al canal por el que sale. */}
+          <DrawShare canal={canalAire} torneo={activeDrawTournament.name} url={urlSorteo} />
           <div className="draw-channels">
-            {officialChannelsFrom(data.liveChannels).map((channel) => (
+            {canalesSorteo.map((channel) => (
               <a href={channel.watchUrl} key={channel.provider} rel="noreferrer" target="_blank">
                 <ExternalLink size={14} />
                 {channel.label}
@@ -1501,15 +1503,16 @@ function DrawLiveTeaser({
           </div>
         </div>
       ) : null}
-      {/* EL CONTROL DEL AIRE. Un solo lugar: elige el canal, sale al aire -y de paso arranca el show-
-          y corta. Captura ESTE cuadro, el de arriba: no hay una segunda copia de la maquina. */}
+      {/* El control del aire: elige canal, sale al aire -arrancando el show- y corta. */}
       {canManage && !savedDraw ? (
         <DrawBroadcast
+          canal={canalAire}
           cuadroRef={cuadroSorteoRef}
           enMarcha={demoRunning}
           isReady={isReady}
           onAire={reportarAire}
           onArrancarShow={runDemoDraw}
+          onCanal={setCanalAire}
           tournamentId={activeDrawTournament.id}
         />
       ) : null}

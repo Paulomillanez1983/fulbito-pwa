@@ -225,13 +225,41 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
       por redes sociales, para que los usuarios que participan en el torneo sepan que se va a transmitir
       el sorteo". Si el que participa se entera despues del sorteo, no lo mira.
     */
-    assert.match(arena, /<DrawShare torneo=\{activeDrawTournament\.name\}/);
-    assert.match(arena, /url=\{officialWatchUrl\(data\.liveChannels\)\}/);
+    assert.match(arena, /<DrawShare canal=\{canalAire\} torneo=\{activeDrawTournament\.name\} url=\{urlSorteo\}/);
     // La hoja del telefono primero (WhatsApp, Instagram, lo que tenga) y WhatsApp web si no la ofrece.
     assert.match(aviso, /navigator\.share/);
     assert.match(aviso, /https:\/\/wa\.me\/\?text=/);
     // Cancelar el aviso no es un error: no se cae al plan B por cancelar.
     assert.match(aviso, /Cancelar NO es un error/);
+  });
+
+  it("el aviso va al canal por el que sale el sorteo, con su enlace y su logo", () => {
+    /*
+      Se pidio: "el enlace de invitar a la transmision tiene que salir tambien el enlace del canal...
+      si el sorteo lo va a hacer por Kick, se tiene que enviar el enlace del canal de Kick. Si el
+      usuario hace el sorteo por YouTube, lo tiene que enviar al enlace con YouTube. La imagen: si hace
+      el sorteo mediante Kick, una imagen del sorteo con el logo de Kick; si es por YouTube, con el
+      logo de YouTube".
+
+      Y una cosa que no se puede aflojar: el canal tiene que ser UNO SOLO. Lo elige el control del aire
+      -que es el que decide por donde sale la transmision- y el aviso usa ese mismo. Con dos estados
+      separados, el aviso podria mandar a Kick mientras el sorteo sale por YouTube.
+    */
+    assert.match(arena, /const \[canalAire, setCanalAire\] = useState<"kick" \| "youtube">\("kick"\);/);
+    assert.match(arena, /canalesSorteo\.find\(\(channel\) => channel\.provider === canalAire\)\?\.watchUrl/);
+    // El mismo canal alimenta el aire y el aviso.
+    assert.match(arena, /canal=\{canalAire\}/);
+    assert.match(arena, /onCanal=\{setCanalAire\}/);
+    assert.doesNotMatch(panel, /useState<"kick" \| "youtube">/);
+    // Y la placa lleva el logo del canal que corresponde.
+    assert.match(aviso, /export function dibujarPlacaDelSorteo/);
+    assert.match(aviso, /const verde = "#53fc18";/);
+    assert.match(aviso, /ctx\.fillText\("KICK", 106, cajaY \+ 44\);/);
+    assert.match(aviso, /ctx\.fillStyle = "#ff2d2d";/);
+    assert.match(aviso, /ctx\.fillText\("YouTube", 166, cajaY \+ 44\);/);
+    // La placa viaja adjunta cuando el telefono acepta imagenes.
+    assert.match(aviso, /navigator\.canShare\?\.\(\{ files: \[archivo as File\] \}\)/);
+    assert.match(aviso, /new File\(\[bytes\], `sorteo-\$\{canal\}\.png`, \{ type: "image\/png" \}\)/);
   });
 
   it("el camino viejo de Streamlabs ya no existe", () => {

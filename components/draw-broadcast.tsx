@@ -26,13 +26,19 @@ import { CircleStop, RadioTower } from "lucide-react";
 export type DrawAirEstado = "listo" | "conectando" | "al-aire" | "error";
 
 export function DrawBroadcast({
+  canal,
   cuadroRef,
   enMarcha,
   isReady,
   onAire,
   onArrancarShow,
+  onCanal,
   tournamentId
 }: {
+  /* El canal es del que manda, no de este panel: el aviso previo tiene que mandar al MISMO canal por
+     el que sale la transmision, y con dos estados distintos podrian decir cosas distintas. */
+  canal: "kick" | "youtube";
+  onCanal: (canal: "kick" | "youtube") => void;
   /** El cuadro de la app: el unico. De aca sale la imagen. */
   cuadroRef: RefObject<HTMLCanvasElement | null>;
   /** Si el show ya esta corriendo (las bolillas girando). */
@@ -48,7 +54,6 @@ export function DrawBroadcast({
   const equipoRef = useRef<RTCPeerConnection | null>(null);
   const salidaRef = useRef<MediaStream | null>(null);
 
-  const [canal, setCanal] = useState<"kick" | "youtube">("kick");
   const [cuenta, setCuenta] = useState(0);
   const [detalle, setDetalle] = useState("Sale solo el gráfico del sorteo. Nada del teléfono.");
   const [estado, setEstado] = useState<DrawAirEstado>("listo");
@@ -193,8 +198,8 @@ export function DrawBroadcast({
 
       <div className="draw-broadcast__acciones">
         <div className="draw-broadcast__canal" role="group" aria-label="Canal">
-          <button className={canal === "kick" ? "is-activo" : ""} onClick={() => setCanal("kick")} type="button">Kick</button>
-          <button className={canal === "youtube" ? "is-activo" : ""} onClick={() => setCanal("youtube")} type="button">YouTube</button>
+          <button className={canal === "kick" ? "is-activo" : ""} onClick={() => onCanal("kick")} type="button">Kick</button>
+          <button className={canal === "youtube" ? "is-activo" : ""} onClick={() => onCanal("youtube")} type="button">YouTube</button>
         </div>
         {estado === "al-aire" ? (
           <button className="is-cortar" onClick={cortar} type="button"><CircleStop size={15} />Cortar</button>
