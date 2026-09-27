@@ -47,6 +47,7 @@ import { GameTabbar, GameTopbar } from "@/components/game-navigation";
 import { LiveScoreControl } from "@/components/live-score-control";
 import { LiveStreamSafetyFields } from "@/components/live-stream-safety-fields";
 import { LiveStreamPanel } from "@/components/live-stream-panel";
+import { DrawBroadcastPanel } from "@/components/draw-broadcast-panel";
 import { VenuesScreen } from "@/components/venues-screen";
 import { ProfessorsScreen } from "@/components/professors-screen";
 import { StoresScreen } from "@/components/stores-screen";
@@ -1103,6 +1104,8 @@ function DrawLiveTeaser({
   const [revealedTeamIds, setRevealedTeamIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  // El panel de transmision del sorteo: se abre con el boton de "Transmitir el sorteo en vivo".
+  const [drawBroadcastOpen, setDrawBroadcastOpen] = useState(false);
   // Ya no hay campo de link: el sorteo se transmite por los canales de Fulbito.
   const demoTimersRef = useRef<number[]>([]);
   const { followed: youtubeFollowed, markFollowed: markYouTubeFollowed } = useYouTubeFollowState();
@@ -1457,8 +1460,13 @@ function DrawLiveTeaser({
         <div className="draw-stream">
           <button
             className={`draw-stream__start ${demoRunning ? "is-live" : ""}`.trim()}
-            disabled={demoRunning || isReady}
-            onClick={runDemoDraw}
+            disabled={demoRunning}
+            onClick={() => {
+              // Un toque hace las dos cosas: abre la transmision por Kick -la misma que usan los
+              // partidos- y arranca el show. Antes solo plegaba una lista de enlaces.
+              if (!isReady) runDemoDraw();
+              setDrawBroadcastOpen(true);
+            }}
             type="button"
           >
             <RadioTower size={15} />
@@ -1482,6 +1490,10 @@ function DrawLiveTeaser({
             ))}
           </div>
         </div>
+      ) : null}
+            {/* La transmision del sorteo: el mismo camino que un partido, contra el canal de Kick. */}
+      {drawBroadcastOpen ? (
+        <DrawBroadcastPanel onClose={() => setDrawBroadcastOpen(false)} tournamentId={activeDrawTournament.id} />
       ) : null}
       {savedDraw?.youtube_watch_url ? (
         <a className="draw-youtube-link" href={savedDraw.youtube_watch_url} rel="noreferrer" target="_blank">

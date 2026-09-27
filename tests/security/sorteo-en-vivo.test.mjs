@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const root = process.cwd();
+
+/** Lee un archivo del repo con fin de linea LF, para que la prueba de el mismo veredicto en Windows y en Linux. */
+function read(path) {
+  return readFileSync(join(root, path), "utf8").replace(/\r\n/g, "\n");
+}
+
+/*
+  EL SORTEO SE TRANSMITE COMO UN PARTIDO
+
+  Lo que se pidio: que cuando el usuario presione "Transmitir el sorteo en vivo" la transmision se
+  realice, igual que cuando se transmite un partido por Kick.
+
+  Como lo hacen los partidos (y por que el sorteo puede hacer exactamente lo mismo):
+  1. El organizador toca transmitir.
+  2. La app le da **la direccion y la clave del canal de Kick**. Ese par es del CANAL, no del
+     encuentro: Kick no tiene una API que cree la transmision por vos, pero la direccion y la clave
+     no rotan. Las pega en Streamlabs u OBS y el video sale del telefono al canal de Fulbito.
+  3. La app le dice si ya esta al aire.
+
+  Lo unico propio de cada vivo es la fila del evento. Para un partido es `match_id`; para el sorteo
+  es `tournament_id` con `stream_type: "draw"`, que ya figuraba entre los tipos permitidos por la
+  politica de permisos (`allowed_stream_types`). No hay esquema nuevo ni canal nuevo.
+
+  Estas pruebas fijan que los dos sujetos salgan por la MISMA ruta: si alguien duplica el camino de
+  Kick para el sorteo, o si el sorteo deja de pedir el permiso que corresponde, aca se cae.
+*/
+describe("el sorteo se transmite por el mismo camino que un partido", () => {
+  const ruta = read("app/api/live/kick/ingest/route.ts");
+  const panel = read("components/draw-broadcast-panel.tsx");
+  const arena = read("components/arena-experience.tsx");
+
+  it("la ruta de Kick atiende los dos sujetos: el amistoso y el sorteo", () => {
+    assert.match(ruta, /const friendlyMatchId = String\(cuerpo\.friendlyMatchId \|\| ""\)\.trim\(\);/);
+    assert.match(ruta, /const tournamentId = String\(cuerpo\.tournamentId \|\| ""\)\.trim\(\);/);
+    assert.match(ruta, /Falta el amistoso o el torneo\./);
+    // Una sola ruta: no hay una copia para el sorteo.
+    assert.doesNotMatch(ruta, /draw-ingest|sorteo-ingest/);
+  });
+
+  it("el sorteo pide el permiso que corresponde, con el tipo 'draw'", () => {
+    // El tipo ya existia en la politica: `match`, `final`, `draw`, `training`, `press`, `other`.
+    assert.match(ruta, /streamType: "draw"/);
+    assert.match(ruta, /const permisoSorteo = await canCreateLiveStream\(/);
+    assert.match(ruta, /if \(!permisoSorteo\.allowed\)/);
+    // Y el evento guarda el torneo, no un partido.
+    assert.match(ruta, /stream_type: "draw"/);
+    assert.match(ruta, /tournament_id: tournamentId/);
+    assert.match(ruta, /eq\("tournament_id", tournamentId\)/);
+    assert.match(ruta, /eq\("stream_type", "draw"\)/);
+  });
+
+  it("la direccion y la clave salen del canal, y el sorteo no inventa una grafica", () => {
+    assert.match(ruta, /datosParaTransmitirEnKick\(\)/);
+    assert.match(ruta, /urlDelVivo: fulbitoKickChannelUrl/);
+    // La grafica del partido es el marcador; un sorteo no tiene marcador.
+    assert.match(ruta, /grafica: ""/);
+    assert.match(ruta, /tipo: "draw"/);
+  });
+
+  it("el panel pide los datos a esa misma ruta y no los guarda", () => {
+    assert.match(panel, /fetch\("\/api\/live\/kick\/ingest", \{/);
+    assert.match(panel, /body: JSON\.stringify\(\{ tournamentId \}\)/);
+    assert.match(panel, /if \(datos\.allowed === false\)/);
+    // Nada de claves en el cliente.
+    assert.doesNotMatch(panel, /localStorage/);
+    assert.doesNotMatch(panel, /KICK_CLIENT_SECRET|PUENTE_CLAVE/);
+  });
+
+  it("el panel se ve como el del partido, porque es el mismo trabajo", () => {
+    assert.match(panel, /className="live-stream-panel"/);
+    assert.match(panel, /live-stream-panel__dato/);
+    assert.match(panel, /Copiar dirección y clave/);
+    assert.match(panel, /Ver si estoy al aire/);
+  });
+
+  it("el boton del sorteo abre la transmision y arranca el show", () => {
+    assert.match(arena, /setDrawBroadcastOpen\(true\)/);
+    assert.match(arena, /if \(!isReady\) runDemoDraw\(\);/);
+    assert.match(arena, /<DrawBroadcastPanel onClose=\{\(\) => setDrawBroadcastOpen\(false\)\} tournamentId=\{activeDrawTournament\.id\} \/>/);
+    // Y ya no queda apagado por falta de cupo: si no hay cupo, corre el show.
+    assert.match(arena, /disabled=\{demoRunning\}/);
+  });
+});
