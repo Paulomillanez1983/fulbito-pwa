@@ -144,15 +144,15 @@ export const tournamentTeamCountOptions: Record<TournamentFormat, TournamentTeam
     sostiene:
       - 12 -> 3 zonas de 4 (formato clasico de copa sudamericana).
       - 18 -> 3 zonas de 6, tal como las Eliminatorias de CONCACAF.
-    No se agrega 24 todavia: con 6 zonas de 4 pasan 12 equipos y el cuadro queda con cuatro lugares
-    libres. La forma oficial de resolverlo es que pasen tambien los mejores terceros, y eso la
-    aplicacion todavia no lo sabe calcular. Mejor no ofrecerlo que ofrecerlo mal.
+    - 24 -> 6 zonas de 4: pasan 12 equipos y los 4 MEJORES TERCEROS, con cuadro de 16. Es el formato del
+      Mundial de 1986 a 1994, y ya esta implementado (ver getBestThirdCount y advanceTournamentBracket).
   */
   world_cup: [
     { value: 8, label: "8", detail: "2 zonas de 4. Pasan 2 por zona y arranca en semifinales." },
     { value: 12, label: "12", detail: "3 zonas de 4. Pasan 2 por zona." },
     { value: 16, label: "16", detail: "4 zonas de 4. Pasan 2 por zona y arranca en cuartos." },
     { value: 18, label: "18", detail: "3 zonas de 6. Pasan 2 por zona, como las Eliminatorias de CONCACAF." },
+    { value: 24, label: "24", detail: "6 zonas de 4. Pasan 2 por zona y los 4 mejores terceros." },
     { value: 32, label: "32", detail: "8 zonas de 4. Pasan 2 por zona y arranca en octavos." }
   ],
   knockout: [

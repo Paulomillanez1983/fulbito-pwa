@@ -228,7 +228,25 @@ function buildBracket(teams: DrawTeam[], format: TournamentFormat, groups: DrawG
   if (format === "world_cup" && groups.length > 1) {
     const qualifiedSlots = groups.flatMap((group) => [`1${group.code}`, `2${group.code}`]);
     const bracketSize = nextPowerOfTwo(qualifiedSlots.length);
-    const padded = [...qualifiedSlots, ...Array.from({ length: bracketSize - qualifiedSlots.length }, () => "Libre")];
+    /*
+     * LOS MEJORES TERCEROS ENTRAN AL CUADRO.
+     *
+     * Con 6 zonas de 4 equipos pasan 12 (los dos primeros de cada zona) y el cuadro es de 16: esos
+     * cuatro lugares que faltan NO son libres, son de los mejores terceros, como en el Mundial de 1986
+     * a 1994. Con 3 zonas de 4 pasan 6 y el cuadro es de 8: entran los 2 mejores terceros, como en la
+     * Copa America de 12 equipos.
+     *
+     * Se marcan "3-1", "3-2"... (el primero, el segundo mejor tercero) porque en el sorteo todavia no
+     * se jugo nada: quien sea ese equipo se sabe recien cuando terminen las zonas, y de eso se ocupa
+     * `advanceTournamentBracket` en lib/fixtures.ts.
+     */
+    const faltan = bracketSize - qualifiedSlots.length;
+    const terceros = Math.min(faltan, groups.length);
+    const padded = [
+      ...qualifiedSlots,
+      ...Array.from({ length: terceros }, (_, index) => `3-${index + 1}`),
+      ...Array.from({ length: faltan - terceros }, () => "Libre")
+    ];
     return Array.from({ length: bracketSize / 2 }, (_, index) => ({
       round: bracketSize === 16 ? "Octavos" : bracketSize === 8 ? "Cuartos" : `${bracketSize} clasificados`,
       label: `Llave ${index + 1}`,

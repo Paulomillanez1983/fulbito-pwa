@@ -21,7 +21,8 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ameritaSorteo, buildTournamentDraw, destinosPosibles, llavesDelTorneo, zonasDelTorneo } from "../../lib/draw.ts";
+import { readFileSync } from "node:fs";
+import { ameritaSorteo, buildTournamentDraw, destinosPosibles, llavesDelTorneo, zonasDeUnTorneo, zonasDelTorneo } from "../../lib/draw.ts";
 import type { ArenaTeam, TournamentFormat } from "../../lib/types.ts";
 
 /**
@@ -39,6 +40,7 @@ const OPCIONES: Array<{ formato: TournamentFormat; equipos: number }> = [
   { formato: "world_cup", equipos: 12 },
   { formato: "world_cup", equipos: 16 },
   { formato: "world_cup", equipos: 18 },
+  { formato: "world_cup", equipos: 24 },
   { formato: "world_cup", equipos: 32 },
   { formato: "knockout", equipos: 4 },
   { formato: "knockout", equipos: 8 },
@@ -219,4 +221,53 @@ test("las cantidades nuevas de copa arman zonas y no una tabla", () => {
   assert.deepEqual(destinosPosibles({ format: "world_cup", maxTeams: 18, teamCount: 18 }), [
     "Zona A", "Zona B", "Zona C", "Sin asignar"
   ]);
+});
+
+/*
+ * LOS MEJORES TERCEROS Y LA COPA DE 24 EQUIPOS.
+ *
+ * Con 6 zonas de 4 equipos pasan 12 (los dos primeros de cada zona) y el cuadro es de 16: los otros
+ * cuatro lugares NO son libres, son de los mejores terceros. Es el formato del Mundial de 1986 a 1994.
+ * Con 3 zonas de 4 pasan 6 y el cuadro es de 8: los 2 mejores terceros, como la Copa America de 12.
+ */
+test("el cuadro de la copa se completa con los mejores terceros", () => {
+  const tercerosDe = (cantidad: number) => {
+    const sorteo = buildTournamentDraw({
+      teams: equipos(cantidad),
+      format: "world_cup",
+      maxTeams: cantidad,
+      seed: `terceros-${cantidad}`
+    });
+    const slots = sorteo.bracket.flatMap((slot) => [slot.home, slot.away]);
+    return {
+      libres: slots.filter((slot) => slot === "Libre").length,
+      terceros: slots.filter((slot) => /^3-\d+$/.test(slot)).length
+    };
+  };
+  // 24 equipos: 12 directos + 4 mejores terceros = 16, sin ningun lugar libre.
+  assert.deepEqual(tercerosDe(24), { libres: 0, terceros: 4 });
+  // 12 y 18 equipos: 6 directos + 2 mejores terceros = 8, sin ningun lugar libre.
+  assert.deepEqual(tercerosDe(12), { libres: 0, terceros: 2 });
+  assert.deepEqual(tercerosDe(18), { libres: 0, terceros: 2 });
+  // 8, 16 y 32 no llevan terceros: los clasificados ya llenan el cuadro justo.
+  assert.deepEqual(tercerosDe(8), { libres: 0, terceros: 0 });
+  assert.deepEqual(tercerosDe(16), { libres: 0, terceros: 0 });
+  assert.deepEqual(tercerosDe(32), { libres: 0, terceros: 0 });
+});
+
+/*
+ * LA CUENTA DE ZONAS TIENE QUE VIVIR EN UN SOLO LUGAR.
+ *
+ * Estaba duplicada, y no coincidia: `lib/tournament-structure.ts` tenia su propia formula escrita a
+ * mano (`Math.ceil(equipos / 4)`) mientras el sorteo ya usaba `zonasDeUnTorneo`. Con 8, 16 y 32 equipos
+ * daban lo mismo por casualidad; con 18 el sorteo armaba 3 zonas y la clasificacion esperaba 5, asi que
+ * la llave se armaba sobre un torneo que no existia. Esta prueba lo impide: si alguien vuelve a
+ * escribir la cuenta a mano, falla.
+ */
+test("la cuenta de zonas vive en un solo lugar, y los mejores terceros existen", () => {
+  const estructura = readFileSync("lib/tournament-structure.ts", "utf8");
+  assert.match(estructura, /zonasDeUnTorneo\("world_cup"/);
+  assert.doesNotMatch(estructura, /Math\.ceil\(Math\.max\(tournament\.max_teams/);
+  assert.match(estructura, /export function getBestThirdCount/);
+  assert.match(estructura, /Math\.min\(nextPowerOfTwo\(directos\) - directos, zonas\)/);
 });

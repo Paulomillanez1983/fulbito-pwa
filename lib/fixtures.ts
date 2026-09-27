@@ -306,6 +306,40 @@ export async function advanceTournamentBracket({ supabase, tournamentId }: { sup
     });
 
     const bracketSize = getQualifiedTeamCount(tournament, tournamentTeams.length);
+
+    /*
+     * LOS MEJORES TERCEROS.
+     *
+     * Con 6 zonas de 4 equipos pasan 12 (los dos primeros de cada zona) y el cuadro es de 16: los otros
+     * cuatro son los MEJORES TERCEROS, el formato del Mundial de 1986 a 1994. Con 3 zonas de 4 pasan 6
+     * y el cuadro es de 8: los 2 mejores terceros, como en la Copa America de 12 equipos.
+     *
+     * Se comparan entre zonas distintas, asi que se usan los criterios que si se pueden comparar:
+     * puntos, diferencia de gol y goles a favor. El enfrentamiento directo no existe entre equipos de
+     * zonas diferentes, y por eso no se usa aca.
+     */
+    const faltanTerceros = Math.min(bracketSize - qualifiers.length, groupCodes.length);
+    if (faltanTerceros > 0) {
+      const terceros: ArenaTeam[] = [];
+      groupCodes.forEach((code) => {
+        const groupTeamIds = tournamentTeams.filter((team) => team.group_code === code).map((team) => team.team_id);
+        const groupTeams = groupTeamIds.map((teamId) => teamsById.get(teamId)).filter((team): team is ArenaTeam => Boolean(team));
+        const groupMatches = matches.filter((match) => match.phase === "groups" && match.group_code === code);
+        // La tabla entera de esa zona; el tercero es el de la tercera fila.
+        const tercero = qualifiedFromGroup(groupTeams, groupMatches, 0)[2];
+        if (tercero) terceros.push(tercero);
+      });
+      // Los contadores son opcionales en el tipo: sin jugar, valen cero.
+      terceros.sort(
+        (a, b) =>
+          (b.points ?? 0) - (a.points ?? 0) ||
+          (b.goalDiff ?? 0) - (a.goalDiff ?? 0) ||
+          (b.goalsFor ?? 0) - (a.goalsFor ?? 0) ||
+          a.name.localeCompare(b.name)
+      );
+      qualifiers.push(...terceros.slice(0, faltanTerceros));
+    }
+
     if (qualifiers.length >= bracketSize) {
       const firstRound = getKnockoutRoundLabels(bracketSize)[0];
       const firstRoundMatches = matches.filter((match) => roundKey(match) === firstRound).sort((a, b) => a.match_order - b.match_order);
