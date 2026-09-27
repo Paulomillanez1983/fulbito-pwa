@@ -31111,19 +31111,17 @@ button.hero-mode-card:active {
 
   1. El bloque pedia `min-height: 278px` para la maquina 3D cuadrada. Con el canvas 16:9 adentro eso
      dejaba franjas vacias arriba y abajo. El alto ahora lo pone el propio cuadro.
-  2. El boton del bolillero era `position: absolute; bottom: -18px`, o sea colgado del borde de la
-     maquina. Con el canvas llenando el bloque, ese boton le caia ENCIMA del grafico y tapaba la
-     parte de abajo (se veia en la captura). Ahora va debajo, en el flujo normal: el cuadro se ve
-     entero y el boton se lee.
-*/
+  2. El boton del bolillero era `position: absolute; bottom: -18px`, colgado del borde de la maquina,
+     asi que le caia encima a la franja de abajo del grafico.
+
+  LA LECCION DEL PUNTO 2: el primer intento de arreglarlo uso el selector de HERMANO
+  (`...:has(.draw-machine-canvas) + .draw-official-start`) y no se aplicaba NUNCA, porque el boton
+  vive ADENTRO del bloque de la maquina, no al lado. La captura del telefono lo delato: el boton
+  seguia pegado al borde inferior y con la linea cortada. El arreglo de verdad esta en la regla
+  `.draw-official-start` (mas abajo), donde el boton pasa a ser un bloque normal en el flujo.
+ */
 .draw-live-teaser__machine:has(.draw-machine-canvas) {
   min-height: 0;
-}
-
-.draw-live-teaser__machine:has(.draw-machine-canvas) + .draw-official-start {
-  position: static;
-  margin-top: 10px;
-  transform: none;
 }
 .draw-completed-card {
   position: relative;
@@ -31195,21 +31193,35 @@ button.hero-mode-card:active {
   font-size: .8rem;
   text-transform: uppercase;
 }
+/*
+  EL BOTON DEL BOLILLERO, EN EL FLUJO.
+
+  Nacio como `position: absolute; left: 50%; bottom: -18px; transform: translateX(-50%)`, colgado del
+  borde inferior del bloque. Mientras el bloque fue la maquina 3D cuadrada (278 px de alto) eso
+  zafaba; cuando el bloque paso a medir lo que mide el cuadro 16:9, el boton le cayo ENCIMA a la
+  franja de abajo del grafico.
+
+  Y hay un segundo efecto, que es el que se veia en el telefono: el ancho de un elemento absoluto con
+  `left: 50%` sale de la cuenta del espacio que queda, asi que terminaba en 210 px -menos de lo que
+  mide su propia linea de texto-, y el subtitulo se cortaba con puntos suspensivos ("...no toc...").
+
+  Ahora es un bloque normal: ocupa el ancho del bloque, va debajo del cuadro, y su texto envuelve en
+  vez de cortarse. Se queda `position: relative` + z-index para pasar por encima del halo.
+*/
 .draw-official-start {
-  position: absolute;
-  left: 50%;
-  bottom: -18px;
+  position: relative;
   z-index: 8;
   display: grid;
-  gap: 2px;
-  min-width: min(92%, 218px);
+  gap: 3px;
+  justify-self: center;
+  width: 100%;
+  margin: 10px 0 0;
   border: 1px solid rgba(255,255,255,.16);
   border-radius: 14px;
   padding: 10px 14px;
   background: rgba(8, 14, 22, .86);
   color: rgba(226, 236, 246, .68);
   text-align: center;
-  transform: translateX(-50%);
   box-shadow: 0 14px 26px rgba(0,0,0,.34), inset 0 0 0 1px rgba(255,255,255,.03);
   cursor: not-allowed;
 }
@@ -31225,12 +31237,12 @@ button.hero-mode-card:active {
   text-transform: uppercase;
 }
 
+/* Sin `nowrap` ni recorte: si la linea no entra, envuelve. Un texto cortado no se lee. */
 .draw-official-start span {
-  overflow: hidden;
-  font-size: .68rem;
+  font-size: .72rem;
   font-weight: 850;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  text-wrap: balance;
 }
 
 .draw-official-start.is-ready {
@@ -31251,22 +31263,26 @@ button.hero-mode-card:active {
   pointer-events: none;
 }
 
+/* El latido era para el boton absoluto, y llevaba el translateX(-50%) del centrado. Ahora el boton
+   ocupa el ancho: el movimiento es vertical y el anillo lo hace la sombra, sin escalar (una escala
+   sobre un bloque de ancho completo se sale del contenedor). */
 @keyframes draw-start-ready-pulse {
   0%, 100% {
-    transform: translateX(-50%) translateY(0) scale(1);
+    transform: translateY(0);
     box-shadow: 0 14px 26px rgba(0,0,0,.34), 0 0 0 0 rgba(119,255,181,.28);
   }
   50% {
-    transform: translateX(-50%) translateY(-2px) scale(1.025);
+    transform: translateY(-2px);
     box-shadow: 0 18px 34px rgba(0,0,0,.38), 0 0 0 8px rgba(119,255,181,0);
   }
 }
 
 @media (max-width: 520px) {
+  /* Antes aca se empujaba el boton hacia abajo (`bottom: -12px`) y se le ponia `min-width`, que era
+     justo lo que lo dejaba con 210 px y el texto cortado. Ya no hace falta: el boton va en el flujo
+     y toma el ancho del bloque. */
   .draw-official-start {
-    bottom: -12px;
-    min-width: min(88%, 210px);
-    padding: 9px 12px;
+    padding: 11px 12px;
   }
 }
 .draw-live-teaser__actions .draw-skip-demo {

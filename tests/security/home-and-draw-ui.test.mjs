@@ -159,3 +159,31 @@ describe("sorteo: el panel explica en que estado esta y que falta", () => {
     assert.ok(tamano < 270000, `arena-experience.tsx pesa ${tamano} bytes`);
   });
 });
+
+describe("sorteo: el boton del bolillero va debajo del cuadro y su texto no se corta", () => {
+  const css = read("app/globals.css");
+
+  it("el boton esta en el flujo, no colgado del borde", () => {
+    /*
+      Estaba `position: absolute; left: 50%; bottom: -18px; transform: translateX(-50%)`. Mientras el
+      bloque fue la maquina 3D cuadrada (278 px) eso zafaba; cuando el bloque paso a medir lo que mide
+      el cuadro 16:9, el boton le cayo ENCIMA a la franja de abajo del grafico.
+
+      Y el primer intento de arreglo uso un selector de HERMANO
+      (`...:has(.draw-machine-canvas) + .draw-official-start`) que no se aplicaba nunca, porque el
+      boton vive ADENTRO del bloque de la maquina. La captura del telefono lo delato: seguia pegado
+      al borde inferior y con la linea cortada.
+    */
+    assert.match(css, /\.draw-official-start \{[^}]*position: relative/);
+    assert.match(css, /\.draw-official-start \{[^}]*width: 100%/);
+    assert.doesNotMatch(css, /\.draw-official-start \{[^}]*position: absolute/);
+    assert.doesNotMatch(css, /\.draw-official-start \{[^}]*bottom: -/);
+  });
+
+  it("el texto del boton envuelve en vez de cortarse", () => {
+    // Con `white-space: nowrap` y 210 px de ancho, "Prueba con 4 de 16 equipos: no toca el torneo"
+    // salia como "...no toc...". Un texto cortado no se lee.
+    assert.doesNotMatch(css, /\.draw-official-start span \{[^}]*white-space: nowrap/);
+    assert.match(css, /\.draw-official-start span \{[^}]*text-wrap: balance/);
+  });
+});
