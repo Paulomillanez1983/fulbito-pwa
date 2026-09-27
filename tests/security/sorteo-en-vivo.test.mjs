@@ -47,6 +47,7 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
   const panel = read("components/draw-broadcast.tsx");
   const maquina = read("components/draw-machine-canvas.tsx");
   const arena = read("components/arena-experience.tsx");
+  const aviso = read("components/draw-share.tsx");
 
   it("entra por el mismo puente que un partido, no por un camino nuevo", () => {
     assert.match(puente, /const torneoId = String\(request\.nextUrl\.searchParams\.get\("tournamentId"\) \|\| ""\)\.trim\(\);/);
@@ -93,8 +94,18 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     assert.match(maquina, /revelacionRef\.current/);
     // El tablero que se va llenando con cada bolilla: los grupos (o las llaves).
     assert.match(maquina, /tableroRef\.current/);
-    assert.match(maquina, /const equipos = fila\.value === "Pendiente" \? \[\] : fila\.value\.split\(" \/ "\);/);
+    assert.match(maquina, /fila\.equipos\[indice\]/);
+    assert.match(maquina, /const filaDeLlave = \(equipos: TableroEquipo\[\], x: number, y: number\) => \{/);
     assert.match(maquina, /POR SORTEAR/);
+    /*
+      LOS ESCUDOS REALES. Y con una condicion que no se puede aflojar: se piden por NUESTRA direccion
+      (`/api/live/escudo`), nunca directo a la del almacenamiento. Una imagen de otro dominio "marca" el
+      canvas, y un canvas marcado el navegador no lo deja transmitir: se caeria la transmision entera.
+    */
+    assert.match(maquina, /`\/api\/live\/escudo\?url=\$\{encodeURIComponent\(url\)\}`/);
+    assert.doesNotMatch(codigo(maquina), /imagen\.src = url|\.src = url;/);
+    // Si el equipo no tiene escudo, queda el color y las iniciales: el cuadro nunca queda con un hueco.
+    assert.match(maquina, /lienzo\.fillStyle = colorEquipo\(nombre\);/);
     // El "casi acierto": la bolilla que pasa por la boca se enciende. Es lo que sostiene la mirada.
     assert.match(maquina, /const cercaDelTubo = Math\.cos\(angulo\) > 0\.86;/);
     // Nada de datos del usuario fuera del sorteo.
@@ -120,9 +131,22 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     */
     // La maquina dibuja desde que aparece, no cuando se transmite: vale para la app y para el aire.
     assert.match(maquina, /desdeRef\.current = Date\.now\(\);\s*\n\s*dibujar\(\);/);
-    // El 3-2-1 vive en el panel, que es quien sale al aire.
-    assert.match(panel, /for \(let n = 3; n >= 1; n -= 1\)/);
+    /*
+      LA CUENTA ES DE DIEZ, Y SE VE EN EL CANAL.
+      Se pidio: "que cuente 10 segundos antes de empezar el sorteo para que los usuarios lo puedan ver
+      en el canal... que no sea tan inmediato". Diez, y con el orden importando: si la cuenta corriera
+      antes de conectar, el publico no la veria -el canal todavia no tiene imagen-. Primero se sale al
+      aire, despues se cuenta, y recien despues arranca el show.
+    */
+    assert.match(panel, /for \(let n = 10; n >= 1; n -= 1\)/);
+    const limpioPanel = codigo(panel);
+    const salirAlAire = limpioPanel.indexOf('setEstado("al-aire")');
+    const cuenta = limpioPanel.indexOf("for (let n = 10;");
+    const arranca = limpioPanel.indexOf("onArrancarShow()");
+    assert.ok(salirAlAire > 0 && cuenta > salirAlAire, "la cuenta tiene que ir despues de salir al aire");
+    assert.ok(arranca > cuenta, "el show tiene que arrancar despues de la cuenta");
     assert.match(maquina, /SALIENDO AL AIRE/);
+    assert.match(maquina, /EL SORTEO EMPIEZA EN/);
     // `cortar` corta la transmision y NO el dibujo.
     const limpio = codigo(panel);
     const cuerpoCortar = limpio.slice(limpio.indexOf("const cortar = useCallback"), limpio.indexOf("async function salirAlAire"));
@@ -175,6 +199,39 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     // Un toque: si el show no venia corriendo, arranca; y sale al aire.
     assert.match(panel, /if \(!isReady && !enMarcha\) onArrancarShow\(\);/);
     assert.match(panel, /await salirAlAire\(\)|void salirAlAire\(\)/);
+  });
+
+  it("la consulta del torneo pide columnas que existen (el error que dejo el aire sin salir)", () => {
+    /*
+      EL ERROR DE VERDAD, VISTO EN EL TELEFONO: "No salió - column tournaments.scheduled_at does not
+      exist". Esta ruta pedia `scheduled_at`, que es columna de `matches` y de `friendly_matches` pero
+      NO de `tournaments` -el torneo tiene `starts_on`-. Postgres contestaba eso y el sorteo no salia al
+      aire NUNCA desde que se creo este camino. No se veia porque el panel viejo mostraba un mensaje
+      propio en lugar del motivo del servidor.
+
+      Queda fijado: si alguien vuelve a pedir una columna del torneo que no existe, esta prueba lo dice
+      antes de que lo diga el telefono.
+    */
+    const puenteLimpio = codigo(puente);
+    assert.doesNotMatch(puenteLimpio, /from\("tournaments"\)[\s\S]{0,160}scheduled_at/);
+    assert.match(puenteLimpio, /from\("tournaments"\)[\s\S]{0,60}\.select\("id"\)/);
+    // La rama del amistoso SI puede pedirla: ahi la columna existe.
+    assert.match(puenteLimpio, /from\("friendly_matches"\)[\s\S]{0,60}\.select\("scheduled_at"\)/);
+  });
+
+  it("el aviso del sorteo se puede mandar ANTES, por WhatsApp o por donde tenga el telefono", () => {
+    /*
+      Se pidio: "que se pueda compartir previamente desde el lugar donde se hace el torneo por WhatsApp,
+      por redes sociales, para que los usuarios que participan en el torneo sepan que se va a transmitir
+      el sorteo". Si el que participa se entera despues del sorteo, no lo mira.
+    */
+    assert.match(arena, /<DrawShare torneo=\{activeDrawTournament\.name\}/);
+    assert.match(arena, /url=\{officialWatchUrl\(data\.liveChannels\)\}/);
+    // La hoja del telefono primero (WhatsApp, Instagram, lo que tenga) y WhatsApp web si no la ofrece.
+    assert.match(aviso, /navigator\.share/);
+    assert.match(aviso, /https:\/\/wa\.me\/\?text=/);
+    // Cancelar el aviso no es un error: no se cae al plan B por cancelar.
+    assert.match(aviso, /Cancelar NO es un error/);
   });
 
   it("el camino viejo de Streamlabs ya no existe", () => {

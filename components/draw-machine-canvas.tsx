@@ -23,8 +23,17 @@ import type { DrawReveal } from "@/components/draw-bolillero";
  * segunda copia del cuadro en la pantalla.
  */
 
-/** Un equipo del tablero, o el texto de una llave. */
-type TableroItem = { detail?: string; title: string; value: string };
+/** Un equipo del tablero: lo que se dibuja en su fila. */
+type TableroEquipo = { badgeUrl?: string | null; shortName: string };
+
+/**
+ * Una columna del tablero: un grupo (con sus equipos) o una llave (con su par).
+ * Para los grupos, cada equipo va en su propia fila; para las llaves, los dos del par van juntos.
+ */
+type TableroItem = { detail?: string; equipos: TableroEquipo[]; title: string };
+
+/** Un lugar del tablero que todavia no tiene equipo. */
+const SIN_EQUIPO = /^(pendiente|libre|por sortear)$/i;
 
 /**
  * Color estable por nombre: el mismo equipo tiene el mismo color siempre, sin guardar nada. Es lo que
@@ -64,6 +73,9 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
   const desdeRef = useRef(0);
   const sacudidaRef = useRef(0);
   const ultimaExtraccionRef = useRef(-1);
+  // Los escudos ya pedidos, por direccion. El escudo es lo que hace que el tablero se vea como el de
+  // un sorteo de verdad; se pide UNA vez por equipo y queda en memoria.
+  const escudosRef = useRef<Map<string, HTMLImageElement>>(new Map());
 
   const aireSegundosRef = useRef(aireSegundos);
   const bolillasRef = useRef(bolillas);
@@ -89,6 +101,52 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
     const s = Math.floor(total % 60).toString().padStart(2, "0");
     return `${m}:${s}`;
   }, []);
+
+  /**
+   * El escudo del equipo, ya cargado.
+   *
+   * Se pide por NUESTRA direccion (`/api/live/escudo`) y no por la del almacenamiento: una imagen de
+   * otro dominio "marca" el canvas, y un canvas marcado el navegador no lo deja transmitir. Es
+   * exactamente el mismo camino que usa la transmision de un partido.
+   *
+   * Si el equipo no tiene escudo cargado -o todavia no llego-, devuelve null y se dibuja el circulo con
+   * el color del equipo: el cuadro nunca queda con un hueco.
+   */
+  const escudo = useCallback((url?: string | null) => {
+    if (!url) return null;
+    const cache = escudosRef.current;
+    let imagen = cache.get(url);
+    if (!imagen) {
+      imagen = new Image();
+      imagen.src = `/api/live/escudo?url=${encodeURIComponent(url)}`;
+      cache.set(url, imagen);
+      return null;
+    }
+    return imagen.complete && imagen.naturalWidth > 0 ? imagen : null;
+  }, []);
+
+  /** El escudo encajado en una caja -respeta la forma, que no todas son cuadradas-, o la bolilla. */
+  const dibujarEscudo = useCallback((
+    lienzo: CanvasRenderingContext2D,
+    url: string | null | undefined,
+    nombre: string,
+    cx: number,
+    cy: number,
+    caja: number
+  ) => {
+    const imagen = escudo(url);
+    if (imagen) {
+      const propio = imagen.naturalWidth / Math.max(1, imagen.naturalHeight);
+      const ancho = propio >= 1 ? caja : caja * propio;
+      const alto = propio >= 1 ? caja / propio : caja;
+      lienzo.drawImage(imagen, cx - ancho / 2, cy - alto / 2, ancho, alto);
+      return;
+    }
+    lienzo.beginPath();
+    lienzo.arc(cx, cy, caja * 0.42, 0, Math.PI * 2);
+    lienzo.fillStyle = colorEquipo(nombre);
+    lienzo.fill();
+  }, [escudo]);
 
   const dibujar = useCallback(() => {
     const cuadro = cuadroRef.current;
@@ -263,12 +321,25 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
     lienzo.arc(centro, 226, 56, 0, Math.PI * 2);
     lienzo.fillStyle = "#e8f2f7";
     lienzo.fill();
+    /* El escudo real del equipo que acaba de salir: es lo que la gente quiere ver. Si el equipo
+       todavia no tiene escudo cargado, quedan sus iniciales: el cuadro nunca queda vacio. */
+    if (escudo(actual?.team.badgeUrl)) {
+      lienzo.save();
+      lienzo.beginPath();
+      lienzo.arc(centro, 226, 52, 0, Math.PI * 2);
+      lienzo.clip();
+      dibujarEscudo(lienzo, actual?.team.badgeUrl, actual?.team.shortName ?? "FA", centro, 226, 92);
+      lienzo.restore();
+    } else {
+      lienzo.fillStyle = "#071a2c";
+      lienzo.font = "900 38px system-ui, sans-serif";
+      lienzo.fillText((actual?.team.shortName ?? "FA").slice(0, 4), centro, 228);
+    }
+    lienzo.beginPath();
+    lienzo.arc(centro, 226, 56, 0, Math.PI * 2);
     lienzo.strokeStyle = "rgba(255,210,74,.8)";
     lienzo.lineWidth = 4;
     lienzo.stroke();
-    lienzo.fillStyle = "#071a2c";
-    lienzo.font = "900 38px system-ui, sans-serif";
-    lienzo.fillText((actual?.team.shortName ?? "FA").slice(0, 4), centro, 228);
 
     lienzo.fillStyle = "#f6f8fb";
     lienzo.font = "800 31px system-ui, sans-serif";
@@ -292,18 +363,95 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
     lienzo.stroke();
 
     if (filas.length) {
-      /* Los grupos tienen SIEMPRE cuatro lugares -y los que faltan se ven como "POR SORTEAR", que es
-         lo que hace que se entienda que el tablero se esta llenando-. Una llave no: ahi la cantidad de
-         filas es la que hay. */
+      /* COMO SE ARMA CADA COLUMNA.
+         Un grupo tiene SIEMPRE cuatro lugares -los que faltan se ven como "POR SORTEAR", que es lo que
+         hace que se entienda que el tablero se esta llenando-. Una llave no: son los dos equipos del
+         par, en la misma fila, uno contra el otro. */
       const esGrupos = filas.some((fila) => fila.title.toLowerCase().startsWith("grupo"));
-      const porGrupo = esGrupos
-        ? Math.max(4, ...filas.map((fila) => fila.value.split(" / ").length))
-        : Math.max(1, ...filas.map((fila) => fila.value.split(" / ").length));
+      const esPar = (fila: TableroItem) =>
+        !esGrupos && fila.equipos.length === 2 && fila.equipos.some((equipo) => !SIN_EQUIPO.test(equipo.shortName));
+      const porGrupo = Math.max(4, ...filas.map((fila) => (esPar(fila) ? 1 : fila.equipos.length)));
       const anchoCol = Math.min(300, (ancho - 96 - 14 * (filas.length - 1)) / filas.length);
       const anchoTotal = anchoCol * filas.length + 14 * (filas.length - 1);
       const arranque = (ancho - anchoTotal) / 2;
       const altoTitulo = 34;
       const altoFila = Math.min(44, (tableroAlto - altoTitulo - 22 - (porGrupo - 1) * 6) / porGrupo);
+
+      // La pastilla de una fila, con su escudo real adentro.
+      const filaDeEquipo = (equipo: TableroEquipo, x: number, y: number) => {
+        const acabaDeSalir = Boolean(actual && actual.team.shortName === equipo.shortName);
+        lienzo.beginPath();
+        lienzo.roundRect(x, y, anchoCol, altoFila, 9);
+        lienzo.fillStyle = "rgba(240,246,252,.95)";
+        lienzo.fill();
+        if (acabaDeSalir) {
+          lienzo.strokeStyle = "#ffd24a";
+          lienzo.lineWidth = 3;
+          lienzo.stroke();
+        }
+        const caja = altoFila * 0.8;
+        dibujarEscudo(lienzo, equipo.badgeUrl, equipo.shortName, x + 9 + caja / 2, y + altoFila / 2, caja);
+        lienzo.textAlign = "left";
+        lienzo.fillStyle = "#071a2c";
+        lienzo.font = "800 20px system-ui, sans-serif";
+        lienzo.fillText(equipo.shortName.toUpperCase().slice(0, 13), x + 9 + caja + 9, y + altoFila / 2 + 1);
+      };
+
+      // El lugar que todavia no tiene equipo.
+      const filaVacia = (x: number, y: number) => {
+        lienzo.beginPath();
+        lienzo.roundRect(x, y, anchoCol, altoFila, 9);
+        lienzo.fillStyle = "rgba(255,255,255,.07)";
+        lienzo.fill();
+        lienzo.strokeStyle = "rgba(226,236,245,.18)";
+        lienzo.lineWidth = 2;
+        lienzo.stroke();
+        lienzo.textAlign = "left";
+        lienzo.fillStyle = "rgba(226,236,245,.42)";
+        lienzo.font = "700 16px system-ui, sans-serif";
+        lienzo.fillText("POR SORTEAR", x + 16, y + altoFila / 2 + 1);
+      };
+
+      // La llave: los dos equipos del par, uno contra el otro.
+      const filaDeLlave = (equipos: TableroEquipo[], x: number, y: number) => {
+        lienzo.beginPath();
+        lienzo.roundRect(x, y, anchoCol, altoFila, 9);
+        lienzo.fillStyle = "rgba(240,246,252,.95)";
+        lienzo.fill();
+        const caja = altoFila * 0.8;
+        const medio = y + altoFila / 2;
+        const centro = x + anchoCol / 2;
+        const conocido = (indice: number) => !SIN_EQUIPO.test(equipos[indice]?.shortName ?? "");
+        if (conocido(0)) {
+          dibujarEscudo(lienzo, equipos[0].badgeUrl, equipos[0].shortName, x + 9 + caja / 2, medio, caja);
+          lienzo.textAlign = "left";
+          lienzo.fillStyle = "#071a2c";
+          lienzo.font = "800 19px system-ui, sans-serif";
+          lienzo.fillText(equipos[0].shortName.toUpperCase().slice(0, 10), x + 9 + caja + 7, medio + 1);
+        } else {
+          lienzo.textAlign = "left";
+          lienzo.fillStyle = "rgba(7,26,44,.42)";
+          lienzo.font = "700 16px system-ui, sans-serif";
+          lienzo.fillText("POR SORTEAR", x + 14, medio + 1);
+        }
+        lienzo.textAlign = "center";
+        lienzo.fillStyle = "rgba(7,26,44,.5)";
+        lienzo.font = "800 15px system-ui, sans-serif";
+        lienzo.fillText("VS", centro, medio + 1);
+        if (conocido(1)) {
+          lienzo.textAlign = "right";
+          lienzo.fillStyle = "#071a2c";
+          lienzo.font = "800 19px system-ui, sans-serif";
+          lienzo.fillText(equipos[1].shortName.toUpperCase().slice(0, 10), x + anchoCol - 9 - caja - 7, medio + 1);
+          dibujarEscudo(lienzo, equipos[1].badgeUrl, equipos[1].shortName, x + anchoCol - 9 - caja / 2, medio, caja);
+        } else {
+          lienzo.textAlign = "right";
+          lienzo.fillStyle = "rgba(7,26,44,.42)";
+          lienzo.font = "700 16px system-ui, sans-serif";
+          lienzo.fillText("POR SORTEAR", x + anchoCol - 14, medio + 1);
+        }
+        lienzo.textAlign = "left";
+      };
 
       filas.forEach((fila, columna) => {
         const x = arranque + columna * (anchoCol + 14);
@@ -311,38 +459,15 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
         lienzo.font = "800 22px system-ui, sans-serif";
         lienzo.fillText(fila.title.toUpperCase().slice(0, 18), x + 4, tableroY + 24);
 
-        const equipos = fila.value === "Pendiente" ? [] : fila.value.split(" / ");
+        if (esPar(fila)) {
+          filaDeLlave(fila.equipos, x, tableroY + altoTitulo);
+          return;
+        }
         for (let indice = 0; indice < porGrupo; indice += 1) {
-          const nombre = equipos[indice];
           const y = tableroY + altoTitulo + indice * (altoFila + 6);
-          const acabaDeSalir = Boolean(actual && nombre && actual.team.shortName === nombre);
-          lienzo.beginPath();
-          lienzo.roundRect(x, y, anchoCol, altoFila, 9);
-          lienzo.fillStyle = nombre ? "rgba(240,246,252,.95)" : "rgba(255,255,255,.07)";
-          lienzo.fill();
-          if (acabaDeSalir) {
-            lienzo.strokeStyle = "#ffd24a";
-            lienzo.lineWidth = 3;
-            lienzo.stroke();
-          } else if (!nombre) {
-            lienzo.strokeStyle = "rgba(226,236,245,.18)";
-            lienzo.lineWidth = 2;
-            lienzo.stroke();
-          }
-          lienzo.textAlign = "left";
-          if (nombre) {
-            lienzo.beginPath();
-            lienzo.arc(x + 20, y + altoFila / 2, altoFila * 0.3, 0, Math.PI * 2);
-            lienzo.fillStyle = colorEquipo(nombre);
-            lienzo.fill();
-            lienzo.fillStyle = "#071a2c";
-            lienzo.font = "800 20px system-ui, sans-serif";
-            lienzo.fillText(nombre.toUpperCase().slice(0, 14), x + 38, y + altoFila / 2 + 1);
-          } else {
-            lienzo.fillStyle = "rgba(226,236,245,.42)";
-            lienzo.font = "700 16px system-ui, sans-serif";
-            lienzo.fillText("POR SORTEAR", x + 16, y + altoFila / 2 + 1);
-          }
+          const equipo = fila.equipos[indice];
+          if (equipo && !SIN_EQUIPO.test(equipo.shortName)) filaDeEquipo(equipo, x, y);
+          else filaVacia(x, y);
         }
       });
     } else {
@@ -364,12 +489,14 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
       lienzo.fillText(String(cuentaRef.current), ancho / 2, alto / 2 + 10);
       lienzo.fillStyle = "rgba(232,242,247,.92)";
       lienzo.font = "800 34px system-ui, sans-serif";
-      lienzo.fillText("SALIENDO AL AIRE", ancho / 2, alto / 2 + 120);
+      // Ya al aire la cuenta es para el publico ("el sorteo empieza en 10"): por eso se dice distinto
+      // que cuando todavia se esta saliendo.
+      lienzo.fillText(alAire ? "EL SORTEO EMPIEZA EN" : "SALIENDO AL AIRE", ancho / 2, alto / 2 + 120);
       lienzo.textAlign = "left";
     }
 
     relojRef.current = window.requestAnimationFrame(dibujar);
-  }, [reloj]);
+  }, [dibujarEscudo, escudo, reloj]);
 
   /**
    * Dibuja desde que aparece, no desde que se transmite.

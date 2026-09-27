@@ -109,18 +109,6 @@ export function DrawBroadcast({
     }
     try {
       setEstado("conectando");
-      // Un toque hace las dos cosas: el show arranca a girar y la transmision sale. Si el show ya
-      // estaba corriendo, no se reinicia: se transmite lo que esta pasando.
-      if (!isReady && !enMarcha) onArrancarShow();
-
-      // Cuenta regresiva sobre el lienzo: el que transmite ve que esta por salir, y los primeros
-      // cuadros que llegan al canal ya tienen imagen.
-      for (let n = 3; n >= 1; n -= 1) {
-        setCuenta(n);
-        setDetalle(`Saliendo al aire en ${n}…`);
-        await new Promise((seguir) => window.setTimeout(seguir, 900));
-      }
-      setCuenta(0);
       setDetalle("Conectando con el puente…");
 
       const salida = cuadro.captureStream(30);
@@ -167,8 +155,24 @@ export function DrawBroadcast({
         // Si el telefono no lo permite, igual se transmite: solo hay que no bloquearlo a mano.
       }
 
+      /* PRIMERO AL AIRE, DESPUES LA CUENTA.
+         Se pidio que el sorteo no sea tan inmediato y que los diez segundos se vean en el canal. Si la
+         cuenta corriera antes de conectar, el publico se la perderia: cuando arranca el canal todavia
+         no hay imagen. Entonces se sale al aire -el cuadro ya esta pintado, asi que el canal recibe
+         imagen desde el primer cuadro- y recien ahi se cuenta 10..1. */
       setSegundos(0);
       setEstado("al-aire");
+      setDetalle("Al aire. El sorteo empieza en 10 segundos.");
+      for (let n = 10; n >= 1; n -= 1) {
+        if (!equipoRef.current) return; // se corto mientras contaba
+        setCuenta(n);
+        await new Promise((seguir) => window.setTimeout(seguir, 1000));
+      }
+      setCuenta(0);
+
+      // Y ahora si el show: las bolillas empiezan a girar y salen una por una.
+      if (!isReady && !enMarcha) onArrancarShow();
+
       setDetalle("Estás al aire. Lo que sale al canal es solo el gráfico del sorteo.");
     } catch (error) {
       cortar();

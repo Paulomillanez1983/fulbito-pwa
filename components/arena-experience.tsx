@@ -48,6 +48,7 @@ import { LiveScoreControl } from "@/components/live-score-control";
 import { LiveStreamSafetyFields } from "@/components/live-stream-safety-fields";
 import { LiveStreamPanel } from "@/components/live-stream-panel";
 import { DrawBroadcast, type DrawAirEstado } from "@/components/draw-broadcast";
+import { DrawShare } from "@/components/draw-share";
 import { VenuesScreen } from "@/components/venues-screen";
 import { ProfessorsScreen } from "@/components/professors-screen";
 import { StoresScreen } from "@/components/stores-screen";
@@ -1150,6 +1151,10 @@ function DrawLiveTeaser({
   const revealedShortNameSet = new Set((demoDraw?.teams ?? []).filter((team) => revealedTeamSet.has(team.id)).map((team) => team.shortName));
   const activeDrawSnapshot = savedDraw ?? demoDraw;
   const shouldFilterDrawBoard = demoRunning && !savedDraw;
+  /* El escudo de cada equipo por su nombre corto. Sale de los equipos anotados, que es la lista que
+     tiene los escudos y la misma con la que se dibujan las bolillas: el sorteo guardado trae el nombre
+     corto y nada mas, y el tablero necesita los dos. */
+  const escudosPorNombre = new Map(enrolledTeams.map((team) => [team.short_name, teamBadgeCardImage(team) || null]));
   const drawBoardItems = activeDrawTournament.format === "knockout"
     ? (activeDrawSnapshot?.bracket ?? []).map((slot, index) => {
       const home = !shouldFilterDrawBoard || slot.home === "Libre" || revealedShortNameSet.has(slot.home) ? slot.home : "Pendiente";
@@ -1158,6 +1163,8 @@ function DrawLiveTeaser({
         key: `${slot.label}-${index}`,
         title: slot.round || resolveDrawRoundLabel(Math.max(2, maxTeams)),
         detail: slot.label || `Llave ${index + 1}`,
+        // Los dos equipos del par, con su escudo: en las llaves el tablero solo trae los nombres.
+        equipos: [home, away].map((nombre) => ({ badgeUrl: escudosPorNombre.get(nombre) ?? null, shortName: nombre })),
         value: `${home} vs ${away}`
       };
     })
@@ -1167,6 +1174,8 @@ function DrawLiveTeaser({
         key: group.code,
         title: isLeagueDraw ? "Tabla general" : `Grupo ${group.code}`,
         detail: `${teams.length} equipos`,
+        // Los equipos con su escudo, en el orden en que van saliendo del bolillero.
+        equipos: teams.map((team) => ({ badgeUrl: escudosPorNombre.get(team.shortName) ?? null, shortName: team.shortName })),
         value: teams.map((team) => team.shortName).join(" / ") || "Pendiente"
       };
     });
@@ -1472,6 +1481,8 @@ function DrawLiveTeaser({
             No hay nada que cargar: la transmisión es de Fulbito. El resultado queda con el enlace
             al vivo, así el que entra después lo puede ver completo.
           </p>
+          {/* El aviso, para mandarlo antes: el que participa tiene que enterarse de que hay sorteo. */}
+          <DrawShare torneo={activeDrawTournament.name} url={officialWatchUrl(data.liveChannels)} />
           <div className="draw-channels">
             {officialChannelsFrom(data.liveChannels).map((channel) => (
               <a href={channel.watchUrl} key={channel.provider} rel="noreferrer" target="_blank">

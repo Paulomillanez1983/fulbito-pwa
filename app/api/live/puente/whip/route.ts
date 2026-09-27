@@ -44,12 +44,21 @@ export async function POST(request: NextRequest) {
   }
 
   if (torneoId && !amistosoId) {
-    const { data: torneo, error: errorTorneo } = await supabase
+    /* OJO, ACA ESTABA LA RAZON DE "PRESIONO TRANSMITIR EN VIVO Y NO FUNCIONA".
+       Esta consulta pedia `scheduled_at`, que es una columna de `matches` y de `friendly_matches` pero
+       NO de `tournaments` (el torneo tiene `starts_on`). Postgres contestaba "column
+       tournaments.scheduled_at does not exist" y el sorteo no salia NUNCA al aire desde que se creo
+       este camino. No se veia porque el panel viejo mostraba un mensaje propio en vez del motivo.
+
+       Y no se pasa `starts_on` en lugar de `scheduled_at`: la fecha de inicio del torneo no es la hora
+       del sorteo, y ese dato se usa para calcular la ventana en la que un canal esta ocupado. Con una
+       fecha a las 00:00 esa cuenta daria cualquier cosa. El sorteo va sin ventana: la puerta que de
+       verdad lo cuida es el permiso (y el cupo). */
+    const { data: torneo } = await supabase
       .from("tournaments")
-      .select("id,scheduled_at")
+      .select("id")
       .eq("id", torneoId)
       .maybeSingle();
-    if (errorTorneo) return new NextResponse(errorTorneo.message, { status: 400 });
     if (!torneo) return new NextResponse("No se encontro el torneo.", { status: 404 });
 
     const permisoSorteo = await canCreateLiveStream({
@@ -58,8 +67,7 @@ export async function POST(request: NextRequest) {
       tournamentId: torneoId,
       matchId: "",
       mode: "official_auto",
-      streamType: "draw",
-      scheduledStartAt: torneo.scheduled_at ?? undefined
+      streamType: "draw"
     });
     if (!permisoSorteo.allowed) return new NextResponse(permisoSorteo.reason, { status: 403 });
   } else {

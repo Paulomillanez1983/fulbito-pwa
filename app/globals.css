@@ -3933,6 +3933,34 @@ body::after {
    al aire de una vez. Aca quedan el texto que explica que no hay nada que pegar y los enlaces. */
 .draw-stream p { margin: 0 0 9px; color: var(--muted); font-size: .74rem; line-height: 1.45; }
 
+/* EL AVISO PREVIO DEL SORTEO.
+   El que participa tiene que enterarse de que hay sorteo ANTES de que pase; si se entera despues, no
+   lo mira. Va en verde de WhatsApp porque es por donde se avisa en los torneos de barrio, y mide 44 px
+   de alto para que se toque sin apuntar. */
+.draw-share {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin: 0 0 9px;
+  border: 1px solid rgba(37,211,102,.42);
+  border-radius: 12px;
+  padding: 10px 13px;
+  background: rgba(37,211,102,.13);
+  color: #d8ffe8;
+  cursor: pointer;
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 900;
+}
+
+.draw-share:hover {
+  border-color: rgba(37,211,102,.7);
+  background: rgba(37,211,102,.2);
+}
+
 /* Los canales donde se transmite el sorteo: es a donde conviene que entre la gente, porque ahi
    se mira y se monetiza. Van como enlaces y no como texto para que se puedan tocar. */
 .draw-channels {
