@@ -2,6 +2,7 @@
 
 import { forwardRef, useCallback, useEffect, useRef } from "react";
 import type { DrawReveal } from "@/components/draw-bolillero";
+import { dibujarLogoDeCanal, type CanalDeFulbito } from "@/lib/canal-logos";
 
 /**
  * EL BOLILLERO. UNO SOLO, Y ES EL MISMO EN LOS DOS LADOS.
@@ -50,6 +51,8 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
   aireSegundos?: number;
   /** Las bolillas que estan adentro, con el nombre que se ve en el canal. */
   bolillas: Array<{ id: string; shortName: string }>;
+  /** Por que canal sale: el sello del pie lleva ESE logo. */
+  canal?: CanalDeFulbito;
   /** Texto de la cinta de arriba cuando NO se esta transmitiendo ("Escenario listo", etc). */
   cinta: string;
   /** Cuenta regresiva antes de salir al aire. 0 = sin cuenta. */
@@ -65,7 +68,7 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
   /** El nombre del torneo, arriba. */
   torneo: string;
 }>(function DrawMachineCanvas(
-  { aireSegundos = 0, bolillas, cinta, cuenta = 0, enVivo = false, girando = false, revelacion, tablero, torneo },
+  { aireSegundos = 0, bolillas, canal = "kick", cinta, cuenta = 0, enVivo = false, girando = false, revelacion, tablero, torneo },
   ref
 ) {
   const cuadroRef = useRef<HTMLCanvasElement | null>(null);
@@ -76,9 +79,12 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
   // Los escudos ya pedidos, por direccion. El escudo es lo que hace que el tablero se vea como el de
   // un sorteo de verdad; se pide UNA vez por equipo y queda en memoria.
   const escudosRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  // Cuando salio la bolilla que se esta mostrando: los tiempos de la puesta en escena salen de aca.
+  const revelacionInicioRef = useRef(0);
 
   const aireSegundosRef = useRef(aireSegundos);
   const bolillasRef = useRef(bolillas);
+  const canalRef = useRef(canal);
   const cintaRef = useRef(cinta);
   const cuentaRef = useRef(cuenta);
   const enVivoRef = useRef(enVivo);
@@ -88,6 +94,7 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
   const torneoRef = useRef(torneo);
   useEffect(() => { aireSegundosRef.current = aireSegundos; }, [aireSegundos]);
   useEffect(() => { bolillasRef.current = bolillas; }, [bolillas]);
+  useEffect(() => { canalRef.current = canal; }, [canal]);
   useEffect(() => { cintaRef.current = cinta; }, [cinta]);
   useEffect(() => { cuentaRef.current = cuenta; }, [cuenta]);
   useEffect(() => { enVivoRef.current = enVivo; }, [enVivo]);
@@ -142,10 +149,33 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
       lienzo.drawImage(imagen, cx - ancho / 2, cy - alto / 2, ancho, alto);
       return;
     }
+    /* SIN ESCUDO SUBIDO NO VA UN CIRCULO PELADO.
+       Se vio en la transmision de verdad: los equipos que no tienen escudo cargado quedaban como un
+       punto de color y el tablero parecia sin terminar. Se dibuja un ESCUDO -la forma de escudo, con el
+       color del equipo y sus iniciales-, que es lo que se hace en cualquier sorteo cuando todavia no
+       hay escudo: se ve como una institucion, no como un hueco. */
+    const anchoEscudo = caja;
+    const altoEscudo = caja * 1.12;
+    const x0 = cx - anchoEscudo / 2;
+    const y0 = cy - altoEscudo / 2;
     lienzo.beginPath();
-    lienzo.arc(cx, cy, caja * 0.42, 0, Math.PI * 2);
+    lienzo.moveTo(x0, y0 + altoEscudo * 0.2);
+    lienzo.lineTo(x0 + anchoEscudo / 2, y0);
+    lienzo.lineTo(x0 + anchoEscudo, y0 + altoEscudo * 0.2);
+    lienzo.lineTo(x0 + anchoEscudo, y0 + altoEscudo * 0.6);
+    lienzo.quadraticCurveTo(x0 + anchoEscudo, y0 + altoEscudo, x0 + anchoEscudo / 2, y0 + altoEscudo);
+    lienzo.quadraticCurveTo(x0, y0 + altoEscudo, x0, y0 + altoEscudo * 0.6);
+    lienzo.closePath();
     lienzo.fillStyle = colorEquipo(nombre);
     lienzo.fill();
+    lienzo.strokeStyle = "rgba(6,14,20,.35)";
+    lienzo.lineWidth = 2;
+    lienzo.stroke();
+    lienzo.fillStyle = "#fff";
+    lienzo.font = `900 ${Math.round(caja * 0.46)}px system-ui, sans-serif`;
+    lienzo.textAlign = "center";
+    lienzo.fillText(nombre.slice(0, 3).toUpperCase(), cx, cy + 1);
+    lienzo.textAlign = "left";
   }, [escudo]);
 
   const dibujar = useCallback(() => {
@@ -166,9 +196,12 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
     if (actual && actual.index !== ultimaExtraccionRef.current) {
       ultimaExtraccionRef.current = actual.index;
       sacudidaRef.current = 16;
+      // Y arranca la puesta en escena de esa bolilla (los tiempos estan mas abajo).
+      revelacionInicioRef.current = performance.now();
     }
     const sacudida = sacudidaRef.current;
     if (sacudida > 0) sacudidaRef.current = sacudida - 1;
+    const salida = actual ? performance.now() - revelacionInicioRef.current : -1;
 
     const fondo = lienzo.createLinearGradient(0, 0, 0, alto);
     fondo.addColorStop(0, "#071a2c");
@@ -237,8 +270,8 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
     /* LA MAQUINA: la esfera con las bolillas de verdad girando adentro. Es la mitad izquierda: el
        tablero necesita la parte de abajo de la pantalla. */
     const cx = ancho * 0.24 + (sacudida ? (sacudida % 4) - 2 : 0);
-    const cy = alto * 0.41;
-    const radio = 126;
+    const cy = alto * 0.33;
+    const radio = 116;
     const esfera = lienzo.createRadialGradient(cx - 40, cy - 44, 20, cx, cy, radio);
     esfera.addColorStop(0, "rgba(214,232,242,.20)");
     esfera.addColorStop(0.7, "rgba(120,164,186,.10)");
@@ -302,10 +335,16 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
     // La tarjeta de la extraccion: la bolilla, el equipo y a donde va.
     const panelX = ancho * 0.44;
     const panelAncho = ancho - panelX - 40;
-    const panelAlto = 324;
+    const panelAlto = 262;
+    /* MIENTRAS PASA LA ESCENA, LA TARJETA SE CORRE A UN COSTADO.
+       Si no, el mismo equipo aparece tres veces a la vez -en la escena, en la tarjeta y en el tablero-
+       y la vista no sabe donde mirar. La escena manda: la tarjeta espera su turno con la luz baja. */
+    const enEscena = Boolean(actual) && salida >= 0 && salida < 3150;
+    lienzo.save();
+    lienzo.globalAlpha = enEscena ? 0.26 : 1;
     lienzo.fillStyle = "rgba(8,17,24,.86)";
     lienzo.beginPath();
-    lienzo.roundRect(panelX, 108, panelAncho, panelAlto, 22);
+    lienzo.roundRect(panelX, 96, panelAncho, panelAlto, 22);
     lienzo.fill();
     lienzo.strokeStyle = "rgba(255,210,74,.28)";
     lienzo.lineWidth = 2;
@@ -313,51 +352,54 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
 
     lienzo.textAlign = "center";
     const centro = panelX + panelAncho / 2;
+    const centroTarjeta = 200;
     lienzo.fillStyle = "rgba(226,236,245,.62)";
     lienzo.font = "700 18px system-ui, sans-serif";
-    lienzo.fillText(actual ? `EXTRACCION ${actual.index}/${actual.total}` : "PROXIMA BOLILLA", centro, 146);
+    lienzo.fillText(actual ? `EXTRACCION ${actual.index}/${actual.total}` : "PROXIMA BOLILLA", centro, 132);
 
     lienzo.beginPath();
-    lienzo.arc(centro, 226, 56, 0, Math.PI * 2);
+    lienzo.arc(centro, centroTarjeta, 58, 0, Math.PI * 2);
     lienzo.fillStyle = "#e8f2f7";
     lienzo.fill();
     /* El escudo real del equipo que acaba de salir: es lo que la gente quiere ver. Si el equipo
-       todavia no tiene escudo cargado, quedan sus iniciales: el cuadro nunca queda vacio. */
+       todavia no tiene escudo cargado, se dibuja la forma de escudo con sus iniciales. */
     if (escudo(actual?.team.badgeUrl)) {
       lienzo.save();
       lienzo.beginPath();
-      lienzo.arc(centro, 226, 52, 0, Math.PI * 2);
+      lienzo.arc(centro, centroTarjeta, 54, 0, Math.PI * 2);
       lienzo.clip();
-      dibujarEscudo(lienzo, actual?.team.badgeUrl, actual?.team.shortName ?? "FA", centro, 226, 92);
+      dibujarEscudo(lienzo, actual?.team.badgeUrl, actual?.team.shortName ?? "FA", centro, centroTarjeta, 96);
       lienzo.restore();
     } else {
-      lienzo.fillStyle = "#071a2c";
-      lienzo.font = "900 38px system-ui, sans-serif";
-      lienzo.fillText((actual?.team.shortName ?? "FA").slice(0, 4), centro, 228);
+      dibujarEscudo(lienzo, null, actual?.team.shortName ?? "FA", centro, centroTarjeta, 84);
     }
     lienzo.beginPath();
-    lienzo.arc(centro, 226, 56, 0, Math.PI * 2);
+    lienzo.arc(centro, centroTarjeta, 58, 0, Math.PI * 2);
     lienzo.strokeStyle = "rgba(255,210,74,.8)";
     lienzo.lineWidth = 4;
     lienzo.stroke();
 
     lienzo.fillStyle = "#f6f8fb";
     lienzo.font = "800 31px system-ui, sans-serif";
-    lienzo.fillText((actual?.team.name ?? "Equipo por revelar").slice(0, 26), centro, 320);
+    lienzo.fillText((actual?.team.name ?? "Equipo por revelar").slice(0, 26), centro, 296);
     lienzo.fillStyle = "rgba(226,236,245,.74)";
     lienzo.font = "600 21px system-ui, sans-serif";
-    lienzo.fillText(actual ? actual.destination.slice(0, 34) : "El sorteo arranca en un momento", centro, 358);
+    lienzo.fillText(actual ? actual.destination.slice(0, 34) : "El sorteo arranca en un momento", centro, 334);
     lienzo.textAlign = "left";
+    lienzo.restore();
 
     /* EL TABLERO: los grupos que se van llenando, en el orden en que salen las bolillas. Es lo que se
        pidio: "que en base a los equipos que van saliendo se vayan acomodando en la pantalla". */
     const filas = tableroRef.current.slice(0, 4);
-    const tableroY = alto - 250;
-    const tableroAlto = 226;
+    const tableroY = alto - 322;
+    const tableroAlto = 252;
     lienzo.fillStyle = "rgba(4,10,18,.72)";
     lienzo.beginPath();
     lienzo.roundRect(24, tableroY, ancho - 48, tableroAlto, 20);
     lienzo.fill();
+    /* DONDE QUEDA CADA EQUIPO. Se anota mientras se dibuja el tablero porque despues lo necesita el
+       vuelo: el escudo que sale de la bola termina justo en su lugar, no en un lugar aproximado. */
+    const slots = new Map<string, { x: number; y: number; ancho: number; alto: number }>();
     lienzo.strokeStyle = "rgba(127,227,255,.16)";
     lienzo.lineWidth = 2;
     lienzo.stroke();
@@ -380,6 +422,21 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
       // La pastilla de una fila, con su escudo real adentro.
       const filaDeEquipo = (equipo: TableroEquipo, x: number, y: number) => {
         const acabaDeSalir = Boolean(actual && actual.team.shortName === equipo.shortName);
+        /* Todavia no llego: su escudo esta volando por la pantalla. El lugar se marca en dorado y el
+           equipo APARECE cuando el escudo aterriza. Antes el equipo ya estaba puesto antes de que la
+           bolilla se abriera, y entonces el vuelo llegaba a un lugar que ya estaba lleno. */
+        // El lugar se anota SIEMPRE: el escudo que vuela necesita saber a donde ir.
+        slots.set(equipo.shortName, { ancho: anchoCol, alto: altoFila, x, y });
+        if (acabaDeSalir && enEscena) {
+          lienzo.beginPath();
+          lienzo.roundRect(x, y, anchoCol, altoFila, 9);
+          lienzo.fillStyle = "rgba(255,210,74,.10)";
+          lienzo.fill();
+          lienzo.strokeStyle = "rgba(255,210,74,.85)";
+          lienzo.lineWidth = 3;
+          lienzo.stroke();
+          return;
+        }
         lienzo.beginPath();
         lienzo.roundRect(x, y, anchoCol, altoFila, 9);
         lienzo.fillStyle = "rgba(240,246,252,.95)";
@@ -422,12 +479,34 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
         const medio = y + altoFila / 2;
         const centro = x + anchoCol / 2;
         const conocido = (indice: number) => !SIN_EQUIPO.test(equipos[indice]?.shortName ?? "");
+        // El que acaba de salir no se dibuja todavia: su escudo esta volando hacia aca.
+        const enVuelo = (indice: number) =>
+          Boolean(enEscena && actual && equipos[indice] && actual.team.shortName === equipos[indice].shortName);
+        if (enVuelo(0)) {
+          lienzo.beginPath();
+          lienzo.roundRect(x + 4, y + 3, anchoCol / 2 - 10, altoFila - 6, 7);
+          lienzo.strokeStyle = "rgba(255,210,74,.85)";
+          lienzo.lineWidth = 2;
+          lienzo.stroke();
+        }
+        if (enVuelo(1)) {
+          lienzo.beginPath();
+          lienzo.roundRect(x + anchoCol / 2 + 6, y + 3, anchoCol / 2 - 10, altoFila - 6, 7);
+          lienzo.strokeStyle = "rgba(255,210,74,.85)";
+          lienzo.lineWidth = 2;
+          lienzo.stroke();
+        }
         if (conocido(0)) {
-          dibujarEscudo(lienzo, equipos[0].badgeUrl, equipos[0].shortName, x + 9 + caja / 2, medio, caja);
-          lienzo.textAlign = "left";
-          lienzo.fillStyle = "#071a2c";
-          lienzo.font = "800 19px system-ui, sans-serif";
-          lienzo.fillText(equipos[0].shortName.toUpperCase().slice(0, 10), x + 9 + caja + 7, medio + 1);
+          // El lugar se anota SIEMPRE -el escudo que vuela necesita saber a donde ir-, aunque el
+          // equipo todavia no se dibuje porque viene en camino.
+          slots.set(equipos[0].shortName, { ancho: anchoCol / 2, alto: altoFila, x, y });
+          if (!enVuelo(0)) {
+            dibujarEscudo(lienzo, equipos[0].badgeUrl, equipos[0].shortName, x + 9 + caja / 2, medio, caja);
+            lienzo.textAlign = "left";
+            lienzo.fillStyle = "#071a2c";
+            lienzo.font = "800 19px system-ui, sans-serif";
+            lienzo.fillText(equipos[0].shortName.toUpperCase().slice(0, 10), x + 9 + caja + 7, medio + 1);
+          }
         } else {
           lienzo.textAlign = "left";
           lienzo.fillStyle = "rgba(7,26,44,.42)";
@@ -439,11 +518,14 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
         lienzo.font = "800 15px system-ui, sans-serif";
         lienzo.fillText("VS", centro, medio + 1);
         if (conocido(1)) {
-          lienzo.textAlign = "right";
-          lienzo.fillStyle = "#071a2c";
-          lienzo.font = "800 19px system-ui, sans-serif";
-          lienzo.fillText(equipos[1].shortName.toUpperCase().slice(0, 10), x + anchoCol - 9 - caja - 7, medio + 1);
-          dibujarEscudo(lienzo, equipos[1].badgeUrl, equipos[1].shortName, x + anchoCol - 9 - caja / 2, medio, caja);
+          slots.set(equipos[1].shortName, { ancho: anchoCol / 2, alto: altoFila, x: x + anchoCol / 2, y });
+          if (!enVuelo(1)) {
+            lienzo.textAlign = "right";
+            lienzo.fillStyle = "#071a2c";
+            lienzo.font = "800 19px system-ui, sans-serif";
+            lienzo.fillText(equipos[1].shortName.toUpperCase().slice(0, 10), x + anchoCol - 9 - caja - 7, medio + 1);
+            dibujarEscudo(lienzo, equipos[1].badgeUrl, equipos[1].shortName, x + anchoCol - 9 - caja / 2, medio, caja);
+          }
         } else {
           lienzo.textAlign = "right";
           lienzo.fillStyle = "rgba(7,26,44,.42)";
@@ -476,6 +558,157 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
       lienzo.fillText("COMO VA QUEDANDO EL SORTEO", 48, tableroY + 40);
       lienzo.fillStyle = "rgba(232,242,247,.55)";
       lienzo.fillText("Todavía no hay nada sorteado", 48, tableroY + 76);
+    }
+
+    /* ==========================================================================
+       LA SALIDA AL LENTE. LA PUESTA EN ESCENA DE CADA BOLILLA.
+       ==========================================================================
+       Se pidio asi: "cuando sale una bola, la bola esa pegue en el lente de la pantalla, se abra,
+       aparezca el equipo y se vaya a colocar en el lugar que corresponde en el fixture".
+
+       Son cinco tiempos, todos contados desde que cambio la extraccion:
+         0 - 620 ms    la bolilla sale de la boca y crece hacia la camara, con estela
+         620 - 800     pega: flash blanco, onda dorada y sacudida de la maquina
+         800 - 1250    la bolilla se abre en dos mitades y aparece el escudo del equipo
+         1250 - 2400   el equipo se muestra en pantalla, con su nombre y a donde va
+         2400 - 3150   el escudo vuela en arco hasta su lugar en el tablero, y el lugar late
+       Despues queda en reposo hasta la proxima extraccion. Si la cadencia del show es mas rapida, la
+       proxima extraccion simplemente reinicia la cuenta: nunca se superponen dos escenas. */
+    if (actual && salida >= 0 && salida < 3150) {
+      const destinoEscena = { x: ancho / 2, y: alto * 0.4 };
+      lienzo.textAlign = "left";
+      if (salida < 620) {
+        const avance = salida / 620;
+        const boca = { x: cx + radio - 16 + 70, y: cy + 13 };
+        const x = boca.x + (destinoEscena.x - boca.x) * avance;
+        const y = boca.y + (destinoEscena.y - boca.y) * avance;
+        const escala = 1 + avance * 4.6;
+        for (let estela = 3; estela >= 1; estela -= 1) {
+          const atras = Math.max(0, avance - estela * 0.07);
+          lienzo.beginPath();
+          lienzo.arc(boca.x + (destinoEscena.x - boca.x) * atras, boca.y + (destinoEscena.y - boca.y) * atras, 26 * (1 + atras * 4.6) * (1 - estela * 0.18), 0, Math.PI * 2);
+          lienzo.fillStyle = `rgba(232,242,247,${0.12 - estela * 0.03})`;
+          lienzo.fill();
+        }
+        lienzo.beginPath();
+        lienzo.arc(x, y, 26 * escala, 0, Math.PI * 2);
+        lienzo.fillStyle = colorEquipo(actual.team.shortName);
+        lienzo.fill();
+        lienzo.strokeStyle = "rgba(255,255,255,.55)";
+        lienzo.lineWidth = 3;
+        lienzo.stroke();
+        lienzo.fillStyle = "#fff";
+        lienzo.font = `800 ${Math.round(13 * escala)}px system-ui, sans-serif`;
+        lienzo.textAlign = "center";
+        lienzo.fillText(actual.team.shortName.slice(0, 4), x, y + 1);
+        lienzo.textAlign = "left";
+      } else if (salida < 800) {
+        const avance = (salida - 620) / 180;
+        lienzo.fillStyle = `rgba(255,255,255,${0.88 * (1 - avance)})`;
+        lienzo.fillRect(0, 0, ancho, alto);
+        lienzo.beginPath();
+        lienzo.arc(destinoEscena.x, destinoEscena.y, 60 + avance * 640, 0, Math.PI * 2);
+        lienzo.strokeStyle = `rgba(255,210,74,${0.75 * (1 - avance)})`;
+        lienzo.lineWidth = 10 * (1 - avance) + 2;
+        lienzo.stroke();
+      } else if (salida < 1250) {
+        // La bolilla se abre: dos mitades que salen para arriba y para abajo, y el equipo entre ellas.
+        const avance = (salida - 800) / 450;
+        const separacion = avance * 300;
+        const color = colorEquipo(actual.team.shortName);
+        [1, -1].forEach((signo) => {
+          lienzo.save();
+          lienzo.beginPath();
+          lienzo.rect(0, signo > 0 ? 0 : alto / 2, ancho, alto / 2);
+          lienzo.clip();
+          lienzo.globalAlpha = Math.max(0, 1 - avance * 1.15);
+          lienzo.beginPath();
+          lienzo.arc(destinoEscena.x, destinoEscena.y + signo * separacion, 150, 0, Math.PI * 2);
+          lienzo.fillStyle = color;
+          lienzo.fill();
+          lienzo.strokeStyle = "rgba(255,255,255,.45)";
+          lienzo.lineWidth = 3;
+          lienzo.stroke();
+          lienzo.restore();
+        });
+        const brillo = lienzo.createRadialGradient(destinoEscena.x, destinoEscena.y, 10, destinoEscena.x, destinoEscena.y, 280);
+        brillo.addColorStop(0, `rgba(255,210,74,${0.45 * avance})`);
+        brillo.addColorStop(1, "rgba(0,0,0,0)");
+        lienzo.fillStyle = brillo;
+        lienzo.fillRect(0, 0, ancho, alto);
+        dibujarEscudo(lienzo, actual.team.badgeUrl, actual.team.shortName, destinoEscena.x, destinoEscena.y, 120 + avance * 90);
+      } else if (salida < 2400) {
+        const avance = (salida - 1250) / 1150;
+        dibujarEscudo(lienzo, actual.team.badgeUrl, actual.team.shortName, destinoEscena.x, destinoEscena.y, 210);
+        lienzo.textAlign = "center";
+        lienzo.fillStyle = "#ffffff";
+        lienzo.font = "900 56px system-ui, sans-serif";
+        lienzo.fillText(actual.team.name.slice(0, 26), destinoEscena.x, destinoEscena.y + 168);
+        lienzo.fillStyle = "#ffd24a";
+        lienzo.font = "800 30px system-ui, sans-serif";
+        lienzo.fillText(actual.destination.slice(0, 30), destinoEscena.x, destinoEscena.y + 214);
+        lienzo.textAlign = "left";
+        // Una franja de luz que barre la escena: es lo que hace que se lea como television.
+        lienzo.save();
+        lienzo.globalAlpha = 0.14 * (1 - avance);
+        lienzo.fillStyle = "#ffffff";
+        lienzo.fillRect(-260 + avance * (ancho + 520), 0, 130, alto);
+        lienzo.restore();
+      } else {
+        // El escudo viaja hasta su lugar en el tablero y el lugar late cuando llega.
+        const avance = (salida - 2400) / 750;
+        const slot = slots.get(actual.team.shortName);
+        if (slot) {
+          const fin = { x: slot.x + slot.ancho / 2, y: slot.y + slot.alto / 2 };
+          const curva = { x: (destinoEscena.x + fin.x) / 2, y: Math.min(destinoEscena.y, fin.y) - 190 };
+          const resto = 1 - avance;
+          const x = resto * resto * destinoEscena.x + 2 * resto * avance * curva.x + avance * avance * fin.x;
+          const y = resto * resto * destinoEscena.y + 2 * resto * avance * curva.y + avance * avance * fin.y;
+          dibujarEscudo(lienzo, actual.team.badgeUrl, actual.team.shortName, x, y, 130 - avance * 62);
+          if (avance > 0.82) {
+            const late = (avance - 0.82) / 0.18;
+            lienzo.beginPath();
+            lienzo.roundRect(slot.x - 5 - late * 12, slot.y - 5 - late * 12, slot.ancho + 10 + late * 24, slot.alto + 10 + late * 24, 12);
+            lienzo.strokeStyle = `rgba(255,210,74,${0.9 * (1 - late)})`;
+            lienzo.lineWidth = 4;
+            lienzo.stroke();
+          }
+        }
+      }
+    }
+
+    /* ==========================================================================
+       LA FRANJA DEL CANAL, CADA 20 SEGUNDOS.
+       ==========================================================================
+       Se pidio una senal de television: "que salga el logo... cada 20 segundos, como que aparezca,
+       transparente". Es el "sello" de un canal de aire. Va en el pie, que es el unico lugar donde no
+       tapa ni el tablero ni la tarjeta del equipo, y sale con el logo del canal que se esta usando:
+       si el sorteo sale por Kick, aparece Kick. */
+    const cicloSello = transcurrido % 20;
+    if (cicloSello < 5.4) {
+      const aparece = Math.min(1, cicloSello / 0.5);
+      const seVa = Math.min(1, (5.4 - cicloSello) / 0.5);
+      const visible = Math.max(0, Math.min(aparece, seVa));
+      const ySello = alto - 60;
+      lienzo.save();
+      lienzo.globalAlpha = 0.42 * visible;
+      lienzo.fillStyle = "#04080d";
+      lienzo.beginPath();
+      lienzo.roundRect(24 - (1 - visible) * 40, ySello, 470, 46, 12);
+      lienzo.fill();
+      lienzo.strokeStyle = "rgba(127,227,255,.55)";
+      lienzo.lineWidth = 2;
+      lienzo.stroke();
+      lienzo.globalAlpha = 0.92 * visible;
+      lienzo.fillStyle = "#9ef7ff";
+      lienzo.textAlign = "left";
+      lienzo.font = "800 22px system-ui, sans-serif";
+      lienzo.fillText("FULBITO", 44 - (1 - visible) * 40, ySello + 24);
+      const anchoFulbito = lienzo.measureText("FULBITO").width;
+      lienzo.fillStyle = "#ffffff";
+      lienzo.fillText("ARENA", 44 - (1 - visible) * 40 + anchoFulbito + 8, ySello + 24);
+      dibujarLogoDeCanal(lienzo, canalRef.current, 268 - (1 - visible) * 40, ySello + 9, 28);
+      lienzo.restore();
     }
 
     // Cuenta regresiva antes de salir al aire: los primeros cuadros que llegan al canal ya tienen

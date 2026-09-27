@@ -2,6 +2,8 @@
 
 import { Share2 } from "lucide-react";
 
+import { dibujarLogoDeCanal, type CanalDeFulbito } from "@/lib/canal-logos";
+
 /**
  * AVISAR EL SORTEO ANTES DE QUE PASE, POR EL CANAL QUE SE VA A USAR.
  *
@@ -19,7 +21,7 @@ import { Share2 } from "lucide-react";
  * cae al texto por WhatsApp web, que es por donde se avisa en los torneos de barrio.
  */
 
-export type DrawShareCanal = "kick" | "youtube";
+export type DrawShareCanal = CanalDeFulbito;
 
 /** La placa del aviso: el logo del canal que se va a usar, el torneo y el enlace. */
 export function dibujarPlacaDelSorteo(
@@ -55,33 +57,8 @@ export function dibujarPlacaDelSorteo(
   ctx.font = "800 64px system-ui, sans-serif";
   ctx.fillText(torneo.slice(0, 24), 70, 258);
 
-  /* El logo del canal, dibujado con formas y texto: la placa no depende de bajar ninguna imagen
-     (una imagen de otro dominio marcaria el lienzo y, ademas, podria no llegar nunca). */
-  const verde = "#53fc18";
-  const cajaY = 340;
-  if (canal === "kick") {
-    ctx.fillStyle = verde;
-    ctx.beginPath();
-    ctx.roundRect(70, cajaY, 236, 84, 18);
-    ctx.fill();
-    ctx.fillStyle = "#08130a";
-    ctx.font = "900 46px system-ui, sans-serif";
-    ctx.fillText("KICK", 106, cajaY + 44);
-  } else {
-    ctx.fillStyle = "#ff2d2d";
-    ctx.beginPath();
-    ctx.roundRect(70, cajaY, 320, 84, 20);
-    ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.moveTo(108, cajaY + 20);
-    ctx.lineTo(108, cajaY + 64);
-    ctx.lineTo(146, cajaY + 42);
-    ctx.closePath();
-    ctx.fill();
-    ctx.font = "900 44px system-ui, sans-serif";
-    ctx.fillText("YouTube", 166, cajaY + 44);
-  }
+  // El logo del canal: el mismo que dibuja la transmision, para que no haya dos versiones de la marca.
+  dibujarLogoDeCanal(ctx, canal, 70, 340, 84);
 
   /* El bolillero, para que la placa se lea como SORTEO de un vistazo y no como un aviso cualquiera.
      Son circulos: no depende de ninguna imagen que pueda no llegar. */

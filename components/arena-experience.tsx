@@ -1350,6 +1350,7 @@ function DrawLiveTeaser({
                     <DrawMachineCanvas
                       aireSegundos={aire.segundos}
                       bolillas={broadcastBalls.length ? broadcastBalls : groupLabels.map((group) => ({ id: group, shortName: group }))}
+                      canal={canalAire}
                       cinta={stage}
                       cuenta={aire.cuenta}
                       enVivo={alAire}

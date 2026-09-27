@@ -104,8 +104,10 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     */
     assert.match(maquina, /`\/api\/live\/escudo\?url=\$\{encodeURIComponent\(url\)\}`/);
     assert.doesNotMatch(codigo(maquina), /imagen\.src = url|\.src = url;/);
-    // Si el equipo no tiene escudo, queda el color y las iniciales: el cuadro nunca queda con un hueco.
+    // Si el equipo no tiene escudo subido se dibuja la FORMA de escudo con sus iniciales -no un
+    // circulo pelado-: se vio en la transmision real y el tablero parecia sin terminar.
     assert.match(maquina, /lienzo\.fillStyle = colorEquipo\(nombre\);/);
+    assert.match(maquina, /lienzo\.quadraticCurveTo\(x0, y0 \+ altoEscudo, x0, y0 \+ altoEscudo \* 0\.6\);/);
     // El "casi acierto": la bolilla que pasa por la boca se enciende. Es lo que sostiene la mirada.
     assert.match(maquina, /const cercaDelTubo = Math\.cos\(angulo\) > 0\.86;/);
     // Nada de datos del usuario fuera del sorteo.
@@ -233,6 +235,43 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     assert.match(aviso, /Cancelar NO es un error/);
   });
 
+  it("cada bolilla tiene su puesta en escena: sale, pega en el lente, se abre, se muestra y vuela", () => {
+    /*
+      Se pidio: "cuando sale una bola, la bola esa pegue en el lente de la pantalla, se abra, aparezca
+      el equipo y se vaya a colocar en el lugar que corresponde en el fixture".
+
+      Los tiempos se cuentan desde que cambia la extraccion y no se superponen: si el show va mas
+      rapido, la proxima bolilla reinicia la escena.
+    */
+    assert.match(maquina, /revelacionInicioRef\.current = performance\.now\(\);/);
+    assert.match(maquina, /const salida = actual \? performance\.now\(\) - revelacionInicioRef\.current : -1;/);
+    assert.match(maquina, /if \(actual && salida >= 0 && salida < 3150\) \{/);
+    // 1) sale de la boca y crece hacia la camara
+    assert.match(maquina, /const escala = 1 \+ avance \* 4\.6;/);
+    // 2) pega: flash + onda + sacudida
+    assert.match(maquina, /lienzo\.fillStyle = `rgba\(255,255,255,\$\{0\.88 \* \(1 - avance\)\}\)`;/);
+    // 3) se abre en dos mitades y aparece el escudo
+    assert.match(maquina, /const separacion = avance \* 300;/);
+    // 4) se muestra el equipo
+    assert.match(maquina, /lienzo\.font = "900 56px system-ui, sans-serif";/);
+    // 5) vuela hasta SU lugar: el destino sale de los lugares anotados al dibujar el tablero
+    assert.match(maquina, /const slots = new Map<string, \{ x: number; y: number; ancho: number; alto: number \}>\(\);/);
+    assert.match(maquina, /const slot = slots\.get\(actual\.team\.shortName\);/);
+    // El lugar espera VACIO y marcado en dorado hasta que el escudo aterriza: si el equipo ya estuviera
+    // puesto, el vuelo llegaria a un lugar lleno y no se entenderia que paso.
+    assert.match(maquina, /if \(acabaDeSalir && enEscena\) \{/);
+    // Y mientras tanto la tarjeta de la derecha se corre a un costado, para que el mismo equipo no
+    // aparezca tres veces a la vez.
+    assert.match(maquina, /lienzo\.globalAlpha = enEscena \? 0\.26 : 1;/);
+  });
+
+  it("la marca del canal aparece cada 20 segundos, como el sello de un canal de aire", () => {
+    assert.match(maquina, /const cicloSello = transcurrido % 20;/);
+    assert.match(maquina, /if \(cicloSello < 5\.4\) \{/);
+    assert.match(maquina, /lienzo\.globalAlpha = 0\.42 \* visible;/);
+    assert.match(maquina, /lienzo\.fillText\("FULBITO", 44 - \(1 - visible\) \* 40, ySello \+ 24\);/);
+  });
+
   it("el aviso va al canal por el que sale el sorteo, con su enlace y su logo", () => {
     /*
       Se pidio: "el enlace de invitar a la transmision tiene que salir tambien el enlace del canal...
@@ -251,12 +290,16 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     assert.match(arena, /canal=\{canalAire\}/);
     assert.match(arena, /onCanal=\{setCanalAire\}/);
     assert.doesNotMatch(panel, /useState<"kick" \| "youtube">/);
-    // Y la placa lleva el logo del canal que corresponde.
+    // Y la placa lleva el logo del canal que corresponde, del mismo dibujo que usa la transmision.
     assert.match(aviso, /export function dibujarPlacaDelSorteo/);
-    assert.match(aviso, /const verde = "#53fc18";/);
-    assert.match(aviso, /ctx\.fillText\("KICK", 106, cajaY \+ 44\);/);
-    assert.match(aviso, /ctx\.fillStyle = "#ff2d2d";/);
-    assert.match(aviso, /ctx\.fillText\("YouTube", 166, cajaY \+ 44\);/);
+    assert.match(aviso, /dibujarLogoDeCanal\(ctx, canal, 70, 340, 84\)/);
+    const logos = read("lib/canal-logos.ts");
+    assert.match(logos, /ctx\.fillStyle = "#53fc18";/);
+    assert.match(logos, /ctx\.fillText\("KICK", x \+ Math\.round\(alto \* 0\.42\), y \+ Math\.round\(alto \/ 2\) \+ 1\);/);
+    assert.match(logos, /ctx\.fillStyle = "#ff2d2d";/);
+    assert.match(logos, /ctx\.fillText\("YouTube", x \+ Math\.round\(alto \* 1\.12\), y \+ Math\.round\(alto \/ 2\) \+ 1\);/);
+    // Y el sello que aparece cada tanto en el vivo usa ESE mismo logo.
+    assert.match(maquina, /dibujarLogoDeCanal\(lienzo, canalRef\.current, 268 - \(1 - visible\) \* 40, ySello \+ 9, 28\)/);
     // La placa viaja adjunta cuando el telefono acepta imagenes.
     assert.match(aviso, /navigator\.canShare\?\.\(\{ files: \[archivo as File\] \}\)/);
     assert.match(aviso, /new File\(\[bytes\], `sorteo-\$\{canal\}\.png`, \{ type: "image\/png" \}\)/);
