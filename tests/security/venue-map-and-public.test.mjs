@@ -314,3 +314,65 @@ describe("El mapa de canchas carga sus capas cuando corresponde", () => {
     );
   });
 });
+
+/**
+ * ============================================================================
+ * "SE VE VACIA": EL ERROR QUE YA HABIA PASADO Y VOLVIO A PASAR
+ * ============================================================================
+ *
+ * El proyecto usa DOS hojas de estilo a proposito: el layout raiz carga solo `critical.css` —lo minimo
+ * para que la portada no parpadee— y el diseño completo vive en `globals.css`, que cada rama importa en
+ * su PROPIO `layout.tsx`. Asi lo hacen `/app`, `/p/[slug]`, `/t/[slug]`, `/f/[code]` y `/i/[code]`.
+ *
+ * La ficha del profe nacio sin ese archivo y quedo rota: su propio comentario lo cuenta con estas
+ * palabras — *"se veia rota, en el preview y en el telefono. Costo verlo porque el HTML traia todo el
+ * contenido correcto: faltaba el estilo, no los datos"*.
+ *
+ * La ficha de cancha nacio sin ese archivo TAMBIEN, y el sintoma fue el mismo en el telefono: la barra
+ * de arriba y el boton de compartir salian bien —son elementos simples— y todo lo demas quedaba en
+ * blanco. Una pantalla vacia con un encabezado.
+ *
+ * Por eso esta prueba no mira la ficha: mira TODAS las ramas publicas. Es la clase de error que no se
+ * arregla arreglando una pantalla, porque la proxima rama que se agregue va a repetirlo.
+ */
+describe("Cada rama publica carga la hoja de estilos completa", () => {
+  /**
+   * Las rutas van EXPLICITAS y no con un patron generico, a proposito.
+   *
+   * La convencion del proyecto no es pareja: `/p` y `/v` ponen el layout en la raiz de la rama, y
+   * `/t`, `/f` e `/i` lo ponen un nivel mas adentro, junto a la pagina. Un patron que acepte las dos
+   * formas pasaria tambien cuando NO hay ningun layout, que es justo lo que hay que detectar: una
+   * prueba que no puede fallar no sirve. Si se agrega una rama publica nueva, se suma aca.
+   */
+  const RAMAS_PUBLICAS = [
+    { nombre: "/p (ficha de profesor, club, escuela, federacion)", layout: join("app", "p", "layout.tsx") },
+    { nombre: "/v (ficha de cancha)", layout: join("app", "v", "layout.tsx") },
+    { nombre: "/t (ficha de torneo)", layout: join("app", "t", "[slug]", "layout.tsx") },
+    { nombre: "/f (amistoso)", layout: join("app", "f", "[code]", "layout.tsx") },
+    { nombre: "/i (invitacion)", layout: join("app", "i", "[code]", "layout.tsx") }
+  ];
+
+  it("todas las ramas publicas tienen su layout.tsx con globals.css", () => {
+    for (const { nombre, layout } of RAMAS_PUBLICAS) {
+      assert.ok(
+        existsSync(join(root, layout)),
+        `${nombre} no tiene ${layout}: sin el, la rama solo carga critical.css y se ve vacia en el telefono aunque el HTML traiga todo el contenido correcto`
+      );
+      assert.match(
+        readFileSync(join(root, layout), "utf8"),
+        /import "\.\.(\/\.\.)?\/globals\.css";/,
+        `${layout} no importa globals.css: es exactamente el defecto que dejo la ficha en blanco`
+      );
+    }
+  });
+
+  it("la hoja completa NO se importa desde el layout raiz", () => {
+    /* Si se metiera en el layout raiz, la cargaria TODA la app: se arreglaria una pantalla tocando
+       todas. Es la razon por la que este proyecto tiene dos hojas, y conviene no revertirla sin querer. */
+    assert.doesNotMatch(
+      readFileSync(join(root, "app", "layout.tsx"), "utf8"),
+      /import "\.\/globals\.css";/,
+      "el layout raiz empezo a cargar globals.css: ahora la carga toda la app, incluida la portada"
+    );
+  });
+});
