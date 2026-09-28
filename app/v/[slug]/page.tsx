@@ -226,16 +226,20 @@ export default async function CanchaPublicaPage({ params }: { params: Promise<{ 
             <span>Horarios</span>
           </li>
         ) : null}
-        {/* Solo si HAY superficie cargada. `venueSurfaceSummary` cae al formato cuando no la hay, y
-            mostrar "5 vs 5" debajo del rotulo SUPERFICIE es afirmar algo que la cancha nunca dijo. Un
-            dato de menos se nota menos que un dato equivocado. */}
-        {cancha.surface ? (
-          <li>
-            <Ruler size={15} />
-            <strong>{cancha.surface}</strong>
-            <span>Superficie</span>
-          </li>
-        ) : null}
+        {/*
+          LA TARJETA DE "SUPERFICIE" SE QUITO, Y NO POR UN CAPRICHO ESTETICO.
+
+          En `lib/venue-options.ts`, `venueSurfaceOptions` tiene valores `"5v5" | "7v7" | "11v11"`, y
+          `VenueSurfaceValue` ES `FieldMode`. O sea: la app llama "superficie" a lo que en realidad es el
+          FORMATO DE JUEGO, y el alta guarda los formatos en la columna `surface`.
+
+          Por eso esta ficha mostraba "SUPERFICIE: 5v5" — que no dice nada: "5v5" no es una superficie
+          (una superficie es cesped o sintetico), y ademas el formato ya esta dicho arriba, en los chips.
+
+          Aca se quita la tarjeta: repetir el formato bajo un rotulo equivocado es peor que no mostrarlo.
+          La confusion de fondo (el modelo llama superficie al formato) queda anotada para corregirla en
+          el alta y en los rotulos, que es donde se origina.
+        */}
       </ul>
 
       <div className="professor-public__acciones">
