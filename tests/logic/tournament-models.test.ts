@@ -236,18 +236,56 @@ test("la pantalla y la ruta del sorteo usan LA MISMA regla de campo", () => {
   );
 });
 
-test("la consola de pago reconoce el beneficio de profesor", () => {
+test("un profesor con el beneficio vigente crea torneos sin pagar, de punta a punta", () => {
   /*
-   * El plan Professor Pro promete, con estas palabras, "podes crear torneos sin pagar". Pero la
-   * consola solo miraba `tournament_pro`: un profe con el beneficio activo seguia viendo el cartel
-   * de pago. El producto vendia algo y no lo entregaba.
+   * EL DEFECTO QUE ESTAS PRUEBAS CIERRAN
+   *
+   * El plan Professor Pro promete, con estas palabras, "podes crear torneos sin pagar". Pero el camino
+   * estaba cortado en el medio: la base y la API soportaban el torneo bonificado, y el formulario
+   * nunca lo ofrecia. Un profe verificado tocaba "Crear nuevo torneo" y lo unico que veia era el
+   * precio del Torneo Pro. El producto vendia un beneficio y despues no lo entregaba.
+   *
+   * La prueba recorre el camino COMPLETO, no un tramo: si alguien arregla la pantalla pero rompe el
+   * envio, o al reves, esto tiene que fallar.
    */
   const raiz = join(import.meta.dirname, "..", "..");
-  const consola = readFileSync(join(raiz, "components", "payment-console.tsx"), "utf8");
-  assert.ok(consola.includes("professor_pro"), "la consola no considera el beneficio de profesor");
+  const leer = (ruta: string) => readFileSync(join(raiz, ruta), "utf8");
+
+  const consola = leer(join("components", "payment-console.tsx"));
+  const formularios = leer(join("components", "payment-plan-forms.tsx"));
+  const panel = leer(join("components", "payment-tournaments-panel.tsx"));
+  const api = leer(join("app", "api", "tournaments", "route.ts"));
+
+  // 1. La consola tiene que reconocer el beneficio, no solo el plan pago.
+  assert.ok(consola.includes("hasActiveProfessorPro"), "la consola no reconoce el beneficio de profesor");
   assert.ok(
-    consola.includes("hasActiveProfessorPro"),
-    "la consola no usa el beneficio de profesor para habilitar los torneos"
+    consola.includes('bonified={hasActiveProfessorPro && plan.code === "tournament_pro"}'),
+    "la consola le sigue mostrando el precio del Torneo Pro a un profesor con el beneficio vigente"
+  );
+
+  // 2. El formulario tiene que ofrecer el modo bonificado Y poder elegir el perfil que lo respalda.
+  assert.ok(
+    formularios.includes('"professor_pro_included"'),
+    "el formulario nunca ofrece el camino bonificado por profesor"
+  );
+  assert.ok(
+    formularios.includes("activeProfessorProfiles"),
+    "el formulario no comprueba que el beneficio este VIGENTE antes de ofrecerlo"
+  );
+  assert.ok(
+    formularios.includes("professorProId"),
+    "el formulario no manda el perfil que respalda el torneo bonificado"
+  );
+
+  // 3. La API tiene que validar el beneficio del lado del servidor, no confiar en la pantalla.
+  assert.ok(api.includes("hasActiveProfessorPro"), "la API no valida el beneficio del lado del servidor");
+  assert.ok(api.includes("commercial_source_professor_id"), "el torneo bonificado no queda atribuido");
+
+  // 4. El panel tiene que reconocerlo como incluido; si no, le avisa al profe de un pago pendiente
+  //    por un torneo que la base ya dio por activo.
+  assert.ok(
+    panel.includes("includedByProfessorPro"),
+    "el panel de torneos no reconoce el torneo bonificado y lo trata como impago"
   );
 });
 

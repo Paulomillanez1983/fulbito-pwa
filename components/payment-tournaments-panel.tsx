@@ -136,10 +136,14 @@ export function MyTournamentsPanel({
       const userTournamentTeamRows = tournamentTeamRows.filter((row) => managedTeamIds.has(row.team_id));
       const entitlement = tournamentEntitlements.find((item) => item.target_id === tournament.id);
       const includedByVenuePro = tournament.commercial_origin === "venue_pro_included" && tournament.commercial_status === "active";
+      // El torneo bonificado por un profesor tambien cuenta como incluido. Si no se reconoce aca, el
+      // panel lo trata como torneo sin pagar y le muestra al profe un aviso de pago pendiente por un
+      // torneo que la base ya dio por activo.
+      const includedByProfessorPro = tournament.commercial_origin === "professor_pro_included" && tournament.commercial_status === "active";
       const adminGranted = tournament.commercial_origin === "admin_grant" && tournament.commercial_status === "active";
       const isOrganizer = tournament.organizer_id === userId;
       const isParticipant = userTournamentTeamRows.length > 0;
-      const hasCommercialAccess = Boolean(entitlement) || includedByVenuePro || adminGranted;
+      const hasCommercialAccess = Boolean(entitlement) || includedByVenuePro || includedByProfessorPro || adminGranted;
       const pendingRequest = data.paymentRequests.find((request) =>
         request.target_type === "tournament" &&
         request.target_id === tournament.id &&
@@ -159,7 +163,7 @@ export function MyTournamentsPanel({
       const playerCount = enrolledTeams.reduce((total, row) => total + row.playerCount, 0);
       const matchCount = data.matches.filter((match) => match.tournament_id === tournament.id).length;
       const relation: "organizer" | "participant" | "related" = isOrganizer ? "organizer" : isParticipant ? "participant" : "related";
-      return { tournament, entitlement, includedByVenuePro, adminGranted, hasCommercialAccess, pendingRequest, teamCount, playerCount, enrolledTeams, userTeams, rosterRule, matchCount, relation, isOrganizer, isParticipant };
+      return { tournament, entitlement, includedByVenuePro, includedByProfessorPro, adminGranted, hasCommercialAccess, pendingRequest, teamCount, playerCount, enrolledTeams, userTeams, rosterRule, matchCount, relation, isOrganizer, isParticipant };
     })
     .filter((row) => row.isOrganizer || row.isParticipant || !hubMode)
     .sort((left, right) => {
@@ -242,7 +246,7 @@ export function MyTournamentsPanel({
               ))}
             </div>
           ) : null}
-          {visibleRows.length ? visibleRows.map(({ tournament, entitlement, includedByVenuePro, adminGranted, hasCommercialAccess, pendingRequest, teamCount, playerCount, enrolledTeams, userTeams, rosterRule, matchCount, relation, isOrganizer }) => (
+          {visibleRows.length ? visibleRows.map(({ tournament, entitlement, includedByVenuePro, includedByProfessorPro, adminGranted, hasCommercialAccess, pendingRequest, teamCount, playerCount, enrolledTeams, userTeams, rosterRule, matchCount, relation, isOrganizer }) => (
             <article className={`my-tournament-card my-tournament-card--${relation}`} key={tournament.id}>
               <div className="my-tournament-card__main">
                 <span className={`my-tournament-relation my-tournament-relation--${relation}`}>{relation === "organizer" ? "Organizo" : relation === "participant" ? "Participo" : "Relacionado"}</span>
@@ -258,8 +262,10 @@ export function MyTournamentsPanel({
                     ? `Pro ${daysLeft(entitlement.expires_at)}`
                     : includedByVenuePro
                       ? "Incluido Cancha PRO"
-                      : adminGranted
-                        ? "Activado por admin"
+                      : includedByProfessorPro
+                        ? "Bonificado Profesor"
+                        : adminGranted
+                          ? "Activado por admin"
                         : pendingRequest
                           ? "Pago en revision"
                           : isOrganizer

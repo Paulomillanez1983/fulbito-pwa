@@ -9,6 +9,15 @@ import type { PaymentRequest } from "@/lib/types";
 type PlanStatusTone = "idle" | "pending" | "active";
 
 type PaymentPlanCardShellProps = {
+  /**
+   * La tarjeta representa un beneficio que el usuario YA tiene, no una compra.
+   *
+   * Un profesor con Professor Pro vigente entra a crear un torneo y veia el precio del Torneo Pro
+   * ($29.999/mes) en el encabezado, mientras el texto del propio plan le promete "podes crear torneos
+   * sin pagar". Mostrarle el precio contradice la promesa del beneficio que ya tiene: aca se cambia el
+   * precio por el estado de bonificado, sin sacarle el formulario de creacion que vive en la tarjeta.
+   */
+  bonified?: boolean;
   children: ReactNode;
   embeddedVenueRegistration?: boolean;
   existingRequest?: PaymentRequest;
@@ -65,7 +74,7 @@ function paymentPlanStatus(request?: PaymentRequest): { label: string; tone: Pla
 }
 
 export const PaymentPlanCardShell = forwardRef<HTMLElement, PaymentPlanCardShellProps>(function PaymentPlanCardShell(
-  { children, embeddedVenueRegistration = false, existingRequest, open, onToggle, plan },
+  { bonified = false, children, embeddedVenueRegistration = false, existingRequest, open, onToggle, plan },
   ref
 ) {
   const status = paymentPlanStatus(existingRequest);
@@ -91,10 +100,19 @@ export const PaymentPlanCardShell = forwardRef<HTMLElement, PaymentPlanCardShell
           <span><CheckCircle2 size={14} />{paymentPlanOutcomeLabel(plan.code)}</span>
         </span>
         <span className="payment-plan-card__price">
-          {plan.regularAmount ? <del>{formatPaymentMoney(plan.regularAmount)}</del> : null}
-          {formatPaymentMoney(plan.amount)}
-          <small>/ mes</small>
-          {plan.amount > 0 ? <small className="payment-plan-card__annual">Anual: 12 meses pagando 11</small> : null}
+          {bonified ? (
+            <>
+              Bonificado
+              <small>incluido en tu beneficio</small>
+            </>
+          ) : (
+            <>
+              {plan.regularAmount ? <del>{formatPaymentMoney(plan.regularAmount)}</del> : null}
+              {formatPaymentMoney(plan.amount)}
+              <small>/ mes</small>
+              {plan.amount > 0 ? <small className="payment-plan-card__annual">Anual: 12 meses pagando 11</small> : null}
+            </>
+          )}
         </span>
         <span className={`payment-plan-card__status is-${status.tone}`}>
           {status.tone === "pending" ? <Clock3 size={13} /> : <CheckCircle2 size={13} />}
@@ -104,7 +122,9 @@ export const PaymentPlanCardShell = forwardRef<HTMLElement, PaymentPlanCardShell
       </button>
       <div className="payment-plan-card__trust">
         <span><ShieldCheck size={14} />{status.helper}</span>
-        {plan.amount > 0 ? <span><MercadoPagoBrandMark /> disponible al pagar online</span> : <span>Beneficio bonificado con validacion de Fulbito</span>}
+        {bonified
+          ? <span><ShieldCheck size={14} />Bonificado: no se cobra ni se pide comprobante</span>
+          : plan.amount > 0 ? <span><MercadoPagoBrandMark /> disponible al pagar online</span> : <span>Beneficio bonificado con validacion de Fulbito</span>}
         {embeddedVenueRegistration && plan.code === "featured_venue" ? <span>Alta de cancha guiada</span> : null}
       </div>
       {open ? (

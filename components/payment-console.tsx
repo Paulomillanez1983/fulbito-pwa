@@ -181,6 +181,15 @@ export function PaymentConsole({
   }, [requests]);
   const visiblePlans = useMemo(() => {
     return plans.filter((plan) => {
+      /*
+       * OJO CON ESTA CONDICION: la tarjeta del plan NO es solo un cartel de pago, ES el formulario de
+       * creacion. Ocultarla dejaria al organizador sin forma de crear el torneo.
+       *
+       * Por eso a un profesor con el beneficio vigente NO se le esconde la tarjeta: se le muestra como
+       * BONIFICADA (ver `bonified` mas abajo), sin precio y sin comprobante. Y `showNewTournament` --que
+       * es lo que se prende al tocar "Crear nuevo torneo"-- tiene que dejarla pasar, porque es el unico
+       * boton que existe para llegar al formulario.
+       */
       if (plan.code === "tournament_pro") return !hasActiveTournamentPro || showNewTournament;
       if (plan.code === "team_pro") return hasTeamNeedingPro || Boolean(pendingRequestByPlan.team_pro);
       if (plan.code === "featured_venue") return hasVenueNeedingPro || Boolean(pendingRequestByPlan.featured_venue);
@@ -195,11 +204,13 @@ export function PaymentConsole({
     ? showNewTournament ? "Crear torneo" : "Panel de torneos"
     : teamOnly ? "Equipo Pro" : venueOnly ? "Cancha Pro" : tournamentOnly ? "Crear torneo Pro" : planCodes?.length ? "Beneficios disponibles" : "Crear torneo Pro";
   const paymentHeadTitle = tournamentHubMode
-    ? showNewTournament ? "Nuevo torneo Pro" : "Torneos"
+    ? showNewTournament ? hasActiveProfessorPro ? "Nuevo torneo bonificado" : "Nuevo torneo Pro" : "Torneos"
     : teamOnly ? "Activa identidad premium" : venueOnly ? embeddedVenueRegistration ? "Activa la sede Pro" : "Destaca tu cancha" : tournamentOnly ? "Crea tu torneo barrial" : planCodes?.length ? "Activa lo que todavia no tenes" : "Crea tu torneo barrial";
   const paymentHeadCopy = tournamentHubMode
     ? showNewTournament
-      ? "Completa los datos de la copa y adjunta el comprobante. Si sos Cancha PRO, podes usar el beneficio incluido sin transferir por el torneo."
+      ? hasActiveProfessorPro
+        ? "Completa los datos de la copa. Tu beneficio de profesor esta vigente, asi que este torneo queda bonificado: no se cobra ni se pide comprobante."
+        : "Completa los datos de la copa y adjunta el comprobante. Si sos Cancha PRO, podes usar el beneficio incluido sin transferir por el torneo."
       : "Primero ves los torneos donde participa tu equipo y los que organizas. El pago aparece solo si elegis crear un torneo nuevo."
     : teamOnly
       ? "El equipo gratis puede inscribirse con nombre, sigla y plantel. Equipo Pro habilita escudo, fotos de jugadores, cartas estilo juego y estadisticas premium."
@@ -272,6 +283,7 @@ export function PaymentConsole({
         <div className="payment-plan-grid creator-grid">
           {visiblePlansForRender.map((plan) => (
             <CreatorPaymentCard
+              bonified={hasActiveProfessorPro && plan.code === "tournament_pro"}
               data={paymentData}
               embeddedVenueRegistration={embeddedVenueRegistration}
               existingRequest={pendingRequestByPlan[plan.code]}
