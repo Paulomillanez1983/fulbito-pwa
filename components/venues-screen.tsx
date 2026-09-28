@@ -10,6 +10,7 @@ import { VenuesEmptyMapPrompt } from "@/components/venues-empty-map-prompt";
 import { VenuesMenuHub } from "@/components/venues-menu-hub";
 import { VenuesPitchHero } from "@/components/venues-pitch-hero";
 import { VenuesRegisterPanel } from "@/components/venues-register-panel";
+import { venueSurfacesFromStored } from "@/lib/venue-options";
 import type { ArenaVenue, FieldMode } from "@/lib/types";
 import {
   distanceKm,
@@ -138,7 +139,12 @@ export function VenuesScreen({
   const canchasPorFormato = useMemo(() => {
     const cuenta = new Map<string, number>();
     for (const venue of nearbyVenues) {
-      for (const modo of venue.field_modes ?? []) cuenta.set(modo, (cuenta.get(modo) ?? 0) + 1);
+      /* El mismo ayudante que usa la tarjeta para dibujar sus chips, y no `venue.field_modes` pelado:
+         las sedes cargadas antes de que existiera esa columna guardan el formato en `surface`, y contar
+         solo `field_modes` daria "0 vs 0" al lado de una tarjeta que dice "5 vs 5". */
+      for (const modo of venueSurfacesFromStored(venue.field_modes, venue.surface)) {
+        cuenta.set(modo, (cuenta.get(modo) ?? 0) + 1);
+      }
     }
     return cuenta;
   }, [nearbyVenues]);
@@ -177,7 +183,14 @@ export function VenuesScreen({
         const texto = `${venue.name} ${venue.neighborhood} ${venue.address ?? ""}`.toLowerCase();
         if (!texto.includes(termino)) return false;
       }
-      if (formato !== "todos" && !(venue.field_modes ?? []).includes(formato)) return false;
+      /* POR `venueSurfacesFromStored`, QUE ES LO QUE DIBUJA LA TARJETA.
+         Leer `field_modes` pelado era un defecto real: las sedes guardadas antes de que existiera esa
+         columna tienen solo `surface`, asi que la tarjeta decia "5 vs 5" —la funcion cae a la columna
+         vieja— y el filtro de "5 vs 5" devolvia cero. Una pantalla que ofrece filtrar por algo que
+         ella misma muestra es una pantalla que se contradice. */
+      if (formato !== "todos" && !venueSurfacesFromStored(venue.field_modes, venue.surface).includes(formato)) {
+        return false;
+      }
       if (soloConFoto && !venueHeroImage(venue)) return false;
       return true;
     });

@@ -591,8 +591,27 @@ describe("component maintainability boundaries", () => {
     );
     /* El conteo se hace sobre las sedes de la zona SIN filtrar: un filtro que se cuenta a si mismo
        siempre da el numero que uno quiere ver. */
-    assert.match(venues, /const canchasPorFormato = useMemo\(\(\) => \{[\s\S]{0,220}nearbyVenues/);
+    assert.match(venues, /const canchasPorFormato = useMemo\(\(\) => \{[\s\S]{0,420}nearbyVenues/);
     assert.match(venues, /const canchasConFoto = useMemo\([\s\S]{0,120}nearbyVenues/);
+
+    /*
+     * Y EL FORMATO SE LEE SIEMPRE POR EL MISMO AYUDANTE QUE DIBUJA LA TARJETA.
+     *
+     * `venueSurfacesFromStored` es lo que usa la tarjeta para armar sus chips: si `field_modes` esta
+     * vacio cae a la columna vieja `surface`, que es donde guardan el formato las sedes cargadas antes
+     * de que esa columna existiera. Leer `field_modes` pelado —como hacian el filtro y el conteo—
+     * producia lo peor que puede hacer una pantalla: la tarjeta decia "5 vs 5" y el filtro de "5 vs 5"
+     * devolvia cero. Es el mismo dato leido de dos maneras distintas.
+     */
+    const lecturasDelFormato = venues.match(/venueSurfacesFromStored\(venue\.field_modes, venue\.surface\)/g) ?? [];
+    assert.ok(
+      lecturasDelFormato.length >= 2,
+      `el filtro y el conteo tienen que leer el formato como lo lee la tarjeta (encontradas ${lecturasDelFormato.length})`
+    );
+    assert.ok(
+      !/\(venue\.field_modes \?\? \[\]\)\.includes\(formato\)/.test(venues),
+      "el filtro volvio a leer field_modes pelado"
+    );
     /* El numero se muestra solo donde hay algo. */
     assert.ok(
       venues.includes("{cuantas ? <span className=\"venue-filters__chip-n\">{cuantas}</span> : null}"),

@@ -1,5 +1,21 @@
 import type { FieldMode } from "@/lib/types";
 
+/*
+ * "SURFACE" QUIERE DECIR "FORMATO DE JUEGO", Y ESO QUEDA DICHO ACA Y EN UN SOLO LUGAR.
+ *
+ * `venueSurfaceOptions`, `VenueSurfaceValue` y la columna `venues.surface` se llaman "superficie" pero
+ * guardan el FORMATO: 5 vs 5, 7 vs 7, 11 vs 11. La superficie de una cancha es otra cosa —cesped
+ * sintetico, cemento, parquet—, y ese dato no existe en el modelo.
+ *
+ * El nombre viene de la primera version del esquema y se quedo. Lo que importa es que la INTERFAZ no
+ * repite el error: el alta dice "Formato de cancha" y los chips dicen "7 vs 7". O sea que el usuario
+ * nunca ve la palabra equivocada; el desfasaje vive adentro del codigo.
+ *
+ * Se deja asi y no se renombra porque renombrar la columna es una migracion sobre datos en produccion a
+ * cambio de cero cambio visible —y una migracion tiene su propio riesgo—. Lo que hace falta es que nadie
+ * lo lea al reves: quien agregue "superficie" (el material) tiene que crear un campo NUEVO, no meterlo
+ * en este. Si algun dia se renombra, este comentario es el que dice que el valor guardado no cambia.
+ */
 export const venueSurfaceOptions = [
   { value: "5v5", label: "5 vs 5", detail: "Futbol 5" },
   { value: "7v7", label: "7 vs 7", detail: "Futbol 7" },
