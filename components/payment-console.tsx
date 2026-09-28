@@ -136,7 +136,23 @@ export function PaymentConsole({
     });
   }, [activeEntitlements, data.user, ownedTeamIds]);
   const activePlanCodes = useMemo(() => new Set(userActiveEntitlements.map((entitlement) => entitlement.plan_code)), [userActiveEntitlements]);
-  const hasActiveTournamentPro = userActiveEntitlements.some((entitlement) => entitlement.plan_code === "tournament_pro");
+  /*
+   * EL BENEFICIO DE TORNEO TAMBIEN VIENE CON "PROFESSOR PRO".
+   *
+   * El plan Professor Pro promete, con estas palabras, "podes crear torneos sin pagar". Y la base ya
+   * tiene hasta el origen comercial `professor_pro_included` para marcarlo. Pero aca solo se miraba
+   * `tournament_pro`, asi que un profe con el beneficio activo seguia viendo el cartel de pago: el
+   * producto vendia algo y despues no lo entregaba.
+   *
+   * El beneficio es BONIFICADO, no un derecho adquirido: queda registrado como entitlement con
+   * vencimiento. El dia que se quiera cobrar, se deja de bonificar y no hay que rehacer nada.
+   */
+  const hasActiveProfessorPro = userActiveEntitlements.some(
+    (entitlement) => entitlement.plan_code === "professor_pro"
+  );
+  const hasActiveTournamentPro =
+    userActiveEntitlements.some((entitlement) => entitlement.plan_code === "tournament_pro") ||
+    hasActiveProfessorPro;
   const ownedTeams = useMemo(() => data.teams.filter((team) => ownedTeamIds.has(team.id)), [data.teams, ownedTeamIds]);
   const ownedVenueIds = useMemo(() => {
     if (!data.user) return new Set<string>();

@@ -236,6 +236,21 @@ test("la pantalla y la ruta del sorteo usan LA MISMA regla de campo", () => {
   );
 });
 
+test("la consola de pago reconoce el beneficio de profesor", () => {
+  /*
+   * El plan Professor Pro promete, con estas palabras, "podes crear torneos sin pagar". Pero la
+   * consola solo miraba `tournament_pro`: un profe con el beneficio activo seguia viendo el cartel
+   * de pago. El producto vendia algo y no lo entregaba.
+   */
+  const raiz = join(import.meta.dirname, "..", "..");
+  const consola = readFileSync(join(raiz, "components", "payment-console.tsx"), "utf8");
+  assert.ok(consola.includes("professor_pro"), "la consola no considera el beneficio de profesor");
+  assert.ok(
+    consola.includes("hasActiveProfessorPro"),
+    "la consola no usa el beneficio de profesor para habilitar los torneos"
+  );
+});
+
 test("los formatos que faltan estan escritos, no olvidados", () => {
   assert.ok(MODELOS_EN_CAMINO.length > 0, "la deuda tiene que estar escrita");
   for (const pendiente of MODELOS_EN_CAMINO) {
