@@ -1,15 +1,16 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { LocateFixed, MapPinned, Share2 } from "lucide-react";
+import { LocateFixed, MapPinned, Search, Share2, X } from "lucide-react";
 import { VenueMapPreview, VenueRow, VenueSpotlight } from "@/components/venues-marketplace";
 import { VenuesEmptyMapPrompt } from "@/components/venues-empty-map-prompt";
 import { VenuesMenuHub } from "@/components/venues-menu-hub";
 import { VenuesPitchHero } from "@/components/venues-pitch-hero";
 import { VenuesRegisterPanel } from "@/components/venues-register-panel";
-import type { ArenaVenue } from "@/lib/types";
-import { venueIsPro, type VenueGeoPoint } from "@/lib/venues/public-venue";
+import type { ArenaVenue, FieldMode } from "@/lib/types";
+import { venueHeroImage, venueIsPro, type VenueGeoPoint } from "@/lib/venues/public-venue";
 
 const VenueMap = dynamic(() => import("@/components/venue-map").then((mod) => mod.VenueMap), {
   ssr: false,
@@ -91,6 +92,48 @@ export function VenuesScreen({
   const marketplaceState = venueLocation ? `${nearbyVenues.length} a 50 km` : "Activa ubicacion";
   const activeVenueId = previewVenue?.id ?? selectedVenue?.id;
 
+  /*
+   * BUSCADOR Y FILTROS.
+   *
+   * Con dos o tres canchas no hacen falta; con las que va a haber, la lista sola no alcanza: el que
+   * busca "una de futbol 5 en su barrio" no puede leer cien fichas una por una.
+   *
+   * Y por la misma razon que en el mapa, el filtro se aplica TAMBIEN al mapa y no solo a la lista. Si
+   * la lista se filtra y el mapa no, la misma pantalla dice dos cosas distintas al mismo tiempo, y el
+   * que mira no sabe cual de las dos creer.
+   */
+  const [busqueda, setBusqueda] = useState("");
+  const [formato, setFormato] = useState<FieldMode | "todos">("todos");
+  const [soloConFoto, setSoloConFoto] = useState(false);
+
+  /* Solo se ofrecen los formatos que existen de verdad entre las canchas cargadas: un filtro que no
+     puede devolver nada es una promesa vacia. */
+  const formatosDisponibles = useMemo(() => {
+    const presentes = new Set<string>();
+    nearbyVenues.forEach((venue) => (venue.field_modes ?? []).forEach((modo) => presentes.add(modo)));
+    return (["5v5", "7v7", "11v11"] as FieldMode[]).filter((modo) => presentes.has(modo));
+  }, [nearbyVenues]);
+
+  const venuesFiltradas = useMemo(() => {
+    const termino = busqueda.trim().toLowerCase();
+    return nearbyVenues.filter((venue) => {
+      if (termino) {
+        const texto = `${venue.name} ${venue.neighborhood} ${venue.address ?? ""}`.toLowerCase();
+        if (!texto.includes(termino)) return false;
+      }
+      if (formato !== "todos" && !(venue.field_modes ?? []).includes(formato)) return false;
+      if (soloConFoto && !venueHeroImage(venue)) return false;
+      return true;
+    });
+  }, [busqueda, formato, nearbyVenues, soloConFoto]);
+
+  const hayFiltros = Boolean(busqueda.trim()) || formato !== "todos" || soloConFoto;
+  const limpiarFiltros = () => {
+    setBusqueda("");
+    setFormato("todos");
+    setSoloConFoto(false);
+  };
+
   return (
     <div className="venues-screen-flow">
       <VenuesPitchHero />
@@ -149,20 +192,59 @@ export function VenuesScreen({
           </article>
         </div>
       </section>
+      {/* El buscador va ANTES del mapa porque su funcion es achicar el mapa, no al reves. */}
+      {nearbyVenues.length > 1 ? (
+        <section aria-label="Buscar y filtrar canchas" className="venue-filters">
+          <label className="venue-filters__buscador">
+            <Search size={16} />
+            <input
+              onChange={(event) => setBusqueda(event.target.value)}
+              placeholder="Buscar por nombre o barrio"
+              type="search"
+              value={busqueda}
+            />
+            {busqueda ? (
+              <button aria-label="Borrar la busqueda" onClick={() => setBusqueda("")} type="button">
+                <X size={15} />
+              </button>
+            ) : null}
+          </label>
+          <div className="venue-filters__chips">
+            {formatosDisponibles.map((modo) => (
+              <button
+                className={formato === modo ? "is-active" : ""}
+                key={modo}
+                onClick={() => setFormato(formato === modo ? "todos" : modo)}
+                type="button"
+              >
+                {modo.replace("v", " vs ")}
+              </button>
+            ))}
+            <button
+              className={soloConFoto ? "is-active" : ""}
+              onClick={() => setSoloConFoto((current) => !current)}
+              type="button"
+            >
+              Con foto
+            </button>
+          </div>
+        </section>
+      ) : null}
+
       <section className="venues-marketplace">
         <header>
           <div>
             <span>Sedes activas</span>
             <small>Toca un pin para ver fotos, precios y acceso a Maps.</small>
           </div>
-          <strong>{marketplaceState}</strong>
+          <strong>{hayFiltros ? `${venuesFiltradas.length} de ${nearbyVenues.length}` : marketplaceState}</strong>
         </header>
-        {nearbyVenues.length ? (
-          <VenueMap onSelectVenue={onPreviewVenue} selectedVenueId={activeVenueId} userLocation={venueLocation} venues={nearbyVenues} />
+        {venuesFiltradas.length ? (
+          <VenueMap onSelectVenue={onPreviewVenue} selectedVenueId={activeVenueId} userLocation={venueLocation} venues={venuesFiltradas} />
         ) : (
           <VenuesEmptyMapPrompt onRegisterVenue={onRegisterVenue} onUseLocation={onRequestLocation} />
         )}
-        {nearbyVenues.length ? (
+        {venuesFiltradas.length ? (
           <>
             {previewVenue ? (
               <VenueMapPreview
@@ -183,9 +265,21 @@ export function VenuesScreen({
               </section>
             )}
             <section className="venue-stack" aria-label="Canchas cercanas">
-              {nearbyVenues.map((venue) => <VenueRow key={venue.id} onOpen={() => onOpenVenue(venue.id)} venue={venue} />)}
+              {venuesFiltradas.map((venue) => <VenueRow key={venue.id} onOpen={() => onOpenVenue(venue.id)} venue={venue} />)}
             </section>
           </>
+        ) : hayFiltros && nearbyVenues.length ? (
+          /* Hay canchas, pero ninguna cumple el filtro. Se dice ESO, con la salida a mano: un "no hay
+             canchas registradas" a secas haria pensar que el barrio esta vacio, cuando lo que pasa es
+             que el filtro quedo mas chico que la oferta. */
+          <section className="empty-arena-state">
+            <span><Search /></span>
+            <div>
+              <strong>Ninguna cancha coincide</strong>
+              <p>Hay {nearbyVenues.length} sedes cargadas, pero ninguna cumple lo que pediste.</p>
+              <button onClick={limpiarFiltros} type="button">Limpiar filtros</button>
+            </div>
+          </section>
         ) : (
           <VenuesNearbyEmptyState />
         )}

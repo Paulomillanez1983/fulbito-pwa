@@ -169,7 +169,16 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
     const [rolesResult, tournamentsResult, venuesResult, teamsResult, playersResult, teamFormationsResult, matchesResult, friendlyMatchesResult, tournamentTeamsResult, tournamentPostsResult, tournamentDocumentsResult, tournamentSponsorsResult, tournamentStaffResult, matchEventsResult, playerSuspensionsResult, tournamentDrawsResult, paymentRequestsResult, paymentMessagesResult, supportTicketsResult, supportMessagesResult, legalAcceptancesResult, entitlementsResult, billingPlansResult, billingPromotionsResult, userNotificationsResult, adCampaignsResult, liveChannelsResult, livePermissionsResult, liveEventsResult, replayClipsResult, featureFlagsResult] = await Promise.all([
       user ? supabase.from("user_roles").select("role").eq("user_id", user.id) : Promise.resolve({ data: [] }),
       tournamentQuery,
-      supabase.from("venues").select("*").order("created_at", { ascending: false }).limit(user ? 240 : 40),
+      /* SE LEVANTO EL TECHO DEL DIRECTORIO DE CANCHAS: 40 sin sesion y 240 con sesion dejaban el
+         directorio corto apenas pasaran de un barrio. Ahora entran 200 y 600.
+
+         Y SE DICE LO QUE ESTO NO RESUELVE: 600 no es "miles". Un directorio de miles de canchas no se
+         arregla subiendo un numero, porque cada fila viaja entera al telefono y el costo crece con
+         ella: lo que hace falta es paginar de a poco y dibujar solo lo que se ve (virtualizacion).
+         Se sube a 600 porque es un techo real y honesto para el tamaño que va a tener esto el primer
+         año; el dia que haya miles, el limite tiene que dejar de existir y la lista tiene que pedir
+         por paginas. El MAPA ya escala solo: ahora agrupa en vez de dibujar una chinche por cancha. */
+      supabase.from("venues").select("*").order("created_at", { ascending: false }).limit(user ? 600 : 200),
       supabase.from("teams").select("*").order("created_at", { ascending: false }).limit(user ? 360 : 80),
       supabase.from("team_members").select("*").order("team_id", { ascending: true }).order("jersey_number", { ascending: true, nullsFirst: false }).limit(user ? 1400 : 240),
       supabase.from("team_formation_settings").select("*").limit(user ? 420 : 120),

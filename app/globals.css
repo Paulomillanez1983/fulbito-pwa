@@ -44860,3 +44860,353 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   color: #ffb4b4;
 }
 
+
+/* ============================================================================
+   Ficha publica de la cancha (/v/{slug}) y los avisos nuevos del mapa de sedes.
+
+   La ficha REUSA las clases de `.professor-public` —barra, tarjeta, foto, chips, acciones y pie—
+   porque es exactamente el mismo layout: la pantalla que abre un enlace compartido por WhatsApp, que
+   se mira con el pulgar y sin cuenta. Duplicar ese bloque en vez de reusarlo es la forma mas rapida
+   de que las dos fichas se vean distintas con el tiempo, y son la misma cosa.
+
+   Aca va SOLO lo que es propio de una cancha: sus datos practicos, su galeria, y los avisos del mapa.
+   ============================================================================ */
+
+.venue-public__datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.venue-public__datos li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: .74rem;
+}
+
+.venue-public__datos li svg {
+  color: var(--gold);
+}
+
+.venue-public__datos li strong {
+  color: var(--ink);
+  font-size: .98rem;
+  font-weight: 800;
+}
+
+.venue-public__datos li span {
+  font-weight: 600;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
+.venue-public__galeria {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.venue-public__galeria figure {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  aspect-ratio: 4 / 3;
+  background: var(--panel-strong);
+}
+
+.venue-public__galeria img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------------------------------------------------------------------------
+   Mapa de sedes: lo que reemplazo a los puntos inventados.
+
+   Antes, una cancha sin ubicacion recibia una coordenada de Buenos Aires escrita a mano y se dibujaba
+   igual: el mapa afirmaba una sede donde no habia ninguna. Ahora no se dibuja, se cuenta, y el aviso
+   lleva a la lista. Estos estilos son los de esos dos estados honestos.
+   --------------------------------------------------------------------------- */
+
+.venue-map-sin-ubicar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px dashed var(--line);
+  border-radius: 16px;
+}
+
+.venue-map-sin-ubicar > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  /* 44 px de alto: es el piso tactil que fijan WCAG 2.2, Apple HIG y Material. Un boton mas chico
+     obliga a apuntar, y esto se usa con el pulgar y caminando. */
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font-size: .8rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.venue-map-sin-ubicar ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.venue-map-sin-ubicar li button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: .84rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.venue-map-sin-ubicar li button.is-active,
+.venue-map-sin-ubicar li button:hover {
+  border-color: var(--gold);
+}
+
+.venue-map-fallback__aviso {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+.venue-map-fallback__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.venue-map-fallback__lista > li > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: .82rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.venue-map-fallback__lista > li > button.is-active {
+  border-color: var(--gold);
+}
+
+.venue-map-fallback__lista > li > button i {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--gold);
+}
+
+/* En pantallas muy chicas, los datos practicos pasan a una sola columna: dos columnas de 150 px no
+   entran en un telefono y el texto se corta justo donde dice cuanto sale. */
+@media (max-width: 380px) {
+  .venue-public__datos {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Precio por formato.
+   Va desglosado y no promediado porque una cancha de futbol 5 y la misma de futbol 11 no salen lo
+   mismo: un promedio no le sirve a nadie para decidir. Y va arriba de todo porque es LA pregunta. */
+.venue-public__precios {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.venue-public__precios li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--gold);
+  border-radius: 16px;
+  background: rgba(241, 199, 91, .08);
+}
+
+.venue-public__precios li span {
+  color: var(--gold);
+  font-size: .7rem;
+  font-weight: 800;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
+.venue-public__precios li strong {
+  color: var(--ink);
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.venue-public__precio-unico {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--gold);
+  border-radius: 16px;
+  background: rgba(241, 199, 91, .08);
+}
+
+.venue-public__precio-unico strong {
+  color: var(--ink);
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.venue-public__precio-unico span {
+  color: var(--gold);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
+/* En pantallas muy chicas el desglose pasa a una columna: dos columnas de 120 px no entran en un
+   telefono y el precio se corta justo donde importa. */
+@media (max-width: 380px) {
+  .venue-public__precios {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ============================================================================
+   Buscador y filtros del directorio de canchas.
+
+   Aparecen solo cuando hay mas de una cancha: con una sola sede son ruido. Y filtran TAMBIEN el mapa,
+   no solo la lista, porque si la lista se achica y el mapa no, la misma pantalla dice dos cosas
+   distintas y el que mira no sabe cual creer.
+   ============================================================================ */
+
+.venue-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+}
+
+.venue-filters__buscador {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* 48 px: es el piso tactil de Material y deja comodo el pulgar. */
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel-strong);
+  color: var(--muted);
+}
+
+.venue-filters__buscador input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: .9rem;
+  /* 16 px como minimo: por debajo de eso iOS hace zoom solo al enfocar un campo, y la pantalla salta. */
+  outline: none;
+}
+
+.venue-filters__buscador input::placeholder {
+  color: var(--muted);
+}
+
+.venue-filters__buscador button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.venue-filters__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.venue-filters__chips button {
+  /* 44 px de alto, WCAG 2.2 AA y Apple HIG: son chips que se tocan con el pulgar, no con el mouse. */
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-strong);
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.venue-filters__chips button.is-active {
+  border-color: var(--gold);
+  background: rgba(241, 199, 91, .14);
+  color: var(--gold);
+}
+
+/* La salida del estado vacio por filtro: sin un boton, el que se equivoco de filtro tiene que
+   deshacerlo tocando chip por chip. */
+.empty-arena-state button {
+  margin-top: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: rgba(241, 199, 91, .14);
+  color: var(--gold);
+  font-size: .82rem;
+  font-weight: 800;
+  cursor: pointer;
+}

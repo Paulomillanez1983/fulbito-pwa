@@ -39,18 +39,27 @@ export function ShareProfileButton({
   nombre,
   rol,
   texto = "Compartir",
-  slug = null
+  slug = null,
+  basePath = "/p"
 }: {
   nombre: string;
   rol: string;
   texto?: string;
   /** El slug de la ficha publica (`/p/{slug}`). Sin slug se cae a la direccion actual. */
   slug?: string | null;
+  /**
+   * Donde vive la ficha: `/p` para profes, clubes, escuelas y federaciones, `/v` para canchas.
+   *
+   * Se pasa explicito y no se adivina por el rol: el dia que exista una tercera ficha, el enlace no
+   * puede salir apuntando a la carpeta equivocada sin que nadie lo note. Un enlace compartido que
+   * lleva a un 404 es la peor clase de error: no se ve en las pruebas y lo sufre el que lo recibe.
+   */
+  basePath?: string;
 }) {
   const [copiado, setCopiado] = useState(false);
 
   async function compartir() {
-    const url = slug ? `${siteUrl}/p/${slug}` : typeof window === "undefined" ? "" : window.location.href;
+    const url = slug ? `${siteUrl}${basePath}/${slug}` : typeof window === "undefined" ? "" : window.location.href;
     if (!url) return;
     const texto = `${nombre} · ${rol} en Fulbito Arena`;
 

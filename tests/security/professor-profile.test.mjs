@@ -462,7 +462,13 @@ describe("perfil del profesor: compartir", () => {
     // La direccion ahora se arma con el slug y el dominio publico, asi que es la misma desde
     // cualquier pantalla y no arrastra parametros de sobra (`?tak=`, `?cb=`) a un grupo de gente.
     assert.match(boton, /import \{ siteUrl \} from "@\/lib\/site";/);
-    assert.match(boton, /siteUrl\}\/p\/\$\{slug\}/);
+    /* La direccion se arma con `siteUrl` + la carpeta de la ficha + el slug. La carpeta es un
+       parametro (`basePath`) porque ahora tambien existen las fichas de cancha en `/v/{slug}`: el
+       test sigue exigiendo lo mismo de siempre —que NO se lea la direccion del navegador— y ademas
+       que el valor por defecto siga siendo `/p`, que es lo que comparten profes, clubes, escuelas y
+       federaciones. Si alguien cambia el default, las fichas de todos ellos apuntarian a otro lado. */
+    assert.match(boton, /siteUrl\}\$\{basePath\}\/\$\{slug\}/);
+    assert.match(boton, /basePath = "\/p"/);
     // Y las dos pantallas que lo usan pasan el slug. Si una se olvida, el problema vuelve entero.
     assert.match(ficha, /slug=\{profesor\.slug\}/);
     assert.match(screen, /slug=\{professor\.slug\}/);

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ChevronRight, ExternalLink, MapPinned, X } from "lucide-react";
 import type { ArenaVenue } from "@/lib/types";
 import { venueSurfaceSummary } from "@/lib/venue-options";
@@ -89,6 +90,10 @@ export function VenueSpotlight({ venue }: { venue?: ArenaVenue }) {
         <div>
           {whatsappUrl ? <a className="venue-contact-link" href={whatsappUrl} rel="noreferrer" target="_blank">Consultar turno</a> : null}
           {mapsUrl ? <a className="venue-map-link" href={mapsUrl} rel="noreferrer" target="_blank">Abrir en Maps <ExternalLink size={14} /></a> : null}
+          {/* La ficha publica es la herramienta de trabajo del dueño: es el enlace que comparte con
+              sus clientes, y es lo que hace que la cancha traiga equipos sola. Va con el nombre del
+              resultado, no con el de la accion interna, para que se entienda que eso se comparte. */}
+          {venue.slug ? <Link className="venue-map-link" href={`/v/${venue.slug}`}>Ficha pública</Link> : null}
         </div>
       </div>
     </section>
@@ -143,6 +148,11 @@ export function VenueMapPreview({
       <div className="venue-map-popover__actions">
         {whatsappUrl ? <a href={whatsappUrl} rel="noreferrer" target="_blank">Consultar</a> : null}
         {mapsUrl ? <a href={mapsUrl} rel="noreferrer" target="_blank">Maps <ExternalLink size={13} /></a> : null}
+        {/* "Ver ficha" y "Ficha pública" son cosas distintas y las dos hacen falta: la primera abre
+            la vista dentro de la app, y la segunda es la PAGINA PUBLICA, la que se puede pegar en un
+            grupo de WhatsApp y la abre alguien que no tiene cuenta. Sin este enlace la ficha publica
+            existiria y nadie podria alcanzarla. */}
+        {venue.slug ? <Link href={`/v/${venue.slug}`}>Ficha pública</Link> : null}
         <button onClick={onOpen} type="button">Ver ficha</button>
       </div>
     </section>

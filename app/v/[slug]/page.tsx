@@ -1,0 +1,237 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft, BadgeCheck, Clock3, MapPin, MessageCircle, Ruler } from "lucide-react";
+import { ShareProfileButton } from "@/components/share-profile-button";
+import { VenueOwnMap } from "@/components/venue-own-map";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { venueSurfaceSummary } from "@/lib/venue-options";
+import { cargarCanchaPublica, descripcionDe, formatosDe, tituloDe } from "@/lib/venue-public";
+import {
+  hasVenueCoordinates,
+  venueAddressLine,
+  venueGallery,
+  venueHeroImage,
+  venueMapsUrl,
+  venueModePriceItems,
+  venuePriceSummary,
+  venueReservationWhatsappUrl
+} from "@/lib/venues/public-venue";
+
+/**
+ * La ficha publica de una cancha.
+ *
+ * POR QUE EXISTE
+ *
+ * Un profe, un club, una escuela o una federacion ya tienen la suya en `/p/[slug]`: pegan el enlace en
+ * su estado de WhatsApp y el que lo abre ve quien es, donde queda y como escribirle. Una cancha no
+ * tenia nada: fuera de la app era invisible. Y la cancha es el actor que mas gente mueve —cada
+ * amistoso, cada liga y cada torneo pasa por una— asi que era la que mas perdia por no tener ficha.
+ *
+ * Ademas es la boca del embudo del negocio: esta ficha la comparte el DUEÑO con sus clientes, y esos
+ * clientes son equipos. Sin equipos no hay Equipo Pro, y sin Equipo Pro no hay ingreso.
+ *
+ * COMO SE ABRE EN WHATSAPP
+ *
+ * El enlace no puede depender de JavaScript: cuando alguien pega la URL en WhatsApp, WhatsApp no
+ * ejecuta la app, lee el HTML. Por eso el titulo es el nombre de la cancha y no "Fulbito Arena": lo
+ * que tiene que leer el que recibe el mensaje es QUE le estan pasando.
+ *
+ * LAS CLASES DE ESTILO SON LAS MISMAS QUE LAS DE LA FICHA DE UN PROFE, a proposito. La barra, la
+ * tarjeta, la foto, los chips y el pie son el mismo layout, y duplicar ese CSS es la forma mas rapida
+ * de que las dos fichas se vean distintas con el tiempo. Lo propio de una cancha —precio, formatos,
+ * galeria— tiene su clase aparte.
+ *
+ * LOS DATOS SALEN DE `lib/venues/public-venue.ts`, que es lo que ya usa el directorio. La ficha no
+ * calcula precios ni arma enlaces por su cuenta: si lo hiciera, el dia que cambie una regla el
+ * directorio y la ficha dirian cosas distintas de la misma cancha.
+ */
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const { cancha } = await cargarCanchaPublica(slug);
+  if (!cancha) {
+    return { title: "Cancha no encontrada | Fulbito Arena", robots: { index: false } };
+  }
+
+  const titulo = tituloDe(cancha);
+  const descripcion = descripcionDe(cancha);
+
+  /* Sin `images`: si la ficha de cancha todavia no tiene una placa propia, que la tarjeta la aporte
+     la imagen por defecto del sitio. Cuando se agregue `opengraph-image.tsx` a esta carpeta, Next la
+     va a tomar sola sin tocar nada de aca. Tampoco se declara la foto de la cancha: el enlace
+     compartido mostraria una foto suelta sin nombre ni barrio, que es justo lo que hay que evitar. */
+  return {
+    title: `${titulo} | Fulbito Arena`,
+    description: descripcion,
+    openGraph: { title: titulo, description: descripcion, type: "website" },
+    twitter: { card: "summary_large_image", title: titulo, description: descripcion }
+  };
+}
+
+export default async function CanchaPublicaPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const { cancha, configurado } = await cargarCanchaPublica(slug);
+
+  if (!configurado) {
+    return (
+      <main className="professor-public venue-public">
+        <div className="professor-public__aviso">
+          <strong>Todavia no se pueden mostrar las fichas</strong>
+          <p>Falta configurar la conexion con la base. Avisale a quien administra Fulbito Arena.</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (!cancha) notFound();
+
+  const portada = venueHeroImage(cancha);
+  const galeria = venueGallery(cancha);
+  const whatsapp = venueReservationWhatsappUrl(cancha);
+  const maps = venueMapsUrl(cancha);
+  const formatos = formatosDe(cancha);
+  const precios = venueModePriceItems(cancha);
+  const resumenPrecio = venuePriceSummary(cancha);
+  const tieneUbicacion = hasVenueCoordinates(cancha);
+
+  /* El dueño ve su ficha distinto: es la unica persona a la que le sirve saber que le falta cargar. */
+  const supabase = await createSupabaseServerClient();
+  const sesion = supabase ? (await supabase.auth.getUser()).data : null;
+  const esDueno = Boolean(sesion?.user && cancha.owner_id && sesion.user.id === cancha.owner_id);
+
+  return (
+    <main className="professor-public venue-public">
+      <header className="professor-public__barra">
+        <Link className="professor-public__volver" href="/app?start=venues">
+          <ArrowLeft size={16} />
+          Fulbito Arena
+        </Link>
+        <ShareProfileButton basePath="/v" nombre={cancha.name} rol="Cancha" slug={cancha.slug} />
+      </header>
+
+      <section className="professor-public__ficha">
+        <span
+          className={`professor-public__foto${portada ? "" : " is-initials"}`}
+          style={portada ? { backgroundImage: `url("${portada}")` } : undefined}
+        >
+          {portada ? <img alt="" src={portada} /> : cancha.name.slice(0, 2).toUpperCase()}
+        </span>
+
+        <div className="professor-public__datos">
+          <span className="professor-public__tipo">
+            <BadgeCheck size={14} />
+            Cancha verificada
+          </span>
+          <h1>{cancha.name}</h1>
+
+          {/* El domicilio es un enlace y no texto: quien busca una cancha lo primero que quiere saber,
+              despues de leer donde queda, es donde queda EN UN MAPA. Mandarlo a buscarlo a mano es
+              perderlo ahi. Abre en Google Maps, sin sacarlo de la ficha. */}
+          {maps ? (
+            <a className="professor-public__barrio" href={maps} rel="noopener noreferrer" target="_blank">
+              <MapPin size={14} />
+              {venueAddressLine(cancha)}
+              <span className="professor-public__barrio-cta">Ver en Maps</span>
+            </a>
+          ) : null}
+
+          {formatos.length ? (
+            <ul className="professor-public__disciplinas">
+              {formatos.map((formato) => (
+                <li key={formato}>
+                  <Ruler size={13} />
+                  {formato}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      </section>
+
+      {/* EL PRECIO VA ARRIBA Y DESGLOSADO POR FORMATO.
+          Es LA pregunta de quien busca cancha, y esconderla solo consigue que pregunte por WhatsApp
+          para averiguarla: exactamente el paso que esta ficha existe para ahorrar. Se muestra por
+          formato porque una cancha de futbol 5 y la misma de futbol 11 no salen lo mismo, y un
+          promedio no le sirve a nadie para decidir. */}
+      {precios.length ? (
+        <ul className="venue-public__precios">
+          {precios.map((item) => (
+            <li key={item.mode}>
+              <span>{item.label}</span>
+              <strong>{item.price}</strong>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="venue-public__precio-unico">
+          <strong>{resumenPrecio}</strong>
+          <span>{cancha.price_per_hour ? "por hora" : "a consultar"}</span>
+        </p>
+      )}
+
+      <ul className="venue-public__datos">
+        {cancha.open_hours ? (
+          <li>
+            <Clock3 size={15} />
+            <strong>{cancha.open_hours}</strong>
+            <span>Horarios</span>
+          </li>
+        ) : null}
+        {venueSurfaceSummary(cancha.field_modes, cancha.surface) ? (
+          <li>
+            <Ruler size={15} />
+            <strong>{venueSurfaceSummary(cancha.field_modes, cancha.surface)}</strong>
+            <span>Superficie</span>
+          </li>
+        ) : null}
+      </ul>
+
+      <div className="professor-public__acciones">
+        {whatsapp ? (
+          <a className="professor-public__whatsapp" href={whatsapp} rel="noopener noreferrer" target="_blank">
+            <MessageCircle size={18} />
+            Consultar disponibilidad
+          </a>
+        ) : null}
+      </div>
+
+      {/* Galeria: hasta cinco fotos, sin carrusel ni zoom. La decision de reservar se toma mirando la
+          cancha, y una foto sola no alcanza para eso. */}
+      {galeria.length > 1 ? (
+        <section className="venue-public__galeria">
+          {galeria.map((foto) => (
+            <figure key={foto}>
+              <img alt={`${cancha.name} en ${cancha.neighborhood}`} decoding="async" loading="lazy" src={foto} />
+            </figure>
+          ))}
+        </section>
+      ) : null}
+
+      {/* El mapa va despues del contacto: quien entra por un enlace ya sabe que cancha vino a ver, y
+          la primera pregunta es "como reservo", no "donde queda". El mapa responde la segunda. */}
+      <VenueOwnMap cancha={cancha} />
+
+      {/* Si es el dueño y le falta la ubicacion, se le dice. Sin esto se entera recien cuando ve que su
+          cancha no aparece en el mapa del directorio, y no tiene como saber por que. */}
+      {esDueno && !tieneUbicacion ? (
+        <p className="professor-public__zona">
+          Tu cancha todavia no aparece en el mapa porque le falta la ubicacion. Cargala desde tu panel y
+          aparece sola, sin que tengas que hacer nada mas.
+        </p>
+      ) : null}
+
+      <section className="professor-public__invitacion professor-public__invitacion--full">
+        <strong>¿Tenés una cancha?</strong>
+        <p>
+          Publicala gratis, aparecé en el mapa de tu zona y recibí consultas por WhatsApp. Los torneos y
+          las ligas te salen gratis.
+        </p>
+        <Link href="/app?start=venues">Sumar mi cancha</Link>
+      </section>
+    </main>
+  );
+}
