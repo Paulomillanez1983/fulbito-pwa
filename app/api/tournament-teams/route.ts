@@ -40,6 +40,43 @@ export async function POST(request: NextRequest) {
   if (!team) return NextResponse.json({ error: "No se encontro el equipo." }, { status: 404 });
   if (team.owner_id !== auth.user.id) return NextResponse.json({ error: "Solo el dueno del club puede inscribirlo en esta copa." }, { status: 403 });
 
+  /*
+   * TODOS LOS EQUIPOS SON EQUIPO PRO: SIN SUSCRIPCION VIGENTE NO HAY INSCRIPCION.
+   *
+   * Esta ruta inscribia el equipo con `status: "approved"` sin mirar ningun pago, asi que un equipo
+   * podia competir gratis aunque su Equipo Pro estuviera vencido o nunca hubiera existido. Cerrar
+   * solo el alta de equipos no alcanzaba: la inscripcion es el momento en que el equipo recibe el
+   * valor, y por lo tanto donde la regla tiene que valer.
+   *
+   * La inscripcion que hace el pago NO pasa por aca (va por `applyPostApprovalActions`), asi que este
+   * control no puede romper el flujo pago.
+   */
+  const { data: teamEntitlement, error: entitlementError } = await supabase
+    .from("account_entitlements")
+    .select("id,expires_at")
+    .eq("owner_id", auth.user.id)
+    .eq("plan_code", "team_pro")
+    .eq("target_type", "team")
+    .eq("target_id", team.id)
+    .order("expires_at", { ascending: false, nullsFirst: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (entitlementError) return NextResponse.json({ error: entitlementError.message }, { status: 400 });
+
+  const expiresAt = teamEntitlement?.expires_at ? new Date(teamEntitlement.expires_at).getTime() : null;
+  const tieneEquipoPro = Boolean(teamEntitlement) && (expiresAt === null || expiresAt > Date.now());
+  if (!tieneEquipoPro) {
+    return NextResponse.json(
+      {
+        error: "Todos los equipos son Equipo Pro: activa Equipo Pro antes de inscribir el equipo.",
+        code: "team_pro_required",
+        planCode: "team_pro"
+      },
+      { status: 402 }
+    );
+  }
+
   let resolvedTournamentId = tournamentId;
   if (inviteCode) {
     const { data: acceptedTournamentId, error: inviteError } = await supabase.rpc("accept_tournament_team_invite", {

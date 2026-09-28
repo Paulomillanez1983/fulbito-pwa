@@ -2020,22 +2020,17 @@ function FriendlyPanel({
     const form = new FormData(formElement);
     const teamName = String(form.get("teamName") || "").trim();
     if (!teamName) return setMessage("El equipo necesita nombre.");
-    setTeamPending(true);
-    try {
-      const response = await fetch("/api/teams", { method: "POST", body: form });
-      const result = (await response.json()) as { team?: { id: string; name: string }; error?: string; warning?: string };
-      if (!response.ok || !result.team) throw new Error(result.error || "No se pudo crear el equipo.");
-      setMessage(result.warning || `${result.team.name} quedo creado. Volvemos al amistoso para usarlo.`);
-      window.setTimeout(() => {
-        window.location.href = focusedFriendly?.invite_code
-          ? `/app?friendly=${encodeURIComponent(focusedFriendly.invite_code)}#friendly`
-          : "/app?start=friendly#friendly";
-      }, 850);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "No se pudo crear el equipo.");
-    } finally {
-      setTeamPending(false);
-    }
+    formElement.reset();
+    /*
+     * NINGUN EQUIPO ES GRATIS: el alta ES la compra de Equipo Pro.
+     *
+     * Esto llamaba a `/api/teams`, que creaba el equipo sin cobrar. Ahora nace con el pago. Y como un
+     * amistoso solo puede usar un equipo propio, al no existir equipos gratis tampoco hay amistosos
+     * gratis: la regla se sostiene sola.
+     */
+    window.dispatchEvent(new CustomEvent("fulbito:open-payment-plan", { detail: "team_pro" }));
+    window.setTimeout(() => document.getElementById("pro")?.scrollIntoView({ block: "center", behavior: "smooth" }), 80);
+    setMessage(`Todos los equipos son Equipo Pro. Activa Equipo Pro para "${teamName}" y el equipo se crea con el pago. Carga el mismo nombre en el formulario de Equipo Pro.`);
   }
 
   async function createFriendly(event: FormEvent<HTMLFormElement>) {

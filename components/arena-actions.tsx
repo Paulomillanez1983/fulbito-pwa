@@ -1293,18 +1293,21 @@ export function ArenaActions({
     const name = String(formData.get("teamName") || "").trim();
     if (!name) return setMessage("El equipo necesita nombre.");
     formData.delete("badgeFile");
-    if (data.activeTournament?.id) formData.set("tournamentId", data.activeTournament.id);
-    if (pageInviteCode) formData.set("inviteCode", pageInviteCode);
-    const response = await fetch("/api/teams", { method: "POST", body: formData });
-    const result = (await response.json()) as { team?: { id: string; name: string }; error?: string; warning?: string };
-    if (!response.ok || !result.team) return setMessage(result.error || "No se pudo crear el equipo.");
-    const team = result.team;
-    if (data.activeTournament?.id) {
-      window.setTimeout(() => window.location.reload(), 1000);
-      return setMessage(result.warning || `${team.name} quedo inscripto en ${data.activeTournament.name}. Actualiza la pantalla para verlo.`);
-    }
-    window.setTimeout(() => window.location.reload(), 1000);
-    setMessage("Equipo creado. Actualiza la pantalla para verlo en la arena.");
+    /*
+     * NINGUN EQUIPO ES GRATIS: el alta ES la compra.
+     *
+     * Esto llamaba a `/api/teams`, que insertaba el equipo sin cobrar y lo inscribia en el torneo.
+     * Ahora el equipo nace con el pago: se abre el plan de Equipo Pro y, al confirmarse, el borrador
+     * `kind: "team"` crea el equipo y lo deja inscripto en la copa activa.
+     *
+     * Se usa el evento `fulbito:open-payment-plan`, que ya existe en la app, asi que no hace falta
+     * plomeria nueva ni tocar la pantalla grande.
+     */
+    window.dispatchEvent(new CustomEvent("fulbito:open-payment-plan", { detail: "team_pro" }));
+    window.setTimeout(() => document.getElementById("pro")?.scrollIntoView({ block: "center", behavior: "smooth" }), 80);
+    setMessage(
+      `Todos los equipos son Equipo Pro. Activa Equipo Pro para "${name}" y el equipo se crea con el pago${data.activeTournament ? `, ya inscripto en ${data.activeTournament.name}` : ""}. Carga el mismo nombre en el formulario de Equipo Pro.`
+    );
   }
 
   async function updateTeamBadge(formData: FormData) {

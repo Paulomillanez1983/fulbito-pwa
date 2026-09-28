@@ -21,9 +21,6 @@ export async function POST(request: NextRequest) {
   const name = String(formData.get("teamName") || "").trim();
   if (!name) return NextResponse.json({ error: "El equipo necesita nombre." }, { status: 400 });
 
-  const shortName = String(formData.get("shortName") || name.slice(0, 3)).trim().slice(0, 4).toUpperCase();
-  const neighborhood = String(formData.get("neighborhood") || "").trim();
-  const primaryColor = String(formData.get("primaryColor") || "#eec15c").trim() || "#eec15c";
   const tournamentId = String(formData.get("tournamentId") || "").trim();
   const inviteCode = String(formData.get("inviteCode") || "").trim();
   let effectiveTournamentId = tournamentId;
@@ -39,47 +36,28 @@ export async function POST(request: NextRequest) {
     effectiveTournamentId = invite.tournament_id;
   }
 
-  await supabase.from("profiles").upsert({
-    id: auth.user.id,
-    display_name: auth.user.user_metadata?.full_name ?? auth.user.user_metadata?.name ?? auth.user.email?.split("@")[0] ?? "Jugador Fulbito",
-    avatar_url: auth.user.user_metadata?.avatar_url ?? null
-  });
-
-  const { data: team, error: teamError } = await supabase
-    .from("teams")
-    .insert({
-      owner_id: auth.user.id,
-      name,
-      slug: `${slugify(name)}-${Date.now().toString(36)}`,
-      short_name: shortName,
-      neighborhood,
-      primary_color: primaryColor,
-      badge_url: null
-    })
-    .select("id,name")
-    .single();
-
-  if (teamError) return NextResponse.json({ error: teamError.message }, { status: 400 });
-
-  if (effectiveTournamentId) {
-    const { error: enrollError } = inviteCode
-      ? await supabase.rpc("accept_tournament_team_invite", {
-        invite_code: inviteCode,
-        accepted_team_id: team.id
-      })
-      : await supabase
-        .from("tournament_teams")
-        .upsert(
-          { tournament_id: effectiveTournamentId, team_id: team.id, status: "approved" },
-          { onConflict: "tournament_id,team_id" }
-        );
-    if (enrollError) {
-      return NextResponse.json({
-        team,
-        warning: `Equipo creado, pero no se pudo sumar a la copa: ${enrollError.message}`
-      });
-    }
-  }
-
-  return NextResponse.json({ team });
+  /*
+   * NINGUN EQUIPO ES GRATIS.
+   *
+   * Este endpoint creaba un equipo sin cobrar y lo inscribia en el torneo con `status: "approved"`,
+   * sin comprobar ningun pago. Era el UNICO camino por el que un equipo podia existir y competir sin
+   * pagar, asi que el modelo "todos los equipos son Equipo Pro" no se cumplia aunque los precios
+   * estuvieran bien puestos: la regla se esquivaba por aca.
+   *
+   * El camino pago ya hace todo esto y mejor: al confirmarse el pago de Equipo Pro, el borrador
+   * `kind: "team"` crea el equipo y `mercadopago_post_approval_team_enrollment` lo inscribe en el
+   * torneo activo. La pieza no habia que construirla: habia que dejar de esquivarla.
+   *
+   * Se responde con lo que el cliente tiene que hacer, no con un error seco, para que la pantalla
+   * pueda llevar al pago en vez de dejar al usuario en un callejon sin salida.
+   */
+  return NextResponse.json(
+    {
+      error: "Todos los equipos son Equipo Pro. Activa Equipo Pro y el equipo se crea con el pago.",
+      code: "team_pro_required",
+      planCode: "team_pro",
+      tournamentId: effectiveTournamentId || null
+    },
+    { status: 402 }
+  );
 }
