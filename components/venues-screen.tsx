@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { ArrowLeft, ArrowRight, ChevronRight, LocateFixed, MapPinOff, MapPinned, Search, Share2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronRight, LocateFixed, MapPinOff, MapPinned, Search, Share2, ShieldCheck, X } from "lucide-react";
 import { paginasVisibles } from "@/lib/pagination";
 import { VenueMapPreview, VenueRow, VenueSpotlight } from "@/components/venues-marketplace";
 import { VenuesEmptyMapPrompt } from "@/components/venues-empty-map-prompt";
@@ -26,14 +26,6 @@ const VenueMap = dynamic(() => import("@/components/venue-map").then((mod) => mo
   loading: () => null
 });
 
-type VenuePromoCopy = {
-  badge: string;
-  title: string;
-  detail: string;
-  renewal: string;
-  amount: number;
-};
-
 type VenuesScreenProps = {
   fixtureShareMessage: string;
   nearbyVenues: ArenaVenue[];
@@ -53,7 +45,6 @@ type VenuesScreenProps = {
   showVenueForm: boolean;
   venueLocation: VenueGeoPoint | null;
   venueLocationStatus: string;
-  venuePromo: VenuePromoCopy;
   venues: ArenaVenue[];
 };
 
@@ -82,7 +73,6 @@ export function VenuesScreen({
   showVenueForm,
   venueLocation,
   venueLocationStatus,
-  venuePromo,
   venues
 }: VenuesScreenProps) {
   const proVenueCount = nearbyVenues.filter(venueIsPro).length;
@@ -103,10 +93,6 @@ export function VenuesScreen({
    * cancha la promocion de fundadores seguia diciendole "solicita tu bonificacion".
    */
   const misCanchas = ownerId ? venues.filter((venue) => venue.owner_id === ownerId) : [];
-  /* La promocion de fundadores es para quien TODAVIA no es partner. A un dueño que ya convirtio su sede
-     a Pro no hay nada que ofrecerle: ofrecerle lo que ya tiene es lo que hace que una pantalla parezca
-     no conocer al usuario. A uno con sede gratis SI hay que ofrecersela: es la conversion. */
-  const mostrarPromoFundadores = !misCanchas.some(venueIsPro);
   const activeVenueId = previewVenue?.id ?? selectedVenue?.id;
 
   /*
@@ -749,21 +735,20 @@ export function VenuesScreen({
           </div>
         </section>
 
-        {mostrarPromoFundadores ? (
-          <section className="venue-founder-public-banner" aria-label="Promocion para canchas y escuelas">
-            <div>
-              <span>{venuePromo.badge}</span>
-              <strong>{venuePromo.title}</strong>
-              <p>
-                {venuePromo.detail} {venuePromo.renewal} Fulbito valida la sede en Google Maps antes de
-                activar Pro.
-              </p>
-            </div>
-            <button onClick={onRegisterVenue} type="button">
-              Solicitar bonificación
-            </button>
-          </section>
-        ) : null}
+        {/*
+          ACA ESTABA EL CARTEL DE "SOLICITAR BONIFICACION".
+
+          Decia "Cancha Pro bonificada 3 meses" y pedia que el dueño solicitara la bonificacion. Dejo de
+          tener sentido cuando la regla del negocio cambio: las canchas SON bonificadas, no hay nada que
+          solicitar, ni plazo que venza, ni validacion que esperar. Un cartel que pide pedir algo que ya
+          esta dado confunde y hace dudar del resto de la pantalla.
+
+          En su lugar va la linea de abajo: dice el mismo beneficio como un hecho, sin pedir nada.
+        */}
+        <p className="venue-owner-free-note">
+          <ShieldCheck size={15} />
+          Tu cancha entra con todo incluido y sin costo: fotos, precios, horarios y el mapa.
+        </p>
       </section>
 
       {fixtureShareMessage ? <p className="venue-share-message">{fixtureShareMessage}</p> : null}

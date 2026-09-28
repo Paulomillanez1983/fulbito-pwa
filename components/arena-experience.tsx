@@ -75,7 +75,6 @@ import { getPlayerInitials, playerAvatarImage, playerCardImage } from "@/lib/pla
 import { getKnockoutBracketSize, sePuedeSortearElCampo } from "@/lib/tournament-structure";
 import type { AccountEntitlement, AppRole, ArenaData, ArenaMatch, ArenaPlayer, ArenaTeam, ArenaTournament, ArenaTournamentDraw, ArenaTournamentTeam, ArenaVenue, BillingPlanCode, FieldMode, FriendlyMatch, LiveStreamEvent, LiveStreamMode, LiveStreamProvider, PaymentRequest } from "@/lib/types";
 import { venueSurfaceSummary } from "@/lib/venue-options";
-import { venueFounderPromoCopy } from "@/lib/venue-promotions";
 import { canchasPorCercania, distanceKm, hasVenueCoordinates, venuePriceSummary, venueReservationWhatsappUrl, type VenueGeoPoint } from "@/lib/venues/public-venue";
 import { fulbitoKickChannelUrl, fulbitoYouTubeSubscribeUrl as fulbitoLiveChannelUrl, officialChannelsFrom, officialWatchUrl } from "@/lib/live-channels";
 import { PlayerAvatar } from "@/components/player-avatar";
@@ -5598,7 +5597,6 @@ export function ArenaExperience({
         showVenueForm={showVenueForm}
         venueLocation={venueLocation}
         venueLocationStatus={venueLocationStatus}
-        venuePromo={venueFounderPromoCopy(data)}
         venues={data.venues}
       />
     );

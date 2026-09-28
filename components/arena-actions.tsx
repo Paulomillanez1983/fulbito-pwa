@@ -830,7 +830,6 @@ export function ArenaActions({
     position: defaultPlayerPosition,
     role: defaultPlayerRole as "player" | "captain"
   });
-  const [venueMode, setVenueMode] = useState<"simple" | "pro">("pro");
   const [venueBillingPeriod, setVenueBillingPeriod] = useState<"monthly" | "annual">("monthly");
   const [venueSurfaces, setVenueSurfaces] = useState<VenueSurfaceValue[]>([venueSurfaceOptions[0].value]);
   const [venuePhoneCountryIso, setVenuePhoneCountryIso] = useState<SouthAmericanPhoneCountryIso>(southAmericanPhoneCountries[0].iso);
@@ -842,6 +841,9 @@ export function ArenaActions({
     ? composeInternationalPhone(venuePhoneCountryIso, normalizeVenuePhoneForCountry(venuePhoneCountryIso, venueDraft.phone))
     : "";
   const venueProPlan = mergePaymentPlans(data.billingPlans, data.billingPromotions).find((plan) => plan.code === "featured_venue");
+  /* La promocion vigente del plan de canchas (la que lo deja en cero). La usa el envio del alta para
+     saber si hay que pedir el link de Maps; el cartel que la anunciaba en la pantalla ya no esta, porque
+     el beneficio dejo de ser una promocion por tiempo limitado y paso a ser la regla. */
   const venueFounderPromotion = venueProPlan?.amount === 0 ? venueProPlan.promotion : null;
   // Sugerencias de barrio con datos reales: los barrios donde ya hay canchas.
   // Es lo que hace que el alta sea predictiva en vez de un campo en blanco.
@@ -852,18 +854,18 @@ export function ArenaActions({
   const venueMonthlyAmount = venueProPlan?.amount ?? 0;
   const venueAnnualAmount = venueMonthlyAmount > 0 ? venueMonthlyAmount * 11 : 0;
   const venueSelectedAmount = venueBillingPeriod === "annual" && venueMonthlyAmount > 0 ? venueAnnualAmount : venueMonthlyAmount;
-  const venueProofRequired = venueMode === "pro" && venueSelectedAmount > 0;
+  const venueProofRequired = venueSelectedAmount > 0;
   // El domicilio dejo de ser obligatorio: es lo mas costoso de completar en el
   // celular y la sede se publica igual (la columna ya guarda "Barrio sin cargar"
   // y el dueno puede sumarlo despues desde su panel). Con nombre y WhatsApp basta.
   const venueCanSubmit = Boolean(
     venueDraft.name.trim() &&
     normalizeVenuePhoneForCountry(venuePhoneCountryIso, venueDraft.phone) &&
-    (venueMode === "simple" || !venueProofRequired || venueProofReady)
+    (!venueProofRequired || venueProofReady)
   );
   const venueSubmitDisabledLabel = !venueDraft.name.trim() || !normalizeVenuePhoneForCountry(venuePhoneCountryIso, venueDraft.phone)
     ? "Agrega nombre y WhatsApp"
-    : venueMode === "pro" && venueProofRequired && !venueProofReady
+    : venueProofRequired && !venueProofReady
       ? "Adjunta el comprobante de Cancha Pro"
       : "Revisa los datos de la sede";
   const jerseyNumberValue = Number(playerDraft.jersey);
@@ -1420,7 +1422,13 @@ export function ArenaActions({
     setMessage("");
     const name = String(formData.get("venueName") || "").trim();
     if (!name) return setMessage("La cancha necesita nombre.");
-    const selectedVenueMode = String(formData.get("venueMode") || "simple") === "pro" ? "pro" : "simple";
+    /* La cancha entra por el camino completo y no por el reducido. El alta ya no ofrece elegir plan —todas
+     las sedes entran con todo incluido—, asi que el valor por defecto es el completo: si el formulario
+     no manda el campo (una version vieja de la app que todavia este abierta en un telefono), la sede se
+     crea igual con fotos, precios y horarios, y no a medias.
+     La rama reducida sigue viva a proposito: una app instalada que no se actualizo puede mandar
+     "simple", y crear esa sede es mejor que rechazarla. */
+  const selectedVenueMode = String(formData.get("venueMode") || "pro") === "simple" ? "simple" : "pro";
     const latitudeValue = String(formData.get("latitude") || "");
     const longitudeValue = String(formData.get("longitude") || "");
     const latitude = Number(latitudeValue);
@@ -1821,50 +1829,9 @@ export function ArenaActions({
 
         {showVenue ? <form action={createVenue} className="action-card action-card--venue">
           <MapPinned />
-          <h3>Registra tu cancha</h3>
-          <p>Te guiamos en cuatro pasos: ubicacion real, datos de contacto, beneficios Pro y envio final.</p>
-          <div className="venue-onboarding-steps" aria-label="Paso a paso para registrar cancha">
-            <article className="is-active">
-              <b>01</b>
-              <strong>Ubicacion</strong>
-              <span>Marca el punto exacto o usa tu ubicacion.</span>
-            </article>
-            <article>
-              <b>02</b>
-              <strong>Datos</strong>
-              <span>Nombre, domicilio y WhatsApp de contacto.</span>
-            </article>
-            <article className={venueMode === "pro" ? "is-pro" : ""}>
-              <b>03</b>
-              <strong>{venueMode === "pro" ? "Cancha PRO" : "Gratis"}</strong>
-              <span>{venueMode === "pro" ? "Fotos, precios, comprobante y visibilidad." : "Publicacion simple sin fotos."}</span>
-            </article>
-            <article>
-              <b>04</b>
-              <strong>Enviar</strong>
-              <span>{venueMode === "pro" ? "Fulbito revisa el pago y activa la sede." : "La sede queda visible en el mapa."}</span>
-            </article>
-          </div>
-          <input name="venueMode" type="hidden" value={venueMode} />
-          <div className="creator-toggle venue-mode-toggle" aria-label="Tipo de registro de cancha">
-            <button className={venueMode === "simple" ? "is-active venue-mode-free" : "venue-mode-free"} onClick={() => setVenueMode("simple")} type="button">
-              <strong>Gratis</strong>
-              <small>Ubicacion + WhatsApp</small>
-            </button>
-            <button className={venueMode === "pro" ? "is-active venue-mode-pro" : "venue-mode-pro"} onClick={() => setVenueMode("pro")} type="button">
-              <strong>Cancha PRO</strong>
-              <small>Foto, precios y publicidad</small>
-            </button>
-          </div>
-          <VenueModePreview
-            address={venueDraft.address}
-            amount={venueProPlan?.amount}
-            images={venueImagePreviews}
-            mode={venueMode}
-            name={venueDraft.name}
-            phone={venuePreviewPhone ?? ""}
-            surfaces={venueSurfaces}
-          />
+          <input name="venueMode" type="hidden" value="pro" />
+          <h3>Publicá tu cancha</h3>
+          <p>Tu cancha publicada en un minuto: nombre, WhatsApp y donde jugas. Las fotos, los precios y los horarios los sumas despues, desde tu panel, cuando quieras.</p>
           <VenueLocationPicker />
           <section className="venue-surface-panel" aria-label="Formato de cancha">
             {venueSurfaces.map((surface) => <input key={surface} name="venueSurface" type="hidden" value={surface} />)}
@@ -1911,7 +1878,7 @@ export function ArenaActions({
               <em>{normalizeVenuePhoneForCountry(venuePhoneCountryIso, venueDraft.phone) ? "WhatsApp listo para que te escriban" : "Falta tu WhatsApp"}</em>
             </article>
           </section>
-          {venueMode === "pro" && venueProPlan ? (
+          {venueProPlan ? (
             <section className="venue-pro-inline">
               <div className="venue-pro-inline__headline">
                 <div>
@@ -1937,55 +1904,18 @@ export function ArenaActions({
                 <input aria-label="Horarios visibles de la cancha" name="openHours" placeholder="Horarios visibles, ej. Lun a Dom 17 a 01" />
                 <input aria-label="Sena o reserva sugerida" inputMode="numeric" name="reserveFee" placeholder="Sena o reserva sugerida (opcional)" />
               </div>
-              <input aria-label="Link de Google Maps de la cancha" name="googleMapsUrl" placeholder="Link de Google Maps de la cancha" required={Boolean(venueFounderPromotion?.requiresGoogleMaps)} />
-              {venueFounderPromotion ? <div className="venue-founder-promo"><strong>{venueFounderPromotion.badge}</strong><span>{venueFounderPromotion.freeMonths || 3} meses bonificados para primeras {venueFounderPromotion.maxRedemptions ?? 1000} canchas.</span>{venueFounderPromotion.renewalDiscountPercent ? <small>Luego {venueFounderPromotion.renewalDiscountPercent}% OFF hasta 2027.</small> : null}</div> : null}
-              {venueMonthlyAmount > 0 ? (
-                <section className="venue-billing-choice" aria-label="Modalidad de pago Cancha Pro">
-                  <header>
-                    <strong>Modalidad de pago</strong>
-                    <span>El mensual lo define Fulbito. El anual bonifica 1 mes.</span>
-                  </header>
-                  <div>
-                    <button className={venueBillingPeriod === "monthly" ? "is-active" : ""} onClick={() => setVenueBillingPeriod("monthly")} type="button">
-                      <span>Mensual</span>
-                      <strong>{formatPaymentMoney(venueMonthlyAmount)}</strong>
-                      <small>Renovacion cada 30 dias</small>
-                    </button>
-                    <button className={venueBillingPeriod === "annual" ? "is-active" : ""} onClick={() => setVenueBillingPeriod("annual")} type="button">
-                      <span>Anual</span>
-                      <strong>{formatPaymentMoney(venueAnnualAmount)}</strong>
-                      <small>12 meses, pagas 11. Ahorras {formatPaymentMoney(venueMonthlyAmount)}</small>
-                    </button>
-                  </div>
-                  {venueProPlan.promotion?.renewalDiscountPercent ? <small>Incluye la promo vigente de {venueProPlan.promotion.renewalDiscountPercent}% OFF hasta 2027.</small> : null}
-                </section>
-              ) : (
-                <section className="venue-billing-choice venue-billing-choice--free">
-                  <strong>Alta bonificada</strong>
-                  <span>No se pide transferencia inicial. Al renovar, vas a poder elegir mensual o anual con 1 mes gratis.</span>
-                </section>
-              )}
-              <input aria-label="Nota para Fulbito o alias de pago" name="payerNote" placeholder="Nota para Fulbito o alias desde donde pagaste" />
-              <InlineVenuePaymentAccount amount={venueSelectedAmount} periodLabel={venueBillingPeriod === "annual" && venueSelectedAmount > 0 ? "12 meses" : "mes"} />
-              {venueProofRequired ? <ProofUploadField ready={venueProofReady} onReady={setVenueProofReady} /> : null}
-              <small>{venueProofRequired ? (venueProofReady ? "Listo. Al deslizar se envia la sede y el comprobante a Fulbito." : "El envio Pro se habilita cuando adjuntas el comprobante.") : "Promo bonificada: Fulbito valida la cancha en Google Maps antes de activar Pro."}</small>
             </section>
-          ) : venueMode === "pro" ? (
+          ) : (
             <div className="pro-lock-note">
               <strong>Cancha Pro no disponible</strong>
               <span>No encontramos el plan activo. Fulbito debe revisar la configuracion.</span>
-            </div>
-          ) : (
-            <div className="pro-lock-note">
-              <strong>Sin fotos en registro gratis</strong>
-              <span>Para ahorrar storage, las fotos de sede y publicidad se habilitan con Cancha Pro.</span>
             </div>
           )}
           <SubmitButton
             disabled={!venueCanSubmit}
             disabledLabel={venueSubmitDisabledLabel}
-            idle={venueMode === "pro" ? "Enviar cancha Pro" : "Guardar cancha gratis"}
-            pending={venueMode === "pro" ? "Enviando Cancha Pro" : "Registrando cancha"}
+            idle="Publicar mi cancha"
+            pending="Publicando tu cancha"
           />
         </form> : null}
 
@@ -2021,9 +1951,8 @@ export function ArenaActions({
                 ? `Te quedan ${photoChangesLeft} ${photoChangesLeft === 1 ? "cambio" : "cambios"} de foto este mes.`
                 : "Ya usaste los 3 cambios de foto de este mes. El mes que viene se renuevan."}
             </p>
-          ) : null}
-          {selfPlayerMode ? <input name="selfRegister" type="hidden" value="1" /> : null}
-          <select name="playerTeamId" defaultValue={playerTeamId}>
+           ) : null}
+           <select name="playerTeamId" defaultValue={playerTeamId}>
             {managedTeam ? <option value={managedTeam.id}>{managedTeam.name}</option> : null}
           </select>
           <input name="playerName" onChange={(event) => setPlayerDraft((current) => ({ ...current, name: event.target.value }))} placeholder="Nombre y apellido" value={playerDraft.name} />

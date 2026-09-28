@@ -1437,6 +1437,28 @@
   text-transform: uppercase;
 }
 
+/* --- El estado de la cuenta, dicho como un hecho -------------------------
+   Reemplaza al cartel de "solicitar bonificacion". No hay nada que pedir: la cancha entra con todo
+   incluido. Va como una linea fina y no como un cartel con boton, porque no pide una accion: informa. */
+.venue-owner-free-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in oklab, var(--gold) 24%, var(--ui-line));
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--gold) 7%, transparent);
+  color: var(--muted);
+  font-size: .78rem;
+  line-height: 1.35;
+}
+
+.venue-owner-free-note svg {
+  flex: 0 0 auto;
+  color: var(--gold);
+}
+
 /* --- El banner de fundadores ---------------------------------------------
    Decia "CANCHA PRO BONIFICADA 3 MESES" en mayusculas dentro de una caja amarilla, y terminaba con un
    boton amarillo de lado a lado: dos superficies de color de marca, la mas fuerte de la pantalla, por

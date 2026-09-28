@@ -533,9 +533,17 @@ describe("component maintainability boundaries", () => {
     /* Y el estado que muestra es el real: si le falta la ubicacion, lo dice, porque es la causa de que su
        cancha no aparezca en el mapa. */
     assert.match(screen, /"falta la ubicación"/);
-    /* La promocion de fundadores no se le muestra a quien ya es partner: no hay nada que ofrecerle. */
-    assert.match(screen, /const mostrarPromoFundadores = !misCanchas\.some\(venueIsPro\)/);
-    assert.match(screen, /mostrarPromoFundadores \? \(/);
+    /*
+     * Y NO HAY NADA QUE SOLICITAR.
+     *
+     * El cartel decia "Cancha Pro bonificada 3 meses" y pedia solicitar la bonificacion. Dejo de tener
+     * sentido cuando la regla del negocio cambio: las canchas SON bonificadas, sin plazo, sin cupo y sin
+     * validacion que esperar. Un cartel que pide pedir algo que ya esta dado hace dudar del resto de la
+     * pantalla, y era ademas lo primero que veia el dueño.
+     */
+    assert.doesNotMatch(screen, /Solicitar bonificación/);
+    assert.doesNotMatch(screen, /venue-founder-public-banner/);
+    assert.match(screen, /venue-owner-free-note/);
 
     assert.match(venueUi, /\.venue-owner-bar \{/);
     assert.match(venueUi, /\.venue-owner-row \{/);
