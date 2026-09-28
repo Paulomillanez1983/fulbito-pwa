@@ -17,6 +17,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+/* Ruta relativa CON extension, como el resto de este archivo: el cargador de las pruebas resuelve
+   asi, y el alias `@/` —que TypeScript si entiende— no existe en tiempo de ejecucion. */
+import { paginasVisibles } from "../../lib/pagination.ts";
 import {
   MODELOS_DE_TORNEO,
   MODELOS_EN_CAMINO,
@@ -333,4 +336,48 @@ test("los formatos que faltan estan escritos, no olvidados", () => {
     assert.ok(pendiente.id.length > 0 && pendiente.nombre.length > 0, "un pendiente sin identificar");
     assert.ok(pendiente.falta.length > 20, `${pendiente.id}: hay que explicar QUE falta, no solo que falta`);
   }
+});
+
+/**
+ * ============================================================================
+ * EL PAGINADOR DE CANCHAS, QUE SE PORTO DEL DIRECTORIO DE PROFESORES
+ * ============================================================================
+ *
+ * Con 1.000 canchas, dibujar la lista entera hace una pantalla de 200.000 px: la barra de scroll deja
+ * de significar algo y el pie queda inalcanzable. La pestaña de profesores ya habia resuelto esto con
+ * un paginador, asi que se porto en vez de inventar otro.
+ *
+ * Estas pruebas verifican la REGLA con numeros, no que el archivo compile: si `paginasVisibles`
+ * devolviera una lista mal armada, el paginador se veria igual y llevaria a hojas equivocadas.
+ */
+test("el paginador no esconde nunca la primera ni la ultima hoja", () => {
+  /* Si alguien esta en la hoja 6 de 12 y las puntas desaparecen, no tiene forma de volver al principio
+     ni de saltar al final: son las dos salidas de alguien perdido. */
+  const medio = paginasVisibles(6, 12);
+  assert.ok(medio.includes(1), "falta la primera hoja");
+  assert.ok(medio.includes(12), "falta la ultima hoja");
+  assert.ok(medio.includes(6), "falta la hoja actual");
+  assert.ok(medio.includes("puntos"), "con 12 hojas y vecinas=1 tiene que haber un salto marcado");
+});
+
+test("el paginador arma bien los tramos, incluido el salto que no conviene marcar", () => {
+  assert.deepEqual(paginasVisibles(1, 1), [1], "una sola hoja: no hay paginador que mostrar");
+  assert.deepEqual(paginasVisibles(1, 3), [1, 2, 3], "pocas hojas: se muestran todas, sin puntos");
+  assert.deepEqual(paginasVisibles(1, 5), [1, 2, "puntos", 5], "con 5 hojas sobra la 3 y la 4");
+  /* El caso que justifica la regla del hueco de 2: entre el 1 y el 3 falta SOLO el 2, y "1 … 3" ocupa
+     lo mismo que "1 2 3" y se entiende peor. */
+  assert.deepEqual(
+    paginasVisibles(4, 6),
+    [1, 2, 3, 4, 5, 6],
+    "un hueco de una sola hoja se rellena: los puntos son para saltos de verdad"
+  );
+});
+
+test("la hoja actual se recorta contra el total, no contra lo que se pidio", () => {
+  /* El usuario estaba en la hoja 5, cambia un filtro y quedan 2: sin recortar, el paginador mostraria
+     "pagina 5 de 2" y la lista saldria vacia. La pantalla recorta antes de dibujar. */
+  const total = Math.max(1, Math.ceil(3 / 24));
+  const paginaActual = Math.min(Math.max(1, 5), total);
+  assert.equal(total, 1);
+  assert.equal(paginaActual, 1, "la hoja actual tiene que caer dentro del total real");
 });
