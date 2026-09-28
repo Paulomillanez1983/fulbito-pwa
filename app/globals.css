@@ -20443,302 +20443,6 @@ body::after,
   }
 }
 
-.venues-menu-hub {
-  display: grid;
-  gap: 12px;
-  overflow: hidden;
-  border: 1px solid rgba(241,199,91,.24);
-  border-radius: 20px;
-  padding: 14px;
-  background:
-    radial-gradient(circle at 100% 0, rgba(119,255,181,.14), transparent 32%),
-    radial-gradient(circle at 0 100%, rgba(85,246,255,.12), transparent 34%),
-    linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.025)),
-    rgba(4, 9, 17, .92);
-  box-shadow: 0 24px 70px rgba(0,0,0,.34);
-}
-
-.venues-menu-hub > header {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-}
-
-.venues-menu-hub > header > span {
-  display: grid;
-  place-items: center;
-  width: 58px;
-  height: 58px;
-  border: 1px solid rgba(119,255,181,.34);
-  border-radius: 18px;
-  background:
-    linear-gradient(90deg, transparent 49%, rgba(255,255,255,.36) 49% 51%, transparent 51%),
-    repeating-linear-gradient(90deg, rgba(28,181,88,.8) 0 18%, rgba(9,111,55,.86) 18% 36%);
-  color: #f4fff8;
-  font-size: .72rem;
-  font-weight: 1000;
-  text-transform: uppercase;
-}
-
-.venues-menu-hub h2,
-.venues-menu-hub p {
-  margin: 0;
-}
-
-.venues-menu-hub h2 {
-  color: #fff8df;
-  font-size: clamp(1.15rem, 3.7vw, 1.75rem);
-  line-height: 1.02;
-  text-transform: uppercase;
-}
-
-.venues-menu-hub p {
-  color: #c9d5e4;
-  line-height: 1.34;
-}
-
-.venues-menu-hub__actions {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.venues-menu-card {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px 10px;
-  min-height: 112px;
-  border: 1px solid rgba(255,255,255,.13);
-  border-radius: 18px;
-  padding: 12px;
-  background: rgba(255,255,255,.055);
-  color: #f5fbff;
-  cursor: pointer;
-  text-align: left;
-}
-
-.venues-menu-card > span {
-  display: grid;
-  place-items: center;
-  grid-row: 1 / 4;
-  width: 42px;
-  height: 42px;
-  border: 1px solid rgba(241,199,91,.28);
-  border-radius: 14px;
-  background: rgba(241,199,91,.1);
-  color: #ffe49c;
-}
-
-.venues-menu-card strong,
-.venues-menu-card small,
-.venues-menu-card b {
-  display: block;
-  min-width: 0;
-}
-
-.venues-menu-card strong {
-  color: #fffdf2;
-  font-size: 1rem;
-  line-height: 1.05;
-}
-
-.venues-menu-card small {
-  color: rgba(218,231,243,.78);
-  font-size: .78rem;
-  line-height: 1.25;
-}
-
-.venues-menu-card b {
-  width: max-content;
-  max-width: 100%;
-  border: 1px solid rgba(85,246,255,.18);
-  border-radius: 999px;
-  padding: 5px 8px;
-  background: rgba(85,246,255,.075);
-  color: #d8fbff;
-  font-size: .68rem;
-  line-height: 1;
-}
-
-.venues-menu-card > svg {
-  grid-column: 3;
-  grid-row: 1 / 4;
-  color: rgba(255,255,255,.74);
-}
-
-.venues-menu-card--find {
-  border-color: rgba(85,246,255,.26);
-  background:
-    radial-gradient(circle at 100% 0, rgba(85,246,255,.13), transparent 35%),
-    rgba(255,255,255,.055);
-}
-
-.venues-menu-card--register {
-  border-color: rgba(119,255,181,.28);
-  background:
-    radial-gradient(circle at 100% 0, rgba(119,255,181,.14), transparent 35%),
-    rgba(255,255,255,.055);
-}
-
-.venues-menu-card--manage {
-  border-color: rgba(241,199,91,.28);
-  background:
-    radial-gradient(circle at 100% 0, rgba(241,199,91,.14), transparent 35%),
-    rgba(255,255,255,.055);
-}
-
-.venues-menu-hub__metrics {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-}
-
-.venues-menu-hub__metrics span,
-.venues-menu-hub__metrics button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  border: 1px solid rgba(255,255,255,.12);
-  border-radius: 999px;
-  padding: 7px 10px;
-  background: rgba(255,255,255,.055);
-  color: #dce8f4;
-  font-size: .72rem;
-  font-weight: 900;
-}
-
-.venues-menu-hub__metrics button {
-  border-color: rgba(85,246,255,.28);
-  background: rgba(85,246,255,.08);
-  color: #d8fbff;
-  cursor: pointer;
-}
-
-.venue-discovery-console {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px;
-  border: 1px solid rgba(85,246,255,.24);
-  border-radius: 18px;
-  padding: 14px;
-  background:
-    radial-gradient(circle at 100% 0, rgba(85,246,255,.18), transparent 34%),
-    radial-gradient(circle at 0 100%, rgba(241,199,91,.14), transparent 34%),
-    linear-gradient(145deg, rgba(255,255,255,.1), rgba(255,255,255,.035)),
-    rgba(4, 9, 17, .9);
-  box-shadow: 0 24px 70px rgba(0,0,0,.36);
-}
-
-.venue-discovery-console::before {
-  content: "";
-  position: absolute;
-  inset: auto 18px 0;
-  z-index: -1;
-  height: 54px;
-  border-radius: 999px 999px 0 0;
-  background:
-    linear-gradient(90deg, transparent 49%, rgba(255,255,255,.28) 49% 51%, transparent 51%),
-    repeating-linear-gradient(90deg, rgba(43,188,95,.34) 0 18%, rgba(13,105,58,.36) 18% 36%);
-  opacity: .34;
-  transform: perspective(420px) rotateX(58deg) translateY(22px);
-}
-
-.venue-discovery-console__copy {
-  display: grid;
-  gap: 5px;
-  min-width: 0;
-}
-
-.venue-discovery-console__copy span {
-  width: max-content;
-  max-width: 100%;
-  border: 1px solid rgba(241,199,91,.38);
-  border-radius: 999px;
-  padding: 5px 9px;
-  background: rgba(241,199,91,.12);
-  color: #ffe49c;
-  font-size: .66rem;
-  font-weight: 1000;
-  text-transform: uppercase;
-}
-
-.venue-discovery-console__copy strong {
-  max-width: 780px;
-  color: #fffaf0;
-  font-size: clamp(1.05rem, 3vw, 1.45rem);
-  line-height: 1.08;
-}
-
-.venue-discovery-console__copy p {
-  margin: 0;
-  color: #c7d3e5;
-  line-height: 1.35;
-}
-
-.venue-discovery-console > button {
-  align-self: start;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 46px;
-  border: 1px solid rgba(85,246,255,.38);
-  border-radius: 14px;
-  padding: 10px 14px;
-  background:
-    radial-gradient(circle at 50% 0, rgba(255,255,255,.18), transparent 40%),
-    linear-gradient(135deg, rgba(85,246,255,.18), rgba(16,92,122,.74));
-  color: #e9fdff;
-  cursor: pointer;
-  font-weight: 1000;
-  white-space: nowrap;
-  box-shadow: 0 12px 28px rgba(0,0,0,.28);
-}
-
-.venue-discovery-console__stats {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.venue-discovery-console__stats article {
-  display: grid;
-  gap: 3px;
-  min-height: 58px;
-  border: 1px solid rgba(255,255,255,.11);
-  border-radius: 14px;
-  padding: 10px;
-  background: rgba(255,255,255,.055);
-}
-
-.venue-discovery-console__stats b,
-.venue-discovery-console__stats small {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.venue-discovery-console__stats b {
-  color: #fff8df;
-  font-size: .92rem;
-}
-
-.venue-discovery-console__stats small {
-  color: var(--muted);
-  font-size: .68rem;
-  font-weight: 850;
-}
-
 .venue-map-console {
   overflow: hidden;
   border: 1px solid rgba(255,255,255,.12);
@@ -20893,48 +20597,6 @@ body::after,
 
 @media (max-width: 760px) {
 
-  .venues-menu-hub {
-    padding: 12px;
-  }
-
-  .venues-menu-hub > header {
-    grid-template-columns: 1fr;
-  }
-
-  .venues-menu-hub > header > span {
-    width: max-content;
-    height: auto;
-    border-radius: 999px;
-    padding: 7px 10px;
-    background: rgba(119,255,181,.1);
-  }
-
-  .venues-menu-hub__actions {
-    grid-template-columns: 1fr;
-  }
-
-  .venues-menu-card {
-    min-height: 86px;
-  }
-
-  .venue-discovery-console {
-    grid-template-columns: 1fr;
-    padding: 12px;
-  }
-
-  .venue-discovery-console > button {
-    width: 100%;
-  }
-
-  .venue-discovery-console__stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .venue-discovery-console__stats article {
-    min-height: 62px;
-    padding: 9px;
-  }
-
   .venue-map-canvas {
     min-height: 320px;
     height: 44vh;
@@ -20960,109 +20622,6 @@ body::after,
 }
 
 @media (max-width: 520px) {
-
-  .venues-menu-hub {
-    gap: 10px;
-    border-radius: 17px;
-    padding: 11px;
-  }
-
-  .venues-menu-hub h2 {
-    font-size: 1.06rem;
-  }
-
-  .venues-menu-hub p {
-    font-size: .84rem;
-    line-height: 1.25;
-  }
-
-  .venues-menu-card {
-    grid-template-columns: 38px minmax(0, 1fr) 18px;
-    min-height: 78px;
-    border-radius: 15px;
-    padding: 10px;
-  }
-
-  .venues-menu-card > span {
-    width: 38px;
-    height: 38px;
-    border-radius: 13px;
-  }
-
-  .venues-menu-card strong {
-    font-size: .92rem;
-  }
-
-  .venues-menu-card small {
-    font-size: .72rem;
-  }
-
-  .venues-menu-card b {
-    font-size: .62rem;
-  }
-
-  .venues-menu-hub__metrics {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .venues-menu-hub__metrics span,
-  .venues-menu-hub__metrics button {
-    justify-content: center;
-    width: 100%;
-    min-height: 32px;
-    padding: 6px 8px;
-    font-size: .64rem;
-  }
-
-  .venue-discovery-console {
-    gap: 9px;
-    padding: 11px;
-  }
-
-  .venue-discovery-console__copy {
-    gap: 4px;
-  }
-
-  .venue-discovery-console__copy span {
-    padding: 4px 8px;
-    font-size: .6rem;
-  }
-
-  .venue-discovery-console__copy strong {
-    font-size: 1rem;
-    line-height: 1.08;
-  }
-
-  .venue-discovery-console__copy p {
-    font-size: .86rem;
-    line-height: 1.25;
-  }
-
-  .venue-discovery-console > button {
-    min-height: 42px;
-    border-radius: 12px;
-    padding: 8px 12px;
-  }
-
-  .venue-discovery-console__stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
-  }
-
-  .venue-discovery-console__stats article {
-    min-height: 46px;
-    border-radius: 12px;
-    padding: 7px 6px;
-  }
-
-  .venue-discovery-console__stats b {
-    font-size: .72rem;
-  }
-
-  .venue-discovery-console__stats small {
-    font-size: .56rem;
-  }
 
   .venue-map-canvas {
     min-height: 290px;
@@ -29584,7 +29143,6 @@ button.hero-mode-card:active {
   .draw-live-teaser,
   .classification-group,
   .competition-bracket,
-  .venue-discovery-console,
   .venue-spotlight,
   .live-match-panel,
   .squad-bench-rail,
@@ -29600,7 +29158,6 @@ button.hero-mode-card:active {
     .draw-live-teaser,
     .classification-group,
     .competition-bracket,
-    .venue-discovery-console,
     .venue-spotlight,
     .live-match-panel,
     .squad-bench-rail,
@@ -30054,84 +29611,6 @@ button.hero-mode-card:active {
   background: rgba(241,199,91,.12);
   color: #fff4c7;
 }
-.venue-discovery-console__actions {
-  display: grid;
-  grid-template-columns: minmax(0, .9fr) minmax(0, 1.15fr);
-  gap: 8px;
-  align-self: start;
-  justify-content: flex-end;
-  min-width: min(420px, 42vw);
-}
-
-.venue-discovery-console__actions button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-width: 0;
-  min-height: 48px;
-  border: 1px solid rgba(85,246,255,.34);
-  border-radius: 14px;
-  padding: 9px 13px;
-  background:
-    radial-gradient(circle at 18% 0, rgba(85,246,255,.18), transparent 34%),
-    linear-gradient(135deg, rgba(13,54,65,.88), rgba(8,18,28,.94));
-  color: #e8fbff;
-  box-shadow: 0 12px 28px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.12);
-  cursor: pointer;
-  font-weight: 950;
-  line-height: 1.05;
-}
-
-.venue-discovery-console__actions button:not(.venue-share-directory) svg {
-  color: #9df8ff;
-  filter: drop-shadow(0 0 9px rgba(85,246,255,.32));
-}
-
-.venue-discovery-console__actions .venue-share-directory {
-  position: relative;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  border-color: rgba(119,255,181,.48);
-  background: linear-gradient(135deg, rgba(119,255,181,.24), rgba(16,148,85,.18) 52%, rgba(255,223,111,.18));
-  color: #f4fff8;
-  box-shadow: 0 14px 34px rgba(15, 214, 121, .15), inset 0 1px 0 rgba(255,255,255,.16);
-}
-
-.venue-discovery-console__actions .venue-share-directory::after {
-  content: "";
-  position: absolute;
-  inset: 6px;
-  border-radius: inherit;
-  border: 1px solid rgba(255,255,255,.08);
-  pointer-events: none;
-}
-
-.venue-discovery-console__actions .venue-share-directory svg {
-  color: #ffdf6f;
-  filter: drop-shadow(0 0 10px rgba(255,223,111,.35));
-}
-
-.venue-share-directory span {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-  text-align: left;
-  line-height: 1.05;
-}
-
-.venue-share-directory strong {
-  font-size: .9rem;
-  letter-spacing: 0;
-}
-
-.venue-share-directory small {
-  color: rgba(223,255,234,.76);
-  font-size: .66rem;
-  font-weight: 900;
-  text-transform: uppercase;
-}
 
 .venue-share-message {
   margin: 10px 0 0;
@@ -30142,30 +29621,6 @@ button.hero-mode-card:active {
   color: #dfffea;
   font-size: .82rem;
   font-weight: 900;
-}
-
-@media (max-width: 680px) {
-  .venue-discovery-console__actions {
-    grid-template-columns: 1fr;
-    min-width: 0;
-    justify-content: stretch;
-  }
-
-  .venue-discovery-console__actions button {
-    width: 100%;
-    min-height: 50px;
-    justify-content: flex-start;
-    padding: 10px 14px;
-  }
-
-  .venue-discovery-console__actions .venue-share-directory {
-    justify-content: flex-start;
-  }
-
-  .venue-share-directory strong,
-  .venue-share-directory small {
-    white-space: normal;
-  }
 }
 .support-modal {
   position: fixed;
@@ -34297,7 +33752,6 @@ button.hero-mode-card:active {
   transform: none;
 }
 
-.venues-menu-hub__steps,
 .venue-register-panel__preview ol {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -34307,7 +33761,6 @@ button.hero-mode-card:active {
   list-style: none;
 }
 
-.venues-menu-hub__steps li,
 .venue-register-panel__preview li {
   display: flex;
   align-items: center;
@@ -34319,7 +33772,6 @@ button.hero-mode-card:active {
   background: rgba(255,255,255,.05);
 }
 
-.venues-menu-hub__steps b,
 .venue-register-panel__preview b {
   display: grid;
   flex: 0 0 auto;
@@ -34333,7 +33785,6 @@ button.hero-mode-card:active {
   font-weight: 1000;
 }
 
-.venues-menu-hub__steps span,
 .venue-register-panel__preview span {
   min-width: 0;
   overflow: hidden;
@@ -34379,81 +33830,9 @@ button.hero-mode-card:active {
     max-height: calc(100dvh - 120px - env(safe-area-inset-bottom)) !important;
   }
 
-  .venues-menu-hub {
-    gap: 10px;
-    border-radius: 18px;
-    padding: 12px;
-  }
-
-  .venues-menu-hub > header {
-    grid-template-columns: 42px minmax(0, 1fr);
-    gap: 9px;
-  }
-
-  .venues-menu-hub > header > span {
-    width: 42px;
-    height: 42px;
-    border-radius: 13px;
-    font-size: .58rem;
-  }
-
-  .venues-menu-hub h2 {
-    font-size: 1.12rem;
-  }
-
-  .venues-menu-hub p {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    font-size: .82rem;
-  }
-
-  .venues-menu-hub__actions {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-
-  .venues-menu-card {
-    grid-template-columns: 42px minmax(0, 1fr) 18px;
-    min-height: 74px;
-    border-radius: 15px;
-    padding: 10px;
-  }
-
-  .venues-menu-card > span {
-    grid-row: 1 / 3;
-    width: 42px;
-    height: 42px;
-  }
-
-  .venues-menu-card strong {
-    font-size: .98rem;
-  }
-
-  .venues-menu-card small {
-    font-size: .74rem;
-  }
-
-  .venues-menu-card b {
-    width: max-content;
-    max-width: 100%;
-    padding: 4px 7px;
-    font-size: .62rem;
-  }
-
-  .venues-menu-card > svg {
-    grid-row: 1 / 3;
-  }
-
-  .venues-menu-hub__steps,
   .venue-register-panel__preview ol {
     grid-template-columns: 1fr;
     gap: 6px;
-  }
-
-  .venues-menu-hub__metrics {
-    display: none;
   }
 
   .venue-founder-public-banner {
@@ -34473,28 +33852,6 @@ button.hero-mode-card:active {
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
     font-size: .82rem;
-  }
-
-  .venue-discovery-console {
-    grid-template-columns: 1fr !important;
-    gap: 10px;
-    border-radius: 16px;
-    padding: 12px !important;
-  }
-
-  .venue-discovery-console__actions {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-
-  .venue-discovery-console__actions button {
-    min-height: 44px !important;
-    border-radius: 13px;
-  }
-
-  .venue-discovery-console__stats {
-    grid-template-columns: 1fr;
   }
 
   .venue-register-panel {
@@ -34613,16 +33970,12 @@ button.hero-mode-card:active {
     transform: none !important;
   }
 
-  .venues-menu-hub,
   .venue-founder-public-banner,
-  .venue-discovery-console,
   .venue-register-panel {
     position: relative;
     z-index: 1;
   }
 
-  .venues-menu-hub,
-  .venue-discovery-console,
   .venue-register-panel {
     border-color: rgba(85, 246, 255, .22) !important;
     background:
@@ -34632,35 +33985,6 @@ button.hero-mode-card:active {
     backdrop-filter: none !important;
   }
 
-  .venues-menu-hub {
-    padding: 11px !important;
-  }
-
-  .venues-menu-hub > header {
-    grid-template-columns: 1fr !important;
-  }
-
-  .venues-menu-hub > header > span {
-    width: max-content !important;
-    height: auto !important;
-    padding: 6px 9px !important;
-    background:
-      linear-gradient(90deg, transparent 49%, rgba(255,255,255,.2) 49% 51%, transparent 51%),
-      #103f2a !important;
-  }
-
-  .venues-menu-card {
-    min-height: 66px !important;
-    border-color: rgba(255, 255, 255, .12) !important;
-    background: #0a1722 !important;
-    box-shadow: none !important;
-  }
-
-  .venues-menu-card small {
-    color: #bdcad8 !important;
-  }
-
-  .venues-menu-hub__steps li,
   .venue-register-panel__preview li {
     background: #0b1721 !important;
   }
@@ -34681,53 +34005,6 @@ button.hero-mode-card:active {
   .venue-founder-public-banner button {
     width: 100%;
     min-height: 44px;
-  }
-
-  .venue-discovery-console::before {
-    display: none !important;
-  }
-
-  .venue-discovery-console {
-    gap: 9px !important;
-    padding: 11px !important;
-  }
-
-  .venue-discovery-console__copy strong {
-    font-size: 1.16rem !important;
-    line-height: 1.08 !important;
-  }
-
-  .venue-discovery-console__copy p {
-    color: #d0dce9 !important;
-    font-size: .86rem !important;
-    line-height: 1.25 !important;
-  }
-
-  .venue-discovery-console__actions button {
-    min-height: 44px !important;
-    border-color: rgba(85, 246, 255, .24) !important;
-    background: #071922 !important;
-    box-shadow: none !important;
-  }
-
-  .venue-discovery-console__actions .venue-share-directory {
-    border-color: rgba(119, 255, 181, .32) !important;
-    background: #102017 !important;
-  }
-
-  .venue-discovery-console__actions .venue-share-directory::after {
-    display: none !important;
-  }
-
-  .venue-discovery-console__stats {
-    grid-template-columns: 1fr !important;
-    gap: 7px !important;
-  }
-
-  .venue-discovery-console__stats article {
-    min-height: 44px !important;
-    border-color: rgba(255, 255, 255, .1) !important;
-    background: #0a1722 !important;
   }
 
   .venue-map-empty-prompt {
@@ -34763,13 +34040,6 @@ button.hero-mode-card:active {
   }
 }
 
-@media (max-width: 430px) {
-
-  .venue-discovery-console__copy strong {
-    font-size: 1.06rem !important;
-  }
-}
-
 @media (max-width: 520px) {
   .payment-plan-card__summary {
     grid-template-columns: 38px minmax(0, 1fr) 28px !important;
@@ -34798,22 +34068,21 @@ button.hero-mode-card:active {
 
 /* 10/10 push: defer heavy below-the-fold surfaces and make mobile flows breathe. */
 @supports (content-visibility: auto) {
-  .fixture-section,
-  .match-detail-console,
-  .payment-console,
-  .subscription-flow-gate,
-  .squad-tactical-stage,
-  .team-edit-panel-anchor,
-  .venue-founder-public-banner,
-  .venue-discovery-console,
-  .venue-register-panel,
-  .admin-payment-monitor,
-  .admin-review-panel,
-  .admin-ad-panel,
-  .admin-venue-requests,
-  .admin-venues-list-panel,
-  .admin-team-audit,
-  .admin-plan-prices,
+  .fixture-section,
+  .match-detail-console,
+  .payment-console,
+  .subscription-flow-gate,
+  .squad-tactical-stage,
+  .team-edit-panel-anchor,
+  .venue-founder-public-banner,
+  .venue-register-panel,
+  .admin-payment-monitor,
+  .admin-review-panel,
+  .admin-ad-panel,
+  .admin-venue-requests,
+  .admin-venues-list-panel,
+  .admin-team-audit,
+  .admin-plan-prices,
   .admin-promotion-builder {
     content-visibility: auto;
     contain-intrinsic-size: 1px 640px;
@@ -34833,8 +34102,7 @@ button.hero-mode-card:active {
 
 .game-screen :is(button, a):focus-visible,
 .top-user-popover button:focus-visible,
-.venue-register-panel > button:focus-visible,
-.venues-menu-card:focus-visible {
+.venue-register-panel > button:focus-visible {
   outline: 3px solid rgba(120, 246, 255, .88);
   outline-offset: 3px;
 }
@@ -34936,11 +34204,6 @@ button.hero-mode-card:active {
     min-height: 48px !important;
   }
 
-  .venues-menu-card {
-    touch-action: manipulation;
-  }
-
-  .venues-menu-card:active,
   .game-tabbar button:active,
   .venue-register-panel > button:active {
     transform: translateY(1px) scale(.992);
@@ -36064,9 +35327,7 @@ button.hero-mode-card:active {
 /* Physical-device audit: keep every interactive target comfortably tappable. */
 .player-position-picker button,
 .player-role-picker button,
-.friendly-match-detail-console__back,
-.venue-menu-hub button,
-.venue-share-directory {
+.friendly-match-detail-console__back {
   min-height: 44px;
 }
 
@@ -36319,78 +35580,6 @@ button.hero-mode-card:active {
     min-height: 40px !important;
     border-radius: 13px !important;
     font-size: .78rem !important;
-  }
-
-  .venues-menu-hub {
-    gap: 8px !important;
-    border-radius: 16px !important;
-    padding: 10px !important;
-  }
-
-  .venues-menu-hub > header {
-    gap: 5px !important;
-  }
-
-  .venues-menu-hub > header > span {
-    padding: 4px 8px !important;
-    font-size: .54rem !important;
-  }
-
-  .venues-menu-hub h2 {
-    font-size: 1rem !important;
-    line-height: 1 !important;
-  }
-
-  .venues-menu-hub p {
-    -webkit-line-clamp: 1 !important;
-    font-size: .72rem !important;
-  }
-
-  .venues-menu-hub__actions {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 6px !important;
-  }
-
-  .venues-menu-card {
-    grid-template-columns: 1fr !important;
-    justify-items: center !important;
-    min-height: 78px !important;
-    gap: 4px !important;
-    border-radius: 13px !important;
-    padding: 7px 5px !important;
-    text-align: center !important;
-  }
-
-  .venues-menu-card > span {
-    grid-row: auto !important;
-    width: 30px !important;
-    height: 30px !important;
-    border-radius: 10px !important;
-  }
-
-  .venues-menu-card > span svg {
-    width: 17px !important;
-    height: 17px !important;
-  }
-
-  .venues-menu-card strong {
-    font-size: .72rem !important;
-    line-height: 1.02 !important;
-  }
-
-  .venues-menu-card small {
-    display: none !important;
-  }
-
-  .venues-menu-card b {
-    justify-self: center !important;
-    padding: 3px 5px !important;
-    font-size: .5rem !important;
-    line-height: .95 !important;
-  }
-
-  .venues-menu-card > svg {
-    display: none !important;
   }
 }
 
@@ -36835,7 +36024,6 @@ button.hero-mode-card:active {
 .formation-controls button,
 .squad-bench-rail__actions button,
 .squad-bench-rail__actions a,
-.venues-menu-hub__metrics button,
 .admin-shell button,
 .admin-floating-app-link,
 .admin-topbar-actions a,
@@ -36854,7 +36042,6 @@ button.hero-mode-card:active {
   .formation-controls button,
   .squad-bench-rail__actions button,
   .squad-bench-rail__actions a,
-  .venues-menu-hub__metrics button,
   .admin-topbar-actions span,
   .admin-topbar-actions a {
     min-height: 44px !important;

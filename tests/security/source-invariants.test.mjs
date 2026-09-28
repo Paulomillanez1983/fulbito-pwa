@@ -387,12 +387,22 @@ describe("component maintainability boundaries", () => {
     assert.match(screen, /<VenuesEmptyMapPrompt onRegisterVenue=\{onRegisterVenue\} onUseLocation=\{onRequestLocation\} \/>/);
     assert.match(screen, /<VenuesRegisterPanel open=\{showVenueForm\}/);
     assert.match(screen, /className="venue-share-directory"/);
-    assert.match(hub, /<strong>Buscar<\/strong>/);
-    assert.match(hub, /Registrar sede/);
-    assert.match(hub, /<strong>Gestionar<\/strong>/);
-    assert.match(hub, /venues-menu-hub__steps/);
-    assert.match(hub, /Compartir canchas/);
-    assert.doesNotMatch(hub, /Compartir alta/);
+    /*
+     * EL MENU DEL DUEÑO SON TRES FILAS DE ACCION, Y CADA COSA UNA SOLA VEZ.
+     *
+     * Antes el hub repetia los pasos del alta —que el panel de alta ya muestra completos— y las
+     * metricas que la consola ya dice. La prueba lo fija al reves: el hub NO los repite, y los pasos
+     * siguen existiendo donde se usan.
+     */
+    assert.match(hub, /title: "Buscar canchas"/);
+    assert.match(hub, /title: "Registrar sede"/);
+    assert.match(hub, /title: "Gestionar"/);
+    assert.match(hub, /venues-menu-row/);
+    assert.doesNotMatch(hub, /venues-menu-hub__steps/);
+    assert.doesNotMatch(hub, /Compartir canchas/);
+    assert.match(registerPanel, /<li><b>1<\/b><span>Nombre y barrio<\/span><\/li>/);
+    assert.match(screen, /Compartir canchas/);
+    assert.doesNotMatch(screen, /Compartir alta/);
     assert.doesNotMatch(screen, /className="venue-share-registration"/);
     /*
      * EL ENCABEZADO DE CANCHAS, DESPUES DEL REDISEÑO.
@@ -445,7 +455,10 @@ describe("component maintainability boundaries", () => {
       { pattern: /\.venue-stack/, what: "la lista de tarjetas" },
       { pattern: /\.venues-pitch-hero/, what: "el encabezado" },
       { pattern: /\.venues-marketplace/, what: "la seccion del directorio" },
-      { pattern: /\.venues-screen-flow(?!\s*>\s*\*)/, what: "el flujo de la pantalla" }
+      { pattern: /\.venues-screen-flow(?!\s*>\s*\*)/, what: "el flujo de la pantalla" },
+      { pattern: /\.venues-menu-hub|\.venue-menu-hub|\.venues-menu-card/, what: "el menu del dueño" },
+      { pattern: /\.venue-discovery-console/, what: "la consola del directorio" },
+      { pattern: /\.venue-share-directory/, what: "el boton de compartir" }
     ];
     for (const { pattern, what } of prohibidas) {
       assert.ok(
@@ -454,7 +467,16 @@ describe("component maintainability boundaries", () => {
       );
     }
 
-    for (const selector of [".venue-row", ".venue-stack", ".venues-pitch-hero", ".venues-screen-flow", ".venues-marketplace"]) {
+    for (const selector of [
+      ".venue-row",
+      ".venue-stack",
+      ".venues-pitch-hero",
+      ".venues-screen-flow",
+      ".venues-marketplace",
+      ".venues-menu-hub",
+      ".venue-discovery-console",
+      ".venue-share-directory"
+    ]) {
       assert.ok(venueUi.includes(selector), `venue-ui.css dejo de definir ${selector}`);
     }
 

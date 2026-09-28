@@ -85,12 +85,9 @@ export function VenuesScreen({
 }: VenuesScreenProps) {
   const proVenueCount = nearbyVenues.filter(venueIsPro).length;
   const ownedVenueCount = ownerId ? venues.filter((venue) => venue.owner_id === ownerId).length : 0;
-  const locationSummary = venueLocation
-    ? `${nearbyVenues.length} sedes hasta 50 km`
-    : venues.length
-      ? `${venues.length} sedes cargadas`
-      : "Mapa listo";
-  const marketplaceState = venueLocation ? `${nearbyVenues.length} a 50 km` : "Activa ubicacion";
+  /* `locationSummary` y `marketplaceState` se borraron: eran dos resumenes del mismo estado que la
+     consola y el encabezado de resultados ya dicen con sus propios numeros. Se calculaban en cada
+     render para no mostrarse en ningun lado. */
   const activeVenueId = previewVenue?.id ?? selectedVenue?.id;
 
   /*
@@ -557,20 +554,28 @@ export function VenuesScreen({
         </header>
 
         <VenuesMenuHub
-          locationEnabled={Boolean(venueLocation)}
           nearbyCount={nearbyVenues.length}
           onFindVenue={onFindVenue}
           onManageVenues={onManageVenues}
           onRegisterVenue={onRegisterVenue}
-          onShareVenues={onShareVenues}
           ownedVenueCount={ownedVenueCount}
-          proVenueCount={proVenueCount}
           totalVenueCount={venues.length}
         />
 
+        {/*
+          LA CONSOLA DEL DIRECTORIO.
+
+          Antes tenia un rotulo en mayusculas ("MAPA BARRIAL") arriba de un titulo que ya decia lo mismo,
+          y tres "estadisticas" que no eran las tres la misma clase de cosa: un conteo, un conteo y la
+          palabra "WhatsApp". Una fila de numeros donde uno no es un numero no se lee como una tabla: se
+          lee como relleno.
+
+          Ahora son tres datos del mismo tipo —cuantas sedes hay, cuantas son partner y si la zona esta
+          activa—, cada uno con su etiqueta corta, en una sola fila. Y las dos acciones van juntas: la
+          que trae gente (compartir) y la que ajusta la busqueda (la zona).
+        */}
         <section className="venue-discovery-console">
           <div className="venue-discovery-console__copy">
-            <span>Mapa barrial</span>
             <strong>Encontrá sede, precio y contacto sin salir de Fulbito.</strong>
             <p>{venueLocationStatus}</p>
           </div>
@@ -580,25 +585,22 @@ export function VenuesScreen({
               {venueLocation ? "Actualizar zona" : "Activar ubicación"}
             </button>
             <button className="venue-share-directory" onClick={onShareVenues} type="button">
-              <Share2 size={18} />
-              <span>
-                <strong>Compartir canchas</strong>
-                <small>Enviar mapa a jugadores</small>
-              </span>
+              <Share2 size={17} />
+              Compartir canchas
             </button>
           </div>
           <div className="venue-discovery-console__stats">
             <article>
-              <b>{locationSummary}</b>
-              <small>{venueLocation ? "Radio real" : "Vista general"}</small>
+              <b>{nearbyVenues.length}</b>
+              <small>sedes a 50 km</small>
             </article>
             <article>
               <b>{proVenueCount}</b>
-              <small>Canchas PRO</small>
+              <small>canchas partner</small>
             </article>
             <article>
-              <b>WhatsApp</b>
-              <small>Consulta directa</small>
+              <b>{venueLocation ? "Activa" : "Sin activar"}</b>
+              <small>tu zona</small>
             </article>
           </div>
         </section>
