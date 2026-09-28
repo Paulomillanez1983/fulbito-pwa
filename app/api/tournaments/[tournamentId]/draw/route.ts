@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { buildTournamentDraw } from "@/lib/draw";
 import { ensureTournamentFixtures } from "@/lib/fixtures";
 import { normalizeLiveWatchUrl } from "@/lib/live";
+import { sePuedeSortearElCampo } from "@/lib/tournament-structure";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { ArenaTeam, ArenaTournament } from "@/lib/types";
 
@@ -81,8 +82,20 @@ export async function POST(request: NextRequest, context: { params: Promise<{ to
 
   const teamIds = (enrollmentRows ?? []).map((row) => row.team_id);
   if (teamIds.length < 2) return NextResponse.json({ error: "Necesitas al menos 2 equipos para sortear." }, { status: 400 });
-  if ((tournament as ArenaTournament).max_teams && teamIds.length < ((tournament as ArenaTournament).max_teams ?? 0)) {
-    return NextResponse.json({ error: `El sorteo oficial se habilita cuando esten los ${(tournament as ArenaTournament).max_teams} equipos.` }, { status: 400 });
+  /*
+   * SE PUEDE SORTEAR CON MENOS EQUIPOS QUE EL MAXIMO.
+   *
+   * Antes, aca se exigia tener TODOS los equipos del maximo anotados. En un club grande puede andar;
+   * en un colegio, no: el profe invita a 16 colegios, consiguen venir 11, y con la regla vieja se
+   * quedaba SIN TORNEO por dos colegios que no aparecieron. El requisito que protegia al motor dejaba
+   * afuera justo al usuario para el que esta hecha la app.
+   *
+   * Lo que si tiene que cumplirse es que el CAMPO ALCANCE PARA EL FORMATO. La regla vive en
+   * `sePuedeSortearElCampo`, en un solo lugar, y devuelve el motivo con el numero que falta.
+   */
+  const campoAlcanza = sePuedeSortearElCampo((tournament as ArenaTournament).format, teamIds.length);
+  if (!campoAlcanza.ok) {
+    return NextResponse.json({ error: campoAlcanza.motivo }, { status: 400 });
   }
 
   const { data: teamRows, error: teamsError } = await supabase
@@ -97,7 +110,11 @@ export async function POST(request: NextRequest, context: { params: Promise<{ to
   const result = buildTournamentDraw({
     teams,
     format: (tournament as ArenaTournament).format,
-    maxTeams: (tournament as ArenaTournament).max_teams,
+    /*
+     * La estructura se arma con los equipos que HAY, no con el maximo anunciado. Si no, una copa
+     * anunciada para 16 con 11 anotados armaria 4 zonas de 2 equipos: zonas que no existen.
+     */
+    maxTeams: teams.length,
     seed,
     scope: (tournament as ArenaTournament).format === "world_cup" ? "groups" : "full"
   });

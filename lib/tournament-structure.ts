@@ -16,7 +16,23 @@ export function nextPowerOfTwo(value: number) {
  */
 export function getWorldCupGroupCount(tournament?: Pick<ArenaTournament, "max_teams" | "format"> | null, teamCount = 0) {
   if (!tournament || tournament.format !== "world_cup") return 0;
-  return zonasDeUnTorneo("world_cup", Math.max(tournament.max_teams ?? teamCount, teamCount, 4));
+  /*
+   * LA ESTRUCTURA SALE DEL CAMPO REAL, NO DEL MAXIMO ANUNCIADO.
+   *
+   * Antes esta cuenta tomaba el MAYOR entre el maximo y los equipos anotados
+   * (`Math.max(max_teams, teamCount, 4)`). Consecuencia: una copa anunciada para 16 equipos con 8
+   * anotados calculaba 4 zonas... y mostraba 4 zonas de 2 equipos, que no existen. Peor: con 4
+   * anotados en una copa de 32 daba 8 zonas y decia que clasificaban 16 equipos, con 4 equipos
+   * anotados.
+   *
+   * Es el caso normal, no el raro: el organizador anuncia 16 y anota de a poco. La pantalla tiene que
+   * decir la verdad del campo que hay hoy.
+   *
+   * Si TODAVIA no hay ningun equipo anotado, se usa el maximo anunciado: es lo unico que se sabe, y
+   * es lo que el organizador quiere ver mientras arma la copa.
+   */
+  const campo = teamCount > 0 ? teamCount : tournament.max_teams ?? 0;
+  return zonasDeUnTorneo("world_cup", Math.max(campo, 4));
 }
 
 /**
@@ -68,6 +84,55 @@ export function getKnockoutRoundLabels(bracketSize: number) {
     labels.push(getRoundLabelBySize(size));
   }
   return labels;
+}
+
+/**
+ * SI EL CAMPO ALCANZA PARA SORTEAR.
+ *
+ * POR QUE EXISTE
+ *
+ * La ruta del sorteo exigia tener TODOS los equipos del maximo anotados antes de dejar sortear. En un
+ * club grande puede andar; en un colegio, no: el profe invita a 16 colegios, consiguen venir 11, y la
+ * regla vieja lo dejaba sin torneo por los 5 que no aparecieron. **El requisito que protegia al motor
+ * dejaba afuera justo al usuario para el que esta hecha la app.**
+ *
+ * Lo que si tiene que cumplirse es que el campo alcance para el formato:
+ *
+ *   - Piso de 4 equipos. Es el piso tecnico del motor: con 3 no hay cuadro posible, y una liga de 3
+ *     no dice nada.
+ *   - En una copa, que ninguna zona quede con menos de 3 equipos. Una zona de 1 no es una zona: es un
+ *     equipo solo esperando. (Hoy `zonasDeUnTorneo` ya garantiza 3 por zona, asi que esto es una red
+ *     de seguridad para el dia que esa formula cambie. Se deja a proposito.)
+ *
+ * La regla vive en UN solo lugar y el motivo trae el NUMERO QUE FALTA, para que el mensaje le diga al
+ * organizador que hacer en vez de repetirle un requisito.
+ */
+export function sePuedeSortearElCampo(
+  format: string,
+  teamCount: number
+): { ok: true } | { ok: false; motivo: string } {
+  if (teamCount < 4) {
+    return {
+      ok: false,
+      motivo: `Necesitas al menos 4 equipos para sortear. Hoy hay ${teamCount}.`
+    };
+  }
+
+  if (format === "world_cup") {
+    const zonas = zonasDeUnTorneo("world_cup", teamCount);
+    const porZona = Math.floor(teamCount / zonas);
+    if (porZona < 3) {
+      const faltan = zonas * 3 - teamCount;
+      return {
+        ok: false,
+        motivo:
+          `Con ${teamCount} equipos se armarian ${zonas} zonas de ${porZona}, y una zona de menos de ` +
+          `3 equipos no es una zona. Agrega ${faltan} equipo${faltan === 1 ? "" : "s"}.`
+      };
+    }
+  }
+
+  return { ok: true };
 }
 
 /**
