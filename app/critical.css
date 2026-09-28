@@ -1064,3 +1064,45 @@ button.hero-mode-card:active {
   }
 }
 
+
+/*
+  PIE LEGAL DE LA PORTADA
+
+  Los cuatro documentos legales vivian SOLO adentro del menu de la cuenta, o sea detras del login.
+  Un visitante anonimo que llegaba a la portada no tenia ningun camino hacia ellos, y las
+  verificaciones de Google (OAuth) y de las tiendas de apps piden que la politica de privacidad sea
+  alcanzable desde el sitio publico, no solo desde adentro de la app.
+
+  Vive en `critical.css` y no en `globals.css` porque la portada usa ESTA hoja: el layout raiz carga
+  solo `critical.css` y cada rama que necesita el diseno completo importa `globals.css` en su propio
+  layout. Poner la regla en `globals.css` seria escribirla en una hoja que la portada no lee.
+
+  El margen de abajo deja aire sobre la barra de pestañas, que es `position: fixed`.
+*/
+.public-legal-footer {
+  margin: 20px auto calc(10px + env(safe-area-inset-bottom));
+  padding: 14px 12px 4px;
+  border-top: 1px solid rgba(255, 215, 109, 0.16);
+  text-align: center;
+}
+
+.public-legal-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  align-items: center;
+  justify-content: center;
+}
+
+.public-legal-footer a {
+  color: #ffe28a;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+}
+
+.public-legal-footer a:hover,
+.public-legal-footer a:focus-visible {
+  text-decoration: underline;
+}

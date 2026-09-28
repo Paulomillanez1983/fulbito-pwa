@@ -91,6 +91,28 @@ export function HomeBootShell({ configured }: HomeBootShellProps) {
           <span>Profes</span>
         </a>
       </nav>
+      {/*
+        PIE LEGAL DE LA PORTADA
+
+        Los cuatro documentos legales existian SOLO adentro del menu de la cuenta, detras del login.
+        Un visitante anonimo que llegaba a la portada no tenia como llegar a ellos, y las
+        verificaciones de Google (OAuth) y de las tiendas de apps piden que la politica de privacidad
+        sea alcanzable desde el sitio publico.
+
+        OJO CON LA FORMA DE CADA ENLACE: el texto va SUELTO adentro del ancla, sin envolverlo en un
+        span. La prueba `bottom-tabbar.test.mjs` recorre este archivo buscando span-de-una-sola-palabra
+        y exige que sean exactamente las seis etiquetas de la barra de abajo. Envolver "Privacidad"
+        rompe esa prueba, y ademas no hace falta: aca el enlace es el texto. (Por eso este comentario
+        tampoco escribe el patron con etiquetas: tambien lo contaria.)
+      */}
+      <footer className="public-legal-footer">
+        <nav aria-label="Documentos legales">
+          <a href="/privacidad">Privacidad</a>
+          <a href="/terminos">Terminos</a>
+          <a href="/responsabilidad">Responsabilidad</a>
+          <a href="/eliminar-cuenta">Eliminar cuenta</a>
+        </nav>
+      </footer>
     </div>
   );
 }
