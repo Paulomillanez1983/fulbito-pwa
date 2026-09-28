@@ -376,3 +376,40 @@ describe("Cada rama publica carga la hoja de estilos completa", () => {
     );
   });
 });
+
+/**
+ * ============================================================================
+ * "0 SEDES" CON CUATRO CANCHAS CARGADAS
+ * ============================================================================
+ *
+ * Este es el defecto que el dueño reporto como "no veo los cambios", y la causa NO estaba donde
+ * parecia. Se buscó en el mapa (que si tenia un defecto propio, ya arreglado), en la cache del service
+ * worker (que resultó estar impecable) y en los permisos de la base (que permiten leer todo).
+ *
+ * La causa estaba en la capa de datos: para un usuario con sesion, el directorio filtraba las canchas
+ * por dueño. MEDIDO EN PRODUCCION: de 4 canchas, 3 no tienen dueño —incluida la unica VERIFICADA— y
+ * la cuarta es de otra cuenta y esta a 700 km. Total: 0.
+ *
+ * Una cancha sin dueño es una sede cargada por el equipo o sembrada como contenido inicial, y es
+ * justamente la que el directorio existe para mostrar. El filtro confundia "canchas mias" con
+ * "directorio".
+ */
+describe("El directorio de canchas no esconde sedes por no tener dueño", () => {
+  it("no hay filtro por dueño sobre las canchas que ve un usuario con sesion", () => {
+    assert.doesNotMatch(
+      sinComentarios(leer("lib/arena-data.ts")),
+      /venues = rawVenues\.filter\(\(venue\) => Boolean\(venue\.owner_id\)/,
+      "volvio el filtro por dueño: una sede sin dueño desaparece del directorio y la pestaña Canchas queda en cero"
+    );
+  });
+
+  it("el filtro de 'mis canchas' sigue existiendo donde corresponde", () => {
+    /* La distincion importa: quitar el filtro de la capa de datos NO quiere decir dejar de acotar las
+       vistas propias. Si esto desaparece, "mis canchas" empezaria a mostrar las de todo el mundo. */
+    assert.match(
+      leer("components/venues-screen.tsx"),
+      /ownedVenueCount[\s\S]{0,160}?venue\.owner_id === ownerId/,
+      "desaparecio el filtro de 'mis canchas': ahora mostraria las sedes de todos"
+    );
+  });
+});

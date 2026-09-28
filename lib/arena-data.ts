@@ -310,7 +310,10 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
       matchEvents = [];
       playerSuspensions = [];
       tournamentDrawRows = [];
-      venues = rawVenues.filter((venue) => Boolean(venue.owner_id));
+      /* Mismo criterio que en la rama de usuario con sesion, y por la misma razon: el DIRECTORIO no se
+         filtra por dueño. Una cancha sin dueño es una sede cargada por el equipo, y es justo la que el
+         directorio existe para mostrar. Acotar esto dejaba la pestaña Canchas en cero. */
+      venues = rawVenues;
     }
 
     if (user) {
@@ -378,15 +381,31 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
       playerSuspensions = playerSuspensions.filter((row) => relatedTournamentIds.has(row.tournament_id));
       tournamentDrawRows = tournamentDrawRows.filter((row) => relatedTournamentIds.has(row.tournament_id));
 
-      const relatedVenueIds = new Set<string>();
-      matchRows.forEach((match) => {
-        if (match.venue_id) relatedVenueIds.add(match.venue_id);
-      });
-      rawTournaments.forEach((tournament) => {
-        if (relatedTournamentIds.has(tournament.id) && tournament.venue_id) relatedVenueIds.add(tournament.venue_id);
-      });
-
-      venues = rawVenues.filter((venue) => Boolean(venue.owner_id) || relatedVenueIds.has(venue.id));
+      /*
+       * EL DIRECTORIO DE CANCHAS NO SE FILTRA POR DUEÑO.
+       *
+       * Aca habia:
+       *
+       *     venues = rawVenues.filter((venue) => Boolean(venue.owner_id) || relatedVenueIds.has(venue.id));
+       *
+       * y el efecto era que una cancha SIN DUEÑO desaparecia del directorio para cualquier usuario con
+       * sesion. MEDIDO EN PRODUCCION: de 4 canchas, 3 no tienen dueño —incluida la unica verificada— y
+       * la cuarta es de otra cuenta y esta a 700 km. Resultado: la pestaña Canchas mostraba "0 sedes"
+       * con cuatro canchas cargadas, y el dueño del producto lo reporto como "no veo los cambios".
+       * La causa no estaba ni en el mapa ni en la cache: estaba aca, en un filtro de la capa de datos.
+       *
+       * Una cancha sin dueño no es una cancha invalida: es una sede cargada por el equipo o sembrada
+       * como contenido inicial, y es exactamente la que el directorio existe para mostrar. El filtro
+       * confundia "canchas mias" con "directorio", que son dos cosas distintas.
+       *
+       * El directorio de profesores ya lo hace bien: muestra todas las fichas verificadas sin mirar de
+       * quien son. Esto es lo mismo. Las vistas de "mis canchas" siguen acotadas donde corresponde: en
+       * la pantalla, `ownedVenueCount` filtra por `owner_id === ownerId`.
+       *
+       * De paso se elimino el calculo de `relatedVenueIds`, que existia SOLO para alimentar ese filtro:
+       * dejarlo habria sido codigo muerto con aspecto de estar haciendo algo.
+       */
+      venues = rawVenues;
       activeTournament = requestedTournament ?? invitedTournament ?? rawTournaments.find((tournament) => relatedTournamentIds.has(tournament.id)) ?? null;
       tournaments = rawTournaments.filter((tournament) => relatedTournamentIds.has(tournament.id));
     }
