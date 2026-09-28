@@ -263,10 +263,48 @@ test("un profesor con el beneficio vigente crea torneos sin pagar, de punta a pu
     "la consola le sigue mostrando el precio del Torneo Pro a un profesor con el beneficio vigente"
   );
 
+  /*
+   * 1.b LA TRAMPA QUE HIZO FALLAR TODO ESTO UNA VEZ.
+   *
+   * La bandera se calculaba sobre `userActiveEntitlements`, que esta filtrada por `planCodes`. En esta
+   * pantalla planCodes es ["tournament_pro"], asi que el `professor_pro` quedaba descartado ANTES de
+   * evaluarlo: el arreglo estaba desplegado, la base tenia el beneficio registrado, y el profe igual
+   * veia el precio. Si alguien vuelve a calcular la bandera sobre la lista filtrada, esto falla.
+   */
+  assert.match(
+    consola,
+    /const hasActiveProfessorPro = useMemo\(\(\) => \{[\s\S]{0,400}?data\.entitlements\.some/,
+    "la bandera del profesor se calcula sobre una lista filtrada por planCodes, no sobre sus beneficios reales"
+  );
+  assert.doesNotMatch(
+    consola,
+    /const hasActiveProfessorPro = userActiveEntitlements/,
+    "la bandera del profesor volvio a mirar la lista filtrada por planCodes"
+  );
+
+  // 1.c Un profesor NO paga, ni siquiera en el instante previo a que lleguen sus perfiles. Sin esto,
+  //     el primer render mostraria el precio mientras la consulta esta en vuelo.
+  assert.ok(
+    formularios.includes('const requiresPayment = commercialMode === "paid_tournament_pro" && !bonificadoPorProfesor;'),
+    "un profesor pagaria durante el instante en que sus perfiles todavia no llegaron"
+  );
+
   // 2. El formulario tiene que ofrecer el modo bonificado Y poder elegir el perfil que lo respalda.
   assert.ok(
     formularios.includes('"professor_pro_included"'),
     "el formulario nunca ofrece el camino bonificado por profesor"
+  );
+
+  /*
+   * 2.b Y TIENE QUE SALIR DIRECTO, SIN QUE EL PROFE ELIJA.
+   *
+   * Si el boton de pagar esta al lado, el profe tiene que esquivar un precio que no le corresponde
+   * para llegar a algo que ya tiene. Cuando no hay cancha PRO de por medio, no se muestra ningun
+   * selector: el torneo ya sale bonificado.
+   */
+  assert.ok(
+    formularios.includes("bonificadoPorProfesor && !activeVenueProVenues.length"),
+    "al profesor se le sigue mostrando el selector con la opcion de pagar en vez de salirle bonificado directo"
   );
   assert.ok(
     formularios.includes("activeProfessorProfiles"),

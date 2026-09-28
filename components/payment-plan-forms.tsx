@@ -424,10 +424,17 @@ function TournamentProForm({
     }));
   }, [data.entitlements, data.user, ownProfessorProfiles]);
   const [commercialMode, setCommercialMode] = useState<"paid_tournament_pro" | "venue_pro_included" | "professor_pro_included">("paid_tournament_pro");
-  const requiresPayment = commercialMode === "paid_tournament_pro";
-  // El profe arranca en su modo bonificado. Si tuviera que elegirlo a mano, lo primero que veria al
-  // abrir el formulario es el boton de pagar, que es justo lo que su beneficio le promete que no
-  // necesita: el camino correcto tiene que ser el que viene elegido.
+  /*
+   * LOS PERFILES DEL PROFE LLEGAN POR CONSULTA, Y ESO DEJA UNA VENTANA.
+   *
+   * Hay un instante en que todavia no se sabe si tiene el beneficio, y en ese instante
+   * `commercialMode` vale "paid" y el formulario mostraria el precio. Derivar `requiresPayment` del
+   * BENEFICIO y no del estado cierra esa ventana: con el beneficio vigente un profesor no paga nunca,
+   * ni siquiera en el primer render ni si la consulta tarda.
+   */
+  const bonificadoPorProfesor = activeProfessorProfiles.length > 0;
+  const requiresPayment = commercialMode === "paid_tournament_pro" && !bonificadoPorProfesor;
+  // El modo se fija igual, porque es lo que viaja a la API como origen comercial del torneo.
   useEffect(() => {
     if (activeProfessorProfiles.length) setCommercialMode("professor_pro_included");
   }, [activeProfessorProfiles.length]);
@@ -629,10 +636,27 @@ function TournamentProForm({
       <input maxLength={42} name="tournamentName" placeholder="Nombre del torneo" required />
       <TournamentCoverFrameField disabled={pending || sent} />
       {/*
-        * Antes este selector solo aparecia si el usuario tenia una cancha PRO, asi que un profesor
-        * sin cancha no veia NINGUNA opcion y terminaba en el camino pago sin alternativa.
+        * UN PROFESOR CON EL BENEFICIO VIGENTE NO ELIGE: YA ESTA BONIFICADO.
+        *
+        * Si tuviera el boton de pagar al lado, tendria que esquivar un precio que no le corresponde
+        * para llegar a algo que ya tiene, y si se equivoca paga sin querer por lo que su beneficio le
+        * promete incluido. Cuando no hay una cancha PRO de por medio no hay nada que elegir: no se
+        * muestra ningun selector, solo el aviso.
+        *
+        * El boton de pagar aparece unicamente cuando no existe otro camino.
         */}
-      {activeVenueProVenues.length || activeProfessorProfiles.length ? (
+      {bonificadoPorProfesor && !activeVenueProVenues.length ? (
+        <>
+          {activeProfessorProfiles.length > 1 ? (
+            <select disabled={pending || sent} name="professorProId" defaultValue={activeProfessorProfiles[0]?.id}>
+              {activeProfessorProfiles.map((professor) => <option key={professor.id} value={professor.id}>{professor.name}</option>)}
+            </select>
+          ) : (
+            <input name="professorProId" type="hidden" value={activeProfessorProfiles[0]?.id} />
+          )}
+          <p className="venue-pro-included-note">Tu beneficio de profesor incluye este torneo: no se cobra ni se pide comprobante.</p>
+        </>
+      ) : activeVenueProVenues.length || activeProfessorProfiles.length ? (
         <>
           <div className="creator-toggle">
             <button className={commercialMode === "paid_tournament_pro" ? "is-active" : ""} disabled={pending || sent} onClick={() => setCommercialMode("paid_tournament_pro")} type="button">
@@ -806,12 +830,12 @@ function TournamentProForm({
           {manualPayment ? <InlinePaymentAccount amount={selectedBillingPlan.amount} periodLabel={billingPeriod === "annual" ? "12 meses" : "mes"} /> : null}
           {manualPayment ? <ProofField disabled={pending || sent} onReady={setProofReady} ready={proofReady} sent={sent} /> : null}
         </>
-      ) : commercialMode === "professor_pro_included" ? (
+      ) : bonificadoPorProfesor ? (
         <small>Este torneo queda activo sin transferencia porque lo bonifica tu beneficio de profesor. El beneficio no cubre equipos: si un equipo quiere escudo y fotos, activa Equipo PRO.</small>
       ) : (
         <small>Este torneo queda activo sin transferencia porque lo incluye tu Cancha PRO. El beneficio no cubre equipos: si la cancha crea su propio equipo, debe activar Equipo PRO.</small>
       )}
-      <SubmitButton disabled={!formReady || (requiresPayment && manualPayment && !proofReady) || sent} disabledLabel={!formReady ? "Completa los datos" : "Adjunta comprobante"} idle={requiresPayment ? paymentMethod === "mercadopago_checkout" ? billingPeriod === "annual" ? "Pagar anual con Mercado Pago" : "Pagar con Mercado Pago" : billingPeriod === "annual" ? "Crear torneo anual" : "Crear torneo" : commercialMode === "professor_pro_included" ? "Crear torneo bonificado" : "Crear torneo incluido"} mercadoPago={requiresPayment && paymentMethod === "mercadopago_checkout"} pending={pending} sent={sent} />
+      <SubmitButton disabled={!formReady || (requiresPayment && manualPayment && !proofReady) || sent} disabledLabel={!formReady ? "Completa los datos" : "Adjunta comprobante"} idle={requiresPayment ? paymentMethod === "mercadopago_checkout" ? billingPeriod === "annual" ? "Pagar anual con Mercado Pago" : "Pagar con Mercado Pago" : billingPeriod === "annual" ? "Crear torneo anual" : "Crear torneo" : bonificadoPorProfesor ? "Crear torneo bonificado" : "Crear torneo incluido"} mercadoPago={requiresPayment && paymentMethod === "mercadopago_checkout"} pending={pending} sent={sent} />
       {!formReady && !sent ? <small>Completa los campos obligatorios para habilitar la pelota.</small> : null}
       {formReady && requiresPayment && manualPayment && !proofReady && !sent ? <small>Adjunta el comprobante para crear la copa.</small> : null}
       {message ? <small>{message}</small> : null}

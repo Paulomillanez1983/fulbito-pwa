@@ -141,15 +141,31 @@ export function PaymentConsole({
    *
    * El plan Professor Pro promete, con estas palabras, "podes crear torneos sin pagar". Y la base ya
    * tiene hasta el origen comercial `professor_pro_included` para marcarlo. Pero aca solo se miraba
-   * `tournament_pro`, asi que un profe con el beneficio activo seguia viendo el cartel de pago: el
-   * producto vendia algo y despues no lo entregaba.
+   * `tournament_pro`: un profe con el beneficio activo seguia viendo el precio de $29.999, el producto
+   * vendia algo y despues no lo entregaba.
    *
    * El beneficio es BONIFICADO, no un derecho adquirido: queda registrado como entitlement con
    * vencimiento. El dia que se quiera cobrar, se deja de bonificar y no hay que rehacer nada.
+   *
+   * SE BUSCA EN LOS BENEFICIOS CRUDOS, Y ESO ES LO IMPORTANTE.
+   *
+   * `userActiveEntitlements` NO sirve para esto: se arma filtrando por `planCodes`, y en esta pantalla
+   * planCodes es ["tournament_pro"], asi que el `professor_pro` quedaba descartado ANTES de evaluarlo
+   * y la bandera daba falso. Por eso el profe seguia viendo el precio aunque el beneficio estuviera
+   * vigente y la base lo tuviera registrado: el arreglo estaba, pero la pantalla lo descartaba sola.
+   *
+   * El filtro por planCodes existe para no mezclar planes en la vitrina. Para decidir PERMISOS hay que
+   * mirar todos los beneficios del usuario, no los que la vitrina eligio mostrar.
    */
-  const hasActiveProfessorPro = userActiveEntitlements.some(
-    (entitlement) => entitlement.plan_code === "professor_pro"
-  );
+  const hasActiveProfessorPro = useMemo(() => {
+    if (!data.user) return false;
+    return data.entitlements.some((entitlement) =>
+      entitlement.plan_code === "professor_pro" &&
+      entitlement.target_type === "professor" &&
+      entitlement.owner_id === data.user?.id &&
+      isEntitlementActive(entitlement)
+    );
+  }, [data.entitlements, data.user]);
   const hasActiveTournamentPro =
     userActiveEntitlements.some((entitlement) => entitlement.plan_code === "tournament_pro") ||
     hasActiveProfessorPro;
