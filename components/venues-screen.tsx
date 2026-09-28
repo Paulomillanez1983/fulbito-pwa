@@ -13,6 +13,7 @@ import { VenuesRegisterPanel } from "@/components/venues-register-panel";
 import { venueSurfacesFromStored } from "@/lib/venue-options";
 import type { ArenaVenue, FieldMode } from "@/lib/types";
 import {
+  RADIO_CERCANIA_KM,
   distanceKm,
   hasVenueCoordinates,
   venueAddressLine,
@@ -219,7 +220,30 @@ export function VenuesScreen({
    * se lee, se compara y se toca— y el mapa queda como vista secundaria, a un toque.
    */
   const [vista, setVista] = useState<"lista" | "mapa">("lista");
-  const [orden, setOrden] = useState<"relevancia" | "distancia" | "precio">("relevancia");
+
+  /*
+   * EL ORDEN POR DEFECTO ES LA CERCANIA.
+   *
+   * Los datos ya venian ordenados de mas cerca a mas lejos: `canchasPorCercania` filtra hasta el radio y
+   * ordena por distancia. Pero la pantalla no lo decia, y esa era la diferencia entre "se puede ordenar
+   * por cercania" y "la lista ES por cercania".
+   *
+   * El estado inicial era "relevancia", asi que el control mostraba "Más cerca" APAGADO y "Más barata"
+   * tambien: el usuario leia una lista ordenada y no tenia como saber por que estaba en ese orden. Un
+   * orden que no se ve no es una decision del usuario, es una casualidad.
+   *
+   * El efecto cubre el caso de que la ubicacion llegue DESPUES de montar la pantalla (que es lo normal:
+   * el permiso se pide y se concede con la pantalla ya abierta). Sin el, la lista se ordenaba por
+   * cercania y el control seguia sin marcar nada.
+   */
+  const [orden, setOrden] = useState<"relevancia" | "distancia" | "precio">(
+    venueLocation ? "distancia" : "relevancia"
+  );
+
+  useEffect(() => {
+    if (!venueLocation) return;
+    setOrden((actual) => (actual === "relevancia" ? "distancia" : actual));
+  }, [venueLocation]);
 
   /* La distancia se calcula una vez y se muestra en cada tarjeta: sin ella, "cerca" no significa nada. */
   const conDistancia = useMemo(
@@ -471,6 +495,29 @@ export function VenuesScreen({
         si se lee, se compara y se toca, y por eso va primero; el mapa queda a un toque.
       */}
       <section className="venues-marketplace" ref={listaRef}>
+        {/*
+          PEDIR LA UBICACION DONDE SE USA, NO DONDE NO SE VE.
+
+          El unico boton para activarla vivia en la consola del dueño, al final de la pantalla, despues de
+          la lista entera. O sea: la funcion que ordena la lista estaba en el ultimo lugar donde alguien
+          que viene a buscar una cancha la va a encontrar.
+
+          Ahora se pide arriba, con el motivo dicho en una linea —la lista se ordena por distancia— y una
+          sola accion. Va SOLO si no hay ubicacion: pedir un permiso que ya esta dado es ruido.
+        */}
+        {!venueLocation ? (
+          <div className="venue-locate-band">
+            <div className="venue-locate-band__copy">
+              <strong>¿Qué cancha te queda más cerca?</strong>
+              <span>Activalo y la lista se ordena por distancia. No guardamos dónde estás.</span>
+            </div>
+            <button onClick={onRequestLocation} type="button">
+              <LocateFixed size={16} />
+              Usar mi ubicación
+            </button>
+          </div>
+        ) : null}
+
         <header className="venue-results-head">
           <div>
             {/* El conteo SIEMPRE visible: sin el, no se sabe si hay 3 canchas o 300, ni si el filtro
@@ -479,7 +526,13 @@ export function VenuesScreen({
               {venuesFiltradas.length === 1 ? "1 cancha" : `${venuesFiltradas.length} canchas`}
             </strong>
             <small>
-              {hayFiltros ? `de ${nearbyVenues.length} · con filtros` : venueLocation ? "cerca tuyo" : "activa tu zona para ver distancias"}
+              {/* El radio, dicho con su numero y no con un "cerca" que no significa nada: es la promesa
+                  que hace la pantalla, y tiene que estar donde se lee, no solo en el pie. */}
+              {hayFiltros
+                ? `de ${nearbyVenues.length} · con filtros`
+                : venueLocation
+                  ? `a menos de ${RADIO_CERCANIA_KM} km, de la más cercana a la más lejana`
+                  : "activá tu zona para ver las distancias"}
               {totalPaginas > 1 ? ` · página ${paginaActual} de ${totalPaginas}` : ""}
             </small>
           </div>
@@ -512,7 +565,7 @@ export function VenuesScreen({
                 aria-pressed={orden === clave}
                 className={orden === clave ? "is-active" : ""}
                 key={clave}
-                onClick={() => setOrden(orden === clave ? "relevancia" : clave)}
+                onClick={() => setOrden(clave)}
                 type="button"
               >
                 {clave === "distancia" ? "Más cerca" : "Más barata"}

@@ -632,6 +632,46 @@ describe("component maintainability boundaries", () => {
    * una cancha. Y las sugerencias se sacan del directorio real, no de una lista de probabilidades: cada
    * una lleva a algun lado.
    */
+  /*
+   * LA LISTA ES POR CERCANIA, Y LA PANTALLA LO DICE.
+   *
+   * Los datos ya venian ordenados por distancia —`canchasPorCercania` filtra hasta el radio y ordena—,
+   * pero la pantalla no lo decia: el orden inicial era "relevancia", asi que el control mostraba "Más
+   * cerca" apagado y "Más barata" tambien. El usuario leia una lista ordenada sin poder saber por que.
+   *
+   * Y la ubicacion se pedia en la consola del dueño, al final de la pantalla, despues de la lista: la
+   * funcion que ordena la lista se pedia en el ultimo lugar donde alguien que viene a buscar la va a ver.
+   */
+  it("ordena por cercania desde el arranque y pide la ubicacion arriba", () => {
+    const venues = read("components/venues-screen.tsx");
+    const publicVenue = read("lib/venues/public-venue.ts");
+    const venueUi = read("app/venue-ui.css");
+
+    /* El radio vive en un solo lugar y la pantalla lo usa para decir su promesa. */
+    assert.match(publicVenue, /export const RADIO_CERCANIA_KM = 50;/);
+    assert.match(venues, /RADIO_CERCANIA_KM/);
+    assert.match(venues, /a menos de \$\{RADIO_CERCANIA_KM\} km, de la más cercana a la más lejana/);
+
+    /* El orden por defecto es la cercania cuando sabemos donde esta el usuario... */
+    assert.match(venues, /venueLocation \? "distancia" : "relevancia"/);
+    /* ...y si la ubicacion llega despues (que es lo normal: el permiso se concede con la pantalla
+       abierta), el orden se acomoda solo en vez de quedar en un estado que no significa nada. */
+    assert.match(venues, /setOrden\(\(actual\) => \(actual === "relevancia" \? "distancia" : actual\)\)/);
+    /* El control elige el orden, no lo alterna contra "relevancia": con la lista ya ordenada por
+       distancia, "relevancia" como tercer estado era un boton para volver a lo mismo. */
+    assert.doesNotMatch(venues, /setOrden\(orden === clave/);
+    assert.match(venues, /onClick=\{\(\) => setOrden\(clave\)\}/);
+
+    /* Y la ubicacion se pide ARRIBA, antes del encabezado de resultados. */
+    assert.match(venues, /className="venue-locate-band"/);
+    assert.match(venues, /!venueLocation \? \(/);
+    assert.ok(
+      venues.indexOf('className="venue-locate-band"') < venues.indexOf('className="venue-results-head"'),
+      "el pedido de ubicacion tiene que ir arriba del encabezado de resultados"
+    );
+    assert.match(venueUi, /\.venue-locate-band \{/);
+  });
+
   it("cuenta la oferta antes de filtrar y sugiere solo lo que existe", () => {
     const venues = read("components/venues-screen.tsx");
     const venueUi = read("app/venue-ui.css");

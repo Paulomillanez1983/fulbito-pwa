@@ -1459,6 +1459,56 @@
   color: var(--gold);
 }
 
+/* --- Pedir la ubicacion, arriba de la lista ------------------------------
+   La funcion que ordena la lista tiene que pedirse donde se lee la lista. Va como una banda fina: un
+   titulo, el motivo en una linea y una sola accion. Sin caja de alerta ni icono de advertencia: no hay
+   nada roto —falta un permiso, que es una cosa distinta—. */
+.venue-locate-band {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid color-mix(in oklab, var(--gold) 32%, var(--ui-line));
+  border-radius: 18px;
+  background:
+    linear-gradient(150deg, color-mix(in oklab, var(--gold) 10%, transparent), transparent 62%),
+    color-mix(in oklab, var(--panel) 90%, var(--ink) 4%);
+}
+
+.venue-locate-band__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.venue-locate-band__copy strong {
+  color: var(--ink);
+  font-size: .96rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.venue-locate-band__copy span {
+  color: var(--muted);
+  font-size: .78rem;
+  line-height: 1.35;
+}
+
+.venue-locate-band > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #1b1a15;
+  font-size: .85rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
 /* --- Las tres casillas de fotos del alta ---------------------------------
    Tres lugares iguales, en fila, cuadrados. La primera es la portada y arma el logo, y lo dice la propia
    casilla; no hace falta un ajustador de encuadre para algo que el dueño resuelve eligiendo la foto. */
