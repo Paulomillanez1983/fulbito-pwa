@@ -1459,6 +1459,98 @@
   color: var(--gold);
 }
 
+/* --- Las tres casillas de fotos del alta ---------------------------------
+   Tres lugares iguales, en fila, cuadrados. La primera es la portada y arma el logo, y lo dice la propia
+   casilla; no hace falta un ajustador de encuadre para algo que el dueño resuelve eligiendo la foto. */
+.venue-photo-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.venue-photo-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  /* Cuadradas: tres fotos iguales se leen como una tira, y la tira se compara de un vistazo. */
+  aspect-ratio: 1;
+  padding: 8px;
+  border: 1px dashed color-mix(in oklab, var(--gold) 30%, var(--ui-line));
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--panel) 80%, var(--ink) 4%);
+  color: var(--muted);
+  font-size: .68rem;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+/* El input cubre la casilla entera: en el telefono, tocar cualquier parte de la casilla abre la camara o
+   la galeria. Sin esto habria que acertarle a un cuadradito chico. */
+.venue-photo-slot input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.venue-photo-slot img {
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.venue-photo-slot.is-filled {
+  border-style: solid;
+  border-color: var(--ui-line);
+  padding: 0;
+}
+
+.venue-photo-slot.is-filled small {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(6, 10, 16, .72);
+  color: var(--ink);
+}
+
+.venue-photo-slot:hover,
+.venue-photo-slot:focus-within {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+/* --- El boton de guardar del alta ----------------------------------------
+   Ancho completo y alto de pulgar. Se toca y ya: publicar la propia cancha se puede editar despues, y un
+   gesto extra para algo reversible es friccion que no compra nada. */
+.venue-save-button {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #1b1a15;
+  font-size: .95rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.venue-save-button:disabled {
+  background: color-mix(in oklab, var(--panel-strong) 80%, transparent);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
 /* --- El banner de fundadores ---------------------------------------------
    Decia "CANCHA PRO BONIFICADA 3 MESES" en mayusculas dentro de una caja amarilla, y terminaba con un
    boton amarillo de lado a lado: dos superficies de color de marca, la mas fuerte de la pantalla, por

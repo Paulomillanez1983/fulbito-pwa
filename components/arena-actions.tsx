@@ -381,6 +381,23 @@ function PlayerRolePicker({
   );
 }
 
+/*
+ * LAS TRES CASILLAS DE FOTOS.
+ *
+ * Antes esto era un marco apilado con un ajustador de encuadre: elegir la forma del marco, mover el
+ * recorte, decidir cual de las tres fotos arma el logo. Tres decisiones de diseño grafico antes de
+ * publicar una cancha, y ninguna era obligatoria. Un dueño que abre el alta desde la cancha, con el
+ * telefono en una mano, no tiene por que elegir una forma de marco.
+ *
+ * Ahora son tres casillas iguales. Se toca la primera, se elige la foto, se toca la segunda. La primera
+ * es la portada y arma el logo, y eso lo dice la casilla misma —no un ajustador que aparece despues—.
+ *
+ * SE SUBEN EN WEBP: el `accept` ya lo pedia y sigue igual. La foto queda liviana sin que nadie tenga que
+ * convertir nada, y el que la mira por datos moviles no la espera.
+ *
+ * Una casilla vacia no es un error: es el lugar donde todavia no hay nada. Por eso no se pinta en rojo
+ * ni dice "falta": dice "sumá", que es lo que se puede hacer ahi.
+ */
 function VenueGalleryField({
   previews,
   onPreviewsChange
@@ -388,45 +405,31 @@ function VenueGalleryField({
   previews: string[];
   onPreviewsChange: (previews: string[]) => void;
 }) {
-  const [filename, setFilename] = useState("");
-  const [frame, setFrame] = useState<ImageFrameDraft>(() => defaultImageFrame("venue"));
-
-  function onFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? []).slice(0, 3);
-    setFilename(files.length ? `${files.length} imagen${files.length === 1 ? "" : "es"} seleccionada${files.length === 1 ? "" : "s"}` : "");
-    onPreviewsChange(files.map((file) => URL.createObjectURL(file)));
-  }
-
   return (
-    <div className="venue-gallery-frame">
-      <label className="venue-gallery-field">
-        <input
-          accept="image/png,image/jpeg,image/webp"
-          aria-label="Fotos de la cancha"
-          multiple
-          name="venueGalleryFiles"
-          onChange={onFileChange}
-          type="file"
-        />
-        <FrameHiddenInputs frame={frame} name="venueGalleryFiles" />
-        <span className="venue-gallery-field__stack" data-frame-shape={frame.shape} style={framePreviewStyle(frame)}>
-          {previews[0] ? <img alt="" src={previews[0]} /> : <Camera size={20} />}
-          {previews.slice(1, 3).map((preview) => <img alt="" key={preview} src={preview} />)}
-        </span>
-        <span className="venue-gallery-field__copy">
-          <strong>Logo o foto principal de la cancha</strong>
-          <small>{filename || "Hasta 3 imagenes. La primera arma el logo, el pin y la portada."}</small>
-        </span>
-      </label>
-      {previews.length ? (
-        <ImageFrameTuner
-          allowNoShape
-          frame={frame}
-          label="Ajusta portada"
-          onFrameChange={setFrame}
-          variant="venue"
-        />
-      ) : null}
+    <div className="venue-photo-slots" role="group" aria-label="Fotos de la cancha">
+      {[0, 1, 2].map((indice) => {
+        const preview = previews[indice];
+        const etiqueta = indice === 0 ? "Portada" : `Foto ${indice + 1}`;
+        return (
+          <label className={`venue-photo-slot ${preview ? "is-filled" : ""}`} key={indice}>
+            <input
+              accept="image/png,image/jpeg,image/webp"
+              aria-label={etiqueta}
+              name="venueGalleryFiles"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (!file) return;
+                const siguientes = [...previews];
+                siguientes[indice] = URL.createObjectURL(file);
+                onPreviewsChange(siguientes);
+              }}
+              type="file"
+            />
+            {preview ? <img alt="" src={preview} /> : <Camera size={20} />}
+            <small>{preview ? etiqueta : indice === 0 ? "Sumá la portada" : "Sumá otra foto"}</small>
+          </label>
+        );
+      })}
     </div>
   );
 }
@@ -1832,7 +1835,6 @@ export function ArenaActions({
           <input name="venueMode" type="hidden" value="pro" />
           <h3>Publicá tu cancha</h3>
           <p>Tu cancha publicada en un minuto: nombre, WhatsApp y donde jugas. Las fotos, los precios y los horarios los sumas despues, desde tu panel, cuando quieras.</p>
-          <VenueLocationPicker />
           <section className="venue-surface-panel" aria-label="Formato de cancha">
             {venueSurfaces.map((surface) => <input key={surface} name="venueSurface" type="hidden" value={surface} />)}
             <span>Formato de cancha</span>
@@ -1878,6 +1880,9 @@ export function ArenaActions({
               <em>{normalizeVenuePhoneForCountry(venuePhoneCountryIso, venueDraft.phone) ? "WhatsApp listo para que te escriban" : "Falta tu WhatsApp"}</em>
             </article>
           </section>
+          {/* La ubicacion va ULTIMA: es lo mas laborioso y lo que mas conviene explicar, asi que
+              llega cuando la cancha ya tiene nombre y WhatsApp y publicarla ya parece posible. */}
+          <VenueLocationPicker />
           {venueProPlan ? (
             <section className="venue-pro-inline">
               <div className="venue-pro-inline__headline">
@@ -1911,12 +1916,13 @@ export function ArenaActions({
               <span>No encontramos el plan activo. Fulbito debe revisar la configuracion.</span>
             </div>
           )}
-          <SubmitButton
-            disabled={!venueCanSubmit}
-            disabledLabel={venueSubmitDisabledLabel}
-            idle="Publicar mi cancha"
-            pending="Publicando tu cancha"
-          />
+          {/* Un boton comun, y no el deslizable. Para publicar una cancha no hace falta arrastrar una bolita
+              para confirmar: ese gesto se usa para lo que no se puede deshacer, y publicar tu propia
+              cancha se puede editar despues. Pedir un gesto extra para algo reversible es friccion que no
+              compra nada. */}
+          <button className="venue-save-button" disabled={!venueCanSubmit} type="submit">
+            {venueCanSubmit ? "Guardar" : venueSubmitDisabledLabel}
+          </button>
         </form> : null}
 
         {showPlayer && rosterFull && !selfPlayerMode ? (
