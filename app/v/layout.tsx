@@ -1,4 +1,7 @@
 import "../globals.css";
+/* Despues de globals.css, a proposito: la interfaz de canchas gana por ORDEN de cascada. Ver el
+   comentario de arriba de `venue-ui.css` para por que no se usa `@layer` en este proyecto. */
+import "../venue-ui.css";
 import type { ReactNode } from "react";
 
 /**

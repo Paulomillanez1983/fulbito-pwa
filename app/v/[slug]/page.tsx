@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, BadgeCheck, Clock3, MapPin, MessageCircle, Ruler } from "lucide-react";
 import { ShareProfileButton } from "@/components/share-profile-button";
 import { VenueOwnMap } from "@/components/venue-own-map";
+import { siteUrl } from "@/lib/site";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { venueSurfaceSummary } from "@/lib/venue-options";
 import { cargarCanchaPublica, descripcionDe, formatosDe, tituloDe } from "@/lib/venue-public";
@@ -113,44 +114,67 @@ export default async function CanchaPublicaPage({ params }: { params: Promise<{ 
         <ShareProfileButton basePath="/v" nombre={cancha.name} rol="Cancha" slug={cancha.slug} />
       </header>
 
-      <section className="professor-public__ficha">
-        <span
-          className={`professor-public__foto${portada ? "" : " is-initials"}`}
-          style={portada ? { backgroundImage: `url("${portada}")` } : undefined}
-        >
-          {portada ? <img alt="" src={portada} /> : cancha.name.slice(0, 2).toUpperCase()}
-        </span>
+      {/*
+        LA PORTADA VA A SANGRE Y ES EL ELEMENTO MAS GRANDE DE LA FICHA.
 
-        <div className="professor-public__datos">
-          <span className="professor-public__tipo">
-            <BadgeCheck size={14} />
-            Cancha verificada
-          </span>
-          <h1>{cancha.name}</h1>
+        Con la foto chica al costado, la ficha se leia como una ficha de contacto. Con la foto grande y
+        el nombre encima sobre un velo degradado, se lee como una CANCHA — que es lo que la persona vino
+        a ver antes de decidir si reserva.
 
-          {/* El domicilio es un enlace y no texto: quien busca una cancha lo primero que quiere saber,
-              despues de leer donde queda, es donde queda EN UN MAPA. Mandarlo a buscarlo a mano es
-              perderlo ahi. Abre en Google Maps, sin sacarlo de la ficha. */}
-          {maps ? (
-            <a className="professor-public__barrio" href={maps} rel="noopener noreferrer" target="_blank">
-              <MapPin size={14} />
-              {venueAddressLine(cancha)}
-              <span className="professor-public__barrio-cta">Ver en Maps</span>
-            </a>
-          ) : null}
+        `fetchPriority="high"` no es un detalle: esta imagen es el elemento mas grande de la pantalla, o
+        sea el LCP. Marcarla alta hace que el navegador la baje antes que todo lo demas, y el titulo
+        aparece pegado a la foto en vez de despues de ella.
 
-          {formatos.length ? (
-            <ul className="professor-public__disciplinas">
-              {formatos.map((formato) => (
-                <li key={formato}>
-                  <Ruler size={13} />
-                  {formato}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      </section>
+        El `sello` va con vidrio (`backdrop-filter`) para no tapar la foto con un bloque opaco y seguir
+        siendo legible sobre cualquier imagen, clara u oscura.
+      */}
+      {portada ? (
+        <section className="venue-public__portada">
+          <img alt={`${cancha.name} en ${cancha.neighborhood}`} fetchPriority="high" src={portada} />
+          <div className="venue-public__portada-datos">
+            <span className="venue-public__sello">
+              <BadgeCheck size={13} />
+              Cancha verificada
+            </span>
+            <h1 className="venue-public__titulo">{cancha.name}</h1>
+          </div>
+        </section>
+      ) : (
+        /* Sin foto no se inventa un degradado "de marca": se usa la ficha de texto, con las iniciales
+           como respaldo. Una portada vacia se ve como un error; un texto, no. */
+        <section className="professor-public__ficha">
+          <span className="professor-public__foto is-initials">{cancha.name.slice(0, 2).toUpperCase()}</span>
+          <div className="professor-public__datos">
+            <span className="professor-public__tipo">
+              <BadgeCheck size={14} />
+              Cancha verificada
+            </span>
+            <h1>{cancha.name}</h1>
+          </div>
+        </section>
+      )}
+
+      {/* El domicilio es un enlace y no texto: quien busca una cancha lo primero que quiere saber,
+          despues de leer donde queda, es donde queda EN UN MAPA. Mandarlo a buscarlo a mano es
+          perderlo ahi. Abre en Google Maps, sin sacarlo de la ficha. */}
+      {maps ? (
+        <a className="professor-public__barrio" href={maps} rel="noopener noreferrer" target="_blank">
+          <MapPin size={14} />
+          {venueAddressLine(cancha)}
+          <span className="professor-public__barrio-cta">Ver en Maps</span>
+        </a>
+      ) : null}
+
+      {formatos.length ? (
+        <ul className="professor-public__disciplinas">
+          {formatos.map((formato) => (
+            <li key={formato}>
+              <Ruler size={13} />
+              {formato}
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       {/* EL PRECIO VA ARRIBA Y DESGLOSADO POR FORMATO.
           Es LA pregunta de quien busca cancha, y esconderla solo consigue que pregunte por WhatsApp
@@ -232,6 +256,60 @@ export default async function CanchaPublicaPage({ params }: { params: Promise<{ 
         </p>
         <Link href="/app?start=venues">Sumar mi cancha</Link>
       </section>
+
+      {/*
+        DATOS ESTRUCTURADOS. ES MARKETING QUE NO SE VE EN LA APP.
+
+        Esto es lo que hace que Google entienda que esta pagina es un LUGAR —una cancha, con direccion,
+        horarios y precios— y no "una pagina mas". Es la diferencia entre aparecer como un renglon azul
+        y aparecer como una ficha con direccion, telefono y rango de precios, que es la que la gente
+        toca.
+
+        Es, ademas, la razon de fondo por la que existe esta ficha publica: el dueño comparte el enlace
+        y el que lo busca despues lo encuentra. Sin datos estructurados, ese segundo camino se pierde.
+
+        Las claves se arman condicionalmente para no declarar campos vacios: decir `image: ""` o
+        `latitude: null` es peor que no decirlo, porque le enseña a Google que la ficha dice cosas que
+        no son ciertas.
+      */}
+      <script
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "SportsActivityLocation",
+            name: cancha.name,
+            url: `${siteUrl}/v/${cancha.slug}`,
+            ...(portada ? { image: portada } : {}),
+            address: {
+              "@type": "PostalAddress",
+              ...(cancha.address ? { streetAddress: cancha.address } : {}),
+              addressLocality: cancha.neighborhood,
+              addressCountry: "AR"
+            },
+            ...(tieneUbicacion
+              ? {
+                  geo: {
+                    "@type": "GeoCoordinates",
+                    latitude: cancha.latitude,
+                    longitude: cancha.longitude
+                  }
+                }
+              : {}),
+            ...(resumenPrecio ? { priceRange: resumenPrecio } : {}),
+            ...(cancha.open_hours ? { openingHours: cancha.open_hours } : {}),
+            ...(formatos.length
+              ? {
+                  amenityFeature: formatos.map((formato) => ({
+                    "@type": "LocationFeatureSpecification",
+                    name: formato,
+                    value: true
+                  }))
+                }
+              : {})
+          })
+        }}
+        type="application/ld+json"
+      />
     </main>
   );
 }

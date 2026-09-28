@@ -1,0 +1,656 @@
+/* ============================================================================
+   Interfaz de canchas: ficha publica, directorio, filtros y panel de mapa.
+
+   POR QUE ES UN ARCHIVO APARTE Y NO VA DENTRO DE `globals.css`
+   ---------------------------------------------------------------------------
+   Por ORDEN DE CASCADA. `globals.css` tiene 1,1 MB y 44.000 lineas, y ninguna esta en una capa
+   (`@layer`). En CSS, lo que esta en una capa SIEMPRE pierde contra lo que no esta. Si este archivo
+   usara `@layer` para ordenarse, todas sus reglas quedarian por debajo de CUALQUIER regla suelta de
+   `globals.css` que tocara los mismos elementos —incluidas cosas tan genericas como `button`, `img` o
+   `h1`— y el diseño se caeria sin que se entienda por que.
+
+   Un archivo aparte importado DESPUES de `globals.css` gana por orden, que es predecible y se ve en una
+   linea. Y permite medir el costo: lo que no se abre, no se descarga.
+
+   TECNICAS APLICADAS (con su soporte real al 28/09/2026, ver `tecnologias-frontend-2026.md`)
+   ---------------------------------------------------------------------------
+   - Container queries (94,8 %): la ficha y las tarjetas se adaptan al ANCHO DE SU CONTENEDOR, no al de
+     la pantalla. Es lo que hace que la misma tarjeta sirva en la grilla del directorio, en el panel
+     angosto del mapa y en la ficha completa, sin tres juegos de media queries.
+   - `:has()` (94,8 %): estados del buscador y de los filtros sin una sola linea de JavaScript.
+   - `oklch()` (94,5 %) y `color-mix()` (94,6 %): la marca en un solo lugar y variaciones que no se
+     ensucian entre si. `color-mix` para los grises de hover en vez de rgba sueltos.
+   - `text-wrap: balance` (94,6 %): los titulos dejan de partirse en una palabra suelta.
+   - `@starting-style` (91,9 %): la aparicion de los paneles. Es DECORATIVO: si el navegador no lo
+     soporta, el panel aparece de golpe, sin romperse. Nunca se usa para algo que la funcion necesite.
+   - `:focus-visible` + objetivos de 44-48 px: piso de accesibilidad tactil de WCAG 2.2 AA, Apple HIG y
+     Material. Es el cambio de mayor retorno en una app que se usa con el pulgar.
+   - `overscroll-behavior: contain`: el mapa y los paneles no arrastran la pagina al llegar al borde.
+   - `prefers-reduced-motion`: ninguna animacion se impone a quien pidio que no haya.
+
+   LO QUE **NO** SE USA, Y POR QUE
+   ---------------------------------------------------------------------------
+   - `text-wrap: pretty`: soporte acotado y sin dato fiable. Cosmetico. Se usa `balance`, que si.
+   - Anchor positioning: 0,01 % completo; en iOS actual se ve mal. Nada depende de el.
+   - Scroll-driven animations como base: Safari/iOS recien 26. Solo como extra, y aca no hace falta.
+   - `field-sizing`: iOS solo 26.2+. Los campos tienen altura fija comoda.
+   - Prerender agresivo: gasta datos y bateria en mobile. Solo prefetch moderado (ver el layout).
+   ============================================================================ */
+
+/* ---------------------------------------------------------------------------
+   TOKENS PROPIOS
+   ---------------------------------------------------------------------------
+   Se suman a los del tema sin pisarlos. La marca se declara en `oklch` para poder derivar variaciones
+   con `color-mix` sin que se pongan turbias, que es lo que pasa cuando se mezcla en `rgba` sobre fondo
+   oscuro. */
+.venue-public,
+.venue-filters,
+.venue-map-console {
+  --venue-brand: oklch(0.82 0.14 84);
+  --venue-brand-soft: color-mix(in oklab, var(--venue-brand) 16%, transparent);
+  --venue-brand-line: color-mix(in oklab, var(--venue-brand) 42%, transparent);
+  --venue-surface: color-mix(in oklab, var(--panel) 92%, var(--venue-brand) 2%);
+  --venue-radius: 20px;
+  --venue-radius-sm: 14px;
+}
+
+/* ===========================================================================
+   FICHA PUBLICA DE LA CANCHA
+   ---------------------------------------------------------------------------
+   El contenedor de consulta es la propia ficha: lo de adentro se acomoda segun su ancho, y asi el
+   mismo marcado sirve a pantalla completa y embebido. */
+.venue-public {
+  container: ficha-cancha / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* --- Encabezado con la foto de portada ------------------------------------ */
+.venue-public__portada {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--venue-radius);
+  /* `aspect-ratio` en vez de una altura fija: la foto entra sin deformarse en cualquier ancho. */
+  aspect-ratio: 16 / 10;
+  background: var(--panel-strong);
+}
+
+.venue-public__portada img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* El velo degradado que sostiene el texto encima de la foto. Sin esto, el nombre se pierde sobre una
+   foto clara: es el error mas comun de las fichas con imagen de fondo. */
+.venue-public__portada::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    color-mix(in oklab, var(--bg) 92%, transparent) 0%,
+    color-mix(in oklab, var(--bg) 45%, transparent) 42%,
+    transparent 72%
+  );
+}
+
+.venue-public__portada-datos {
+  position: absolute;
+  inset: auto 16px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 1;
+}
+
+.venue-public__titulo {
+  margin: 0;
+  font-size: clamp(1.5rem, 1.1rem + 2.2cqi, 2.4rem);
+  line-height: 1.08;
+  /* El titulo se equilibra en dos lineas parejas en vez de dejar una palabra sola abajo. */
+  text-wrap: balance;
+}
+
+/* --- Sello de verificada --------------------------------------------------- */
+.venue-public__sello {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 5px 11px;
+  border: 1px solid var(--venue-brand-line);
+  border-radius: 999px;
+  /* Vidrio: el fondo se mezcla con lo que hay detras en vez de taparlo con un color opaco. */
+  background: color-mix(in oklab, var(--bg) 62%, transparent);
+  backdrop-filter: blur(10px);
+  color: var(--venue-brand);
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+/* --- Precio ---------------------------------------------------------------
+   Lo primero que busca el que entra. Se muestra por formato porque futbol 5 y futbol 11 no salen lo
+   mismo, y un promedio no le sirve a nadie para decidir. */
+.venue-public__precios {
+  display: grid;
+  /* La grilla se arma con el ancho del contenedor, no con el de la pantalla. */
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.venue-public__precios li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 1px solid var(--venue-brand-line);
+  border-radius: var(--venue-radius-sm);
+  background:
+    linear-gradient(
+      140deg,
+      var(--venue-brand-soft) 0%,
+      transparent 58%
+    ),
+    var(--venue-surface);
+}
+
+.venue-public__precios li span {
+  color: var(--venue-brand);
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.venue-public__precios li strong {
+  color: var(--ink);
+  font-size: 1.35rem;
+  font-weight: 800;
+  /* Los numeros alineados: en una columna de precios, el ancho parejo se lee de un golpe. */
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Datos practicos ------------------------------------------------------ */
+.venue-public__datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.venue-public__datos li {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: var(--venue-radius-sm);
+  background: var(--venue-surface);
+}
+
+.venue-public__datos li svg {
+  color: var(--venue-brand);
+}
+
+.venue-public__datos li strong {
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.venue-public__datos li span {
+  color: var(--muted);
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+/* --- Galeria -------------------------------------------------------------- */
+.venue-public__galeria {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 8px;
+}
+
+.venue-public__galeria figure {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--venue-radius-sm);
+  aspect-ratio: 4 / 3;
+  background: var(--panel-strong);
+}
+
+.venue-public__galeria img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* La foto se agranda apenas al pasar o al tocar: confirma que es interactiva sin mover nada. */
+  transition: scale .35s cubic-bezier(.2, .8, .2, 1);
+}
+
+.venue-public__galeria figure:hover img,
+.venue-public__galeria figure:focus-within img {
+  scale: 1.04;
+}
+
+/* --- Boton de contacto: fijo abajo en el telefono -------------------------
+   El objetivo del que entra es escribirle a la cancha. Si tiene que buscarlo scrolleando, se pierde.
+   En pantallas anchas deja de estar fijo, porque ahi no estorba. */
+.venue-public__acciones {
+  position: sticky;
+  bottom: 12px;
+  z-index: 2;
+}
+
+.venue-public__acciones a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  /* 54 px: por encima del piso de 44, porque es LA accion de la pantalla. */
+  min-height: 54px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: #22c55e;
+  color: #04120a;
+  font-size: 1rem;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 10px 30px color-mix(in oklab, #22c55e 32%, transparent);
+}
+
+.venue-public__acciones a:active {
+  scale: .985;
+}
+
+/* --- Ajustes por ancho del CONTENEDOR -------------------------------------
+   No son media queries: son container queries. Si la ficha se embebe en un panel angosto, se acomoda
+   igual, sin que le importe el tamaño del dispositivo. */
+@container ficha-cancha (min-width: 620px) {
+  .venue-public__portada {
+    aspect-ratio: 21 / 9;
+  }
+
+  .venue-public__acciones {
+    position: static;
+  }
+
+  .venue-public__acciones a {
+    max-width: 320px;
+  }
+
+  .venue-public__precios {
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  }
+}
+
+/* ===========================================================================
+   DIRECTORIO: BUSCADOR Y FILTROS
+   =========================================================================== */
+.venue-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--venue-radius);
+  background: var(--venue-surface);
+}
+
+.venue-filters__buscador {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--venue-radius-sm);
+  background: var(--panel-strong);
+  color: var(--muted);
+  transition: border-color .2s ease;
+}
+
+/* `:has()` en accion: el borde se enciende cuando el campo tiene texto, sin JavaScript de estado.
+   El navegador ya sabe si el input tiene contenido; no hace falta que React lo averigue. */
+.venue-filters__buscador:has(input:not(:placeholder-shown)) {
+  border-color: var(--venue-brand-line);
+}
+
+.venue-filters__buscador:has(input:focus-visible) {
+  border-color: var(--venue-brand);
+}
+
+.venue-filters__buscador input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  /* 16 px exactos: por debajo de eso iOS hace zoom solo al enfocar un campo y la pantalla salta. */
+  font-size: 16px;
+  outline: none;
+}
+
+.venue-filters__buscador button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.venue-filters__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.venue-filters__chips button {
+  min-height: 44px;
+  padding: 0 15px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-strong);
+  color: var(--muted);
+  font-size: .82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color .18s ease, color .18s ease, background .18s ease;
+}
+
+/* Un chip activo ya esta reconocido por el selector: no hace falta una clase aparte. */
+.venue-filters__chips button.is-active {
+  border-color: var(--venue-brand-line);
+  background: var(--venue-brand-soft);
+  color: var(--venue-brand);
+}
+
+/* El anillo de foco solo aparece cuando se navega con teclado, no al tocar con el dedo. */
+.venue-filters__chips button:focus-visible,
+.venue-filters__buscador button:focus-visible,
+.venue-public__acciones a:focus-visible {
+  outline: 2px solid var(--venue-brand);
+  outline-offset: 2px;
+}
+
+/*
+ * ACA VA UNA MEDIA QUERY Y NO UNA CONTAINER QUERY, Y ES A PROPOSITO.
+ *
+ * Una container query sirve cuando un componente puede caer en anchos distintos segun DONDE se lo
+ * ponga. Eso es la ficha, que se embebe en un panel o va a pantalla completa. La barra de filtros, en
+ * cambio, siempre ocupa el ancho de la pagina: su ancho ES el de la pantalla, asi que consultar al
+ * contenedor seria preguntar lo mismo dos veces.
+ *
+ * Y hay un motivo tecnico mas: `.venue-filters` seria el contenedor, y un elemento NO se puede
+ * consultar a si mismo — las reglas de adentro aplican a sus descendientes, no a el. Poner
+ * `container` aca y despues preguntar por su ancho no haria nada, en silencio.
+ */
+@media (min-width: 520px) {
+  .venue-filters {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .venue-filters__buscador {
+    flex: 1 1 320px;
+    max-width: 420px;
+  }
+}
+
+/* ===========================================================================
+   PANEL DEL MAPA Y AVISOS
+   =========================================================================== */
+.venue-map-sin-ubicar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px dashed var(--line);
+  border-radius: var(--venue-radius-sm);
+}
+
+.venue-map-sin-ubicar > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--venue-brand);
+  font-size: .82rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.venue-map-sin-ubicar ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.venue-map-sin-ubicar li button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: .86rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.venue-map-sin-ubicar li button.is-active,
+.venue-map-sin-ubicar li button:hover {
+  border-color: var(--venue-brand-line);
+}
+
+.venue-map-fallback__aviso {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: .84rem;
+}
+
+.venue-map-fallback__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.venue-map-fallback__lista > li > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--venue-radius-sm);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: .84rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.venue-map-fallback__lista > li > button.is-active {
+  border-color: var(--venue-brand-line);
+}
+
+.venue-map-fallback__lista > li > button i {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--venue-brand);
+}
+
+/* El mapa no arrastra la pagina al llegar a su borde: en un telefono, eso saca al usuario del mapa
+   sin querer y parece que la app se trabo. */
+.venue-map-canvas {
+  overscroll-behavior: contain;
+  touch-action: manipulation;
+}
+
+/* ===========================================================================
+   APARICION DE LOS PANELES
+   ---------------------------------------------------------------------------
+   `@starting-style` define desde donde entra un elemento que se acaba de montar. Es puramente
+   decorativo: si el navegador no lo entiende, el panel aparece sin animacion y todo sigue funcionando.
+   Nunca se usa para algo que la funcion necesite, porque en iPhone viejo no se ve. */
+@starting-style {
+  .venue-public__portada,
+  .venue-filters,
+  .venue-public__precios li,
+  .venue-public__datos li {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+.venue-public__portada,
+.venue-public__precios li,
+.venue-public__datos li {
+  transition: opacity .45s ease, translate .45s cubic-bezier(.2, .8, .2, 1);
+}
+
+/* Quien pidio que no haya movimiento, no lo recibe. No es opcional: hay gente a la que le marea. */
+@media (prefers-reduced-motion: reduce) {
+  .venue-public__portada,
+  .venue-public__precios li,
+  .venue-public__datos li,
+  .venue-public__galeria img {
+    transition: none !important;
+  }
+
+  .venue-public__galeria figure:hover img,
+  .venue-public__galeria figure:focus-within img,
+  .venue-public__acciones a:active {
+    scale: 1;
+  }
+}
+
+/* ===========================================================================
+   FICHA EN BLANCO: SKELETON
+   ---------------------------------------------------------------------------
+   Se muestra mientras el servidor trae los datos (ver `loading.tsx`). Un esqueleto con la FORMA de lo
+   que va a venir se lee como "esto esta cargando"; un spinner centrado se lee como "no se sabe que
+   pasa". La forma tiene que parecerse al contenido real o el salto es peor que no mostrar nada. */
+.venue-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.venue-skeleton__bloque {
+  border-radius: var(--venue-radius-sm);
+  background: linear-gradient(
+    100deg,
+    var(--panel) 30%,
+    color-mix(in oklab, var(--panel) 70%, var(--ink) 6%) 50%,
+    var(--panel) 70%
+  );
+  background-size: 300% 100%;
+  animation: venue-latido 1.6s ease-in-out infinite;
+}
+
+.venue-skeleton__bloque--portada {
+  aspect-ratio: 16 / 10;
+  border-radius: var(--venue-radius);
+}
+
+.venue-skeleton__bloque--titulo {
+  height: 34px;
+  width: 62%;
+}
+
+.venue-skeleton__bloque--linea {
+  height: 14px;
+  width: 44%;
+}
+
+.venue-skeleton__fila {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 10px;
+}
+
+.venue-skeleton__bloque--caja {
+  height: 76px;
+}
+
+@keyframes venue-latido {
+  0% {
+    background-position: 130% 0;
+  }
+  100% {
+    background-position: -30% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .venue-skeleton__bloque {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   PRECIO UNICO
+   ---------------------------------------------------------------------------
+   Cuando la cancha cobra lo mismo en todos sus formatos, mostrar un solo bloque es mas claro que
+   repetir el mismo numero tres veces. Es el mismo dato, con distinta presentacion segun lo que haya. */
+.venue-public__precio-unico {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--venue-brand-line);
+  border-radius: var(--venue-radius-sm);
+  background:
+    linear-gradient(140deg, var(--venue-brand-soft) 0%, transparent 58%),
+    var(--venue-surface);
+}
+
+.venue-public__precio-unico strong {
+  color: var(--ink);
+  font-size: 1.5rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.venue-public__precio-unico span {
+  color: var(--venue-brand);
+  font-size: .7rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
