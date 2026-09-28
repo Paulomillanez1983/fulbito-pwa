@@ -941,6 +941,13 @@
    =========================================================================== */
 
 .venue-row {
+  /* `relative` porque el sello (`__badge`) y la marca de agua (`__ghost`) se posicionan contra la
+     tarjeta; `overflow: hidden` porque la marca de agua esta recortada contra el borde redondeado.
+     Las dos cosas las daba `globals.css` y se fueron con las reglas viejas: sin esto, el sello se
+     escapaba a la seccion y la marca de agua tapaba la tarjeta entera. */
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: grid;
   /* Tres columnas: foto, contenido, flecha. `minmax(0, 1fr)` en la del medio para que un nombre largo
      se recorte en vez de empujar la flecha fuera de la pantalla —que es el bug clasico de las grillas
@@ -986,6 +993,18 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* La marca de agua. Es la foto de la cancha repetida al fondo, casi transparente, y solo se insinua
+   desde el borde derecho: aporta textura sin competir con el texto.
+   `opacity` y `mask-image` son obligatorias —no decorativas—: sin ellas el fantasma se dibuja OPACO y
+   tapa la tarjeta entera. Venían de `globals.css` y se fueron con las reglas viejas. */
+.venue-row__ghost {
+  z-index: -1;
+  opacity: .1;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent, #000 45%, #000);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%, #000);
 }
 
 /* Si no hay foto, el icono no queda flotando en un rectangulo vacio: se apoya en un degradado suave
@@ -1098,12 +1117,72 @@
 /* ---------------------------------------------------------------------------
    LO QUE ESTE BLOQUE REEMPLAZA
    ---------------------------------------------------------------------------
-   La grilla vieja de `.venue-row` en `globals.css` sigue existiendo, pero no puede ganar: esta hoja se
-   importa despues. Se declaran de nuevo TODAS las propiedades que hacen al tamaño —`display`,
-   `grid-template-*`, `gap`, `align-items`, `width`, `padding`— para que no quede una mezcla de dos
-   definiciones. Una regla vieja que sobreviva a medias es peor que una que se reemplaza entera: el
-   alto quedaria puesto por un valor que ya nadie recuerda.
+   La grilla vieja de `.venue-row` en `globals.css` YA NO EXISTE: se borro. Antes decia aca que "no
+   puede ganar, porque esta hoja se importa despues", y eso era falso. Importar despues solo decide
+   entre reglas de la MISMA especificidad; contra `.venue-row.venue-row--button` (dos clases contra
+   una) y contra `background: ... !important`, el orden no alcanza. El resultado estaba a la vista en
+   el telefono: marcado nuevo con la grilla vieja encima —una fila de 154 px de alto minimo que dejaba
+   un hueco vacio abajo de cada tarjeta—.
+
+   Por eso ahora se borran de `globals.css` en vez de pelearlas. Dos diseños de la misma tarjeta no
+   se pueden mantener: el que pierde queda como codigo muerto que nadie revisa, y el que gana cambia
+   de significado sin que nadie lo toque. Un solo lugar define esta tarjeta.
    --------------------------------------------------------------------------- */
+
+/* --- Lista de tarjetas ---------------------------------------------------- */
+.venue-stack {
+  display: grid;
+  gap: 10px;
+}
+
+/* En pantalla ancha, dos columnas: la tarjeta es ancha y en una sola columna el precio queda lejisimos
+   del nombre. En el telefono, una. */
+@media (min-width: 1100px) {
+  .venue-stack {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* --- El bloque de las que no tienen ubicacion -----------------------------
+   Va rotulado y separado: "a 2 km" y "no sabemos donde queda" no se pueden comparar, y mezclarlas
+   rompe la lectura. El rotulo explica por que estan aparte, en vez de dejarlas como un resto. */
+.venue-stack--sin-ubicar > header {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 2px 2px 4px;
+  color: var(--muted);
+}
+
+.venue-stack--sin-ubicar > header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.venue-stack--sin-ubicar > header strong {
+  color: var(--ink);
+  font-size: .86rem;
+  font-weight: 800;
+}
+
+.venue-stack--sin-ubicar > header span {
+  font-size: .76rem;
+  line-height: 1.35;
+}
+
+/* --- Una pista de color por tipo de sede, sin gritar ---------------------
+   La diferencia entre una cancha partner y una sede que recien empieza se dice con el sello y con un
+   borde apenas teñido. No hace falta un fondo distinto: dos tarjetas con fondos distintos en la misma
+   lista hacen que la lista parezca dos listas. */
+.venue-row--pro {
+  border-color: color-mix(in oklab, var(--gold) 30%, var(--ui-line));
+}
+
+.venue-row--free {
+  border-color: var(--ui-line);
+}
 
 /* ===========================================================================
    LA ZONA DEL DUEÑO, AL FINAL DE LA PANTALLA

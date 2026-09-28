@@ -368,6 +368,7 @@ describe("component maintainability boundaries", () => {
     const screen = read("components/venues-screen.tsx");
     const hub = read("components/venues-menu-hub.tsx");
     const pitchHero = read("components/venues-pitch-hero.tsx");
+    const marketplace = read("components/venues-marketplace.tsx");
     const registerPanel = read("components/venues-register-panel.tsx");
     const emptyMapPrompt = read("components/venues-empty-map-prompt.tsx");
     assert.match(arena, /from "@\/components\/venues-screen"/);
@@ -393,15 +394,62 @@ describe("component maintainability boundaries", () => {
     assert.match(hub, /Compartir canchas/);
     assert.doesNotMatch(hub, /Compartir alta/);
     assert.doesNotMatch(screen, /className="venue-share-registration"/);
-    assert.match(pitchHero, /venues-pitch-hero__goal--left/);
-    assert.match(pitchHero, /Buscar canchas/);
-    assert.match(pitchHero, /Mira fotos/);
-    assert.match(pitchHero, /Consulta por WhatsApp/);
-    assert.match(pitchHero, /Registra tu sede/);
+    /*
+     * EL ENCABEZADO DE CANCHAS, DESPUES DEL REDISEÑO.
+     *
+     * Antes esta prueba exigia que el encabezado dijera "Buscar canchas", "Mira fotos", "Consulta por
+     * WhatsApp" y "Registra tu sede". Las cuatro eran `<span>`: parecian botones y no hacian nada, y
+     * eso era lo que ponia cuatro promesas falsas arriba de todo. La intencion de la prueba —que la
+     * pantalla le siga hablando al jugador y al dueño, y no sea un catalogo de acciones— se mantiene;
+     * lo que cambio es DONDE viven esas cuatro acciones: en el buscador, en cada ficha y en la zona
+     * del dueño, que es donde de verdad funcionan.
+     */
+    assert.match(pitchHero, /<h1>Encontr[aá] dónde jugar<\/h1>/);
+    assert.match(pitchHero, /venues-pitch-hero__kicker/);
+    assert.doesNotMatch(pitchHero, /venues-pitch-hero__plays/);
+    assert.doesNotMatch(pitchHero, /venues-pitch-hero__center/);
+    assert.match(screen, /className="venue-filters__submit"/);
+    assert.match(marketplace, /venueWhatsappUrl\(venue\.phone\)/);
     assert.match(registerPanel, /Registrar una cancha/);
     assert.match(registerPanel, /venue-register-panel__preview/);
     assert.match(emptyMapPrompt, /El mapa se activa con sedes reales/);
     assert.match(arena, /variant="topbar"/);
+  });
+
+  /*
+   * EL DEFECTO QUE ESTA PRUEBA CIERRA: DOS DISEÑOS DE LA MISMA PANTALLA, GANANDO EL VIEJO.
+   *
+   * La interfaz de canchas se rehizo en `venue-ui.css`, importada DESPUES de `globals.css`. Pero
+   * importar despues solo decide entre reglas de la MISMA especificidad, y en `globals.css` habia
+   * `.venue-row.venue-row--button {...}` (dos clases contra una), `.venues-pitch-hero { background:
+   * ... !important }` y `.venues-marketplace > header {...}` —que le pegaba al `<header>` nuevo
+   * creyendo que era el viejo—.
+   *
+   * El sintoma, visto en el telefono: el rediseño estaba en el codigo y la pantalla seguia igual. El
+   * encabezado verde gigante, la barra "Lista/Mapa" apilada y una fila vacia abajo de cada tarjeta.
+   *
+   * Por eso la regla ahora es una sola hoja por pantalla, y esta prueba la fija.
+   */
+  it("keeps the venues design in a single sheet, and loads it last", () => {
+    const globals = read("app/globals.css");
+    const venueUi = read("app/venue-ui.css");
+    const layout = read("app/app/layout.tsx");
+
+    for (const selector of [".venue-row", ".venue-stack", ".venues-pitch-hero", ".venues-marketplace > header"]) {
+      assert.ok(
+        !globals.includes(selector),
+        `globals.css volvio a declarar ${selector}. Con las dos hojas definiendo lo mismo, la pantalla queda cosida: la que pierde no se ve, y el que la lee cree que se aplica.`
+      );
+    }
+
+    for (const selector of [".venue-row", ".venue-stack", ".venues-pitch-hero"]) {
+      assert.ok(venueUi.includes(selector), `venue-ui.css dejo de definir ${selector}`);
+    }
+
+    assert.ok(
+      layout.indexOf("globals.css") < layout.indexOf("venue-ui.css"),
+      "venue-ui.css tiene que importarse despues de globals.css"
+    );
   });
 
   it("keeps admin view-app links on the session-aware app route", () => {
