@@ -90,7 +90,22 @@ export default async function CanchaPublicaPage({ params }: { params: Promise<{ 
 
   if (!cancha) notFound();
 
-  const portada = venueHeroImage(cancha);
+  /*
+   * UNA FOTO DE PORTADA ES UNA FOTO. UN ESCUDO ES UN ESCUDO.
+   *
+   * `venueHeroImage` cae al escudo cuando la cancha no cargo fotos, y esta bien para una miniatura: es
+   * mejor mostrar el escudo que un hueco. Pero como PORTADA a sangre —una caja de 16/10— un escudo
+   * queda recortado y nadando en negro, y se ve como un error de la app en vez de como la cancha.
+   *
+   * Se probo en el telefono: con el escudo de Potrero San Martin de fondo, la portada se veia mal. Asi
+   * que la portada grande solo se usa si hay FOTO; si no, va la ficha de texto con el escudo de avatar,
+   * que es donde el escudo se ve como lo que es.
+   */
+  const esFoto = (valor: unknown): valor is string =>
+    typeof valor === "string" && valor.trim().startsWith("http");
+  const fotoDePortada = [cancha.hero_url, cancha.cover_url].find(esFoto) ?? null;
+  const escudo = [cancha.logo_url, cancha.marker_url].find(esFoto) ?? null;
+  const portada = fotoDePortada ?? venueHeroImage(cancha);
   const galeria = venueGallery(cancha);
   const whatsapp = venueReservationWhatsappUrl(cancha);
   const maps = venueMapsUrl(cancha);
@@ -128,9 +143,9 @@ export default async function CanchaPublicaPage({ params }: { params: Promise<{ 
         El `sello` va con vidrio (`backdrop-filter`) para no tapar la foto con un bloque opaco y seguir
         siendo legible sobre cualquier imagen, clara u oscura.
       */}
-      {portada ? (
+      {fotoDePortada ? (
         <section className="venue-public__portada">
-          <img alt={`${cancha.name} en ${cancha.neighborhood}`} fetchPriority="high" src={portada} />
+          <img alt={`${cancha.name} en ${cancha.neighborhood}`} fetchPriority="high" src={fotoDePortada} />
           <div className="venue-public__portada-datos">
             <span className="venue-public__sello">
               <BadgeCheck size={13} />
@@ -143,7 +158,13 @@ export default async function CanchaPublicaPage({ params }: { params: Promise<{ 
         /* Sin foto no se inventa un degradado "de marca": se usa la ficha de texto, con las iniciales
            como respaldo. Una portada vacia se ve como un error; un texto, no. */
         <section className="professor-public__ficha">
-          <span className="professor-public__foto is-initials">{cancha.name.slice(0, 2).toUpperCase()}</span>
+          {/* Si hay escudo, se muestra como avatar: ahi se ve como lo que es. Si no, las iniciales. */}
+          <span
+            className={`professor-public__foto${escudo ? "" : " is-initials"}`}
+            style={escudo ? { backgroundImage: `url("${escudo}")` } : undefined}
+          >
+            {escudo ? <img alt="" src={escudo} /> : cancha.name.slice(0, 2).toUpperCase()}
+          </span>
           <div className="professor-public__datos">
             <span className="professor-public__tipo">
               <BadgeCheck size={14} />
@@ -205,10 +226,13 @@ export default async function CanchaPublicaPage({ params }: { params: Promise<{ 
             <span>Horarios</span>
           </li>
         ) : null}
-        {venueSurfaceSummary(cancha.field_modes, cancha.surface) ? (
+        {/* Solo si HAY superficie cargada. `venueSurfaceSummary` cae al formato cuando no la hay, y
+            mostrar "5 vs 5" debajo del rotulo SUPERFICIE es afirmar algo que la cancha nunca dijo. Un
+            dato de menos se nota menos que un dato equivocado. */}
+        {cancha.surface ? (
           <li>
             <Ruler size={15} />
-            <strong>{venueSurfaceSummary(cancha.field_modes, cancha.surface)}</strong>
+            <strong>{cancha.surface}</strong>
             <span>Superficie</span>
           </li>
         ) : null}
