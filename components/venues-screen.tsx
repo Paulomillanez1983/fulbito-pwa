@@ -1,9 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { LocateFixed, MapPinOff, MapPinned, Search, Share2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, LocateFixed, MapPinOff, MapPinned, Search, Share2, X } from "lucide-react";
+import { paginasVisibles } from "@/lib/pagination";
 import { VenueMapPreview, VenueRow, VenueSpotlight } from "@/components/venues-marketplace";
 import { VenuesEmptyMapPrompt } from "@/components/venues-empty-map-prompt";
 import { VenuesMenuHub } from "@/components/venues-menu-hub";
@@ -198,8 +199,57 @@ export function VenuesScreen({
    * separadas: mezclarlas con las que tienen distancia rompe la lectura —no se puede comparar "a 2 km"
    * con "no sabemos donde queda"— y esconderlas deja al dueño sin entender por que su cancha no se ve.
    */
-  const venuesConDistancia = venuesOrdenadas.filter((item) => item.distancia !== null);
-  const venuesSinDistancia = venuesOrdenadas.filter((item) => item.distancia === null);
+  /*
+   * ============================================================================
+   * LA PANTALLA NO PUEDE CRECER CON LA CANTIDAD DE CANCHAS.
+   * ============================================================================
+   *
+   * Este es el punto que faltaba. Dibujar la lista entera funciona con 3 canchas y es inservible con
+   * 1.000: el telefono arma 1.000 tarjetas, la memoria se llena, el scroll se vuelve eterno y llegar al
+   * pie de la pantalla —donde esta "sumar mi cancha"— deja de ser posible en la practica.
+   *
+   * SE MUESTRA DE A TANDAS, PORQUE EL PROBLEMA ES EL ALTO, NO SOLO EL PESO.
+   *
+   * Se podria dibujar todo pero "virtualizar" (dibujar solo lo visible). Eso arregla la memoria y NO
+   * arregla el otro problema: la pantalla seguiria midiendo 200.000 px de alto, la barra de scroll
+   * seguiria siendo inutil y el usuario seguiria sin poder llegar al final. La tanda corta la pantalla
+   * de verdad.
+   *
+   * 24 ES EL TAMANO DE LA TANDA, y no es un numero al azar: un telefono muestra entre 3 y 5 tarjetas
+   * por pantalla, asi que 24 son entre 5 y 8 pantallas —lo suficiente para que "no encontre lo que
+   * buscaba" sea una conclusion, y lo bastante corto para que la barra de scroll siga significando
+   * algo.
+   *
+   * El boton dice cuantas quedan ("Mostrar 24 más de 976"). Un "Ver mas" pelado obliga a adivinar si
+   * falta poco o muchisimo, y sin el numero no hay forma de decidir si conviene seguir bajando o
+   * cambiar el filtro.
+   */
+  const POR_PAGINA = 24;
+  const [pagina, setPagina] = useState(1);
+
+  /* Al cambiar cualquier filtro se vuelve a la PRIMERA hoja: si no, alguien filtra estando en la hoja
+     5 y queda mirando el final de una lista que ya no es la suya, pensando que no hay resultados. */
+  useEffect(() => {
+    setPagina(1);
+  }, [busqueda, formato, orden, soloConFoto]);
+
+  const totalPaginas = Math.max(1, Math.ceil(venuesOrdenadas.length / POR_PAGINA));
+  /* Se recorta contra el total real: si el filtro deja menos hojas que la que se estaba mirando, la
+     hoja actual no puede quedar apuntando a la nada. */
+  const paginaActual = Math.min(Math.max(1, pagina), totalPaginas);
+  const venuesPagina = venuesOrdenadas.slice(
+    (paginaActual - 1) * POR_PAGINA,
+    paginaActual * POR_PAGINA
+  );
+  const listaRef = useRef<HTMLDivElement | null>(null);
+  const irAPagina = (destino: number) => {
+    setPagina(Math.min(Math.max(1, destino), totalPaginas));
+    /* Se sube al principio de la lista: sin esto, cambiar de hoja deja al usuario al final de la nueva
+       y parece que no paso nada. */
+    listaRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  const venuesConDistancia = venuesPagina.filter((item) => item.distancia !== null);
+  const venuesSinDistancia = venuesPagina.filter((item) => item.distancia === null);
 
   const distanciaDe = (km: number | null) => {
     if (km === null) return null;
@@ -209,17 +259,6 @@ export function VenuesScreen({
   return (
     <div className="venues-screen-flow">
       <VenuesPitchHero />
-      <VenuesMenuHub
-        locationEnabled={Boolean(venueLocation)}
-        nearbyCount={nearbyVenues.length}
-        onFindVenue={onFindVenue}
-        onManageVenues={onManageVenues}
-        onRegisterVenue={onRegisterVenue}
-        onShareVenues={onShareVenues}
-        ownedVenueCount={ownedVenueCount}
-        proVenueCount={proVenueCount}
-        totalVenueCount={venues.length}
-      />
       {/*
         EL BUSCADOR VA PRIMERO, ANTES DE TODO LO DEMAS.
 
@@ -301,50 +340,6 @@ export function VenuesScreen({
         </section>
       ) : null}
 
-      <section className="venue-founder-public-banner" aria-label="Promocion para canchas y escuelas">
-        <div>
-          <span>{venuePromo.badge}</span>
-          <strong>{venuePromo.title}</strong>
-          <p>{venuePromo.detail} {venuePromo.renewal} Fulbito valida la sede en Google Maps antes de activar Pro.</p>
-        </div>
-        <button onClick={onRegisterVenue} type="button">
-          Solicitar bonificacion
-        </button>
-      </section>
-      <section className="venue-discovery-console">
-        <div className="venue-discovery-console__copy">
-          <span>Mapa barrial</span>
-          <strong>Encontra sede, precio y contacto sin salir de Fulbito.</strong>
-          <p>{venueLocationStatus}</p>
-        </div>
-        <div className="venue-discovery-console__actions">
-          <button onClick={onRequestLocation} type="button">
-            <LocateFixed size={17} />
-            {venueLocation ? "Actualizar zona" : "Activar ubicacion"}
-          </button>
-          <button className="venue-share-directory" onClick={onShareVenues} type="button">
-            <Share2 size={18} />
-            <span>
-              <strong>Compartir canchas</strong>
-              <small>Enviar mapa a jugadores</small>
-            </span>
-          </button>
-        </div>
-        <div className="venue-discovery-console__stats">
-          <article>
-            <b>{locationSummary}</b>
-            <small>{venueLocation ? "Radio real" : "Vista general"}</small>
-          </article>
-          <article>
-            <b>{proVenueCount}</b>
-            <small>Canchas PRO</small>
-          </article>
-          <article>
-            <b>WhatsApp</b>
-            <small>Consulta directa</small>
-          </article>
-        </div>
-      </section>
       {/*
         LOS RESULTADOS. LA LISTA ES LA VISTA PRINCIPAL; EL MAPA, LA SECUNDARIA.
 
@@ -353,16 +348,17 @@ export function VenuesScreen({
         —no dice precio, ni horario, ni telefono— asi que sirve para UBICARSE, no para ELEGIR. La lista
         si se lee, se compara y se toca, y por eso va primero; el mapa queda a un toque.
       */}
-      <section className="venues-marketplace">
+      <section className="venues-marketplace" ref={listaRef}>
         <header className="venue-results-head">
           <div>
             {/* El conteo SIEMPRE visible: sin el, no se sabe si hay 3 canchas o 300, ni si el filtro
-                dejo una sola. */}
+                dejo una sola. Y la hoja en la que se esta: sin eso, 24 filas parecen todo lo que hay. */}
             <strong>
               {venuesFiltradas.length === 1 ? "1 cancha" : `${venuesFiltradas.length} canchas`}
             </strong>
             <small>
               {hayFiltros ? `de ${nearbyVenues.length} · con filtros` : venueLocation ? "cerca tuyo" : "activa tu zona para ver distancias"}
+              {totalPaginas > 1 ? ` · página ${paginaActual} de ${totalPaginas}` : ""}
             </small>
           </div>
           <div aria-label="Como ver los resultados" className="venue-view-switch" role="group">
@@ -456,6 +452,56 @@ export function VenuesScreen({
                     ))}
                   </section>
                 ) : null}
+
+                {/*
+                  EL PAGINADOR. SE DICE EN QUE HOJA SE ESTA.
+
+                  Sin el numero de hoja, 24 filas parecen todo lo que hay y nadie se entera de que abajo
+                  queda mas gente: es el defecto que el directorio de profesores ya habia documentado al
+                  arreglarlo, y esta es la misma idea.
+
+                  Va DESPUES de la lista y no antes: primero se mira lo que hay, y recien cuando se
+                  termino de mirar aparece el "y hay mas".
+                */}
+                {totalPaginas > 1 ? (
+                  <nav aria-label="Páginas del directorio" className="venue-pager">
+                    <button
+                      aria-label="Página anterior"
+                      className="venue-pager__flecha"
+                      disabled={paginaActual === 1}
+                      onClick={() => irAPagina(paginaActual - 1)}
+                      type="button"
+                    >
+                      <ArrowLeft size={16} />
+                    </button>
+                    {paginasVisibles(paginaActual, totalPaginas).map((numero, indice) =>
+                      numero === "puntos" ? (
+                        <span className="venue-pager__puntos" key={`puntos-${indice}`}>
+                          …
+                        </span>
+                      ) : (
+                        <button
+                          aria-current={numero === paginaActual ? "page" : undefined}
+                          className={numero === paginaActual ? "venue-pager__numero is-on" : "venue-pager__numero"}
+                          key={numero}
+                          onClick={() => irAPagina(numero)}
+                          type="button"
+                        >
+                          {numero}
+                        </button>
+                      )
+                    )}
+                    <button
+                      aria-label="Página siguiente"
+                      className="venue-pager__flecha"
+                      disabled={paginaActual === totalPaginas}
+                      onClick={() => irAPagina(paginaActual + 1)}
+                      type="button"
+                    >
+                      <ArrowRight size={16} />
+                    </button>
+                  </nav>
+                ) : null}
               </>
             )}
           </>
@@ -492,6 +538,86 @@ export function VenuesScreen({
           <VenuesEmptyMapPrompt onRegisterVenue={onRegisterVenue} onUseLocation={onRequestLocation} />
         )}
       </section>
+      {/*
+        PARA DUEÑOS DE CANCHA: TODO JUNTO, AL FINAL.
+
+        Entre el hero y la PRIMERA cancha habia CUATRO bloques que no son la lista: el menu con sus
+        pasos, el banner de fundadores y la consola con estadisticas. La persona que entra a buscar
+        donde jugar tenia que atravesarlos todos antes de ver una sola cancha —en un telefono, una
+        pantalla y media de scroll— y por eso la pantalla parecia no haber cambiado nunca: lo primero
+        que se veia era siempre lo mismo.
+
+        Ahora primero se busca y se ven las canchas, y esto queda despues, que es donde le sirve al
+        dueño. Ningun bloque se borro: cada uno dice algo util. Dejaron de estar en el camino.
+      */}
+      <section aria-label="Para dueños de cancha" className="venues-owner-area">
+        <header className="venues-owner-area__head">
+          <strong>¿Tenés una cancha?</strong>
+          <span>Publicala gratis y recibí consultas por WhatsApp.</span>
+        </header>
+
+        <VenuesMenuHub
+          locationEnabled={Boolean(venueLocation)}
+          nearbyCount={nearbyVenues.length}
+          onFindVenue={onFindVenue}
+          onManageVenues={onManageVenues}
+          onRegisterVenue={onRegisterVenue}
+          onShareVenues={onShareVenues}
+          ownedVenueCount={ownedVenueCount}
+          proVenueCount={proVenueCount}
+          totalVenueCount={venues.length}
+        />
+
+        <section className="venue-discovery-console">
+          <div className="venue-discovery-console__copy">
+            <span>Mapa barrial</span>
+            <strong>Encontrá sede, precio y contacto sin salir de Fulbito.</strong>
+            <p>{venueLocationStatus}</p>
+          </div>
+          <div className="venue-discovery-console__actions">
+            <button onClick={onRequestLocation} type="button">
+              <LocateFixed size={17} />
+              {venueLocation ? "Actualizar zona" : "Activar ubicación"}
+            </button>
+            <button className="venue-share-directory" onClick={onShareVenues} type="button">
+              <Share2 size={18} />
+              <span>
+                <strong>Compartir canchas</strong>
+                <small>Enviar mapa a jugadores</small>
+              </span>
+            </button>
+          </div>
+          <div className="venue-discovery-console__stats">
+            <article>
+              <b>{locationSummary}</b>
+              <small>{venueLocation ? "Radio real" : "Vista general"}</small>
+            </article>
+            <article>
+              <b>{proVenueCount}</b>
+              <small>Canchas PRO</small>
+            </article>
+            <article>
+              <b>WhatsApp</b>
+              <small>Consulta directa</small>
+            </article>
+          </div>
+        </section>
+
+        <section className="venue-founder-public-banner" aria-label="Promocion para canchas y escuelas">
+          <div>
+            <span>{venuePromo.badge}</span>
+            <strong>{venuePromo.title}</strong>
+            <p>
+              {venuePromo.detail} {venuePromo.renewal} Fulbito valida la sede en Google Maps antes de
+              activar Pro.
+            </p>
+          </div>
+          <button onClick={onRegisterVenue} type="button">
+            Solicitar bonificación
+          </button>
+        </section>
+      </section>
+
       {fixtureShareMessage ? <p className="venue-share-message">{fixtureShareMessage}</p> : null}
       <VenuesRegisterPanel open={showVenueForm} onToggle={onToggleVenueForm}>
         {registerForm}

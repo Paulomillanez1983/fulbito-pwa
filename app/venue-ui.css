@@ -920,3 +920,359 @@
   background: var(--panel);
   color: var(--ink);
 }
+
+/* ===========================================================================
+   LA TARJETA DE CANCHA, REDISEÑADA
+   ---------------------------------------------------------------------------
+   POR QUE SE REESCRIBE ENTERA Y NO SE AJUSTA
+
+   Medida en el telefono, la tarjeta tenia una GRILLA CON UNA FILA DE 270 px VACIA:
+   `grid-template-rows: 270.661px 37.5167px`. El contenido mide 63 px, asi que los otros 207 px eran
+   un hueco en el medio de cada tarjeta. Con tres canchas se ve raro; con treinta, la lista se vuelve
+   una pared de espacios en blanco.
+
+   La declaracion venia de `globals.css`. En vez de perseguir de donde salia ese 270 —que puede haber
+   sido un valor razonable en otro contexto y hoy no lo es— la tarjeta se define ENTERA aca, con
+   filas `auto` y el alto puesto por el contenido. Se importa despues, asi que gana; y a partir de
+   ahora el tamaño de esta tarjeta se lee en un solo lugar.
+
+   Y es, ademas, el rediseño que faltaba: foto grande en vez de cuadradito, jerarquia clara, precio
+   destacado y menos cajas dentro de cajas.
+   =========================================================================== */
+
+.venue-row {
+  display: grid;
+  /* Tres columnas: foto, contenido, flecha. `minmax(0, 1fr)` en la del medio para que un nombre largo
+     se recorte en vez de empujar la flecha fuera de la pantalla —que es el bug clasico de las grillas
+     con texto libre—. */
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  /* Filas automaticas: el alto lo pone el contenido. Nunca mas una fila fija. */
+  grid-template-rows: auto auto;
+  gap: 4px 14px;
+  align-items: start;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--ui-line);
+  border-radius: 22px;
+  /* Fondo apenas elevado respecto del panel, para que la tarjeta se despegue sin necesidad de un
+     borde marcado. */
+  background: linear-gradient(160deg, color-mix(in oklab, var(--panel) 96%, var(--ink) 3%) 0%, var(--panel) 60%);
+  text-align: left;
+  cursor: pointer;
+}
+
+.venue-row:hover,
+.venue-row:focus-visible {
+  border-color: color-mix(in oklab, var(--gold) 34%, var(--ui-line));
+}
+
+/* --- La foto: un bloque, no un cuadradito --------------------------------- */
+.venue-row__photo {
+  grid-row: 1 / span 2;
+  grid-column: 1;
+  position: relative;
+  overflow: hidden;
+  width: 92px;
+  /* Cuadrada y con el ancho del carril: la foto se ve, en vez de insinuarse. */
+  aspect-ratio: 1;
+  border-radius: 16px;
+  background: var(--panel-strong);
+}
+
+.venue-row__photo img,
+.venue-row__ghost {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Si no hay foto, el icono no queda flotando en un rectangulo vacio: se apoya en un degradado suave
+   que igual le da cuerpo al bloque. */
+.venue-row__photo svg {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  color: color-mix(in oklab, var(--gold) 70%, transparent);
+}
+
+.venue-row__photo:not(:has(img)) {
+  background: linear-gradient(150deg, color-mix(in oklab, var(--gold) 14%, transparent), var(--panel-strong));
+}
+
+/* --- Nombre y direccion --------------------------------------------------- */
+.venue-row__main {
+  grid-column: 2;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.venue-row__main > strong {
+  color: var(--ink);
+  font-size: 1.02rem;
+  font-weight: 800;
+  line-height: 1.2;
+  /* El nombre no se corta en dos lineas si no hace falta, y si hace falta se equilibra. */
+  text-wrap: balance;
+}
+
+.venue-row__main > span {
+  color: var(--muted);
+  font-size: .78rem;
+  line-height: 1.35;
+}
+
+/* --- Chips dentro de la tarjeta ------------------------------------------ */
+.venue-row__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.venue-row__chips i {
+  padding: 3px 9px;
+  border: 1px solid var(--ui-line);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--panel-strong) 80%, transparent);
+  color: var(--muted);
+  font-size: .68rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+/* --- El sello (PARTNER / PRO) -------------------------------------------- */
+.venue-row__badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 10px;
+  border: 1px solid var(--venue-brand-line);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--bg) 60%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--venue-brand);
+  font-size: .62rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+/* --- El precio: lo ultimo que se lee y lo que mas pesa -------------------
+   Ocupa las tres columnas, abajo de todo: es el numero que se busca con la vista despues del nombre,
+   y tenerlo en su propia linea evita que compita con los chips. */
+.venue-row > b {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ui-line);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.venue-row > b small {
+  color: var(--muted);
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+/* --- La flecha ------------------------------------------------------------ */
+.venue-row > svg:last-child {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  align-self: center;
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------------------
+   LO QUE ESTE BLOQUE REEMPLAZA
+   ---------------------------------------------------------------------------
+   La grilla vieja de `.venue-row` en `globals.css` sigue existiendo, pero no puede ganar: esta hoja se
+   importa despues. Se declaran de nuevo TODAS las propiedades que hacen al tamaño —`display`,
+   `grid-template-*`, `gap`, `align-items`, `width`, `padding`— para que no quede una mezcla de dos
+   definiciones. Una regla vieja que sobreviva a medias es peor que una que se reemplaza entera: el
+   alto quedaria puesto por un valor que ya nadie recuerda.
+   --------------------------------------------------------------------------- */
+
+/* ===========================================================================
+   LA ZONA DEL DUEÑO, AL FINAL DE LA PANTALLA
+   ---------------------------------------------------------------------------
+   Agrupa el menu de acciones, la consola de estadisticas y el banner de fundadores. Estaba repartida
+   entre el inicio y la lista, y era esa mezcla la que hacia que la pantalla "se viera siempre igual":
+   lo primero que aparecia era siempre lo mismo, y las canchas quedaban abajo.
+
+   Ahora es una seccion con su titulo, despues de los resultados. El titulo no es decorativo: es lo que
+   le dice a quien entro a buscar que esto ya es otra cosa y que puede dejar de leer si vino a jugar.
+   =========================================================================== */
+
+.venues-owner-area {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  /* Una linea de separacion, para que se entienda que cambio el tema y no que la lista sigue. */
+  margin-top: 10px;
+  padding-top: 20px;
+  border-top: 1px solid var(--ui-line);
+}
+
+.venues-owner-area__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.venues-owner-area__head strong {
+  color: var(--ink);
+  font-size: 1.15rem;
+  font-weight: 800;
+  text-wrap: balance;
+}
+
+.venues-owner-area__head span {
+  color: var(--muted);
+  font-size: .84rem;
+}
+
+/* ===========================================================================
+   ESCALAR A MILES: LA LISTA NO CRECE SIN LIMITE
+   ---------------------------------------------------------------------------
+   Tres piezas, y las tres son necesarias:
+   1. La lista se muestra de a tandas de 24 (ver el comentario del componente).
+   2. El buscador y los filtros quedan PEGADOS arriba mientras se recorre la lista: al llegar a la
+      tarjeta 20, poder afinar la busqueda sin volver al inicio es la diferencia entre encontrar algo
+      y abandonar.
+   3. El boton de la tanda dice cuantas quedan.
+   =========================================================================== */
+
+/* --- Buscador y filtros pegados arriba ----------------------------------- */
+.venue-filters {
+  position: sticky;
+  /* Debajo de la barra superior de la app (que mide ~64 px), para que no quede tapada por ella. */
+  top: 68px;
+  z-index: 5;
+  /* Tiene que tapar lo que pasa por detras: sin fondo solido, el texto de las tarjetas se mezcla con
+     el del buscador al scrollear y no se lee ninguno de los dos. */
+  background: color-mix(in oklab, var(--bg) 94%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* --- El boton de la tanda ------------------------------------------------- */
+.venue-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  /* 56 px: es la accion de la pantalla cuando hay mucho por ver, y se toca con el pulgar. */
+  min-height: 56px;
+  padding: 12px 18px;
+  border: 1px solid var(--ui-line);
+  border-radius: 18px;
+  background: color-mix(in oklab, var(--panel) 90%, var(--gold) 4%);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.venue-more strong {
+  font-size: .92rem;
+  font-weight: 800;
+}
+
+.venue-more span {
+  color: var(--muted);
+  font-size: .74rem;
+}
+
+.venue-more:hover,
+.venue-more:focus-visible {
+  border-color: color-mix(in oklab, var(--gold) 36%, var(--ui-line));
+}
+
+/* En pantallas anchas el buscador pegado estorba mas de lo que ayuda: hay lugar de sobra y no hace
+   falta ganar esa franja. */
+@media (min-width: 900px) {
+  .venue-filters {
+    position: static;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* ===========================================================================
+   EL PAGINADOR
+   ---------------------------------------------------------------------------
+   Reemplaza al boton de "mostrar mas". Con 1.000 canchas, "mostrar 24 mas" obliga a tocar 42 veces
+   para llegar al final, y no dice en que punto del total se esta. El paginador corta la pantalla —que
+   es el problema real— y ademas UBICA: "pagina 3 de 12" es informacion, y "quedan 976" no dice donde
+   estas parado.
+
+   Los numeros siguen el patron del directorio de profesores: primera, ultima, actual y vecinas, con
+   puntos donde hay salto. La primera y la ultima nunca se esconden, porque son a donde va la gente
+   cuando esta perdida.
+   =========================================================================== */
+
+.venue-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding-top: 6px;
+}
+
+.venue-pager__numero,
+.venue-pager__flecha {
+  display: grid;
+  place-items: center;
+  /* 44 px: piso tactil de WCAG 2.2 AA. Un paginador es puro toque, y con dedos grandes un objetivo
+     de 32 px se convierte en tocar la pagina de al lado. */
+  min-width: 44px;
+  height: 44px;
+  padding: 0 6px;
+  border: 1px solid var(--ui-line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: .86rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.venue-pager__numero.is-on {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: #1b1a15;
+  font-weight: 800;
+}
+
+.venue-pager__flecha:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+
+.venue-pager__puntos {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 44px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+/* La hoja actual se marca tambien para lectores de pantalla, que no ven el color. */
+.venue-pager__numero[aria-current="page"] {
+  text-decoration: none;
+}
