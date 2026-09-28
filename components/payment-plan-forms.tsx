@@ -39,11 +39,14 @@ import {
   canUseMercadoPagoCheckout,
   createMercadoPagoCheckoutRequest,
   createPaymentRequest,
+  getCantidadesDeModelo,
   getDefaultMaxTeams,
   getLeagueRoundCount,
+  getModeloPorId,
   getTournamentTeamCountOptions,
   isEntitlementActive,
   isRequestPending,
+  modelosDeTorneo,
   pendingRequestMessage,
   rememberMercadoPagoCheckout,
   slugify,
@@ -56,6 +59,8 @@ import {
   formatPromoDate,
   type PaymentMethod
 } from "@/components/payment-plan-form-utils";
+import { tamanoInicial } from "@/lib/tournament-models";
+
 function TeamProForm({
   plan,
   data,
@@ -349,8 +354,19 @@ function TournamentProForm({
   const [message, setMessage] = useState(pendingRequestMessage(existingRequest));
   const [proofReady, setProofReady] = useState(false);
   const [sent, setSent] = useState(isRequestPending(existingRequest));
-  const [tournamentFormat, setTournamentFormat] = useState<TournamentFormat>("league");
-  const [selectedMaxTeams, setSelectedMaxTeams] = useState(getDefaultMaxTeams("league"));
+  /*
+   * EL ORGANIZADOR ELIGE UN MODELO CON NOMBRE, NO UN FORMATO TECNICO.
+   *
+   * El formato deja de ser estado propio: sale del modelo elegido. Asi no pueden quedar
+   * desincronizados (un modelo llamado "Copa de un dia" con formato de liga), y las cantidades de
+   * equipos se recortan solas a las que tienen sentido para ese modelo. Ese recorte es lo que evita
+   * que alguien arme sin querer una liga de 30 equipos cuando tenia 6 colegios: el error que hace
+   * que una liga de barrio no se pueda jugar.
+   */
+  const [selectedModelId, setSelectedModelId] = useState("liga_corta");
+  const modeloActivo = getModeloPorId(selectedModelId) ?? modelosDeTorneo[0];
+  const tournamentFormat: TournamentFormat = modeloActivo.formato;
+  const [selectedMaxTeams, setSelectedMaxTeams] = useState(tamanoInicial(modeloActivo));
   const [selectedFieldMode, setSelectedFieldMode] = useState<FieldMode>("7v7");
   const [billingPeriod, setBillingPeriod] = useState<"monthly" | "annual">("monthly");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("manual");
@@ -372,7 +388,7 @@ function TournamentProForm({
   const requiresPayment = commercialMode === "paid_tournament_pro";
   const selectedBillingPlan = billingPeriod === "annual" ? annualPaymentPlan(plan) : plan;
   const manualPayment = paymentMethod === "manual";
-  const teamCountOptions = useMemo(() => getTournamentTeamCountOptions(tournamentFormat), [tournamentFormat]);
+  const teamCountOptions = useMemo(() => getCantidadesDeModelo(selectedModelId), [selectedModelId]);
   const selectedTeamCountOption = teamCountOptions.find((option) => option.value === selectedMaxTeams) ?? teamCountOptions[0];
   const leagueTeamCountSelected = tournamentFormat === "league";
 
@@ -382,8 +398,8 @@ function TournamentProForm({
 
   useEffect(() => {
     if (teamCountOptions.some((option) => option.value === selectedMaxTeams)) return;
-    setSelectedMaxTeams(getDefaultMaxTeams(tournamentFormat));
-  }, [selectedMaxTeams, teamCountOptions, tournamentFormat]);
+    setSelectedMaxTeams(teamCountOptions[0]?.value ?? tamanoInicial(modeloActivo));
+  }, [selectedMaxTeams, teamCountOptions, modeloActivo]);
 
   useEffect(() => {
     if (commercialMode === "venue_pro_included" && !activeVenueProVenues.length) {
@@ -422,10 +438,13 @@ function TournamentProForm({
     try {
       const fieldMode = String(form.get("fieldMode") || selectedFieldMode) as FieldMode;
       const tournamentFormat = String(form.get("tournamentFormat") || "league") as TournamentFormat;
-      const maxTeams = Number(form.get("maxTeams") || getDefaultMaxTeams(tournamentFormat));
-      const validTeamCount = getTournamentTeamCountOptions(tournamentFormat).some((option) => option.value === maxTeams);
-      if (!validTeamCount) throw new Error("Elegi una cantidad de equipos compatible con el formato.");
-      const teamCountDetail = getTournamentTeamCountOptions(tournamentFormat).find((option) => option.value === maxTeams)?.detail ?? "";
+  // La validacion usa las cantidades DEL MODELO, no todas las del formato: si no, un tamano valido
+  // para el formato pero que el modelo no ofrece pasaria el control y se crearia un torneo con una
+  // cantidad que el organizador nunca eligio.
+  const opcionesDelModelo = getCantidadesDeModelo(selectedModelId);
+  const maxTeams = Number(form.get("maxTeams") || tamanoInicial(modeloActivo));
+  const validTeamCount = opcionesDelModelo.some((option) => option.value === maxTeams);
+  const teamCountDetail = opcionesDelModelo.find((option) => option.value === maxTeams)?.detail ?? "";
       const venueProId = String(form.get("venueProId") || "").trim();
       if (commercialMode === "venue_pro_included" && !venueProId) throw new Error("Elegi la cancha PRO que incluye este torneo.");
       if (requiresPayment && paymentMethod === "mercadopago_checkout") {
@@ -570,24 +589,25 @@ function TournamentProForm({
         </>
       ) : null}
       <div className="team-count-picker tournament-format-picker">
-        <span>Formato del torneo</span>
+        <span>Como queres que se juegue</span>
         <input name="tournamentFormat" readOnly type="hidden" value={tournamentFormat} />
         <div className="team-count-picker__grid">
-          {tournamentFormatOptions.map((option) => (
+          {modelosDeTorneo.map((modelo) => (
             <button
-              aria-pressed={tournamentFormat === option.value}
-              className={tournamentFormat === option.value ? "is-active" : ""}
-              data-format={option.value}
+              aria-pressed={selectedModelId === modelo.id}
+              className={selectedModelId === modelo.id ? "is-active" : ""}
+              data-format={modelo.formato}
               disabled={pending || sent}
-              key={option.value}
+              key={modelo.id}
               onClick={() => {
-                setTournamentFormat(option.value);
-                setSelectedMaxTeams(getDefaultMaxTeams(option.value));
+                setSelectedModelId(modelo.id);
+                setSelectedMaxTeams(tamanoInicial(modelo));
               }}
+              title={modelo.descripcion}
               type="button"
             >
-              <b>{option.label}</b>
-              <small>{option.note}</small>
+              <b>{modelo.nombre}</b>
+              <small>{modelo.paraQuien}</small>
             </button>
           ))}
         </div>

@@ -1,0 +1,245 @@
+/**
+ * LOS MODELOS DE TORNEO, VERIFICADOS CONTRA EL MOTOR
+ *
+ * POR QUE ESTE ARCHIVO
+ *
+ * Un modelo con nombre es una PROMESA que le hacemos a un profe que no conoce de formatos: "elegi
+ * 'Copa de un dia' y sale bien". Si un modelo promete 20 equipos en eliminacion directa, o un tamano
+ * que el motor no soporta, el profe elige algo que despues no se puede jugar y la app queda como la
+ * que promete de mas.
+ *
+ * Estas pruebas cruzan cada modelo contra las reglas REALES del motor, para que no pueda existir un
+ * modelo que no se pueda cumplir. Y fijan el orden de desempate del reglamento argentino, que hoy ya
+ * coincide con el que trae el motor por defecto.
+ */
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  MODELOS_DE_TORNEO,
+  MODELOS_EN_CAMINO,
+  DESEMPATES_AFA,
+  DESEMPATES_CONMEBOL,
+  DESEMPATES_GENERICO,
+  NOMBRES_DE_RONDA_OFICIALES,
+  modeloParaFormato,
+  modelosQueAceptan,
+  elCampeonVale,
+  tamanoInicial
+} from "../../lib/tournament-models.ts";
+import { getKnockoutBracketSize, getKnockoutRoundLabels } from "../../lib/tournament-structure.ts";
+import { zonasDeUnTorneo } from "../../lib/draw.ts";
+
+const COPAS = [8, 12, 16, 18, 24, 32];
+const DESEMPATES_VALIDOS = new Set(["points", "wins", "goalDiff", "goalsFor", "headToHead", "fairPlay", "name"]);
+
+// ---------------------------------------------------------------------------
+// 1. Ningun modelo puede prometer algo que el motor no haga
+// ---------------------------------------------------------------------------
+
+test("cada modelo tiene identificador unico, nombre y descripcion", () => {
+  const ids = new Set<string>();
+  for (const modelo of MODELOS_DE_TORNEO) {
+    assert.ok(modelo.id.length > 0, "un modelo sin id");
+    assert.ok(!ids.has(modelo.id), `id repetido: ${modelo.id}`);
+    ids.add(modelo.id);
+    assert.ok(modelo.nombre.length > 0, `${modelo.id}: sin nombre`);
+    assert.ok(modelo.descripcion.length > 0, `${modelo.id}: sin descripcion`);
+    assert.ok(modelo.paraQuien.length > 0, `${modelo.id}: sin para quien`);
+    assert.ok(modelo.espejoDe.length > 0, `${modelo.id}: sin competencia espejo`);
+    assert.ok(modelo.tamanos.length > 0, `${modelo.id}: sin tamanos`);
+  }
+});
+
+test("una eliminatoria directa solo ofrece tamanos potencia de dos", () => {
+  for (const modelo of MODELOS_DE_TORNEO) {
+    if (modelo.formato !== "knockout") continue;
+    for (const n of modelo.tamanos) {
+      assert.equal(getKnockoutBracketSize({ max_teams: n, format: "knockout" } as never, n), n, `${modelo.id}: ${n} no es potencia de dos`);
+    }
+  }
+});
+
+test("una copa con zonas solo ofrece los tamanos que el motor acepta", () => {
+  for (const modelo of MODELOS_DE_TORNEO) {
+    if (modelo.formato !== "world_cup") continue;
+    for (const n of modelo.tamanos) {
+      assert.ok(COPAS.includes(n), `${modelo.id}: el motor no hace copas de ${n}`);
+      // Y con ese tamano tienen que salir zonas validas, no una zona sola de todo el campo.
+      const zonas = zonasDeUnTorneo("world_cup", n);
+      assert.ok(zonas >= 2, `${modelo.id}: ${n} equipos dan ${zonas} zona, y una copa sin zonas no es una copa`);
+    }
+  }
+});
+
+test("una liga solo ofrece tamanos que el motor acepta", () => {
+  for (const modelo of MODELOS_DE_TORNEO) {
+    if (modelo.formato !== "league") continue;
+    for (const n of modelo.tamanos) {
+      assert.ok(n >= 4 && n <= 32, `${modelo.id}: el motor hace ligas de 4 a 32, no de ${n}`);
+    }
+  }
+});
+
+test("el tamano mas chico de un modelo coincide con su piso para crear", () => {
+  for (const modelo of MODELOS_DE_TORNEO) {
+    const masChico = Math.min(...modelo.tamanos);
+    assert.ok(
+      modelo.pisoParaCrear <= masChico,
+      `${modelo.id}: el piso para crear (${modelo.pisoParaCrear}) es mayor que su tamano mas chico (${masChico}), o sea que no se podria usar`
+    );
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 2. Los pisos: crear bajo, calificar mas alto
+// ---------------------------------------------------------------------------
+
+test("ningun modelo deja crear con menos de 4 equipos", () => {
+  for (const modelo of MODELOS_DE_TORNEO) {
+    assert.ok(modelo.pisoParaCrear >= 4, `${modelo.id}: piso para crear ${modelo.pisoParaCrear}, y el motor no hace nada con menos de 4`);
+  }
+});
+
+test("el piso para calificar nunca es mas bajo que el de crear", () => {
+  for (const modelo of MODELOS_DE_TORNEO) {
+    assert.ok(
+      modelo.pisoParaCalificar >= modelo.pisoParaCrear,
+      `${modelo.id}: califica con menos equipos de los que necesita para crear`
+    );
+  }
+});
+
+test("el campeon de un torneo chico no califica, y el de uno grande si", () => {
+  const copa = MODELOS_DE_TORNEO.find((m) => m.id === "copa_de_un_dia");
+  assert.ok(copa, "falta el modelo copa_de_un_dia");
+  // Un campeon de 4 equipos jugo 2 partidos: no alcanza para representar a nadie.
+  assert.equal(elCampeonVale(copa!, 4), false);
+  // Con 8 ya son 3 partidos y un campo mas ancho.
+  assert.equal(elCampeonVale(copa!, 8), true);
+});
+
+// ---------------------------------------------------------------------------
+// 3. Los desempates son los oficiales
+// ---------------------------------------------------------------------------
+
+test("el orden de desempate argentino es el que dice el reglamento", () => {
+  // Art. 10: diferencia de gol, goles a favor, resultado entre si, fair play.
+  assert.deepEqual([...DESEMPATES_AFA], ["points", "goalDiff", "goalsFor", "headToHead", "fairPlay", "name"]);
+});
+
+test("CONMEBOL pone el enfrentamiento directo ANTES de la diferencia de gol", () => {
+  const directo = DESEMPATES_CONMEBOL.indexOf("headToHead");
+  const diferencia = DESEMPATES_CONMEBOL.indexOf("goalDiff");
+  assert.ok(directo < diferencia, "en CONMEBOL el directo va antes que la diferencia de gol");
+  // Y el argentino al reves.
+  assert.ok(DESEMPATES_AFA.indexOf("headToHead") > DESEMPATES_AFA.indexOf("goalDiff"));
+});
+
+test("los desempates solo usan criterios que el motor entiende", () => {
+  for (const [nombre, lista] of [
+    ["generico", DESEMPATES_GENERICO],
+    ["afa", DESEMPATES_AFA],
+    ["conmebol", DESEMPATES_CONMEBOL]
+  ] as Array<[string, readonly string[]]>) {
+    assert.ok(lista.length > 0, `${nombre}: lista vacia`);
+    assert.equal(lista[0], "points", `${nombre}: los puntos siempre son el primer criterio`);
+    for (const criterio of lista) {
+      assert.ok(DESEMPATES_VALIDOS.has(criterio), `${nombre}: criterio desconocido -> ${criterio}`);
+    }
+  }
+});
+
+test("cada modelo declara un orden de desempate", () => {
+  for (const modelo of MODELOS_DE_TORNEO) {
+    assert.ok(modelo.desempates.length > 0, `${modelo.id}: sin desempates`);
+    assert.equal(modelo.desempates[0], "points", `${modelo.id}: los puntos van primero`);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 4. Los buscadores
+// ---------------------------------------------------------------------------
+
+test("se puede encontrar el modelo por formato y cantidad de equipos", () => {
+  assert.equal(modeloParaFormato("knockout", 8)?.id, "copa_de_un_dia");
+  assert.equal(modeloParaFormato("world_cup", 16)?.id, "copa_con_zonas");
+  assert.equal(modeloParaFormato("league", 6)?.id, "liga_corta");
+  assert.equal(modeloParaFormato("league", 20)?.id, "liga_larga");
+  // Y no inventa un modelo donde no lo hay.
+  assert.equal(modeloParaFormato("world_cup", 6), null);
+  assert.equal(modeloParaFormato("knockout", 12), null);
+});
+
+test("el tamano con el que arranca cada modelo es uno que el modelo acepta", () => {
+  for (const modelo of MODELOS_DE_TORNEO) {
+    const sugerido = tamanoInicial(modelo);
+    assert.ok(
+      modelo.tamanos.includes(sugerido),
+      `${modelo.id}: el tamano inicial ${sugerido} no esta entre sus tamanos (${modelo.tamanos.join(", ")})`
+    );
+  }
+  // El ancla es 8: el torneo mas chico con fase de grupos de verdad.
+  assert.equal(tamanoInicial(MODELOS_DE_TORNEO.find((m) => m.id === "liga_corta")!), 8);
+  assert.equal(tamanoInicial(MODELOS_DE_TORNEO.find((m) => m.id === "copa_de_un_dia")!), 8);
+});
+
+test("con 8 equipos hay mas de un modelo posible", () => {
+  // Un profe con 8 colegios puede elegir copa de un dia o copa con zonas. Ofrecer las dos es el punto.
+  const modelos = modelosQueAceptan(8).map((m) => m.id);
+  assert.ok(modelos.includes("copa_de_un_dia"), "deberia ofrecerse la copa de un dia");
+  assert.ok(modelos.includes("copa_con_zonas"), "deberia ofrecerse la copa con zonas");
+});
+
+// ---------------------------------------------------------------------------
+// 5. El vocabulario y la deuda escrita
+// ---------------------------------------------------------------------------
+
+test("el nombre de la semifinal es el oficial, no la abreviatura", () => {
+  assert.ok(NOMBRES_DE_RONDA_OFICIALES.includes("Semifinal"), "el reglamento dice Semifinal, no Semis");
+  assert.ok(NOMBRES_DE_RONDA_OFICIALES.includes("32avos"), "con 64 equipos la primera ronda es 32avos");
+  // Y las etiquetas que el motor produce hoy tienen que estar dentro del vocabulario oficial.
+  for (const etiqueta of getKnockoutRoundLabels(32)) {
+    assert.ok(
+      NOMBRES_DE_RONDA_OFICIALES.includes(etiqueta as never) || etiqueta === "Semis",
+      `etiqueta fuera del vocabulario oficial: ${etiqueta}`
+    );
+  }
+});
+
+test("la pantalla y la ruta del sorteo usan LA MISMA regla de campo", () => {
+  /*
+   * Esto ya se desincronizo una vez y costo caro: la ruta del sorteo exigia el cupo lleno (y se
+   * arreglo), pero la pantalla SEGUIA diciendo "faltan 5 equipos" y no dejaba arrancar. Arreglar una
+   * sola de las dos mitades no cambia nada para el usuario.
+   *
+   * Ahora las dos leen `sePuedeSortearElCampo`, y esta prueba lo fija: si alguien vuelve a escribir
+   * la regla a mano en cualquiera de los dos lados, se pone en rojo.
+   */
+  const raiz = join(import.meta.dirname, "..", "..");
+  // Se miran los archivos SIN comentarios: el comentario que explica el arreglo nombra la version
+  // vieja, y un chequeo de texto crudo la encontraria en su propia explicacion. (Me paso: el primer
+  // intento de esta prueba fallo por eso.)
+  const sinComentarios = (texto: string) => texto.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+  const pantalla = sinComentarios(readFileSync(join(raiz, "components", "arena-experience.tsx"), "utf8"));
+  const ruta = sinComentarios(
+    readFileSync(join(raiz, "app", "api", "tournaments", "[tournamentId]", "draw", "route.ts"), "utf8")
+  );
+
+  assert.ok(pantalla.includes("sePuedeSortearElCampo"), "la pantalla no usa la regla compartida");
+  assert.ok(ruta.includes("sePuedeSortearElCampo"), "la ruta del sorteo no usa la regla compartida");
+  assert.ok(
+    !pantalla.includes("const isReady = teamCount >= maxTeams"),
+    "la pantalla volvio a exigir el cupo lleno para poder sortear"
+  );
+});
+
+test("los formatos que faltan estan escritos, no olvidados", () => {
+  assert.ok(MODELOS_EN_CAMINO.length > 0, "la deuda tiene que estar escrita");
+  for (const pendiente of MODELOS_EN_CAMINO) {
+    assert.ok(pendiente.id.length > 0 && pendiente.nombre.length > 0, "un pendiente sin identificar");
+    assert.ok(pendiente.falta.length > 20, `${pendiente.id}: hay que explicar QUE falta, no solo que falta`);
+  }
+});

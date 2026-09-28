@@ -11,6 +11,7 @@ import { optimizeImageForUpload, readImageFrameOptions, type ImageFrameOptions, 
 import { formatPaymentMoney, paymentAccount } from "@/lib/payments";
 import type { PaymentPlan, PaymentTargetType } from "@/lib/payments";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { MODELOS_DE_TORNEO } from "@/lib/tournament-models";
 import type { AccountEntitlement, ArenaData, ArenaTournament, PaymentMessage, PaymentRequest, TournamentFormat } from "@/lib/types";
 import { getPhoneCountry, southAmericanPhoneCountries } from "@/lib/venue-options";
 import type { SouthAmericanPhoneCountryIso } from "@/lib/venue-options";
@@ -169,6 +170,32 @@ export function getTournamentTeamCountOptions(format: TournamentFormat) {
 
 export function getDefaultMaxTeams(format: TournamentFormat) {
   return format === "league" ? 8 : 16;
+}
+
+/*
+ * LOS MODELOS CON NOMBRE, PARA LA PANTALLA DE CREACION.
+ *
+ * El organizador no tiene por que saber que existe algo llamado "world_cup". Elige un modelo que se
+ * llama como se llama en el futbol de verdad, y el modelo fija el formato y RECORTA las cantidades de
+ * equipos que tienen sentido para el. Asi nadie arma sin querer una liga de 30 equipos cuando tenia 6
+ * colegios, que es justo el error que hace que una liga de barrio no se pueda jugar.
+ *
+ * Los modelos viven en `lib/tournament-models.ts` (datos, con sus pruebas). Aca solo se exponen.
+ */
+export const modelosDeTorneo = MODELOS_DE_TORNEO;
+
+export function getModeloPorId(modelId: string) {
+  return MODELOS_DE_TORNEO.find((modelo) => modelo.id === modelId) ?? null;
+}
+
+export function getModelosDelFormato(format: TournamentFormat) {
+  return MODELOS_DE_TORNEO.filter((modelo) => modelo.formato === format);
+}
+
+export function getCantidadesDeModelo(modelId: string): TournamentTeamCountOption[] {
+  const modelo = getModeloPorId(modelId);
+  if (!modelo) return [];
+  return getTournamentTeamCountOptions(modelo.formato).filter((option) => modelo.tamanos.includes(option.value));
 }
 
 export const weekdayOptions = [

@@ -72,7 +72,7 @@ import { minorSafetyFromFormData } from "@/lib/stream-safety";
 import { roleCatalog } from "@/lib/demo";
 import { getRosterRule } from "@/lib/roster";
 import { getPlayerInitials, playerAvatarImage, playerCardImage } from "@/lib/player-media";
-import { getKnockoutBracketSize } from "@/lib/tournament-structure";
+import { getKnockoutBracketSize, sePuedeSortearElCampo } from "@/lib/tournament-structure";
 import type { AccountEntitlement, AppRole, ArenaData, ArenaMatch, ArenaPlayer, ArenaTeam, ArenaTournament, ArenaTournamentDraw, ArenaTournamentTeam, ArenaVenue, BillingPlanCode, FieldMode, FriendlyMatch, LiveStreamEvent, LiveStreamMode, LiveStreamProvider, PaymentRequest } from "@/lib/types";
 import { venueSurfaceSummary } from "@/lib/venue-options";
 import { venueFounderPromoCopy } from "@/lib/venue-promotions";
@@ -1140,7 +1140,11 @@ function DrawLiveTeaser({
   const enrolledTeams = data.teams.filter((team) => tournamentTeamIds.has(team.id));
   const teamCount = enrolledTeams.length;
   const maxTeams = activeDrawTournament.max_teams ?? Math.max(8, teamCount);
-  const isReady = teamCount >= maxTeams;
+  // El sorteo ya no exige el cupo lleno: con 11 de 16 colegios anotados no dejaba arrancar, que es
+  // el caso normal de un colegio. Misma regla que la ruta (`sePuedeSortearElCampo`), en un solo lado.
+  const campoAlcanza = sePuedeSortearElCampo(activeDrawTournament.format, teamCount);
+  const isReady = campoAlcanza.ok;
+  const motivoDelCampo = campoAlcanza.ok ? "" : campoAlcanza.motivo;
   const isLeagueDraw = activeDrawTournament.format === "league";
   // Zonas, destinos del relator y si el torneo lleva sorteo: todo sale de lib/draw-panel.ts.
   const panel = panelDelSorteo({ format: activeDrawTournament.format, maxTeams, equipos: enrolledTeams });
@@ -1311,7 +1315,7 @@ function DrawLiveTeaser({
             ? "El sorteo ya esta hecho y guardado: cada equipo sabe donde juega."
             : isReady
               ? "Ya estan los equipos anotados. El bolillero reparte al azar quien va con quien."
-              : `Faltan ${maxTeams - teamCount} equipo${maxTeams - teamCount === 1 ? "" : "s"} para poder sortear. Mientras tanto podes ver como funciona.`}
+              : `${motivoDelCampo} Mientras tanto podes ver como funciona.`}
         </p>
         <span className={`draw-panel__state ${savedDraw ? "is-done" : isReady ? "is-ready" : "is-waiting"}`}>
           {savedDraw ? <BadgeCheck size={13} /> : isReady ? <Star size={13} /> : <Users size={13} />}

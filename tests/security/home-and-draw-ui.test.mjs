@@ -47,7 +47,12 @@ describe("sorteo: el panel explica en que estado esta y que falta", () => {
     assert.match(arena, /<span className="draw-panel__kicker"><RadioTower size=\{14\} \/>Fulbito TV · Sorteo<\/span>/);
     assert.match(arena, /"El sorteo ya esta hecho y guardado: cada equipo sabe donde juega\."/);
     assert.match(arena, /Ya estan los equipos anotados\. El bolillero reparte al azar quien va con quien\./);
-    assert.match(arena, /Faltan \$\{maxTeams - teamCount\} equipo\$\{maxTeams - teamCount === 1 \? "" : "s"\} para poder sortear\. Mientras tanto podes ver como funciona\./);
+    // El texto del faltante ya NO se escribe a mano en la pantalla: sale de `sePuedeSortearElCampo`,
+    // que es la misma regla que aplica la ruta del sorteo. Y esto no es teoria: la ruta se arreglo
+    // primero y la pantalla siguio pidiendo el cupo lleno, asi que para el usuario no cambio nada.
+    assert.match(arena, /\$\{motivoDelCampo\} Mientras tanto podes ver como funciona\./);
+    assert.match(arena, /const motivoDelCampo = campoAlcanza\.ok \? "" : campoAlcanza\.motivo;/);
+    assert.match(arena, /sePuedeSortearElCampo\(activeDrawTournament\.format, teamCount\)/);
     assert.match(arena, /savedDraw \? "Sorteo hecho" : isReady \? "Listo para sortear" : `\$\{teamCount\} de \$\{maxTeams\} equipos`/);
   });
 
