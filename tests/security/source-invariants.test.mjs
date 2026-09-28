@@ -435,14 +435,26 @@ describe("component maintainability boundaries", () => {
     const venueUi = read("app/venue-ui.css");
     const layout = read("app/app/layout.tsx");
 
-    for (const selector of [".venue-row", ".venue-stack", ".venues-pitch-hero", ".venues-marketplace > header"]) {
+    /*
+     * La unica excepcion es `.venues-screen-flow > *`: no define el diseño de la pantalla, es el
+     * aplanado de los hijos directos (`position: relative !important`, `top: auto`) que protege a los
+     * bloques de quedar flotando. Ese seguro se puede quedar; el diseño, no.
+     */
+    const prohibidas = [
+      { pattern: /\.venue-row/, what: "la tarjeta de cancha" },
+      { pattern: /\.venue-stack/, what: "la lista de tarjetas" },
+      { pattern: /\.venues-pitch-hero/, what: "el encabezado" },
+      { pattern: /\.venues-marketplace/, what: "la seccion del directorio" },
+      { pattern: /\.venues-screen-flow(?!\s*>\s*\*)/, what: "el flujo de la pantalla" }
+    ];
+    for (const { pattern, what } of prohibidas) {
       assert.ok(
-        !globals.includes(selector),
-        `globals.css volvio a declarar ${selector}. Con las dos hojas definiendo lo mismo, la pantalla queda cosida: la que pierde no se ve, y el que la lee cree que se aplica.`
+        !pattern.test(globals),
+        `globals.css volvio a declarar ${what} (${pattern}). Con las dos hojas definiendo lo mismo, la pantalla queda cosida: la que pierde no se ve, y el que la lee cree que se aplica.`
       );
     }
 
-    for (const selector of [".venue-row", ".venue-stack", ".venues-pitch-hero"]) {
+    for (const selector of [".venue-row", ".venue-stack", ".venues-pitch-hero", ".venues-screen-flow", ".venues-marketplace"]) {
       assert.ok(venueUi.includes(selector), `venue-ui.css dejo de definir ${selector}`);
     }
 

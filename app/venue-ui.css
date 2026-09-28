@@ -1440,12 +1440,18 @@
   margin: 0;
   color: var(--ink);
   /* Tipografia fluida: crece con la pantalla sin escalones de media query. */
-  font-size: clamp(1.55rem, 1.1rem + 3.2vw, 2.15rem);
+  font-size: clamp(1.45rem, 1.05rem + 2.9vw, 1.95rem);
   font-weight: 800;
   line-height: 1.06;
   /* Un titulo grande necesita menos espacio entre letras, no mas: es lo que lo hace ver cuidado. */
   letter-spacing: -.015em;
   text-wrap: balance;
+  /* SIN MAYUSCULAS, y esto es una decision, no un detalle: `globals.css` pone `h1 { text-transform:
+     uppercase }` para citar el resto de la app, y heredado aca el encabezado gritaba "ENCONTRA DONDE
+     JUGAR" en 30px sobre el buscador. Un directorio se abre para BUSCAR: el titulo acompaña y el
+     buscador manda. Las mayusculas quedan donde ya hay una etiqueta que lo pide —el rotulo "CANCHAS"—,
+     que es el unico lugar donde ayudan a orientarse. */
+  text-transform: none;
 }
 
 .venues-pitch-hero p {
@@ -1467,10 +1473,31 @@
    banner, la consola, cada estadistica, cada paso, cada tarjeta. Cuando TODO tiene marco, nada se
    destaca y el ojo no sabe donde apoyarse.
    --------------------------------------------------------------------------- */
+/* El flujo de la pantalla. Es `grid` de una sola columna y no `flex`, para que ningun hijo pueda
+   estirarse a lo ancho por accidente y para que el orden del marcado sea el orden de la pantalla.
+   SIN `padding-bottom`: el `game-screen` ya reserva la altura de la barra de pestañas, y sumarle
+   otros 116px aca dejaba un hueco muerto abajo de todo —el que se ve en la captura, entre la ultima
+   tarjeta y el pie—. El espacio que sobra empuja al usuario a scrollear para llegar a la nada. */
 .venues-screen-flow {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  min-width: 0;
+}
+
+.venues-screen-flow > * {
+  grid-column: 1;
+  min-width: 0;
+  margin-block: 0;
+}
+
+/* El directorio. El bloque de los resultados ya no es el ultimo de la pantalla —abajo esta la zona del
+   dueño—, asi que no lleva el espacio de despeje de la barra de pestañas: ese despeje va una sola vez,
+   al final. Tenia 116px aca y otros 116px al final, o sea 232px de aire. */
+.venues-marketplace {
+  display: grid;
+  gap: 12px;
 }
 
 /* Las filas de "pasos" y las estadisticas sueltas no necesitan borde: se separan con espacio y con
