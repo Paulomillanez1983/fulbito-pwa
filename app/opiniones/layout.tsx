@@ -9,6 +9,7 @@ import type { Metadata } from "next";
 // Next los estilos globales se cargan en un layout y no en la pagina. La pantalla salio desplegada
 // sin un solo estilo hasta que se agrego esto.
 import "../globals.css";
+import "../ui-modern.css";
 import "./opiniones.css";
 
 export const metadata: Metadata = {

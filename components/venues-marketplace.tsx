@@ -36,7 +36,12 @@ export function VenueRow({ venue, onOpen }: { venue: ArenaVenue; onOpen: () => v
         <strong>{venue.name}</strong>
         <span>{venueAddressLine(venue)}</span>
         <div className="venue-row__chips">
-          {modePrices.map((item) => <i key={item.mode}>{item.label} {item.price}</i>)}
+          {/* SOLO EL FORMATO. El precio ya esta, grande, en la linea de abajo.
+              Antes las fichas repetian "7 vs 7 $ 50.000" y abajo volvia a decir lo mismo: el mismo dato
+              dos veces en la misma tarjeta, que es la forma mas rapida de que la tarjeta se vea
+              desordenada sin que se sepa por que. Aca los chips dicen QUE formatos hay; el numero, una
+              sola vez. */}
+          {modePrices.map((item) => <i key={item.mode}>{item.label}</i>)}
           {venue.phone ? <i>WhatsApp</i> : null}
           {gallery.length ? <i>{gallery.length} fotos</i> : null}
         </div>

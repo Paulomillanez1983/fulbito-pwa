@@ -1,4 +1,5 @@
 import "../../globals.css";
+import "../../ui-modern.css";
 import "./torneo-vivo.css";
 import type { ReactNode } from "react";
 

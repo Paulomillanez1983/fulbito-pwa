@@ -1,4 +1,5 @@
 import "../globals.css";
+import "../ui-modern.css";
 import "./torneo-menu.css";
 /* La interfaz de canchas (directorio, filtros, panel del mapa) entra por la misma puerta que
    `torneo-menu.css`: despues de globals.css, para ganar por orden de cascada. */

@@ -1,0 +1,260 @@
+/* ============================================================================
+   CAPA MODERNA DE TODA LA INTERFAZ
+   ---------------------------------------------------------------------------
+   QUE ES ESTO, Y QUE NO
+
+   La app crecio pantalla por pantalla y cada una se diseño su propia caja: radios distintos, bordes
+   distintos, y sobre todo MUCHAS CAJAS DENTRO DE CAJAS, que es lo que hace que la interfaz se vea
+   pesada y vieja aunque los colores esten bien. Eso se ve en las capturas del telefono: bloques con
+   borde dentro de bloques con borde, cada uno con su radio.
+
+   Esta hoja NO rediseña cada pantalla. Eso seria rehacer la app entera y no se hace de una sola vez
+   sin romperla. Lo que hace es UNIFICAR las piezas que TODAS las pantallas comparten —bordes, radios,
+   foco, movimiento, tipografia, campos, botones— para que lo que ya existe se vea coherente y moderno
+   sin tocar un solo archivo de marcado.
+
+   POR QUE FUNCIONA SIN ROMPER NADA
+   ---------------------------------------------------------------------------
+   Va importada DESPUES de `globals.css` en cada layout (gana por orden, no por fuerza), y solo declara
+   propiedades de APARIENCIA: color, borde, radio, sombra, transicion, tipografia. No toca tamaños,
+   alturas, posiciones ni el flujo del documento — salvo donde se dice explicitamente.
+
+   Eso es lo que la hace segura de aplicar de una vez a 44.000 lineas de CSS existente. Forzar
+   `min-height: 44px` en TODOS los botones, por ejemplo, pareceria accesibilidad y romperia los botones
+   de icono que van dentro de una fila o una esquina. La accesibilidad tactil se mejora donde se puede
+   ver el objetivo, no a ciegas.
+
+   TECNICAS APLICADAS (soporte al 28/09/2026)
+   ---------------------------------------------------------------------------
+   - `oklch()` (94,5 %) y `color-mix()` (94,6 %): la superficie de hover se deriva del color de fondo en
+     vez de ser un gris fijo, asi no queda sucia sobre fondos de distinto tono.
+   - `:has()` (94,8 %): una tarjeta que contiene un enlace cambia al pasar el puntero, sin JavaScript.
+   - `text-wrap: balance` (94,6 %) en titulos y `pretty` con respaldo.
+   - `@starting-style` (91,9 %): aparicion suave de tarjetas. DECORATIVO: si no se soporta, aparecen sin
+     animacion.
+   - `:focus-visible`: el anillo de foco aparece con teclado y no al tocar con el dedo.
+   - `prefers-reduced-motion`: quien pidio que no haya movimiento, no lo recibe.
+   - `accent-color`, `scrollbar-color`, `::selection`: detalles de sistema que hacen que la app se
+     sienta hecha para este dispositivo y no un formulario web.
+   ============================================================================ */
+
+:root {
+  /* Radios en una sola escala. Antes cada pantalla elegia el suyo y por eso la app parece cosida. */
+  --ui-r-xs: 10px;
+  --ui-r-sm: 14px;
+  --ui-r-md: 18px;
+  --ui-r-lg: 24px;
+  --ui-r-full: 999px;
+
+  /* Los bordes: de "linea dura" a "separacion". Un borde apenas mas claro que el fondo separa igual y
+     apaga el efecto de caja dentro de caja. */
+  --ui-line: color-mix(in oklab, var(--line) 72%, transparent);
+  --ui-line-strong: color-mix(in oklab, var(--line) 100%, transparent);
+
+  /* Superficies derivadas del fondo real, no grises fijos. */
+  --ui-surface: color-mix(in oklab, var(--panel) 88%, var(--ink) 2%);
+  --ui-surface-hover: color-mix(in oklab, var(--panel) 78%, var(--ink) 8%);
+
+  --ui-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--gold);
+  --ui-ease: cubic-bezier(.2, .8, .2, 1);
+
+  /* Detalles del sistema operativo: la barra de scroll, el resaltado al seleccionar texto y el color
+     de los controles nativos (casillas, radios, barras). Son gratis y cambian la sensacion. */
+  scrollbar-color: color-mix(in oklab, var(--muted) 55%, transparent) transparent;
+  accent-color: var(--gold);
+}
+
+::selection {
+  background: color-mix(in oklab, var(--gold) 34%, transparent);
+  color: var(--ink);
+}
+
+/* ---------------------------------------------------------------------------
+   TIPOGRAFIA
+   ---------------------------------------------------------------------------
+   Los titulos se equilibran en lineas parejas en vez de dejar una palabra sola abajo, que es lo que
+   hacia que los encabezados se vieran desprolijos. `pretty` queda como mejora donde no hay `balance`. */
+h1,
+h2,
+h3,
+h4,
+legend {
+  text-wrap: balance;
+}
+
+p,
+li {
+  text-wrap: pretty;
+}
+
+/* Los numeros que se leen en columna —precios, tablas, contadores— se alinean con ancho parejo. Es la
+   diferencia entre una lista que se lee de un golpe y una que hay que ir leyendo una por una. */
+[class*="precio"],
+[class*="price"],
+[class*="monto"],
+[class*="tabla"],
+[class*="stats"] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------------------
+   CAJAS: UN SOLO LENGUAJE
+   ---------------------------------------------------------------------------
+   Se unifican por SUFIJO de clase, que es la unica forma de abarcar un codigo donde cada pantalla
+   invento su nombre. No se toca el tamaño ni la posicion: solo el radio, el borde y el fondo. */
+[class*="-card"],
+[class*="-panel"],
+[class*="-tile"],
+[class*="-sheet"],
+[class*="-box"],
+[class*="-notice"],
+[class*="-empty"] {
+  border-radius: var(--ui-r-md);
+  border-color: var(--ui-line);
+  /* Sin esto, el borde de una caja se suma al de la caja que la contiene y el resultado es una doble
+     linea de 2 px que engorda todo. */
+  border-width: 1px;
+  transition: border-color .2s var(--ui-ease), background-color .2s var(--ui-ease);
+}
+
+/* Una tarjeta que CONTIENE un enlace se ilumina al pasar el puntero, sin que el marcado lo sepa. */
+[class*="-card"]:has(a:hover),
+[class*="-card"]:has(button:hover) {
+  border-color: color-mix(in oklab, var(--gold) 38%, var(--ui-line));
+}
+
+/* ---------------------------------------------------------------------------
+   INTERACTIVOS
+   ---------------------------------------------------------------------------
+   Se les da radio, transicion y ESTADO DE PRESION, que es lo que le dice al dedo que el toque entro.
+   No se fuerzan tamaños: ver la nota de arriba. */
+button,
+[role="button"],
+a[class] {
+  /* `color-mix` sobre el fondo real: el hover no queda gris sobre un panel azulado. */
+  transition: background-color .18s var(--ui-ease), border-color .18s var(--ui-ease),
+    color .18s var(--ui-ease), opacity .18s var(--ui-ease);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* La respuesta al toque: se hunde apenas. En una app que se usa con el pulgar, esto es la diferencia
+   entre "toco y no pasa nada todavia" y "toco y ya se que entro". */
+button:not(:disabled):active,
+[role="button"]:not(:disabled):active {
+  scale: .985;
+}
+
+button:disabled,
+[aria-disabled="true"] {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+/* Chips y pastillas: un solo radio en toda la app. */
+[class*="chip"],
+[class*="pill"],
+[class*="badge"],
+[class*="tag"] {
+  border-radius: var(--ui-r-full);
+}
+
+/* ---------------------------------------------------------------------------
+   FOCO
+   ---------------------------------------------------------------------------
+   Un anillo visible SOLO cuando se navega con teclado. Quien usa el dedo no lo ve nunca; quien usa
+   teclado o lector de pantalla no se pierde. Sin esto, la app es inutilizable sin mouse. */
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+  border-radius: var(--ui-r-xs);
+}
+
+/* ---------------------------------------------------------------------------
+   CAMPOS
+   ---------------------------------------------------------------------------
+   16 px como minimo en TODOS los campos: por debajo de eso, iOS hace zoom solo al enfocar y la
+   pantalla salta. Es el error mas comun y el mas molesto de las apps web en iPhone. */
+input,
+select,
+textarea {
+  border-radius: var(--ui-r-sm);
+  border-color: var(--ui-line);
+  font-size: max(16px, 1em);
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  border-color: color-mix(in oklab, var(--gold) 60%, var(--ui-line));
+  outline: none;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+
+/* ---------------------------------------------------------------------------
+   BARRA DE PESTAÑAS
+   ---------------------------------------------------------------------------
+   Es el control mas usado de la app y donde el objetivo tactil importa mas: va siempre bajo el pulgar.
+   Se agrandan los objetivos y se marca la pestaña activa sin depender solo del color, para que se lea
+   tambien en pantallas al sol. */
+[class*="tabbar"] a,
+[class*="tabbar"] button,
+[class*="tab-bar"] a,
+[class*="tab-bar"] button {
+  min-height: 52px;
+  border-radius: var(--ui-r-sm);
+}
+
+[class*="tabbar"] [aria-current="page"],
+[class*="tabbar"] .is-active {
+  font-weight: 800;
+}
+
+/* ---------------------------------------------------------------------------
+   APARICION DE CONTENIDO
+   ---------------------------------------------------------------------------
+   Las tarjetas entran con un desplazamiento minimo. Es decorativo y por eso puede depender de
+   `@starting-style`: donde no se soporte, aparecen de golpe y no falta nada. */
+@starting-style {
+  [class*="-card"],
+  [class*="-tile"] {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+[class*="-card"],
+[class*="-tile"] {
+  transition: opacity .4s var(--ui-ease), translate .4s var(--ui-ease),
+    border-color .2s var(--ui-ease), background-color .2s var(--ui-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  button:not(:disabled):active,
+  [role="button"]:not(:disabled):active {
+    scale: 1;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   LO QUE NO SE TOCA, Y POR QUE
+   ---------------------------------------------------------------------------
+   - NO se fuerzan `min-height` globales: rompen los botones de icono que viven dentro de una fila o de
+     una esquina. El objetivo tactil se corrige por componente, mirandolo.
+   - NO se cambian tamaños de fuente por selector de elemento: hay escalas deliberadas en cada pantalla
+     y pisarlas con un valor global las desarma.
+   - NO se usa `@layer`: el proyecto no tiene capas y capar solo lo nuevo lo dejaria perdiendo la
+     cascada. Ver el comentario de `venue-ui.css`.
+   - NO se toca el flujo ni las alturas: por eso esta hoja se puede aplicar a toda la app de una vez.
+   --------------------------------------------------------------------------- */

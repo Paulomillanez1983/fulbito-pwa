@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.cwd();
@@ -411,5 +411,50 @@ describe("El directorio de canchas no esconde sedes por no tener dueño", () => 
       /ownedVenueCount[\s\S]{0,160}?venue\.owner_id === ownerId/,
       "desaparecio el filtro de 'mis canchas': ahora mostraria las sedes de todos"
     );
+  });
+});
+
+/**
+ * ============================================================================
+ * LA CAPA MODERNA TIENE QUE LLEGAR A TODAS LAS RUTAS
+ * ============================================================================
+ *
+ * `app/ui-modern.css` unifica lo que TODAS las pantallas comparten: radios, bordes, foco, movimiento,
+ * tipografia y campos. Se aplica por ORDEN DE CASCADA —va importada despues de `globals.css` en cada
+ * layout— porque el proyecto no usa `@layer` (ver el comentario de `venue-ui.css` para por que).
+ *
+ * Y ahi esta el riesgo: si una ruta nueva importa `globals.css` y se olvida de `ui-modern.css`, esa
+ * pantalla queda con el diseño viejo y NINGUN error lo dice. Es la misma clase de defecto que dejo la
+ * ficha de cancha en blanco por faltarle el layout: el marcado esta bien y falta una hoja.
+ *
+ * Por eso la prueba no revisa una ruta: revisa TODAS las que importan `globals.css`.
+ */
+describe("Todas las rutas que cargan los estilos reciben la capa moderna", () => {
+  it("cada layout que importa globals.css importa tambien ui-modern.css", () => {
+    const layouts = [];
+    const recorrer = (dir) => {
+      for (const entrada of readdirSync(join(root, dir), { withFileTypes: true })) {
+        if (!entrada.isDirectory()) continue;
+        if (entrada.name === "node_modules" || entrada.name.startsWith(".")) continue;
+        const rel = join(dir, entrada.name);
+        if (existsSync(join(root, rel, "layout.tsx"))) layouts.push(join(rel, "layout.tsx"));
+        recorrer(rel);
+      }
+    };
+    recorrer("app");
+
+    assert.ok(layouts.length >= 10, `se esperaban varios layouts y se encontraron ${layouts.length}`);
+
+    for (const ruta of layouts) {
+      const fuente = readFileSync(join(root, ruta), "utf8");
+      // Solo aplica a los layouts que de verdad cargan la hoja completa: los que solo la nombran en un
+      // comentario heredan los estilos del layout raiz y no tienen que importarla.
+      if (!/^import "\.\.?(\/\.\.)?\/globals\.css";/m.test(fuente)) continue;
+      assert.match(
+        fuente,
+        /^import "\.\.?(\/\.\.)?\/ui-modern\.css";/m,
+        `${ruta} importa globals.css pero no ui-modern.css: esa ruta se queda con el diseño viejo y nada lo avisa`
+      );
+    }
   });
 });

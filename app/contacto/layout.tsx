@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 //     /admin, y esta pantalla es publica, asi que los tiene que traer ella).
 //   - `contacto.css`: lo propio de esta pantalla.
 import "../globals.css";
+import "../ui-modern.css";
 import "./contacto.css";
 
 export const metadata: Metadata = {
