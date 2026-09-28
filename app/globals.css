@@ -15785,66 +15785,6 @@ body::after,
   line-height: 1.35;
 }
 
-.venue-founder-public-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  border: 1px solid rgba(241,199,91,.38);
-  border-radius: 18px;
-  padding: 14px;
-  background:
-    radial-gradient(circle at 100% 0, rgba(87,255,154,.2), transparent 36%),
-    radial-gradient(circle at 0 100%, rgba(241,199,91,.18), transparent 42%),
-    linear-gradient(135deg, rgba(6,28,18,.88), rgba(4,8,15,.9));
-  box-shadow: 0 18px 34px rgba(0,0,0,.28), inset 0 0 0 1px rgba(255,255,255,.05);
-}
-
-.venue-founder-public-banner div {
-  display: grid;
-  gap: 5px;
-}
-
-.venue-founder-public-banner span {
-  width: max-content;
-  border: 1px solid rgba(241,199,91,.42);
-  border-radius: 999px;
-  padding: 4px 9px;
-  background: rgba(241,199,91,.13);
-  color: #ffe08a;
-  font-size: .68rem;
-  font-weight: 1000;
-  text-transform: uppercase;
-}
-
-.venue-founder-public-banner strong {
-  color: #fff8df;
-  font-size: clamp(1.18rem, 4vw, 1.75rem);
-  line-height: 1.02;
-  text-transform: uppercase;
-}
-
-.venue-founder-public-banner p {
-  max-width: 720px;
-  margin: 0;
-  color: rgba(233,241,255,.84);
-  font-weight: 800;
-  line-height: 1.35;
-}
-
-.venue-founder-public-banner button {
-  flex: 0 0 auto;
-  min-height: 44px;
-  border: 1px solid rgba(255,255,255,.16);
-  border-radius: 999px;
-  padding: 11px 14px;
-  background: linear-gradient(135deg, #ffe486, #d89724);
-  color: #100c05;
-  font-weight: 1000;
-  text-transform: uppercase;
-  box-shadow: 0 12px 24px rgba(216,151,36,.25);
-}
-
 @media (max-width: 720px) {
   .public-interactive-demo > header {
     display: grid;
@@ -15912,15 +15852,6 @@ body::after,
   .public-demo-roster .mini-neon-player-card {
     justify-self: center;
     width: min(170px, 100%);
-  }
-
-  .venue-founder-public-banner {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .venue-founder-public-banner button {
-    width: 100%;
   }
 }
 
@@ -33835,25 +33766,6 @@ button.hero-mode-card:active {
     gap: 6px;
   }
 
-  .venue-founder-public-banner {
-    grid-template-columns: 1fr !important;
-    border-radius: 16px;
-    padding: 12px !important;
-  }
-
-  .venue-founder-public-banner strong {
-    font-size: 1.04rem !important;
-    line-height: 1.08;
-  }
-
-  .venue-founder-public-banner p {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    font-size: .82rem;
-  }
-
   .venue-register-panel {
     border-radius: 16px;
     padding: 11px;
@@ -33970,7 +33882,6 @@ button.hero-mode-card:active {
     transform: none !important;
   }
 
-  .venue-founder-public-banner,
   .venue-register-panel {
     position: relative;
     z-index: 1;
@@ -33987,24 +33898,6 @@ button.hero-mode-card:active {
 
   .venue-register-panel__preview li {
     background: #0b1721 !important;
-  }
-
-  .venue-founder-public-banner {
-    gap: 9px !important;
-    border-color: rgba(241, 199, 91, .24) !important;
-    background:
-      linear-gradient(135deg, rgba(241, 199, 91, .13), rgba(8, 18, 28, .98) 46%),
-      #07111a !important;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, .3) !important;
-  }
-
-  .venue-founder-public-banner p {
-    display: none !important;
-  }
-
-  .venue-founder-public-banner button {
-    width: 100%;
-    min-height: 44px;
   }
 
   .venue-map-empty-prompt {
@@ -34074,7 +33967,6 @@ button.hero-mode-card:active {
   .subscription-flow-gate,
   .squad-tactical-stage,
   .team-edit-panel-anchor,
-  .venue-founder-public-banner,
   .venue-register-panel,
   .admin-payment-monitor,
   .admin-review-panel,
@@ -35620,23 +35512,6 @@ button.hero-mode-card:active {
 
   .game-screen > .live-channel-strip--broadcast {
     margin-top: -14px !important;
-  }
-
-  /*
-    Aca habia un `margin-top: calc(var(--fulbito-mobile-nav-clearance) * 2 + 28px)`, unos 200 px.
-
-    Era un hueco negro entre el panel de "tu ficha" y la formacion, y no separaba de nada:
-    `--fulbito-mobile-nav-clearance` (la altura de la barra de abajo) se usa como `padding-bottom` en
-    todos los demas lugares, para que la barra no tape contenido. Como margen de ARRIBA no cumple
-    ninguna funcion, porque la pantalla del club ya separa sus bloques con `gap` (8 px en celular) y
-    ademas les pone `margin-block: 0`.
-
-    La franja de transmision que podria haber estado encima es `position: relative`: ocupa su lugar
-    en la fila, no flota sobre el resto. Por eso sacarlo no descubre nada.
-  */
-
-  .venue-founder-public-banner {
-    margin-top: calc(var(--fulbito-mobile-nav-clearance) + 10px) !important;
   }
 }
 

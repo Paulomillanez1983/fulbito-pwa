@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { ArrowLeft, ArrowRight, LocateFixed, MapPinOff, MapPinned, Search, Share2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronRight, LocateFixed, MapPinOff, MapPinned, Search, Share2, X } from "lucide-react";
 import { paginasVisibles } from "@/lib/pagination";
 import { VenueMapPreview, VenueRow, VenueSpotlight } from "@/components/venues-marketplace";
 import { VenuesEmptyMapPrompt } from "@/components/venues-empty-map-prompt";
@@ -14,6 +14,7 @@ import type { ArenaVenue, FieldMode } from "@/lib/types";
 import {
   distanceKm,
   hasVenueCoordinates,
+  venueAddressLine,
   venueHeroImage,
   venueIsPro,
   type VenueGeoPoint
@@ -88,6 +89,23 @@ export function VenuesScreen({
   /* `locationSummary` y `marketplaceState` se borraron: eran dos resumenes del mismo estado que la
      consola y el encabezado de resultados ya dicen con sus propios numeros. Se calculaban en cada
      render para no mostrarse en ningun lado. */
+
+  /*
+   * MI CANCHA. LAS MISMAS REGLAS QUE "MI PERFIL" EN PROFESORES.
+   *
+   * La pantalla de profesores ya resolvio esto y la logica es la misma: quien todavia no esta anotado
+   * ve la invitacion a anotarse; quien YA esta anotado ve su estado real y la puerta para editarlo
+   * —"Editar mi perfil", en su caso—. Aca pasaba lo contrario: el dueño de una cancha entraba a la
+   * pantalla de canchas y no tenia ninguna puerta a su propio panel. `/mis-canchas` existe y el menu de
+   * usuario lo usa, pero desde la pantalla de canchas no se llegaba: el unico camino era el boton
+   * "Gestionar" del menu del dueño, que estaba despues de la lista entera, y para quien ya tiene una
+   * cancha la promocion de fundadores seguia diciendole "solicita tu bonificacion".
+   */
+  const misCanchas = ownerId ? venues.filter((venue) => venue.owner_id === ownerId) : [];
+  /* La promocion de fundadores es para quien TODAVIA no es partner. A un dueño que ya convirtio su sede
+     a Pro no hay nada que ofrecerle: ofrecerle lo que ya tiene es lo que hace que una pantalla parezca
+     no conocer al usuario. A uno con sede gratis SI hay que ofrecersela: es la conversion. */
+  const mostrarPromoFundadores = !misCanchas.some(venueIsPro);
   const activeVenueId = previewVenue?.id ?? selectedVenue?.id;
 
   /*
@@ -256,6 +274,57 @@ export function VenuesScreen({
   return (
     <div className="venues-screen-flow">
       <VenuesPitchHero />
+
+      {/*
+        MI CANCHA, ARRIBA DE TODO Y ANTES DEL BUSCADOR.
+        Quien administra una sede entra a esta pantalla a administrarla, no a buscarla: poner su panel
+        despues de la lista lo obliga a atravesar su propio directorio para llegar a su propia cancha.
+        Va arriba, es lo primero que ve, y cada fila lleva al panel de gestion (`/mis-canchas`), que es
+        donde se cambia la foto, el precio, el horario y el WhatsApp. Mismo criterio que "Mi perfil" en
+        profesores, que aparece cuando ya estas anotado y no antes.
+      */}
+      {misCanchas.length ? (
+        <section aria-label="Mi cancha" className="venue-owner-bar">
+          <header className="venue-owner-bar__head">
+            <span>Mi cancha</span>
+            <strong>
+              {misCanchas.length === 1 ? misCanchas[0].name : `${misCanchas.length} canchas a tu nombre`}
+            </strong>
+          </header>
+
+          <div className="venue-owner-bar__rows">
+            {misCanchas.slice(0, 3).map((venue) => (
+              <button className="venue-owner-row" key={venue.id} onClick={onManageVenues} type="button">
+                <span aria-hidden="true" className="venue-owner-row__crest">
+                  {venue.name.slice(0, 2).toUpperCase()}
+                </span>
+                <span className="venue-owner-row__text">
+                  <strong>{venue.name}</strong>
+                  {/* El estado REAL, no un adorno: es lo que el dueño viene a ver. Si falta la
+                      ubicacion, se dice, porque es la causa de que su cancha no aparezca en el mapa. */}
+                  <small>
+                    {venueIsPro(venue) ? "Cancha partner" : "Sede publicada"}
+                    {" · "}
+                    {hasVenueCoordinates(venue) ? venueAddressLine(venue) : "falta la ubicación"}
+                  </small>
+                </span>
+                <span className="venue-owner-row__state">
+                  {venue.status === "verified" ? "Verificada" : "En revisión"}
+                </span>
+                <ChevronRight size={17} />
+              </button>
+            ))}
+            {misCanchas.length > 3 ? (
+              <p className="venue-owner-bar__more">Y {misCanchas.length - 3} más, todas en el mismo panel.</p>
+            ) : null}
+          </div>
+
+          <button className="venue-owner-bar__cta" onClick={onManageVenues} type="button">
+            Gestionar mi cancha
+          </button>
+        </section>
+      ) : null}
+
       {/*
         EL BUSCADOR VA PRIMERO, ANTES DE TODO LO DEMAS.
 
@@ -549,8 +618,13 @@ export function VenuesScreen({
       */}
       <section aria-label="Para dueños de cancha" className="venues-owner-area">
         <header className="venues-owner-area__head">
-          <strong>¿Tenés una cancha?</strong>
-          <span>Publicala gratis y recibí consultas por WhatsApp.</span>
+          {/* A un dueño no se le pregunta si tiene una cancha: se le dice que puede cargar otra. */}
+          <strong>{misCanchas.length ? "Tus canchas" : "¿Tenés una cancha?"}</strong>
+          <span>
+            {misCanchas.length
+              ? "Cargá otra sede o gestioná las que ya tenés."
+              : "Publicala gratis y recibí consultas por WhatsApp."}
+          </span>
         </header>
 
         <VenuesMenuHub
@@ -605,19 +679,21 @@ export function VenuesScreen({
           </div>
         </section>
 
-        <section className="venue-founder-public-banner" aria-label="Promocion para canchas y escuelas">
-          <div>
-            <span>{venuePromo.badge}</span>
-            <strong>{venuePromo.title}</strong>
-            <p>
-              {venuePromo.detail} {venuePromo.renewal} Fulbito valida la sede en Google Maps antes de
-              activar Pro.
-            </p>
-          </div>
-          <button onClick={onRegisterVenue} type="button">
-            Solicitar bonificación
-          </button>
-        </section>
+        {mostrarPromoFundadores ? (
+          <section className="venue-founder-public-banner" aria-label="Promocion para canchas y escuelas">
+            <div>
+              <span>{venuePromo.badge}</span>
+              <strong>{venuePromo.title}</strong>
+              <p>
+                {venuePromo.detail} {venuePromo.renewal} Fulbito valida la sede en Google Maps antes de
+                activar Pro.
+              </p>
+            </div>
+            <button onClick={onRegisterVenue} type="button">
+              Solicitar bonificación
+            </button>
+          </section>
+        ) : null}
       </section>
 
       {fixtureShareMessage ? <p className="venue-share-message">{fixtureShareMessage}</p> : null}

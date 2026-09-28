@@ -458,7 +458,8 @@ describe("component maintainability boundaries", () => {
       { pattern: /\.venues-screen-flow(?!\s*>\s*\*)/, what: "el flujo de la pantalla" },
       { pattern: /\.venues-menu-hub|\.venue-menu-hub|\.venues-menu-card/, what: "el menu del dueño" },
       { pattern: /\.venue-discovery-console/, what: "la consola del directorio" },
-      { pattern: /\.venue-share-directory/, what: "el boton de compartir" }
+      { pattern: /\.venue-share-directory/, what: "el boton de compartir" },
+      { pattern: /\.venue-founder-public-banner/, what: "el banner de fundadores" }
     ];
     for (const { pattern, what } of prohibidas) {
       assert.ok(
@@ -475,15 +476,69 @@ describe("component maintainability boundaries", () => {
       ".venues-marketplace",
       ".venues-menu-hub",
       ".venue-discovery-console",
-      ".venue-share-directory"
+      ".venue-share-directory",
+      ".venue-founder-public-banner"
     ]) {
       assert.ok(venueUi.includes(selector), `venue-ui.css dejo de definir ${selector}`);
     }
+
+    /*
+     * Y LA FOTO NO SE REPITE DETRAS DEL TEXTO.
+     *
+     * La tarjeta tenia un `venue-row__ghost`: la misma foto de la cancha estirada sobre la tarjeta
+     * entera al 10% de opacidad. Medido en el telefono: 367x132 px sobre una tarjeta de 368x133, o sea
+     * toda la tarjeta, por detras de los chips de formato y de la linea de precio. La foto ya esta en su
+     * bloque, a la izquierda. Si alguien lo vuelve a agregar, que sea a proposito y con este comentario
+     * delante.
+     */
+    /* Se miran los archivos SIN comentarios: el comentario que explica por que se saco el fantasma
+       nombra la clase, y un chequeo de texto crudo la encontraria en su propia explicacion. (Ya paso en
+       este archivo, con el sorteo: ver `tournament-models.test.ts`.) */
+    const sinComentarios = (texto) => texto.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+    assert.doesNotMatch(sinComentarios(read("components/venues-marketplace.tsx")), /venue-row__ghost/);
+    assert.doesNotMatch(sinComentarios(venueUi), /\.venue-row__ghost\s*\{/);
 
     assert.ok(
       layout.indexOf("globals.css") < layout.indexOf("venue-ui.css"),
       "venue-ui.css tiene que importarse despues de globals.css"
     );
+  });
+
+  /*
+   * LA PUERTA AL PANEL DE GESTION, PARA QUIEN YA TIENE UNA CANCHA.
+   *
+   * El panel `/mis-canchas` existia y el menu de usuario llevaba a el, pero la pantalla de canchas no:
+   * el dueño entraba a la pantalla de su propio rubro y no tenia como administrar su sede desde ahi. La
+   * pantalla de profesores ya resuelve esto con "Mi perfil" —aparece cuando ya estas anotado, no antes—
+   * y esta es la misma regla.
+   */
+  it("le da al dueño de una cancha su estado real y la puerta a gestionarla", () => {
+    const screen = read("components/venues-screen.tsx");
+    const venueUi = read("app/venue-ui.css");
+
+    /* Se cuenta por `owner_id`, que es el dato real, no por un contador que pueda venir de otro lado. */
+    assert.match(
+      screen,
+      /const misCanchas = ownerId \? venues\.filter\(\(venue\) => venue\.owner_id === ownerId\) : \[\]/
+    );
+    assert.match(screen, /aria-label="Mi cancha"/);
+    assert.match(screen, /Gestionar mi cancha/);
+    /* Cada sede es una fila que lleva al panel de gestion, que es donde se edita todo. */
+    assert.match(screen, /className="venue-owner-row"[\s\S]{0,120}onClick=\{onManageVenues\}/);
+    /* Va ARRIBA del buscador: el dueño entra a administrar, no a buscar su propia cancha. */
+    assert.ok(
+      screen.indexOf('aria-label="Mi cancha"') < screen.indexOf('aria-label="Buscar y filtrar canchas"'),
+      "el bloque de Mi cancha tiene que ir arriba del buscador"
+    );
+    /* Y el estado que muestra es el real: si le falta la ubicacion, lo dice, porque es la causa de que su
+       cancha no aparezca en el mapa. */
+    assert.match(screen, /"falta la ubicación"/);
+    /* La promocion de fundadores no se le muestra a quien ya es partner: no hay nada que ofrecerle. */
+    assert.match(screen, /const mostrarPromoFundadores = !misCanchas\.some\(venueIsPro\)/);
+    assert.match(screen, /mostrarPromoFundadores \? \(/);
+
+    assert.match(venueUi, /\.venue-owner-bar \{/);
+    assert.match(venueUi, /\.venue-owner-row \{/);
   });
 
   it("keeps admin view-app links on the session-aware app route", () => {

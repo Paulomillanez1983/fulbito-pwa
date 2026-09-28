@@ -6,7 +6,6 @@ import type { ArenaVenue } from "@/lib/types";
 import { venueSurfaceSummary } from "@/lib/venue-options";
 import {
   venueAddressLine,
-  venueCardImage,
   venueGallery,
   venueHeroImage,
   venueIsPro,
@@ -36,14 +35,19 @@ export function VenueRow({
   onOpen: () => void;
 }) {
   const gallery = venueGallery(venue);
-  const cardImage = venueCardImage(venue);
   const logoImage = venueLogoImage(venue);
-  const ghostImage = venueHeroImage(venue) || cardImage;
   const pro = venueIsPro(venue);
   const modePrices = venueModePriceItems(venue).slice(0, 3);
   return (
     <button className={`venue-row venue-row--button ${pro ? "venue-row--pro" : "venue-row--free"}`} onClick={onOpen} type="button">
-      {ghostImage ? <img alt="" className="venue-row__ghost" src={ghostImage} /> : null}
+      {/*
+        ACA HABIA UN `venue-row__ghost`: la foto de la cancha otra vez, estirada sobre TODA la tarjeta, al
+        10% de opacidad y con un degradado que la dejaba aparecer desde el medio hacia la derecha.
+        Se midio en el telefono: 367x132 px sobre una tarjeta de 368x133, o sea la tarjeta entera, por
+        detras de los chips de formato. El efecto no era "textura": era la foto encimada al "7 vs 7", y
+        era lo primero que se veia mal. La foto ya esta en su bloque, a la izquierda, entera y nítida.
+        Repetirla detras del texto no agrega informacion: agrega ruido sobre el dato que se viene a leer.
+      */}
       <span className="venue-row__photo">
         {logoImage ? <img alt="" src={logoImage} /> : <MapPinned size={18} />}
       </span>
