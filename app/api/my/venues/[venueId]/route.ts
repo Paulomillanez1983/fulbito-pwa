@@ -20,7 +20,28 @@ type VenueUpdateBody = {
   openHours?: unknown;
   fieldModes?: unknown;
   formatPrices?: unknown;
+  latitude?: unknown;
+  longitude?: unknown;
 };
+
+/*
+ * EL PIN, Y LA DIFERENCIA ENTRE NO MANDARLO Y MANDARLO VACIO.
+ *
+ * Devuelve `{}` cuando el cuerpo no trae el pin: asi un guardado de precios NO borra la ubicacion que ya
+ * estaba. Devuelve las dos claves —con valor o con `null`— solo cuando el cuerpo SI habla del pin, y
+ * valida el rango real del planeta: una latitud de 300 es un error de tipeo, no una cancha.
+ *
+ * `(0, 0)` se rechaza: es un punto en el atlantico, y es lo que aparece cuando alguien manda un campo
+ * vacio convertido a numero. Es preferible "sin pin" —que el dueño ve y puede arreglar— que un pin en el
+ * medio del mar, que parece un dato.
+ */
+function readCoordinates(latitude: unknown, longitude: unknown) {
+  if (latitude === undefined && longitude === undefined) return {};
+  const lat = Number(latitude);
+  const lng = Number(longitude);
+  const validas = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+  return validas && (lat !== 0 || lng !== 0) ? { latitude: lat, longitude: lng } : { latitude: null, longitude: null };
+}
 
 function asText(value: unknown, maxLength: number) {
   const text = typeof value === "string" ? value.trim() : "";
@@ -92,6 +113,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ v
   const pricePerHour = primaryVenuePrice(formatPrices, fieldModes);
 
   const updatePayload = {
+    ...readCoordinates(body.latitude, body.longitude),
     address: nullableText(body.address, 180),
     field_modes: fieldModes,
     format_prices: formatPrices,

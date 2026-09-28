@@ -123,15 +123,13 @@ export function getVenueHealth(venue: ArenaVenue, entitlements: AccountEntitleme
     {
       id: "location",
       label: "Pin en el mapa",
-      detail: "Sin el pin, tu cancha no aparece en el mapa y el jugador no la encuentra por zona. Hoy se marca al registrar la sede: escribinos y lo ponemos en tu ficha.",
+      detail: "Sin el pin, tu cancha no aparece en el mapa y el jugador no la encuentra por zona.",
       done: hasVenueCoordinates(venue),
-      /* "Pedir que lo marquemos" y no "Marcar en el mapa": el panel todavia NO tiene un selector de mapa
-         donde el dueño mueva su pin. El alta si lo tiene, asi que una sede se crea con pin, pero una que
-         ya existe sin pin no se puede corregir desde aca. La accion dice lo que de verdad se puede hacer;
-         el dia que el panel tenga el selector, esta linea cambia por "Marcar en el mapa" y la seccion
-         pasa a "perfil". Prometer el boton antes de tener la pantalla es la misma clase de defecto que
-         este panel venia a arreglar. */
-      action: "Pedir que lo marquemos",
+      /* La accion apunta a "perfil", donde ahora SI se marca: el panel tiene el bloque del pin con el
+         boton que toma la ubicacion actual. Antes esta linea decia "pedir que lo marquemos" porque el
+         panel no tenia donde marcarlo; el texto y la pantalla se cambiaron juntos, que es la unica forma
+         de que la accion no prometa algo que no existe. */
+      action: "Marcar en el mapa",
       tone: "danger"
     },
     {

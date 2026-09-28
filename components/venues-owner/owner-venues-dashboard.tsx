@@ -115,7 +115,18 @@ function buildVenuePayload(form: FormData, venue: ArenaVenue) {
     return prices;
   }, {});
 
+  /*
+   * EL PIN SE MANDA SOLO SI HAY PIN.
+   *
+   * Si el formulario no trae coordenadas, la clave no viaja y la ruta deja la ubicacion como estaba: un
+   * guardado de precios no tiene por que borrar el pin. Al reves —mandar vacio para poder borrar— se
+   * puede agregar el dia que haga falta; hoy el riesgo es perder el pin sin querer, no no poder sacarlo.
+   */
+  const pinLatitud = String(form.get("latitude") ?? "").trim();
+  const pinLongitud = String(form.get("longitude") ?? "").trim();
+
   return {
+    ...(pinLatitud && pinLongitud ? { latitude: Number(pinLatitud), longitude: Number(pinLongitud) } : {}),
     address: String(form.get("address") ?? venue.address ?? ""),
     fieldModes,
     formatPrices,
@@ -126,6 +137,85 @@ function buildVenuePayload(form: FormData, venue: ArenaVenue) {
     phoneCountryIso: String(form.get("phoneCountryIso") ?? venue.phone_country_iso ?? "AR"),
     phoneNational: String(form.get("phoneNational") ?? venue.phone_national ?? "")
   };
+}
+
+/*
+ * EL PIN DE LA CANCHA, DESDE EL PANEL.
+ *
+ * POR QUE ESTE BLOQUE ES DISTINTO A LOS DEMAS CAMPOS
+ *
+ * Una cancha sin pin NO APARECE EN EL MAPA. No es una ficha incompleta: es una cancha que no existe para
+ * el que busca por zona, y buscar por zona es como busca casi todo el mundo. Medido: las tres sedes
+ * cargadas no tenían coordenadas, y el directorio no dibujaba un solo pin.
+ *
+ * POR QUE CON UN BOTON Y NO CON UN MAPA EMBEBIDO
+ *
+ * El mapa interactivo vive en el alta (`VenueLocationPicker`), donde el dueño esta CREANDO la sede y
+ * tiene sentido arrastrar el pin. Aca el dueño viene a CORREGIR un dato que ya existe, muchas veces desde
+ * su casa y no desde la cancha. Para eso alcanza con dos cosas: tomar la ubicacion del telefono cuando
+ * esta parado en la cancha, o pegar el dato de donde lo tenga.
+ *
+ * Y hay una razon tecnica de peso: `maplibre-gl` pesa, y meterlo en esta pantalla haria que el panel de
+ * gestion cargue el motor de mapas entero para mover un punto. Si algun dia hace falta el mapa aca, se
+ * importa el mismo componente que usa el alta y listo; hoy no hace falta para resolver el problema.
+ *
+ * SE GUARDA COMO LOS DEMAS CAMPOS: los dos valores viajan ocultos en el mismo formulario y el boton
+ * "Guardar" los persiste junto con el resto. Sin un segundo boton, que seria un segundo camino para el
+ * mismo dato.
+ */
+function VenuePinField({ venue }: { venue: ArenaVenue }) {
+  const [latitude, setLatitude] = useState<number | null>(venue.latitude ?? null);
+  const [longitude, setLongitude] = useState<number | null>(venue.longitude ?? null);
+  const [status, setStatus] = useState<string | null>(null);
+
+  const marcado = latitude !== null && longitude !== null;
+
+  function marcarAqui() {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setStatus("Este navegador no puede tomar la ubicacion. Podes pegar las coordenadas a mano.");
+      return;
+    }
+    setStatus("Buscando tu ubicacion...");
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLatitude(position.coords.latitude);
+        setLongitude(position.coords.longitude);
+        setStatus("Pin marcado en donde estas parado. Toca Guardar para publicarlo.");
+      },
+      () => setStatus("No pudimos tomar tu ubicacion. Revisa los permisos del navegador, o pega las coordenadas."),
+      { enableHighAccuracy: true, timeout: 12000 }
+    );
+  }
+
+  return (
+    <div className={`venue-pin-field ${marcado ? "is-set" : ""}`}>
+      <div className="venue-pin-field__head">
+        <strong>Pin en el mapa</strong>
+        <span>{marcado ? `${latitude.toFixed(5)}, ${longitude.toFixed(5)}` : "Sin marcar"}</span>
+      </div>
+      <p>
+        Marca el punto exacto. Sin el pin, tu cancha no aparece en el mapa y el jugador no la encuentra por
+        zona.
+      </p>
+      <div className="venue-pin-field__actions">
+        <button onClick={marcarAqui} type="button">
+          Estoy en la cancha
+        </button>
+        {marcado ? (
+          <a
+            href={`https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=17/${latitude}/${longitude}`}
+            rel="noreferrer"
+            target="_blank"
+          >
+            Ver el pin
+          </a>
+        ) : null}
+      </div>
+      {status ? <small>{status}</small> : null}
+      <input name="latitude" type="hidden" value={latitude === null ? "" : latitude} />
+      <input name="longitude" type="hidden" value={longitude === null ? "" : longitude} />
+    </div>
+  );
 }
 
 export function OwnerVenuesDashboard({
@@ -358,6 +448,7 @@ export function OwnerVenuesDashboard({
                       <label className="is-wide">
                         <span>Direccion</span>
                         <input name="address" defaultValue={selectedVenue.address ?? ""} maxLength={180} placeholder="Calle, numero y referencia" />
+                <VenuePinField venue={selectedVenue} />
                       </label>
                       <label>
                         <span>Pais WhatsApp</span>

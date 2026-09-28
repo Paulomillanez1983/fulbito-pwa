@@ -562,6 +562,35 @@ describe("component maintainability boundaries", () => {
     assert.match(health, /id: "location"/);
     assert.match(health, /done: hasVenueCoordinates\(venue\)/);
     assert.match(health, /import \{ hasVenueCoordinates \} from "@\/lib\/venues\/public-venue"/);
+    /* Y la accion ahora SI se puede cumplir: el panel tiene el bloque del pin. Antes decia "pedir que lo
+       marquemos" porque no habia donde marcarlo; el texto y la pantalla cambian juntos. */
+    assert.match(health, /action: "Marcar en el mapa"/);
+
+    /*
+     * EL PIN TIENE QUE PODER GUARDARSE, Y NO BORRARSE SOLO.
+     *
+     * Tres piezas, y las tres importan: el panel manda las coordenadas, la ruta las acepta y las valida,
+     * y —lo mas facil de romper— un guardado que NO habla del pin no lo borra. Ese ultimo caso es el que
+     * pasaria sin que nadie lo note: el dueño cambia el precio, y su cancha desaparece del mapa.
+     */
+    const ruta = read("app/api/my/venues/[venueId]/route.ts");
+    const panel = read("components/venues-owner/owner-venues-dashboard.tsx");
+    assert.match(ruta, /latitude\?: unknown;/);
+    assert.match(ruta, /\.\.\.readCoordinates\(body\.latitude, body\.longitude\)/);
+    assert.match(ruta, /function readCoordinates\(/);
+    /* Sin cuerpo de pin, la ruta devuelve {}: no toca la ubicacion que ya estaba. */
+    assert.match(ruta, /if \(latitude === undefined && longitude === undefined\) return \{\};/);
+    /* Y (0,0) se rechaza: es el atlantico, y es lo que sale de un campo vacio convertido a numero. */
+    assert.match(ruta, /lat !== 0 \|\| lng !== 0/);
+    /* El panel manda el pin SOLO si hay pin. */
+    assert.match(
+      panel,
+      /\.\.\.\(pinLatitud && pinLongitud \? \{ latitude: Number\(pinLatitud\), longitude: Number\(pinLongitud\) \} : \{\}\)/
+    );
+    assert.match(panel, /function VenuePinField\(/);
+    assert.match(panel, /name="latitude"/);
+    /* Y la hoja de canchas se carga en el panel, que es donde vive el estilo del pin. */
+    assert.match(read("app/mis-canchas/layout.tsx"), /import "\.\.\/venue-ui\.css";/);
   });
 
   /*

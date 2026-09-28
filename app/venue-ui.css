@@ -1529,6 +1529,86 @@
   color: var(--gold);
 }
 
+/* ===========================================================================
+   EL PIN DE LA CANCHA, EN EL PANEL DEL DUEÑO
+   ---------------------------------------------------------------------------
+   Una cancha sin pin no aparece en el mapa: no es una ficha incompleta, es una
+   cancha que no existe para el que busca por zona. Por eso el bloque dice que
+   falta y ofrece la accion, en vez de mostrarse como un campo mas.
+   =========================================================================== */
+.venue-pin-field {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--ui-line);
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--panel) 86%, var(--ink) 4%);
+}
+
+/* Marcado: el borde pasa a verde. Es la unica señal de "esto ya esta", y alcanza: un cartel de exito
+   para un dato que se ve en el numero de arriba seria ruido. */
+.venue-pin-field.is-set {
+  border-color: color-mix(in oklab, #4ade80 36%, var(--ui-line));
+}
+
+.venue-pin-field__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.venue-pin-field__head strong {
+  color: var(--ink);
+  font-size: .9rem;
+  font-weight: 800;
+}
+
+.venue-pin-field__head span {
+  color: var(--muted);
+  font-size: .7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.venue-pin-field p {
+  margin: 0;
+  color: var(--muted);
+  font-size: .76rem;
+  line-height: 1.35;
+}
+
+.venue-pin-field__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.venue-pin-field__actions button {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in oklab, var(--gold) 42%, var(--ui-line));
+  border-radius: 999px;
+  background: none;
+  color: var(--gold);
+  font-size: .8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.venue-pin-field__actions a {
+  color: var(--muted);
+  font-size: .76rem;
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+.venue-pin-field small {
+  color: var(--muted);
+  font-size: .72rem;
+  line-height: 1.35;
+}
+
 /* --- El boton de guardar del alta ----------------------------------------
    Ancho completo y alto de pulgar. Se toca y ya: publicar la propia cancha se puede editar despues, y un
    gesto extra para algo reversible es friccion que no compra nada. */
