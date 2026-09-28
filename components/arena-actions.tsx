@@ -1476,6 +1476,7 @@ export function ArenaActions({
         Si el dueño igual pega un enlace, se valida el formato en la linea de abajo. Y si quiere
         sumar la ubicacion, la carga despues desde el panel de su cancha, donde el campo existe.
       */
+      if (googleMapsUrl && !/^https?:\/\/(www\.)?(google\.[^/]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(googleMapsUrl)) return setMessage("El enlace de Google Maps no parece valido.");
       const proofFile = formData.get("venueProofFile");
       if (venueProofRequired && (!(proofFile instanceof File) || proofFile.size === 0)) return setMessage("Adjunta el comprobante para enviar la solicitud Pro.");
       const { data: block, error: blockError } = await supabase
