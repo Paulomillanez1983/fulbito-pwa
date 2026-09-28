@@ -376,6 +376,51 @@
 }
 
 /* Un chip activo ya esta reconocido por el selector: no hace falta una clase aparte. */
+/* La cuenta, adentro del chip: dice a que lleva el toque ANTES de tocarlo. Es un numero chico y en
+   color de marca, para que no compita con la etiqueta —el chip se lee "7 vs 7", y despues "hay 2"—. */
+.venue-filters__chip-n {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--gold) 16%, transparent);
+  color: var(--gold);
+  font-size: .68rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sobre el chip encendido el numero cambia de color: el amarillo sobre amarillo no se lee. */
+.venue-filters__chips button.is-active .venue-filters__chip-n {
+  background: color-mix(in oklab, #1b1a15 14%, transparent);
+  color: inherit;
+}
+
+/* Las sugerencias van con linea de puntos y en color apagado: son propuestas, no estados. Un chip
+   lleno al lado de los filtros se leeria como un filtro mas puesto. */
+.venue-filters__sugerencias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.venue-filters__sugerencias button {
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1px dashed color-mix(in oklab, var(--gold) 34%, var(--ui-line));
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font-size: .76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.venue-filters__sugerencias button:hover,
+.venue-filters__sugerencias button:focus-visible {
+  color: var(--gold);
+  border-style: solid;
+}
+
 .venue-filters__chips button.is-active {
   border-color: var(--venue-brand-line);
   background: var(--venue-brand-soft);

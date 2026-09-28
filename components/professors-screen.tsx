@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Accessibility, ArrowLeft, ArrowRight, ArrowUpDown, Camera, Check, Eye, GraduationCap, LocateFixed, MapPin, MessageCircle, Search, Sparkles, X } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { paginasVisibles } from "@/lib/pagination";
 import { composeInternationalPhone, getPhoneCountry, southAmericanPhoneCountries } from "@/lib/venue-options";
 import type { SouthAmericanPhoneCountryIso } from "@/lib/venue-options";
 import { FlagCountrySelect, slugify } from "@/components/payment-plan-form-utils";
@@ -49,26 +50,20 @@ const ProfessorsMap = dynamic(() => import("@/components/professors-map").then((
 /** Cuantas fichas por pagina del directorio. Diez: entra mas de una pantalla y no se hace eterno. */
 const POR_PAGINA = 10;
 
-/**
- * Que numeros de pagina mostrar, con puntos suspensivos cuando hay muchos.
+/*
+ * LA REGLA DE LA HOJA QUE SE ESTA MIRANDO VIVE EN `lib/pagination.ts`, Y NO ACA.
  *
- * Sin esto, un directorio de cuarenta paginas dibuja cuarenta botones y el paginador se come la
- * pantalla. Se muestran siempre la primera y la ultima —para poder saltar a los extremos— mas las
- * vecinas de la actual, y lo del medio se corta.
+ * Este archivo tenia su propia copia de `paginasVisibles`. El directorio de canchas necesito la misma
+ * regla y se escribio una segunda. Dos copias de la misma cuenta se separan en cuanto alguien cambia
+ * una —y entonces la misma lista se pagina distinto segun la pantalla, sin que nadie lo note—, asi que
+ * se borro la de aca y se usa la compartida.
+ *
+ * HAY UN CAMBIO VISIBLE, Y ES A PROPOSITO: la copia local mostraba TODOS los numeros cuando habia
+ * siete hojas o menos, y la compartida corta desde cinco ("1 2 ... 5" en vez de "1 2 3 4 5"). Esa es la
+ * regla que las pruebas fijan con numeros en `tests/logic/tournament-models.test.ts`, y tener dos
+ * comportamientos para el mismo paginador era justamente el problema. Un hueco de UNA hoja la
+ * compartida lo rellena con el numero ("4 5 6"), no con puntos.
  */
-function paginasVisibles(actual: number, total: number): (number | "puntos")[] {
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
-  const candidatas = new Set([1, total, actual - 1, actual, actual + 1]);
-  const ordenadas = [...candidatas].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
-  const salida: (number | "puntos")[] = [];
-  let anterior = 0;
-  for (const p of ordenadas) {
-    if (anterior && p - anterior > 1) salida.push("puntos");
-    salida.push(p);
-    anterior = p;
-  }
-  return salida;
-}
 
 /**
  * La foto como fondo difuminado del recuadro.

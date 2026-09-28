@@ -122,13 +122,53 @@ export function VenuesScreen({
   const [formato, setFormato] = useState<FieldMode | "todos">("todos");
   const [soloConFoto, setSoloConFoto] = useState(false);
 
-  /* Solo se ofrecen los formatos que existen de verdad entre las canchas cargadas: un filtro que no
-     puede devolver nada es una promesa vacia. */
-  const formatosDisponibles = useMemo(() => {
-    const presentes = new Set<string>();
-    nearbyVenues.forEach((venue) => (venue.field_modes ?? []).forEach((modo) => presentes.add(modo)));
-    return (["5v5", "7v7", "11v11"] as FieldMode[]).filter((modo) => presentes.has(modo));
+  /*
+   * LA FILA DE FORMATOS ES EL CATALOGO, Y EL NUMERO DICE A QUE LLEVA.
+   *
+   * Antes la fila listaba solo los formatos que ya tenian alguna cancha cargada. Con cuatro sedes eso
+   * es casi nada, y la pantalla parecia ofrecer menos de lo que ofrece: si Fulbito organiza 5, 7 y 11,
+   * la fila tiene que decir 5, 7 y 11. Es la misma decision que ya se tomo en el directorio de
+   * profesores, que es el que resolvio esto primero.
+   *
+   * El numero se muestra SOLO donde hay algo: un "11 vs 11  0" desanima antes de que el estado vacio
+   * tenga la chance de explicar que todavia se puede sumar una cancha. Y si alguien toca la puerta sin
+   * oferta, el estado vacio que ya existe lo dice con palabras y ofrece la salida.
+   */
+  const FORMATOS: FieldMode[] = ["5v5", "7v7", "11v11"];
+  const canchasPorFormato = useMemo(() => {
+    const cuenta = new Map<string, number>();
+    for (const venue of nearbyVenues) {
+      for (const modo of venue.field_modes ?? []) cuenta.set(modo, (cuenta.get(modo) ?? 0) + 1);
+    }
+    return cuenta;
   }, [nearbyVenues]);
+
+  /* Cuantas tienen foto. La cuenta se hace sobre TODAS las sedes de la zona, nunca sobre las ya
+     filtradas: un filtro que se cuenta a si mismo siempre da el numero que uno quiere ver, y deja de
+     decir cuanto hay. */
+  const canchasConFoto = useMemo(
+    () => nearbyVenues.filter((venue) => Boolean(venueHeroImage(venue))).length,
+    [nearbyVenues]
+  );
+
+  /*
+   * LO QUE LA PANTALLA PROPONE MIENTRAS SE ESCRIBE.
+   *
+   * Misma idea que en profesores y por el mismo motivo: no adivina por estadistica, propone solo
+   * nombres y barrios que EXISTEN en el directorio. Asi el que escribe no termina nunca en "sin
+   * resultados", y cada sugerencia lleva a algun lado. Recien desde la segunda letra: con una sola
+   * coincide cualquier cosa y la lista es ruido.
+   */
+  const sugerencias = useMemo(() => {
+    const texto = busqueda.trim().toLowerCase();
+    if (texto.length < 2) return [];
+    const propuestas = new Set<string>();
+    for (const venue of nearbyVenues) {
+      if (venue.name.toLowerCase().includes(texto)) propuestas.add(venue.name);
+      if (venue.neighborhood.toLowerCase().includes(texto)) propuestas.add(venue.neighborhood);
+    }
+    return [...propuestas].filter((valor) => valor.toLowerCase() !== texto).slice(0, 4);
+  }, [busqueda, nearbyVenues]);
 
   const venuesFiltradas = useMemo(() => {
     const termino = busqueda.trim().toLowerCase();
@@ -362,23 +402,40 @@ export function VenuesScreen({
             </button>
           </form>
 
+          {/* Lo que existe y coincide con lo que se esta escribiendo. Tocar una completa el buscador
+              con una palabra que ya se sabe que devuelve resultados. */}
+          {sugerencias.length ? (
+            <div aria-label="Sugerencias" className="venue-filters__sugerencias" role="group">
+              {sugerencias.map((valor) => (
+                <button key={valor} onClick={() => setBusqueda(valor)} type="button">
+                  {valor}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
           <div className="venue-filters__chips">
-            {formatosDisponibles.map((modo) => (
-              <button
-                className={formato === modo ? "is-active" : ""}
-                key={modo}
-                onClick={() => setFormato(formato === modo ? "todos" : modo)}
-                type="button"
-              >
-                {modo.replace("v", " vs ")}
-              </button>
-            ))}
+            {FORMATOS.map((modo) => {
+              const cuantas = canchasPorFormato.get(modo) ?? 0;
+              return (
+                <button
+                  className={formato === modo ? "is-active" : ""}
+                  key={modo}
+                  onClick={() => setFormato(formato === modo ? "todos" : modo)}
+                  type="button"
+                >
+                  {modo.replace("v", " vs ")}
+                  {cuantas ? <span className="venue-filters__chip-n">{cuantas}</span> : null}
+                </button>
+              );
+            })}
             <button
               className={soloConFoto ? "is-active" : ""}
               onClick={() => setSoloConFoto((current) => !current)}
               type="button"
             >
               Con foto
+              {canchasConFoto ? <span className="venue-filters__chip-n">{canchasConFoto}</span> : null}
             </button>
           </div>
 

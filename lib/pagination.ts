@@ -15,9 +15,10 @@
  * y nadie se entera de que abajo queda mas gente —que es el defecto que el comentario de la pantalla de
  * profesores dejo escrito cuando lo arreglo.
  *
- * OJO: la implementacion de profesores es local a su archivo. Esto es una segunda copia, y dos copias
- * de la misma regla se separan en cuanto alguien cambia una. Unificarlas requiere tocar ese archivo, que
- * tiene 2.040 lineas; queda anotado como pendiente en vez de hacerse a ciegas.
+ * ESTA ES LA UNICA COPIA. La implementacion local que tenia `professors-screen.tsx` se borro y ese
+ * archivo importa esta, asi que los dos directorios paginan igual. Mientras fueron dos copias, la misma
+ * lista se paginaba distinto segun la pantalla —profesores dibujaba todos los numeros hasta siete hojas,
+ * canchas cortaba desde cinco— y eso no se nota hasta contar las hojas a mano.
  */
 export function paginasVisibles(
   actual: number,

@@ -451,8 +451,11 @@ describe("directorio: la lista y la paginacion", () => {
     //  - si un filtro deja menos hojas, se cae a la ultima valida en vez de mostrar la nada;
     assert.match(screen, /const paginaActual = Math\.min\(pagina, totalPaginas\);/);
     //  - y la lista se corta mostrando los extremos: cuarenta paginas no pueden ser cuarenta botones.
-    assert.match(screen, /function paginasVisibles\(actual: number, total: number\)/);
-    assert.match(screen, /if \(total <= 7\) return Array\.from/);
+    //    La cuenta ya no vive en este archivo: se comparte con el directorio de canchas, que necesitaba
+    //    la misma regla. Que las DOS pantallas usen la misma se fija en `source-invariants.test.mjs`, y
+    //    que la cuenta este bien se fija con numeros en `tests/logic/tournament-models.test.ts`.
+    assert.match(screen, /import \{ paginasVisibles \} from "@\/lib\/pagination"/);
+    assert.match(screen, /paginasVisibles\(paginaActual, totalPaginas\)/);
   });
 });
 

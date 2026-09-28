@@ -541,6 +541,73 @@ describe("component maintainability boundaries", () => {
     assert.match(venueUi, /\.venue-owner-row \{/);
   });
 
+  /*
+   * UNA SOLA REGLA DE PAGINADO PARA LOS DOS DIRECTORIOS.
+   *
+   * `professors-screen.tsx` tenia su propia copia de `paginasVisibles` y el directorio de canchas
+   * necesito la misma regla, asi que se escribio una segunda. Dos copias de la misma cuenta se separan
+   * en cuanto alguien cambia una: la misma lista se pagina distinto segun la pantalla y nadie lo nota
+   * hasta que alguien cuenta las hojas a mano. Ahora hay una sola, en `lib/pagination.ts`.
+   */
+  it("pagina los dos directorios con la misma regla", () => {
+    const sinComentarios = (texto) => texto.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+    const professors = read("components/professors-screen.tsx");
+    const venues = read("components/venues-screen.tsx");
+    const pagination = read("lib/pagination.ts");
+
+    assert.match(pagination, /export function paginasVisibles\(/);
+    for (const [nombre, archivo] of [
+      ["profesores", professors],
+      ["canchas", venues]
+    ]) {
+      assert.ok(
+        /import \{ paginasVisibles \} from "@\/lib\/pagination"/.test(archivo),
+        `${nombre} no usa el paginado compartido`
+      );
+      assert.ok(
+        !/function paginasVisibles\(/.test(sinComentarios(archivo)),
+        `${nombre} volvio a escribir su propia copia del paginado`
+      );
+    }
+  });
+
+  /*
+   * LOS FILTROS DICEN A QUE LLEVAN, Y LAS SUGERENCIAS PROponen SOLO LO QUE EXISTE.
+   *
+   * Es la misma logica que el directorio de profesores, que es el que la resolvio primero: la fila de
+   * filtros es el catalogo (los tres formatos, siempre) y el numero aparece unicamente donde hay algo.
+   * Un "11 vs 11  0" desanima antes de que el estado vacio pueda explicar que todavia se puede sumar
+   * una cancha. Y las sugerencias se sacan del directorio real, no de una lista de probabilidades: cada
+   * una lleva a algun lado.
+   */
+  it("cuenta la oferta antes de filtrar y sugiere solo lo que existe", () => {
+    const venues = read("components/venues-screen.tsx");
+    const venueUi = read("app/venue-ui.css");
+
+    /* La fila es el catalogo, no lo que ya hay. */
+    assert.ok(
+      venues.includes('const FORMATOS: FieldMode[] = ["5v5", "7v7", "11v11"];'),
+      "la fila de formatos dejo de ser el catalogo"
+    );
+    /* El conteo se hace sobre las sedes de la zona SIN filtrar: un filtro que se cuenta a si mismo
+       siempre da el numero que uno quiere ver. */
+    assert.match(venues, /const canchasPorFormato = useMemo\(\(\) => \{[\s\S]{0,220}nearbyVenues/);
+    assert.match(venues, /const canchasConFoto = useMemo\([\s\S]{0,120}nearbyVenues/);
+    /* El numero se muestra solo donde hay algo. */
+    assert.ok(
+      venues.includes("{cuantas ? <span className=\"venue-filters__chip-n\">{cuantas}</span> : null}"),
+      "el conteo del formato se muestra aunque sea cero"
+    );
+    /* Sugerencias: solo desde la segunda letra, y solo valores que estan en el directorio. */
+    assert.match(venues, /const sugerencias = useMemo/);
+    assert.ok(venues.includes("if (texto.length < 2) return [];"));
+    assert.ok(venues.includes('aria-label="Sugerencias"'));
+    assert.ok(venues.includes("if (venue.neighborhood.toLowerCase().includes(texto)) propuestas.add(venue.neighborhood);"));
+
+    assert.match(venueUi, /\.venue-filters__chip-n \{/);
+    assert.match(venueUi, /\.venue-filters__sugerencias \{/);
+  });
+
   it("keeps admin view-app links on the session-aware app route", () => {
     const files = [
       "components/admin-advertising-panel.tsx",
