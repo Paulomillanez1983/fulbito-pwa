@@ -1303,10 +1303,12 @@ export function ArenaActions({
      * Se usa el evento `fulbito:open-payment-plan`, que ya existe en la app, asi que no hace falta
      * plomeria nueva ni tocar la pantalla grande.
      */
-    window.dispatchEvent(new CustomEvent("fulbito:open-payment-plan", { detail: "team_pro" }));
+    window.dispatchEvent(
+      new CustomEvent("fulbito:open-payment-plan", { detail: { planCode: "team_pro", teamName: name } })
+    );
     window.setTimeout(() => document.getElementById("pro")?.scrollIntoView({ block: "center", behavior: "smooth" }), 80);
     setMessage(
-      `Todos los equipos son Equipo Pro. Activa Equipo Pro para "${name}" y el equipo se crea con el pago${data.activeTournament ? `, ya inscripto en ${data.activeTournament.name}` : ""}. Carga el mismo nombre en el formulario de Equipo Pro.`
+      `Todos los equipos son Equipo Pro. Activa Equipo Pro para "${name}" y el equipo se crea con el pago${data.activeTournament ? `, ya inscripto en ${data.activeTournament.name}` : ""}. Ya te dejamos el nombre cargado.`
     );
   }
 

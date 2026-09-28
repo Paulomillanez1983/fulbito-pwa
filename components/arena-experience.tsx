@@ -2028,9 +2028,11 @@ function FriendlyPanel({
      * amistoso solo puede usar un equipo propio, al no existir equipos gratis tampoco hay amistosos
      * gratis: la regla se sostiene sola.
      */
-    window.dispatchEvent(new CustomEvent("fulbito:open-payment-plan", { detail: "team_pro" }));
+    window.dispatchEvent(
+      new CustomEvent("fulbito:open-payment-plan", { detail: { planCode: "team_pro", teamName } })
+    );
     window.setTimeout(() => document.getElementById("pro")?.scrollIntoView({ block: "center", behavior: "smooth" }), 80);
-    setMessage(`Todos los equipos son Equipo Pro. Activa Equipo Pro para "${teamName}" y el equipo se crea con el pago. Carga el mismo nombre en el formulario de Equipo Pro.`);
+    setMessage(`Todos los equipos son Equipo Pro. Activa Equipo Pro para "${teamName}" y el equipo se crea con el pago. Ya te dejamos el nombre cargado.`);
   }
 
   async function createFriendly(event: FormEvent<HTMLFormElement>) {

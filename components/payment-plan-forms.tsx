@@ -65,12 +65,15 @@ function TeamProForm({
   plan,
   data,
   existingRequest,
-  onCreated
+  onCreated,
+  presetTeamName = ""
 }: {
   plan: PaymentPlan;
   data: ArenaData;
   existingRequest?: PaymentRequest;
   onCreated: (request: PaymentRequest, message?: PaymentMessage) => void;
+  /** El nombre que el usuario ya escribio en el alta gratuita, para no pedirlo dos veces. */
+  presetTeamName?: string;
 }) {
   const ownedTeams = data.user ? data.teams.filter((team) => team.owner_id === data.user?.id) : [];
   const availableOwnedTeams = ownedTeams.filter((team) => {
@@ -81,6 +84,21 @@ function TeamProForm({
     });
   });
   const [mode, setMode] = useState(availableOwnedTeams.length ? "existing" : "new");
+  /*
+   * EL NOMBRE QUE YA ESCRIBIO, PARA NO PEDIRLO DOS VECES.
+   *
+   * El alta de un equipo ES la compra de Equipo Pro: el formulario gratuito captura el nombre y
+   * despues manda a pagar. Sin arrastrarlo, el usuario tenia que volver a escribir el mismo nombre en
+   * la pantalla siguiente — un paso que no agrega nada y que ademas hace dudar de si el primero se
+   * guardo.
+   *
+   * Se usa como valor INICIAL y ademas se sincroniza: si el evento llega con el nombre despues de que
+   * el formulario ya estaba montado, un `defaultValue` lo ignoraria en silencio.
+   */
+  const [teamName, setTeamName] = useState(presetTeamName);
+  useEffect(() => {
+    if (presetTeamName) setTeamName(presetTeamName);
+  }, [presetTeamName]);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState(pendingRequestMessage(existingRequest));
   const [proofReady, setProofReady] = useState(false);
@@ -295,7 +313,7 @@ function TeamProForm({
         </select>
       ) : (
         <>
-          <input name="teamName" placeholder="Nombre del equipo" required />
+          <input name="teamName" onInput={(event) => setTeamName(event.currentTarget.value)} placeholder="Nombre del equipo" required value={teamName} />
           <input name="shortName" maxLength={4} placeholder="Sigla" />
           <input name="neighborhood" placeholder="Barrio" />
         </>
@@ -1722,15 +1740,17 @@ function PaymentPlanFormRouter({
   embeddedVenueRegistration,
   existingRequest,
   onCreated,
-  plan
+  plan,
+  presetTeamName = ""
 }: {
   plan: PaymentPlan;
   data: ArenaData;
   existingRequest?: PaymentRequest;
   onCreated: (request: PaymentRequest, message?: PaymentMessage) => void;
   embeddedVenueRegistration?: boolean;
+  presetTeamName?: string;
 }) {
-  if (plan.code === "team_pro") return <TeamProForm data={data} existingRequest={existingRequest} onCreated={onCreated} plan={plan} />;
+  if (plan.code === "team_pro") return <TeamProForm data={data} existingRequest={existingRequest} onCreated={onCreated} plan={plan} presetTeamName={presetTeamName} />;
   if (plan.code === "tournament_pro") return <TournamentProForm data={data} existingRequest={existingRequest} onCreated={onCreated} plan={plan} />;
   if (plan.code === "sponsor") return <SponsorForm data={data} existingRequest={existingRequest} onCreated={onCreated} plan={plan} />;
   if (plan.code === "featured_venue") return <FeaturedVenueForm data={data} embeddedVenueRegistration={embeddedVenueRegistration} existingRequest={existingRequest} onCreated={onCreated} plan={plan} />;
@@ -1758,16 +1778,23 @@ export function CreatorPaymentCard({
   const [open, setOpen] = useState(embeddedVenueRegistration && plan.code === "featured_venue");
   const cardRef = useRef<HTMLElement | null>(null);
 
+  /* El nombre ya escrito en el alta, que viaja en el evento para no pedirlo dos veces. */
+  const [presetTeamName, setPresetTeamName] = useState("");
+
   useEffect(() => {
     if (embeddedVenueRegistration && plan.code === "featured_venue") setOpen(true);
   }, [embeddedVenueRegistration, plan.code]);
 
   useEffect(() => {
     function openRequested(event: Event) {
-      const detail = (event as CustomEvent<PaymentPlan["code"] | { planCode?: PaymentPlan["code"]; targetId?: string }>).detail;
+      const detail = (event as CustomEvent<
+        PaymentPlan["code"] | { planCode?: PaymentPlan["code"]; targetId?: string; teamName?: string }
+      >).detail;
       const requestedPlan = typeof detail === "string" ? detail : detail?.planCode;
       const targetId = typeof detail === "string" ? "" : detail?.targetId ?? "";
+      const teamName = typeof detail === "string" ? "" : detail?.teamName ?? "";
       if (requestedPlan !== plan.code) return;
+      if (teamName) setPresetTeamName(teamName);
       setOpen(true);
       if (targetId) {
         window.setTimeout(() => window.dispatchEvent(new CustomEvent("fulbito:focus-featured-venue", { detail: targetId })), 90);
@@ -1796,6 +1823,7 @@ export function CreatorPaymentCard({
         existingRequest={existingRequest}
         onCreated={onCreated}
         plan={plan}
+        presetTeamName={presetTeamName}
       />
     </PaymentPlanCardShell>
   );

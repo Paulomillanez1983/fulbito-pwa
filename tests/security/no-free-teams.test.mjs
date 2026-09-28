@@ -67,10 +67,17 @@ describe("Ningun equipo es gratis: el alta es la compra", () => {
         /fetch\("\/api\/teams"/,
         `${nombre} volvio a llamar al alta gratuita de equipos`
       );
+      /* El evento lleva el plan Y el nombre ya escrito: al equipo se le pide el nombre una sola vez,
+         y el formulario de pago lo recibe cargado en vez de hacerlo escribir de nuevo. */
       assert.match(
         fuente,
-        /fulbito:open-payment-plan"?,?\s*\{?\s*detail: "team_pro"/,
+        /"fulbito:open-payment-plan"[\s\S]{0,140}?planCode: "team_pro"/,
         `${nombre} no lleva al pago de Equipo Pro cuando alguien quiere crear un equipo`
+      );
+      assert.match(
+        fuente,
+        /planCode: "team_pro",\s*teamName[\s:,\}]/,
+        `${nombre} no arrastra el nombre del equipo al pago: el usuario tendria que escribirlo dos veces`
       );
     }
   });
