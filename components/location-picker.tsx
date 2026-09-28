@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LoaderCircle, LocateFixed } from "lucide-react";
 import type { Map, Marker } from "maplibre-gl";
+import { ATRIBUCION_MAPA, ESTILO_MAPA } from "@/lib/map-base";
 
 /**
  * Selector de ubicacion: "usar mi ubicacion actual", tocar el mapa o arrastrar el
@@ -111,16 +112,19 @@ export function LocationPicker({
 
       const map = new maplibregl.Map({
         container: mapNode.current,
-        style: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
+        style: ESTILO_MAPA,
         center: [start.longitude, start.latitude],
         zoom: value ? 15 : 12.4,
+        /* La atribucion estaba APAGADA (`attributionControl: false`), que es una de las dos cosas que
+           los terminos del proveedor prohiben: sin credito, el sitio queda fuera de las condiciones del
+           servicio y no hay ningun error que lo delate. Se muestra resumida en el boton (i). */
+        attributionControl: { compact: true, customAttribution: ATRIBUCION_MAPA },
         dragPan: false,
         dragRotate: false,
         scrollZoom: false,
         touchZoomRotate: false,
         doubleClickZoom: false,
-        keyboard: false,
-        attributionControl: false
+        keyboard: false
       });
 
       const marker = new maplibregl.Marker({ element: markerNode, draggable: true })

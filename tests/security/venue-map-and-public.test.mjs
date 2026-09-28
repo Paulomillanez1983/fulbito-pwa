@@ -174,3 +174,143 @@ describe("El directorio de canchas se puede filtrar", () => {
     assert.match(pantallaCanchas, /limpiarFiltros/, "no hay forma de salir del filtro de un toque");
   });
 });
+
+/**
+ * ============================================================================
+ * EL MAPA: LO QUE LO ROMPIA, Y LO QUE LO HACIA ILEGAL
+ * ============================================================================
+ *
+ * Estas pruebas cierran dos defectos que estuvieron EN PRODUCCION al mismo tiempo, y ninguno de los
+ * dos daba un error visible.
+ *
+ * DEFECTO A — EL MAPA NO MOSTRABA NINGUN PIN.
+ *
+ * El componente creaba el mapa y llamaba a `addSource` y `addLayer` inmediatamente. MapLibre NO lo
+ * permite: la fuente y las capas se agregan cuando el estilo termino de cargar. Las llamadas fallaban,
+ * el `catch` marcaba el mapa como caido y el usuario veia "El mapa no se pudo cargar" SOBRE UNAS
+ * TESELAS QUE SI SE VEIAN — porque el mapa estaba; lo que no estaban eran los pines.
+ *
+ * DEFECTO B — EL BASEMAP VIOLABA LOS TERMINOS DEL PROVEEDOR.
+ *
+ * Consumia el estilo de CARTO sin clave de API y con la atribucion tapada, que son exactamente las dos
+ * cosas que sus terminos prohiben. El mapa de profesores ya lo habia arreglado usando OpenFreeMap y
+ * sirviendo el estilo desde `/api/map-style`, pero el arreglo quedo encerrado en su archivo: al
+ * construir el mapa de canchas se copio el basemap viejo porque era el que estaba a mano.
+ *
+ * Por eso estas pruebas no miran un archivo: miran que la decision sea COMPARTIDA. Un arreglo guardado
+ * en un solo archivo no arregla nada.
+ */
+
+/* `sinComentarios` ya esta definido arriba: se reusa para que las prohibiciones de este bloque miren
+   CODIGO y no prosa, igual que en el resto del archivo. */
+const leer = (ruta) => readFileSync(join(root, ruta), "utf8");
+
+const ARCHIVOS_CON_MAPA = [
+  "components/venue-map.tsx",
+  "components/professors-map.tsx",
+  "components/location-picker.tsx",
+  "components/arena-actions.tsx"
+];
+
+describe("Ningun mapa consume un basemap que sus terminos prohiben", () => {
+  it("no queda ninguna referencia a CARTO en toda la app", () => {
+    for (const archivo of ARCHIVOS_CON_MAPA) {
+      assert.doesNotMatch(
+        sinComentarios(leer(archivo)),
+        /cartocdn/,
+        `${archivo} consume el basemap de CARTO: sin clave de API y con la atribucion tapada, que son las dos cosas que sus terminos prohiben`
+      );
+    }
+  });
+
+  it("todos los mapas sacan el estilo del mismo lugar", () => {
+    /* Si cada pantalla escribe su propia URL, la proxima que se agregue va a copiar la que encuentre:
+       es exactamente asi como el mapa de canchas nacio con el basemap equivocado. */
+    assert.match(
+      leer("lib/map-base.ts"),
+      /export const ESTILO_MAPA = "\/api\/map-style"/,
+      "el estilo dejo de venir de la ruta propia"
+    );
+    for (const archivo of ARCHIVOS_CON_MAPA) {
+      assert.match(
+        sinComentarios(leer(archivo)),
+        /from "@\/lib\/map-base"/,
+        `${archivo} no toma el estilo del modulo compartido: va a terminar con uno propio`
+      );
+    }
+  });
+
+  it("la atribucion se mantiene: es la contraprestacion del mapa gratuito", () => {
+    assert.match(
+      leer("lib/map-base.ts"),
+      /export const ATRIBUCION_MAPA = "OpenFreeMap/,
+      "desaparecio el credito obligatorio de OpenFreeMap"
+    );
+    for (const archivo of ARCHIVOS_CON_MAPA) {
+      assert.match(
+        sinComentarios(leer(archivo)),
+        /customAttribution: ATRIBUCION_MAPA/,
+        `${archivo} no muestra la atribucion obligatoria`
+      );
+    }
+  });
+
+  it("la hoja de estilos de MapLibre esta importada en los mapas", () => {
+    /* Sin ella la atribucion se dibuja como un parrafo enorme tapando las calles: parece un error de
+       la app y ademas rompe el requisito de que el credito sea legible sin molestar. */
+    for (const archivo of ["components/venue-map.tsx", "components/professors-map.tsx"]) {
+      assert.match(
+        leer(archivo),
+        /import "maplibre-gl\/dist\/maplibre-gl\.css"/,
+        `${archivo} no importa la hoja de estilos de MapLibre`
+      );
+    }
+  });
+});
+
+describe("El mapa de canchas carga sus capas cuando corresponde", () => {
+  it("la fuente y las capas se agregan DENTRO de `load`, no antes", () => {
+    /* MapLibre rechaza `addSource` y `addLayer` antes de que el estilo termine de cargar. Se comprueba
+       por posicion: si `addSource` aparece antes de `map.on("load"`, vuelve el defecto. */
+    const codigo = sinComentarios(leer("components/venue-map.tsx"));
+    const posicionLoad = codigo.indexOf('map.on("load"');
+    const posicionFuente = codigo.indexOf("addSource");
+    assert.ok(posicionLoad >= 0, "no hay manejador de `load` en el mapa de canchas");
+    assert.ok(posicionFuente >= 0, "el mapa de canchas no agrega ninguna fuente");
+    assert.ok(
+      posicionFuente > posicionLoad,
+      "la fuente se agrega ANTES de que el estilo cargue: MapLibre la rechaza y el mapa queda sin pines"
+    );
+  });
+
+  it("el mapa no se reconstruye en cada render", () => {
+    /* El efecto de montaje no puede depender de identidades de objeto ni de la funcion de seleccion:
+       esas cambian en cada render y el mapa se destruia y volvia a crear todo el tiempo. */
+    const codigo = sinComentarios(leer("components/venue-map.tsx"));
+    assert.match(
+      codigo,
+      /selectRef/,
+      "el callback de seleccion volvio a ser dependencia del efecto: el mapa se reconstruye en cada render"
+    );
+    assert.match(
+      codigo,
+      /clavePuntos/,
+      "no hay una clave estable de los puntos: el efecto se dispara aunque los datos no cambien"
+    );
+  });
+
+  it("las tipografias son las que el estilo trae", () => {
+    /* Si se pide una fuente que el estilo no tiene, MapLibre no dibuja el texto y NO avisa: el mapa
+       queda con circulos vacios. Se ve bien y no dice nada. */
+    assert.match(
+      sinComentarios(leer("components/venue-map.tsx")),
+      /"text-font": FUENTE_MAPA_FUERTE/,
+      "el mapa de canchas volvio a pedir una tipografia que el estilo no trae"
+    );
+    assert.match(
+      leer("lib/map-base.ts"),
+      /export const FUENTE_MAPA_FUERTE = \["Noto Sans Bold"\]/,
+      "cambiaron las tipografias del estilo sin revisar el mapa"
+    );
+  });
+});

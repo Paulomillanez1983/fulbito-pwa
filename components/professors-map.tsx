@@ -13,6 +13,7 @@
  */
 import "maplibre-gl/dist/maplibre-gl.css";
 
+import { ATRIBUCION_MAPA, ESTILO_MAPA as ESTILO, FUENTE_MAPA as FUENTE, FUENTE_MAPA_FUERTE as FUENTE_FUERTE } from "@/lib/map-base";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { MapPinned } from "lucide-react";
@@ -61,20 +62,14 @@ import { PROFESSOR_ICON_SVG } from "@/lib/professor-icon";
 /** Donde se centra el mapa cuando no hay nigun profe y nadie dio su ubicacion. */
 const CENTRO_POR_DEFECTO = { latitude: -34.6037, longitude: -58.3816 };
 
-/**
- * El estilo del mapa, servido por nosotros.
+/* El estilo, la atribucion y las tipografias viven en `lib/map-base.ts` y este archivo los importa
+   con los nombres de siempre para no tocar el resto.
  *
- * No se apunta directo a OpenFreeMap porque su estilo publico trae los puntos de interes de
- * OpenStreetMap (restaurantes, bancos, kioscos) y este mapa es de nuestro rubro. La ruta propia
- * pide el estilo al origen, le saca esas capas y lo sirve; ver `app/api/map-style/route.ts`.
- */
-const ESTILO = "/api/map-style";
-
-const FUENTE = ["Noto Sans Regular"];
-const FUENTE_FUERTE = ["Noto Sans Bold"];
-
-/** Credito obligatorio de OpenFreeMap, OpenMapTiles y OpenStreetMap. No se puede sacar. */
-export const ATRIBUCION_MAPA = "OpenFreeMap · © OpenMapTiles · Datos © OpenStreetMap contributors";
+ * Antes estaban definidos ACA, y eso tuvo una consecuencia concreta: al construir el mapa de canchas
+ * se copio el basemap de CARTO —el que estaba mal— porque era lo que habia a mano en las otras
+ * pantallas. Un arreglo encerrado en un solo archivo no arregla nada: se vuelve a elegir el camino
+ * equivocado apenas otra pantalla necesita un mapa. */
+export { ATRIBUCION_MAPA };
 
 const RADIO_TIERRA_KM = 6371;
 

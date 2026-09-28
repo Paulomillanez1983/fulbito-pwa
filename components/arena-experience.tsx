@@ -76,7 +76,7 @@ import { getKnockoutBracketSize, sePuedeSortearElCampo } from "@/lib/tournament-
 import type { AccountEntitlement, AppRole, ArenaData, ArenaMatch, ArenaPlayer, ArenaTeam, ArenaTournament, ArenaTournamentDraw, ArenaTournamentTeam, ArenaVenue, BillingPlanCode, FieldMode, FriendlyMatch, LiveStreamEvent, LiveStreamMode, LiveStreamProvider, PaymentRequest } from "@/lib/types";
 import { venueSurfaceSummary } from "@/lib/venue-options";
 import { venueFounderPromoCopy } from "@/lib/venue-promotions";
-import { distanceKm, hasVenueCoordinates, venuePriceSummary, venueReservationWhatsappUrl, type VenueGeoPoint } from "@/lib/venues/public-venue";
+import { canchasPorCercania, distanceKm, hasVenueCoordinates, venuePriceSummary, venueReservationWhatsappUrl, type VenueGeoPoint } from "@/lib/venues/public-venue";
 import { fulbitoKickChannelUrl, fulbitoYouTubeSubscribeUrl as fulbitoLiveChannelUrl, officialChannelsFrom, officialWatchUrl } from "@/lib/live-channels";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { PlayerCardFlip } from "@/components/player-card-flip";
@@ -4005,14 +4005,11 @@ export function ArenaExperience({
     : data.teams.find((team) => team.id === selectedTeamId) ?? (inviteMode && !inferredTeam ? undefined : inferredTeam ?? undefined);
   const selectedTeamIsPersonal = Boolean(selectedTeam && squadTeams.some((team) => team.id === selectedTeam.id));
   const selectedTeamFormation = selectedTeam ? data.teamFormations.find((formation) => formation.team_id === selectedTeam.id) : undefined;
-  const nearbyVenues = useMemo(() => {
-    if (!venueLocation) return data.venues;
-    return data.venues
-      .map((venue) => ({ venue, distance: distanceKm(venueLocation, venue) }))
-      .filter((item) => item.distance <= 50 || item.venue.owner_id === data.user?.id)
-      .sort((a, b) => a.distance - b.distance)
-      .map((item) => item.venue);
-  }, [data.user?.id, data.venues, venueLocation]);
+  /* El orden y el filtro viven en lib/venues/public-venue.ts: aca solo se llama. */
+  const nearbyVenues = useMemo(
+    () => canchasPorCercania(data.venues, venueLocation, data.user?.id),
+    [data.user?.id, data.venues, venueLocation]
+  );
   const visibleAdCampaigns = useMemo(() => {
     const now = Date.now();
     return data.adCampaigns.filter((campaign) => {

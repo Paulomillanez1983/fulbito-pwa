@@ -104,3 +104,63 @@ export function venueReservationWhatsappUrl(venue?: ArenaVenue | null) {
   const text = `Hola, vi ${venue.name} en Fulbito Arena. Queria consultar disponibilidad, precio y horarios para jugar un amistoso.`;
   return `${baseUrl}?text=${encodeURIComponent(text)}`;
 }
+
+/**
+ * El orden del directorio de canchas cuando hay ubicacion.
+ *
+ * EL DEFECTO QUE ESTO ARREGLA, Y ERA GRAVE
+ *
+ * El filtro era:
+ *
+ *     .filter((item) => item.distance <= 50 || item.venue.owner_id === user?.id)
+ *
+ * Y una cancha SIN COORDENADAS no tiene distancia calculable, asi que quedaba afuera. O sea: apenas
+ * el visitante activaba su ubicacion —que es justo lo que la pantalla le pide hacer— desaparecian del
+ * directorio TODAS las canchas que todavia no habian cargado su ubicacion. Con 4 canchas cargadas y 1
+ * sola con coordenadas, el directorio mostraba 1. Y en el lanzamiento la mayoria no va a tener
+ * coordenadas el primer dia, asi que el filtro escondia la oferta justo cuando mas falta hacia
+ * mostrarla.
+ *
+ * Esconder una cancha por no saber donde queda es castigar al que todavia no completo el dato.
+ *
+ * QUE HACE AHORA
+ *
+ *  - Una cancha sin coordenadas NO se descarta: se va AL FINAL. Primero lo que se puede ubicar cerca,
+ *    despues lo que existe pero no sabemos donde queda.
+ *  - El dueño siempre ve la suya, este donde este.
+ *
+ * La idea que ordena esto: LA LISTA ES LA VERDAD, EL MAPA MUESTRA LO QUE PUEDE. El mapa ya sabe contar
+ * y avisar las canchas que no puede ubicar; la lista no tiene por que fingir que no existen.
+ *
+ * Vive en este modulo y no en uno nuevo para seguir siendo UNA sola fuente: aca estan `distanceKm` y
+ * `hasVenueCoordinates`, que son las piezas de las que sale este orden.
+ */
+
+/** El radio que la pantalla anuncia: "hasta 50 km". Si cambia uno, tiene que cambiar el otro. */
+export const RADIO_CERCANIA_KM = 50;
+
+export function canchasPorCercania(
+  venues: ArenaVenue[],
+  location: VenueGeoPoint | null,
+  userId?: string
+): ArenaVenue[] {
+  /* Sin ubicacion no hay nada que ordenar: se muestran todas. */
+  if (!location) return venues;
+
+  return venues
+    .map((venue) => ({
+      distance: hasVenueCoordinates(venue) ? distanceKm(location, venue) : Number.POSITIVE_INFINITY,
+      venue
+    }))
+    /* `!Number.isFinite` deja pasar justamente a las que no tienen coordenadas: no es que esten lejos,
+       es que no sabemos donde estan, y eso no es motivo para esconderlas. */
+    .filter(
+      (item) =>
+        item.distance <= RADIO_CERCANIA_KM ||
+        !Number.isFinite(item.distance) ||
+        item.venue.owner_id === userId
+    )
+    /* `Infinity` ordena al final solo: las ubicables quedan primero, de mas cerca a mas lejos. */
+    .sort((a, b) => a.distance - b.distance)
+    .map((item) => item.venue);
+}

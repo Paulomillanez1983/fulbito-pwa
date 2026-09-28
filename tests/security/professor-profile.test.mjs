@@ -333,11 +333,22 @@ describe("las dos decisiones que se delegaron", () => {
     assert.match(screen, /owner_id: userId,/);
   });
 
-  it("el mapa de canchas deja el credito de CARTO puesto", () => {
-    // Los estilos base de ese mapa son de CARTO sobre datos de OpenStreetMap, y los dos exigen que se
-    // los nombre. Estaba en `attributionControl: false`: el mapa se veia impecable y el sitio quedaba
-    // fuera de los terminos del proveedor. Es un problema que no da ningun error y por eso sobrevive.
-    assert.match(venueMap, /attributionControl: \{ compact: true, customAttribution: "© CARTO · © OpenStreetMap contributors" \}/);
+  it("el mapa de canchas deja el credito del proveedor puesto", () => {
+    // El credito es la CONTRAPRESTACION del mapa gratuito: sacarlo es la via mas rapida de perder los
+    // mosaicos, y sin mosaicos no hay mapa. Este test existe porque el defecto no da ningun error:
+    // `attributionControl: false` deja el mapa impecable y el sitio fuera de los terminos.
+    //
+    // LO QUE CAMBIO: el proveedor. Era CARTO —consumido sin clave de API y con la atribucion apagada,
+    // que son las dos cosas que sus terminos prohiben— y ahora es OpenFreeMap, que es libre de verdad:
+    // sin registro, sin claves, sin tope de vistas y con uso comercial permitido.
+    //
+    // LO QUE NO CAMBIO: la exigencia de mostrar el credito, y que la decision sea COMPARTIDA. Se
+    // verifica contra el modulo comun, para que la proxima pantalla que necesite un mapa no pueda
+    // elegir una fuente distinta por su cuenta — que es exactamente como el mapa de canchas nacio con
+    // el basemap equivocado.
+    assert.match(venueMap, /attributionControl: \{ compact: true, customAttribution: ATRIBUCION_MAPA \}/);
+    assert.match(venueMap, /from "@\/lib\/map-base"/);
+    assert.match(read("lib/map-base.ts"), /export const ATRIBUCION_MAPA = "OpenFreeMap/);
     assert.doesNotMatch(venueMap, /attributionControl: false/, "el credito del mapa volvio a apagarse");
   });
 });

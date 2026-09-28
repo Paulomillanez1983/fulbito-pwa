@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
+import { ATRIBUCION_MAPA, ESTILO_MAPA } from "@/lib/map-base";
 import { Camera, Clipboard, Flag, LoaderCircle, LocateFixed, MapPinned, ShieldPlus, Upload, UserPlus } from "lucide-react";
 import { FrameHiddenInputs, ImageFrameTuner, defaultImageFrame, framePreviewStyle } from "@/components/image-frame-controls";
 import type { ImageFrameDraft } from "@/components/image-frame-controls";
@@ -645,16 +646,20 @@ function VenueLocationPicker() {
 
       const map = new maplibregl.Map({
         container: mapNode.current,
-        style: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
+        style: ESTILO_MAPA,
         center: [coordinates.longitude, coordinates.latitude],
         zoom: 12.4,
+        /* La atribucion estaba APAGADA (`attributionControl: false`), que es una de las dos cosas que
+           los terminos del proveedor prohiben. Ahora se muestra, resumida en el boton (i) para que no
+           tape el mapa. Aca el mapa es un selector con el pin arrastrable: sigue sin arrastre ni zoom,
+           y eso es correcto — la tarea es mover el pin, no pasearse. */
+        attributionControl: { compact: true, customAttribution: ATRIBUCION_MAPA },
         dragPan: false,
         dragRotate: false,
         scrollZoom: false,
         touchZoomRotate: false,
         doubleClickZoom: false,
-        keyboard: false,
-        attributionControl: false
+        keyboard: false
       });
 
       const marker = new maplibregl.Marker({ element: markerNode, draggable: true })
