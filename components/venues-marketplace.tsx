@@ -18,7 +18,23 @@ import {
   venueWhatsappUrl
 } from "@/lib/venues/public-venue";
 
-export function VenueRow({ venue, onOpen }: { venue: ArenaVenue; onOpen: () => void }) {
+/**
+ * `distancia` llega ya formateada ("2,4 km") o en null cuando la cancha no tiene coordenadas.
+ *
+ * Se muestra al lado de la direccion porque es el dato que mas se usa para elegir entre dos canchas
+ * parecidas: si las dos cuestan lo mismo y las dos son de futbol 5, gana la que queda mas cerca. Sin
+ * distancia, "cerca" no significa nada. Y cuando no se sabe, NO se pone un guion ni un "0 km": no se
+ * muestra, que es distinto de mostrar un dato falso.
+ */
+export function VenueRow({
+  venue,
+  distancia,
+  onOpen
+}: {
+  venue: ArenaVenue;
+  distancia?: string | null;
+  onOpen: () => void;
+}) {
   const gallery = venueGallery(venue);
   const cardImage = venueCardImage(venue);
   const logoImage = venueLogoImage(venue);
@@ -34,7 +50,10 @@ export function VenueRow({ venue, onOpen }: { venue: ArenaVenue; onOpen: () => v
       <div className="venue-row__main">
         <span className="venue-row__badge">{pro ? "Cancha partner" : "Sede gratis"}</span>
         <strong>{venue.name}</strong>
-        <span>{venueAddressLine(venue)}</span>
+        <span>
+          {venueAddressLine(venue)}
+          {distancia ? <em className="venue-row__distancia">{distancia}</em> : null}
+        </span>
         <div className="venue-row__chips">
           {/* SOLO EL FORMATO. El precio ya esta, grande, en la linea de abajo.
               Antes las fichas repetian "7 vs 7 $ 50.000" y abajo volvia a decir lo mismo: el mismo dato

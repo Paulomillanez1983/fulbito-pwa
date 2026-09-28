@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, BadgeCheck, Clock3, MapPin, MessageCircle, Ruler } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Clock3, MapPin, MessageCircle, Ruler, Users } from "lucide-react";
 import { ShareProfileButton } from "@/components/share-profile-button";
 import { VenueOwnMap } from "@/components/venue-own-map";
 import { siteUrl } from "@/lib/site";
@@ -15,6 +15,7 @@ import {
   venueHeroImage,
   venueMapsUrl,
   venueModePriceItems,
+  venuePricePerPlayer,
   venuePriceSummary,
   venueReservationWhatsappUrl
 } from "@/lib/venues/public-venue";
@@ -112,6 +113,7 @@ export default async function CanchaPublicaPage({ params }: { params: Promise<{ 
   const formatos = formatosDe(cancha);
   const precios = venueModePriceItems(cancha);
   const resumenPrecio = venuePriceSummary(cancha);
+  const porJugador = venuePricePerPlayer(cancha);
   const tieneUbicacion = hasVenueCoordinates(cancha);
 
   /* El dueño ve su ficha distinto: es la unica persona a la que le sirve saber que le falta cargar. */
@@ -217,6 +219,24 @@ export default async function CanchaPublicaPage({ params }: { params: Promise<{ 
           <span>{cancha.price_per_hour ? "por hora" : "a consultar"}</span>
         </p>
       )}
+
+      {/*
+        EL PRECIO, EN EL TAMAÑO EN QUE LA GENTE LO PIENSA.
+
+        "38.000 la hora" es un numero grande y abstracto; "≈ 3.800 por jugador" es el mismo numero del
+        tamaño de una gaseosa, y es como se reparte de verdad: el que junta la cancha divide entre los
+        que van. El mismo dato enmarcado en la decision real ("cuanto me sale a MI") se percibe distinto,
+        y no se inventa nada: es el precio dividido por los que juegan.
+      */}
+      {porJugador ? (
+        <p className="venue-public__por-jugador">
+          <Users size={15} />
+          <span>
+            ≈ <strong>{porJugador.monto}</strong> por jugador
+            <em>{porJugador.jugadores} en cancha · el mismo precio repartido</em>
+          </span>
+        </p>
+      ) : null}
 
       <ul className="venue-public__datos">
         {cancha.open_hours ? (

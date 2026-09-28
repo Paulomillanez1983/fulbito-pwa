@@ -3,14 +3,20 @@
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { LocateFixed, MapPinned, Search, Share2, X } from "lucide-react";
+import { LocateFixed, MapPinOff, MapPinned, Search, Share2, X } from "lucide-react";
 import { VenueMapPreview, VenueRow, VenueSpotlight } from "@/components/venues-marketplace";
 import { VenuesEmptyMapPrompt } from "@/components/venues-empty-map-prompt";
 import { VenuesMenuHub } from "@/components/venues-menu-hub";
 import { VenuesPitchHero } from "@/components/venues-pitch-hero";
 import { VenuesRegisterPanel } from "@/components/venues-register-panel";
 import type { ArenaVenue, FieldMode } from "@/lib/types";
-import { venueHeroImage, venueIsPro, type VenueGeoPoint } from "@/lib/venues/public-venue";
+import {
+  distanceKm,
+  hasVenueCoordinates,
+  venueHeroImage,
+  venueIsPro,
+  type VenueGeoPoint
+} from "@/lib/venues/public-venue";
 
 const VenueMap = dynamic(() => import("@/components/venue-map").then((mod) => mod.VenueMap), {
   ssr: false,
@@ -48,17 +54,11 @@ type VenuesScreenProps = {
   venues: ArenaVenue[];
 };
 
-function VenuesNearbyEmptyState() {
-  return (
-    <section className="empty-arena-state">
-      <span><MapPinned /></span>
-      <div>
-        <strong>No hay canchas registradas cerca</strong>
-        <p>Se muestran solo sedes reales cargadas por usuarios. Registra la tuya para que aparezca en el mapa.</p>
-      </div>
-    </section>
-  );
-}
+/*
+ * `VenuesNearbyEmptyState` se elimino: solo informaba que no habia canchas y no ofrecia ninguna
+ * accion. Su lugar lo toma `VenuesEmptyMapPrompt`, que ademas de explicar da las dos salidas utiles.
+ * Dejar un componente sin usar es peor que borrarlo: parece disponible y no lo esta.
+ */
 
 export function VenuesScreen({
   fixtureShareMessage,
@@ -134,6 +134,78 @@ export function VenuesScreen({
     setSoloConFoto(false);
   };
 
+  /*
+   * LOS FILTROS APLICADOS, A LA VISTA Y CON SU BOTON DE SACAR.
+   *
+   * Baymard midio que dos de cada tres buscadores dejan los filtros aplicados invisibles: el usuario
+   * ve pocos resultados, no entiende por que, y se va pensando que no hay oferta. Con el resumen
+   * visible y removible, cada filtro se puede deshacer de un toque, sin abrir el panel.
+   */
+  const filtrosAplicados: Array<{ clave: string; etiqueta: string; quitar: () => void }> = [];
+  if (busqueda.trim()) {
+    filtrosAplicados.push({ clave: "busqueda", etiqueta: `"${busqueda.trim()}"`, quitar: () => setBusqueda("") });
+  }
+  if (formato !== "todos") {
+    filtrosAplicados.push({
+      clave: "formato",
+      etiqueta: formato.replace("v", " vs "),
+      quitar: () => setFormato("todos")
+    });
+  }
+  if (soloConFoto) {
+    filtrosAplicados.push({ clave: "foto", etiqueta: "Con foto", quitar: () => setSoloConFoto(false) });
+  }
+
+  /*
+   * LA VISTA: LISTA O MAPA.
+   *
+   * El mapa ocupaba el lugar principal y empujaba el listado abajo del pliegue: habia que scrollear
+   * una pantalla entera para ver la primera cancha. La lista pasa a ser la vista principal —es la que
+   * se lee, se compara y se toca— y el mapa queda como vista secundaria, a un toque.
+   */
+  const [vista, setVista] = useState<"lista" | "mapa">("lista");
+  const [orden, setOrden] = useState<"relevancia" | "distancia" | "precio">("relevancia");
+
+  /* La distancia se calcula una vez y se muestra en cada tarjeta: sin ella, "cerca" no significa nada. */
+  const conDistancia = useMemo(
+    () =>
+      venuesFiltradas.map((venue) => ({
+        distancia:
+          venueLocation && hasVenueCoordinates(venue) ? distanceKm(venueLocation, venue) : null,
+        venue
+      })),
+    [venueLocation, venuesFiltradas]
+  );
+
+  const venuesOrdenadas = useMemo(() => {
+    const lista = [...conDistancia];
+    if (orden === "distancia") {
+      lista.sort((a, b) => (a.distancia ?? Number.POSITIVE_INFINITY) - (b.distancia ?? Number.POSITIVE_INFINITY));
+    } else if (orden === "precio") {
+      lista.sort(
+        (a, b) =>
+          (a.venue.price_per_hour ?? Number.POSITIVE_INFINITY) -
+          (b.venue.price_per_hour ?? Number.POSITIVE_INFINITY)
+      );
+    }
+    return lista;
+  }, [conDistancia, orden]);
+
+  /*
+   * LAS SIN UBICACION VAN AL FINAL, EN UN BLOQUE ROTULADO. NUNCA ESCONDIDAS.
+   *
+   * Antes desaparecian del directorio (ver el arreglo en `lib/arena-data.ts`). Ahora aparecen, pero
+   * separadas: mezclarlas con las que tienen distancia rompe la lectura —no se puede comparar "a 2 km"
+   * con "no sabemos donde queda"— y esconderlas deja al dueño sin entender por que su cancha no se ve.
+   */
+  const venuesConDistancia = venuesOrdenadas.filter((item) => item.distancia !== null);
+  const venuesSinDistancia = venuesOrdenadas.filter((item) => item.distancia === null);
+
+  const distanciaDe = (km: number | null) => {
+    if (km === null) return null;
+    return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1).replace(".", ",")} km`;
+  };
+
   return (
     <div className="venues-screen-flow">
       <VenuesPitchHero />
@@ -148,6 +220,87 @@ export function VenuesScreen({
         proVenueCount={proVenueCount}
         totalVenueCount={venues.length}
       />
+      {/*
+        EL BUSCADOR VA PRIMERO, ANTES DE TODO LO DEMAS.
+
+        Baymard: en una pantalla de directorio, buscar es lo primero que se hace, y tenerlo abajo obliga
+        a recorrer la pantalla antes de poder pedir lo que se vino a buscar. Con 3 canchas no se nota;
+        con 300 decide si la pantalla sirve.
+
+        Y lleva BOTON de buscar ademas de la tecla del teclado: en el celular mucha gente no asocia el
+        "intro" del teclado con buscar y se queda esperando sin tocar nada. El boton dice que se puede
+        hacer, con el dedo.
+      */}
+      {nearbyVenues.length > 1 ? (
+        <section aria-label="Buscar y filtrar canchas" className="venue-filters">
+          <form
+            className="venue-filters__buscador"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setVista("lista");
+            }}
+          >
+            <Search size={16} />
+            <input
+              onChange={(event) => setBusqueda(event.target.value)}
+              placeholder="Barrio, nombre o dirección"
+              type="search"
+              value={busqueda}
+            />
+            {busqueda ? (
+              <button aria-label="Borrar la busqueda" onClick={() => setBusqueda("")} type="button">
+                <X size={15} />
+              </button>
+            ) : null}
+            <button className="venue-filters__submit" type="submit">
+              Buscar
+            </button>
+          </form>
+
+          <div className="venue-filters__chips">
+            {formatosDisponibles.map((modo) => (
+              <button
+                className={formato === modo ? "is-active" : ""}
+                key={modo}
+                onClick={() => setFormato(formato === modo ? "todos" : modo)}
+                type="button"
+              >
+                {modo.replace("v", " vs ")}
+              </button>
+            ))}
+            <button
+              className={soloConFoto ? "is-active" : ""}
+              onClick={() => setSoloConFoto((current) => !current)}
+              type="button"
+            >
+              Con foto
+            </button>
+          </div>
+
+          {/*
+            LO QUE ESTA FILTRADO, DICHO EN VOZ ALTA Y CON SU BOTON DE SACAR.
+
+            Dos de cada tres buscadores dejan los filtros invisibles, y el usuario ve pocos resultados
+            sin entender por que: se va pensando que no hay oferta, cuando en realidad se filtro el
+            mismo. Con el resumen a la vista, cada filtro se saca de un toque, sin abrir nada.
+          */}
+          {filtrosAplicados.length ? (
+            <div className="venue-filters__aplicados">
+              <span>Filtrando por</span>
+              {filtrosAplicados.map((filtro) => (
+                <button key={filtro.clave} onClick={filtro.quitar} type="button">
+                  {filtro.etiqueta}
+                  <X size={13} />
+                </button>
+              ))}
+              <button className="venue-filters__limpiar" onClick={limpiarFiltros} type="button">
+                Limpiar todo
+              </button>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
       <section className="venue-founder-public-banner" aria-label="Promocion para canchas y escuelas">
         <div>
           <span>{venuePromo.badge}</span>
@@ -192,81 +345,119 @@ export function VenuesScreen({
           </article>
         </div>
       </section>
-      {/* El buscador va ANTES del mapa porque su funcion es achicar el mapa, no al reves. */}
-      {nearbyVenues.length > 1 ? (
-        <section aria-label="Buscar y filtrar canchas" className="venue-filters">
-          <label className="venue-filters__buscador">
-            <Search size={16} />
-            <input
-              onChange={(event) => setBusqueda(event.target.value)}
-              placeholder="Buscar por nombre o barrio"
-              type="search"
-              value={busqueda}
-            />
-            {busqueda ? (
-              <button aria-label="Borrar la busqueda" onClick={() => setBusqueda("")} type="button">
-                <X size={15} />
-              </button>
-            ) : null}
-          </label>
-          <div className="venue-filters__chips">
-            {formatosDisponibles.map((modo) => (
-              <button
-                className={formato === modo ? "is-active" : ""}
-                key={modo}
-                onClick={() => setFormato(formato === modo ? "todos" : modo)}
-                type="button"
-              >
-                {modo.replace("v", " vs ")}
-              </button>
-            ))}
+      {/*
+        LOS RESULTADOS. LA LISTA ES LA VISTA PRINCIPAL; EL MAPA, LA SECUNDARIA.
+
+        Antes el mapa ocupaba el lugar de arriba y empujaba el listado mas alla del pliegue: habia que
+        scrollear una pantalla entera antes de ver la primera cancha. Un mapa no se puede leer rapido
+        —no dice precio, ni horario, ni telefono— asi que sirve para UBICARSE, no para ELEGIR. La lista
+        si se lee, se compara y se toca, y por eso va primero; el mapa queda a un toque.
+      */}
+      <section className="venues-marketplace">
+        <header className="venue-results-head">
+          <div>
+            {/* El conteo SIEMPRE visible: sin el, no se sabe si hay 3 canchas o 300, ni si el filtro
+                dejo una sola. */}
+            <strong>
+              {venuesFiltradas.length === 1 ? "1 cancha" : `${venuesFiltradas.length} canchas`}
+            </strong>
+            <small>
+              {hayFiltros ? `de ${nearbyVenues.length} · con filtros` : venueLocation ? "cerca tuyo" : "activa tu zona para ver distancias"}
+            </small>
+          </div>
+          <div aria-label="Como ver los resultados" className="venue-view-switch" role="group">
             <button
-              className={soloConFoto ? "is-active" : ""}
-              onClick={() => setSoloConFoto((current) => !current)}
+              aria-pressed={vista === "lista"}
+              className={vista === "lista" ? "is-active" : ""}
+              onClick={() => setVista("lista")}
               type="button"
             >
-              Con foto
+              Lista
+            </button>
+            <button
+              aria-pressed={vista === "mapa"}
+              className={vista === "mapa" ? "is-active" : ""}
+              onClick={() => setVista("mapa")}
+              type="button"
+            >
+              <MapPinned size={15} />
+              Mapa
             </button>
           </div>
-        </section>
-      ) : null}
-
-      <section className="venues-marketplace">
-        <header>
-          <div>
-            <span>Sedes activas</span>
-            <small>Toca un pin para ver fotos, precios y acceso a Maps.</small>
-          </div>
-          <strong>{hayFiltros ? `${venuesFiltradas.length} de ${nearbyVenues.length}` : marketplaceState}</strong>
         </header>
-        {venuesFiltradas.length ? (
-          <VenueMap onSelectVenue={onPreviewVenue} selectedVenueId={activeVenueId} userLocation={venueLocation} venues={venuesFiltradas} />
-        ) : (
-          <VenuesEmptyMapPrompt onRegisterVenue={onRegisterVenue} onUseLocation={onRequestLocation} />
-        )}
+
+        {vista === "lista" && venueLocation && venuesFiltradas.length > 1 ? (
+          <div aria-label="Ordenar resultados" className="venue-sort" role="group">
+            <span>Ordenar:</span>
+            {(["distancia", "precio"] as const).map((clave) => (
+              <button
+                aria-pressed={orden === clave}
+                className={orden === clave ? "is-active" : ""}
+                key={clave}
+                onClick={() => setOrden(orden === clave ? "relevancia" : clave)}
+                type="button"
+              >
+                {clave === "distancia" ? "Más cerca" : "Más barata"}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
         {venuesFiltradas.length ? (
           <>
-            {previewVenue ? (
-              <VenueMapPreview
-                onClose={onClearVenuePreview}
-                onOpen={() => onOpenVenue(previewVenue.id)}
-                venue={previewVenue}
-              />
-            ) : null}
-            {selectedVenue ? (
-              <VenueSpotlight venue={selectedVenue} />
+            {vista === "mapa" ? (
+              <>
+                <VenueMap
+                  onSelectVenue={onPreviewVenue}
+                  selectedVenueId={activeVenueId}
+                  userLocation={venueLocation}
+                  venues={venuesFiltradas}
+                />
+                {previewVenue ? (
+                  <VenueMapPreview
+                    onClose={onClearVenuePreview}
+                    onOpen={() => onOpenVenue(previewVenue.id)}
+                    venue={previewVenue}
+                  />
+                ) : null}
+              </>
             ) : (
-              <section className="venue-select-hint">
-                <MapPinned size={20} />
-                <div>
-                  <strong>Toca una sede del mapa</strong>
-                  <span>Vas a ver una vista previa con fotos, precios, WhatsApp y Maps. Despues podes abrir la ficha completa.</span>
-                </div>
-              </section>
+              <>
+                {selectedVenue ? <VenueSpotlight venue={selectedVenue} /> : null}
+                {venuesConDistancia.length ? (
+                  <section aria-label="Canchas cerca" className="venue-stack">
+                    {venuesConDistancia.map((item) => (
+                      <VenueRow
+                        distancia={distanciaDe(item.distancia)}
+                        key={item.venue.id}
+                        onOpen={() => onOpenVenue(item.venue.id)}
+                        venue={item.venue}
+                      />
+                    ))}
+                  </section>
+                ) : null}
+                {/*
+                  LAS SIN UBICACION, AL FINAL Y CON SU PROPIO ROTULO.
+                  No se mezclan con las que tienen distancia —no se puede comparar "a 2 km" con "no
+                  sabemos donde queda"— y no se esconden: el dueño que todavia no cargo la direccion
+                  tiene que poder ver que su cancha esta, y entender por que no aparece en el mapa.
+                */}
+                {venuesSinDistancia.length ? (
+                  <section aria-label="Canchas sin ubicacion cargada" className="venue-stack venue-stack--sin-ubicar">
+                    <header>
+                      <MapPinOff size={16} />
+                      <div>
+                        <strong>Sin ubicación cargada</strong>
+                        <span>Estas sedes están publicadas, pero todavía no cargaron dónde quedan.</span>
+                      </div>
+                    </header>
+                    {venuesSinDistancia.map((item) => (
+                      <VenueRow key={item.venue.id} onOpen={() => onOpenVenue(item.venue.id)} venue={item.venue} />
+                    ))}
+                  </section>
+                ) : null}
+              </>
             )}
-            <section className="venue-stack" aria-label="Canchas cercanas">
-              {venuesFiltradas.map((venue) => <VenueRow key={venue.id} onOpen={() => onOpenVenue(venue.id)} venue={venue} />)}
-            </section>
           </>
         ) : hayFiltros && nearbyVenues.length ? (
           /* Hay canchas, pero ninguna cumple el filtro. Se dice ESO, con la salida a mano: un "no hay
@@ -278,10 +469,27 @@ export function VenuesScreen({
               <strong>Ninguna cancha coincide</strong>
               <p>Hay {nearbyVenues.length} sedes cargadas, pero ninguna cumple lo que pediste.</p>
               <button onClick={limpiarFiltros} type="button">Limpiar filtros</button>
+              {/* Reencuadre, no callejon sin salida: si el filtro no encontro nada y hay pocas
+                  canchas, la salida no es insistir con el filtro, es sumar oferta. Y es justo el
+                  momento en que alguien que tiene una cancha piensa "aca falta la mia". */}
+              <button className="empty-arena-state__cta" onClick={onRegisterVenue} type="button">
+                Sumar mi cancha
+              </button>
             </div>
           </section>
         ) : (
-          <VenuesNearbyEmptyState />
+          /*
+            SIN CANCHAS NO ES UN CARTEL: ES UNA SALIDA.
+
+            Aca habia `VenuesNearbyEmptyState`, que solo decia "No hay canchas registradas cerca" — un
+            callejon sin salida, justo el patron que la investigacion de UX marca como error (Baymard:
+            la pantalla de "sin resultados" tiene que reencuadrar y ofrecer una accion, no informar).
+
+            `VenuesEmptyMapPrompt` hace lo que corresponde: explica por que esta vacio y ofrece las dos
+            cosas utiles — buscar por zona, y registrar la sede propia. Y es, de paso, el momento en que
+            alguien que tiene una cancha piensa "aca falta la mia".
+          */
+          <VenuesEmptyMapPrompt onRegisterVenue={onRegisterVenue} onUseLocation={onRequestLocation} />
         )}
       </section>
       {fixtureShareMessage ? <p className="venue-share-message">{fixtureShareMessage}</p> : null}

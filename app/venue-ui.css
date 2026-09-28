@@ -654,3 +654,269 @@
   letter-spacing: .06em;
   text-transform: uppercase;
 }
+
+/* ===========================================================================
+   REESTRUCTURACION DEL DIRECTORIO Y DE LA FICHA
+   ---------------------------------------------------------------------------
+   La lista pasa a ser la vista principal y el mapa la secundaria. Un mapa no dice precio, ni horario,
+   ni telefono: sirve para UBICARSE, no para ELEGIR. La lista si se lee, se compara y se toca.
+
+   Lo demas sale de la investigacion de UX (ver `ux-ui-marketing-canchas.md`): conteo y orden siempre
+   visibles, filtros aplicados removibles, distancia en cada tarjeta, y las canchas sin ubicacion en su
+   propio bloque rotulado — nunca escondidas, nunca mezcladas.
+   =========================================================================== */
+
+/* --- Buscador: con boton, no solo con el teclado -------------------------
+   En el celular mucha gente no asocia el "intro" del teclado con buscar y se queda esperando. El
+   boton dice que se puede hacer, con el dedo. */
+.venue-filters__buscador button.venue-filters__submit {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--venue-r-full, 999px);
+  background: var(--gold);
+  color: #1b1a15;
+  font-size: .82rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* --- Filtros aplicados, a la vista y removibles -------------------------- */
+.venue-filters__aplicados {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.venue-filters__aplicados > span {
+  color: var(--muted);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.venue-filters__aplicados button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--venue-brand-line);
+  border-radius: 999px;
+  background: var(--venue-brand-soft);
+  color: var(--venue-brand);
+  font-size: .78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.venue-filters__aplicados button.venue-filters__limpiar {
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+  text-decoration: underline;
+}
+
+/* --- Encabezado de resultados: conteo + conmutador de vista --------------- */
+.venue-results-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 2px 0;
+}
+
+.venue-results-head > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.venue-results-head strong {
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.venue-results-head small {
+  color: var(--muted);
+  font-size: .74rem;
+}
+
+.venue-view-switch {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+}
+
+.venue-view-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  /* 40 px: sigue siendo comodo con el pulgar y no engorda una barra que va arriba de todo. */
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.venue-view-switch button.is-active {
+  background: var(--gold);
+  color: #1b1a15;
+}
+
+/* --- Orden explicito ------------------------------------------------------ */
+.venue-sort {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  /* La barra se desliza sola si no entra: sin esto, en un telefono chico los botones de la derecha
+     quedan cortados y no hay forma de alcanzarlos. */
+  scrollbar-width: none;
+}
+
+.venue-sort::-webkit-scrollbar {
+  display: none;
+}
+
+.venue-sort > span {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: .76rem;
+  font-weight: 700;
+}
+
+.venue-sort button {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.venue-sort button.is-active {
+  border-color: var(--venue-brand-line);
+  background: var(--venue-brand-soft);
+  color: var(--venue-brand);
+}
+
+/* --- La distancia, dentro de la tarjeta ---------------------------------- */
+.venue-row__distancia {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--venue-brand-soft);
+  color: var(--venue-brand);
+  font-size: .7rem;
+  font-style: normal;
+  font-weight: 800;
+  vertical-align: middle;
+}
+
+/* --- Bloque de canchas sin ubicacion ------------------------------------- */
+.venue-stack--sin-ubicar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.venue-stack--sin-ubicar > header {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px 14px;
+  border: 1px dashed var(--line);
+  border-radius: var(--venue-radius-sm);
+  background: color-mix(in oklab, var(--panel) 80%, transparent);
+  color: var(--muted);
+}
+
+.venue-stack--sin-ubicar > header svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--venue-brand);
+}
+
+.venue-stack--sin-ubicar > header div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.venue-stack--sin-ubicar > header strong {
+  color: var(--ink);
+  font-size: .9rem;
+  font-weight: 800;
+}
+
+.venue-stack--sin-ubicar > header span {
+  font-size: .76rem;
+}
+
+/* --- Precio por jugador, en la ficha ------------------------------------- */
+.venue-public__por-jugador {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--venue-radius-sm);
+  background: var(--venue-surface);
+  color: var(--muted);
+}
+
+.venue-public__por-jugador svg {
+  flex: 0 0 auto;
+  color: var(--venue-brand);
+}
+
+.venue-public__por-jugador > span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: .86rem;
+}
+
+.venue-public__por-jugador strong {
+  color: var(--ink);
+  font-size: 1.1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.venue-public__por-jugador em {
+  color: var(--muted);
+  font-size: .72rem;
+  font-style: normal;
+}
+
+/* --- Salida del estado vacio por filtro ---------------------------------- */
+.empty-arena-state button.empty-arena-state__cta {
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--ink);
+}

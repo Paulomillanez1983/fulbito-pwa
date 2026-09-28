@@ -164,3 +164,46 @@ export function canchasPorCercania(
     .sort((a, b) => a.distance - b.distance)
     .map((item) => item.venue);
 }
+
+/**
+ * EL PRECIO POR JUGADOR, QUE ES COMO LA GENTE PIENSA EL PRECIO.
+ *
+ * "38.000 la hora" es un numero grande y abstracto. "≈ 3.800 por jugador" es el mismo numero, pero del
+ * tamaño de una gaseosa, y es exactamente como se reparte en la vida real: el que junta la cancha
+ * divide entre los que van.
+ *
+ * La investigacion de presentacion de precios es clara en que el MISMO numero se percibe distinto
+ * segun como se enmarque, y que el marco util es el que coincide con la decision real. Aca la decision
+ * real es "cuanto me sale a mi", no "cuanto sale la cancha".
+ *
+ * SE CALCULA SOLO CUANDO ES HONESTO:
+ *
+ *  - Hace falta saber el formato (es lo que define cuantos juegan por lado).
+ *  - Se usa el precio MAS BAJO de los formatos cargados: es el que hace que la persona entre, y los
+ *    demas quedan a la vista en la ficha.
+ *
+ * Sin formato no hay division que hacer, asi que devuelve null y la ficha no muestra nada — es mejor no
+ * dar el dato que inventar un promedio con el que nadie se va a encontrar.
+ */
+const JUGADORES_POR_FORMATO: Record<string, number> = {
+  "5v5": 10,
+  "7v7": 14,
+  "11v11": 22
+};
+
+export function venuePricePerPlayer(venue: ArenaVenue) {
+  const formatos = venueSurfacesFromStored(venue.field_modes, venue.surface);
+  const jugadores = formatos.map((formato) => JUGADORES_POR_FORMATO[formato] ?? 0).filter((n) => n > 0);
+  const precio = Number(venue.price_per_hour ?? 0);
+  if (!jugadores.length || !Number.isFinite(precio) || precio <= 0) return null;
+
+  /* Con varios formatos se toma el de menos jugadores para el calculo: es el caso mas caro por cabeza,
+     asi el numero nunca promete menos de lo que va a salir. */
+  const porJugador = Math.round(precio / Math.min(...jugadores));
+  if (porJugador <= 0) return null;
+
+  return {
+    jugadores: Math.min(...jugadores),
+    monto: venueMoney(porJugador)
+  };
+}
