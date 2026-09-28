@@ -547,6 +547,21 @@ describe("component maintainability boundaries", () => {
 
     assert.match(venueUi, /\.venue-owner-bar \{/);
     assert.match(venueUi, /\.venue-owner-row \{/);
+
+    /*
+     * Y EL CHECKLIST DEL PANEL TIENE QUE MIRAR EL PIN.
+     *
+     * Faltaba. El unico item que hablaba del mapa era "Google Maps", que mira el LINK, y el mapa de
+     * Fulbito no lee el link: lee las coordenadas. Una cancha podia tener ese item en verde y no dibujar
+     * un solo pin —que es exactamente lo que pasa hoy con las tres sedes cargadas—.
+     *
+     * Se lee con el mismo ayudante que usa el directorio para decidir si dibuja el pin, para que el panel
+     * y el mapa no puedan decir cosas distintas.
+     */
+    const health = read("lib/venues/venue-health.ts");
+    assert.match(health, /id: "location"/);
+    assert.match(health, /done: hasVenueCoordinates\(venue\)/);
+    assert.match(health, /import \{ hasVenueCoordinates \} from "@\/lib\/venues\/public-venue"/);
   });
 
   /*
