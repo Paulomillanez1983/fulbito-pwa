@@ -1117,7 +1117,8 @@ function FeaturedVenueForm({
           const address = String(form.get("address") || "").trim();
           if (!address) throw new Error("Carga el domicilio de la cancha.");
           const googleMapsUrl = String(form.get("googleMapsUrl") || "").trim();
-          if (venueFounderPromotion?.requiresGoogleMaps && !googleMapsUrl) throw new Error("Carga el enlace de Google Maps para validar que la cancha existe.");
+          // El enlace de Google Maps NO se exige: muchisimas canchas de barrio no estan cargadas en Maps, y
+// pedirlo como requisito dejaba el registro de sedes trabado. Si el dueño lo pega, se valida el formato abajo.
           if (googleMapsUrl && !/^https?:\/\/(www\.)?(google\.[^/]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(googleMapsUrl)) throw new Error("El enlace de Google Maps no parece valido.");
           fulfillmentDraft = {
             kind: "venue",
@@ -1248,7 +1249,8 @@ function FeaturedVenueForm({
       if (venueUpdateError) throw venueUpdateError;
 
       const googleMapsUrl = String(form.get("googleMapsUrl") || "").trim();
-      if (venueFounderPromotion?.requiresGoogleMaps && !googleMapsUrl) throw new Error("Carga el enlace de Google Maps para validar que la cancha existe.");
+      // El enlace de Google Maps NO se exige: muchisimas canchas de barrio no estan cargadas en Maps, y
+// pedirlo como requisito dejaba el registro de sedes trabado. Si el dueño lo pega, se valida el formato abajo.
       if (googleMapsUrl && !/^https?:\/\/(www\.)?(google\.[^/]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(googleMapsUrl)) throw new Error("El enlace de Google Maps no parece valido.");
       if (googleMapsUrl) {
         const { error: mapsError } = await supabase

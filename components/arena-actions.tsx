@@ -1461,8 +1461,21 @@ export function ArenaActions({
     if (selectedVenueMode === "pro") {
       if (!venueProPlan) return setMessage("Cancha Pro no esta disponible en este momento.");
       const googleMapsUrl = String(formData.get("googleMapsUrl") || "").trim();
-      if (venueFounderPromotion?.requiresGoogleMaps && !googleMapsUrl) return setMessage("Carga el enlace de Google Maps para validar que la cancha existe.");
-      if (googleMapsUrl && !/^https?:\/\/(www\.)?(google\.[^/]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(googleMapsUrl)) return setMessage("El enlace de Google Maps no parece valido.");
+      /*
+        EL ENLACE DE GOOGLE MAPS NO SE EXIGE, Y ESTO ES A PROPOSITO.
+
+        Antes esta linea bloqueaba el alta cuando la cancha iba bonificada y no habia enlace, pero
+        el formulario de alta NO TIENE ese campo: no esta ni visible ni oculto. El resultado era un
+        callejon sin salida — se completaba nombre y WhatsApp, se apretaba Guardar y salia siempre
+        "Carga el enlace de Google Maps para validar que la cancha existe", sin ningun casillero
+        donde escribirlo.
+
+        Y exigirlo de fondo tampoco sirve: muchisimas canchas de barrio no estan cargadas en Google
+        Maps. Pedirle a un dueño que pegue un enlace que no existe es pedirle que no se registre.
+
+        Si el dueño igual pega un enlace, se valida el formato en la linea de abajo. Y si quiere
+        sumar la ubicacion, la carga despues desde el panel de su cancha, donde el campo existe.
+      */
       const proofFile = formData.get("venueProofFile");
       if (venueProofRequired && (!(proofFile instanceof File) || proofFile.size === 0)) return setMessage("Adjunta el comprobante para enviar la solicitud Pro.");
       const { data: block, error: blockError } = await supabase
