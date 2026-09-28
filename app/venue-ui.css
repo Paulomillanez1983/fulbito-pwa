@@ -1276,3 +1276,130 @@
 .venue-pager__numero[aria-current="page"] {
   text-decoration: none;
 }
+
+/* ===========================================================================
+   EL ENCABEZADO, REDISEÑADO
+   ---------------------------------------------------------------------------
+   QUE SE SACO Y POR QUE
+   ---------------------------------------------------------------------------
+   1. LA CAJA. El banner era un rectangulo con borde, fondo y una cancha dibujada adentro. En una
+      pantalla que ya tiene siete recuadros con borde, uno mas no suma identidad: suma ruido. Un titulo
+      no necesita marco. Se va el borde, se va el fondo, se va la altura minima.
+
+   2. LOS CUATRO BOTONES FALSOS. "Buscar canchas", "Mira fotos", "Consulta por WhatsApp" y "Registra tu
+      sede" eran `<span>`: parecian acciones y no hacian nada. Cuatro promesas que no responden es lo
+      que hacia que el banner se sintiera cargado —y ademas enseñaba que la pantalla no reacciona—. Las
+      cuatro cosas siguen existiendo donde SI funcionan: buscar, en el buscador de abajo; fotos y
+      WhatsApp, en cada ficha; registrar la sede, en la zona del dueño con un boton de verdad.
+
+   3. EL TITULO GRITADO. "CANCHAS" en mayusculas enormes encimado sobre el dibujo obligaba a que el
+      ojo leyera dos cosas a la vez y ninguna bien. Ahora dice lo que la persona viene a hacer, en
+      lenguaje humano, sobre fondo limpio.
+
+   QUE QUEDA: el dibujo de la cancha como marca de agua MUY tenue al costado —solo el circulo central y
+   la linea—. Da identidad sin competir con el texto ni parecer una imagen que no cargo.
+   =========================================================================== */
+
+.venues-pitch-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 0;
+  padding: 8px 4px 4px;
+  /* Sin caja: ver el punto 1 de arriba. */
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.venues-pitch-hero__field {
+  position: absolute;
+  /* Fuera del flujo del texto y apenas asomando por el borde derecho: se percibe, no se lee. */
+  top: -34%;
+  right: -16%;
+  width: 58%;
+  aspect-ratio: 1;
+  z-index: -1;
+  opacity: .08;
+  pointer-events: none;
+}
+
+.venues-pitch-hero__circle {
+  position: absolute;
+  inset: 20%;
+  border: 2px solid var(--venue-brand, var(--gold));
+  border-radius: 999px;
+}
+
+.venues-pitch-hero__midline {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  background: var(--venue-brand, var(--gold));
+}
+
+.venues-pitch-hero__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.venues-pitch-hero__kicker {
+  color: var(--venue-brand, var(--gold));
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.venues-pitch-hero h1 {
+  margin: 0;
+  color: var(--ink);
+  /* Tipografia fluida: crece con la pantalla sin escalones de media query. */
+  font-size: clamp(1.55rem, 1.1rem + 3.2vw, 2.15rem);
+  font-weight: 800;
+  line-height: 1.06;
+  /* Un titulo grande necesita menos espacio entre letras, no mas: es lo que lo hace ver cuidado. */
+  letter-spacing: -.015em;
+  text-wrap: balance;
+}
+
+.venues-pitch-hero p {
+  margin: 3px 0 0;
+  max-width: 44ch;
+  color: var(--muted);
+  font-size: .86rem;
+  line-height: 1.45;
+}
+
+.venues-pitch-hero__plays {
+  display: none;
+}
+
+/* ---------------------------------------------------------------------------
+   MENOS RECUADROS EN TODA LA PANTALLA
+   ---------------------------------------------------------------------------
+   La pantalla se veia pesada porque casi todo era un rectangulo con borde: el encabezado, el hub, el
+   banner, la consola, cada estadistica, cada paso, cada tarjeta. Cuando TODO tiene marco, nada se
+   destaca y el ojo no sabe donde apoyarse.
+   --------------------------------------------------------------------------- */
+.venues-screen-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Las filas de "pasos" y las estadisticas sueltas no necesitan borde: se separan con espacio y con
+   una linea fina, que es mas silencioso. */
+.venues-owner-area .venue-discovery-console__stats article {
+  border: 0;
+  border-top: 1px solid var(--ui-line);
+  border-radius: 0;
+  background: none;
+  padding: 10px 2px;
+}
