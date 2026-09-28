@@ -1537,12 +1537,31 @@ export function ArenaActions({
     const { supabase, userId } = await getUserId();
     if (!userId) return setMessage("Entra con Google para continuar.");
     const role = data.user?.roles[0] ?? "captain";
+    /*
+     * DEFINICION POR PENALES, OPCIONAL.
+     *
+     * Se piden los dos lados o ninguno. Media definicion (un 4 y el otro vacio) no dice quien
+     * paso, y la base la rechaza a proposito: mejor un mensaje claro aca que un error de
+     * escritura sin explicacion. Los campos vacios se guardan como null y no como 0, porque
+     * "no hubo penales" y "hubo 0 penales" son cosas distintas.
+     */
+    const homePenaltiesRaw = String(formData.get("homePenalties") ?? "").trim();
+    const awayPenaltiesRaw = String(formData.get("awayPenalties") ?? "").trim();
+    const penalesLocal = homePenaltiesRaw !== "";
+    const penalesVisitante = awayPenaltiesRaw !== "";
+    if (penalesLocal !== penalesVisitante) {
+      return setMessage("Para definir por penales hacen falta los dos resultados: local y visitante.");
+    }
+    const hayPenales = penalesLocal && penalesVisitante;
+
     const { error } = await supabase.from("match_result_submissions").insert({
       match_id: matchId,
       submitted_by: userId,
       source_role: role,
       home_score: Number(formData.get("homeScore") || 0),
       away_score: Number(formData.get("awayScore") || 0),
+      home_penalties: hayPenales ? Number(homePenaltiesRaw) : null,
+      away_penalties: hayPenales ? Number(awayPenaltiesRaw) : null,
       note: String(formData.get("note") || "").trim()
     });
     setMessage(error ? error.message : "Resultado enviado para validacion.");
@@ -2052,6 +2071,16 @@ export function ArenaActions({
           <div className="score-fields">
             <input name="homeScore" inputMode="numeric" placeholder="Local" />
             <input name="awayScore" inputMode="numeric" placeholder="Visitante" />
+          </div>
+          {/*
+            Penales: solo hacen falta en eliminatorias, y solo si el partido termino empatado. Se
+            muestran siempre y no se esconden segun la fase: esconder un campo obliga al veedor a
+            darse cuenta de que la fase cambio, y el que esta en la cancha no tiene por que saber
+            la diferencia entre una zona y una llave. Vacios = no hubo penales.
+          */}
+          <div className="score-fields">
+            <input name="homePenalties" inputMode="numeric" placeholder="Penales local" />
+            <input name="awayPenalties" inputMode="numeric" placeholder="Penales visitante" />
           </div>
           <input name="note" placeholder="Nota del veedor" />
           <SubmitButton idle="Enviar a validacion" pending="Enviando resultado" />

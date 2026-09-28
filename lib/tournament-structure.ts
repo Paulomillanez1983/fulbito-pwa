@@ -1,6 +1,6 @@
-import type { ArenaMatch, ArenaTeam, ArenaTournament } from "@/lib/types";
-import { qualifiedFromGroup } from "@/lib/standings";
-import { zonasDeUnTorneo } from "@/lib/draw";
+import type { ArenaMatch, ArenaTeam, ArenaTournament } from "./types.ts";
+import { qualifiedFromGroup } from "./standings.ts";
+import { zonasDeUnTorneo } from "./draw.ts";
 
 export function nextPowerOfTwo(value: number) {
   return Math.pow(2, Math.ceil(Math.log2(Math.max(2, value))));

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { advanceTournamentBracket } from "@/lib/fixtures";
+import { advanceTournamentBracket, sePuedeCerrarElActa } from "@/lib/fixtures";
 import { isAllowedAdminEmail } from "@/lib/admin-access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { ArenaMatch, MatchResultSubmission } from "@/lib/types";
@@ -85,14 +85,34 @@ export async function POST(request: NextRequest) {
 
   let bracketUpdate: { updated: number } | null = null;
   if (status === "accepted") {
-    if (reviewedMatch.phase !== "groups" && reviewedMatch.phase !== "league" && currentSubmission.home_score === currentSubmission.away_score) {
-      return NextResponse.json({ error: "En eliminatorias necesitas un ganador. Rechaza el acta y pedi cargar desempate o penales." }, { status: 400 });
+    /*
+     * La regla vive en `sePuedeCerrarElActa`, en un solo lugar, y es la misma que corre la prueba
+     * automatica. Antes estaba escrita aca como una condicion suelta que rechazaba el empate en
+     * eliminatorias y mandaba a "cargar penales", SIN que existiera ninguna pantalla para
+     * cargarlos: el mensaje prometia una salida que el sistema no tenia.
+     */
+    const revision = sePuedeCerrarElActa({
+      phase: reviewedMatch.phase,
+      home_score: currentSubmission.home_score,
+      away_score: currentSubmission.away_score,
+      home_penalties: currentSubmission.home_penalties ?? null,
+      away_penalties: currentSubmission.away_penalties ?? null
+    });
+    if (!revision.ok) {
+      return NextResponse.json({ error: revision.motivo }, { status: 400 });
     }
     const { data: updatedMatch, error: updateMatchError } = await supabase
       .from("matches")
       .update({
         home_score: currentSubmission.home_score,
         away_score: currentSubmission.away_score,
+        /*
+         * Se escriben SIEMPRE los dos, incluso en null. Si una acta corregida ya no trae
+         * definicion por penales, no puede quedar pegada la de la version anterior: el cuadro
+         * avanzaria con un ganador que ya no existe.
+         */
+        home_penalties: currentSubmission.home_penalties ?? null,
+        away_penalties: currentSubmission.away_penalties ?? null,
         status: "final",
         result_locked_at: new Date().toISOString()
       })

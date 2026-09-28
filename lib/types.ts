@@ -346,6 +346,17 @@ export type ArenaMatch = {
   status: MatchStatus;
   home_score: number | null;
   away_score: number | null;
+  /*
+   * DEFINICION POR PENALES.
+   *
+   * Un partido de eliminacion directa puede terminar empatado en los 90 y definirse desde los
+   * doce pasos. Sin estos dos campos, el motor no tenia forma de saber quien paso: devolvia
+   * "sin ganador" y la llave siguiente quedaba vacia para siempre. Son opcionales porque la
+   * enorme mayoria de los partidos (todos los de zona, y los de copa que no llegan a penales)
+   * no los usa.
+   */
+  home_penalties?: number | null;
+  away_penalties?: number | null;
   // La columna existe en `matches` y la escribe el cierre del resultado (revision admin).
   // Va opcional porque hay filas de demo que no la traen.
   result_locked_at?: string | null;
@@ -612,6 +623,17 @@ export type MatchResultSubmission = {
   source_role: AppRole;
   home_score: number;
   away_score: number;
+  /*
+   * DEFINICION POR PENALES DEL ACTA.
+   *
+   * Opcionales: la enorme mayoria de las actas no los usa (toda la fase de zonas, y las llaves
+   * que se definen en los 90). Viajan CON el acta y no directo al partido porque el resultado se
+   * cierra recien cuando el admin la aprueba: si el dato no estuviera aca, se perderia entre que
+   * el veedor lo carga y el admin lo aprueba, que es exactamente el hueco por el que el torneo
+   * quedaba trabado.
+   */
+  home_penalties?: number | null;
+  away_penalties?: number | null;
   status: ResultReviewStatus;
   note: string | null;
   created_at: string;

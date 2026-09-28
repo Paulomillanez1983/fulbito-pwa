@@ -219,6 +219,30 @@ export const notificationRegistry: Record<string, NotificationContract> = {
     asunto: "Novedad de Fulbito"
   },
 
+  // --- Transmisiones con menores: consentimiento del tutor y revision de seguridad. ---
+  // El TIPO dice QUE CLASE de aviso es; el ESTADO (aprobado, rechazado, revocado) viaja en el
+  // titulo y en los datos. Por eso son tres tipos y no nueve: un estado nuevo no obliga a
+  // declarar nada nuevo aca, y el emisor puede usar un literal verificable en vez de armar el
+  // tipo concatenando el estado (que la prueba de destinos no podria revisar).
+  stream_consent_answered: {
+    familia: "pelota",
+    seccion: "app",
+    ruta: "/app?tab=matches",
+    asunto: "Consentimiento para transmitir"
+  },
+  stream_safety_pending: {
+    familia: "pelota",
+    seccion: "contenido",
+    ruta: "/admin",
+    asunto: "Transmision para revisar"
+  },
+  stream_safety_reviewed: {
+    familia: "pelota",
+    seccion: "app",
+    ruta: "/app?tab=matches",
+    asunto: "Revision de seguridad de tu transmision"
+  },
+
   // --- Recordatorios de lo que quedo esperando. Los emite el barrido diario, uno por
   // seccion, para no mezclar la plata con las fichas. ---
   admin_pendientes_comercial: {
