@@ -4618,10 +4618,8 @@ export function ArenaExperience({
     );
   }, []);
 
-  useEffect(() => {
-    if (active !== "venues" || !data.user || venueLocationAsked) return;
-    requestVenueLocation();
-  }, [active, data.user, requestVenueLocation, venueLocationAsked]);
+  /* La zona se activa con el boton del bloque de Canchas, no sola: pedir el GPS al abrir Canchas
+     borraba ese bloque antes de que se pudiera tocar. */
 
   useEffect(() => {
     if (inviteMode) return;
@@ -4811,7 +4809,7 @@ export function ArenaExperience({
 
   function openVenuesMarketplace() {
     setActiveTab("venues");
-    if (!venueLocationAsked) requestVenueLocation();
+    // Aca tampoco: el bloque tiene su boton y espera.
     window.setTimeout(() => {
       document.querySelector(".venues-marketplace")?.scrollIntoView({ block: "start", behavior: "smooth" });
     }, 70);
