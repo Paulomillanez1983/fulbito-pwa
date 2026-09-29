@@ -1,0 +1,198 @@
+import { ClubPanel } from "@/components/club-panel";
+import type { InscripcionDelClub, ResponsableDeCategoria } from "@/components/club-panel";
+import { LoginPanel } from "@/components/login-panel";
+import type { EquipoDeClub } from "@/lib/club-teams";
+import { getSupabaseEnv } from "@/lib/supabase/config";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+
+/*
+ * EL PANEL DEL CLUB.
+ *
+ * ---------------------------------------------------------------------------
+ * POR QUE ESTA PANTALLA ES UNA RUTA APARTE Y NO UNA PESTANA DE LA APP
+ * ---------------------------------------------------------------------------
+ *
+ * La app vive en una sola pantalla (`/app`) y esa pantalla tiene un tope de peso medido y probado:
+ * `arena-experience.tsx` esta a menos de 600 bytes de los 270.000 que aguanta el navegador del
+ * telefono —el dia que se pasa, la pantalla se queda sin memoria y no queda ni el mensaje de error—.
+ * Un panel de tres pestanas con listas y agrupaciones no entra ahi sin romper eso, y romperlo se paga
+ * en el telefono de un club de barrio, no en un grafico.
+ *
+ * Ademas es donde tiene que estar: el club no administra una copa, administra SUS CATEGORIAS, y eso
+ * se mira una vez por semana y con calma. Es la misma decision que se tomo con `/mis-canchas`, que es
+ * la cara del dueno de la cancha.
+ *
+ * ---------------------------------------------------------------------------
+ * QUE DATO SALE DE DONDE
+ * ---------------------------------------------------------------------------
+ *
+ *   - El club: `professors` con `kind` de institucion (la pantalla dice "Club") o escuela, y con
+ *     `owner_id` de la sesion. Un club que no es de la cuenta no se puede ver como panel: es el de
+ *     otro.
+ *   - Los equipos: `teams` con `organization_id` apuntando a esa ficha. La lectura de `teams` es
+ *     publica, asi que alcanza con el cliente de la sesion.
+ *   - Las inscripciones: `tournament_teams` de esos equipos, con el nombre de la copa.
+ *   - El responsable de cada categoria: `profiles.display_name` del dueno de la ficha del equipo (la
+ *     lectura de `profiles` es publica). Es lo unico que hoy se puede afirmar sobre el cuerpo tecnico:
+ *     ver el comentario de `components/club-panel.tsx`.
+ */
+
+/** Los tipos de ficha que agrupan equipos. Mismo criterio que `/api/teams` y que el selector. */
+const TIPOS_CON_EQUIPOS = ["institucion", "escuela", "club"];
+
+/** Las columnas que necesita el panel. Se piden por nombre para no traer la fila entera de `teams`. */
+const COLUMNAS_EQUIPO =
+  "id,name,slug,short_name,organization_id,owner_id,birth_year_from,birth_year_to,gender,discipline,category_label,age_group_key";
+
+type FichaDeClub = { id: string; name: string; slug: string | null; kind: string | null };
+
+type ClubPageProps = {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default async function ClubPage({ searchParams }: ClubPageProps) {
+  const env = getSupabaseEnv();
+  const supabase = await createSupabaseServerClient();
+
+  if (!env.configured || !supabase) {
+    return (
+      <main className="club-shell">
+        <section className="club-vacio console-panel">
+          <span>Mi club</span>
+          <h1>Supabase no esta configurado</h1>
+          <p>Configura las variables de entorno para que un club pueda ver sus categorias.</p>
+          <a href="/">Volver a Fulbito</a>
+        </section>
+      </main>
+    );
+  }
+
+  const { data: sesion } = await supabase.auth.getUser();
+  const user = sesion.user;
+
+  if (!user) {
+    return (
+      <main className="club-shell">
+        <section className="club-vacio console-panel">
+          <span>Mi club</span>
+          <h1>Entra para ver tu club</h1>
+          <p>
+            Este panel muestra las categorias del club, sus responsables y en que copas juega cada
+            equipo. Es de la cuenta que tiene la ficha del club.
+          </p>
+          <LoginPanel configured={env.configured} nextTarget="/club" />
+        </section>
+      </main>
+    );
+  }
+
+  const { data: fichas } = await supabase
+    .from("professors")
+    .select("id,name,slug,kind")
+    .eq("owner_id", user.id)
+    .order("name", { ascending: true });
+
+  const clubes = ((fichas ?? []) as FichaDeClub[]).filter((ficha) =>
+    TIPOS_CON_EQUIPOS.includes(String(ficha.kind))
+  );
+
+  if (clubes.length === 0) {
+    return (
+      <main className="club-shell">
+        <section className="club-vacio console-panel">
+          <span>Mi club</span>
+          <h1>Tu cuenta no tiene un club</h1>
+          <p>
+            Este panel agrupa las categorias de un club. Para verlo hace falta la ficha del club
+            —o de la escuela— y que sea de tu cuenta. Se crea desde el directorio, como cualquier
+            ficha.
+          </p>
+          <a href="/app">Ir a la app</a>
+        </section>
+      </main>
+    );
+  }
+
+  /* Cual de los clubes: el que pide la direccion, y si no hay o no es de la cuenta, el primero. */
+  const params = (await searchParams) ?? {};
+  const pedido = typeof params.club === "string" ? params.club : "";
+  const club = clubes.find((ficha) => ficha.id === pedido) ?? clubes[0];
+
+  const { data: filasEquipos } = await supabase
+    .from("teams")
+    .select(COLUMNAS_EQUIPO)
+    .eq("organization_id", club.id)
+    .order("name", { ascending: true });
+
+  const equipos = (filasEquipos ?? []) as EquipoDeClub[];
+  const idsEquipos = equipos.map((equipo) => equipo.id);
+  const idsDuenos = [
+    ...new Set(equipos.map((equipo) => equipo.owner_id).filter((id): id is string => Boolean(id)))
+  ];
+
+  const inscripciones: InscripcionDelClub[] = [];
+  if (idsEquipos.length) {
+    const { data } = await supabase
+      .from("tournament_teams")
+      .select("tournament_id,team_id,status,created_at")
+      .in("team_id", idsEquipos);
+    const filas = (data ?? []) as {
+      tournament_id: string;
+      team_id: string;
+      status: string;
+      created_at: string | null;
+    }[];
+    const idsTorneos = [...new Set(filas.map((fila) => fila.tournament_id))];
+    const nombres = new Map<string, string>();
+    if (idsTorneos.length) {
+      const { data: torneos } = await supabase
+        .from("tournaments")
+        .select("id,name")
+        .in("id", idsTorneos);
+      for (const torneo of (torneos ?? []) as { id: string; name: string }[]) {
+        nombres.set(torneo.id, torneo.name);
+      }
+    }
+    for (const fila of filas) {
+      inscripciones.push({
+        teamId: fila.team_id,
+        torneo: nombres.get(fila.tournament_id) ?? "Copa",
+        torneoSlug: null,
+        estado: fila.status,
+        anotado: fila.created_at
+      });
+    }
+  }
+
+  const responsables: ResponsableDeCategoria[] = [];
+  if (idsDuenos.length) {
+    const { data } = await supabase.from("profiles").select("id,display_name").in("id", idsDuenos);
+    const nombreDe = new Map<string, string>();
+    for (const perfil of (data ?? []) as { id: string; display_name: string | null }[]) {
+      if (perfil.display_name) nombreDe.set(perfil.id, perfil.display_name);
+    }
+    for (const equipo of equipos) {
+      responsables.push({
+        teamId: equipo.id,
+        nombre: equipo.owner_id ? nombreDe.get(equipo.owner_id) ?? null : null
+      });
+    }
+  }
+
+  return (
+    <main className="club-shell">
+      {clubes.length > 1 ? (
+        <nav aria-label="Tus clubes" className="club-selector">
+          {clubes.map((ficha) => (
+            <a className={ficha.id === club.id ? "is-active" : ""} href={`/club?club=${ficha.id}`} key={ficha.id}>
+              {ficha.name}
+            </a>
+          ))}
+        </nav>
+      ) : null}
+      <ClubPanel club={club} equipos={equipos} inscripciones={inscripciones} responsables={responsables} />
+    </main>
+  );
+}
