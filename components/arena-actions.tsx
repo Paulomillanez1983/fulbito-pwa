@@ -600,6 +600,14 @@ function VenueLocationPicker() {
     }
   }
 
+  /*
+    OJO: esta funcion vive FUERA del componente, asi que no ve el estado del formulario y escribe
+    directo en el DOM. Esta bien, pero tiene que disparar el evento "input" para que React se entere:
+    el barrio y los horarios ahora son campos con defaultValue + onChange, y sin el evento el estado
+    quedaria vacio y el valor se perderia en el proximo re-montaje.
+    Esa cadena (DOM -> evento -> estado -> defaultValue) es justo lo que impide que el formulario
+    quede a medias despues de un error.
+  */
   function setInputValue(name: string, value: string) {
     if (!mapNode.current || !value) return;
     const form = mapNode.current.closest("form");
@@ -836,7 +844,7 @@ export function ArenaActions({
   const [venueBillingPeriod, setVenueBillingPeriod] = useState<"monthly" | "annual">("monthly");
   const [venueSurfaces, setVenueSurfaces] = useState<VenueSurfaceValue[]>([venueSurfaceOptions[0].value]);
   const [venuePhoneCountryIso, setVenuePhoneCountryIso] = useState<SouthAmericanPhoneCountryIso>(southAmericanPhoneCountries[0].iso);
-  const [venueDraft, setVenueDraft] = useState({ name: "", address: "", phone: "" });
+  const [venueDraft, setVenueDraft] = useState({ name: "", address: "", phone: "", neighborhood: "", openHours: "" });
   const [venueProofReady, setVenueProofReady] = useState(false);
   const [venueImagePreviews, setVenueImagePreviews] = useState<string[]>([]);
   const selectedPhoneCountry = getPhoneCountry(venuePhoneCountryIso);
@@ -1873,7 +1881,7 @@ export function ArenaActions({
               <small>{venueCanSubmit ? "Listo para publicar" : "Con nombre y WhatsApp ya alcanza"}</small>
             </header>
             <input aria-label="Nombre de la cancha" autoComplete="organization" name="venueName" onChange={(event) => updateVenueDraft("name", event.target.value)} placeholder="Nombre de la cancha" required value={venueDraft.name} />
-            <input aria-label="Barrio o zona" autoComplete="address-level3" list="venue-neighborhood-options" name="venueNeighborhood" placeholder="Barrio o zona (te sugerimos los que ya usan)" />
+            <input aria-label="Barrio o zona" autoComplete="address-level3" defaultValue={venueDraft.neighborhood} list="venue-neighborhood-options" name="venueNeighborhood" onChange={(event) => updateVenueDraft("neighborhood", event.target.value)} placeholder="Barrio o zona (te sugerimos los que ya usan)" />
             <datalist id="venue-neighborhood-options">
               {venueNeighborhoodSuggestions.map((option) => <option key={option} value={option} />)}
             </datalist>
@@ -1920,7 +1928,7 @@ export function ArenaActions({
                 })}
               </section>
               <div className="creator-inline venue-pro-extra-fields">
-                <input aria-label="Horarios visibles de la cancha" name="openHours" placeholder="Horarios visibles, ej. Lun a Dom 17 a 01" />
+                <input aria-label="Horarios visibles de la cancha" defaultValue={venueDraft.openHours} name="openHours" onChange={(event) => updateVenueDraft("openHours", event.target.value)} placeholder="Horarios visibles, ej. Lun a Dom 17 a 01" />
                 <input aria-label="Sena o reserva sugerida" inputMode="numeric" name="reserveFee" placeholder="Sena o reserva sugerida (opcional)" />
               </div>
             </section>
