@@ -42868,6 +42868,8 @@ body:has(.squad-tactical-stage)::after {
 }
 
 
+/* ---------------------------------------------------------------------------
+   EL ESCUDO VUELVE A MEDIR COMO EN LA VERSION PRO
    ---------------------------------------------------------------------------
    Aca hubo un override que ponia el escudo en cuadrado (`aspect-ratio: 1 / 1` y el tamano grande en
    74x74) para "corregir" una forma que se leia ovalada. Estaba mal diagnosticado: el 8% de recorte
