@@ -126,6 +126,22 @@ export type ArenaTeam = {
   primary_color: string;
   neighborhood: string | null;
   home_venue_id: string | null;
+  /*
+   * LA CATEGORIA DEL EQUIPO Y DE QUIEN DEPENDE.
+   *
+   * Todas nacen nulas y la app todavia no las lee: son el cimiento de la estructura de clubes,
+   * escuelas y federaciones. La regla del modelo (en `lib/categories.ts`): SE GUARDAN LOS ANOS, SE
+   * CALCULA LA ETIQUETA. Los nacidos en 2013 son "Infantil 2013" en 2026 y "Infantil 2014" en 2027.
+   * `category_label` es lo que escribe la liga de cada club ("7ma", "Sub 13"): sirve para mostrar,
+   * nunca para comparar, porque hay cuatro "4tas" con edades distintas en el futbol argentino.
+   */
+  organization_id?: string | null;
+  birth_year_from?: number | null;
+  birth_year_to?: number | null;
+  gender?: string | null;
+  discipline?: string | null;
+  age_group_key?: string | null;
+  category_label?: string | null;
   points?: number;
   played?: number;
   won?: number;
