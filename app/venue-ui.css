@@ -47,9 +47,9 @@
 .venue-filters,
 .venue-map-console {
   --venue-brand: oklch(0.82 0.14 84);
-  --venue-brand-soft: color-mix(in oklab, var(--venue-brand) 16%, transparent);
-  --venue-brand-line: color-mix(in oklab, var(--venue-brand) 42%, transparent);
-  --venue-surface: color-mix(in oklab, var(--panel) 92%, var(--venue-brand) 2%);
+  --venue-brand-soft: color-mix(in oklab, var(--venue-brand, oklch(0.82 0.14 84)) 16%, transparent);
+  --venue-brand-line: color-mix(in oklab, var(--venue-brand, oklch(0.82 0.14 84)) 42%, transparent);
+  --venue-surface: color-mix(in oklab, var(--panel) 92%, var(--venue-brand, oklch(0.82 0.14 84)) 2%);
   --venue-radius: 20px;
   --venue-radius-sm: 14px;
 }
@@ -126,7 +126,7 @@
   /* Vidrio: el fondo se mezcla con lo que hay detras en vez de taparlo con un color opaco. */
   background: color-mix(in oklab, var(--bg) 62%, transparent);
   backdrop-filter: blur(10px);
-  color: var(--venue-brand);
+  color: var(--venue-brand, oklch(0.82 0.14 84));
   font-size: .68rem;
   font-weight: 800;
   letter-spacing: .06em;
@@ -163,7 +163,7 @@
 }
 
 .venue-public__precios li span {
-  color: var(--venue-brand);
+  color: var(--venue-brand, oklch(0.82 0.14 84));
   font-size: .68rem;
   font-weight: 800;
   letter-spacing: .06em;
@@ -199,7 +199,7 @@
 }
 
 .venue-public__datos li svg {
-  color: var(--venue-brand);
+  color: var(--venue-brand, oklch(0.82 0.14 84));
 }
 
 .venue-public__datos li strong {
@@ -330,7 +330,7 @@
 }
 
 .venue-filters__buscador:has(input:focus-visible) {
-  border-color: var(--venue-brand);
+  border-color: var(--venue-brand, oklch(0.82 0.14 84));
 }
 
 .venue-filters__buscador input {
@@ -424,14 +424,14 @@
 .venue-filters__chips button.is-active {
   border-color: var(--venue-brand-line);
   background: var(--venue-brand-soft);
-  color: var(--venue-brand);
+  color: var(--venue-brand, oklch(0.82 0.14 84));
 }
 
 /* El anillo de foco solo aparece cuando se navega con teclado, no al tocar con el dedo. */
 .venue-filters__chips button:focus-visible,
 .venue-filters__buscador button:focus-visible,
 .venue-public__acciones a:focus-visible {
-  outline: 2px solid var(--venue-brand);
+  outline: 2px solid var(--venue-brand, oklch(0.82 0.14 84));
   outline-offset: 2px;
 }
 
@@ -480,7 +480,7 @@
   padding: 0 4px;
   border: 0;
   background: none;
-  color: var(--venue-brand);
+  color: var(--venue-brand, oklch(0.82 0.14 84));
   font-size: .82rem;
   font-weight: 700;
   text-align: left;
@@ -555,7 +555,7 @@
   width: 10px;
   height: 10px;
   border-radius: 999px;
-  background: var(--venue-brand);
+  background: var(--venue-brand, oklch(0.82 0.14 84));
 }
 
 /* El mapa no arrastra la pagina al llegar a su borde: en un telefono, eso saca al usuario del mapa
@@ -693,7 +693,7 @@
 }
 
 .venue-public__precio-unico span {
-  color: var(--venue-brand);
+  color: var(--venue-brand, oklch(0.82 0.14 84));
   font-size: .7rem;
   font-weight: 800;
   letter-spacing: .06em;
@@ -754,7 +754,7 @@
   border: 1px solid var(--venue-brand-line);
   border-radius: 999px;
   background: var(--venue-brand-soft);
-  color: var(--venue-brand);
+  color: var(--venue-brand, oklch(0.82 0.14 84));
   font-size: .78rem;
   font-weight: 700;
   cursor: pointer;
@@ -863,7 +863,7 @@
 .venue-sort button.is-active {
   border-color: var(--venue-brand-line);
   background: var(--venue-brand-soft);
-  color: var(--venue-brand);
+  color: var(--venue-brand, oklch(0.82 0.14 84));
 }
 
 /* --- La distancia, dentro de la tarjeta ---------------------------------- */
@@ -874,7 +874,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--venue-brand-soft);
-  color: var(--venue-brand);
+  color: var(--venue-brand, oklch(0.82 0.14 84));
   font-size: .7rem;
   font-style: normal;
   font-weight: 800;
@@ -902,7 +902,7 @@
 .venue-stack--sin-ubicar > header svg {
   flex: 0 0 auto;
   margin-top: 2px;
-  color: var(--venue-brand);
+  color: var(--venue-brand, oklch(0.82 0.14 84));
 }
 
 .venue-stack--sin-ubicar > header div {
@@ -936,7 +936,7 @@
 
 .venue-public__por-jugador svg {
   flex: 0 0 auto;
-  color: var(--venue-brand);
+  color: var(--venue-brand, oklch(0.82 0.14 84));
 }
 
 .venue-public__por-jugador > span {
@@ -1122,7 +1122,7 @@
   border-radius: 999px;
   background: color-mix(in oklab, var(--bg) 60%, transparent);
   backdrop-filter: blur(8px);
-  color: var(--venue-brand);
+  color: var(--venue-brand, oklch(0.82 0.14 84));
   font-size: .62rem;
   font-weight: 800;
   letter-spacing: .06em;
@@ -2242,8 +2242,8 @@
   --v-sombra-alta: 0 26px 56px -26px rgb(0 0 0 / .95);
 
   /* Tinte de superficie derivado del color de marca, no un gris fijo. */
-  --v-superficie: color-mix(in oklab, var(--venue-brand) 6%, #0b0d10);
-  --v-borde: color-mix(in oklab, var(--venue-brand) 22%, transparent);
+  --v-superficie: color-mix(in oklab, var(--venue-brand, oklch(0.82 0.14 84)) 6%, #0b0d10);
+  --v-borde: color-mix(in oklab, var(--venue-brand, oklch(0.82 0.14 84)) 22%, transparent);
 
   /* El contenedor manda: la tarjeta se adapta al ancho que TIENE, no al de la
      ventana. Es lo que permite reusar la misma tarjeta en una columna angosta. */
@@ -2267,11 +2267,11 @@
 .venue-row:active {
   transform: scale(.986);
   box-shadow: var(--v-sombra-alta);
-  border-color: color-mix(in oklab, var(--venue-brand) 45%, transparent);
+  border-color: color-mix(in oklab, var(--venue-brand, oklch(0.82 0.14 84)) 45%, transparent);
 }
 
 .venue-row:focus-visible {
-  outline: 2px solid var(--venue-brand);
+  outline: 2px solid var(--venue-brand, oklch(0.82 0.14 84));
   outline-offset: 2px;
 }
 
@@ -2280,7 +2280,7 @@
 .venue-row__photo {
   overflow: hidden;
   border-radius: var(--v-radio-sm);
-  background: color-mix(in oklab, var(--venue-brand) 8%, transparent);
+  background: color-mix(in oklab, var(--venue-brand, oklch(0.82 0.14 84)) 8%, transparent);
 }
 
 .venue-row__photo img {
@@ -2301,7 +2301,7 @@
 */
 .venue-row:not(:has(.venue-row__photo img)) .venue-row__photo {
   background: transparent;
-  border: 1px dashed color-mix(in oklab, var(--venue-brand) 30%, transparent);
+  border: 1px dashed color-mix(in oklab, var(--venue-brand, oklch(0.82 0.14 84)) 30%, transparent);
   border-radius: var(--v-radio-sm);
   opacity: .6;
 }
@@ -2332,7 +2332,7 @@
   padding: 1px 7px;
   border: 1px solid var(--v-borde);
   border-radius: 999px;
-  background: color-mix(in oklab, var(--venue-brand) 12%, transparent);
+  background: color-mix(in oklab, var(--venue-brand, oklch(0.82 0.14 84)) 12%, transparent);
   font-size: .68rem;
   font-weight: 800;
 }
@@ -2360,7 +2360,7 @@
      competir con las tarjetas, que son el contenido. */
   background:
     linear-gradient(160deg,
-      color-mix(in oklab, var(--venue-brand) 16%, transparent),
+      color-mix(in oklab, var(--venue-brand, oklch(0.82 0.14 84)) 16%, transparent),
       transparent 62%),
     var(--v-superficie);
   padding: var(--v-esp-4);
@@ -2435,4 +2435,33 @@
     transition: none;
     transform: none;
   }
+}
+
+/* ---------------------------------------------------------------------------
+   RESPALDO DE LA TARJETA — sin esto la pantalla se rompio una vez
+   ---------------------------------------------------------------------------
+   Medido en el S23 FE: `--venue-brand` existe en esta hoja pero NO llega al
+   contenedor de Canchas, asi que toda declaracion que la usaba adentro de un
+   color-mix() quedaba invalida y se descartaba ENTERA. Resultado: las tarjetas
+   perdieron el borde y el fondo, y el hueco de la foto quedo como un pin suelto
+   flotando en el vacio. Peor que antes del rediseno.
+
+   Arriba se les puso el valor de respaldo a las 26 referencias. Aca ademas se
+   declara primero un valor plano y despues el derivado: si el derivado llega a
+   fallar, el plano sostiene la tarjeta en vez de dejarla desnuda. Es el mismo
+   patron que ya usa la banda de publicidad.
+   --------------------------------------------------------------------------- */
+.venue-row {
+  border: 1px solid rgba(255, 214, 109, .22);
+  border: 1px solid var(--v-borde);
+  border-radius: var(--v-radio);
+  background: #0e1114;
+  background: var(--v-superficie);
+  box-shadow: var(--v-sombra);
+  overflow: hidden;
+}
+
+.venue-locate-band {
+  border: 1px solid rgba(255, 214, 109, .22);
+  border: 1px solid var(--v-borde);
 }
