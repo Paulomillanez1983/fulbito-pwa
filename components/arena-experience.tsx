@@ -5439,9 +5439,22 @@ export function ArenaExperience({
             {teamEnrollMessage ? <p className="player-invite-panel__message">{teamEnrollMessage}</p> : null}
           </section>
         ) : null}
-        {/* La ficha propia va donde tiene sentido (cancha) y en el alta por invitacion. */}
+        {/* MI FICHA, PLEGADA. Antes, para el dueno, se dibujaban DOS formularios completos a la vez
+            —la ficha propia y el editor de puesto, cada uno con su grilla de posiciones— y la pantalla
+            quedaba larguisima con el mismo dato pedido dos veces. Se aplica el criterio que este mismo
+            archivo ya declara mas abajo: lo secundario se pliega. Si llego por invitacion, se abre. */}
         {data.user && (playerInviteMode || selectedTeam.owner_id === data.user.id || ownSelectedTeamPlayer) ? (
-          <PlayerSelfJoinPanel data={data} players={selectedPlayers} rosterRule={rosterRule} team={selectedTeam} />
+          playerInviteMode ? (
+            <PlayerSelfJoinPanel data={data} players={selectedPlayers} rosterRule={rosterRule} team={selectedTeam} />
+          ) : (
+            <details className="squad-more">
+              <summary>
+                <UserCheck size={16} />
+                Mi ficha
+              </summary>
+              <PlayerSelfJoinPanel data={data} players={selectedPlayers} rosterRule={rosterRule} team={selectedTeam} />
+            </details>
+          )
         ) : null}
         {/*
           UNA SOLA VISTA, Y POR QUE.
