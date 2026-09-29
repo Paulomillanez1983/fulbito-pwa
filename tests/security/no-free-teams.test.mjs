@@ -84,32 +84,40 @@ describe("Un equipo se crea gratis: la pared ya no esta en la puerta", () => {
     );
   });
 
-  it("los dos formularios de alta crean el equipo por la API", () => {
-    for (const [nombre, fuente] of [
-      ["arena-actions", arenaActions],
-      ["arena-experience", arenaExperience]
-    ]) {
-      assert.match(
-        fuente,
-        /fetch\("\/api\/teams"/,
-        `${nombre} no crea el equipo: el alta gratuita no es alcanzable desde la pantalla`
-      );
-    }
+  it("el alta de equipo vive en UN solo lugar y la crea por la API", () => {
+    assert.match(
+      arenaActions,
+      /fetch\("\/api\/teams"/,
+      "arena-actions no crea el equipo: el alta gratuita no es alcanzable desde la pantalla"
+    );
   });
 
-  it("ninguno de los dos formularios manda al pago para poder crear el equipo", () => {
-    for (const [nombre, fuente] of [
-      ["arena-actions", arenaActions],
-      ["arena-experience", arenaExperience]
-    ]) {
-      const alta = fuente.match(/function create(Team|InlineTeam)\([\s\S]*?\n  \}/)?.[0] ?? "";
-      assert.ok(alta, `no se pudo leer el alta de equipo en ${nombre}`);
-      assert.doesNotMatch(
-        alta,
-        /"fulbito:open-payment-plan"/,
-        `${nombre} volvio a exigir el pago para crear el equipo`
-      );
-    }
+  it("el panel de amistosos NO tiene un segundo alta: deriva a la pestana Equipo", () => {
+    /*
+      Esto existio y se elimino. Habia un formulario en linea —nombre, sigla y barrio— con su propio
+      boton, que ademas decia "Continuar con Equipo Pro" y pedia pagar antes de que el equipo existiera.
+      Dos altas para lo mismo terminan desincronizadas: es lo que venia pasando.
+    */
+    assert.doesNotMatch(
+      arenaExperience,
+      /fetch\("\/api\/teams"/,
+      "el panel de amistosos volvio a crear equipos por su cuenta: el alta tiene que vivir en un solo lugar"
+    );
+    assert.match(
+      arenaExperience,
+      /onCreateTeam=\{openPersonalSquad\}/,
+      "el panel de amistosos no lleva a la pestana Equipo cuando al usuario le falta el equipo"
+    );
+  });
+
+  it("el alta no manda al pago para poder crear el equipo", () => {
+    const alta = arenaActions.match(/function createTeam\([\s\S]*?\n  \}/)?.[0] ?? "";
+    assert.ok(alta, "no se pudo leer el alta de equipo en arena-actions");
+    assert.doesNotMatch(
+      alta,
+      /"fulbito:open-payment-plan"/,
+      "el alta volvio a exigir el pago para crear el equipo"
+    );
   });
 
   it("el camino pago sigue creando el equipo: no se cerro lo unico que cobra", () => {

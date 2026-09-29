@@ -2011,31 +2011,17 @@ function FriendlyPanel({
     return () => window.removeEventListener("fulbito:open-friendly", openRequested);
   }, []);
 
-  async function createInlineTeam(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setMessage("");
-    if (!data.user) return setMessage("Entra con Google para crear tu equipo.");
-    const formElement = event.currentTarget;
-    const form = new FormData(formElement);
-    const teamName = String(form.get("teamName") || "").trim();
-    if (!teamName) return setMessage("El equipo necesita nombre.");
-    /* El equipo se crea gratis; competir y las imagenes son de Equipo Pro. El formulario no se limpia
-       antes de llamar: se limpiaba primero, y si fallaba el nombre ya se habia borrado. */
-    try {
-      const response = await fetch("/api/teams", { method: "POST", body: form });
-      const result = (await response.json()) as { error?: string; competirRequierePro?: boolean };
-      if (!response.ok) return setMessage(result.error || "No se pudo crear el equipo.");
-      formElement.reset();
-      setMessage(
-        result.competirRequierePro
-          ? `Listo: "${teamName}" ya existe. Para la copa hace falta Equipo Pro.`
-          : `Listo: "${teamName}" ya existe. Carga el plantel y juga amistosos.`
-      );
-      window.setTimeout(() => window.location.reload(), 900);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "No se pudo crear el equipo.");
-    }
-  }
+  /*
+   * ACA VIVIA `createInlineTeam`: un SEGUNDO alta de equipo, en linea y dentro del panel de amistosos.
+   *
+   * Se elimino porque el equipo se crea en UN solo lugar, la pestana Equipo, y dos formularios para lo
+   * mismo terminan desincronizados: mientras existieron, el panel de amistosos pedia nombre, sigla y
+   * barrio con su propio boton —que ademas decia "Continuar con Equipo Pro"— y el otro formulario, el
+   * de Equipo, hacia lo mismo con otro texto y otras reglas.
+   *
+   * La prueba `tests/security/no-free-teams.test.mjs` fija esta decision: verifica que el alta gratuita
+   * no escriba imagenes, no entregue beneficios y no inscriba en torneos.
+   */
 
   async function createFriendly(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -2281,32 +2267,30 @@ function FriendlyPanel({
             </section>
           ) : null}
           {focusMode && !ownedTeams.length ? (
-            <section className="friendly-club-choice" aria-label="Crear club para amistoso">
-              <form className="friendly-team-form friendly-team-form--free" onSubmit={createInlineTeam}>
-                <header>
-                  <span>Gratis</span>
-                  <strong>Crear equipo</strong>
-                  <p>Nombre, sigla y barrio. Queda listo para amistosos; competir es de Equipo Pro.</p>
-                </header>
-                <input name="teamName" placeholder="Nombre del club" />
-                <div className="creator-inline">
-                  <input maxLength={4} name="shortName" placeholder="Sigla" />
-                  <input name="neighborhood" placeholder="Barrio" />
-                </div>
-                <button disabled={teamPending} type="submit">{teamPending ? "Guardando equipo" : "Continuar con Equipo Pro"}</button>
-              </form>
-              <article className="friendly-team-pro-card">
-                <span>Club Pro</span>
-                <strong>Escudo, fotos y cartas</strong>
-                <p>Activa identidad premium: logo del club, fotos de jugadores, cards pro y mejores invitaciones visuales.</p>
-                <ul>
-                  <li>Escudo y portada del club</li>
-                  <li>Fotos en fichas de jugadores</li>
-                  <li>Invitaciones con marca del equipo</li>
-                </ul>
-                <button onClick={onOpenTeamPro ?? onCreateTeam} type="button">Activar Club Pro</button>
-              </article>
-            </section>
+            /*
+             * UN SOLO CAMINO PARA CREAR EL EQUIPO.
+             *
+             * Aca habia un formulario en linea (nombre, sigla y barrio) con un boton que decia
+             * "Continuar con Equipo Pro", y al lado una tarjeta "Activar Club Pro". Eso son DOS acciones
+             * para lo mismo, con DOS nombres distintos para el mismo producto —"Equipo Pro" en el resto
+             * de la app, "Club Pro" solo aca— y una de ellas pidiendo PAGAR antes de que el equipo
+             * exista.
+             *
+             * Y ademas duplicaba el alta. El equipo se crea en un solo lugar, la pestana Equipo, que ya
+             * tiene los campos, el plantel y todo el flujo. Un segundo formulario minimo aca garantiza
+             * que las dos versiones se desincronicen: es exactamente lo que venia pasando.
+             *
+             * Ahora es una sola accion y lleva a la pestana Equipo, igual que el caso sin foco de mas
+             * abajo. La oferta de Equipo Pro aparece despues, donde tiene sentido: con el equipo creado.
+             */
+            <article className="friendly-empty">
+              <Shield size={18} />
+              <div>
+                <strong>Primero necesitas un equipo</strong>
+                <span>El amistoso se crea desde un club propio. Te llevamos a Equipo para crearlo: es gratis y queda listo al instante.</span>
+              </div>
+              <button onClick={onCreateTeam} type="button">Crear equipo</button>
+            </article>
           ) : null}
           {!ownedTeams.length && !focusMode ? (
             <article className="friendly-empty">
