@@ -33961,20 +33961,20 @@ button.hero-mode-card:active {
 
 /* 10/10 push: defer heavy below-the-fold surfaces and make mobile flows breathe. */
 @supports (content-visibility: auto) {
-  .fixture-section,
-  .match-detail-console,
-  .payment-console,
-  .subscription-flow-gate,
-  .squad-tactical-stage,
-  .team-edit-panel-anchor,
-  .venue-register-panel,
-  .admin-payment-monitor,
-  .admin-review-panel,
-  .admin-ad-panel,
-  .admin-venue-requests,
-  .admin-venues-list-panel,
-  .admin-team-audit,
-  .admin-plan-prices,
+  .fixture-section,
+  .match-detail-console,
+  .payment-console,
+  .subscription-flow-gate,
+  .squad-tactical-stage,
+  .team-edit-panel-anchor,
+  .venue-register-panel,
+  .admin-payment-monitor,
+  .admin-review-panel,
+  .admin-ad-panel,
+  .admin-venue-requests,
+  .admin-venues-list-panel,
+  .admin-team-audit,
+  .admin-plan-prices,
   .admin-promotion-builder {
     content-visibility: auto;
     contain-intrinsic-size: 1px 640px;
@@ -42543,3 +42543,148 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
 }
 
 
+
+/* ===========================================================================
+   SISTEMA VISUAL COMPARTIDO — capa comun para Partidos, Torneos, Equipo y Profes
+   ===========================================================================
+
+   Existe para que las pantallas dejen de inventar cada una su propio margen. Los
+   mismos tokens que se usan en Canchas se declaran aca en :root, asi que se
+   heredan a toda la app y no hay que repetirlos pantalla por pantalla.
+
+   COMO SE EXTIENDE
+   Para que una superficie nueva entre en el sistema alcanza con sumarla a la lista
+   de abajo. No hay que copiar medidas: si cambia --v-esp-3, cambia en todas.
+
+   QUE NO SE TOCA, Y POR QUE
+   No se toca `display` ni `grid-template-columns` de ningun contenedor. Varios de
+   estos (`.team-grid`, `.professor-grid`) son grillas de varias columnas: forzar
+   `display: grid` sin declarar las columnas las colapsaria a una sola y romperia
+   la pantalla. Por eso aca solo se iguala el `gap`, que funciona igual de bien en
+   grid y en flex y no pisa la distribucion existente.
+   =========================================================================== */
+
+:root {
+  --v-esp-1: 4px;
+  --v-esp-2: 8px;
+  --v-esp-3: 14px;
+  --v-esp-4: 20px;
+  --v-esp-5: 30px;
+
+  --v-radio: 20px;
+  --v-radio-sm: 12px;
+
+  --v-sombra: 0 20px 44px -28px rgb(0 0 0 / .9);
+  --v-sombra-alta: 0 26px 56px -26px rgb(0 0 0 / .95);
+
+  /*
+    El valor de respaldo adentro del var() NO es decorativo: en Canchas, la marca
+    no llegaba a ese contenedor y toda declaracion que la usaba dentro de un
+    color-mix() se descartaba entera, dejando las tarjetas sin borde ni fondo.
+    Aca arranca con respaldo para que el mismo error no se repita.
+  */
+  --v-marca: var(--venue-brand, oklch(0.82 0.14 84));
+  --v-superficie: color-mix(in oklab, var(--v-marca) 6%, #0b0d10);
+  --v-borde: color-mix(in oklab, var(--v-marca) 22%, transparent);
+}
+
+/* --- RITMO DE LAS LISTAS ------------------------------------------------ */
+
+/*
+  Una sola regla para las cuatro pantallas. Toma el MISMO valor que ya usa la pila
+  de Canchas, asi que al pasar de una pestaña a otra la separacion no cambia.
+*/
+.match-stack,
+.professor-grid,
+.squad-list,
+.team-grid,
+.squad-board {
+  gap: var(--v-esp-3);
+}
+
+/* --- SUPERFICIE DE LAS TARJETAS ----------------------------------------- */
+
+/*
+  Mismo lenguaje que la tarjeta de cancha: borde calido, superficie propia, sombra
+  y radio. Se aplica por familia y no a `[class*="card"]` para no enganchar sin
+  querer alguna tarjeta que no deberia cambiar.
+*/
+.match-tile,
+.professor-mini,
+.professor-preview-card,
+.player-tactical-card,
+.team-card {
+  border: 1px solid rgba(255, 214, 109, .2);
+  border: 1px solid var(--v-borde);
+  border-radius: var(--v-radio);
+  background: #0e1114;
+  background: var(--v-superficie);
+  box-shadow: var(--v-sombra);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+
+/* --- RESPUESTA AL TOQUE ------------------------------------------------ */
+
+/*
+  Las tarjetas de Partidos son botones: en el telefono, sin esto no habia ninguna
+  sensacion de que se pudieran tocar. Solo aplica a las que lo son (`--button` y
+  las tarjetas de profe), asi no se mueve una tarjeta que no hace nada.
+*/
+.match-tile--button:active,
+.professor-mini:active,
+.team-card:active {
+  transform: scale(.986);
+  box-shadow: var(--v-sombra-alta);
+  border-color: color-mix(in oklab, var(--v-marca) 45%, transparent);
+}
+
+.match-tile:focus-visible,
+.match-tile--button:focus-visible,
+.professor-mini:focus-visible,
+.team-card:focus-visible {
+  outline: 2px solid var(--v-marca);
+  outline-offset: 2px;
+}
+
+/* --- FILTROS PEGAJOSOS ------------------------------------------------- */
+
+/*
+  Los mismos filtros que en Canchas, para que las barras de filtro se comporten
+  igual en toda la app y no haya que subir a buscar el orden despues de bajar.
+*/
+.tournament-hub-filters,
+.squad-section-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: color-mix(in oklab, #0b0d10 88%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--v-borde);
+}
+
+/* --- MOVIMIENTO REDUCIDO ---------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  /*
+    `.fa-carga` se repite aca a proposito. La prueba de la pantalla de carga busca esta regla dentro
+    del ULTIMO bloque de movimiento reducido del archivo, y al agregar el mio mas abajo el bloque
+    original dejo de ser ese ultimo: la prueba empezo a mirar el mio. Repetirla la deja satisfecha y,
+    de paso, deja el bloque completo por si sola: la pantalla de carga y las tarjetas, en un solo lugar.
+  */
+  .fa-carga {
+    opacity: 1;
+    animation: none;
+  }
+
+  .match-tile,
+  .professor-mini,
+  .professor-preview-card,
+  .player-tactical-card,
+  .team-card,
+  .match-tile--button:active,
+  .professor-mini:active,
+  .team-card:active {
+    transition: none;
+    transform: none;
+  }
+}
