@@ -42853,27 +42853,6 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   line-height: 1.5;
 }
 
-/* ---------------------------------------------------------------------------
-   EL DECORADO DE ESTADIO NO SE METE EN LA PANTALLA DE EQUIPO
-   ---------------------------------------------------------------------------
-   Abajo de todo la app dibuja un estadio decorativo en perspectiva 3D: las tribunas
-   (`.game-app-shell::before`, con rotateX(58deg) y una animacion de ola) y el resplandor naranja
-   (`.game-app-shell::after`, 62vh de alto, blur y radio superior grande), mas el campo de fondo
-   (`body::after`).
-
-   Los tres son `position: fixed` con z-index negativo, y los paneles de la app son SEMIopacos
-   (rgba .72 a .96), asi que se transparentan. En la pantalla de Equipo —donde hay una cancha de
-   verdad— esa tribuna proyectada se lee como un ovalo grande por encima de la formacion y del
-   encabezado, y sus bordes curvos hacen que la cancha real no se vea rectangular.
-
-   Se apagan SOLO en Equipo. En el resto de la app quedan como estaban.
-   --------------------------------------------------------------------------- */
-body:has(.squad-tactical-stage)::after,
-body:has(.squad-tactical-stage) .game-app-shell::before,
-body:has(.squad-tactical-stage) .game-app-shell::after {
-  opacity: 0;
-}
-
 
 /* ---------------------------------------------------------------------------
    EL ESCUDO VUELVE A MEDIR COMO EN LA VERSION PRO
