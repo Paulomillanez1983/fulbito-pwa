@@ -41,6 +41,7 @@ import { agruparPorCategoria, etiquetasLocales, type EquipoDeClub } from "@/lib/
 import { seasonYear, teamCategoryLabel } from "@/lib/categories";
 import { professorKindLabel } from "@/lib/professors";
 import { ClubAffiliation } from "@/components/club-affiliation";
+import { ClubInviteTeam, type InvitacionDelClub } from "@/components/club-invite-team";
 import { ClubStaffEditor, rolLabel, type PersonaDeCuerpoTecnico } from "@/components/club-staff-editor";
 import { ClubTeamCategoryEditor } from "@/components/club-team-category-editor";
 
@@ -65,6 +66,7 @@ export type ResponsableDeCategoria = { teamId: string; nombre: string | null };
 const PESTANAS = [
   { key: "equipos" as const, label: "Equipos" },
   { key: "cuerpo" as const, label: "Cuerpo tecnico" },
+  { key: "invitar" as const, label: "Invitar equipos" },
   { key: "inscripciones" as const, label: "Inscripciones" }
 ];
 
@@ -93,6 +95,7 @@ export function ClubPanel({
   cuerpoTecnico,
   federacionActual,
   federaciones,
+  invitaciones,
   temporada = seasonYear()
 }: {
   club: ClubDelPanel;
@@ -104,9 +107,11 @@ export function ClubPanel({
   cuerpoTecnico: PersonaDeCuerpoTecnico[];
   federacionActual: { id: string; name: string } | null;
   federaciones: { id: string; name: string }[];
+  /** Las invitaciones vivas para sumar equipos que todavia no son del club. */
+  invitaciones: InvitacionDelClub[];
   temporada?: number;
 }) {
-  const [tab, setTab] = useState<"equipos" | "cuerpo" | "inscripciones">("equipos");
+  const [tab, setTab] = useState<"equipos" | "cuerpo" | "invitar" | "inscripciones">("equipos");
   /* Un solo editor abierto a la vez, y lo maneja el panel: el editor necesita el ancho completo de la
      fila del equipo y eso solo lo puede decidir quien arma la fila. */
   const [editando, setEditando] = useState<string | null>(null);
@@ -173,6 +178,7 @@ export function ClubPanel({
           >
             {item.label}
             {item.key === "equipos" && grupos.length ? <small>{grupos.length}</small> : null}
+            {item.key === "invitar" && invitaciones.length ? <small>{invitaciones.length}</small> : null}
             {item.key === "inscripciones" && inscripciones.length ? <small>{inscripciones.length}</small> : null}
           </button>
         ))}
@@ -326,6 +332,18 @@ export function ClubPanel({
               </p>
             </>
           )}
+        </div>
+      ) : null}
+
+      {tab === "invitar" ? (
+        <div className="club-panel-cuerpo">
+          <ClubInviteTeam clubId={club.id} clubNombre={club.name} invitaciones={invitaciones} />
+          <p className="club-panel-pie">
+            Esto es para la categoria que TODAVIA no tenes. El club ofrece la categoria y el dueno del
+            equipo la acepta con un toque, sin que nadie le pase el equipo a mano: hasta ahora, un club
+            solo podia crear sus propias categorias. Un club tiene un equipo por categoria, asi que cada
+            invitacion sirve una sola vez.
+          </p>
         </div>
       ) : null}
 

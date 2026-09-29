@@ -161,7 +161,15 @@
   border-radius: var(--radius);
   display: flex;
   gap: 4px;
+  /* Cuatro solapas no entran en 390 px: antes la barra las apretaba y el texto se salia de la
+     pantalla. Ahora se desliza, que es lo que hace un telefono con una barra de solapas. */
+  overflow-x: auto;
   padding: 4px;
+  scrollbar-width: none;
+}
+
+.club-panel-pestanas::-webkit-scrollbar {
+  display: none;
 }
 
 .club-panel-pestanas button {
@@ -172,13 +180,15 @@
   color: var(--muted);
   cursor: pointer;
   display: flex;
-  flex: 1 1 0;
+  /* Crece si hay lugar, pero nunca se encoge por debajo de su texto. */
+  flex: 1 1 auto;
   font-size: 13px;
   font-weight: 600;
   gap: 6px;
   justify-content: center;
   min-height: var(--toque);
-  padding: 0 6px;
+  min-width: fit-content;
+  padding: 0 12px;
   white-space: nowrap;
 }
 
@@ -1087,4 +1097,209 @@
   .fed-panel-cabecera h1 {
     font-size: 24px;
   }
+}
+
+/* --------------------------------------------------------------------------- */
+/* Invitar un equipo a una categoria del club                                   */
+/* --------------------------------------------------------------------------- */
+
+.club-invitar {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+
+.club-invitar-cabecera {
+  align-items: flex-start;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.club-invitar-cabecera > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.club-invitar-cabecera strong {
+  font-size: 15px;
+}
+
+.club-invitar-cabecera span,
+.club-invitar-vacio {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.club-invitar-cabecera button {
+  background: rgba(241, 199, 91, .14);
+  border: 1px solid rgba(241, 199, 91, .4);
+  border-radius: var(--radius);
+  color: var(--gold);
+  cursor: pointer;
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 700;
+  min-height: 36px;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+
+.club-invitar-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.club-invitar-lista > li {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 12px;
+}
+
+.club-invitar-lista > li > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.club-invitar-lista strong {
+  font-size: 14px;
+}
+
+.club-invitar-lista span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.club-invitar-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.club-invitar-acciones button,
+.club-invitar-acciones a {
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 12px;
+  font-weight: 600;
+  min-height: 36px;
+  padding: 0 12px;
+  text-decoration: none;
+}
+
+.club-invitar-acciones a {
+  background: rgba(66, 230, 140, .12);
+  border-color: rgba(66, 230, 140, .35);
+  color: var(--green);
+}
+
+/* --------------------------------------------------------------------------- */
+/* La pantalla de la invitacion (/c/<codigo>)                                   */
+/* --------------------------------------------------------------------------- */
+
+.invitacion-shell {
+  display: flex;
+  justify-content: center;
+  margin: 0 auto;
+  max-width: 640px;
+  min-height: 100vh;
+  padding: 24px 14px 64px;
+}
+
+.invitacion-panel {
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px 18px;
+  width: 100%;
+}
+
+.invitacion-etiqueta {
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.invitacion-panel h1 {
+  font-size: 21px;
+  line-height: 1.25;
+  margin: 0;
+}
+
+.invitacion-panel p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.invitacion-panel p strong {
+  color: var(--ink);
+}
+
+.invitacion-aviso {
+  background: rgba(241, 199, 91, .08);
+  border: 1px solid rgba(241, 199, 91, .3);
+  border-radius: var(--radius);
+  padding: 11px 12px;
+}
+
+.invitacion-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.invitacion-acciones button,
+.invitacion-acciones a {
+  align-items: center;
+  border-radius: var(--radius);
+  display: inline-flex;
+  font-size: 14px;
+  font-weight: 700;
+  min-height: var(--toque);
+  padding: 0 16px;
+  text-decoration: none;
+}
+
+.invitacion-acciones button {
+  background: rgba(241, 199, 91, .16);
+  border: 1px solid rgba(241, 199, 91, .45);
+  color: var(--gold);
+  cursor: pointer;
+}
+
+.invitacion-acciones button:disabled {
+  cursor: default;
+  opacity: .6;
+}
+
+.invitacion-acciones a {
+  border: 1px solid var(--line);
+  color: var(--ink);
 }

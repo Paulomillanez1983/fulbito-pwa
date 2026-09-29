@@ -1,6 +1,9 @@
 import { ClubPanel } from "@/components/club-panel";
 import type { InscripcionDelClub, ResponsableDeCategoria } from "@/components/club-panel";
+import type { InvitacionDelClub } from "@/components/club-invite-team";
 import type { PersonaDeCuerpoTecnico } from "@/components/club-staff-editor";
+import { seasonYear, teamCategoryLabel } from "@/lib/categories";
+import { siteUrl } from "@/lib/site";
 import { LoginPanel } from "@/components/login-panel";
 import type { EquipoDeClub } from "@/lib/club-teams";
 import { getSupabaseEnv } from "@/lib/supabase/config";
@@ -222,6 +225,48 @@ export default async function ClubPage({ searchParams }: ClubPageProps) {
     if (ficha.id !== club.id) federaciones.push(ficha);
   }
 
+  /*
+   * Las invitaciones vivas para sumar equipos que todavia no son del club. Se leen con la sesion: la
+   * politica de `club_invites` deja leer y escribir solo al dueno de esa ficha, asi que no hace falta
+   * filtrar por `created_by`.
+   */
+  const invitaciones: InvitacionDelClub[] = [];
+  const { data: filasInvitaciones } = await supabase
+    .from("club_invites")
+    .select("id,code,age_group_key,birth_year_from,birth_year_to,gender,discipline,category_label,expires_at")
+    .eq("organization_id", club.id)
+    .is("revoked_at", null)
+    .is("used_at", null)
+    .order("created_at", { ascending: false });
+  for (const fila of (filasInvitaciones ?? []) as {
+    id: string;
+    code: string;
+    birth_year_from: number | null;
+    birth_year_to: number | null;
+    gender: string | null;
+    discipline: string | null;
+    category_label: string | null;
+    expires_at: string | null;
+  }[]) {
+    invitaciones.push({
+      id: fila.id,
+      code: fila.code,
+      url: `${siteUrl}/c/${encodeURIComponent(fila.code)}`,
+      /* La categoria ofrecida se muestra como se va a leer en la pantalla del que la recibe. */
+      categoria: teamCategoryLabel(
+        {
+          birth_year_from: fila.birth_year_from,
+          birth_year_to: fila.birth_year_to,
+          gender: fila.gender,
+          discipline: fila.discipline,
+          category_label: fila.category_label
+        },
+        seasonYear()
+      ),
+      vence: fila.expires_at
+    });
+  }
+
   /* La federacion a la que el club ya pertenece. Si apunta a una que no se puede leer, se dice igual. */
   let federacionActual: { id: string; name: string } | null = null;
   if (club.parent_id) {
@@ -254,6 +299,7 @@ export default async function ClubPage({ searchParams }: ClubPageProps) {
         federacionActual={federacionActual}
         federaciones={federaciones}
         inscripciones={inscripciones}
+        invitaciones={invitaciones}
         responsables={responsables}
       />
     </main>
