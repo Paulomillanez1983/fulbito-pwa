@@ -2202,3 +2202,237 @@
 @media (prefers-reduced-motion: reduce) {
   .is-girando { animation: none; }
 }
+
+/* ===========================================================================
+   SISTEMA VISUAL DE CANCHAS — capa 2
+   ===========================================================================
+
+   Esta capa NO reemplaza nada: se agrega despues y gana por orden. Todos los
+   selectores de arriba siguen existiendo (hay una prueba que lo exige) y por eso
+   tampoco se usa @layer, que reordenaria el archivo entero.
+
+   POR QUE EXISTE
+   Medido en el S23 FE: la tarjeta cortaba el nombre ("Arena La Die:"), el precio
+   se recortaba y el sello "CANCHA PARTNER" se montaba encima del titulo. Los tres
+   arreglos puntuales ya estan hechos arriba. Lo que sigue es el resto: la pantalla
+   no tenia jerarquia, ni ritmo, ni un sistema de espacios. Cada bloque inventaba
+   su propio margen y todo pesaba igual, asi que nada guiaba la lectura.
+
+   COMO SE EXTIENDE A LAS DEMAS PANTALLAS
+   Los tokens --v-* viven en `.venues-marketplace` y se heredan hacia adentro. Para
+   llevar este mismo lenguaje a Partidos, Torneos, Equipo o Profes alcanza con:
+     1. declarar el mismo bloque de tokens en el contenedor de esa pantalla,
+     2. reusar los patrones de tarjeta, sello, pastilla y precio.
+   No hay que copiar medidas sueltas: si cambia --v-esp-3, cambia en todas.
+   =========================================================================== */
+
+.venues-marketplace {
+  /* Escala de espacios. El 4 es el que mas se usa: separacion entre tarjetas. */
+  --v-esp-1: 4px;
+  --v-esp-2: 8px;
+  --v-esp-3: 14px;
+  --v-esp-4: 20px;
+  --v-esp-5: 30px;
+
+  --v-radio: 20px;
+  --v-radio-sm: 12px;
+
+  /* Una sola sombra, reutilizada: da profundidad sin ensuciar. */
+  --v-sombra: 0 20px 44px -28px rgb(0 0 0 / .9);
+  --v-sombra-alta: 0 26px 56px -26px rgb(0 0 0 / .95);
+
+  /* Tinte de superficie derivado del color de marca, no un gris fijo. */
+  --v-superficie: color-mix(in oklab, var(--venue-brand) 6%, #0b0d10);
+  --v-borde: color-mix(in oklab, var(--venue-brand) 22%, transparent);
+
+  /* El contenedor manda: la tarjeta se adapta al ancho que TIENE, no al de la
+     ventana. Es lo que permite reusar la misma tarjeta en una columna angosta. */
+  container-type: inline-size;
+  container-name: canchas;
+}
+
+/* --- LA TARJETA --------------------------------------------------------- */
+
+.venue-row {
+  border: 1px solid var(--v-borde);
+  border-radius: var(--v-radio);
+  background: var(--v-superficie);
+  box-shadow: var(--v-sombra);
+  overflow: hidden;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+
+/* Respuesta al toque. Es un <button>: sin esto, en el telefono no habia ninguna
+   sensacion de que la tarjeta fuera tocable. */
+.venue-row:active {
+  transform: scale(.986);
+  box-shadow: var(--v-sombra-alta);
+  border-color: color-mix(in oklab, var(--venue-brand) 45%, transparent);
+}
+
+.venue-row:focus-visible {
+  outline: 2px solid var(--venue-brand);
+  outline-offset: 2px;
+}
+
+/* --- LA IMAGEN ---------------------------------------------------------- */
+
+.venue-row__photo {
+  overflow: hidden;
+  border-radius: var(--v-radio-sm);
+  background: color-mix(in oklab, var(--venue-brand) 8%, transparent);
+}
+
+.venue-row__photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/*
+  CUANDO NO HAY NINGUNA IMAGEN.
+
+  Antes: un cuadrado oscuro grande con un pin chiquito en el medio. Pesa mas que
+  todo el texto que tiene al lado y hace que la pantalla parezca rota aunque no lo
+  este. Con :has() se detecta el caso y el hueco se vuelve una ficha chica y
+  discreta, que se lee como "falta la foto" y no como "algo se rompio".
+  No se toca la grilla: la columna conserva su ancho, solo cambia el relleno.
+*/
+.venue-row:not(:has(.venue-row__photo img)) .venue-row__photo {
+  background: transparent;
+  border: 1px dashed color-mix(in oklab, var(--venue-brand) 30%, transparent);
+  border-radius: var(--v-radio-sm);
+  opacity: .6;
+}
+
+/* --- JERARQUIA DEL TEXTO ------------------------------------------------ */
+
+.venue-row__main strong {
+  /* Antes el nombre competia con el sello y perdia. Ahora manda: mas grande,
+     sin que se le encime nada, y con balance para que no quede una palabra
+     sola en la segunda linea. */
+  font-size: 1.06rem;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.venue-row__badge {
+  /* Sello mas chico y mas callado: informa, no grita. */
+  font-size: .58rem;
+  letter-spacing: .08em;
+  opacity: .9;
+}
+
+.venue-row__distancia {
+  /* La distancia es un dato de decision: se gana su propia pastilla. */
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border: 1px solid var(--v-borde);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--venue-brand) 12%, transparent);
+  font-size: .68rem;
+  font-weight: 800;
+}
+
+.venue-row > b {
+  /* Numeros de ancho fijo: las cifras quedan alineadas en columna al bajar. */
+  font-variant-numeric: tabular-nums;
+  font-size: 1rem;
+  letter-spacing: -.01em;
+}
+
+.venue-row > b small {
+  font-size: .6rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+  opacity: .62;
+}
+
+/* --- LA BANDA DE UBICACION --------------------------------------------- */
+
+.venue-locate-band {
+  border: 1px solid var(--v-borde);
+  border-radius: var(--v-radio);
+  /* Un degradado que sale del color de marca y se apaga: le da peso sin
+     competir con las tarjetas, que son el contenido. */
+  background:
+    linear-gradient(160deg,
+      color-mix(in oklab, var(--venue-brand) 16%, transparent),
+      transparent 62%),
+    var(--v-superficie);
+  padding: var(--v-esp-4);
+  box-shadow: var(--v-sombra);
+}
+
+.locale-band__cta {
+  /* El boton es LA accion de este bloque: ancho completo, alto comodo para el
+     pulgar y con transicion propia. */
+  width: 100%;
+  min-height: 46px;
+  border-radius: 999px;
+  font-weight: 800;
+  justify-content: center;
+  transition: transform .16s ease, filter .16s ease;
+}
+
+.locale-band__cta:not(:disabled):active {
+  transform: scale(.98);
+  filter: brightness(.94);
+}
+
+/* --- CONTROLES PEGAJOSOS ----------------------------------------------- */
+
+/*
+  Los filtros y el encabezado de resultados acompanan el scroll. Con listas
+  largas, bajar a la quinta tarjeta y perder de vista "Ordenar" obliga a subir.
+  Se apoya en --v-superficie para que el contenido pase por debajo sin leerse.
+*/
+.venue-filters {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: color-mix(in oklab, #0b0d10 88%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--v-borde);
+}
+
+/* --- LA LISTA ----------------------------------------------------------- */
+
+.venue-stack {
+  /* El ritmo entre tarjetas sale del token, no de un margen suelto por tarjeta. */
+  display: grid;
+  gap: var(--v-esp-3);
+  padding-bottom: var(--v-esp-5);
+}
+
+/* --- ADAPTA AL ANCHO REAL DEL CONTENEDOR -------------------------------- */
+
+/*
+  Container query: si la pantalla es ancha (tablet, o el telefono acostado), la
+  tarjeta se reacomoda sola. Se consulta al contenedor y no al viewport, asi que
+  esto mismo funciona aunque la lista viva dentro de una columna angosta.
+*/
+@container canchas (min-width: 560px) {
+  .venue-row__photo {
+    aspect-ratio: 16 / 10;
+  }
+
+  .venue-row__main strong {
+    font-size: 1.18rem;
+  }
+}
+
+/* --- MOVIMIENTO REDUCIDO ------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  .venue-row,
+  .locale-band__cta,
+  .venue-row:active,
+  .locale-band__cta:not(:disabled):active {
+    transition: none;
+    transform: none;
+  }
+}
