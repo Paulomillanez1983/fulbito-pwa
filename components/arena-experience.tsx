@@ -4866,7 +4866,7 @@ export function ArenaExperience({
             <div>
               <span>{playerInviteMode ? "Invitacion al plantel" : "Invitacion recibida"}</span>
               <strong>{playerInviteMode ? invitedTeam?.name : data.activeTournament?.name}</strong>
-              <small>{playerInviteMode ? `Este link te suma al equipo en ${data.activeTournament?.name}.` : "Este link te lleva a la misma copa que creo el organizador."}</small>
+              <small>{playerInviteMode ? `Este link te suma al equipo en ${data.activeTournament?.name ?? "el torneo"}.` : "Este link te lleva a la misma copa que creo el organizador."}</small>
             </div>
             <button
               onClick={() => {
@@ -5048,7 +5048,7 @@ export function ArenaExperience({
           {inviteMode && data.user ? (
             <div className="join-focus-actions">
               <button className="join-focus-button" onClick={() => setActiveTab("squad")} type="button">
-                {playerInviteMode ? `Completar ficha en ${invitedTeam?.name}` : `Cargar equipo en ${data.activeTournament?.name}`}
+                {playerInviteMode ? `Completar ficha en ${invitedTeam?.name ?? "tu equipo"}` : `Cargar equipo en ${data.activeTournament?.name ?? "el torneo"}`}
                 <ChevronRight size={18} />
               </button>
               <button className="join-secondary-button" onClick={() => { window.location.href = "/"; }} type="button">
@@ -5371,7 +5371,12 @@ export function ArenaExperience({
         <div className="squad-screen-flow">
           <ScreenHeader compact eyebrow="Tu club" title="Crea tu equipo">
             {inviteMode
-              ? `${data.activeTournament?.name} es ${rosterRule.label}: ${rosterRule.starters} titulares + ${rosterRule.substitutes} suplentes.`
+              /* Sin torneo activo, `data.activeTournament?.name` es `undefined` y la frase salia
+                 "undefined es Futbol 7: 7 titulares + 4 suplentes". Cuando no hay copa que nombrar, se
+                 habla del formato, que es el dato que importa. */
+              ? data.activeTournament
+                ? `${data.activeTournament.name} es ${rosterRule.label}: ${rosterRule.starters} titulares + ${rosterRule.substitutes} suplentes.`
+                : `El formato es ${rosterRule.label}: ${rosterRule.starters} titulares + ${rosterRule.substitutes} suplentes.`
               : "Todavia no tenes un equipo asociado a tu cuenta. Cargalo para activar plantel, escudo y formacion."}
           </ScreenHeader>
           <EmptyState icon={<Shield />} title="No hay equipo propio">
