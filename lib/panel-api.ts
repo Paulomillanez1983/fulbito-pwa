@@ -30,3 +30,25 @@ export async function enviar(url: string, campos: Record<string, string>): Promi
   }
   return json;
 }
+
+/**
+ * Igual que `enviar`, pero en JSON.
+ *
+ * Existe porque `/api/tournaments` lee JSON y no formulario: es la ruta mas vieja de las que
+ * escriben y cambiarla para que acepte las dos cosas tocaria un camino que hoy funciona para todo el
+ * mundo. El puente se adapta a la ruta, no al reves.
+ */
+export async function enviarJson(url: string, campos: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const respuesta = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(campos)
+  });
+  const json = (await respuesta.json().catch(() => ({}))) as Record<string, unknown>;
+
+  if (!respuesta.ok) {
+    const mensaje = typeof json.error === "string" ? json.error : "No se pudo guardar.";
+    throw new Error(mensaje);
+  }
+  return json;
+}

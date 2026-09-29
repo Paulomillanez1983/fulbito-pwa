@@ -1303,3 +1303,163 @@
   border: 1px solid var(--line);
   color: var(--ink);
 }
+
+/* --------------------------------------------------------------------------- */
+/* Las copas que organiza la institucion                                        */
+/* --------------------------------------------------------------------------- */
+
+.club-torneos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.club-torneos-cabecera {
+  align-items: flex-start;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 14px;
+}
+
+.club-torneos-cabecera > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.club-torneos-cabecera strong {
+  font-size: 15px;
+}
+
+.club-torneos-cabecera span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.club-torneos-cabecera button {
+  background: rgba(241, 199, 91, .14);
+  border: 1px solid rgba(241, 199, 91, .4);
+  border-radius: var(--radius);
+  color: var(--gold);
+  cursor: pointer;
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 700;
+  min-height: 36px;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+
+.club-torneos-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.club-torneos-lista > li {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+}
+
+.club-torneos-lista > li > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.club-torneos-lista strong {
+  font-size: 14px;
+}
+
+.club-torneos-lista span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.club-torneos-datos {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.club-torneos-cupo {
+  background: rgba(241, 199, 91, .14);
+  border-radius: 999px;
+  color: var(--gold) !important;
+  font-size: 11px !important;
+  font-weight: 700;
+  padding: 4px 9px;
+}
+
+.club-torneos-datos > span.is-juego {
+  background: rgba(66, 230, 140, .14);
+  border-radius: 999px;
+  color: var(--green);
+  font-weight: 700;
+  padding: 4px 9px;
+}
+
+.club-torneos-datos > span.club-torneos-pago {
+  background: rgba(241, 199, 91, .1);
+  border: 1px solid rgba(241, 199, 91, .3);
+  border-radius: 999px;
+  color: var(--gold);
+  font-weight: 700;
+  padding: 4px 9px;
+}
+
+.club-torneos-lista a {
+  align-self: flex-start;
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 36px;
+  padding: 8px 0;
+  text-decoration: none;
+}
+
+/* El interruptor de la excepcion de un ano, en el formulario de torneo. */
+.club-interruptor {
+  align-items: flex-start;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  display: flex;
+  gap: 10px;
+  min-height: var(--toque);
+  padding: 12px 13px;
+}
+
+.club-interruptor input {
+  accent-color: var(--gold);
+  height: 18px;
+  margin: 2px 0 0;
+  width: 18px;
+}
+
+.club-interruptor span {
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  gap: 3px;
+}
+
+.club-interruptor small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}

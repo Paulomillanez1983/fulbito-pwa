@@ -1,9 +1,21 @@
 ﻿import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { MODELOS_DE_TORNEO, tamanosValidos } from "@/lib/tournament-models";
+import { readCategoria } from "@/lib/team-category-input";
 import type { FieldMode, TournamentFormat } from "@/lib/types";
 
 const formats: TournamentFormat[] = ["world_cup", "knockout", "league"];
 const fieldModes: FieldMode[] = ["5v5", "7v7", "11v11"];
+
+/*
+ * QUE TIPOS DE FICHA PUEDEN ORGANIZAR UN TORNEO EN SU NOMBRE
+ *
+ * Una federacion SI organiza torneos (es literalmente para lo que existe: cruzar la categoria de sus
+ * clubes), y una escuela y un club tambien. Un profe no: su ficha es de una persona que da clases, no
+ * una institucion. Es la misma lista que usa el panel del club para saber que fichas agrupan equipos,
+ * mas la federacion, que no agrupa equipos pero si organiza competencia.
+ */
+const TIPOS_ORGANIZADORES = ["institucion", "escuela", "federacion", "club"];
 
 function slugify(value: string) {
   return value
@@ -22,13 +34,19 @@ function normalizeFieldMode(value: unknown): FieldMode {
   return fieldModes.includes(value as FieldMode) ? value as FieldMode : "7v7";
 }
 
+/*
+ * LOS TAMANOS VALIDOS SALEN DE LOS MODELOS, NO DE UNA LISTA ESCRITA ACA
+ *
+ * Habia una lista a mano que se habia separado de los modelos en las dos direcciones: rechazaba el 12
+ * y el 24 de "copa con zonas" —que la pantalla ofrecia y que el motor sabe jugar: 6 zonas de 4 con los
+ * mejores terceros— y del otro lado aceptaba 11, 13 o 15 equipos en una liga, que no son tamanos de
+ * ningun modelo. Con `tamanosValidos` la regla es exactamente lo que el motor promete.
+ */
 function normalizeMaxTeams(value: unknown, format: TournamentFormat) {
   const fallback = format === "league" ? 8 : 16;
   const rounded = Math.round(Number(value || fallback));
   const maxTeams = Number.isFinite(rounded) ? rounded : fallback;
-  if (format === "league") return maxTeams >= 4 && maxTeams <= 32 ? maxTeams : null;
-  const allowed = format === "world_cup" ? [8, 16, 32] : [4, 8, 16, 32];
-  return allowed.includes(maxTeams) ? maxTeams : null;
+  return tamanosValidos(format).includes(maxTeams) ? maxTeams : null;
 }
 
 function normalizeWeekdays(value: unknown) {
@@ -114,13 +132,35 @@ export async function POST(request: NextRequest) {
   const name = String(body.name || "").replace(/\s+/g, " ").trim().slice(0, 42);
   if (!name) return NextResponse.json({ error: "El torneo necesita nombre." }, { status: 400 });
 
-  const commercialMode = body.commercialMode === "venue_pro_included"
+  /*
+   * LA INSTITUCION QUE ORGANIZA. Es lo que convierte "el torneo de una persona" en "el torneo del
+   * club" o "de la federacion": sin esto, la copa no tiene institucion detras y el panel de esa
+   * institucion no la puede listar ni reconocer como suya.
+   */
+  const organizationId = String(body.organizationId || "").trim() || null;
+
+  let commercialMode = body.commercialMode === "venue_pro_included"
     ? "venue_pro_included"
     : body.commercialMode === "professor_pro_included"
       ? "professor_pro_included"
       : "paid_tournament_pro";
   const venueId = String(body.venueId || "").trim() || null;
-  const professorId = String(body.professorId || "").trim() || null;
+  let professorId = String(body.professorId || "").trim() || null;
+
+  /*
+   * Y SI LA INSTITUCION YA TIENE SU PLAN, EL TORNEO VIENE INCLUIDO — sin que el cliente tenga que
+   * decirlo. La pantalla del club no manda un modo comercial: manda de que club es el torneo, y el
+   * servidor deduce el resto de los hechos. Que el modo comercial lo declare el cliente es aceptable
+   * cuando el cliente es el formulario de compra, pero no puede ser la fuente de verdad de si un plan
+   * esta pago.
+   */
+  if (organizationId && commercialMode === "paid_tournament_pro") {
+    const institucionConPlan = await hasActiveProfessorPro(supabase, auth.user.id, organizationId);
+    if (institucionConPlan.allowed) {
+      commercialMode = "professor_pro_included";
+      professorId = organizationId;
+    }
+  }
   if (commercialMode === "venue_pro_included" && !venueId) {
     return NextResponse.json({ error: "Elegi la cancha PRO que incluye este torneo." }, { status: 400 });
   }
@@ -147,6 +187,47 @@ export async function POST(request: NextRequest) {
     }
     professorName = professorAccess.professor?.name ?? "";
   }
+
+  /*
+   * LA CATEGORIA DEL TORNEO, POR LA MISMA PUERTA QUE LA DE UN EQUIPO
+   *
+   * `readCategoria` valida que la institucion sea de quien organiza y que la categoria exista en el
+   * catalogo. Es la misma funcion que usa el alta de un equipo: no hay dos ideas distintas de que es
+   * una categoria valida. Y es opcional: un torneo entre amigos no tiene categoria, y esa es la razon
+   * por la que la institucion entra por parametro y no como condicion.
+   */
+  const datosCategoria = new FormData();
+  datosCategoria.set("organizationId", organizationId ?? "");
+  for (const campo of ["ageGroupKey", "birthYearFrom", "birthYearTo", "gender", "discipline", "categoryLabel"]) {
+    const valor = body[campo];
+    datosCategoria.set(campo, valor === undefined || valor === null ? "" : String(valor));
+  }
+
+  const categoria = await readCategoria(datosCategoria, supabase, auth.user.id, {
+    tipos: TIPOS_ORGANIZADORES,
+    mensajeDelDueno: "Solo el dueno de la institucion puede organizar torneos en su nombre.",
+    mensajeDelTipo: "Una ficha de profe no organiza torneos institucionales: elegi un club, una escuela o una federacion."
+  });
+  if (categoria.error) {
+    return NextResponse.json({ error: categoria.error }, { status: categoria.status });
+  }
+
+  /*
+   * Las columnas nuevas entran SOLO cuando hay institucion. Un torneo entre amigos tiene que seguir
+   * siendo, literalmente, el mismo insert de siempre: ni una columna de mas. De paso, si la migracion
+   * de la institucion todavia no estuviera aplicada, el camino de siempre no se rompe.
+   */
+  const campos = categoria.campos ?? {};
+  const institucionDelTorneo: Record<string, unknown> = {
+    organization_id: campos.organization_id ?? null,
+    age_group_key: campos.age_group_key ?? null,
+    birth_year_from: campos.birth_year_from ?? null,
+    birth_year_to: campos.birth_year_to ?? null,
+    gender: campos.gender ?? null,
+    discipline: campos.discipline ?? null,
+    category_label: campos.category_label ?? null,
+    allow_one_year_exception: body.allowOneYearException === true || body.allowOneYearException === "true"
+  };
 
   await supabase.from("profiles").upsert({
     id: auth.user.id,
@@ -195,6 +276,16 @@ export async function POST(request: NextRequest) {
         ? `Torneo incluido por Professor PRO${professorName ? `: ${professorName}` : ""}.`
         : "Pendiente de comprobante Torneo PRO."
   };
+
+  /* La institucion y su categoria entran SOLO cuando hay institucion (ver arriba). */
+  if (campos.organization_id) Object.assign(payload, institucionDelTorneo);
+
+  /* El modelo con nombre tambien es opcional, y por el mismo motivo: la pantalla de la app crea
+     torneos sin decir cual eligio, y ese camino no puede cambiar. */
+  const modelKey = String(body.modelKey || "").trim();
+  if (modelKey && MODELOS_DE_TORNEO.some((modelo) => modelo.id === modelKey)) {
+    Object.assign(payload, { model_key: modelKey });
+  }
 
   const { data: tournament, error } = await supabase
     .from("tournaments")

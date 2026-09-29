@@ -26,7 +26,8 @@
 
 import { useMemo, useState } from "react";
 import { agruparPorCategoria, equiposQueCompitenJuntos, etiquetasLocales, type EquipoDeClub, type GrupoDeCategoria } from "@/lib/club-teams";
-import { seasonYear, teamCategoryLabel } from "@/lib/categories";
+import { entryForTeam, seasonYear, teamCategoryLabel } from "@/lib/categories";
+import { TorneoForm } from "@/components/torneo-form";
 
 export type ClubAfiliado = {
   id: string;
@@ -210,10 +211,33 @@ export function FederationPanel({
               })}
             </ol>
             <p className="fed-pie">
-              Esta es la lista de equipos que compiten en esta categoria. La copa se crea desde la app,
-              con el organizador que la vaya a llevar: aca esta resuelto el trabajo que nadie hace, que
-              es cruzarlos sin equivocarse de categoria.
+              Esta es la lista de equipos que compiten en esta categoria, que es el trabajo que nadie
+              hace: cruzarlos sin equivocarse. Y ahora la copa se puede crear aca mismo.
             </p>
+
+            {/*
+              * LA COPA DE ESTA CATEGORIA, A NOMBRE DE LA FEDERACION.
+              *
+              * Antes esto terminaba en un texto que decia "la copa se crea desde la app": el cruce se
+              * calculaba bien y no tenia donde guardarse, porque un torneo no era de ninguna
+              * institucion ni sabia de que categoria era. Es el mismo formulario que usa el club, con
+              * la federacion como organizadora y la categoria ya elegida por el cruce.
+              */}
+            <TorneoForm
+              categoriaInicial={{
+                ageGroupKey: entryForTeam(elegida.equipos[0], temporada)?.key ?? "",
+                birthYearFrom: elegida.banda?.from ?? null,
+                birthYearTo: elegida.banda?.to ?? null,
+                gender: elegida.genero ?? "",
+                discipline: elegida.disciplina ?? "",
+                categoryLabel: etiquetasLocales(elegida, temporada)[0] ?? ""
+              }}
+              excepcionInicial={excepcionDeUnAno}
+              nombreSugerido={`Copa ${elegida.titulo}`}
+              onCreado={() => window.location.reload()}
+              organizacion={federacion.name}
+              organizationId={federacion.id}
+            />
           </div>
         ) : null}
 

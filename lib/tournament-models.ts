@@ -205,3 +205,30 @@ export function elCampeonVale(modelo: ModeloDeTorneo, equipos: number): boolean 
 export function modelosQueAceptan(equipos: number): ModeloDeTorneo[] {
   return MODELOS_DE_TORNEO.filter((modelo) => modelo.tamanos.includes(equipos));
 }
+
+/**
+ * LOS TAMANOS QUE UN FORMATO ACEPTA, SEGUN LOS MODELOS.
+ *
+ * POR QUE EXISTE ESTA FUNCION Y NO UNA LISTA EN LA RUTA
+ *
+ * Porque habia una lista escrita a mano en la ruta de creacion
+ * (`normalizeMaxTeams`) y OTRA en el cliente, y las dos se habian separado de los modelos:
+ *
+ *   - `copa_con_zonas` declara 8, 12, 16, 24 y 32. La pantalla ofrecia 12 y 24 (con el porque escrito:
+ *     24 = 6 zonas de 4 con los mejores terceros, "Mundial de 1986 a 1994, y ya esta implementado").
+ *     La ruta aceptaba solo 8, 16 y 32. Resultado: elegir "Copa con zonas - 12 equipos" devolvia
+ *     "Elegi una cantidad de equipos compatible con el formato", y el motor SI sabia jugarlo.
+ *   - Del otro lado, para `league` la ruta aceptaba cualquier entero de 4 a 32, incluidos 11, 13 o 15,
+ *     que no son tamanos de ningun modelo.
+ *
+ * Con los modelos como unica fuente, la regla pasa a ser exactamente lo que el motor promete: ni un
+ * tamano de menos (que rompia copas reales) ni uno de mas (que ofrecia torneos sin estructura).
+ */
+export function tamanosValidos(formato: TournamentFormat): number[] {
+  const tamanos = new Set<number>();
+  for (const modelo of MODELOS_DE_TORNEO) {
+    if (modelo.formato !== formato) continue;
+    for (const tamano of modelo.tamanos) tamanos.add(tamano);
+  }
+  return [...tamanos].sort((a, b) => a - b);
+}

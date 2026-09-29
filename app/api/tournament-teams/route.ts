@@ -1,5 +1,62 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { compitenEnLaMismaCategoria, seasonYear } from "@/lib/categories";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+/*
+ * ¿ESTE EQUIPO JUEGA LA CATEGORIA DE ESTA COPA?
+ *
+ * Hasta hoy nadie se lo preguntaba: un equipo de 2013 podia inscribirse en una copa pensada para 2011,
+ * porque el torneo ni siquiera guardaba de que categoria era. Se compara con la MISMA funcion que usa
+ * el panel de la federacion para cruzar clubes (`compitenEnLaMismaCategoria`), asi que la regla de
+ * quien juega con quien es una sola en toda la app: banda, genero y disciplina, con la excepcion de un
+ * ano para los clubes de pueblo si el organizador la habilito.
+ *
+ * Devuelve el motivo del rechazo, o null si puede jugar.
+ */
+async function motivoParaNoInscribir(
+  supabase: NonNullable<Awaited<ReturnType<typeof createSupabaseServerClient>>>,
+  tournamentId: string,
+  team: {
+    birth_year_from: number | null;
+    birth_year_to: number | null;
+    gender: string | null;
+    discipline: string | null;
+  }
+): Promise<string | null> {
+  const { data: torneo, error } = await supabase
+    .from("tournaments")
+    .select("id,name,birth_year_from,birth_year_to,gender,discipline,allow_one_year_exception")
+    .eq("id", tournamentId)
+    .maybeSingle();
+  if (error) return error.message;
+  if (!torneo) return "No se encontro la copa.";
+
+  /* Una copa de amigos no tiene categoria: no hay nada que validar. */
+  if (torneo.birth_year_from === null && torneo.birth_year_to === null) return null;
+
+  if (team.birth_year_from === null && team.birth_year_to === null) {
+    return "Ese equipo no tiene categoria por edad: cargala antes de inscribirlo en una copa por categoria.";
+  }
+
+  const compite = compitenEnLaMismaCategoria(
+    {
+      birth_year_from: torneo.birth_year_from as number | null,
+      birth_year_to: torneo.birth_year_to as number | null,
+      gender: torneo.gender as string | null,
+      discipline: torneo.discipline as string | null
+    },
+    team,
+    seasonYear(),
+    { permitirExcepcionDeUnAno: torneo.allow_one_year_exception === true }
+  );
+
+  if (!compite) {
+    return torneo.allow_one_year_exception
+      ? "Ese equipo no juega la categoria de esta copa."
+      : "Ese equipo no juega la categoria de esta copa, y el organizador no habilito la excepcion de un ano.";
+  }
+  return null;
+}
 
 async function readPayload(request: NextRequest) {
   const contentType = request.headers.get("content-type") ?? "";
@@ -32,13 +89,17 @@ export async function POST(request: NextRequest) {
 
   const { data: team, error: teamError } = await supabase
     .from("teams")
-    .select("id,name,owner_id")
+    .select("id,name,owner_id,birth_year_from,birth_year_to,gender,discipline")
     .eq("id", teamId)
     .maybeSingle();
 
   if (teamError) return NextResponse.json({ error: teamError.message }, { status: 400 });
   if (!team) return NextResponse.json({ error: "No se encontro el equipo." }, { status: 404 });
-  if (team.owner_id !== auth.user.id) return NextResponse.json({ error: "Solo el dueno del club puede inscribirlo en esta copa." }, { status: 403 });
+  /* Decia "el dueno del club": era correcto cuando un equipo ERA un club. Ahora que los clubes existen
+     de verdad, le hablaba al dueno equivocado. Es el dueno del EQUIPO. */
+  if (team.owner_id !== auth.user.id) {
+    return NextResponse.json({ error: "Solo el dueno del equipo puede inscribirlo en esta copa." }, { status: 403 });
+  }
 
   /*
    * TODOS LOS EQUIPOS SON EQUIPO PRO: SIN SUSCRIPCION VIGENTE NO HAY INSCRIPCION.
@@ -79,6 +140,26 @@ export async function POST(request: NextRequest) {
 
   let resolvedTournamentId = tournamentId;
   if (inviteCode) {
+    /*
+     * LA INVITACION SE RESUELVE ANTES DE ACEPTARLA.
+     *
+     * No es un paso de mas: el RPC de aceptacion ESCRIBE la inscripcion en el momento, y una
+     * inscripcion no se puede deshacer desde aca. Para poder rechazar por categoria —o por cupo, que
+     * ya lo hace el guardia de la base— hay que saber de que copa se trata ANTES de que escriba.
+     */
+    const { data: filas, error: resolveError } = await supabase.rpc("resolve_invite_link", {
+      invite_code: inviteCode
+    });
+    if (resolveError) return NextResponse.json({ error: resolveError.message }, { status: 400 });
+    const invitacion = ((filas ?? []) as { tournament_id: string | null }[])[0];
+    if (!invitacion?.tournament_id) {
+      return NextResponse.json({ error: "Esa invitacion ya no sirve." }, { status: 400 });
+    }
+    resolvedTournamentId = String(invitacion.tournament_id);
+
+    const motivo = await motivoParaNoInscribir(supabase, resolvedTournamentId, team);
+    if (motivo) return NextResponse.json({ error: motivo }, { status: 400 });
+
     const { data: acceptedTournamentId, error: inviteError } = await supabase.rpc("accept_tournament_team_invite", {
       invite_code: inviteCode,
       accepted_team_id: team.id
@@ -86,6 +167,9 @@ export async function POST(request: NextRequest) {
     if (inviteError) return NextResponse.json({ error: inviteError.message }, { status: 400 });
     resolvedTournamentId = String(acceptedTournamentId || "");
   } else {
+    const motivo = await motivoParaNoInscribir(supabase, resolvedTournamentId, team);
+    if (motivo) return NextResponse.json({ error: motivo }, { status: 400 });
+
     const { error: enrollError } = await supabase
       .from("tournament_teams")
       .upsert(

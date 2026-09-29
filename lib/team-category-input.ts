@@ -81,7 +81,20 @@ function anio(value: FormDataEntryValue | null): number | null {
 export async function readCategoria(
   formData: FormData,
   supabase: NonNullable<Awaited<ReturnType<typeof createSupabaseServerClient>>>,
-  userId: string
+  userId: string,
+  /*
+   * Quien puede tener categoria, y con que palabras se lo explica.
+   *
+   * El equipo de un club y el torneo de una institucion no son lo mismo: un equipo no puede colgar de
+   * una federacion (no juega una liga entera), y un torneo SI puede organizarlo una federacion. Por eso
+   * los tipos de ficha y los mensajes entran por parametro: la REGLA de la categoria es una sola —y es
+   * la que esta escrita mas abajo—, lo unico que cambia es quien puede.
+   */
+  {
+    tipos = TIPOS_CON_EQUIPOS,
+    mensajeDelDueno = "Solo el dueno del club puede elegir la categoria del equipo.",
+    mensajeDelTipo = "Un profe no agrupa equipos: elegi un club o una escuela."
+  }: { tipos?: string[]; mensajeDelDueno?: string; mensajeDelTipo?: string } = {}
 ): Promise<ResultadoCategoria> {
   const organizationId = String(formData.get("organizationId") || "").trim();
   const ageGroupKey = String(formData.get("ageGroupKey") || "").trim();
@@ -117,10 +130,10 @@ export async function readCategoria(
   if (club.owner_id !== userId) {
     /* El mensaje sirve para las dos puertas: la categoria de un equipo es del CLUB, no de quien la
        carga. Que la elija alguien de afuera seria dejar que un tercero decida en que categoria juega. */
-    return { error: "Solo el dueno del club puede elegir la categoria del equipo.", status: 403 };
+    return { error: mensajeDelDueno, status: 403 };
   }
-  if (!TIPOS_CON_EQUIPOS.includes(String(club.kind))) {
-    return { error: "Un profe no agrupa equipos: elegi un club o una escuela.", status: 400 };
+  if (!tipos.includes(String(club.kind))) {
+    return { error: mensajeDelTipo, status: 400 };
   }
 
   /* Regla 3: si vino una clave del catalogo, tiene que existir. */

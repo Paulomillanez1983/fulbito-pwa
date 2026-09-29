@@ -2,8 +2,10 @@ import { ClubPanel } from "@/components/club-panel";
 import type { InscripcionDelClub, ResponsableDeCategoria } from "@/components/club-panel";
 import type { InvitacionDelClub } from "@/components/club-invite-team";
 import type { PersonaDeCuerpoTecnico } from "@/components/club-staff-editor";
+import type { TorneoDelClub } from "@/components/club-tournaments";
 import { seasonYear, teamCategoryLabel } from "@/lib/categories";
 import { siteUrl } from "@/lib/site";
+import { MODELOS_DE_TORNEO } from "@/lib/tournament-models";
 import { LoginPanel } from "@/components/login-panel";
 import type { EquipoDeClub } from "@/lib/club-teams";
 import { getSupabaseEnv } from "@/lib/supabase/config";
@@ -55,6 +57,14 @@ type FichaDeClub = { id: string; name: string; slug: string | null; kind: string
 type ClubPageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
+
+/** El formato, en palabras, cuando no quedo guardado el modelo con nombre (torneos viejos). */
+function formatoEnPalabras(formato: string | null): string {
+  if (formato === "world_cup") return "Copa con zonas";
+  if (formato === "knockout") return "Copa de un dia";
+  if (formato === "league") return "Liga";
+  return "Torneo";
+}
 
 export default async function ClubPage({ searchParams }: ClubPageProps) {
   const env = getSupabaseEnv();
@@ -267,6 +277,77 @@ export default async function ClubPage({ searchParams }: ClubPageProps) {
     });
   }
 
+  /*
+   * LAS COPAS QUE ORGANIZA EL CLUB.
+   *
+   * Se leen por `organization_id`, que es la columna que hace que un torneo sea del CLUB y no de la
+   * persona que lo creo: sin ella, esta consulta no tendria por donde preguntar. No son las copas en
+   * las que juegan sus equipos —eso es la solapa Inscripciones—, son las que el club organiza.
+   */
+  const torneos: TorneoDelClub[] = [];
+  const { data: filasTorneos } = await supabase
+    .from("tournaments")
+    .select(
+      "id,name,slug,format,model_key,max_teams,status,commercial_status,birth_year_from,birth_year_to,gender,discipline,category_label"
+    )
+    .eq("organization_id", club.id)
+    .order("created_at", { ascending: false });
+
+  const misTorneosIds = ((filasTorneos ?? []) as { id: string }[]).map((fila) => fila.id);
+  const equiposPorTorneo = new Map<string, number>();
+  if (misTorneosIds.length) {
+    const { data: anotados } = await supabase
+      .from("tournament_teams")
+      .select("tournament_id")
+      .in("tournament_id", misTorneosIds);
+    for (const fila of (anotados ?? []) as { tournament_id: string }[]) {
+      equiposPorTorneo.set(fila.tournament_id, (equiposPorTorneo.get(fila.tournament_id) ?? 0) + 1);
+    }
+  }
+
+  for (const fila of (filasTorneos ?? []) as {
+    id: string;
+    name: string;
+    slug: string | null;
+    format: string | null;
+    model_key: string | null;
+    max_teams: number | null;
+    status: string;
+    commercial_status: string | null;
+    birth_year_from: number | null;
+    birth_year_to: number | null;
+    gender: string | null;
+    discipline: string | null;
+    category_label: string | null;
+  }[]) {
+    torneos.push({
+      id: fila.id,
+      name: fila.name,
+      slug: fila.slug,
+      /* El modelo con nombre si se guardo; si no, el formato en palabras. */
+      modelo:
+        MODELOS_DE_TORNEO.find((modelo) => modelo.id === fila.model_key)?.nombre ??
+        formatoEnPalabras(fila.format),
+      categoria:
+        fila.birth_year_from || fila.birth_year_to
+          ? teamCategoryLabel(
+              {
+                birth_year_from: fila.birth_year_from,
+                birth_year_to: fila.birth_year_to,
+                gender: fila.gender,
+                discipline: fila.discipline,
+                category_label: fila.category_label
+              },
+              seasonYear()
+            )
+          : null,
+      equipos: equiposPorTorneo.get(fila.id) ?? 0,
+      cupo: fila.max_teams ?? 0,
+      estado: fila.status,
+      pagoPendiente: fila.commercial_status === "pending_payment"
+    });
+  }
+
   /* La federacion a la que el club ya pertenece. Si apunta a una que no se puede leer, se dice igual. */
   let federacionActual: { id: string; name: string } | null = null;
   if (club.parent_id) {
@@ -301,6 +382,7 @@ export default async function ClubPage({ searchParams }: ClubPageProps) {
         inscripciones={inscripciones}
         invitaciones={invitaciones}
         responsables={responsables}
+        torneos={torneos}
       />
     </main>
   );
