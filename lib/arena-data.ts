@@ -86,8 +86,25 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
   const normalizedTournamentId = tournamentId?.trim().slice(0, 80) || "";
 
   try {
-    const { data: userData } = await supabase.auth.getUser();
-    const user = userData.user;
+    /*
+     * LAS DOS PRIMERAS PREGUNTAS VAN JUNTAS, NO UNA ATRAS DE LA OTRA.
+     *
+     * Resolver la sesion y resolver el link de invitacion no dependen entre si, pero estaban en serie:
+     * primero se le preguntaba a Supabase quien es el usuario y recien despues se preguntaba por el
+     * codigo. Son dos viajes de red que se pueden hacer al mismo tiempo, y cada viaje a esta base
+     * cuesta: en el propio reporte de consultas del proyecto, una consulta interna suya promedia
+     * 594 ms. En serie se pagan los dos; en paralelo, uno.
+     *
+     * El try/catch de afuera sigue igual: si cualquiera de las dos falla, el error cae donde caia
+     * antes. Y sin codigo de invitacion el resultado es el mismo de siempre (lista vacia).
+     */
+    const [authResult, inviteResult] = await Promise.all([
+      supabase.auth.getUser(),
+      normalizedInviteCode
+        ? supabase.rpc("resolve_invite_link", { invite_code: normalizedInviteCode })
+        : Promise.resolve({ data: [] as InviteLinkResolution[] | null })
+    ]);
+    const user = authResult.data.user;
     sessionUser = user
       ? {
           id: user.id,
@@ -99,9 +116,7 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
       : null;
 
     const emptyResult = Promise.resolve({ data: [] });
-    const inviteRows = normalizedInviteCode
-      ? ((await supabase.rpc("resolve_invite_link", { invite_code: normalizedInviteCode })).data ?? []) as InviteLinkResolution[]
-      : [];
+    const inviteRows = ((inviteResult.data ?? []) as InviteLinkResolution[]);
     const resolvedInvite = inviteRows[0] ?? null;
     if (normalizedInviteCode && !resolvedInvite) {
       return emptyUserArenaData(sessionUser);
