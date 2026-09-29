@@ -4,7 +4,7 @@
  * este. Sin subirla, la version vieja y la nueva comparten el mismo cache y quedan mezcladas —que
  * es la forma mas silenciosa de que una app instalada muestre algo a medio actualizar.
  */
-const CACHE_NAME = "fulbito-arena-v31";
+const CACHE_NAME = "fulbito-arena-v32";
 const CORE_ASSETS = [
   "/",
   "/offline",
@@ -110,9 +110,38 @@ function esNuestro(request) {
 self.addEventListener("fetch", (event) => {
   const request = event.request;
 
-  // Las pantallas: red primero, y si no hay red, la pantalla de sin conexion.
+  // LAS PANTALLAS: LO GUARDADO PRIMERO, Y LA RED EN PARALELO.
+  //
+  // Antes esto era red primero. Medido en un telefono real con la sesion abierta, el HTML de /app
+  // tarda 3,3 segundos (y hasta 6,7 en la primera apertura del dia) porque el servidor tiene que
+  // resolver la sesion y traer los datos del club antes de mandar una sola letra. Con red primero, el
+  // usuario miraba una pantalla vacia todo ese rato aunque la pantalla ya estuviera guardada aca.
+  //
+  // Ahora la pantalla guardada se dibuja al instante y la version nueva se pide en paralelo y queda
+  // guardada para la proxima. Si todavia no hay nada guardado (primera visita), se espera la red
+  // como antes. El costo es que la primera pantalla puede mostrar datos de la ultima visita por unos
+  // segundos: en un telefono, abrir al instante y refrescar despues es mejor que esperar en blanco.
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(() => caches.match("/offline")));
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const guardada = await cache.match(request);
+      const deLaRed = fetch(request)
+        .then((respuesta) => {
+          if (respuesta && respuesta.ok) {
+            cache.put(request, respuesta.clone()).catch(() => undefined);
+          }
+          return respuesta;
+        })
+        .catch(() => null);
+
+      if (guardada) {
+        event.waitUntil(deLaRed);
+        return guardada;
+      }
+
+      const fresca = await deLaRed;
+      return fresca || (await caches.match("/offline")) || new Response("", { status: 504 });
+    })());
     return;
   }
 
