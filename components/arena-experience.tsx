@@ -2284,9 +2284,9 @@ function FriendlyPanel({
             <section className="friendly-club-choice" aria-label="Crear club para amistoso">
               <form className="friendly-team-form friendly-team-form--free" onSubmit={createInlineTeam}>
                 <header>
-                  <span>Equipo Pro</span>
+                  <span>Gratis</span>
                   <strong>Crear equipo</strong>
-                  <p>Nombre, sigla y barrio. Se activa con Equipo Pro y queda listo para amistosos y torneos.</p>
+                  <p>Nombre, sigla y barrio. Queda listo para amistosos; competir es de Equipo Pro.</p>
                 </header>
                 <input name="teamName" placeholder="Nombre del club" />
                 <div className="creator-inline">

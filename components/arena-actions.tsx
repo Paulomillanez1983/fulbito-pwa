@@ -1830,8 +1830,8 @@ export function ArenaActions({
 
         {showTeam && !teamEditorOnly ? <form action={createTeam} className={selectedOwnedTeam ? "action-card action-card--secondary" : "action-card"}>
           <ShieldPlus />
-          <h3>{selectedOwnedTeam ? "Crear otro equipo con Equipo Pro" : "Crear equipo con Equipo Pro"}</h3>
-          <p>{data.activeTournament ? `Este equipo queda inscripto en ${data.activeTournament.name}. ` : ""}El alta del equipo se activa con Equipo Pro: al confirmar el pago, el equipo queda creado con nombre, sigla y barrio.</p>
+          <h3>{selectedOwnedTeam ? "Crear otro equipo" : "Crear equipo"}</h3>
+          <p>{data.activeTournament ? `Se crea ahora. Para inscribirlo en ${data.activeTournament.name} hace falta Equipo Pro. ` : ""}El equipo se crea al instante y sin pagar, con nombre, sigla y barrio. Competir en un torneo y las fotos son de Equipo Pro.</p>
           <input name="teamName" placeholder="Nombre del club" required />
           <input name="shortName" maxLength={4} placeholder="Sigla" />
           <input name="neighborhood" placeholder="Barrio" />
