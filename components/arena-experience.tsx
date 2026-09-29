@@ -2757,7 +2757,7 @@ function TeamFormationManager({
         <div>
           <span>{showFormationTools ? "Formacion" : showBenchTools ? "Suplentes y cambios" : "Invitar plantel"}</span>
           <strong>{showBenchTools && pendingSwapSlotIndex != null ? `Cambiar ${selectedSlot?.label ?? "puesto"} ${pendingSwapSlotIndex + 1}` : team.name}</strong>
-          <small>{players.length}/{rosterRule.maxPlayers} jugadores / {teamProActive ? "Equipo Pro activo" : "Sin Equipo Pro"}</small>
+          <small>{players.length}/{rosterRule.maxPlayers} jugadores / {teamProActive ? "Equipo Pro activo" : "Equipo gratis"}</small>
         </div>
         {canEdit && showFormationTools ? (
           <button className="team-save-formation" onClick={onSaveFormation} type="button">

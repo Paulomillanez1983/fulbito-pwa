@@ -1083,23 +1083,6 @@ export function ArenaActions({
     });
   }
 
-  /*
-   * LA ACCION QUE CONVIERTE UNA FUNCION BLOQUEADA EN UNA PROPUESTA.
-   *
-   * Tanto la tarjeta del escudo como la de fotos, en la version free, avisaban que estaban bloqueadas
-   * y no ofrecian NADA: el usuario leia el aviso y no tenia que hacer con eso. Ahora las dos tienen la
-   * misma estructura que la version Pro —icono, titulo, texto— y en lugar del control de carga
-   * ofrecen esta accion.
-   *
-   * El evento ya existe y tiene quien lo escuche: esta verificado en `payment-plan-forms.tsx`
-   * (`addEventListener("fulbito:open-payment-plan", openRequested)`), asi que no hace falta plomeria
-   * nueva ni salir de la pantalla.
-   */
-  function activarEquipoPro(teamName: string) {
-    window.dispatchEvent(new CustomEvent("fulbito:open-payment-plan", { detail: { planCode: "team_pro", teamName } }));
-    window.setTimeout(() => document.getElementById("pro")?.scrollIntoView({ block: "center", behavior: "smooth" }), 80);
-  }
-
   function teamInviteHref(team = selectedOwnedTeam) {
     if (!origin || !team) return "";
     if (teamInviteHrefById[team.id]) return teamInviteHrefById[team.id];
@@ -1942,13 +1925,19 @@ export function ArenaActions({
         ) : null}
 
         {showTeam && teamEditorOnly && selectedOwnedTeam && !hasTeamProAccess(selectedOwnedTeam.id) ? (
-          /* MISMA ESTRUCTURA QUE LA VERSION PRO, con la limitacion en lugar del control. Antes esta
-             tarjeta avisaba que el escudo estaba bloqueado y no ofrecia ninguna accion. */
-          <article className="action-card action-card--premium">
+          /*
+           * TAL CUAL LA VERSION PRO.
+           *
+           * Aca hubo una tarjeta con boton "Activar Equipo Pro" —una accion que el formulario del
+           * escudo en Pro NO tiene— y una version anterior que ademas lo titulaba "Escudo del club".
+           * El texto de la version Pro dice lo mismo (que se habilita con Equipo Pro y que queda con
+           * el limite de 3 cambios por mes) sin inventar una accion que en Pro no existe: la pantalla
+           * de pago se abre desde donde ya se abria.
+           */
+          <article className="action-card action-card--locked">
             <ShieldPlus />
-            <h3>Escudo del club</h3>
-            <p>{selectedOwnedTeam.name} todavia no tiene Equipo Pro. El escudo, el icono y la carta usan storage de Supabase, asi que se activan con Equipo Pro, con un limite de 3 cambios por mes.</p>
-            <button className="inline-enroll-button" onClick={() => activarEquipoPro(selectedOwnedTeam.name)} type="button">Activar Equipo Pro</button>
+            <h3>Escudo bloqueado</h3>
+            <p>La carga de escudo, icono y carta del club usa storage de Supabase. Se habilita con Equipo Pro y queda protegida por el limite de 3 cambios por mes.</p>
           </article>
         ) : null}
 
@@ -2123,12 +2112,10 @@ export function ArenaActions({
               />
             </>
           ) : (
-            /* El mismo lugar que ocupa el cargador de fotos en la version Pro. En free, en vez de un
-               aviso sin salida, la misma nota con la accion que la resuelve. */
+            /* TAL CUAL LA VERSION PRO: mismo lugar del cargador de fotos, mismo texto y sin boton. */
             <div className="pro-lock-note">
-              <strong>Fotos bloqueadas sin Equipo Pro</strong>
+              <strong>Fotos bloqueadas en modo gratis</strong>
               <span>Activa Equipo Pro para subir rostros, generar cartas y compartir fichas premium.</span>
-              <button className="inline-enroll-button" onClick={() => activarEquipoPro(managedTeam?.name ?? "mi equipo")} type="button">Activar Equipo Pro</button>
             </div>
           )}
           <SubmitButton

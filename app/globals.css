@@ -42854,23 +42854,17 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
 }
 
 /* ---------------------------------------------------------------------------
-   EL ESCUDO SE VEIA OVALADO
+   EL ESCUDO VUELVE A MEDIR COMO EN LA VERSION PRO
    ---------------------------------------------------------------------------
-   `.team-crest` estaba en `aspect-ratio: 1 / 1.08` y el tamano grande media 74x82: MAS ALTO que
-   ancho, a proposito. Como la imagen entra con `object-fit: cover`, ese 8% de mas recortaba los
-   costados de todos los escudos y el resultado se leia como un ovalo, no como un escudo.
+   Aca hubo un override que ponia el escudo en cuadrado (`aspect-ratio: 1 / 1` y el tamano grande en
+   74x74) para "corregir" una forma que se leia ovalada. Estaba mal diagnosticado: el 8% de recorte
+   del original no era el problema, y el override desviaba la medida del deploy Pro (48x54 y 74x82,
+   con `aspect-ratio: 1 / 1.08`), que es la que el resto de la app ya tenia resuelta.
 
-   Un escudo de club es cuadrado o con forma de escudo; nunca mas alto que ancho por un 8%. Se
-   declara de nuevo para no tocar la regla original, que sigue ahi.
+   Se saca el override y queda la regla original. Un club sin Equipo Pro no sube escudo, asi que lo
+   que se ve en la cancha es la forma con degradado y la sigla adentro (`.team-crest b`); si eso hay
+   que cambiarlo, va en ese lugar y no en las medidas.
    --------------------------------------------------------------------------- */
-.team-crest {
-  aspect-ratio: 1 / 1;
-}
-
-.team-crest--large {
-  width: 74px;
-  height: 74px;
-}
 
 /* ---------------------------------------------------------------------------
    LA TARJETA PARA CREAR EL EQUIPO DENTRO DEL PANEL DE AMISTOSOS
