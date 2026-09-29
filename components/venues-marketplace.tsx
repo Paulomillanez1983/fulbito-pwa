@@ -38,6 +38,18 @@ export function VenueRow({
   const logoImage = venueLogoImage(venue);
   const pro = venueIsPro(venue);
   const modePrices = venueModePriceItems(venue).slice(0, 3);
+  /*
+    LA FOTO ES LA QUE ABRE LA TARJETA, Y NO SIEMPRE HAY LOGO.
+
+    Antes este bloque usaba SOLO venueLogoImage(). Medido en el telefono: de tres canchas, dos
+    mostraban un cuadrado oscuro grande con un pin chiquito en el medio, porque tienen foto pero no
+    cargaron logo. El hueco pesa mas que todo el texto que tiene al lado, y es lo primero que se ve
+    al bajar: la pantalla parecia rota sin estarlo.
+
+    Ahora cae en cascada: logo -> foto de portada -> primera de la galeria. Si no hay nada de eso,
+    ahi si queda el pin, que es el estado honesto de "no hay imagen todavia".
+  */
+  const imagenTarjeta = logoImage ?? venueHeroImage(venue) ?? gallery[0] ?? "";
   return (
     <button className={`venue-row venue-row--button ${pro ? "venue-row--pro" : "venue-row--free"}`} onClick={onOpen} type="button">
       {/*
@@ -49,7 +61,7 @@ export function VenueRow({
         Repetirla detras del texto no agrega informacion: agrega ruido sobre el dato que se viene a leer.
       */}
       <span className="venue-row__photo">
-        {logoImage ? <img alt="" src={logoImage} /> : <MapPinned size={18} />}
+        {imagenTarjeta ? <img alt="" src={imagenTarjeta} /> : <MapPinned size={18} />}
       </span>
       <div className="venue-row__main">
         <span className="venue-row__badge">{pro ? "Cancha partner" : "Sede gratis"}</span>

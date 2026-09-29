@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { ArrowLeft, ArrowRight, ChevronRight, LocateFixed, MapPinOff, MapPinned, Search, Share2, ShieldCheck, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronRight, Loader2, LocateFixed, MapPinOff, MapPinned, Search, Share2, ShieldCheck, X } from "lucide-react";
 import { paginasVisibles } from "@/lib/pagination";
 import { VenueMapPreview, VenueRow, VenueSpotlight } from "@/components/venues-marketplace";
 import { VenuesEmptyMapPrompt } from "@/components/venues-empty-map-prompt";
@@ -109,6 +109,30 @@ export function VenuesScreen({
   const [busqueda, setBusqueda] = useState("");
   const [formato, setFormato] = useState<FieldMode | "todos">("todos");
   const [soloConFoto, setSoloConFoto] = useState(false);
+
+  /*
+   * EL BOTON TIENE QUE ACUSAR RECIBO.
+   *
+   * Medido en el telefono (S23 FE): al tocar "Usar mi ubicacion" la pantalla no cambiaba NADA durante
+   * casi dos segundos —el boton seguia diciendo "Usar mi ubicacion", como si el toque no hubiera
+   * entrado— y despues saltaba de golpe al estado ordenado. El usuario lo describio como que "clasea"
+   * y "vuelve a la huella anterior". No era una falla tecnica: era un boton mudo. Pedir el GPS tarda,
+   * y sin señal de que algo esta pasando, la espera se lee como que se rompio.
+   *
+   * Ahora el boton se deshabilita, dice "Ubicando..." y gira mientras se resuelve. Se apaga solo
+   * cuando llega la ubicacion. Y hay un tope de 15 segundos para que, si la persona rechaza el permiso
+   * o el GPS no contesta, el boton no quede trabado para siempre y se pueda volver a intentar.
+   */
+  const [ubicando, setUbicando] = useState(false);
+  useEffect(() => {
+    if (venueLocation) {
+      setUbicando(false);
+      return;
+    }
+    if (!ubicando) return;
+    const tope = window.setTimeout(() => setUbicando(false), 15000);
+    return () => window.clearTimeout(tope);
+  }, [ubicando, venueLocation]);
 
   /*
    * LA FILA DE FORMATOS ES EL CATALOGO, Y EL NUMERO DICE A QUE LLEVA.
@@ -511,9 +535,17 @@ export function VenuesScreen({
               <strong>¿Qué cancha te queda más cerca?</strong>
               <span>Activalo y la lista se ordena por distancia. No guardamos dónde estás.</span>
             </div>
-            <button onClick={onRequestLocation} type="button">
-              <LocateFixed size={16} />
-              Usar mi ubicación
+            <button
+              className={ubicando ? "locale-band__cta is-ubicando" : "locale-band__cta"}
+              disabled={ubicando}
+              onClick={() => {
+                setUbicando(true);
+                onRequestLocation();
+              }}
+              type="button"
+            >
+              {ubicando ? <Loader2 className="is-girando" size={16} /> : <LocateFixed size={16} />}
+              {ubicando ? "Ubicando…" : "Usar mi ubicación"}
             </button>
           </div>
         ) : null}

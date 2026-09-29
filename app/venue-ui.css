@@ -1105,10 +1105,19 @@
 
 /* --- El sello (PARTNER / PRO) -------------------------------------------- */
 .venue-row__badge {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  padding: 4px 10px;
+  /*
+    EN FLUJO, NO ABSOLUTO.
+
+    Estaba en `position: absolute; top: 12px; right: 12px` y el sello se montaba ENCIMA del nombre.
+    Medido en el telefono: "Arena La Diez" salia como "Arena La Die:" y "Potrero San Martin" como
+    "Potrero San I". Justo el dato que la persona viene a leer era el que quedaba tapado; el sello
+    es adorno y no puede ganarle.
+
+    En flujo y como primera linea del bloque de texto, el nombre ya no puede quedar debajo, y
+    `align-self` evita que la pildora se estire a lo ancho de todo el carril.
+  */
+  align-self: flex-start;
+  padding: 3px 9px;
   border: 1px solid var(--venue-brand-line);
   border-radius: 999px;
   background: color-mix(in oklab, var(--bg) 60%, transparent);
@@ -1124,11 +1133,17 @@
    Ocupa las tres columnas, abajo de todo: es el numero que se busca con la vista despues del nombre,
    y tenerlo en su propia linea evita que compita con los chips. */
 .venue-row > b {
+  /* `1 / -1`: arranca alineado con la foto, a lo ancho de la tarjeta. Y `min-width: 0` +
+     `flex-wrap` + `overflow-wrap` para que el precio largo ("7 vs 7 ... · 11 vs 11 ...") se parta
+     en dos lineas si no entra, en vez de meterse debajo del borde y salir recortado. */
   grid-column: 1 / -1;
   grid-row: 2;
   display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
   align-items: baseline;
-  gap: 8px;
+  gap: 4px 8px;
   margin-top: 6px;
   padding-top: 10px;
   border-top: 1px solid var(--ui-line);
@@ -2156,3 +2171,34 @@
 /* Las "estadisticas sueltas" ya no llevan borde: se separan con la linea fina de arriba de la fila
    entera (una sola, no una por dato) y con espacio. Antes cada dato tenia su propio borde superior, o
    sea tres lineas para separar tres cosas que van juntas. */
+
+/* ===========================================================================
+   EL BOTON DE UBICACION, MIENTRAS PIDE EL GPS
+   ---------------------------------------------------------------------------
+   Medido en el S23 FE: al tocar "Usar mi ubicacion" la pantalla no cambiaba
+   NADA durante casi dos segundos —el boton seguia igual, como si el toque no
+   hubiera entrado— y despues saltaba de golpe al estado ordenado. Sin señal de
+   que algo esta pasando, dos segundos de espera se leen como que la app se
+   rompio, y el usuario lo describio como que "clasea y vuelve atras".
+
+   El icono gira, el texto pasa a "Ubicando..." y el boton se deshabilita para
+   que un segundo toque no dispare dos pedidos de GPS.
+   =========================================================================== */
+.locale-band__cta.is-ubicando,
+.locale-band__cta:disabled {
+  cursor: progress;
+  opacity: .78;
+}
+
+.is-girando {
+  animation: venue-girando .9s linear infinite;
+}
+
+@keyframes venue-girando {
+  to { transform: rotate(360deg); }
+}
+
+/* Quien pidio menos movimiento no se queda sin feedback: se le apaga el giro. */
+@media (prefers-reduced-motion: reduce) {
+  .is-girando { animation: none; }
+}
