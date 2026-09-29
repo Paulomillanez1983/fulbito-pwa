@@ -42676,6 +42676,14 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
     animation: none;
   }
 
+  .fa-carga__barra i {
+    animation: none;
+  }
+
+  .fa-carga__barra::after {
+    display: none;
+  }
+
   .match-tile,
   .professor-mini,
   .professor-preview-card,
