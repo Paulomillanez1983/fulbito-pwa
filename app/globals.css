@@ -42854,7 +42854,20 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
 }
 
 /* ---------------------------------------------------------------------------
-   EL ESCUDO VUELVE A MEDIR COMO EN LA VERSION PRO
+   LA CANCHA DECORATIVA NO SE METE EN LA PANTALLA DE EQUIPO
+   ---------------------------------------------------------------------------
+   `body::after` es el campo de fondo que la app dibuja en perspectiva detras de todo (la regla que
+   dice "upgraded pitch backdrop"). Sus paneles son semiopacos y esa cancha se transparenta: en la
+   pantalla de Equipo, donde hay una cancha de verdad, se lee como un ovalo grande encima de la
+   formacion y del encabezado, y hace que la cancha real no se vea rectangular.
+
+   Se apaga solo ahi. En el resto de la app queda como estaba.
+   --------------------------------------------------------------------------- */
+body:has(.squad-tactical-stage)::after {
+  opacity: 0;
+}
+
+
    ---------------------------------------------------------------------------
    Aca hubo un override que ponia el escudo en cuadrado (`aspect-ratio: 1 / 1` y el tamano grande en
    74x74) para "corregir" una forma que se leia ovalada. Estaba mal diagnosticado: el 8% de recorte

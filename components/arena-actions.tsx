@@ -2045,21 +2045,39 @@ export function ArenaActions({
           </article>
         ) : null}
 
-        {showPlayer && (!rosterFull || selfPlayerMode) ? <form action={createPlayer} className={mode === "slot" ? "action-card action-card--slot" : selfPlayerMode ? "action-card action-card--self-player" : "action-card"}>
+        {/*
+          EL DUEÑO INVITA, NO CARGA FICHAS DE OTROS.
+
+          Aca habia un formulario manual —"Agregar jugador" en la cancha, "Cargar VOL 5" en el
+          puesto— con el que el dueño cargaba la ficha de cualquier otro. Eso deja fichas sin dueño:
+          la carta, la foto y las estadisticas quedan de nadie, y el jugador no puede editarlas
+          despues porque la app no lo reconoce.
+
+          El alta de un jugador es SIEMPRE su propia ficha: el club manda el link, el jugador la
+          completa y queda en el plantel. Por eso el formulario queda solo para `selfPlayerMode`
+          (mi ficha) y los otros dos modos ofrecen la invitacion.
+        */}
+        {showPlayer && !selfPlayerMode && !rosterFull ? (
+          <article className="action-card action-card--locked">
+            <UserPlus />
+            <h3>{mode === "slot" ? `Invitar para ${slotDraft?.label ?? "este puesto"}` : "Invitar jugadores"}</h3>
+            <p>Cada jugador carga su propia ficha: le mandas el link, completa nombre, apodo, dorsal y posicion, y queda en el plantel. El club no carga fichas de otros.</p>
+            {/* En el puesto, el link ya lo dibuja la pantalla justo abajo; aca no se repite. */}
+            {mode === "slot" || !teamInviteHref() ? null : (
+              <a className="inline-whatsapp-button" href={teamInviteHref()} rel="noreferrer" target="_blank">Invitar por WhatsApp</a>
+            )}
+          </article>
+        ) : null}
+
+        {showPlayer && selfPlayerMode ? <form action={createPlayer} className="action-card action-card--self-player">
           <UserPlus />
-          <h3>{selfPlayerMode ? ownManagedPlayer ? "Editar mi ficha" : "Completar mi ficha" : mode === "slot" ? `Cargar ${slotDraft?.label ?? "posicion"}` : "Agregar jugador"}</h3>
+          <h3>{ownManagedPlayer ? "Editar mi ficha" : "Completar mi ficha"}</h3>
           <p>
-            {selfPlayerMode
-              ? hasTeamProAccess(playerTeamId)
-                ? ownManagedPlayer
-                  ? "Edita nombre, apodo, dorsal, posicion y reencuadra tu foto premium."
-                  : "Carga tu nombre, apodo, dorsal, posicion y foto para quedar en el plantel."
-                : "Carga tu nombre, apodo, dorsal y posicion. La foto se habilita si el club activa Equipo Pro."
-              : mode === "slot"
-              ? `Completa el puesto desde el mapa. Plantel: ${managedTeamPlayers.length}/${rosterRule.maxPlayers}.`
-              : hasTeamProAccess(playerTeamId)
-                ? `Nombre, apodo, dorsal, posicion y foto. Plantel: ${managedTeamPlayers.length}/${rosterRule.maxPlayers}.`
-                : `Carga el plantel gratis con nombre, apodo, dorsal y posicion. Plantel: ${managedTeamPlayers.length}/${rosterRule.maxPlayers}.`}
+            {hasTeamProAccess(playerTeamId)
+              ? ownManagedPlayer
+                ? "Edita nombre, apodo, dorsal, posicion y reencuadra tu foto premium."
+                : "Carga tu nombre, apodo, dorsal, posicion y foto para quedar en el plantel."
+              : "Carga tu nombre, apodo, dorsal y posicion. La foto se habilita si el club activa Equipo Pro."}
           </p>
           {/* El contador de fotos, ANTES de intentar: hoy el limite recien se descubre al guardar. */}
           {selfPlayerMode && photoChangesLeft !== null ? (
@@ -2121,7 +2139,7 @@ export function ArenaActions({
           <SubmitButton
             disabled={!playerCanSubmit}
             disabledLabel={playerSubmitDisabledLabel}
-            idle={selfPlayerMode ? ownManagedPlayer ? "Actualizar mi ficha" : "Guardar mi ficha" : mode === "slot" ? "Guardar en posicion" : "Guardar jugador"}
+            idle={ownManagedPlayer ? "Actualizar mi ficha" : "Guardar mi ficha"}
             pending="Guardando jugador"
           />
         </form> : null}
