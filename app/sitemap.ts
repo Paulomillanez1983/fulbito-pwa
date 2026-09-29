@@ -17,6 +17,7 @@ import { getSupabaseEnv } from "@/lib/supabase/config";
  *   - Cancha -> `lib/venue-public.ts`:      status = "verified"
  *   - Torneo -> `app/t/[slug]/page.tsx`:    commercial_status = "active"
  *                                           y public_visibility in ("public","unlisted")
+ *   - Equipo -> `lib/team-public.ts`:       con al menos un jugador en el plantel
  *
  * Las fichas de cancha NO entran con cualquier estado: una sede "listed" o "pending_pro" todavia no
  * tiene ficha publica y devuelve "Cancha no encontrada". Medido en produccion.
@@ -64,7 +65,7 @@ async function fichasPublicas(): Promise<Entrada[]> {
   const supabase = clientePublico();
   if (!supabase) return [];
 
-  const [profes, canchas, torneos] = await Promise.all([
+  const [profes, canchas, torneos, equipos, miembros] = await Promise.all([
     supabase.from("professors").select("slug").eq("status", "verified").limit(1000),
     supabase.from("venues").select("slug").eq("status", "verified").limit(1000),
     supabase
@@ -72,8 +73,22 @@ async function fichasPublicas(): Promise<Entrada[]> {
       .select("slug")
       .eq("commercial_status", "active")
       .in("public_visibility", ["public", "unlisted"])
-      .limit(1000)
+      .limit(1000),
+    supabase.from("teams").select("id,slug").limit(2000),
+    supabase.from("team_members").select("team_id").limit(20000)
   ]);
+
+  /*
+    Un equipo entra al mapa solo si tiene PLANTEL.
+
+    El filtro es el mismo que aplica la ficha para decidir si se indexa (`esIndexable`), y tiene que
+    coincidir: si el sitemap listara equipos que la ficha despues manda a `noindex`, le estariamos
+    pidiendo al buscador que entre a paginas que le decimos que no indexe.
+
+    Y el motivo de fondo es de calidad: cualquier cuenta puede crear un equipo con cualquier nombre.
+    Sin este filtro, el mapa se llenaria de fichas vacias y las de verdad competirian contra ellas.
+  */
+  const conPlantel = new Set((miembros.data ?? []).map((fila) => String(fila.team_id)));
 
   return [
     ...slugs(profes.data).map((slug) => ({
@@ -90,7 +105,14 @@ async function fichasPublicas(): Promise<Entrada[]> {
       url: `${siteUrl}/t/${slug}`,
       changeFrequency: "daily" as const,
       priority: 0.6
-    }))
+    })),
+    ...(equipos.data ?? [])
+      .filter((fila) => Boolean(fila.slug) && conPlantel.has(String(fila.id)))
+      .map((fila) => ({
+        url: `${siteUrl}/e/${fila.slug}`,
+        changeFrequency: "weekly" as const,
+        priority: 0.5
+      }))
   ];
 }
 

@@ -42729,3 +42729,86 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   flex-shrink: 3;
   overflow-wrap: anywhere;
 }
+
+/* ---------------------------------------------------------------------------
+   FICHA PUBLICA DEL EQUIPO
+   ---------------------------------------------------------------------------
+   Reusa la cascara de las fichas publicas (`professor-public`, la misma de /p y /v), asi que un
+   equipo se ve del mismo modo que un profe y que una cancha. Aca va solo lo que es propio del
+   equipo: el avatar por sigla y la lista del plantel.
+
+   EL AVATAR ES UNA SIGLA, NO UNA FOTO QUE FALTA.
+
+   El plan gratis no lleva imagenes. Un equipo sin escudo no tiene un hueco que disimular, tiene una
+   sigla —que en el futbol de barrio ya es identidad: es lo que va en la camiseta—. Por eso se pinta
+   con el color del club y se agranda la tipografia: ocupa el mismo lugar que un escudo sin parecer
+   vacio. Con Equipo Pro aparece el escudo en el mismo cuadro.
+   --------------------------------------------------------------------------- */
+.team-public__sigla {
+  font-size: 1.7rem;
+  font-weight: 900;
+  letter-spacing: .02em;
+  background-color: color-mix(in oklab, currentColor 12%, transparent);
+}
+
+.team-public__bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+}
+
+.team-public__bloque h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: .95rem;
+  font-weight: 800;
+}
+
+/* Dos columnas en pantalla ancha, una en el telefono: un plantel se lee de un vistazo. */
+.team-public__plantel {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-public__plantel li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-strong);
+}
+
+.team-public__plantel span {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: .84rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.team-public__plantel small {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: .66rem;
+  font-weight: 700;
+}
+
+.team-public__vacio {
+  margin: 0;
+  color: var(--muted);
+  font-size: .84rem;
+  line-height: 1.5;
+}
