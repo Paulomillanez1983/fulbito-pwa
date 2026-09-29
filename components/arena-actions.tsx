@@ -2030,8 +2030,20 @@ export function ArenaActions({
                 ? `Te quedan ${photoChangesLeft} ${photoChangesLeft === 1 ? "cambio" : "cambios"} de foto este mes.`
                 : "Ya usaste los 3 cambios de foto de este mes. El mes que viene se renuevan."}
             </p>
-           ) : null}
-           <select name="playerTeamId" defaultValue={playerTeamId}>
+            ) : null}
+            {/*
+              EL MARCADOR QUE DISTINGUE "CARGO MI FICHA" DE "CARGO LA FICHA DE OTRO".
+
+              `createPlayer` decide con esta marca: si el jugador se carga a si mismo, guarda
+              `profile_id: userId` (la ficha queda atada a una cuenta). Si no viene la marca, guarda
+              `profile_id: null`, o sea una ficha SIN DUENO cargada por el dueno del equipo.
+
+              Esta linea existia y se perdio al reformatear este bloque el 28/9 (commit a63e389). Sin
+              ella, la marca NUNCA llega y todo se guarda como si el dueno cargara a otro: el camino
+              "mi ficha" queda muerto aunque la pantalla lo siga ofreciendo.
+            */}
+            {selfPlayerMode ? <input name="selfRegister" type="hidden" value="1" /> : null}
+            <select name="playerTeamId" defaultValue={playerTeamId}>
             {managedTeam ? <option value={managedTeam.id}>{managedTeam.name}</option> : null}
           </select>
           <input name="playerName" onChange={(event) => setPlayerDraft((current) => ({ ...current, name: event.target.value }))} placeholder="Nombre y apellido" value={playerDraft.name} />
