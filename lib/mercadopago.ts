@@ -78,6 +78,12 @@ export function mercadoPagoFriendlyError(error: unknown) {
 
 export type MercadoPagoPreferenceInput = {
   title: string;
+  /* Lo que el pagador lee abajo del titulo. Sin esto el checkout mostraba solo "Equipo Pro - Villa C"
+     y el importe: nada decia que estaba comprando ni por cuanto tiempo. */
+  description?: string;
+  /* Como aparece el cobro en el RESUMEN DE LA TARJETA. Sin declararlo, el pagador ve un texto que no
+     reconoce y lo primero que hace es llamar al banco; es la causa mas comun de contracargo. */
+  statementDescriptor?: string;
   amount: number;
   quantity?: number;
   purpose?: "wallet_purchase";
@@ -141,11 +147,13 @@ export async function createMercadoPagoPreference(input: MercadoPagoPreferenceIn
       items: [
         {
           title: input.title,
+          description: input.description,
           quantity: input.quantity ?? 1,
           currency_id: "ARS",
           unit_price: Math.max(1, Math.round(input.amount))
         }
       ],
+      statement_descriptor: input.statementDescriptor,
       payer: input.payerEmail ? { email: input.payerEmail } : undefined,
       external_reference: input.externalReference,
       purpose: input.purpose,

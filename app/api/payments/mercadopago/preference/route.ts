@@ -107,8 +107,24 @@ export async function POST(request: NextRequest) {
   const siteOrigin = request.nextUrl.origin;
   try {
     const returnUrl = `${siteOrigin}/api/payments/mercadopago/return?payment_request_id=${encodeURIComponent(created.id)}`;
+    /*
+     * LO QUE EL PAGADOR LEE EN LA PANTALLA DE MERCADO PAGO
+     *
+     * Medido en el telefono: ahi solo aparecia "Equipo Pro - Villa C" y el importe. Ni que incluia ni
+     * por cuanto tiempo, en el momento exacto en que la persona decide pagar.
+     *
+     * `description` se arma con el periodo y con lo que el plan realmente incluye, y se recorta para
+     * no pasarse del limite del campo. `statementDescriptor` es aparte: es como aparece el cobro en
+     * el resumen de la tarjeta, y declararlo evita que el pagador vea un texto irreconocible y lo
+     * desconozca.
+     */
+    const periodo = metadata.billing_period === "annual" ? "Anual (12 meses)" : "Mensual";
+    const description = `${periodo}. ${plan.description ?? ""}`.trim().slice(0, 240);
+
     const preference = await createMercadoPagoPreference({
       title,
+      description,
+      statementDescriptor: "FULBITOARENA",
       amount,
       purpose: "wallet_purchase",
       externalReference: created.id,
