@@ -24,6 +24,7 @@ import {
   RADIO_MAPA_KM,
   disciplineLabel,
   distanceKm,
+  palabrasDelMapa,
   professorInitials,
   professorKindLabel,
   professorPhotoUrl,
@@ -117,7 +118,8 @@ export function ProfessorsMap({
   foco,
   zonaKm = RADIO_MAPA_KM,
   radioListaKm = RADIO_LISTA_KM,
-  referencias = []
+  referencias = [],
+  tipo = null
 }: {
   professors: PublicProfessor[];
   userLocation?: { latitude: number; longitude: number } | null;
@@ -132,6 +134,15 @@ export function ProfessorsMap({
   radioListaKm?: number | null;
   /** Instituciones de OpenStreetMap, solo para ubicarse. No son fichas de Fulbito. */
   referencias?: PuntoReferencia[];
+  /**
+   * QUE TIPO DE FICHA SE ESTA MIRANDO. Cambia solo las palabras —el encabezado, el plural y el estado
+   * vacio—, nunca el comportamiento.
+   *
+   * Sin esto, el mapa de una federacion o de un club decia "Donde dan las clases" y "1 profe en el
+   * mapa": el texto estaba escrito para un profe particular y no miraba de que ficha se trataba. En el
+   * perfil de una federacion eso se lee como que la app anda mal, y con razon.
+   */
+  tipo?: string | null;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -658,6 +669,11 @@ export function ProfessorsMap({
     );
   }, [listo, userLocation, foco, zonaKm, radioListaKm, puntos]);
 
+  /* Las palabras cambian con el tipo de ficha que se mira; el mapa es exactamente el mismo. */
+  /* `enZona` es la lista ya filtrada (o null si no hay ubicacion desde donde mirar): lo que decide el
+     enunciado es si hay zona o no, no cuantos quedaron adentro. */
+  const palabras = palabrasDelMapa(tipo, Boolean(enZona));
+
   // Ya no se esconde cuando no hay profes: el mapa es la pantalla, no un extra que aparece cuando
   // hay suerte. Si no hay chinches, el cartel de abajo explica que va a pasar y que hacer.
   return (
@@ -665,13 +681,13 @@ export function ProfessorsMap({
       <div className="venue-map-head">
         <MapPinned size={18} />
         <div>
-          <strong>{enZona ? "Los que tenes cerca" : "Donde dan las clases"}</strong>
+          <strong>{palabras.titulo}</strong>
           <span>
             {!visibles.length
               ? "Todavia no hay ninguno publicado"
               : ampliado
                 ? `Ninguno a menos de ${zonaKm} km: te mostramos todos (${visibles.length})`
-                : `${visibles.length} profe${visibles.length === 1 ? "" : "s"} ${enZona ? `a menos de ${zonaKm} km` : "en el mapa"}`}
+                : `${visibles.length} ${visibles.length === 1 ? palabras.singular : palabras.plural} ${enZona ? `a menos de ${zonaKm} km` : "en el mapa"}`}
             {referencias.length ? ` · ${referencias.length} punto${referencias.length === 1 ? "" : "s"} de referencia` : ""}
           </span>
         </div>
@@ -681,11 +697,8 @@ export function ProfessorsMap({
             trata la pantalla. Dice que va a pasar y que puede hacer el que mira, en ese orden. */}
         {!visibles.length ? (
           <div className="professor-map-vacio">
-            <strong>Todavia no hay profes en el mapa</strong>
-            <p>
-              Cuando se publique el primero, aparece aca con su foto y su barrio. Si das clases vos,
-              publicá tu perfil gratis: los que buscan entran por este mapa.
-            </p>
+            <strong>{palabras.vacioTitulo}</strong>
+            <p>{palabras.vacioTexto}</p>
           </div>
         ) : null}
         {mapUnavailable ? (

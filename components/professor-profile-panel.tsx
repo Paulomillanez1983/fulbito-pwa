@@ -11,7 +11,14 @@ import {
   setProfessorStatus,
   updateProfessorProfile
 } from "@/components/professor-actions";
-import { disciplineLabel, disciplineOptions, professorInitials, professorPhotoUrl, professorStatusLabels } from "@/lib/professors";
+import {
+  disciplineLabel,
+  disciplineOptions,
+  normalizarTipo,
+  professorInitials,
+  professorPhotoUrl,
+  professorStatusLabels
+} from "@/lib/professors";
 import type { OwnProfessor } from "@/lib/professors";
 
 /**
@@ -34,6 +41,14 @@ export function ProfessorProfilePanel({
   professor: OwnProfessor;
   userId: string;
 }) {
+  /*
+   * ESTE FORMULARIO TAMBIEN SABE DE QUE TIPO DE FICHA ES.
+   *
+   * Estaba escrito entero para un profe particular: a un club, una escuela o una federacion le
+   * preguntaba "Barrio donde das las clases", "Que ensenas" y "Para quien son tus clases". Una
+   * federacion no ensena ni da clases: organiza. Las palabras cambian, los campos son los mismos.
+   */
+  const esInstitucion = normalizarTipo(professor.kind) !== "profe";
   const [disciplines, setDisciplines] = useState<string[]>(professor.disciplines ?? []);
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
@@ -197,11 +212,11 @@ export function ProfessorProfilePanel({
           <input defaultValue={professor.name} name="name" />
         </div>
         <div className="store-field">
-          <span>Barrio donde das las clases</span>
+          <span>{esInstitucion ? "Barrio o zona donde queda" : "Barrio donde das las clases"}</span>
           <input defaultValue={professor.neighborhood} name="neighborhood" />
         </div>
         <div className="professor-profile__disciplines">
-          <span>Que ensenas</span>
+          <span>{esInstitucion ? "Que ofrece" : "Que ensenas"}</span>
           <div className="professor-flow__disciplines">
             {disciplineOptions.map((option) => (
               <button
@@ -218,7 +233,7 @@ export function ProfessorProfilePanel({
           </div>
         </div>
         <div className="store-field">
-          <span>Para quien son tus clases</span>
+          <span>{esInstitucion ? "Para quien es" : "Para quien son tus clases"}</span>
           <textarea defaultValue={professor.bio ?? ""} name="bio" rows={3} />
         </div>
         <div className="store-field">

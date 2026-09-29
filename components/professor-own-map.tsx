@@ -63,6 +63,9 @@ export function ProfessorOwnMap({ professor }: { professor: PublicProfessor }) {
       professors={[professor]}
       radioListaKm={RADIO_LISTA_KM}
       referencias={referencias}
+      /* La ficha que se esta mirando: es lo que hace que el mapa diga "Donde queda" en un club o una
+         federacion, y "Donde dan las clases" en un profe. */
+      tipo={professor.kind}
       userLocation={null}
       zonaKm={RADIO_LISTA_KM}
     />

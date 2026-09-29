@@ -361,3 +361,55 @@ export function professorWhatsAppLink(
 
   return `https://wa.me/${digits}?text=${encodeURIComponent(`${saludo} Te escribo por ${motivo}.`)}`;
 }
+
+/**
+ * LAS PALABRAS DEL MAPA, SEGUN QUE FICHA SE ESTA MIRANDO.
+ *
+ * EL BUG QUE ESTO ARREGLA
+ *
+ * El mapa de una ficha (y el del directorio) tenia el texto escrito para un PROFE: el encabezado
+ * decia "Donde dan las clases" y el contador "N profe en el mapa", sin mirar de que ficha se trataba.
+ * En el perfil de una federacion —que es una institucion, no una persona— eso se lee como que la app
+ * esta rota: "FEDERACION ... Donde dan las clases ... 1 profe en el mapa".
+ *
+ * El vocabulario ya existia en este mismo archivo (`professorKindLabels` y `professorKindPlural`): el
+ * mapa simplemente no lo usaba. Ahora si, y en un solo lugar: si manana aparece otro tipo de ficha, se
+ * agrega aca y lo toman las tres pantallas que usan el mapa.
+ *
+ * `enZona` cambia el enunciado y no solo la palabra: "Los que tenes cerca" cuando hay una ubicacion
+ * desde la que se mira, "Donde dan las clases" cuando no la hay.
+ */
+export function palabrasDelMapa(kind: string | null | undefined, enZona: boolean) {
+  /*
+   * Un tipo vacio o desconocido es un PROFE, no una institucion: es la misma regla que ya usa el
+   * resto del archivo ("el que no lo tenga se trata como profe, que es lo que era el directorio
+   * cuando nacio"). Sin esta linea, `""` daba `esInstitucion = true` y una ficha sin tipo decia
+   * "Donde queda".
+   */
+  const tipoCrudo = normalizarTipo(kind);
+  const tipo = professorKindLabels[tipoCrudo] ? tipoCrudo : "profe";
+  const esInstitucion = tipo !== "profe";
+  const singular = professorKindLabels[tipo] ?? professorKindLabels.profe;
+  const plural = professorKindPlural[tipo] ?? professorKindPlural.profe;
+
+  return {
+    /* Encabezado del mapa. */
+    titulo: esInstitucion
+      ? enZona
+        ? `Los que tenes cerca`
+        : `Donde queda`
+      : enZona
+        ? `Los que tenes cerca`
+        : `Donde dan las clases`,
+    /* "N clubes en el mapa" / "N profes en el mapa". */
+    singular: singular.toLowerCase(),
+    plural: plural.toLowerCase(),
+    /* Estado vacio, que en una ficha institucional no puede hablar de clases. */
+    vacioTitulo: esInstitucion
+      ? `Todavia no hay ${plural.toLowerCase()} en el mapa`
+      : `Todavia no hay ${plural.toLowerCase()} en el mapa`,
+    vacioTexto: esInstitucion
+      ? `Cuando se publique la primera, aparece aca con su ubicacion y su barrio. Si tenes un club, una escuela o una federacion, publicá tu ficha gratis: los que buscan entran por este mapa.`
+      : `Cuando se publique el primero, aparece aca con su foto y su barrio. Si das clases vos, publicá tu perfil gratis: los que buscan entran por este mapa.`
+  };
+}
