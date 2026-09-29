@@ -19,6 +19,7 @@ import type { AccountEntitlement, ArenaData, ArenaTeam, ArenaTournament, ArenaVe
 import { PushPermissionButton } from "@/components/push-permission-button";
 import { InstallAppButton } from "@/components/install-app-button";
 import { TopbarStoreAccess } from "@/components/topbar-store-access";
+import { MyClubLink } from "@/components/my-club-link";
 
 const SupportPanel = dynamic(() => import("@/components/account-modals").then((mod) => mod.SupportPanel), {
   ssr: false,
@@ -694,6 +695,10 @@ export function UserMenu({
               Mis canchas
             </button>
           ) : null}
+          {/* La puerta al panel del club o al de la federacion. Se dibuja sola, y solo si la cuenta
+              tiene esa ficha: ver el comentario de `components/my-club-link.tsx`. Va aca al lado de
+              "Mis canchas" porque es lo mismo: un panel de lo que la cuenta administra. */}
+          <MyClubLink />
           <button
             onClick={() => {
               setOpen(false);
