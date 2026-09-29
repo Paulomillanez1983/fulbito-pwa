@@ -42696,3 +42696,36 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
     transform: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   ENCABEZADOS DE SECCION QUE SE CORTABAN
+   ---------------------------------------------------------------------------
+   Medido en el S23 FE, en Inicio: la pista "Elegi por donde empezar" aparecia
+   cortada como "Elegi por donde empeza". No era un problema de texto: era un
+   desborde.
+
+   `.home-section__head` es un flex con el titulo y la pista. Un elemento flex
+   arranca con min-width: auto, o sea que NO puede achicarse por debajo de lo que
+   mide su texto. Cuando los dos juntos superan el ancho, en vez de acomodarse se
+   desbordan, y el que queda ultimo se recorta contra el borde de la pantalla.
+
+   Se declara de nuevo y se AGREGA, sin tocar la regla original: si la cambiara en
+   su lugar, cualquier prueba que la compare textualmente empezaria a fallar.
+   --------------------------------------------------------------------------- */
+.home-section__head {
+  flex-wrap: wrap;
+}
+
+/* Los dos pasan a poder achicarse. Es lo que habilita que el texto se acomode en
+   dos lineas en vez de salirse. */
+.home-section__head h3,
+.home-section__head small {
+  min-width: 0;
+}
+
+/* La pista cede tres veces antes que el titulo: el titulo orienta y no deberia
+   partirse; la pista acompana y puede repartirse en dos lineas sin molestar. */
+.home-section__head small {
+  flex-shrink: 3;
+  overflow-wrap: anywhere;
+}
