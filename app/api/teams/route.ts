@@ -10,6 +10,39 @@ function slugify(value: string) {
     .replace(/(^-|-$)/g, "");
 }
 
+/** Si el nombre no deja tres letras utiles, la sigla cae en un valor que igual se lee. */
+function siglaDe(name: string) {
+  const limpio = name.replace(/[^A-Za-z0-9]/g, "");
+  return (limpio.slice(0, 3).toUpperCase() || "EQU");
+}
+
+/*
+ * CREAR UN EQUIPO
+ *
+ * ANTES: este endpoint devolvia 402 SIEMPRE. Ningun equipo podia existir sin pagar, y por eso el
+ * modelo arrancaba con una pared en la puerta: para ver algo habia que pagar primero. En un producto
+ * que necesita densidad —un equipo solo juega si hay rivales— esa pared impedia justamente la
+ * densidad.
+ *
+ * AHORA: el equipo se crea gratis, y la linea se corre al lugar donde si importa. Un equipo gratis
+ * EXISTE, se comparte y juega amistosos. Lo que NO hace es competir ni verse profesional:
+ *
+ *   - Inscribirse en un torneo sigue exigiendo Equipo Pro vigente. Eso lo aplica
+ *     `/api/tournament-teams`, que no se toco.
+ *   - Las imagenes (escudo, foto de jugador, cartas) siguen siendo de Equipo Pro. Y no es capricho:
+ *     las imagenes son el costo real de Supabase —el propio codigo lo dice en el candado de Equipo
+ *     Pro—, asi que un equipo sin imagenes cuesta literalmente cero de almacenar.
+ *
+ * POR QUE ESTE ENDPOINT NO INSCRIBE A NADIE
+ *
+ * Antes inscribia en el torneo con `status: "approved"` sin comprobar pago, y era la unica puerta por
+ * la que un equipo competia gratis. Por eso la inscripcion NO se hace aca: el camino pago ya la
+ * resuelve bien, y al confirmarse el pago `mercadopago_post_approval_team_enrollment` inscribe al
+ * equipo en el torneo activo.
+ *
+ * La respuesta no es un error seco: dice QUE falta, para que la pantalla pueda ofrecer Equipo Pro en
+ * el mismo lugar en vez de dejar al usuario en un callejon.
+ */
 export async function POST(request: NextRequest) {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return NextResponse.json({ error: "Supabase no esta configurado." }, { status: 500 });
@@ -23,6 +56,9 @@ export async function POST(request: NextRequest) {
 
   const tournamentId = String(formData.get("tournamentId") || "").trim();
   const inviteCode = String(formData.get("inviteCode") || "").trim();
+  const shortName = String(formData.get("shortName") || "").trim() || siglaDe(name);
+  const neighborhood = String(formData.get("neighborhood") || "").trim();
+  const primaryColor = String(formData.get("primaryColor") || "").trim();
   let effectiveTournamentId = tournamentId;
 
   if (inviteCode) {
@@ -37,27 +73,43 @@ export async function POST(request: NextRequest) {
   }
 
   /*
-   * NINGUN EQUIPO ES GRATIS.
-   *
-   * Este endpoint creaba un equipo sin cobrar y lo inscribia en el torneo con `status: "approved"`,
-   * sin comprobar ningun pago. Era el UNICO camino por el que un equipo podia existir y competir sin
-   * pagar, asi que el modelo "todos los equipos son Equipo Pro" no se cumplia aunque los precios
-   * estuvieran bien puestos: la regla se esquivaba por aca.
-   *
-   * El camino pago ya hace todo esto y mejor: al confirmarse el pago de Equipo Pro, el borrador
-   * `kind: "team"` crea el equipo y `mercadopago_post_approval_team_enrollment` lo inscribe en el
-   * torneo activo. La pieza no habia que construirla: habia que dejar de esquivarla.
-   *
-   * Se responde con lo que el cliente tiene que hacer, no con un error seco, para que la pantalla
-   * pueda llevar al pago en vez de dejar al usuario en un callejon sin salida.
-   */
+    El `slug` es unico en la base, asi que el nombre no alcanza: dos equipos pueden llamarse igual.
+    Se prueba el nombre y, si esta tomado, se le agrega un numero. Sin esto, el segundo equipo con el
+    mismo nombre devolvia un error de base que el usuario no podia entender ni resolver.
+  */
+  const base = slugify(name) || "equipo";
+  let slug = base;
+  for (let intento = 2; intento <= 6; intento += 1) {
+    const { data: ocupado } = await supabase.from("teams").select("id").eq("slug", slug).maybeSingle();
+    if (!ocupado) break;
+    slug = `${base}-${intento}`;
+  }
+
+  /* Sin `badge_*`: las imagenes son de Equipo Pro. El equipo gratis nace sin escudo y sin fotos. */
+  const { data: creado, error: insertError } = await supabase
+    .from("teams")
+    .insert({
+      owner_id: auth.user.id,
+      name,
+      slug,
+      short_name: shortName,
+      neighborhood: neighborhood || null,
+      primary_color: primaryColor || "#eec15c"
+    })
+    .select("id,name,slug,short_name")
+    .single();
+
+  if (insertError) return NextResponse.json({ error: insertError.message }, { status: 400 });
+
   return NextResponse.json(
     {
-      error: "Todos los equipos son Equipo Pro. Activa Equipo Pro y el equipo se crea con el pago.",
-      code: "team_pro_required",
-      planCode: "team_pro",
-      tournamentId: effectiveTournamentId || null
+      ok: true,
+      team: creado,
+      /* Para competir hace falta Equipo Pro. Se dice aca para que la pantalla lo ofrezca al instante. */
+      competirRequierePro: Boolean(effectiveTournamentId),
+      tournamentId: effectiveTournamentId || null,
+      planCode: "team_pro"
     },
-    { status: 402 }
+    { status: 201 }
   );
 }

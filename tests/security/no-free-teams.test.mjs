@@ -10,24 +10,30 @@ function read(path) {
 }
 
 /**
- * TODOS LOS EQUIPOS SON EQUIPO PRO. NO HAY EQUIPOS GRATIS.
+ * UN EQUIPO GRATIS EXISTE. LO QUE NO HACE ES COMPETIR NI VERSE PRO.
  *
- * Esta es la regla central del modelo: la oferta (profes, escuelas, clubes, federaciones, canchas)
- * crea torneos y ligas gratis, y la demanda (los equipos) paga. Si un equipo puede existir o competir
- * sin pagar, la regla no se cumple y el unico ingreso del negocio se pierde por ese agujero.
+ * Esta prueba reemplaza a la anterior, que exigia que NO existiera ningun equipo gratis. Ese
+ * invariante se derogo a proposito, y el motivo esta en el modelo del negocio: la oferta (profes,
+ * escuelas, clubes, federaciones, canchas) crea torneos gratis y trae equipos, y la demanda paga. Pero
+ * con la pared en la PUERTA, la demanda no entraba: para que un equipo existiera habia que pagar
+ * primero, y en un producto que necesita densidad —un equipo solo juega si hay rivales— eso impedia
+ * justamente la densidad.
  *
- * Habia DOS agujeros, no uno:
+ * LO QUE NO SE DEROGO, Y ES LO QUE ESTA PRUEBA AHORA PROTEGE
  *
- *  1. El alta: `POST /api/teams` insertaba el equipo sin cobrar y lo inscribia en el torneo con
- *     `status: "approved"`. Era el unico camino por el que un equipo gratuito podia existir.
+ *  1. COMPETIR ES DE EQUIPO PRO. La inscripcion sigue exigiendo un beneficio vigente. Si esto se
+ *     rompe, el unico ingreso del negocio se pierde por ese agujero.
  *
- *  2. La inscripcion: `POST /api/tournament-teams` inscribia un equipo ya existente sin mirar ningun
- *     pago. Cerrar solo el alta no alcanzaba: un equipo con el Equipo Pro VENCIDO seguia pudiendo
- *     competir, porque la inscripcion es el momento en que recibe el valor.
+ *  2. LAS IMAGENES SON DE EQUIPO PRO. Y no es una decision comercial arbitraria: las imagenes son el
+ *     COSTO real de la app —el propio codigo lo dice en el candado de Equipo Pro, "para cuidar
+ *     Supabase"—. Un equipo gratis sin imagenes cuesta literalmente cero de almacenar. Si el alta
+ *     gratuita empezara a escribir campos de imagen, el gratuito dejaria de ser gratis de verdad.
  *
- * El camino pago no se toca y no hay que construirlo: ya existe. Al confirmarse el pago, el borrador
- * `kind: "team"` crea el equipo (`materializeDraftTarget`) y `mercadopago_post_approval_team_enrollment`
- * lo inscribe. Lo que habia que hacer era dejar de esquivarlo.
+ *  3. EL ALTA GRATUITA NO ENTREGA BENEFICIOS. No debe crear filas en `account_entitlements`: si las
+ *     creara, un equipo gratis tendria Equipo Pro sin pagarlo y el punto 1 quedaria en el aire.
+ *
+ * El camino pago no se toco y sigue existiendo: al confirmarse el pago, el borrador `kind: "team"`
+ * crea el equipo (`materializeDraftTarget`) y `mercadopago_post_approval_team_enrollment` lo inscribe.
  */
 const apiTeams = read("app/api/teams/route.ts");
 const apiTournamentTeams = read("app/api/tournament-teams/route.ts");
@@ -35,49 +41,73 @@ const arenaActions = read("components/arena-actions.tsx");
 const arenaExperience = read("components/arena-experience.tsx");
 const fulfillment = read("lib/payment-fulfillment.ts");
 
-describe("Ningun equipo es gratis: el alta es la compra", () => {
-  it("la API de equipos no crea equipos: no hay insert sin pago", () => {
-    assert.doesNotMatch(
+describe("Un equipo se crea gratis: la pared ya no esta en la puerta", () => {
+  it("la API de equipos crea el equipo", () => {
+    assert.match(
       apiTeams,
-      /\.from\("teams"\)\s*\n?\s*\.insert\(/,
-      "POST /api/teams volvio a insertar un equipo sin cobrar: es el camino gratis que hay que cerrar"
+      /\.from\("teams"\)[\s\S]{0,60}?\.insert\(/,
+      "POST /api/teams dejo de crear el equipo: volvimos a exigir pago para que un equipo exista"
     );
   });
 
-  it("la API de equipos responde que hace falta Equipo Pro, en vez de crear", () => {
-    assert.match(apiTeams, /team_pro_required/, "no avisa que el equipo requiere Equipo Pro");
-    assert.match(apiTeams, /status: 402/, "no devuelve un estado de pago requerido");
+  it("pero el alta gratuita NO carga imagenes: el escudo es de Equipo Pro", () => {
+    for (const campo of ["badge_url", "badge_icon_url", "badge_card_url", "photo_url", "crest_url"]) {
+      assert.doesNotMatch(
+        apiTeams,
+        new RegExp(campo),
+        `el alta gratuita escribe ${campo}: las imagenes son el costo real de la app y son de Equipo Pro`
+      );
+    }
   });
 
-  it("no queda ninguna inscripcion gratis en el alta de equipos", () => {
+  it("el alta gratuita NO entrega Equipo Pro", () => {
     assert.doesNotMatch(
       apiTeams,
-      /from\("tournament_teams"\)\s*\n?\s*\.upsert\(/,
-      "el alta de equipos volvio a inscribir en el torneo sin comprobar el pago"
+      /account_entitlements/,
+      "el alta gratuita toca los beneficios: un equipo gratis quedaria con Equipo Pro sin pagarlo"
     );
   });
 
-  it("los dos formularios de alta llevan al pago en vez de crear el equipo", () => {
+  it("el alta gratuita NO inscribe en el torneo: competir sigue siendo de Equipo Pro", () => {
+    assert.doesNotMatch(
+      apiTeams,
+      /from\("tournament_teams"\)/,
+      "el alta gratuita volvio a inscribir en el torneo, que era el unico camino para competir sin pagar"
+    );
+  });
+
+  it("la API le dice a la pantalla que para competir hace falta Equipo Pro", () => {
+    assert.match(
+      apiTeams,
+      /competirRequierePro/,
+      "el alta gratuita no avisa que la inscripcion requiere Equipo Pro: el usuario no sabe como competir"
+    );
+  });
+
+  it("los dos formularios de alta crean el equipo por la API", () => {
     for (const [nombre, fuente] of [
       ["arena-actions", arenaActions],
       ["arena-experience", arenaExperience]
     ]) {
-      assert.doesNotMatch(
+      assert.match(
         fuente,
         /fetch\("\/api\/teams"/,
-        `${nombre} volvio a llamar al alta gratuita de equipos`
+        `${nombre} no crea el equipo: el alta gratuita no es alcanzable desde la pantalla`
       );
-      /* El evento lleva el plan Y el nombre ya escrito: al equipo se le pide el nombre una sola vez,
-         y el formulario de pago lo recibe cargado en vez de hacerlo escribir de nuevo. */
-      assert.match(
-        fuente,
-        /"fulbito:open-payment-plan"[\s\S]{0,140}?planCode: "team_pro"/,
-        `${nombre} no lleva al pago de Equipo Pro cuando alguien quiere crear un equipo`
-      );
-      assert.match(
-        fuente,
-        /planCode: "team_pro",\s*teamName[\s:,\}]/,
-        `${nombre} no arrastra el nombre del equipo al pago: el usuario tendria que escribirlo dos veces`
+    }
+  });
+
+  it("ninguno de los dos formularios manda al pago para poder crear el equipo", () => {
+    for (const [nombre, fuente] of [
+      ["arena-actions", arenaActions],
+      ["arena-experience", arenaExperience]
+    ]) {
+      const alta = fuente.match(/function create(Team|InlineTeam)\([\s\S]*?\n  \}/)?.[0] ?? "";
+      assert.ok(alta, `no se pudo leer el alta de equipo en ${nombre}`);
+      assert.doesNotMatch(
+        alta,
+        /"fulbito:open-payment-plan"/,
+        `${nombre} volvio a exigir el pago para crear el equipo`
       );
     }
   });
@@ -86,7 +116,7 @@ describe("Ningun equipo es gratis: el alta es la compra", () => {
     assert.match(
       fulfillment,
       /draft\.kind === "team"/,
-      "el pago de Equipo Pro ya no materializa el equipo: sin esto no hay forma de tener equipo"
+      "el pago de Equipo Pro ya no materializa el equipo"
     );
     assert.match(
       fulfillment,
@@ -105,7 +135,7 @@ describe("Ningun equipo compite gratis: la inscripcion exige Equipo Pro vigente"
     );
     assert.match(
       apiTournamentTeams,
-      /plan_code"?,?\s*\)?\s*\n?\s*\.eq\("plan_code", "team_pro"\)|\.eq\("plan_code", "team_pro"\)/,
+      /\.eq\("plan_code", "team_pro"\)/,
       "la inscripcion no exige el plan Equipo Pro"
     );
   });

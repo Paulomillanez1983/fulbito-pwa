@@ -1312,22 +1312,33 @@ export function ArenaActions({
     if (!name) return setMessage("El equipo necesita nombre.");
     formData.delete("badgeFile");
     /*
-     * NINGUN EQUIPO ES GRATIS: el alta ES la compra.
+     * EL EQUIPO SE CREA GRATIS. LO QUE SE PAGA ES COMPETIR Y VERSE PRO.
      *
-     * Esto llamaba a `/api/teams`, que insertaba el equipo sin cobrar y lo inscribia en el torneo.
-     * Ahora el equipo nace con el pago: se abre el plan de Equipo Pro y, al confirmarse, el borrador
-     * `kind: "team"` crea el equipo y lo deja inscripto en la copa activa.
+     * Antes esto mandaba al plan de Equipo Pro, asi que para que un equipo EXISTIERA habia que pagar
+     * primero. La pared estaba en la puerta, y en un producto que necesita densidad —un equipo solo
+     * juega si hay rivales— esa pared impedia justamente la densidad.
      *
-     * Se usa el evento `fulbito:open-payment-plan`, que ya existe en la app, asi que no hace falta
-     * plomeria nueva ni tocar la pantalla grande.
+     * La linea ahora esta donde importa: el equipo gratis existe, se comparte y juega amistosos.
+     * Inscribirse en una copa sigue exigiendo Equipo Pro (lo aplica `/api/tournament-teams`), y el
+     * escudo, las fotos y las cartas tambien: las imagenes son el costo real de Supabase, asi que un
+     * equipo sin imagenes cuesta cero de almacenar.
+     *
+     * Si venia de una invitacion a una copa, el equipo se crea igual y se AVISA que para entrar hace
+     * falta Equipo Pro. Se ofrece, no se bloquea la entrada.
      */
-    window.dispatchEvent(
-      new CustomEvent("fulbito:open-payment-plan", { detail: { planCode: "team_pro", teamName: name } })
-    );
-    window.setTimeout(() => document.getElementById("pro")?.scrollIntoView({ block: "center", behavior: "smooth" }), 80);
-    setMessage(
-      `Todos los equipos son Equipo Pro. Activa Equipo Pro para "${name}" y el equipo se crea con el pago${data.activeTournament ? `, ya inscripto en ${data.activeTournament.name}` : ""}. Ya te dejamos el nombre cargado.`
-    );
+    try {
+      const response = await fetch("/api/teams", { method: "POST", body: formData });
+      const result = (await response.json()) as { error?: string; competirRequierePro?: boolean };
+      if (!response.ok) return setMessage(result.error || "No se pudo crear el equipo.");
+      setMessage(
+        result.competirRequierePro
+          ? `Listo: "${name}" ya existe. Para inscribirlo en la copa hace falta Equipo Pro.`
+          : `Listo: "${name}" ya existe. Carga el plantel y juga amistosos. Equipo Pro le agrega escudo, fotos y cartas.`
+      );
+      window.setTimeout(() => window.location.reload(), 900);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "No se pudo crear el equipo.");
+    }
   }
 
   async function updateTeamBadge(formData: FormData) {

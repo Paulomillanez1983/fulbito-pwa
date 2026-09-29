@@ -2019,19 +2019,22 @@ function FriendlyPanel({
     const form = new FormData(formElement);
     const teamName = String(form.get("teamName") || "").trim();
     if (!teamName) return setMessage("El equipo necesita nombre.");
-    formElement.reset();
-    /*
-     * NINGUN EQUIPO ES GRATIS: el alta ES la compra de Equipo Pro.
-     *
-     * Esto llamaba a `/api/teams`, que creaba el equipo sin cobrar. Ahora nace con el pago. Y como un
-     * amistoso solo puede usar un equipo propio, al no existir equipos gratis tampoco hay amistosos
-     * gratis: la regla se sostiene sola.
-     */
-    window.dispatchEvent(
-      new CustomEvent("fulbito:open-payment-plan", { detail: { planCode: "team_pro", teamName } })
-    );
-    window.setTimeout(() => document.getElementById("pro")?.scrollIntoView({ block: "center", behavior: "smooth" }), 80);
-    setMessage(`Todos los equipos son Equipo Pro. Activa Equipo Pro para "${teamName}" y el equipo se crea con el pago. Ya te dejamos el nombre cargado.`);
+    /* El equipo se crea gratis; competir y las imagenes son de Equipo Pro. El formulario no se limpia
+       antes de llamar: se limpiaba primero, y si fallaba el nombre ya se habia borrado. */
+    try {
+      const response = await fetch("/api/teams", { method: "POST", body: form });
+      const result = (await response.json()) as { error?: string; competirRequierePro?: boolean };
+      if (!response.ok) return setMessage(result.error || "No se pudo crear el equipo.");
+      formElement.reset();
+      setMessage(
+        result.competirRequierePro
+          ? `Listo: "${teamName}" ya existe. Para la copa hace falta Equipo Pro.`
+          : `Listo: "${teamName}" ya existe. Carga el plantel y juga amistosos.`
+      );
+      window.setTimeout(() => window.location.reload(), 900);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "No se pudo crear el equipo.");
+    }
   }
 
   async function createFriendly(event: FormEvent<HTMLFormElement>) {
