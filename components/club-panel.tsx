@@ -7,8 +7,8 @@
  * QUE ES ESTE CLUB, EN EL MODELO DE LA APP
  * ---------------------------------------------------------------------------
  *
- * Un club no es una tabla aparte: es una ficha de `professors` con `kind = 'institucion'` —la
- * pantalla la llama "Club", que es como se dice en el barrio—. Sus equipos son filas de `teams` con
+ * Un club no es una tabla aparte: es una ficha de `professors` con `kind = 'institucion'` —la pantalla
+ * la llama "Club", que es como se dice en el barrio—. Sus equipos son filas de `teams` con
  * `organization_id` apuntando a esa ficha. Sin esa columna, un club con cinco categorias eran cinco
  * fichas sueltas que no se conocian entre si; con ella, son un club.
  *
@@ -18,25 +18,31 @@
  *
  * Porque una lista de "Sub 13, 2013, 7ma, Decima, Infantil A" no se lee: son cinco nombres para tres
  * categorias, o tres nombres para la misma. Agrupados por banda de anos, el club ve lo que tiene de
- * verdad —los 2013, los 2012, los 2011— y cada equipo conserva el nombre que le puso su liga al
- * lado. La banda es para cruzarse con otros clubes; la etiqueta es para reconocerse en casa.
+ * verdad —los 2013, los 2012, los 2011— y cada equipo conserva el nombre que le puso su liga al lado.
+ * La banda es para cruzarse con otros clubes; la etiqueta es para reconocerse en casa.
  *
  * ---------------------------------------------------------------------------
- * EL CUERPO TECNICO, HOY, ES LO QUE SE PUEDE PROBAR
+ * ESTE PANEL ESCRIBE, NO SOLO MIRA
  * ---------------------------------------------------------------------------
  *
- * La tabla de cuerpo tecnico de una institucion (`team_staff`, con DT, ayudante y delegado) TODAVIA
- * NO EXISTE en la base: se verifico buscando en las migraciones, y solo hay `team_members` (el
- * plantel) y `tournament_staff` (el de un torneo). Inventar una lista vacia con aspecto de dato
- * cargado seria mentir. Entonces esta pestana muestra lo unico que hoy es cierto —quien administra
- * la ficha de cada categoria, que es el responsable real de ese equipo— y dice con todas las letras
- * que falta para poder cargar un DT que no sea el dueno de la ficha.
+ * Un panel que muestra un dato mal cargado y no deja arreglarlo es la peor de las combinaciones. Por eso
+ * las tres cosas que un club tiene que poder decir desde aca se dicen desde aca:
+ *
+ *   - A que federacion pertenece (la afiliacion, que sin esta pantalla no tenia como cargarse).
+ *   - De que categoria es cada equipo, incluido el que todavia no tenia ninguna.
+ *   - Quien dirige cada categoria (el cuerpo tecnico, que antes de esto no tenia ni tabla).
+ *
+ * Todo lo que se guarda vuelve a pedirse al servidor: la pantalla recarga en vez de recalcular por su
+ * cuenta, para no terminar diciendo una cosa mientras la base dice otra.
  */
 
 import { useMemo, useState } from "react";
 import { agruparPorCategoria, etiquetasLocales, type EquipoDeClub } from "@/lib/club-teams";
 import { seasonYear, teamCategoryLabel } from "@/lib/categories";
 import { professorKindLabel } from "@/lib/professors";
+import { ClubAffiliation } from "@/components/club-affiliation";
+import { ClubStaffEditor, rolLabel, type PersonaDeCuerpoTecnico } from "@/components/club-staff-editor";
+import { ClubTeamCategoryEditor } from "@/components/club-team-category-editor";
 
 export type ClubDelPanel = {
   id: string;
@@ -53,7 +59,7 @@ export type InscripcionDelClub = {
   anotado: string | null;
 };
 
-/** Quien responde por una categoria hoy. Se busca por `owner_id` de la ficha del equipo. */
+/** Quien responde por la ficha de un equipo hoy. Se busca por `owner_id`. */
 export type ResponsableDeCategoria = { teamId: string; nombre: string | null };
 
 const PESTANAS = [
@@ -80,26 +86,47 @@ function fechaCorta(valor: string | null): string {
 
 export function ClubPanel({
   club,
+  clubes,
   equipos,
   inscripciones,
   responsables,
+  cuerpoTecnico,
+  federacionActual,
+  federaciones,
   temporada = seasonYear()
 }: {
   club: ClubDelPanel;
+  /** Los clubes de la cuenta, para poder decir a cual pertenece un equipo suelto. */
+  clubes: { id: string; name: string }[];
   equipos: EquipoDeClub[];
   inscripciones: InscripcionDelClub[];
   responsables: ResponsableDeCategoria[];
+  cuerpoTecnico: PersonaDeCuerpoTecnico[];
+  federacionActual: { id: string; name: string } | null;
+  federaciones: { id: string; name: string }[];
   temporada?: number;
 }) {
   const [tab, setTab] = useState<"equipos" | "cuerpo" | "inscripciones">("equipos");
 
   const grupos = useMemo(() => agruparPorCategoria(equipos, temporada), [equipos, temporada]);
-  const sinCategoria = useMemo(() => equipos.filter((equipo) => !equipo.birth_year_from && !equipo.birth_year_to), [equipos]);
+  const sinCategoria = useMemo(
+    () => equipos.filter((equipo) => !equipo.birth_year_from && !equipo.birth_year_to),
+    [equipos]
+  );
   const responsableDe = useMemo(() => {
     const mapa = new Map<string, string | null>();
     for (const item of responsables) mapa.set(item.teamId, item.nombre);
     return mapa;
   }, [responsables]);
+  const personalDe = useMemo(() => {
+    const mapa = new Map<string, PersonaDeCuerpoTecnico[]>();
+    for (const persona of cuerpoTecnico) {
+      const lista = mapa.get(persona.teamId);
+      if (lista) lista.push(persona);
+      else mapa.set(persona.teamId, [persona]);
+    }
+    return mapa;
+  }, [cuerpoTecnico]);
 
   return (
     <section className="club-panel">
@@ -115,14 +142,23 @@ export function ClubPanel({
                 }.`}
           </p>
         </div>
-        {club.slug ? (
-          <a className="club-panel-ficha" href={`/p/${club.slug}`}>
-            Ver la ficha publica
+        <div className="club-panel-acciones">
+          {club.slug ? (
+            <a className="club-panel-ficha" href={`/p/${club.slug}`}>
+              Ver la ficha publica
+            </a>
+          ) : null}
+          {/* `?tab=squad` es donde vive el formulario de alta con el selector de categoria. */}
+          <a className="club-panel-ficha" href="/app?tab=squad">
+            Cargar un equipo
           </a>
-        ) : null}
+        </div>
       </header>
 
-      <nav className="club-panel-pestanas" role="tablist" aria-label="Secciones del club">
+      {/* La afiliacion va arriba de todo: es lo que hace que una federacion pueda ver este club. */}
+      <ClubAffiliation clubId={club.id} federacionActual={federacionActual} federaciones={federaciones} />
+
+      <nav aria-label="Secciones del club" className="club-panel-pestanas" role="tablist">
         {PESTANAS.map((item) => (
           <button
             aria-selected={tab === item.key}
@@ -148,7 +184,7 @@ export function ClubPanel({
                 Cada categoria del club es un equipo. Se crean desde la app: al crear el equipo se elige
                 este club y despues la categoria, y quedan agrupados aca por banda de anos.
               </p>
-              <a href="/app">Ir a la app</a>
+              <a href="/app?tab=squad">Cargar el primero</a>
             </article>
           ) : (
             <>
@@ -158,8 +194,16 @@ export function ClubPanel({
                     <div>
                       <h2>{grupo.titulo}</h2>
                       <span className="club-categoria-detalle">
-                        {grupo.genero === "femenino" ? "Femenino" : grupo.genero === "mixto" ? "Mixto" : grupo.genero ? "Masculino" : "Sin genero"}
-                        {grupo.disciplina ? ` · ${grupo.disciplina === "futsal" ? "Futsal" : grupo.disciplina === "futbol" ? "Futbol" : grupo.disciplina}` : ""}
+                        {grupo.genero === "femenino"
+                          ? "Femenino"
+                          : grupo.genero === "mixto"
+                            ? "Mixto"
+                            : grupo.genero
+                              ? "Masculino"
+                              : "Sin genero"}
+                        {grupo.disciplina
+                          ? ` · ${grupo.disciplina === "futsal" ? "Futsal" : grupo.disciplina === "futbol" ? "Futbol" : grupo.disciplina}`
+                          : ""}
                       </span>
                     </div>
                     <span className="club-categoria-cuenta">
@@ -189,7 +233,10 @@ export function ClubPanel({
                           <strong>{equipo.name}</strong>
                           <span>{teamCategoryLabel(equipo, temporada)}</span>
                         </div>
-                        {equipo.short_name ? <span className="club-equipo-sigla">{equipo.short_name}</span> : null}
+                        <div className="club-equipo-acciones">
+                          {equipo.short_name ? <span className="club-equipo-sigla">{equipo.short_name}</span> : null}
+                          <ClubTeamCategoryEditor clubActual={club.id} clubes={clubes} equipo={equipo} />
+                        </div>
                       </li>
                     ))}
                   </ul>
@@ -215,7 +262,7 @@ export function ClubPanel({
           {equipos.length === 0 ? (
             <article className="club-panel-vacio">
               <strong>Sin categorias no hay cuerpo tecnico</strong>
-              <p>Carga primero los equipos del club: cada categoria tiene su responsable.</p>
+              <p>Carga primero los equipos del club: cada categoria tiene quien la dirige.</p>
             </article>
           ) : (
             <>
@@ -226,8 +273,17 @@ export function ClubPanel({
                     <ul>
                       {grupo.equipos.map((equipo) => (
                         <li key={equipo.id}>
-                          <span>{equipo.name}</span>
-                          <strong>{responsableDe.get(equipo.id) || "Sin responsable cargado"}</strong>
+                          <div className="club-cuerpo-equipo">
+                            <strong>{equipo.name}</strong>
+                            <span>
+                              Responsable de la ficha: {responsableDe.get(equipo.id) || "sin cargar"}
+                            </span>
+                          </div>
+                          <ClubStaffEditor
+                            equipoNombre={equipo.name}
+                            personas={personalDe.get(equipo.id) ?? []}
+                            teamId={equipo.id}
+                          />
                         </li>
                       ))}
                     </ul>
@@ -235,10 +291,13 @@ export function ClubPanel({
                 ))}
               </ul>
               <p className="club-panel-pie">
-                Hoy el responsable de una categoria es quien administra la ficha de ese equipo. Cargar
-                un DT, un ayudante o un delegado que no sea el dueno de la ficha necesita la tabla de
-                cuerpo tecnico de la institucion, que todavia no existe: es el paso siguiente, y no se
-                muestra inventado.
+                El cuerpo tecnico es de la CATEGORIA, no del club: cambia cada temporada y por eso se
+                carga por equipo. El nombre alcanza —en un club de barrio el DT no siempre tiene cuenta
+                en la app, y pedirle que se registre para figurar dejaria el dato sin cargar—.
+                {" "}
+                {cuerpoTecnico.length
+                  ? `Hay ${cuerpoTecnico.length} ${cuerpoTecnico.length === 1 ? "persona cargada" : "personas cargadas"}. Roles: ${[...new Set(cuerpoTecnico.map((persona) => rolLabel(persona.role)))].join(", ")}.`
+                  : "Todavia no hay nadie cargado."}
               </p>
             </>
           )}
@@ -252,8 +311,8 @@ export function ClubPanel({
               <strong>Ningun equipo del club esta inscripto en una copa</strong>
               <p>
                 Las inscripciones se hacen desde la app, equipo por equipo, y necesitan Equipo Pro
-                vigente. Acá aparecen todas juntas, que es lo que el club necesita para saber quien
-                juega que.
+                vigente. Aca aparecen todas juntas, que es lo que el club necesita para saber quien juega
+                que.
               </p>
             </article>
           ) : (
@@ -262,7 +321,7 @@ export function ClubPanel({
                 <li key={`${item.teamId}-${item.torneo}`}>
                   <div>
                     <strong>{item.torneo}</strong>
-                    <span>{nombreDeEquipo(equipos, item.teamId)}</span>
+                    <span>{equipos.find((equipo) => equipo.id === item.teamId)?.name ?? "Equipo"}</span>
                   </div>
                   <div className="club-inscripcion-estado">
                     <span className={item.estado.trim().toLowerCase() === "approved" ? "is-ok" : ""}>
@@ -278,8 +337,4 @@ export function ClubPanel({
       ) : null}
     </section>
   );
-}
-
-function nombreDeEquipo(equipos: EquipoDeClub[], teamId: string): string {
-  return equipos.find((equipo) => equipo.id === teamId)?.name ?? "Equipo";
 }

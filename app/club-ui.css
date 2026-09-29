@@ -382,28 +382,277 @@
   padding: 0;
 }
 
+/* Cada categoria es una columna: arriba quien tiene la ficha, abajo el cuerpo tecnico que se carga. */
 .club-cuerpo ul li {
-  align-items: center;
   border-top: 1px solid rgba(255, 255, 255, .07);
   display: flex;
-  gap: 10px;
-  justify-content: space-between;
-  min-height: var(--toque);
-  padding: 11px 14px;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
 }
 
 .club-cuerpo ul li:first-child {
   border-top: 0;
 }
 
-.club-cuerpo ul li span {
+.club-cuerpo-equipo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.club-cuerpo-equipo strong {
   font-size: 14px;
 }
 
-.club-cuerpo ul li strong {
+.club-cuerpo-equipo span {
   color: var(--muted);
+  font-size: 12px;
+}
+
+/* --------------------------------------------------------------------------- */
+/* El cuerpo tecnico: quien dirige cada categoria                               */
+/* --------------------------------------------------------------------------- */
+
+.club-tecnico {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.club-tecnico-vacio {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0;
+}
+
+.club-tecnico-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.club-tecnico-lista li {
+  align-items: center;
+  background: rgba(255, 255, 255, .03);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: flex;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 10px;
+}
+
+.club-tecnico-lista li > span:first-child {
+  flex: 1 1 auto;
   font-size: 13px;
+  min-width: 0;
+}
+
+.club-tecnico-rol {
+  background: rgba(241, 199, 91, .14);
+  border-radius: 999px;
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+
+.club-tecnico-lista button {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 11px;
   font-weight: 600;
+  min-height: 32px;
+  padding: 0 10px;
+}
+
+.club-tecnico-sumar {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: 1fr auto auto;
+}
+
+.club-tecnico-sumar input,
+.club-tecnico-sumar select {
+  min-height: 40px;
+}
+
+.club-tecnico-sumar button {
+  background: rgba(241, 199, 91, .14);
+  border: 1px solid rgba(241, 199, 91, .4);
+  border-radius: var(--radius);
+  color: var(--gold);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  min-height: 40px;
+  padding: 0 12px;
+}
+
+@media (max-width: 420px) {
+  .club-tecnico-sumar {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .club-tecnico-sumar button {
+    grid-column: 1 / -1;
+  }
+}
+
+/* --------------------------------------------------------------------------- */
+/* La afiliacion a la federacion                                                */
+/* --------------------------------------------------------------------------- */
+
+.club-afiliacion {
+  align-items: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 12px 14px;
+}
+
+.club-afiliacion > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.club-afiliacion > div:first-child > span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.club-afiliacion > div:first-child > strong {
+  font-size: 14px;
+}
+
+.club-afiliacion .equipo-categoria-campo {
+  flex: 1 1 220px;
+}
+
+.club-afiliacion-acciones {
+  display: flex;
+  gap: 6px;
+}
+
+.club-afiliacion-acciones button {
+  background: rgba(241, 199, 91, .14);
+  border: 1px solid rgba(241, 199, 91, .4);
+  border-radius: var(--radius);
+  color: var(--gold);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  min-height: 40px;
+  padding: 0 12px;
+}
+
+.club-afiliacion-nota {
+  color: var(--muted);
+  flex: 1 1 100%;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* --------------------------------------------------------------------------- */
+/* Corregir la categoria de un equipo                                           */
+/* --------------------------------------------------------------------------- */
+
+.club-panel-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.club-equipo-acciones {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.club-equipo-editar {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+  min-height: 32px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+.club-editor {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0 6px;
+  padding: 12px;
+  width: 100%;
+}
+
+.club-editor-aviso {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.club-editor-error {
+  color: var(--red);
+  font-size: 12px;
+  margin: 0;
+}
+
+.club-editor-acciones {
+  display: flex;
+  gap: 8px;
+}
+
+.club-editor-acciones button {
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  min-height: 40px;
+  padding: 0 14px;
+}
+
+.club-editor-acciones button:first-child {
+  background: rgba(241, 199, 91, .16);
+  border: 1px solid rgba(241, 199, 91, .4);
+  color: var(--gold);
+}
+
+.club-editor-acciones button:last-child {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.club-editor-acciones button:disabled {
+  cursor: default;
+  opacity: .6;
 }
 
 /* --------------------------------------------------------------------------- */

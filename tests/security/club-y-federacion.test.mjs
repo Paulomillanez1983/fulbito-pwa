@@ -7,6 +7,9 @@ const root = process.cwd();
 const leer = (ruta) => readFileSync(join(root, ruta), "utf8");
 
 const apiEquipos = leer("app/api/teams/route.ts");
+/* La validacion de la categoria vive en un modulo propio porque hay DOS puertas que la usan. */
+const entradaCategoria = leer("lib/team-category-input.ts");
+const camposCategoria = leer("components/category-fields.tsx");
 const selector = leer("components/team-category-picker.tsx");
 const panelClub = leer("components/club-panel.tsx");
 const panelFederacion = leer("components/federation-panel.tsx");
@@ -24,8 +27,8 @@ const css = leer("app/club-ui.css");
  * QUE CUBRE ESTE ARCHIVO
  *
  * Las etapas 1 a 4 de la entrega del 29/09/2026: que la categoria se pueda guardar, que se elija en
- * tres pasos y solo para equipos de un club, que el panel del club agrupe por banda de anos y que el
- * de la federacion cruce clubes sin equivocarse de categoria.
+ * tres pasos y solo para equipos de un club, que el panel del club agrupe por banda de anos y que el de
+ * la federacion cruce clubes sin equivocarse de categoria.
  *
  * Y cubre tres cosas que NO son obvias y que por eso mismo se romperian sin que nadie se entere:
  *
@@ -50,30 +53,33 @@ describe("etapa 1 — la categoria se puede guardar por la API", () => {
       "categoryLabel"
     ]) {
       assert.match(
-        apiEquipos,
+        entradaCategoria,
         new RegExp(`formData\\.get\\("${campo}"\\)`),
-        `la API no lee "${campo}": el formulario lo manda y se pierde`
+        `no se lee "${campo}": el formulario lo manda y se pierde`
       );
     }
   });
 
   it("valida la banda contra el catalogo y guarda la clave canonica", () => {
     // La banda no se cree: se calcula desde la entrada del catalogo.
-    assert.match(apiEquipos, /bandForEntry\(entrada, seasonYear\(\)\)/);
+    assert.match(entradaCategoria, /bandForEntry\(entrada, seasonYear\(\)\)/);
     // Y si el formulario manda ademas los anos, tienen que coincidir con la categoria elegida.
-    assert.match(apiEquipos, /if \(!banda \|\| !sameBand\(banda, dicha\)\)/);
+    assert.match(entradaCategoria, /if \(!banda \|\| !sameBand\(banda, dicha\)\)/);
     // La clave canonica sale de la entrada elegida o se deduce de la banda. Nunca se inventa.
-    assert.match(apiEquipos, /const clave = entrada\?\.key \?\? entryForTeam\(forma, seasonYear\(\)\)\?\.key \?\? null;/);
+    assert.match(
+      entradaCategoria,
+      /const clave = entrada\?\.key \?\? entryForTeam\(forma, seasonYear\(\)\)\?\.key \?\? null;/
+    );
     // Una clave del catalogo que no existe se rechaza.
-    assert.match(apiEquipos, /if \(ageGroupKey && !entrada\)/);
+    assert.match(entradaCategoria, /if \(ageGroupKey && !entrada\)/);
   });
 
-  it("el club tiene que ser de quien crea el equipo", () => {
+  it("el club tiene que ser de quien carga el equipo", () => {
     /* Sin este control, cualquiera cuelga equipos de un club ajeno y le inventa categorias. */
-    assert.match(apiEquipos, /if \(club\.owner_id !== userId\)/);
-    assert.match(apiEquipos, /Solo el dueno del club puede sumarle equipos\./);
+    assert.match(entradaCategoria, /if \(club\.owner_id !== userId\)/);
+    assert.match(entradaCategoria, /Solo el dueno del club puede elegir la categoria del equipo\./);
     // Y una ficha de profe no agrupa equipos: un profe no es un club.
-    assert.match(apiEquipos, /Un profe no agrupa equipos/);
+    assert.match(entradaCategoria, /Un profe no agrupa equipos/);
   });
 
   it("sin club y sin categoria, el alta devuelve CERO columnas nuevas", () => {
@@ -81,7 +87,7 @@ describe("etapa 1 — la categoria se puede guardar por la API", () => {
      * Es la regla que protege al equipo de amigos. Si esta linea cambia, el alta de un equipo suelto
      * empieza a escribir columnas de categoria en NULL y deja de ser el mismo insert de siempre.
      */
-    assert.match(apiEquipos, /if \(!organizationId && !traeCategoria\) return \{ campos: \{\} \};/);
+    assert.match(entradaCategoria, /if \(!organizationId && !traeCategoria\) return \{ campos: \{\} \};/);
     // El insert sigue teniendo las mismas columnas de siempre, y la categoria entra al final.
     for (const columna of [
       "owner_id: auth.user.id",
@@ -98,11 +104,18 @@ describe("etapa 1 — la categoria se puede guardar por la API", () => {
     }
     assert.match(apiEquipos, /\.\.\.categoria\.campos/);
   });
+
+  it("el alta usa la misma puerta de validacion que la correccion", () => {
+    /* Una sola puerta: si cada endpoint validara por su cuenta, una aceptaria lo que la otra rechaza. */
+    assert.match(apiEquipos, /import \{ readCategoria \} from "@\/lib\/team-category-input";/);
+    assert.match(entradaCategoria, /export async function readCategoria\(/);
+  });
 });
 
 describe("etapa 2 — el selector de categoria, en tres pasos y solo para un club", () => {
-  it("vive en un archivo nuevo y no en la pantalla de la app", () => {
+  it("vive en archivos nuevos y no en la pantalla de la app", () => {
     assert.ok(statSync(join(root, "components/team-category-picker.tsx")).size > 1000);
+    assert.ok(statSync(join(root, "components/category-fields.tsx")).size > 1000);
     /* El tope que importa: que la pantalla pesada no haya crecido por esto. */
     assert.ok(
       statSync(join(root, "components/arena-experience.tsx")).size < 270000,
@@ -122,12 +135,12 @@ describe("etapa 2 — el selector de categoria, en tres pasos y solo para un clu
   });
 
   it("los tres pasos son etapa, categoria y etiqueta local", () => {
-    assert.match(selector, /1\. Etapa/);
-    assert.match(selector, /2\. Categoria/);
-    assert.match(selector, /3\. Como la llama tu club/);
+    assert.match(camposCategoria, /1\. Etapa/);
+    assert.match(camposCategoria, /2\. Categoria/);
+    assert.match(camposCategoria, /3\. Como la llama tu club/);
     // La etapa sale de las etapas del catalogo y la categoria de las etapas que tienen categorias.
-    assert.match(selector, /CATEGORY_ETAPAS\.filter\(\(item\) => categoriesForEtapa\(item\.key\)\.length > 0\)/);
-    assert.match(selector, /categoriesForEtapa\(etapa\)/);
+    assert.match(camposCategoria, /CATEGORY_ETAPAS\.filter\(\(item\) => categoriesForEtapa\(item\.key\)\.length > 0\)/);
+    assert.match(camposCategoria, /categoriesForEtapa\(etapa\)/);
   });
 
   it("manda el dato duro y muestra la banda junto a la etiqueta", () => {
@@ -138,9 +151,9 @@ describe("etapa 2 — el selector de categoria, en tres pasos y solo para un clu
       );
     }
     // "2013 · 7ma" y nunca "7ma" solo: la banda es lo que hace entenderse a dos clubes.
-    assert.match(selector, /teamCategoryLabel\(/);
+    assert.match(camposCategoria, /teamCategoryLabel\(/);
     // Y dice a que nacidos corresponde la categoria ESTA temporada, no un ano escrito a mano.
-    assert.match(selector, /nacidosLabel\(/);
+    assert.match(camposCategoria, /export function nacidosLabel\(/);
   });
 
   it("el selector esta enchufado en el formulario de equipo", () => {
@@ -165,14 +178,15 @@ describe("etapa 3 — el panel del club", () => {
     assert.match(panelClub, /!grupo\.enCatalogo/);
   });
 
-  it("el cuerpo tecnico no inventa lo que no existe", () => {
+  it("distingue quien tiene la ficha de quien dirige la categoria", () => {
     /*
-     * `team_staff` (el cuerpo tecnico de una institucion) NO existe en la base. El panel muestra el
-     * responsable real de cada categoria —el dueno de la ficha del equipo— y lo dice. Esta prueba
-     * existe para que nadie dibuje una lista vacia con aspecto de dato cargado.
+     * Son dos cosas distintas y confundirlas es un error de producto: el responsable de la ficha es
+     * quien la administra en la app; el cuerpo tecnico es quien dirige la categoria en la cancha, y
+     * puede no tener cuenta. El panel tiene que poder decir las dos.
      */
-    assert.match(panelClub, /cuerpo tecnico de la institucion, que todavia no existe/);
-    assert.match(panelClub, /responsableDe\.get\(equipo\.id\) \|\| "Sin responsable cargado"/);
+    assert.match(panelClub, /Responsable de la ficha:/);
+    assert.match(panelClub, /<ClubStaffEditor/);
+    assert.match(panelClub, /cuerpo tecnico es de la CATEGORIA, no del club/);
   });
 
   it("la ruta lee el club propio, sus equipos y sus inscripciones", () => {
@@ -198,13 +212,13 @@ describe("etapa 4 — el panel de la federacion", () => {
 
   it("la federacion agrupa, no administra", () => {
     /*
-     * La decision de fondo: la afiliacion es una relacion (una columna), no una pertenencia. El dia
-     * que se le de permiso de escritura sobre los equipos de sus clubes, esta prueba tiene que fallar
-     * y alguien tiene que decidirlo a proposito.
+     * La decision de fondo: la afiliacion es una relacion (una columna), no una pertenencia. El dia que
+     * se le de permiso de escritura sobre los equipos de sus clubes, esta prueba tiene que fallar y
+     * alguien tiene que decidirlo a proposito.
      */
     assert.match(panelFederacion, /no administra sus equipos ni carga sus/);
     assert.ok(
-      !panelFederacion.includes(".from(\"teams\").insert"),
+      !panelFederacion.includes('.from("teams").insert'),
       "el panel de la federacion no puede escribir equipos ajenos"
     );
   });
@@ -213,9 +227,9 @@ describe("etapa 4 — el panel de la federacion", () => {
 describe("la excepcion de un ano funciona de verdad", () => {
   it("dos bandas de un ano que se tocan entran, y a dos anos no", () => {
     /*
-     * El bug que encontro la prueba de comportamiento: `bandsOverlap` solo aceptaba bandas que
-     * COMPARTEN un ano, y en el masculino la banda es de un ano. Con esa regla, la excepcion de un ano
-     * no servia justo donde se usa: el club de 2012 completando el torneo de 2013.
+     * El bug que encontro la prueba de comportamiento: `bandsOverlap` solo aceptaba bandas que COMPARTEN
+     * un ano, y en el masculino la banda es de un ano. Con esa regla, la excepcion de un ano no servia
+     * justo donde se usa: el club de 2012 completando el torneo de 2013.
      */
     assert.match(categorias, /export function bandsSeTocan\(a: YearBand, b: YearBand\): boolean/);
     assert.match(categorias, /return permitirExcepcionDeUnAno \? bandsSeTocan\(bandaA, bandaB\) : sameBand\(bandaA, bandaB\);/);
@@ -285,8 +299,8 @@ describe("el CSS nuevo compila y no toca el de siempre", () => {
   });
 
   it("no usa selectores por substring, que es lo que dibujo el ovalo gigante", () => {
-    /* Los comentarios se vacian primero: esta hoja NOMBRA `[class*="tag"]` para explicar por que no
-       se usa, y sin recortarlos la prueba se acusaria a si misma. */
+    /* Los comentarios se vacian primero: esta hoja NOMBRA `[class*="tag"]` para explicar por que no se
+       usa, y sin recortarlos la prueba se acusaria a si misma. */
     const sinComentarios = css.replace(/\/\*[\s\S]*?\*\//g, "");
     assert.ok(
       !sinComentarios.includes("[class*="),

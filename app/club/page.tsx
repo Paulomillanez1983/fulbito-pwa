@@ -1,5 +1,6 @@
 import { ClubPanel } from "@/components/club-panel";
 import type { InscripcionDelClub, ResponsableDeCategoria } from "@/components/club-panel";
+import type { PersonaDeCuerpoTecnico } from "@/components/club-staff-editor";
 import { LoginPanel } from "@/components/login-panel";
 import type { EquipoDeClub } from "@/lib/club-teams";
 import { getSupabaseEnv } from "@/lib/supabase/config";
@@ -46,7 +47,7 @@ const TIPOS_CON_EQUIPOS = ["institucion", "escuela", "club"];
 const COLUMNAS_EQUIPO =
   "id,name,slug,short_name,organization_id,owner_id,birth_year_from,birth_year_to,gender,discipline,category_label,age_group_key";
 
-type FichaDeClub = { id: string; name: string; slug: string | null; kind: string | null };
+type FichaDeClub = { id: string; name: string; slug: string | null; kind: string | null; parent_id?: string | null };
 
 type ClubPageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
@@ -90,7 +91,7 @@ export default async function ClubPage({ searchParams }: ClubPageProps) {
 
   const { data: fichas } = await supabase
     .from("professors")
-    .select("id,name,slug,kind")
+    .select("id,name,slug,kind,parent_id")
     .eq("owner_id", user.id)
     .order("name", { ascending: true });
 
@@ -181,6 +182,57 @@ export default async function ClubPage({ searchParams }: ClubPageProps) {
     }
   }
 
+  /* El cuerpo tecnico de cada categoria: quien la dirige, que es distinto de quien tiene la ficha. */
+  const cuerpoTecnico: PersonaDeCuerpoTecnico[] = [];
+  if (idsEquipos.length) {
+    const { data } = await supabase
+      .from("team_staff")
+      .select("id,team_id,display_name,role")
+      .in("team_id", idsEquipos)
+      .order("display_name", { ascending: true });
+    for (const persona of (data ?? []) as {
+      id: string;
+      team_id: string;
+      display_name: string;
+      role: string;
+    }[]) {
+      cuerpoTecnico.push({
+        id: persona.id,
+        teamId: persona.team_id,
+        displayName: persona.display_name,
+        role: persona.role
+      });
+    }
+  }
+
+  /*
+   * A que federacion se puede afiliar el club. La lista sale de lo que la sesion puede LEER: las
+   * fichas propias y las verificadas, que es el mismo criterio con el que el directorio publica una
+   * ficha. La pantalla lo dice cuando esta vacia, en vez de mostrar un selector sin opciones.
+   */
+  const federaciones: { id: string; name: string }[] = [];
+  const { data: disponibles } = await supabase
+    .from("professors")
+    .select("id,name")
+    .eq("kind", "federacion")
+    .order("name", { ascending: true });
+  for (const ficha of (disponibles ?? []) as { id: string; name: string }[]) {
+    if (ficha.id !== club.id) federaciones.push(ficha);
+  }
+
+  /* La federacion a la que el club ya pertenece. Si apunta a una que no se puede leer, se dice igual. */
+  let federacionActual: { id: string; name: string } | null = null;
+  if (club.parent_id) {
+    const { data: federacion } = await supabase
+      .from("professors")
+      .select("id,name")
+      .eq("id", club.parent_id)
+      .maybeSingle();
+    federacionActual = federacion
+      ? { id: federacion.id, name: federacion.name }
+      : { id: club.parent_id, name: "Una federacion que no se puede leer" };
+  }
+
   return (
     <main className="club-shell">
       {clubes.length > 1 ? (
@@ -192,7 +244,16 @@ export default async function ClubPage({ searchParams }: ClubPageProps) {
           ))}
         </nav>
       ) : null}
-      <ClubPanel club={club} equipos={equipos} inscripciones={inscripciones} responsables={responsables} />
+      <ClubPanel
+        club={club}
+        clubes={clubes.map((ficha) => ({ id: ficha.id, name: ficha.name }))}
+        cuerpoTecnico={cuerpoTecnico}
+        equipos={equipos}
+        federacionActual={federacionActual}
+        federaciones={federaciones}
+        inscripciones={inscripciones}
+        responsables={responsables}
+      />
     </main>
   );
 }
