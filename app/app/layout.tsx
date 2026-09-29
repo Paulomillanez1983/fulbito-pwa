@@ -4,6 +4,11 @@ import "./torneo-menu.css";
 /* La interfaz de canchas (directorio, filtros, panel del mapa) entra por la misma puerta que
    `torneo-menu.css`: despues de globals.css, para ganar por orden de cascada. */
 import "../venue-ui.css";
+/* Lo propio del club: el selector de categoria del formulario de equipo. Va al final por el mismo
+   motivo que las otras dos —gana por orden de cascada— y es una hoja chica, no un panel entero: el
+   panel del club vive en su propia ruta (`/club`), fuera de la app, para no cargarle a todos una
+   pantalla que mira quien tiene un club. */
+import "../club-ui.css";
 import type { ReactNode } from "react";
 
 export default function AppExperienceLayout({ children }: { children: ReactNode }) {

@@ -15,6 +15,7 @@ import { convertPhotoWithCanvas } from "@/lib/photo-upload";
 import { createPersonCutout, precalentarCutout } from "@/lib/photo-cutout";
 import { getRosterRule } from "@/lib/roster";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { TeamCategoryPicker } from "@/components/team-category-picker";
 import type { ArenaData } from "@/lib/types";
 import {
   composeInternationalPhone,
@@ -1905,6 +1906,9 @@ export function ArenaActions({
           <input name="shortName" maxLength={4} placeholder="Sigla" />
           <input name="neighborhood" placeholder="Barrio" />
           <input name="primaryColor" type="color" defaultValue="#eec15c" />
+          {/* La categoria, solo si la cuenta tiene un club. Un equipo de amigos no la ve: el
+              componente no dibuja nada y el formulario queda como estaba. */}
+          <TeamCategoryPicker />
           <div className="pro-lock-note">
             <strong>Equipo Pro activa el escudo</strong>
             <span>Para cuidar Supabase, las imagenes del club quedan dentro de Equipo Pro.</span>

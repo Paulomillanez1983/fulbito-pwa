@@ -1,0 +1,810 @@
+/*
+ * EL CLUB Y LA FEDERACION: el panel del club, el de la federacion y el selector de categoria.
+ *
+ * POR QUE UNA HOJA APARTE Y NO `globals.css`
+ *
+ * `app/globals.css` pesa un megabyte. Sumarle una pantalla nueva no se nota al leerla y se nota al
+ * bajarla: la hoja viajan TODAS las pantallas de la app, incluso las que no tienen club. Esto es lo
+ * que usa un panel nuevo, va en su archivo, y lo cargan solo sus dos rutas y la app (por el selector).
+ *
+ * SE ESCRIBEN LAS CLASES A MANO, Y ES A PROPOSITO
+ *
+ * Aca hubo un `[class*="tag"]` que agarro `squad-tacSTAGe` y convirtio la cancha en un ovalo gigante.
+ * Un selector por substring no se lee: se defiende. Cada regla de abajo nombra la clase entera.
+ *
+ * mobile first: los paneles se miran en el telefono, de pie y en la cancha. Todo lo tactil llega a
+ * `--toque` (44px), que es el piso que fija `globals.css`.
+ */
+
+/* --------------------------------------------------------------------------- */
+/* El marco de las dos pantallas                                                */
+/* --------------------------------------------------------------------------- */
+
+.club-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0 auto;
+  max-width: 780px;
+  min-height: 100vh;
+  padding: 18px 14px 48px;
+}
+
+.club-vacio {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px 18px;
+  text-align: left;
+}
+
+.club-vacio > span {
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.club-vacio h1 {
+  font-size: 22px;
+  margin: 0;
+}
+
+.club-vacio p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.club-vacio a {
+  align-items: center;
+  align-self: flex-start;
+  background: rgba(241, 199, 91, .14);
+  border: 1px solid rgba(241, 199, 91, .4);
+  border-radius: var(--radius);
+  color: var(--gold);
+  display: inline-flex;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: var(--toque);
+  padding: 0 16px;
+  text-decoration: none;
+}
+
+/* Cuando la cuenta tiene un club y una escuela, se elige cual se mira. */
+.club-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.club-selector a {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 36px;
+  padding: 8px 14px;
+  text-decoration: none;
+}
+
+.club-selector a.is-active {
+  background: rgba(241, 199, 91, .16);
+  border-color: rgba(241, 199, 91, .45);
+  color: var(--ink);
+}
+
+/* --------------------------------------------------------------------------- */
+/* La cabecera del panel                                                        */
+/* --------------------------------------------------------------------------- */
+
+.club-panel,
+.fed-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.club-panel-cabecera,
+.fed-panel-cabecera {
+  align-items: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 18px 16px;
+}
+
+.club-panel-cabecera h1,
+.fed-panel-cabecera h1 {
+  font-size: 20px;
+  margin: 4px 0 2px;
+}
+
+.club-panel-cabecera p,
+.fed-panel-cabecera p {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0;
+}
+
+.club-panel-tipo,
+.fed-panel-tipo {
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.club-panel-ficha {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 40px;
+  padding: 10px 14px;
+  text-decoration: none;
+}
+
+/* --------------------------------------------------------------------------- */
+/* Las pestanas                                                                 */
+/* --------------------------------------------------------------------------- */
+
+.club-panel-pestanas {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+}
+
+.club-panel-pestanas button {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  color: var(--muted);
+  cursor: pointer;
+  display: flex;
+  flex: 1 1 0;
+  font-size: 13px;
+  font-weight: 600;
+  gap: 6px;
+  justify-content: center;
+  min-height: var(--toque);
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+.club-panel-pestanas button.is-active {
+  background: rgba(241, 199, 91, .16);
+  color: var(--ink);
+}
+
+.club-panel-pestanas button small {
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.club-panel-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.club-panel-vacio {
+  background: var(--panel);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 16px;
+}
+
+.club-panel-vacio strong {
+  font-size: 15px;
+}
+
+.club-panel-vacio p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.club-panel-vacio a {
+  align-self: flex-start;
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 40px;
+  padding: 10px 0;
+  text-decoration: none;
+}
+
+.club-panel-pie,
+.fed-pie {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.fed-aviso {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+  padding: 14px 16px;
+}
+
+/* --------------------------------------------------------------------------- */
+/* Una categoria del club                                                       */
+/* --------------------------------------------------------------------------- */
+
+.club-categoria {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.club-categoria-cabecera {
+  align-items: center;
+  background: rgba(255, 255, 255, .03);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 12px 14px;
+}
+
+.club-categoria-cabecera h2 {
+  font-size: 15px;
+  margin: 0 0 3px;
+}
+
+.club-categoria-detalle {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.club-categoria-cuenta {
+  background: rgba(241, 199, 91, .14);
+  border-radius: 999px;
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 10px;
+  white-space: nowrap;
+}
+
+.club-categoria-aviso {
+  background: rgba(241, 199, 91, .08);
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0;
+  padding: 10px 14px;
+}
+
+.club-categoria-etiquetas {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0;
+  padding: 10px 14px 0;
+}
+
+.club-equipos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.club-equipos li {
+  align-items: center;
+  border-top: 1px solid rgba(255, 255, 255, .07);
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  min-height: var(--toque);
+  padding: 11px 14px;
+}
+
+.club-equipo-nombre {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.club-equipo-nombre strong {
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.club-equipo-nombre span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.club-equipo-sigla {
+  background: rgba(255, 255, 255, .07);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 7px;
+}
+
+/* --------------------------------------------------------------------------- */
+/* El cuerpo tecnico                                                            */
+/* --------------------------------------------------------------------------- */
+
+.club-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.club-cuerpo > li {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.club-cuerpo-categoria {
+  background: rgba(255, 255, 255, .03);
+  border-bottom: 1px solid var(--line);
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 11px 14px;
+}
+
+.club-cuerpo ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.club-cuerpo ul li {
+  align-items: center;
+  border-top: 1px solid rgba(255, 255, 255, .07);
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  min-height: var(--toque);
+  padding: 11px 14px;
+}
+
+.club-cuerpo ul li:first-child {
+  border-top: 0;
+}
+
+.club-cuerpo ul li span {
+  font-size: 14px;
+}
+
+.club-cuerpo ul li strong {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------- */
+/* Las inscripciones                                                            */
+/* --------------------------------------------------------------------------- */
+
+.club-inscripciones {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.club-inscripciones li {
+  align-items: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  min-height: var(--toque);
+  padding: 12px 14px;
+}
+
+.club-inscripciones li > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.club-inscripciones strong {
+  font-size: 14px;
+}
+
+.club-inscripciones li span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.club-inscripcion-estado {
+  align-items: flex-end;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.club-inscripcion-estado > span {
+  background: rgba(255, 255, 255, .07);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 9px;
+}
+
+.club-inscripcion-estado > span.is-ok {
+  background: rgba(66, 230, 140, .14);
+  color: var(--green);
+}
+
+.club-inscripcion-estado small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* --------------------------------------------------------------------------- */
+/* La federacion                                                                */
+/* --------------------------------------------------------------------------- */
+
+.fed-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.fed-bloque h2 {
+  font-size: 16px;
+  margin: 0;
+}
+
+.fed-intro {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.fed-vacio {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.fed-clubes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fed-clubes > li {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.fed-clubes > li > header {
+  align-items: center;
+  background: rgba(255, 255, 255, .03);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 11px 13px;
+}
+
+.fed-clubes > li > header strong {
+  font-size: 14px;
+}
+
+.fed-clubes > li > header span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.fed-clubes .fed-vacio {
+  padding: 11px 13px;
+}
+
+.fed-categorias {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fed-categorias li {
+  border-top: 1px solid rgba(255, 255, 255, .07);
+  display: grid;
+  gap: 3px;
+  padding: 11px 13px;
+}
+
+.fed-categorias li:first-child {
+  border-top: 0;
+}
+
+.fed-categoria-titulo {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.fed-categoria-equipos {
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.fed-categoria-etiquetas {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.fed-interruptor {
+  align-items: flex-start;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  display: flex;
+  gap: 10px;
+  min-height: var(--toque);
+  padding: 12px 13px;
+}
+
+.fed-interruptor input {
+  accent-color: var(--gold);
+  height: 18px;
+  margin: 2px 0 0;
+  width: 18px;
+}
+
+.fed-interruptor span {
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  gap: 3px;
+}
+
+.fed-interruptor small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.fed-cruces {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fed-cruces li {
+  align-items: center;
+  background: rgba(255, 255, 255, .03);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 11px 13px;
+}
+
+.fed-cruces li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fed-cruces strong {
+  font-size: 14px;
+}
+
+.fed-cruces li span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.fed-cruces button {
+  background: rgba(241, 199, 91, .14);
+  border: 1px solid rgba(241, 199, 91, .4);
+  border-radius: var(--radius);
+  color: var(--gold);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  min-height: 40px;
+  padding: 0 13px;
+  white-space: nowrap;
+}
+
+.fed-cruces button.is-active {
+  background: rgba(241, 199, 91, .28);
+  color: var(--ink);
+}
+
+.fed-armado {
+  border: 1px solid rgba(241, 199, 91, .35);
+  border-radius: var(--radius);
+  padding: 13px;
+}
+
+.fed-armado > header {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.fed-armado > header strong {
+  font-size: 14px;
+}
+
+.fed-armado > header button {
+  background: rgba(241, 199, 91, .16);
+  border: 1px solid rgba(241, 199, 91, .4);
+  border-radius: var(--radius);
+  color: var(--gold);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  min-height: 36px;
+  padding: 0 12px;
+}
+
+.fed-armado ol {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+}
+
+.fed-armado ol li {
+  align-items: baseline;
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+  display: flex;
+  font-size: 13px;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 7px 0;
+}
+
+.fed-armado ol li span:last-child {
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
+}
+
+/* --------------------------------------------------------------------------- */
+/* El selector de categoria del equipo (vive dentro del formulario de la app)   */
+/* --------------------------------------------------------------------------- */
+
+.equipo-categoria {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+
+.equipo-categoria-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.equipo-categoria-campo > span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.equipo-categoria-pasos {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+
+.equipo-categoria-guia {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0;
+}
+
+.equipo-categoria-resumen {
+  align-items: center;
+  background: rgba(241, 199, 91, .1);
+  border-radius: var(--radius);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: space-between;
+  margin: 0;
+  padding: 10px 12px;
+}
+
+.equipo-categoria-resumen > span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.equipo-categoria-resumen > strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.equipo-categoria-fuente {
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  font-size: 11px;
+  gap: 2px;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.equipo-categoria-fuente > span:first-child {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.equipo-categoria-nota {
+  color: var(--muted);
+  font-size: 11px;
+  font-style: italic;
+  line-height: 1.4;
+  margin: 0;
+}
+
+@media (min-width: 640px) {
+  .club-shell {
+    padding: 26px 20px 64px;
+  }
+
+  .club-panel-cabecera h1,
+  .fed-panel-cabecera h1 {
+    font-size: 24px;
+  }
+}
