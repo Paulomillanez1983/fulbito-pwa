@@ -9790,6 +9790,46 @@ body::after {
   box-shadow: 0 0 18px rgba(255, 210, 77, .25);
 }
 
+/*
+  EL SELECTOR DE PUESTO, EN DOS PASOS.
+  Arriba el formato, abajo los botones de los puestos de ese formato. Los 18 botones juntos hacian
+  nueve filas y la pantalla de la ficha quedaba larguisima con todo mezclado.
+*/
+.player-position-picker__label {
+  color: #ffe47a;
+  font-size: .72rem;
+  font-weight: 1000;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
+.player-position-picker__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.player-position-picker__tabs button {
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .05);
+  color: rgba(241, 247, 255, .72);
+  font-size: .72rem;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
+/* El formato donde ya esta el puesto elegido, aunque el que mira este parado en otro. */
+.player-position-picker__tabs button.is-picked:not(.is-active) {
+  border-color: rgba(255, 220, 106, .55);
+  color: #ffe47a;
+}
+
+.player-position-picker__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
 .player-role-picker button {
   display: grid;
   justify-items: start;

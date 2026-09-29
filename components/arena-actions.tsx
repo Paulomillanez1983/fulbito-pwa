@@ -84,16 +84,25 @@ function mediaInitialFrame(variant: "crest" | "avatar" | "wide" | "square", init
   };
 }
 
+/*
+ * LOS PUESTOS, AGRUPADOS POR FORMATO DE JUEGO.
+ *
+ * Son los mismos 18 puestos de siempre: agruparlos no cambia el dato, cambia como se elige. El
+ * grupo "Base" son los cuatro puestos que sirven en cualquier cancha y por eso el selector abre ahi.
+ */
 const playerPositionGroups = [
   {
+    id: "base",
     label: "Base",
     options: ["Arquero", "Defensa", "Volante", "Delantero"]
   },
   {
+    id: "futbol-5",
     label: "Futbol 5",
     options: ["Cierre", "Ala derecha", "Ala izquierda", "Pivot"]
   },
   {
+    id: "futbol-7-11",
     label: "Futbol 7 / 11",
     options: [
       "Defensa central",
@@ -340,6 +349,20 @@ function PlayerPhotoGuide() {
   );
 }
 
+/*
+ * ELEGIR EL PUESTO EN DOS PASOS, NO EN UNO.
+ *
+ * Antes los 18 puestos se dibujaban juntos, en tres bloques con su titulo. En un telefono eso son
+ * casi nueve filas de botones: la ficha del jugador se comia la pantalla entera y el que la abria
+ * tenia que leer todo para encontrar el suyo. La pantalla se veia larga y mezclada no por tener
+ * muchos datos, sino por mostrar de una vez cosas que se usan de a una.
+ *
+ * Ahora primero se elige el formato —Base, Futbol 5 o Futbol 7/11— y se dibujan solo los puestos de
+ * ese formato. La pantalla abre en el grupo del puesto ya elegido, asi que quien ya tiene puesto lo
+ * ve marcado; el que todavia no eligio abre en "Base", que son cuatro botones.
+ *
+ * Los 18 puestos siguen estando: cambia cuantos se ven a la vez, no cuantos existen.
+ */
 function PlayerPositionPicker({
   value,
   onChange
@@ -347,27 +370,53 @@ function PlayerPositionPicker({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const grupoDelPuesto = playerPositionGroups.find((group) => group.options.includes(value));
+  const [grupoAbierto, setGrupoAbierto] = useState(grupoDelPuesto?.id ?? playerPositionGroups[0].id);
+
+  /*
+   * Si el puesto cambia desde afuera —el formulario se rearma cuando se abre la ficha de otro
+   * equipo—, el selector sigue mostrando el grupo correcto. Si el que cambia es el grupo elegido a
+   * mano, esto no hace nada: el puesto no cambio.
+   */
+  useEffect(() => {
+    const grupo = playerPositionGroups.find((candidato) => candidato.options.includes(value));
+    if (grupo) setGrupoAbierto(grupo.id);
+  }, [value]);
+
+  const grupo = playerPositionGroups.find((candidato) => candidato.id === grupoAbierto) ?? playerPositionGroups[0];
+
   return (
     <section className="player-position-picker" aria-label="Seleccionar posicion">
       <input name="position" type="hidden" value={value} />
-      {playerPositionGroups.map((group) => (
-        <div className="player-position-picker__group" key={group.label}>
-          <span>{group.label}</span>
-          <div>
-            {group.options.map((position) => (
-              <button
-                aria-pressed={value === position}
-                className={value === position ? "is-active" : ""}
-                key={position}
-                onClick={() => onChange(position)}
-                type="button"
-              >
-                {position}
-              </button>
-            ))}
-          </div>
-        </div>
-      ))}
+      <span className="player-position-picker__label">Tu puesto</span>
+      {/* El grupo que ya tiene el puesto elegido se marca en dorado: si el que mira esta en otro
+          grupo, igual se ve donde quedo su puesto. */}
+      <div className="player-position-picker__tabs" role="group" aria-label="Formato del puesto">
+        {playerPositionGroups.map((candidato) => (
+          <button
+            aria-pressed={candidato.id === grupoAbierto}
+            className={`${candidato.id === grupoAbierto ? "is-active" : ""} ${candidato.options.includes(value) ? "is-picked" : ""}`.trim()}
+            key={candidato.id}
+            onClick={() => setGrupoAbierto(candidato.id)}
+            type="button"
+          >
+            {candidato.label}
+          </button>
+        ))}
+      </div>
+      <div className="player-position-picker__options">
+        {grupo.options.map((position) => (
+          <button
+            aria-pressed={value === position}
+            className={value === position ? "is-active" : ""}
+            key={position}
+            onClick={() => onChange(position)}
+            type="button"
+          >
+            {position}
+          </button>
+        ))}
+      </div>
     </section>
   );
 }
