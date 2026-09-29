@@ -42831,3 +42831,22 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   width: 74px;
   height: 74px;
 }
+
+/* ---------------------------------------------------------------------------
+   LA TARJETA PARA CREAR EL EQUIPO DENTRO DEL PANEL DE AMISTOSOS
+   ---------------------------------------------------------------------------
+   Medido en el S23 FE: la tarjeta se DIBUJABA INVISIBLE. La causa estaba mas arriba en este archivo:
+
+     .friendly-panel--focus .friendly-empty { display: none; }
+
+   En modo foco —que es justo cuando se abre el panel de amistosos— `.friendly-empty` no se muestra.
+   Al reutilizar esa clase para la unica accion de "crear equipo", el panel quedaba SIN NINGUNA forma
+   de crear el equipo: el boton de arriba ("FC TU EQUIPO") esta deshabilitado mientras no haya equipo,
+   asi que era un callejon sin salida.
+
+   Se conserva toda la apariencia de `.friendly-empty` (borde, grilla, color del icono, boton) y solo
+   se la vuelve a mostrar para este caso. Misma especificidad (dos clases) y va despues, asi que gana.
+   --------------------------------------------------------------------------- */
+.friendly-empty.friendly-club-cta {
+  display: grid;
+}

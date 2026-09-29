@@ -2283,7 +2283,7 @@ function FriendlyPanel({
              * Ahora es una sola accion y lleva a la pestana Equipo, igual que el caso sin foco de mas
              * abajo. La oferta de Equipo Pro aparece despues, donde tiene sentido: con el equipo creado.
              */
-            <article className="friendly-empty">
+            <article className="friendly-empty friendly-club-cta">
               <Shield size={18} />
               <div>
                 <strong>Primero necesitas un equipo</strong>
