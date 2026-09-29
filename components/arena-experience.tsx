@@ -5486,7 +5486,7 @@ export function ArenaExperience({
             <div>
               <UserCheck size={18} />
               <strong>{slotDraft.label}</strong>
-              <span>Puesto libre: carga un jugador o invitalo</span>
+              <span>Puesto libre: invitalo y el jugador carga su ficha</span>
             </div>
             <ArenaActions data={data} mode="slot" selectedTeamId={selectedTeam?.id} slotDraft={slotDraft} />
             {slotInviteHref && selectedPlayers.length < rosterRule.maxPlayers ? (

@@ -42854,16 +42854,23 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
 }
 
 /* ---------------------------------------------------------------------------
-   LA CANCHA DECORATIVA NO SE METE EN LA PANTALLA DE EQUIPO
+   EL DECORADO DE ESTADIO NO SE METE EN LA PANTALLA DE EQUIPO
    ---------------------------------------------------------------------------
-   `body::after` es el campo de fondo que la app dibuja en perspectiva detras de todo (la regla que
-   dice "upgraded pitch backdrop"). Sus paneles son semiopacos y esa cancha se transparenta: en la
-   pantalla de Equipo, donde hay una cancha de verdad, se lee como un ovalo grande encima de la
-   formacion y del encabezado, y hace que la cancha real no se vea rectangular.
+   Abajo de todo la app dibuja un estadio decorativo en perspectiva 3D: las tribunas
+   (`.game-app-shell::before`, con rotateX(58deg) y una animacion de ola) y el resplandor naranja
+   (`.game-app-shell::after`, 62vh de alto, blur y radio superior grande), mas el campo de fondo
+   (`body::after`).
 
-   Se apaga solo ahi. En el resto de la app queda como estaba.
+   Los tres son `position: fixed` con z-index negativo, y los paneles de la app son SEMIopacos
+   (rgba .72 a .96), asi que se transparentan. En la pantalla de Equipo —donde hay una cancha de
+   verdad— esa tribuna proyectada se lee como un ovalo grande por encima de la formacion y del
+   encabezado, y sus bordes curvos hacen que la cancha real no se vea rectangular.
+
+   Se apagan SOLO en Equipo. En el resto de la app quedan como estaban.
    --------------------------------------------------------------------------- */
-body:has(.squad-tactical-stage)::after {
+body:has(.squad-tactical-stage)::after,
+body:has(.squad-tactical-stage) .game-app-shell::before,
+body:has(.squad-tactical-stage) .game-app-shell::after {
   opacity: 0;
 }
 
