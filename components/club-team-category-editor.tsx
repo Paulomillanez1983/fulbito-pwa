@@ -17,6 +17,15 @@
  *
  * LO QUE NO SE PUEDE HACER: elegir una categoria sin elegir un club. Un equipo suelto con categoria
  * apareceria en los cruces de una federacion a la que no pertenece.
+ *
+ * ---------------------------------------------------------------------------
+ * SI ESTA ABIERTO LO MANEJA EL PANEL, NO ESTE COMPONENTE
+ * ---------------------------------------------------------------------------
+ *
+ * El estado de "abierto" vive en el panel del club y no aca, y no es un detalle de estilo: cuando el
+ * editor se dibujaba ADENTRO de la fila del equipo, la fila lo empujaba fuera de la pantalla y el texto
+ * quedaba cortado sin forma de alcanzarlo. El editor necesita el ANCHO COMPLETO de la fila y eso solo
+ * lo puede decidir quien arma la fila. Ahora el panel dibuja la fila, y debajo, a lo ancho, este editor.
  */
 
 import { useState } from "react";
@@ -39,13 +48,14 @@ function categoriaDeEquipo(equipo: EquipoDeClub): CategoriaElegida {
 export function ClubTeamCategoryEditor({
   equipo,
   clubes,
-  clubActual
+  clubActual,
+  onCerrar
 }: {
   equipo: EquipoDeClub;
   clubes: { id: string; name: string }[];
   clubActual: string;
+  onCerrar: () => void;
 }) {
-  const [abierto, setAbierto] = useState(false);
   const [clubId, setClubId] = useState(equipo.organization_id || clubActual);
   const [valor, setValor] = useState<CategoriaElegida>(() => categoriaDeEquipo(equipo));
   const [guardando, setGuardando] = useState(false);
@@ -71,14 +81,6 @@ export function ClubTeamCategoryEditor({
       setError(fallo instanceof Error ? fallo.message : "No se pudo guardar.");
       setGuardando(false);
     }
-  }
-
-  if (!abierto) {
-    return (
-      <button className="club-equipo-editar" onClick={() => setAbierto(true)} type="button">
-        {equipo.birth_year_from || equipo.birth_year_to ? "Cambiar categoria" : "Ponerle categoria"}
-      </button>
-    );
   }
 
   return (
@@ -107,13 +109,13 @@ export function ClubTeamCategoryEditor({
 
       <div className="club-editor-acciones">
         <button disabled={guardando} onClick={guardar} type="button">
-          {guardando ? "Guardando" : "Guardar"}
+          {guardando ? "Guardando" : "Guardar categoria"}
         </button>
         <button
           disabled={guardando}
           onClick={() => {
             setValor(CATEGORIA_VACIA);
-            setAbierto(false);
+            onCerrar();
             setError("");
           }}
           type="button"

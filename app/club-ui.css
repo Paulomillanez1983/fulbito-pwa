@@ -309,18 +309,35 @@
   padding: 0;
 }
 
+/*
+ * El equipo es una COLUMNA: la fila arriba y, si se abre, el editor abajo a lo ancho.
+ *
+ * Antes el editor vivia adentro de la fila y la fila lo empujaba 61 px fuera de la pantalla del
+ * telefono; como no hay scroll horizontal, ese texto quedaba cortado y sin forma de alcanzarlo. Una
+ * captura de la pantalla con datos lo mostro; leer el CSS no alcanzaba.
+ */
+.club-equipo,
 .club-equipos li {
-  align-items: center;
   border-top: 1px solid rgba(255, 255, 255, .07);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 14px;
+}
+
+.club-equipo-fila {
+  align-items: center;
   display: flex;
   gap: 10px;
   justify-content: space-between;
   min-height: var(--toque);
-  padding: 11px 14px;
 }
 
 .club-equipo-nombre {
   display: flex;
+  /* `flex: 1 1 auto` con `min-width: 0`: sin eso el nombre puede quedar en ancho 0 cuando la fila se
+     queda sin espacio, y el equipo se ve sin nombre. */
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
@@ -584,6 +601,8 @@
 .club-equipo-acciones {
   align-items: center;
   display: flex;
+  /* No se estira ni se encoge: la sigla y el boton miden lo que miden, y el que cede es el nombre. */
+  flex: 0 0 auto;
   gap: 8px;
 }
 
@@ -603,12 +622,24 @@
 .club-editor {
   border: 1px solid var(--line);
   border-radius: var(--radius);
+  /* `border-box` explicito: con `width: 100%` y padding, sin esto el editor se pasa de ancho. */
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 10px;
   margin: 4px 0 6px;
+  max-width: 100%;
   padding: 12px;
   width: 100%;
+}
+
+/* Los controles de los tres pasos tampoco pueden empujar la caja hacia afuera. */
+.club-editor .equipo-categoria-campo,
+.club-editor .equipo-categoria-campo > select,
+.club-editor .equipo-categoria-campo > input {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .club-editor-aviso {

@@ -86,7 +86,17 @@ export function CategoryFields({
   const etapas = useMemo(() => CATEGORY_ETAPAS.filter((item) => categoriesForEtapa(item.key).length > 0), []);
   const entradas = useMemo(() => categoriesForEtapa(etapa), [etapa]);
   const entrada = useMemo(() => categoryByKey(valor.ageGroupKey), [valor.ageGroupKey]);
-  const banda = entrada ? bandForEntry(entrada, temporada) : null;
+  /*
+   * La banda sale del catalogo cuando hay una categoria elegida y de los ANOS GUARDADOS cuando no la
+   * hay. El segundo caso no es un resto: es la banda de una liga que tiene su propia categoria, que se
+   * guarda sin clave canonica. Sin esto, un equipo de 2013 con la banda ya cargada se mostraba como
+   * "sin categoria por edad", que es justo lo contrario de lo que dice su ficha.
+   */
+  const banda: YearBand | null = entrada
+    ? bandForEntry(entrada, temporada)
+    : valor.birthYearFrom === null && valor.birthYearTo === null
+      ? null
+      : { from: valor.birthYearFrom, to: valor.birthYearTo };
 
   /* Lo que va a quedar guardado, dicho como se va a leer despues: banda primero, etiqueta despues. */
   const resumen = teamCategoryLabel(

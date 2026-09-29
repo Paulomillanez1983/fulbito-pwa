@@ -107,6 +107,9 @@ export function ClubPanel({
   temporada?: number;
 }) {
   const [tab, setTab] = useState<"equipos" | "cuerpo" | "inscripciones">("equipos");
+  /* Un solo editor abierto a la vez, y lo maneja el panel: el editor necesita el ancho completo de la
+     fila del equipo y eso solo lo puede decidir quien arma la fila. */
+  const [editando, setEditando] = useState<string | null>(null);
 
   const grupos = useMemo(() => agruparPorCategoria(equipos, temporada), [equipos, temporada]);
   const sinCategoria = useMemo(
@@ -228,15 +231,37 @@ export function ClubPanel({
 
                   <ul className="club-equipos">
                     {grupo.equipos.map((equipo) => (
-                      <li key={equipo.id}>
-                        <div className="club-equipo-nombre">
-                          <strong>{equipo.name}</strong>
-                          <span>{teamCategoryLabel(equipo, temporada)}</span>
+                      <li className="club-equipo" key={equipo.id}>
+                        {/* La fila arriba, el editor abajo y a lo ancho. Con el editor adentro de la fila,
+                            la fila lo empujaba fuera de la pantalla y el texto quedaba cortado. */}
+                        <div className="club-equipo-fila">
+                          <div className="club-equipo-nombre">
+                            <strong>{equipo.name}</strong>
+                            <span>{teamCategoryLabel(equipo, temporada)}</span>
+                          </div>
+                          <div className="club-equipo-acciones">
+                            {equipo.short_name ? <span className="club-equipo-sigla">{equipo.short_name}</span> : null}
+                            <button
+                              className="club-equipo-editar"
+                              onClick={() => setEditando(editando === equipo.id ? null : equipo.id)}
+                              type="button"
+                            >
+                              {editando === equipo.id
+                                ? "Cerrar"
+                                : equipo.birth_year_from || equipo.birth_year_to
+                                  ? "Cambiar categoria"
+                                  : "Ponerle categoria"}
+                            </button>
+                          </div>
                         </div>
-                        <div className="club-equipo-acciones">
-                          {equipo.short_name ? <span className="club-equipo-sigla">{equipo.short_name}</span> : null}
-                          <ClubTeamCategoryEditor clubActual={club.id} clubes={clubes} equipo={equipo} />
-                        </div>
+                        {editando === equipo.id ? (
+                          <ClubTeamCategoryEditor
+                            clubActual={club.id}
+                            clubes={clubes}
+                            equipo={equipo}
+                            onCerrar={() => setEditando(null)}
+                          />
+                        ) : null}
                       </li>
                     ))}
                   </ul>
