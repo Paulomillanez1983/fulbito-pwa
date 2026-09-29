@@ -91,7 +91,9 @@ export default async function FederacionPage() {
             un club, una escuela y una federacion a la vez —son tres fichas distintas—, asi que si ya
             tenes un club, la federacion va aparte.
           </p>
-          <a href="/app">Ir a la app</a>
+          {/* Directo a la solapa de fichas: es donde vive el alta, y este es el momento en que hace
+              falta. Mandarlo al inicio para que busque la puerta es un paso de mas. */}
+          <a href="/app?tab=professors">Crear la ficha de la federacion</a>
         </section>
       </main>
     );

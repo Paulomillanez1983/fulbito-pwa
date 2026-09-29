@@ -108,9 +108,11 @@ export default async function ClubPage({ searchParams }: ClubPageProps) {
           <p>
             Este panel agrupa las categorias de un club. Para verlo hace falta la ficha del club
             —o de la escuela— y que sea de tu cuenta. Se crea desde el directorio, como cualquier
-            ficha.
+            ficha: elegi el tipo "Club" y listo.
           </p>
-          <a href="/app">Ir a la app</a>
+          {/* Directo a la solapa de fichas: mandarlo al inicio para que busque la puerta es un paso
+              de mas, y este es justo el momento en que la necesita. */}
+          <a href="/app?tab=professors">Crear la ficha del club</a>
         </section>
       </main>
     );
