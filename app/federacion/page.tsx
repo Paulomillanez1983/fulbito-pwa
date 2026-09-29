@@ -136,9 +136,9 @@ export default async function FederacionPage() {
       <FederationPanel federacion={{ id: federacion.id, name: federacion.name, slug: federacion.slug }} clubes={afiliados} />
       {afiliados.length === 0 ? (
         <p className="fed-aviso console-panel">
-          Una federacion ve las fichas que la apuntan con `parent_id`. Si un club ya la apunta y no
-          aparece aca, es porque su ficha todavia no esta verificada: hasta que se aplique el permiso
-          que le permite a una federacion leer a sus afiliados, solo se leen las fichas verificadas.
+          Una federacion ve las fichas que la apuntan. Si un club ya la apunta y no aparece aca, es
+          porque su ficha todavia no esta verificada: hasta que se aplique el permiso que le permite a
+          una federacion leer a sus afiliados, solo se leen las fichas verificadas.
         </p>
       ) : null}
     </main>
