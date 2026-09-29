@@ -2281,16 +2281,16 @@ function FriendlyPanel({
             <section className="friendly-club-choice" aria-label="Crear club para amistoso">
               <form className="friendly-team-form friendly-team-form--free" onSubmit={createInlineTeam}>
                 <header>
-                  <span>Club gratis</span>
-                  <strong>Crear equipo basico</strong>
-                  <p>Nombre, sigla y barrio para jugar amistosos e invitar rivales por WhatsApp.</p>
+                  <span>Equipo Pro</span>
+                  <strong>Crear equipo</strong>
+                  <p>Nombre, sigla y barrio. Se activa con Equipo Pro y queda listo para amistosos y torneos.</p>
                 </header>
                 <input name="teamName" placeholder="Nombre del club" />
                 <div className="creator-inline">
                   <input maxLength={4} name="shortName" placeholder="Sigla" />
                   <input name="neighborhood" placeholder="Barrio" />
                 </div>
-                <button disabled={teamPending} type="submit">{teamPending ? "Guardando equipo" : "Crear club gratis"}</button>
+                <button disabled={teamPending} type="submit">{teamPending ? "Guardando equipo" : "Continuar con Equipo Pro"}</button>
               </form>
               <article className="friendly-team-pro-card">
                 <span>Club Pro</span>
@@ -2770,7 +2770,7 @@ function TeamFormationManager({
         <div>
           <span>{showFormationTools ? "Formacion" : showBenchTools ? "Suplentes y cambios" : "Invitar plantel"}</span>
           <strong>{showBenchTools && pendingSwapSlotIndex != null ? `Cambiar ${selectedSlot?.label ?? "puesto"} ${pendingSwapSlotIndex + 1}` : team.name}</strong>
-          <small>{players.length}/{rosterRule.maxPlayers} jugadores / {teamProActive ? "Equipo Pro activo" : "Equipo gratis"}</small>
+          <small>{players.length}/{rosterRule.maxPlayers} jugadores / {teamProActive ? "Equipo Pro activo" : "Sin Equipo Pro"}</small>
         </div>
         {canEdit && showFormationTools ? (
           <button className="team-save-formation" onClick={onSaveFormation} type="button">

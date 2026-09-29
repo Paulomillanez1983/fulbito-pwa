@@ -1819,14 +1819,14 @@ export function ArenaActions({
 
         {showTeam && !teamEditorOnly ? <form action={createTeam} className={selectedOwnedTeam ? "action-card action-card--secondary" : "action-card"}>
           <ShieldPlus />
-          <h3>{selectedOwnedTeam ? "Crear otro equipo gratis" : "Crear equipo gratis"}</h3>
-          <p>{data.activeTournament ? `Este equipo queda inscripto en ${data.activeTournament.name}. ` : ""}El alta gratis usa nombre, sigla y barrio. Escudo, fotos y cartas se activan con Equipo Pro.</p>
+          <h3>{selectedOwnedTeam ? "Crear otro equipo con Equipo Pro" : "Crear equipo con Equipo Pro"}</h3>
+          <p>{data.activeTournament ? `Este equipo queda inscripto en ${data.activeTournament.name}. ` : ""}El alta del equipo se activa con Equipo Pro: al confirmar el pago, el equipo queda creado con nombre, sigla y barrio.</p>
           <input name="teamName" placeholder="Nombre del club" required />
           <input name="shortName" maxLength={4} placeholder="Sigla" />
           <input name="neighborhood" placeholder="Barrio" />
           <input name="primaryColor" type="color" defaultValue="#eec15c" />
           <div className="pro-lock-note">
-            <strong>Sin escudo en modo gratis</strong>
+            <strong>Equipo Pro activa el escudo</strong>
             <span>Para cuidar Supabase, las imagenes del club quedan dentro de Equipo Pro.</span>
           </div>
           <SubmitButton idle="Guardar equipo" pending="Creando equipo" />
@@ -2012,7 +2012,7 @@ export function ArenaActions({
             </>
           ) : (
             <div className="pro-lock-note">
-              <strong>Fotos bloqueadas en modo gratis</strong>
+              <strong>Fotos bloqueadas sin Equipo Pro</strong>
               <span>Activa Equipo Pro para subir rostros, generar cartas y compartir fichas premium.</span>
             </div>
           )}
