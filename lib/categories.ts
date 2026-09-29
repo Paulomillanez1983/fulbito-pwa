@@ -620,7 +620,7 @@ export function sameBand(a: YearBand, b: YearBand): boolean {
   return a.from === b.from && a.to === b.to;
 }
 
-/** Dos bandas se cruzan cuando comparten al menos un ano (sirve para la excepcion de 1 ano). */
+/** Dos bandas se cruzan cuando comparten al menos un ano. */
 export function bandsOverlap(a: YearBand, b: YearBand): boolean {
   const aFrom = a.from ?? 0;
   const aTo = a.to ?? 9999;
@@ -630,12 +630,38 @@ export function bandsOverlap(a: YearBand, b: YearBand): boolean {
 }
 
 /**
+ * LA EXCEPCION DE UN ANO, DE VERDAD: dos bandas que se tocan.
+ *
+ * `bandsOverlap` solo acepta bandas que COMPARTEN un ano, y para el caso que esta funcion existe eso
+ * no alcanza. En el masculino la banda es de un solo ano: el 2013 y el 2012 no comparten nada, asi que
+ * con la regla estricta la excepcion de un ano no serviria justo donde se usa —la liga del interior
+ * donde el club de 2012 completa el torneo de 2013 porque no hay con quien jugar—.
+ *
+ * Se resuelve ensanchando una banda un ano y preguntando si ahora se cruzan: 2013 se vuelve 2012-2014
+ * y ahi si toca al 2012. Con dos anos de distancia ya no alcanza (2013 y 2011 no se tocan), que es
+ * exactamente lo que dice el nombre.
+ */
+export function bandsSeTocan(a: YearBand, b: YearBand): boolean {
+  if (bandsOverlap(a, b)) return true;
+  const ensanchada: YearBand = {
+    from: a.from === null ? null : a.from - 1,
+    to: a.to === null ? null : a.to + 1
+  };
+  return bandsOverlap(ensanchada, b);
+}
+
+/**
  * LA OPERACION DE UNA FEDERACION: ¿estos dos equipos compiten en la misma categoria?
  *
  * Es lo que permite armar un torneo entre clubes cuyas ligas nombran distinto la misma categoria.
- * Compara genero, disciplina y BANDA (no etiqueta). Con `permitirExcepcionDeUnAno` acepta el cruce
- * parcial, que es la regla real de las ligas del interior para los clubes de pueblo: en vez de una
- * regla especial, se acepta que las bandas se toquen.
+ * Compara genero, disciplina y BANDA (no etiqueta). Con `permitirExcepcionDeUnAno` acepta tambien la
+ * banda VECINA —2013 con 2012—, que es la regla real de las ligas del interior para los clubes de
+ * pueblo: en vez de una regla especial, se acepta que las bandas se toquen.
+ *
+ * El genero y la disciplina se piden iguales aunque haya excepcion, y eso no se negocia: la excepcion
+ * es sobre la EDAD, nunca sobre el deporte. Perdonar la disciplina haria jugar al Sub 15 de futbol
+ * contra el 5ta de futsal, y confundir la "4ta" de futsal (16/17) con la de futbol 11 (19/20) es
+ * exactamente el error que este archivo existe para evitar.
  */
 export function compitenEnLaMismaCategoria(
   a: TeamCategoryShape,
@@ -655,7 +681,7 @@ export function compitenEnLaMismaCategoria(
   const disciplinaB = (b.discipline ?? "").trim();
   if (disciplinaA && disciplinaB && disciplinaA !== disciplinaB) return false;
 
-  return permitirExcepcionDeUnAno ? bandsOverlap(bandaA, bandaB) : sameBand(bandaA, bandaB);
+  return permitirExcepcionDeUnAno ? bandsSeTocan(bandaA, bandaB) : sameBand(bandaA, bandaB);
 }
 
 /**
