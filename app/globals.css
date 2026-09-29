@@ -42812,3 +42812,22 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   font-size: .84rem;
   line-height: 1.5;
 }
+
+/* ---------------------------------------------------------------------------
+   EL ESCUDO SE VEIA OVALADO
+   ---------------------------------------------------------------------------
+   `.team-crest` estaba en `aspect-ratio: 1 / 1.08` y el tamano grande media 74x82: MAS ALTO que
+   ancho, a proposito. Como la imagen entra con `object-fit: cover`, ese 8% de mas recortaba los
+   costados de todos los escudos y el resultado se leia como un ovalo, no como un escudo.
+
+   Un escudo de club es cuadrado o con forma de escudo; nunca mas alto que ancho por un 8%. Se
+   declara de nuevo para no tocar la regla original, que sigue ahi.
+   --------------------------------------------------------------------------- */
+.team-crest {
+  aspect-ratio: 1 / 1;
+}
+
+.team-crest--large {
+  width: 74px;
+  height: 74px;
+}

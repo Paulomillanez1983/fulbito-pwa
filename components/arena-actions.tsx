@@ -6,7 +6,7 @@ import { ATRIBUCION_MAPA, ESTILO_MAPA } from "@/lib/map-base";
 import { Camera, Clipboard, Flag, LoaderCircle, LocateFixed, MapPinned, ShieldPlus, Upload, UserPlus } from "lucide-react";
 import { FrameHiddenInputs, ImageFrameTuner, defaultImageFrame, framePreviewStyle } from "@/components/image-frame-controls";
 import type { ImageFrameDraft } from "@/components/image-frame-controls";
-import { SlideSubmitButton } from "@/components/slide-submit-button";
+import { useFormStatus } from "react-dom";
 import { prepararFotoParaSubir } from "@/lib/heic";
 import { storedImageFrameTransform } from "@/lib/image-frame";
 import { optimizeImageForUpload, readImageFrameOptions, type ImageFrameOptions, type UploadImagePreset } from "@/lib/image-optimizer";
@@ -129,6 +129,22 @@ function slugify(value: string) {
     .replace(/(^-|-$)/g, "");
 }
 
+/*
+ * BOTON COMUN, NO EL DESLIZABLE CON LA PELOTA.
+ *
+ * El equipo se guardaba arrastrando una pelota por una cancha dibujada. Se veia bien y no servia:
+ * pedia un gesto que no existe en ninguna otra pantalla de la app, y quien no adivinaba que habia que
+ * arrastrar se quedaba mirando un formulario sin boton de guardar.
+ *
+ * Ahora usa el mismo boton que este bloque ya usa para inscribir (`inline-enroll-button`), asi que la
+ * pantalla tiene un solo lenguaje. El estado "guardando" se resuelve con `useFormStatus`, que es
+ * exactamente lo que usaba el deslizable por dentro.
+ */
+function SubmitLabel({ idle, pending }: { idle: string; pending: string }) {
+  const { pending: enCurso } = useFormStatus();
+  return <>{enCurso ? pending : idle}</>;
+}
+
 function SubmitButton({
   idle,
   pending,
@@ -140,7 +156,11 @@ function SubmitButton({
   disabled?: boolean;
   disabledLabel?: string;
 }) {
-  return <SlideSubmitButton disabled={disabled} disabledLabel={disabledLabel} idle={idle} pendingLabel={pending} />;
+  return (
+    <button className="inline-enroll-button" disabled={disabled} type="submit">
+      {disabled ? disabledLabel ?? idle : <SubmitLabel idle={idle} pending={pending} />}
+    </button>
+  );
 }
 
 function FlagCountrySelect({
