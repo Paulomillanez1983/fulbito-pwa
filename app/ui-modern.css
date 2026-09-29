@@ -106,7 +106,9 @@ li {
 [class*="-panel"],
 [class*="-tile"],
 [class*="-sheet"],
-[class*="-box"],
+/* `.pitch-box` es la marca del area en el dibujo de la cancha, no una caja de interfaz: con radio y
+   borde de tarjeta el campo deja de leerse como una cancha. */
+[class*="-box"]:not(.pitch-box),
 [class*="-notice"],
 [class*="-empty"] {
   border-radius: var(--ui-r-md);
@@ -150,11 +152,17 @@ button:disabled,
   cursor: not-allowed;
 }
 
-/* Chips y pastillas: un solo radio en toda la app. */
+/* Chips y pastillas: un solo radio en toda la app.
+   OJO CON EL SUBSTRING. `[class*="tag"]` no matchea "tag": matchea cualquier clase que CONTENGA esas
+   tres letras, y ahi entran `squad-tactical-sTAGe`, `draw-broadcast__sTAGe`, `match-detail-console__sTAGe`,
+   `cup-sTAGe` e `insTAGram`. Con radio 999px, la caja de la formacion se dibujaba como un OVALO
+   gigante: la cancha no se veia rectangular y el encabezado tampoco. Medido en el telefono con las
+   reglas que el navegador dice que ganan, no leyendo el CSS a ojo.
+   Se excluyen esos nombres. Si aparece otro contenedor con "tag" adentro, va aca. */
 [class*="chip"],
 [class*="pill"],
 [class*="badge"],
-[class*="tag"] {
+[class*="tag"]:not([class*="stage"]):not([class*="instagram"]) {
   border-radius: var(--ui-r-full);
 }
 
