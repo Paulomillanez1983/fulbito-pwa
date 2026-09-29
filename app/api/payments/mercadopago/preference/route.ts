@@ -55,7 +55,9 @@ export async function POST(request: NextRequest) {
   if (amount <= 0) return NextResponse.json({ error: "Mercado Pago solo aplica a importes mayores a cero." }, { status: 400 });
 
   const [settingsResult, promotionsResult] = await Promise.all([
-    supabase.from("billing_plan_settings").select("*").eq("is_active", true).order("sort_order", { ascending: true }),
+    /* Sin filtro is_active: mergePaymentPlans necesita ver la fila desactivada para OCULTAR el plan.
+       Filtrandola, una fila apagada se ve igual que una que no existe y cae al precio del codigo. */
+    supabase.from("billing_plan_settings").select("*").order("sort_order", { ascending: true }),
     supabase.from("billing_promotions").select("*").eq("is_active", true)
   ]);
   if (settingsResult.error) return NextResponse.json({ error: settingsResult.error.message }, { status: 400 });

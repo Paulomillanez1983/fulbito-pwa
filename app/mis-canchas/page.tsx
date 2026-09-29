@@ -61,10 +61,11 @@ export default async function MyVenuesPage() {
       .eq("plan_code", "featured_venue")
       .order("created_at", { ascending: false })
       .limit(60),
+    /* Sin filtro is_active: mergePaymentPlans necesita ver la fila desactivada para OCULTAR el plan.
+       Filtrandola, una fila apagada se ve igual que una que no existe y cae al precio del codigo. */
     supabase
       .from("billing_plan_settings")
       .select("*")
-      .eq("is_active", true)
       .order("sort_order", { ascending: true }),
     supabase
       .from("billing_promotions")
