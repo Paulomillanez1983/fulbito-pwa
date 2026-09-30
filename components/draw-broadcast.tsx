@@ -79,6 +79,53 @@ export function DrawBroadcast({
    */
   const [traza, setTraza] = useState("");
 
+  /**
+   * EL SELECTOR DE TORNEO.
+   *
+   * Por que existe: este panel trabajaba siempre sobre el torneo que la app elegia sola, asi que el
+   * organizador no tenia forma de decir "quiero manejar este otro". Ahora elige de una lista, y todo lo
+   * que hay arriba -el bolillero, el tablero, el boton de sortear- pasa a ser el del torneo elegido.
+   *
+   * Cada torneo trae su `sorteado`, que es el dato que decide si el boton de sortear queda habilitado o
+   * inhabilitado. La lista la arma el servidor con la sesion del usuario (ver `GET /api/tournaments`), asi
+   * que solo aparecen los torneos que esta cuenta maneja.
+   */
+  const [torneos, setTorneos] = useState<Array<{ id: string; nombre: string; sorteado: boolean }>>([]);
+
+  useEffect(() => {
+    let vivo = true;
+    void fetch("/api/tournaments")
+      .then((respuesta) => (respuesta.ok ? respuesta.json() : { torneos: [] }))
+      .then((datos: { torneos?: Array<{ id: string; nombre: string; sorteado: boolean }> }) => {
+        if (vivo && Array.isArray(datos.torneos)) setTorneos(datos.torneos);
+      })
+      // Si la lista no llega, el panel sigue funcionando con el torneo de siempre: el selector es un
+      // atajo, no un requisito.
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, []);
+
+  /**
+   * CAMBIAR DE TORNEO ES CAMBIAR LA DIRECCION, y no un estado interno.
+   *
+   * Se navega a `?torneo=<id>` porque ese parametro ya existe y ya hace exactamente esto: la app entera
+   * -los equipos, la tabla, los partidos y este panel- pasa a ser la del torneo pedido, y los datos los
+   * vuelve a traer el servidor. Guardarlo en un estado local dejaria media pantalla en un torneo y media
+   * en el otro.
+   *
+   * Se conserva la pestaña en la que esta el usuario; si no hay ninguna, se pide Inicio, que es donde
+   * vive este panel.
+   */
+  const cambiarDeTorneo = useCallback((id: string) => {
+    if (!id || id === tournamentId) return;
+    const destino = new URL(window.location.href);
+    destino.searchParams.set("torneo", id);
+    if (!destino.searchParams.get("tab")) destino.searchParams.set("tab", "home");
+    window.location.assign(destino.toString());
+  }, [tournamentId]);
+
   const reloj = useCallback((total: number) => {
     const m = Math.floor(total / 60).toString().padStart(2, "0");
     const s = Math.floor(total % 60).toString().padStart(2, "0");
@@ -287,6 +334,24 @@ export function DrawBroadcast({
         ve tu pantalla, ni tus notificaciones, ni nada de tu teléfono.
       </p>
 
+      {/*
+        EL SELECTOR DE TORNEO. Solo aparece si hay mas de uno: con un solo torneo, un desplegable de una
+        sola opcion es ruido. Cada opcion dice si ese torneo ya tiene su sorteo hecho, que es lo que el
+        usuario necesita saber ANTES de elegirlo.
+      */}
+      {torneos.length > 1 ? (
+        <label className="draw-broadcast__torneo">
+          <span>Torneo que estás manejando</span>
+          <select onChange={(evento) => cambiarDeTorneo(evento.target.value)} value={tournamentId}>
+            {torneos.map((torneo) => (
+              <option key={torneo.id} value={torneo.id}>
+                {torneo.nombre}{torneo.sorteado ? " · ya sorteado" : ""}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+
       <div className="draw-broadcast__acciones">
         <div className="draw-broadcast__canal" role="group" aria-label="Canal">
           <button className={canal === "kick" ? "is-activo" : ""} onClick={() => onCanal("kick")} type="button">Kick</button>
@@ -295,8 +360,20 @@ export function DrawBroadcast({
         {estado === "al-aire" ? (
           <button className="is-cortar" onClick={cortar} type="button"><CircleStop size={15} />Cortar</button>
         ) : (
-          <button className="is-primary" disabled={estado === "conectando"} onClick={() => void salirAlAire()} type="button">
-            <RadioTower size={15} />{estado === "conectando" ? "Conectando…" : estado === "error" ? "Reintentar" : isReady ? "Sortear y transmitir en vivo" : "Transmitir en vivo"}
+          /*
+            EL BOTON DE SORTEAR SE APAGA CUANDO EL SORTEO YA ESTA HECHO.
+
+            Volver a sortear un torneo que ya tiene su fixture no es una accion valida: la ruta del
+            sorteo la rechaza con un 409 y hace bien -es la auditoria del sorteo, la que garantiza que lo
+            que salio al aire no se pueda cambiar despues-. Que el boton siguiera encendido era, ademas,
+            lo que hacia que pareciera que "no pasa nada": se tocaba, se transmitia la cuenta regresiva y
+            el tablero quedaba quieto.
+
+            Ahora el boton dice por que no se puede y queda apagado. Ver el sorteo que ya existe sigue
+            disponible, en su propio boton.
+          */
+          <button className="is-primary" disabled={estado === "conectando" || Boolean(tieneSorteoGuardado)} onClick={() => void salirAlAire()} type="button">
+            <RadioTower size={15} />{estado === "conectando" ? "Conectando…" : tieneSorteoGuardado ? "Sorteo ya hecho" : estado === "error" ? "Reintentar" : isReady ? "Sortear y transmitir en vivo" : "Transmitir en vivo"}
           </button>
         )}
       </div>
@@ -316,6 +393,16 @@ export function DrawBroadcast({
         <button className="is-ver-show" onClick={() => onReproducirGuardado?.()} type="button">
           <Play size={15} />Ver el show del sorteo
         </button>
+      ) : null}
+
+      {/* POR QUE EL BOTON ESTA APAGADO: dicho con todas las letras, para que no parezca una falla. */}
+      {tieneSorteoGuardado ? (
+        <p className="draw-broadcast__nota">
+          Este torneo <b>ya tiene su sorteo hecho</b>, así que el botón de sortear queda inhabilitado: un
+          torneo no se sortea dos veces —es la auditoría del sorteo, y es lo que garantiza que lo que ya
+          salió al aire no se pueda cambiar después—. Para volver a verlo, usá{" "}
+          <b>Ver el show del sorteo</b>.
+        </p>
       ) : null}
 
       <p className={estado === "error" ? "draw-broadcast__estado is-error" : "draw-broadcast__estado"}>

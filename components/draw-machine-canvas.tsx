@@ -7,6 +7,9 @@ import { sonidoDelSorteo } from "@/lib/draw-audio";
 import { vozDelSorteo } from "@/lib/draw-voz";
 import { fechasTodosContraTodos } from "@/lib/fixtures";
 import { vozLocal } from "@/lib/voz-local";
+// Solo el TIPO: `import type` se borra al compilar, asi que no arrastra three.js. La maquina de verdad
+// se pide con `import()` y mucho mas abajo (ver `pedirMaquina3D`).
+import type { Bolillero3D } from "@/lib/bolillero-3d";
 
 /**
  * EL BOLILLERO. UNO SOLO, Y ES EL MISMO EN LOS DOS LADOS.
@@ -48,6 +51,28 @@ function colorEquipo(nombre: string) {
   let suma = 0;
   for (let i = 0; i < nombre.length; i += 1) suma = (suma * 31 + nombre.charCodeAt(i)) % 360;
   return `hsl(${suma} 58% 52%)`;
+}
+
+/**
+ * LA MAQUINA DE VERDAD, PEDIDA SOLO CUANDO HACE FALTA.
+ *
+ * `lib/bolillero-3d.ts` se trae con `import()` -no con un import de arriba- por una razon concreta:
+ * three.js pesa, y quien abre la app desde el telefono no tiene por que bajarlo para ver el inicio. El
+ * pedido sale recien cuando este componente existe, o sea cuando se abre la pantalla del sorteo. Se
+ * pide UNA vez por sesion: entrar y salir de la pantalla no la vuelve a bajar.
+ *
+ * Si el telefono no puede con WebGL -o el pedido falla-, devuelve `null` y el cuadro sigue dibujando la
+ * maquina a mano. El aire NUNCA queda sin maquina: esto es un piso, no un techo.
+ */
+let maquina3D: Promise<Bolillero3D | null> | null = null;
+
+function pedirMaquina3D() {
+  if (!maquina3D) {
+    maquina3D = import("@/lib/bolillero-3d")
+      .then((modulo) => modulo.crearBolillero3D())
+      .catch(() => null);
+  }
+  return maquina3D;
 }
 
 export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
@@ -104,6 +129,9 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
   // Los escudos ya pedidos, por direccion. El escudo es lo que hace que el tablero se vea como el de
   // un sorteo de verdad; se pide UNA vez por equipo y queda en memoria.
   const escudosRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  // La maquina de tres dimensiones, cuando el pedido diferido termino bien. Mientras sea `null`, el
+  // cuadro dibuja la maquina a mano: no hay un solo instante sin maquina.
+  const maquina3DRef = useRef<Bolillero3D | null>(null);
   // Cuando salio la bolilla que se esta mostrando: los tiempos de la puesta en escena salen de aca.
   const revelacionInicioRef = useRef(0);
   // Sonido: cual de los tiempos de la escena ya sono, y si el bolillero ya esta sonando.
@@ -155,6 +183,25 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
   useEffect(() => { torneoRef.current = torneo; }, [torneo]);
   useEffect(() => { destinosRef.current = destinos; }, [destinos]);
   useEffect(() => { equiposDeVozRef.current = equiposDeVoz; }, [equiposDeVoz]);
+
+  /*
+   * El pedido de la maquina de verdad. Se hace al montar este componente -o sea al abrir la pantalla
+   * del sorteo- y no antes. Cuando llega, queda en la referencia y el bucle de dibujo la empieza a usar
+   * sola: no hay que redibujar nada a mano, el proximo cuadro ya sale en tres dimensiones.
+   *
+   * No se apaga al desmontar a proposito: la maquina se pide una vez por sesion y se guarda arriba del
+   * componente. Apagarla al salir de la pantalla obligaria a bajarla y a armarla de nuevo cada vez que
+   * el organizador entra y sale, que es justo lo que no conviene en un telefono.
+   */
+  useEffect(() => {
+    let vivo = true;
+    void pedirMaquina3D().then((maquina) => {
+      if (vivo && maquina) maquina3DRef.current = maquina;
+    });
+    return () => {
+      vivo = false;
+    };
+  }, []);
 
   const reloj = useCallback((total: number) => {
     const m = Math.floor(total / 60).toString().padStart(2, "0");
@@ -402,55 +449,97 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
       lienzo.textAlign = "left";
     }
 
-    /* LA MAQUINA: la esfera con las bolillas de verdad girando adentro. Es la mitad izquierda: el
-       tablero necesita la parte de abajo de la pantalla. */
+    /* LA MAQUINA: el bolillero, en la mitad izquierda. El tablero necesita la parte de abajo.
+       Ahora se dibuja en TRES DIMENSIONES (ver `lib/bolillero-3d.ts`): vidrio con transmision, bronce y
+       luz de estudio, que es lo que la hace parecer una maquina de sorteo y no un globo. La escena se
+       PEGA adentro de este cuadro con `drawImage`, asi que sigue habiendo una sola imagen -la que sale
+       al canal- y la regla del aire no se toca.
+       El dibujo a mano queda abajo, de respaldo: si el telefono no puede con WebGL, el aire sale igual. */
     const cx = ancho * 0.24 + (sacudida ? (sacudida % 4) - 2 : 0);
     const cy = alto * 0.33;
     const radio = 116;
-    const esfera = lienzo.createRadialGradient(cx - 40, cy - 44, 20, cx, cy, radio);
-    esfera.addColorStop(0, "rgba(214,232,242,.20)");
-    esfera.addColorStop(0.7, "rgba(120,164,186,.10)");
-    esfera.addColorStop(1, "rgba(10,20,28,.10)");
-    lienzo.fillStyle = esfera;
-    lienzo.beginPath();
-    lienzo.arc(cx, cy, radio, 0, Math.PI * 2);
-    lienzo.fill();
-    lienzo.strokeStyle = show ? "rgba(255,210,74,.75)" : "rgba(255,210,74,.45)";
-    lienzo.lineWidth = 3;
-    lienzo.stroke();
-
     const lista = bolillasRef.current.length
       ? bolillasRef.current
       : [{ id: "0", shortName: "FA" }];
-    const giro = (transcurrido * (show ? 0.85 : 0.5)) % (Math.PI * 2);
-    lista.slice(0, 12).forEach((bolilla, indice) => {
-      const angulo = giro + (indice / Math.max(1, lista.length)) * Math.PI * 2;
-      const orbita = radio * (indice % 2 === 0 ? 0.58 : 0.36);
-      const bx = cx + Math.cos(angulo) * orbita;
-      const by = cy + Math.sin(angulo) * orbita * 0.62;
-      const cercaDelTubo = Math.cos(angulo) > 0.86;
-      const tamano = cercaDelTubo ? 29 : indice % 2 === 0 ? 26 : 22;
-      if (cercaDelTubo) {
-        // El "casi acierto": la bolilla que pasa por la boca se enciende. Es lo que sostiene la
-        // mirada en un sorteo.
-        lienzo.beginPath();
-        lienzo.arc(bx, by, tamano + 10, 0, Math.PI * 2);
-        lienzo.fillStyle = "rgba(255,210,74,.22)";
-        lienzo.fill();
-      }
+
+    const maquina = maquina3DRef.current;
+    if (maquina) {
+      /* El recorte se centra donde el dibujo de siempre ponia su esfera y se escala contra el radio de
+         esa esfera: la maquina cae exactamente en el lugar que el resto de la pantalla ya le reservaba,
+         sin mover una sola pieza del tablero ni de la tarjeta de la extraccion. */
+      maquina.mirar({ bolillas: lista, girando: show, sacudida, segundos: transcurrido });
+      const marco = maquina.marco;
+      const escala = radio / marco.radioFuente;
+      /* EL APOYO, dibujado aca y no en la escena.
+         Una maquina sin nada abajo parece flotar. Pero un piso de verdad dentro de la escena se corta
+         contra el borde del recorte y deja a la vista un rectangulo -se midio y por eso el piso se saco
+         (ver `lib/bolillero-3d.ts`)-. Esto es una mancha de degradado circular debajo de la base: apoya
+         igual y no puede dejar ningun borde, porque no tiene esquinas. */
+      const apoyoY = cy + radio * 1.3;
+      const apoyo = lienzo.createRadialGradient(cx, apoyoY, 2, cx, apoyoY, radio * 0.72);
+      apoyo.addColorStop(0, "rgba(0,0,0,.5)");
+      apoyo.addColorStop(0.55, "rgba(0,0,0,.22)");
+      apoyo.addColorStop(1, "rgba(0,0,0,0)");
+      lienzo.save();
       lienzo.beginPath();
-      lienzo.arc(bx, by, tamano, 0, Math.PI * 2);
-      lienzo.fillStyle = colorEquipo(bolilla.shortName);
+      lienzo.ellipse(cx, apoyoY, radio * 0.72, radio * 0.2, 0, 0, Math.PI * 2);
+      lienzo.fillStyle = apoyo;
       lienzo.fill();
-      lienzo.strokeStyle = "rgba(6,14,20,.35)";
-      lienzo.lineWidth = 2;
+      lienzo.restore();
+      lienzo.drawImage(
+        maquina.lienzo,
+        marco.origenX,
+        marco.origenY,
+        marco.lado,
+        marco.lado,
+        cx - marco.centroX * escala,
+        cy - marco.centroY * escala,
+        marco.lado * escala,
+        marco.lado * escala
+      );
+    } else {
+      const esfera = lienzo.createRadialGradient(cx - 40, cy - 44, 20, cx, cy, radio);
+      esfera.addColorStop(0, "rgba(214,232,242,.20)");
+      esfera.addColorStop(0.7, "rgba(120,164,186,.10)");
+      esfera.addColorStop(1, "rgba(10,20,28,.10)");
+      lienzo.fillStyle = esfera;
+      lienzo.beginPath();
+      lienzo.arc(cx, cy, radio, 0, Math.PI * 2);
+      lienzo.fill();
+      lienzo.strokeStyle = show ? "rgba(255,210,74,.75)" : "rgba(255,210,74,.45)";
+      lienzo.lineWidth = 3;
       lienzo.stroke();
-      lienzo.fillStyle = "#fff";
-      lienzo.font = `800 ${tamano * 0.52}px system-ui, sans-serif`;
-      lienzo.textAlign = "center";
-      lienzo.fillText(bolilla.shortName.slice(0, 4), bx, by + 1);
-      lienzo.textAlign = "left";
-    });
+
+      const giro = (transcurrido * (show ? 0.85 : 0.5)) % (Math.PI * 2);
+      lista.slice(0, 12).forEach((bolilla, indice) => {
+        const angulo = giro + (indice / Math.max(1, lista.length)) * Math.PI * 2;
+        const orbita = radio * (indice % 2 === 0 ? 0.58 : 0.36);
+        const bx = cx + Math.cos(angulo) * orbita;
+        const by = cy + Math.sin(angulo) * orbita * 0.62;
+        const cercaDelTubo = Math.cos(angulo) > 0.86;
+        const tamano = cercaDelTubo ? 29 : indice % 2 === 0 ? 26 : 22;
+        if (cercaDelTubo) {
+          // El "casi acierto": la bolilla que pasa por la boca se enciende. Es lo que sostiene la
+          // mirada en un sorteo.
+          lienzo.beginPath();
+          lienzo.arc(bx, by, tamano + 10, 0, Math.PI * 2);
+          lienzo.fillStyle = "rgba(255,210,74,.22)";
+          lienzo.fill();
+        }
+        lienzo.beginPath();
+        lienzo.arc(bx, by, tamano, 0, Math.PI * 2);
+        lienzo.fillStyle = colorEquipo(bolilla.shortName);
+        lienzo.fill();
+        lienzo.strokeStyle = "rgba(6,14,20,.35)";
+        lienzo.lineWidth = 2;
+        lienzo.stroke();
+        lienzo.fillStyle = "#fff";
+        lienzo.font = `800 ${tamano * 0.52}px system-ui, sans-serif`;
+        lienzo.textAlign = "center";
+        lienzo.fillText(bolilla.shortName.slice(0, 4), bx, by + 1);
+        lienzo.textAlign = "left";
+      });
+    }
 
     /* La boca de salida. OJO con el ancho: "SIN EXTRAER" es largo y, si no entra en la pastilla, las
        letras de las puntas quedan dibujadas sobre el fondo oscuro y desaparecen -se leia "IN EXTRAE"-.

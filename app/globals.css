@@ -42527,11 +42527,49 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   box-shadow: 0 0 0 1px rgba(0,0,0,.5) inset, 0 10px 30px rgba(0,0,0,.45);
 }
 
+/*
+  El selector de torneo: que torneo se esta manejando.
+
+  Va en su propio renglon, arriba de los botones, porque es lo primero que hay que leer: el resto del
+  panel -el bolillero, el tablero, el boton de sortear- es del torneo que este elegido aca. Un desplegable
+  nativo y no una lista propia: en el telefono el sistema lo resuelve mejor y no hay nada que inventar.
+*/
+.draw-broadcast__torneo {
+  display: grid;
+  gap: 6px;
+}
+
+.draw-broadcast__torneo > span {
+  color: var(--muted);
+  font-size: .72rem;
+  font-weight: 900;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.draw-broadcast__torneo select {
+  width: 100%;
+  border: 1px solid rgba(255,210,74,.32);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: rgba(6,13,19,.92);
+  color: var(--ink);
+  font: inherit;
+  font-size: .86rem;
+  font-weight: 800;
+}
+
 .draw-broadcast__acciones {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+/* Apagado se tiene que LEER como apagado: el boton de sortear cuando el torneo ya tiene su sorteo. */
+.draw-broadcast__acciones > button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
 }
 
 .draw-broadcast__canal {

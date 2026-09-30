@@ -119,6 +119,68 @@ async function hasActiveProfessorPro(
   return { allowed: active, professor };
 }
 
+/**
+ * LOS TORNEOS QUE ESTA CUENTA MANEJA, CON SU ESTADO DE SORTEO.
+ *
+ * POR QUE EXISTE
+ * --------------
+ * El panel del sorteo trabajaba siempre sobre el torneo que la app elegia sola. El organizador no tenia
+ * forma de decir "no, el sorteo que quiero manejar es este otro": entraba al panel y veia siempre el
+ * mismo. Esto alimenta el selector de la pantalla del sorteo.
+ *
+ * Se devuelve SOLO lo que la cuenta organiza -no todos los torneos de la base-, porque el selector es
+ * una herramienta de trabajo, no un catalogo. Y de cada uno se devuelve `sorteado`, que es el dato que
+ * decide si el boton de sortear queda habilitado o no.
+ *
+ * POR QUE CON LA SESION DEL USUARIO Y NO CON LA CLAVE DE SERVICIO
+ * ---------------------------------------------------------------
+ * Con la sesion, la lista sale acotada por las reglas de la base: un torneo ajeno no llega y no hay que
+ * volver a comprobar permisos aca. Es el mismo criterio que usa `lib/arena-data.ts`.
+ */
+export async function GET() {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json({ error: "Supabase no esta configurado." }, { status: 500 });
+  }
+
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  // Sin sesion no hay nada que elegir: se devuelve una lista vacia y el selector no se dibuja. No es un
+  // error que haya que mostrar: el panel del sorteo ni siquiera aparece sin sesion.
+  if (authError || !auth.user) return NextResponse.json({ torneos: [] });
+
+  const { data: torneos, error } = await supabase
+    .from("tournaments")
+    .select("id, name, format, max_teams, created_at")
+    .eq("organizer_id", auth.user.id)
+    .order("created_at", { ascending: false });
+  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+  const filas = (torneos ?? []) as Array<{ id: string; name: string | null; format: string | null; max_teams: number | null }>;
+  const ids = filas.map((torneo) => torneo.id);
+
+  /* Que torneos ya tienen su sorteo hecho. Se pregunta por todos de una sola vez: una consulta por
+     torneo seria una consulta por tarjeta, y con veinte torneos eso se nota. */
+  const conSorteo = new Set<string>();
+  if (ids.length) {
+    const { data: sorteos } = await supabase
+      .from("tournament_draws")
+      .select("tournament_id")
+      .in("tournament_id", ids)
+      .eq("mode", "official");
+    for (const fila of (sorteos ?? []) as Array<{ tournament_id: string }>) conSorteo.add(fila.tournament_id);
+  }
+
+  return NextResponse.json({
+    torneos: filas.map((torneo) => ({
+      id: torneo.id,
+      nombre: torneo.name ?? "Torneo",
+      formato: torneo.format ?? "world_cup",
+      cupo: torneo.max_teams ?? null,
+      sorteado: conSorteo.has(torneo.id)
+    }))
+  });
+}
+
 export async function POST(request: NextRequest) {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return NextResponse.json({ error: "Supabase no esta configurado." }, { status: 500 });
