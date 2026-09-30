@@ -5,6 +5,12 @@ export type DrawTeam = {
   name: string;
   shortName: string;
   badgeUrl: string | null;
+  /**
+   * El color del equipo, ya resuelto: el propio si lo tiene y, si no, uno derivado del nombre.
+   * Va aca porque el sorteo se guarda como una foto del momento, y esa foto tiene que llevar la
+   * identidad de cada equipo: si no, al volver a leerla se pierde y todos quedan del mismo color.
+   */
+  color?: string | null;
   badgeFrame?: Record<string, unknown> | null;
 };
 
@@ -76,6 +82,10 @@ function teamToDrawTeam(team: ArenaTeam): DrawTeam {
     name: team.name,
     shortName: team.short_name,
     badgeUrl: team.badge_card_url || team.badge_icon_url || team.badge_url,
+    // El color del equipo, tal como esta cargado. La regla de cual se usa -el propio o uno derivado
+    // del nombre- la aplica quien guarda (la ruta del sorteo), para que este archivo no dependa de
+    // nada: lo cargan las pruebas de logica con `node --test`, que no resuelve los alias `@/`.
+    color: team.primary_color ?? null,
     badgeFrame: team.badge_frame ?? null
   };
 }

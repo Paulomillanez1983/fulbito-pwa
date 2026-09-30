@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { buildTournamentDraw } from "@/lib/draw";
+import { colorDeEscudo } from "@/lib/escudo-generado";
 import { ensureTournamentFixtures } from "@/lib/fixtures";
 import { normalizeLiveWatchUrl } from "@/lib/live";
 import { sePuedeSortearElCampo } from "@/lib/tournament-structure";
@@ -173,7 +174,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ to
           short_name: team.shortName,
           badge_url: team.badgeUrl,
           badge_frame: team.badgeFrame ?? null,
-          primary_color: "#eec15c",
+          primary_color: colorDeEscudo(team.color, team.name),
           neighborhood: null,
           home_venue_id: null,
           group_code: group.code,
@@ -187,7 +188,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ to
         short_name: team.shortName,
         badge_url: team.badgeUrl,
         badge_frame: team.badgeFrame ?? null,
-        primary_color: "#eec15c",
+        primary_color: colorDeEscudo(team.color, team.name),
         neighborhood: null,
         home_venue_id: null,
         group_code: null,

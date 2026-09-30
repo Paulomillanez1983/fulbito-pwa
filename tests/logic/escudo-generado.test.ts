@@ -19,6 +19,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   COLOR_DE_ESCUDO_POR_DEFECTO,
   acortarNombre,
@@ -118,3 +119,29 @@ test("el nombre entra en el escudo, no se sale", () => {
 function svgRoto(tamanoDeLetra: number) {
   return !Number.isFinite(tamanoDeLetra) || tamanoDeLetra <= 0;
 }
+
+test("el sorteo guarda el color de cada equipo, no el dorado de la casa", () => {
+  /*
+   * POR QUE ESTA PRUEBA EXISTE
+   *
+   * El tablero del torneo no dibuja la tabla: dibuja LA FOTO DEL SORTEO (la fila de `tournament_draws` que
+   * se guarda cuando se sortea). Esa foto se guardaba con el color escrito a mano:
+   *
+   *     primary_color: "#eec15c",
+   *
+   * Asi que los 16 equipos quedaban del mismo dorado en la foto, aunque cada uno tuviera su color. Y como
+   * el tablero lee de la foto, el color propio no llegaba nunca a la pantalla.
+   *
+   * Ahora el color se resuelve una sola vez en `lib/draw.ts` (misma regla que el escudo generado) y la
+   * ruta lo escribe desde ahi. Sin esto, volver a sortear no arreglaria el color: solo la imagen.
+   */
+  // El equipo del sorteo tiene que llevarse el color cargado (antes no lo llevaba: se perdia).
+  const sorteo = readFileSync(new URL("../../lib/draw.ts", import.meta.url), "utf8");
+  assert.match(sorteo, /color: team\.primary_color \?\? null/, "el equipo del sorteo tiene que llevar su color");
+
+  // Y quien guarda tiene que aplicar LA MISMA regla que el escudo generado, en las dos ramas.
+  const ruta = readFileSync(new URL("../../app/api/tournaments/[tournamentId]/draw/route.ts", import.meta.url), "utf8");
+  const conReglaDeColor = ruta.match(/primary_color: colorDeEscudo\(team\.color, team\.name\)/g) ?? [];
+  assert.equal(conReglaDeColor.length, 2, "las dos ramas (con zonas y sin zonas) tienen que usar la misma regla");
+  assert.doesNotMatch(ruta, /primary_color: "#eec15c"/, "el color no puede volver a quedar escrito a mano");
+});
