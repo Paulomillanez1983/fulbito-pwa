@@ -42,9 +42,12 @@ export type SonidoDelSorteo = {
    * medio. Es asi como la voz del motor libre (gratis, corriendo en el telefono) llega al canal: la
    * frase se arma con las piezas que se prepararon antes.
    *
-   * Devuelve CUANTO DURA la frase, en segundos. No es un detalle: es el dato que le da el ritmo al
-   * sorteo. El show espera a que el relator termine de decir la bolilla antes de sacar la siguiente,
-   * asi que el relato y las bolillas van juntos en vez de ir cada uno por su reloj.
+   * NO resuelve al programar la frase: resuelve cuando la frase TERMINO de sonar. Devuelve ademas
+   * cuantos segundos duro.
+   *
+   * Las dos cosas son el contrato que hace que el sorteo vaya al ritmo del relato: quien llama -el
+   * show- saca la bolilla siguiente recien cuando esta promesa se resuelve, o sea cuando el relator se
+   * callo. Si resolviera al programar, el show se le adelantaria y el relato quedaria atras.
    */
   decirPiezas: (piezas: Blob[]) => Promise<number>;
   /** La pista de audio para mandar con la transmision. */
@@ -253,7 +256,24 @@ export function sonidoDelSorteo(): SonidoDelSorteo | null {
             // Una pieza que no se puede leer no corta la frase: se sigue con la que viene.
           }
         }
-        return Math.max(0, cursor - arranque);
+        const duracion = Math.max(0, cursor - arranque);
+
+        /*
+         * NO ALCANZA CON PROGRAMAR LA FRASE: HAY QUE ESPERAR A QUE SUENE.
+         *
+         * Esto es un error que ya se cometio, y se pago caro. Antes esta funcion devolvia la duracion y
+         * resolvia la promesa EN EL ACTO: programaba los audios en el reloj del motor y seguia. Quien
+         * llamaba se quedaba con un numero en la mano y creia que la frase ya estaba dicha, cuando en
+         * realidad recien empezaba.
+         *
+         * Consecuencia al aire, en el telefono: el show sacaba la bolilla siguiente a los dos segundos
+         * mientras el relator todavia hablaba, y el retraso se sumaba bolilla tras bolilla -dieciseis
+         * bolillas, dieciseis frases encimadas-, hasta que el relato no tenia nada que ver con lo que se
+         * veia. En la computadora no se notaba porque ahi cantaba la voz del aparato, y esa SI avisa
+         * cuando termina; aca no hay aviso, asi que la unica forma de saberlo es esperar lo que dura.
+         */
+        await new Promise<void>((listo) => window.setTimeout(listo, duracion * 1000));
+        return duracion;
       },
       pistaDeAudio() {
         return destino.stream.getAudioTracks()[0] ?? null;

@@ -90,8 +90,14 @@ export type OpcionesDelSorteo<T extends EquipoDelSorteo> = {
   /**
    * Quien canta la bolilla, y cuanto tarda.
    *
-   * Devuelve los segundos de la frase, y de ese numero sale el ritmo del show. Si no se pasa, el
-   * sorteo sale igual pero al ritmo de la escena, sin esperar a nadie.
+   * EL CONTRATO, que es lo unico que importa aca: **se resuelve cuando la frase TERMINO de sonar** -no
+   * cuando se pidio, ni cuando se programo-, y devuelve cuantos segundos duro. Las dos voces lo cumplen
+   * (`lib/relato.ts`): la del aparato porque avisa cuando termina, y la del motor porque espera lo que
+   * dura antes de resolver.
+   *
+   * De ahi sale el ritmo del show. Si una voz resolviera antes de tiempo, el show se le adelantaria y el
+   * relato quedaria atras -sumando retraso en cada bolilla-, que es exactamente lo que se escucho al
+   * aire. Si no se pasa `relatar`, el sorteo sale igual pero al ritmo de la escena, sin relato.
    */
   relatar?: (equipo: T, destino: string, indice: number, total: number) => Promise<number>;
   /** El avance, en porcentaje, para la barra de la pantalla. Se llama una vez por bolilla. */

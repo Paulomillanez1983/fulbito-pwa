@@ -396,6 +396,20 @@ const reproductor = read("lib/sorteo-en-vivo.ts");
     // Y el motor de audio encadena las piezas con su propio reloj, para que suenen como una frase.
     const audio = read("lib/draw-audio.ts");
     assert.match(audio, /async decirPiezas\(piezas: Blob\[\]\) \{/);
+    /*
+      Y ESPERA A QUE LA FRASE SUENE, que es lo que la vuelve usable como reloj.
+
+      Esto ya se rompio una vez y se escucho al aire: la funcion programaba los audios en el reloj del
+      motor y resolvia EN EL ACTO, asi que el show creia que la frase ya estaba dicha cuando recien
+      empezaba, sacaba la bolilla siguiente a los dos segundos, y el relato iba quedando atras bolilla
+      por bolilla. En la computadora no se notaba porque ahi canta la voz del aparato, que avisa cuando
+      termina. Ojo: corregir esto borrando la espera vuelve a romper la sincronia del sorteo entero.
+    */
+    assert.match(audio, /await new Promise<void>\(\(listo\) => window\.setTimeout\(listo, duracion \* 1000\)\);/);
+    assert.ok(
+      !/return Math\.max\(0, cursor - arranque\);/.test(audio),
+      "decirPiezas vuelve a resolver al programar la frase, sin esperar a que suene: el relato se adelanta"
+    );
     assert.match(audio, /let cursor = contexto\.currentTime \+ 0\.06;/);
     assert.match(audio, /cursor \+= bufer\.duration \+ 0\.05;/);
   });
