@@ -69,6 +69,15 @@ export function DrawBroadcast({
   const [detalle, setDetalle] = useState("Sale solo el gráfico del sorteo. Nada del teléfono.");
   const [estado, setEstado] = useState<DrawAirEstado>("listo");
   const [segundos, setSegundos] = useState(0);
+  /**
+   * DIAGNOSTICO A LA VISTA (se saca cuando el aire funcione).
+   *
+   * Por que existe: el boton del aire no daba NINGUNA senal cuando no hacia nada, asi que no habia forma
+   * de saber -ni desde el telefono ni desde una captura- si el problema era el permiso, el cupo, el
+   * sorteo guardado o el propio aire. Esto deja escrito en el panel que rama tomo y con que estado, para
+   * que una sola captura alcance.
+   */
+  const [traza, setTraza] = useState("");
 
   const reloj = useCallback((total: number) => {
     const m = Math.floor(total / 60).toString().padStart(2, "0");
@@ -253,6 +262,9 @@ export function DrawBroadcast({
        * 2. El cupo esta completo y todavia no hay sorteo: se hace el sorteo de verdad.
        * 3. Si no, el ensayo, que igual se ve.
        */
+      setTraza(
+        tieneSorteoGuardado ? "guardado → reproducir" : isReady ? "cupo completo → sortear" : !enMarcha ? "ensayo → show" : "nada (ya estaba marchando)"
+      );
       if (tieneSorteoGuardado) onReproducirGuardado?.();
       else if (isReady) onSortearOficial();
       else if (!enMarcha) onArrancarShow();
@@ -292,6 +304,14 @@ export function DrawBroadcast({
       <p className={estado === "error" ? "draw-broadcast__estado is-error" : "draw-broadcast__estado"}>
         <b>{estado === "al-aire" ? `Al aire · ${reloj(segundos)}` : estado === "conectando" ? "Conectando" : estado === "error" ? "No salió" : "Listo"}</b>
         <small>{detalle}</small>
+      </p>
+
+      {/* DIAGNOSTICO TEMPORAL: se borra cuando el aire funcione. Dice que rama tomo el boton. */}
+      <p className="draw-broadcast__estado" data-diag="aire">
+        <small>
+          diag · guardado={String(Boolean(tieneSorteoGuardado))} · cupo={String(isReady)} · marcha={String(Boolean(enMarcha))} ·
+          {" "}canal={canal} · estado={estado} · rama={traza || "todavia no"}
+        </small>
       </p>
     </section>
   );
