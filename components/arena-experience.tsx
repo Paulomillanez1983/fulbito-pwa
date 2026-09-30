@@ -45,6 +45,7 @@ import { StartGuidePanel } from "@/components/start-guide-panel";
 import { UserMenu } from "@/components/user-menu";
 import { GameTabbar, GameTopbar } from "@/components/game-navigation";
 import { LiveScoreControl } from "@/components/live-score-control";
+import { LiveCreateForm } from "@/components/live-create-form";
 import { LiveStreamSafetyFields } from "@/components/live-stream-safety-fields";
 import { LiveStreamPanel } from "@/components/live-stream-panel";
 import { DrawBroadcast, type DrawAirEstado } from "@/components/draw-broadcast";
@@ -3406,68 +3407,19 @@ function LiveMatchPanel({
       ) : null}
 
       {canCreate ? (
-        <form className="live-create-form" onSubmit={submit}>
-          {/* Camino directo. Antes, para transmitir por el canal de Fulbito habia que adivinar
-              que primero se elige "Canal oficial" en un selector, tildar una casilla y recien
-              despues reservar. Este boton deja el canal oficial elegido y explica que sigue. */}
-          <button
-            className={`live-fast-path${mode === "official_auto" ? " is-active" : ""}`}
-            onClick={() => setMode("official_auto")}
-            type="button"
-          >
-            <RadioTower size={16} />
-            <span>
-              <strong>Transmitir en Fulbito TV</strong>
-              <small>Sale por el canal de Fulbito, desde cualquier lado. Sin cargar links.</small>
-            </span>
-          </button>
-          <div className="live-mode-switch">
-            <button className={mode === "external_link" ? "is-active" : ""} onClick={() => setMode("external_link")} type="button">Link externo</button>
-            <button className={mode === "official_auto" ? "is-active" : ""} onClick={() => setMode("official_auto")} type="button">Canal oficial</button>
-          </div>
-          {mode === "external_link" ? (
-            <div className="live-provider-switch" aria-label="Proveedor de transmision">
-              {(["youtube", "kick", "external"] as LiveStreamProvider[]).map((item) => (
-                <button
-                  className={provider === item ? "is-active" : ""}
-                  key={item}
-                  onClick={() => setProvider(item)}
-                  type="button"
-                >
-                  {streamProviderLabel(item)}
-                </button>
-              ))}
-            </div>
-          ) : null}
-          <input name="title" placeholder="Titulo del vivo" defaultValue={defaultTitle} />
-          {mode === "external_link" ? (
-            <>
-              <input
-                name="watchUrl"
-                placeholder={provider === "kick" ? `Link Kick, ejemplo ${fulbitoKickChannelUrl}` : provider === "youtube" ? "Link YouTube del vivo o replay" : "Link publico del vivo"}
-              />
-              <p className="live-provider-note">
-                {provider === "kick"
-                  ? "Kick se transmite desde OBS con Server/Key fuera de Fulbito. Aca solo pegamos el canal o link publico."
-                  : "Fulbito no aloja video: ordena el partido, el overlay, los momentos y el link para compartir."}
-              </p>
-            </>
-          ) : null}
-          <div className="live-create-form__grid">
-            <input name="sponsorName" placeholder="Sponsor opcional" />
-            <select name="visibility" defaultValue="public">
-              <option value="public">Publico</option>
-              <option value="unlisted">No listado</option>
-              <option value="private">Privado</option>
-            </select>
-          </div>
-          <LiveStreamSafetyFields />
-          <textarea name="description" placeholder="Notas internas o descripcion corta" rows={2} />
-          <button disabled={busy} type="submit">
-            {busy ? <LoaderCircle className="button-spinner" size={16} /> : <RadioTower size={16} />}
-            {mode === "official_auto" ? "Reservar canal oficial" : "Guardar link en vivo"}
-          </button>
-        </form>
+        // El formulario vive en `components/live-create-form.tsx`: esta pantalla tiene un tope de peso
+        // que no se puede pasar y que tiene que seguir bajando. El bloque de seguridad se le pasa como
+        // hijo, asi sigue siendo de aca.
+        <LiveCreateForm
+          busy={busy}
+          defaultTitle={defaultTitle}
+          mode={mode}
+          onChangeMode={setMode}
+          onChangeProvider={setProvider}
+          onSubmit={submit}
+          provider={provider}
+          safetyFields={<LiveStreamSafetyFields />}
+        />
       ) : !liveEvent ? (
         <p className="live-match-note">El creador del torneo habilitado puede activar Fulbito Live para este partido.</p>
       ) : (

@@ -14,7 +14,8 @@ const providerLabels: Record<LiveStreamProvider, string> = {
   tiktok: "TikTok",
   facebook: "Facebook",
   instagram: "Instagram",
-  external: "Red externa"
+  // "Red externa" no decia nada: es cualquier otro link publico que no es YouTube ni Kick.
+  external: "Otra red"
 };
 
 const providerCtas: Record<LiveStreamProvider, string> = {

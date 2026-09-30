@@ -1354,3 +1354,53 @@ describe("professor actor parity with venues", () => {
     assert.doesNotMatch(config, /outputFolder: "qa\/playwright-report"/);
   });
 });
+
+describe("el formulario del vivo dice lo que hace", () => {
+  /** Saca los comentarios: lo que se fija es el codigo, no lo que el codigo cuenta de si mismo. */
+  const sinComentarios = (texto) =>
+    texto.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+
+  it("el proveedor se elige en los dos modos, y el servidor lo respeta", () => {
+    /*
+      LO QUE SE VEIA EN PANTALLA: dos preguntas encimadas en el mismo formulario -"Link externo" /
+      "Canal oficial" y, adentro, YouTube / Kick / "Red externa"- y la segunda aparecia en un solo modo.
+      En "Canal oficial" el proveedor elegido no cambiaba nada: el servidor tomaba el primer canal de la
+      lista -el de YouTube-, asi que se pedia Kick y salia YouTube igual, sin decirlo.
+    */
+    const formulario = sinComentarios(read("components/live-create-form.tsx"));
+
+    // El selector de proveedor ya no esta envuelto en la condicion del modo.
+    assert.doesNotMatch(formulario, /\{mode === "external_link" \? \(\s*<div className="live-provider-switch"/);
+    assert.match(formulario, /<div className="live-provider-switch"/);
+    // Y cada combinacion trae su explicacion, incluido el canal oficial.
+    assert.match(formulario, /notaDeLaEleccion/);
+    assert.match(formulario, /¿Por dónde sale el video\?/);
+
+    // El formulario vive en su archivo y no vuelve a la pantalla que esta contra el tope de peso.
+    const arena = sinComentarios(read("components/arena-experience.tsx"));
+    assert.match(arena, /<LiveCreateForm/);
+    assert.doesNotMatch(arena, /<div className="live-provider-switch"/);
+    assert.match(arena, /from "@\/components\/live-stream-safety-fields"/);
+
+    const liveRoute = sinComentarios(read("app/api/live/events/auto-create/route.ts"));
+
+    // El canal oficial se filtra por el proveedor pedido y, si no hay, se dice: no se reserva otro.
+    assert.match(liveRoute, /availableChannels\.filter\(\(canal\) => canal\.provider === requestedProvider\)/);
+    assert.match(liveRoute, /No hay un canal oficial de \$\{streamProviderLabel\(requestedProvider\)\} disponible para este vivo\./);
+    assert.match(liveRoute, /availableChannels: eligibility\.availableChannels/);
+  });
+
+  it("el perfil se asegura con la clave de servicio y el error no se ignora", () => {
+    /*
+      En produccion, cada intento de crear un vivo dejaba un `403 POST /rest/v1/profiles`: el upsert se
+      hacia con la sesion del usuario, RLS lo rechazaba y nadie miraba la respuesta. El vivo se creaba
+      igual, pero la fila de perfil no quedaba escrita y el unico rastro era un 403 en los logs.
+    */
+    const liveRoute = sinComentarios(read("app/api/live/events/auto-create/route.ts"));
+
+    assert.match(liveRoute, /createSupabaseServiceClient/);
+    assert.match(liveRoute, /clienteDePerfil\.from\("profiles"\)\.upsert/);
+    assert.match(liveRoute, /const \{ error: perfilError \} = await/);
+    assert.match(liveRoute, /if \(perfilError\)/);
+  });
+});

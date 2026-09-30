@@ -7277,6 +7277,13 @@ body::after {
   color: #caffbf;
 }
 
+.live-choice-question {
+  margin: 0;
+  color: var(--muted);
+  font-size: .82rem;
+  font-weight: 900;
+}
+
 .live-provider-note {
   margin: 0;
   border: 1px solid rgba(52,201,255,.18);

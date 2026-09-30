@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { canCreateLiveStream, liveStreamInfoFromWatchUrl, normalizeLiveWatchUrl } from "@/lib/live";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase/server";
 import { buildOfficialChannelWatchUrl, isLiveStreamProvider, streamProviderLabel } from "@/lib/streaming";
 import { decideStreamSafety, type StreamSafetyInput } from "@/lib/stream-safety";
 import { crearTransmision } from "@/lib/youtube-live";
@@ -73,11 +73,24 @@ export async function POST(request: NextRequest) {
     if (!friendlyMatch) return NextResponse.json({ error: "No se encontro el amistoso." }, { status: 404 });
   }
 
-  await supabase.from("profiles").upsert({
+  /**
+   * EL PERFIL LO ASEGURA EL SERVIDOR, Y SI NO PUEDE, SE ENTERA.
+   *
+   * Con la sesion del usuario esto chocaba con RLS: volvia 403 y nadie miraba la respuesta, asi que el
+   * vivo se creaba igual pero la fila de perfil no quedaba escrita y el unico rastro era un 403 suelto
+   * en los logs de Supabase. Asegurar el perfil es tarea del servidor -varias politicas lo consultan-,
+   * asi que se hace con la clave de servicio. Si aun asi falla, queda escrito en los logs del deploy
+   * en vez de desaparecer.
+   */
+  const clienteDePerfil = createSupabaseServiceClient() ?? supabase;
+  const { error: perfilError } = await clienteDePerfil.from("profiles").upsert({
     id: auth.user.id,
     display_name: auth.user.user_metadata?.full_name ?? auth.user.user_metadata?.name ?? auth.user.email?.split("@")[0] ?? "Usuario Fulbito",
     avatar_url: auth.user.user_metadata?.avatar_url ?? null
   });
+  if (perfilError) {
+    console.error("Fulbito Live: no se pudo asegurar el perfil antes de transmitir", auth.user.id, perfilError.message);
+  }
 
   /**
    * El vivo ya creado se busca por partido de torneo o por amistoso.
@@ -135,8 +148,27 @@ export async function POST(request: NextRequest) {
     }, { status: 400 });
   }
 
-  const channel = mode === "official_auto" ? eligibility.availableChannels[0] : null;
-  const officialProvider = isLiveStreamProvider(channel?.provider) ? channel.provider : "youtube";
+  /**
+   * EL CANAL OFICIAL TIENE QUE SER DEL PROVEEDOR QUE SE ELIGIO.
+   *
+   * Antes se tomaba el primero de la lista -que es el de YouTube- y el proveedor elegido no cambiaba
+   * nada en el modo Canal oficial: se pedia Kick y salia YouTube igual, sin decir nada. Ahora, si no hay
+   * canal del proveedor pedido, se dice antes de reservar nada y se ofrece la lista real, en vez de
+   * reservar otro canal y que el que transmite se entere recien al aire.
+   */
+  const canalesDelProveedor = mode === "official_auto"
+    ? eligibility.availableChannels.filter((canal) => canal.provider === requestedProvider)
+    : [];
+  if (mode === "official_auto" && !canalesDelProveedor.length) {
+    return NextResponse.json({
+      allowed: false,
+      reason: `No hay un canal oficial de ${streamProviderLabel(requestedProvider)} disponible para este vivo.`,
+      availableChannels: eligibility.availableChannels
+    }, { status: 403 });
+  }
+
+  const channel = mode === "official_auto" ? canalesDelProveedor[0] : null;
+  const officialProvider = isLiveStreamProvider(channel?.provider) ? channel.provider : requestedProvider;
   let watchUrl = mode === "official_auto" ? buildOfficialChannelWatchUrl(officialProvider, channel?.channel_url) : streamInfo?.watchUrl ?? "";
   const streamProvider = mode === "official_auto" ? officialProvider : streamInfo?.provider ?? requestedProvider;
   let embedUrl = mode === "official_auto" ? liveStreamInfoFromWatchUrl(watchUrl, streamProvider)?.embedUrl ?? null : streamInfo?.embedUrl ?? null;
