@@ -50,11 +50,25 @@ function estadoEnPalabras(estado: string): string {
 export function ClubTournaments({
   clubId,
   clubNombre,
-  torneos
+  torneos,
+  /*
+   * COMO SE LLAMA LA INSTITUCION QUE LAS ORGANIZA.
+   *
+   * El componente nacio en el panel del club y todo su texto dice "club". Pero lo que hace no tiene
+   * nada de club: lista las copas cuyo `organization_id` es esta ficha y deja crear una nueva a su
+   * nombre. Una federacion necesita exactamente lo mismo, y su ficha ya existe —la Federacion
+   * Cordobesa de Futbol, con sus dos copas provinciales cargadas—, asi que en vez de copiar el
+   * componente se lo deja decir el sujeto. Los valores por defecto son los del club, que es quien
+   * venia usandolo.
+   */
+  titulo = "Copas del club",
+  sujeto = "el club"
 }: {
   clubId: string;
   clubNombre: string;
   torneos: TorneoDelClub[];
+  titulo?: string;
+  sujeto?: string;
 }) {
   const [abierto, setAbierto] = useState(false);
 
@@ -62,7 +76,7 @@ export function ClubTournaments({
     <div className="club-torneos">
       <div className="club-torneos-cabecera">
         <div>
-          <strong>Copas del club</strong>
+          <strong>{titulo}</strong>
           <span>
             {torneos.length === 0
               ? "Todavia no organizaste ninguna copa."
@@ -114,8 +128,8 @@ export function ClubTournaments({
       ) : null}
 
       <p className="club-panel-pie">
-        Las copas del club las organiza el club: quedan a su nombre y aparecen aca. Para inscribir
-        equipos se usa el link de invitacion de cada copa, desde el panel de la copa.
+        Las copas las organiza {sujeto}: quedan a su nombre y aparecen aca. Para inscribir equipos se
+        usa el link de invitacion de cada copa, desde el panel de la copa.
       </p>
     </div>
   );

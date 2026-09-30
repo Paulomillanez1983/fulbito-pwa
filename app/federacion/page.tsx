@@ -1,7 +1,11 @@
+import { ClubTournaments } from "@/components/club-tournaments";
+import type { TorneoDelClub } from "@/components/club-tournaments";
 import { FederationPanel } from "@/components/federation-panel";
 import type { NodoAfiliado } from "@/components/federation-panel";
 import { LoginPanel } from "@/components/login-panel";
+import { seasonYear, teamCategoryLabel } from "@/lib/categories";
 import type { EquipoDeClub } from "@/lib/club-teams";
+import { MODELOS_DE_TORNEO, formatoEnPalabras } from "@/lib/tournament-models";
 import { getSupabaseEnv } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -193,9 +197,93 @@ export default async function FederacionPage() {
     ...clubesDirectos.map((club) => nodoDe(club, []))
   ];
 
+  /*
+   * 4. LAS COPAS QUE ORGANIZA ESTA INSTITUCION.
+   *
+   * Es el mismo trabajo que hace el panel del club, y por el mismo motivo: un torneo es de una
+   * institucion por su `organization_id`, no de la persona que lo creo. Sin esta lista, la
+   * Federacion Cordobesa tenia sus dos copas provinciales cargadas —con sus 16 inscriptas y sus
+   * zonas— y ni un solo lugar en la pantalla donde verlas: existian para la ficha publica y no para
+   * quien las organiza. Un panel que no muestra lo que la institucion hizo no sirve para operarla.
+   */
+  const torneos: TorneoDelClub[] = [];
+  const { data: filasTorneos } = await supabase
+    .from("tournaments")
+    .select(
+      "id,name,slug,format,model_key,max_teams,status,commercial_status,birth_year_from,birth_year_to,gender,discipline,category_label"
+    )
+    .eq("organization_id", cabeza.id)
+    .order("created_at", { ascending: false });
+
+  const idsTorneos = ((filasTorneos ?? []) as { id: string }[]).map((fila) => fila.id);
+  const equiposPorTorneo = new Map<string, number>();
+  if (idsTorneos.length) {
+    const { data: anotados } = await supabase
+      .from("tournament_teams")
+      .select("tournament_id")
+      .in("tournament_id", idsTorneos);
+    for (const fila of (anotados ?? []) as { tournament_id: string }[]) {
+      equiposPorTorneo.set(fila.tournament_id, (equiposPorTorneo.get(fila.tournament_id) ?? 0) + 1);
+    }
+  }
+
+  for (const fila of (filasTorneos ?? []) as {
+    id: string;
+    name: string;
+    slug: string | null;
+    format: string | null;
+    model_key: string | null;
+    max_teams: number | null;
+    status: string;
+    commercial_status: string | null;
+    birth_year_from: number | null;
+    birth_year_to: number | null;
+    gender: string | null;
+    discipline: string | null;
+    category_label: string | null;
+  }[]) {
+    torneos.push({
+      id: fila.id,
+      name: fila.name,
+      slug: fila.slug,
+      modelo:
+        MODELOS_DE_TORNEO.find((modelo) => modelo.id === fila.model_key)?.nombre ??
+        formatoEnPalabras(fila.format),
+      /* La categoria se muestra como la lee el futbol argentino: la banda y la etiqueta local. */
+      categoria:
+        fila.birth_year_from || fila.birth_year_to
+          ? teamCategoryLabel(
+              {
+                birth_year_from: fila.birth_year_from,
+                birth_year_to: fila.birth_year_to,
+                gender: fila.gender,
+                discipline: fila.discipline,
+                category_label: fila.category_label
+              },
+              seasonYear()
+            )
+          : null,
+      equipos: equiposPorTorneo.get(fila.id) ?? 0,
+      cupo: fila.max_teams ?? 0,
+      estado: fila.status,
+      pagoPendiente: (fila.commercial_status ?? "") === "pending_payment"
+    });
+  }
+
+  /* Una liga tambien organiza copas —la liga del interior organiza el campeonato de su zona—, asi
+     que el sujeto de la lista sale del tipo de ficha y no de una suposicion. */
+  const esLiga = String(cabeza.kind) === "liga";
+
   return (
     <main className="club-shell">
       <FederationPanel afiliados={afiliados} cabeza={cabeza} />
+      <ClubTournaments
+        clubId={cabeza.id}
+        clubNombre={cabeza.name}
+        sujeto={esLiga ? "la liga" : "la federacion"}
+        titulo={esLiga ? "Copas de la liga" : "Copas de la federacion"}
+        torneos={torneos}
+      />
       {afiliados.length === 0 ? (
         <p className="fed-aviso console-panel">
           Una institucion ve las fichas que la apuntan. Si una liga o un club ya la apunta y no aparece

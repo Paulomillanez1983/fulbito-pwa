@@ -290,4 +290,78 @@ describe("los defectos que la replica dejo a la vista en la pagina del torneo", 
     // Medido en el celular: sin `min-width: 0` en los hijos de la seccion, la pagina seguia en 779.
     assert.match(cssTorneo, /LA TABLA DE POSICIONES NO PUEDE ENSANCHAR LA PANTALLA/);
   });
+
+  it("el encabezado del torneo tampoco manda el ancho", () => {
+    // El segundo tramo del mismo defecto: la columna del hero medía 387,35 px adentro de 364.
+    assert.match(
+      cssTorneo,
+      /\.public-tournament-hero > \*,\s*\n\.public-tournament-hero__copy > \* \{\s*\n\s*min-width: 0;/
+    );
+    assert.match(cssTorneo, /NINGUNA PIEZA DE GRILLA MANDA EL ANCHO/);
+  });
+});
+
+/**
+ * LO QUE FALTABA PARA PODER OPERAR LA FEDERACION.
+ *
+ * La replica dejo dos cosas sin lugar donde vivir: las dos copas provinciales estaban cargadas —con
+ * sus 16 inscriptas y sus zonas— y no habia NINGUNA pantalla donde verlas. El panel de la federacion
+ * las lista ahora, y el vocabulario de la lista es el mismo que usa el panel del club.
+ */
+describe("las copas de la institucion, en el panel de la federacion", () => {
+  const paginaFederacion = leer("app/federacion/page.tsx");
+  const paginaClub = leer("app/club/page.tsx");
+  const componente = leer("components/club-tournaments.tsx");
+  const modelos = leer("lib/tournament-models.ts");
+
+  it("la federacion lee sus copas por organization_id", () => {
+    // Es la columna que hace que un torneo sea de la INSTITUCION y no de la persona que lo creo.
+    assert.match(paginaFederacion, /\.eq\("organization_id", cabeza\.id\)/);
+    assert.match(paginaFederacion, /const torneos: TorneoDelClub\[\] = \[\];/);
+    // Y cuenta los inscriptos, que es lo que hace que una copa se pueda leer de un vistazo.
+    assert.match(paginaFederacion, /equiposPorTorneo\.set\(fila\.tournament_id, \(equiposPorTorneo\.get\(fila\.tournament_id\) \?\? 0\) \+ 1\)/);
+    assert.match(paginaFederacion, /cupo: fila\.max_teams \?\? 0,/);
+    assert.match(paginaFederacion, /pagoPendiente: \(fila\.commercial_status \?\? ""\) === "pending_payment"/);
+  });
+
+  it("las lista con el componente del club, diciendo de quien son", () => {
+    // El mismo componente, con el sujeto dicho: una federacion no es un club.
+    assert.match(paginaFederacion, /<ClubTournaments[\s\S]*?sujeto=\{esLiga \? "la liga" : "la federacion"\}/);
+    assert.match(paginaFederacion, /titulo=\{esLiga \? "Copas de la liga" : "Copas de la federacion"\}/);
+    assert.match(paginaFederacion, /const esLiga = String\(cabeza\.kind\) === "liga";/);
+    // Y en el componente, el club sigue siendo el que manda cuando nadie dice otra cosa.
+    assert.match(componente, /titulo = "Copas del club",/);
+    assert.match(componente, /sujeto = "el club"/);
+    assert.match(componente, /Las copas las organiza \{sujeto\}/);
+  });
+
+  it("el formato en palabras vive en un solo lugar", () => {
+    /*
+     * Estaba adentro del panel del club. La federacion necesitaba lo mismo, y la regla del proyecto
+     * es una sola implementacion: si estuviera dos veces, un formato nuevo se agregaria en una y no
+     * en la otra, y las dos pantallas dirian cosas distintas del mismo torneo.
+     */
+    assert.match(modelos, /export function formatoEnPalabras\(formato: string \| null\): string \{/);
+    assert.match(paginaClub, /import \{ MODELOS_DE_TORNEO, formatoEnPalabras \} from "@\/lib\/tournament-models";/);
+    assert.match(paginaFederacion, /import \{ MODELOS_DE_TORNEO, formatoEnPalabras \} from "@\/lib\/tournament-models";/);
+    assert.ok(
+      !/^function formatoEnPalabras/m.test(paginaClub),
+      "volvio la copia local en el panel del club"
+    );
+  });
+
+  it("la Copa de Plata queda escrita como deuda, no como promesa", () => {
+    /*
+     * El Provincial de la Federacion Cordobesa juega DOS copas con el mismo fixture: los dos
+     * primeros de cada zona a la de Oro y los dos ultimos a la de Plata. El motor sabe una sola llave
+     * por copa. La regla del proyecto es no ofrecer un formato que el motor no sabe jugar: el modelo
+     * no entra en `MODELOS_DE_TORNEO`, entra en `MODELOS_EN_CAMINO` con lo que falta dicho.
+     */
+    assert.match(modelos, /id: "copa_con_zonas_y_plata",/);
+    assert.match(modelos, /los dos primeros de cada zona van a la Copa de Oro y los dos ultimos a la Copa de/);
+    assert.ok(
+      !/id: "copa_con_zonas_y_plata",[\s\S]{0,800}?pisoParaCrear/.test(modelos),
+      "la Copa de Plata no puede estar en MODELOS_DE_TORNEO: el motor no sabe jugarla"
+    );
+  });
 });

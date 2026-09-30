@@ -171,6 +171,20 @@ export const MODELOS_EN_CAMINO: readonly { id: string; nombre: string; falta: st
     nombre: "Federal regional por cercania",
     falta:
       "Las zonas existen pero se arman por sorteo, nunca por cercania. Para el Federal A y el Regional Amateur las zonas son geograficas."
+  },
+  {
+    id: "copa_con_zonas_y_plata",
+    nombre: "Copa con zonas y Copa de Plata",
+    falta:
+      "El motor sabe UNA sola llave por copa, y el campeonato del interior juega DOS con el mismo " +
+      "fixture: los dos primeros de cada zona van a la Copa de Oro y los dos ultimos a la Copa de " +
+      "Plata, asi que ningun equipo se vuelve a casa despues de la fase de zonas. Falta que la " +
+      "eliminacion se pueda armar DOS veces sobre la misma tabla de zonas (los 1.os y 2.os a una " +
+      "llave, los 3.os y 4.os a la otra) y que cada partido sepa a que copa pertenece. Sale del " +
+      "Campeonato Provincial de Selecciones de la Federacion Cordobesa de Futbol, que se juega asi: " +
+      "16 selecciones, cuatro zonas de cuatro, cuartos el viernes, semifinales el sabado y las dos " +
+      "finales el domingo. Hoy la Plata se puede anotar a mano en las notas del torneo, pero no es " +
+      "una estructura que el motor entienda."
   }
 ];
 
@@ -199,6 +213,21 @@ export function modeloParaFormato(formato: TournamentFormat, equipos: number): M
 /** Si el campeon de un torneo de este tamano merece escalar a una competencia entre campeones. */
 export function elCampeonVale(modelo: ModeloDeTorneo, equipos: number): boolean {
   return equipos >= modelo.pisoParaCalificar;
+}
+
+/**
+ * EL FORMATO, EN PALABRAS, CUANDO NO QUEDO GUARDADO EL MODELO CON NOMBRE.
+ *
+ * Estaba escrita adentro del panel del club (`app/club/page.tsx`) y el panel de la federacion
+ * necesita exactamente lo mismo: los torneos viejos —los que se crearon antes de que existiera
+ * `model_key`— no tienen modelo, y sin esto la lista diria "Torneo" en vez de decir que formato
+ * tiene. Vive aca, con el resto del vocabulario de torneos, en vez de en dos pantallas.
+ */
+export function formatoEnPalabras(formato: string | null): string {
+  if (formato === "world_cup") return "Copa con zonas";
+  if (formato === "knockout") return "Copa de un dia";
+  if (formato === "league") return "Liga";
+  return "Torneo";
 }
 
 /** Todos los modelos que aceptan una cantidad de equipos, sin importar el formato. */

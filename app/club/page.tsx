@@ -5,7 +5,7 @@ import type { PersonaDeCuerpoTecnico } from "@/components/club-staff-editor";
 import type { TorneoDelClub } from "@/components/club-tournaments";
 import { seasonYear, teamCategoryLabel } from "@/lib/categories";
 import { siteUrl } from "@/lib/site";
-import { MODELOS_DE_TORNEO } from "@/lib/tournament-models";
+import { MODELOS_DE_TORNEO, formatoEnPalabras } from "@/lib/tournament-models";
 import { LoginPanel } from "@/components/login-panel";
 import type { EquipoDeClub } from "@/lib/club-teams";
 import { getSupabaseEnv } from "@/lib/supabase/config";
@@ -57,14 +57,6 @@ type FichaDeClub = { id: string; name: string; slug: string | null; kind: string
 type ClubPageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
-
-/** El formato, en palabras, cuando no quedo guardado el modelo con nombre (torneos viejos). */
-function formatoEnPalabras(formato: string | null): string {
-  if (formato === "world_cup") return "Copa con zonas";
-  if (formato === "knockout") return "Copa de un dia";
-  if (formato === "league") return "Liga";
-  return "Torneo";
-}
 
 export default async function ClubPage({ searchParams }: ClubPageProps) {
   const env = getSupabaseEnv();

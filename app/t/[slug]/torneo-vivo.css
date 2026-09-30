@@ -481,6 +481,27 @@
   white-space: nowrap;
 }
 
+/*
+  Y LA MISMA REGLA, EN EL ENCABEZADO: NINGUNA PIEZA DE GRILLA MANDA EL ANCHO.
+
+  Es el segundo tramo del mismo defecto, y se ve en la misma captura: con la tabla ya arreglada, el
+  encabezado del torneo seguia cortando el titulo y el parrafo contra el borde derecho.
+
+  Medido en el celular: `.public-tournament-hero` es una grilla y su unica columna medía 387,35 px
+  adentro de una caja de 364. No es que el texto no entre: es que la columna CRECIO, porque el ancho
+  minimo de una pieza de grilla es su contenido (`min-width: auto`) y el `<h1>` —que ademas se mide
+  con `cqi`, o sea contra su propio contenedor— empuja para los dos lados. El resultado era una
+  pantalla de 384 px dibujada a 387 y un titulo cortado.
+
+  Con `min-width: 0` la columna se queda en el ancho que le da la caja. Medido: los elementos fuera
+  de pantalla bajaron de 10 a 4. Vale para las dos piezas de la grilla (el texto y el panel de datos)
+  y para los hijos del bloque de texto, que es una grilla adentro de la grilla.
+*/
+.public-tournament-hero > *,
+.public-tournament-hero__copy > * {
+  min-width: 0;
+}
+
 /* Racha: las ultimas cinco. Cada punto es un resultado, con su color. */
 .tv-forma {
   display: inline-flex;
