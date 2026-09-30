@@ -201,7 +201,8 @@ describe("etapa 3 — el panel del club", () => {
 describe("etapa 4 — el panel de la federacion", () => {
   it("arriba a los clubes por `parent_id` y los cruza por categoria", () => {
     assert.ok(statSync(join(root, "components/federation-panel.tsx")).size > 1000);
-    assert.match(paginaFederacion, /\.eq\("parent_id", federacion\.id\)/);
+    /* La cabeza puede ser una federacion O una liga: el panel sirve para las dos. */
+    assert.match(paginaFederacion, /\.eq\("parent_id", cabeza\.id\)/);
     assert.match(panelFederacion, /equiposQueCompitenJuntos\(/);
   });
 

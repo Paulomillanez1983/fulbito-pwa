@@ -41,7 +41,13 @@ export function MyClubLink() {
         const { data: fichas } = await supabase.from("professors").select("id,kind").eq("owner_id", userId);
         if (!vivo) return;
         const tipos = new Set(((fichas ?? []) as { kind: string | null }[]).map((ficha) => String(ficha.kind)));
+        /*
+         * Una liga va al mismo panel que una federacion: las dos AGRUPAN a otras instituciones (la
+         * federacion agrupa ligas, la liga agrupa clubes) y el panel ya sabe de que tipo es. Si la
+         * cuenta tiene las dos, gana la federacion, que es la que agrupa mas.
+         */
         if (tipos.has("federacion")) setDestino({ href: "/federacion", label: "Mi federacion" });
+        else if (tipos.has("liga")) setDestino({ href: "/federacion", label: "Mi liga" });
         else if (TIPOS_CON_EQUIPOS.some((tipo) => tipos.has(tipo))) setDestino({ href: "/club", label: "Mi club" });
       } catch {
         /* Sin dato no se dibuja la puerta: el menu tiene que funcionar igual. */

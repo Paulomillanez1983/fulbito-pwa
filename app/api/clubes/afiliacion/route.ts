@@ -1,6 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { TIPOS_CON_EQUIPOS } from "@/lib/team-category-input";
+/*
+ * QUIEN PUEDE SER EL PADRE DE QUIEN. La cadena real del futbol argentino es federacion -> liga -> club.
+ */
+const PADRES_DE: Record<string, string[]> = {
+  institucion: ["federacion", "liga"],
+  club: ["federacion", "liga"],
+  escuela: ["federacion", "liga"],
+  liga: ["federacion"]
+};
 
 /*
  * AFILIAR UN CLUB A UNA FEDERACION (Y DESAFILIARLO).
@@ -49,10 +57,24 @@ export async function POST(request: NextRequest) {
   if (club.owner_id !== user.id) {
     return NextResponse.json({ error: "Solo el dueno del club puede afiliarlo." }, { status: 403 });
   }
-  if (!TIPOS_CON_EQUIPOS.includes(String(club.kind))) {
-    /* Un profe no se afilia y una federacion no se afilia a otra: la federacion es la punta de arriba. */
+  /*
+   * LA CADENA ES FEDERACION -> LIGA -> CLUB.
+   *
+   * Una federacion de futbol argentina no agrupa clubes: agrupa ligas, y son las ligas las que afilian
+   * clubes. La Federacion Cordobesa publica 18 ligas afiliadas. Por eso el padre que se puede elegir
+   * depende de quien es el hijo:
+   *
+   *   - Una liga cuelga de una FEDERACION (es su unica punta posible).
+   *   - Un club o una escuela cuelgan de una LIGA o de una federacion: en la ciudad hay clubes que
+   *     dependen directo de la federacion, sin liga de por medio.
+   *
+   * Un profe no se afilia a nada: su ficha es de una persona, no de una institucion.
+   */
+  const tipoHijo = String(club.kind);
+  const padresPosibles = PADRES_DE[tipoHijo];
+  if (!padresPosibles) {
     return NextResponse.json(
-      { error: "Solo un club o una escuela se afilia a una federacion." },
+      { error: "Una ficha de profe no se afilia: solo un club, una escuela o una liga." },
       { status: 400 }
     );
   }
@@ -71,7 +93,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (federacionId === clubId) {
-    return NextResponse.json({ error: "Un club no puede ser su propia federacion." }, { status: 400 });
+    return NextResponse.json({ error: "Una ficha no puede depender de si misma." }, { status: 400 });
   }
 
   const { data: federacion } = await supabase
@@ -81,12 +103,20 @@ export async function POST(request: NextRequest) {
     .maybeSingle();
   if (!federacion) {
     return NextResponse.json(
-      { error: "No encontramos esa federacion. Tiene que estar verificada para poder elegirla." },
+      { error: "No encontramos esa ficha. Tiene que estar verificada para poder elegirla." },
       { status: 400 }
     );
   }
-  if (String(federacion.kind) !== "federacion") {
-    return NextResponse.json({ error: "Esa ficha no es una federacion." }, { status: 400 });
+  if (!padresPosibles.includes(String(federacion.kind))) {
+    return NextResponse.json(
+      {
+        error:
+          tipoHijo === "liga"
+            ? "Una liga se afilia a una federacion."
+            : "Un club o una escuela se afilia a una liga o a una federacion."
+      },
+      { status: 400 }
+    );
   }
 
   const { data: afiliado, error } = await supabase

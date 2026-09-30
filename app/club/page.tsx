@@ -225,13 +225,13 @@ export default async function ClubPage({ searchParams }: ClubPageProps) {
    * fichas propias y las verificadas, que es el mismo criterio con el que el directorio publica una
    * ficha. La pantalla lo dice cuando esta vacia, en vez de mostrar un selector sin opciones.
    */
-  const federaciones: { id: string; name: string }[] = [];
+  const federaciones: { id: string; name: string; kind: string | null }[] = [];
   const { data: disponibles } = await supabase
     .from("professors")
-    .select("id,name")
-    .eq("kind", "federacion")
+    .select("id,name,kind")
+    .in("kind", ["federacion", "liga"])
     .order("name", { ascending: true });
-  for (const ficha of (disponibles ?? []) as { id: string; name: string }[]) {
+  for (const ficha of (disponibles ?? []) as { id: string; name: string; kind: string | null }[]) {
     if (ficha.id !== club.id) federaciones.push(ficha);
   }
 

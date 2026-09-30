@@ -251,6 +251,23 @@ export const CATEGORY_CATALOG: CategoryEntry[] = [
     maxAge: 18,
     origen: "AFA 2026: 5ta = 2008"
   },
+  /*
+   * LA SUBCATEGORIA 21.
+   *
+   * Faltaba, y la Federacion Cordobesa de Futbol la juega: sus ligas tienen campeonato Sub-21, que es
+   * el puente entre las divisiones juveniles y la Primera. Sigue la misma convencion que el resto de
+   * las "Sub": una ventana de dos anos (20 y 21 cumplidos), como Sub 13 son 12 y 13.
+   */
+  {
+    key: "divisional-sub-21",
+    label: "Sub 21",
+    etapa: "divisional",
+    gender: "masculino",
+    discipline: "futbol",
+    minAge: 20,
+    maxAge: 21,
+    origen: "Federaciones y ligas del interior: Sub 21 (nacidos 2005 y 2006 en 2026)"
+  },
   {
     key: "divisional-4ta",
     label: "4ta division",

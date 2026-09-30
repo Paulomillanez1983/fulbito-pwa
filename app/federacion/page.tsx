@@ -1,5 +1,5 @@
 import { FederationPanel } from "@/components/federation-panel";
-import type { ClubAfiliado } from "@/components/federation-panel";
+import type { NodoAfiliado } from "@/components/federation-panel";
 import { LoginPanel } from "@/components/login-panel";
 import type { EquipoDeClub } from "@/lib/club-teams";
 import { getSupabaseEnv } from "@/lib/supabase/config";
@@ -8,33 +8,40 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 /*
- * EL PANEL DE LA FEDERACION.
+ * EL PANEL DE LA INSTITUCION QUE AGRUPA: UNA FEDERACION O UNA LIGA.
  *
  * ---------------------------------------------------------------------------
- * LA RELACION ES UNA COLUMNA, NO UNA TABLA NUEVA
+ * LA CADENA TIENE DOS NIVELES Y ESTA PANTALLA LOS ARMA
  * ---------------------------------------------------------------------------
  *
- * Un club se afilia a una federacion escribiendo el id de la federacion en su `parent_id`. La
- * federacion no "contiene" clubes: los clubes la apuntan. Es la diferencia entre una relacion y una
- * pertenencia, y tiene una consecuencia practica: el dia que un club se desafilia, se le borra el
- * padre y no pierde nada. Su ficha, su dueno, su plan y sus equipos siguen siendo suyos.
+ * Una federacion de futbol argentina no agrupa clubes: agrupa LIGAS, y son las ligas las que afilian a
+ * los clubes. La Federacion Cordobesa de Futbol publica 18 ligas afiliadas. Por eso aca se leen TRES
+ * cosas:
+ *
+ *   1. Los afiliados directos de la cabeza: ligas y tambien clubes sueltos (los que dependen de la
+ *      federacion sin liga de por medio, que en las ciudades grandes existen).
+ *   2. Los clubes de cada liga afiliada.
+ *   3. Los equipos de TODOS esos clubes, que son los que se cruzan por categoria.
+ *
+ * La misma pantalla sirve para una liga: en ese caso sus afiliados directos son clubes y no tiene
+ * sublistas. Lo unico que cambia es el titulo, que sale del tipo de ficha.
  *
  * ---------------------------------------------------------------------------
- * EL LIMITE QUE HAY QUE DECIR EN VOZ ALTA
+ * EL LIMITE DE PERMISOS, DICHO EN VOZ ALTA
  * ---------------------------------------------------------------------------
  *
- * Las fichas de `professors` se pueden leer si son propias, si estan verificadas o si la cuenta es
- * administradora. Los clubes afiliados son fichas de OTRAS cuentas, asi que una federacion solo ve
- * las que estan verificadas hasta que exista la politica que le permite leer las que la apuntan (esta
- * escrita en `supabase/migrations/20260929160000_federacion_lee_sus_clubes.sql`). Mientras tanto,
- * este panel muestra lo que puede leer y lo dice, en vez de parecer vacio sin motivo.
+ * Las fichas de `professors` se leen si son propias, si estan verificadas o si la cuenta es
+ * administradora. Para que una federacion vea a sus ligas Y a los clubes de esas ligas hay dos
+ * politicas escritas en las migraciones 20260929160000 y 20260929210000 (esta ultima es la que cubre
+ * el segundo nivel). Mientras no esten aplicadas, esta pantalla muestra lo que puede leer y lo dice.
  */
 
-const TIPOS_CON_EQUIPOS = ["institucion", "escuela", "club"];
+const TIPOS_AFILIADOS = ["institucion", "escuela", "club", "liga"];
+const TIPOS_CABEZA = ["federacion", "liga"];
 const COLUMNAS_EQUIPO =
   "id,name,slug,short_name,organization_id,owner_id,birth_year_from,birth_year_to,gender,discipline,category_label,age_group_key";
 
-type Ficha = { id: string; name: string; slug: string | null; kind: string | null };
+type Ficha = { id: string; name: string; slug: string | null; kind: string | null; parent_id?: string | null };
 
 export default async function FederacionPage() {
   const env = getSupabaseEnv();
@@ -46,7 +53,7 @@ export default async function FederacionPage() {
         <section className="club-vacio console-panel">
           <span>Mi federacion</span>
           <h1>Supabase no esta configurado</h1>
-          <p>Configura las variables de entorno para que una federacion pueda ver sus clubes.</p>
+          <p>Configura las variables de entorno para que una federacion pueda ver sus afiliadas.</p>
           <a href="/">Volver a Fulbito</a>
         </section>
       </main>
@@ -63,7 +70,7 @@ export default async function FederacionPage() {
           <span>Mi federacion</span>
           <h1>Entra para ver tu federacion</h1>
           <p>
-            Este panel muestra los clubes que la apuntan con su ficha, sus categorias y el cruce para
+            Este panel muestra las ligas y los clubes que la apuntan, sus categorias, y el cruce para
             armar un torneo entre clubes que juegan la misma categoria.
           </p>
           <LoginPanel configured={env.configured} nextTarget="/federacion" />
@@ -74,48 +81,64 @@ export default async function FederacionPage() {
 
   const { data: fichas } = await supabase
     .from("professors")
-    .select("id,name,slug,kind")
+    .select("id,name,slug,kind,parent_id")
     .eq("owner_id", user.id)
     .order("name", { ascending: true });
 
-  const federacion = ((fichas ?? []) as Ficha[]).find((ficha) => String(ficha.kind) === "federacion") ?? null;
+  const cabeza = ((fichas ?? []) as Ficha[]).find((ficha) => TIPOS_CABEZA.includes(String(ficha.kind))) ?? null;
 
-  if (!federacion) {
+  if (!cabeza) {
     return (
       <main className="club-shell">
         <section className="club-vacio console-panel">
           <span>Mi federacion</span>
-          <h1>Tu cuenta no tiene una federacion</h1>
+          <h1>Tu cuenta no tiene una federacion ni una liga</h1>
           <p>
-            Este panel es para la ficha de una federacion: la que agrupa clubes. Una cuenta puede tener
-            un club, una escuela y una federacion a la vez —son tres fichas distintas—, asi que si ya
-            tenes un club, la federacion va aparte.
+            Este panel es para la ficha de una institucion que agrupa a otras: una federacion, que agrupa
+            ligas, o una liga, que agrupa clubes. Una cuenta puede tener un club, una escuela, una liga y
+            una federacion a la vez —son fichas distintas—, asi que si ya tenes un club, la federacion va
+            aparte.
           </p>
-          {/* Directo a la solapa de fichas: es donde vive el alta, y este es el momento en que hace
-              falta. Mandarlo al inicio para que busque la puerta es un paso de mas. */}
-          <a href="/app?tab=professors">Crear la ficha de la federacion</a>
+          <a href="/app?tab=professors">Crear la ficha</a>
         </section>
       </main>
     );
   }
 
-  const { data: filasClubes } = await supabase
+  /* 1. Los afiliados directos: ligas y clubes sueltos. */
+  const { data: filasHijos } = await supabase
     .from("professors")
     .select("id,name,slug,kind")
-    .eq("parent_id", federacion.id)
+    .eq("parent_id", cabeza.id)
     .order("name", { ascending: true });
 
-  const clubes = ((filasClubes ?? []) as Ficha[]).filter((ficha) =>
-    TIPOS_CON_EQUIPOS.includes(String(ficha.kind))
+  const hijos = ((filasHijos ?? []) as Ficha[]).filter((ficha) =>
+    TIPOS_AFILIADOS.includes(String(ficha.kind))
   );
-  const idsClubes = clubes.map((ficha) => ficha.id);
+  const ligas = hijos.filter((ficha) => String(ficha.kind) === "liga");
+  const clubesDirectos = hijos.filter((ficha) => String(ficha.kind) !== "liga");
 
+  /* 2. Los clubes de cada liga afiliada. */
+  let clubesDeLigas: Ficha[] = [];
+  if (ligas.length) {
+    const { data } = await supabase
+      .from("professors")
+      .select("id,name,slug,kind,parent_id")
+      .in("parent_id", ligas.map((liga) => liga.id))
+      .order("name", { ascending: true });
+    clubesDeLigas = ((data ?? []) as Ficha[]).filter(
+      (ficha) => TIPOS_AFILIADOS.includes(String(ficha.kind)) && String(ficha.kind) !== "liga"
+    );
+  }
+
+  /* 3. Los equipos de todos esos clubes, a cualquier profundidad. */
+  const clubes = [...clubesDirectos, ...clubesDeLigas];
   const equiposPorClub = new Map<string, EquipoDeClub[]>();
-  if (idsClubes.length) {
+  if (clubes.length) {
     const { data } = await supabase
       .from("teams")
       .select(COLUMNAS_EQUIPO)
-      .in("organization_id", idsClubes)
+      .in("organization_id", clubes.map((club) => club.id))
       .order("name", { ascending: true });
     for (const equipo of (data ?? []) as EquipoDeClub[]) {
       const clave = String(equipo.organization_id ?? "");
@@ -125,22 +148,37 @@ export default async function FederacionPage() {
     }
   }
 
-  const afiliados: ClubAfiliado[] = clubes.map((ficha) => ({
+  const nodoDe = (ficha: Ficha, hijosDelNodo: NodoAfiliado[]): NodoAfiliado => ({
     id: ficha.id,
     name: ficha.name,
     slug: ficha.slug,
     kind: ficha.kind,
-    equipos: equiposPorClub.get(ficha.id) ?? []
-  }));
+    hijos: hijosDelNodo,
+    /* Una liga no tiene equipos propios: los tienen sus clubes. */
+    equipos: hijosDelNodo.length ? [] : equiposPorClub.get(ficha.id) ?? []
+  });
+
+  const afiliados: NodoAfiliado[] = [
+    ...ligas.map((liga) =>
+      nodoDe(
+        liga,
+        clubesDeLigas
+          .filter((club) => club.parent_id === liga.id)
+          .map((club) => nodoDe(club, []))
+      )
+    ),
+    ...clubesDirectos.map((club) => nodoDe(club, []))
+  ];
 
   return (
     <main className="club-shell">
-      <FederationPanel federacion={{ id: federacion.id, name: federacion.name, slug: federacion.slug }} clubes={afiliados} />
+      <FederationPanel afiliados={afiliados} cabeza={cabeza} />
       {afiliados.length === 0 ? (
         <p className="fed-aviso console-panel">
-          Una federacion ve las fichas que la apuntan. Si un club ya la apunta y no aparece aca, es
-          porque su ficha todavia no esta verificada: hasta que se aplique el permiso que le permite a
-          una federacion leer a sus afiliados, solo se leen las fichas verificadas.
+          Una institucion ve las fichas que la apuntan. Si una liga o un club ya la apunta y no aparece
+          aca, es porque su ficha todavia no esta verificada: las politicas que le permiten a una
+          federacion leer a sus afiliadas —y a los clubes de sus ligas— estan escritas en
+          `supabase/migrations/20260929160000_...` y `20260929210000_...`.
         </p>
       ) : null}
     </main>

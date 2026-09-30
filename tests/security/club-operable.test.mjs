@@ -48,11 +48,18 @@ describe("afiliar un club a una federacion", () => {
   it("solo afilia el dueno del club, y el destino tiene que ser una federacion", () => {
     assert.match(rutaAfiliacion, /if \(club\.owner_id !== user\.id\)/);
     assert.match(rutaAfiliacion, /Solo el dueno del club puede afiliarlo\./);
-    assert.match(rutaAfiliacion, /if \(String\(federacion\.kind\) !== "federacion"\)/);
+    /*
+     * La cadena real es federacion -> liga -> club: el padre que se puede elegir depende de quien es el
+     * hijo (una liga cuelga de una federacion; un club, de una liga o de una federacion).
+     */
+    assert.match(rutaAfiliacion, /const padresPosibles = PADRES_DE\[tipoHijo\];/);
+    assert.match(rutaAfiliacion, /liga: \["federacion"\]/);
+    assert.match(rutaAfiliacion, /if \(!padresPosibles\.includes\(String\(federacion\.kind\)\)\)/);
     // Un club no puede ser su propia federacion; la base tambien lo impide, pero el error se explica.
     assert.match(rutaAfiliacion, /if \(federacionId === clubId\)/);
-    // Un profe no se afilia y una federacion no cuelga de otra federacion.
-    assert.match(rutaAfiliacion, /TIPOS_CON_EQUIPOS\.includes\(String\(club\.kind\)\)/);
+    // Un profe no se afilia a nada: su ficha es de una persona, no de una institucion.
+    assert.match(rutaAfiliacion, /if \(!padresPosibles\) \{/);
+    assert.match(rutaAfiliacion, /Una ficha de profe no se afilia: solo un club, una escuela o una liga\./);
   });
 
   it("un rechazo de RLS no se puede confundir con un exito", () => {

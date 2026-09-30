@@ -15,7 +15,7 @@ const fieldModes: FieldMode[] = ["5v5", "7v7", "11v11"];
  * una institucion. Es la misma lista que usa el panel del club para saber que fichas agrupan equipos,
  * mas la federacion, que no agrupa equipos pero si organiza competencia.
  */
-const TIPOS_ORGANIZADORES = ["institucion", "escuela", "federacion", "club"];
+const TIPOS_ORGANIZADORES = ["institucion", "escuela", "federacion", "liga", "club"];
 
 function slugify(value: string) {
   return value

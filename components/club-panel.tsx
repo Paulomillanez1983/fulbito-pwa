@@ -109,7 +109,8 @@ export function ClubPanel({
   responsables: ResponsableDeCategoria[];
   cuerpoTecnico: PersonaDeCuerpoTecnico[];
   federacionActual: { id: string; name: string } | null;
-  federaciones: { id: string; name: string }[];
+  /** Federaciones Y ligas: la cadena real es federacion -> liga -> club. */
+  federaciones: { id: string; name: string; kind: string | null }[];
   /** Las invitaciones vivas para sumar equipos que todavia no son del club. */
   invitaciones: InvitacionDelClub[];
   /** Las copas que organiza el club (las que son suyas, no las que juega). */

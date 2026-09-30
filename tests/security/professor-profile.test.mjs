@@ -557,7 +557,11 @@ describe("directorio: la barra de filtros, en preguntas", () => {
     assert.doesNotMatch(screen, /const presentes = new Set<string>\(\);/, "volvio el cruce por lo que hay publicado");
 
     // Ahora los tipos salen de un solo lugar, y el alias `club -> institucion` se aplica al contar.
-    assert.match(lib, /export const professorKindDoors = \["escuela", "federacion", "institucion", "profe"\] as const;/);
+    /* CINCO desde que existe la liga: federacion -> liga -> club es la cadena real. */
+    assert.match(
+      lib,
+      /export const professorKindDoors = \["escuela", "federacion", "liga", "institucion", "profe"\] as const;/
+    );
     assert.match(screen, /const tipo = normalizarTipo\(professor\.kind\);/);
     assert.match(screen, /professorKindDoors\.map\(\(kind\) => \{/);
 

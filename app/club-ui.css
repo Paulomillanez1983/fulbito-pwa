@@ -1463,3 +1463,45 @@
   font-size: 12px;
   line-height: 1.4;
 }
+
+/* --------------------------------------------------------------------------- */
+/* Los dos niveles: una federacion con sus ligas, y cada liga con sus clubes    */
+/* --------------------------------------------------------------------------- */
+
+/* El tipo al lado del nombre, para distinguir una liga de un club de un vistazo. */
+.fed-tipo-chip {
+  background: rgba(255, 255, 255, .07);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  margin-left: 7px;
+  padding: 3px 7px;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.fed-sublista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fed-sublista > li {
+  border-top: 1px solid rgba(255, 255, 255, .07);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 11px 13px;
+}
+
+.fed-sublista > li > strong {
+  font-size: 13px;
+}
+
+.fed-categoria-linea {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}

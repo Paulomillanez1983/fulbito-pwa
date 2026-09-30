@@ -1,81 +1,112 @@
 "use client";
 
 /**
- * EL PANEL DE LA FEDERACION: SUS CLUBES AFILIADOS Y EL TORNEO POR CATEGORIA.
+ * EL PANEL DE UNA FEDERACION (O DE UNA LIGA): SUS AFILIADOS Y EL TORNEO POR CATEGORIA.
  *
  * ---------------------------------------------------------------------------
- * LA FEDERACION AGRUPA. NO ADMINISTRA. Y ESO ES UNA DECISION, NO UNA FALTA
+ * DOS NIVELES, PORQUE LA REALIDAD TIENE DOS
  * ---------------------------------------------------------------------------
  *
- * Una federacion tiene clubes; un club tiene su dueno, su ficha publica y su plan. La afiliacion es
- * una RELACION —una columna `parent_id` en la ficha del club— y no una pertenencia: si manana el club
- * se desafilia, se le borra el padre y no pierde nada suyo. Por eso esta pantalla mira y arma, pero
- * no toca los equipos de nadie: darle a una federacion permiso para escribir en los equipos de sus
- * afiliados es la parte delicada de los permisos, y no se hace sin que alguien la pueda auditar.
+ * Una federacion de futbol argentina no agrupa clubes: agrupa LIGAS. La Federacion Cordobesa de Futbol
+ * publica 18 ligas afiliadas, y son las ligas las que afilian a los clubes. Nuestro modelo tenia un solo
+ * nivel (institucion -> clubes) y por eso una liga no se veia como lo que es, y los clubes que cuelgan
+ * de esa liga no aparecian.
+ *
+ * Este panel arma los dos: los afiliados directos (que pueden ser ligas o clubes sueltos) y, adentro de
+ * cada liga, sus clubes con sus categorias. La misma pantalla sirve para una liga, que solo tiene
+ * clubes: lo unico que cambia es el titulo, que sale del tipo de ficha.
  *
  * ---------------------------------------------------------------------------
- * PARA QUE SIRVE DE VERDAD: PARA CRUZAR CATEGORIAS
+ * LA FEDERACION AGRUPA. NO ADMINISTRA. Y ESO ES UNA DECISION
  * ---------------------------------------------------------------------------
  *
- * El problema real de una federacion con veinte clubes es que los veinte nombran distinto la misma
- * categoria: "7ma" en una liga, "Decima" en otra, "Sub 13" en una tercera. Cruzarlos a mano es el
- * trabajo que nadie hace. Aca se cruzan solos, porque la comparacion va por BANDA DE ANOS y nunca por
- * el nombre, y con el interruptor de los clubes de pueblo se acepta tambien la categoria que se toca
- * por un ano, que es como se arma la liga donde no hay con quien jugar.
+ * La afiliacion es una RELACION —la columna `parent_id` de la ficha del club— y no una pertenencia: si
+ * manana el club se desafilia, se le borra el padre y no pierde nada suyo. Por eso esta pantalla mira y
+ * arma, pero no toca los equipos de nadie.
  */
 
 import { useMemo, useState } from "react";
-import { agruparPorCategoria, equiposQueCompitenJuntos, etiquetasLocales, type EquipoDeClub, type GrupoDeCategoria } from "@/lib/club-teams";
+import {
+  agruparPorCategoria,
+  equiposQueCompitenJuntos,
+  etiquetasLocales,
+  type EquipoDeClub,
+  type GrupoDeCategoria
+} from "@/lib/club-teams";
 import { entryForTeam, seasonYear, teamCategoryLabel } from "@/lib/categories";
+import { professorKindLabel } from "@/lib/professors";
 import { TorneoForm } from "@/components/torneo-form";
 
-export type ClubAfiliado = {
+/** Un afiliado: una liga (con sus clubes) o un club suelto (con sus equipos). */
+export type NodoAfiliado = {
   id: string;
   name: string;
   slug: string | null;
   kind: string | null;
+  /** Si es una liga: los clubes que dependen de ella. Si es un club: vacio. */
+  hijos: NodoAfiliado[];
+  /** Los equipos del club. Vacio en una liga, que no tiene equipos propios. */
   equipos: EquipoDeClub[];
 };
 
 export function FederationPanel({
-  federacion,
-  clubes,
+  cabeza,
+  afiliados,
   temporada = seasonYear()
 }: {
-  federacion: { id: string; name: string; slug: string | null };
-  clubes: ClubAfiliado[];
+  /** La institucion que mira: una federacion o una liga. */
+  cabeza: { id: string; name: string; slug: string | null; kind: string | null };
+  afiliados: NodoAfiliado[];
   temporada?: number;
 }) {
   const [excepcionDeUnAno, setExcepcionDeUnAno] = useState(false);
   const [categoriaArmada, setCategoriaArmada] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
 
-  const equipos = useMemo(() => clubes.flatMap((club) => club.equipos), [clubes]);
+  /* Todos los equipos de todos los clubes, a cualquier profundidad: es lo que se cruza. */
+  const equipos = useMemo(() => {
+    const todos: EquipoDeClub[] = [];
+    for (const afiliado of afiliados) {
+      todos.push(...afiliado.equipos);
+      for (const hijo of afiliado.hijos) todos.push(...hijo.equipos);
+    }
+    return todos;
+  }, [afiliados]);
+
+  const ligas = afiliados.filter((afiliado) => afiliado.hijos.length > 0 || afiliado.kind === "liga");
+  const clubesSueltos = afiliados.filter((afiliado) => !ligas.includes(afiliado));
+
   const cruces = useMemo(
     () => equiposQueCompitenJuntos(equipos, temporada, { permitirExcepcionDeUnAno: excepcionDeUnAno }),
     [equipos, temporada, excepcionDeUnAno]
   );
-  /*
-   * El grupo elegido se DERIVA de los cruces y no se guarda: cambiar el interruptor de los clubes de
-   * pueblo cambia los grupos, y con una copia guardada quedaria a la vista un torneo que ya no
-   * corresponde a esa categoria.
-   */
   const elegida = cruces.find((grupo) => grupo.clave === categoriaArmada) ?? null;
+
+  /* Para saber de que club es cada equipo cuando se arma la lista del torneo. */
+  const clubDeEquipo = useMemo(() => {
+    const mapa = new Map<string, NodoAfiliado>();
+    for (const afiliado of afiliados) {
+      for (const equipo of afiliado.equipos) mapa.set(equipo.id, afiliado);
+      for (const hijo of afiliado.hijos) {
+        for (const equipo of hijo.equipos) mapa.set(equipo.id, hijo);
+      }
+    }
+    return mapa;
+  }, [afiliados]);
 
   function copiar(grupo: GrupoDeCategoria) {
     const lineas = [`${grupo.titulo} — ${grupo.equipos.length} equipos`, ""];
     for (const equipo of grupo.equipos) {
-      const club = clubes.find((item) => item.id === equipo.organization_id);
+      const club = clubDeEquipo.get(equipo.id);
       lineas.push(`- ${club?.name ?? "Club"} (${teamCategoryLabel(equipo, temporada)})`);
     }
-    const texto = lineas.join("\n");
     void (async () => {
       try {
-        await navigator.clipboard.writeText(texto);
+        await navigator.clipboard.writeText(lineas.join("\n"));
         setCopiado(true);
         window.setTimeout(() => setCopiado(false), 2000);
       } catch {
-        /* Sin permiso de portapapeles no se rompe nada: el texto esta a la vista igual. */
+        /* Sin permiso de portapapeles no se rompe nada: la lista esta a la vista igual. */
       }
     })();
   }
@@ -84,60 +115,83 @@ export function FederationPanel({
     <section className="fed-panel">
       <header className="fed-panel-cabecera console-panel">
         <div>
-          <span className="fed-panel-tipo">Federacion</span>
-          <h1>{federacion.name}</h1>
+          <span className="fed-panel-tipo">{professorKindLabel(cabeza.kind)}</span>
+          <h1>{cabeza.name}</h1>
           <p>
-            {clubes.length === 0
-              ? "Todavia no tiene clubes afiliados."
-              : `${clubes.length} ${clubes.length === 1 ? "club afiliado" : "clubes afiliados"} · ${equipos.length} ${
+            {afiliados.length === 0
+              ? "Todavia no tiene afiliados."
+              : `${afiliados.length} ${afiliados.length === 1 ? "afiliado" : "afiliados"} · ${equipos.length} ${
                   equipos.length === 1 ? "equipo" : "equipos"
                 }.`}
           </p>
         </div>
-        {federacion.slug ? (
-          <a className="club-panel-ficha" href={`/p/${federacion.slug}`}>
+        {cabeza.slug ? (
+          <a className="club-panel-ficha" href={`/p/${cabeza.slug}`}>
             Ver la ficha publica
           </a>
         ) : null}
       </header>
 
       <section className="fed-bloque console-panel">
-        <h2>Clubes afiliados</h2>
-        {clubes.length === 0 ? (
+        <h2>{professorKindLabel(cabeza.kind) === "Liga" ? "Clubes de la liga" : "Ligas y clubes afiliados"}</h2>
+        {afiliados.length === 0 ? (
           <p className="fed-vacio">
-            Ningun club la apunta como federacion todavia. Un club se afilia desde su ficha, y desde
-            ese momento aparece aca con sus categorias.
+            Ninguna liga ni ningun club la apunta todavia. Una liga se afilia a una federacion, y un club
+            se afilia a una liga o a una federacion; desde ese momento aparece aca con sus categorias.
           </p>
         ) : (
           <ul className="fed-clubes">
-            {clubes.map((club) => {
-              const grupos = agruparPorCategoria(club.equipos, temporada);
-              return (
-                <li key={club.id}>
-                  <header>
-                    <strong>{club.name}</strong>
-                    <span>
-                      {club.equipos.length} {club.equipos.length === 1 ? "equipo" : "equipos"}
-                    </span>
-                  </header>
-                  {grupos.length === 0 ? (
-                    <p className="fed-vacio">Sin equipos cargados.</p>
-                  ) : (
-                    <ul className="fed-categorias">
-                      {grupos.map((grupo) => (
-                        <li key={grupo.clave}>
-                          <span className="fed-categoria-titulo">{grupo.titulo}</span>
-                          <span className="fed-categoria-equipos">
-                            {grupo.equipos.map((equipo) => equipo.name).join(" · ")}
-                          </span>
-                          <span className="fed-categoria-etiquetas">{etiquetasLocales(grupo, temporada).join(", ")}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
-              );
-            })}
+            {[...ligas, ...clubesSueltos].map((afiliado) => (
+              <li key={afiliado.id}>
+                <header>
+                  <strong>
+                    {afiliado.name}
+                    <span className="fed-tipo-chip">{professorKindLabel(afiliado.kind)}</span>
+                  </strong>
+                  <span>
+                    {afiliado.hijos.length
+                      ? `${afiliado.hijos.length} ${afiliado.hijos.length === 1 ? "club" : "clubes"}`
+                      : `${afiliado.equipos.length} ${afiliado.equipos.length === 1 ? "equipo" : "equipos"}`}
+                  </span>
+                </header>
+
+                {/* Si es una liga, adentro van sus clubes, cada uno con sus categorias. */}
+                {afiliado.hijos.length ? (
+                  <ul className="fed-sublista">
+                    {afiliado.hijos.map((hijo) => (
+                      <li key={hijo.id}>
+                        <strong>{hijo.name}</strong>
+                        {hijo.equipos.length === 0 ? (
+                          <span className="fed-vacio">Sin equipos cargados.</span>
+                        ) : (
+                          agruparPorCategoria(hijo.equipos, temporada).map((grupo) => (
+                            <span className="fed-categoria-linea" key={grupo.clave}>
+                              {grupo.titulo}: {grupo.equipos.map((equipo) => equipo.name).join(" · ")}
+                            </span>
+                          ))
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : agruparPorCategoria(afiliado.equipos, temporada).length === 0 ? (
+                  <p className="fed-vacio">Sin equipos cargados.</p>
+                ) : (
+                  <ul className="fed-categorias">
+                    {agruparPorCategoria(afiliado.equipos, temporada).map((grupo) => (
+                      <li key={grupo.clave}>
+                        <span className="fed-categoria-titulo">{grupo.titulo}</span>
+                        <span className="fed-categoria-equipos">
+                          {grupo.equipos.map((equipo) => equipo.name).join(" · ")}
+                        </span>
+                        <span className="fed-categoria-etiquetas">
+                          {etiquetasLocales(grupo, temporada).join(", ")}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
           </ul>
         )}
       </section>
@@ -145,7 +199,7 @@ export function FederationPanel({
       <section className="fed-bloque console-panel">
         <h2>Armar torneo por categoria</h2>
         <p className="fed-intro">
-          Cruza los equipos de los clubes afiliados que juegan la misma categoria, aunque cada liga la
+          Cruza los equipos de todos los afiliados que juegan la misma categoria, aunque cada liga la
           nombre distinto. Se compara por banda de anos, no por el nombre.
         </p>
 
@@ -176,7 +230,8 @@ export function FederationPanel({
                 <div>
                   <strong>{grupo.titulo}</strong>
                   <span>
-                    {grupo.equipos.length} equipos · {new Set(grupo.equipos.map((equipo) => equipo.organization_id)).size} clubes
+                    {grupo.equipos.length} equipos ·{" "}
+                    {new Set(grupo.equipos.map((equipo) => clubDeEquipo.get(equipo.id)?.id)).size} clubes
                   </span>
                 </div>
                 <button
@@ -200,29 +255,18 @@ export function FederationPanel({
               </button>
             </header>
             <ol>
-              {elegida.equipos.map((equipo) => {
-                const club = clubes.find((item) => item.id === equipo.organization_id);
-                return (
-                  <li key={equipo.id}>
-                    <span>{club?.name ?? "Club"}</span>
-                    <span>{teamCategoryLabel(equipo, temporada)}</span>
-                  </li>
-                );
-              })}
+              {elegida.equipos.map((equipo) => (
+                <li key={equipo.id}>
+                  <span>{clubDeEquipo.get(equipo.id)?.name ?? "Club"}</span>
+                  <span>{teamCategoryLabel(equipo, temporada)}</span>
+                </li>
+              ))}
             </ol>
             <p className="fed-pie">
               Esta es la lista de equipos que compiten en esta categoria, que es el trabajo que nadie
-              hace: cruzarlos sin equivocarse. Y ahora la copa se puede crear aca mismo.
+              hace: cruzarlos sin equivocarse. Y la copa se puede crear aca mismo.
             </p>
 
-            {/*
-              * LA COPA DE ESTA CATEGORIA, A NOMBRE DE LA FEDERACION.
-              *
-              * Antes esto terminaba en un texto que decia "la copa se crea desde la app": el cruce se
-              * calculaba bien y no tenia donde guardarse, porque un torneo no era de ninguna
-              * institucion ni sabia de que categoria era. Es el mismo formulario que usa el club, con
-              * la federacion como organizadora y la categoria ya elegida por el cruce.
-              */}
             <TorneoForm
               categoriaInicial={{
                 ageGroupKey: entryForTeam(elegida.equipos[0], temporada)?.key ?? "",
@@ -235,14 +279,14 @@ export function FederationPanel({
               excepcionInicial={excepcionDeUnAno}
               nombreSugerido={`Copa ${elegida.titulo}`}
               onCreado={() => window.location.reload()}
-              organizacion={federacion.name}
-              organizationId={federacion.id}
+              organizacion={cabeza.name}
+              organizationId={cabeza.id}
             />
           </div>
         ) : null}
 
         <p className="fed-pie">
-          La federacion agrupa a sus clubes y arma el cruce; no administra sus equipos ni carga sus
+          Esta institucion agrupa a sus afiliados y arma el cruce; no administra sus equipos ni carga sus
           planteles. Cada club sigue siendo dueno de lo suyo, con su ficha, su dueno y su plan.
         </p>
       </section>

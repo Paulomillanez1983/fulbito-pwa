@@ -36,7 +36,9 @@ export function ClubAffiliation({
 }: {
   clubId: string;
   federacionActual: { id: string; name: string } | null;
-  federaciones: { id: string; name: string }[];
+  /* Federaciones Y ligas: la cadena real es federacion -> liga -> club, y un club cuelga de
+     cualquiera de las dos. El tipo va en la opcion para poder distinguirlas al elegir. */
+  federaciones: { id: string; name: string; kind: string | null }[];
 }) {
   const [editando, setEditando] = useState(false);
   const [seleccion, setSeleccion] = useState(federacionActual?.id ?? "");
@@ -94,12 +96,13 @@ export function ClubAffiliation({
   return (
     <div className="club-afiliacion">
       <label className="equipo-categoria-campo">
-        <span>Federacion</span>
+        <span>Federacion o liga</span>
         <select onChange={(event) => setSeleccion(event.currentTarget.value)} value={seleccion}>
-          <option value="">Sin federacion</option>
+          <option value="">Sin federacion ni liga</option>
           {federaciones.map((federacion) => (
             <option key={federacion.id} value={federacion.id}>
               {federacion.name}
+              {federacion.kind === "liga" ? " (liga)" : " (federacion)"}
             </option>
           ))}
         </select>

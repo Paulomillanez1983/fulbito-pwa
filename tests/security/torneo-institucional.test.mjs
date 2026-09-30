@@ -136,7 +136,8 @@ describe("la categoria decide quien puede jugar", () => {
 
 describe("la creacion: la institucion, por la misma puerta de la categoria", () => {
   it("acepta una federacion como organizadora, ademas de club y escuela", () => {
-    assert.match(rutaTorneos, /const TIPOS_ORGANIZADORES = \["institucion", "escuela", "federacion", "club"\];/);
+    /* Y una liga tambien organiza: es la que corre la competencia de su zona. */
+    assert.match(rutaTorneos, /const TIPOS_ORGANIZADORES = \["institucion", "escuela", "federacion", "liga", "club"\];/);
     assert.match(rutaTorneos, /import \{ readCategoria \} from "@\/lib\/team-category-input";/);
     assert.match(rutaTorneos, /tipos: TIPOS_ORGANIZADORES/);
     /* Una federacion SI organiza; un profe no. */
@@ -199,7 +200,8 @@ describe("las pantallas: el club y la federacion, con el mismo formulario", () =
   it("la federacion crea la copa de la categoria que cruzo", () => {
     /* Es el cierre del circulo: el cruce por banda ya tenia la lista y no tenia donde guardarla. */
     assert.match(panelFederacion, /<TorneoForm/);
-    assert.match(panelFederacion, /organizationId=\{federacion\.id\}/);
+    /* La cabeza: federacion o liga, la que este mirando el panel. */
+    assert.match(panelFederacion, /organizationId=\{cabeza\.id\}/);
     assert.match(panelFederacion, /ageGroupKey: entryForTeam\(elegida\.equipos\[0\], temporada\)\?\.key \?\? ""/);
     assert.match(panelFederacion, /excepcionInicial=\{excepcionDeUnAno\}/);
   });

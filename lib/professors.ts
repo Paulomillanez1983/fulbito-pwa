@@ -139,7 +139,15 @@ export const professorKindLabels: Record<string, string> = {
   institucion: "Club",
   escuela: "Escuela",
   // La federacion se suma a los tipos: es una puerta mas del menu, no una categoria aparte.
-  federacion: "Federacion"
+  federacion: "Federacion",
+  /*
+   * LA LIGA ES EL NIVEL DEL MEDIO, y faltaba.
+   *
+   * Una federacion de futbol argentina no agrupa clubes: agrupa ligas. La Federacion Cordobesa publica
+   * 18 ligas afiliadas, y son las ligas las que afilian a los clubes. Sin esta palabra, una liga no se
+   * podia ni crear: el alta arma sus opciones con este mismo mapa.
+   */
+  liga: "Liga"
 };
 
 /**
@@ -152,7 +160,7 @@ export const professorKindLabels: Record<string, string> = {
  * esconde justamente lo que hay que mostrar. Y si alguien la toca y no hay nada, el estado vacio
  * le pide que sume la suya, que es la respuesta util.
  */
-export const professorKindDoors = ["escuela", "federacion", "institucion", "profe"] as const;
+export const professorKindDoors = ["escuela", "federacion", "liga", "institucion", "profe"] as const;
 
 /**
  * Las fichas viejas quedaron guardadas como `club`. La migracion las pasa a `institucion`; esto
@@ -170,7 +178,8 @@ export const professorKindPlural: Record<string, string> = {
   profe: "Profes",
   institucion: "Clubes",
   escuela: "Escuelas",
-  federacion: "Federaciones"
+  federacion: "Federaciones",
+  liga: "Ligas"
 };
 
 export function professorKindLabel(value?: string | null) {
