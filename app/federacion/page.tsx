@@ -154,8 +154,20 @@ export default async function FederacionPage() {
     slug: ficha.slug,
     kind: ficha.kind,
     hijos: hijosDelNodo,
-    /* Una liga no tiene equipos propios: los tienen sus clubes. */
-    equipos: hijosDelNodo.length ? [] : equiposPorClub.get(ficha.id) ?? []
+    /*
+     * LOS EQUIPOS PROPIOS DE LA FICHA, SIEMPRE.
+     *
+     * Aca decia `hijosDelNodo.length ? [] : ...`, con la razon escrita al lado: "una liga no tiene
+     * equipos propios: los tienen sus clubes". Es falso, y lo desmintio una liga con datos reales:
+     * la seleccion.
+     *
+     * El Campeonato Provincial de Selecciones de la Federacion Cordobesa de Futbol no lo juegan los
+     * clubes: lo juegan las selecciones de las ligas, o sea equipos cuyo `organization_id` es LA
+     * LIGA. Con la regla vieja, una liga que ademas tiene clubes afiliados escondia su propia
+     * seleccion: no aparecia en su ficha y —peor— no entraba en el cruce por categoria, asi que la
+     * copa se armaba con un equipo menos del que despues se inscribia.
+     */
+    equipos: equiposPorClub.get(ficha.id) ?? []
   });
 
   const afiliados: NodoAfiliado[] = [

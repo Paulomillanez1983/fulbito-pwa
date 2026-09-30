@@ -45,7 +45,14 @@ export type NodoAfiliado = {
   kind: string | null;
   /** Si es una liga: los clubes que dependen de ella. Si es un club: vacio. */
   hijos: NodoAfiliado[];
-  /** Los equipos del club. Vacio en una liga, que no tiene equipos propios. */
+  /**
+   * Los equipos PROPIOS de la ficha, que no son los de sus afiliados.
+   *
+   * Una liga tiene los suyos: la seleccion. El Campeonato Provincial de Selecciones de la
+   * Federacion Cordobesa de Futbol lo juegan las selecciones de las LIGAS y no los clubes, asi que
+   * la idea de que "una liga no tiene equipos propios" era falsa: dejaba la seleccion fuera de la
+   * ficha y fuera del cruce por categoria.
+   */
   equipos: EquipoDeClub[];
 };
 
@@ -148,10 +155,20 @@ export function FederationPanel({
                     {afiliado.name}
                     <span className="fed-tipo-chip">{professorKindLabel(afiliado.kind)}</span>
                   </strong>
+                  {/* Los clubes y los equipos propios se cuentan por separado y se muestran juntos:
+                      una liga puede tener las dos cosas a la vez —clubes afiliados y su seleccion—,
+                      y decir solo una de las dos seria mentir por omision. */}
                   <span>
-                    {afiliado.hijos.length
-                      ? `${afiliado.hijos.length} ${afiliado.hijos.length === 1 ? "club" : "clubes"}`
-                      : `${afiliado.equipos.length} ${afiliado.equipos.length === 1 ? "equipo" : "equipos"}`}
+                    {[
+                      afiliado.hijos.length
+                        ? `${afiliado.hijos.length} ${afiliado.hijos.length === 1 ? "club" : "clubes"}`
+                        : null,
+                      afiliado.equipos.length
+                        ? `${afiliado.equipos.length} ${afiliado.equipos.length === 1 ? "equipo" : "equipos"}`
+                        : null
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "Sin equipos cargados"}
                   </span>
                 </header>
 
@@ -173,9 +190,11 @@ export function FederationPanel({
                       </li>
                     ))}
                   </ul>
-                ) : agruparPorCategoria(afiliado.equipos, temporada).length === 0 ? (
-                  <p className="fed-vacio">Sin equipos cargados.</p>
-                ) : (
+                ) : null}
+
+                {/* Y ADEMAS sus equipos propios, que antes se perdian cuando la liga tenia clubes.
+                    Una liga tiene seleccion: es la que juega el Provincial de Selecciones. */}
+                {afiliado.equipos.length ? (
                   <ul className="fed-categorias">
                     {agruparPorCategoria(afiliado.equipos, temporada).map((grupo) => (
                       <li key={grupo.clave}>
@@ -189,7 +208,11 @@ export function FederationPanel({
                       </li>
                     ))}
                   </ul>
-                )}
+                ) : null}
+
+                {!afiliado.hijos.length && !afiliado.equipos.length ? (
+                  <p className="fed-vacio">Sin equipos cargados.</p>
+                ) : null}
               </li>
             ))}
           </ul>
