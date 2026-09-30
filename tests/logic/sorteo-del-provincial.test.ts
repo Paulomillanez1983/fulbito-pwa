@@ -16,6 +16,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ameritaSorteo, buildTournamentDraw, zonasDeUnTorneo, zonasDelTorneo } from "../../lib/draw.ts";
+import { fechasTodosContraTodos } from "../../lib/fixtures.ts";
 import type { ArenaTeam } from "../../lib/types.ts";
 
 /** Las 16 selecciones que juegan el Provincial, con el nombre corto que usa el sorteo. */
@@ -179,4 +180,51 @@ test("una liga corta no se sortea; una copa si", () => {
   assert.equal(ameritaSorteo("knockout", 16), true);
   // Con dos equipos hay un solo partido posible: no hay nada que sortear.
   assert.equal(ameritaSorteo("knockout", 2), false);
+});
+
+test("el fixture que sale al aire es el mismo que se juega", () => {
+  /*
+   * El cierre del sorteo muestra el fixture con las fechas de cada zona. Esas fechas salen de
+   * `fechasTodosContraTodos`, la misma rotacion que arma el fixture que se guarda en la base. Esta
+   * prueba fija lo que esa funcion tiene que cumplir para que las dos cosas sean la misma:
+   *
+   *   - una zona de cuatro equipos juega TRES fechas (todos contra todos: n-1),
+   *   - en cada fecha juegan todos los equipos, ni uno menos,
+   *   - y cada par se enfrenta UNA sola vez.
+   *
+   * Si el reparto de fechas cambiara, el canal mostraria un fixture y el sistema guardaria otro. Esa
+   * es la peor clase de error: el que se ve.
+   */
+  const zona = ["Ischilin", "Rio Cuarto", "Villamariense", "Beccar Varela"];
+  const fechas = fechasTodosContraTodos(zona);
+
+  assert.equal(fechas.length, 3, "cuatro equipos juegan tres fechas");
+  for (const fecha of fechas) {
+    assert.equal(fecha.length, 2, "en una zona de cuatro, cada fecha tiene dos partidos");
+    const jugadores = fecha.flat();
+    assert.equal(new Set(jugadores).size, 4, "en una fecha juegan los cuatro equipos, sin repetir");
+  }
+
+  // Cada par, una sola vez: seis partidos en total y ninguno repetido.
+  const pares = fechas
+    .flat()
+    .map(([local, visitante]) => [local, visitante].sort().join(" vs "))
+    .sort();
+  assert.equal(pares.length, 6);
+  assert.equal(new Set(pares).size, 6, "hay un par que se enfrenta dos veces");
+  assert.deepEqual(pares, [
+    "Beccar Varela vs Ischilin",
+    "Beccar Varela vs Rio Cuarto",
+    "Beccar Varela vs Villamariense",
+    "Ischilin vs Rio Cuarto",
+    "Ischilin vs Villamariense",
+    "Rio Cuarto vs Villamariense"
+  ]);
+
+  // Y con un numero impar de equipos no se pierde ni se duplica nadie: el que sobra descansa.
+  const impar = fechasTodosContraTodos(["Uno", "Dos", "Tres"]);
+  assert.equal(impar.length, 3);
+  for (const fecha of impar) assert.equal(fecha.length, 1);
+  assert.equal(new Set(impar.flat().flat()).size, 3);
+  assert.equal(impar.flat().length, 3, "tres equipos juegan tres partidos en total");
 });

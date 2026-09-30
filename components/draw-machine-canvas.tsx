@@ -5,6 +5,7 @@ import type { DrawReveal } from "@/components/draw-bolillero";
 import { dibujarLogoDeCanal, type CanalDeFulbito } from "@/lib/canal-logos";
 import { sonidoDelSorteo } from "@/lib/draw-audio";
 import { vozDelSorteo } from "@/lib/draw-voz";
+import { fechasTodosContraTodos } from "@/lib/fixtures";
 import { vozLocal } from "@/lib/voz-local";
 
 /**
@@ -109,6 +110,18 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
   const faseSonidoRef = useRef(0);
   const bolilleroSonandoRef = useRef(false);
   const selloSonadoRef = useRef(-1);
+  /*
+   * EL CIERRE: CUANDO EL SORTEO TERMINA, SALE EL FIXTURE.
+   *
+   * `vioLaUltimaBolilla` es la parte delicada. El tablero puede estar lleno por dos motivos opuestos:
+   * porque el sorteo acaba de terminar en esta pantalla, o porque el torneo YA venia sorteado y el
+   * tablero se dibujo lleno desde el primer cuadro. En el segundo caso el cierre no corresponde -no
+   * hubo nada que festejar, y tapar el tablero para siempre con un cartel de cierre seria un error
+   * peor que no tenerlo-. Por eso el cierre solo se enciende si en ESTA pantalla salio la ultima
+   * bolilla. Y una vez que se encendio no se vuelve a encender: se dibuja una vez y se va.
+   */
+  const vioLaUltimaBolillaRef = useRef(false);
+  const cierreDesdeRef = useRef(0);
 
   const aireSegundosRef = useRef(aireSegundos);
   const bolillasRef = useRef(bolillas);
@@ -874,6 +887,133 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
       // que cuando todavia se esta saliendo.
       lienzo.fillText(alAire ? "EL SORTEO EMPIEZA EN" : "SALIENDO AL AIRE", ancho / 2, alto / 2 + 120);
       lienzo.textAlign = "left";
+    }
+
+    /*
+     * ==========================================================================================
+     * EL CIERRE DEL SORTEO: EL FIXTURE COMPLETO Y EL SALUDO A LOS EQUIPOS.
+     * ==========================================================================================
+     *
+     * El sorteo termina y el publico se queda con una lista de zonas: lindo, pero no alcanza. Lo que
+     * el equipo que acaba de salir sorteado quiere saber es CUANDO JUEGA Y CONTRA QUIEN, y el que
+     * mira el canal quiere verlo tambien. Asi que cuando cae la ultima bolilla, el cuadro se da
+     * vuelta y muestra el fixture entero -las cuatro zonas, sus equipos y las fechas de cada una-
+     * y se despide deseandole suerte a todos.
+     *
+     * Las fechas NO se inventan ni se calculan de nuevo aca: salen de `fechasTodosContraTodos`, que
+     * es la misma rotacion que arma el fixture que se guarda en la base. Si hubiera una segunda
+     * implementacion, el fixture que sale al aire y el que se juega podrian no ser el mismo, y esa es
+     * la peor clase de error: el que se ve.
+     *
+     * Se dibuja UNA vez, cuando el sorteo termina de verdad en esta pantalla, y dura lo que dura.
+     * Despues el cuadro vuelve solo al tablero.
+     */
+    const CIERRE_MS = 26000;
+    const columnasDelCierre = tableroRef.current;
+    const tableroCompleto =
+      columnasDelCierre.length > 1 &&
+      columnasDelCierre.every(
+        (columna) => columna.equipos.length > 1 && columna.equipos.every((equipo) => !SIN_EQUIPO.test(equipo.shortName))
+      );
+    if (actual && typeof actual.index === "number" && typeof actual.total === "number" && actual.total > 0 && actual.index >= actual.total - 1) {
+      vioLaUltimaBolillaRef.current = true;
+    }
+    if (vioLaUltimaBolillaRef.current && tableroCompleto && !girandoRef.current && cierreDesdeRef.current === 0) {
+      cierreDesdeRef.current = performance.now();
+    }
+
+    const desdeElCierre = cierreDesdeRef.current ? performance.now() - cierreDesdeRef.current : -1;
+    if (desdeElCierre >= 0 && desdeElCierre < CIERRE_MS) {
+      // Entra y sale con un fundido: al canal nunca le llega un corte seco.
+      lienzo.save();
+      lienzo.globalAlpha = Math.min(1, desdeElCierre / 600) * Math.min(1, (CIERRE_MS - desdeElCierre) / 900);
+
+      const fondoDelCierre = lienzo.createLinearGradient(0, 0, 0, alto);
+      fondoDelCierre.addColorStop(0, "#0b1420");
+      fondoDelCierre.addColorStop(0.55, "#070d16");
+      fondoDelCierre.addColorStop(1, "#03070b");
+      lienzo.fillStyle = fondoDelCierre;
+      lienzo.fillRect(0, 0, ancho, alto);
+
+      const luzDelCierre = lienzo.createRadialGradient(ancho / 2, -alto * 0.15, 40, ancho / 2, -alto * 0.15, alto * 0.95);
+      luzDelCierre.addColorStop(0, "rgba(238,193,92,.22)");
+      luzDelCierre.addColorStop(1, "rgba(238,193,92,0)");
+      lienzo.fillStyle = luzDelCierre;
+      lienzo.fillRect(0, 0, ancho, alto);
+
+      lienzo.textAlign = "center";
+      lienzo.fillStyle = "#ffd24a";
+      lienzo.font = "900 22px system-ui, sans-serif";
+      lienzo.fillText("EL FIXTURE", ancho / 2, 62);
+      lienzo.fillStyle = "#eaf2f7";
+      lienzo.font = "900 42px system-ui, sans-serif";
+      lienzo.fillText(torneoRef.current, ancho / 2, 110);
+
+      const reglaDelCierre = lienzo.createLinearGradient(ancho / 2 - 320, 0, ancho / 2 + 320, 0);
+      reglaDelCierre.addColorStop(0, "rgba(238,193,92,0)");
+      reglaDelCierre.addColorStop(0.5, "rgba(238,193,92,.85)");
+      reglaDelCierre.addColorStop(1, "rgba(238,193,92,0)");
+      lienzo.fillStyle = reglaDelCierre;
+      lienzo.fillRect(ancho / 2 - 320, 132, 640, 2);
+
+      const visibles = columnasDelCierre.slice(0, 4);
+      const anchoColumna = 286;
+      const hueco = 26;
+      const totalDelAncho = visibles.length * anchoColumna + Math.max(0, visibles.length - 1) * hueco;
+      const xInicial = (ancho - totalDelAncho) / 2;
+
+      visibles.forEach((columna, indiceColumna) => {
+        const x = xInicial + indiceColumna * (anchoColumna + hueco);
+        const y = 176;
+
+        lienzo.textAlign = "left";
+        lienzo.fillStyle = "rgba(238,193,92,.92)";
+        lienzo.font = "900 20px system-ui, sans-serif";
+        lienzo.fillText(columna.title.toUpperCase().slice(0, 20), x, y);
+        lienzo.fillStyle = "rgba(232,242,247,.12)";
+        lienzo.fillRect(x, y + 12, anchoColumna, 1);
+
+        // Los equipos, con el mismo color estable que usa el tablero: la columna se lee de un vistazo.
+        const equiposDeLaColumna = columna.equipos.slice(0, 6);
+        equiposDeLaColumna.forEach((equipo, indiceEquipo) => {
+          const yEquipo = y + 48 + indiceEquipo * 30;
+          lienzo.fillStyle = colorEquipo(equipo.nombre ?? equipo.shortName);
+          lienzo.fillRect(x, yEquipo - 14, 5, 18);
+          lienzo.fillStyle = "#eef5f9";
+          lienzo.font = "700 20px system-ui, sans-serif";
+          lienzo.fillText((equipo.nombre ?? equipo.shortName).slice(0, 21), x + 14, yEquipo);
+        });
+
+        const fechas = fechasTodosContraTodos(equiposDeLaColumna.map((equipo) => equipo.nombre ?? equipo.shortName));
+        let yFecha = y + 48 + equiposDeLaColumna.length * 30 + 16;
+        fechas.slice(0, 4).forEach((fecha, indiceFecha) => {
+          const pares = fecha
+            .map(([local, visitante]) => `${local.slice(0, 10)} - ${visitante.slice(0, 10)}`)
+            .join("   ");
+          lienzo.fillStyle = "rgba(238,193,92,.72)";
+          lienzo.font = "800 14px system-ui, sans-serif";
+          lienzo.fillText(`FECHA ${indiceFecha + 1}`, x, yFecha);
+          lienzo.fillStyle = "rgba(214,228,236,.88)";
+          lienzo.font = "600 14px system-ui, sans-serif";
+          lienzo.fillText(pares.slice(0, 36), x, yFecha + 18);
+          yFecha += 42;
+        });
+      });
+
+      /* El saludo: es la ultima frase del sorteo y la que se llevan los equipos. */
+      lienzo.textAlign = "center";
+      lienzo.fillStyle = "#ffd24a";
+      lienzo.font = "900 52px system-ui, sans-serif";
+      lienzo.fillText("¡QUE EMPIECE EL TORNEO!", ancho / 2, alto - 112);
+      lienzo.fillStyle = "rgba(232,242,247,.92)";
+      lienzo.font = "800 27px system-ui, sans-serif";
+      lienzo.fillText("Suerte a todos los equipos.", ancho / 2, alto - 64);
+      lienzo.fillStyle = "rgba(214,228,236,.55)";
+      lienzo.font = "800 17px system-ui, sans-serif";
+      lienzo.fillText("fulbitoarena.com.ar", ancho / 2, alto - 24);
+
+      lienzo.textAlign = "left";
+      lienzo.restore();
     }
 
     relojRef.current = window.requestAnimationFrame(dibujar);

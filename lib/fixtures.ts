@@ -117,6 +117,28 @@ function roundRobinPairs(teams: FixtureTeam[]) {
   return rounds;
 }
 
+/*
+ * LAS FECHAS DE UN TODOS CONTRA TODOS, A PARTIR DE NOMBRES SUELTOS.
+ *
+ * Es la misma regla que arma el fixture de verdad —por dentro llama a `roundRobinPairs`, la unica
+ * implementacion que hay— pero con una entrada que cualquiera puede tener a mano: una lista de
+ * nombres. La necesita el cierre del sorteo, que tiene que mostrar el fixture en el aire y no tiene
+ * los ids de los equipos: tiene el tablero, que es lo que se acaba de dibujar.
+ *
+ * Una segunda copia de la rotacion seria la peor clase de copia: la que se ve. El fixture que sale al
+ * aire y el que se guarda en la base tienen que ser el mismo, y esto es lo que lo garantiza.
+ */
+export function fechasTodosContraTodos(nombres: string[]): Array<Array<[string, string]>> {
+  const fichas = nombres.map((nombre, indice) => ({
+    id: `n-${indice}`,
+    name: nombre,
+    short_name: nombre
+  }));
+  return roundRobinPairs(fichas).map((fecha) =>
+    fecha.map(([local, visitante]) => [local.name, visitante.name] as [string, string])
+  );
+}
+
 function groupedTeams(teams: FixtureTeam[]) {
   const groups = new Map<string, FixtureTeam[]>();
   teams.forEach((team) => {
