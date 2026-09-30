@@ -6,6 +6,10 @@ import { join } from "node:path";
 const root = process.cwd();
 const leer = (ruta) => readFileSync(join(root, ruta), "utf8");
 
+/** Saca los comentarios: lo que se fija es el codigo, no lo que el codigo cuenta de si mismo. */
+const codigo = (texto) =>
+  texto.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+
 const sorteoAire = leer("components/draw-broadcast.tsx");
 const partidoAire = leer("components/phone-broadcast.tsx");
 const cuadro = leer("components/draw-machine-canvas.tsx");
@@ -96,5 +100,38 @@ describe("el sorteo en vivo: por donde sale y cuanto cuesta", () => {
     assert.ok(existsSync(join(root, ".env.example")));
     assert.match(envEjemplo, /^PUENTE_CLAVE=$/m, "el ejemplo tiene que ir vacio: es un ejemplo");
     assert.match(envEjemplo, /^KICK_STREAM_KEY=$/m);
+  });
+
+  it("un partido de torneo sale al aire desde el telefono, igual que el sorteo", () => {
+    /*
+      LO QUE FALTABA EN EL CAMINO DEL AIRE.
+
+      La pantalla del telefono manda siempre el id del partido, sin decir de que tabla sale. Esta ruta
+      lo buscaba solo entre los amistosos, asi que un partido de torneo contestaba "No se encontro el
+      amistoso" y no habia forma de transmitirlo desde el telefono: quedaba afuera del aire. El sorteo,
+      en cambio, ya tenia su camino (entra por el torneo).
+
+      Queda fijado: si el id no es un amistoso, se busca el partido del torneo, y el permiso lo da el
+      torneo del partido -la misma puerta que usa el sorteo-.
+    */
+    const puenteCodigo = codigo(puente);
+    assert.match(puenteCodigo, /from\("friendly_matches"\)[\s\S]{0,120}\.eq\("id", amistosoId\)/);
+    assert.match(puenteCodigo, /from\("matches"\)[\s\S]{0,120}\.eq\("id", amistosoId\)/);
+    assert.match(puenteCodigo, /tournamentId: partido\.tournament_id/);
+    assert.match(puenteCodigo, /streamType: "match"/);
+
+    // Y la pantalla que se abre con ese id aplica la misma politica: no entra por la puerta del amistoso.
+    const pantalla = codigo(leer("app/transmitir/[id]/page.tsx"));
+    assert.match(pantalla, /tournamentId: partidoDeTorneo\?\.tournament_id \?\? ""/);
+
+    /*
+      Y EL SORTEO NO PIDE UN PARTIDO QUE NO TIENE.
+
+      El sorteo manda el id del partido vacio. Pedir la fila con `.eq("id", "")` no devuelve "sin fila":
+      Postgres lo rechaza como uuid invalido, y eso dejaba un 400 en los logs de la API en cada salida
+      al aire -una consulta que nunca podia traer nada-. Ahora la consulta es condicional.
+    */
+    const vivo = codigo(leer("lib/live.ts"));
+    assert.match(vivo, /friendlyMatchId\s*\?\s*await supabase/);
   });
 });

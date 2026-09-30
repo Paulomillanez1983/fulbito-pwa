@@ -139,10 +139,28 @@ export async function canCreateLiveStream({
       updated_at: new Date().toISOString()
     };
   } else {
-    const [{ data: tournament }, { data: match }] = await Promise.all([
-      supabase.from("tournaments").select("id,organizer_id,status,name,venue_id").eq("id", friendlyTournamentId).maybeSingle(),
-      supabase.from("matches").select("id,tournament_id,scheduled_at,round_name").eq("id", friendlyMatchId).maybeSingle()
-    ]);
+    /*
+     * EL PARTIDO SE PIDE SOLO SI VINO UN ID.
+     *
+     * Un sorteo no cuelga de un partido: manda el id vacio. Y para Postgres `.eq("id", "")` no es
+     * "sin fila": contesta `invalid input syntax for type uuid: ""`, asi que cada salida al aire del
+     * sorteo dejaba un 400 en los logs de la API por una consulta que nunca podia traer nada.
+     *
+     * El resto del camino no cambia: sin partido, `match` queda en null y la pregunta de pertenencia
+     * se saltea mas abajo, que es justamente lo que deja al sorteo transmitirse.
+     */
+    const { data: tournament } = await supabase
+      .from("tournaments")
+      .select("id,organizer_id,status,name,venue_id")
+      .eq("id", friendlyTournamentId)
+      .maybeSingle();
+    const { data: match } = friendlyMatchId
+      ? await supabase
+          .from("matches")
+          .select("id,tournament_id,scheduled_at,round_name")
+          .eq("id", friendlyMatchId)
+          .maybeSingle()
+      : { data: null };
     if (!tournament) {
       return { allowed: false, reason: "No se encontro el torneo.", limits: emptyLimits, availableChannels: [], permission: null };
     }

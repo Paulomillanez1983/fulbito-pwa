@@ -73,20 +73,35 @@ export default async function TransmitirPage({ params, searchParams }: Transmiti
     const { data: auth } = await supabase.auth.getUser();
     if (!auth?.user) return <Aviso texto="Entrá con Google para transmitir el partido desde el teléfono." />;
 
+    /*
+     * DE DONDE SALE EL PERMISO: del torneo si es un partido de torneo, y del amistoso si lo es.
+     *
+     * La pantalla se abre con el id del partido y nada mas: no dice de que tabla sale. Antes se pedia
+     * siempre como amistoso, asi que un partido de torneo pasaba la puerta de la politica del
+     * amistoso -que es la mas abierta- y el rechazo aparecia recien al apretar el boton, con el puente
+     * como unico aviso. Ahora el partido de torneo se mide contra su torneo, igual que el sorteo.
+     */
     const { data: amistoso } = await supabase
       .from("friendly_matches")
       .select("scheduled_at")
       .eq("id", id)
       .maybeSingle();
+    const { data: partidoDeTorneo } = amistoso
+      ? { data: null }
+      : await supabase
+          .from("matches")
+          .select("tournament_id,scheduled_at")
+          .eq("id", id)
+          .maybeSingle();
 
     const permiso = await canCreateLiveStream({
       supabase,
       userId: auth.user.id,
-      tournamentId: "",
+      tournamentId: partidoDeTorneo?.tournament_id ?? "",
       matchId: id,
       mode: "official_auto",
       streamType: "match",
-      scheduledStartAt: amistoso?.scheduled_at ?? undefined
+      scheduledStartAt: amistoso?.scheduled_at ?? partidoDeTorneo?.scheduled_at ?? undefined
     });
     if (!permiso.allowed) return <Aviso texto={permiso.reason} />;
   }

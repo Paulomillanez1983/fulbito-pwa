@@ -76,18 +76,50 @@ export async function POST(request: NextRequest) {
       .select("scheduled_at")
       .eq("id", amistosoId)
       .maybeSingle();
-    if (!amistoso) return new NextResponse("No se encontro el amistoso.", { status: 404 });
 
-    const permiso = await canCreateLiveStream({
-      supabase,
-      userId: auth.user.id,
-      tournamentId: "",
-      matchId: amistosoId,
-      mode: "official_auto",
-      streamType: "match",
-      scheduledStartAt: amistoso.scheduled_at ?? undefined
-    });
-    if (!permiso.allowed) return new NextResponse(permiso.reason, { status: 403 });
+    if (amistoso) {
+      const permiso = await canCreateLiveStream({
+        supabase,
+        userId: auth.user.id,
+        tournamentId: "",
+        matchId: amistosoId,
+        mode: "official_auto",
+        streamType: "match",
+        scheduledStartAt: amistoso.scheduled_at ?? undefined
+      });
+      if (!permiso.allowed) return new NextResponse(permiso.reason, { status: 403 });
+    } else {
+      /*
+       * EL PARTIDO DE UN TORNEO ENTRA POR ACA, IGUAL QUE EL SORTEO.
+       *
+       * La pantalla del telefono manda siempre el id del partido, sin decir de que tabla sale. Hasta
+       * ahora este lado lo buscaba solo entre los amistosos, asi que un partido de torneo contestaba
+       * "No se encontro el amistoso" y no habia forma de transmitirlo desde el telefono: el sorteo
+       * ya tenia su camino por el torneo y el partido del torneo se quedaba afuera.
+       *
+       * Lo unico que cambia es de donde sale el permiso. No hay fila de amistoso, asi que se le
+       * pregunta al torneo del partido, que es la misma puerta que usa el sorteo: creador del torneo,
+       * dueno de la cancha o admin, mas el estado del torneo, el tipo habilitado, el modo y el cupo.
+       * Nada de eso se afloja.
+       */
+      const { data: partido } = await supabase
+        .from("matches")
+        .select("id,tournament_id,scheduled_at")
+        .eq("id", amistosoId)
+        .maybeSingle();
+      if (!partido?.tournament_id) return new NextResponse("No se encontro el partido.", { status: 404 });
+
+      const permisoDeTorneo = await canCreateLiveStream({
+        supabase,
+        userId: auth.user.id,
+        tournamentId: partido.tournament_id,
+        matchId: amistosoId,
+        mode: "official_auto",
+        streamType: "match",
+        scheduledStartAt: partido.scheduled_at ?? undefined
+      });
+      if (!permisoDeTorneo.allowed) return new NextResponse(permisoDeTorneo.reason, { status: 403 });
+    }
   }
 
   // El canal que se eligio en la pantalla del telefono viaja hasta aca: en el puente hay un camino por
