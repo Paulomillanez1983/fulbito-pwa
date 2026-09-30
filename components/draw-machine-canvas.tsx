@@ -635,8 +635,13 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
     lienzo.restore();
 
     /* EL TABLERO: los grupos que se van llenando, en el orden en que salen las bolillas. Es lo que se
-       pidio: "que en base a los equipos que van saliendo se vayan acomodando en la pantalla". */
-    const filas = tableroRef.current.slice(0, 4);
+       pidio: "que en base a los equipos que van saliendo se vayan acomodando en la pantalla".
+
+       Y ENTRAN TODOS. Hasta aca esta linea decia `slice(0, 4)`: con una eliminacion de 16 (ocho llaves) o
+       una copa de 32 (ocho zonas) el tablero dibujaba CUATRO columnas y las otras cuatro no existian en
+       pantalla. El dueño lo reporto mirando justo esta pantalla, la del bolillero: "no dibuja en la
+       pantalla las otras partes del fixture". Ahora se dibujan todas (ver la grilla mas abajo). */
+    const filas = tableroRef.current;
     const tableroY = alto - 322;
     const tableroAlto = 252;
     lienzo.fillStyle = "rgba(4,10,18,.72)";
@@ -659,11 +664,31 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
       const esPar = (fila: TableroItem) =>
         !esGrupos && fila.equipos.length === 2 && fila.equipos.some((equipo) => !SIN_EQUIPO.test(equipo.shortName));
       const porGrupo = Math.max(4, ...filas.map((fila) => (esPar(fila) ? 1 : fila.equipos.length)));
-      const anchoCol = Math.min(300, (ancho - 96 - 14 * (filas.length - 1)) / filas.length);
-      const anchoTotal = anchoCol * filas.length + 14 * (filas.length - 1);
+      /* CUANTAS COLUMNAS POR FILA, segun la forma del torneo. Las de GRUPO entran todas en UNA fila: son
+         angostas y altas, con sus lugares apilados. Las de LLAVE van de a cuatro y en DOS filas, porque
+         cada llave ocupa una sola fila y necesita ancho para los dos nombres y el VS del medio. Asi una
+         copa de 32 (ocho zonas) y una eliminacion de 16 (ocho llaves) muestran las ocho. */
+      const porFila = esGrupos ? Math.min(filas.length, 8) : Math.min(filas.length, 4);
+      const cuantasFilas = Math.ceil(filas.length / porFila);
+      const anchoCol = Math.min(300, (ancho - 96 - 14 * (porFila - 1)) / porFila);
+      const pasoCol = anchoCol + 14;
+      const anchoTotal = anchoCol * porFila + 14 * (porFila - 1);
       const arranque = (ancho - anchoTotal) / 2;
-      const altoTitulo = 34;
-      const altoFila = Math.min(44, (tableroAlto - altoTitulo - 22 - (porGrupo - 1) * 6) / porGrupo);
+      // Con mas de dos filas el titulo se achica: si no, no queda alto para las filas.
+      const altoTitulo = cuantasFilas > 2 ? 20 : 34;
+      const altoBloque = (tableroAlto - 16 - 12 * (cuantasFilas - 1)) / cuantasFilas;
+      // El alto de fila se calcula sobre las filas que la columna USA: un grupo tiene cuatro, una llave una.
+      const filasPorColumna = esGrupos ? porGrupo : 1;
+      const altoFila = Math.max(
+        14,
+        Math.min(44, (altoBloque - altoTitulo - 20 - (filasPorColumna - 1) * 6) / filasPorColumna)
+      );
+      /* EL ANCHO MANDA EN LA LETRA. Ocho zonas entran mucho mas angostas que cuatro llaves: si el texto no
+         se achica, el nombre del equipo se sale de la pastilla. Y el recorte de caracteres acompaña. */
+      const letraTitulo = Math.max(13, Math.min(22, anchoCol / 13));
+      const letraEquipo = Math.max(11, Math.min(20, anchoCol / 14));
+      const letraVacia = Math.max(10, Math.min(16, anchoCol / 17));
+      const recorteEquipo = anchoCol < 200 ? 8 : 13;
 
       // La pastilla de una fila, con su escudo real adentro.
       const filaDeEquipo = (equipo: TableroEquipo, x: number, y: number) => {
@@ -696,8 +721,8 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
         dibujarEscudo(lienzo, equipo.badgeUrl, equipo.shortName, x + 9 + caja / 2, y + altoFila / 2, caja);
         lienzo.textAlign = "left";
         lienzo.fillStyle = "#071a2c";
-        lienzo.font = "800 20px system-ui, sans-serif";
-        lienzo.fillText(equipo.shortName.toUpperCase().slice(0, 13), x + 9 + caja + 9, y + altoFila / 2 + 1);
+        lienzo.font = `800 ${letraEquipo}px system-ui, sans-serif`;
+        lienzo.fillText(equipo.shortName.toUpperCase().slice(0, recorteEquipo), x + 9 + caja + 9, y + altoFila / 2 + 1);
       };
 
       // El lugar que todavia no tiene equipo.
@@ -711,8 +736,8 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
         lienzo.stroke();
         lienzo.textAlign = "left";
         lienzo.fillStyle = "rgba(226,236,245,.42)";
-        lienzo.font = "700 16px system-ui, sans-serif";
-        lienzo.fillText("POR SORTEAR", x + 16, y + altoFila / 2 + 1);
+        lienzo.font = `700 ${letraVacia}px system-ui, sans-serif`;
+        lienzo.fillText("POR SORTEAR", x + 12, y + altoFila / 2 + 1);
       };
 
       // La llave: los dos equipos del par, uno contra el otro.
@@ -782,17 +807,23 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
       };
 
       filas.forEach((fila, columna) => {
-        const x = arranque + columna * (anchoCol + 14);
+        // La grilla: cada columna sabe en que fila cae y donde arranca su bloque.
+        const x = arranque + (columna % porFila) * pasoCol;
+        const base = tableroY + 8 + Math.floor(columna / porFila) * (altoBloque + 12);
         lienzo.fillStyle = "#eaf3fb";
-        lienzo.font = "800 22px system-ui, sans-serif";
-        lienzo.fillText(fila.title.toUpperCase().slice(0, 18), x + 4, tableroY + 24);
+        lienzo.font = `800 ${letraTitulo}px system-ui, sans-serif`;
+        lienzo.fillText(
+          fila.title.toUpperCase().slice(0, Math.max(10, Math.floor(anchoCol / 11))),
+          x + 4,
+          base + Math.min(altoTitulo - 10, letraTitulo + 6)
+        );
 
         if (esPar(fila)) {
-          filaDeLlave(fila.equipos, x, tableroY + altoTitulo);
+          filaDeLlave(fila.equipos, x, base + altoTitulo);
           return;
         }
         for (let indice = 0; indice < porGrupo; indice += 1) {
-          const y = tableroY + altoTitulo + indice * (altoFila + 6);
+          const y = base + altoTitulo + indice * (altoFila + 6);
           const equipo = fila.equipos[indice];
           if (equipo && !SIN_EQUIPO.test(equipo.shortName)) filaDeEquipo(equipo, x, y);
           else filaVacia(x, y);

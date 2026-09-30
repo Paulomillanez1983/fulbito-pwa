@@ -127,6 +127,32 @@ describe("el cierre del sorteo en el aire", () => {
     assert.match(llaves, /while \(/);
   });
 
+  it("el tablero del sorteo dibuja TODAS las partes del fixture", () => {
+    /*
+     * EL DUEÑO LO REPORTO MIRANDO LA PANTALLA DEL BOLILLERO: "no dibuja en la pantalla las otras partes
+     * del fixture". La causa era literal, una sola linea: `tableroRef.current.slice(0, 4)`.
+     *
+     * Con una eliminacion de 16 son OCHO llaves y con una copa de 32 son OCHO zonas: en los dos casos el
+     * tablero dibujaba cuatro columnas y las otras cuatro no existian en pantalla. Y no es un detalle de
+     * la vista previa: es el MISMO canvas que sale al aire, asi que el publico veia medio fixture.
+     *
+     * Ahora se dibujan todas, en grilla: las de grupo entran todas en una fila de columnas angostas -con
+     * la letra achicada al ancho, o el nombre se sale de la pastilla- y las de llave van de a cuatro, en
+     * dos filas, porque cada llave ocupa una sola fila y necesita ancho para los dos nombres y el VS.
+     */
+    assert.match(cuadro, /const filas = tableroRef\.current;/);
+    assert.ok(
+      !/tableroRef\.current\.slice\(/.test(cuadro),
+      "el tablero volvio a recortar columnas: media copa de 32 o media eliminacion de 16 no se dibuja"
+    );
+    assert.match(cuadro, /const porFila = esGrupos \? Math\.min\(filas\.length, 8\) : Math\.min\(filas\.length, 4\);/);
+    assert.match(cuadro, /const cuantasFilas = Math\.ceil\(filas\.length \/ porFila\);/);
+    assert.match(cuadro, /const x = arranque \+ \(columna % porFila\) \* pasoCol;/);
+    assert.match(cuadro, /const base = tableroY \+ 8 \+ Math\.floor\(columna \/ porFila\) \* \(altoBloque \+ 12\);/);
+    // La letra acompaña al ancho: si no, con ocho zonas el nombre se sale de la pastilla.
+    assert.match(cuadro, /const letraEquipo = Math\.max\(11, Math\.min\(20, anchoCol \/ 14\)\);/);
+  });
+
   it("el sorteo OFICIAL tambien hace salir las bolillas", () => {
     /*
      * EL ERROR QUE ESTAS PRUEBAS EXISTEN PARA QUE NO VUELVA.
