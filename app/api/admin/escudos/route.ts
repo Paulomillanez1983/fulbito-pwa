@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { requirePrimaryAdmin } from "@/lib/admin-server";
-import { crearEscudoSvg } from "@/lib/escudo-generado";
+import { crearEscudoSvg, esEscudoGenerado } from "@/lib/escudo-generado";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 
 /**
@@ -48,9 +48,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "No hay clave de servicio configurada: no se puede subir el escudo." }, { status: 500 });
   }
 
-  let cuerpo: { teamIds?: unknown } = {};
+  let cuerpo: { teamIds?: unknown; forzar?: unknown } = {};
   try {
-    cuerpo = (await request.json()) as { teamIds?: unknown };
+    cuerpo = (await request.json()) as { teamIds?: unknown; forzar?: unknown };
   } catch {
     // Sin cuerpo va todo: es el caso normal (el boton del panel).
     cuerpo = {};
@@ -58,6 +58,12 @@ export async function POST(request: NextRequest) {
   const pedidos = Array.isArray(cuerpo.teamIds)
     ? cuerpo.teamIds.filter((id): id is string => typeof id === "string" && id.trim().length > 0)
     : [];
+  /*
+   * `forzar` vuelve a generar el escudo... pero SOLO si el que hay lo genero Fulbito (`/escudos-generados/`).
+   * Nunca pisa el escudo que subio un club: ese es suyo y manda. Sin este limite, un `forzar` distraido
+   * borraria el escudo oficial de un equipo que lo pago.
+   */
+  const forzar = cuerpo.forzar === true;
 
   let consulta = escritor.from("teams").select("id,name,short_name,primary_color,badge_url").order("name");
   if (pedidos.length) consulta = consulta.in("id", pedidos);
@@ -71,7 +77,8 @@ export async function POST(request: NextRequest) {
   const fallados: { id: string; motivo: string }[] = [];
 
   for (const fila of filas) {
-    if ((fila.badge_url ?? "").trim()) {
+    const escudoActual = (fila.badge_url ?? "").trim();
+    if (escudoActual && !(forzar && esEscudoGenerado(escudoActual))) {
       salteados.push(fila.id);
       continue;
     }

@@ -18,15 +18,55 @@
 /** El color de la marca cuando el equipo no tiene uno propio. */
 export const COLOR_DE_ESCUDO_POR_DEFECTO = "#eec15c";
 
+/** El dorado de la casa. Si el equipo lo trae como propio, no sirve para distinguirlo de los demas. */
+const COLOR_DE_LA_CASA = "#eec15c";
+
+/** HSL a #rrggbb, sin librerias: son cuatro cuentas. */
+function hslAHex(h: number, s: number, l: number) {
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = l - c / 2;
+  const [r, g, b] =
+    h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  const hex = (valor: number) => Math.round((valor + m) * 255).toString(16).padStart(2, "0");
+  return `#${hex(r)}${hex(g)}${hex(b)}`;
+}
+
 /**
- * Deja pasar solo un color hexadecimal de seis digitos.
+ * Un color propio para cada equipo, sacado de su nombre.
  *
- * No es capricho: el color entra en un SVG como atributo, y si viniera de la base con cualquier cosa
- * -comillas incluidas- se podria cerrar el atributo y meter contenido. Se valida, no se escapa.
+ * POR QUE NO ALCANZA CON EL COLOR DEL EQUIPO
+ *
+ * Los 42 equipos de la base tienen el MISMO color cargado: el dorado de la casa. Y el dorado de la casa
+ * no distingue a nadie: en un sorteo de 16, dieciseis escudos iguales se leen como un error, no como un
+ * torneo. Entonces si el equipo no trae un color propio -o trae justo el de la casa-, se le da uno
+ * derivado del nombre. Es determinista: "Ischilin" tiene siempre el mismo color, hoy y dentro de un ano.
  */
-export function colorDeEscudo(valor?: string | null) {
-  const limpio = (valor ?? "").trim();
-  return /^#[0-9a-fA-F]{6}$/.test(limpio) ? limpio.toLowerCase() : COLOR_DE_ESCUDO_POR_DEFECTO;
+export function colorPorNombre(nombre: string) {
+  const texto = (nombre ?? "").trim() || "Fulbito";
+  let acumulado = 7;
+  for (let i = 0; i < texto.length; i += 1) {
+    acumulado = (acumulado * 31 + texto.charCodeAt(i)) % 100003;
+  }
+  // 62 % de saturacion y 44 % de luz: colores de escudo, ni pasteles ni fluorescentes.
+  return hslAHex(acumulado % 360, 0.62, 0.44);
+}
+
+/**
+ * El color del escudo: el del equipo si trae uno PROPIO, y si no uno derivado de su nombre.
+ *
+ * No es capricho validar: el color entra en un SVG como atributo, y si viniera de la base con cualquier
+ * cosa -comillas incluidas- se podria cerrar el atributo y meter contenido. Se valida, no se escapa.
+ */
+export function colorDeEscudo(valor?: string | null, semilla = "") {
+  const limpio = (valor ?? "").trim().toLowerCase();
+  if (/^#[0-9a-f]{6}$/.test(limpio) && limpio !== COLOR_DE_LA_CASA) return limpio;
+  return colorPorNombre(semilla || limpio || COLOR_DE_ESCUDO_POR_DEFECTO);
+}
+
+/** Si un escudo lo genero Fulbito, se puede volver a generar sin pisar el de nadie. */
+export function esEscudoGenerado(url?: string | null) {
+  return (url ?? "").includes("/escudos-generados/");
 }
 
 /** El texto de un SVG no puede llevar `&`, `<` ni `>` crudos. */
@@ -74,7 +114,7 @@ export function acortarNombre(nombre: string, corto?: string | null) {
 export function crearEscudoSvg(equipo: { nombre: string; shortName?: string | null; color?: string | null }): EscudoGenerado {
   const nombre = (equipo.nombre ?? "").trim() || "Equipo";
   const corto = acortarNombre(nombre, equipo.shortName);
-  const color = colorDeEscudo(equipo.color);
+  const color = colorDeEscudo(equipo.color, nombre);
 
   const tamanoCorto = tamanoParaQueEntre(corto, 140);
   const tamanoNombre = tamanoParaQueEntre(nombre, 34);

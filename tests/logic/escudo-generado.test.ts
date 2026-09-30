@@ -27,26 +27,53 @@ import {
 } from "../../lib/escudo-generado.ts";
 
 test("el mismo equipo da siempre el mismo escudo", () => {
-  const equipo = { nombre: "Seleccion Sub 13 - Cordobesa", shortName: "SEL13 CBA", color: "#eec15c" };
+  const equipo = { nombre: "Seleccion Sub 13 - Cordobesa", shortName: "SEL13 CBA", color: "#1f6feb" };
   const uno = crearEscudoSvg(equipo);
   const dos = crearEscudoSvg({ ...equipo });
   assert.equal(uno.svg, dos.svg, "el escudo tiene que ser el mismo entre corridas: se sube a un archivo");
-  assert.equal(uno.color, "#eec15c");
+  assert.equal(uno.color, "#1f6feb", "el color propio del equipo se respeta");
   assert.equal(uno.corto, "SEL13 CBA");
 });
 
-test("el color solo pasa si es un hexadecimal de seis digitos", () => {
+test("el color solo pasa si es un hexadecimal propio de seis digitos", () => {
   assert.equal(colorDeEscudo("#3BA7FF"), "#3ba7ff", "se normaliza a minusculas");
-  // Lo que NO puede pasar: cualquier cosa que se pueda salir del atributo.
-  assert.equal(colorDeEscudo('red" onload="alert(1)'), COLOR_DE_ESCUDO_POR_DEFECTO);
-  assert.equal(colorDeEscudo("#fff"), COLOR_DE_ESCUDO_POR_DEFECTO, "tres digitos no alcanzan para este uso");
-  assert.equal(colorDeEscudo("rgb(1,2,3)"), COLOR_DE_ESCUDO_POR_DEFECTO);
-  assert.equal(colorDeEscudo(null), COLOR_DE_ESCUDO_POR_DEFECTO);
-  assert.equal(colorDeEscudo(""), COLOR_DE_ESCUDO_POR_DEFECTO);
-  // Y el color validado es el que termina adentro del SVG.
+  // Lo que NO puede pasar: cualquier cosa que se pueda salir del atributo. Cae en un color valido igual.
+  for (const valor of ['red" onload="alert(1)', "#fff", "rgb(1,2,3)", null, "", COLOR_DE_ESCUDO_POR_DEFECTO]) {
+    assert.match(
+      colorDeEscudo(valor, "Villa Cornu"),
+      /^#[0-9a-f]{6}$/,
+      `${JSON.stringify(valor)} tiene que caer en un color valido`
+    );
+  }
+  // Y el color que termina adentro del SVG es siempre uno valido, nunca el texto crudo.
   const escudo = crearEscudoSvg({ nombre: "Villa Cornu", shortName: "VC", color: 'red" onload="x' });
-  assert.ok(escudo.svg.includes(COLOR_DE_ESCUDO_POR_DEFECTO), "el color invalido no puede llegar al SVG");
+  assert.match(escudo.color, /^#[0-9a-f]{6}$/);
   assert.ok(!escudo.svg.includes("onload"), "un color invalido no puede meter atributos");
+});
+
+test("el color de la casa no se usa para todos: los equipos se ven distintos", () => {
+  /*
+   * Los 42 equipos de la base tienen el MISMO color cargado: el dorado de la casa. Con eso, un sorteo de
+   * 16 se ve como dieciseis escudos iguales. Cuando el color no es propio, se deriva del nombre.
+   */
+  const equipos = [
+    "Colon", "San Francisco", "Riotercerense", "Bellvillense", "del Sur", "Dolorense", "Villamariense",
+    "Cordobesa", "General Roca", "Punilla", "Laboulaye", "Beccar Varela", "Ischilin", "San Alberto",
+    "Rio Cuarto", "Canals"
+  ];
+  const colores = equipos.map(
+    (nombre) => crearEscudoSvg({ nombre, shortName: nombre, color: COLOR_DE_ESCUDO_POR_DEFECTO }).color
+  );
+  assert.ok(
+    new Set(colores).size >= 12,
+    `16 equipos tienen que verse distintos y salieron ${new Set(colores).size} colores`
+  );
+  assert.ok(!colores.includes(COLOR_DE_ESCUDO_POR_DEFECTO), "el color de la casa no puede quedar como color de escudo");
+  // Y sigue siendo el mismo entre corridas: no es azar, es una cuenta.
+  const otraVez = equipos.map(
+    (nombre) => crearEscudoSvg({ nombre, shortName: nombre, color: COLOR_DE_ESCUDO_POR_DEFECTO }).color
+  );
+  assert.deepEqual(otraVez, colores, "el color tiene que salir igual siempre");
 });
 
 test("los textos se escapan: un nombre con signos no rompe el archivo", () => {
