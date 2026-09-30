@@ -5,6 +5,7 @@ import { attachFriendlyRelations, attachMatchRelations, demoArenaData } from "@/
   tabla, asi que con los mismos partidos dos pantallas podian mostrar ordenes distintos.
   Ahora sale del motor unico, igual que las otras tres.
 */
+import { esEscudoGenerado } from "@/lib/escudo-generado";
 import { computeStandings } from "@/lib/standings";
 import { getSupabaseEnv } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -477,7 +478,29 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
         card_photo_url: null,
         photo_url: null
       }) as unknown as T;
-    const equiposVisibles = teams.map((equipo) => (equiposConPro.has(equipo.id) ? equipo : ocultarMedios(equipo)));
+    /*
+      LA EXCEPCION DEL ESCUDO QUE DIBUJA FULBITO.
+
+      La regla de arriba oculta las imagenes del equipo sin Equipo Pro, y esta bien: son fotos que el club
+      subio y el plan las paga. Pero hay un caso que no es una foto del club: los 42 equipos de la base no
+      tienen escudo subido, asi que se les genera uno por codigo (`lib/escudo-generado.ts`) para que el
+      torneo tenga identidad. Ese escudo no lo subio nadie: lo dibujo Fulbito.
+
+      Esconderlo dejaria al tablero mostrando el escudo generico -que es lo que pasaba- y el torneo de la
+      federacion se veria sin identidad. Entonces: si el escudo es de los generados, se ve; si es una foto
+      del club, sigue necesitando Equipo Pro. Nada de lo que paga el club se regala.
+    */
+    const equiposVisibles = teams.map((equipo) => {
+      if (equiposConPro.has(equipo.id)) return equipo;
+      const oculto = ocultarMedios(equipo);
+      if (!esEscudoGenerado(equipo.badge_url)) return oculto;
+      return {
+        ...oculto,
+        badge_url: equipo.badge_url,
+        badge_icon_url: equipo.badge_icon_url,
+        badge_card_url: equipo.badge_card_url
+      };
+    });
     const jugadoresVisibles = players.map((jugador) =>
       jugador.team_id && equiposConPro.has(jugador.team_id) ? jugador : ocultarMedios(jugador)
     );

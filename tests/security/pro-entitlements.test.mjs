@@ -38,6 +38,13 @@ describe("Equipo Pro: el vencimiento oculta, no borra", () => {
   });
 
   it("oculta el escudo y las TRES fotos del jugador", () => {
+    // El escudo que dibuja Fulbito (los generados) no es una foto del club: ese si se ve sin plan.
+    assert.match(
+      arenaData,
+      /esEscudoGenerado\(equipo\.badge_url\)/,
+      "el escudo generado por Fulbito tiene que verse aunque el equipo no tenga Equipo Pro"
+    );
+
     for (const campo of ["photo_url", "avatar_url", "card_photo_url", "badge_url", "badge_icon_url", "badge_card_url"]) {
       assert.match(arenaData, new RegExp(`${campo}: null`), `no se oculta ${campo}`);
     }
