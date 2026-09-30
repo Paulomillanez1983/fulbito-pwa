@@ -4,7 +4,9 @@ import { forwardRef, useCallback, useEffect, useRef } from "react";
 import type { DrawReveal } from "@/components/draw-bolillero";
 import { dibujarLogoDeCanal, type CanalDeFulbito } from "@/lib/canal-logos";
 import { sonidoDelSorteo } from "@/lib/draw-audio";
+import { armarCuadro } from "@/lib/cuadro-de-llaves";
 import { dibujarPlacaDeCierre } from "@/lib/placa-de-cierre";
+import { dibujarPlacaDeLlaves } from "@/lib/placa-de-llaves";
 import { anunciarElCierre, anunciarElComienzo, piezasDelRelato } from "@/lib/relato";
 import { vozLocal } from "@/lib/voz-local";
 // Solo el TIPO: `import type` se borra al compilar, asi que no arrastra three.js. La maquina de verdad
@@ -299,7 +301,7 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
   /**
    * EL LOGO DE LA APP, PARA LA PLACA DE CIERRE.
    *
-   * Es NUESTRO archivo (`/logo-fulbito-transparente.png`), servido del mismo origen, asi que se puede
+   * Es NUESTRO archivo (`/assets/logo-fulbito-transparente.png`), servido del mismo origen, asi que se puede
    * dibujar en el cuadro sin "marcarlo": una imagen de otro dominio ensucia el lienzo y un lienzo
    * ensuciado el navegador no lo deja transmitir. La primera vuelta solo pide la imagen; cuando llega, se
    * dibuja. Si no llega nunca, la placa se queda con su marca vectorial y no hay hueco.
@@ -308,7 +310,11 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
   const dibujarLogo = useCallback((lienzo: CanvasRenderingContext2D, cx: number, cy: number, alto: number) => {
     if (!logoRef.current) {
       const imagen = new Image();
-      imagen.src = "/logo-fulbito-transparente.png";
+      /* LA RUTA TIENE QUE SER LA DE VERDAD. Estaba pedido como `/logo-fulbito-transparente.png`, pero el
+         archivo vive en `public/assets/`: daba 404, la imagen nunca cargaba (naturalWidth 0) y el logo no
+         se dibujaba NUNCA -y como `dibujarLogo` siempre se pasa, tampoco caia al aro de respaldo-. El
+         pedido "que cierre con el logo de la app" no se estaba cumpliendo. */
+      imagen.src = "/assets/logo-fulbito-transparente.png";
       logoRef.current = imagen;
       return;
     }
@@ -1037,15 +1043,58 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
          Vive en `lib/placa-de-cierre.ts` para poder mirarla sin hacer un sorteo entero cada vez: un
          arnes la dibuja en un lienzo suelto y la captura. Aca solo se la llama, con las MISMAS columnas
          que dibuja el tablero y el mismo `dibujarEscudo` que usa el aire. */
-       dibujarPlacaDeCierre(lienzo, {
-         ancho,
-         alto,
-         canal: canalRef.current,
-         columnas: columnasDelCierre,
-         dibujarEscudo,
-         dibujarLogo,
-         torneo: torneoRef.current
-       });
+       /* QUE PLACA LE TOCA A ESTE TORNEO.
+          La de zonas muestra la tabla y las fechas: es lo correcto cuando el fixture se juega dentro de
+          cada zona y los cruces todavia no estan definidos (una copa no sabe QUE equipo de la zona A sale
+          primero hasta que se juega, y dibujar "1A = Canals" seria inventar un clasificado: el peor error
+          posible, porque se ve).
+          En la ELIMINACION DIRECTA es al reves: los cruces YA estan sorteados y se conocen -la llave 1 es
+          "Equipo 08 vs Equipo 12"-, asi que lo que corresponde es el CUADRO: el arbol de llaves con los
+          conectores, que es lo que el dueño pedia ver al final del sorteo.
+          Se distingue sin pedir un dato nuevo: en el tablero de la eliminacion cada columna es UNA llave
+          y por eso trae exactamente DOS equipos. */
+       const esCuadroDeLlaves =
+         columnasDelCierre.length >= 2 && columnasDelCierre.every((columna) => columna.equipos.length === 2);
+
+       if (esCuadroDeLlaves) {
+         const cruces = columnasDelCierre.map((columna) => ({
+           /* La plaza va VACIA a proposito: en la eliminacion directa los dos equipos ya estan sorteados y
+              no hay "1A" ni "2B" que anunciar. Inventar una plaza seria anunciar un clasificado que no
+              existe; la placa la omite cuando viene vacia. */
+           local: {
+             shortName: columna.equipos[0].shortName,
+             nombre: columna.equipos[0].nombre,
+             badgeUrl: columna.equipos[0].badgeUrl,
+             plaza: ""
+           },
+           visitante: {
+             shortName: columna.equipos[1].shortName,
+             nombre: columna.equipos[1].nombre,
+             badgeUrl: columna.equipos[1].badgeUrl,
+             plaza: ""
+           }
+         }));
+         dibujarPlacaDeLlaves(lienzo, {
+           ancho,
+           alto,
+           canal: canalRef.current,
+           cuadro: armarCuadro(cruces),
+           dibujarEscudo,
+           dibujarLogo,
+           torneo: torneoRef.current,
+           tiempo: desdeElCierre
+         });
+       } else {
+         dibujarPlacaDeCierre(lienzo, {
+           ancho,
+           alto,
+           canal: canalRef.current,
+           columnas: columnasDelCierre,
+           dibujarEscudo,
+           dibujarLogo,
+           torneo: torneoRef.current
+         });
+       }
 
        lienzo.restore();
      }

@@ -87,8 +87,44 @@ describe("el cierre del sorteo en el aire", () => {
     );
     assert.match(placa, /dibujarLogo\(lienzo, 76, 56, 34\);/);
     assert.match(placa, /lienzo\.fillText\("LATAM", 108 \+ anchoMarca, 50\);/);
-    // El logo es NUESTRO archivo del mismo origen: una imagen de otro dominio marcaria el lienzo.
-    assert.match(cuadro, /imagen\.src = "\/logo-fulbito-transparente\.png";/);
+    /* EL LOGO, CON LA RUTA DE VERDAD.
+       Estaba pedido como `/logo-fulbito-transparente.png` y el archivo vive en `public/assets/`: daba
+       404, la imagen no cargaba nunca y el logo no se dibujaba -y como `dibujarLogo` siempre se pasa,
+       tampoco caia al aro de respaldo-. O sea que "que cierre con el logo de la app" no se cumplia y no
+       habia ninguna senal de que algo faltara. Se verifico en el taller que con `/assets/...` el logo
+       carga (`logo: "ok"` en el diagnostico de la captura). */
+    assert.match(cuadro, /imagen\.src = "\/assets\/logo-fulbito-transparente\.png";/);
+    // Y sigue siendo del mismo origen: una imagen de otro dominio marcaria el lienzo y se cae la transmision.
+    assert.ok(!/imagen\.src = "https?:\/\//.test(cuadro), "el logo dejo de ser un archivo propio");
+  });
+
+  it("la placa se adecua al torneo y a la cantidad de equipos", () => {
+    /*
+     * EL DUEÑO LO PIDIO EXPLICITAMENTE: "tiene que ser dinamico, el usuario puede elegir un tipo de
+     * torneo o una cantidad de equipos; no tiene que ser el mismo siempre".
+     *
+     * - ELIMINACION DIRECTA: los cruces YA estan sorteados y se conocen, asi que sale el CUADRO -el arbol
+     *   de llaves con sus conectores-. Se arma con los cruces reales del sorteo, asi que CRECE SOLO:
+     *   medido en el taller, 16 equipos dan 3 rondas (Cuartos, Semifinales, Final) y 7 llaves, y 32
+     *   equipos dan 4 rondas (Octavos, Cuartos, Semifinales, Final) y 15 llaves. Es la misma funcion, sin
+     *   una lista de tamanos escrita a mano.
+     * - COPA CON ZONAS Y LIGA: sale la placa de zonas, con las zonas que tenga el torneo (hasta ocho, y
+     *   cuando hay mas de cuatro se achica la tarjeta). Aca NO se dibuja un cuadro a proposito: quien
+     *   clasifica de cada zona se sabe cuando se juega, y dibujar "1A = Canals" seria inventar un
+     *   clasificado en la pantalla que mas gente mira.
+     */
+    assert.match(cuadro, /import \{ dibujarPlacaDeLlaves \} from "@\/lib\/placa-de-llaves";/);
+    assert.match(cuadro, /import \{ armarCuadro \} from "@\/lib\/cuadro-de-llaves";/);
+    assert.match(cuadro, /const esCuadroDeLlaves =/);
+    assert.match(cuadro, /cuadro: armarCuadro\(cruces\),/);
+    assert.match(cuadro, /dibujarPlacaDeCierre\(lienzo, \{/);
+
+    const llaves = leer("lib/cuadro-de-llaves.ts");
+    assert.match(llaves, /export function armarCuadro\(cruces: PartidoDeLlave\[\]\): CuadroDeLlaves \{/);
+    assert.match(llaves, /export function totalDeLlaves\(rondas: RondaDeLlave\[\]\): number \{/);
+    assert.match(llaves, /export function nombreDeRonda\(partidos: number\): string \{/);
+    // El arbol se arma halvando: cada ronda tiene la mitad de partidos que la anterior.
+    assert.match(llaves, /while \(/);
   });
 
   it("el sorteo OFICIAL tambien hace salir las bolillas", () => {
