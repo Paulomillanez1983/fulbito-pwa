@@ -8,6 +8,8 @@ const leer = (ruta) => readFileSync(join(root, ruta), "utf8");
 
 const cuadro = leer("components/draw-machine-canvas.tsx");
 const fixtures = leer("lib/fixtures.ts");
+// La placa vive aparte desde que se dibuja con escudos: asi se puede capturar sin hacer un sorteo entero.
+const placa = leer("lib/placa-de-cierre.ts");
 
 /**
  * EL CIERRE DEL SORTEO: EL FIXTURE Y EL SALUDO A LOS EQUIPOS.
@@ -40,19 +42,26 @@ describe("el cierre del sorteo en el aire", () => {
      * El cuadro no puede recalcular la rotacion: llama a la misma funcion que el fixture de la base.
      * Una segunda implementacion haria que el fixture del canal y el del sistema fueran distintos.
      */
-    assert.match(cuadro, /const fechas = fechasTodosContraTodos\(/);
-    assert.match(cuadro, /import \{ fechasTodosContraTodos \} from "@\/lib\/fixtures";/);
+    assert.match(placa, /const fechas = fechasTodosContraTodos\(/);
+    assert.match(placa, /import \{ fechasTodosContraTodos \} from "@\/lib\/fixtures";/);
     // Y esa funcion es una sola: por dentro usa la rotacion que ya existia.
     assert.match(fixtures, /export function fechasTodosContraTodos\(nombres: string\[\]\)/);
     assert.match(fixtures, /return roundRobinPairs\(fichas\)\.map\(/);
   });
 
   it("cierra con el fixture y con el saludo, en ese orden y a pantalla completa", () => {
-    assert.match(cuadro, /EL FIXTURE/);
-    assert.match(cuadro, /¡QUE EMPIECE EL TORNEO!/);
-    assert.match(cuadro, /Suerte a todos los equipos\./);
+    assert.match(placa, /EL FIXTURE ESTÁ LISTO/);
+    assert.match(placa, /¡QUE EMPIECE EL TORNEO!/);
+    // Y el marketing: a donde ir a ver el torneo, con los logos del mismo dibujo que usa el sello.
+    assert.match(placa, /Todo el torneo, en vivo por/);
+    assert.match(placa, /dibujarLogoDeCanal\(lienzo, canal, primerLogo, 654, 30\)/);
+    // Cada equipo entra con su ESCUDO, por el mismo camino que el tablero del sorteo.
+    assert.match(placa, /dibujarEscudo\(lienzo, equipo\.badgeUrl/);
     // El cierre tapa todo: es una placa, no un cartelito encima del tablero.
-    assert.match(cuadro, /lienzo\.fillRect\(0, 0, ancho, alto\);\s*\n\s*const luzDelCierre/);
+    assert.match(placa, /lienzo\.fillRect\(0, 0, ancho, alto\);/);
+    // Y el cuadro se la pide a la placa en vez de dibujarla adentro.
+    assert.match(cuadro, /dibujarPlacaDeCierre\(lienzo, \{/);
+    assert.match(cuadro, /import \{ dibujarPlacaDeCierre \} from "@\/lib\/placa-de-cierre";/);
     // Y entra y sale con fundido: al canal no le puede llegar un corte seco.
     assert.match(cuadro, /lienzo\.globalAlpha = Math\.min\(1, desdeElCierre \/ 600\) \* Math\.min\(1, \(CIERRE_MS - desdeElCierre\) \/ 900\)/);
   });
@@ -72,17 +81,25 @@ describe("el cierre del sorteo en el aire", () => {
     const pantalla = leer("components/arena-experience.tsx");
     const reproductor = leer("lib/sorteo-en-vivo.ts");
 
-    // El camino oficial reproduce el sorteo guardado.
-    assert.match(pantalla, /const duracionDelSorteo = reproducirSorteoGuardado\(\{/);
+    // El camino oficial reproduce el sorteo guardado, y el relato lo pide y lo ESPERA el show.
+    assert.match(pantalla, /reproducirSorteoGuardado\(\{/);
     assert.match(pantalla, /guardado: result\.draw,/);
+    assert.match(pantalla, /relatar: cantarLaBolilla,/);
+    assert.match(reproductor, /const dicho = relatar \? await relatar\(equipo, destino, indice \+ 1, total\) : 0;/);
     assert.match(pantalla, /import \{ reproducirSorteo, reproducirSorteoGuardado \} from "@\/lib\/sorteo-en-vivo";/);
 
     // Y las dos caminos escriben la extraccion por el MISMO lugar.
     assert.match(pantalla, /setExtraccion: setCurrentReveal,/);
     assert.match(reproductor, /escenario\.setExtraccion\(\{ team: equipo, destination: destino, index: indice \+ 1, total \}\);/);
 
-    // La recarga del fixture ya no puede cortar el show: espera a que termine, y transmitiendo no pasa.
-    assert.match(pantalla, /if \(!alAire\) window\.setTimeout\(\(\) => window\.location\.reload\(\), \(duracionDelSorteo \+ 34\) \* 1000\);/);
+    /*
+     * La recarga del fixture ya no puede cortar el show.
+     *
+     * Antes se calculaba por adelantado cuanto iba a durar el sorteo y se recargaba justo despues. Ese
+     * numero dejo de existir cuando el ritmo paso a depender del relato: ahora la recarga cuelga del fin
+     * REAL del show, que es `alTerminar`.
+     */
+    assert.match(pantalla, /if \(!alAire\) window\.location\.reload\(\);/);
     assert.ok(
       !/window\.setTimeout\(\(\) => window\.location\.reload\(\), 1200\)/.test(pantalla),
       "volvio la recarga a los 1,2 segundos, que corta el sorteo apenas empieza"

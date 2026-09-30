@@ -1,0 +1,79 @@
+"use client";
+
+import { sonidoDelSorteo } from "@/lib/draw-audio";
+import { vozDelSorteo } from "@/lib/draw-voz";
+import { vozLocal } from "@/lib/voz-local";
+
+/**
+ * EL RELATOR DEL SORTEO, EN UN SOLO LUGAR Y CON UNA SOLA VOZ.
+ *
+ * POR QUE SE MUDO ACA
+ *
+ * El relato vivia adentro del cuadro (`draw-machine-canvas`): la maquina se daba cuenta sola de que
+ * habia salido una bolilla nueva y cantaba. Sonaba razonable, pero tenia un problema que se vio al
+ * aire: **el cuadro no puede frenar al show**. El show sacaba la bolilla siguiente por reloj, mientras
+ * el relato iba por el suyo, y los dos relojes se separaban. Con dieciseis bolillas la diferencia se
+ * acumula y el relato termina hablando de un equipo que ya salio hace rato.
+ *
+ * Ahora el relato es una funcion que **devuelve cuanto tarda**, y el show la espera. El ritmo del
+ * sorteo lo pone el relator: la bolilla siguiente sale cuando este termino de decir esta.
+ *
+ * LAS DOS VOCES, Y CUAL LLEGA AL CANAL
+ *
+ * 1. La voz libre (`lib/voz-local.ts`): se arma con piezas de audio ya generadas en el propio telefono
+ *    y viaja DENTRO del motor de sonido, asi que **llega al canal**. Es la principal.
+ * 2. La voz del telefono (`lib/draw-voz.ts`): sale por el parlante sin pasar por el motor, asi que
+ *    **se escucha en el lugar y no llega al canal**. Es la red de seguridad.
+ *
+ * Cual de las dos canta lo decide la disponibilidad, no la pantalla: si las piezas estan listas se usa
+ * la que llega al canal, y si no, la de respaldo. El sorteo nunca se queda sin relator.
+ */
+
+/** Lo minimo que hace falta saber de un equipo para cantarlo. */
+export type EquipoCantado = { name?: string; shortName: string };
+
+/** Cuantas palabras por segundo dice la voz del telefono. Sirve para estimar lo que no se puede medir. */
+const PALABRAS_POR_SEGUNDO = 2.6;
+
+/** Lo menos que puede durar una frase, aunque sea corta: el oido necesita ese respiro. */
+const MINIMO_SEGUNDOS = 1.8;
+
+/**
+ * Canta una bolilla y devuelve cuantos segundos tarda.
+ *
+ * El `await` importa: quien llama tiene que esperar a que la frase TERMINE antes de seguir, y eso es
+ * lo que sincroniza el relato con las bolillas.
+ */
+export async function cantarLaBolilla(
+  equipo: EquipoCantado,
+  destino: string,
+  indice: number,
+  total: number
+): Promise<number> {
+  const local = vozLocal();
+  const motor = sonidoDelSorteo();
+
+  if (local && motor && local.estado() === "lista") {
+    // El orden en que lo cuenta un relator: el numero, el equipo y a donde va.
+    const claves = [
+      `n-${indice}-${total}`,
+      `e-${equipo.shortName}`,
+      ...destino
+        .split(" / ")
+        .map((parte) => `d-${parte.trim()}`)
+    ];
+    const clips = claves.map((clave) => local.pieza(clave)).filter((clip): clip is Blob => Boolean(clip));
+    /* Se encadena solo si estan TODAS las piezas. Media frase -"Bolilla 7 de", y despues silencio- es
+       peor que no decirla: suena a transmision rota. Si falta una, se cae al respaldo, que dice la
+       frase entera aunque no llegue al canal. */
+    if (clips.length === claves.length) return motor.decirPiezas(clips);
+  }
+
+  /* El respaldo: la voz del aparato. Se escucha en el lugar, no viaja al canal, y no se puede medir
+     -el navegador no dice cuanto va a tardar-, asi que se estima por la cantidad de palabras. La
+     estimacion es lo unico que hace que el show le de un tiempo razonable en vez de pisarla. */
+  const nombre = equipo.name ?? equipo.shortName;
+  const frase = `Bolilla ${indice} de ${total}: ${nombre}. ${destino}.`;
+  vozDelSorteo()?.bolilla(nombre, destino, indice, total);
+  return Math.max(MINIMO_SEGUNDOS, frase.split(/\s+/).length / PALABRAS_POR_SEGUNDO);
+}

@@ -41,8 +41,12 @@ export type SonidoDelSorteo = {
    * Canta la frase encadenando las piezas ya generadas, una atras de la otra y sin silencio en el
    * medio. Es asi como la voz del motor libre (gratis, corriendo en el telefono) llega al canal: la
    * frase se arma con las piezas que se prepararon antes.
+   *
+   * Devuelve CUANTO DURA la frase, en segundos. No es un detalle: es el dato que le da el ritmo al
+   * sorteo. El show espera a que el relator termine de decir la bolilla antes de sacar la siguiente,
+   * asi que el relato y las bolillas van juntos en vez de ir cada uno por su reloj.
    */
-  decirPiezas: (piezas: Blob[]) => Promise<void>;
+  decirPiezas: (piezas: Blob[]) => Promise<number>;
   /** La pista de audio para mandar con la transmision. */
   pistaDeAudio: () => MediaStreamTrack | null;
   /** Apaga todo (al cortar la transmision). */
@@ -236,6 +240,7 @@ export function sonidoDelSorteo(): SonidoDelSorteo | null {
         // Se programan todas con el reloj del motor de audio: cada una arranca donde termina la
         // anterior, asi que suenan como una sola frase y no como piezas sueltas.
         let cursor = contexto.currentTime + 0.06;
+        const arranque = cursor;
         for (const pieza of piezas) {
           try {
             const bufer = await contexto.decodeAudioData(await pieza.arrayBuffer());
@@ -248,6 +253,7 @@ export function sonidoDelSorteo(): SonidoDelSorteo | null {
             // Una pieza que no se puede leer no corta la frase: se sigue con la que viene.
           }
         }
+        return Math.max(0, cursor - arranque);
       },
       pistaDeAudio() {
         return destino.stream.getAudioTracks()[0] ?? null;

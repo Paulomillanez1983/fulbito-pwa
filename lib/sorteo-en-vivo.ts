@@ -1,6 +1,6 @@
 /*
  * ============================================================================================
- * EL REPRODUCTOR DEL SORTEO: HACE SALIR LAS BOLILLAS, UNA POR UNA.
+ * EL REPRODUCTOR DEL SORTEO: HACE SALIR LAS BOLILLAS, UNA POR UNA, AL RITMO DEL RELATO.
  * ============================================================================================
  *
  * POR QUE EXISTE ESTE ARCHIVO
@@ -17,11 +17,26 @@
  * nada) y el sorteo oficial (que guarda de verdad). Es la misma funcion, con los mismos tiempos, la
  * misma voz y el mismo orden. Lo unico que cambia es de donde sale el resultado.
  *
+ * EL RITMO: LO PONE EL RELATOR, NO EL RELOJ
+ *
+ * Esto se arreglo despues, y por un motivo que se vio al aire. La version anterior sacaba las
+ * bolillas con un reloj fijo -una cada tanto tiempo, calculado por adelantado- y el relato iba por su
+ * cuenta, disparado desde el cuadro cuando la maquina se daba cuenta de que habia salido una bolilla.
+ * Dos relojes para el mismo momento: mientras la frase era corta zafaba, pero cuando el relator se
+ * estiraba la frase siguiente se le encimaba, y con dieciseis bolillas el relato terminaba hablando de
+ * un equipo que habia salido dos o tres bolillas antes.
+ *
+ * Ahora el paso de una bolilla a la siguiente es ASINCRONO: se muestra la bolilla, se espera a que el
+ * relator aparezca -ese es el momento en que tiene que hablar-, se espera a que TERMINE de decirlo, y
+ * recien ahi sale la siguiente. Si el relato tarda mas que la escena, el show lo espera; si tarda
+ * menos, queda el resto de la escena y el respiro. El relato y las bolillas no se pueden separar
+ * porque el segundo sale del primero.
+ *
  * LO QUE NO HACE
  *
  * No sabe de torneos, ni de la base, ni de que pantalla lo llama: recibe el resultado ya calculado,
- * los estados que tiene que escribir y con que etiqueta anunciarlo. Por eso se puede probar solo, y
- * por eso el dia que haya una tercera forma de sortear no hay que copiar nada.
+ * los estados que tiene que escribir, con que etiqueta anunciarlo y quien lo canta. Por eso se puede
+ * probar solo, y por eso el dia que haya una tercera forma de sortear no hay que copiar nada.
  */
 
 /** El equipo, reducido a lo que la animacion necesita. */
@@ -51,34 +66,53 @@ export type EscenarioDelSorteo<T> = {
   registrarEvento: (linea: string) => void;
   /** El texto de estado ("Extraccion 3 de 16"). */
   setEtapa: (etapa: string) => void;
-  /** Para poder cortar todo si la pantalla se desmonta o el usuario aprieta otra cosa. */
-  guardarTemporizador: (id: number) => void;
+  /**
+   * Si este show sigue siendo el que corresponde.
+   *
+   * Un show viejo no se puede "cancelar" a mano: el que estaba corriendo esta durmiendo entre bolilla
+   * y bolilla, y cuando despierta escribiria sobre la pantalla nueva. Con esto se da cuenta solo y se
+   * apaga sin tocar nada. Es la unica forma de cortar que hace falta ahora que el paso es asincrono.
+   */
+  sigueVivo?: () => boolean;
 };
 
 export type OpcionesDelSorteo<T extends EquipoDelSorteo> = {
   /** El sorteo ya calculado: de aca salen los equipos y sus destinos. */
   sorteo: { teams: T[] };
-  /** Cuantos segundos dura el show completo. */
-  duracionSegundos: number;
   /** A donde va cada equipo: el que llama sabe como averiguarlo. */
   destinoDe: (equipo: T) => string;
+  /** El escenario: lo que la animacion toca de la pantalla. */
   escenario: EscenarioDelSorteo<T>;
   /** Como se llama esta fase, para los textos ("Zonas", "Llaves"). */
   etiqueta: string;
   /** Que decir cuando termina la ultima bolilla. */
   mensajeFinal?: string;
+  /**
+   * Quien canta la bolilla, y cuanto tarda.
+   *
+   * Devuelve los segundos de la frase, y de ese numero sale el ritmo del show. Si no se pasa, el
+   * sorteo sale igual pero al ritmo de la escena, sin esperar a nadie.
+   */
+  relatar?: (equipo: T, destino: string, indice: number, total: number) => Promise<number>;
+  /** El avance, en porcentaje, para la barra de la pantalla. Se llama una vez por bolilla. */
+  alAvanzar?: (porcentaje: number) => void;
   /** Para dejar el escenario como corresponde al terminar (barra llena, boton libre). */
   alTerminar?: () => void;
 };
 
-/**
- * Reproduce el sorteo: una bolilla por vez, repartidas a lo largo del show.
- *
- * El reparto de los tiempos es el mismo que ya usaba la demo y no es casual: `(index + 1) / (total + 1)`
- * deja la primera bolilla un poco despues del arranque y la ultima un poco antes del cierre, asi que
- * el show EMPIEZA con la maquina girando sola y TERMINA con un momento de silencio antes del cartel.
- * Si la ultima bolilla cayera justo en el ultimo segundo, el cierre del sorteo no tendria aire.
- */
+/** Cuanto dura la puesta en escena de UNA bolilla en el cuadro: salida, golpe, apertura y revelacion. */
+const ESCENA_MS = 3150;
+/** Cuando arranca el relato, medido desde que la bolilla aparece en pantalla. */
+const RELATO_MS = 1250;
+/** El respiro entre bolilla y bolilla: sin esto el sorteo se siente apurado. */
+const RESPIRO_MS = 900;
+/** La maquina girando sola antes de la primera bolilla, que es lo que arma el clima. */
+const ARRANQUE_MS = 3400;
+/** Lo que queda el fixture completo antes de cerrar: el publico tiene que poder leerlo. */
+const CIERRE_MS = 4200;
+
+const esperar = (ms: number) => new Promise<void>((seguir) => window.setTimeout(seguir, Math.max(0, ms)));
+
 /** El sorteo tal como quedo guardado en la base: lo mismo que devolvio el motor, con otro nombre. */
 export type SorteoGuardado<T extends EquipoDelSorteo> = {
   seed?: string | null;
@@ -98,21 +132,22 @@ export type SorteoDeLaPantalla<T extends EquipoDelSorteo> = {
 };
 
 /**
- * Reproduce el sorteo OFICIAL que ya quedo guardado, y devuelve cuantos segundos dura.
+ * Reproduce el sorteo OFICIAL que ya quedo guardado.
  *
  * Existe por el mismo motivo que `reproducirSorteo`: tener el show en un solo lugar. Aca ademas se
  * arma el resultado a partir de la fila guardada -`teams_snapshot` es exactamente lo que devolvio el
- * motor- y se lleva la barra de avance, para que la pantalla que llama no tenga que saber nada de
- * tiempos ni de nombres de columnas.
+ * motor- para que la pantalla que llama no tenga que saber nada de nombres de columnas.
  *
- * Devuelve la duracion porque la pantalla la necesita para una sola cosa: no recargar la pagina
- * antes de que el show termine.
+ * No devuelve una duracion: con el ritmo puesto por el relato, cuanto va a durar el show no se sabe
+ * hasta que termina. Quien necesite saber cuando termino tiene `alTerminar`, que es exacto; el numero
+ * que se podia calcular antes era una estimacion que ya no le sirve a nadie.
  */
 export function reproducirSorteoGuardado<T extends EquipoDelSorteo>({
   guardado,
   etiqueta,
   escenario,
   destinoDe,
+  relatar,
   alAvanzar,
   alTerminar
 }: {
@@ -120,9 +155,10 @@ export function reproducirSorteoGuardado<T extends EquipoDelSorteo>({
   etiqueta: string;
   escenario: EscenarioDelSorteo<T>;
   destinoDe: (equipo: T, sorteo: SorteoDeLaPantalla<T>) => string;
+  relatar?: (equipo: T, destino: string, indice: number, total: number) => Promise<number>;
   alAvanzar?: (porcentaje: number) => void;
   alTerminar?: () => void;
-}): number {
+}): void {
   const sorteo: SorteoDeLaPantalla<T> = {
     algorithm: "bolillero_v1",
     seed: guardado.seed ?? "",
@@ -130,50 +166,52 @@ export function reproducirSorteoGuardado<T extends EquipoDelSorteo>({
     groups: guardado.groups ?? [],
     bracket: guardado.bracket
   };
-  const duracion = guardado.duration_seconds || Math.max(35, Math.min(75, Math.round(24 + sorteo.teams.length * 2.1)));
 
   escenario.setBolilla("");
   escenario.setExtraccion(null);
 
-  if (alAvanzar) {
-    let segundos = 0;
-    const avance = window.setInterval(() => {
-      segundos += 1;
-      alAvanzar(Math.min(100, (segundos / duracion) * 100));
-      if (segundos >= duracion) window.clearInterval(avance);
-    }, 1000);
-    escenario.guardarTemporizador(avance);
-  }
-
   reproducirSorteo({
     sorteo,
-    duracionSegundos: duracion,
     destinoDe: (equipo) => destinoDe(equipo, sorteo),
     escenario,
     etiqueta,
     mensajeFinal: `${etiqueta} sorteado`,
+    relatar,
+    alAvanzar,
     alTerminar
   });
-  return duracion;
 }
 
+/**
+ * Reproduce el sorteo: una bolilla por vez, y la siguiente cuando el relator termino con la anterior.
+ *
+ * Es `void` y no devuelve nada a proposito: el show se corta por `escenario.sigueVivo`, no por un
+ * numero. Antes se devolvia una duracion para que la pantalla no recargara antes de tiempo; ahora ese
+ * trabajo lo hace `alTerminar`, que es cuando el show termino de verdad.
+ */
 export function reproducirSorteo<T extends EquipoDelSorteo>({
   sorteo,
-  duracionSegundos,
   destinoDe,
   escenario,
   etiqueta,
   mensajeFinal,
+  relatar,
+  alAvanzar,
   alTerminar
 }: OpcionesDelSorteo<T>): void {
   const total = sorteo.teams.length;
   if (!total) return;
-  const duracionMs = Math.max(1, duracionSegundos) * 1000;
+  const vivo = () => !escenario.sigueVivo || escenario.sigueVivo();
 
-  sorteo.teams.forEach((equipo, indice) => {
-    const retraso = Math.round(((indice + 1) / (total + 1)) * duracionMs);
-    const temporizador = window.setTimeout(() => {
+  void (async () => {
+    // La maquina gira sola un momento antes de la primera bolilla: es lo que arma el clima.
+    await esperar(ARRANQUE_MS);
+
+    for (let indice = 0; indice < total; indice += 1) {
+      if (!vivo()) return;
+      const equipo = sorteo.teams[indice];
       const destino = destinoDe(equipo);
+
       escenario.setBolilla(equipo.shortName);
       escenario.setExtraccion({ team: equipo, destination: destino, index: indice + 1, total });
       escenario.marcarRevelado(equipo.id);
@@ -181,17 +219,28 @@ export function reproducirSorteo<T extends EquipoDelSorteo>({
       escenario.setEtapa(
         indice === total - 1 ? `Ultima extraccion / ${etiqueta} completo` : `Extraccion ${indice + 1} de ${total}`
       );
-    }, retraso);
-    escenario.guardarTemporizador(temporizador);
-  });
+      alAvanzar?.(((indice + 1) / total) * 100);
 
-  /* El cierre: se apaga el bolillero y queda el tablero completo. Veinticinco segundos despues de la
-     ultima bolilla, que es cuando el cartel del fixture ya tuvo su tiempo al aire. */
-  const cierre = window.setTimeout(() => {
+      /* EL RELATO, Y DESPUES LA BOLILLA SIGUIENTE.
+         Se espera a que el equipo aparezca en pantalla -el relato arranca en ese mismo momento, del otro
+         lado, cuando el cuadro muestra la extraccion- y despues se espera a que la frase TERMINE. El
+         resto de la escena y el respiro van detras, y si la frase duro mas que la escena, el resto es
+         cero: el show se estira lo que haga falta para que el relato se escuche entero. */
+      await esperar(RELATO_MS);
+      if (!vivo()) return;
+      const dicho = relatar ? await relatar(equipo, destino, indice + 1, total) : 0;
+      if (!vivo()) return;
+      await esperar(Math.max(0, ESCENA_MS - RELATO_MS - dicho * 1000) + RESPIRO_MS);
+    }
+
+    if (!vivo()) return;
+    /* El cierre: se apaga el bolillero y queda el tablero COMPLETO a la vista. Es el momento en que el
+       publico lee el fixture entero, asi que dura lo que dura y no se abrevia. */
     escenario.setBolilla("");
     escenario.setExtraccion(null);
     escenario.setEtapa(mensajeFinal ?? `${etiqueta} completo`);
+    await esperar(CIERRE_MS);
+    if (!vivo()) return;
     alTerminar?.();
-  }, duracionMs);
-  escenario.guardarTemporizador(cierre);
+  })();
 }

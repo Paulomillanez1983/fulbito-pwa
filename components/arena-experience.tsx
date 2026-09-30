@@ -57,6 +57,7 @@ import { hasAllowedAdminAccess } from "@/lib/admin-access";
 import { buildPositionInviteHref, useTeamPlayerInviteHref } from "@/lib/use-team-player-invite";
 import { cupTierCatalog, formatLabels, type CupTier } from "@/lib/cup-tier-catalog";
 import { buildSimulatedDrawTeams, findDrawDestination, resolveDrawDurationSeconds, resolveDrawRoundLabel, type DrawReveal } from "@/components/draw-bolillero";
+import { cantarLaBolilla } from "@/lib/relato";
 import { reproducirSorteo, reproducirSorteoGuardado } from "@/lib/sorteo-en-vivo";
 import { DrawMachineCanvas } from "@/components/draw-machine-canvas";
 import { ModeCardGrid } from "@/components/mode-card-grid";
@@ -1119,16 +1120,18 @@ function DrawLiveTeaser({
   const canalesSorteo = officialChannelsFrom(data.liveChannels);
   const urlSorteo = canalesSorteo.find((channel) => channel.provider === canalAire)?.watchUrl ?? officialWatchUrl(data.liveChannels);
   // Ya no hay campo de link: el sorteo se transmite por los canales de Fulbito.
-  const demoTimersRef = useRef<number[]>([]);
+  /* EL SHOW QUE ESTA VIVO: se le sube el numero para que el show viejo se apague solo. Ya no hay
+     temporizadores que cancelar -el show se espera a si mismo, bolilla por bolilla-, asi que lo unico
+     que hace falta es que sepa que quedo viejo cuando despierte de su espera. */
+  const sorteoVivoRef = useRef(0);
   const { followed: youtubeFollowed, markFollowed: markYouTubeFollowed } = useYouTubeFollowState();
 
-  function clearDemoTimers() {
-    demoTimersRef.current.forEach((timer) => window.clearTimeout(timer));
-    demoTimersRef.current = [];
+  function cortarElShow() {
+    sorteoVivoRef.current += 1;
   }
 
   useEffect(() => {
-    return () => clearDemoTimers();
+    return () => cortarElShow();
   }, []);
 
   if (!tournament) return null;
@@ -1156,9 +1159,15 @@ function DrawLiveTeaser({
   const savedDraw = officialDraw ?? data.tournamentDraws.find((draw) => draw.tournament_id === activeDrawTournament.id && draw.mode === "official") ?? null;
   const canManage = Boolean(data.user && data.user.id === activeDrawTournament.organizer_id);
   const revealedTeamSet = new Set(revealedTeamIds);
-  const revealedShortNameSet = new Set((demoDraw?.teams ?? []).filter((team) => revealedTeamSet.has(team.id)).map((team) => team.shortName));
   const activeDrawSnapshot = savedDraw ?? demoDraw;
-  const shouldFilterDrawBoard = demoRunning && !savedDraw;
+  /* EL TABLERO SE LLENA CON LAS BOLILLAS, NO ANTES: mientras el bolillero gira se ve solo lo que ya
+     salio, y al terminar queda el fixture completo. El filtro existia pero solo valia para la demo
+     (`demoRunning && !savedDraw`), asi que el caso que de verdad se transmite -contar un sorteo
+     GUARDADO- pintaba las cuatro zonas llenas desde el primer cuadro. Los equipos salen de la fila que
+     se esta contando, porque contando un sorteo guardado `demoDraw` es null. */
+  const snapshotTeams: Array<{ id: string; shortName: string }> = savedDraw ? savedDraw.teams_snapshot : demoDraw?.teams ?? [];
+  const revealedShortNameSet = new Set(snapshotTeams.filter((team) => revealedTeamSet.has(team.id)).map((team) => team.shortName));
+  const shouldFilterDrawBoard = demoRunning;
   /* El escudo de cada equipo por su nombre corto. Sale de los equipos anotados, que es la lista que
      tiene los escudos y la misma con la que se dibujan las bolillas: el sorteo guardado trae el nombre
      corto y nada mas, y el tablero necesita los dos. */
@@ -1205,7 +1214,7 @@ function DrawLiveTeaser({
 
   function finishDemoDrawNow() {
     if (!demoDraw) return;
-    clearDemoTimers();
+    cortarElShow();
     setDemoProgress(100);
     setDemoRunning(false);
     setCurrentBall("");
@@ -1217,18 +1226,23 @@ function DrawLiveTeaser({
   }
   /* El escenario: lo que la animacion toca de esta pantalla. Una sola vez para los dos caminos. */
   function escenarioDelSorteo() {
+    const mio = sorteoVivoRef.current;
     return {
       setBolilla: setCurrentBall,
       setExtraccion: setCurrentReveal,
       marcarRevelado: (idEquipo: string) => setRevealedTeamIds((current) => (current.includes(idEquipo) ? current : [...current, idEquipo])),
       registrarEvento: (linea: string) => setDrawEvents((current) => [linea, ...current].slice(0, 6)),
       setEtapa: setStage,
-      guardarTemporizador: (id: number) => demoTimersRef.current.push(id)
+      sigueVivo: () => sorteoVivoRef.current === mio,
+      /* EL RELATO, PEDIDO Y ESPERADO POR EL SHOW: antes lo disparaba el cuadro por su cuenta y el show
+         iba por reloj, y con dieciseis bolillas los dos relojes terminaban separados. Devuelve cuantos
+         segundos tarda la frase, y la voz elige sola cual usar (ver `lib/relato.ts`). */
+      relatar: cantarLaBolilla
     };
   }
 
   function runDemoDraw() {
-    clearDemoTimers();
+    cortarElShow();
     const seed = `demo-${activeDrawTournament.id}-${Date.now()}`;
     const simulatedTeams = buildSimulatedDrawTeams(enrolledTeams, maxTeams);
     const result = buildTournamentDraw({
@@ -1247,25 +1261,19 @@ function DrawLiveTeaser({
     setRevealedTeamIds([]);
     setStage(`Camara uno / ${drawStageLabel} preparado`);
     const durationSeconds = resolveDrawDurationSeconds(result.teams.length);
-    setMessage(`Show demo de ${durationSeconds} segundos: completa cupos con equipos demo, simula el sorteo de ${drawStageLabel} y no guarda resultado.`);
+    setMessage(`Show demo de unos ${durationSeconds} segundos: completa cupos con equipos demo, simula el sorteo de ${drawStageLabel} y no guarda resultado.`);
 
-    const progressInterval = window.setInterval(() => {
-      setDemoProgress((current) => {
-        const next = Math.min(100, current + 100 / durationSeconds);
-        if (next >= 100) window.clearInterval(progressInterval);
-        return next;
-      });
-    }, 1000);
-    demoTimersRef.current.push(progressInterval);
-
-    /* La animacion es la misma para la demo y para el sorteo oficial: vive en `lib/sorteo-en-vivo`. */
+    /* La animacion es la misma para la demo y para el sorteo oficial: vive en `lib/sorteo-en-vivo`.
+       El avance lo informa el show, bolilla por bolilla: antes lo llevaba un reloj aparte, y con el
+       show esperando al relator ese reloj ya no marcaba la verdad. */
     reproducirSorteo({
       sorteo: result,
-      duracionSegundos: durationSeconds,
       destinoDe: (equipo) => findDrawDestination(result, equipo),
       escenario: escenarioDelSorteo(),
       etiqueta: drawStageLabel,
       mensajeFinal: `${drawStageLabel[0].toUpperCase()}${drawStageLabel.slice(1)} demo generado`,
+      relatar: cantarLaBolilla,
+      alAvanzar: setDemoProgress,
       alTerminar: () => {
         setDemoProgress(100);
         setDemoRunning(false);
@@ -1292,7 +1300,7 @@ function DrawLiveTeaser({
       setDemoDraw(null);
 
       /* Y ahora si, el show: la misma animacion de la demo, sobre el resultado guardado. */
-      clearDemoTimers();
+      cortarElShow();
       setDemoProgress(0);
       setRevealedTeamIds([]);
       setDrawEvents([]);
@@ -1300,18 +1308,21 @@ function DrawLiveTeaser({
       setStage(`Camara uno / ${drawStageLabel} sorteando`);
       setMessage(result.reason || "Sorteo oficial guardado.");
 
-      const duracionDelSorteo = reproducirSorteoGuardado({
+      reproducirSorteoGuardado({
         guardado: result.draw,
         etiqueta: drawStageLabel,
         escenario: escenarioDelSorteo(),
         destinoDe: (equipo, sorteo) => findDrawDestination(sorteo as never, equipo),
+        relatar: cantarLaBolilla,
         alAvanzar: setDemoProgress,
-        alTerminar: () => setDemoRunning(false)
+        /* La recarga trae el fixture nuevo, y ahora espera a que el show termine DE VERDAD: antes se
+           calculaba de antemano cuando iba a terminar, y ese numero dejo de existir -el ritmo lo pone el
+           relato, bolilla por bolilla-. Transmitiendo no se recarga nunca. */
+        alTerminar: () => {
+          setDemoRunning(false);
+          if (!alAire) window.location.reload();
+        }
       });
-
-      /* La recarga trae el fixture nuevo, y espera a que el show termine: a los 1,2 segundos -como
-         antes- cortaba el sorteo apenas empezaba. Transmitiendo no se recarga nunca. */
-      if (!alAire) window.setTimeout(() => window.location.reload(), (duracionDelSorteo + 34) * 1000);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "No se pudo iniciar el sorteo oficial.");
     } finally {
@@ -1322,21 +1333,15 @@ function DrawLiveTeaser({
   /**
    * EL SORTEO QUE YA ESTA HECHO, CONTADO AL AIRE.
    *
-   * POR QUE EXISTE
-   *
-   * Para transmitir un sorteo ya hecho -el caso normal: se sortea y despues se quiere mostrar- el panel
-   * del aire llamaba igual a `createOfficialDraw`, que arranca con `if (!canManage || savedDraw) return;`.
-   * Resultado: salia al aire, contaba 24...1 y despues NO hacia nada, sin decir nada. El publico quedaba
-   * mirando un tablero quieto con "Todavia no hay nada sorteado" para siempre. Eso es "nunca sortea".
-   *
-   * Esto reproduce el show sobre el sorteo GUARDADO, con la misma animacion de siempre (las bolillas
-   * salen, el tablero se llena, aparece el fixture). No toca la base, no vuelve a sortear: solo lo cuenta.
-   * Y sortear de nuevo sigue teniendo su freno en la ruta (409 "no se puede repetir sin auditoria").
+   * El panel del aire llamaba a `createOfficialDraw`, que arranca con `if (!canManage || savedDraw)
+   * return;`: salia al aire, contaba 24...1 y no hacia nada, sin avisar. Esto reproduce el show sobre el
+   * sorteo GUARDADO con la misma animacion. No toca la base ni vuelve a sortear -eso lo frena la ruta
+   * con un 409-, solo lo cuenta.
    */
   function reproducirElSorteoGuardado() {
     const guardado = savedDraw ?? officialDraw;
     if (!guardado || demoRunning) return;
-    clearDemoTimers();
+    cortarElShow();
     setDemoProgress(0);
     setRevealedTeamIds([]);
     setDrawEvents([]);
@@ -1348,6 +1353,7 @@ function DrawLiveTeaser({
       etiqueta: drawStageLabel,
       escenario: escenarioDelSorteo(),
       destinoDe: (equipo, sorteo) => findDrawDestination(sorteo as never, equipo),
+      relatar: cantarLaBolilla,
       alAvanzar: setDemoProgress,
       alTerminar: () => setDemoRunning(false)
     });
@@ -1430,17 +1436,9 @@ function DrawLiveTeaser({
                 <span className="draw-live-teaser__tube" />
                 <span className="draw-live-teaser__tray">{currentBall || "Sin extraer"}</span>
                 <span className="draw-live-teaser__base" />
-                {/* ACA ESTABA EL SEGUNDO BOTON DE SORTEO, Y SE FUE.
-                    Habia dos: este -que corria el show en la aplicacion, o hacia el sorteo oficial- y
-                    el del control del aire -que transmitia-. Se pidio que exista UNO SOLO: "un solo
-                    boton de transmitir en la aplicacion, no dos... el sorteo en la aplicacion y
-                    despues el sorteo en vivo".
-
-                    Ahora el boton del control del aire hace las dos cosas -arranca el show Y sale al
-                    aire-, y con el cupo completo hace el sorteo de verdad despues de la cuenta. Aca
-                    solo queda el aviso para el que no organiza, que necesita saber por que no hay
-                    boton. */}
-                {/* El que no organiza necesita saber por que no tiene el boton. */}
+                {/* ACA ESTABA EL SEGUNDO BOTON DE SORTEO. Habia dos -uno en la aplicacion y otro en el
+                    control del aire- y se pidio que exista UNO SOLO. El del aire hace las dos cosas:
+                    arranca el show y sale al aire. Aca solo queda el aviso para el que no organiza. */}
                 {!canManage && !drawCompleted ? (
                   <p className="draw-official-hint">
                     El sorteo lo hace quien organiza el torneo. Cuando lo haga, acá aparece el fixture.

@@ -5,7 +5,7 @@ import type { DrawReveal } from "@/components/draw-bolillero";
 import { dibujarLogoDeCanal, type CanalDeFulbito } from "@/lib/canal-logos";
 import { sonidoDelSorteo } from "@/lib/draw-audio";
 import { vozDelSorteo } from "@/lib/draw-voz";
-import { fechasTodosContraTodos } from "@/lib/fixtures";
+import { dibujarPlacaDeCierre } from "@/lib/placa-de-cierre";
 import { vozLocal } from "@/lib/voz-local";
 // Solo el TIPO: `import type` se borra al compilar, asi que no arrastra three.js. La maquina de verdad
 // se pide con `import()` y mucho mas abajo (ver `pedirMaquina3D`).
@@ -271,10 +271,20 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
     lienzo.strokeStyle = "rgba(6,14,20,.35)";
     lienzo.lineWidth = 2;
     lienzo.stroke();
-    lienzo.fillStyle = "#fff";
-    lienzo.font = `900 ${Math.round(caja * 0.46)}px system-ui, sans-serif`;
+    /* LAS INICIALES TIENEN QUE ENTRAR EN EL ESCUDO, y con la caja chica no entraban: se midio en una
+       captura de la placa de cierre, donde las tres letras se salian de la forma y llegaban a tocar el
+       nombre del equipo. El escudo se angosta hacia abajo, asi que la letra se achica hasta que entra
+       -con un piso, para que no quede ilegible-. Esto tambien arregla el tablero, que usa la misma caja. */
+    const iniciales = nombre.slice(0, 3).toUpperCase();
+    let tamano = Math.round(caja * 0.46);
+    lienzo.font = `900 ${tamano}px system-ui, sans-serif`;
     lienzo.textAlign = "center";
-    lienzo.fillText(nombre.slice(0, 3).toUpperCase(), cx, cy + 1);
+    while (tamano > 8 && lienzo.measureText(iniciales).width > anchoEscudo * 0.78) {
+      tamano -= 1;
+      lienzo.font = `900 ${tamano}px system-ui, sans-serif`;
+    }
+    lienzo.fillStyle = "#fff";
+    lienzo.fillText(iniciales, cx, cy + 1);
     lienzo.textAlign = "left";
   }, [escudo]);
 
@@ -290,29 +300,6 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
     equipos.forEach((equipo) => piezas.push({ clave: `e-${equipo.shortName}`, texto: equipo.nombre ?? equipo.shortName }));
     destinosRef.current.forEach((destino) => piezas.push({ clave: `d-${destino}`, texto: `${destino}.` }));
     return piezas;
-  }, []);
-
-  /**
-   * Canta la bolilla. Si la voz libre ya esta preparada, encadena sus piezas (y esa voz SI llega al
-   * canal, porque sale por el motor de sonido); si no, canta la voz del telefono, que se escucha en el
-   * lugar. El sorteo nunca se queda sin relator.
-   */
-  const cantarLaBolilla = useCallback((revelacion: NonNullable<DrawReveal>) => {
-    const local = vozLocal();
-    const motor = sonidoDelSorteo();
-    if (local && motor && local.estado() === "lista") {
-      const claves = [
-        `n-${revelacion.index}-${revelacion.total}`,
-        `e-${revelacion.team.shortName}`,
-        ...revelacion.destination.split(" / ").map((parte) => `d-${parte.trim()}`)
-      ];
-      const clips = claves.map((clave) => local.pieza(clave)).filter((clip): clip is Blob => Boolean(clip));
-      if (clips.length === claves.length) {
-        void motor.decirPiezas(clips);
-        return;
-      }
-    }
-    vozDelSorteo()?.bolilla(revelacion.team.name, revelacion.destination, revelacion.index, revelacion.total);
   }, []);
 
   const dibujar = useCallback(() => {
@@ -360,8 +347,13 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
         if (salida >= 800 && faseSonidoRef.current < 3) { sonido.abrir(); faseSonidoRef.current = 3; }
         if (salida >= 1250 && faseSonidoRef.current < 4) {
           sonido.revelar();
-          // Y el relator canta la bolilla: numero, equipo y a donde va.
-          cantarLaBolilla(actual);
+          /* EL RELATO NO SALE DE ACA, Y ESO ES A PROPOSITO.
+             El cuadro sabe cuando aparece el equipo, pero no puede frenar al show: el show saca la
+             bolilla siguiente. Cuando el relato salia de este bloque, el cuadro cantaba por su cuenta
+             mientras el show avanzaba por reloj, y con dieciseis bolillas los dos relojes se separaban
+             -el relato terminaba hablando de un equipo que ya habia salido-. Ahora el relato vive en
+             `lib/relato.ts`, lo pide el show y lo ESPERA. El momento es el mismo: este mismo cuadro,
+             a los 1250 ms de que la bolilla aparece, que es lo que el show espera antes de cantar. */
           faseSonidoRef.current = 4;
         }
         if (salida >= 3150 && faseSonidoRef.current < 5) { sonido.aterrizar(); faseSonidoRef.current = 5; }
@@ -1017,96 +1009,24 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
       lienzo.save();
       lienzo.globalAlpha = Math.min(1, desdeElCierre / 600) * Math.min(1, (CIERRE_MS - desdeElCierre) / 900);
 
-      const fondoDelCierre = lienzo.createLinearGradient(0, 0, 0, alto);
-      fondoDelCierre.addColorStop(0, "#0b1420");
-      fondoDelCierre.addColorStop(0.55, "#070d16");
-      fondoDelCierre.addColorStop(1, "#03070b");
-      lienzo.fillStyle = fondoDelCierre;
-      lienzo.fillRect(0, 0, ancho, alto);
-
-      const luzDelCierre = lienzo.createRadialGradient(ancho / 2, -alto * 0.15, 40, ancho / 2, -alto * 0.15, alto * 0.95);
-      luzDelCierre.addColorStop(0, "rgba(238,193,92,.22)");
-      luzDelCierre.addColorStop(1, "rgba(238,193,92,0)");
-      lienzo.fillStyle = luzDelCierre;
-      lienzo.fillRect(0, 0, ancho, alto);
-
-      lienzo.textAlign = "center";
-      lienzo.fillStyle = "#ffd24a";
-      lienzo.font = "900 22px system-ui, sans-serif";
-      lienzo.fillText("EL FIXTURE", ancho / 2, 62);
-      lienzo.fillStyle = "#eaf2f7";
-      lienzo.font = "900 42px system-ui, sans-serif";
-      lienzo.fillText(torneoRef.current, ancho / 2, 110);
-
-      const reglaDelCierre = lienzo.createLinearGradient(ancho / 2 - 320, 0, ancho / 2 + 320, 0);
-      reglaDelCierre.addColorStop(0, "rgba(238,193,92,0)");
-      reglaDelCierre.addColorStop(0.5, "rgba(238,193,92,.85)");
-      reglaDelCierre.addColorStop(1, "rgba(238,193,92,0)");
-      lienzo.fillStyle = reglaDelCierre;
-      lienzo.fillRect(ancho / 2 - 320, 132, 640, 2);
-
-      const visibles = columnasDelCierre.slice(0, 4);
-      const anchoColumna = 286;
-      const hueco = 26;
-      const totalDelAncho = visibles.length * anchoColumna + Math.max(0, visibles.length - 1) * hueco;
-      const xInicial = (ancho - totalDelAncho) / 2;
-
-      visibles.forEach((columna, indiceColumna) => {
-        const x = xInicial + indiceColumna * (anchoColumna + hueco);
-        const y = 176;
-
-        lienzo.textAlign = "left";
-        lienzo.fillStyle = "rgba(238,193,92,.92)";
-        lienzo.font = "900 20px system-ui, sans-serif";
-        lienzo.fillText(columna.title.toUpperCase().slice(0, 20), x, y);
-        lienzo.fillStyle = "rgba(232,242,247,.12)";
-        lienzo.fillRect(x, y + 12, anchoColumna, 1);
-
-        // Los equipos, con el mismo color estable que usa el tablero: la columna se lee de un vistazo.
-        const equiposDeLaColumna = columna.equipos.slice(0, 6);
-        equiposDeLaColumna.forEach((equipo, indiceEquipo) => {
-          const yEquipo = y + 48 + indiceEquipo * 30;
-          lienzo.fillStyle = colorEquipo(equipo.nombre ?? equipo.shortName);
-          lienzo.fillRect(x, yEquipo - 14, 5, 18);
-          lienzo.fillStyle = "#eef5f9";
-          lienzo.font = "700 20px system-ui, sans-serif";
-          lienzo.fillText((equipo.nombre ?? equipo.shortName).slice(0, 21), x + 14, yEquipo);
-        });
-
-        const fechas = fechasTodosContraTodos(equiposDeLaColumna.map((equipo) => equipo.nombre ?? equipo.shortName));
-        let yFecha = y + 48 + equiposDeLaColumna.length * 30 + 16;
-        fechas.slice(0, 4).forEach((fecha, indiceFecha) => {
-          const pares = fecha
-            .map(([local, visitante]) => `${local.slice(0, 10)} - ${visitante.slice(0, 10)}`)
-            .join("   ");
-          lienzo.fillStyle = "rgba(238,193,92,.72)";
-          lienzo.font = "800 14px system-ui, sans-serif";
-          lienzo.fillText(`FECHA ${indiceFecha + 1}`, x, yFecha);
-          lienzo.fillStyle = "rgba(214,228,236,.88)";
-          lienzo.font = "600 14px system-ui, sans-serif";
-          lienzo.fillText(pares.slice(0, 36), x, yFecha + 18);
-          yFecha += 42;
-        });
+      /* LA PLACA, EN SU PROPIO ARCHIVO.
+         Vive en `lib/placa-de-cierre.ts` para poder mirarla sin hacer un sorteo entero cada vez: un
+         arnes la dibuja en un lienzo suelto y la captura. Aca solo se la llama, con las MISMAS columnas
+         que dibuja el tablero y el mismo `dibujarEscudo` que usa el aire. */
+      dibujarPlacaDeCierre(lienzo, {
+        ancho,
+        alto,
+        canal: canalRef.current,
+        columnas: columnasDelCierre,
+        dibujarEscudo,
+        torneo: torneoRef.current
       });
 
-      /* El saludo: es la ultima frase del sorteo y la que se llevan los equipos. */
-      lienzo.textAlign = "center";
-      lienzo.fillStyle = "#ffd24a";
-      lienzo.font = "900 52px system-ui, sans-serif";
-      lienzo.fillText("¡QUE EMPIECE EL TORNEO!", ancho / 2, alto - 112);
-      lienzo.fillStyle = "rgba(232,242,247,.92)";
-      lienzo.font = "800 27px system-ui, sans-serif";
-      lienzo.fillText("Suerte a todos los equipos.", ancho / 2, alto - 64);
-      lienzo.fillStyle = "rgba(214,228,236,.55)";
-      lienzo.font = "800 17px system-ui, sans-serif";
-      lienzo.fillText("fulbitoarena.com.ar", ancho / 2, alto - 24);
-
-      lienzo.textAlign = "left";
       lienzo.restore();
     }
 
     relojRef.current = window.requestAnimationFrame(dibujar);
-  }, [cantarLaBolilla, dibujarEscudo, escudo, piezasDeVoz, reloj]);
+  }, [dibujarEscudo, escudo, piezasDeVoz, reloj]);
 
   /**
    * Dibuja desde que aparece, no desde que se transmite.

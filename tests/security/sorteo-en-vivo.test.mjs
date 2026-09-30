@@ -45,8 +45,11 @@ function codigo(texto) {
 describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
   const puente = read("app/api/live/puente/whip/route.ts");
   const panel = read("components/draw-broadcast.tsx");
-  const maquina = read("components/draw-machine-canvas.tsx");
-  const arena = read("components/arena-experience.tsx");
+const maquina = read("components/draw-machine-canvas.tsx");
+const arena = read("components/arena-experience.tsx");
+// El relator vive aparte desde que el ritmo del sorteo paso a depender de el: ver `lib/relato.ts`.
+const relato = read("lib/relato.ts");
+const reproductor = read("lib/sorteo-en-vivo.ts");
   const aviso = read("components/draw-share.tsx");
 
   it("entra por el mismo puente que un partido, no por un camino nuevo", () => {
@@ -340,8 +343,20 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     // El lienzo la usa asi: prepara solo fuera del aire y canta encadenando las piezas.
     assert.match(maquina, /const firma = piezas\.length > 1 \? piezas\.map\(\(pieza\) => pieza\.clave\)\.join\("\|"\) : "";/);
     assert.match(maquina, /if \(firma && firma !== piezasPedidasRef\.current\) \{/);
-    assert.match(maquina, /if \(local && motor && local\.estado\(\) === "lista"\) \{/);
-    assert.match(maquina, /void motor\.decirPiezas\(clips\);/);
+    assert.match(relato, /if \(local && motor && local\.estado\(\) === "lista"\) \{/);
+    /*
+      Y EL RELATO DEVUELVE CUANTO TARDA, que es de donde sale el ritmo del sorteo.
+      
+      Antes el cuadro cantaba por su cuenta -`void motor.decirPiezas(clips)`, sin esperar a nadie- y el
+      show sacaba la bolilla siguiente por reloj. Con dieciseis bolillas los dos relojes se separaban y
+      el relato terminaba hablando de un equipo que ya habia salido. Ahora el show lo pide y lo espera.
+    */
+    assert.match(relato, /if \(clips\.length === claves\.length\) return motor\.decirPiezas\(clips\);/);
+    assert.match(reproductor, /const dicho = relatar \? await relatar\(equipo, destino, indice \+ 1, total\) : 0;/);
+    assert.ok(
+      !/void motor\.decirPiezas\(clips\);/.test(relato),
+      "el relato vuelve a dispararse sin esperar, y el show no puede sincronizarse con el"
+    );
     /*
       LAS PIEZAS SIGUEN AL TORNEO, NO A UNA LISTA ESCRITA A MANO.
 
@@ -364,7 +379,7 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     const panelSorteo = read("lib/draw-panel.ts");
     assert.match(panelSorteo, /destinos: destinosPosibles\(\{ format, maxTeams, teamCount: total \}\)/);
     assert.match(panelSorteo, /equiposDeVoz: equipos\.map\(\(equipo\) => \(\{ nombre: equipo\.name, shortName: equipo\.short_name \}\)\)/);
-    assert.match(maquina, /vozDelSorteo\(\)\?\.bolilla\(revelacion\.team\.name, revelacion\.destination, revelacion\.index, revelacion\.total\);/);
+    assert.match(relato, /vozDelSorteo\(\)\?\.bolilla\(nombre, destino, indice, total\);/);
     // El nombre largo del equipo viaja al tablero: es lo que dice el relator.
     assert.match(arena, /const nombresPorShort = new Map\(enrolledTeams\.map\(\(team\) => \[team\.short_name, team\.name\]\)\);/);
     // Y el motor de audio encadena las piezas con su propio reloj, para que suenen como una frase.
@@ -405,10 +420,13 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
     assert.match(voz, /Bolilla \$\{numero\} de \$\{total\}: \$\{equipo\}\. \$\{paraLeer\(destino\)\}\./);
     assert.match(voz, /Sorteo terminado\. Gracias por acompañarnos\./);
     assert.match(voz, /LA VOZ DEL SORTEO NO se puede mandar al canal|NO se puede mandar al canal/);
-    // Y el lienzo la dispara: al arrancar, en cada bolilla (cuando el equipo aparece) y al cerrar.
+    /* Y quien la dispara es el SHOW, no el lienzo.
+       El lienzo abre y cierra el relato -arranca con el torneo y se despide al cortar- pero la bolilla
+       la pide el show, que es el unico que puede esperarla para no sacar la siguiente antes de tiempo. */
     assert.match(maquina, /voz\?\.comienza\(torneoRef\.current\);/);
-    assert.match(maquina, /cantarLaBolilla\(actual\);/);
     assert.match(maquina, /vozDelSorteo\(\)\?\.cierra\(\);/);
+    assert.match(arena, /relatar: cantarLaBolilla,/);
+    assert.match(reproductor, /await relatar\(equipo, destino, indice \+ 1, total\)/);
   });
 
   it("el sorteo tiene sonido, y el sonido viaja con la transmision", () => {

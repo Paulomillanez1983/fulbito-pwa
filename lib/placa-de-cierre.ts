@@ -1,0 +1,235 @@
+"use client";
+
+import { dibujarLogoDeCanal, type CanalDeFulbito } from "@/lib/canal-logos";
+import { fechasTodosContraTodos } from "@/lib/fixtures";
+
+/**
+ * LA PLACA DE CIERRE DEL SORTEO.
+ *
+ * Es lo ultimo que ve el publico: el fixture entero, la marca de Fulbito y a donde ir a ver el torneo.
+ * Antes era una lista de texto -los equipos en renglones y las fechas en letra chica-, que para una
+ * transmision no alcanza: lo que hace que una placa se lea como una placa de television es el ESCUDO.
+ * Ahora cada equipo entra con el suyo, por el mismo camino que el tablero del sorteo.
+ *
+ * POR QUE VIVE EN SU PROPIO ARCHIVO
+ *
+ * Porque asi se puede mirar sin abrir la aplicacion entera. El cierre solo aparece unos segundos, al
+ * final de un sorteo completo, asi que para revisarlo habia que hacer un sorteo de verdad cada vez.
+ * Puesto aparte, un arnes lo dibuja en un lienzo suelto y lo captura: lo que se ve en la captura es
+ * exactamente lo que se ve al aire.
+ *
+ * LO QUE NO HACE
+ *
+ * No sabe de torneos, ni de la base, ni de que pantalla lo llama: recibe las columnas ya armadas -las
+ * mismas que dibuja el tablero- y el nombre del torneo. Las fechas NO se recalculan con otra cuenta:
+ * salen de `fechasTodosContraTodos`, que es la misma rotacion que arma el fixture que se guarda. Si
+ * hubiera una segunda implementacion, el fixture que sale al aire y el que se juega podrian no ser el
+ * mismo, y esa es la peor clase de error: el que se ve.
+ */
+
+/** Una columna del cierre: una zona (o una llave) con sus equipos. Es el mismo dato del tablero. */
+export type ColumnaDelCierre = {
+  title: string;
+  equipos: Array<{ badgeUrl?: string | null; nombre?: string; shortName: string }>;
+};
+
+/** El escudo, que lo pone quien llama: el cuadro lo tiene cacheado y pinta el respaldo si no llego. */
+export type DibujarEscudo = (
+  lienzo: CanvasRenderingContext2D,
+  url: string | null | undefined,
+  nombre: string,
+  cx: number,
+  cy: number,
+  caja: number
+) => void;
+
+export function dibujarPlacaDeCierre(
+  lienzo: CanvasRenderingContext2D,
+  {
+    ancho,
+    alto,
+    canal,
+    columnas,
+    dibujarEscudo,
+    torneo
+  }: {
+    ancho: number;
+    alto: number;
+    canal: CanalDeFulbito;
+    columnas: ColumnaDelCierre[];
+    dibujarEscudo: DibujarEscudo;
+    torneo: string;
+  }
+): void {
+  /* EL FONDO: el mismo clima que el cuadro del sorteo, para que el cierre sea la misma transmision y no
+     otra cosa pegada atras. Fondo oscuro, las dos diagonales de luz y el resplandor dorado. */
+  const fondoDelCierre = lienzo.createLinearGradient(0, 0, 0, alto);
+  fondoDelCierre.addColorStop(0, "#0a1524");
+  fondoDelCierre.addColorStop(0.5, "#061019");
+  fondoDelCierre.addColorStop(1, "#02060a");
+  lienzo.fillStyle = fondoDelCierre;
+  lienzo.fillRect(0, 0, ancho, alto);
+
+  lienzo.save();
+  lienzo.globalAlpha = 0.1;
+  lienzo.strokeStyle = "#7fe3ff";
+  lienzo.lineWidth = 12;
+  lienzo.beginPath();
+  lienzo.moveTo(ancho * 0.66, -20);
+  lienzo.lineTo(ancho * 0.98, alto + 20);
+  lienzo.stroke();
+  lienzo.beginPath();
+  lienzo.moveTo(ancho * 0.16, alto + 30);
+  lienzo.lineTo(ancho * 0.38, -30);
+  lienzo.stroke();
+  lienzo.restore();
+
+  const luzDelCierre = lienzo.createRadialGradient(ancho / 2, -alto * 0.12, 40, ancho / 2, -alto * 0.12, alto * 0.95);
+  luzDelCierre.addColorStop(0, "rgba(238,193,92,.24)");
+  luzDelCierre.addColorStop(1, "rgba(238,193,92,0)");
+  lienzo.fillStyle = luzDelCierre;
+  lienzo.fillRect(0, 0, ancho, alto);
+
+  // La barra dorada del canto: es lo que hace que la placa se lea como marca y no como pantalla.
+  const barraDelCierre = lienzo.createLinearGradient(0, 0, ancho, 0);
+  barraDelCierre.addColorStop(0, "rgba(238,193,92,0)");
+  barraDelCierre.addColorStop(0.5, "rgba(255,210,74,.95)");
+  barraDelCierre.addColorStop(1, "rgba(238,193,92,0)");
+  lienzo.fillStyle = barraDelCierre;
+  lienzo.fillRect(0, 0, ancho, 4);
+
+  /* LA MARCA, ARRIBA A LA IZQUIERDA: el mismo aro dorado que gira en el cuadro del sorteo. Es el mismo
+     dibujo a proposito: la placa de cierre tiene que parecer de la misma casa. */
+  lienzo.save();
+  lienzo.beginPath();
+  lienzo.arc(76, 56, 19, 0, Math.PI * 2);
+  lienzo.fillStyle = "rgba(255,210,74,.18)";
+  lienzo.fill();
+  lienzo.strokeStyle = "#ffd24a";
+  lienzo.lineWidth = 4;
+  lienzo.stroke();
+  lienzo.restore();
+
+  lienzo.textAlign = "left";
+  lienzo.font = "900 24px system-ui, sans-serif";
+  const anchoMarca = lienzo.measureText("FULBITO ").width;
+  lienzo.fillStyle = "#eaf2f7";
+  lienzo.fillText("FULBITO", 108, 50);
+  lienzo.fillStyle = "#ffd24a";
+  lienzo.fillText("ARENA", 108 + anchoMarca, 50);
+  lienzo.fillStyle = "rgba(214,228,236,.6)";
+  lienzo.font = "800 14px system-ui, sans-serif";
+  lienzo.fillText("EL SORTEO OFICIAL EN VIVO", 108, 70);
+
+  // El torneo, a la derecha: quien mira tiene que saber de que es este fixture.
+  lienzo.textAlign = "right";
+  lienzo.fillStyle = "#eaf2f7";
+  lienzo.font = "900 22px system-ui, sans-serif";
+  lienzo.fillText(torneo.slice(0, 40), ancho - 56, 50);
+  lienzo.fillStyle = "rgba(238,193,92,.85)";
+  lienzo.font = "900 13px system-ui, sans-serif";
+  lienzo.fillText("FIXTURE OFICIAL", ancho - 56, 70);
+
+  // El titulo, centrado: lo primero que se lee.
+  lienzo.textAlign = "center";
+  lienzo.fillStyle = "#ffd24a";
+  lienzo.font = "900 19px system-ui, sans-serif";
+  lienzo.fillText("SORTEO REALIZADO", ancho / 2, 122);
+  lienzo.fillStyle = "#eaf2f7";
+  lienzo.font = "900 46px system-ui, sans-serif";
+  lienzo.fillText("EL FIXTURE ESTÁ LISTO", ancho / 2, 172);
+
+  const reglaDelCierre = lienzo.createLinearGradient(ancho / 2 - 320, 0, ancho / 2 + 320, 0);
+  reglaDelCierre.addColorStop(0, "rgba(238,193,92,0)");
+  reglaDelCierre.addColorStop(0.5, "rgba(238,193,92,.85)");
+  reglaDelCierre.addColorStop(1, "rgba(238,193,92,0)");
+  lienzo.fillStyle = reglaDelCierre;
+  lienzo.fillRect(ancho / 2 - 320, 196, 640, 2);
+
+  /* LAS ZONAS, CON LOS ESCUDOS DE VERDAD. Esto es lo que separa una placa de cierre de una lista de
+     texto: el escudo, por el mismo camino que el tablero del sorteo. */
+  const visibles = columnas.slice(0, 4);
+  const anchoColumna = 286;
+  const hueco = 26;
+  const tarjetaY = 236;
+  const tarjetaAlto = 296;
+  const totalDelAncho = visibles.length * anchoColumna + Math.max(0, visibles.length - 1) * hueco;
+  const xInicial = (ancho - totalDelAncho) / 2;
+
+  visibles.forEach((columna, indiceColumna) => {
+    const x = xInicial + indiceColumna * (anchoColumna + hueco);
+
+    lienzo.fillStyle = "rgba(9,18,28,.78)";
+    lienzo.fillRect(x, tarjetaY, anchoColumna, tarjetaAlto);
+    lienzo.strokeStyle = "rgba(238,193,92,.28)";
+    lienzo.lineWidth = 1.5;
+    lienzo.strokeRect(x + 0.5, tarjetaY + 0.5, anchoColumna - 1, tarjetaAlto - 1);
+    lienzo.fillStyle = "rgba(238,193,92,.16)";
+    lienzo.fillRect(x, tarjetaY, anchoColumna, 34);
+    lienzo.fillStyle = "#ffd24a";
+    lienzo.fillRect(x, tarjetaY, 5, 34);
+
+    lienzo.textAlign = "left";
+    lienzo.fillStyle = "#ffd24a";
+    lienzo.font = "900 17px system-ui, sans-serif";
+    lienzo.fillText(columna.title.toUpperCase().slice(0, 20), x + 16, tarjetaY + 23);
+
+    const equiposDeLaColumna = columna.equipos.slice(0, 6);
+    // Las filas se reparten el alto que hay: una zona de cuatro se ve aireada y una de seis entra igual.
+    const altoFila = Math.min(42, Math.floor((tarjetaAlto - 112) / Math.max(1, equiposDeLaColumna.length)));
+    equiposDeLaColumna.forEach((equipo, indiceEquipo) => {
+      const yEquipo = tarjetaY + 34 + indiceEquipo * altoFila + altoFila / 2;
+      if (indiceEquipo) {
+        lienzo.fillStyle = "rgba(232,242,247,.07)";
+        lienzo.fillRect(x + 12, yEquipo - altoFila / 2, anchoColumna - 24, 1);
+      }
+      dibujarEscudo(lienzo, equipo.badgeUrl, equipo.nombre ?? equipo.shortName, x + 28, yEquipo, Math.min(30, altoFila - 8));
+      lienzo.textAlign = "left";
+      lienzo.fillStyle = "#eef5f9";
+      lienzo.font = `700 ${Math.min(17, altoFila - 14)}px system-ui, sans-serif`;
+      lienzo.fillText((equipo.nombre ?? equipo.shortName).slice(0, 20), x + 50, yEquipo + 1);
+    });
+
+    /* Las fechas de la zona, con el NOMBRE CORTO: en una grilla compacta "CANA-COLO" se lee de un
+       vistazo y no se corta a mitad de palabra, que es lo que pasaba con el nombre largo recortado. La
+       rotacion sale de `fechasTodosContraTodos`, la misma que arma el fixture que se guarda. */
+    const fechas = fechasTodosContraTodos(equiposDeLaColumna.map((equipo) => equipo.shortName));
+    let yFecha = tarjetaY + tarjetaAlto - 58;
+    fechas.slice(0, 2).forEach((fecha, indiceFecha) => {
+      lienzo.fillStyle = "rgba(238,193,92,.85)";
+      lienzo.font = "900 12px system-ui, sans-serif";
+      lienzo.fillText(`FECHA ${indiceFecha + 1}`, x + 16, yFecha);
+      lienzo.fillStyle = "rgba(214,228,236,.82)";
+      lienzo.font = "700 12px system-ui, sans-serif";
+      lienzo.fillText(fecha.map(([local, visitante]) => `${local}-${visitante}`).join("   "), x + 16, yFecha + 15);
+      yFecha += 30;
+    });
+  });
+
+  /* EL CIERRE Y EL MARKETING: la ultima frase del sorteo, y a donde ir a ver el torneo. Los logos de los
+     canales salen del mismo dibujo que usa el sello del aire, asi que la placa no promete un canal y el
+     sello dice otro. */
+  lienzo.textAlign = "center";
+  lienzo.fillStyle = "#ffd24a";
+  lienzo.font = "900 48px system-ui, sans-serif";
+  lienzo.fillText("¡QUE EMPIECE EL TORNEO!", ancho / 2, 606);
+
+  const leyenda = "Todo el torneo, en vivo por";
+  lienzo.font = "700 20px system-ui, sans-serif";
+  const anchoLeyenda = lienzo.measureText(leyenda).width;
+  const anchoLogos = 150;
+  const arrancaElGrupo = (ancho - (anchoLeyenda + 26 + anchoLogos)) / 2;
+  lienzo.textAlign = "left";
+  lienzo.fillStyle = "rgba(232,242,247,.9)";
+  lienzo.fillText(leyenda, arrancaElGrupo, 654);
+  const primerLogo = arrancaElGrupo + anchoLeyenda + 26;
+  const anchoKick = dibujarLogoDeCanal(lienzo, canal, primerLogo, 654, 30);
+  dibujarLogoDeCanal(lienzo, canal === "kick" ? "youtube" : "kick", primerLogo + anchoKick + 22, 654, 30);
+
+  lienzo.textAlign = "center";
+  lienzo.fillStyle = "rgba(238,193,92,.9)";
+  lienzo.font = "900 20px system-ui, sans-serif";
+  lienzo.fillText("fulbitoarena.com.ar", ancho / 2, 700);
+
+  lienzo.textAlign = "left";
+}
