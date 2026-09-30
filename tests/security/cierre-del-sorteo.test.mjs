@@ -66,6 +66,31 @@ describe("el cierre del sorteo en el aire", () => {
     assert.match(cuadro, /lienzo\.globalAlpha = Math\.min\(1, desdeElCierre \/ 600\) \* Math\.min\(1, \(CIERRE_MS - desdeElCierre\) \/ 900\)/);
   });
 
+  it("el fixture entra entero y el cierre lleva el logo de la app", () => {
+    /*
+     * LO QUE ESTAS LINEAS CUIDAN, Y POR QUE SE MIDIO.
+     *
+     * La placa mostraba CUATRO columnas y el resto se perdia. En una copa de 32 (ocho zonas) o en una
+     * eliminacion de 16 (ocho llaves) eso es la MITAD del fixture, en la pantalla que existe justamente
+     * para que el equipo que acaba de salir sepa contra quien juega: se pidio que el fixture se vea, y a
+     * medias no se ve. Ahora entran las ocho y, cuando hay mas de cuatro, se achica la tarjeta en vez de
+     * recortar el fixture (ocho de 146 con 12 de aire = 1252 de los 1280 del cuadro).
+     *
+     * Y la marca: era un aro dibujado a mano con el texto "FULBITO ARENA". Ahora va el logo de la app -el
+     * archivo del propio proyecto, servido del mismo origen, asi que no ensucia el lienzo y el navegador
+     * sigue dejando transmitir- y el nombre con el que sale el canal.
+     */
+    assert.match(placa, /const visibles = columnas\.slice\(0, 8\);/);
+    assert.ok(
+      !/columnas\.slice\(0, 4\)/.test(placa),
+      "la placa volvio a mostrar solo cuatro columnas: media copa de 32 queda afuera"
+    );
+    assert.match(placa, /dibujarLogo\(lienzo, 76, 56, 34\);/);
+    assert.match(placa, /lienzo\.fillText\("LATAM", 108 \+ anchoMarca, 50\);/);
+    // El logo es NUESTRO archivo del mismo origen: una imagen de otro dominio marcaria el lienzo.
+    assert.match(cuadro, /imagen\.src = "\/logo-fulbito-transparente\.png";/);
+  });
+
   it("el sorteo OFICIAL tambien hace salir las bolillas", () => {
     /*
      * EL ERROR QUE ESTAS PRUEBAS EXISTEN PARA QUE NO VUELVA.

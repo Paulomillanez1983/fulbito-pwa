@@ -383,9 +383,20 @@ const reproductor = read("lib/sorteo-en-vivo.ts");
       como el sintoma solo aparece al aire, es de los peores de encontrar.
     */
     assert.match(maquina, /piezasDeVoz = useCallback\(/);
-    assert.match(maquina, /\(\) => piezasDelRelato\(\{ equipos: equiposDeVozRef\.current, destinos: destinosRef\.current \}\),/);
+    /* La lista de la maquina sigue saliendo de la MISMA funcion que usa el relator, y ahora incluye el
+       torneo porque la pieza de la apertura lo nombra. */
+    assert.match(
+      maquina,
+      /\(\) => piezasDelRelato\(\{ equipos: equiposDeVozRef\.current, destinos: destinosRef\.current, torneo: torneoRef\.current \}\),/
+    );
     assert.match(relato, /export function piezasDelRelato\(\{/);
     assert.match(relato, /export function clavesDeLaBolilla\(\{/);
+    /* Y LAS CLAVES DE LA ORACION ENTERA SALEN DE UNA SOLA FUNCION TAMBIEN: la usan el que la genera y el
+       que la pide. Antes de esto las frases se armaban encadenando cuatro piezas sueltas -el numero, el
+       equipo y cada mitad del destino-, y por eso el relato sonaba a audios pegados. */
+    assert.match(relato, /export function claveDeLaFrase\(\{ corto, destino, indice \}: \{ corto: string; destino: string; indice: number \}\)/);
+    assert.match(relato, /export function frasesDelSorteo\(\{/);
+    assert.match(codigo(relato), /return `f-\$\{indice\}-\$\{corto\}-\$\{destino\}`;/);
     assert.doesNotMatch(codigo(maquina), /DESTINOS_DE_VOZ/);
     // Y el tablero recibe las piezas del panel del sorteo, que es quien las saca del torneo.
     assert.match(arena, /destinos=\{panel\.destinos\}/);
@@ -468,8 +479,41 @@ const reproductor = read("lib/sorteo-en-vivo.ts");
     /* Y quien la dispara es el SHOW, no el lienzo.
        El lienzo abre y cierra el relato -arranca con el torneo y se despide al cortar- pero la bolilla
        la pide el show, que es el unico que puede esperarla para no sacar la siguiente antes de tiempo. */
-    assert.match(maquina, /voz\?\.comienza\(torneoRef\.current\);/);
-    assert.match(maquina, /vozDelSorteo\(\)\?\.cierra\(\);/);
+    assert.match(maquina, /void anunciarElComienzo\(torneoRef\.current\);/);
+    assert.match(maquina, /void anunciarElCierre\(\);/);
+    /*
+      Y LA APERTURA Y EL CIERRE SALEN POR LA VOZ QUE SI VIAJA AL CANAL.
+
+      Las dos se cantaban con la voz del APARATO, que sale por el parlante sin pasar por el motor de
+      sonido: el canal recibia el show entero menos su presentacion y su despedida. Medido con el show
+      corriendo en el telefono, antes de este arreglo: de las 16 bolillas, **0** frases por el aparato y
+      **16** por la voz libre; y en el cierre, **1** llamada al aparato con "Sorteo terminado. Gracias por
+      acompañarnos." -la unica frase que se quedaba afuera del video-.
+
+      Ahora las dos se piden como una bolilla: por la voz libre si la pieza esta, y la del aparato queda de
+      respaldo. Es el mismo criterio que gobierna el resto del relato, aplicado a las dos frases que se
+      habian quedado sin aplicar.
+    */
+    assert.match(relato, /export function anunciarElComienzo\(torneo: string\): Promise<number> \{/);
+    assert.match(relato, /export function anunciarElCierre\(\): Promise<number> \{/);
+    assert.match(codigo(relato), /local\.estado\(\) === "lista"/);
+    assert.match(codigo(relato), /return motor\.decirPiezas\(\[pieza\]\);/);
+    /*
+      Y LA BOLILLA SE CANTA COMO UNA ORACION ENTERA CUANDO EL SORTEO YA ESTA HECHO.
+
+      Con las piezas sueltas cada bolilla eran cuatro audios pegados, y ese pegado es lo que sonaba
+      borracho: el audio de cada pieza estaba sano (medido: 22050 Hz, f0 mediana 165,8 Hz, 3,52 silabas
+      por segundo). La oracion entera se apoya en la clave de `claveDeLaFrase`, la misma que usa el
+      generador: si no coincidiera, la bolilla volveria a las piezas y no habria mejora.
+    */
+    assert.match(
+      codigo(relato),
+      /const entera = local\.pieza\(claveDeLaFrase\(\{ corto: equipo\.shortName, destino, indice \}\)\);/
+    );
+    assert.match(
+      codigo(relato),
+      /texto: `Bolilla \$\{indice \+ 1\} de \$\{total\}: \$\{bolilla\.nombre \?\? bolilla\.shortName\}, \$\{destino\}\.`/
+    );
     assert.match(arena, /relatar: cantarLaBolilla,/);
     assert.match(reproductor, /await relatar\(equipo, destino, indice \+ 1, total\)/);
   });

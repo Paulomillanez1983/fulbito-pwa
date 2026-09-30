@@ -45,10 +45,16 @@ export type EquipoCantado = { name?: string; shortName: string };
  */
 export function piezasDelRelato({
   equipos,
-  destinos
+  destinos,
+  torneo,
+  frases
 }: {
   equipos: Array<{ nombre?: string; shortName: string }>;
   destinos: string[];
+  /** El nombre del torneo, para el anuncio de apertura. Sin el, esa pieza no se genera. */
+  torneo?: string;
+  /** Las oraciones enteras por bolilla, cuando el sorteo ya esta hecho (ver `frasesDelSorteo`). */
+  frases?: Array<{ clave: string; texto: string }>;
 }): Array<{ clave: string; texto: string }> {
   const total = Math.max(2, equipos.length);
   const piezas: Array<{ clave: string; texto: string }> = [];
@@ -58,7 +64,72 @@ export function piezasDelRelato({
   equipos.forEach((equipo) => piezas.push({ clave: `e-${equipo.shortName}`, texto: equipo.nombre ?? equipo.shortName }));
   // Los destinos: "Zona B", "Llave 12", "local".
   destinos.forEach((destino) => piezas.push({ clave: `d-${destino}`, texto: `${destino}.` }));
+  /*
+   * Y LAS DOS FRASES QUE NO SALEN DEL SORTEO: el anuncio de apertura y el de cierre.
+   *
+   * POR QUE ESTAN ACA Y NO EN EL CUADRO
+   *
+   * Son las dos unicas frases del show que no dependen de lo que salio en el bolillero -el torneo se
+   * sabe antes y la despedida es siempre la misma-, asi que no se armaban como piezas: las cantaba el
+   * cuadro con la voz del APARATO (`lib/draw-voz.ts`). Y esa voz sale por el parlante sin pasar por el
+   * motor de sonido, o sea que **no entra al canal**: la apertura y el cierre se escuchaban en la
+   * habitacion y el video los perdia.
+   *
+   * Medido antes de este arreglo, con el show del sorteo corriendo en el telefono: de las 16 bolillas,
+   * **0 frases** por el aparato y **16** por la voz libre; y en el cierre, **1 llamada** al aparato con
+   * "Sorteo terminado. Gracias por acompañarnos." -la unica frase que se quedaba afuera del video-.
+   *
+   * Con su pieza propia se piden igual que una bolilla y salen por la voz que si viaja. La clave lleva
+   * el nombre del torneo porque la frase lo nombra: dos torneos distintos no pueden compartir la pieza.
+   */
+  if (torneo) piezas.push({ clave: `a-comienza-${torneo}`, texto: `Sorteo de ${torneo}. Empieza el sorteo.` });
+  piezas.push({ clave: "a-cierra", texto: "Sorteo terminado. Gracias por acompañarnos." });
+  // Y las oraciones enteras, si el sorteo ya se hizo: son las que van a usarse en lugar de las piezas.
+  (frases ?? []).forEach((frase) => piezas.push({ clave: frase.clave, texto: frase.texto }));
   return piezas;
+}
+
+/**
+ * LAS ORACIONES ENTERAS DEL RELATO: UNA POR BOLILLA.
+ *
+ * POR QUE EXISTEN
+ *
+ * Con el sorteo ya hecho el orden esta escrito (`ordenDelSorteo`), asi que cada bolilla se puede
+ * sintetizar como UNA oracion en vez de encadenar cuatro audios sueltos. Y esa diferencia es la que se
+ * escuchaba: "Bolilla 1 de 16" + "EQ08" + "Llave 1" + "local" son cuatro grabaciones, cada una con su
+ * curva de entonacion y su silencio final. Pegadas suenan a alguien leyendo palabras salteadas -y asi lo
+ * describio el dueño: "se escucha como borracho"-. Medido, el audio de cada pieza estaba sano (22050 Hz,
+ * f0 mediana 165,8 Hz, 3,52 silabas por segundo), o sea que el defecto no era la voz: era el pegado.
+ *
+ * La clave lleva el destino ademas del indice y el nombre corto. Asi una frase no se puede confundir con
+ * la de otra bolilla ni con la de otro torneo, aunque compartan numero y equipo: si la clave no coincide
+ * exactamente, la bolilla se canta con las piezas de siempre en vez de decir algo equivocado.
+ *
+ * Un destino vacio NO genera frase. Preferimos no tenerla -y volver a las piezas- antes que cantar una
+ * oracion a la que le falta el final.
+ */
+export function frasesDelSorteo({
+  bolillas
+}: {
+  bolillas: Array<{ nombre?: string; shortName: string; destino: string }>;
+}): Array<{ clave: string; texto: string }> {
+  const total = Math.max(2, bolillas.length);
+  const frases: Array<{ clave: string; texto: string }> = [];
+  bolillas.forEach((bolilla, indice) => {
+    if (!bolilla.destino) return;
+    // El destino se dice con una coma y no con la barra de la clave: "Llave 1, local" y no "Llave 1 / local".
+    const destino = bolilla.destino.replace(" / ", ", ");
+    frases.push({
+      clave: claveDeLaFrase({ corto: bolilla.shortName, destino: bolilla.destino, indice: indice + 1 }),
+      texto: `Bolilla ${indice + 1} de ${total}: ${bolilla.nombre ?? bolilla.shortName}, ${destino}.`
+    });
+  });
+  return frases;
+}
+
+/** La clave de la oracion entera de una bolilla. La usan el que la genera y el que la pide, y es la misma. */
+export function claveDeLaFrase({ corto, destino, indice }: { corto: string; destino: string; indice: number }) {
+  return `f-${indice}-${corto}-${destino}`;
 }
 
 /** Las claves que se encadenan para cantar una bolilla, en el orden en que se dicen. */
@@ -98,7 +169,14 @@ export async function cantarLaBolilla(
   const motor = sonidoDelSorteo();
 
   if (local && motor && local.estado() === "lista") {
-    // El orden en que lo cuenta un relator: el numero, el equipo y a donde va.
+    /* PRIMERO LA ORACION ENTERA. Cuando el sorteo ya esta hecho el orden se conoce, asi que la frase se
+       sintetizo completa y sale con UNA sola entonacion, como la diria una persona. Es la diferencia que
+       el dueño escucho: con las piezas sueltas cada bolilla eran cuatro audios pegados, y ese pegado es
+       lo que sonaba borracho (ver `frasesDelSorteo`). */
+    const entera = local.pieza(claveDeLaFrase({ corto: equipo.shortName, destino, indice }));
+    if (entera) return motor.decirPiezas([entera]);
+
+    // Si no esta -un ensayo sin sorteo guardado-, se encadena por piezas: el numero, el equipo y el destino.
     const claves = clavesDeLaBolilla({ corto: equipo.shortName, destino, indice, total });
     const clips = claves.map((clave) => local.pieza(clave)).filter((clip): clip is Blob => Boolean(clip));
     /* Se encadena solo si estan TODAS las piezas. Media frase -"Bolilla 7 de", y despues silencio- es
@@ -119,4 +197,40 @@ export async function cantarLaBolilla(
   // Sin ninguna voz en el aparato no hay nada que medir: queda la estimacion, solo para que el paso no
   // sea instantaneo y la escena se vea entera.
   return Math.max(MINIMO_SEGUNDOS, `Bolilla ${indice} de ${total}: ${nombre}. ${destino}.`.split(/\s+/).length / PALABRAS_POR_SEGUNDO);
+}
+
+/**
+ * UNA FRASE DEL SHOW QUE NO SALE DEL SORTEO (la apertura o el cierre), POR LA MISMA VOZ QUE LAS BOLILLAS.
+ *
+ * POR QUE ESTO EXISTE
+ *
+ * El cuadro cantaba estas dos frases con la voz del aparato -que sale por el parlante y NO viaja al
+ * canal-, mientras las dieciseis bolillas ya salian por la voz libre. El sintoma era una transmision
+ * muda justo en los dos momentos mas televisivos: la presentacion del torneo y la despedida. Medido en
+ * el telefono antes del arreglo: 0 frases por el aparato durante las 16 bolillas, y 1 en el cierre, esa
+ * sola. O sea que el canal recibia el show entero menos su apertura y su cierre.
+ *
+ * Ahora se piden como una bolilla: si la pieza esta generada se encadena por el motor de sonido y
+ * **llega al canal**; si no, se cae al respaldo del aparato, que se escucha donde estas. El sorteo nunca
+ * se queda sin anuncio -ni con el video mudo-, que es la misma regla que gobierna el relato entero.
+ */
+async function decirElAnuncio(clave: string, respaldo: () => void): Promise<number> {
+  const local = vozLocal();
+  const motor = sonidoDelSorteo();
+  if (local && motor && local.estado() === "lista") {
+    const pieza = local.pieza(clave);
+    if (pieza) return motor.decirPiezas([pieza]);
+  }
+  respaldo();
+  return 0;
+}
+
+/** Antes de la primera bolilla: el torneo y que empieza. */
+export function anunciarElComienzo(torneo: string): Promise<number> {
+  return decirElAnuncio(`a-comienza-${torneo}`, () => vozDelSorteo()?.comienza(torneo));
+}
+
+/** Cuando sale la ultima bolilla y el bolillero se apaga. */
+export function anunciarElCierre(): Promise<number> {
+  return decirElAnuncio("a-cierra", () => vozDelSorteo()?.cierra());
 }

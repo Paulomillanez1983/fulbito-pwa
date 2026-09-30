@@ -71,6 +71,7 @@ export function dibujarPlacaDeCierre(
     canal,
     columnas,
     dibujarEscudo,
+    dibujarLogo,
     torneo
   }: {
     ancho: number;
@@ -78,6 +79,8 @@ export function dibujarPlacaDeCierre(
     canal: CanalDeFulbito;
     columnas: ColumnaDelCierre[];
     dibujarEscudo: DibujarEscudo;
+    /** El logo de la app, si quien llama lo tiene cargado. Si falta, se dibuja la marca vectorial. */
+    dibujarLogo?: (lienzo: CanvasRenderingContext2D, cx: number, cy: number, alto: number) => void;
     torneo: string;
   }
 ): void {
@@ -118,17 +121,23 @@ export function dibujarPlacaDeCierre(
   lienzo.fillStyle = barraDelCierre;
   lienzo.fillRect(0, 0, ancho, 4);
 
-  /* LA MARCA, ARRIBA A LA IZQUIERDA: el mismo aro dorado que gira en el cuadro del sorteo. Es el mismo
-     dibujo a proposito: la placa de cierre tiene que parecer de la misma casa. */
-  lienzo.save();
-  lienzo.beginPath();
-  lienzo.arc(76, 56, 19, 0, Math.PI * 2);
-  lienzo.fillStyle = "rgba(255,210,74,.18)";
-  lienzo.fill();
-  lienzo.strokeStyle = "#ffd24a";
-  lienzo.lineWidth = 4;
-  lienzo.stroke();
-  lienzo.restore();
+  /* LA MARCA, ARRIBA A LA IZQUIERDA: EL LOGO DE LA APP Y EL NOMBRE DEL CANAL.
+     Antes era un aro dibujado a mano con el texto "FULBITO ARENA". Ahora, si quien llama paso el logo de
+     la app, se dibuja EL LOGO; el aro queda solo de respaldo para que no quede nunca un hueco. El nombre
+     que acompaña es "FULBITO LATAM", que es con el que sale el canal y lo ultimo que ve el publico. */
+  if (dibujarLogo) {
+    dibujarLogo(lienzo, 76, 56, 34);
+  } else {
+    lienzo.save();
+    lienzo.beginPath();
+    lienzo.arc(76, 56, 19, 0, Math.PI * 2);
+    lienzo.fillStyle = "rgba(255,210,74,.18)";
+    lienzo.fill();
+    lienzo.strokeStyle = "#ffd24a";
+    lienzo.lineWidth = 4;
+    lienzo.stroke();
+    lienzo.restore();
+  }
 
   lienzo.textAlign = "left";
   lienzo.font = "900 24px system-ui, sans-serif";
@@ -136,7 +145,7 @@ export function dibujarPlacaDeCierre(
   lienzo.fillStyle = "#eaf2f7";
   lienzo.fillText("FULBITO", 108, 50);
   lienzo.fillStyle = "#ffd24a";
-  lienzo.fillText("ARENA", 108 + anchoMarca, 50);
+  lienzo.fillText("LATAM", 108 + anchoMarca, 50);
   lienzo.fillStyle = "rgba(214,228,236,.6)";
   lienzo.font = "800 14px system-ui, sans-serif";
   lienzo.fillText("EL SORTEO OFICIAL EN VIVO", 108, 70);
@@ -168,9 +177,17 @@ export function dibujarPlacaDeCierre(
 
   /* LAS ZONAS, CON LOS ESCUDOS DE VERDAD. Esto es lo que separa una placa de cierre de una lista de
      texto: el escudo, por el mismo camino que el tablero del sorteo. */
-  const visibles = columnas.slice(0, 4);
-  const anchoColumna = 286;
-  const hueco = 26;
+  /* LAS COLUMNAS: TODAS LAS QUE HAYA, NO CUATRO.
+     Mostraba cuatro y el resto se perdia: en una copa de 32 (ocho zonas) o en una eliminacion de 16 (ocho
+     llaves) la placa mostraba la MITAD del fixture, que es justo lo contrario de lo que se pide a una
+     placa de cierre. Ahora entran las ocho. Cuando hay mas de cuatro se achica la tarjeta y la letra
+     -nunca se recorta el fixture-: ocho tarjetas de 146 con 12 de aire miden 1252 de los 1280. */
+  const visibles = columnas.slice(0, 8);
+  const apretado = visibles.length > 4;
+  const anchoColumna = apretado ? 146 : 286;
+  const hueco = apretado ? 12 : 26;
+  const pad = apretado ? 9 : 16;
+  const cabecera = apretado ? 24 : 34;
   const tarjetaY = 236;
   const tarjetaAlto = 296;
   const totalDelAncho = visibles.length * anchoColumna + Math.max(0, visibles.length - 1) * hueco;
@@ -185,14 +202,14 @@ export function dibujarPlacaDeCierre(
     lienzo.lineWidth = 1.5;
     lienzo.strokeRect(x + 0.5, tarjetaY + 0.5, anchoColumna - 1, tarjetaAlto - 1);
     lienzo.fillStyle = "rgba(238,193,92,.16)";
-    lienzo.fillRect(x, tarjetaY, anchoColumna, 34);
+    lienzo.fillRect(x, tarjetaY, anchoColumna, cabecera);
     lienzo.fillStyle = "#ffd24a";
-    lienzo.fillRect(x, tarjetaY, 5, 34);
+    lienzo.fillRect(x, tarjetaY, apretado ? 4 : 5, cabecera);
 
     lienzo.textAlign = "left";
     lienzo.fillStyle = "#ffd24a";
-    lienzo.font = "900 17px system-ui, sans-serif";
-    lienzo.fillText(columna.title.toUpperCase().slice(0, 20), x + 16, tarjetaY + 23);
+    lienzo.font = `900 ${apretado ? 11 : 17}px system-ui, sans-serif`;
+    lienzo.fillText(columna.title.toUpperCase().slice(0, apretado ? 14 : 20), x + pad, tarjetaY + (apretado ? 16 : 23));
 
     const equiposDeLaColumna = columna.equipos.slice(0, 6);
     /* EL ALTO SE REPARTE ENTRE LOS EQUIPOS Y EL FIXTURE, y el fixture se lleva su parte RESERVADA de
@@ -200,16 +217,17 @@ export function dibujarPlacaDeCierre(
     const bloqueFechas = 86;
     const altoFila = Math.min(42, Math.floor((tarjetaAlto - 34 - bloqueFechas) / Math.max(1, equiposDeLaColumna.length)));
     equiposDeLaColumna.forEach((equipo, indiceEquipo) => {
-      const yEquipo = tarjetaY + 34 + indiceEquipo * altoFila + altoFila / 2;
+      const yEquipo = tarjetaY + cabecera + indiceEquipo * altoFila + altoFila / 2;
       if (indiceEquipo) {
         lienzo.fillStyle = "rgba(232,242,247,.07)";
-        lienzo.fillRect(x + 12, yEquipo - altoFila / 2, anchoColumna - 24, 1);
+        lienzo.fillRect(x + pad - 4, yEquipo - altoFila / 2, anchoColumna - (pad - 4) * 2, 1);
       }
-      dibujarEscudo(lienzo, equipo.badgeUrl, etiquetaDe(equipo), x + 28, yEquipo, Math.min(30, altoFila - 8));
+      const cajaEscudo = Math.min(apretado ? 20 : 30, altoFila - 8);
+      dibujarEscudo(lienzo, equipo.badgeUrl, etiquetaDe(equipo), x + pad + (apretado ? 6 : 12), yEquipo, cajaEscudo);
       lienzo.textAlign = "left";
       lienzo.fillStyle = "#eef5f9";
-      lienzo.font = `700 ${Math.min(17, altoFila - 14)}px system-ui, sans-serif`;
-      lienzo.fillText(etiquetaDe(equipo).slice(0, 22), x + 50, yEquipo + 1);
+      lienzo.font = `700 ${Math.min(apretado ? 11 : 17, altoFila - 14)}px system-ui, sans-serif`;
+      lienzo.fillText(etiquetaDe(equipo).slice(0, apretado ? 15 : 22), x + pad + cajaEscudo + 6, yEquipo + 1);
     });
 
     /* LAS FECHAS DE LA ZONA, TODAS: un fixture a medias no es un fixture.
@@ -220,17 +238,21 @@ export function dibujarPlacaDeCierre(
        corto: en una tarjeta angosta "CANA-LABO" se lee de un vistazo y no se corta a mitad de palabra.
        Cada fecha va en UN renglon -"F1" y los pares al lado-, que es lo que permite que entren cinco. */
     const fechas = fechasTodosContraTodos(equiposDeLaColumna.map(minimoDe));
-    const pasoFecha = 17;
+    const pasoFecha = apretado ? 13 : 17;
     const entran = Math.max(1, Math.floor(bloqueFechas / pasoFecha));
-    let yFecha = tarjetaY + 34 + equiposDeLaColumna.length * altoFila + 14;
+    let yFecha = tarjetaY + cabecera + equiposDeLaColumna.length * altoFila + 14;
     fechas.slice(0, entran).forEach((fecha, indiceFecha) => {
       lienzo.textAlign = "left";
       lienzo.fillStyle = "rgba(238,193,92,.9)";
-      lienzo.font = "900 11px system-ui, sans-serif";
-      lienzo.fillText(`F${indiceFecha + 1}`, x + 16, yFecha);
+      lienzo.font = `900 ${apretado ? 9 : 11}px system-ui, sans-serif`;
+      lienzo.fillText(`F${indiceFecha + 1}`, x + pad, yFecha);
       lienzo.fillStyle = "rgba(214,228,236,.85)";
-      lienzo.font = "700 11px system-ui, sans-serif";
-      lienzo.fillText(fecha.map(([local, visitante]) => `${local}-${visitante}`).join("  "), x + 34, yFecha);
+      lienzo.font = `700 ${apretado ? 9 : 11}px system-ui, sans-serif`;
+      lienzo.fillText(
+        fecha.map(([local, visitante]) => `${local}-${visitante}`).join("  "),
+        x + pad + (apretado ? 16 : 18),
+        yFecha
+      );
       yFecha += pasoFecha;
     });
   });

@@ -4,9 +4,8 @@ import { forwardRef, useCallback, useEffect, useRef } from "react";
 import type { DrawReveal } from "@/components/draw-bolillero";
 import { dibujarLogoDeCanal, type CanalDeFulbito } from "@/lib/canal-logos";
 import { sonidoDelSorteo } from "@/lib/draw-audio";
-import { vozDelSorteo } from "@/lib/draw-voz";
 import { dibujarPlacaDeCierre } from "@/lib/placa-de-cierre";
-import { piezasDelRelato } from "@/lib/relato";
+import { anunciarElCierre, anunciarElComienzo, piezasDelRelato } from "@/lib/relato";
 import { vozLocal } from "@/lib/voz-local";
 // Solo el TIPO: `import type` se borra al compilar, asi que no arrastra three.js. La maquina de verdad
 // se pide con `import()` y mucho mas abajo (ver `pedirMaquina3D`).
@@ -297,8 +296,32 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
      habia una lista de claves aca y otra en el relator, y alcanzaba con que una letra cambiara en una
      sola de las dos para que la pieza no se encontrara, la frase cayera al respaldo del telefono y el
      video se quedara SIN VOZ, con el relato sonando solo en la habitacion. */
+  /**
+   * EL LOGO DE LA APP, PARA LA PLACA DE CIERRE.
+   *
+   * Es NUESTRO archivo (`/logo-fulbito-transparente.png`), servido del mismo origen, asi que se puede
+   * dibujar en el cuadro sin "marcarlo": una imagen de otro dominio ensucia el lienzo y un lienzo
+   * ensuciado el navegador no lo deja transmitir. La primera vuelta solo pide la imagen; cuando llega, se
+   * dibuja. Si no llega nunca, la placa se queda con su marca vectorial y no hay hueco.
+   */
+  const logoRef = useRef<HTMLImageElement | null>(null);
+  const dibujarLogo = useCallback((lienzo: CanvasRenderingContext2D, cx: number, cy: number, alto: number) => {
+    if (!logoRef.current) {
+      const imagen = new Image();
+      imagen.src = "/logo-fulbito-transparente.png";
+      logoRef.current = imagen;
+      return;
+    }
+    const imagen = logoRef.current;
+    if (!imagen.complete || imagen.naturalWidth === 0) return;
+    const proporcion = imagen.naturalWidth / Math.max(1, imagen.naturalHeight);
+    lienzo.drawImage(imagen, cx - (alto * proporcion) / 2, cy - alto / 2, alto * proporcion, alto);
+  }, []);
+
   const piezasDeVoz = useCallback(
-    () => piezasDelRelato({ equipos: equiposDeVozRef.current, destinos: destinosRef.current }),
+    /* El torneo va incluido porque la pieza de la apertura lo nombra ("Sorteo de <torneo>. Empieza el
+       sorteo."): sin el nombre no se generaria esa pieza y el anuncio volveria a quedarse sin viajar. */
+    () => piezasDelRelato({ equipos: equiposDeVozRef.current, destinos: destinosRef.current, torneo: torneoRef.current }),
     []
   );
 
@@ -333,13 +356,13 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
        El bolillero suena mientras la maquina gira, tambien en el ensayo: el ensayo es para ver como va
        a quedar, y para eso hay que escucharlo. */
     const sonido = show ? sonidoDelSorteo() : null;
-    // La voz del relator: la del propio telefono. Se escucha en el lugar (ver lib/draw-voz.ts).
-    const voz = show ? vozDelSorteo() : null;
     if (sonido) {
       if (!bolilleroSonandoRef.current) {
         bolilleroSonandoRef.current = true;
         sonido.bolillero(true);
-        voz?.comienza(torneoRef.current);
+        /* El anuncio de apertura sale por la voz que SI viaja al canal (ver `anunciarElComienzo`): antes
+           lo cantaba la voz del aparato y el video se quedaba sin el. */
+        void anunciarElComienzo(torneoRef.current);
       }
       if (actual) {
         if (faseSonidoRef.current < 1) { sonido.salida(); faseSonidoRef.current = 1; }
@@ -361,7 +384,8 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
     } else if (bolilleroSonandoRef.current) {
       bolilleroSonandoRef.current = false;
       sonidoDelSorteo()?.bolillero(false);
-      vozDelSorteo()?.cierra();
+      // La despedida, por la misma via que el resto del relato: es lo que hace que el canal la escuche.
+      void anunciarElCierre();
     }
 
     /* LA VOZ SE PREPARA FUERA DEL AIRE, Y UNA SOLA VEZ.
@@ -1013,20 +1037,21 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
          Vive en `lib/placa-de-cierre.ts` para poder mirarla sin hacer un sorteo entero cada vez: un
          arnes la dibuja en un lienzo suelto y la captura. Aca solo se la llama, con las MISMAS columnas
          que dibuja el tablero y el mismo `dibujarEscudo` que usa el aire. */
-      dibujarPlacaDeCierre(lienzo, {
-        ancho,
-        alto,
-        canal: canalRef.current,
-        columnas: columnasDelCierre,
-        dibujarEscudo,
-        torneo: torneoRef.current
-      });
+       dibujarPlacaDeCierre(lienzo, {
+         ancho,
+         alto,
+         canal: canalRef.current,
+         columnas: columnasDelCierre,
+         dibujarEscudo,
+         dibujarLogo,
+         torneo: torneoRef.current
+       });
 
-      lienzo.restore();
-    }
+       lienzo.restore();
+     }
 
-    relojRef.current = window.requestAnimationFrame(dibujar);
-  }, [dibujarEscudo, escudo, piezasDeVoz, reloj]);
+     relojRef.current = window.requestAnimationFrame(dibujar);
+   }, [dibujarEscudo, dibujarLogo, escudo, piezasDeVoz, reloj]);
 
   /**
    * Dibuja desde que aparece, no desde que se transmite.

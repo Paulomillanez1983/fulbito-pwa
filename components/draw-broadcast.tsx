@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import { CircleStop, Play, RadioTower } from "lucide-react";
 
 import { sonidoDelSorteo } from "@/lib/draw-audio";
-import { piezasDelRelato } from "@/lib/relato";
+import type { BolillaSorteada } from "@/lib/draw-panel";
+import { frasesDelSorteo, piezasDelRelato } from "@/lib/relato";
 import { vozLocal } from "@/lib/voz-local";
 
 /**
@@ -98,13 +99,13 @@ export function DrawBroadcast({
    * inhabilitado. La lista la arma el servidor con la sesion del usuario (ver `GET /api/tournaments`), asi
    * que solo aparecen los torneos que esta cuenta maneja.
    */
-  const [torneos, setTorneos] = useState<Array<{ id: string; nombre: string; sorteado: boolean }>>([]);
+  const [torneos, setTorneos] = useState<Array<{ id: string; nombre: string; sorteado: boolean; bolillas?: BolillaSorteada[] }>>([]);
 
   useEffect(() => {
     let vivo = true;
     void fetch("/api/tournaments")
       .then((respuesta) => (respuesta.ok ? respuesta.json() : { torneos: [] }))
-      .then((datos: { torneos?: Array<{ id: string; nombre: string; sorteado: boolean }> }) => {
+      .then((datos: { torneos?: Array<{ id: string; nombre: string; sorteado: boolean; bolillas?: BolillaSorteada[] }> }) => {
         if (vivo && Array.isArray(datos.torneos)) setTorneos(datos.torneos);
       })
       // Si la lista no llega, el panel sigue funcionando con el torneo de siempre: el selector es un
@@ -144,9 +145,17 @@ export function DrawBroadcast({
    * **la transmision sale sin voz**, aunque en el lugar se escuche perfecto. Es un sintoma que no se ve
    * hasta que alguien mira el video, asi que el estado tiene que estar a la vista ANTES de transmitir.
    */
-  const piezasRef = useRef({ equipos: equiposDeVoz, destinos });
-  piezasRef.current = { equipos: equiposDeVoz, destinos };
-  const firmaDeVoz = `${equiposDeVoz.map((equipo) => equipo.shortName).join("|")}@${destinos.join("|")}`;
+  /* LAS ORACIONES ENTERAS, SI EL SORTEO YA ESTA HECHO.
+     El servidor manda quien salio en cada bolilla y a donde fue (`GET /api/tournaments`), y con eso cada
+     bolilla tiene SU frase completa en lugar de cuatro audios pegados. Sale de la lista que ya se pide
+     para el selector, asi que no agrega una consulta ni depende de que el cuadro este montado. */
+  const bolillas = torneos.find((torneo) => torneo.id === tournamentId)?.bolillas ?? [];
+  const frases = frasesDelSorteo({ bolillas });
+  const piezasRef = useRef({ equipos: equiposDeVoz, destinos, frases });
+  piezasRef.current = { equipos: equiposDeVoz, destinos, frases };
+  const firmaDeVoz = `${equiposDeVoz.map((equipo) => equipo.shortName).join("|")}@${destinos.join("|")}@${bolillas
+    .map((bolilla) => `${bolilla.shortName}${bolilla.destino}`)
+    .join("|")}`;
   const [vozEstado, setVozEstado] = useState("sin-empezar");
 
   useEffect(() => {

@@ -1,6 +1,7 @@
 ﻿import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { MODELOS_DE_TORNEO, tamanosValidos } from "@/lib/tournament-models";
+import { ordenDelSorteo } from "@/lib/draw-panel";
 import { readCategoria } from "@/lib/team-category-input";
 import type { FieldMode, TournamentFormat } from "@/lib/types";
 
@@ -160,24 +161,44 @@ export async function GET() {
 
   /* Que torneos ya tienen su sorteo hecho. Se pregunta por todos de una sola vez: una consulta por
      torneo seria una consulta por tarjeta, y con veinte torneos eso se nota. */
+  /* Que torneos ya tienen su sorteo hecho, y EL ORDEN EN QUE SALIERON LAS BOLILLAS de cada uno.
+     El orden es lo que le permite al panel del aire sintetizar la oracion entera de cada bolilla antes de
+     transmitir (antes se armaba con piezas sueltas y el pegado sonaba mal: ver `frasesDelSorteo`).
+     Se pregunta por todos de una sola vez: una consulta por torneo seria una consulta por tarjeta. */
   const conSorteo = new Set<string>();
+  const dibujos = new Map<string, { teams_snapshot?: unknown; groups?: unknown; bracket?: unknown }>();
   if (ids.length) {
     const { data: sorteos } = await supabase
       .from("tournament_draws")
-      .select("tournament_id")
+      .select("tournament_id, created_at, teams_snapshot, groups, bracket")
       .in("tournament_id", ids)
-      .eq("mode", "official");
-    for (const fila of (sorteos ?? []) as Array<{ tournament_id: string }>) conSorteo.add(fila.tournament_id);
+      .eq("mode", "official")
+      .order("created_at", { ascending: false });
+    for (const fila of (sorteos ?? []) as Array<{
+      tournament_id: string;
+      teams_snapshot?: unknown;
+      groups?: unknown;
+      bracket?: unknown;
+    }>) {
+      conSorteo.add(fila.tournament_id);
+      // Ya vienen del mas nuevo al mas viejo: el primero que aparece es el sorteo que vale.
+      if (!dibujos.has(fila.tournament_id)) dibujos.set(fila.tournament_id, fila);
+    }
   }
 
   return NextResponse.json({
-    torneos: filas.map((torneo) => ({
-      id: torneo.id,
-      nombre: torneo.name ?? "Torneo",
-      formato: torneo.format ?? "world_cup",
-      cupo: torneo.max_teams ?? null,
-      sorteado: conSorteo.has(torneo.id)
-    }))
+    torneos: filas.map((torneo) => {
+      const formato = (torneo.format ?? "world_cup") as TournamentFormat;
+      return {
+        id: torneo.id,
+        nombre: torneo.name ?? "Torneo",
+        formato,
+        cupo: torneo.max_teams ?? null,
+        sorteado: conSorteo.has(torneo.id),
+        // Quien salio en cada bolilla y a donde fue. Lista vacia si no hay sorteo: nunca se inventa.
+        bolillas: ordenDelSorteo({ format: formato, sorteo: dibujos.get(torneo.id) })
+      };
+    })
   });
 }
 

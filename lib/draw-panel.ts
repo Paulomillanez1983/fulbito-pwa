@@ -51,8 +51,7 @@ export function panelDelSorteo({
   format: TournamentFormat;
   maxTeams: number;
   equipos: Array<{ name: string; short_name: string }>;
-}): PanelDelSorteo {
-  // Manda la configuracion del torneo: si el organizador lo armo para 16, se prepara para 16 aunque
+}): PanelDelSorteo {  // Manda la configuracion del torneo: si el organizador lo armo para 16, se prepara para 16 aunque
   // todavia haya 9 anotados. El sorteo arma las zonas con `maxTeams`, no con los que llegaron.
   const total = Math.max(maxTeams, equipos.length);
   // Una liga de hasta 6 equipos es UNA tabla; una liga mas grande se juega en zonas, como la Primera y
@@ -76,4 +75,58 @@ export function panelDelSorteo({
     destinos: destinosPosibles({ format, maxTeams, teamCount: total }),
     equiposDeVoz: equipos.map((equipo) => ({ nombre: equipo.name, shortName: equipo.short_name }))
   };
+}
+
+/**
+ * UNA BOLILLA YA SORTEADA: quien salio y a donde fue.
+ *
+ * Es lo que hace falta para escribir la frase entera de esa bolilla. El orden es el del bolillero, no el
+ * de la tabla: por eso el `indice` de esta lista es el mismo `EXTRACCION n/16` que se ve al aire.
+ */
+export type BolillaSorteada = { nombre: string; shortName: string; destino: string };
+
+/**
+ * EL ORDEN EN QUE SALIERON LAS BOLILLAS, LEIDO DEL SORTEO GUARDADO.
+ *
+ * POR QUE HACE FALTA
+ *
+ * El relato se armaba con piezas sueltas -el numero, el equipo y cada mitad del destino- porque "antes
+ * de sortear no se sabe que equipo sale en cada bolilla". Eso es cierto para un sorteo que todavia no
+ * existe, pero NO para el que ya se hizo: cuando el sorteo esta guardado, el orden esta escrito. Y el
+ * orden es lo unico que faltaba para poder sintetizar la oracion COMPLETA de cada bolilla, que es lo que
+ * la hace sonar a una persona y no a cuatro audios pegados.
+ *
+ * DE DONDE SALE CADA COSA
+ *
+ * - El ORDEN, de `teams_snapshot`: la copia de equipos va tal como salieron del bolillero.
+ * - El DESTINO, de `groups` (copa: la zona donde quedo el equipo) o de `bracket` (eliminacion: la llave
+ *   y de que lado cayo). Es la misma cuenta que hace la pantalla al reproducir el sorteo, puesta del
+ *   lado del servidor para que el panel del aire pueda preparar la voz ANTES de transmitir.
+ *
+ * Si el sorteo no tiene la forma esperada devuelve una lista vacia. Nunca inventa un destino: sin destino
+ * no hay frase, y el relato vuelve a las piezas de siempre.
+ */
+export function ordenDelSorteo({
+  format,
+  sorteo
+}: {
+  format: TournamentFormat;
+  sorteo: { teams_snapshot?: unknown; groups?: unknown; bracket?: unknown } | null | undefined;
+}): BolillaSorteada[] {
+  const equipos = (sorteo?.teams_snapshot ?? []) as Array<{ id?: string; name?: string | null; shortName?: string | null }>;
+  const grupos = (sorteo?.groups ?? []) as Array<{ code?: string; teams?: Array<{ id?: string }> }>;
+  const llaves = (sorteo?.bracket ?? []) as Array<{ label?: string; home?: string; away?: string }>;
+
+  return equipos.map((equipo) => {
+    const corto = equipo.shortName ?? "";
+    const nombre = equipo.name || corto;
+    if (format !== "world_cup") {
+      const llave = llaves.findIndex((candidata) => candidata.home === corto || candidata.away === corto);
+      if (llave < 0) return { nombre, shortName: corto, destino: "" };
+      const lado = llaves[llave].home === corto ? "local" : "visitante";
+      return { nombre, shortName: corto, destino: `Llave ${llave + 1} / ${lado}` };
+    }
+    const zona = grupos.find((grupo) => (grupo.teams ?? []).some((delGrupo) => delGrupo.id === equipo.id));
+    return { nombre, shortName: corto, destino: zona?.code ? nombreDeZona(zona.code) : "" };
+  });
 }
