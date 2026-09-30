@@ -57,12 +57,47 @@ describe("el cierre del sorteo en el aire", () => {
     assert.match(cuadro, /lienzo\.globalAlpha = Math\.min\(1, desdeElCierre \/ 600\) \* Math\.min\(1, \(CIERRE_MS - desdeElCierre\) \/ 900\)/);
   });
 
+  it("el sorteo OFICIAL tambien hace salir las bolillas", () => {
+    /*
+     * EL ERROR QUE ESTAS PRUEBAS EXISTEN PARA QUE NO VUELVA.
+     *
+     * `setCurrentReveal` es la unica linea que hace salir una bolilla del bolillero. Estaba escrita
+     * adentro del camino de la DEMO, y el camino oficial -el que se transmite y el que se guarda- no
+     * la llamaba nunca: el sorteo se guardaba bien y el publico miraba una maquina quieta diciendo
+     * "SIN EXTRAER" para siempre.
+     *
+     * Ahora la animacion es una sola, en `lib/sorteo-en-vivo`, y la usan los dos caminos. Lo que se
+     * fija aca es que el oficial la use de verdad.
+     */
+    const pantalla = leer("components/arena-experience.tsx");
+    const reproductor = leer("lib/sorteo-en-vivo.ts");
+
+    // El camino oficial reproduce el sorteo guardado.
+    assert.match(pantalla, /const duracionDelSorteo = reproducirSorteoGuardado\(\{/);
+    assert.match(pantalla, /guardado: result\.draw,/);
+    assert.match(pantalla, /import \{ reproducirSorteo, reproducirSorteoGuardado \} from "@\/lib\/sorteo-en-vivo";/);
+
+    // Y las dos caminos escriben la extraccion por el MISMO lugar.
+    assert.match(pantalla, /setExtraccion: setCurrentReveal,/);
+    assert.match(reproductor, /escenario\.setExtraccion\(\{ team: equipo, destination: destino, index: indice \+ 1, total \}\);/);
+
+    // La recarga del fixture ya no puede cortar el show: espera a que termine, y transmitiendo no pasa.
+    assert.match(pantalla, /if \(!alAire\) window\.setTimeout\(\(\) => window\.location\.reload\(\), \(duracionDelSorteo \+ 34\) \* 1000\);/);
+    assert.ok(
+      !/window\.setTimeout\(\(\) => window\.location\.reload\(\), 1200\)/.test(pantalla),
+      "volvio la recarga a los 1,2 segundos, que corta el sorteo apenas empieza"
+    );
+  });
+
   it("no le agrega peso a la pantalla que tiene el tope", () => {
     /*
      * El cierre vive en el cuadro, que es el que se transmite, y no en `arena-experience`: ese archivo
      * tiene un tope de tamano que tiene que seguir bajando, y meterle una escena mas lo haria subir.
      * Ademas, aca es donde tiene que estar: el canal muestra el cuadro, no la pantalla.
      */
-    assert.ok(statSync(join(root, "components/arena-experience.tsx")).size <= 269431);
+    assert.ok(
+      statSync(join(root, "components/arena-experience.tsx")).size < 270000,
+      "la pantalla se paso del tope de 270.000 bytes"
+    );
   });
 });

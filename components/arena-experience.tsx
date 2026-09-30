@@ -56,6 +56,7 @@ import { hasAllowedAdminAccess } from "@/lib/admin-access";
 import { buildPositionInviteHref, useTeamPlayerInviteHref } from "@/lib/use-team-player-invite";
 import { cupTierCatalog, formatLabels, type CupTier } from "@/lib/cup-tier-catalog";
 import { buildSimulatedDrawTeams, findDrawDestination, resolveDrawDurationSeconds, resolveDrawRoundLabel, type DrawReveal } from "@/components/draw-bolillero";
+import { reproducirSorteo, reproducirSorteoGuardado } from "@/lib/sorteo-en-vivo";
 import { DrawMachineCanvas } from "@/components/draw-machine-canvas";
 import { ModeCardGrid } from "@/components/mode-card-grid";
 import { LeagueBoard } from "@/components/torneo/league-board";
@@ -1213,6 +1214,18 @@ function DrawLiveTeaser({
     setStage(`${drawStageLabel[0].toUpperCase()}${drawStageLabel.slice(1)} demo generado`);
     setMessage("Simulacion omitida: el resultado demo quedo completo en pantalla y no se guardo como sorteo oficial.");
   }
+  /* El escenario: lo que la animacion toca de esta pantalla. Una sola vez para los dos caminos. */
+  function escenarioDelSorteo() {
+    return {
+      setBolilla: setCurrentBall,
+      setExtraccion: setCurrentReveal,
+      marcarRevelado: (idEquipo: string) => setRevealedTeamIds((current) => (current.includes(idEquipo) ? current : [...current, idEquipo])),
+      registrarEvento: (linea: string) => setDrawEvents((current) => [linea, ...current].slice(0, 6)),
+      setEtapa: setStage,
+      guardarTemporizador: (id: number) => demoTimersRef.current.push(id)
+    };
+  }
+
   function runDemoDraw() {
     clearDemoTimers();
     const seed = `demo-${activeDrawTournament.id}-${Date.now()}`;
@@ -1235,7 +1248,6 @@ function DrawLiveTeaser({
     const durationSeconds = resolveDrawDurationSeconds(result.teams.length);
     setMessage(`Show demo de ${durationSeconds} segundos: completa cupos con equipos demo, simula el sorteo de ${drawStageLabel} y no guarda resultado.`);
 
-    const durationMs = durationSeconds * 1000;
     const progressInterval = window.setInterval(() => {
       setDemoProgress((current) => {
         const next = Math.min(100, current + 100 / durationSeconds);
@@ -1245,28 +1257,20 @@ function DrawLiveTeaser({
     }, 1000);
     demoTimersRef.current.push(progressInterval);
 
-    result.teams.forEach((team, index) => {
-      const delay = Math.round(((index + 1) / (result.teams.length + 1)) * durationMs);
-      const timer = window.setTimeout(() => {
-        const destination = findDrawDestination(result, team);
-        setCurrentBall(team.shortName);
-        setCurrentReveal({ team, destination, index: index + 1, total: result.teams.length });
-        setRevealedTeamIds((current) => current.includes(team.id) ? current : [...current, team.id]);
-        setDrawEvents((current) => [`${team.shortName} -> ${destination}`, ...current].slice(0, 6));
-        setStage(index === result.teams.length - 1 ? `Ultima extraccion / ${drawStageLabel} completo` : `Extraccion ${index + 1} de ${result.teams.length}`);
-      }, delay);
-      demoTimersRef.current.push(timer);
+    /* La animacion es la misma para la demo y para el sorteo oficial: vive en `lib/sorteo-en-vivo`. */
+    reproducirSorteo({
+      sorteo: result,
+      duracionSegundos: durationSeconds,
+      destinoDe: (equipo) => findDrawDestination(result, equipo),
+      escenario: escenarioDelSorteo(),
+      etiqueta: drawStageLabel,
+      mensajeFinal: `${drawStageLabel[0].toUpperCase()}${drawStageLabel.slice(1)} demo generado`,
+      alTerminar: () => {
+        setDemoProgress(100);
+        setDemoRunning(false);
+        setRevealedTeamIds(result.teams.map((team) => team.id));
+      }
     });
-
-    const finishTimer = window.setTimeout(() => {
-      setDemoProgress(100);
-      setDemoRunning(false);
-      setCurrentBall("");
-      setCurrentReveal(null);
-      setRevealedTeamIds(result.teams.map((team) => team.id));
-      setStage(`${drawStageLabel[0].toUpperCase()}${drawStageLabel.slice(1)} demo generado`);
-    }, durationMs);
-    demoTimersRef.current.push(finishTimer);
   }
 
   async function createOfficialDraw() {
@@ -1285,13 +1289,28 @@ function DrawLiveTeaser({
       if (!response.ok || !result.draw) throw new Error(result.error || "No se pudo guardar el sorteo oficial.");
       setOfficialDraw(result.draw);
       setDemoDraw(null);
-      setStage("Sorteo oficial guardado");
+
+      /* Y ahora si, el show: la misma animacion de la demo, sobre el resultado guardado. */
+      clearDemoTimers();
+      setDemoProgress(0);
+      setRevealedTeamIds([]);
+      setDrawEvents([]);
+      setDemoRunning(true);
+      setStage(`Camara uno / ${drawStageLabel} sorteando`);
       setMessage(result.reason || "Sorteo oficial guardado.");
-      /* La recarga es para que la app traiga el fixture nuevo, pero NO puede pasar al aire: recargar
-         la pagina cortaria la transmision justo despues de sortear. Si se esta transmitiendo, el
-         estado ya quedo actualizado (`setOfficialDraw`): el publico sigue viendo el sorteo y el
-         organizador tambien. El fixture aparece cuando salga y vuelva a entrar. */
-      if (!alAire) window.setTimeout(() => window.location.reload(), 1200);
+
+      const duracionDelSorteo = reproducirSorteoGuardado({
+        guardado: result.draw,
+        etiqueta: drawStageLabel,
+        escenario: escenarioDelSorteo(),
+        destinoDe: (equipo, sorteo) => findDrawDestination(sorteo as never, equipo),
+        alAvanzar: setDemoProgress,
+        alTerminar: () => setDemoRunning(false)
+      });
+
+      /* La recarga trae el fixture nuevo, y espera a que el show termine: a los 1,2 segundos -como
+         antes- cortaba el sorteo apenas empezaba. Transmitiendo no se recarga nunca. */
+      if (!alAire) window.setTimeout(() => window.location.reload(), (duracionDelSorteo + 34) * 1000);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "No se pudo iniciar el sorteo oficial.");
     } finally {
