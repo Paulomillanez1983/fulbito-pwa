@@ -79,7 +79,9 @@ export function DrawBroadcast({
   const [estado, setEstado] = useState<DrawAirEstado>("listo");
   const [segundos, setSegundos] = useState(0);
   /**
-   * DIAGNOSTICO A LA VISTA (se saca cuando el aire funcione).
+   * LA TRAZA YA NO SE MUESTRA. Estuvo un tiempo a la vista para diagnostico, pero el organizador no tiene
+ * por que leer `guardado=… · cupo=… · canal=… · rama=…`: es lenguaje tecnico en la pantalla del que
+ * maneja el torneo. `traza` se sigue anotando por dentro para poder diagnosticar, pero no se publica.
    *
    * Por que existe: el boton del aire no daba NINGUNA senal cuando no hacia nada, asi que no habia forma
    * de saber -ni desde el telefono ni desde una captura- si el problema era el permiso, el cupo, el
@@ -156,6 +158,39 @@ export function DrawBroadcast({
   const firmaDeVoz = `${equiposDeVoz.map((equipo) => equipo.shortName).join("|")}@${destinos.join("|")}@${bolillas
     .map((bolilla) => `${bolilla.shortName}${bolilla.destino}`)
     .join("|")}`;
+
+  /* LA CUENTA REGRESIVA DEL RELATO.
+     La voz se genera en el telefono y tarda, y hasta que esta pronta el relato NO sale en el video. El
+     organizador se quedaba leyendo "Preparando la voz..." sin saber cuanto faltaba, que es lo mismo que no
+     decirle nada. Aca se estima con lo que se MIDE en este aparato: se anota cuanto arranco y cuantas
+     piezas habia, y con el ritmo real (piezas por segundo) se calcula lo que falta para el total. No es un
+     numero inventado ni un adorno: es el ritmo de este telefono, y se corrige solo mientras avanza. */
+  const [faltan, setFaltan] = useState<number | null>(null);
+  useEffect(() => {
+    let reloj: { t: number; cuantas: number } | null = null;
+    const mirar = window.setInterval(() => {
+      const motor = vozLocal();
+      if (!motor) return;
+      const cuantas = motor.cuantas();
+      const ahora = Date.now();
+      if (motor.estado() === "lista" || cuantas === 0) {
+        if (motor.estado() === "lista") setFaltan(null);
+        return;
+      }
+      const total = piezasDelRelato(piezasRef.current).length;
+      if (!reloj) {
+        reloj = { t: ahora, cuantas };
+        return;
+      }
+      const hechas = cuantas - reloj.cuantas;
+      if (hechas <= 0) return;
+      const porMilisegundo = hechas / (ahora - reloj.t);
+      const restantes = Math.max(0, total - cuantas);
+      setFaltan(restantes > 0 ? Math.max(1, Math.round(restantes / porMilisegundo / 1000)) : null);
+    }, 1500);
+    return () => window.clearInterval(mirar);
+  }, []);
+
   const [vozEstado, setVozEstado] = useState("sin-empezar");
 
   useEffect(() => {
@@ -429,6 +464,10 @@ export function DrawBroadcast({
           */
           <button className="is-primary" disabled={estado === "conectando" || Boolean(tieneSorteoGuardado)} onClick={() => void salirAlAire()} type="button">
             <RadioTower size={15} />{estado === "conectando" ? "Conectando…" : tieneSorteoGuardado ? "Sorteo ya hecho" : estado === "error" ? "Reintentar" : isReady ? "Sortear y transmitir en vivo" : "Transmitir en vivo"}
+            {/* La cuenta regresiva del relato, en el propio boton: es el que se aprieta para transmitir y el
+                que hasta ahora no decia cuanto faltaba esperar. */
+            }
+            {faltan && vozEstado !== "lista" && vozEstado !== "sin-voz" && vozEstado !== "sin-motor" ? ` · relato en ~${faltan}s` : ""}
           </button>
         )}
       </div>
@@ -478,18 +517,11 @@ export function DrawBroadcast({
         </p>
       ) : (
         <p className="draw-broadcast__nota" data-voz="preparando">
-          <b>Preparando la voz del relato…</b> Todavía no transmitas: hasta que diga <b>lista</b>, el
-          relato se escuchará donde estás pero <b>no saldrá en el video</b>.
+          <b>Preparando la voz del relato…</b>
+          {faltan ? <> <b>faltan ~{faltan} s</b>.</> : null} Todavía no transmitas: hasta que diga{" "}
+          <b>lista</b>, el relato se escuchará donde estás pero <b>no saldrá en el video</b>.
         </p>
       )}
-
-      {/* DIAGNOSTICO TEMPORAL: se borra cuando el aire funcione. Dice que rama tomo el boton. */}
-      <p className="draw-broadcast__estado" data-diag="aire">
-        <small>
-          diag · guardado={String(Boolean(tieneSorteoGuardado))} · cupo={String(isReady)} · marcha={String(Boolean(enMarcha))} ·
-          {" "}canal={canal} · estado={estado} · rama={traza || "todavia no"}
-        </small>
-      </p>
     </section>
   );
 }
