@@ -137,6 +137,44 @@ export function DrawBroadcast({
       if (pistaDeAudio) equipo.addTrack(pistaDeAudio, new MediaStream([pistaDeAudio]));
       preferirH264(equipo);
 
+      /*
+       * EL TOPE DEL BITRATE DEL SORTEO: MAS BAJO QUE EL DE UN PARTIDO, Y A PROPOSITO.
+       *
+       * La transmision de un partido ya tiene su tope (3 Mbps, ver `phone-broadcast`), pero la del
+       * sorteo NO tenia ninguno: sin tope, WebRTC sube todo lo que la red le permita y con buena señal
+       * puede pedir 6 u 8 Mbps. En el canal eso no se ve mejor -el techo lo pone Kick- y se lo llevan
+       * la subida del telefono y el egreso de la maquina de Oracle, que es el recurso que hay que
+       * cuidar: el puente reenvia el video tal cual, sin transcodificar, asi que cada Mbps de mas es
+       * ancho de banda puro, de ida y de vuelta.
+       *
+       * Y no es el mismo numero que el de un partido, porque no es el mismo contenido. Un partido es
+       * movimiento: 3 Mbps con la preferencia en "balanced". Esto es un tablero que casi no se mueve,
+       * con nombres de equipos y numeros que hay que poder leer: **2 Mbps alcanzan y sobran** para
+       * 720p30 de graficos, y con la preferencia en `maintain-resolution` el codificador prefiere
+       * perder cuadros antes que desenfocar la letra (al reves que en un partido, donde un cuadro
+       * perdido se nota y una letra un poco blanda no).
+       *
+       * El `contentHint` en "text" es el que cierra la cuenta: le dice al codificador que lo que hay
+       * que cuidar es el detalle fino de las letras, asi que a igual bitrate la imagen sale mas nitida.
+       * Se gasta menos y se ve mejor: no es una compensacion, es la misma decision.
+       */
+      try {
+        const enviadorVideo = equipo.getSenders().find((item) => item.track?.kind === "video");
+        if (enviadorVideo) {
+          const parametros = enviadorVideo.getParameters();
+          parametros.encodings = (parametros.encodings?.length ? parametros.encodings : [{}]).map((codificacion) => ({
+            ...codificacion,
+            maxBitrate: 2000000
+          }));
+          parametros.degradationPreference = "maintain-resolution";
+          await enviadorVideo.setParameters(parametros);
+        }
+        const pistaDelCuadro = salida.getVideoTracks()[0];
+        if (pistaDelCuadro && "contentHint" in pistaDelCuadro) pistaDelCuadro.contentHint = "text";
+      } catch {
+        // Si el telefono no deja tocar los parametros, el sorteo sale igual: esto mejora, no habilita.
+      }
+
       const oferta = await equipo.createOffer();
       await equipo.setLocalDescription(oferta);
       await new Promise<void>((listo) => {

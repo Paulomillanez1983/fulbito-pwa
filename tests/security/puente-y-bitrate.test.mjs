@@ -1,0 +1,100 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const root = process.cwd();
+const leer = (ruta) => readFileSync(join(root, ruta), "utf8");
+
+const sorteoAire = leer("components/draw-broadcast.tsx");
+const partidoAire = leer("components/phone-broadcast.tsx");
+const cuadro = leer("components/draw-machine-canvas.tsx");
+const puente = leer("app/api/live/puente/whip/route.ts");
+const envEjemplo = leer(".env.example");
+
+/**
+ * EL CAMINO AL CANAL Y LO QUE CUESTA.
+ *
+ * El sorteo en vivo sale por el mismo puente que un partido: la pantalla captura el cuadro de 1280x720,
+ * se lo manda por WebRTC al servidor, el servidor le agrega las credenciales y se lo pasa al puente
+ * (MediaMTX, en la maquina de Oracle), y el puente lo reenvia por RTMP al canal de Kick.
+ *
+ * El puente NO transcodifica: reenvia el video tal cual. Eso es lo que hace que la maquina de Oracle
+ * casi no gaste CPU, y lo que convierte cada Mbps de mas en ancho de banda puro, de ida y de vuelta.
+ * Por eso el tope del bitrate no es un detalle de calidad: es la factura.
+ *
+ * Medido el 30/09/2026 desde el celular: el puente contesta 201 y negocia H.264 en 1,9 segundos.
+ */
+describe("el sorteo en vivo: por donde sale y cuanto cuesta", () => {
+  it("el cuadro que se transmite es el de la tele: 1280x720", () => {
+    assert.match(cuadro, /width=\{1280\}/);
+    assert.match(cuadro, /height=\{720\}/);
+    // Y sale del MISMO cuadro que se ve en la app: no hay una segunda copia que pueda quedar distinta.
+    assert.match(sorteoAire, /const salida = cuadro\.captureStream\(30\);/);
+  });
+
+  it("el sorteo lleva tope de bitrate, y mas bajo que un partido porque no es lo mismo", () => {
+    /*
+     * Esto faltaba: la transmision de un partido ya tenia su tope, y la del sorteo no tenia ninguno,
+     * asi que podia pedir 6 u 8 Mbps en una buena red. En el canal no se ve mejor -el techo lo pone
+     * Kick- y se lo llevaban la subida del telefono y el egreso de la maquina de Oracle.
+     */
+    assert.match(sorteoAire, /maxBitrate: 2000000/);
+    assert.match(sorteoAire, /parametros\.degradationPreference = "maintain-resolution";/);
+    assert.match(sorteoAire, /pistaDelCuadro\.contentHint = "text";/);
+    // El de un partido no se toca: es movimiento y va con su propia preferencia.
+    assert.match(partidoAire, /maxBitrate: 3000000/);
+    assert.match(partidoAire, /parametros\.degradationPreference = "balanced";/);
+    assert.match(partidoAire, /pistaDelCuadro\.contentHint = "motion";/);
+    // Y el tope no puede dejar el aire sin salir si el telefono lo rechaza.
+    assert.match(sorteoAire, /El sorteo sale igual: esto mejora, no habilita|el sorteo sale igual: esto mejora, no habilita/);
+  });
+
+  it("los dos piden H.264, que es lo que el puente puede reenviar por RTMP", () => {
+    for (const fuente of [sorteoAire, partidoAire]) {
+      assert.match(fuente, /video\/h264/);
+      assert.match(fuente, /setCodecPreferences/);
+    }
+  });
+
+  it("el sorteo entra al puente por el mismo camino que un partido, con su tipo", () => {
+    assert.match(sorteoAire, /\/api\/live\/puente\/whip\?tournamentId=\$\{encodeURIComponent\(tournamentId\)\}&canal=\$\{canal\}/);
+    // El sorteo no es un caso aparte: es un vivo mas, y el permiso es lo unico que cambia.
+    assert.match(puente, /streamType: "draw"/);
+    assert.match(puente, /canCreateLiveStream/);
+    /*
+     * Y no viaja ni un byte de la pantalla del telefono: la unica fuente es el cuadro.
+     *
+     * Se busca la LLAMADA (`nombre(`), no el nombre: el archivo nombra las tres funciones en su
+     * comentario justamente para decir que NO las usa, y una prueba que no distinga un comentario de
+     * una llamada se cae sola y ensena a desconfiar de ella.
+     */
+    assert.ok(!/getDisplayMedia\s*\(/.test(sorteoAire), "el sorteo no puede pedir la pantalla del telefono");
+    assert.ok(!/getUserMedia\s*\(/.test(sorteoAire), "el sorteo no puede pedir camara");
+    assert.ok(!/html2canvas\s*\(/.test(sorteoAire), "el sorteo no puede copiar el DOM");
+  });
+
+  it("las tres variables del puente estan escritas donde se buscan", () => {
+    /*
+     * No estaban en `.env.example`. Sin ellas la ruta contesta "El puente de transmision no esta
+     * configurado" (503) y el vivo no sale; y como la pantalla mostraba otro mensaje, el motivo real
+     * costo una sesion encontrarlo.
+     */
+    for (const variable of ["PUENTE_WHIP_URL", "PUENTE_USUARIO", "PUENTE_CLAVE"]) {
+      assert.match(puente, new RegExp(`process\\.env\\.${variable}`), `la ruta no lee ${variable}`);
+      assert.match(envEjemplo, new RegExp(`^${variable}=`, "m"), `${variable} no esta en .env.example`);
+      assert.ok(
+        !new RegExp(`NEXT_PUBLIC_${variable}`).test(envEjemplo),
+        `${variable} no puede ser publica: son las credenciales del puente`
+      );
+    }
+    // El canal de YouTube es el camino hermano del de Kick, y el codigo lo cambia solo.
+    assert.match(puente, /base\.replace\("\/celular\/", "\/celular-youtube\/"\)/);
+  });
+
+  it("el archivo de ejemplo existe y no se lleno con valores reales", () => {
+    assert.ok(existsSync(join(root, ".env.example")));
+    assert.match(envEjemplo, /^PUENTE_CLAVE=$/m, "el ejemplo tiene que ir vacio: es un ejemplo");
+    assert.match(envEjemplo, /^KICK_STREAM_KEY=$/m);
+  });
+});
