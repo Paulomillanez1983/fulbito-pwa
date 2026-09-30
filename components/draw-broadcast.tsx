@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { CircleStop, RadioTower } from "lucide-react";
+import { CircleStop, Play, RadioTower } from "lucide-react";
 
 import { sonidoDelSorteo } from "@/lib/draw-audio";
 
@@ -300,6 +300,23 @@ export function DrawBroadcast({
           </button>
         )}
       </div>
+
+      {/*
+        VER EL SHOW, SIN SALIR AL AIRE.
+
+        Con el torneo ya sorteado el bolillero queda apagado ("Sorteo hecho", paso 2 en hecho), y hasta ahora
+        el organizador NO tenia ninguna forma de volver a ver el sorteo: ni para revisarlo, ni para ensayar
+        antes de transmitir, ni para mostrarselo a alguien. La unica salida era salir al aire a ciegas.
+
+        Esto corre el show en la pantalla sobre el sorteo que ya esta guardado: misma animacion, mismos datos
+        (las bolillas salen y el tablero se llena). Y como el canvas es EL MISMO que va al canal, lo que se ve
+        aca es exactamente lo que se veria transmitiendo. No toca la base ni vuelve a sortear.
+      */}
+      {tieneSorteoGuardado && !enMarcha ? (
+        <button className="is-ver-show" onClick={() => onReproducirGuardado?.()} type="button">
+          <Play size={15} />Ver el show del sorteo
+        </button>
+      ) : null}
 
       <p className={estado === "error" ? "draw-broadcast__estado is-error" : "draw-broadcast__estado"}>
         <b>{estado === "al-aire" ? `Al aire · ${reloj(segundos)}` : estado === "conectando" ? "Conectando" : estado === "error" ? "No salió" : "Listo"}</b>
