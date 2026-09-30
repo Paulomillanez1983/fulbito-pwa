@@ -370,8 +370,22 @@ const reproductor = read("lib/sorteo-en-vivo.ts");
       a las mismas funciones que arman el sorteo, y hay una prueba de comportamiento que lo verifica
       torneo por torneo (tests/logic/draw-destinos.test.ts).
     */
-    assert.match(maquina, /destinosRef\.current\.forEach\(\(destino\) => piezas\.push\(\{ clave: `d-\$\{destino\}`, texto: `\$\{destino\}\.` \}\)\);/);
-    assert.match(maquina, /const equipos = equiposDeVozRef\.current;/);
+    assert.match(relato, /const total = Math\.max\(2, equipos\.length\);/);
+    assert.match(relato, /equipos\.forEach\(\(equipo\) => piezas\.push\(\{ clave: `e-\$\{equipo\.shortName\}`, texto: equipo\.nombre \?\? equipo\.shortName \}\)\);/);
+    assert.match(relato, /destinos\.forEach\(\(destino\) => piezas\.push\(\{ clave: `d-\$\{destino\}`, texto: `\$\{destino\}\.` \}\)\);/);
+    /*
+      Y UNA SOLA FUENTE PARA LAS CLAVES.
+
+      Las piezas se armaban en DOS lugares: una lista en el cuadro para generarlas antes del aire y otra en
+      el relator para pedirlas durante el show. Alcanzaba con que una letra cambiara en una de las dos para
+      que la pieza no se encontrara: la frase entera caia al respaldo del telefono, y ese respaldo NO llega
+      al canal. El resultado es que el video se queda sin voz mientras donde estas se escucha perfecto, y
+      como el sintoma solo aparece al aire, es de los peores de encontrar.
+    */
+    assert.match(maquina, /piezasDeVoz = useCallback\(/);
+    assert.match(maquina, /\(\) => piezasDelRelato\(\{ equipos: equiposDeVozRef\.current, destinos: destinosRef\.current \}\),/);
+    assert.match(relato, /export function piezasDelRelato\(\{/);
+    assert.match(relato, /export function clavesDeLaBolilla\(\{/);
     assert.doesNotMatch(codigo(maquina), /DESTINOS_DE_VOZ/);
     // Y el tablero recibe las piezas del panel del sorteo, que es quien las saca del torneo.
     assert.match(arena, /destinos=\{panel\.destinos\}/);

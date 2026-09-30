@@ -6,6 +6,7 @@ import { dibujarLogoDeCanal, type CanalDeFulbito } from "@/lib/canal-logos";
 import { sonidoDelSorteo } from "@/lib/draw-audio";
 import { vozDelSorteo } from "@/lib/draw-voz";
 import { dibujarPlacaDeCierre } from "@/lib/placa-de-cierre";
+import { piezasDelRelato } from "@/lib/relato";
 import { vozLocal } from "@/lib/voz-local";
 // Solo el TIPO: `import type` se borra al compilar, asi que no arrastra three.js. La maquina de verdad
 // se pide con `import()` y mucho mas abajo (ver `pedirMaquina3D`).
@@ -292,15 +293,14 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
      Antes del sorteo no se sabe que equipo sale en que bolilla, asi que no se puede generar una frase
      por bolilla: se generan las piezas (los numeros, los nombres, los destinos) y en el aire se
      encadenan. Son unas 35 por torneo y se reusan. */
-  const piezasDeVoz = useCallback(() => {
-    const equipos = equiposDeVozRef.current;
-    const total = Math.max(2, equipos.length);
-    const piezas: Array<{ clave: string; texto: string }> = [];
-    for (let i = 1; i <= total; i += 1) piezas.push({ clave: `n-${i}-${total}`, texto: `Bolilla ${i} de ${total}` });
-    equipos.forEach((equipo) => piezas.push({ clave: `e-${equipo.shortName}`, texto: equipo.nombre ?? equipo.shortName }));
-    destinosRef.current.forEach((destino) => piezas.push({ clave: `d-${destino}`, texto: `${destino}.` }));
-    return piezas;
-  }, []);
+  /* Las piezas las arma `piezasDelRelato`: la misma funcion que despues las pide y las encadena. Antes
+     habia una lista de claves aca y otra en el relator, y alcanzaba con que una letra cambiara en una
+     sola de las dos para que la pieza no se encontrara, la frase cayera al respaldo del telefono y el
+     video se quedara SIN VOZ, con el relato sonando solo en la habitacion. */
+  const piezasDeVoz = useCallback(
+    () => piezasDelRelato({ equipos: equiposDeVozRef.current, destinos: destinosRef.current }),
+    []
+  );
 
   const dibujar = useCallback(() => {
     const cuadro = cuadroRef.current;

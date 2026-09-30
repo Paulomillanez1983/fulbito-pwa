@@ -32,6 +32,50 @@ import { vozLocal } from "@/lib/voz-local";
 /** Lo minimo que hace falta saber de un equipo para cantarlo. */
 export type EquipoCantado = { name?: string; shortName: string };
 
+/**
+ * LAS PIEZAS DE VOZ, EN UN SOLO LUGAR.
+ *
+ * Antes se armaban dos veces: una en el cuadro -para generarlas antes del aire- y otra aca -para
+ * pedirlas durante el show-. Dos listas de claves para el mismo texto, y si una sola letra cambia en
+ * una de las dos, la pieza no se encuentra: la frase entera se cae al respaldo del telefono, y ese
+ * respaldo **no llega al canal**. O sea: el video se queda sin voz, con el relato sonando solo en la
+ * habitacion. Como el sintoma aparece unicamente en el aire, es de los peores de diagnosticar.
+ *
+ * Con una sola funcion no se pueden desincronizar.
+ */
+export function piezasDelRelato({
+  equipos,
+  destinos
+}: {
+  equipos: Array<{ nombre?: string; shortName: string }>;
+  destinos: string[];
+}): Array<{ clave: string; texto: string }> {
+  const total = Math.max(2, equipos.length);
+  const piezas: Array<{ clave: string; texto: string }> = [];
+  // Los numeros: "Bolilla 7 de 16".
+  for (let i = 1; i <= total; i += 1) piezas.push({ clave: `n-${i}-${total}`, texto: `Bolilla ${i} de ${total}` });
+  // Los equipos, por el nombre corto que usa el sorteo.
+  equipos.forEach((equipo) => piezas.push({ clave: `e-${equipo.shortName}`, texto: equipo.nombre ?? equipo.shortName }));
+  // Los destinos: "Zona B", "Llave 12", "local".
+  destinos.forEach((destino) => piezas.push({ clave: `d-${destino}`, texto: `${destino}.` }));
+  return piezas;
+}
+
+/** Las claves que se encadenan para cantar una bolilla, en el orden en que se dicen. */
+export function clavesDeLaBolilla({
+  corto,
+  destino,
+  indice,
+  total
+}: {
+  corto: string;
+  destino: string;
+  indice: number;
+  total: number;
+}): string[] {
+  return [`n-${indice}-${total}`, `e-${corto}`, ...destino.split(" / ").map((parte) => `d-${parte.trim()}`)];
+}
+
 /** Cuantas palabras por segundo dice la voz del telefono. Sirve para estimar lo que no se puede medir. */
 const PALABRAS_POR_SEGUNDO = 2.6;
 
@@ -55,13 +99,7 @@ export async function cantarLaBolilla(
 
   if (local && motor && local.estado() === "lista") {
     // El orden en que lo cuenta un relator: el numero, el equipo y a donde va.
-    const claves = [
-      `n-${indice}-${total}`,
-      `e-${equipo.shortName}`,
-      ...destino
-        .split(" / ")
-        .map((parte) => `d-${parte.trim()}`)
-    ];
+    const claves = clavesDeLaBolilla({ corto: equipo.shortName, destino, indice, total });
     const clips = claves.map((clave) => local.pieza(clave)).filter((clip): clip is Blob => Boolean(clip));
     /* Se encadena solo si estan TODAS las piezas. Media frase -"Bolilla 7 de", y despues silencio- es
        peor que no decirla: suena a transmision rota. Si falta una, se cae al respaldo, que dice la

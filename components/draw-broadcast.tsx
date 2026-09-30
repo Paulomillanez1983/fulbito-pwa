@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import { CircleStop, Play, RadioTower } from "lucide-react";
 
 import { sonidoDelSorteo } from "@/lib/draw-audio";
+import { piezasDelRelato } from "@/lib/relato";
+import { vozLocal } from "@/lib/voz-local";
 
 /**
  * EL AIRE DEL SORTEO: EL CONTROL, NO OTRA MAQUINA.
@@ -38,8 +40,14 @@ export function DrawBroadcast({
    onReproducirGuardado,
    onSortearOficial,
    tieneSorteoGuardado,
-   tournamentId
- }: {
+   tournamentId,
+   destinos,
+   equiposDeVoz
+}: {
+  /** Las palabras que puede llegar a decir el relator ("Zona B", "Llave 12"): con ellas se generan las piezas. */
+  destinos: string[];
+  /** Los equipos anotados, con el nombre corto que usa el sorteo. */
+  equiposDeVoz: Array<{ nombre?: string; shortName: string }>;
   /* El canal es del que manda, no de este panel: el aviso previo tiene que mandar al MISMO canal por
      el que sale la transmision, y con dos estados distintos podrian decir cosas distintas. */
   canal: "kick" | "youtube";
@@ -118,6 +126,44 @@ export function DrawBroadcast({
    * Se conserva la pestaña en la que esta el usuario; si no hay ninguna, se pide Inicio, que es donde
    * vive este panel.
    */
+  /**
+   * LA VOZ DEL RELATO SE PREPARA ACA, ANTES DEL AIRE, Y SU ESTADO SE VE.
+   *
+   * POR QUE ACA Y NO EN EL CUADRO
+   *
+   * Porque el cuadro se desmonta apenas el torneo tiene un sorteo guardado -lo reemplaza la tarjeta de
+   * "Sorteo finalizado"- y este panel, en cambio, esta montado todo el rato que el organizador mira la
+   * pantalla. Ese rato es la unica oportunidad de generar las piezas: si el cuadro fuera el unico que las
+   * pide, con un sorteo ya hecho no se generarian nunca.
+   *
+   * POR QUE IMPORTA TANTO
+   *
+   * De las dos voces que hay, **solo la voz libre viaja al canal**: se arma con piezas generadas en el
+   * propio telefono y sale por el motor de sonido. La otra -la del aparato- se escucha en la habitacion y
+   * NO llega al video. Si las piezas no estan listas a la hora de salir, el relato cae a la del aparato y
+   * **la transmision sale sin voz**, aunque en el lugar se escuche perfecto. Es un sintoma que no se ve
+   * hasta que alguien mira el video, asi que el estado tiene que estar a la vista ANTES de transmitir.
+   */
+  const piezasRef = useRef({ equipos: equiposDeVoz, destinos });
+  piezasRef.current = { equipos: equiposDeVoz, destinos };
+  const firmaDeVoz = `${equiposDeVoz.map((equipo) => equipo.shortName).join("|")}@${destinos.join("|")}`;
+  const [vozEstado, setVozEstado] = useState("sin-empezar");
+
+  useEffect(() => {
+    if (!piezasRef.current.equipos.length) return;
+    let vivo = true;
+    void vozLocal()?.preparar(piezasDelRelato(piezasRef.current));
+    // El estado se mira aparte porque la generacion es larga y no avisa: lo unico que se puede hacer es
+    // preguntarle cada tanto como va.
+    const mirar = window.setInterval(() => {
+      if (vivo) setVozEstado(vozLocal()?.estado() ?? "sin-motor");
+    }, 1200);
+    return () => {
+      vivo = false;
+      window.clearInterval(mirar);
+    };
+  }, [firmaDeVoz]);
+
   const cambiarDeTorneo = useCallback((id: string) => {
     if (!id || id === tournamentId) return;
     const destino = new URL(window.location.href);
@@ -409,6 +455,24 @@ export function DrawBroadcast({
         <b>{estado === "al-aire" ? `Al aire · ${reloj(segundos)}` : estado === "conectando" ? "Conectando" : estado === "error" ? "No salió" : "Listo"}</b>
         <small>{detalle}</small>
       </p>
+
+      {/* LA VOZ, A LA VISTA. Es la unica forma de que el organizador sepa si el relato va a salir en el
+          video: la voz libre si, la del aparato no. Se dice antes de transmitir, no despues. */}
+      {vozEstado === "lista" ? (
+        <p className="draw-broadcast__estado">
+          <small>Relato listo: la voz del sorteo sale en el video.</small>
+        </p>
+      ) : vozEstado === "sin-voz" || vozEstado === "sin-motor" ? (
+        <p className="draw-broadcast__nota" data-voz="sin-voz">
+          <b>Este teléfono no puede generar la voz del relato.</b> El sorteo sale igual, con su música y
+          sus voces, pero <b>sin relator en el video</b>: el relato se escucha solo donde estás.
+        </p>
+      ) : (
+        <p className="draw-broadcast__nota" data-voz="preparando">
+          <b>Preparando la voz del relato…</b> Todavía no transmitas: hasta que diga <b>lista</b>, el
+          relato se escuchará donde estás pero <b>no saldrá en el video</b>.
+        </p>
+      )}
 
       {/* DIAGNOSTICO TEMPORAL: se borra cuando el aire funcione. Dice que rama tomo el boton. */}
       <p className="draw-broadcast__estado" data-diag="aire">

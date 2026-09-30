@@ -195,8 +195,10 @@ export function dibujarPlacaDeCierre(
     lienzo.fillText(columna.title.toUpperCase().slice(0, 20), x + 16, tarjetaY + 23);
 
     const equiposDeLaColumna = columna.equipos.slice(0, 6);
-    // Las filas se reparten el alto que hay: una zona de cuatro se ve aireada y una de seis entra igual.
-    const altoFila = Math.min(42, Math.floor((tarjetaAlto - 112) / Math.max(1, equiposDeLaColumna.length)));
+    /* EL ALTO SE REPARTE ENTRE LOS EQUIPOS Y EL FIXTURE, y el fixture se lleva su parte RESERVADA de
+       antemano: si no, las fechas se comian el borde de abajo de la tarjeta. */
+    const bloqueFechas = 86;
+    const altoFila = Math.min(42, Math.floor((tarjetaAlto - 34 - bloqueFechas) / Math.max(1, equiposDeLaColumna.length)));
     equiposDeLaColumna.forEach((equipo, indiceEquipo) => {
       const yEquipo = tarjetaY + 34 + indiceEquipo * altoFila + altoFila / 2;
       if (indiceEquipo) {
@@ -210,19 +212,26 @@ export function dibujarPlacaDeCierre(
       lienzo.fillText(etiquetaDe(equipo).slice(0, 22), x + 50, yEquipo + 1);
     });
 
-    /* Las fechas de la zona, con el NOMBRE CORTO: en una grilla compacta "CANA-COLO" se lee de un
-       vistazo y no se corta a mitad de palabra, que es lo que pasaba con el nombre largo recortado. La
-       rotacion sale de `fechasTodosContraTodos`, la misma que arma el fixture que se guarda. */
+    /* LAS FECHAS DE LA ZONA, TODAS: un fixture a medias no es un fixture.
+       
+       Antes se mostraban solo dos -y una zona de cuatro equipos tiene tres-, asi que la placa mostraba un
+       fixture incompleto, que es exactamente lo que se noto al aire. La rotacion sale de
+       `fechasTodosContraTodos`, la misma que arma el fixture que se guarda, y se muestra con el nombre
+       corto: en una tarjeta angosta "CANA-LABO" se lee de un vistazo y no se corta a mitad de palabra.
+       Cada fecha va en UN renglon -"F1" y los pares al lado-, que es lo que permite que entren cinco. */
     const fechas = fechasTodosContraTodos(equiposDeLaColumna.map(minimoDe));
-    let yFecha = tarjetaY + tarjetaAlto - 58;
-    fechas.slice(0, 2).forEach((fecha, indiceFecha) => {
-      lienzo.fillStyle = "rgba(238,193,92,.85)";
-      lienzo.font = "900 12px system-ui, sans-serif";
-      lienzo.fillText(`FECHA ${indiceFecha + 1}`, x + 16, yFecha);
-      lienzo.fillStyle = "rgba(214,228,236,.82)";
-      lienzo.font = "700 12px system-ui, sans-serif";
-      lienzo.fillText(fecha.map(([local, visitante]) => `${local}-${visitante}`).join("   "), x + 16, yFecha + 15);
-      yFecha += 30;
+    const pasoFecha = 17;
+    const entran = Math.max(1, Math.floor(bloqueFechas / pasoFecha));
+    let yFecha = tarjetaY + 34 + equiposDeLaColumna.length * altoFila + 14;
+    fechas.slice(0, entran).forEach((fecha, indiceFecha) => {
+      lienzo.textAlign = "left";
+      lienzo.fillStyle = "rgba(238,193,92,.9)";
+      lienzo.font = "900 11px system-ui, sans-serif";
+      lienzo.fillText(`F${indiceFecha + 1}`, x + 16, yFecha);
+      lienzo.fillStyle = "rgba(214,228,236,.85)";
+      lienzo.font = "700 11px system-ui, sans-serif";
+      lienzo.fillText(fecha.map(([local, visitante]) => `${local}-${visitante}`).join("  "), x + 34, yFecha);
+      yFecha += pasoFecha;
     });
   });
 

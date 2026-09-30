@@ -1583,6 +1583,8 @@ function DrawLiveTeaser({
           onSortearOficial={createOfficialDraw}
           tieneSorteoGuardado={Boolean(savedDraw)}
           tournamentId={activeDrawTournament.id}
+          destinos={panel.destinos}
+          equiposDeVoz={panel.equiposDeVoz}
         />
       ) : null}
       {savedDraw?.youtube_watch_url ? (
