@@ -26,9 +26,24 @@ function formatDateTime(value?: string | null) {
   }).format(date);
 }
 
+/*
+ * UNA FECHA SIN HORA NO ES UN INSTANTE: ES UN DIA DEL CALENDARIO.
+ *
+ * `starts_on` es una columna `date`: llega como "2026-09-29". `new Date("2026-09-29")` la lee como
+ * MEDIANOCHE UTC, y al formatearla en Buenos Aires —que esta tres horas atras— cae el dia anterior.
+ * Medido en el celular: un torneo que arranca el 29 se anunciaba con "Inicio 28 sept 2026". Le
+ * pasaba a TODOS los torneos de la app, porque el publico es argentino y la zona horaria tambien.
+ *
+ * La correccion no es sumar un dia: es no inventar una hora. Cuando el dato es una fecha pelada se
+ * la ancla al mediodia, que esta dentro del mismo dia en cualquier huso razonable, y el instante
+ * real (un `timestamptz`, como la fecha de un comunicado) se sigue formateando tal cual.
+ */
+const SOLO_FECHA = /^\d{4}-\d{2}-\d{2}$/;
+
 function formatDate(value?: string | null) {
   if (!value) return "A confirmar";
-  const date = new Date(value);
+  const limpio = String(value).trim();
+  const date = new Date(SOLO_FECHA.test(limpio) ? `${limpio}T12:00:00-03:00` : limpio);
   if (!Number.isFinite(date.getTime())) return "A confirmar";
   return new Intl.DateTimeFormat("es-AR", {
     dateStyle: "medium",

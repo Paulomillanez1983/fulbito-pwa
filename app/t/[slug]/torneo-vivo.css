@@ -442,6 +442,45 @@
   box-shadow: inset 3px 0 0 var(--tv-clasifica);
 }
 
+/*
+  LA TABLA DE POSICIONES NO PUEDE ENSANCHAR LA PANTALLA.
+
+  Medido en el celular, con un torneo de 16 equipos y nombres largos ("Seleccion Sub 13 -
+  Cruzdelejena"): la pagina se armaba a 779 px sobre una pantalla de 384, el doble, y el texto
+  salia cortado en el borde derecho. 73 elementos quedaban fuera de la pantalla.
+
+  La cadena era esta: la columna de equipo es lo mas ancho que hay, y con `table-layout: auto` el
+  ancho MINIMO de la tabla es la suma de los anchos minimos de las ocho columnas —unos 760 px—. La
+  tabla es una pieza de grilla dentro de `.tv-seccion`, y una pieza de grilla no baja de su ancho
+  minimo (`min-width: auto`) salvo que se le diga. Asi que la seccion medía 789, la grilla 789 y el
+  documento 779: el navegador agrandaba la pantalla para que entrara.
+
+  Las tres reglas desarman la cadena de abajo hacia arriba, y las tres se probaron EN EL CELULAR
+  antes de escribirlas:
+
+    - `min-width: 0` en los hijos de la seccion: la pieza de grilla deja de pedir su ancho minimo.
+    - `table-layout: fixed`: la tabla se queda con el ancho que le da la seccion y reparte las
+      columnas, en vez de pedir el que necesita su contenido.
+    - el corte con puntos suspensivos: con la tabla mas angosta, el nombre largo se recorta en vez
+      de empujar. Los numeros (PJ, DG, GF, PTS) no se recortan nunca, que son los que se leen.
+
+  Sin la primera, las otras dos no alcanzan: se probo sola y la pagina seguia en 779.
+*/
+.tv-tabla {
+  table-layout: fixed;
+}
+
+.tv-seccion > * {
+  min-width: 0;
+}
+
+.tv-tabla thead th,
+.tv-tabla tbody td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Racha: las ultimas cinco. Cada punto es un resultado, con su color. */
 .tv-forma {
   display: inline-flex;

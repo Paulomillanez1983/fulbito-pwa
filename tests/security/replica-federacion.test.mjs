@@ -252,3 +252,42 @@ describe("el defecto que la replica dejo a la vista, arreglado", () => {
     assert.ok(statSync(join(root, "components/arena-experience.tsx")).size < 270000);
   });
 });
+
+/**
+ * LO QUE LA REPLICA ROMPIO AL MIRARLA EN EL CELULAR.
+ *
+ * Los dos defectos de abajo no los encontro la lectura del codigo: los encontro abrir la pantalla
+ * del torneo con 16 equipos de verdad. Son de la pagina publica del torneo (`/t/[slug]`), que no
+ * tiene nada que ver con la federacion, y quedan fijados aca para que no vuelvan.
+ *
+ *   1) LA FECHA. `starts_on` es una columna `date`, no un instante. `new Date("2026-09-29")` la lee
+ *      como medianoche UTC y, formateada en Buenos Aires, cae el dia anterior: el torneo que
+ *      arrancaba el 29 se anunciaba el 28. Le pasaba a todos los torneos de la app.
+ *
+ *   2) EL ANCHO. Medido en el celular: 779 px de pagina sobre una pantalla de 384, el doble, con el
+ *      texto cortado a la derecha y 73 elementos fuera de la pantalla. La cadena empieza en el ancho
+ *      minimo de la tabla de posiciones (ocho columnas, 760 px) y termina en el navegador agrandando
+ *      la pantalla para que entre.
+ */
+describe("los defectos que la replica dejo a la vista en la pagina del torneo", () => {
+  const paginaTorneo = leer("app/t/[slug]/page.tsx");
+  const cssTorneo = leer("app/t/[slug]/torneo-vivo.css");
+
+  it("una fecha sin hora se lee como el dia que dice, no como el anterior", () => {
+    assert.match(paginaTorneo, /const SOLO_FECHA = \/\^\\d\{4\}-\\d\{2\}-\\d\{2\}\$\//);
+    assert.match(paginaTorneo, /new Date\(SOLO_FECHA\.test\(limpio\) \? `\$\{limpio\}T12:00:00-03:00` : limpio\)/);
+    // Y la explicacion tiene que estar, que es lo que evita que alguien la "simplifique" de nuevo.
+    assert.match(paginaTorneo, /UNA FECHA SIN HORA NO ES UN INSTANTE/);
+    // El instante real de un comunicado no se toca: sigue formateandose tal cual.
+    assert.match(paginaTorneo, /formatDate\(featuredPost\.published_at \|\| featuredPost\.created_at\)/);
+  });
+
+  it("la tabla de posiciones no puede ensanchar la pantalla", () => {
+    // Las tres reglas, y la primera es la que hace posible las otras dos.
+    assert.match(cssTorneo, /\.tv-seccion > \* \{\s*\n\s*min-width: 0;/);
+    assert.match(cssTorneo, /\.tv-tabla \{\s*\n\s*table-layout: fixed;/);
+    assert.match(cssTorneo, /\.tv-tabla thead th,\s*\n\.tv-tabla tbody td \{\s*\n\s*overflow: hidden;\s*\n\s*text-overflow: ellipsis;\s*\n\s*white-space: nowrap;/);
+    // Medido en el celular: sin `min-width: 0` en los hijos de la seccion, la pagina seguia en 779.
+    assert.match(cssTorneo, /LA TABLA DE POSICIONES NO PUEDE ENSANCHAR LA PANTALLA/);
+  });
+});
