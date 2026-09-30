@@ -661,8 +661,14 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
          hace que se entienda que el tablero se esta llenando-. Una llave no: son los dos equipos del
          par, en la misma fila, uno contra el otro. */
       const esGrupos = filas.some((fila) => /^(grupo|zona)/.test(fila.title.trim().toLowerCase()));
-      const esPar = (fila: TableroItem) =>
-        !esGrupos && fila.equipos.length === 2 && fila.equipos.some((equipo) => !SIN_EQUIPO.test(equipo.shortName));
+      /* QUE ES CADA COLUMNA LO DECIDE LA FORMA DEL TORNEO, NO SI YA SALIO UNA BOLILLA.
+         Antes esto pedia, ademas, que la columna tuviera al menos un equipo YA revelado. Consecuencia:
+         al arrancar el show, las llaves que todavia no habian salido caian al dibujo de GRUPO y mostraban
+         CUATRO filas "POR SORTEAR" en vez de una llave con su VS. Se veia raro de por si, y con las ocho
+         llaves repartidas en dos filas se pisaba con la fila de abajo y se salia del recuadro (medido en
+         la captura del canvas real: titulos de la segunda fila encima de las pastillas de la primera).
+         La forma del tablero ya alcanza para decidirlo: en la eliminacion cada columna es UNA llave. */
+      const esPar = (fila: TableroItem) => !esGrupos && filas.length > 1 && fila.equipos.length === 2;
       const porGrupo = Math.max(4, ...filas.map((fila) => (esPar(fila) ? 1 : fila.equipos.length)));
       /* CUANTAS COLUMNAS POR FILA, segun la forma del torneo. Las de GRUPO entran todas en UNA fila: son
          angostas y altas, con sus lugares apilados. Las de LLAVE van de a cuatro y en DOS filas, porque
