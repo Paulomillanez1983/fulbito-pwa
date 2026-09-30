@@ -43,6 +43,26 @@ export type DibujarEscudo = (
   caja: number
 ) => void;
 
+/**
+ * COMO SE NOMBRA UN EQUIPO EN LA PLACA.
+ *
+ * Los nombres de las selecciones vienen como "Seleccion Sub 13 - Canals": la categoria se repite en los
+ * dieciseis y lo que identifica a cada equipo es el club. En una tarjeta de 286 pixeles, recortar el
+ * nombre largo a veinte letras dejaba cuatro renglones identicos -"Seleccion Sub 13 - C"-, que es peor
+ * que no poner nada. Cuando el nombre no entra, se muestra SOLO el club; si no hay guion, el corto.
+ */
+function etiquetaDe(equipo: { nombre?: string; shortName: string }) {
+  const largo = equipo.nombre ?? equipo.shortName;
+  if (largo.length <= 20) return largo;
+  const club = largo.split(" - ").pop();
+  return (club && club !== largo ? club : equipo.shortName).trim();
+}
+
+/** Lo mas corto que sigue distinguiendo al equipo, para la grilla de fechas: de "SEL13 CANA", "CANA". */
+function minimoDe(equipo: { shortName: string }) {
+  return (equipo.shortName.split(" ").pop() ?? equipo.shortName).slice(0, 10);
+}
+
 export function dibujarPlacaDeCierre(
   lienzo: CanvasRenderingContext2D,
   {
@@ -183,17 +203,17 @@ export function dibujarPlacaDeCierre(
         lienzo.fillStyle = "rgba(232,242,247,.07)";
         lienzo.fillRect(x + 12, yEquipo - altoFila / 2, anchoColumna - 24, 1);
       }
-      dibujarEscudo(lienzo, equipo.badgeUrl, equipo.nombre ?? equipo.shortName, x + 28, yEquipo, Math.min(30, altoFila - 8));
+      dibujarEscudo(lienzo, equipo.badgeUrl, etiquetaDe(equipo), x + 28, yEquipo, Math.min(30, altoFila - 8));
       lienzo.textAlign = "left";
       lienzo.fillStyle = "#eef5f9";
       lienzo.font = `700 ${Math.min(17, altoFila - 14)}px system-ui, sans-serif`;
-      lienzo.fillText((equipo.nombre ?? equipo.shortName).slice(0, 20), x + 50, yEquipo + 1);
+      lienzo.fillText(etiquetaDe(equipo).slice(0, 22), x + 50, yEquipo + 1);
     });
 
     /* Las fechas de la zona, con el NOMBRE CORTO: en una grilla compacta "CANA-COLO" se lee de un
        vistazo y no se corta a mitad de palabra, que es lo que pasaba con el nombre largo recortado. La
        rotacion sale de `fechasTodosContraTodos`, la misma que arma el fixture que se guarda. */
-    const fechas = fechasTodosContraTodos(equiposDeLaColumna.map((equipo) => equipo.shortName));
+    const fechas = fechasTodosContraTodos(equiposDeLaColumna.map(minimoDe));
     let yFecha = tarjetaY + tarjetaAlto - 58;
     fechas.slice(0, 2).forEach((fecha, indiceFecha) => {
       lienzo.fillStyle = "rgba(238,193,92,.85)";
