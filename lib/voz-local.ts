@@ -133,6 +133,19 @@ export function vozLocal(): VozLocal | null {
   if (instancia) return instancia;
 
   const guardadas = new Map<string, Blob>();
+  /*
+   * LO QUE SE PIDIO Y TODAVIA NO SE GENERO.
+   *
+   * La generacion tarda y corre de a una: mientras una vuelta esta andando, cualquier otro pedido caia
+   * en el `yaPidiendo` y se TIRABA. Y pasaba siempre, porque piden dos: el cuadro (las piezas sueltas) y
+   * el panel del aire (las piezas MAS las oraciones enteras de cada bolilla). El que llegaba segundo no
+   * aportaba nada, la cola quedaba sin las oraciones y el relato volvia al encadenado de piezas: sonaba
+   * mal otra vez, sin ningun error a la vista y con el panel diciendo "Relato listo".
+   *
+   * Ahora los pedidos de todos van a la misma cola y el que esta generando la vacia entera. Un pedido
+   * nunca se pierde: se suma.
+   */
+  const encoladas = new Map<string, string>();
   let estado: EstadoVoz = "sin-empezar";
   let progreso = 0;
   let yaPidiendo = false;
@@ -149,6 +162,9 @@ export function vozLocal(): VozLocal | null {
        * y las que ya estaban se conservan. Antes, con el corte en "lista", la primera preparacion
        * mandaba para siempre y los equipos que llegaban despues se quedaban sin voz propia.
        */
+      // El pedido se suma a la cola ANTES de mirar si hay algo generando: si se mira primero, lo que trae
+      // este llamado se pierde cuando ya hay una vuelta en curso.
+      for (const pieza of piezas) if (!guardadas.has(pieza.clave)) encoladas.set(pieza.clave, pieza.texto);
       if (yaPidiendo || estado === "sin-voz") return estado;
       yaPidiendo = true;
       try {
@@ -200,12 +216,24 @@ export function vozLocal(): VozLocal | null {
         }
 
         estado = "generando";
-        const pendientes = piezas.filter((pieza) => !guardadas.has(pieza.clave));
-        for (let i = 0; i < pendientes.length; i += 1) {
-          const { clave, texto } = pendientes[i];
-          const wav = await conLimite(sesion.predict(texto), 25000);
-          if (wav) guardadas.set(clave, wav);
-          progreso = Math.round(((i + 1) / Math.max(1, pendientes.length)) * 100);
+        /* LA COLA SE VACIA POR RONDAS. Alguien puede pedir MAS piezas mientras esta vuelta genera -y de
+           hecho pasa: el panel del aire suma las oraciones enteras despues de que el cuadro pidio las
+           suyas-, asi que se vuelve a mirar la cola en vez de dar por hecho que ya no quedo nada. */
+        let vueltas = 0;
+        while (encoladas.size > 0 && vueltas < 8) {
+          vueltas += 1;
+          const vuelta = [...encoladas];
+          for (let i = 0; i < vuelta.length; i += 1) {
+            const [clave, texto] = vuelta[i];
+            if (guardadas.has(clave)) {
+              encoladas.delete(clave);
+              continue;
+            }
+            const wav = await conLimite(sesion.predict(texto), 25000);
+            if (wav) guardadas.set(clave, wav);
+            encoladas.delete(clave);
+            progreso = Math.round(((i + 1) / Math.max(1, vuelta.length)) * 100);
+          }
         }
         estado = guardadas.size > 0 ? "lista" : "sin-voz";
         return estado;
