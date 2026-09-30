@@ -379,7 +379,18 @@ const reproductor = read("lib/sorteo-en-vivo.ts");
     const panelSorteo = read("lib/draw-panel.ts");
     assert.match(panelSorteo, /destinos: destinosPosibles\(\{ format, maxTeams, teamCount: total \}\)/);
     assert.match(panelSorteo, /equiposDeVoz: equipos\.map\(\(equipo\) => \(\{ nombre: equipo\.name, shortName: equipo\.short_name \}\)\)/);
-    assert.match(relato, /vozDelSorteo\(\)\?\.bolilla\(nombre, destino, indice, total\);/);
+    /*
+      Y LA VOZ DE RESPALDO SE ESPERA, NO SE ESTIMA.
+
+      Estimar su duracion por cantidad de palabras fue un error que se vio al aire: la estimacion
+      quedaba corta, el show sacaba la bolilla siguiente mientras el relator todavia hablaba, y la frase
+      nueva se descartaba por estar ocupado. De dieciseis bolillas se cantaban cinco, salteadas.
+
+      Ahora la voz devuelve cuanto TARDO -se espera el aviso de fin del aparato-, asi que el paso
+      siguiente arranca cuando esta frase se apago.
+    */
+    assert.match(relato, /const hablado = vozDelSorteo\(\)\?\.bolilla\(nombre, destino, indice, total\);/);
+    assert.match(relato, /if \(hablado\) return hablado;/);
     // El nombre largo del equipo viaja al tablero: es lo que dice el relator.
     assert.match(arena, /const nombresPorShort = new Map\(enrolledTeams\.map\(\(team\) => \[team\.short_name, team\.name\]\)\);/);
     // Y el motor de audio encadena las piezas con su propio reloj, para que suenen como una frase.
@@ -418,6 +429,12 @@ const reproductor = read("lib/sorteo-en-vivo.ts");
     assert.match(voz, /dicho\.lang = ACENTOS_CERCA\[0\] \?\? "es-AR";/);
     assert.match(voz, /Sorteo de \$\{torneo\}\. Empieza el sorteo\./);
     assert.match(voz, /Bolilla \$\{numero\} de \$\{total\}: \$\{equipo\}\. \$\{paraLeer\(destino\)\}\./);
+    /* Y ESPERA A QUE TERMINE LA FRASE, devolviendo cuanto tardo. De ese numero sale el ritmo del sorteo:
+       estimarlo por cantidad de palabras fue lo que hizo que el relato salteara bolillas al aire -se
+       pedia una frase nueva mientras la anterior sonaba, y se descartaba-. */
+    assert.match(voz, /bolilla: \(equipo: string, destino: string, numero: number, total: number\) => Promise<number>;/);
+    assert.match(voz, /dicho\.onend = cerrar;/);
+    assert.match(voz, /reloj = window\.setTimeout\(cerrar, 20000\);/);
     assert.match(voz, /Sorteo terminado\. Gracias por acompañarnos\./);
     assert.match(voz, /LA VOZ DEL SORTEO NO se puede mandar al canal|NO se puede mandar al canal/);
     /* Y quien la dispara es el SHOW, no el lienzo.

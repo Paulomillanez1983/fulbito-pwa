@@ -99,7 +99,16 @@ describe("el cierre del sorteo en el aire", () => {
      * numero dejo de existir cuando el ritmo paso a depender del relato: ahora la recarga cuelga del fin
      * REAL del show, que es `alTerminar`.
      */
-    assert.match(pantalla, /if \(!alAire\) window\.location\.reload\(\);/);
+    assert.match(pantalla, /if \(!alAire\) window\.setTimeout\(\(\) => window\.location\.reload\(\), 27000\);/);
+    /*
+     * Y LA PLACA TIENE QUE LLEGAR A VERSE.
+     *
+     * El cuadro se desmonta apenas termina el show -lo reemplaza la tarjeta de "Sorteo finalizado"- y la
+     * placa la dibuja el cuadro: sin esto, la placa existia en el codigo pero no se veia nunca, ni en la
+     * app ni al aire. Mientras la placa esta en pantalla, el cuadro se queda montado.
+     */
+    assert.match(pantalla, /\{drawCompleted && !cierreEnPantalla \? \(/);
+    assert.match(pantalla, /window\.setTimeout\(\(\) => setCierreEnPantalla\(false\), 26000\);/);
     assert.ok(
       !/window\.setTimeout\(\(\) => window\.location\.reload\(\), 1200\)/.test(pantalla),
       "volvio la recarga a los 1,2 segundos, que corta el sorteo apenas empieza"

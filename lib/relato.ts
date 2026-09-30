@@ -69,11 +69,16 @@ export async function cantarLaBolilla(
     if (clips.length === claves.length) return motor.decirPiezas(clips);
   }
 
-  /* El respaldo: la voz del aparato. Se escucha en el lugar, no viaja al canal, y no se puede medir
-     -el navegador no dice cuanto va a tardar-, asi que se estima por la cantidad de palabras. La
-     estimacion es lo unico que hace que el show le de un tiempo razonable en vez de pisarla. */
+  /* El respaldo: la voz del aparato. Se escucha en el lugar y no viaja al canal, pero SI se puede medir:
+     el aparato avisa cuando termino la frase. Se mide, no se estima.
+     
+     Estimarla fue un error que se vio al aire: la estimacion quedaba corta, el show sacaba la bolilla
+     siguiente mientras el relator todavia hablaba, y la frase nueva se descartaba por estar ocupado. De
+     dieciseis bolillas se cantaban cinco, salteadas. */
   const nombre = equipo.name ?? equipo.shortName;
-  const frase = `Bolilla ${indice} de ${total}: ${nombre}. ${destino}.`;
-  vozDelSorteo()?.bolilla(nombre, destino, indice, total);
-  return Math.max(MINIMO_SEGUNDOS, frase.split(/\s+/).length / PALABRAS_POR_SEGUNDO);
+  const hablado = vozDelSorteo()?.bolilla(nombre, destino, indice, total);
+  if (hablado) return hablado;
+  // Sin ninguna voz en el aparato no hay nada que medir: queda la estimacion, solo para que el paso no
+  // sea instantaneo y la escena se vea entera.
+  return Math.max(MINIMO_SEGUNDOS, `Bolilla ${indice} de ${total}: ${nombre}. ${destino}.`.split(/\s+/).length / PALABRAS_POR_SEGUNDO);
 }

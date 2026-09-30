@@ -1120,10 +1120,17 @@ function DrawLiveTeaser({
   const canalesSorteo = officialChannelsFrom(data.liveChannels);
   const urlSorteo = canalesSorteo.find((channel) => channel.provider === canalAire)?.watchUrl ?? officialWatchUrl(data.liveChannels);
   // Ya no hay campo de link: el sorteo se transmite por los canales de Fulbito.
-  /* EL SHOW QUE ESTA VIVO: se le sube el numero para que el show viejo se apague solo. Ya no hay
-     temporizadores que cancelar -el show se espera a si mismo, bolilla por bolilla-, asi que lo unico
-     que hace falta es que sepa que quedo viejo cuando despierte de su espera. */
+  /* EL SHOW QUE ESTA VIVO: se le sube el numero y el viejo se apaga solo al despertar de su espera. */
   const sorteoVivoRef = useRef(0);
+  /* LA PLACA DE CIERRE NECESITA QUE EL CUADRO SIGA MONTADO: si no, el cuadro se desmonta al terminar el
+     show y la placa -que la dibuja el cuadro- no llega a verse nunca. */
+  const [cierreEnPantalla, setCierreEnPantalla] = useState(false);
+
+  // Enciende la placa por lo que dura, y despues suelta el cuadro.
+  function mostrarElCierre() {
+    setCierreEnPantalla(true);
+    window.setTimeout(() => setCierreEnPantalla(false), 26000);
+  }
   const { followed: youtubeFollowed, markFollowed: markYouTubeFollowed } = useYouTubeFollowState();
 
   function cortarElShow() {
@@ -1160,11 +1167,8 @@ function DrawLiveTeaser({
   const canManage = Boolean(data.user && data.user.id === activeDrawTournament.organizer_id);
   const revealedTeamSet = new Set(revealedTeamIds);
   const activeDrawSnapshot = savedDraw ?? demoDraw;
-  /* EL TABLERO SE LLENA CON LAS BOLILLAS, NO ANTES: mientras el bolillero gira se ve solo lo que ya
-     salio, y al terminar queda el fixture completo. El filtro existia pero solo valia para la demo
-     (`demoRunning && !savedDraw`), asi que el caso que de verdad se transmite -contar un sorteo
-     GUARDADO- pintaba las cuatro zonas llenas desde el primer cuadro. Los equipos salen de la fila que
-     se esta contando, porque contando un sorteo guardado `demoDraw` es null. */
+  /* EL TABLERO SE LLENA CON LAS BOLILLAS, NO ANTES: el filtro existia pero solo valia para la demo, asi
+     que contar un sorteo GUARDADO pintaba las zonas llenas desde el primer cuadro. */
   const snapshotTeams: Array<{ id: string; shortName: string }> = savedDraw ? savedDraw.teams_snapshot : demoDraw?.teams ?? [];
   const revealedShortNameSet = new Set(snapshotTeams.filter((team) => revealedTeamSet.has(team.id)).map((team) => team.shortName));
   const shouldFilterDrawBoard = demoRunning;
@@ -1234,9 +1238,7 @@ function DrawLiveTeaser({
       registrarEvento: (linea: string) => setDrawEvents((current) => [linea, ...current].slice(0, 6)),
       setEtapa: setStage,
       sigueVivo: () => sorteoVivoRef.current === mio,
-      /* EL RELATO, PEDIDO Y ESPERADO POR EL SHOW: antes lo disparaba el cuadro por su cuenta y el show
-         iba por reloj, y con dieciseis bolillas los dos relojes terminaban separados. Devuelve cuantos
-         segundos tarda la frase, y la voz elige sola cual usar (ver `lib/relato.ts`). */
+      // El relato, pedido y ESPERADO por el show: devuelve cuantos segundos tarda la frase.
       relatar: cantarLaBolilla
     };
   }
@@ -1320,7 +1322,9 @@ function DrawLiveTeaser({
            relato, bolilla por bolilla-. Transmitiendo no se recarga nunca. */
         alTerminar: () => {
           setDemoRunning(false);
-          if (!alAire) window.location.reload();
+          mostrarElCierre();
+          // La recarga del fixture espera a que la placa termine: recargar antes se la llevaba puesta.
+          if (!alAire) window.setTimeout(() => window.location.reload(), 27000);
         }
       });
     } catch (error) {
@@ -1355,7 +1359,10 @@ function DrawLiveTeaser({
       destinoDe: (equipo, sorteo) => findDrawDestination(sorteo as never, equipo),
       relatar: cantarLaBolilla,
       alAvanzar: setDemoProgress,
-      alTerminar: () => setDemoRunning(false)
+      alTerminar: () => {
+        setDemoRunning(false);
+        mostrarElCierre();
+      }
     });
   }
 
@@ -1406,7 +1413,7 @@ function DrawLiveTeaser({
         <div className="draw-broadcast__stage">
           <span className="draw-broadcast__beam draw-broadcast__beam--left" />
           <span className="draw-broadcast__beam draw-broadcast__beam--right" />
-          {drawCompleted ? (
+          {drawCompleted && !cierreEnPantalla ? (
             <div className="draw-completed-card">
               <span>Sorteo finalizado</span>
               <strong title={activeDrawTournament.name}>{compactTournamentName(activeDrawTournament.name)}</strong>

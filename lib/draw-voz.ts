@@ -24,8 +24,16 @@
 export type VozDelSorteo = {
   /** Antes de arrancar: el torneo y que empieza. */
   comienza: (torneo: string) => void;
-  /** Cada bolilla: el numero, el equipo y a donde va. */
-  bolilla: (equipo: string, destino: string, numero: number, total: number) => void;
+  /**
+   * Cada bolilla: el numero, el equipo y a donde va.
+   *
+   * Devuelve CUANTO TARDO, en segundos, y no es un detalle: de ese numero sale el ritmo del sorteo. El
+   * aparato es el unico que sabe cuanto va a tardar con la voz que eligio, asi que la duracion se mide
+   * -se espera el aviso de fin-, no se estima. Estimarla fue lo que hizo que el relato salteara
+   * bolillas: cada frase nueva se descartaba si la anterior seguia sonando, y de dieciseis bolillas se
+   * cantaban cinco.
+   */
+  bolilla: (equipo: string, destino: string, numero: number, total: number) => Promise<number>;
   /** Cuando termina. */
   cierra: () => void;
   /** Corta lo que este diciendo. */
@@ -139,13 +147,62 @@ export function vozDelSorteo(): VozDelSorteo | null {
     else hablar();
   }
 
+  /**
+   * Dice una frase y ESPERA a que termine, devolviendo cuanto tardo.
+   *
+   * Es lo que hace que el sorteo pueda ir al ritmo del relato: quien llama saca la bolilla siguiente
+   * recien cuando esta frase se apago. El reloj de seguridad es por las dudas -en algunos telefonos el
+   * aviso de fin no llega nunca-, y sin el el sorteo se quedaria esperando para siempre: mas vale un
+   * relato cortado que un sorteo detenido.
+   */
+  function decirYEsperar(texto: string, espera = 0): Promise<number> {
+    const frase = texto.trim();
+    if (!frase) return Promise.resolve(0);
+    return new Promise<number>((listo) => {
+      const arrancar = () => {
+        const inicio = Date.now();
+        let terminado = false;
+        let reloj: number | null = null;
+        const cerrar = () => {
+          if (terminado) return;
+          terminado = true;
+          ocupada = false;
+          if (reloj !== null) window.clearTimeout(reloj);
+          listo((Date.now() - inicio) / 1000);
+        };
+        reloj = window.setTimeout(cerrar, 20000);
+        try {
+          const dicho = new SpeechSynthesisUtterance(frase);
+          const elegida = elegirAcento();
+          if (elegida) {
+            dicho.voice = elegida;
+            dicho.lang = elegida.lang;
+          } else {
+            dicho.lang = ACENTOS_CERCA[0] ?? "es-AR";
+          }
+          dicho.rate = 1.06;
+          dicho.pitch = 1.02;
+          dicho.volume = 1;
+          dicho.onend = cerrar;
+          dicho.onerror = cerrar;
+          ocupada = true;
+          sintesis.speak(dicho);
+        } catch {
+          cerrar();
+        }
+      };
+      if (espera > 0) window.setTimeout(arrancar, espera);
+      else arrancar();
+    });
+  }
+
   const voz: VozDelSorteo = {
     comienza(torneo: string) {
       decir(`Sorteo de ${torneo}. Empieza el sorteo.`);
     },
     bolilla(equipo: string, destino: string, numero: number, total: number) {
       // El numero y el total, y despues el equipo: es el orden en que lo cuenta un relator.
-      decir(`Bolilla ${numero} de ${total}: ${equipo}. ${paraLeer(destino)}.`);
+      return decirYEsperar(`Bolilla ${numero} de ${total}: ${equipo}. ${paraLeer(destino)}.`);
     },
     cierra() {
       decir("Sorteo terminado. Gracias por acompañarnos.");
