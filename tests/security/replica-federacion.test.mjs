@@ -223,6 +223,20 @@ describe("el defecto que la replica dejo a la vista, arreglado", () => {
     assert.match(paginaFederacion, /LOS EQUIPOS PROPIOS DE LA FICHA, SIEMPRE/);
   });
 
+  it("la consulta de equipos incluye a las LIGAS, no solo a los clubes", () => {
+    /*
+     * La otra mitad del mismo defecto, y la que costo una vuelta mas: arreglar el armado del nodo no
+     * alcanza si la consulta de `teams` nunca pide los equipos de una liga. Las 18 ligas de la FCF
+     * quedaban en "Sin equipos cargados" y el cruce armaba 2 equipos en vez de 36.
+     */
+    assert.match(paginaFederacion, /const fichasConEquipos = \[\.\.\.ligas, \.\.\.clubesDirectos, \.\.\.clubesDeLigas\];/);
+    assert.match(paginaFederacion, /\.in\("organization_id", fichasConEquipos\.map\(\(ficha\) => ficha\.id\)\)/);
+    assert.ok(
+      !/\.in\("organization_id", clubes\.map/.test(paginaFederacion),
+      "la consulta de equipos volvio a dejar afuera a las ligas"
+    );
+  });
+
   it("el panel dibuja las dos cosas: los clubes de la liga y sus equipos propios", () => {
     assert.match(panelFederacion, /Una liga tiene los suyos: la seleccion/);
     assert.match(panelFederacion, /\{afiliado\.equipos\.length \? \(/);

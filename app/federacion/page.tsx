@@ -131,14 +131,25 @@ export default async function FederacionPage() {
     );
   }
 
-  /* 3. Los equipos de todos esos clubes, a cualquier profundidad. */
-  const clubes = [...clubesDirectos, ...clubesDeLigas];
+  /*
+   * 3. Los equipos de TODAS las fichas afiliadas, a cualquier profundidad.
+   *
+   * Y aca esta la otra mitad del mismo defecto, que costo una vuelta mas de la necesaria: esta
+   * consulta pedia los equipos de `[...clubesDirectos, ...clubesDeLigas]`, y las LIGAS no estaban en
+   * esa lista. Como una seleccion es un equipo cuyo `organization_id` es LA LIGA, no se leia nunca:
+   * las 18 ligas de la Federacion Cordobesa quedaban una por una en "Sin equipos cargados" aunque
+   * tuvieran sus dos selecciones cargadas, y el cruce por categoria armaba 2 equipos en vez de 36.
+   *
+   * El mapa esta indexado por `organization_id`, asi que alcanza con meter las ligas en la consulta:
+   * el resto del armado ya buscaba por el id de la ficha.
+   */
+  const fichasConEquipos = [...ligas, ...clubesDirectos, ...clubesDeLigas];
   const equiposPorClub = new Map<string, EquipoDeClub[]>();
-  if (clubes.length) {
+  if (fichasConEquipos.length) {
     const { data } = await supabase
       .from("teams")
       .select(COLUMNAS_EQUIPO)
-      .in("organization_id", clubes.map((club) => club.id))
+      .in("organization_id", fichasConEquipos.map((ficha) => ficha.id))
       .order("name", { ascending: true });
     for (const equipo of (data ?? []) as EquipoDeClub[]) {
       const clave = String(equipo.organization_id ?? "");
