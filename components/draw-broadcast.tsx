@@ -33,11 +33,13 @@ export function DrawBroadcast({
   enMarcha,
   isReady,
   onAire,
-  onArrancarShow,
-  onCanal,
-  onSortearOficial,
-  tournamentId
-}: {
+   onArrancarShow,
+   onCanal,
+   onReproducirGuardado,
+   onSortearOficial,
+   tieneSorteoGuardado,
+   tournamentId
+ }: {
   /* El canal es del que manda, no de este panel: el aviso previo tiene que mandar al MISMO canal por
      el que sale la transmision, y con dos estados distintos podrian decir cosas distintas. */
   canal: "kick" | "youtube";
@@ -52,10 +54,14 @@ export function DrawBroadcast({
   onAire?: (estado: DrawAirEstado, cuenta: number, segundos: number) => void;
   /** Arranca el show: el boton hace las dos cosas, girar y salir. */
   onArrancarShow: () => void;
-  /** El cupo esta completo: la cuenta termina y se hace el sorteo de verdad. */
-  onSortearOficial: () => void;
-  tournamentId: string;
-}) {
+   /** El cupo esta completo: la cuenta termina y se hace el sorteo de verdad. */
+   onSortearOficial: () => void;
+   /** El torneo ya tiene su sorteo guardado: hay que CONTARLO, no volver a sortearlo. */
+   tieneSorteoGuardado?: boolean;
+   /** Reproduce el show sobre el sorteo que ya esta guardado (las bolillas salen igual). */
+   onReproducirGuardado?: () => void;
+   tournamentId: string;
+ }) {
   const equipoRef = useRef<RTCPeerConnection | null>(null);
   const salidaRef = useRef<MediaStream | null>(null);
 
@@ -235,10 +241,20 @@ export function DrawBroadcast({
       }
       setCuenta(0);
 
-      /* Y ahora si, el sorteo: el de verdad si el cupo esta completo, y si no el ensayo. En los dos
-         casos ya estamos al aire, asi que el publico lo ve. Un solo boton hace las dos cosas: el
-         sorteo en la aplicacion y el sorteo en vivo. */
-      if (isReady) onSortearOficial();
+      /*
+       * Y AHORA SI, EL SORTEO QUE EL PUBLICO VIENE A VER. Tres casos, y el orden importa:
+       *
+       * 1. El torneo YA TIENE su sorteo guardado -el caso normal: se sortea y despues se transmite-.
+       *    Antes este caso caia en `onSortearOficial()`, que arranca con
+       *    `if (!canManage || savedDraw) return;`: salia al aire, contaba 24...1 y despues NO hacia nada,
+       *    sin avisar. El publico quedaba mirando un tablero quieto para siempre: "nunca sortea".
+       *    Ahora se reproduce el sorteo guardado, que es lo unico que tiene sentido aca: no se vuelve a
+       *    sortear (eso lo cuida la auditoria del 409) y las bolillas salen igual.
+       * 2. El cupo esta completo y todavia no hay sorteo: se hace el sorteo de verdad.
+       * 3. Si no, el ensayo, que igual se ve.
+       */
+      if (tieneSorteoGuardado) onReproducirGuardado?.();
+      else if (isReady) onSortearOficial();
       else if (!enMarcha) onArrancarShow();
 
       setDetalle("Estás al aire. Lo que sale al canal es solo el gráfico del sorteo.");

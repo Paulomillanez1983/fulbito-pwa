@@ -210,7 +210,30 @@ describe("sorteo: hay UN SOLO boton de sorteo en toda la aplicacion", () => {
 
   it("el unico boton hace las dos cosas: el sorteo y el vivo", () => {
     assert.match(panel, /<button className="is-primary"/);
-    assert.match(panel, /if \(isReady\) onSortearOficial\(\);/);
+    /*
+      Y EL ORDEN DE LOS TRES CASOS IMPORTA.
+
+      El primero es el que estaba roto: si el torneo YA tiene su sorteo guardado -el caso normal, porque
+      se sortea y despues se transmite-, antes caia en `onSortearOficial()`, que arranca con
+      `if (!canManage || savedDraw) return;`. O sea: salia al aire, contaba 24...1 y despues no hacia
+      NADA, en silencio. El publico veia un tablero quieto para siempre: "nunca sortea".
+    */
+    assert.match(panel, /if \(tieneSorteoGuardado\) onReproducirGuardado\?\.\(\);/);
+    assert.match(panel, /else if \(isReady\) onSortearOficial\(\);/);
     assert.match(panel, /else if \(!enMarcha\) onArrancarShow\(\);/);
+  });
+
+  it("el aire cuenta el sorteo ya hecho, y el panel no se apaga por tener sorteo", () => {
+    const arena = read("components/arena-experience.tsx");
+    // El handler que reproduce el show sobre el sorteo guardado: las bolillas salen igual, sin tocar
+    // la base ni volver a sortear (eso lo cuida el 409 de la ruta).
+    assert.match(arena, /function reproducirElSorteoGuardado\(\)/);
+    assert.match(arena, /const guardado = savedDraw \?\? officialDraw;/);
+    // Y queda cableado al panel del aire.
+    assert.match(arena, /onReproducirGuardado=\{reproducirElSorteoGuardado\}/);
+    assert.match(arena, /tieneSorteoGuardado=\{Boolean\(savedDraw\)\}/);
+    // Y el panel ya NO se apaga cuando el torneo tiene su sorteo hecho: era lo que dejaba al
+    // organizador sin poder ver ni transmitir lo que ya habia sorteado.
+    assert.doesNotMatch(arena, /canManage && !savedDraw && panel\.amerita \? \(/);
   });
 });

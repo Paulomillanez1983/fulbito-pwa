@@ -1319,6 +1319,40 @@ function DrawLiveTeaser({
     }
   }
 
+  /**
+   * EL SORTEO QUE YA ESTA HECHO, CONTADO AL AIRE.
+   *
+   * POR QUE EXISTE
+   *
+   * Para transmitir un sorteo ya hecho -el caso normal: se sortea y despues se quiere mostrar- el panel
+   * del aire llamaba igual a `createOfficialDraw`, que arranca con `if (!canManage || savedDraw) return;`.
+   * Resultado: salia al aire, contaba 24...1 y despues NO hacia nada, sin decir nada. El publico quedaba
+   * mirando un tablero quieto con "Todavia no hay nada sorteado" para siempre. Eso es "nunca sortea".
+   *
+   * Esto reproduce el show sobre el sorteo GUARDADO, con la misma animacion de siempre (las bolillas
+   * salen, el tablero se llena, aparece el fixture). No toca la base, no vuelve a sortear: solo lo cuenta.
+   * Y sortear de nuevo sigue teniendo su freno en la ruta (409 "no se puede repetir sin auditoria").
+   */
+  function reproducirElSorteoGuardado() {
+    const guardado = savedDraw ?? officialDraw;
+    if (!guardado || demoRunning) return;
+    clearDemoTimers();
+    setDemoProgress(0);
+    setRevealedTeamIds([]);
+    setDrawEvents([]);
+    setDemoRunning(true);
+    setStage(`Camara uno / ${drawStageLabel} sorteando`);
+    setMessage("Sorteo oficial en el aire.");
+    reproducirSorteoGuardado({
+      guardado,
+      etiqueta: drawStageLabel,
+      escenario: escenarioDelSorteo(),
+      destinoDe: (equipo, sorteo) => findDrawDestination(sorteo as never, equipo),
+      alAvanzar: setDemoProgress,
+      alTerminar: () => setDemoRunning(false)
+    });
+  }
+
   return (
     <section className={`draw-live-teaser ${demoRunning ? "is-running" : ""}`}>
       {/* El encabezado dice que es esto y en que estado esta, en palabras de la app: "Fulbito
@@ -1540,7 +1574,9 @@ function DrawLiveTeaser({
           onAire={reportarAire}
           onArrancarShow={runDemoDraw}
           onCanal={setCanalAire}
+          onReproducirGuardado={reproducirElSorteoGuardado}
           onSortearOficial={createOfficialDraw}
+          tieneSorteoGuardado={Boolean(savedDraw)}
           tournamentId={activeDrawTournament.id}
         />
       ) : null}
