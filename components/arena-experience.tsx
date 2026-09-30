@@ -1512,13 +1512,26 @@ function DrawLiveTeaser({
       ) : null}
       {/* El control del aire: elige canal, sale al aire -arrancando el show- y corta. */}
       {/* La liga no lleva sorteo: es una tabla y el fixture sale por calendario (ver lib/draw-panel.ts). */}
-      {canManage && !savedDraw && !panel.amerita ? (
+      {/*
+        EL PANEL DEL SORTEO NO SE APAGA CUANDO YA HAY SORTEO.
+
+        Antes las dos ramas pedian `!savedDraw`, asi que en cuanto el torneo tenia su sorteo guardado el
+        panel desaparecia PARA SIEMPRE: el organizador no podia volver a ver el show ni volver a
+        transmitirlo, y "ya esta sorteado" pasaba a significar "no hay nada que hacer aca". El propio
+        panel sabe decir "Sorteo hecho" (lo fija una prueba en home-and-draw-ui), o sea que estaba hecho
+        para mostrarse igual: el `!savedDraw` del montaje lo contradecia.
+
+        Ahora el panel vive mientras el torneo amerite sorteo y vos seas el organizador. Con sorteo
+        hecho muestra su estado y deja transmitirlo; sin sorteo, deja sortearlo. Y sortear de nuevo sigue
+        teniendo su freno en la ruta (409 "no se puede repetir sin auditoria").
+      */}
+      {canManage && !panel.amerita ? (
         <p className="draw-live-teaser__note">
           Este torneo es una liga: se juega todos contra todos en una sola tabla, asi que no lleva
           sorteo. El fixture se arma por calendario.
         </p>
       ) : null}
-      {canManage && !savedDraw && panel.amerita ? (
+      {canManage && panel.amerita ? (
         <DrawBroadcast
           canal={canalAire}
           cuadroRef={cuadroSorteoRef}
