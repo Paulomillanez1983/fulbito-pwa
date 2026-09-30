@@ -186,7 +186,12 @@ export function DrawBroadcast({
       if (hechas <= 0) return;
       const porMilisegundo = hechas / (ahora - reloj.t);
       const restantes = Math.max(0, total - cuantas);
-      setFaltan(restantes > 0 ? Math.max(1, Math.round(restantes / porMilisegundo / 1000)) : null);
+      /* Si ya no quedan piezas NO se borra la cuenta: se deja la ultima. Medido en el telefono, la cuenta
+         aparecia y despues desaparecia mientras el aviso seguia diciendo "Preparando..." -y eso pasa
+         porque quedan piezas por generar y lo que falta es la descarga del modelo de voz, que no es una
+         pieza-. Una cuenta que se esfuma deja al organizador peor que antes: no sabe si falta poco o si se
+         rompio. La cuenta se borra recien cuando el estado dice "lista". */
+      if (restantes > 0) setFaltan(Math.max(1, Math.round(restantes / porMilisegundo / 1000)));
     }, 1500);
     return () => window.clearInterval(mirar);
   }, []);
@@ -518,7 +523,7 @@ export function DrawBroadcast({
       ) : (
         <p className="draw-broadcast__nota" data-voz="preparando">
           <b>Preparando la voz del relato…</b>
-          {faltan ? <> <b>faltan ~{faltan} s</b>.</> : null} Todavía no transmitas: hasta que diga{" "}
+          {faltan ? <> <b>faltan ~{faltan} s</b>.</> : <> <b>unos segundos</b>.</>} Todavía no transmitas: hasta que diga{" "}
           <b>lista</b>, el relato se escuchará donde estás pero <b>no saldrá en el video</b>.
         </p>
       )}
