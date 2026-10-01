@@ -215,6 +215,23 @@ export function DrawBroadcast({
     };
   }, [firmaDeVoz]);
 
+  /*
+    CON LA VOZ A MEDIO HACER NO SE SALE AL AIRE. ESTE ERA EL AGUJERO POR EL QUE SE PERDIA LA VOZ.
+
+    La unica voz que llega al canal es la que viene en audio y pasa por el motor de sonido. Si el relato
+    todavia no tiene sus audios, cae al respaldo del aparato -`speechSynthesis`-, que sale por el parlante
+    y NO se puede capturar: el organizador la escucha en la app y el canal sale mudo. Es exactamente lo
+    que paso al aire.
+
+    Preparar la voz de un torneo entero tarda minutos la primera vez (el motor tarda unos 5 segundos por
+    frase y un sorteo tiene decenas). Con el boton encendido, alcanzaba con apurarse para transmitir sin
+    voz, sin que nada lo impidiera. Ahora el boton espera y dice cuanto falta.
+
+    OJO con "sin-empezar": eso quiere decir que no hay frases que preparar -un torneo de prueba sin
+    equipos, por ejemplo-, y en ese caso NO se puede dejar el boton apagado para siempre.
+  */
+  const vozPendiente = vozEstado === "bajando" || vozEstado === "generando";
+
   const cambiarDeTorneo = useCallback((id: string) => {
     if (!id || id === tournamentId) return;
     const destino = new URL(window.location.href);
@@ -557,12 +574,12 @@ export function DrawBroadcast({
             Volver a SORTEAR sigue siendo invalido y lo cuida el 409 de la ruta. Lo que se transmite es
             el show guardado, que no toca la base.
           */
-          <button className="is-primary" disabled={estado === "conectando"} onClick={() => void salirAlAire()} type="button">
-            <RadioTower size={15} />{estado === "conectando" ? "Conectando…" : estado === "error" ? "Reintentar" : tieneSorteoGuardado ? "Transmitir el show del sorteo" : isReady ? "Sortear y transmitir en vivo" : "Transmitir en vivo"}
+          <button className="is-primary" disabled={estado === "conectando" || vozPendiente} onClick={() => void salirAlAire()} type="button">
+            <RadioTower size={15} />{estado === "conectando" ? "Conectando…" : estado === "error" ? "Reintentar" : vozPendiente ? (faltan ? `Preparando la voz · ~${faltan}s` : "Preparando la voz…") : tieneSorteoGuardado ? "Transmitir el show del sorteo" : isReady ? "Sortear y transmitir en vivo" : "Transmitir en vivo"}
             {/* La cuenta regresiva del relato, en el propio boton: es el que se aprieta para transmitir y el
                 que hasta ahora no decia cuanto faltaba esperar. */
             }
-            {faltan && vozEstado !== "lista" && vozEstado !== "sin-voz" && vozEstado !== "sin-motor" ? ` · relato en ~${faltan}s` : ""}
+            {faltan && !vozPendiente && vozEstado !== "lista" && vozEstado !== "sin-voz" && vozEstado !== "sin-motor" ? ` · relato en ~${faltan}s` : ""}
           </button>
         )}
       </div>
