@@ -18,7 +18,7 @@ import { sonidoDelSorteo } from "@/lib/draw-audio";
 import { armarCuadro } from "@/lib/cuadro-de-llaves";
 import { dibujarPlacaDeCierre } from "@/lib/placa-de-cierre";
 import { dibujarPlacaDeLlaves } from "@/lib/placa-de-llaves";
-import { anunciarElCierre, anunciarElComienzo, piezasDelRelato } from "@/lib/relato";
+import { anunciarElCierre, anunciarElComienzo, piezasDelRelato, VOZ_APAGADA } from "@/lib/relato";
 // La voz se baja ya generada desde el servidor (ver `lib/voz-servidor.ts`); mismo nombre para no
 // tocar el resto del cuadro.
 import { vozDelServidor as vozLocal } from "@/lib/voz-servidor";
@@ -418,7 +418,8 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
       const firma = piezas.length > 1 ? piezas.map((pieza) => pieza.clave).join("|") : "";
       if (firma && firma !== piezasPedidasRef.current) {
         piezasPedidasRef.current = firma;
-        void vozLocal()?.preparar(piezas);
+        // Con la voz apagada no se prepara nada (ver `VOZ_APAGADA`).
+    if (!VOZ_APAGADA) void vozLocal()?.preparar(piezas);
       }
     }
 

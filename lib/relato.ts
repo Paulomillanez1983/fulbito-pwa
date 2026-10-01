@@ -163,12 +163,40 @@ const MINIMO_SEGUNDOS = 1.8;
  * El `await` importa: quien llama tiene que esperar a que la frase TERMINE antes de seguir, y eso es
  * lo que sincroniza el relato con las bolillas.
  */
+/**
+ * LA VOZ DEL RELATO, APAGADA A PROPOSITO (2026-10-01).
+ *
+ * POR QUE. Preparar la voz de un torneo entero tarda minutos: el motor libre que corre en nuestro
+ * servidor hace unos segundos por frase y un sorteo tiene decenas. Eso obligaba a esperar antes de
+ * transmitir, y esperar para salir al aire no es aceptable en un producto. El dueño lo corto con razon:
+ * "no quiero estar esperando para transmitir".
+ *
+ * QUE SE APAGA Y QUE NO. Se apaga la VOZ, no el show. El bolillero, la cuenta, el golpe de cada bolilla
+ * y el cierre siguen sonando y siguen llegando al canal. Lo que no se dice es el relato.
+ *
+ * POR QUE NO ALCANZA CON DEJAR QUE CAIGA AL RESPALDO. El respaldo es la voz del aparato, que sale por el
+ * parlante y NO viaja al canal: el organizador la escucha y el canal queda mudo. Esa mezcla -"en la app
+ * si se escucha, en Kick no"- confunde mas que no tener voz, porque no se ve de donde viene el problema.
+ * Apagada, se entiende: no hay voz y no se espera por ella.
+ *
+ * COMO SE VUELVE A ENCENDER. Poniendo esto en `false`. El motor de voz, la ruta y el cache quedan
+ * enteros. Para que vuelva SIN espera hacen falta las frases ya generadas de antemano, o una API de voz
+ * mucho mas rapida: las gratuitas existen, pero piden cuenta en la nube con tarjeta.
+ */
+// Se declara con tipo a proposito: asi queda como una llave que se puede accionar y no como una
+// constante que el compilador da por siempre verdadera -lo que volveria "inalcanzable" todo el relato
+// que viene abajo y taparia errores reales el dia que se vuelva a encender-.
+export const VOZ_APAGADA: boolean = true;
+
 export async function cantarLaBolilla(
   equipo: EquipoCantado,
   destino: string,
   indice: number,
   total: number
 ): Promise<number> {
+  // Con la voz apagada no se canta: el paso sigue solo, sostenido por el sonido del bolillero.
+  if (VOZ_APAGADA) return 0;
+
   const local = vozLocal();
   const motor = sonidoDelSorteo();
 
@@ -219,6 +247,9 @@ export async function cantarLaBolilla(
  * se queda sin anuncio -ni con el video mudo-, que es la misma regla que gobierna el relato entero.
  */
 async function decirElAnuncio(clave: string, respaldo: () => void): Promise<number> {
+  // La apertura y el cierre tampoco se dicen con la voz apagada (ver `VOZ_APAGADA`).
+  if (VOZ_APAGADA) return 0;
+
   const local = vozLocal();
   const motor = sonidoDelSorteo();
   if (local && motor && local.estado() === "lista") {

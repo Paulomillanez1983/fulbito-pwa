@@ -5,7 +5,7 @@ import { CircleStop, Play, RadioTower } from "lucide-react";
 
 import { sonidoDelSorteo } from "@/lib/draw-audio";
 import type { BolillaSorteada } from "@/lib/draw-panel";
-import { frasesDelSorteo, piezasDelRelato } from "@/lib/relato";
+import { frasesDelSorteo, piezasDelRelato, VOZ_APAGADA } from "@/lib/relato";
 // La voz se baja ya generada desde el servidor (ver `lib/voz-servidor.ts`); mismo nombre para no
 // tocar el resto del panel.
 import { vozDelServidor as vozLocal } from "@/lib/voz-servidor";
@@ -203,6 +203,8 @@ export function DrawBroadcast({
   useEffect(() => {
     if (!piezasRef.current.equipos.length) return;
     let vivo = true;
+    // Con la voz apagada no se prepara nada: no hay espera ni trabajo de mas (ver `VOZ_APAGADA`).
+    if (VOZ_APAGADA) return;
     void vozLocal()?.preparar(piezasDelRelato(piezasRef.current));
     // El estado se mira aparte porque la generacion es larga y no avisa: lo unico que se puede hacer es
     // preguntarle cada tanto como va.
