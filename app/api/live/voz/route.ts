@@ -32,6 +32,38 @@ const MAX_PIEZAS = 120;
 /** El motor contesta en el acto; esto es solo por si la red se cuelga. */
 const TOPE_DE_ESPERA = 25000;
 
+/**
+ * COMPROBACION DE SALUD: sirve para saber, desde afuera, si la app puede hablar con el motor de voz.
+ *
+ * Por que existe: el camino de la voz cruza tres piezas -la app, esta ruta y el motor-, y cuando algo
+ * falla no se ve cual. El sintoma de que falle la ultima pata es el peor: el sorteo sale al aire con el
+ * respaldo del aparato y el canal queda sin voz. Con esto se pregunta desde afuera y se sabe en un
+ * segundo: si `alcanzable` es `false`, el problema esta entre la app y el motor, y no en la voz.
+ *
+ * No devuelve la clave ni direcciones: solo si esta configurado y si el motor contesta. Se guarda unos
+ * segundos para que nadie use esto como martillo contra el motor.
+ */
+let ultimaComprobacion = 0;
+let ultimoResultado: { alcanzable: boolean; voz: string } = { alcanzable: false, voz: "" };
+
+export async function GET() {
+  const base = String(process.env.VOZ_URL ?? "").trim().replace(/\/+$/, "");
+  const clave = String(process.env.VOZ_CLAVE ?? "").trim();
+  if (!base || !clave) return NextResponse.json({ alcanzable: false, configurado: false });
+
+  if (Date.now() - ultimaComprobacion > 30000) {
+    try {
+      const respuesta = await fetch(`${base}/salud`, { signal: AbortSignal.timeout(8000) });
+      const datos = (await respuesta.json()) as { ok?: boolean; voz?: string };
+      ultimoResultado = { alcanzable: respuesta.ok && Boolean(datos.ok), voz: datos.voz ?? "" };
+    } catch {
+      ultimoResultado = { alcanzable: false, voz: "" };
+    }
+    ultimaComprobacion = Date.now();
+  }
+  return NextResponse.json({ ...ultimoResultado, configurado: true });
+}
+
 export async function POST(request: NextRequest) {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return NextResponse.json({ error: "Fulbito no esta configurado." }, { status: 500 });
