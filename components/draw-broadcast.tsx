@@ -396,6 +396,24 @@ export function DrawBroadcast({
         window.setTimeout(listo, 4000);
       });
 
+      /* SI SE SALE POR YOUTUBE, PRIMERO HAY QUE CREAR LA PUBLICACION.
+         En Kick la clave del canal publica sola: se empuja el video y sale. En YouTube no: el puente
+         empuja a la clave FIJA del canal, y esa clave no muestra nada si no hay una publicacion
+         esperandola. Por eso, eligiendo YouTube, se crea la publicacion antes de conectar: cuando
+         llegue el video, ya hay donde mostrarlo. Si esto falla se avisa, que es mejor que salir al
+         aire con la certeza de que nadie lo va a ver. */
+      if (canal === "youtube") {
+        const publicacion = await fetch("/api/live/youtube/sorteo", {
+          body: JSON.stringify({ tournamentId }),
+          headers: { "Content-Type": "application/json" },
+          method: "POST"
+        });
+        if (!publicacion.ok) {
+          const datos = (await publicacion.json().catch(() => null)) as { error?: string; reason?: string } | null;
+          throw new Error(datos?.error ?? datos?.reason ?? `YouTube no acepto la transmision (${publicacion.status}).`);
+        }
+      }
+
       // El ofrecimiento va a una ruta nuestra: el servidor verifica el permiso y agrega las
       // credenciales del puente. El navegador nunca las ve.
       const respuesta = await fetch(
