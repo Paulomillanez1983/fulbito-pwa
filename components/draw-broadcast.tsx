@@ -332,7 +332,7 @@ export function DrawBroadcast({
       const equipo = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
       equipoRef.current = equipo;
       /* EL SONIDO VA DENTRO DEL MISMO FLUJO QUE EL VIDEO. ESTO ES EL ARREGLO DE "EN KICK NO SE ESCUCHA".
-         Antes la pista de audio se agregaba con un flujo PROPIO (`new MediaStream([pistaDeAudio])`), o sea
+         Antes la pista de audio se agregaba con un flujo PROPIO, armado aparte solo para ella, o sea
          separada de la del video. El telefono la escuchaba igual -el motor de sonido tambien suena en el
          parlante, ver `lib/draw-audio.ts`-, pero el puente que reenvia a Kick toma los datos del primer
          flujo: se quedaba con el video y TIRABA EL AUDIO. Por eso el dueño reporto exactamente eso: "la voz

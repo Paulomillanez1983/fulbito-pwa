@@ -557,7 +557,8 @@ const reproductor = read("lib/sorteo-en-vivo.ts");
        el canal se queda sin voz otra vez. */
     assert.match(panel, /if \(pistaDeAudio && !salida\.getAudioTracks\(\)\.length\) salida\.addTrack\(pistaDeAudio\);/);
     assert.match(panel, /for \(const pista of salida\.getTracks\(\)\) equipo\.addTrack\(pista, salida\);/);
-    assert.doesNotMatch(panel, /new MediaStream\(\[pistaDeAudio\]\)/);
+    // Sobre el CODIGO, sin comentarios: la explicacion del arreglo nombra el flujo separado a proposito.
+    assert.doesNotMatch(codigo(panel), /new MediaStream\(\[pistaDeAudio\]\)/);
     // La escena dispara cada sonido UNA vez, y el bolillero suena mientras gira y calla cuando para.
     assert.match(maquina, /if \(faseSonidoRef\.current < 1\) \{ sonido\.salida\(\); faseSonidoRef\.current = 1; \}/);
     assert.match(maquina, /if \(salida >= 620 && faseSonidoRef\.current < 2\) \{ sonido\.golpe\(\);/);
