@@ -1101,7 +1101,14 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
      * Se dibuja UNA vez, cuando el sorteo termina de verdad en esta pantalla, y dura lo que dura.
      * Despues el cuadro vuelve solo al tablero.
      */
-    const CIERRE_MS = 26000;
+    /* EL RELOJ DEL CIERRE, EN UN SOLO LUGAR.
+   `PUENTE_MS` es lo que dura la marca pegada al lente antes del cuadro y `CIERRE_MS` lo que dura la placa.
+   Se exportan -y se exporta la suma- porque el panel del aire necesita saber cuando el show TERMINO PARA
+   CORTAR LA TRANSMISION, y ese dato no puede vivir escrito en dos archivos: cambiarlo en uno solo seria
+   cortar la transmision en medio del cuadro, en vivo. */
+export const PUENTE_MS = 2600;
+export const CIERRE_MS = 26000;
+export const CIERRE_COMPLETO_MS = PUENTE_MS + CIERRE_MS;
     const columnasDelCierre = tableroRef.current;
     const tableroCompleto =
       columnasDelCierre.length > 1 &&
@@ -1115,7 +1122,6 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
        El dueño pidio que la salida del bolillero y la entrada del fixture no sean dos cosas pegadas: en el
        medio va la MARCA, "pegada al lente" y semitransparente, como un cristal delante de la camara. Asi
        el corte entre la maquina y el cuadro no se siente como un salto. Son 2,6 s. */
-    const PUENTE_MS = 2600;
     if (vioLaUltimaBolillaRef.current && tableroCompleto && !girandoRef.current && puenteDesdeRef.current === 0) {
       puenteDesdeRef.current = performance.now();
     }

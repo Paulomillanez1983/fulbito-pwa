@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { CIERRE_COMPLETO_MS } from "@/components/draw-machine-canvas";
 import { CircleStop, Play, RadioTower } from "lucide-react";
 
 import { sonidoDelSorteo } from "@/lib/draw-audio";
@@ -267,6 +268,34 @@ export function DrawBroadcast({
     setEstado("listo");
     setDetalle("Se cortó la transmisión. El gráfico sigue listo para volver a salir.");
   }, []);
+
+  /**
+   * EL CORTE AUTOMATICO: SIETE SEGUNDOS DESPUES DE LA PLACA.
+   *
+   * POR QUE ACA Y NO EN EL CUADRO. El cuadro sabe cuando termina su placa, pero el que manda en el aire es
+   * este panel: es el dueño del WebRTC y de `cortar`. Avisar desde el cuadro obligaba a cruzar el dato por
+   * `arena-experience` -que esta al limite de su tamaño- y por tres archivos. Aca alcanza con lo que YA
+   * llega: `enMarcha` es el show corriendo, y el instante en que deja de estarlo es exactamente cuando la
+   * placa entra en pantalla. Se corta lo que dura el cierre completo (el puente de la marca mas la placa)
+   * mas los siete segundos que pidio el dueño.
+   *
+   * NO HAY QUE ELEGIR POR TIPO DE SORTEO, y eso es lo bueno: la placa arranca cuando el show termina de
+   * verdad, asi que el corte se acomoda solo al torneo de 4, de 16 o de 32 sin contar partidos ni bolillas.
+   *
+   * Y NO PUEDE CORTAR DE MAS: si nada esta al aire no hace nada, y si el organizador corta a mano el
+   * temporizador se cae solo, porque al dejar de estar "al-aire" este efecto se limpia.
+   */
+  const estabaEnMarcha = useRef(enMarcha);
+  const corteAutomaticoRef = useRef(0);
+  useEffect(() => {
+    const terminoElShow = estabaEnMarcha.current && !enMarcha;
+    estabaEnMarcha.current = enMarcha;
+    if (!terminoElShow || estado !== "al-aire") return;
+    const segundos = Math.round((CIERRE_COMPLETO_MS + 7000) / 1000);
+    setDetalle(`El sorteo terminó. La transmisión se corta sola en ${segundos} segundos.`);
+    corteAutomaticoRef.current = window.setTimeout(cortar, CIERRE_COMPLETO_MS + 7000);
+    return () => window.clearTimeout(corteAutomaticoRef.current);
+  }, [cortar, enMarcha, estado]);
 
   async function salirAlAire() {
     // Desde el toque se mide la cuenta: el publico tiene que ver el cierre de la cuenta, no el final.
