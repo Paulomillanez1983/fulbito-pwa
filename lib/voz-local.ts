@@ -122,7 +122,20 @@ function idsDeCatalogo(catalogo: unknown): string[] {
  * "medium" se genera mas rapido en el telefono, y esa diferencia se paga justo cuando mas molesta.
  */
 function elegirVoz(disponibles: string[]) {
-  const preferidas = ["es_MX-ald-medium", "es_MX-claude-high"];
+  /* PRIMERO LA ARGENTINA. El dueño lo pidio con estas palabras: "la aplicacion nos da una voz mexicana...
+     necesitamos una voz argentina o neutra". El modelo sigue siendo MIT, gratis y generado en el propio
+     telefono: no depende de ninguna cuenta ni de ningun servicio, y si el aparato no puede, cae al
+     respaldo de siempre.
+     El orden importa y por eso la lista es larga: si la argentina no viniera en esta version de la
+     libreria, se prueba el castellano neutro (es_ES) y recien despues las mexicanas, que eran lo unico
+     que habia antes. */
+  const preferidas = [
+    "es_AR-daniela-medium",
+    "es_ES-davefx-medium",
+    "es_ES-sharvard-medium",
+    "es_MX-claude-high",
+    "es_MX-ald-medium"
+  ];
   const elegida = preferidas.find((id) => disponibles.includes(id));
   if (elegida) return elegida;
   return disponibles.find((id) => id.startsWith("es_")) ?? null;

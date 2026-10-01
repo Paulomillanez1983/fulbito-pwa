@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { CIERRE_COMPLETO_MS } from "@/components/draw-machine-canvas";
 import { CircleStop, Play, RadioTower } from "lucide-react";
 
 import { sonidoDelSorteo } from "@/lib/draw-audio";
@@ -285,17 +284,34 @@ export function DrawBroadcast({
    * Y NO PUEDE CORTAR DE MAS: si nada esta al aire no hace nada, y si el organizador corta a mano el
    * temporizador se cae solo, porque al dejar de estar "al-aire" este efecto se limpia.
    */
-  const estabaEnMarcha = useRef(enMarcha);
+  /* EL CORTE AUTOMATICO: SIETE SEGUNDOS DESPUES DE QUE EL CUADRO TERMINA DE VERDAD.
+     El aviso lo da el PROPIO CUADRO: mientras dibuja la placa escribe `data-cierre="en-curso"` y cuando el
+     cierre termina lo pasa a `"listo"` sobre el elemento del lienzo.
+     Antes esto se calculaba sumando tiempos desde que el show dejaba de estar en marcha, y esa cuenta no
+     puede saber cuanto tarda el tablero en completarse: podia cortar la transmision con la placa todavia
+     en pantalla -que es exactamente el "no se ve el fixture al final ni el logo de cierre" del dueño-. Con
+     el dato real del cuadro, el corte cae siempre siete segundos despues del cierre, sea el torneo de 4, de
+     16 o de 32.
+     Se mira cada medio segundo y se corta UNA sola vez. Si nada esta al aire no hace nada, y si el
+     organizador corta a mano el temporizador se cae solo. */
+  const corteYaPedidoRef = useRef(false);
   const corteAutomaticoRef = useRef(0);
   useEffect(() => {
-    const terminoElShow = estabaEnMarcha.current && !enMarcha;
-    estabaEnMarcha.current = enMarcha;
-    if (!terminoElShow || estado !== "al-aire") return;
-    const segundos = Math.round((CIERRE_COMPLETO_MS + 7000) / 1000);
-    setDetalle(`El sorteo terminó. La transmisión se corta sola en ${segundos} segundos.`);
-    corteAutomaticoRef.current = window.setTimeout(cortar, CIERRE_COMPLETO_MS + 7000);
-    return () => window.clearTimeout(corteAutomaticoRef.current);
-  }, [cortar, enMarcha, estado]);
+    if (estado !== "al-aire") {
+      window.clearTimeout(corteAutomaticoRef.current);
+      corteYaPedidoRef.current = false;
+      return;
+    }
+    const mirar = window.setInterval(() => {
+      if (corteYaPedidoRef.current) return;
+      if (cuadroRef.current?.dataset.cierre !== "listo") return;
+      corteYaPedidoRef.current = true;
+      const segundos = 7;
+      setDetalle(`El sorteo terminó. La transmisión se corta sola en ${segundos} segundos.`);
+      corteAutomaticoRef.current = window.setTimeout(cortar, segundos * 1000);
+    }, 500);
+    return () => window.clearInterval(mirar);
+  }, [cortar, estado]);
 
   async function salirAlAire() {
     // Desde el toque se mide la cuenta: el publico tiene que ver el cierre de la cuenta, no el final.
@@ -315,12 +331,17 @@ export function DrawBroadcast({
 
       const equipo = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
       equipoRef.current = equipo;
-      for (const pista of salida.getTracks()) equipo.addTrack(pista, salida);
-      /* Y EL SONIDO VIAJA CON EL VIDEO: el mismo WebRTC lleva las dos cosas. La pista sale del motor de
-         sonido de la escena, que esta sintetizado: NO se toma nada del ambiente, no hay microfono en
-         este camino. Lo que suena en el canal es lo que el codigo construye, igual que la imagen. */
+      /* EL SONIDO VA DENTRO DEL MISMO FLUJO QUE EL VIDEO. ESTO ES EL ARREGLO DE "EN KICK NO SE ESCUCHA".
+         Antes la pista de audio se agregaba con un flujo PROPIO (`new MediaStream([pistaDeAudio])`), o sea
+         separada de la del video. El telefono la escuchaba igual -el motor de sonido tambien suena en el
+         parlante, ver `lib/draw-audio.ts`-, pero el puente que reenvia a Kick toma los datos del primer
+         flujo: se quedaba con el video y TIRABA EL AUDIO. Por eso el dueño reporto exactamente eso: "la voz
+         se escucha cuando el sorteo esta dentro del celular, pero en la transmision de Kick no se escucha".
+         Ahora la pista se suma al flujo del video ANTES de armar el equipo, asi que las dos viajan juntas en
+         la misma seccion del SDP y el puente no tiene de donde elegir. */
       const pistaDeAudio = sonidoDelSorteo()?.pistaDeAudio();
-      if (pistaDeAudio) equipo.addTrack(pistaDeAudio, new MediaStream([pistaDeAudio]));
+      if (pistaDeAudio && !salida.getAudioTracks().length) salida.addTrack(pistaDeAudio);
+      for (const pista of salida.getTracks()) equipo.addTrack(pista, salida);
       preferirH264(equipo);
 
       /*

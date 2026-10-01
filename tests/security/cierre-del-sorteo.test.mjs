@@ -39,8 +39,14 @@ describe("el cierre del sorteo en el aire", () => {
        entrada del fixture ya no son dos cosas pegadas. El reloj del cierre arranca recien cuando el puente
        termino, asi que el cuadro NO puede aparecer antes que la marca. Si alguien invierte esas dos fases,
        el publico ve el fixture y despues la marca: al reves de lo pedido. */
-    assert.match(cuadro, /const PUENTE_MS = 2600;/);
-    assert.match(cuadro, /puenteDesdeRef\.current !== 0 && cierreDesdeRef\.current === 0 && performance\.now\(\) - puenteDesdeRef\.current >= PUENTE_MS/);
+    assert.match(cuadro, /export const PUENTE_MS = 2600;/);
+    /* EL PUENTE NO LE ROBA TIEMPO AL FIXTURE. Esto es el arreglo de una regresion que reporto el dueño
+       ("ahora no se ve el fixture al final ni el logo de cierre"): el puente retrasaba la placa 2,6 s y
+       ese retraso se le descontaba al fixture, que vive en una ventana de 26 s. Ahora los dos relojes
+       arrancan en el mismo instante y el puente se dibuja ENCIMA, despues de la placa. Si alguien vuelve a
+       poner el arranque de la placa detras del puente, el fixture se recorta otra vez. */
+    assert.match(cuadro, /cierreDesdeRef\.current = puenteDesdeRef\.current;/);
+    assert.match(cuadro, /const desdeElPuente = puenteDesdeRef\.current \? performance\.now\(\) - puenteDesdeRef\.current : -1;/);
   });
 
   it("la cinta lleva el logo, el torneo centrado y la tarjeta avisa la ultima bola", () => {
@@ -116,15 +122,19 @@ describe("el cierre del sorteo en el aire", () => {
      * en vivo: por eso la duracion no puede quedar escrita dos veces.
      */
     const panel = leer("components/draw-broadcast.tsx");
-    assert.match(panel, /const terminoElShow = estabaEnMarcha\.current && !enMarcha;/);
-    assert.match(panel, /if \(!terminoElShow \|\| estado !== "al-aire"\) return;/);
-    assert.match(panel, /window\.setTimeout\(cortar, CIERRE_COMPLETO_MS \+ 7000\)/);
-    assert.match(panel, /return \(\) => window\.clearTimeout\(corteAutomaticoRef\.current\);/);
-    // La duracion viene del cuadro, no de un numero escrito en el panel.
-    assert.match(panel, /import \{ CIERRE_COMPLETO_MS \} from "@\/components\/draw-machine-canvas";/);
-    assert.match(cuadro, /export const PUENTE_MS = 2600;/);
+    /* EL AVISO SALE DE LA PLACA MISMA, no de una resta de tiempos. Esto es lo que se arreglo despues de la
+       regresion: el panel estimaba cuando terminaba el cierre sumando duraciones, y esa cuenta podia cortar
+       la transmision con el fixture todavia en pantalla. */
+    assert.match(panel, /if \(cuadroRef\.current\?\.dataset\.cierre !== "listo"\) return;/);
+    assert.match(panel, /const segundos = 7;/);
+    assert.match(panel, /corteAutomaticoRef\.current = window\.setTimeout\(cortar, segundos \* 1000\);/);
+    // Una sola vez, y se limpia si el organizador corta a mano.
+    assert.match(panel, /if \(corteYaPedidoRef\.current\) return;/);
+    assert.match(panel, /window\.clearTimeout\(corteAutomaticoRef\.current\);/);
+    // Y el cuadro publica el aviso en su propio lienzo: cuando el cierre empieza y cuando termina.
+    assert.match(cuadro, /lienzo\.canvas\.dataset\.cierre = "en-curso"/);
+    assert.match(cuadro, /lienzo\.canvas\.dataset\.cierre = "listo"/);
     assert.match(cuadro, /export const CIERRE_MS = 26000;/);
-    assert.match(cuadro, /export const CIERRE_COMPLETO_MS = PUENTE_MS \+ CIERRE_MS;/);
   });
 
   it("las fechas que salen al aire son las mismas que se juegan, no una copia", () => {

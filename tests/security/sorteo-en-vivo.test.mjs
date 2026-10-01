@@ -317,7 +317,12 @@ const reproductor = read("lib/sorteo-en-vivo.ts");
     assert.match(vozLibre, /const clave = \(entrada as \{ key\?: unknown \} \| null\)\?\.key;/);
     assert.doesNotMatch(codigo(vozLibre), /Object\.keys\(catalogo\)/);
     // Primero las latinoamericanas: son las que suenan sin el "z" castellano.
-    assert.match(vozLibre, /const preferidas = \["es_MX-ald-medium", "es_MX-claude-high"\];/);
+    /* PRIMERO LA ARGENTINA. El dueño pidio "una voz argentina o neutra" y no mexicana. La lista sigue
+       siendo un respaldo en cascada: si la argentina no viniera en esta version de la libreria, prueba el
+       castellano neutro y recien despues las mexicanas, que eran lo unico que habia antes. */
+    assert.match(vozLibre, /"es_AR-daniela-medium",/);
+    assert.match(vozLibre, /"es_ES-davefx-medium",/);
+    assert.match(vozLibre, /"es_MX-ald-medium"/);
     /*
       Y EL MOTOR SALE DE NUESTRA PROPIA APP, NO DE UN CDN.
 
@@ -542,7 +547,17 @@ const reproductor = read("lib/sorteo-en-vivo.ts");
     assert.match(audio, /compresor\.threshold\.value = -12;/);
     // Y la pista se manda con el video por el mismo WebRTC.
     assert.match(panel, /const pistaDeAudio = sonidoDelSorteo\(\)\?\.pistaDeAudio\(\);/);
-    assert.match(panel, /if \(pistaDeAudio\) equipo\.addTrack\(pistaDeAudio, new MediaStream\(\[pistaDeAudio\]\)\);/);
+    /* Y LA PISTA DE AUDIO VIAJA EN EL MISMO FLUJO QUE EL VIDEO.
+       Esto estaba fijado AL REVES: la prueba pedia `new MediaStream([pistaDeAudio])`, o sea un flujo
+       separado, que es justo lo que rompia el audio en el canal. El motor de sonido alimentaba el parlante
+       -por eso el dueño escuchaba la voz dentro del celular- y su propio flujo, pero el puente que reenvia
+       a Kick toma los datos del PRIMER flujo: se quedaba con el video y tiraba el audio.
+       Ahora la pista se suma al flujo del video ANTES de armar el equipo, asi que las dos viajan juntas en
+       la misma seccion del SDP y el puente no tiene de donde elegir. Si alguien vuelve a separarlas,
+       el canal se queda sin voz otra vez. */
+    assert.match(panel, /if \(pistaDeAudio && !salida\.getAudioTracks\(\)\.length\) salida\.addTrack\(pistaDeAudio\);/);
+    assert.match(panel, /for \(const pista of salida\.getTracks\(\)\) equipo\.addTrack\(pista, salida\);/);
+    assert.doesNotMatch(panel, /new MediaStream\(\[pistaDeAudio\]\)/);
     // La escena dispara cada sonido UNA vez, y el bolillero suena mientras gira y calla cuando para.
     assert.match(maquina, /if \(faseSonidoRef\.current < 1\) \{ sonido\.salida\(\); faseSonidoRef\.current = 1; \}/);
     assert.match(maquina, /if \(salida >= 620 && faseSonidoRef\.current < 2\) \{ sonido\.golpe\(\);/);

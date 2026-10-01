@@ -1255,38 +1255,20 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
     if (actual && typeof actual.index === "number" && typeof actual.total === "number" && actual.total > 0 && actual.index >= actual.total - 1) {
       vioLaUltimaBolillaRef.current = true;
     }
-    /* EL PUENTE, ANTES DEL FIXTURE.
-       El dueño pidio que la salida del bolillero y la entrada del fixture no sean dos cosas pegadas: en el
-       medio va la MARCA, "pegada al lente" y semitransparente, como un cristal delante de la camara. Asi
-       el corte entre la maquina y el cuadro no se siente como un salto. Son 2,6 s. */
+    /* EL PUENTE Y EL FIXTURE ARRANCAN JUNTOS. ESTO ES EL ARREGLO DE UNA REGRESION.
+       El puente se dibujaba ANTES y RETRASABA la placa 2,6 s. Como la placa vive dentro de una ventana de
+       26 s que arranca cuando termina el show, ese retraso se le descontaba al fixture: se recortaba, y si
+       el tablero terminaba de llenarse tarde la placa no llegaba a entrar NUNCA. El dueño lo reporto tal
+       cual: "ahora no se ve el fixture al final ni el logo de cierre".
+
+       Ahora los dos relojes arrancan en el mismo instante y el puente se dibuja ENCIMA del arranque del
+       fixture (mas abajo, despues de la placa). El publico ve lo mismo -la marca pegada al lente y despues
+       el cuadro- pero el fixture conserva sus 26 segundos completos. */
     if (vioLaUltimaBolillaRef.current && tableroCompleto && !girandoRef.current && puenteDesdeRef.current === 0) {
       puenteDesdeRef.current = performance.now();
-    }
-    const desdeElPuente = puenteDesdeRef.current ? performance.now() - puenteDesdeRef.current : -1;
-    if (desdeElPuente >= 0 && desdeElPuente < PUENTE_MS) {
-      const alfa = Math.min(1, desdeElPuente / 450) * Math.min(1, (PUENTE_MS - desdeElPuente) / 600);
-      lienzo.save();
-      lienzo.fillStyle = `rgba(3,8,13,${(0.78 * alfa).toFixed(3)})`;
-      lienzo.fillRect(0, 0, ancho, alto);
-      // Semitransparente: tiene que leerse como marca de agua sobre el vidrio, no como un cartel pegado.
-      // Se pide sin preguntar si esta lista: si todavia no lo esta, esta misma llamada la carga.
-      lienzo.globalAlpha = alfa * 0.55;
-      dibujarLogo(lienzo, ancho / 2, alto * 0.42, 210);
-      lienzo.globalAlpha = alfa;
-      lienzo.textAlign = "center";
-      lienzo.fillStyle = "#ffd24a";
-      lienzo.font = "900 48px system-ui, sans-serif";
-      lienzo.fillText("FULBITO LATAM", ancho / 2, alto * 0.42 + 168);
-      lienzo.fillStyle = "rgba(226,236,245,.72)";
-      lienzo.font = "600 21px system-ui, sans-serif";
-      lienzo.fillText("EL SORTEO OFICIAL EN VIVO", ancho / 2, alto * 0.42 + 208);
-      lienzo.textAlign = "left";
-      lienzo.restore();
-    }
-
-    // El fixture entra recien cuando el puente termino: primero la marca, despues el cuadro.
-    if (puenteDesdeRef.current !== 0 && cierreDesdeRef.current === 0 && performance.now() - puenteDesdeRef.current >= PUENTE_MS) {
-      cierreDesdeRef.current = performance.now();
+      // La placa arranca AHORA, no despues del puente.
+      cierreDesdeRef.current = puenteDesdeRef.current;
+      if (lienzo.canvas) lienzo.canvas.dataset.cierre = "en-curso";
     }
 
     const desdeElCierre = cierreDesdeRef.current ? performance.now() - cierreDesdeRef.current : -1;
@@ -1355,8 +1337,41 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
        lienzo.restore();
      }
 
-     relojRef.current = window.requestAnimationFrame(dibujar);
-   }, [dibujarEscudo, dibujarLogo, escudo, piezasDeVoz, reloj]);
+    /* EL PUENTE, AHORA ENCIMA DEL ARRANQUE DEL FIXTURE (arriba esta el por que de la mudanza).
+       Se dibuja DESPUES de la placa: si fuera antes, la placa lo taparia y la marca no se veria nunca. */
+    const desdeElPuente = puenteDesdeRef.current ? performance.now() - puenteDesdeRef.current : -1;
+    if (desdeElPuente >= 0 && desdeElPuente < PUENTE_MS) {
+      const alfa = Math.min(1, desdeElPuente / 450) * Math.min(1, (PUENTE_MS - desdeElPuente) / 600);
+      lienzo.save();
+      lienzo.fillStyle = `rgba(3,8,13,${(0.78 * alfa).toFixed(3)})`;
+      lienzo.fillRect(0, 0, ancho, alto);
+      // Semitransparente: marca de agua sobre el vidrio, no un cartel pegado. Se pide sin preguntar si esta
+      // lista: si todavia no lo esta, esta misma llamada es la que carga la imagen.
+      lienzo.globalAlpha = alfa * 0.55;
+      dibujarLogo(lienzo, ancho / 2, alto * 0.42, 210);
+      lienzo.globalAlpha = alfa;
+      lienzo.textAlign = "center";
+      lienzo.fillStyle = "#ffd24a";
+      lienzo.font = "900 48px system-ui, sans-serif";
+      lienzo.fillText("FULBITO LATAM", ancho / 2, alto * 0.42 + 168);
+      lienzo.fillStyle = "rgba(226,236,245,.72)";
+      lienzo.font = "600 21px system-ui, sans-serif";
+      lienzo.fillText("EL SORTEO OFICIAL EN VIVO", ancho / 2, alto * 0.42 + 208);
+      lienzo.textAlign = "left";
+      lienzo.restore();
+    }
+    /* Y SE AVISA CUANDO EL CIERRE TERMINA DE VERDAD, en el propio elemento del lienzo.
+       El panel del aire corta la transmision siete segundos despues de esto. Antes lo calculaba sumando
+       tiempos desde que el show dejaba de estar en marcha, y esa cuenta no puede saber cuanto tarda el
+       tablero en completarse: podia cortar antes de que la placa terminara. Esto es el dato real -lo que el
+       cuadro esta dibujando-, no una estimacion, y no necesita ningun canal nuevo: es un atributo del
+       lienzo. */
+    if (lienzo.canvas && desdeElCierre >= CIERRE_MS && lienzo.canvas.dataset.cierre !== "listo") {
+      lienzo.canvas.dataset.cierre = "listo";
+    }
+
+    relojRef.current = window.requestAnimationFrame(dibujar);
+  }, [dibujarEscudo, dibujarLogo, escudo, piezasDeVoz, reloj]);
 
   /**
    * Dibuja desde que aparece, no desde que se transmite.
