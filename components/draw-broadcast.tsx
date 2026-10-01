@@ -316,6 +316,26 @@ export function DrawBroadcast({
   async function salirAlAire() {
     // Desde el toque se mide la cuenta: el publico tiene que ver el cierre de la cuenta, no el final.
     const toque = performance.now();
+
+    /*
+      PRIMERO EL SHOW EN PANTALLA, DESPUES LA CAPTURA.
+      Con el torneo ya sorteado y el show quieto, el panel dibuja la tarjeta "Sorteo finalizado" EN LUGAR
+      del bolillero (ver `drawCompleted`), asi que no hay lienzo que capturar. Por eso, cuando hay sorteo
+      guardado, el show se arranca ANTES de capturar: eso monta el lienzo. Sin esto, transmitir un torneo
+      ya sorteado -el caso normal: se sortea y despues se transmite- respondia "No se encontro el grafico
+      del sorteo", que es un callejon sin salida: desde ahi no habia nada que hacer.
+      Se espera a que el lienzo exista, con un tope, para no colgar el boton si algo no monta.
+    */
+    if (tieneSorteoGuardado && !enMarcha) {
+      setEstado("conectando");
+      setDetalle("Preparando el show del sorteo…");
+      onReproducirGuardado?.();
+      const limite = performance.now() + 2500;
+      while (!cuadroRef.current && performance.now() < limite) {
+        await new Promise((seguir) => window.requestAnimationFrame(() => seguir(null)));
+      }
+    }
+
     const cuadro = cuadroRef.current;
     if (!cuadro) {
       setEstado("error");
