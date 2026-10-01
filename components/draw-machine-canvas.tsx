@@ -1,5 +1,16 @@
 "use client";
 
+/* EL RELOJ DEL CIERRE, EN UN SOLO LUGAR Y EN EL MODULO.
+   `PUENTE_MS` es lo que dura la marca pegada al lente antes del cuadro y `CIERRE_MS` lo que dura la placa.
+   Se exportan -y se exporta la suma- porque el panel del aire necesita saber cuando el show TERMINO PARA
+   CORTAR LA TRANSMISION, y ese dato no puede vivir escrito en dos archivos: alargar la placa en uno solo
+   seria cortar la transmision en medio del cuadro, en vivo.
+   Van ACA ARRIBA y no dentro de la funcion de dibujo: ahi un `export` no compila (TS1184) y el unico que
+   lo dice es el typecheck, no las pruebas. */
+export const PUENTE_MS = 2600;
+export const CIERRE_MS = 26000;
+export const CIERRE_COMPLETO_MS = PUENTE_MS + CIERRE_MS;
+
 import { forwardRef, useCallback, useEffect, useRef } from "react";
 import type { DrawReveal } from "@/components/draw-bolillero";
 import { dibujarLogoDeCanal, type CanalDeFulbito } from "@/lib/canal-logos";
@@ -1101,14 +1112,9 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
      * Se dibuja UNA vez, cuando el sorteo termina de verdad en esta pantalla, y dura lo que dura.
      * Despues el cuadro vuelve solo al tablero.
      */
-    /* EL RELOJ DEL CIERRE, EN UN SOLO LUGAR.
-   `PUENTE_MS` es lo que dura la marca pegada al lente antes del cuadro y `CIERRE_MS` lo que dura la placa.
-   Se exportan -y se exporta la suma- porque el panel del aire necesita saber cuando el show TERMINO PARA
-   CORTAR LA TRANSMISION, y ese dato no puede vivir escrito en dos archivos: cambiarlo en uno solo seria
-   cortar la transmision en medio del cuadro, en vivo. */
-export const PUENTE_MS = 2600;
-export const CIERRE_MS = 26000;
-export const CIERRE_COMPLETO_MS = PUENTE_MS + CIERRE_MS;
+    /* Los tiempos del cierre (`PUENTE_MS`, `CIERRE_MS`) viven arriba del archivo, en el modulo: se
+       exportan porque el panel del aire los necesita para cortar la transmision. Ojo: `export` NO se puede
+       poner aca adentro -esto es el cuerpo de la funcion de dibujo-; ya paso una vez y no compila. */
     const columnasDelCierre = tableroRef.current;
     const tableroCompleto =
       columnasDelCierre.length > 1 &&
