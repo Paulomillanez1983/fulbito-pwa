@@ -462,19 +462,92 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
        El motivo es concreto: la imagen la crea `dibujarLogo` la primera vez que se la llama, asi que si se
        la guarda escondida detras de "si ya esta lista" NUNCA se la pide y el logo no aparece jamas -y queda
        el texto. Medido en el telefono: la captura mostraba "FULBITO ARENA" en texto con la guarda adelante. */
-    dibujarLogo(lienzo, 60, 39, 40);
+    /* EL LOGO, CON MOVIMIENTO CIRCULAR LENTO: "como un globo terraqueo", lo pidio el dueño. El logo de la
+       app es un escudo REDONDO, asi que girarlo sobre su centro se lee como un globo dando vueltas; y el
+       giro va acompañado de un arco dorado que barre el anillo, que es lo que da la sensacion de giro
+       continuo. Una vuelta cada 24 segundos: se nota y no marea. Se pide siempre -aunque todavia no se
+       pueda dibujar- porque es esta llamada la que carga la imagen la primera vez. */
+    const giroDelLogo = (performance.now() / 24000) * Math.PI * 2;
+    const centroDelLogo = 39 + Math.sin(performance.now() / 1500) * 2;
+    lienzo.save();
+    lienzo.translate(60, centroDelLogo);
+    lienzo.rotate(giroDelLogo);
+    dibujarLogo(lienzo, 0, 0, 40);
+    lienzo.restore();
+    lienzo.save();
+    lienzo.strokeStyle = "rgba(255,210,74,.42)";
+    lienzo.lineWidth = 2;
+    lienzo.beginPath();
+    lienzo.arc(60, centroDelLogo, 25, 0, Math.PI * 2);
+    lienzo.stroke();
+    lienzo.strokeStyle = "#ffd24a";
+    lienzo.lineWidth = 2.5;
+    lienzo.beginPath();
+    lienzo.arc(60, centroDelLogo, 25, giroDelLogo * 2, giroDelLogo * 2 + 0.9);
+    lienzo.stroke();
+    lienzo.restore();
     const marca = logoRef.current;
     if (!(marca && marca.complete && marca.naturalWidth > 0)) {
       lienzo.fillStyle = "#f6f8fb";
       lienzo.font = "700 30px system-ui, sans-serif";
       lienzo.fillText("FULBITO ARENA", 34, 39);
     }
-    /* El nombre del torneo, CENTRADO en la cinta (lo pidio el dueño): antes arrancaba a los 322 px y
-       quedaba pegado a la marca. */
-    lienzo.font = "600 24px system-ui, sans-serif";
-    lienzo.fillStyle = "rgba(226,236,245,.86)";
+    /* LA CINTA ES UN PASE PROMOCIONAL, NO UN CARTEL FIJO.
+       El dueño lo pidio asi: "la parte superior, utilizarla como esta, pero hacer tambien un pase, que cada
+       4 segundos parezca FULBITO LATAM, despues fulbitoarena.com.ar, y despues un banner, como si fuese
+       televisivo, siempre promocionando la app, que atrape la visual".
+
+       Por eso la cinta rota entre cuatro pases y el TORNEO SE QUEDA UNO: es el dato que el publico necesita
+       para saber que esta mirando, y sacarlo para poner promocion seria cambiar informacion por publicidad.
+       Los otros tres son marca, direccion y banner. Entra desde la derecha con fundido -como un pase de
+       television- en vez de aparecer de golpe; y el reloj es `performance.now()`, no el del show, para que
+       la cinta siga viva aunque el sorteo este quieto. */
+    const ahoraDeLaCinta = performance.now();
+    const PASE_MS = 4000;
+    const pases: Array<{ grande: string; chico?: string; dorado?: boolean; banner?: string }> = [
+      { grande: torneoRef.current.slice(0, 42) },
+      { grande: "FULBITO LATAM", chico: "EL SORTEO OFICIAL EN VIVO", dorado: true },
+      { grande: "fulbitoarena.com.ar", dorado: true },
+      { grande: "LA APP DE LOS TORNEOS", chico: "SORTEA · TRANSMITE · COMPARTE", dorado: true, banner: "DESCARGALA GRATIS" }
+    ];
+    const iPase = Math.floor(ahoraDeLaCinta / PASE_MS) % pases.length;
+    const pase = pases[iPase];
+    const enElPase = (ahoraDeLaCinta % PASE_MS) / PASE_MS;
+    const alfaDelPase = Math.min(1, enElPase / 0.18) * Math.min(1, (1 - enElPase) / 0.18);
+    const corrimiento = (1 - Math.min(1, enElPase / 0.25)) * 46;
+    lienzo.save();
     lienzo.textAlign = "center";
-    lienzo.fillText(torneoRef.current.slice(0, 42), ancho / 2, 40);
+    lienzo.globalAlpha = alfaDelPase;
+    if (iPase === 0) {
+      /* El torneo, como estaba. Se deja la MISMA llamada -mismo texto, mismas coordenadas- porque hay una
+         prueba que la fija: es el dato que no se negocia con la promocion. */
+      lienzo.font = "600 24px system-ui, sans-serif";
+      lienzo.fillStyle = "rgba(226,236,245,.86)";
+      lienzo.fillText(torneoRef.current.slice(0, 42), ancho / 2, 40);
+    } else if (pase.banner) {
+      // El banner: una cinta dorada con el aviso, como los promos de television.
+      lienzo.fillStyle = "rgba(255,210,74,.94)";
+      lienzo.beginPath();
+      lienzo.roundRect(ancho / 2 - 168 + corrimiento, 20, 336, 36, 18);
+      lienzo.fill();
+      lienzo.fillStyle = "#08131d";
+      lienzo.font = "800 19px system-ui, sans-serif";
+      lienzo.fillText(pase.banner, ancho / 2 + corrimiento, 39);
+      lienzo.fillStyle = pase.dorado ? "#ffd24a" : "rgba(226,236,245,.9)";
+      lienzo.font = "700 15px system-ui, sans-serif";
+      lienzo.fillText(pase.grande, ancho / 2 + corrimiento, 65);
+    } else {
+      lienzo.fillStyle = pase.dorado ? "#ffd24a" : "rgba(226,236,245,.92)";
+      lienzo.font = "800 27px system-ui, sans-serif";
+      lienzo.fillText(pase.grande, ancho / 2 + corrimiento, pase.chico ? 34 : 40);
+      if (pase.chico) {
+        lienzo.fillStyle = "rgba(226,236,245,.62)";
+        lienzo.font = "600 13px system-ui, sans-serif";
+        lienzo.fillText(pase.chico, ancho / 2 + corrimiento, 58);
+      }
+    }
+    lienzo.globalAlpha = 1;
+    lienzo.restore();
     lienzo.textAlign = "left";
 
     if (alAire) {
@@ -661,6 +734,58 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
       centro,
       132
     );
+
+    /* EL FONDO DE LA TARJETA, APROVECHADO.
+       El dueño lo dijo asi: "en la parte donde tenemos el recuadro y adentro el equipo, podemos seguir
+       aprovechando el fondo, queda como que podemos hacer algo mas que puede quedar mucho mejor". Y tenia
+       razon: era un plano oscuro con un escudo en el medio. Ahora el fondo trabaja:
+       (1) un reflector dorado detras del escudo que respira despacio;
+       (2) el numero de la extraccion gigante y casi invisible, como marca de agua;
+       (3) la TIRA DE AVANCE: una marca por bolilla, dorada si ya salio. Eso convierte el aire muerto de
+           abajo en el dato que el publico quiere saber -cuanto falta-;
+       (4) unas diagonales muy suaves, para que el fondo no sea un plano liso. */
+    const ahoraDeLaTarjeta = performance.now();
+    lienzo.save();
+    lienzo.beginPath();
+    lienzo.roundRect(panelX, 96, panelAncho, panelAlto, 22);
+    lienzo.clip();
+    lienzo.strokeStyle = "rgba(232,242,247,.045)";
+    lienzo.lineWidth = 26;
+    for (let franja = -1; franja < 8; franja += 1) {
+      lienzo.beginPath();
+      lienzo.moveTo(panelX + franja * 120, 96);
+      lienzo.lineTo(panelX + franja * 120 - 90, 96 + panelAlto);
+      lienzo.stroke();
+    }
+    const latido = 0.5 + 0.5 * Math.sin(ahoraDeLaTarjeta / 900);
+    const reflector = lienzo.createRadialGradient(centro, centroTarjeta, 18, centro, centroTarjeta, 215);
+    reflector.addColorStop(0, `rgba(255,210,74,${(0.15 + 0.07 * latido).toFixed(3)})`);
+    reflector.addColorStop(1, "rgba(255,210,74,0)");
+    lienzo.fillStyle = reflector;
+    lienzo.beginPath();
+    lienzo.arc(centro, centroTarjeta, 215, 0, Math.PI * 2);
+    lienzo.fill();
+    if (actual) {
+      lienzo.textAlign = "center";
+      lienzo.fillStyle = esLaUltima ? "rgba(255,210,74,.10)" : "rgba(232,242,247,.05)";
+      lienzo.font = "900 150px system-ui, sans-serif";
+      lienzo.fillText(String(actual.index), centro, centroTarjeta + 54);
+    }
+    lienzo.restore();
+    if (actual && actual.total > 1 && actual.total <= 40) {
+      const anchoUtil = panelAncho - 36;
+      const paso = Math.min(20, Math.floor(anchoUtil / actual.total));
+      const anchoMarca = Math.max(4, paso - 5);
+      const arranqueMarcas = centro - ((actual.total - 1) * paso) / 2;
+      const yMarcas = 96 + panelAlto - 30;
+      for (let marca = 0; marca < actual.total; marca += 1) {
+        lienzo.fillStyle = marca < actual.index ? "rgba(255,210,74,.9)" : "rgba(232,242,247,.14)";
+        lienzo.beginPath();
+        lienzo.roundRect(arranqueMarcas + marca * paso - anchoMarca / 2, yMarcas, anchoMarca, 8, 4);
+        lienzo.fill();
+      }
+    }
+    lienzo.textAlign = "center";
 
     lienzo.beginPath();
     lienzo.arc(centro, centroTarjeta, 58, 0, Math.PI * 2);

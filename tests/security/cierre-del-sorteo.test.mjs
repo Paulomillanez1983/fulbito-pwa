@@ -53,7 +53,11 @@ describe("el cierre del sorteo en el aire", () => {
      * - La ultima bolilla anunciada como ULTIMA BOLA en dorado: es el momento que el publico espera y
      *   antes se veia igual que la primera ("EXTRACCION 16/16").
      */
-    assert.match(cuadro, /dibujarLogo\(lienzo, 60, 39, 40\);/);
+    // Y el logo con movimiento circular lento, "como un globo terraqueo": una vuelta cada 24 segundos,
+    // con un arco dorado barriendo el anillo (es lo que da la sensacion de giro continuo).
+    assert.match(cuadro, /const giroDelLogo = \(performance\.now\(\) \/ 24000\) \* Math\.PI \* 2;/);
+    assert.match(cuadro, /lienzo\.translate\(60, centroDelLogo\);/);
+    assert.match(cuadro, /dibujarLogo\(lienzo, 0, 0, 40\);/);
     /* Y EL LOGO SE PIDE SIN ESPERAR A ESTAR LISTO. Esto se midio en el telefono: con la guarda adelante
        ("si ya esta lista"), la cinta mostraba el texto y el logo NO aparecia nunca, porque la imagen la
        crea `dibujarLogo` la primera vez que se la llama: guardada detras de su propia condicion, jamas se
@@ -66,6 +70,35 @@ describe("el cierre del sorteo en el aire", () => {
     // Y el marco de la tarjeta: fondo propio, filete doble y banda dorada detras del rotulo.
     assert.match(cuadro, /const fondoTarjeta = lienzo\.createLinearGradient\(panelX, 96, panelX, 96 \+ panelAlto\);/);
     assert.match(cuadro, /lienzo\.roundRect\(panelX \+ 8, 104, panelAncho - 16, panelAlto - 16, 16\);/);
+  });
+
+  it("la cinta es un pase promocional y el fondo de la tarjeta trabaja", () => {
+    /*
+     * DOS PEDIDOS DEL DUEÑO.
+     *
+     * 1. "La parte superior: utilizarla como esta, pero hacer tambien un pase, que cada 4 segundos parezca
+     *    FULBITO LATAM, despues fulbitoarena.com.ar, y despues un banner, como si fuese televisivo, siempre
+     *    promocionando la app."
+     *    Se fija lo que no se puede perder: el pase TIENE que incluir el torneo -si no, se cambia
+     *    informacion por publicidad-, la duracion de 4 segundos, los textos de marca y direccion, y que el
+     *    reloj sea `performance.now()` y no el del show: si fuera el del show, la cinta quedaria congelada
+     *    cuando el sorteo esta quieto, justo cuando mas se la mira.
+     *
+     * 2. "En el recuadro del equipo, aprovechar el fondo." Se fija que el fondo tenga las cuatro cosas:
+     *    reflector, marca de agua del numero, tira de avance (una marca por bolilla) y las diagonales.
+     *    La tira de avance es la que convierte el aire muerto en informacion: cuanto falta.
+     */
+    assert.match(cuadro, /const PASE_MS = 4000;/);
+    assert.match(cuadro, /const ahoraDeLaCinta = performance\.now\(\);/);
+    assert.match(cuadro, /{ grande: "FULBITO LATAM", chico: "EL SORTEO OFICIAL EN VIVO", dorado: true },/);
+    assert.match(cuadro, /\{ grande: "fulbitoarena\.com\.ar", dorado: true \},/);
+    assert.match(cuadro, /banner: "DESCARGALA GRATIS"/);
+    // El torneo sigue en el pase: es el dato que el publico necesita para saber que esta mirando.
+    assert.match(cuadro, /lienzo\.fillText\(torneoRef\.current\.slice\(0, 42\), ancho \/ 2, 40\);/);
+    // El fondo de la tarjeta.
+    assert.match(cuadro, /const reflector = lienzo\.createRadialGradient\(centro, centroTarjeta, 18, centro, centroTarjeta, 215\);/);
+    assert.match(cuadro, /lienzo\.font = "900 150px system-ui, sans-serif";/);
+    assert.match(cuadro, /lienzo\.roundRect\(arranqueMarcas \+ marca \* paso - anchoMarca \/ 2, yMarcas, anchoMarca, 8, 4\);/);
   });
 
   it("la transmision se corta sola siete segundos despues de la placa", () => {
