@@ -777,11 +777,14 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
       const paso = Math.min(20, Math.floor(anchoUtil / actual.total));
       const anchoMarca = Math.max(4, paso - 5);
       const arranqueMarcas = centro - ((actual.total - 1) * paso) / 2;
-      const yMarcas = 96 + panelAlto - 30;
+      /* PEGADA AL BORDE DE ABAJO. Medido en la captura del canvas real: con la tira a 30 px del borde
+         caia ENCIMA de "Llave 8 / visitante" -las dos cosas van centradas, asi que se pisaban-. Ahora va
+         en los ultimos 13 px de la tarjeta y mas baja (6 de alto), que es la unica banda libre. */
+      const yMarcas = 96 + panelAlto - 13;
       for (let marca = 0; marca < actual.total; marca += 1) {
         lienzo.fillStyle = marca < actual.index ? "rgba(255,210,74,.9)" : "rgba(232,242,247,.14)";
         lienzo.beginPath();
-        lienzo.roundRect(arranqueMarcas + marca * paso - anchoMarca / 2, yMarcas, anchoMarca, 8, 4);
+        lienzo.roundRect(arranqueMarcas + marca * paso - anchoMarca / 2, yMarcas, anchoMarca, 6, 3);
         lienzo.fill();
       }
     }

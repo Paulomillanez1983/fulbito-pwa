@@ -98,7 +98,10 @@ describe("el cierre del sorteo en el aire", () => {
     // El fondo de la tarjeta.
     assert.match(cuadro, /const reflector = lienzo\.createRadialGradient\(centro, centroTarjeta, 18, centro, centroTarjeta, 215\);/);
     assert.match(cuadro, /lienzo\.font = "900 150px system-ui, sans-serif";/);
-    assert.match(cuadro, /lienzo\.roundRect\(arranqueMarcas \+ marca \* paso - anchoMarca \/ 2, yMarcas, anchoMarca, 8, 4\);/);
+    // La tira va pegada al borde de abajo: a 30 px del borde caia encima de "Llave N / visitante"
+    // (las dos cosas van centradas, asi que se pisaban). Esto se vio en la captura del canvas real.
+    assert.match(cuadro, /const yMarcas = 96 \+ panelAlto - 13;/);
+    assert.match(cuadro, /lienzo\.roundRect\(arranqueMarcas \+ marca \* paso - anchoMarca \/ 2, yMarcas, anchoMarca, 6, 3\);/);
   });
 
   it("la transmision se corta sola siete segundos despues de la placa", () => {
