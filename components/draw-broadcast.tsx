@@ -524,19 +524,19 @@ export function DrawBroadcast({
           <button className="is-cortar" onClick={cortar} type="button"><CircleStop size={15} />Cortar</button>
         ) : (
           /*
-            EL BOTON DE SORTEAR SE APAGA CUANDO EL SORTEO YA ESTA HECHO.
+            CON EL SORTEO YA HECHO EL BOTON NO SE APAGA: TRANSMITE EL SHOW QUE YA EXISTE.
 
-            Volver a sortear un torneo que ya tiene su fixture no es una accion valida: la ruta del
-            sorteo la rechaza con un 409 y hace bien -es la auditoria del sorteo, la que garantiza que lo
-            que salio al aire no se pueda cambiar despues-. Que el boton siguiera encendido era, ademas,
-            lo que hacia que pareciera que "no pasa nada": se tocaba, se transmitia la cuenta regresiva y
-            el tablero quedaba quieto.
+            Antes se apagaba, y era un resto de cuando este caso no funcionaba: se salia al aire, se
+            contaba 24...1 y el tablero quedaba quieto, asi que apagarlo evitaba la confusion. Pero
+            `salirAlAire()` ya lo resuelve bien -con el sorteo guardado reproduce el show que hay-, y
+            apagarlo dejaba al organizador SIN NINGUNA forma de transmitir un torneo ya sorteado, que es
+            el caso normal: se sortea y despues se transmite.
 
-            Ahora el boton dice por que no se puede y queda apagado. Ver el sorteo que ya existe sigue
-            disponible, en su propio boton.
+            Volver a SORTEAR sigue siendo invalido y lo cuida el 409 de la ruta. Lo que se transmite es
+            el show guardado, que no toca la base.
           */
-          <button className="is-primary" disabled={estado === "conectando" || Boolean(tieneSorteoGuardado)} onClick={() => void salirAlAire()} type="button">
-            <RadioTower size={15} />{estado === "conectando" ? "Conectando…" : tieneSorteoGuardado ? "Sorteo ya hecho" : estado === "error" ? "Reintentar" : isReady ? "Sortear y transmitir en vivo" : "Transmitir en vivo"}
+          <button className="is-primary" disabled={estado === "conectando"} onClick={() => void salirAlAire()} type="button">
+            <RadioTower size={15} />{estado === "conectando" ? "Conectando…" : estado === "error" ? "Reintentar" : tieneSorteoGuardado ? "Transmitir el show del sorteo" : isReady ? "Sortear y transmitir en vivo" : "Transmitir en vivo"}
             {/* La cuenta regresiva del relato, en el propio boton: es el que se aprieta para transmitir y el
                 que hasta ahora no decia cuanto faltaba esperar. */
             }
@@ -565,10 +565,10 @@ export function DrawBroadcast({
       {/* POR QUE EL BOTON ESTA APAGADO: dicho con todas las letras, para que no parezca una falla. */}
       {tieneSorteoGuardado ? (
         <p className="draw-broadcast__nota">
-          Este torneo <b>ya tiene su sorteo hecho</b>, así que el botón de sortear queda inhabilitado: un
-          torneo no se sortea dos veces —es la auditoría del sorteo, y es lo que garantiza que lo que ya
-          salió al aire no se pueda cambiar después—. Para volver a verlo, usá{" "}
-          <b>Ver el show del sorteo</b>.
+          Este torneo <b>ya tiene su sorteo hecho</b>. No se vuelve a sortear —es la auditoría del
+          sorteo, y es lo que garantiza que lo que ya salió al aire no se pueda cambiar después—, pero
+          sí se puede <b>transmitir el show de ese sorteo</b>: las bolillas salen igual, con los mismos
+          datos guardados y sin tocar nada.
         </p>
       ) : null}
 
