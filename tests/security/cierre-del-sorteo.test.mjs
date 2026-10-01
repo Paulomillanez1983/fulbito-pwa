@@ -32,9 +32,36 @@ describe("el cierre del sorteo en el aire", () => {
     // Y el tablero tiene que estar completo de verdad: ninguna columna con lugares vacios.
     assert.match(cuadro, /columna\.equipos\.every\(\(equipo\) => !SIN_EQUIPO\.test\(equipo\.shortName\)\)/);
     // No se enciende mientras la maquina gira, ni dos veces.
-    assert.match(cuadro, /vioLaUltimaBolillaRef\.current && tableroCompleto && !girandoRef\.current && cierreDesdeRef\.current === 0/);
+    assert.match(cuadro, /vioLaUltimaBolillaRef\.current && tableroCompleto && !girandoRef\.current && puenteDesdeRef\.current === 0/);
     // Y se dibuja una vez y se va: si no, el cartel taparia el tablero para siempre.
     assert.match(cuadro, /desdeElCierre >= 0 && desdeElCierre < CIERRE_MS/);
+    /* ANTES DEL CUADRO VA EL PUENTE, y esto es lo que cambio de orden: la salida del bolillero y la
+       entrada del fixture ya no son dos cosas pegadas. El reloj del cierre arranca recien cuando el puente
+       termino, asi que el cuadro NO puede aparecer antes que la marca. Si alguien invierte esas dos fases,
+       el publico ve el fixture y despues la marca: al reves de lo pedido. */
+    assert.match(cuadro, /const PUENTE_MS = 2600;/);
+    assert.match(cuadro, /puenteDesdeRef\.current !== 0 && cierreDesdeRef\.current === 0 && performance\.now\(\) - puenteDesdeRef\.current >= PUENTE_MS/);
+  });
+
+  it("la cinta lleva el logo, el torneo centrado y la tarjeta avisa la ultima bola", () => {
+    /*
+     * TRES PEDIDOS DEL DUEÑO, TRES COSAS QUE SE FIJAN ACA.
+     *
+     * - El logo original de la app en lugar del texto "FULBITO ARENA" (con el texto de respaldo, para que
+     *   nunca quede un hueco si la imagen no llego: es la cinta que se ve todo el show).
+     * - El nombre del torneo CENTRADO en la cinta, no pegado a la marca.
+     * - La ultima bolilla anunciada como ULTIMA BOLA en dorado: es el momento que el publico espera y
+     *   antes se veia igual que la primera ("EXTRACCION 16/16").
+     */
+    assert.match(cuadro, /if \(marca && marca\.complete && marca\.naturalWidth > 0\) \{/);
+    assert.match(cuadro, /dibujarLogo\(lienzo, 60, 39, 40\);/);
+    assert.match(cuadro, /lienzo\.fillText\("FULBITO ARENA", 34, 39\);/);
+    assert.match(cuadro, /lienzo\.fillText\(torneoRef\.current\.slice\(0, 42\), ancho \/ 2, 40\);/);
+    assert.match(cuadro, /const esLaUltima = Boolean\(actual && actual\.total > 0 && actual\.index >= actual\.total - 1\);/);
+    assert.match(cuadro, /`ULTIMA BOLA · \$\{actual\.index\}\/\$\{actual\.total\}`/);
+    // Y el marco de la tarjeta: fondo propio, filete doble y banda dorada detras del rotulo.
+    assert.match(cuadro, /const fondoTarjeta = lienzo\.createLinearGradient\(panelX, 96, panelX, 96 \+ panelAlto\);/);
+    assert.match(cuadro, /lienzo\.roundRect\(panelX \+ 8, 104, panelAncho - 16, panelAlto - 16, 16\);/);
   });
 
   it("las fechas que salen al aire son las mismas que se juegan, no una copia", () => {

@@ -307,6 +307,8 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
    * dibuja. Si no llega nunca, la placa se queda con su marca vectorial y no hay hueco.
    */
   const logoRef = useRef<HTMLImageElement | null>(null);
+  /* Cuando arranca el PUENTE: el momento en que el bolillero se va y todavia no entro el fixture. */
+  const puenteDesdeRef = useRef(0);
   const dibujarLogo = useCallback((lienzo: CanvasRenderingContext2D, cx: number, cy: number, alto: number) => {
     if (!logoRef.current) {
       const imagen = new Image();
@@ -441,14 +443,25 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
     lienzo.fillRect(0, 0, ancho, 78);
     lienzo.fillStyle = "#ffd24a";
     lienzo.fillRect(0, 76, ancho, 2);
-    lienzo.fillStyle = "#f6f8fb";
-    lienzo.font = "700 30px system-ui, sans-serif";
     lienzo.textBaseline = "middle";
     lienzo.textAlign = "left";
-    lienzo.fillText("FULBITO ARENA", 34, 39);
+    /* LA MARCA, CON EL LOGO DE VERDAD. Aca decia el texto "FULBITO ARENA" y el dueño pidio el logo
+       original de la app. Si la imagen todavia no llego se deja el texto: nunca un hueco en el aire. */
+    const marca = logoRef.current;
+    if (marca && marca.complete && marca.naturalWidth > 0) {
+      dibujarLogo(lienzo, 60, 39, 40);
+    } else {
+      lienzo.fillStyle = "#f6f8fb";
+      lienzo.font = "700 30px system-ui, sans-serif";
+      lienzo.fillText("FULBITO ARENA", 34, 39);
+    }
+    /* El nombre del torneo, CENTRADO en la cinta (lo pidio el dueño): antes arrancaba a los 322 px y
+       quedaba pegado a la marca. */
     lienzo.font = "600 24px system-ui, sans-serif";
     lienzo.fillStyle = "rgba(226,236,245,.86)";
-    lienzo.fillText(torneoRef.current.slice(0, 42), 322, 40);
+    lienzo.textAlign = "center";
+    lienzo.fillText(torneoRef.current.slice(0, 42), ancho / 2, 40);
+    lienzo.textAlign = "left";
 
     if (alAire) {
       lienzo.fillStyle = "#e03030";
@@ -588,20 +601,52 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
     const enEscena = Boolean(actual) && salida >= 0 && salida < 3150;
     lienzo.save();
     lienzo.globalAlpha = enEscena ? 0.26 : 1;
-    lienzo.fillStyle = "rgba(8,17,24,.86)";
+    /* EL MARCO DE LA TARJETA. El dueño pidio un "frame" en el fondo del recuadro donde aparece la bolilla:
+       antes era un rectangulo oscuro con un filete fino y se perdia contra el fondo. Ahora lleva un fondo
+       con degradado propio, un filete dorado doble (grueso afuera, fino adentro) y una banda detras del
+       rotulo, que es lo que hace que se lea como marco y no como un rectangulo mas. */
+    const fondoTarjeta = lienzo.createLinearGradient(panelX, 96, panelX, 96 + panelAlto);
+    fondoTarjeta.addColorStop(0, "rgba(17,33,47,.95)");
+    fondoTarjeta.addColorStop(1, "rgba(6,14,22,.92)");
+    lienzo.fillStyle = fondoTarjeta;
     lienzo.beginPath();
     lienzo.roundRect(panelX, 96, panelAncho, panelAlto, 22);
     lienzo.fill();
-    lienzo.strokeStyle = "rgba(255,210,74,.28)";
-    lienzo.lineWidth = 2;
+    lienzo.save();
+    lienzo.beginPath();
+    lienzo.roundRect(panelX, 96, panelAncho, panelAlto, 22);
+    lienzo.clip();
+    lienzo.fillStyle = "rgba(255,210,74,.10)";
+    lienzo.fillRect(panelX, 96, panelAncho, 48);
+    lienzo.restore();
+    lienzo.strokeStyle = "rgba(255,210,74,.72)";
+    lienzo.lineWidth = 3;
+    lienzo.beginPath();
+    lienzo.roundRect(panelX, 96, panelAncho, panelAlto, 22);
+    lienzo.stroke();
+    lienzo.strokeStyle = "rgba(255,210,74,.20)";
+    lienzo.lineWidth = 1;
+    lienzo.beginPath();
+    lienzo.roundRect(panelX + 8, 104, panelAncho - 16, panelAlto - 16, 16);
     lienzo.stroke();
 
     lienzo.textAlign = "center";
     const centro = panelX + panelAncho / 2;
-    const centroTarjeta = 200;
-    lienzo.fillStyle = "rgba(226,236,245,.62)";
-    lienzo.font = "700 18px system-ui, sans-serif";
-    lienzo.fillText(actual ? `EXTRACCION ${actual.index}/${actual.total}` : "PROXIMA BOLILLA", centro, 132);
+    const centroTarjeta = 208;
+    /* LA ULTIMA BOLILLA SE ANUNCIA COMO TAL. Es el momento que el publico espera, y antes se veia igual
+       que la primera: "EXTRACCION 16/16". Ahora dice ULTIMA BOLA y va en dorado. */
+    const esLaUltima = Boolean(actual && actual.total > 0 && actual.index >= actual.total - 1);
+    lienzo.fillStyle = esLaUltima ? "#ffd24a" : "rgba(226,236,245,.62)";
+    lienzo.font = esLaUltima ? "800 19px system-ui, sans-serif" : "700 18px system-ui, sans-serif";
+    lienzo.fillText(
+      actual
+        ? esLaUltima
+          ? `ULTIMA BOLA · ${actual.index}/${actual.total}`
+          : `EXTRACCION ${actual.index}/${actual.total}`
+        : "PROXIMA BOLILLA",
+      centro,
+      132
+    );
 
     lienzo.beginPath();
     lienzo.arc(centro, centroTarjeta, 58, 0, Math.PI * 2);
@@ -1066,7 +1111,40 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
     if (actual && typeof actual.index === "number" && typeof actual.total === "number" && actual.total > 0 && actual.index >= actual.total - 1) {
       vioLaUltimaBolillaRef.current = true;
     }
-    if (vioLaUltimaBolillaRef.current && tableroCompleto && !girandoRef.current && cierreDesdeRef.current === 0) {
+    /* EL PUENTE, ANTES DEL FIXTURE.
+       El dueño pidio que la salida del bolillero y la entrada del fixture no sean dos cosas pegadas: en el
+       medio va la MARCA, "pegada al lente" y semitransparente, como un cristal delante de la camara. Asi
+       el corte entre la maquina y el cuadro no se siente como un salto. Son 2,6 s. */
+    const PUENTE_MS = 2600;
+    if (vioLaUltimaBolillaRef.current && tableroCompleto && !girandoRef.current && puenteDesdeRef.current === 0) {
+      puenteDesdeRef.current = performance.now();
+    }
+    const desdeElPuente = puenteDesdeRef.current ? performance.now() - puenteDesdeRef.current : -1;
+    if (desdeElPuente >= 0 && desdeElPuente < PUENTE_MS) {
+      const alfa = Math.min(1, desdeElPuente / 450) * Math.min(1, (PUENTE_MS - desdeElPuente) / 600);
+      lienzo.save();
+      lienzo.fillStyle = `rgba(3,8,13,${(0.78 * alfa).toFixed(3)})`;
+      lienzo.fillRect(0, 0, ancho, alto);
+      const marcaDelPuente = logoRef.current;
+      if (marcaDelPuente && marcaDelPuente.complete && marcaDelPuente.naturalWidth > 0) {
+        // Semitransparente: tiene que leerse como marca de agua sobre el vidrio, no como un cartel pegado.
+        lienzo.globalAlpha = alfa * 0.55;
+        dibujarLogo(lienzo, ancho / 2, alto * 0.42, 210);
+      }
+      lienzo.globalAlpha = alfa;
+      lienzo.textAlign = "center";
+      lienzo.fillStyle = "#ffd24a";
+      lienzo.font = "900 48px system-ui, sans-serif";
+      lienzo.fillText("FULBITO LATAM", ancho / 2, alto * 0.42 + 168);
+      lienzo.fillStyle = "rgba(226,236,245,.72)";
+      lienzo.font = "600 21px system-ui, sans-serif";
+      lienzo.fillText("EL SORTEO OFICIAL EN VIVO", ancho / 2, alto * 0.42 + 208);
+      lienzo.textAlign = "left";
+      lienzo.restore();
+    }
+
+    // El fixture entra recien cuando el puente termino: primero la marca, despues el cuadro.
+    if (puenteDesdeRef.current !== 0 && cierreDesdeRef.current === 0 && performance.now() - puenteDesdeRef.current >= PUENTE_MS) {
       cierreDesdeRef.current = performance.now();
     }
 
