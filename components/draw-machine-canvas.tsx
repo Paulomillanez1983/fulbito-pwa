@@ -458,10 +458,13 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
     lienzo.textAlign = "left";
     /* LA MARCA, CON EL LOGO DE VERDAD. Aca decia el texto "FULBITO ARENA" y el dueño pidio el logo
        original de la app. Si la imagen todavia no llego se deja el texto: nunca un hueco en el aire. */
+    /* SE PIDE SIEMPRE, aunque todavia no se pueda dibujar, y despues se decide si va el texto de respaldo.
+       El motivo es concreto: la imagen la crea `dibujarLogo` la primera vez que se la llama, asi que si se
+       la guarda escondida detras de "si ya esta lista" NUNCA se la pide y el logo no aparece jamas -y queda
+       el texto. Medido en el telefono: la captura mostraba "FULBITO ARENA" en texto con la guarda adelante. */
+    dibujarLogo(lienzo, 60, 39, 40);
     const marca = logoRef.current;
-    if (marca && marca.complete && marca.naturalWidth > 0) {
-      dibujarLogo(lienzo, 60, 39, 40);
-    } else {
+    if (!(marca && marca.complete && marca.naturalWidth > 0)) {
       lienzo.fillStyle = "#f6f8fb";
       lienzo.font = "700 30px system-ui, sans-serif";
       lienzo.fillText("FULBITO ARENA", 34, 39);
@@ -1137,12 +1140,10 @@ export const DrawMachineCanvas = forwardRef<HTMLCanvasElement, {
       lienzo.save();
       lienzo.fillStyle = `rgba(3,8,13,${(0.78 * alfa).toFixed(3)})`;
       lienzo.fillRect(0, 0, ancho, alto);
-      const marcaDelPuente = logoRef.current;
-      if (marcaDelPuente && marcaDelPuente.complete && marcaDelPuente.naturalWidth > 0) {
-        // Semitransparente: tiene que leerse como marca de agua sobre el vidrio, no como un cartel pegado.
-        lienzo.globalAlpha = alfa * 0.55;
-        dibujarLogo(lienzo, ancho / 2, alto * 0.42, 210);
-      }
+      // Semitransparente: tiene que leerse como marca de agua sobre el vidrio, no como un cartel pegado.
+      // Se pide sin preguntar si esta lista: si todavia no lo esta, esta misma llamada la carga.
+      lienzo.globalAlpha = alfa * 0.55;
+      dibujarLogo(lienzo, ancho / 2, alto * 0.42, 210);
       lienzo.globalAlpha = alfa;
       lienzo.textAlign = "center";
       lienzo.fillStyle = "#ffd24a";

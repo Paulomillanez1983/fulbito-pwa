@@ -53,8 +53,12 @@ describe("el cierre del sorteo en el aire", () => {
      * - La ultima bolilla anunciada como ULTIMA BOLA en dorado: es el momento que el publico espera y
      *   antes se veia igual que la primera ("EXTRACCION 16/16").
      */
-    assert.match(cuadro, /if \(marca && marca\.complete && marca\.naturalWidth > 0\) \{/);
     assert.match(cuadro, /dibujarLogo\(lienzo, 60, 39, 40\);/);
+    /* Y EL LOGO SE PIDE SIN ESPERAR A ESTAR LISTO. Esto se midio en el telefono: con la guarda adelante
+       ("si ya esta lista"), la cinta mostraba el texto y el logo NO aparecia nunca, porque la imagen la
+       crea `dibujarLogo` la primera vez que se la llama: guardada detras de su propia condicion, jamas se
+       pedia. El texto es solo el respaldo de un frame. */
+    assert.match(cuadro, /if \(!\(marca && marca\.complete && marca\.naturalWidth > 0\)\) \{/);
     assert.match(cuadro, /lienzo\.fillText\("FULBITO ARENA", 34, 39\);/);
     assert.match(cuadro, /lienzo\.fillText\(torneoRef\.current\.slice\(0, 42\), ancho \/ 2, 40\);/);
     assert.match(cuadro, /const esLaUltima = Boolean\(actual && actual\.total > 0 && actual\.index >= actual\.total - 1\);/);
@@ -62,6 +66,29 @@ describe("el cierre del sorteo en el aire", () => {
     // Y el marco de la tarjeta: fondo propio, filete doble y banda dorada detras del rotulo.
     assert.match(cuadro, /const fondoTarjeta = lienzo\.createLinearGradient\(panelX, 96, panelX, 96 \+ panelAlto\);/);
     assert.match(cuadro, /lienzo\.roundRect\(panelX \+ 8, 104, panelAncho - 16, panelAlto - 16, 16\);/);
+  });
+
+  it("la transmision se corta sola siete segundos despues de la placa", () => {
+    /*
+     * EL PEDIDO: "que la transmision en vivo tenga el corte automatico una vez que haya terminado el
+     * sorteo... siete segundos despues de terminar la placa, adaptado al tipo de sorteo".
+     *
+     * LO QUE ESTAS LINEAS CUIDAN, que es lo que aca puede hacer daño de verdad: cortar de mas no se ve
+     * raro, se pierde el show. Por eso se fija que el corte no se dispare si NO hay nada al aire, que se
+     * limpie solo si el organizador corta a mano, y que el tiempo salga de UNA constante compartida con el
+     * cuadro. Si alguien alarga la placa en el cuadro y no aca, la transmision se corta EN MEDIO del cuadro,
+     * en vivo: por eso la duracion no puede quedar escrita dos veces.
+     */
+    const panel = leer("components/draw-broadcast.tsx");
+    assert.match(panel, /const terminoElShow = estabaEnMarcha\.current && !enMarcha;/);
+    assert.match(panel, /if \(!terminoElShow \|\| estado !== "al-aire"\) return;/);
+    assert.match(panel, /window\.setTimeout\(cortar, CIERRE_COMPLETO_MS \+ 7000\)/);
+    assert.match(panel, /return \(\) => window\.clearTimeout\(corteAutomaticoRef\.current\);/);
+    // La duracion viene del cuadro, no de un numero escrito en el panel.
+    assert.match(panel, /import \{ CIERRE_COMPLETO_MS \} from "@\/components\/draw-machine-canvas";/);
+    assert.match(cuadro, /export const PUENTE_MS = 2600;/);
+    assert.match(cuadro, /export const CIERRE_MS = 26000;/);
+    assert.match(cuadro, /export const CIERRE_COMPLETO_MS = PUENTE_MS \+ CIERRE_MS;/);
   });
 
   it("las fechas que salen al aire son las mismas que se juegan, no una copia", () => {
