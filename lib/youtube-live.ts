@@ -176,6 +176,49 @@ function horaProgramada(programadoPara?: string) {
   return new Date(Number.isFinite(propuesto) && propuesto > minimo ? propuesto : minimo).toISOString();
 }
 
+/** Lo que se necesita saber de un stream de YouTube para poder reusarlo. */
+type StreamDeYouTube = {
+  id: string;
+  cdn?: { ingestionInfo?: { ingestionAddress?: string; streamName?: string } };
+  snippet?: { isDefaultStream?: boolean };
+};
+
+/**
+ * LA CLAVE QUE YA USA EL PUENTE: la fija del canal, no una nueva.
+ *
+ * El puente de transmision empuja siempre a la MISMA direccion y clave del canal, porque son las que
+ * estan cargadas en el servidor del puente y no cambian. Antes esta funcion creaba una clave nueva en
+ * cada transmision (`liveStreams.insert`) y ataba la publicacion a esa clave: el video entraba por la
+ * clave fija del puente, la publicacion esperaba otra, y YouTube no mostraba nada. Por eso el camino
+ * de YouTube parecia andar y no salia al aire.
+ *
+ * YouTube deja UNA clave fija por canal: la que Studio llama "clave de transmision predeterminada".
+ * Se busca esa. Si el canal todavia no tiene ninguna, se crea una (el comportamiento viejo), que es
+ * lo unico razonable cuando no hay nada que reusar.
+ */
+async function claveDeIngestaDelCanal(token: string, titulo: string): Promise<StreamDeYouTube> {
+  const existentes = await llamar<{ items?: StreamDeYouTube[] }>("liveStreams", "list", token, {
+    maxResults: "50",
+    mine: "true",
+    part: "id,snippet,cdn,status"
+  });
+  const items = existentes.items ?? [];
+  // La predeterminada si YouTube la marca; y si el canal tiene una sola, esa es.
+  const delCanal = items.find((stream) => stream.snippet?.isDefaultStream) ?? (items.length === 1 ? items[0] : undefined);
+  if (delCanal) return delCanal;
+
+  return llamar<StreamDeYouTube>(
+    "liveStreams",
+    "insert",
+    token,
+    { part: "snippet,cdn,status" },
+    {
+      snippet: { title: `${titulo} (ingesta)` },
+      cdn: { frameRate: "variable", ingestionType: "rtmp", resolution: "variable" }
+    }
+  );
+}
+
 export async function crearTransmision({
   descripcion,
   programadoPara,
@@ -189,16 +232,7 @@ export async function crearTransmision({
   const token = await accessToken();
 
   // 1. La clave de ingesta.
-  const stream = await llamar<{ id: string; cdn?: { ingestionInfo?: { ingestionAddress?: string; streamName?: string } } }>(
-    "liveStreams",
-    "insert",
-    token,
-    { part: "snippet,cdn,status" },
-    {
-      snippet: { title: `${titulo} (ingesta)` },
-      cdn: { frameRate: "variable", ingestionType: "rtmp", resolution: "variable" }
-    }
-  );
+  const stream = await claveDeIngestaDelCanal(token, titulo);
   const servidor = stream.cdn?.ingestionInfo?.ingestionAddress;
   const clave = stream.cdn?.ingestionInfo?.streamName;
   if (!stream.id || !servidor || !clave) {
