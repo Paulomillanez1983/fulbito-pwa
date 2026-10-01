@@ -6,7 +6,9 @@ import { CircleStop, Play, RadioTower } from "lucide-react";
 import { sonidoDelSorteo } from "@/lib/draw-audio";
 import type { BolillaSorteada } from "@/lib/draw-panel";
 import { frasesDelSorteo, piezasDelRelato } from "@/lib/relato";
-import { vozLocal } from "@/lib/voz-local";
+// La voz se baja ya generada desde el servidor (ver `lib/voz-servidor.ts`); mismo nombre para no
+// tocar el resto del panel.
+import { vozDelServidor as vozLocal } from "@/lib/voz-servidor";
 
 /**
  * EL AIRE DEL SORTEO: EL CONTROL, NO OTRA MAQUINA.

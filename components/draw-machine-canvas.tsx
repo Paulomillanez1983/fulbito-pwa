@@ -19,7 +19,9 @@ import { armarCuadro } from "@/lib/cuadro-de-llaves";
 import { dibujarPlacaDeCierre } from "@/lib/placa-de-cierre";
 import { dibujarPlacaDeLlaves } from "@/lib/placa-de-llaves";
 import { anunciarElCierre, anunciarElComienzo, piezasDelRelato } from "@/lib/relato";
-import { vozLocal } from "@/lib/voz-local";
+// La voz se baja ya generada desde el servidor (ver `lib/voz-servidor.ts`); mismo nombre para no
+// tocar el resto del cuadro.
+import { vozDelServidor as vozLocal } from "@/lib/voz-servidor";
 // Solo el TIPO: `import type` se borra al compilar, asi que no arrastra three.js. La maquina de verdad
 // se pide con `import()` y mucho mas abajo (ver `pedirMaquina3D`).
 import type { Bolillero3D } from "@/lib/bolillero-3d";

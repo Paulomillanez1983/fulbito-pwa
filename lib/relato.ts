@@ -2,7 +2,11 @@
 
 import { sonidoDelSorteo } from "@/lib/draw-audio";
 import { vozDelSorteo } from "@/lib/draw-voz";
-import { vozLocal } from "@/lib/voz-local";
+/* LA VOZ YA VIENE HECHA DEL SERVIDOR (ver `lib/voz-servidor.ts`): es la que SIEMPRE entra al canal,
+   porque es un audio que pasa por el motor de sonido. Se importa con el mismo nombre para que el
+   relato no cambie ni una linea: la voz sigue siendo gratis, en español y argentina, pero deja de
+   depender de que el telefono alcance a generarla antes de salir al aire. */
+import { vozDelServidor as vozLocal } from "@/lib/voz-servidor";
 
 /**
  * EL RELATOR DEL SORTEO, EN UN SOLO LUGAR Y CON UNA SOLA VOZ.
