@@ -62,6 +62,7 @@ import { reproducirSorteo, reproducirSorteoGuardado } from "@/lib/sorteo-en-vivo
 import { DrawMachineCanvas } from "@/components/draw-machine-canvas";
 import { ModeCardGrid } from "@/components/mode-card-grid";
 import { LeagueBoard } from "@/components/torneo/league-board";
+import { CuadroDeLlavesBoard } from "@/components/torneo/cuadro-de-llaves-board";
 import { conTransicionDeVista, latidoAlTocar } from "@/lib/view-transition";
 import { buildTournamentDraw, nombreDeZona, type DrawResult } from "@/lib/draw";
 import { panelDelSorteo } from "@/lib/draw-panel";
@@ -1506,10 +1507,7 @@ function DrawLiveTeaser({
         )}
         </div>
       </section>
-      {/* Ordenado por para que sirve cada cosa. Antes estaban los cinco botones en una fila y
-          el "Demo 62s" parecia una accion del torneo, cuando es una prueba del show. El boton
-          de "Ver Fulbito Live" se saco: hacia lo mismo que "Ver partidos" y los canales ya
-          estan en la franja de Fulbito TV. */}
+      {/* Ordenado por para que sirve cada cosa: el demo es una prueba del show, no del torneo. */}
       <div className="draw-live-teaser__actions">
         <button onClick={onOpenTournaments} type="button">Ver equipos anotados</button>
         <button onClick={onOpenMatches} type="button">Ver partidos</button>
@@ -3221,7 +3219,7 @@ function CompetitionBracket({
   teams: ArenaTeam[];
   players: ArenaPlayer[];
   tournament?: ArenaTournament | null;
-  onTeamOpen: (teamId: string) => void;
+   onTeamOpen: (teamId: string) => void;
 }) {
   const [cupTier, setCupTier] = useState<CupTier>("local");
   const teamsById = useMemo(() => new Map(teams.map((team) => [team.id, team])), [teams]);
@@ -3595,7 +3593,8 @@ export function ArenaExperience({
   const [showSplash, setShowSplash] = useState(true);
   const [commercialLayersReady, setCommercialLayersReady] = useState(false);
   const [active, setActive] = useState<TabId>(() => (inviteMode || playerInviteMode) && data.user ? "squad" : requestedInitialTab ?? "home");
-  const [leagueView, setLeagueView] = useState<LeagueView>("classification");
+  // Eliminacion directa abre en su cuadro: la tabla plana era el reporte del dueño.
+  const [leagueView, setLeagueView] = useState<LeagueView>(data.activeTournament?.format === "knockout" ? "bracket" : "classification");
   const [formationMode, setFormationMode] = useState<FieldMode>(data.activeTournament?.field_mode ?? "7v7");
   const [formationPresetId, setFormationPresetId] = useState(formationPresets[data.activeTournament?.field_mode ?? "7v7"][0].id);
   const [selectedTeamId, setSelectedTeamId] = useState(inferredTeam?.id ?? "");
@@ -5271,13 +5270,15 @@ export function ArenaExperience({
 
         <section className="fixture-section">
           <header>
-            <span>{data.activeTournament ? "Fixture del torneo" : "Calendario general"}</span>
-            <strong>{data.activeTournament?.name ?? "Partidos disponibles"}</strong>
+            <span>{data.activeTournament ? "Fixture del torneo" : "Partidos"}</span>
+            <strong>{data.activeTournament?.name ?? "Elegí un torneo"}</strong>
           </header>
-          {tournamentFixture.length ? (
+          {!data.activeTournament ? (
+            <EmptyState icon={<Trophy />} title="Elegí un torneo">
+              Abrí un torneo desde el Menu de torneos y aca vas a ver SUS partidos, no los de todos.
+            </EmptyState>
+          ) : tournamentFixture.length ? (
             <div className="match-stack">{tournamentFixture.map((match) => <MatchTile key={match.id} liveEvent={liveEventByMatch.get(match.id)} match={match} onOpen={() => { setSelectedFriendlyMatchId(""); openMatch(match); }} />)}</div>
-          ) : data.matches.length && !personalTournamentMatches.length ? (
-            <div className="match-stack">{data.matches.map((match) => <MatchTile key={match.id} liveEvent={liveEventByMatch.get(match.id)} match={match} onOpen={() => { setSelectedFriendlyMatchId(""); openMatch(match); }} />)}</div>
           ) : (
             <EmptyState icon={<Trophy />} title="Sin fixture adicional">
               Los partidos de torneo que no sean tuyos aparecen aca cuando la copa tenga calendario.
@@ -5299,15 +5300,9 @@ export function ArenaExperience({
     const tournamentName = data.activeTournament?.name ?? "Liga";
     const compactLeagueTournamentName = compactTournamentName(tournamentName, 36);
     const isLeagueTournament = data.activeTournament?.format === "league";
+    // Eliminacion directa: el cuadro que ya dibuja el sorteo, no una tabla de cero puntos.
+    const esEliminacionDirecta = data.activeTournament?.format === "knockout";
 
-    /*
-      La vista se mudo a `components/torneo/league-board.tsx`.
-
-      Este archivo tiene un limite de 270.000 bytes que una prueba vigila, y ademas exige que siga
-      bajando: estaba a 1.217 bytes de pasarse, asi que no entraba ninguna mejora. La vista de
-      torneos son unas 400 lineas de presentacion pura -recibe datos ya calculados y los dibuja-,
-      que es justo lo que se puede sacar sin arrastrar logica.
-    */
     return (
       <LeagueBoard
         cabecera={
@@ -5317,15 +5312,20 @@ export function ArenaExperience({
               : "Clasificacion por grupos, tabla automatica y eliminatorias con camino visual hacia la final."}
           </ScreenHeader>
         }
+        eliminacionDirecta={esEliminacionDirecta}
         eliminatorias={
-          <CompetitionBracket
-            matches={tournamentMatches}
-            onTeamOpen={openTeam}
-            players={data.players}
-            rounds={knockoutRounds}
-            teams={rankingTeams}
-            tournament={data.activeTournament}
-          />
+          esEliminacionDirecta ? (
+            <CuadroDeLlavesBoard equipos={rankingTeams} onAbrirEquipo={openTeam} partidos={tournamentMatches} torneo={tournamentName} />
+          ) : (
+            <CompetitionBracket
+              matches={tournamentMatches}
+              onTeamOpen={openTeam}
+              players={data.players}
+              rounds={knockoutRounds}
+              teams={rankingTeams}
+              tournament={data.activeTournament}
+            />
+          )
         }
         fechaActiva={currentTournamentRound}
         fechas={tournamentRoundSummaries}

@@ -808,3 +808,142 @@
     min-block-size: 52px;
   }
 }
+
+/* ==========================================================================
+   CUADRO DE LLAVES (eliminacion directa)
+
+   El torneo de eliminacion directa se muestra como el cuadro que dibuja el sorteo: una columna por
+   ronda, de octavos a la final, con el cruce y el ganador. Reemplaza a la tabla de cero puntos que
+   mostraba el mismo torneo de otra forma. Las clases van con prefijo `tm-` como el resto del archivo.
+   ========================================================================== */
+
+.tm-cuadro {
+  display: grid;
+  gap: 12px;
+}
+
+.tm-cuadro__cabecera {
+  display: grid;
+  gap: 4px;
+}
+
+.tm-cuadro__cabecera h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.tm-cuadro__grilla {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(190px, 1fr);
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+}
+
+.tm-cuadro__ronda {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  scroll-snap-align: start;
+}
+
+.tm-cuadro__ronda h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  color: var(--tm-oro);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tm-cuadro__ronda h3 b {
+  border: 1px solid oklch(0.85 0.13 90 / 0.42);
+  border-radius: 999px;
+  background: oklch(0.85 0.13 90 / 0.16);
+  padding: 1px 8px;
+  font-size: 0.7rem;
+}
+
+.tm-cuadro__ronda ol {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  align-content: space-around;
+  height: 100%;
+}
+
+.tm-llave {
+  display: grid;
+  gap: 2px;
+  border: 1px solid var(--tm-borde-suave);
+  border-radius: var(--tm-radio-chico);
+  background: var(--tm-superficie);
+  padding: 6px;
+}
+
+.tm-llave[data-jugado="si"] {
+  border-color: var(--tm-borde);
+}
+
+.tm-llave__fila {
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  padding: 4px 6px;
+  color: var(--tm-texto);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tm-llave__fila:disabled {
+  cursor: default;
+}
+
+.tm-llave__fila[data-gana="si"] {
+  border-color: oklch(0.85 0.13 90 / 0.5);
+  background: oklch(0.85 0.13 90 / 0.14);
+}
+
+.tm-llave__fila strong {
+  overflow: hidden;
+  font-size: 0.82rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tm-llave__fila .team-crest {
+  width: 22px;
+  height: 22px;
+  font-size: 0.6rem;
+}
+
+.tm-llave__goles {
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+}
+
+.tm-llave__goles small {
+  margin-left: 3px;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
+.tm-llave__vs {
+  color: var(--tm-texto-tenue);
+  font-size: 0.68rem;
+  font-style: normal;
+  font-weight: 800;
+}

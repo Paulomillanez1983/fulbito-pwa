@@ -102,6 +102,15 @@ type Props<TFecha extends FechaResumen> = {
 
   /** La placa de la copa, cuando el torneo es de eliminacion directa. */
   eliminatorias?: React.ReactNode;
+  /**
+   * El torneo ES de eliminacion directa.
+   *
+   * Entonces no hay tabla que mostrar: el torneo entero ES el cuadro de cruces. Se usa para que la
+   * pantalla muestre el cuadro y no una tabla de cero puntos -que era el reporte del dueño: "en el
+   * sorteo se arma como una llave, pero en el mismo torneo es como una tabla"- y para no ofrecer la
+   * pestaña "Clasificacion", que no lleva a ninguna parte.
+   */
+  eliminacionDirecta?: boolean;
   torneoEsLiga: boolean;
   vista: "classification" | "bracket";
   onCambiarVista: (vista: "classification" | "bracket") => void;
@@ -416,6 +425,7 @@ function ClasificacionGrupos({
 export function LeagueBoard<TFecha extends FechaResumen>({
   cabecera,
   eliminatorias,
+  eliminacionDirecta = false,
   torneoEsLiga,
   vista,
   onCambiarVista,
@@ -444,7 +454,7 @@ export function LeagueBoard<TFecha extends FechaResumen>({
   */
   const [claveElegida, setClaveElegida] = useState<string | null>(null);
   const activa = fechas.find((fecha) => fecha.key === claveElegida) ?? fechaActiva ?? fechas[0] ?? null;
-  const mostrarClasificacion = torneoEsLiga || vista === "classification";
+  const mostrarClasificacion = !eliminacionDirecta && (torneoEsLiga || vista === "classification");
 
   return (
     <div className="tm-torneo">
@@ -486,7 +496,7 @@ export function LeagueBoard<TFecha extends FechaResumen>({
         />
       ) : null}
 
-      {!torneoEsLiga || grupos.length > 1 ? (
+      {(!eliminacionDirecta && !torneoEsLiga) || grupos.length > 1 ? (
         <section className="tm-pestanias" aria-label="Vista de la competicion">
           <button
             aria-pressed={vista === "classification"}
@@ -513,7 +523,9 @@ export function LeagueBoard<TFecha extends FechaResumen>({
         </section>
       ) : null}
 
-      {!ranking.length ? (
+      {eliminacionDirecta ? (
+        eliminatorias ?? null
+      ) : !ranking.length ? (
         <section className="tm-vacio">
           <Trophy />
           <h2>Sin tabla todavia</h2>
