@@ -513,6 +513,31 @@
   font-weight: 1000;
 }
 
+/*
+ * FINALIZAR EL PARTIDO.
+ *
+ * Es la otra accion, y no se parece a cortar a proposito: cortar apaga la camara y el resultado queda
+ * como esta; finalizar cierra el resultado en la base. Va en dorado (la marca del canal) para que no se
+ * toque por error, y armado se pone lleno y mas grande, igual que el corte.
+ */
+.enviar__control--final {
+  border-color: rgba(241, 199, 91, .5);
+  background: rgba(241, 199, 91, .18);
+  color: #ffeec2;
+}
+
+.enviar__control--final.is-confirmando {
+  border-color: #f1c75b;
+  background: #f1c75b;
+  color: #06080d;
+  font-weight: 1000;
+}
+
+.enviar__control--final:disabled {
+  opacity: .55;
+  cursor: progress;
+}
+
 .enviar__control--zoom {
   flex: 1;
   max-width: 190px;

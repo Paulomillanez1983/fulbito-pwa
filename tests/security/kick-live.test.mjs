@@ -390,6 +390,65 @@ describe("canal de Kick", () => {
     assert.match(estilos, /\.enviar__carta-escudo \{/);
   });
 
+  it("se puede cortar la transmision sin que quede pendiente, y cerrar el partido", () => {
+    const componente = read("components/phone-broadcast.tsx");
+    const route = read("app/api/live/score/route.ts");
+    const youtube = read("app/api/live/youtube/partido/route.ts");
+
+    /*
+      CORTAR: LA TRANSMISION TERMINA DE VERDAD.
+ 
+      Apaga la camara, cierra el envio (con eso el puente deja de recibir y corta el reenvio a los
+      canales) y -lo que faltaba- CIERRA LA PUBLICACION DE YOUTUBE. Antes, al cortar, la publicacion
+      quedaba como si siguiera al aire hasta que YouTube se diera cuenta sola: es el "queda pendiente ahi"
+      que no quiere el canal. El identificador se guarda al salir al aire, que es cuando se crea.
+    */
+    assert.match(componente, /async function cortar\(forzado = false\)/);
+    assert.match(componente, /equipoRef\.current\?\.close\(\);/);
+    assert.match(componente, /origen\.getTracks\(\)\.forEach\(\(pista\) => pista\.stop\(\)\)/);
+    assert.match(componente, /publicacionRef\.current = datos\?\.broadcastId \?\? "";/);
+    assert.match(
+      componente,
+      /`\/api\/live\/youtube\/partido\?matchId=\$\{encodeURIComponent\(matchId\)\}&broadcastId=\$\{encodeURIComponent\(publicacion\)\}`/
+    );
+    assert.match(youtube, /export async function DELETE\(request: NextRequest\)/);
+    assert.match(youtube, /await cerrarTransmision\(broadcastId\);/);
+    assert.match(youtube, /const permiso = await canCreateLiveStream\(\{/);
+
+    /*
+      FINALIZAR: EL PARTIDO TERMINO, EL RESULTADO QUEDA GUARDADO.
+ 
+      Es distinto de cortar: cortar apaga la camara y deja el resultado como esta. Finalizar cierra el
+      resultado (final y bloqueado) y recien despues corta. El primer toque pregunta y dice las dos cosas:
+      cerrar un resultado no se deshace de un toque.
+    */
+    assert.match(componente, /async function finalizar\(\)/);
+    assert.match(componente, /\.\.\.\(esAmistoso \? \{ friendlyMatchId: matchId \} : \{ matchId \}\)[\s\S]{0,20}finalizar: true/);
+    assert.match(componente, /await cortar\(true\);[\s\S]{0,120}setDetalle\("Resultado final guardado\. La transmisión se cortó\."\);/);
+    assert.match(componente, /import \{[\s\S]{0,40}Flag,/);
+    assert.match(componente, /"Finalizar partido"/);
+    assert.match(componente, /"¿Finalizar\? Se guarda y se corta"/);
+    // La pregunta se olvida sola, como las otras: no puede quedar un boton armado que cierre un resultado.
+    assert.match(componente, /window\.setTimeout\(\(\) => setConfirmarFinal\(false\), 4000\)/);
+    assert.match(read("app/transmitir/[id]/enviar.css"), /\.enviar__control--final\.is-confirmando \{/);
+
+    // Del lado del servidor: el cierre guarda el marcador que ya esta y lo bloquea.
+    assert.match(route, /if \(finalizar\) \{/);
+    assert.match(route, /const cierre = canCloseResult\(friendly\);/);
+    assert.match(route, /const cierre = canCloseResult\(match\);/);
+    assert.match(route, /update\(\{ result_locked_at: new Date\(\)\.toISOString\(\), status: "final" \}\)/);
+    // El cierre va ANTES del candado de la ventana: cerrar el partido no es cargar un gol, y la ventana
+    // del marcador (4 horas despues del inicio) no puede dejar a nadie sin poder cerrar su partido.
+    assert.ok(
+      route.indexOf("if (finalizar) {") < route.indexOf("if (!window.open)"),
+      "el cierre del resultado tiene que ir antes del candado de la ventana"
+    );
+    // Dos toques seguidos no terminan en un error rojo: si ya estaba cerrado, responde que si.
+    assert.match(route, /if \(cierre\.already\) return NextResponse\.json\(\{ already: true, closed: true, reason: cierre\.reason, score \}\);/);
+    // Y un partido cancelado no se cierra.
+    assert.match(route, /if \(row\.status === "cancelled"\) \{/);
+  });
+
   it("los goles se guardan por el camino que sabe de que tabla es el partido", () => {
     /*
       EL DEFECTO QUE ESTO CIERRA.
@@ -470,7 +529,16 @@ describe("canal de Kick", () => {
 
     // Cortar de un solo toque dejaria el partido sin transmision por un roce: el primero pregunta, el
     // segundo corta, y la pregunta se olvida a los 4 segundos.
-    assert.match(componente, /if \(!confirmarCorte\) \{\s*\n\s*setConfirmarCorte\(true\);/);
+    /*
+      EL CORTE SE PUEDE FORZAR DESDE ADENTRO, Y ESO NO CAMBIA NADA PARA EL DEDO.
+
+      Esta prueba pedia `if (!confirmarCorte)`, que era el corte con una sola puerta. Ahora hay dos: el
+      boton (que sigue preguntando, como pedia el canal) y "Finalizar partido", que ya pregunto lo suyo
+      -se guarda el resultado y se corta- y no puede volver a preguntar por el corte. La proteccion del
+      roce en el bolsillo sigue igual: el boton de cortar pasa por la misma pregunta de siempre.
+    */
+    assert.match(componente, /if \(!forzado && !confirmarCorte\) \{\s*\n\s*setConfirmarCorte\(true\);/);
+    assert.match(componente, /onClick=\{\(\) => void cortar\(\)\}/);
     assert.match(componente, /\{confirmarCorte \? "¿Cortar ahora\?" : "Cortar"\}/);
     assert.match(componente, /window\.setTimeout\(\(\) => setConfirmarCorte\(false\), 4000\)/);
 

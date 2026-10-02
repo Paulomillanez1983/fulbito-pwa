@@ -335,10 +335,16 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     // El chico es del tamaño justo (escudo y resultado); el abierto es el que ya estaba aprobado, y se
     // recorta a lo que entra en la pantalla. Lo que se interpola entre los dos es el ancho de la caja.
     assert.match(cartel, /const columnaChica = radio \* 2 \+ cajaAlto \* 0\.12;/);
-    assert.match(cartel, /const cajaAbierta = Math\.max\(cajaChica, Math\.min\(ancho \* \(vertical \? 0\.92 : 0\.72\), 760\)\);/);
+    /*
+      MAS CHICO, COMO PIDIO EL CANAL.
+ 
+      Quien miraba el vivo vio que el cartel -sobre todo abierto- le comia video. Bajaron parejo las dos
+      cosas: la altura de la caja (de 0.15 a 0.125 del lado corto del cuadro) y el ancho maximo de la caja
+      abierta (de 0.72 del ancho y 760 a 0.62 y 640).
+    */
+    assert.match(cartel, /const cajaAbierta = Math\.max\(cajaChica, Math\.min\(ancho \* \(vertical \? 0\.86 : 0\.62\), 640\)\);/);
+    assert.match(cartel, /Math\.min\(ancho, alto\) \* \(vertical \? 0\.155 : 0\.125\)/);
     assert.match(cartel, /const cajaAncho = Math\.round\(cajaChica \+ \(cajaAbierta - cajaChica\) \* t\);/);
-    // Y el cartel se mide con el lado corto del cuadro: en un telefono parado no se agranda de mas.
-    assert.match(cartel, /Math\.min\(ancho, alto\) \* \(vertical \? 0\.19 : 0\.15\)/);
     // Los nombres entran y salen con la misma apertura: no aparecen de golpe.
     assert.match(cartel, /if \(t > 0\.01\) \{[\s\S]*?lienzo\.globalAlpha = t;/);
     // Se le pasa la apertura desde el dibujado, que es quien sabe cuanto esta abierto ahora.
@@ -468,11 +474,16 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.match(componente, /function dibujarRetrato\(/);
     assert.match(banner, /dibujarRetrato\(lienzo, gol\.foto, cx, centroY, radioMedallon\)/);
     assert.match(banner, /const conRetrato = Boolean\(gol\.foto\?\.complete && \(gol\.foto\?\.naturalWidth \?\? 0\) > 0\)/);
-    assert.match(banner, /const medallon = conRetrato \|\| nombrePropio \? placaAlto \* 0\.78 : gol\.numero === null \? 0 : placaAlto \* 0\.62;/);
+    // Los dos circulos del banner: el ESCUDO DEL CLUB (que pidio el canal: "tiene que aparecer tambien
+    // el logo del club") y al lado la cara del jugador. Sin jugador elegido queda solo el escudo.
+    assert.match(banner, /const escudoLado = placaAlto \* 0\.62;/);
+    assert.match(banner, /const medallon = hayJugador \? placaAlto \* 0\.78 : 0;/);
+    assert.match(banner, /dibujarEscudo\(lienzo, gol\.escudo, gol\.escudoIniciales, gol\.color, cxEscudo, centroY, escudoLado \/ 2\);/);
+    assert.match(componente, /escudo: escudosRef\.current\[lado === "casa" \? "casa" : "fuera"\],/);
     // Sin foto van las iniciales, con la misma regla que el resto de la app: nunca queda un hueco.
     assert.match(banner, /getPlayerInitials\(\{ display_name: nombrePropio \}\)/);
     // Y el numero en su escarapela sobre el medallon: es el dato que se acaba de cargar.
-    assert.match(banner, /if \(nombrePropio && gol\.numero !== null\) \{/);
+    assert.match(banner, /if \(gol\.numero !== null\) \{/);
     assert.match(banner, /lienzo\.fillText\(nombre, textoX, centroY \+ placaAlto \* 0\.2, lugarDelTexto\);/);
 
     // La foto viaja en el gol y se pide por NUESTRA direccion, como los escudos: una imagen de otro
@@ -486,6 +497,37 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     // Y en el panel de la pantalla, el jugador se elige por su cara (no por un numero a ciegas).
     assert.match(componente, /className="enviar__autor-cara"/);
     assert.match(read("app/transmitir/[id]/enviar.css"), /\.enviar__autor-cara \{/);
+
+    /*
+      DONDE VA Y CUANTO MIDE: ARRIBA DE LA FRANJA DE ABAJO.
+ 
+      Se vio en el vivo real: pegado al borde inferior, el banner quedaba justo debajo de la barra de
+      progreso y de los controles del reproductor (YouTube y Kick los dibujan en los ultimos pixeles) y
+      ahi se perdia el nombre. Ahora el centro va en el 80% del alto, y el banner se achico un poco.
+    */
+    assert.match(banner, /const placaAlto = Math\.round\(Math\.min\(alto \* 0\.15, ancho \* 0\.14\)\);/);
+    assert.match(banner, /const centroY = alto \* 0\.8 \+ \(1 - entra\) \* placaAlto \* 0\.6;/);
+
+    /*
+      LA CARA SE PIDE ANTES DEL GOL, NO CUANDO PASA.
+ 
+      El plantel se conoce desde antes (viaja en la grafica), asi que en cuanto se sale al aire se dejan
+      pedidas las caras de los primeros jugadores de cada equipo: cuando alguien mete un gol, su foto ya
+      esta cargada y aparece al instante. El techo son 12 por lado: un plantel entero de 30 por lado son
+      60 imagenes peleandole ancho de banda al video que sube el mismo telefono.
+ 
+      Y si igual no llega a tiempo, el banner NO espera: sale con las iniciales y la foto entra cuando
+      llega. Nunca se frena el gol por una foto.
+    */
+    assert.match(componente, /const retratosRef = useRef<Map<string, HTMLImageElement>>\(new Map\(\)\);/);
+    assert.match(componente, /function precargarRetratos\(partido: LiveOverlaySnapshot\) \{/);
+    assert.match(componente, /\(equipo\.players \?\? \[\]\)\.slice\(0, 12\)/);
+    assert.match(componente, /if \(jugador\.photoUrl\) cargarRetrato\(jugador\.photoUrl\);/);
+    // Se piden al salir al aire y en cada relevo: alguien puede cargar una foto en el medio del partido.
+    assert.match(componente, /precargarRetratos\(partidoRef\.current\);/);
+    assert.match(componente, /precargarRetratos\(datos\);/);
+    // La cara ya pedida no se vuelve a pedir (ni se descarga dos veces).
+    assert.match(componente, /const ya = retratosRef\.current\.get\(url\);/);
 
     // Si no se eligio a nadie, sale el nombre del equipo: un gol no se pierde nunca.
     assert.match(banner, /const nombre = nombrePropio \|\| gol\.equipo\.trim\(\) \|\| "GOL";/);

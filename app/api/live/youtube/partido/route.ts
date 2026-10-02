@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { canCreateLiveStream } from "@/lib/live";
 import { loadLiveOverlaySnapshot } from "@/lib/live-overlay";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { crearTransmision, ErrorDeTransmision } from "@/lib/youtube-live";
+import { cerrarTransmision, crearTransmision, ErrorDeTransmision } from "@/lib/youtube-live";
 
 /**
  * La publicacion del PARTIDO en YouTube, creada justo antes de salir al aire.
@@ -70,6 +70,60 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     const detalle =
       error instanceof ErrorDeTransmision ? error.message : "No se pudo preparar la transmision de YouTube.";
+    return NextResponse.json({ error: detalle }, { status: 502 });
+  }
+}
+
+/**
+ * CIERRA la publicacion del partido en YouTube: la que se creo con el POST de arriba.
+ *
+ * Por que hace falta, si la publicacion se crea con `enableAutoStop`: con esa opcion YouTube la cierra
+ * sola cuando deja de llegar video, pero puede tardar un rato largo en decidirlo. En ese rato la
+ * publicacion queda como si siguiera al aire -es lo que el canal no quiere: "no quiero que quede
+ * pendiente ahi"-. Pidiendolo en el momento, la publicacion se da por terminada en cuanto se corta.
+ *
+ * La puerta es la misma que la del POST: sin sesion y sin permiso sobre ese partido no se cierra nada,
+ * asi que nadie puede apagarle la transmision a otro. Y si la publicacion ya estaba terminada, no es un
+ * error: es lo que se queria, asi que se responde que si.
+ */
+export async function DELETE(request: NextRequest) {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return NextResponse.json({ error: "Fulbito no esta configurado." }, { status: 500 });
+
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth?.user) return NextResponse.json({ error: "Entra con Google para cortar la transmision." }, { status: 401 });
+
+  const partidoId = String(request.nextUrl.searchParams.get("matchId") || "").trim();
+  const broadcastId = String(request.nextUrl.searchParams.get("broadcastId") || "").trim();
+  if (!partidoId || !broadcastId) {
+    return NextResponse.json({ error: "Falta el partido o la transmision." }, { status: 400 });
+  }
+
+  // Mismo permiso que para crearla: el torneo sale del propio partido (un amistoso va vacio).
+  const { data: fila } = await supabase
+    .from("matches")
+    .select("id,tournament_id")
+    .eq("id", partidoId)
+    .maybeSingle();
+  const torneoId = String((fila as { tournament_id?: string } | null)?.tournament_id ?? "").trim();
+
+  const permiso = await canCreateLiveStream({
+    matchId: partidoId,
+    mode: "official_auto",
+    streamType: "match",
+    supabase,
+    tournamentId: torneoId,
+    userId: auth.user.id
+  });
+  if (!permiso.allowed) {
+    return NextResponse.json({ allowed: false, reason: permiso.reason }, { status: 403 });
+  }
+
+  try {
+    await cerrarTransmision(broadcastId);
+    return NextResponse.json({ closed: true });
+  } catch (error) {
+    const detalle = error instanceof ErrorDeTransmision ? error.message : "No se pudo cerrar la transmision de YouTube.";
     return NextResponse.json({ error: detalle }, { status: 502 });
   }
 }

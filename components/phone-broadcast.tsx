@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import {
+  Flag,
   Maximize2,
   MessageCircle,
   Minimize2,
@@ -448,8 +449,14 @@ function dibujarCartel(
   const vertical = ancho < alto;
   const t = Math.max(0, Math.min(1, apertura));
   const margen = Math.round(ancho * 0.03);
-  // El cartel se mide con el LADO CORTO del cuadro: asi, en un telefono parado, no se agranda de mas.
-  const cajaAlto = Math.round(Math.min(ancho, alto) * (vertical ? 0.19 : 0.15));
+  /*
+   * El cartel se mide con el LADO CORTO del cuadro: asi, en un telefono parado, no se agranda de mas.
+   *
+   * Y es CHICO a proposito: el canal lo pidio mas chico despues de verlo en el vivo, porque el cartel
+   * abierto le comia video. Los dos tamaños bajaron parejo (el chico y el abierto): el cartel sigue
+   * leyendose, pero ocupa menos pantalla.
+   */
+  const cajaAlto = Math.round(Math.min(ancho, alto) * (vertical ? 0.155 : 0.125));
   const x = margen;
   // Arriba a la izquierda: es el margen que pidio el canal.
   const y = margen;
@@ -471,7 +478,7 @@ function dibujarCartel(
    */
   const columnaChica = radio * 2 + cajaAlto * 0.12;
   const cajaChica = 12 + separacion * 2 + placaAncho + columnaChica * 2;
-  const cajaAbierta = Math.max(cajaChica, Math.min(ancho * (vertical ? 0.92 : 0.72), 760));
+  const cajaAbierta = Math.max(cajaChica, Math.min(ancho * (vertical ? 0.86 : 0.62), 640));
   const cajaAncho = Math.round(cajaChica + (cajaAbierta - cajaChica) * t);
 
   /*
@@ -591,7 +598,16 @@ function dibujarBumper(lienzo: CanvasRenderingContext2D, logo: HTMLImageElement,
  */
 function dibujarGol(
   lienzo: CanvasRenderingContext2D,
-  gol: { nombre: string; numero: number | null; equipo: string; color: string; foto: HTMLImageElement | null },
+  gol: {
+    nombre: string;
+    numero: number | null;
+    equipo: string;
+    color: string;
+    foto: HTMLImageElement | null;
+    /** El escudo del club que hizo el gol, y sus iniciales por si el club no subio escudo. */
+    escudo: HTMLImageElement | null;
+    escudoIniciales: string;
+  },
   ancho: number,
   alto: number,
   avance: number
@@ -602,9 +618,16 @@ function dibujarGol(
   const vida = Math.max(0, Math.min(entra, sale));
   if (vida <= 0) return;
 
-  // Sube desde abajo mientras entra: se desliza al lugar, no aparece de golpe.
-  const placaAlto = Math.round(Math.min(alto * 0.17, ancho * 0.16));
-  const centroY = alto * 0.87 + (1 - entra) * placaAlto * 0.6;
+  /*
+   * Donde va y cuanto mide: arriba de la franja mas baja del cuadro.
+   *
+   * Medido sobre el vivo real: pegado al borde de abajo, el banner quedaba justo debajo de la barra de
+   * progreso y de los controles del reproductor (YouTube y Kick los dibujan en los ultimos pixeles), y
+   * ahi se perdia el nombre. Con el centro en el 80% del alto queda en el tercio de abajo, lejos de los
+   * controles y sin tapar el partido.
+   */
+  const placaAlto = Math.round(Math.min(alto * 0.15, ancho * 0.14));
+  const centroY = alto * 0.8 + (1 - entra) * placaAlto * 0.6;
   const fuenteChica = Math.round(placaAlto * 0.19);
   const fuenteGrande = Math.round(placaAlto * 0.36);
   const nombrePropio = gol.nombre.trim();
@@ -612,13 +635,21 @@ function dibujarGol(
   const etiqueta = `GOL${gol.equipo ? ` · ${gol.equipo.toUpperCase()}` : ""}`;
 
   /*
-   * El medallon: la cara del jugador en un circulo. Si la foto todavia no llego (o no tiene), van sus
-   * iniciales; y si el gol se canto sin autor, solo el numero; y si tampoco hay numero, no va medallon.
+   * EL ESCUDO DEL CLUB, Y AL LADO LA CARA DEL JUGADOR.
+   *
+   * Un gol dice dos cosas: de que club es y quien lo hizo. Va primero el escudo del club (el mismo que
+   * ya dibuja el cartel del partido, asi no se pide ninguna imagen nueva) y despues el retrato del
+   * jugador. Si la foto todavia no llego, en ese circulo van sus iniciales; y si el gol se canto sin
+   * autor, queda el escudo con el nombre del equipo.
    */
+  const hayJugador = nombrePropio.length > 0;
   const conRetrato = Boolean(gol.foto?.complete && (gol.foto?.naturalWidth ?? 0) > 0);
-  const medallon = conRetrato || nombrePropio ? placaAlto * 0.78 : gol.numero === null ? 0 : placaAlto * 0.62;
-  const padIzq = placaAlto * 0.28;
-  const padDer = placaAlto * 0.34;
+  const escudoLado = placaAlto * 0.62;
+  const medallon = hayJugador ? placaAlto * 0.78 : 0;
+  const hueco = hayJugador ? placaAlto * 0.14 : 0;
+  const padIzq = placaAlto * 0.26;
+  const padDer = placaAlto * 0.32;
+  const bloqueIzq = escudoLado + hueco + medallon;
 
   lienzo.save();
   lienzo.globalAlpha = vida;
@@ -628,7 +659,7 @@ function dibujarGol(
   const anchoGrande = lienzo.measureText(nombre).width;
 
   const anchoTexto = Math.max(anchoChico, anchoGrande);
-  const anchoPlaca = Math.min(ancho * 0.82, padIzq * 2 + medallon + anchoTexto);
+  const anchoPlaca = Math.min(ancho * 0.8, padIzq * 2 + bloqueIzq + anchoTexto);
   const x = ancho / 2 - anchoPlaca / 2;
   const y = centroY - placaAlto / 2;
   const radio = placaAlto * 0.2;
@@ -650,9 +681,13 @@ function dibujarGol(
   lienzo.textAlign = "center";
   lienzo.textBaseline = "middle";
 
+  // El escudo del club que hizo el gol: redondo, con el anillo de su color, igual que en el cartel.
+  const cxEscudo = x + padIzq + escudoLado / 2;
+  dibujarEscudo(lienzo, gol.escudo, gol.escudoIniciales, gol.color, cxEscudo, centroY, escudoLado / 2);
+
   if (medallon > 0) {
     const radioMedallon = medallon / 2;
-    const cx = x + padIzq + radioMedallon;
+    const cx = cxEscudo + escudoLado / 2 + hueco + radioMedallon;
 
     if (conRetrato && gol.foto) {
       dibujarRetrato(lienzo, gol.foto, cx, centroY, radioMedallon);
@@ -661,10 +696,9 @@ function dibujarGol(
       lienzo.arc(cx, centroY, radioMedallon, 0, Math.PI * 2);
       lienzo.fillStyle = "rgba(3, 6, 12, .92)";
       lienzo.fill();
-      lienzo.fillStyle = nombrePropio ? "#fff8e6" : "#f1c75b";
+      lienzo.fillStyle = "#fff8e6";
       lienzo.font = `900 ${Math.round(radioMedallon * 0.8)}px Inter, system-ui, sans-serif`;
-      const dentro = nombrePropio ? getPlayerInitials({ display_name: nombrePropio }) : String(gol.numero ?? "");
-      lienzo.fillText(dentro, cx, centroY + 1);
+      lienzo.fillText(getPlayerInitials({ display_name: nombrePropio }), cx, centroY + 1);
     }
 
     // El anillo dorado, igual para la cara y para las iniciales: es el marco del canal.
@@ -675,7 +709,7 @@ function dibujarGol(
     lienzo.stroke();
 
     // Y el numero en su escarapela, sobre la esquina del medallon: es el dato que se acaba de cargar.
-    if (nombrePropio && gol.numero !== null) {
+    if (gol.numero !== null) {
       const lado = placaAlto * 0.36;
       const bx = cx + radioMedallon * 0.6;
       const by = centroY + radioMedallon * 0.6;
@@ -692,8 +726,8 @@ function dibujarGol(
     }
   }
 
-  // El texto: la etiqueta del gol arriba y el nombre grande abajo, en el lugar que deja el medallon.
-  const textoIzq = x + padIzq + medallon + (medallon > 0 ? padIzq : 0);
+  // El texto: la etiqueta del gol arriba y el nombre grande abajo, en el lugar que dejan los dos circulos.
+  const textoIzq = x + padIzq * 2 + bloqueIzq;
   const lugarDelTexto = Math.max(placaAlto, x + anchoPlaca - padDer - textoIzq);
   const textoX = textoIzq + lugarDelTexto / 2;
   lienzo.fillStyle = "#f1c75b";
@@ -762,8 +796,21 @@ export function PhoneBroadcast({
     equipo: string;
     color: string;
     foto: HTMLImageElement | null;
+    escudo: HTMLImageElement | null;
+    escudoIniciales: string;
     inicio: number;
   } | null>(null);
+  /*
+   * Las caras de los jugadores ya pedidas, para que el gol salga con la foto puesta.
+   *
+   * El plantel se conoce desde antes (viene en la grafica): en cuanto se sale al aire se piden las caras
+   * de los primeros jugadores de cada equipo por nuestra propia direccion, y cuando alguien mete un gol
+   * su cara ya esta cargada. Si no llegara a tiempo, el banner sale igual con las iniciales y la foto
+   * entra cuando llega: NUNCA se espera a la foto para cantar el gol.
+   */
+  const retratosRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  // La publicacion de YouTube creada para esta transmision: es la que se cierra cuando se corta.
+  const publicacionRef = useRef<string>("");
   // Si estamos al aire. Se guarda en una referencia para poder consultarlo desde los avisos del
   // telefono (el giro) sin volver a dibujar la pantalla entera.
   const alAireRef = useRef(false);
@@ -799,6 +846,9 @@ export function PhoneBroadcast({
   const [pistaGol, setPistaGol] = useState(true);
   // Cortar de un toque es peligroso: el segundo toque confirma, y a los 4 segundos se olvida.
   const [confirmarCorte, setConfirmarCorte] = useState(false);
+  // El primer toque de "Finalizar partido" pregunta; con el segundo se cierra el resultado de verdad.
+  const [confirmarFinal, setConfirmarFinal] = useState(false);
+  const [cerrando, setCerrando] = useState(false);
   // Si ya compartio, para avisarle (y que no toque dos veces creyendo que no funciono).
   const [compartido, setCompartido] = useState<"nada" | "compartido" | "copiado">("nada");
   // Anotar un gol tambien confirma: el primer toque pregunta, el segundo suma. Un roce en el bolsillo
@@ -937,6 +987,8 @@ export function PhoneBroadcast({
               away: { ...datos.away, score: fuera }
             };
             if (!enVuelo) setMarcador({ casa: datos.home.score, fuera: datos.away.score });
+            // El plantel tambien puede cambiar (alguien carga una foto): se dejan pedidas las que falten.
+            precargarRetratos(datos);
           }
         } catch {
           // Sin red queda el ultimo marcador bueno: nunca se inventa un resultado.
@@ -972,6 +1024,13 @@ export function PhoneBroadcast({
     const reloj = window.setTimeout(() => setConfirmarGol(null), 4000);
     return () => window.clearTimeout(reloj);
   }, [confirmarGol]);
+
+  // Y la de "¿finalizar el partido?", igual: cierra un resultado, no puede quedar armada.
+  useEffect(() => {
+    if (!confirmarFinal) return;
+    const reloj = window.setTimeout(() => setConfirmarFinal(false), 4000);
+    return () => window.clearTimeout(reloj);
+  }, [confirmarFinal]);
 
   // Al aire queda anotado tambien en la referencia, que es lo que mira el aviso del giro.
   useEffect(() => {
@@ -1191,6 +1250,8 @@ export function PhoneBroadcast({
       aperturaRef.current = null;
       proximaAperturaRef.current = overlayAperturaPrimeraMs;
       golRef.current = null;
+      // Y se dejan pedidas las caras del plantel: cuando haya un gol, la foto ya esta.
+      precargarRetratos(partidoRef.current);
 
       // Lo que se transmite es el canvas: ahi van la camara, el cartel, el logo y el bumper juntos.
       const dibujar = () => {
@@ -1329,10 +1390,18 @@ export function PhoneBroadcast({
           headers: { "Content-Type": "application/json" },
           method: "POST"
         });
+        const datos = (await publicacion.json().catch(() => null)) as
+          | { broadcastId?: string; error?: string; reason?: string }
+          | null;
         if (!publicacion.ok) {
-          const datos = (await publicacion.json().catch(() => null)) as { error?: string; reason?: string } | null;
           throw new Error(datos?.error ?? datos?.reason ?? `YouTube no aceptó la transmisión (${publicacion.status}).`);
         }
+        /*
+         * Se guarda el identificador de la publicacion para poder CERRARLA cuando se corta.
+         * Sin esto, cortar apagaba el envio pero en YouTube la publicacion quedaba como si siguiera al
+         * aire: es el "queda pendiente ahi" que no quiere el canal.
+         */
+        publicacionRef.current = datos?.broadcastId ?? "";
       }
 
       // El ofrecimiento va a nuestra direccion: el servidor le agrega las credenciales del puente.
@@ -1447,9 +1516,28 @@ export function PhoneBroadcast({
    * iniciales. Nunca se espera a la foto para cantar el gol.
    */
   function cargarRetrato(url: string) {
+    const ya = retratosRef.current.get(url);
+    if (ya) return ya;
     const imagen = new Image();
     imagen.src = `/api/live/escudo?url=${encodeURIComponent(url)}`;
+    retratosRef.current.set(url, imagen);
     return imagen;
+  }
+
+  /**
+   * Deja pedidas de antemano las caras del plantel, para que el gol salga con la foto puesta.
+   *
+   * Cuantas: las de los primeros jugadores de cada equipo (el plantel viene ordenado por numero de
+   * camiseta), con un techo de 12 por lado. No se piden las de todos: un plantel de 30 por lado son 60
+   * imagenes, y eso le pelea ancho de banda al video que se esta subiendo desde el mismo telefono. Las
+   * que no se piden por adelantado se piden en el momento del gol, que es el camino de siempre.
+   */
+  function precargarRetratos(partido: LiveOverlaySnapshot) {
+    for (const equipo of [partido.home, partido.away]) {
+      for (const jugador of (equipo.players ?? []).slice(0, 12)) {
+        if (jugador.photoUrl) cargarRetrato(jugador.photoUrl);
+      }
+    }
   }
 
   /**
@@ -1467,6 +1555,9 @@ export function PhoneBroadcast({
       equipo: nombreDe(equipo) || (lado === "casa" ? "Local" : "Visitante"),
       color: equipo.color,
       foto: jugador?.photoUrl ? cargarRetrato(jugador.photoUrl) : null,
+      // El escudo del club es el mismo que ya dibuja el cartel: no se pide ninguna imagen nueva.
+      escudo: escudosRef.current[lado === "casa" ? "casa" : "fuera"],
+      escudoIniciales: equipo.initials,
       inicio: Date.now() - inicioRef.current
     };
   }
@@ -1601,10 +1692,19 @@ export function PhoneBroadcast({
     }
   }
 
-  async function cortar() {
-    // El primer toque solo pregunta: si se cortara al primero, un roce en el bolsillo dejaria el partido
-    // sin transmision. El segundo toque corta de verdad.
-    if (!confirmarCorte) {
+  /**
+   * Corta la transmisión: se apaga la cámara, se cierra el envío y se cierra la publicación del canal.
+   *
+   * El primer toque solo pregunta (si se cortara al primero, un roce en el bolsillo dejaría el partido sin
+   * transmisión). El segundo toque corta de verdad. `forzado` lo usa "Finalizar partido", que ya preguntó
+   * lo suyo.
+   *
+   * Al cerrar el envío, el puente deja de recibir y corta el reenvío a los canales: la transmisión se
+   * termina de verdad y no queda nada al aire. En YouTube, además, se cierra la publicación (con
+   * `enableAutoStop` se cerraría sola, pero pedirla es la garantía de que no quede pendiente ahí).
+   */
+  async function cortar(forzado = false) {
+    if (!forzado && !confirmarCorte) {
       setConfirmarCorte(true);
       return;
     }
@@ -1616,8 +1716,64 @@ export function PhoneBroadcast({
     equipoRef.current = null;
     const origen = videoRef.current?.srcObject;
     if (origen instanceof MediaStream) origen.getTracks().forEach((pista) => pista.stop());
+    const publicacion = publicacionRef.current;
+    publicacionRef.current = "";
+    if (publicacion) {
+      // Sin esperar la respuesta: cortar tiene que ser instantaneo. Se cierra por detras.
+      void fetch(
+        `/api/live/youtube/partido?matchId=${encodeURIComponent(matchId)}&broadcastId=${encodeURIComponent(publicacion)}`,
+        { method: "DELETE" }
+      ).catch(() => null);
+    }
     setEstado("listo");
-    setDetalle("Transmisión cortada.");
+    setDetalle("Transmisión cortada. El canal quedó cerrado.");
+  }
+
+  /**
+   * FINALIZAR EL PARTIDO: el resultado queda guardado y cerrado.
+   *
+   * Cargar un gol y cerrar el partido son dos cosas distintas: el gol se carga en vivo, con la ventana
+   * del partido abierta; el resultado final lo cierra el que organiza cuando termina. Esto lo hace del
+   * lado del servidor (`/api/live/score` con `finalizar`), que es el único que sabe de qué tabla es el
+   * partido y quién puede cerrarlo.
+   *
+   * Y después corta la transmisión: el partido terminó, no tiene sentido dejar la cámara al aire. Se
+   * dice en la pregunta, para que nadie se sorprenda.
+   */
+  async function finalizar() {
+    if (!confirmarFinal) {
+      setConfirmarFinal(true);
+      return;
+    }
+    setConfirmarFinal(false);
+    setCerrando(true);
+    try {
+      const esAmistoso = partidoRef.current.kind === "friendly";
+      const respuesta = await fetch("/api/live/score", {
+        body: JSON.stringify({
+          ...(esAmistoso ? { friendlyMatchId: matchId } : { matchId }),
+          finalizar: true
+        }),
+        headers: { "content-type": "application/json" },
+        method: "POST"
+      });
+      const datos = (await respuesta.json().catch(() => null)) as
+        | { error?: string; reason?: string; score?: { away: number; home: number } }
+        | null;
+      if (!respuesta.ok || !datos?.score) {
+        setDetalle(datos?.error || datos?.reason || `No se pudo cerrar el resultado (${respuesta.status}).`);
+        return;
+      }
+      const guardado = { casa: datos.score.home, fuera: datos.score.away };
+      setMarcador(guardado);
+      pintarMarcador(guardado.casa, guardado.fuera);
+      await cortar(true);
+      setDetalle("Resultado final guardado. La transmisión se cortó.");
+    } catch {
+      setDetalle("No se pudo cerrar el resultado: no hay conexión.");
+    } finally {
+      setCerrando(false);
+    }
   }
 
   const alAire = estado === "al-aire";
@@ -1840,10 +1996,34 @@ export function PhoneBroadcast({
               <button
                 className={`enviar__control enviar__control--cortar${confirmarCorte ? " is-confirmando" : ""}`}
                 onClick={() => void cortar()}
+                title="Corta la transmisión y cierra el canal. El resultado queda como está."
                 type="button"
               >
                 <Scissors aria-hidden="true" size={16} />
                 {confirmarCorte ? "¿Cortar ahora?" : "Cortar"}
+              </button>
+
+              {/*
+                FINALIZAR EL PARTIDO.
+
+                Es distinto de cortar: acá el partido terminó, así que además de cortar la transmisión se
+                cierra el resultado en la base (queda final y bloqueado, no se toca más). El primer toque
+                pregunta y dice las dos cosas que van a pasar, porque cerrar un resultado no se deshace de
+                un toque.
+              */}
+              <button
+                className={`enviar__control enviar__control--final${confirmarFinal ? " is-confirmando" : ""}`}
+                disabled={cerrando}
+                onClick={() => void finalizar()}
+                title="El partido terminó: guarda y cierra el resultado, y corta la transmisión."
+                type="button"
+              >
+                <Flag aria-hidden="true" size={16} />
+                {cerrando
+                  ? "Cerrando…"
+                  : confirmarFinal
+                    ? "¿Finalizar? Se guarda y se corta"
+                    : "Finalizar partido"}
               </button>
             </div>
           </div>

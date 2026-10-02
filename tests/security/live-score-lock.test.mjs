@@ -89,9 +89,13 @@ describe("marcador en vivo en dos toques", () => {
     assert.ok(tournamentWrite > windowCheck, "La ventana se chequea antes de escribir el marcador");
     assert.match(route, /liveScoreWindowState/);
     assert.match(route, /locked: true/);
-    // Un solo toque: cambia la columna del equipo que toco el boton.
+    // Un solo toque: cambia la columna del equipo que toco el boton. (La variable se llama `lado` desde
+    // que el endpoint tambien cierra el resultado: ahi no hay lado ni toque que valga, y el lado se
+    // resuelve una sola vez para las dos ramas.)
     assert.match(route, /applyScoreDelta/);
-    assert.match(route, /slot === "home" \? \{ home_score: nextSide \} : \{ away_score: nextSide \}/);
+    assert.match(route, /lado === "home" \? \{ home_score: nextSide \} : \{ away_score: nextSide \}/);
+    // Y el lado se exige antes de escribir, con el mismo mensaje en las dos ramas.
+    assert.match(route, /if \(lado === null \|\| toque === null\) return NextResponse\.json\(\{ error: faltaElGol \}, \{ status: 400 \}\);/);
     // El marcador nunca se escribe en negativo desde el cuerpo del pedido.
     assert.doesNotMatch(route, /home_score: Math\./);
   });

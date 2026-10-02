@@ -1,6 +1,13 @@
 ﻿import { NextResponse, type NextRequest } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { applyScoreDelta, isLiveScoreSide, isValidLiveScoreDelta, liveScoreWindowState, type LiveScoreSide } from "@/lib/live-score";
+import {
+  applyScoreDelta,
+  isLiveScoreSide,
+  isValidLiveScoreDelta,
+  liveScoreWindowState,
+  liveWindowLeadMs,
+  type LiveScoreSide
+} from "@/lib/live-score";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getTournamentAccess } from "@/lib/tournament-access";
 
@@ -10,6 +17,8 @@ type LiveScoreBody = {
   matchId?: string;
   slot?: string;
   delta?: number;
+  /** Cerrar el resultado (el partido termino). Esta accion no lleva `slot` ni `delta`. */
+  finalizar?: boolean;
 };
 
 type LiveScoreRow = {
@@ -40,6 +49,41 @@ function normalized(value: number | null | undefined) {
 function liveStatusPatch(status: string | null, nextStatus: string) {
   if (status === "scheduled" || status === "accepted" || status === "result_pending") return { status: nextStatus };
   return {};
+}
+
+/** Lo que hace falta de la fila para decidir si se puede cerrar el resultado. */
+type CierreDeResultado = {
+  status?: string | null;
+  result_locked_at?: string | null;
+  scheduled_at?: string | null;
+};
+
+/**
+ * LA VENTANA PARA CERRAR EL RESULTADO NO ES LA MISMA QUE LA DEL MARCADOR EN VIVO.
+ *
+ * Cargar un gol es una correccion mientras el partido se juega: por eso la ventana abre 45 minutos antes
+ * del horario y cierra 4 horas despues del inicio. Cerrar el resultado, en cambio, es el final del
+ * partido: el que organiza tiene que poder hacerlo sin mirar el reloj. Se pide lo unico que no se puede
+ * permitir: que el partido ya haya empezado (o que no tenga horario), que no este cancelado y que no
+ * este cerrado. Si ya estaba cerrado, se responde que si en vez de dar un error: dos toques seguidos en
+ * "Finalizar" no pueden terminar en un mensaje rojo.
+ */
+function canCloseResult(row: CierreDeResultado, nowMs = Date.now()) {
+  if (row.result_locked_at || row.status === "final") {
+    return { already: true, ok: true, reason: "El resultado ya estaba cerrado." };
+  }
+  if (row.status === "cancelled") {
+    return { already: false, ok: false, reason: "El partido esta cancelado: no se cierra un resultado." };
+  }
+  const start = row.scheduled_at ? new Date(row.scheduled_at).getTime() : Number.NaN;
+  if (Number.isFinite(start) && nowMs < start - liveWindowLeadMs) {
+    return {
+      already: false,
+      ok: false,
+      reason: "Todavia no empezo el partido: el resultado se cierra despues del horario."
+    };
+  }
+  return { already: false, ok: true, reason: "" };
 }
 
 async function managesTeam(supabase: SupabaseClient, teamId: string | null, userId: string) {
@@ -76,6 +120,11 @@ async function managesTeam(supabase: SupabaseClient, teamId: string | null, user
  * por este camino; si no, cualquier capitan podria entrar dias despues, cambiar un resultado viejo
  * y dar vuelta la tabla o la llave sin que nadie lo revise. El administrador conserva su camino
  * propio de correccion para un resultado ya cerrado.
+ *
+ * Y hace dos cosas, no una: suma o resta un gol (`slot` + `delta`) y CIERRA EL RESULTADO
+ * (`finalizar: true`, que el partido termino). Cerrar guarda el marcador que ya esta, lo deja final y
+ * lo bloquea. Las dos acciones comparten los permisos y este es el unico camino que sabe de que tabla es
+ * el partido: la pantalla del telefono y la del partido en la app no eligen la tabla, la piden aca.
  */
 export async function POST(request: NextRequest) {
   const supabase = await createSupabaseServerClient();
@@ -98,11 +147,19 @@ export async function POST(request: NextRequest) {
   const matchId = String(body.matchId || "").trim();
   const slot = body.slot;
   const delta = Number(body.delta);
+  // Cerrar el resultado es la otra accion de este endpoint: guarda el marcador que ya esta y lo bloquea.
+  const finalizar = body.finalizar === true;
 
-  if (!isLiveScoreSide(slot) || !isValidLiveScoreDelta(delta)) {
-    return NextResponse.json({ error: "Marca si el gol es del local o del visitante, y si suma o resta." }, { status: 400 });
-  }
   if (!friendlyMatchId && !matchId) return NextResponse.json({ error: "Falta el partido." }, { status: 400 });
+
+  /*
+   * El lado y el toque solo hacen falta para cargar un gol: cerrando el resultado no se toca el marcador.
+   * Se resuelven una vez aca y cada rama los exige antes de usarlos, asi la regla esta en un solo lugar
+   * (y el mensaje es el mismo en las dos).
+   */
+  const lado = isLiveScoreSide(slot) ? slot : null;
+  const toque = lado !== null && isValidLiveScoreDelta(delta) ? Number(delta) : null;
+  const faltaElGol = "Marca si el gol es del local o del visitante, y si suma o resta.";
 
   const { data: rolesData, error: rolesError } = await supabase.from("user_roles").select("role").eq("user_id", auth.user.id);
   if (rolesError) return NextResponse.json({ error: rolesError.message }, { status: 400 });
@@ -128,6 +185,30 @@ export async function POST(request: NextRequest) {
     // Sin rival no hay partido: no se carga el marcador de algo que no se juega.
     if (!friendly.away_team_id) return NextResponse.json({ error: "El amistoso todavia no tiene rival." }, { status: 400 });
 
+    if (finalizar) {
+      const cierre = canCloseResult(friendly);
+      const score = { away: normalized(friendly.away_score), home: normalized(friendly.home_score) };
+      if (!cierre.ok) return NextResponse.json({ error: cierre.reason }, { status: 409 });
+      if (cierre.already) return NextResponse.json({ already: true, closed: true, reason: cierre.reason, score });
+      const { data: cerrado, error: errorCierre } = await supabase
+        .from("friendly_matches")
+        .update({ result_locked_at: new Date().toISOString(), status: "final" })
+        .eq("id", friendlyMatchId)
+        .select("home_score,away_score")
+        .single();
+      if (errorCierre) {
+        return NextResponse.json({ error: errorCierre.message || "No tenes permisos para cerrar este resultado." }, { status: 403 });
+      }
+      const fila = cerrado as { home_score: number | null; away_score: number | null } | null;
+      return NextResponse.json({
+        closed: true,
+        reason: `Resultado final: ${normalized(fila?.home_score ?? score.home)} - ${normalized(fila?.away_score ?? score.away)}.`,
+        score: { away: normalized(fila?.away_score ?? score.away), home: normalized(fila?.home_score ?? score.home) }
+      });
+    }
+
+    if (lado === null || toque === null) return NextResponse.json({ error: faltaElGol }, { status: 400 });
+
     const window = liveScoreWindowState({
       scheduledAt: friendly.scheduled_at,
       status: friendly.status,
@@ -135,11 +216,11 @@ export async function POST(request: NextRequest) {
     });
     if (!window.open) return NextResponse.json({ error: window.reason, locked: true }, { status: 403 });
 
-    const nextSide = applyScoreDelta(slot === "home" ? friendly.home_score : friendly.away_score, delta);
+    const nextSide = applyScoreDelta(lado === "home" ? friendly.home_score : friendly.away_score, toque);
     const { data: updated, error: updateError } = await supabase
       .from("friendly_matches")
       .update({
-        ...(slot === "home" ? { home_score: nextSide } : { away_score: nextSide }),
+        ...(lado === "home" ? { home_score: nextSide } : { away_score: nextSide }),
         ...liveStatusPatch(friendly.status, "result_pending")
       })
       .eq("id", friendlyMatchId)
@@ -149,12 +230,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: updateError.message || "No tenes permisos para cargar goles en este amistoso." }, { status: 403 });
     }
 
-    const score = scoreAfterTouch(friendly, slot, delta);
+    const score = scoreAfterTouch(friendly, lado, toque);
     const saved = updated as ScoreUpdate;
     return NextResponse.json({
       match: saved,
       score: { home: normalized(saved.home_score ?? score.home), away: normalized(saved.away_score ?? score.away) },
-      reason: `Gol del ${sideLabels[slot]}. Va ${normalized(saved.home_score ?? score.home)} - ${normalized(saved.away_score ?? score.away)}.`
+      reason: `Gol del ${sideLabels[lado]}. Va ${normalized(saved.home_score ?? score.home)} - ${normalized(saved.away_score ?? score.away)}.`
     });
   }
 
@@ -180,6 +261,30 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "El partido todavia no tiene los dos equipos." }, { status: 400 });
   }
 
+  if (finalizar) {
+    const cierre = canCloseResult(match);
+    const score = { away: normalized(match.away_score), home: normalized(match.home_score) };
+    if (!cierre.ok) return NextResponse.json({ error: cierre.reason }, { status: 409 });
+    if (cierre.already) return NextResponse.json({ already: true, closed: true, reason: cierre.reason, score });
+    const { data: cerrado, error: errorCierre } = await supabase
+      .from("matches")
+      .update({ result_locked_at: new Date().toISOString(), status: "final" })
+      .eq("id", matchId)
+      .select("home_score,away_score")
+      .single();
+    if (errorCierre) {
+      return NextResponse.json({ error: errorCierre.message || "No tenes permisos para cerrar este resultado." }, { status: 403 });
+    }
+    const fila = cerrado as { home_score: number | null; away_score: number | null } | null;
+    return NextResponse.json({
+      closed: true,
+      reason: `Resultado final: ${normalized(fila?.home_score ?? score.home)} - ${normalized(fila?.away_score ?? score.away)}.`,
+      score: { away: normalized(fila?.away_score ?? score.away), home: normalized(fila?.home_score ?? score.home) }
+    });
+  }
+
+  if (lado === null || toque === null) return NextResponse.json({ error: faltaElGol }, { status: 400 });
+
   const window = liveScoreWindowState({
     scheduledAt: match.scheduled_at,
     status: match.status,
@@ -187,11 +292,11 @@ export async function POST(request: NextRequest) {
   });
   if (!window.open) return NextResponse.json({ error: window.reason, locked: true }, { status: 403 });
 
-  const nextSide = applyScoreDelta(slot === "home" ? match.home_score : match.away_score, delta);
+  const nextSide = applyScoreDelta(lado === "home" ? match.home_score : match.away_score, toque);
   const { data: updatedMatch, error: updateMatchError } = await supabase
     .from("matches")
     .update({
-      ...(slot === "home" ? { home_score: nextSide } : { away_score: nextSide }),
+      ...(lado === "home" ? { home_score: nextSide } : { away_score: nextSide }),
       ...liveStatusPatch(match.status, "live")
     })
     .eq("id", matchId)
@@ -201,11 +306,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: updateMatchError.message || "No tenes permisos para cargar goles en este partido." }, { status: 403 });
   }
 
-  const score = scoreAfterTouch(match, slot, delta);
+  const score = scoreAfterTouch(match, lado, toque);
   const savedMatch = updatedMatch as ScoreUpdate;
   return NextResponse.json({
     match: savedMatch,
     score: { home: normalized(savedMatch.home_score ?? score.home), away: normalized(savedMatch.away_score ?? score.away) },
-    reason: `Gol del ${sideLabels[slot]}. Va ${normalized(savedMatch.home_score ?? score.home)} - ${normalized(savedMatch.away_score ?? score.away)}.`
+    reason: `Gol del ${sideLabels[lado]}. Va ${normalized(savedMatch.home_score ?? score.home)} - ${normalized(savedMatch.away_score ?? score.away)}.`
   });
 }
