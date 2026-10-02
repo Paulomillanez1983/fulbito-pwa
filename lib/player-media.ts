@@ -1,4 +1,18 @@
-import type { ArenaPlayer } from "@/lib/types";
+/*
+ * Quien entra aca no necesita ser un `ArenaPlayer` entero: solo los campos de la foto. Es a proposito,
+ * porque la misma regla la usan lugares que tienen el jugador a medias (la grafica de la transmision lee
+ * el plantel con lo justo: numero, nombre y foto). Antes pedia el tipo completo y esos lugares repetian
+ * el orden de los campos, que es justo lo que este archivo existe para no repetir.
+ */
+type ConFoto = {
+  avatar_url?: string | null;
+  photo_url?: string | null;
+  card_photo_url?: string | null;
+};
+
+type ConNombre = {
+  display_name?: string | null;
+};
 
 /**
  * De donde sale la cara de un jugador, y como se lo nombra cuando no hay cara.
@@ -17,20 +31,22 @@ import type { ArenaPlayer } from "@/lib/types";
  * Si los dos devuelven lo mismo, es porque el jugador solo cargo una foto: por eso las dos listas
  * terminan cubriendo los tres campos, en distinto orden.
  */
-export function playerAvatarImage(player?: ArenaPlayer | null) {
+export function playerAvatarImage(player?: ConFoto | null) {
   return player?.avatar_url || player?.photo_url || player?.card_photo_url || "";
 }
 
-export function playerCardImage(player?: ArenaPlayer | null) {
+export function playerCardImage(player?: ConFoto | null) {
   return player?.card_photo_url || player?.photo_url || player?.avatar_url || "";
 }
 
 /** Las iniciales para cuando no hay foto: sin esto, un puesto sin cara queda como un hueco. */
-export function getPlayerInitials(player?: ArenaPlayer | null) {
-  return player?.display_name
-    .split(" ")
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase() || "FA";
+export function getPlayerInitials(player?: ConNombre | null) {
+  return (
+    (player?.display_name ?? "")
+      .split(" ")
+      .map((part) => part[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() || "FA"
+  );
 }

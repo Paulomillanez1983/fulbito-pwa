@@ -17,6 +17,8 @@ import {
 
 import { fulbitoKickChannelUrl } from "@/lib/live-channels";
 
+import { getPlayerInitials } from "@/lib/player-media";
+
 import {
   overlayAperturaFactor,
   overlayAperturaPlan,
@@ -390,6 +392,32 @@ function dibujarEscudo(
 }
 
 /**
+ * La cara de un jugador, recortada en circulo y llenando el medallon (se recorta lo que sobra, centrado:
+ * la foto nunca se deforma). Es la misma idea que el escudo del equipo, pero con la cara de una persona:
+ * es lo que hace una transmision de futbol cuando alguien mete un gol.
+ */
+function dibujarRetrato(
+  lienzo: CanvasRenderingContext2D,
+  imagen: HTMLImageElement,
+  cx: number,
+  cy: number,
+  radio: number
+) {
+  const vw = imagen.naturalWidth || imagen.width;
+  const vh = imagen.naturalHeight || imagen.height;
+  if (!vw || !vh) return;
+  const escala = Math.max((radio * 2) / vw, (radio * 2) / vh);
+  const dw = vw * escala;
+  const dh = vh * escala;
+  lienzo.save();
+  lienzo.beginPath();
+  lienzo.arc(cx, cy, radio, 0, Math.PI * 2);
+  lienzo.clip();
+  lienzo.drawImage(imagen, cx - dw / 2, cy - dh / 2, dw, dh);
+  lienzo.restore();
+}
+
+/**
  * El cartel del partido: los dos clubes y el resultado, ARRIBA A LA IZQUIERDA.
  *
  * Tiene dos tamaños, y el chico es el de casi todo el partido:
@@ -549,18 +577,21 @@ function dibujarBumper(lienzo: CanvasRenderingContext2D, logo: HTMLImageElement,
 }
 
 /**
- * El banner del gol: quien lo hizo.
+ * El banner del gol: quien lo hizo, con su cara.
  *
  * Es la continuacion de "marcar gol". El que transmite toca +, confirma, y despues elige el numero del
- * jugador entre los que estan cargados en el equipo: el nombre sale de ahi. Entra abajo al medio -donde
- * no hay otra cosa- y se queda unos segundos.
+ * jugador entre los que estan cargados en el equipo: de ahi salen el nombre y la FOTO, que es la misma
+ * que ese jugador tiene cargada en su equipo (la cara, no la carta entera).
  *
- * Si no se eligio a nadie, el gol se canta igual con el nombre del equipo: un gol que no aparece en la
- * transmision es un gol perdido, y el que mira lo vio.
+ * Este banner NO es un cartel fijo: existe solo mientras hay un gol para contar. Entra abajo al medio
+ * -donde no hay otra cosa- cuando se anota un gol, se queda unos segundos y se va solo.
+ *
+ * Si el jugador no tiene foto van sus iniciales, en el mismo medallon. Y si no se eligio a nadie, el gol
+ * se canta igual con el nombre del equipo: un gol que no aparece en la transmision es un gol perdido.
  */
 function dibujarGol(
   lienzo: CanvasRenderingContext2D,
-  gol: { nombre: string; numero: number | null; equipo: string; color: string },
+  gol: { nombre: string; numero: number | null; equipo: string; color: string; foto: HTMLImageElement | null },
   ancho: number,
   alto: number,
   avance: number
@@ -576,9 +607,18 @@ function dibujarGol(
   const centroY = alto * 0.87 + (1 - entra) * placaAlto * 0.6;
   const fuenteChica = Math.round(placaAlto * 0.19);
   const fuenteGrande = Math.round(placaAlto * 0.36);
-  const nombre = (gol.nombre || gol.equipo).trim() || "GOL";
+  const nombrePropio = gol.nombre.trim();
+  const nombre = nombrePropio || gol.equipo.trim() || "GOL";
   const etiqueta = `GOL${gol.equipo ? ` · ${gol.equipo.toUpperCase()}` : ""}`;
-  const badge = gol.numero === null ? 0 : placaAlto * 0.62;
+
+  /*
+   * El medallon: la cara del jugador en un circulo. Si la foto todavia no llego (o no tiene), van sus
+   * iniciales; y si el gol se canto sin autor, solo el numero; y si tampoco hay numero, no va medallon.
+   */
+  const conRetrato = Boolean(gol.foto?.complete && (gol.foto?.naturalWidth ?? 0) > 0);
+  const medallon = conRetrato || nombrePropio ? placaAlto * 0.78 : gol.numero === null ? 0 : placaAlto * 0.62;
+  const padIzq = placaAlto * 0.28;
+  const padDer = placaAlto * 0.34;
 
   lienzo.save();
   lienzo.globalAlpha = vida;
@@ -587,7 +627,8 @@ function dibujarGol(
   lienzo.font = `900 ${fuenteGrande}px Inter, system-ui, sans-serif`;
   const anchoGrande = lienzo.measureText(nombre).width;
 
-  const anchoPlaca = Math.min(ancho * 0.8, Math.max(anchoChico, anchoGrande) + placaAlto * 0.9 + badge);
+  const anchoTexto = Math.max(anchoChico, anchoGrande);
+  const anchoPlaca = Math.min(ancho * 0.82, padIzq * 2 + medallon + anchoTexto);
   const x = ancho / 2 - anchoPlaca / 2;
   const y = centroY - placaAlto / 2;
   const radio = placaAlto * 0.2;
@@ -606,31 +647,61 @@ function dibujarGol(
   lienzo.fillStyle = gol.color || "#f1c75b";
   lienzo.fill();
 
-  const textoX = x + anchoPlaca / 2 + badge / 2;
-  const anchoTexto = Math.max(anchoPlaca - badge - placaAlto * 0.7, placaAlto);
-
   lienzo.textAlign = "center";
   lienzo.textBaseline = "middle";
 
-  // El numero, en su circulo dorado: es el dato que el que transmite acaba de cargar.
-  if (gol.numero !== null) {
-    const lado = placaAlto * 0.62;
-    const cx = x + placaAlto * 0.3 + lado / 2;
+  if (medallon > 0) {
+    const radioMedallon = medallon / 2;
+    const cx = x + padIzq + radioMedallon;
+
+    if (conRetrato && gol.foto) {
+      dibujarRetrato(lienzo, gol.foto, cx, centroY, radioMedallon);
+    } else {
+      lienzo.beginPath();
+      lienzo.arc(cx, centroY, radioMedallon, 0, Math.PI * 2);
+      lienzo.fillStyle = "rgba(3, 6, 12, .92)";
+      lienzo.fill();
+      lienzo.fillStyle = nombrePropio ? "#fff8e6" : "#f1c75b";
+      lienzo.font = `900 ${Math.round(radioMedallon * 0.8)}px Inter, system-ui, sans-serif`;
+      const dentro = nombrePropio ? getPlayerInitials({ display_name: nombrePropio }) : String(gol.numero ?? "");
+      lienzo.fillText(dentro, cx, centroY + 1);
+    }
+
+    // El anillo dorado, igual para la cara y para las iniciales: es el marco del canal.
+    lienzo.lineWidth = Math.max(2, medallon * 0.06);
+    lienzo.strokeStyle = "rgba(241, 199, 91, .9)";
     lienzo.beginPath();
-    lienzo.arc(cx, centroY, lado / 2, 0, Math.PI * 2);
-    lienzo.fillStyle = "#f1c75b";
-    lienzo.fill();
-    lienzo.fillStyle = "#06080d";
-    lienzo.font = `900 ${Math.round(lado * 0.6)}px Inter, system-ui, sans-serif`;
-    lienzo.fillText(String(gol.numero), cx, centroY + 1);
+    lienzo.arc(cx, centroY, radioMedallon - lienzo.lineWidth / 2, 0, Math.PI * 2);
+    lienzo.stroke();
+
+    // Y el numero en su escarapela, sobre la esquina del medallon: es el dato que se acaba de cargar.
+    if (nombrePropio && gol.numero !== null) {
+      const lado = placaAlto * 0.36;
+      const bx = cx + radioMedallon * 0.6;
+      const by = centroY + radioMedallon * 0.6;
+      lienzo.beginPath();
+      lienzo.arc(bx, by, lado / 2, 0, Math.PI * 2);
+      lienzo.fillStyle = "#f1c75b";
+      lienzo.fill();
+      lienzo.lineWidth = Math.max(2, lado * 0.1);
+      lienzo.strokeStyle = "rgba(6, 10, 18, .9)";
+      lienzo.stroke();
+      lienzo.fillStyle = "#06080d";
+      lienzo.font = `900 ${Math.round(lado * 0.58)}px Inter, system-ui, sans-serif`;
+      lienzo.fillText(String(gol.numero), bx, by + 1);
+    }
   }
 
+  // El texto: la etiqueta del gol arriba y el nombre grande abajo, en el lugar que deja el medallon.
+  const textoIzq = x + padIzq + medallon + (medallon > 0 ? padIzq : 0);
+  const lugarDelTexto = Math.max(placaAlto, x + anchoPlaca - padDer - textoIzq);
+  const textoX = textoIzq + lugarDelTexto / 2;
   lienzo.fillStyle = "#f1c75b";
   lienzo.font = `900 ${fuenteChica}px Inter, system-ui, sans-serif`;
-  lienzo.fillText(etiqueta, textoX, centroY - placaAlto * 0.2, anchoTexto);
+  lienzo.fillText(etiqueta, textoX, centroY - placaAlto * 0.2, lugarDelTexto);
   lienzo.fillStyle = "#fff8e6";
   lienzo.font = `900 ${fuenteGrande}px Inter, system-ui, sans-serif`;
-  lienzo.fillText(nombre, textoX, centroY + placaAlto * 0.2, anchoTexto);
+  lienzo.fillText(nombre, textoX, centroY + placaAlto * 0.2, lugarDelTexto);
   lienzo.restore();
 }
 
@@ -684,10 +755,15 @@ export function PhoneBroadcast({
    */
   const aperturaRef = useRef<{ inicio: number; duracion: number } | null>(null);
   const proximaAperturaRef = useRef<number>(overlayAperturaPrimeraMs);
-  // El gol que se esta cantando ahora: quien lo hizo, en que equipo y desde cuando se ve.
-  const golRef = useRef<{ nombre: string; numero: number | null; equipo: string; color: string; inicio: number } | null>(
-    null
-  );
+  // El gol que se esta cantando ahora: quien lo hizo (con su cara), en que equipo y desde cuando se ve.
+  const golRef = useRef<{
+    nombre: string;
+    numero: number | null;
+    equipo: string;
+    color: string;
+    foto: HTMLImageElement | null;
+    inicio: number;
+  } | null>(null);
   // Si estamos al aire. Se guarda en una referencia para poder consultarlo desde los avisos del
   // telefono (el giro) sin volver a dibujar la pantalla entera.
   const alAireRef = useRef(false);
@@ -1303,11 +1379,25 @@ export function PhoneBroadcast({
   }
 
   /**
+   * La cara de un jugador, lista para dibujar DENTRO del video.
+   *
+   * Se pide por nuestra propia direccion (/api/live/escudo), igual que los escudos: una imagen de otro
+   * dominio "marca" el canvas y el navegador prohibiria transmitirlo. Vuelve enseguida y se completa
+   * sola: el banner dibuja el retrato recien cuando la imagen ya esta, y hasta entonces van las
+   * iniciales. Nunca se espera a la foto para cantar el gol.
+   */
+  function cargarRetrato(url: string) {
+    const imagen = new Image();
+    imagen.src = `/api/live/escudo?url=${encodeURIComponent(url)}`;
+    return imagen;
+  }
+
+  /**
    * Canta un gol en el video.
    *
    * Los dos momentos del mismo gol: primero con el nombre del equipo (apenas se confirma, para que el
-   * gol no se pierda), y despues con el del jugador, cuando se elige el numero. El reloj del banner es
-   * el mismo que usa el dibujado, que arranca cuando se sale al aire.
+   * gol no se pierda), y despues con el del jugador, cuando se elige el numero: ahi entran su nombre y
+   * su foto. El reloj del banner es el mismo que usa el dibujado, que arranca cuando se sale al aire.
    */
   function cantarGol(lado: "casa" | "fuera", jugador: LiveOverlayPlayer | null) {
     const equipo = partidoRef.current[lado === "casa" ? "home" : "away"];
@@ -1316,6 +1406,7 @@ export function PhoneBroadcast({
       numero: jugador?.number ?? null,
       equipo: nombreDe(equipo) || (lado === "casa" ? "Local" : "Visitante"),
       color: equipo.color,
+      foto: jugador?.photoUrl ? cargarRetrato(jugador.photoUrl) : null,
       inicio: Date.now() - inicioRef.current
     };
   }
@@ -1335,7 +1426,9 @@ export function PhoneBroadcast({
    */
   function elegirPorNumero() {
     if (!autorDe || !numeroSuelto) return;
-    elegirAutor(overlayJugadorPorNumero(plantelDe(autorDe), numeroSuelto) ?? { name: "", number: Number(numeroSuelto) });
+    elegirAutor(
+      overlayJugadorPorNumero(plantelDe(autorDe), numeroSuelto) ?? { name: "", number: Number(numeroSuelto), photoUrl: "" }
+    );
   }
 
   /** Anota un gol desde la pantalla: se ve en el video al instante y queda guardado en el partido. */
@@ -1541,6 +1634,19 @@ export function PhoneBroadcast({
                          onClick={() => elegirAutor(jugador)}
                          type="button"
                        >
+                         {/*
+                           La cara del jugador, la misma que tiene cargada en su equipo: se toca la cara
+                           correcta y no un numero a ciegas. Aca va derecho desde el almacenamiento (es
+                           una imagen de pantalla, no del video): por el proxy propio pasa solo lo que se
+                           dibuja DENTRO de la transmision, que es donde el canvas se marca.
+                         */}
+                         {jugador.photoUrl ? (
+                           <img alt="" className="enviar__autor-cara" src={jugador.photoUrl} />
+                         ) : (
+                           <span aria-hidden="true" className="enviar__autor-cara is-vacia">
+                             {getPlayerInitials({ display_name: jugador.name })}
+                           </span>
+                         )}
                          <b>{jugador.number ?? "–"}</b>
                          <span>{jugador.name || "Sin nombre"}</span>
                        </button>

@@ -413,14 +413,20 @@ describe("la grafica del partido en la pantalla del telefono", () => {
   it("el plantel de cada equipo viaja en la grafica, con lo justo para el banner del gol", () => {
     const lib = read("lib/live-overlay.ts");
     assert.match(lib, /players: LiveOverlayPlayer\[\];/);
-    assert.match(lib, /export type LiveOverlayPlayer = \{[\s\S]*?number: number \| null;[\s\S]*?name: string;/);
+    assert.match(lib, /export type LiveOverlayPlayer = \{[\s\S]*?number: number \| null;[\s\S]*?name: string;[\s\S]*?photoUrl: string;/);
     // Se leen de `team_members`, que ya es publico en la app (lo mismo que se ve en la pantalla del
-    // equipo), y solo el numero y el nombre: lo que no se trae no se puede filtrar.
+    // equipo), y solo el numero, el nombre y los campos de la foto: lo que no se trae no se filtra.
     assert.match(lib, /from\("team_members"\)/);
-    assert.match(lib, /select\("team_id,display_name,alias,jersey_number,role"\)/);
+    assert.match(lib, /select\("team_id,display_name,alias,jersey_number,role,photo_url,avatar_url,card_photo_url"\)/);
+    assert.doesNotMatch(lib, /from\("team_members"\)[\s\S]{0,120}select\("\*"\)/);
     assert.match(lib, /\.neq\("role", "coach"\)/);
     assert.match(lib, /\.limit\(120\)/);
-    assert.doesNotMatch(lib, /select\("[^"]*photo_url[^"]*"\)\s*\n\s*\.in\("team_id"/);
+    // Y la cara sale con la MISMA regla que usa el resto de la app, no con una lista nueva de campos.
+    // Relativo y con extension: este archivo tambien lo importan las pruebas con node, que no entiende
+    // el alias `@/` ni resuelve un import sin extension.
+    assert.match(lib, /import \{ playerAvatarImage \} from "\.\/player-media\.ts";/);
+    assert.match(lib, /photoUrl: playerAvatarImage\(member\)/);
+    assert.match(read("lib/player-media.ts"), /export function playerAvatarImage\(player\?: ConFoto \| null\)/);
     // Se cargan en los DOS caminos del partido: el de torneo y el del amistoso.
     assert.equal((lib.match(/loadRosters\(supabase, \[/g) ?? []).length, 2);
   });
@@ -445,20 +451,53 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.equal(overlayJugadorPorNumero([], 9), null);
   });
 
-  it("el gol se canta con el nombre del jugador que se elige, y igual se canta sin autor", () => {
+  it("el gol se canta con la foto y el nombre del jugador que se elige", () => {
     const banner = componente.slice(
       componente.indexOf("function dibujarGol("),
       componente.indexOf("function relojDe(")
     );
     assert.ok(banner.length > 0, "no se encontro el banner del gol");
-    // El banner lleva el numero en su circulo y el nombre grande: es de quien fue el gol.
-    assert.match(banner, /if \(gol\.numero !== null\)/);
-    assert.match(banner, /lienzo\.fillText\(nombre, textoX, centroY \+ placaAlto \* 0\.2, anchoTexto\);/);
+
+    /*
+     * LA CARA DEL JUGADOR ADENTRO DEL BANNER.
+ 
+     * Es lo que pidio el canal: como en una transmision de futbol, va la foto del que hizo el gol. La
+     * foto es la que ese jugador tiene cargada en su equipo (`photoUrl`, la cara, no la carta entera) y
+     * se dibuja recortada en circulo, con el anillo dorado del canal y el numero en su escarapela.
+     */
+    assert.match(componente, /function dibujarRetrato\(/);
+    assert.match(banner, /dibujarRetrato\(lienzo, gol\.foto, cx, centroY, radioMedallon\)/);
+    assert.match(banner, /const conRetrato = Boolean\(gol\.foto\?\.complete && \(gol\.foto\?\.naturalWidth \?\? 0\) > 0\)/);
+    assert.match(banner, /const medallon = conRetrato \|\| nombrePropio \? placaAlto \* 0\.78 : gol\.numero === null \? 0 : placaAlto \* 0\.62;/);
+    // Sin foto van las iniciales, con la misma regla que el resto de la app: nunca queda un hueco.
+    assert.match(banner, /getPlayerInitials\(\{ display_name: nombrePropio \}\)/);
+    // Y el numero en su escarapela sobre el medallon: es el dato que se acaba de cargar.
+    assert.match(banner, /if \(nombrePropio && gol\.numero !== null\) \{/);
+    assert.match(banner, /lienzo\.fillText\(nombre, textoX, centroY \+ placaAlto \* 0\.2, lugarDelTexto\);/);
+
+    // La foto viaja en el gol y se pide por NUESTRA direccion, como los escudos: una imagen de otro
+    // dominio marca el canvas y el navegador prohibiria transmitir. Es lo mismo que ya se hacia con los
+    // escudos y con los logos de las tiendas.
+    assert.match(componente, /foto: jugador\?\.photoUrl \? cargarRetrato\(jugador\.photoUrl\) : null/);
+    assert.match(componente, /imagen\.src = `\/api\/live\/escudo\?url=\$\{encodeURIComponent\(url\)\}`;/);
+    // Nunca se espera a la foto para cantar el gol: si tarda, entran las iniciales.
+    assert.match(componente, /Nunca se espera a la foto para cantar el gol/);
+
+    // Y en el panel de la pantalla, el jugador se elige por su cara (no por un numero a ciegas).
+    assert.match(componente, /className="enviar__autor-cara"/);
+    assert.match(read("app/transmitir/[id]/enviar.css"), /\.enviar__autor-cara \{/);
+
     // Si no se eligio a nadie, sale el nombre del equipo: un gol no se pierde nunca.
-    assert.match(banner, /const nombre = \(gol\.nombre \|\| gol\.equipo\)\.trim\(\) \|\| "GOL";/);
+    assert.match(banner, /const nombre = nombrePropio \|\| gol\.equipo\.trim\(\) \|\| "GOL";/);
+    assert.match(banner, /const nombrePropio = gol\.nombre\.trim\(\);/);
     assert.match(componente, /nombre: jugador\?\.name \?\? ""/);
     assert.ok(overlayGolDurationMs >= 5000 && overlayGolDurationMs <= 12000, `el banner tiene que quedarse lo justo para leerlo (hoy ${overlayGolDurationMs}ms)`);
     assert.match(componente, /avance = \(desde - gol\.inicio\) \/ overlayGolDurationMs/);
+
+    // NO es un cartel fijo: se dibuja solo mientras hay un gol para contar, y se borra solo cuando se
+    // cumple su tiempo. Si no hay goles en la transmision, no aparece nada de esto.
+    assert.match(componente, /const gol = golRef\.current;\s*\n\s*if \(gol\) \{/);
+    assert.match(componente, /if \(avance > 1\) golRef\.current = null;/);
 
     // Y la pantalla del telefono pregunta de quien fue, con el plantel a un toque.
     assert.match(componente, /const \[autorDe, setAutorDe\] = useState<"casa" \| "fuera" \| null>\(null\)/);

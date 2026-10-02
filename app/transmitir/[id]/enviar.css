@@ -1197,6 +1197,24 @@
   cursor: pointer;
 }
 
+/* La cara del jugador: es lo que se toca para elegirlo, en vez de un numero a ciegas. */
+.enviar__autor-cara {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid rgba(241, 199, 91, .55);
+  border-radius: 999px;
+  background: rgba(3, 6, 12, .92);
+  color: #fff8e6;
+  font-size: .78rem;
+  font-weight: 900;
+  object-fit: cover;
+}
+
+/* Sin foto cargada: las iniciales del jugador, como en el resto de la app. */
+.enviar__autor-cara.is-vacia { object-fit: none; }
+
 .enviar__autor-lista b {
   color: #f1c75b;
   font-size: 1.05rem;

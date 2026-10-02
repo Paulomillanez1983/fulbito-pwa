@@ -21,6 +21,10 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+// Relativo y con extension a proposito: este archivo lo importan las pruebas con node, que no entiende
+// el alias `@/` ni resuelve un import sin extension.
+import { playerAvatarImage } from "./player-media.ts";
+
 /** Cada cuanto se vuelve a leer el marcador. OBS no se toca: la grafica se actualiza sola. */
 export const overlayPollMs = 12000;
 
@@ -37,16 +41,20 @@ export const overlayBumperDurationMs = 1800;
 export const overlayBumperFirstDelayMs = 10 * 1000;
 
 /**
- * Un jugador del plantel, con lo justo para el banner del gol: el numero de camiseta y el nombre.
+ * Un jugador del plantel, con lo justo para el banner del gol: el numero de camiseta, el nombre y la
+ * cara que ya tiene cargada en su equipo.
  *
- * No se trae nada mas (ni foto, ni documento, ni contacto): la grafica solo necesita saber a quien
- * nombrar, y lo que no se trae no se puede filtrar.
+ * La foto es la MISMA que la app muestra para ese jugador (`playerAvatarImage`, que prefiere el recorte
+ * de la cara porque se ve chico) y viene apuntando a nuestro almacenamiento. No se trae nada mas (ni
+ * documento, ni contacto): lo que no se trae no se puede filtrar.
  */
 export type LiveOverlayPlayer = {
   /** El numero de camiseta, o null si todavia no lo cargaron. */
   number: number | null;
   /** El nombre que sale en el banner del gol. */
   name: string;
+  /** La foto del jugador, o vacio si no tiene: ahi van sus iniciales. */
+  photoUrl: string;
 };
 
 export type LiveOverlayTeam = {
@@ -277,13 +285,17 @@ type MemberRow = {
   alias: string | null;
   jersey_number: number | null;
   role: string | null;
+  photo_url: string | null;
+  avatar_url: string | null;
+  card_photo_url: string | null;
 };
 
 /**
- * El plantel de los dos equipos del partido: es de donde sale el nombre de quien hizo el gol.
+ * El plantel de los dos equipos del partido: es de donde sale quien hizo el gol, con su nombre y su cara.
  *
  * Se lee lo mismo que ya se ve en la pantalla del equipo dentro de la app (la politica de lectura de
- * `team_members` es publica), y se trae solo el numero y el nombre: nada mas viaja.
+ * `team_members` es publica), y se trae solo el numero, el nombre y los tres campos de la foto: nada mas
+ * viaja.
  *
  * Los cuerpos tecnicos quedan afuera: el que hace un gol es un jugador.
  */
@@ -292,7 +304,7 @@ async function loadRosters(supabase: SupabaseClient, ids: (string | null)[]): Pr
   if (!wanted.length) return [];
   const { data } = await supabase
     .from("team_members")
-    .select("team_id,display_name,alias,jersey_number,role")
+    .select("team_id,display_name,alias,jersey_number,role,photo_url,avatar_url,card_photo_url")
     .in("team_id", wanted)
     .neq("role", "coach")
     .order("jersey_number", { ascending: true })
@@ -300,14 +312,16 @@ async function loadRosters(supabase: SupabaseClient, ids: (string | null)[]): Pr
   return (data ?? []) as MemberRow[];
 }
 
-/** El plantel de un equipo, ya listo para el banner del gol: numero y nombre, nada mas. */
+/** El plantel de un equipo, ya listo para el banner del gol: numero, nombre y cara. */
 function rosterOf(members: MemberRow[], teamId: string | null | undefined): LiveOverlayPlayer[] {
   if (!teamId) return [];
   return members
     .filter((member) => member.team_id === teamId && member.role !== "coach")
     .map((member) => ({
       number: member.jersey_number === null || member.jersey_number === undefined ? null : Number(member.jersey_number),
-      name: (member.display_name ?? "").trim() || (member.alias ?? "").trim()
+      name: (member.display_name ?? "").trim() || (member.alias ?? "").trim(),
+      // La foto con el MISMO criterio que la app (`lib/player-media`): la cara, no la carta entera.
+      photoUrl: playerAvatarImage(member)
     }))
     .filter((jugador) => jugador.name.length > 0 || jugador.number !== null);
 }
