@@ -1,4 +1,4 @@
-﻿import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   applyScoreDelta,
@@ -19,6 +19,11 @@ type LiveScoreBody = {
   delta?: number;
   /** Cerrar el resultado (el partido termino). Esta accion no lleva `slot` ni `delta`. */
   finalizar?: boolean;
+  /**
+   * El marcador con el que se cierra, cuando el que transmite eligio corregirlo. Solo vale junto con
+   * `finalizar` (ver `normalizarCorreccion`).
+   */
+  marcador?: { home?: unknown; away?: unknown };
 };
 
 type LiveScoreRow = {
@@ -57,6 +62,29 @@ type CierreDeResultado = {
   result_locked_at?: string | null;
   scheduled_at?: string | null;
 };
+
+/**
+ * La correccion del marcador que puede venir JUNTO con el cierre.
+ *
+ * Por que existe: el canal transmitio un partido, corto la transmision, la volvio a arrancar, y al
+ * cerrar la base tenia 0-1 cuando el partido habia sido 3-2 (los goles de la primera transmision no
+ * habian quedado guardados). La pantalla se da cuenta -tiene anotados mas goles que la base- y le
+ * pregunta al que transmite con que marcador cerrar. Si elige corregir, la correccion viaja aca y se
+ * guarda EN EL MISMO paso que el cierre: no queda un resultado corregido sin cerrar ni al reves.
+ *
+ * No es un camino para "escribir el marcador a mano" en cualquier momento: solo se acepta junto con
+ * `finalizar`, o sea una vez, al cerrar, y con los permisos de siempre (los mismos que para cargar goles).
+ */
+function normalizarCorreccion(marcador: { home?: unknown; away?: unknown } | undefined) {
+  if (!marcador) return { error: "", valores: null };
+  const casa = Number(marcador.home);
+  const fuera = Number(marcador.away);
+  const esValido = (valor: number) => Number.isInteger(valor) && valor >= 0 && valor <= 99;
+  if (!esValido(casa) || !esValido(fuera)) {
+    return { error: "El marcador tiene que ser un numero entero de 0 a 99 en cada lado.", valores: null };
+  }
+  return { error: "", valores: { away_score: fuera, home_score: casa } };
+}
 
 /**
  * LA VENTANA PARA CERRAR EL RESULTADO NO ES LA MISMA QUE LA DEL MARCADOR EN VIVO.
@@ -187,12 +215,20 @@ export async function POST(request: NextRequest) {
 
     if (finalizar) {
       const cierre = canCloseResult(friendly);
-      const score = { away: normalized(friendly.away_score), home: normalized(friendly.home_score) };
+      const correccion = normalizarCorreccion(body.marcador);
+      if (correccion.error) return NextResponse.json({ error: correccion.error }, { status: 400 });
+      const base = correccion.valores
+        ? { away: normalized(correccion.valores.away_score), home: normalized(correccion.valores.home_score) }
+        : { away: normalized(friendly.away_score), home: normalized(friendly.home_score) };
       if (!cierre.ok) return NextResponse.json({ error: cierre.reason }, { status: 409 });
-      if (cierre.already) return NextResponse.json({ already: true, closed: true, reason: cierre.reason, score });
+      if (cierre.already) return NextResponse.json({ already: true, closed: true, reason: cierre.reason, score: base });
       const { data: cerrado, error: errorCierre } = await supabase
         .from("friendly_matches")
-        .update({ result_locked_at: new Date().toISOString(), status: "final" })
+        .update({
+          ...(correccion.valores ?? {}),
+          result_locked_at: new Date().toISOString(),
+          status: "final"
+        })
         .eq("id", friendlyMatchId)
         .select("home_score,away_score")
         .single();
@@ -202,8 +238,8 @@ export async function POST(request: NextRequest) {
       const fila = cerrado as { home_score: number | null; away_score: number | null } | null;
       return NextResponse.json({
         closed: true,
-        reason: `Resultado final: ${normalized(fila?.home_score ?? score.home)} - ${normalized(fila?.away_score ?? score.away)}.`,
-        score: { away: normalized(fila?.away_score ?? score.away), home: normalized(fila?.home_score ?? score.home) }
+        reason: `Resultado final: ${normalized(fila?.home_score ?? base.home)} - ${normalized(fila?.away_score ?? base.away)}.`,
+        score: { away: normalized(fila?.away_score ?? base.away), home: normalized(fila?.home_score ?? base.home) }
       });
     }
 
@@ -263,12 +299,20 @@ export async function POST(request: NextRequest) {
 
   if (finalizar) {
     const cierre = canCloseResult(match);
-    const score = { away: normalized(match.away_score), home: normalized(match.home_score) };
+    const correccion = normalizarCorreccion(body.marcador);
+    if (correccion.error) return NextResponse.json({ error: correccion.error }, { status: 400 });
+    const score = correccion.valores
+      ? { away: normalized(correccion.valores.away_score), home: normalized(correccion.valores.home_score) }
+      : { away: normalized(match.away_score), home: normalized(match.home_score) };
     if (!cierre.ok) return NextResponse.json({ error: cierre.reason }, { status: 409 });
     if (cierre.already) return NextResponse.json({ already: true, closed: true, reason: cierre.reason, score });
     const { data: cerrado, error: errorCierre } = await supabase
       .from("matches")
-      .update({ result_locked_at: new Date().toISOString(), status: "final" })
+      .update({
+        ...(correccion.valores ?? {}),
+        result_locked_at: new Date().toISOString(),
+        status: "final"
+      })
       .eq("id", matchId)
       .select("home_score,away_score")
       .single();

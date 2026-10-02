@@ -343,8 +343,20 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     // La sombra es lo que hace que la placa se lea sobre un paredon blanco o una cancha clara.
     assert.match(cartel, /lienzo\.shadowColor = "rgba\(0, 0, 0, \.45\)";/);
     assert.match(cartel, /lienzo\.shadowBlur = Math\.round\(cajaAlto \* 0\.22\);/);
-    // El rotulo del estado y la competencia, abajo del cartel (arriba se saldria de la zona segura).
-    assert.match(cartel, /const rotulo = partido\.live \? \(esTorneo \? "TORNEO EN VIVO" : "AMISTOSO EN VIVO"\)/);
+    /*
+      LA PASTILLA DE EN VIVO, AL LADO DEL CARTEL.
+
+      Lo pidio el canal: aprovechar el margen que queda libre al lado del cartel con un cartelito estilo
+      Apple que diga que el partido esta en vivo. Es una capsula oscura con el punto rojo adelante (y
+      dorado si el partido todavia no arranco), del alto del 62% del cartel, asi se lee como parte del
+      mismo bloque. Y dice de que es el vivo: "EN VIVO" solo no alcanzaba.
+    */
+    assert.match(cartel, /const esTorneo = partido\.kind === "tournament";/);
+    assert.match(cartel, /const etiqueta = partido\.live\b/);
+    assert.match(cartel, /const pastillaX = x \+ cajaAncho \+ Math\.round\(cajaAlto \* 0\.22\);/);
+    assert.match(cartel, /const altoPastilla = Math\.round\(cajaAlto \* 0\.62\);/);
+    assert.match(cartel, /lienzo\.roundRect\(pastillaX, pastillaY, anchoPastilla, altoPastilla, altoPastilla \/ 2\);/);
+    assert.match(cartel, /lienzo\.fillStyle = partido\.live \? "#ff4152" : "#f1c75b";\s*\n\s*lienzo\.fill\(\);/);
     assert.match(cartel, /const competencia = \[partido\.competition, partido\.stage\]/);
     // Y el subrayado del color del club, del ancho justo del nombre: el club se reconoce sin leerlo.
     assert.match(componente, /function subrayar\(/);
@@ -379,12 +391,12 @@ describe("la grafica del partido en la pantalla del telefono", () => {
       lo dice, la competencia no lo repite: antes salia "EN VIVO · AMISTOSO", que es lo mismo dos veces.
       La competencia queda solo para lo que aporta (el nombre del torneo, la fecha, el grupo).
     */
-    assert.match(cartel, /const esTorneo = partido\.kind === "tournament";/);
-    assert.match(
-      cartel,
-      /const rotulo = partido\.live \? \(esTorneo \? "TORNEO EN VIVO" : "AMISTOSO EN VIVO"\) : esTorneo \? "TORNEO" : "AMISTOSO";/
-    );
+    assert.match(cartel, /const etiqueta = partido\.live/);
+    assert.match(cartel, /"TORNEO EN VIVO"/);
+    assert.match(cartel, /"AMISTOSO EN VIVO"/);
     assert.match(cartel, /\.filter\(\(texto\) => texto\.length > 0 && texto !== "AMISTOSO" && texto !== "TORNEO"\)/);
+    // Y abajo del cartel queda solo la competencia (el estado ya lo dice la pastilla de al lado).
+    assert.match(cartel, /if \(competencia\) \{\s*\n\s*const letra = Math\.round\(cajaAlto \* 0\.2\);/);
   });
 
   it("el cartel tiene dos tamaños y la apertura mueve el ancho y los nombres a la vez", () => {
@@ -403,7 +415,16 @@ describe("la grafica del partido en la pantalla del telefono", () => {
       abierta (de 0.72 del ancho y 760 a 0.62 y 640).
     */
     assert.match(cartel, /const cajaAbierta = Math\.max\(cajaChica, Math\.min\(ancho \* \(vertical \? 0\.86 : 0\.62\), 640\)\);/);
-    assert.match(cartel, /Math\.min\(ancho, alto\) \* \(vertical \? 0\.155 : 0\.125\)/);
+    /*
+      MAS FINO TODAVIA.
+ 
+      El canal lo pidio dos veces: primero mas chico y despues -despues de verlo en el vivo- mas FINO,
+      porque se veia "tosco, muy grande". La referencia es la de las transmisiones de verdad: el cartel de
+      un partido oficial ocupa entre el 7% y el 10% del alto del cuadro (unos 80 a 110 pixeles en 1080p).
+      Con 0.09 del lado corto queda en 65 pixeles en nuestro cuadro de 720p, que equivalen a 97 en 1080p:
+      adentro de esa medida, y bastante mas fino que los 90 (135 equivalentes) que tenia.
+    */
+    assert.match(cartel, /Math\.min\(ancho, alto\) \* \(vertical \? 0\.11 : 0\.09\)/);
     assert.match(cartel, /const cajaAncho = Math\.round\(cajaChica \+ \(cajaAbierta - cajaChica\) \* t\);/);
     // Los nombres entran y salen con la misma apertura: no aparecen de golpe.
     assert.match(cartel, /if \(t > 0\.01\) \{[\s\S]*?lienzo\.globalAlpha = t;/);
@@ -783,7 +804,11 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.match(css, /\.enviar__autor-numero input \{/);
     // En horizontal el panel ocupa el ancho entero y no empuja los controles. La ultima fila es la placa
     // del resultado, que aparece cuando el partido se finaliza.
-    assert.match(css, /grid-template-areas: "marcador controles" "goles zoom" "autor autor" "pista pista" "final final";/);
+    assert.match(
+      css,
+      /grid-template-areas: "marcador controles" "goles zoom" "autor autor" "pista pista" "aviso aviso" "final final";/
+    );
     assert.match(css, /\.enviar__final \{ grid-area: final; \}/);
+    assert.match(css, /\.enviar__desfasaje \{ grid-area: aviso; \}/);
   });
 });

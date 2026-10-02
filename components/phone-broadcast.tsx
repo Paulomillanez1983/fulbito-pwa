@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import {
+  AlertTriangle,
   Flag,
   Maximize2,
   MessageCircle,
@@ -473,11 +474,14 @@ function dibujarCartel(
   /*
    * El cartel se mide con el LADO CORTO del cuadro: asi, en un telefono parado, no se agranda de mas.
    *
-   * Y es CHICO a proposito: el canal lo pidio mas chico despues de verlo en el vivo, porque el cartel
-   * abierto le comia video. Los dos tamaños bajaron parejo (el chico y el abierto): el cartel sigue
-   * leyendose, pero ocupa menos pantalla.
+   * Y es FINO a proposito. El canal lo pidio dos veces: primero mas chico, y despues -despues de verlo en
+   * el vivo- mas fino, porque se veia "tosco, muy grande". La referencia es la de las transmisiones de
+   * verdad: el cartel de un partido oficial ocupa entre el 7% y el 10% del alto del cuadro (medido sobre
+   * un cuadro de 1080p son unos 80 a 110 pixeles). Con 0.09 del lado corto queda en 65 pixeles en nuestro
+   * cuadro de 720p, que equivale a 97 en 1080p: adentro de esa medida y bastante mas fino que los 90 que
+   * tenia (que equivalian a 135). Los dos tamaños (el chico y el abierto) siguen bajando parejo.
    */
-  const cajaAlto = Math.round(Math.min(ancho, alto) * (vertical ? 0.155 : 0.125));
+  const cajaAlto = Math.round(Math.min(ancho, alto) * (vertical ? 0.11 : 0.09));
   const x = margen;
   // Arriba a la izquierda: es el margen que pidio el canal.
   const y = margen;
@@ -586,6 +590,61 @@ function dibujarCartel(
   lienzo.font = `900 ${Math.round(placa * 0.62)}px Inter, system-ui, sans-serif`;
   lienzo.fillText(`${partido.home.score} - ${partido.away.score}`, x + cajaAncho / 2, centro + 1);
 
+  /*
+   * LA PASTILLA DE EN VIVO, PEGADA AL CARTEL.
+   *
+   * Lo pidio el canal: aprovechar el margen que queda libre al lado del cartel con un cartelito estilo
+   * Apple que diga que el partido esta en vivo. Va como una capsula oscura con el punto rojo adelante (y
+   * dorado si el partido todavia no arranco), del alto del 62% del cartel, asi se lee como parte del
+   * mismo bloque y no como algo pegado de mas. Dice de que es el vivo -"TORNEO EN VIVO" o "AMISTOSO EN
+   * VIVO"- porque "EN VIVO" solo no alcanza.
+   */
+  const esTorneo = partido.kind === "tournament";
+  const etiqueta = partido.live
+    ? esTorneo
+      ? "TORNEO EN VIVO"
+      : "AMISTOSO EN VIVO"
+    : esTorneo
+      ? "TORNEO"
+      : "AMISTOSO";
+  const letraPastilla = Math.round(cajaAlto * 0.3);
+  lienzo.font = `900 ${letraPastilla}px Inter, system-ui, sans-serif`;
+  lienzo.textBaseline = "middle";
+  lienzo.textAlign = "left";
+  const puntoRadio = Math.max(2.5, letraPastilla * 0.34);
+  const anchoEtiqueta = lienzo.measureText(etiqueta).width;
+  const altoPastilla = Math.round(cajaAlto * 0.62);
+  const airePastilla = Math.round(letraPastilla * 0.7);
+  const anchoPastilla = Math.round(puntoRadio * 2 + letraPastilla * 0.45 + anchoEtiqueta + airePastilla * 2);
+  const pastillaX = x + cajaAncho + Math.round(cajaAlto * 0.22);
+  const pastillaY = y + (cajaAlto - altoPastilla) / 2;
+
+  lienzo.save();
+  lienzo.shadowColor = "rgba(0, 0, 0, .45)";
+  lienzo.shadowBlur = Math.round(cajaAlto * 0.22);
+  lienzo.shadowOffsetY = Math.round(cajaAlto * 0.06);
+  lienzo.fillStyle = "rgba(6, 10, 18, .78)";
+  lienzo.beginPath();
+  lienzo.roundRect(pastillaX, pastillaY, anchoPastilla, altoPastilla, altoPastilla / 2);
+  lienzo.fill();
+  lienzo.shadowColor = "transparent";
+  lienzo.shadowBlur = 0;
+  lienzo.shadowOffsetY = 0;
+  lienzo.lineWidth = 1.5;
+  lienzo.strokeStyle = "rgba(255, 255, 255, .16)";
+  lienzo.stroke();
+  lienzo.restore();
+
+  const puntoX = pastillaX + airePastilla + puntoRadio;
+  const centroPastilla = pastillaY + altoPastilla / 2;
+  lienzo.beginPath();
+  lienzo.arc(puntoX, centroPastilla, puntoRadio, 0, Math.PI * 2);
+  lienzo.fillStyle = partido.live ? "#ff4152" : "#f1c75b";
+  lienzo.fill();
+  lienzo.fillStyle = "#fff8e6";
+  lienzo.font = `900 ${letraPastilla}px Inter, system-ui, sans-serif`;
+  lienzo.fillText(etiqueta, puntoX + puntoRadio + letraPastilla * 0.45, centroPastilla + 0.5);
+
   // Los nombres son lo que aparece y desaparece con la apertura: entran y salen con ella.
   if (t > 0.01) {
     lienzo.globalAlpha = t;
@@ -637,34 +696,23 @@ function dibujarCartel(
      * la zona segura del cuadro.
      */
     /*
-     * EL ROTULO DICE DE QUE ES EL VIVO, NO SOLO QUE ESTA EN VIVO.
+     * Y abajo del cartel, la competencia.
      *
-     * Lo pidio el canal: "en vivo" a secas no dice nada; tiene que decir si es un amistoso o un torneo.
-     * Y como el rotulo ya lo dice, la competencia NO lo repite: solo agrega lo que aporta (el nombre del
-     * torneo, la fecha, el grupo). Antes decia "EN VIVO · AMISTOSO", que es lo mismo dos veces.
+     * El estado ("EN VIVO" y de que es) ya lo dice la pastilla que va al lado del cartel, asi que aca NO
+     * se repite: va solo lo que aporta -el nombre del torneo, la fecha, el grupo-. Antes se leia
+     * "EN VIVO · AMISTOSO", que era lo mismo dos veces.
      */
-    const esTorneo = partido.kind === "tournament";
-    const rotulo = partido.live ? (esTorneo ? "TORNEO EN VIVO" : "AMISTOSO EN VIVO") : esTorneo ? "TORNEO" : "AMISTOSO";
     const competencia = [partido.competition, partido.stage]
       .map((texto) => (texto ?? "").trim().toUpperCase())
       .filter((texto) => texto.length > 0 && texto !== "AMISTOSO" && texto !== "TORNEO")
       .join(" · ");
-    const letra = Math.round(cajaAlto * 0.2);
-    const puntoRadio = Math.max(3, letra * 0.28);
-    lienzo.font = `900 ${letra}px Inter, system-ui, sans-serif`;
-    lienzo.textAlign = "left";
-    lienzo.textBaseline = "middle";
-    const rotuloY = y + cajaAlto + letra * 1.15;
-    lienzo.fillStyle = partido.live ? "#ff4152" : "#f1c75b";
-    lienzo.beginPath();
-    lienzo.arc(x + 10 + puntoRadio, rotuloY, puntoRadio, 0, Math.PI * 2);
-    lienzo.fill();
-    lienzo.fillStyle = "#fff8e6";
-    lienzo.fillText(rotulo, x + 10 + puntoRadio * 2 + letra * 0.4, rotuloY);
     if (competencia) {
+      const letra = Math.round(cajaAlto * 0.2);
+      lienzo.font = `900 ${letra}px Inter, system-ui, sans-serif`;
+      lienzo.textAlign = "left";
+      lienzo.textBaseline = "middle";
       lienzo.fillStyle = "rgba(241, 199, 91, .95)";
-      const anchoRotulo = lienzo.measureText(rotulo).width;
-      lienzo.fillText(competencia.toUpperCase(), x + 10 + puntoRadio * 2 + letra * 0.4 + anchoRotulo + letra * 0.6, rotuloY);
+      lienzo.fillText(competencia, x + 10, y + cajaAlto + letra * 1.15);
     }
 
     lienzo.globalAlpha = 1;
@@ -884,6 +932,52 @@ type GolAnotado = {
   photoUrl: string;
   minuto: number | null;
 };
+
+/*
+ * LOS GOLES DEL PARTIDO SE GUARDAN TAMBIEN EN EL TELEFONO.
+ *
+ * Por que existe: el canal transmitio un partido, corto la transmision, la volvio a arrancar, y al
+ * finalizar le tomo solo el resultado de la ULTIMA transmision (0-1) en vez del partido real (3-2). La
+ * lista de goles vivia nada mas que en memoria: al cortar y volver a empezar se perdia, y la placa del
+ * resultado -y el aviso de coherencia- quedaban mirando solo el ratito final.
+ *
+ * Guardandola en el telefono, la pantalla se acuerda de los goles de TODO el partido aunque se corte, se
+ * retome o se recargue la pagina. No reemplaza al marcador de la base (ese sigue siendo el que manda en
+ * el resultado): es la memoria de lo que paso en la transmision, para poder avisar cuando los dos
+ * numeros no coinciden.
+ */
+function claveDeGoles(matchId: string) {
+  return `fulbito:goles:${matchId}`;
+}
+
+function leerGolesGuardados(matchId: string): GolAnotado[] {
+  try {
+    const crudo = window.localStorage.getItem(claveDeGoles(matchId));
+    if (!crudo) return [];
+    const datos = JSON.parse(crudo) as unknown;
+    if (!Array.isArray(datos)) return [];
+    return datos
+      .filter((gol): gol is Record<string, unknown> => Boolean(gol) && typeof gol === "object")
+      .map((gol) => ({
+        lado: gol.lado === "fuera" ? ("fuera" as const) : ("casa" as const),
+        minuto: typeof gol.minuto === "number" ? gol.minuto : null,
+        nombre: typeof gol.nombre === "string" ? gol.nombre : "",
+        numero: typeof gol.numero === "number" ? gol.numero : null,
+        photoUrl: typeof gol.photoUrl === "string" ? gol.photoUrl : ""
+      }));
+  } catch {
+    // Sin almacenamiento (o con datos rotos) se arranca sin historial: la transmision no se rompe por esto.
+    return [];
+  }
+}
+
+function guardarGolesGuardados(matchId: string, goles: GolAnotado[]) {
+  try {
+    window.localStorage.setItem(claveDeGoles(matchId), JSON.stringify(goles));
+  } catch {
+    // Si el telefono no deja guardar, queda el comportamiento de antes (memoria de la sesion).
+  }
+}
 
 /** La fecha y la hora del partido en palabras, para la placa del resultado (vacio si no tiene horario). */
 function fechaDelPartido(iso: string) {
@@ -1395,6 +1489,15 @@ export function PhoneBroadcast({
   const [cerrando, setCerrando] = useState(false);
   // El partido ya cerrado: la pantalla deja de pedir goles y muestra el resultado y la imagen.
   const [finalizado, setFinalizado] = useState(false);
+  /*
+   * Cuando el marcador de la base quedo atras de los goles anotados en la pantalla: hay que elegir con
+   * cual cerrar. Existe por el caso que reporto el canal (corto la transmision, la retomo, y la base
+   * tenia 0-1 cuando el partido habia sido 3-2).
+   */
+  const [desfasaje, setDesfasaje] = useState<{
+    base: { casa: number; fuera: number };
+    pantalla: { casa: number; fuera: number };
+  } | null>(null);
   // La imagen del resultado, lista para compartir o bajar (se arma al cerrar el partido).
   const [imagenFinal, setImagenFinal] = useState<{ archivo: File; url: string } | null>(null);
   // Si ya compartio, para avisarle (y que no toque dos veces creyendo que no funciono).
@@ -1521,6 +1624,17 @@ export function PhoneBroadcast({
       fuera: cargar(partidoInicial.away.badgeUrl)
     };
   }, [partidoInicial.home.badgeUrl, partidoInicial.away.badgeUrl]);
+
+  /*
+   * Los goles del partido que este telefono ya tenia guardados.
+   *
+   * Se leen al abrir la pantalla: si la transmision se corto y se retoma (o se recargo la pagina), la
+   * lista sigue ahi y la placa del resultado muestra el partido entero, no el ultimo ratito.
+   */
+  useEffect(() => {
+    golesRef.current = leerGolesGuardados(matchId);
+    setPuedeDeshacer(golesRef.current.length > 0);
+  }, [matchId]);
 
   // El marcador se relee cada pocos segundos: si otro lo cambia, esta pantalla se entera.
   useEffect(() => {
@@ -2005,6 +2119,19 @@ export function PhoneBroadcast({
     }
   }
 
+  /**
+   * Cuantos goles conoce ESTA pantalla de cada lado.
+   *
+   * Son los de todo el partido (los de la memoria del telefono), no los de la ultima transmision: es lo
+   * que se compara contra la base antes de cerrar el resultado.
+   */
+  function contarGoles() {
+    return {
+      casa: golesRef.current.filter((gol) => gol.lado === "casa").length,
+      fuera: golesRef.current.filter((gol) => gol.lado === "fuera").length
+    };
+  }
+
   /** Pinta el marcador dentro del video: el cartel de la grafica se dibuja desde esta misma referencia. */
   function pintarMarcador(casa: number, fuera: number) {
     partidoRef.current = {
@@ -2187,6 +2314,8 @@ export function PhoneBroadcast({
         ultimo.nombre = jugador.name;
         ultimo.numero = jugador.number;
         ultimo.photoUrl = jugador.photoUrl;
+        // Se guarda DESPUES de completarlo, para que la memoria del telefono tenga tambien quien lo hizo.
+        guardarGolesGuardados(matchId, golesRef.current);
       }
     }
     setAutorDe(null);
@@ -2241,6 +2370,7 @@ export function PhoneBroadcast({
     }
 
     golesRef.current.push({ lado, minuto: minutoDeJuego(), nombre: "", numero: null, photoUrl: "" });
+    guardarGolesGuardados(matchId, golesRef.current);
     setPuedeDeshacer(true);
     // Manda el servidor: si su marcador es otro (por ejemplo si alguien mas sumo un gol), gana el suyo.
     if (guardado.casa !== siguiente.casa || guardado.fuera !== siguiente.fuera) {
@@ -2272,6 +2402,7 @@ export function PhoneBroadcast({
     }
 
     golesRef.current.pop();
+    guardarGolesGuardados(matchId, golesRef.current);
     setPuedeDeshacer(golesRef.current.length > 0);
     if (guardado.casa !== siguiente.casa || guardado.fuera !== siguiente.fuera) {
       setMarcador(guardado);
@@ -2460,19 +2591,38 @@ export function PhoneBroadcast({
     enlace.click();
   }
 
-  async function finalizar() {
-    if (!confirmarFinal) {
+  async function finalizar(decision?: "base" | { casa: number; fuera: number }) {
+    // El primer toque pregunta. Despues (o cuando ya se eligio con que marcador cerrar) se cierra.
+    if (decision === undefined && !confirmarFinal) {
       setConfirmarFinal(true);
       return;
     }
     setConfirmarFinal(false);
+
+    /*
+     * SI LA PANTALLA SABE DE MAS GOLES QUE LA BASE, NO SE CIERRA EN SILENCIO.
+     *
+     * Es el caso que reporto el canal: corto la transmision, la retomo, anoto goles, y al finalizar la
+     * base tenia 0-1 cuando el partido habia sido 3-2. La base es la que manda en el resultado, pero si
+     * la pantalla tiene anotados mas goles que los que la base conoce, algun gol no quedo guardado (una
+     * transmision anterior, un corte, una caida de red). Antes eso se cerraba sin decir nada y el
+     * resultado final salia mal; ahora se pregunta y se puede corregir.
+     */
+    const anotados = contarGoles();
+    if (decision === undefined && (anotados.casa > marcador.casa || anotados.fuera > marcador.fuera)) {
+      setDesfasaje({ base: { ...marcador }, pantalla: anotados });
+      return;
+    }
+
+    const correccion = decision !== undefined && decision !== "base" ? decision : null;
     setCerrando(true);
     try {
       const esAmistoso = partidoRef.current.kind === "friendly";
       const respuesta = await fetch("/api/live/score", {
         body: JSON.stringify({
           ...(esAmistoso ? { friendlyMatchId: matchId } : { matchId }),
-          finalizar: true
+          finalizar: true,
+          ...(correccion ? { marcador: { away: correccion.fuera, home: correccion.casa } } : {})
         }),
         headers: { "content-type": "application/json" },
         method: "POST"
@@ -2502,6 +2652,7 @@ export function PhoneBroadcast({
         marcador: guardado
       };
       setFinalizado(true);
+      setDesfasaje(null);
       setDetalle("Resultado guardado. La placa está en pantalla: cortá cuando quieras.");
       await generarImagenFinal();
     } catch {
@@ -2566,6 +2717,44 @@ export function PhoneBroadcast({
             - Abajo, los tres controles: cambiar de camara, acercar y cortar.
           */}
           <div className="enviar__mando">
+            {/*
+              OJO CON EL RESULTADO (ver la nota en `finalizar`).
+
+              Aparece solo cuando la pantalla tiene anotados MAS goles que los que la base conoce: quiere
+              decir que algun gol no quedo guardado (una transmision anterior, un corte, una caida de red).
+              Se elige con cual cerrar, con los dos numeros a la vista: un resultado distinto al que se
+              jugo no se cierra sin que el que transmite lo haya visto.
+            */}
+            {desfasaje ? (
+              <div className="enviar__desfasaje">
+                <header>
+                  <AlertTriangle aria-hidden="true" size={16} />
+                  <div>
+                    <span>Revisá el resultado antes de cerrar</span>
+                    <strong>
+                      La base dice {desfasaje.base.casa}–{desfasaje.base.fuera} y acá se anotaron{" "}
+                      {desfasaje.pantalla.casa}–{desfasaje.pantalla.fuera}
+                    </strong>
+                    <small>
+                      Puede ser que los goles de una transmisión anterior no hayan quedado guardados. Elegí con
+                      cuál cerrar: corregir deja el marcador en lo que se anotó en esta pantalla.
+                    </small>
+                  </div>
+                </header>
+                <div className="enviar__desfasaje-acciones">
+                  <button onClick={() => void finalizar(desfasaje.pantalla)} type="button">
+                    Corregir a {desfasaje.pantalla.casa}–{desfasaje.pantalla.fuera} y cerrar
+                  </button>
+                  <button onClick={() => void finalizar("base")} type="button">
+                    Cerrar con {desfasaje.base.casa}–{desfasaje.base.fuera}
+                  </button>
+                  <button onClick={() => setDesfasaje(null)} type="button">
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
             {finalizado ? (
               <div className="enviar__final">
                 <header>

@@ -1092,10 +1092,11 @@
 @media (orientation: landscape) {
   .enviar__mando {
     /* La pregunta por el autor del gol ocupa el ancho entero, como la ayuda. */
-    grid-template-areas: "marcador controles" "goles zoom" "autor autor" "pista pista" "final final";
+    grid-template-areas: "marcador controles" "goles zoom" "autor autor" "pista pista" "aviso aviso" "final final";
   }
   .enviar__zoom { grid-area: zoom; }
   .enviar__autor { grid-area: autor; }
+  .enviar__desfasaje { grid-area: aviso; }
   .enviar__final { grid-area: final; }
   /* En horizontal hay poco alto: el plantel se desliza en un solo renglon y no crece de mas. */
   .enviar__autor-lista button { min-width: 68px; }
@@ -1174,6 +1175,81 @@
 .enviar.is-final .enviar__autor,
 .enviar.is-final .enviar__control--final {
   display: none;
+}
+
+/*
+ * AVISO DE RESULTADO: la base quedo atras de los goles anotados en la pantalla.
+ *
+ * Va en ambar (aviso, no error) y con los dos numeros grandes: es una decision, no una notificacion.
+ * Aparece solo en ese caso, asi que no molesta en el uso normal.
+ */
+.enviar__desfasaje {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(255, 176, 32, .55);
+  border-radius: 16px;
+  background: rgba(26, 18, 6, .94);
+  backdrop-filter: blur(10px);
+}
+
+.enviar__desfasaje header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #ffb020;
+}
+
+.enviar__desfasaje header > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.enviar__desfasaje header span {
+  color: #ffb020;
+  font-size: .72rem;
+  font-weight: 900;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.enviar__desfasaje header strong {
+  color: #fff8e6;
+  font-size: .92rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.enviar__desfasaje header small {
+  color: #d7c6a4;
+  font-size: .72rem;
+  line-height: 1.4;
+}
+
+.enviar__desfasaje-acciones {
+  display: grid;
+  gap: 8px;
+}
+
+.enviar__desfasaje-acciones button {
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, .2);
+  border-radius: 12px;
+  background: rgba(10, 14, 22, .85);
+  color: #dbe6f3;
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* La primera es la que corrige: es la que mas se va a usar en ese caso, asi que se ve distinta. */
+.enviar__desfasaje-acciones button:first-child {
+  border-color: rgba(255, 176, 32, .6);
+  background: rgba(255, 176, 32, .2);
+  color: #ffe6b8;
 }
 
 .enviar__final {

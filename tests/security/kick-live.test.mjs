@@ -397,6 +397,53 @@ describe("canal de Kick", () => {
     assert.match(estilos, /\.enviar__carta-escudo \{/);
   });
 
+  it("el resultado final no puede salir distinto al partido que se jugo", () => {
+    const componente = read("components/phone-broadcast.tsx");
+    const route = read("app/api/live/score/route.ts");
+    /*
+      EL CASO QUE REPORTO EL CANAL.
+ 
+      Transmitio un partido, corto la transmision, la volvio a arrancar, y al finalizar le tomo solo el
+      resultado de la ULTIMA transmision (0-1) en vez del partido real (3-2). Pasaba porque la lista de
+      goles vivia nada mas que en memoria: al cortar y retomar se perdia, y la placa del resultado (y el
+      cierre) quedaban mirando solo el ratito final.
+ 
+      Se arregla por tres lados:
+      1. los goles del partido se guardan tambien en el telefono, asi la pantalla se acuerda de TODO el
+         partido aunque se corte, se retome o se recargue la pagina;
+      2. antes de cerrar, si la pantalla tiene anotados mas goles que los que la base conoce, NO se cierra
+         en silencio: se pregunta con cual marcador cerrar (corregir o dejar el de la base);
+      3. la correccion viaja junto con el cierre, en el mismo paso, y la acepta el servidor con los
+         permisos de siempre.
+    */
+    // 1. La memoria del partido en el telefono.
+    assert.match(componente, /function claveDeGoles\(matchId: string\) \{/);
+    assert.match(componente, /return `fulbito:goles:\$\{matchId\}`;/);
+    assert.match(componente, /function leerGolesGuardados\(matchId: string\): GolAnotado\[\] \{/);
+    assert.match(componente, /function guardarGolesGuardados\(matchId: string, goles: GolAnotado\[\]\) \{/);
+    assert.match(componente, /window\.localStorage\.setItem\(claveDeGoles\(matchId\), JSON\.stringify\(goles\)\);/);
+    // Se leen al abrir la pantalla y se guardan en cada cambio (gol, deshacer, autor del gol).
+    assert.match(componente, /golesRef\.current = leerGolesGuardados\(matchId\);/);
+    assert.equal((componente.match(/guardarGolesGuardados\(matchId, golesRef\.current\);/g) ?? []).length, 3);
+
+    // 2. El aviso antes de cerrar, con los dos numeros a la vista.
+    assert.match(componente, /function contarGoles\(\) \{/);
+    assert.match(componente, /if \(decision === undefined && \(anotados\.casa > marcador\.casa \|\| anotados\.fuera > marcador\.fuera\)\) \{/);
+    assert.match(componente, /setDesfasaje\(\{ base: \{ \.\.\.marcador \}, pantalla: anotados \}\);/);
+    assert.match(componente, /La base dice \{desfasaje\.base\.casa\}–\{desfasaje\.base\.fuera\} y acá se anotaron\{" "\}/);
+    // Con las dos salidas claras: corregir y cerrar, o cerrar con el marcador de la base.
+    assert.match(componente, /onClick=\{\(\) => void finalizar\(desfasaje\.pantalla\)\}/);
+    assert.match(componente, /onClick=\{\(\) => void finalizar\("base"\)\}/);
+    assert.match(read("app/transmitir/[id]/enviar.css"), /\.enviar__desfasaje-acciones button:first-child \{/);
+
+    // 3. La correccion va con el cierre, y el servidor la valida.
+    assert.match(componente, /\.\.\.\(correccion \? \{ marcador: \{ away: correccion\.fuera, home: correccion\.casa \} \} : \{\}\)/);
+    assert.match(route, /function normalizarCorreccion\(marcador: \{ home\?: unknown; away\?: unknown \} \| undefined\) \{/);
+    assert.match(route, /const esValido = \(valor: number\) => Number\.isInteger\(valor\) && valor >= 0 && valor <= 99;/);
+    // Y la correccion se guarda EN EL MISMO paso que el cierre (nunca un resultado corregido sin cerrar).
+    assert.match(route, /\.\.\.\(correccion\.valores \?\? \{\}\),\s*\n\s*result_locked_at: new Date\(\)\.toISOString\(\),\s*\n\s*status: "final"/);
+  });
+
   it("la camara frontal ya no existe en la pantalla que transmite", () => {
     const componente = read("components/phone-broadcast.tsx");
     /*
@@ -456,7 +503,7 @@ describe("canal de Kick", () => {
       resultado (final y bloqueado) y recien despues corta. El primer toque pregunta y dice las dos cosas:
       cerrar un resultado no se deshace de un toque.
     */
-    assert.match(componente, /async function finalizar\(\)/);
+    assert.match(componente, /async function finalizar\(decision\?: "base" \| \{ casa: number; fuera: number \}\)/);
     assert.match(componente, /\.\.\.\(esAmistoso \? \{ friendlyMatchId: matchId \} : \{ matchId \}\)[\s\S]{0,20}finalizar: true/);
     /*
       Y AHORA LA PLACA FINAL QUEDA EN PANTALLA (NO SE CORTA SOLA).
@@ -487,7 +534,8 @@ describe("canal de Kick", () => {
     assert.match(route, /if \(finalizar\) \{/);
     assert.match(route, /const cierre = canCloseResult\(friendly\);/);
     assert.match(route, /const cierre = canCloseResult\(match\);/);
-    assert.match(route, /update\(\{ result_locked_at: new Date\(\)\.toISOString\(\), status: "final" \}\)/);
+    // (El update lleva ademas la correccion del marcador cuando la hay: ver la prueba del resultado.)
+    assert.match(route, /result_locked_at: new Date\(\)\.toISOString\(\),\s*\n\s*status: "final"/);
     // El cierre va ANTES del candado de la ventana: cerrar el partido no es cargar un gol, y la ventana
     // del marcador (4 horas despues del inicio) no puede dejar a nadie sin poder cerrar su partido.
     assert.ok(
