@@ -222,9 +222,18 @@ describe("canal de Kick", () => {
     // WHIP: el ofrecimiento viaja con los candidatos ya juntados y en formato SDP.
     assert.match(componente, /iceGatheringState === "complete"/);
     assert.match(componente, /application\/sdp/);
-    // Lo que era imposible con las apps de otros y aca si se puede: cambiar de camara y acercar.
-    assert.match(componente, /replaceTrack\(pista\)/);
+    // Lo que era imposible con las apps de otros y aca si se puede: acercar.
     assert.match(componente, /applyConstraints\(\{ advanced: \[\{ zoom: valor \}/);
+    /*
+      Y EL CAMBIO DE CAMARA EN VIVO YA NO ESTA, a proposito.
+
+      Era reemplazar la pista de video en el envio que ya estaba al aire, y era tambien el mecanismo que
+      cortaba la transmision en algunos telefonos -el mismo que obligo a sacar la camara frontal-. Con el
+      selector fuera (lo pidio el canal: ocupaba lugar y con un telefono comun no habia nada que elegir),
+      quedo sin quien lo llame: se fue con el.
+    */
+    assert.doesNotMatch(componente, /replaceTrack\(pista\)/);
+    assert.doesNotMatch(componente, /async function usarCamara\(/);
 
     // Al aire el video ocupa toda la pantalla, se puede pasar a pantalla completa, y si el telefono se
     // inclina se acomoda solo (como la app de Kick). Nunca se recorta: lo que se ve es lo que sale.
@@ -233,7 +242,10 @@ describe("canal de Kick", () => {
     // CSS esconde lo que ya no sirve (los botones de gol) y muestra la placa del resultado.
     // La pantalla cambia de cara segun el momento: al aire, con el partido finalizado, y sin el mando
     // cuando el que transmite quiere ver el video entero (el boton del ojo).
-    assert.match(componente, /className=\{`enviar\$\{alAire \? " is-vivo" : ""\}\$\{finalizado \? " is-final" : ""\}\$\{mandoOculto \? " is-sin-mando" : ""\}`\}/);
+    assert.match(
+      componente,
+      /className=\{`enviar\$\{alAire \? " is-vivo" : ""\}\$\{finalizado \? " is-final" : ""\}\$\{mandoOculto \? " is-sin-mando" : ""\}\$\{apaisado \? " is-apaisado" : ""\}`\}/
+    );
     const estilos = read("app/transmitir/[id]/enviar.css");
     assert.match(estilos, /@media \(orientation: landscape\)/);
     assert.match(estilos, /object-fit: contain/);
@@ -353,6 +365,23 @@ describe("canal de Kick", () => {
     assert.match(estilos, /\.enviar__barra--abajo \{ grid-area: controles; \}/);
     assert.match(estilos, /\.enviar__final \{ grid-area: final; \}/);
 
+    /*
+      Y ESE REPARTO NO DEPENDE DE QUE EL TELEFONO GIRE.
+
+      Estaba colgado solo de `@media (orientation: landscape)`, y hay telefonos que no giran la app -la
+      rotacion automatica apagada, o un navegador que no deja girar-: ahi la pantalla queda igual y los
+      botones se apilan ocupando media pantalla. Es lo que reporto el canal ("los botones deberian verse en
+      la parte inferior al girar, pero quedan tal cual").
+
+      Ahora el reparto lo pone una clase que la pantalla mantiene mientras la transmision esta al aire: los
+      botones quedan abajo y en fila, gire o no gire el telefono.
+    */
+    assert.match(componente, /const apaisado = !enVertical \|\| alAire;/);
+    assert.match(componente, /\$\{apaisado \? " is-apaisado" : ""\}/);
+    assert.match(estilos, /\.enviar\.is-apaisado \.enviar__mando \{/);
+    assert.match(estilos, /\.enviar\.is-apaisado \.enviar__goles \{ grid-area: goles; \}/);
+    assert.match(estilos, /\.enviar\.is-apaisado \.enviar__barra--abajo \{ grid-area: controles; \}/);
+
     // Marketing DENTRO de la grabacion: el logo girando como una moneda (arriba a la derecha) y el
     // bumper de marca cada 5 minutos.
     assert.match(componente, /function dibujarLogoGirando\(/);
@@ -403,13 +432,12 @@ describe("canal de Kick", () => {
     assert.match(componente, /async function deshacer\(\)/);
     assert.match(estilos, /\.enviar__gol \{/);
 
-    // Camaras externas: se pueden listar y elegir. Es el camino para una camara de cancha que entra por
-    // HDMI a una capturadora, o para una camara USB.
+    // Las camaras se listan al arrancar (la frontal queda afuera), y el selector del mando se fue: con un
+    // telefono comun no habia nada que elegir y ocupaba lugar. La camara se elige sola al salir al aire.
     assert.match(componente, /async function listarCamaras\(\)/);
     assert.match(componente, /navigator\.mediaDevices\.enumerateDevices\(\)/);
-    assert.match(componente, /async function usarCamara\(restriccion: MediaTrackConstraints, id: string\)/);
-    assert.match(componente, /deviceId: \{ exact: evento\.target\.value \}/);
-    assert.match(estilos, /\.enviar__control--camara/);
+    assert.doesNotMatch(componente, /enviar__control--camara/);
+    assert.doesNotMatch(estilos, /\.enviar__control--camara/);
 
     // La pantalla de arranque tiene que tener pertenencia a la app: la pelota de Fulbito, el titulo
     // "Transmitir partido", el nombre del canal y la tarjeta del partido con los escudos.
@@ -472,6 +500,7 @@ describe("canal de Kick", () => {
 
   it("la camara frontal ya no existe en la pantalla que transmite", () => {
     const componente = read("components/phone-broadcast.tsx");
+    const estilos = read("app/transmitir/[id]/enviar.css");
     /*
       EL PEDIDO DEL CANAL: "cuando presiono camara frontal, se corta la transmision... eliminemos la camara
       frontal".
@@ -485,14 +514,17 @@ describe("canal de Kick", () => {
     assert.doesNotMatch(componente, /cambiarCamara/);
     assert.doesNotMatch(componente, /setFrente/);
     assert.doesNotMatch(componente, /facingMode: "user"/);
-    // Tampoco queda el boton que ofrecia las dos camaras.
+    // Tampoco queda el boton que ofrecia las dos camaras, ni despues el selector entero: el canal pidio
+    // sacarlo porque ocupaba lugar y, con un telefono comun, no habia nada que elegir.
     assert.doesNotMatch(componente, /Cámara trasera" : "Cámara frontal/);
+    assert.doesNotMatch(componente, /enviar__control--camara/);
+    assert.doesNotMatch(componente, /camaras\.length > 1/);
     // Y no se puede colar por la lista: las camaras frontales se descartan por su etiqueta.
     assert.match(componente, /function esCamaraFrontal\(etiqueta: string\) \{/);
     assert.match(componente, /\.filter\(\(dispositivo\) => !esCamaraFrontal\(dispositivo\.label\)\)/);
-    // El selector queda solo cuando hay algo de verdad para elegir (camaras externas / capturadoras): con
-    // un telefono comun no aparece ningun control de camara.
-    assert.match(componente, /\{camaras\.length > 1 \? \(/);
+    // Y no hay ningun control de camara en el mando, ni con una sola camara ni con varias: se fue el
+    // selector entero (el canal pidio sacarlo para que no ocupe lugar).
+    assert.doesNotMatch(estilos, /enviar__control--camara/);
     // La camara con la que arranca sigue siendo la trasera.
     assert.match(componente, /facingMode: \{ ideal: "environment" \}/);
   });

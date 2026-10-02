@@ -762,21 +762,40 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.match(componente, /texto: overlayRelojTexto\(overlayRelojLectura\(cronometroRef\.current\)\)/);
 
     /*
-      LOS BOTONES: "Inicio" (el pitazo) y "Fin del 1er tiempo".
- 
-      "Inicio" arranca el reloj y, si todavia no estaba al aire, tambien sale: asi el que filma puede
-      filmar el calentamiento y los equipos entrando, y arrancar el tiempo justo cuando empieza el partido.
-      En el segundo tiempo hace lo mismo (si corto en el entretiempo, vuelve a salir).
+      EL BOTON DEL RELOJ ES UNO SOLO, Y DICE LO QUE SE PUEDE HACER AHORA.
+
+      Antes estaban los dos a la vista y no decian lo mismo que hacia el reloj: se podia arrancar el 1er
+      tiempo y cerrarlo con el mismo par de botones, y ya en el entretiempo seguia apareciendo "Fin del 1er
+      tiempo". El canal lo pidio al reves: un boton que diga lo que toca ahora, y nada mas.
+
+      El recorrido: Iniciar primer tiempo -> Fin del 1er tiempo -> Iniciar segundo tiempo -> Final del 2do
+      tiempo (que cierra el partido). Y "Iniciar" arranca el reloj y, si todavia no estaba al aire, tambien
+      sale: asi el que filma puede filmar el calentamiento y arrancar el tiempo justo cuando empieza.
     */
     assert.match(componente, /async function arrancarJuego\(\)/);
     assert.match(componente, /if \(!alAireRef\.current\) \{\s*\n\s*await empezar\(\);/);
-    assert.match(componente, /`Inicio \$\{overlayRelojMedio\(cronometroRef\.current\.half\)\} tiempo`/);
+    assert.match(componente, /\{cronometroRef\.current\.half === 1 \? "Iniciar primer tiempo" : "Iniciar segundo tiempo"\}/);
     assert.match(componente, /"Fin del 1er tiempo"/);
+    // En el segundo tiempo el mismo lugar cierra el partido -y ahi entra el festejo de los 10 minutos-.
+    assert.match(componente, /\{enJuego \? \(/);
+    assert.match(componente, /cronometroRef\.current\.half === 1 \? void finDelPrimerTiempo\(\) : void finalizar\(\)/);
+    assert.match(componente, /"Final del 2do tiempo"/);
     assert.match(read("app/transmitir/[id]/enviar.css"), /\.enviar__control--entretiempo\.is-confirmando \{/);
 
     // El fin del primer tiempo: para el reloj, pasa al segundo tiempo y entra la placa del descanso.
     assert.match(componente, /function pararReloj\(\)/);
     assert.match(componente, /async function finDelPrimerTiempo\(\)/);
+    /*
+      Y SIN RELOJ CORRIENDO NO SE MARCA.
+
+      El canal lo reporto: se podia marcar un gol antes de que arrancara el primer tiempo -el marcador ya
+      estaba en pantalla y se tocaba-. Ahora los botones de gol vienen apagados y la funcion que anota
+      tambien lo corta: el partido empieza cuando el arbitro pita, y eso lo dice el reloj.
+    */
+    assert.match(componente, /const enJuego = cronometroRef\.current\.runningSinceMs !== null;/);
+    assert.match(componente, /disabled=\{guardando \|\| !enJuego\}/);
+    assert.match(componente, /if \(cronometroRef\.current\.runningSinceMs === null\) \{\s*\n\s*setDetalle\("Primero arrancá el reloj/);
+    assert.match(componente, /Los goles se marcan con el reloj corriendo/);
     assert.match(componente, /cronometroRef\.current = \{ \.\.\.cronometroRef\.current, half: 2 \};/);
     assert.match(componente, /await mostrarPlaca\("FINAL DEL PRIMER TIEMPO", "En breve, el segundo tiempo"\);/);
 

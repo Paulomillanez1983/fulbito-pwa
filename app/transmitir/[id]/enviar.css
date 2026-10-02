@@ -1,4 +1,4 @@
-/*
+﻿/*
  * La pantalla de "transmitir desde el telefono".
  *
  * Dos momentos bien distintos:
@@ -589,21 +589,10 @@
   background: #f1c75b;
 }
 
-/* Elegir camara cuando hay mas de una conectada (por ejemplo una camara externa o una capturadora). */
-.enviar__control--camara {
-  gap: 8px;
-  max-width: 46vw;
-}
-
-.enviar__control--camara select {
-  max-width: 30vw;
-  border: 0;
-  background: transparent;
-  color: #fff8e6;
-  font: inherit;
-}
-
-.enviar__control--camara option { color: #06080d; }
+/*
+ * El selector de camara ya no esta: la camara se elige sola al salir al aire. Se fue tambien su estilo, para
+ * que no quede una regla que no usa nadie.
+ */
 
 @keyframes enviar-late {
   50% { opacity: .35; }
@@ -1366,43 +1355,67 @@
  * quedaban colocados solos por la grilla: se amontonaban donde caian.
  * --------------------------------------------------------------------------------------
  */
+/*
+ * El reparto apaisado se cuelga de una CLASE (`is-apaisado`), no de `@media (orientation: landscape)`.
+ *
+ * Por que: hay telefonos que no giran la app -la rotacion automatica apagada, o un navegador que no deja
+ * girar-, y ahi la pantalla queda igual aunque el telefono este acostado: los botones se apilaban ocupando
+ * media pantalla. Es lo que reporto el canal. La clase la pone la pantalla (ver `apaisado`, en
+ * `phone-broadcast.tsx`): mientras la transmision esta al aire, siempre; y ademas cuando la pantalla esta
+ * apaisada de verdad. Asi los botones quedan abajo y en fila en los dos casos.
+ */
+.enviar.is-apaisado .enviar__mando {
+  max-height: 62dvh;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-areas:
+    "final final"
+    "desfasaje desfasaje"
+    "goles reloj"
+    "autor autor"
+    "pista pista"
+    "controles controles";
+  align-items: end;
+  overflow-y: auto;
+}
+
+.enviar.is-apaisado .enviar__final { grid-area: final; }
+.enviar.is-apaisado .enviar__desfasaje { grid-area: desfasaje; }
+.enviar.is-apaisado .enviar__goles { grid-area: goles; }
+.enviar.is-apaisado .enviar__reloj { grid-area: reloj; }
+.enviar.is-apaisado .enviar__autor { grid-area: autor; }
+.enviar.is-apaisado .enviar__pista { grid-area: pista; }
+.enviar.is-apaisado .enviar__barra--abajo { grid-area: controles; }
+
+/* El reloj, en su columna: el tiempo arriba y los botones abajo. */
+.enviar.is-apaisado .enviar__reloj {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.enviar.is-apaisado .enviar__reloj-tiempo,
+.enviar.is-apaisado .enviar__reloj-acciones {
+  justify-content: center;
+}
+
+/* Y el resultado, mas bajo: la fila del marcador y el reloj tiene que ocupar poco. */
+.enviar.is-apaisado .enviar__tanteador b {
+  font-size: 2.6rem;
+}
+
+/* El mando, pegado abajo: es donde llega el pulgar con el telefono acostado. */
+.enviar.is-apaisado .enviar__mando {
+  padding-bottom: calc(10px + env(safe-area-inset-bottom));
+}
+
+/*
+ * Y en horizontal, ademas de la clase: el mismo reparto vale para la pantalla previa (antes de salir al
+ * aire, que tambien puede estar apaisada). Las reglas de lugar las pone `.enviar.is-apaisado`, que es la que
+ * manda siempre: aca no se repiten, para no tener dos lugares que digan lo mismo.
+ */
 @media (orientation: landscape) {
   .enviar__mando {
     max-height: 62dvh;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    grid-template-areas:
-      "final final"
-      "desfasaje desfasaje"
-      "goles reloj"
-      "autor autor"
-      "pista pista"
-      "controles controles";
-    align-items: end;
     overflow-y: auto;
-  }
-
-  .enviar__final { grid-area: final; }
-  .enviar__desfasaje { grid-area: desfasaje; }
-  .enviar__goles { grid-area: goles; }
-  .enviar__reloj { grid-area: reloj; }
-  .enviar__autor { grid-area: autor; }
-  .enviar__pista { grid-area: pista; }
-  .enviar__barra--abajo { grid-area: controles; }
-
-  /* El reloj, en su columna: el tiempo arriba y los botones abajo. */
-  .enviar__reloj {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .enviar__reloj-tiempo,
-  .enviar__reloj-acciones {
-    justify-content: center;
-  }
-
-  /* Y el resultado, mas bajo: la fila del marcador y el reloj tiene que ocupar poco. */
-  .enviar__tanteador b {
-    font-size: 2.6rem;
   }
 }
 

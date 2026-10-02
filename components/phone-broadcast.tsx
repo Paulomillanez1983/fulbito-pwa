@@ -14,7 +14,6 @@ import {
   Pause,
   Play,
   Plus,
-  RotateCcw,
   RotateCw,
   Scissors,
   Share2,
@@ -1868,7 +1867,6 @@ export function PhoneBroadcast({
   const [zoomMax, setZoomMax] = useState(0);
   // Las camaras que ve el dispositivo y cual se esta usando (para camaras externas / capturadoras).
   const [camaras, setCamaras] = useState<Array<{ id: string; nombre: string }>>([]);
-  const [camaraElegida, setCamaraElegida] = useState("");
   const [completa, setCompleta] = useState(false);
   const [segundos, setSegundos] = useState(0);
   const [marcador, setMarcador] = useState({
@@ -2901,6 +2899,18 @@ export function PhoneBroadcast({
    * cosas distintas.
    */
   async function anotar(lado: "casa" | "fuera") {
+    /*
+     * SIN RELOJ CORRIENDO NO SE ANOTA.
+     *
+     * El canal lo reporto: se podia marcar un gol antes de que arrancara el primer tiempo -el marcador ya
+     * estaba en pantalla, y se tocaba-. El partido empieza cuando el arbitro pita, y eso lo dice el reloj:
+     * si no esta corriendo, el gol no existe. Los botones ya vienen apagados; esto es el respaldo, por si
+     * llega el toque igual (un roce, una pantalla que quedo vieja).
+     */
+    if (cronometroRef.current.runningSinceMs === null) {
+      setDetalle("Primero arrancá el reloj: el gol se marca con el partido en juego.");
+      return;
+    }
     // Primer toque: pregunta. Segundo toque (sobre el mismo equipo): suma el gol.
     if (confirmarGol !== lado) {
       setConfirmarGol(lado);
@@ -2967,24 +2977,14 @@ export function PhoneBroadcast({
     }
   }
 
-  /**
-   * Pone a transmitir la camara elegida, sin cortar: se reemplaza la pista en el mismo envio. Es lo que
-   * permite usar una camara externa (por ejemplo la de la cancha, que llega por una capturadora).
+  /*
+   * EL CAMBIO DE CAMARA EN VIVO YA NO EXISTE.
+   *
+   * Estaba el selector ("Camara trasera", o la capturadora por USB) y detras, esto: reemplazar la pista de
+   * video en el envio que ya estaba al aire. Era, ademas, el mecanismo que cortaba la transmision en algunos
+   * telefonos -el mismo que obligo a sacar la camara frontal-. El canal pidio sacar el boton, y sin boton
+   * esto quedaba sin quien lo llame: se fue con el. La camara se elige sola al salir al aire.
    */
-  async function usarCamara(restriccion: MediaTrackConstraints, id: string) {
-    try {
-      const camara = await abrirCamara(restriccion);
-      const pista = camara.getVideoTracks()[0];
-      const equipo = equipoRef.current;
-      if (equipo && pista) {
-        const enviador = equipo.getSenders().find((item) => item.track?.kind === "video");
-        await enviador?.replaceTrack(pista);
-      }
-      setCamaraElegida(id);
-    } catch {
-      setDetalle("No se pudo abrir esa cámara.");
-    }
-  }
 
   /** Acerca o aleja, si el teléfono lo permite. */
   async function cambiarZoom(valor: number) {
@@ -3186,20 +3186,6 @@ export function PhoneBroadcast({
       setRelojTick((valor) => valor + 1);
     }
     setDetalle(`Reloj corriendo: ${overlayRelojMedio(cronometroRef.current.half)} tiempo.`);
-  }
-
-  /**
-   * PARAR EL RELOJ A MANO (segundo tiempo).
-   *
-   * En el primer tiempo el segundo boton cierra el descanso. En el segundo tiempo ese boton NO puede seguir
-   * diciendo "Fin del 1er tiempo" -es el defecto que reportó el canal: con el 2T ya empezado, el boton
-   * seguia pidiendo cerrar el primer tiempo-. Ahora cada tiempo tiene su boton: en el 1T cierra el descanso,
-   * y en el 2T para el reloj -una suspension, un incidente- sin cerrar nada. El partido se cierra con
-   * "Finalizar partido", que es el boton que ya existe para eso.
-   */
-  function pararElRelojAMano() {
-    pararReloj();
-    setDetalle("Reloj parado. Con «Inicio 2T» sigue corriendo.");
   }
 
   /**
@@ -3415,10 +3401,30 @@ export function PhoneBroadcast({
   const alAire = estado === "al-aire";
   const nombreCasa = nombreDe(partidoInicial.home) || "Local";
   const nombreFuera = nombreDe(partidoInicial.away) || "Visitante";
+  /*
+   * SI EL RELOJ ESTA CORRIENDO -y por lo tanto, si se puede tocar el partido-.
+   *
+   * Manda todo lo que hace al partido: el boton del reloj (arrancar el tiempo o cerrarlo), los botones de
+   * gol -antes se podia marcar un gol con el reloj en cero, antes de que el arbitro pitara-, y la ayuda que
+   * se lee abajo.
+   */
+  const enJuego = cronometroRef.current.runningSinceMs !== null;
+  /*
+   * EL MANDO VA ABAJO Y EN FILA TAMBIEN CUANDO EL TELEFONO NO GIRA.
+   *
+   * El reparto horizontal del mando estaba colgado solo de la pantalla apaisada (`@media orientation`), y
+   * hay telefonos que no giran la app -la rotacion automatica apagada, o un navegador que no deja girar-:
+   * ahi la pantalla queda igual y los botones se apilan ocupando media pantalla, que es lo que reporto el
+   * canal ("los botones deberian verse en la parte inferior al girar, pero quedan tal cual").
+   *
+   * Asi que el reparto no depende de como este el telefono: mientras la transmision esta al aire, el mando
+   * va compacto abajo. Y si ademas la pantalla esta apaisada, tambien (por eso se miran las dos cosas).
+   */
+  const apaisado = !enVertical || alAire;
 
   return (
     <div
-      className={`enviar${alAire ? " is-vivo" : ""}${finalizado ? " is-final" : ""}${mandoOculto ? " is-sin-mando" : ""}`}
+      className={`enviar${alAire ? " is-vivo" : ""}${finalizado ? " is-final" : ""}${mandoOculto ? " is-sin-mando" : ""}${apaisado ? " is-apaisado" : ""}`}
       ref={contenedorRef}
     >
       {/* La camara cruda no se muestra: lo que se ve es el canvas, con todo lo que sale al canal. */}
@@ -3685,49 +3691,54 @@ export function PhoneBroadcast({
                   {kbpsActuales !== null ? ` · ${kbpsActuales >= 1000 ? `${(kbpsActuales / 1000).toFixed(1)} Mbps` : `${kbpsActuales} kbps`}` : ""}
                 </small>
               </div>
+              {/*
+                UN SOLO BOTON, EL QUE TOCA EN ESTE MOMENTO.
+
+                Antes estaban los dos a la vista y no decian lo mismo que hacia el reloj: se podia
+                arrancar el 1er tiempo y cerrarlo con el mismo par de botones, y ya en el entretiempo
+                seguia apareciendo "Fin del 1er tiempo". El canal lo pidio al reves: un boton que diga
+                lo que se puede hacer ahora, y nada mas. El recorrido completo es:
+
+                  Iniciar primer tiempo  ->  Fin del 1er tiempo  ->  Iniciar segundo tiempo
+                  ->  Final del 2do tiempo (que cierra el partido)
+
+                El reloj manda: si esta corriendo, el boton cierra el tiempo; si esta parado, arranca el
+                tiempo en el que estamos. No hay forma de tocar el que no es.
+              */}
               <div className="enviar__reloj-acciones">
-                <button
-                  className="enviar__control enviar__control--inicio"
-                  disabled={cronometroRef.current.runningSinceMs !== null}
-                  onClick={() => void arrancarJuego()}
-                  type="button"
-                >
-                  <Play aria-hidden="true" size={16} />
-                  {cronometroRef.current.runningSinceMs === null
-                    ? `Inicio ${overlayRelojMedio(cronometroRef.current.half)} tiempo`
-                    : "Reloj corriendo"}
-                </button>
-                {cronometroRef.current.half === 1 ? (
+                {enJuego ? (
                   <button
-                    className={`enviar__control enviar__control--entretiempo${confirmarEntretiempo ? " is-confirmando" : ""}`}
-                    onClick={() => void finDelPrimerTiempo()}
+                    className={`enviar__control enviar__control--entretiempo${confirmarEntretiempo || confirmarFinal ? " is-confirmando" : ""}`}
+                    onClick={() => (cronometroRef.current.half === 1 ? void finDelPrimerTiempo() : void finalizar())}
                     type="button"
                   >
                     <Pause aria-hidden="true" size={16} />
-                    {confirmarEntretiempo ? "¿Fin del 1er tiempo?" : "Fin del 1er tiempo"}
+                    {cronometroRef.current.half === 1
+                      ? confirmarEntretiempo
+                        ? "¿Fin del 1er tiempo?"
+                        : "Fin del 1er tiempo"
+                      : confirmarFinal
+                        ? "¿Finalizar el partido?"
+                        : "Final del 2do tiempo"}
                   </button>
                 ) : (
-                  /*
-                    En el segundo tiempo el boton del descanso ya no va: el partido se cierra con "Finalizar
-                    partido". Este lugar queda para parar el reloj (una suspension, un incidente) sin tocar
-                    el resultado ni la placa.
-                  */
                   <button
-                    className="enviar__control enviar__control--entretiempo"
-                    disabled={cronometroRef.current.runningSinceMs === null}
-                    onClick={() => pararElRelojAMano()}
+                    className="enviar__control enviar__control--inicio"
+                    onClick={() => void arrancarJuego()}
                     type="button"
                   >
-                    <Pause aria-hidden="true" size={16} />
-                    {cronometroRef.current.runningSinceMs === null ? "Reloj parado" : "Parar el reloj"}
+                    <Play aria-hidden="true" size={16} />
+                    {cronometroRef.current.half === 1 ? "Iniciar primer tiempo" : "Iniciar segundo tiempo"}
                   </button>
                 )}
               </div>
-              {cronometroRef.current.half === 2 ? (
-                <p className="enviar__reloj-ayuda">
-                  Al terminar el partido, usá <b>Finalizar partido</b> (abajo): ahí se cierra el resultado.
-                </p>
-              ) : null}
+              <p className="enviar__reloj-ayuda">
+                {cronometroRef.current.half === 1 && !enJuego
+                  ? "Arrancá el reloj cuando el árbitro pita: hasta entonces no se pueden marcar goles."
+                  : cronometroRef.current.half === 2 && enJuego
+                    ? "Al terminar, «Final del 2do tiempo» cierra el resultado y ofrece los 10 minutos de festejo."
+                    : "Los goles se marcan con el reloj corriendo."}
+              </p>
             </div>
 
             {/*
@@ -3823,7 +3834,7 @@ export function PhoneBroadcast({
             <div className="enviar__goles">
               <button
                 className={`enviar__gol${confirmarGol === "casa" ? " is-confirmando" : ""}`}
-                disabled={guardando}
+                disabled={guardando || !enJuego}
                 onClick={() => void anotar("casa")}
                 type="button"
               >
@@ -3833,7 +3844,7 @@ export function PhoneBroadcast({
 
               <button
                 className={`enviar__gol${confirmarGol === "fuera" ? " is-confirmando" : ""}`}
-                disabled={guardando}
+                disabled={guardando || !enJuego}
                 onClick={() => void anotar("fuera")}
                 type="button"
               >
@@ -3844,7 +3855,14 @@ export function PhoneBroadcast({
 
             {pistaGol ? (
               <p className="enviar__pista">
-                Tocá <b>+</b> al lado del equipo que hizo el gol
+                {enJuego ? (
+                  <>
+                    Tocá <b>+</b> al lado del equipo que hizo el gol
+                  </>
+                ) : (
+                  // Con el reloj parado no se marca: el partido no arranco (o el tiempo ya se cerro).
+                  <>Los goles se marcan con el <b>reloj corriendo</b></>
+                )}
               </p>
             ) : null}
 
@@ -3871,30 +3889,14 @@ export function PhoneBroadcast({
 
             <div className="enviar__barra enviar__barra--abajo">
               {/*
-                LA CAMARA FRONTAL YA NO ESTA, NI COMO BOTON.
- 
-                Antes, con un telefono normal (dos camaras), este boton ofrecia "Camara frontal": al
-                tocarlo, la transmision se cortaba en algunos equipos. Ahora el boton no existe: la lista
-                de camaras ya viene sin la frontal, asi que con un telefono comun no hay nada que elegir
-                (y no se dibuja nada). El selector queda solo para lo que si sirve: camaras externas y
-                capturadoras conectadas por USB.
+                EL SELECTOR DE CAMARA YA NO ESTA.
+
+                Primero se fue la camara frontal -al cambiarla, la transmision se cortaba en algunos
+                equipos-. Despues el canal pidio sacar tambien el boton: ocupaba lugar y, con un telefono
+                comun, no habia nada que elegir (la lista ya viene sin la frontal, asi que mostraba
+                "Camara trasera" una y otra vez). Ahora la camara se elige sola al salir al aire: la
+                trasera, o la ultima que se haya usado.
               */}
-              {camaras.length > 1 ? (
-                <label className="enviar__control enviar__control--camara">
-                  <RotateCcw aria-hidden="true" size={16} />
-                  <select
-                    aria-label="Cámara que transmite"
-                    onChange={(evento) => void usarCamara({ deviceId: { exact: evento.target.value } }, evento.target.value)}
-                    value={camaraElegida || camaras[0]?.id || ""}
-                  >
-                    {camaras.map((camara) => (
-                      <option key={camara.id} value={camara.id}>
-                        {camara.nombre}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ) : null}
               <button
                 className={`enviar__control enviar__control--cortar${confirmarCorte ? " is-confirmando" : ""}`}
                 onClick={() => void cortar()}
