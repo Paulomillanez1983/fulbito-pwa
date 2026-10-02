@@ -5,6 +5,9 @@ import { PhoneBroadcast, type Auspiciante } from "@/components/phone-broadcast";
 import "./enviar.css";
 import { canCreateLiveStream } from "@/lib/live";
 import { loadLiveOverlaySnapshot } from "@/lib/live-overlay";
+/* La version del codigo, en un solo lugar: la muestra esta pantalla y la publica el layout para el
+   aviso de "hay una version nueva". */
+import { versionDelCodigo } from "@/lib/version";
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -26,12 +29,6 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     title: "Fulbito TV | Transmitir desde el teléfono"
   };
-}
-
-/** Los primeros caracteres del commit desplegado (vacio en local, donde no hay commit de Vercel). */
-function versionDelCodigo() {
-  const sha = process.env.VERCEL_GIT_COMMIT_SHA ?? "";
-  return sha.trim().slice(0, 7);
 }
 
 type TransmitirPageProps = {

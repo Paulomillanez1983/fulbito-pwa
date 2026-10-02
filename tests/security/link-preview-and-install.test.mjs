@@ -150,8 +150,13 @@ describe("la app instalada se actualiza sola (y la transmision, siempre)", () =>
     */
     const pagina = read("app/transmitir/[id]/page.tsx");
     assert.match(pagina, /other: \{ "fulbito-version": versionDelCodigo\(\) \}/);
-    assert.match(pagina, /process\.env\.VERCEL_GIT_COMMIT_SHA/);
     assert.match(pagina, /version=\{versionDelCodigo\(\)\}/);
+    // La version sale de un solo lugar: la usan esta pantalla, el layout y el aviso de "hay una version
+    // nueva". Antes estaba copiada aca adentro, y dos copias del mismo dato terminan diciendo cosas
+    // distintas.
+    assert.match(pagina, /import \{ versionDelCodigo \} from "@\/lib\/version";/);
+    assert.doesNotMatch(pagina, /process\.env\.VERCEL_GIT_COMMIT_SHA/);
+    assert.match(read("lib/version.ts"), /process\.env\.VERCEL_GIT_COMMIT_SHA/);
     assert.match(read("components/phone-broadcast.tsx"), /data-version=\{version\}/);
     assert.match(read("app/transmitir/[id]/enviar.css"), /\.enviar__version \{/);
   });
