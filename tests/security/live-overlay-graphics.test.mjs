@@ -481,18 +481,58 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.match(componente, /function dibujarPlacaFinal\(/);
     // Que el partido termino.
     assert.match(placa, /"SE FINALIZÓ EL PARTIDO"/);
-    // El logo original de Fulbito y el nombre del canal.
+    /*
+      EL LOGO ORIGINAL DE LA APLICACION.
+ 
+      Es el mismo archivo que usa la app en la pantalla (`/assets/logo-fulbito-transparente.png`, que ya
+      se carga para la moneda que gira y para el bumper). El canal pregunto por que en la muestra salia
+      una "F": era el marcador de posicion del dibujo de referencia, no la placa real. En la placa real
+      el logo va adentro de su circulo con el anillo dorado, y si por lo que fuera no estuviera cargado,
+      queda el circulo con la inicial (nunca un hueco).
+    */
+    assert.match(componente, /imagen\.src = "\/assets\/logo-fulbito-transparente\.png";/);
     assert.match(placa, /lienzo\.drawImage\(datos\.logo, W \/ 2 - ladoLogo \/ 2, H \* 0\.12 - ladoLogo \/ 2, ladoLogo, ladoLogo\);/);
     assert.match(placa, /"FULBITO TV"/);
+    /*
+      Y EL FONDO ES UNA CANCHA.
+ 
+      Es la cancha de noche que ya usa la app (`/assets/arena-stadium-bg-v2.webp`, del mismo origen, asi
+      el canvas queda limpio y se puede transmitir y exportar), con un velo y una vinneta encima para que
+      el texto se lea. Se prepara una sola vez por tamaño y se pega: hacerlo sesenta veces por segundo en
+      un telefono que ademas codifica video seria tirar trabajo.
+    */
+    assert.match(componente, /imagen\.src = "\/assets\/arena-stadium-bg-v2\.webp";/);
+    assert.match(componente, /function prepararFondoFinal\(cancha: HTMLImageElement \| null, ancho: number, alto: number\) \{/);
+    assert.match(componente, /contexto\.drawImage\(cancha, \(ancho - dibujoAncho\) \/ 2, \(alto - dibujoAlto\) \* 0\.72, dibujoAncho, dibujoAlto\);/);
+    assert.match(componente, /contexto\.fillStyle = "rgba\(4, 7, 14, \.74\)";/);
+    assert.match(componente, /const vinneta = contexto\.createRadialGradient\(/);
+    assert.match(placa, /const fondo = fondoFinalPara\(datos\.cancha, W, H\);/);
+    assert.match(placa, /lienzo\.drawImage\(fondo, 0, 0\);/);
+    // Y el fondo se espera como una imagen mas antes de armar la placa que se comparte.
+    assert.match(componente, /await esperarImagenes\(\[[\s\S]{0,80}canchaRef\.current,/);
     // Los dos escudos, cada uno con el color de su club, y el resultado al medio.
     assert.match(placa, /dibujarEscudo\(lienzo, datos\.escudos\.casa, datos\.partido\.home\.initials, datos\.partido\.home\.color, xCasa, centroEscudosY, radioEscudo\);/);
     assert.match(placa, /dibujarEscudo\(lienzo, datos\.escudos\.fuera, datos\.partido\.away\.initials, datos\.partido\.away\.color, xFuera, centroEscudosY, radioEscudo\);/);
     assert.match(placa, /lienzo\.fillText\(`\$\{datos\.marcador\.casa\} - \$\{datos\.marcador\.fuera\}`, W \/ 2, centroEscudosY \+ 2\);/);
     // Los goleadores, con su cara, su minuto y su numero.
     assert.match(placa, /"LOS GOLES"/);
-    assert.match(placa, /const dibujarGoleadores = \(lista: GolAnotado\[\], centroX: number\) => \{/);
-    assert.match(placa, /dibujarRetrato\(lienzo, foto, caraX, filaY \+ filaAlto \/ 2, radioCara\);/);
-    assert.match(placa, /const textoMinuto = `\$\{gol\.minuto\}'`;/);
+    /*
+      LAS DOS LISTAS DE GOLEADORES SON ESPEJO Y VAN PEGADAS AL MEDIO.
+ 
+      El canal lo pidio despues de ver la placa: una lista quedaba pegada al borde izquierdo y la otra
+      tirada hacia el centro. Ahora la cara de cada jugador va al lado del resultado (al medio) y el texto
+      sale hacia afuera, asi los dos lados quedan a la misma distancia del centro.
+    */
+    assert.match(placa, /const dibujarGoleadores = \(lista: GolAnotado\[\], lado: "casa" \| "fuera"\) => \{/);
+    assert.match(placa, /const bordeCasa = W \/ 2 - huecoMedio \/ 2;/);
+    assert.match(placa, /const caraX = \(indice: number\) => \(lado === "casa" \? bordeCasa - radioCara : bordeFuera \+ radioCara\);/);
+    assert.match(placa, /dibujarRetrato\(lienzo, foto, cara, filaY, radioCara\);/);
+    assert.match(placa, /const textoMinuto = gol\.minuto === null \? "" : `\$\{gol\.minuto\}'`;/);
+    // Casa alineado a la derecha (contra el medio), visitante a la izquierda: uno es el espejo del otro.
+    assert.match(placa, /const alineacion: CanvasTextAlign = lado === "casa" \? "right" : "left";/);
+    // Y el nombre y el minuto se acomodan con el ancho real del texto, no a ojo.
+    assert.match(placa, /const anchoNombre = Math\.min\(/);
+    assert.match(placa, /lienzo\.fillText\(textoMinuto, fin - anchoNombre - aire \* 0\.6, filaY\);/);
     // El marketing: las tiendas que se suman a Fulbito.
     assert.match(placa, /"CON EL APOYO DE"/);
     assert.match(placa, /lienzo\.drawImage\(tienda\.imagen, x, H \* 0\.94 - altoLogo \/ 2, anchoLogo, altoLogo\);/);
@@ -500,7 +540,9 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.match(placa, /const filaAlto = H \* 0\.042;/);
     assert.match(placa, /const inicioY = H \* 0\.665;/);
     assert.match(placa, /lista\.slice\(0, 4\)\.forEach\(\(gol, indice\) => \{/);
-    assert.match(placa, /lienzo\.fillText\(`\+\$\{lista\.length - 4\} más`, centroX, inicioY \+ 4 \* filaAlto \+ filaAlto \/ 2\);/);
+    assert.match(placa, /lienzo\.fillText\(`\+\$\{lista\.length - 4\} más`, xExtremo, centroFila\(4\)\);/);
+    // Y "Sin goles" tambien va del lado del medio, con la misma alineacion que la lista.
+    assert.match(placa, /lienzo\.fillText\("Sin goles", xExtremo, centroFila\(0\)\);/);
     // La fecha y la hora del partido.
     assert.match(placa, /lienzo\.fillText\(datos\.fecha, W \/ 2, H \* 0\.575\);/);
 

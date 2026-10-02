@@ -860,6 +860,66 @@ function fechaDelPartido(iso: string) {
   return `${dia} · ${hora}`;
 }
 
+/**
+ * EL FONDO DE LA PLACA: LA CANCHA, OSCURECIDA PARA QUE EL TEXTO SE LEA.
+ *
+ * Es la cancha de noche que ya usa la app (el mismo fondo del estadio), con tres capas encima:
+ * 1. la foto, tapando todo el cuadro y bajada para que entre la cancha iluminada y no el cielo;
+ * 2. un velo oscuro, porque arriba de la foto el texto blanco y dorado no se leeria;
+ * 3. una vinneta, que oscurece los bordes y deja el centro -donde va todo- mas limpio.
+ *
+ * Se prepara UNA VEZ por tamaño en un canvas aparte y despues se pega en cada cuadro: hacer estas tres
+ * capas sesenta veces por segundo, en un telefono que ademas esta codificando video, es tirar trabajo.
+ */
+function prepararFondoFinal(cancha: HTMLImageElement | null, ancho: number, alto: number) {
+  const lienzo = document.createElement("canvas");
+  lienzo.width = ancho;
+  lienzo.height = alto;
+  const contexto = lienzo.getContext("2d");
+  if (!contexto) return lienzo;
+
+  const hayFoto = Boolean(cancha?.complete && (cancha?.naturalWidth ?? 0) > 0);
+  if (hayFoto && cancha) {
+    const escala = Math.max(ancho / cancha.naturalWidth, alto / cancha.naturalHeight);
+    const dibujoAncho = cancha.naturalWidth * escala;
+    const dibujoAlto = cancha.naturalHeight * escala;
+    // El sesgo baja la foto: la cancha esta en la parte de abajo de la imagen, arriba esta el cielo.
+    contexto.drawImage(cancha, (ancho - dibujoAncho) / 2, (alto - dibujoAlto) * 0.72, dibujoAncho, dibujoAlto);
+  } else {
+    // Si la foto todavia no cargo, un verde de cancha: nunca queda un fondo vacio.
+    const verde = contexto.createLinearGradient(0, 0, 0, alto);
+    verde.addColorStop(0, "rgba(10, 28, 19, 1)");
+    verde.addColorStop(1, "rgba(5, 15, 11, 1)");
+    contexto.fillStyle = verde;
+    contexto.fillRect(0, 0, ancho, alto);
+  }
+
+  contexto.fillStyle = "rgba(4, 7, 14, .74)";
+  contexto.fillRect(0, 0, ancho, alto);
+
+  const vinneta = contexto.createRadialGradient(ancho / 2, alto * 0.5, alto * 0.18, ancho / 2, alto * 0.5, alto * 0.95);
+  vinneta.addColorStop(0, "rgba(0, 0, 0, 0)");
+  vinneta.addColorStop(1, "rgba(0, 0, 0, .72)");
+  contexto.fillStyle = vinneta;
+  contexto.fillRect(0, 0, ancho, alto);
+
+  return lienzo;
+}
+
+/** El fondo ya preparado para ese tamaño, o se prepara ahora. Se vuelve a preparar si la foto recien llego. */
+const fondosFinales = new Map<string, { cancha: HTMLImageElement | null; lienzo: HTMLCanvasElement }>();
+
+function fondoFinalPara(cancha: HTMLImageElement | null, ancho: number, alto: number) {
+  const clave = `${ancho}x${alto}`;
+  const guardado = fondosFinales.get(clave);
+  const listoAhora = Boolean(cancha?.complete && (cancha?.naturalWidth ?? 0) > 0);
+  const estabaListo = Boolean(guardado?.cancha?.complete && (guardado?.cancha?.naturalWidth ?? 0) > 0);
+  if (guardado && guardado.cancha === cancha && (estabaListo || !listoAhora)) return guardado.lienzo;
+  const lienzo = prepararFondoFinal(cancha, ancho, alto);
+  fondosFinales.set(clave, { cancha, lienzo });
+  return lienzo;
+}
+
 /** La caja de 16:9 mas grande que entra en el cuadro, centrada (el video puede ser horizontal o parado). */
 function cajaDieciseisNueve(ancho: number, alto: number) {
   const proporcion = 16 / 9;
@@ -892,6 +952,7 @@ function dibujarPlacaFinal(
   lienzo: CanvasRenderingContext2D,
   datos: {
     auspiciantes: Array<{ nombre: string; imagen: HTMLImageElement | null }>;
+    cancha: HTMLImageElement | null;
     escudos: { casa: HTMLImageElement | null; fuera: HTMLImageElement | null };
     fecha: string;
     goles: GolAnotado[];
@@ -915,13 +976,9 @@ function dibujarPlacaFinal(
   lienzo.globalAlpha = entra;
   lienzo.translate(caja.x, caja.y);
 
-  // El fondo de la marca: la placa se lee igual con la cámara detrás que sola.
-  const fondo = lienzo.createLinearGradient(0, 0, 0, H);
-  fondo.addColorStop(0, "rgba(10, 15, 26, .97)");
-  fondo.addColorStop(0.55, "rgba(6, 10, 18, .98)");
-  fondo.addColorStop(1, "rgba(3, 5, 10, .99)");
-  lienzo.fillStyle = fondo;
-  lienzo.fillRect(0, 0, W, H);
+  // El fondo: la cancha de noche con su velo y su vinneta (preparada aparte y pegada aca).
+  const fondo = fondoFinalPara(datos.cancha, W, H);
+  lienzo.drawImage(fondo, 0, 0);
 
   // El marco dorado del canal.
   const margenMarco = H * 0.035;
@@ -1004,64 +1061,113 @@ function dibujarPlacaFinal(
    * muestran hasta cuatro por lado. Con mas, la placa se llenaria de nombres y no se leeria nada: los
    * demas se resumen ("+2 mas") en el renglon que sigue, que queda libre.
    */
-  const dibujarGoleadores = (lista: GolAnotado[], centroX: number) => {
+  /*
+   * LOS GOLEADORES: DOS LISTAS ESPEJO, LAS DOS PEGADAS AL MEDIO.
+   *
+   * Lo pidio el canal despues de ver la placa: una lista quedaba pegada al borde izquierdo y la otra
+   * tirada hacia el centro, y no se veia acomodado. Ahora son una espejo de la otra: la cara de cada
+   * jugador va pegada al medio -al lado del resultado- y el texto sale hacia afuera. Asi hay la misma
+   * distancia al centro de los dos lados, tenga el lado que tenga mas goles.
+   */
+  const dibujarGoleadores = (lista: GolAnotado[], lado: "casa" | "fuera") => {
     const filaAlto = H * 0.042;
     const inicioY = H * 0.665;
+    const radioCara = H * 0.019;
+    const aire = H * 0.014; // entre la cara y su texto
+    const huecoMedio = W * 0.05; // el aire que queda en el medio, entre las dos listas
+    const bordeCasa = W / 2 - huecoMedio / 2;
+    const bordeFuera = W / 2 + huecoMedio / 2;
+    const anchoMaximo = W * 0.17;
+    const centroFila = (indice: number) => inicioY + indice * filaAlto + filaAlto / 2;
+    const caraX = (indice: number) => (lado === "casa" ? bordeCasa - radioCara : bordeFuera + radioCara);
+    const xExtremo = lado === "casa" ? bordeCasa - radioCara * 2 - aire : bordeFuera + radioCara * 2 + aire;
+    const alineacion: CanvasTextAlign = lado === "casa" ? "right" : "left";
+
     if (lista.length === 0) {
       lienzo.fillStyle = "rgba(159, 176, 196, .9)";
       lienzo.font = `700 ${Math.round(H * 0.022)}px Inter, system-ui, sans-serif`;
-      lienzo.fillText("Sin goles", centroX, inicioY + filaAlto / 2);
+      lienzo.textAlign = alineacion;
+      lienzo.fillText("Sin goles", xExtremo, centroFila(0));
+      lienzo.textAlign = "center";
       return;
     }
+
     // Cuatro por lado: si hay mas, la placa se llenaria de nombres y no se leeria nada.
     lista.slice(0, 4).forEach((gol, indice) => {
-      const filaY = inicioY + indice * filaAlto;
-      const radioCara = H * 0.019;
-      const caraX = centroX - W * 0.17 + radioCara;
+      const filaY = centroFila(indice);
+      const cara = caraX(indice);
       const foto = gol.photoUrl ? datos.retratos.get(gol.photoUrl) : undefined;
       if (foto?.complete && foto.naturalWidth > 0) {
-        dibujarRetrato(lienzo, foto, caraX, filaY + filaAlto / 2, radioCara);
+        dibujarRetrato(lienzo, foto, cara, filaY, radioCara);
       } else {
         lienzo.beginPath();
-        lienzo.arc(caraX, filaY + filaAlto / 2, radioCara, 0, Math.PI * 2);
+        lienzo.arc(cara, filaY, radioCara, 0, Math.PI * 2);
         lienzo.fillStyle = "rgba(241, 199, 91, .18)";
         lienzo.fill();
+        lienzo.strokeStyle = "rgba(241, 199, 91, .5)";
+        lienzo.lineWidth = 1;
+        lienzo.stroke();
+        lienzo.textAlign = "center";
         lienzo.fillStyle = "#fff8e6";
         lienzo.font = `900 ${Math.round(radioCara * 1.1)}px Inter, system-ui, sans-serif`;
-        lienzo.fillText(getPlayerInitials({ display_name: gol.nombre }), caraX, filaY + filaAlto / 2 + 1);
+        lienzo.fillText(getPlayerInitials({ display_name: gol.nombre }), cara, filaY + 1);
       }
 
-      // El minuto, en dorado, y el nombre al lado.
-      lienzo.textAlign = "left";
-      const textoX = caraX + radioCara + H * 0.012;
-      let anchoUsado = 0;
-      if (gol.minuto !== null) {
-        lienzo.fillStyle = "#f1c75b";
-        lienzo.font = `900 ${Math.round(H * 0.024)}px Inter, system-ui, sans-serif`;
-        const textoMinuto = `${gol.minuto}'`;
-        lienzo.fillText(textoMinuto, textoX, filaY + filaAlto / 2);
-        anchoUsado = lienzo.measureText(textoMinuto).width + H * 0.008;
-      }
-      lienzo.fillStyle = "#fff8e6";
-      lienzo.font = `700 ${Math.round(H * 0.024)}px Inter, system-ui, sans-serif`;
       const nombre = gol.nombre ? (gol.numero !== null ? `${gol.numero} · ${gol.nombre}` : gol.nombre) : "—";
-      lienzo.fillText(nombre, textoX + anchoUsado, filaY + filaAlto / 2, W * 0.17 - anchoUsado);
+      const textoMinuto = gol.minuto === null ? "" : `${gol.minuto}'`;
+      // El ancho que ocupa el nombre dibujado, para poder poner el minuto justo al lado (de cada lado,
+      // del lado del medio).
+      lienzo.font = `900 ${Math.round(H * 0.024)}px Inter, system-ui, sans-serif`;
+      const anchoMinuto = textoMinuto ? lienzo.measureText(textoMinuto).width : 0;
+      lienzo.font = `700 ${Math.round(H * 0.024)}px Inter, system-ui, sans-serif`;
+      const anchoNombre = Math.min(
+        Math.max(anchoMaximo - anchoMinuto, H * 0.05),
+        lienzo.measureText(nombre).width
+      );
+
+      lienzo.textAlign = alineacion;
+      if (lado === "casa") {
+        // El nombre primero, y el minuto entre el nombre y la cara (que es la que esta al medio).
+        const fin = cara - radioCara - aire;
+        lienzo.fillStyle = "#fff8e6";
+        lienzo.font = `700 ${Math.round(H * 0.024)}px Inter, system-ui, sans-serif`;
+        lienzo.fillText(nombre, fin, filaY, anchoMaximo);
+        if (textoMinuto) {
+          lienzo.fillStyle = "#f1c75b";
+          lienzo.font = `900 ${Math.round(H * 0.024)}px Inter, system-ui, sans-serif`;
+          lienzo.fillText(textoMinuto, fin - anchoNombre - aire * 0.6, filaY);
+        }
+      } else {
+        // Espejo: el minuto primero y el nombre hacia afuera.
+        const arranque = cara + radioCara + aire;
+        if (textoMinuto) {
+          lienzo.fillStyle = "#f1c75b";
+          lienzo.font = `900 ${Math.round(H * 0.024)}px Inter, system-ui, sans-serif`;
+          lienzo.fillText(textoMinuto, arranque, filaY);
+        }
+        lienzo.fillStyle = "#fff8e6";
+        lienzo.font = `700 ${Math.round(H * 0.024)}px Inter, system-ui, sans-serif`;
+        lienzo.fillText(nombre, arranque + anchoMinuto + (textoMinuto ? aire * 0.6 : 0), filaY, anchoMaximo - anchoMinuto);
+      }
       lienzo.textAlign = "center";
     });
+
     if (lista.length > 4) {
       lienzo.fillStyle = "rgba(159, 176, 196, .9)";
       lienzo.font = `700 ${Math.round(H * 0.022)}px Inter, system-ui, sans-serif`;
-      lienzo.fillText(`+${lista.length - 4} más`, centroX, inicioY + 4 * filaAlto + filaAlto / 2);
+      lienzo.textAlign = alineacion;
+      lienzo.fillText(`+${lista.length - 4} más`, xExtremo, centroFila(4));
+      lienzo.textAlign = "center";
     }
   };
 
   dibujarGoleadores(
     datos.goles.filter((gol) => gol.lado === "casa"),
-    W * 0.28
+    "casa"
   );
   dibujarGoleadores(
     datos.goles.filter((gol) => gol.lado === "fuera"),
-    W * 0.72
+    "fuera"
   );
 
   // El marketing: las tiendas que se suman a Fulbito, como en el resto de la transmisión.
@@ -1153,6 +1259,8 @@ export function PhoneBroadcast({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const equipoRef = useRef<RTCPeerConnection | null>(null);
   const logoRef = useRef<HTMLImageElement | null>(null);
+  // La cancha de noche: el fondo de la placa del resultado.
+  const canchaRef = useRef<HTMLImageElement | null>(null);
   // Los escudos de los equipos. Se piden por nuestra propia direccion (ver app/api/live/escudo): si el
   // canvas dibujara una imagen de otro dominio, el navegador lo "marca" y prohibe transmitirlo.
   const escudosRef = useRef<{ casa: HTMLImageElement | null; fuera: HTMLImageElement | null }>({
@@ -1324,12 +1432,25 @@ export function PhoneBroadcast({
     }
   }
 
-  // El logo de Fulbito, que se dibuja en el video (arriba a la derecha y en el bumper).
+  // El logo de Fulbito, que se dibuja en el video (arriba a la derecha, en el bumper y en la placa final).
   useEffect(() => {
     const imagen = new Image();
     imagen.src = "/assets/logo-fulbito-transparente.png";
     imagen.onload = () => {
       logoRef.current = imagen;
+    };
+  }, []);
+
+  /*
+   * La cancha de noche, para el fondo de la placa del resultado: es el fondo que ya usa la app, asi la
+   * placa queda con la misma cara que el resto de Fulbito. Se pide de nuestra propia direccion (es un
+   * archivo nuestro), asi que el canvas queda limpio y se puede transmitir y exportar.
+   */
+  useEffect(() => {
+    const imagen = new Image();
+    imagen.src = "/assets/arena-stadium-bg-v2.webp";
+    imagen.onload = () => {
+      canchaRef.current = imagen;
     };
   }, []);
 
@@ -1700,6 +1821,7 @@ export function PhoneBroadcast({
             lienzo,
             {
               auspiciantes: auspiciantesRef.current,
+              cancha: canchaRef.current,
               escudos: escudosRef.current,
               fecha: finalDelPartido.fecha,
               goles: finalDelPartido.goles,
@@ -2215,6 +2337,7 @@ export function PhoneBroadcast({
     if (!datos) return;
     await esperarImagenes([
       logoRef.current,
+      canchaRef.current,
       escudosRef.current.casa,
       escudosRef.current.fuera,
       ...auspiciantesRef.current.map((tienda) => tienda.imagen),
@@ -2230,6 +2353,7 @@ export function PhoneBroadcast({
       contexto,
       {
         auspiciantes: auspiciantesRef.current,
+        cancha: canchaRef.current,
         escudos: escudosRef.current,
         fecha: datos.fecha,
         goles: datos.goles,
