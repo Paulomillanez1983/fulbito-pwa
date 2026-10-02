@@ -1999,20 +1999,59 @@ export function PhoneBroadcast({
 
     try {
       await giro?.lock?.("landscape");
-      if (!problema) {
-        setGiroProblema(null);
-        setDetalle("Pantalla horizontal: el vivo sale de costado, con toda la cancha.");
-        return true;
-      }
     } catch {
-      problema = problema ? `${problema} ni dejó girar` : "el navegador no dejó girar la pantalla";
+      /*
+       * OJO: A ESTA PROMESA NO SE LE CREE. Se mira la pantalla, no la respuesta.
+       *
+       * Probado en el telefono del canal, con la app adelante: el comando del giro RECHAZO con
+       * "AbortError: A call to screen.orientation.lock() or screen.orientation.unlock() canceled this call"
+       * ... y la pantalla QUEDO horizontal igual (landscape-primary, angulo 90) mientras duro la pantalla
+       * completa. Ese rechazo es del aviso, no del hecho: pasa porque el navegador ya venia acomodando la
+       * orientacion al entrar en pantalla completa.
+       *
+       * Si se le creyera al error, la app diria "no se pudo girar" con la pantalla ya girada, le pediria al
+       * que transmite que la gire a mano -al pedo- y encima no se enteraria nadie de que en realidad si se
+       * pudo. Por eso, despues de intentarlo, se espera un momento y se mira como quedo la pantalla.
+       */
+    }
+
+    const girada = await esperarHorizontal();
+    if (girada && !problema) {
+      setGiroProblema(null);
+      setDetalle("Pantalla horizontal: el vivo sale de costado, con toda la cancha.");
+      return true;
+    }
+    if (girada) {
+      // Se giro, aunque la pantalla completa no se pudo: alcanza. No hay nada que pedirle a la persona.
+      setGiroProblema(null);
+      setDetalle("Pantalla horizontal. El botón de pantalla completa no respondió, pero el vivo sale bien.");
+      return true;
     }
 
     /*
      * No se pudo. Se avisa con el motivo, no con un cartel generico: el que transmite ve la pantalla de pie
      * y necesita saber que el problema es del telefono, no del vivo.
      */
+    if (!problema) problema = "el navegador no dejó girar la pantalla";
     setGiroProblema(problema);
+    return false;
+  }
+
+  /**
+   * Espera un momento y dice si la pantalla quedo horizontal DE VERDAD.
+   *
+   * Se le pregunta al navegador por el estado (`screen.orientation`) y, si no lo informa, por la forma de la
+   * pantalla. Es la unica forma de saber si el giro paso, porque la respuesta del comando puede ser un error
+   * con la pantalla ya girada (esta explicado arriba).
+   */
+  async function esperarHorizontal() {
+    const giro = (screen as unknown as { orientation?: { type?: string; angle?: number } }).orientation;
+    for (let intento = 0; intento < 6; intento += 1) {
+      const tipo = giro?.type ?? "";
+      const apaisada = tipo.startsWith("landscape") || window.matchMedia("(orientation: landscape)").matches;
+      if (apaisada) return true;
+      await new Promise((listo) => window.setTimeout(listo, 200));
+    }
     return false;
   }
 

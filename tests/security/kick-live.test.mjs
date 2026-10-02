@@ -298,6 +298,19 @@ describe("canal de Kick", () => {
     // Se pide una sola vez, desde el toque de arrancar (y no tambien desde el boton de pantalla completa).
     assert.match(componente, /void prepararPantallaHorizontal\(\);/);
     assert.match(componente, /const \[giroProblema, setGiroProblema\] = useState<string \| null>\(null\);/);
+    /*
+      Y A LA RESPUESTA DEL GIRO NO SE LE CREE: SE MIRA LA PANTALLA.
+
+      Probado en el telefono del canal, con la app adelante: `screen.orientation.lock("landscape")` rechazo
+      con "AbortError: ... canceled this call" Y LA PANTALLA QUEDO HORIZONTAL IGUAL (landscape-primary,
+      angulo 90) mientras duro la pantalla completa. El rechazo es del aviso, no del hecho.
+
+      Creyendole al error, la app diria "no se pudo girar" con la pantalla ya girada. Por eso despues de
+      intentarlo se espera y se mira como quedo.
+    */
+    assert.match(componente, /async function esperarHorizontal\(\)/);
+    assert.match(componente, /const girada = await esperarHorizontal\(\);/);
+    assert.match(componente, /tipo\.startsWith\("landscape"\) \|\| window\.matchMedia\("\(orientation: landscape\)"\)\.matches/);
     // Y si no se puede, se dice el motivo en pantalla en vez de dejarlo pasar.
     assert.match(componente, /setGiroProblema\(problema\);/);
     assert.match(componente, /Girá el teléfono a mano: \$\{giroProblema\}/);
