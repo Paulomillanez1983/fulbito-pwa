@@ -945,4 +945,45 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.match(css, /\.enviar__final \{ grid-area: final; \}/);
     assert.match(css, /\.enviar__desfasaje \{ grid-area: aviso; \}/);
   });
+
+  it("el festejo: diez minutos más después del resultado, y el jugador del partido en pantalla", () => {
+    const componente = read("components/phone-broadcast.tsx");
+    const css = read("app/transmitir/[id]/enviar.css");
+
+    /*
+      EL CIERRE NO TERMINA EN EL RESULTADO.
+
+      Lo pidio el canal: despues del partido el mejor momento es el de despues -los jugadores festejando-.
+      Asi que al cerrar el resultado no solo se ofrece cortar: se ofrecen diez minutos mas de camara, con
+      el jugador del partido medio transparente encima. Es lo que hacen las transmisiones grandes y aca no
+      existia.
+    */
+    assert.match(componente, /const festejoMs = 10 \* 60 \* 1000;/);
+    assert.match(componente, /async function empezarFestejo\(\)/);
+    assert.match(componente, /setFestejoHasta\(Date\.now\(\) \+ festejoMs\);/);
+    assert.match(componente, /10 minutos de festejo/);
+    // Al terminar los diez minutos se corta sola, y mientras corre se ve cuanto queda.
+    assert.match(componente, /if \(resta <= 0\) \{\s*\n\s*setFestejoHasta\(null\);\s*\n\s*void cortar\(true\);/);
+    assert.match(componente, /Festejo al aire: quedan/);
+
+    /*
+      Y EL ELEGIDO: EL JUGADOR DEL PARTIDO.
+
+      Sale del plantel que ya esta cargado (el mismo de los goles), se pone en pantalla con un toque y se
+      saca con el mismo boton. Se dibuja medio transparente y NO sobre la placa del resultado: ahi la
+      pantalla ya dice todo lo que tiene que decir.
+    */
+    assert.match(componente, /function dibujarJugadorDelPartido\(/);
+    assert.match(componente, /lienzo\.globalAlpha = 0\.88;/);
+    assert.match(componente, /"JUGADOR DEL PARTIDO"/);
+    assert.match(componente, /if \(!placaRef\.current\) dibujarJugadorDelPartido\(lienzo, mvpRef\.current/);
+    assert.match(componente, /function ponerJugadorDelPartido\(\)/);
+    assert.match(componente, /equipo\.players\.find\(\(item\) => String\(item\.number \?\? item\.name\) === mvpJugador\)/);
+    assert.match(componente, /"Poner en pantalla"/);
+    assert.match(componente, /"Sacar de pantalla"/);
+    // Y las dos piezas del mando tienen su estilo.
+    assert.match(css, /\.enviar__festejo \{/);
+    assert.match(css, /\.enviar__mvp \{/);
+    assert.match(css, /\.enviar__mvp-elegir select \{/);
+  });
 });

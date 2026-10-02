@@ -1044,6 +1044,135 @@
   cursor: pointer;
 }
 
+/* --------------------------------------------------------------------------------------
+   EL FESTEJO Y EL JUGADOR DEL PARTIDO (lo que pasa despues del resultado).
+
+   Al cerrar el partido se puede seguir diez minutos mas para el festejo, y ahi entra el elegido: el
+   jugador del partido, medio transparente, sobre la camara. Estas dos piezas son del mando; la placa
+   transparente la dibuja el video (ver `dibujarJugadorDelPartido`).
+   -------------------------------------------------------------------------------------- */
+.enviar__festejo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid rgba(83, 252, 24, .45);
+  border-radius: 12px;
+  background: rgba(83, 252, 24, .12);
+  color: #dcffd0;
+  font-size: .8rem;
+  font-weight: 700;
+}
+
+.enviar__festejo svg {
+  color: #8ef06a;
+}
+
+.enviar__festejo b {
+  color: #b8ff9a;
+  font-size: .95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.enviar__festejo button,
+.enviar__cierre button:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.enviar__festejo button {
+  margin-left: auto;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, .3);
+  border-radius: 999px;
+  background: rgba(10, 14, 22, .7);
+  color: #fff8e6;
+  font-size: .78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.enviar__festejo button:hover {
+  border-color: rgba(83, 252, 24, .6);
+}
+
+/* El elegido: de que equipo y que jugador, y el boton para ponerlo (o sacarlo) de pantalla. */
+.enviar__mvp {
+  display: grid;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid rgba(241, 199, 91, .3);
+  border-radius: 12px;
+  background: rgba(241, 199, 91, .08);
+}
+
+.enviar__mvp header {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: #f1c75b;
+}
+
+.enviar__mvp header div {
+  display: grid;
+  gap: 2px;
+}
+
+.enviar__mvp header span {
+  color: #fff8e6;
+  font-size: .85rem;
+  font-weight: 800;
+}
+
+.enviar__mvp header small,
+.enviar__mvp-aviso {
+  color: #b9c6d6;
+  font-size: .72rem;
+  line-height: 1.35;
+}
+
+.enviar__mvp-aviso {
+  color: #b8ff9a;
+}
+
+.enviar__mvp-elegir {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.enviar__mvp-elegir select {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 10px;
+  background: rgba(10, 14, 22, .85);
+  color: #fff8e6;
+  font-size: .82rem;
+  font-weight: 700;
+}
+
+.enviar__mvp-elegir button {
+  min-height: 46px;
+  border: 1px solid rgba(241, 199, 91, .55);
+  border-radius: 10px;
+  background: rgba(241, 199, 91, .18);
+  color: #ffe6b8;
+  font-size: .82rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+@media (min-width: 620px) {
+  .enviar__mvp-elegir {
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr) auto;
+  }
+}
+
 /* La ayuda del segundo tiempo (que el cierre es "Finalizar partido"). */
 .enviar__reloj-ayuda {
   grid-column: 1 / -1;

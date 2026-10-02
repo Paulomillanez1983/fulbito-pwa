@@ -10,6 +10,7 @@ import {
   Maximize2,
   MessageCircle,
   Minimize2,
+  PartyPopper,
   Pause,
   Play,
   Plus,
@@ -17,6 +18,7 @@ import {
   RotateCw,
   Scissors,
   Share2,
+  Star,
   Undo2,
   Video,
   ZoomIn
@@ -99,6 +101,14 @@ const auspicianteDuraMs = 4000;
 const techoVideoKbps = 3000;
 const techoPlacaKbps = 600;
 const cierreAutomaticoSegundos = 7;
+/*
+ * EL FESTEJO: LOS MINUTOS DESPUES DEL PARTIDO.
+ *
+ * Al cerrar el resultado se ofrecen diez minutos mas de transmision para el festejo -los jugadores
+ * abrazandose, el jugador del partido en pantalla-. Es el rato que las transmisiones grandes tienen y que
+ * esta no tenia: el cierre terminaba en el resultado y el canal quedaba sin el mejor momento.
+ */
+const festejoMs = 10 * 60 * 1000;
 
 /** El nombre que se muestra: si es larguisimo, la sigla del equipo. */
 function nombreDe(equipo: LiveOverlaySnapshot["home"]) {
@@ -1042,6 +1052,82 @@ function dibujarGol(
 }
 
 /**
+ * EL JUGADOR DEL PARTIDO, EN PANTALLA.
+ *
+ * Despues del partido el canal quiere el festejo: la camara sigue -los jugadores festejando- y encima,
+ * medio transparente, el jugador del partido. Es el momento que las transmisiones grandes tienen y que aca
+ * no habia: el cierre no termina en el resultado, termina en la cancha.
+ *
+ * Va abajo a la izquierda, dentro del area segura, y bien transparente: tiene que sumar a la imagen, no
+ * taparla. La foto y el numero salen del plantel que ya esta cargado, el mismo que usan los goles.
+ */
+function dibujarJugadorDelPartido(
+  lienzo: CanvasRenderingContext2D,
+  mvp: { nombre: string; numero: number | null; photoUrl: string } | null,
+  ancho: number,
+  alto: number,
+  retratos: Map<string, HTMLImageElement>
+) {
+  if (!mvp) return;
+  const corto = Math.min(ancho, alto);
+  const margen = Math.round(ancho * 0.05);
+  const fotoRadio = corto * 0.052;
+  const pad = corto * 0.032;
+  const cajaAlto = fotoRadio * 2 + pad * 1.5;
+  const textoX = margen + pad + fotoRadio * 2 + pad * 0.8;
+
+  const nombre = mvp.nombre || "Jugador del partido";
+  const texto = mvp.numero === null ? nombre : `${mvp.numero} · ${nombre}`;
+  lienzo.font = `900 ${Math.round(corto * 0.03)}px Inter, system-ui, sans-serif`;
+  const anchoTexto = Math.min(ancho - textoX - margen - pad, lienzo.measureText(texto).width);
+  const cajaAncho = textoX - margen + Math.max(anchoTexto, corto * 0.17) + pad;
+  // Arriba del limite de abajo: ahi el reproductor pone su barra y no se veria.
+  const y = Math.min(alto - margen - cajaAlto, alto * 0.9 - cajaAlto);
+
+  lienzo.save();
+  // Medio transparente: se ve la cancha a traves de la placa.
+  lienzo.globalAlpha = 0.88;
+  lienzo.fillStyle = "rgba(6, 10, 18, .55)";
+  lienzo.beginPath();
+  lienzo.roundRect(margen, y, cajaAncho, cajaAlto, cajaAlto * 0.22);
+  lienzo.fill();
+  lienzo.strokeStyle = "rgba(241, 199, 91, .4)";
+  lienzo.lineWidth = Math.max(1.5, corto * 0.004);
+  lienzo.beginPath();
+  lienzo.roundRect(margen, y, cajaAncho, cajaAlto, cajaAlto * 0.22);
+  lienzo.stroke();
+
+  const caraX = margen + pad + fotoRadio;
+  const caraY = y + cajaAlto / 2;
+  const foto = mvp.photoUrl ? retratos.get(mvp.photoUrl) : undefined;
+  if (foto?.complete && foto.naturalWidth > 0) {
+    dibujarRetrato(lienzo, foto, caraX, caraY, fotoRadio);
+  } else {
+    lienzo.beginPath();
+    lienzo.arc(caraX, caraY, fotoRadio, 0, Math.PI * 2);
+    lienzo.fillStyle = "rgba(241, 199, 91, .18)";
+    lienzo.fill();
+    lienzo.strokeStyle = "rgba(241, 199, 91, .5)";
+    lienzo.lineWidth = 1;
+    lienzo.stroke();
+    lienzo.textAlign = "center";
+    lienzo.fillStyle = "#fff8e6";
+    lienzo.font = `900 ${Math.round(fotoRadio * 1.05)}px Inter, system-ui, sans-serif`;
+    lienzo.fillText(getPlayerInitials({ display_name: nombre }), caraX, caraY + 1);
+  }
+
+  lienzo.textAlign = "left";
+  lienzo.textBaseline = "middle";
+  lienzo.fillStyle = "#f1c75b";
+  lienzo.font = `900 ${Math.round(corto * 0.022)}px Inter, system-ui, sans-serif`;
+  lienzo.fillText("JUGADOR DEL PARTIDO", textoX, y + cajaAlto * 0.34);
+  lienzo.fillStyle = "#fff8e6";
+  lienzo.font = `900 ${Math.round(corto * 0.03)}px Inter, system-ui, sans-serif`;
+  lienzo.fillText(texto, textoX, y + cajaAlto * 0.68, anchoTexto);
+  lienzo.restore();
+}
+
+/**
  * LA PLACA QUE VA EN PANTALLA, con los dos momentos que la usan.
  *
  * La misma pieza sirve para el final del partido ("SE FINALIZÓ EL PARTIDO") y para el entretiempo
@@ -1821,6 +1907,20 @@ export function PhoneBroadcast({
   const [confirmarEntretiempo, setConfirmarEntretiempo] = useState(false);
   // La cuenta atras del cierre automatico despues del resultado (ver `armarCierreAutomatico`).
   const [cierreEnSegundos, setCierreEnSegundos] = useState<number | null>(null);
+  /*
+   * EL FESTEJO Y EL JUGADOR DEL PARTIDO.
+   *
+   * Al cerrar el resultado se puede seguir diez minutos mas (ver `empezarFestejo`) y poner en pantalla al
+   * jugador del partido, medio transparente, mientras los jugadores festejan (ver
+   * `dibujarJugadorDelPartido`). El elegido se guarda en una referencia porque lo mira el dibujado.
+   */
+  const [festejoHasta, setFestejoHasta] = useState<number | null>(null);
+  const [festejoRestante, setFestejoRestante] = useState(0);
+  const [mvp, setMvp] = useState<{ nombre: string; numero: number | null; photoUrl: string } | null>(null);
+  const mvpRef = useRef<{ nombre: string; numero: number | null; photoUrl: string } | null>(null);
+  // Los dos desplegables del elegido: de que equipo y que jugador.
+  const [mvpEquipo, setMvpEquipo] = useState<"casa" | "fuera">("casa");
+  const [mvpJugador, setMvpJugador] = useState("");
   // Si el mando esta escondido: el que transmite ve el video entero, sin controles encima.
   const [mandoOculto, setMandoOculto] = useState(false);
   // Si la pantalla esta de pie con la transmision al aire: se transmite en horizontal, hay que girarlo.
@@ -2033,6 +2133,25 @@ export function PhoneBroadcast({
    * Un paso por segundo; al llegar a cero se corta de verdad (ver `armarCierreAutomatico`). El que quiere
    * dejar la placa un rato mas lo cancela desde el mando ("Seguir al aire").
    */
+  /*
+   * EL FESTEJO CORRE EN PANTALLA, y al terminarse la transmision se corta sola. Al lado del reloj del
+   * partido se ve cuanto queda, y "Cortar" esta siempre a mano: no hay que esperar los diez minutos.
+   */
+  useEffect(() => {
+    if (festejoHasta === null) return;
+    const mirar = () => {
+      const resta = festejoHasta - Date.now();
+      setFestejoRestante(Math.max(0, resta));
+      if (resta <= 0) {
+        setFestejoHasta(null);
+        void cortar(true);
+      }
+    };
+    mirar();
+    const reloj = window.setInterval(mirar, 1000);
+    return () => window.clearInterval(reloj);
+  }, [festejoHasta]);
+
   useEffect(() => {
     if (cierreEnSegundos === null) return;
     if (cierreEnSegundos <= 0) {
@@ -2394,6 +2513,14 @@ export function PhoneBroadcast({
             relojCartel,
             alAireRef.current
           );
+
+          /*
+           * EL JUGADOR DEL PARTIDO, sobre la camara.
+           *
+           * Va con el festejo (ver `ponerJugadorDelPartido`) y no sobre la placa del resultado: ahi la
+           * pantalla ya dice todo lo que tiene que decir.
+           */
+          if (!placaRef.current) dibujarJugadorDelPartido(lienzo, mvpRef.current, ancho, alto, retratosRef.current);
 
           if (logo) {
             dibujarLogoGirando(lienzo, logo, ancho - alto * 0.09, alto * 0.09, alto * 0.12, Date.now());
@@ -3114,6 +3241,53 @@ export function PhoneBroadcast({
     setCierreEnSegundos(cierreAutomaticoSegundos);
   }
 
+  /**
+   * EL FESTEJO: DIEZ MINUTOS MAS DESPUES DEL RESULTADO.
+   *
+   * Lo pidio el canal: cuando el partido termina, el mejor momento es el de despues -los jugadores
+   * festejando-. En vez de cortar a los siete segundos, se puede seguir diez minutos mas con la camara al
+   * aire. La placa del resultado se levanta (vuelve la camara y el cartelito del resultado) y el techo de
+   * datos vuelve al del partido. Al terminar los diez minutos, la transmision se corta sola.
+   */
+  async function empezarFestejo() {
+    setCierreEnSegundos(null);
+    placaRef.current = null;
+    setPlaca(null);
+    setImagenFinal((anterior) => {
+      if (anterior) URL.revokeObjectURL(anterior.url);
+      return null;
+    });
+    await ajustarTechoDeVideo(techoVideoKbps);
+    setFestejoHasta(Date.now() + festejoMs);
+    setDetalle("Festejo al aire: 10 minutos más. Cortá cuando quieras.");
+  }
+
+  /** Pone (o saca) al jugador del partido en pantalla: sale del plantel que ya esta cargado. */
+  function ponerJugadorDelPartido() {
+    if (mvp) {
+      mvpRef.current = null;
+      setMvp(null);
+      setDetalle("El jugador del partido salió de pantalla.");
+      return;
+    }
+    const equipo = mvpEquipo === "casa" ? partidoRef.current.home : partidoRef.current.away;
+    const jugador = equipo.players.find((item) => String(item.number ?? item.name) === mvpJugador);
+    if (!jugador) {
+      setDetalle("Elegí primero el jugador del partido.");
+      return;
+    }
+    const elegido = {
+      nombre: jugador.name,
+      numero: jugador.number,
+      photoUrl: jugador.photoUrl
+    };
+    mvpRef.current = elegido;
+    setMvp(elegido);
+    // La foto del elegido tambien se pide, si no estaba ya de los goles.
+    precargarRetratos(partidoRef.current);
+    setDetalle(`${jugador.name} quedó como jugador del partido, en pantalla.`);
+  }
+
   /** Para el reloj y guarda lo que corrio (lo usan el entretiempo y el final del partido). */
   function pararReloj() {
     const reloj = cronometroRef.current;
@@ -3395,13 +3569,82 @@ export function PhoneBroadcast({
                   dejar la cámara al aire gastando datos del puente. El que la quiera dejar más tiempo -por
                   ejemplo, para que entre en la grabación del canal- aprieta "Seguir al aire" y se queda.
                 */}
-                {cierreEnSegundos !== null ? (
-                  <p className="enviar__cierre">
-                    La transmisión se corta sola en <b>{cierreEnSegundos} s</b>
-                    <button onClick={() => setCierreEnSegundos(null)} type="button">
-                      Seguir al aire
-                    </button>
-                  </p>
+                {finalizado ? (
+                  <>
+                    {cierreEnSegundos !== null ? (
+                      <p className="enviar__cierre">
+                        La transmisión se corta sola en <b>{cierreEnSegundos} s</b>
+                        <button onClick={() => setCierreEnSegundos(null)} type="button">
+                          Seguir al aire
+                        </button>
+                        {/* El festejo: diez minutos más de cámara para el mejor momento del partido. */}
+                        <button onClick={() => void empezarFestejo()} type="button">
+                          <PartyPopper aria-hidden="true" size={15} />
+                          10 minutos de festejo
+                        </button>
+                      </p>
+                    ) : null}
+
+                    {festejoHasta !== null ? (
+                      <p className="enviar__festejo">
+                        <PartyPopper aria-hidden="true" size={15} />
+                        Festejo al aire: quedan <b>{relojDe(Math.ceil(festejoRestante / 1000))}</b>
+                        <button onClick={() => void cortar(true)} type="button">
+                          Cortar
+                        </button>
+                      </p>
+                    ) : null}
+
+                    {/*
+                      EL JUGADOR DEL PARTIDO.
+
+                      Sale del plantel que ya está cargado (el mismo de los goles), se pone en pantalla con un
+                      toque y se saca con el mismo botón. Va medio transparente sobre la cámara, mientras los
+                      jugadores festejan: es el cierre que tienen las transmisiones grandes.
+                    */}
+                    <div className="enviar__mvp">
+                      <header>
+                        <Star aria-hidden="true" size={16} />
+                        <div>
+                          <span>Jugador del partido</span>
+                          <small>Se pone en pantalla, medio transparente, mientras festejan.</small>
+                        </div>
+                      </header>
+                      <div className="enviar__mvp-elegir">
+                        <select
+                          aria-label="Equipo del jugador del partido"
+                          onChange={(evento) => {
+                            setMvpEquipo(evento.target.value === "fuera" ? "fuera" : "casa");
+                            setMvpJugador("");
+                          }}
+                          value={mvpEquipo}
+                        >
+                          <option value="casa">{nombreCasa}</option>
+                          <option value="fuera">{nombreFuera}</option>
+                        </select>
+                        <select
+                          aria-label="Jugador del partido"
+                          onChange={(evento) => setMvpJugador(evento.target.value)}
+                          value={mvpJugador}
+                        >
+                          <option value="">Elegí el jugador…</option>
+                          {(mvpEquipo === "casa" ? partidoInicial.home : partidoInicial.away).players.map((jugador) => (
+                            <option key={`${jugador.number ?? jugador.name}`} value={String(jugador.number ?? jugador.name)}>
+                              {jugador.number === null ? jugador.name : `${jugador.number} · ${jugador.name}`}
+                            </option>
+                          ))}
+                        </select>
+                        <button onClick={ponerJugadorDelPartido} type="button">
+                          {mvp ? "Sacar de pantalla" : "Poner en pantalla"}
+                        </button>
+                      </div>
+                      {mvp ? (
+                        <small className="enviar__mvp-aviso">
+                          En pantalla: {mvp.numero === null ? mvp.nombre : `${mvp.numero} · ${mvp.nombre}`}
+                        </small>
+                      ) : null}
+                    </div>
+                  </>
                 ) : null}
                 {imagenFinal ? (
                   <figure className="enviar__final-imagen">
