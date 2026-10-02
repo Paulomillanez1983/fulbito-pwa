@@ -357,6 +357,29 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.match(cartel, /const altoPastilla = Math\.round\(cajaAlto \* 0\.62\);/);
     assert.match(cartel, /lienzo\.roundRect\(pastillaX, pastillaY, anchoPastilla, altoPastilla, altoPastilla \/ 2\);/);
     assert.match(cartel, /lienzo\.fillStyle = partido\.live \? "#ff4152" : "#f1c75b";\s*\n\s*lienzo\.fill\(\);/);
+
+    /*
+      EL CUADRADITO DE EN VIVO, PEGADO AL BORDE IZQUIERDO.
+ 
+      El primer intento puso la pastilla a la DERECHA del cartel, y el canal lo corrigio: el espacio libre
+      que hay que aprovechar es el del margen IZQUIERDO -entre el borde del cuadro y el cartel-. Asi que la
+      linea de color del cartel se CONTINUA hacia el borde con un cuadradito del mismo color que dice
+      "EN VIVO" (como los de las cadenas deportivas), pegado a la pantalla, y cambia de color segun el
+      estado: rojo cuando el partido esta en vivo, dorado cuando no.
+    */
+    assert.match(cartel, /const colorBloque = partido\.live \? "#ff4152" : "#f1c75b";/);
+    assert.match(cartel, /const bloqueAncho = margen;/);
+    assert.match(cartel, /lienzo\.roundRect\(0, y, bloqueAncho, bloqueAlto, 0\);/);
+    assert.match(cartel, /lienzo\.fillStyle = colorBloque;/);
+    assert.match(cartel, /lienzo\.fillText\("EN", bloqueAncho \/ 2, y \+ bloqueAlto \* 0\.35\);/);
+    assert.match(cartel, /lienzo\.fillText\(partido\.live \? "VIVO" : "PAUSA", bloqueAncho \/ 2, y \+ bloqueAlto \* 0\.68\);/);
+    // La letra se achica si el margen es angosto (en un telefono parado el margen es mas chico que el alto).
+    assert.match(cartel, /const letraBloque = Math\.round\(Math\.min\(cajaAlto \* 0\.26, bloqueAncho \* 0\.4\)\);/);
+    // Y la pastilla con "AMISTOSO EN VIVO" entra SOLO cuando el cartel se abre, como lo dejo el canal.
+    assert.ok(
+      cartel.indexOf("if (t > 0.01) {") < cartel.indexOf("const pastillaX"),
+      "la pastilla tiene que entrar con el cartel abierto, no estar siempre"
+    );
     assert.match(cartel, /const competencia = \[partido\.competition, partido\.stage\]/);
     // Y el subrayado del color del club, del ancho justo del nombre: el club se reconoce sin leerlo.
     assert.match(componente, /function subrayar\(/);

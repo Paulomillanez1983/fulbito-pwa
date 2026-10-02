@@ -591,59 +591,37 @@ function dibujarCartel(
   lienzo.fillText(`${partido.home.score} - ${partido.away.score}`, x + cajaAncho / 2, centro + 1);
 
   /*
-   * LA PASTILLA DE EN VIVO, PEGADA AL CARTEL.
+   * EL CARTELITO DE EN VIVO, PEGADO AL BORDE IZQUIERDO DEL CUADRO.
    *
-   * Lo pidio el canal: aprovechar el margen que queda libre al lado del cartel con un cartelito estilo
-   * Apple que diga que el partido esta en vivo. Va como una capsula oscura con el punto rojo adelante (y
-   * dorado si el partido todavia no arranco), del alto del 62% del cartel, asi se lee como parte del
-   * mismo bloque y no como algo pegado de mas. Dice de que es el vivo -"TORNEO EN VIVO" o "AMISTOSO EN
-   * VIVO"- porque "EN VIVO" solo no alcanza.
+   * El canal corrigio el primer intento: el espacio libre que hay que aprovechar es el del lado
+   * IZQUIERDO -el margen que queda entre el borde del cuadro y el cartel-, no el de la derecha. Asi que la
+   * linea de color del cartel se CONTINUA hacia el borde con un cuadradito del mismo color que dice
+   * "EN VIVO" (como los que usan las cadenas deportivas), pegado a la pantalla. Cambia de color segun el
+   * estado: rojo cuando el partido esta en vivo, dorado cuando todavia no arranco (y ahi dice EN PAUSA).
    */
   const esTorneo = partido.kind === "tournament";
-  const etiqueta = partido.live
-    ? esTorneo
-      ? "TORNEO EN VIVO"
-      : "AMISTOSO EN VIVO"
-    : esTorneo
-      ? "TORNEO"
-      : "AMISTOSO";
-  const letraPastilla = Math.round(cajaAlto * 0.3);
-  lienzo.font = `900 ${letraPastilla}px Inter, system-ui, sans-serif`;
-  lienzo.textBaseline = "middle";
-  lienzo.textAlign = "left";
-  const puntoRadio = Math.max(2.5, letraPastilla * 0.34);
-  const anchoEtiqueta = lienzo.measureText(etiqueta).width;
-  const altoPastilla = Math.round(cajaAlto * 0.62);
-  const airePastilla = Math.round(letraPastilla * 0.7);
-  const anchoPastilla = Math.round(puntoRadio * 2 + letraPastilla * 0.45 + anchoEtiqueta + airePastilla * 2);
-  const pastillaX = x + cajaAncho + Math.round(cajaAlto * 0.22);
-  const pastillaY = y + (cajaAlto - altoPastilla) / 2;
+  const bloqueAncho = margen;
+  const bloqueAlto = cajaAlto;
+  const colorBloque = partido.live ? "#ff4152" : "#f1c75b";
+  // La letra se achica si el margen es angosto (en un telefono parado el margen es mas chico que el alto).
+  const letraBloque = Math.round(Math.min(cajaAlto * 0.26, bloqueAncho * 0.4));
 
   lienzo.save();
   lienzo.shadowColor = "rgba(0, 0, 0, .45)";
   lienzo.shadowBlur = Math.round(cajaAlto * 0.22);
   lienzo.shadowOffsetY = Math.round(cajaAlto * 0.06);
-  lienzo.fillStyle = "rgba(6, 10, 18, .78)";
+  lienzo.fillStyle = colorBloque;
   lienzo.beginPath();
-  lienzo.roundRect(pastillaX, pastillaY, anchoPastilla, altoPastilla, altoPastilla / 2);
+  lienzo.roundRect(0, y, bloqueAncho, bloqueAlto, 0);
   lienzo.fill();
-  lienzo.shadowColor = "transparent";
-  lienzo.shadowBlur = 0;
-  lienzo.shadowOffsetY = 0;
-  lienzo.lineWidth = 1.5;
-  lienzo.strokeStyle = "rgba(255, 255, 255, .16)";
-  lienzo.stroke();
   lienzo.restore();
 
-  const puntoX = pastillaX + airePastilla + puntoRadio;
-  const centroPastilla = pastillaY + altoPastilla / 2;
-  lienzo.beginPath();
-  lienzo.arc(puntoX, centroPastilla, puntoRadio, 0, Math.PI * 2);
-  lienzo.fillStyle = partido.live ? "#ff4152" : "#f1c75b";
-  lienzo.fill();
-  lienzo.fillStyle = "#fff8e6";
-  lienzo.font = `900 ${letraPastilla}px Inter, system-ui, sans-serif`;
-  lienzo.fillText(etiqueta, puntoX + puntoRadio + letraPastilla * 0.45, centroPastilla + 0.5);
+  lienzo.textAlign = "center";
+  lienzo.textBaseline = "middle";
+  lienzo.fillStyle = partido.live ? "#ffffff" : "#06080d";
+  lienzo.font = `900 ${letraBloque}px Inter, system-ui, sans-serif`;
+  lienzo.fillText("EN", bloqueAncho / 2, y + bloqueAlto * 0.35);
+  lienzo.fillText(partido.live ? "VIVO" : "PAUSA", bloqueAncho / 2, y + bloqueAlto * 0.68);
 
   // Los nombres son lo que aparece y desaparece con la apertura: entran y salen con ella.
   if (t > 0.01) {
@@ -695,6 +673,52 @@ function dibujarCartel(
      * verdad (ahi dice "EN VIVO" y de que torneo es). Va debajo y no arriba porque arriba se saldria de
      * la zona segura del cuadro.
      */
+    /*
+     * Y CUANDO EL CARTEL SE ABRE, ENTRA LA PASTILLA CON DE QUE ES EL VIVO.
+     *
+     * El canal lo dejo asi: "AMISTOSO EN VIVO" aparece cuando el cartel se despliega. Con el cartel chico
+     * el unico aviso es el cuadradito del borde; cuando se abre, la pastilla dice de que es (amistoso o
+     * torneo) sin repetir el estado que ya dice el cuadradito.
+     */
+    const etiqueta = partido.live
+      ? esTorneo
+        ? "TORNEO EN VIVO"
+        : "AMISTOSO EN VIVO"
+      : esTorneo
+        ? "TORNEO"
+        : "AMISTOSO";
+    const letraPastilla = Math.round(cajaAlto * 0.3);
+    lienzo.font = `900 ${letraPastilla}px Inter, system-ui, sans-serif`;
+    lienzo.textBaseline = "middle";
+    lienzo.textAlign = "left";
+    const puntoRadio = Math.max(2.5, letraPastilla * 0.34);
+    const anchoEtiqueta = lienzo.measureText(etiqueta).width;
+    const altoPastilla = Math.round(cajaAlto * 0.62);
+    const airePastilla = Math.round(letraPastilla * 0.7);
+    const anchoPastilla = Math.round(puntoRadio * 2 + letraPastilla * 0.45 + anchoEtiqueta + airePastilla * 2);
+    const pastillaX = x + cajaAncho + Math.round(cajaAlto * 0.22);
+    const pastillaY = y + (cajaAlto - altoPastilla) / 2;
+
+    lienzo.save();
+    lienzo.fillStyle = "rgba(6, 10, 18, .78)";
+    lienzo.beginPath();
+    lienzo.roundRect(pastillaX, pastillaY, anchoPastilla, altoPastilla, altoPastilla / 2);
+    lienzo.fill();
+    lienzo.lineWidth = 1.5;
+    lienzo.strokeStyle = "rgba(255, 255, 255, .16)";
+    lienzo.stroke();
+    lienzo.restore();
+
+    const centroPastilla = pastillaY + altoPastilla / 2;
+    const puntoX = pastillaX + airePastilla + puntoRadio;
+    lienzo.beginPath();
+    lienzo.arc(puntoX, centroPastilla, puntoRadio, 0, Math.PI * 2);
+    lienzo.fillStyle = partido.live ? "#ff4152" : "#f1c75b";
+    lienzo.fill();
+    lienzo.fillStyle = "#fff8e6";
+    lienzo.font = `900 ${letraPastilla}px Inter, system-ui, sans-serif`;
+    lienzo.fillText(etiqueta, puntoX + puntoRadio + letraPastilla * 0.45, centroPastilla + 0.5);
+
     /*
      * Y abajo del cartel, la competencia.
      *
