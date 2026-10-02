@@ -1923,6 +1923,14 @@ export function PhoneBroadcast({
   const [mandoOculto, setMandoOculto] = useState(false);
   // Si la pantalla esta de pie con la transmision al aire: se transmite en horizontal, hay que girarlo.
   const [enVertical, setEnVertical] = useState(false);
+  /*
+   * POR QUE NO SE PUDO GIRAR LA PANTALLA, si no se pudo.
+   *
+   * Se muestra junto al cartel de "gira el telefono". Nacio del reporte del canal -"giro el telefono y no
+   * gira la pantalla"-: el intento fallaba y el error se descartaba en silencio, asi que no habia forma de
+   * saber si el problema era del telefono o de la app (ver `prepararPantallaHorizontal`).
+   */
+  const [giroProblema, setGiroProblema] = useState<string | null>(null);
   // Si ya compartio, para avisarle (y que no toque dos veces creyendo que no funciono).
   const [compartido, setCompartido] = useState<"nada" | "compartido" | "copiado">("nada");
   // Anotar un gol tambien confirma: el primer toque pregunta, el segundo suma. Un roce en el bolsillo
@@ -1953,33 +1961,59 @@ export function PhoneBroadcast({
    * navegador se niega -pasa en varios Android, o si la persona cancela-, el cuadro igual sale horizontal
    * (se recorta el centro del video) y queda el cartel que avisa que hay que girar el teléfono.
    */
-  const [orientacion, setOrientacion] = useState<"auto" | "vertical" | "horizontal">("horizontal");
-
-  async function elegirOrientacion(valor: "auto" | "vertical" | "horizontal") {
-    setOrientacion(valor);
-    try {
-      window.localStorage.setItem("fulbito-orientacion", valor);
-    } catch {
-      // Sin memoria: la eleccion vale para esta transmision igual.
-    }
+  /**
+   * PONER LA PANTALLA EN HORIZONTAL: UNA SOLA VEZ, EN ORDEN, Y SIN SILENCIOS.
+   *
+   * El comando del navegador para girar la pantalla (`screen.orientation.lock`) tiene una condicion que no
+   * se puede saltear: la pantalla tiene que estar antes en PANTALLA COMPLETA. Lo probamos en el telefono del
+   * canal, con la pantalla de transmision abierta, y el navegador contesta exactamente esto:
+   *
+   *     SecurityError: The page needs to be fullscreen in order to call screen.orientation.lock()
+   *
+   * Y aca estaba el defecto: en el mismo toque se pedia la pantalla completa DOS veces -una desde el boton
+   * de pantalla completa, sobre el contenedor, y otra desde aca, sobre la pagina-, las dos peticiones se
+   * pisaban entre si, el comando del giro salia antes de que la pantalla completa estuviera lista y fallaba.
+   * Todo el error se descartaba en silencio, asi que la pantalla quedaba de pie y no habia forma de saber
+   * por que. Eso es lo que el canal reporto como "giro el telefono y no gira la pantalla".
+   *
+   * Ahora es UNA sola secuencia, esperada paso por paso: pantalla completa -> giro. Y si algo no se puede,
+   * se dice cual de las dos cosas fue, porque de eso depende que se arregle: si el telefono tiene la
+   * rotacion automatica apagada, el comando la pasa por encima y no hay problema; pero si el navegador no
+   * da la pantalla completa, no hay comando que valga y hay que girarlo a mano.
+   */
+  async function prepararPantallaHorizontal() {
     const giro = (
       screen as unknown as {
         orientation?: { lock?: (modo: string) => Promise<void>; unlock?: () => void };
       }
     ).orientation;
+    let problema = "";
+
     try {
-      if (valor === "horizontal") {
-        // El comando del giro solo funciona con la pantalla completa: primero se pide, despues se gira.
-        if (document.fullscreenEnabled && !document.fullscreenElement) {
-          await document.documentElement.requestFullscreen?.();
-        }
-        await giro?.lock?.("landscape");
-      } else {
-        giro?.unlock?.();
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen?.();
       }
     } catch {
-      // Si no lo deja girar, el cuadro sale horizontal igual: recorte centrado del video.
+      problema = "el navegador no dio la pantalla completa";
     }
+
+    try {
+      await giro?.lock?.("landscape");
+      if (!problema) {
+        setGiroProblema(null);
+        setDetalle("Pantalla horizontal: el vivo sale de costado, con toda la cancha.");
+        return true;
+      }
+    } catch {
+      problema = problema ? `${problema} ni dejó girar` : "el navegador no dejó girar la pantalla";
+    }
+
+    /*
+     * No se pudo. Se avisa con el motivo, no con un cartel generico: el que transmite ve la pantalla de pie
+     * y necesita saber que el problema es del telefono, no del vivo.
+     */
+    setGiroProblema(problema);
+    return false;
   }
 
   // El logo de Fulbito, que se dibuja en el video (arriba a la derecha, en el bumper y en la placa final).
@@ -2246,19 +2280,16 @@ export function PhoneBroadcast({
       const camara = videoRef.current?.srcObject;
       const pista = camara instanceof MediaStream ? camara.getVideoTracks()[0] : null;
       const ajustes = (pista?.getSettings?.() ?? {}) as MediaTrackSettings;
-      const anchoCamara = Number(ajustes.width ?? 0);
-      const altoCamara = Number(ajustes.height ?? 0);
-      // Si hay una eleccion del que transmite, manda esa. Si no, manda la camara.
-      const horizontal =
-        orientacion === "horizontal"
-          ? true
-          : orientacion === "vertical"
-            ? false
-            : anchoCamara && altoCamara
-              ? anchoCamara >= altoCamara
-              : !medio.matches;
-      cuadro.width = horizontal ? 1280 : 720;
-      cuadro.height = horizontal ? 720 : 1280;
+      /*
+       * EL CUADRO QUE SALE AL AIRE ES SIEMPRE HORIZONTAL (1280x720), sin importar como este el telefono.
+       *
+       * Antes esto dependia de una eleccion del que transmite (horizontal, vertical o automatico). El canal
+       * lo cerro: entre todos los partidos la transmision tiene que verse igual. Si el telefono esta de pie,
+       * el video entra recortado al medio -se pierde cancha-, y por eso ademas se le pide al telefono que
+       * gire (ver `prepararPantallaHorizontal`).
+       */
+      cuadro.width = 1280;
+      cuadro.height = 720;
 
       /*
        * Al girar tambien se pide pantalla completa: asi el video se agranda y no queda con franjas.
@@ -2279,8 +2310,7 @@ export function PhoneBroadcast({
       window.removeEventListener("orientationchange", ajustar);
       window.removeEventListener("resize", ajustar);
     };
-    // Tambien al cambiar la eleccion: ahi el cuadro tiene que cambiar de forma en el acto.
-  }, [orientacion]);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -2355,11 +2385,9 @@ export function PhoneBroadcast({
     const anchoCamara = Number(ajustes.width ?? 0);
     const altoCamara = Number(ajustes.height ?? 0);
     if (cuadro && anchoCamara && altoCamara) {
-      // La eleccion del que transmite manda sobre lo que entregue la camara (ver `orientacion`).
-      const horizontal =
-        orientacion === "horizontal" ? true : orientacion === "vertical" ? false : anchoCamara >= altoCamara;
-      cuadro.width = horizontal ? 1280 : 720;
-      cuadro.height = horizontal ? 720 : 1280;
+      // Siempre horizontal, igual que al arrancar (ver el comentario de arriba y `prepararPantallaHorizontal`).
+      cuadro.width = 1280;
+      cuadro.height = 720;
     }
     const capacidades = (pista?.getCapabilities?.() ?? {}) as MediaTrackCapabilities & { zoom?: { max?: number } };
     setZoomMax(Number(capacidades.zoom?.max ?? 0));
@@ -2404,16 +2432,15 @@ export function PhoneBroadcast({
     try {
       setEstado("conectando");
       setDetalle("Pidiendo la cámara…");
-      // La pantalla completa se pide en el mismo toque: despues de un "await" el telefono ya no lo permite.
-      void alternarPantallaCompleta();
       /*
-       * Y SE SALE EN HORIZONTAL.
+       * LA PANTALLA COMPLETA Y EL GIRO, EN EL MISMO TOQUE Y EN UNA SOLA SECUENCIA.
        *
-       * Entre todos los partidos el canal quiere lo mismo: la cancha entera, siempre igual. De pie el cuadro
-       * sale recortado al medio -se pierde mas de la mitad del campo-, asi que al arrancar se gira la
-       * pantalla. Si el telefono no deja girarla, queda el cartel que avisa que hay que girarlo a mano.
+       * Va aca y no en el boton de pantalla completa porque el navegador solo lo permite con un toque de la
+       * persona, y este es el toque: despues del primer "await" ya no vale. Y va UNA sola vez: antes se
+       * pedia dos veces -desde dos lugares distintos- y las peticiones se pisaban entre si (ver
+       * `prepararPantallaHorizontal`).
        */
-      void elegirOrientacion("horizontal");
+      void prepararPantallaHorizontal();
 
       const camara = await abrirCamara({ facingMode: { ideal: "environment" } });
       await listarCamaras();
@@ -3410,17 +3437,20 @@ export function PhoneBroadcast({
    */
   const enJuego = cronometroRef.current.runningSinceMs !== null;
   /*
-   * EL MANDO VA ABAJO Y EN FILA TAMBIEN CUANDO EL TELEFONO NO GIRA.
+   * EL MANDO SE ACOMODA SEGUN LA PANTALLA QUE HAY DE VERDAD, NO SEGUN LA QUE QUISIERA TENER.
    *
-   * El reparto horizontal del mando estaba colgado solo de la pantalla apaisada (`@media orientation`), y
-   * hay telefonos que no giran la app -la rotacion automatica apagada, o un navegador que no deja girar-:
-   * ahi la pantalla queda igual y los botones se apilan ocupando media pantalla, que es lo que reporto el
-   * canal ("los botones deberian verse en la parte inferior al girar, pero quedan tal cual").
+   * Aca me equivoque y hay que dejarlo escrito. Primero el reparto horizontal dependia de
+   * `@media (orientation: landscape)`; como el telefono del canal no gira la app, la pantalla quedaba de
+   * pie. Entonces "arregle" eso forzando el reparto horizontal mientras la transmision estaba al aire...
+   * y fue peor: en una pantalla de pie, un reparto pensado para pantalla apaisada amontona todo -el reloj
+   * pisado por el resultado, los nombres de los equipos cortados, botones fuera del borde-. Es la captura
+   * que mando el canal.
    *
-   * Asi que el reparto no depende de como este el telefono: mientras la transmision esta al aire, el mando
-   * va compacto abajo. Y si ademas la pantalla esta apaisada, tambien (por eso se miran las dos cosas).
+   * La leccion: si la pantalla esta de pie, el mando va de pie (una columna, legible). El reparto apaisado
+   * es para cuando la pantalla ES apaisada. Y para que la pantalla sea apaisada de verdad existe
+   * `prepararPantallaHorizontal`, que es donde habia que trabajar.
    */
-  const apaisado = !enVertical || alAire;
+  const apaisado = !enVertical;
 
   return (
     <div
@@ -3497,7 +3527,9 @@ export function PhoneBroadcast({
           {enVertical && !mandoOculto ? (
             <p className="enviar__gira">
               <RotateCw aria-hidden="true" size={18} />
-              Girá el teléfono: se transmite en horizontal
+              {giroProblema
+                ? `Girá el teléfono a mano: ${giroProblema}`
+                : "Girá el teléfono: se transmite en horizontal"}
             </p>
           ) : null}
 

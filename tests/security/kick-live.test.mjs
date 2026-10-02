@@ -272,18 +272,38 @@ describe("canal de Kick", () => {
       recortado al medio. Ya no se elige -arranca en horizontal- y al salir al aire la pantalla se gira
       sola; si el telefono no lo permite, queda el cartel que pide girarlo a mano.
     */
-    assert.match(
-      componente,
-      /const \[orientacion, setOrientacion\] = useState<"auto" \| "vertical" \| "horizontal">\("horizontal"\)/
-    );
-    assert.match(componente, /orientacion === "horizontal"/);
-    assert.match(componente, /void elegirOrientacion\("horizontal"\);/);
+    assert.doesNotMatch(componente, /const \[orientacion, setOrientacion\]/);
+    assert.doesNotMatch(componente, /elegirOrientacion/);
     assert.match(componente, /className="enviar__gira"/);
     assert.match(read("app/transmitir/[id]/enviar.css"), /\.enviar__gira \{/);
     // Y ya no hay nada que elegir: el selector de la forma del video se fue.
     assert.doesNotMatch(componente, /aria-label="Forma del video"/);
-    assert.match(componente, /giro\?\.lock\?\.\("landscape"\)/);
-    assert.match(componente, /cuadro\.width = horizontal \? 1280 : 720;/);
+    /*
+      EL GIRO: EN UNA SOLA SECUENCIA, ESPERADA PASO POR PASO.
+
+      Lo que se probo en el telefono del canal (con el depurador del Chrome, la pantalla de transmision
+      abierta): el comando del giro existe, pero contesta
+      "SecurityError: The page needs to be fullscreen in order to call screen.orientation.lock()".
+
+      Y ahi estaba el defecto: se pedia la pantalla completa DOS veces en el mismo toque -una sobre el
+      contenedor y otra sobre la pagina-, las peticiones se pisaban, el giro salia antes de que la pantalla
+      completa estuviera lista y fallaba. El error se descartaba en silencio: por eso "giro el telefono y no
+      gira la pantalla" y nadie sabia por que.
+    */
+    assert.match(componente, /async function prepararPantallaHorizontal\(\)/);
+    assert.match(
+      componente,
+      /await document\.documentElement\.requestFullscreen\?\.\(\);[\s\S]{0,200}await giro\?\.lock\?\.\("landscape"\);/
+    );
+    // Se pide una sola vez, desde el toque de arrancar (y no tambien desde el boton de pantalla completa).
+    assert.match(componente, /void prepararPantallaHorizontal\(\);/);
+    assert.match(componente, /const \[giroProblema, setGiroProblema\] = useState<string \| null>\(null\);/);
+    // Y si no se puede, se dice el motivo en pantalla en vez de dejarlo pasar.
+    assert.match(componente, /setGiroProblema\(problema\);/);
+    assert.match(componente, /Girá el teléfono a mano: \$\{giroProblema\}/);
+
+    // El cuadro que sale al aire es horizontal siempre, sin depender de como este el telefono.
+    assert.match(componente, /cuadro\.width = 1280;\s*\n\s*cuadro\.height = 720;/);
     assert.match(componente, /window\.addEventListener\("orientationchange", ajustar\)/);
 
     // Compartir para juntar gente: un toque abre el menu del telefono (WhatsApp, Instagram, TikTok,
@@ -376,7 +396,16 @@ describe("canal de Kick", () => {
       Ahora el reparto lo pone una clase que la pantalla mantiene mientras la transmision esta al aire: los
       botones quedan abajo y en fila, gire o no gire el telefono.
     */
-    assert.match(componente, /const apaisado = !enVertical \|\| alAire;/);
+    /*
+      Y EL REPARTO DEPENDE DE LA PANTALLA QUE HAY, NO DE LA QUE QUISIERA TENER.
+
+      Aca me equivoque y quedo escrito en el codigo: primero el reparto apaisado dependia de
+      `@media (orientation: landscape)` y, como el telefono del canal no gira la app, se "arreglo" forzando
+      el reparto apaisado mientras la transmision estaba al aire. Fue peor: en una pantalla de pie, un
+      reparto pensado para apaisado amontona todo -el reloj pisado por el resultado, los nombres cortados,
+      botones fuera del borde-. Si la pantalla esta de pie, el mando va de pie.
+    */
+    assert.match(componente, /const apaisado = !enVertical;/);
     assert.match(componente, /\$\{apaisado \? " is-apaisado" : ""\}/);
     assert.match(estilos, /\.enviar\.is-apaisado \.enviar__mando \{/);
     assert.match(estilos, /\.enviar\.is-apaisado \.enviar__goles \{ grid-area: goles; \}/);
