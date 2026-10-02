@@ -4,7 +4,7 @@
  * este. Sin subirla, la version vieja y la nueva comparten el mismo cache y quedan mezcladas —que
  * es la forma mas silenciosa de que una app instalada muestre algo a medio actualizar.
  */
-const CACHE_NAME = "fulbito-arena-v33";
+const CACHE_NAME = "fulbito-arena-v34";
 
 /*
  * LAS PANTALLAS DE TRANSMISION SE PIDEN SIEMPRE NUEVAS.
@@ -306,4 +306,30 @@ self.addEventListener("notificationclick", (event) => {
       return clients.openWindow(url);
     })
   );
+});
+
+/*
+ * EL AVISO DE "HAY UNA VERSION NUEVA" LE PIDE AL SERVICE WORKER QUE NO ESPERE.
+ *
+ * Cuando la persona toca "Actualizar ahora" (ver `components/app-update-alert.tsx`), la pantalla le manda
+ * este mensaje: si hay un service worker nuevo esperando turno, se activa ya -sin esperar a que se cierren
+ * todas las ventanas de la app, que es lo que hace por defecto y puede no pasar nunca en un telefono-. Y
+ * aprovecha para borrar los caches viejos, para que lo que se cargue despues no venga mezclado.
+ *
+ * La recarga la hace la pantalla, no el service worker: asi el usuario ve que la app se esta actualizando.
+ */
+self.addEventListener("message", (event) => {
+  const tipo = event.data?.type;
+  if (tipo === "SALTAR_ESPERA") {
+    self.skipWaiting();
+    return;
+  }
+  if (tipo === "LIMPIAR_CACHE") {
+    event.waitUntil(
+      caches
+        .keys()
+        .then((claves) => Promise.all(claves.map((clave) => caches.delete(clave))))
+        .catch(() => undefined)
+    );
+  }
 });

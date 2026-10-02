@@ -139,7 +139,7 @@ describe("la app instalada se actualiza sola (y la transmision, siempre)", () =>
     );
     // Y el cache sube de version: al activarse el service worker nuevo se borra todo lo guardado viejo
     // (sin eso, la version vieja y la nueva comparten cache y quedan mezcladas).
-    assert.match(sw, /const CACHE_NAME = "fulbito-arena-v33";/);
+    assert.match(sw, /const CACHE_NAME = "fulbito-arena-v34";/);
   });
 
   it("la version del codigo se ve en la pantalla y en el HTML", () => {
@@ -193,5 +193,81 @@ describe("boton para descargar la app en el telefono", () => {
     assert.match(critico, /\.console-hero-panel--2026 \.install-button \{\s*\n\s*display: inline-flex;/);
     assert.match(globals, /\.console-hero-panel--2026 \.install-button \{\s*\n\s*display: inline-flex;/);
     assert.match(critico, /width: max-content;/);
+  });
+});
+
+describe("la app avisa sola que hay una version nueva (y se actualiza con un toque)", () => {
+  const aviso = read("components/app-update-alert.tsx");
+  const endpoint = read("app/api/version/route.ts");
+  const layout = read("app/layout.tsx");
+  const sw = read("public/sw.js");
+
+  it("el servidor dice que version esta sirviendo, y sin guardarla", () => {
+    /*
+      EL PROBLEMA QUE RESUELVE ESTE AVISO.
+
+      La app instalada tiene una version guardada y desde adentro no hay forma de saber que salio otra: el
+      service worker le sirve el HTML guardado y ese HTML pide sus propios archivos. Nosotros corregimos
+      algo, queda publicado, y el telefono sigue con lo viejo durante dias. Pedirle a la persona que
+      desinstale y vuelva a agregar la app no es una solucion: nadie lo hace.
+    */
+    assert.match(endpoint, /export async function GET\(\)/);
+    assert.match(endpoint, /process\.env\.VERCEL_GIT_COMMIT_SHA/);
+    assert.match(endpoint, /"cache-control": "no-store, max-age=0"/);
+    assert.match(endpoint, /export const dynamic = "force-dynamic";/);
+  });
+
+  it("la pantalla compara la version del HTML cargado con la publicada", () => {
+    /*
+      CONTRA QUE SE COMPARA, que es de lo que depende que el aviso sirva: contra la etiqueta que trajo ESTE
+      HTML -la que quedo guardada con la app vieja-, no contra la primera respuesta del servidor. Comparando
+      contra la respuesta, la app vieja se creeria al dia y el cartel no saldria nunca.
+    */
+    assert.match(aviso, /document\.querySelector\('meta\[name="fulbito-version"\]'\)/);
+    assert.match(aviso, /fetch\("\/api\/version", \{ cache: "no-store" \}\)/);
+    assert.match(aviso, /if \(sigueVivo && version !== versionDeEstaCarga\) setHayNueva\(version\);/);
+    // Y la etiqueta la publica el layout, con la misma version que muestra la pantalla de transmision.
+    assert.match(layout, /<meta content=\{versionDelCodigo\(\)\} name="fulbito-version" \/>/);
+    assert.match(layout, /import \{ versionDelCodigo \} from "@\/lib\/version";/);
+    assert.match(read("lib/version.ts"), /export function versionDelCodigo\(\)/);
+  });
+
+  it("el boton actualiza de verdad: no espera turno y recarga por una direccion nueva", () => {
+    // No alcanza con recargar: el service worker guarda las pantallas por direccion, asi que una direccion
+    // nueva va derecho a la red. Sin eso, "Actualizar" recargaria lo mismo que ya estaba.
+    assert.match(aviso, /registro\?\.waiting\?\.postMessage\(\{ type: "SALTAR_ESPERA" \}\)/);
+    assert.match(aviso, /destino\.searchParams\.set\("v", hayNueva \?\? "nueva"\)/);
+    assert.match(aviso, /window\.location\.replace\(destino\.toString\(\)\)/);
+    assert.match(sw, /if \(tipo === "SALTAR_ESPERA"\) \{\s*\n\s*self\.skipWaiting\(\);/);
+    // Y al tocarlo se ve que esta trabajando, no queda el boton como si no hubiera pasado nada.
+    assert.match(aviso, /"Actualizando…" : "Actualizar ahora"/);
+  });
+
+  it("no aparece encima del vivo, y se puede posponer", () => {
+    // En la pantalla que transmite la version ya esta a la vista, y un cartel encima del vivo molesta justo
+    // en el peor momento: ahi no se avisa.
+    assert.match(aviso, /if \(\/\^\\\/\(transmitir\|obs\|overlay\)\/\.test\(window\.location\.pathname\)\) return;/);
+    assert.match(aviso, /const \[pospuesto, setPospuesto\] = useState\(false\);/);
+    assert.match(aviso, /if \(!hayNueva \|\| pospuesto\) return null;/);
+    // Y el aviso de toda la app va montado en el layout, que es lo que lo hace de toda la app.
+    assert.match(layout, /<AppUpdateAlert \/>/);
+  });
+
+  it("la politica de borrado de amistosos cubre a quien lo organiza", () => {
+    /*
+      EL CASO QUE LO PROVOCO: el canal no podia borrar un amistoso y la pantalla decia "todavia no se puede
+      borrar: falta habilitar el permiso de borrado en la base". La tabla nunca tuvo permiso de borrado:
+      sin la politica, la base ignora la orden EN SILENCIO -no da error, no borra-.
+
+      La politica vieja dejaba borrar solo a quien lo habia creado, y eso no alcanza. La nueva dice lo mismo
+      que dice la pantalla: quien lo creo, el administrador, o el dueno de cualquiera de los dos equipos.
+    */
+    const migracion = read("supabase/migrations/20261002120000_friendly_matches_delete_para_organizadores.sql");
+    assert.match(migracion, /drop policy if exists "quien lo creo puede borrar su amistoso" on public\.friendly_matches;/);
+    assert.match(migracion, /on public\.friendly_matches for delete/);
+    assert.match(migracion, /created_by = auth\.uid\(\)/);
+    assert.match(migracion, /or app_private\.has_role\('admin'\)/);
+    assert.match(migracion, /or app_private\.owns_team\(home_team_id\)/);
+    assert.match(migracion, /or app_private\.owns_team\(away_team_id\)/);
   });
 });

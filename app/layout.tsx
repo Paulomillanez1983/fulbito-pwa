@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import type { ComponentProps, ReactNode } from "react";
+import { AppUpdateAlert } from "@/components/app-update-alert";
 import { PermissionsOnboarding } from "@/components/permissions-onboarding";
 import { ServiceWorkerRegister } from "@/components/service-worker-register";
+import { versionDelCodigo } from "@/lib/version";
 import "./critical.css";
 import "./permisos.css";
 
@@ -60,11 +62,26 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
     <html lang="es">
       <head>
         <meta {...impactVerificationMeta} />
+        {/*
+          LA VERSION QUE TIENE ESTE HTML.
+
+          Va con el HTML -y por lo tanto tambien con el HTML guardado por el service worker-, asi que dice
+          la version que de verdad se cargo en el telefono. El aviso de "hay una version nueva" la compara
+          con la que contesta el servidor: si son distintas, hay algo para actualizar (ver
+          `components/app-update-alert.tsx`).
+        */}
+        <meta content={versionDelCodigo()} name="fulbito-version" />
       </head>
       <body>
         <PermissionsOnboarding />
         {children}
         <ServiceWorkerRegister />
+        {/*
+          El aviso de "hay una version nueva". Va en el layout porque es de toda la app: cuando publicamos
+          algo, el telefono con la version vieja se entera solo y ofrece actualizarse con un boton. Se
+          excluye la pantalla de transmision (ver el componente).
+        */}
+        <AppUpdateAlert />
       </body>
     </html>
   );
