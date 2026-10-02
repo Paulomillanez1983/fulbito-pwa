@@ -124,15 +124,29 @@ export default async function TransmitirPage({ params, searchParams }: Transmiti
     .map((tienda) => ({ nombre: (tienda.name ?? "").trim(), logo: tienda.logo_url ?? null }))
     .filter((tienda) => tienda.nombre.length > 0);
 
+  /*
+   * YOUTUBE YA SE PUEDE ELEGIR.
+   *
+   * Antes esta pantalla no le pasaba nada, asi que la opcion quedaba apagada con "Proximamente": el
+   * motivo escrito era que al puente le faltaba el camino de salida hacia YouTube. Ese motivo vencio. El
+   * puente tiene el camino (`celular-youtube`, que la ruta del apretón de manos ya usa) y el canal de
+   * Fulbito LATAM esta autorizado y andando: hoy mismo se creo una transmision real ahi.
+   *
+   * El dato sale de la propia idea que tiene la app de "YouTube conectado": si estan las credenciales
+   * que usa `lib/youtube-live.ts` para hablar con Google, el canal se puede usar. Apagarlo por las dudas
+   * no protegia a nadie: le sacaba al partido la mitad de su alcance.
+   */
+  const youtubeConectado = Boolean(
+    process.env.YOUTUBE_CLIENT_ID?.trim() && process.env.YOUTUBE_REFRESH_TOKEN?.trim()
+  );
+
   return (
     <PhoneBroadcast
       auspiciantes={auspiciantes}
       matchId={id}
       partidoInicial={partido}
       puenteDePrueba={puente}
-      // El canal de YouTube ya esta autorizado, pero el puente todavia no tiene el camino de salida
-      // hacia YouTube: hasta que este configurado, la opcion se muestra en preparacion y no se puede
-      // tocar (asi nadie se choca con un error al elegirla).
+      youtubeConectado={youtubeConectado}
     />
   );
 }
