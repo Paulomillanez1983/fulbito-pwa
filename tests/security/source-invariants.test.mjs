@@ -836,9 +836,18 @@ describe("component maintainability boundaries", () => {
     assert.match(friendly, /Seguridad del vivo/);
     // El boton se llama por lo que hace la persona: transmitir el partido en YouTube (antes decia
     // "Preparar YouTube" y mandaba a YouTube Studio desde una computadora).
-    // El boton de YouTube dice "Proximamente" en todos lados: el canal todavia no tiene habilitado el
-    // vivo en YouTube (YouTube le pide llegar a los 50 suscriptores).
-    assert.match(friendly, /aria-label="YouTube: próximamente"/);
+    /*
+      El boton de YouTube ya no dice "Proximamente": ahora lleva a la pantalla que transmite, igual que el
+      de Kick. Lo que tenia escrito -que al canal le faltaba habilitar el vivo en YouTube, por los 50
+      suscriptores- no aplicaba a este caso: los 50 suscriptores son el requisito para transmitir EN VIVO
+      DESDE LA APP DE YOUTUBE EN EL TELEFONO, no para empujar un flujo por RTMP desde un servidor. El
+      canal esta verificado y autorizado.
+
+      Lo que si se sigue cuidando: los dos botones se llaman por lo que hace la persona ("Transmitir el
+      partido en ...") y ninguno se habilita sin la declaracion de seguridad del vivo.
+    */
+    assert.doesNotMatch(friendly, /Próximamente/);
+    assert.match(friendly, /aria-label="Transmitir el partido en YouTube desde este teléfono"/);
     assert.match(friendly, /Crear link WhatsApp/);
 
     assert.match(terms, /Transmisiones, replays y menores/);

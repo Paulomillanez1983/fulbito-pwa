@@ -706,18 +706,46 @@ export function FriendlyMatchDetail({
             puede tocar ninguno (por eso se usa un boton y no un enlace: un enlace no se puede deshabilitar).
           */}
           {canManageBroadcastWindow ? (
-            <button
-              aria-label="YouTube: próximamente"
-              className="friendly-broadcast-action friendly-broadcast-action--youtube"
-              disabled={!streamSafetyReady || streamSafetyPending || !canOperateBroadcast || yendoA !== null}
-              onClick={() => irATransmitir("youtube")}
-              title="Próximamente: falta que el canal habilite las transmisiones en vivo"
-              type="button"
-            >
-              <span className="friendly-broadcast-action__rotulo">Próximamente</span>
-              <YouTubeGlyph />
-              {yendoA === "youtube" ? <span aria-hidden="true" className="friendly-broadcast-action__cargando" /> : null}
-            </button>
+            canOperateBroadcast && streamSafetyReady ? (
+              /*
+               * EL BOTON DE YOUTUBE TAMBIEN LLEVA A LA PANTALLA QUE TRANSMITE, IGUAL QUE EL DE KICK.
+               *
+               * Antes este boton decia "Proximamente" y estaba apagado aunque la declaracion de
+               * seguridad estuviera hecha y aunque el que organiza pudiera transmitir. El motivo escrito
+               * era que al canal le faltaba habilitar las transmisiones en vivo. Ese motivo vencio: el
+               * canal esta autorizado y andando (hoy mismo se creo una transmision real ahi) y el puente
+               * tiene su camino de salida (`celular-youtube`). Dejarlo apagado no protegia a nadie: le
+               * sacaba al partido la mitad de su alcance, y encima le mentia al que organiza, que veia
+               * "proximamente" en algo que ya funcionaba.
+               *
+               * Sigue pidiendo la declaracion de seguridad del vivo, igual que Kick: los dos medios se
+               * habilitan con lo mismo.
+               */
+              <button
+                aria-label="Transmitir el partido en YouTube desde este teléfono"
+                className="friendly-broadcast-action friendly-broadcast-action--youtube"
+                disabled={yendoA !== null}
+                onClick={() => irATransmitir("youtube")}
+                type="button"
+              >
+                <span className="friendly-broadcast-action__rotulo">Transmitir</span>
+                <YouTubeGlyph />
+                {yendoA === "youtube" ? <span aria-hidden="true" className="friendly-broadcast-action__cargando" /> : null}
+              </button>
+            ) : (
+              <button
+                aria-label="Transmitir el partido en YouTube"
+                className="friendly-broadcast-action friendly-broadcast-action--youtube"
+                // Sin la declaracion de seguridad no se habilita ninguno de los dos medios de transmision.
+                disabled={!streamSafetyReady || streamSafetyPending}
+                onClick={() => irATransmitir("youtube")}
+                title="Se habilita al elegir la declaración de seguridad del vivo"
+                type="button"
+              >
+                <YouTubeGlyph />
+                <span>Transmitir el partido en YouTube</span>
+              </button>
+            )
           ) : broadcastEnabled ? (
             <a aria-label="Abrir vivo de Fulbito en YouTube" className="friendly-broadcast-action friendly-broadcast-action--youtube" href={youtubeBroadcastHref} rel="noreferrer" target="_blank">
               <YouTubeGlyph />

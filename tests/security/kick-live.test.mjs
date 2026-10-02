@@ -129,15 +129,23 @@ describe("canal de Kick", () => {
     // los dos medios. Y los dos dicen a donde van, con su logo, sin la receta de computadora.
     const detalle = read("components/friendly-match-detail.tsx");
     const componente = read("components/phone-broadcast.tsx");
-    // El boton de YouTube dice "Proximamente" en todos los lugares donde aparece: el canal todavia no
-    // tiene habilitado el vivo en YouTube (le falta llegar a los 50 suscriptores).
-    assert.match(detalle, /aria-label="YouTube: próximamente"/);
-    assert.match(detalle, /className="friendly-broadcast-action__rotulo">Próximamente</);
+    /*
+      EL BOTON DE YOUTUBE YA NO DICE "PROXIMAMENTE": LLEVA A LA PANTALLA QUE TRANSMITE.
+
+      Esta prueba pedia lo contrario -que dijera "Proximamente" y quedara apagado-, y el motivo que
+      tenia era que al canal le faltaba habilitar el vivo en YouTube (los 50 suscriptores). Ese motivo no
+      aplicaba: el canal esta verificado y autorizado, y hoy mismo se creo una transmision real ahi. Un
+      boton apagado sobre algo que funciona le saca al partido la mitad de su alcance y le miente al que
+      organiza.
+
+      Lo que SI se sigue pidiendo igual: sin la declaracion de seguridad del vivo no se habilita ninguno
+      de los dos medios, y eso lo cuida la prueba de la puerta de seguridad.
+    */
+    assert.doesNotMatch(detalle, /Próximamente/);
+    assert.match(detalle, /aria-label="Transmitir el partido en YouTube desde este teléfono"/);
+    assert.match(detalle, /aria-label="Transmitir el partido en YouTube"/);
     assert.match(detalle, /Transmitir el partido en Kick/);
-    assert.match(
-      detalle,
-      /disabled=\{!streamSafetyReady \|\| streamSafetyPending \|\| !canOperateBroadcast \|\| yendoA !== null\}/
-    );
+    assert.match(detalle, /disabled=\{!streamSafetyReady \|\| streamSafetyPending\}/);
     // El de Kick es un enlace, y un enlace no se puede deshabilitar: solo se dibuja cuando la declaracion
     // esta hecha (si no, queda el boton apagado con el mismo nombre).
     assert.match(detalle, /canOperateBroadcast && streamSafetyReady \? \(/);
