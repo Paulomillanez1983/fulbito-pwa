@@ -133,13 +133,12 @@ describe("la app instalada se actualiza sola (y la transmision, siempre)", () =>
     assert.match(sw, /const PANTALLAS_SIEMPRE_NUEVAS = \["\/transmitir", "\/obs", "\/overlay"\];/);
     assert.match(sw, /siempreNueva = PANTALLAS_SIEMPRE_NUEVAS\.some\(/);
     assert.match(sw, /if \(siempreNueva\) \{/);
-    assert.match(
-      sw,
-      /return fresca \|\| \(await cache\.match\(request\)\) \|\| \(await caches\.match\("\/offline"\)\) \|\| new Response\("", \{ status: 504 \}\);/
-    );
+    // Y si no hay red, se usa lo ultimo guardado -o, en el peor caso, una pantalla propia. Nunca una
+    // respuesta vacia, que el navegador muestra como su error de dominio (ver el caso de la app instalada).
+    assert.match(sw, /return fresca \|\| \(await cache\.match\(request\)\) \|\| \(await sinRed\(\)\);/);
     // Y el cache sube de version: al activarse el service worker nuevo se borra todo lo guardado viejo
     // (sin eso, la version vieja y la nueva comparten cache y quedan mezcladas).
-    assert.match(sw, /const CACHE_NAME = "fulbito-arena-v34";/);
+    assert.match(sw, /const CACHE_NAME = "fulbito-arena-v35";/);
   });
 
   it("la version del codigo se ve en la pantalla y en el HTML", () => {
@@ -198,6 +197,57 @@ describe("boton para descargar la app en el telefono", () => {
     assert.match(critico, /\.console-hero-panel--2026 \.install-button \{\s*\n\s*display: inline-flex;/);
     assert.match(globals, /\.console-hero-panel--2026 \.install-button \{\s*\n\s*display: inline-flex;/);
     assert.match(critico, /width: max-content;/);
+  });
+});
+
+describe("la app instalada nunca queda sin abrir (el error de dominio)", () => {
+  const sw = read("public/sw.js");
+
+  it("al instalar se guarda uno por uno, no todo o nada", () => {
+    /*
+      EL CASO QUE LO PROVOCO, que se vivia como "error en dominio".
+
+      El canal abria la app instalada y veia la pantalla del NAVEGADOR: "No se puede acceder a este sitio -
+      Es posible que la pagina web en https://fulbitoarena.com.ar no funcione temporalmente". Parecia que el
+      dominio se habia caido. No era eso.
+
+      La cadena era esta: al instalar se usaba `cache.addAll` -que es TODO O NADA-; si uno solo de los veinte
+      archivos tardaba o se caia, no se guardaba ninguno; y al activarse, la version nueva borraba los caches
+      viejos. Resultado: la app quedaba SIN NADA guardado, y si la red fallaba en ese momento, la peticion no
+      se podia completar y el navegador mostraba su pantalla de error. Por eso pasaba "un par de
+      actualizaciones" despues y no era la primera vez.
+    */
+    assert.match(sw, /CORE_ASSETS\.map\(async \(ruta\) => \{/);
+    assert.match(sw, /const respuesta = await fetch\(ruta, \{ cache: "no-store" \}\);/);
+    assert.doesNotMatch(sw, /cache\.addAll\(/);
+  });
+
+  it("los caches viejos se borran solo si la version nueva tiene con que abrir", () => {
+    // Borrarlos siempre dejaba a la app sin respaldo justo cuando la red estaba fallando. Es preferible
+    // abrir con la pantalla vieja que no abrir.
+    assert.match(sw, /async function limpiarCachesViejos\(\)/);
+    assert.match(sw, /const tieneConQueAbrir = Boolean\(await cache\.match\("\/offline"\)\) \|\| Boolean\(await cache\.match\("\/"\)\);/);
+    assert.match(sw, /if \(!tieneConQueAbrir\) return false;/);
+  });
+
+  it("una pantalla que no se puede cargar nunca termina en la pantalla de error del navegador", () => {
+    /*
+      Antes, cuando no habia red ni nada guardado, se contestaba `new Response("", { status: 504 })`: una
+      respuesta VACIA, que el navegador muestra como su propia pantalla de error, con el dominio a la vista.
+      Ahora se contesta algo nuestro: la pantalla de sin conexion, la portada guardada, o una pagina propia
+      con un boton de reintentar.
+    */
+    assert.match(sw, /const sinRed = async \(\) => \{/);
+    assert.doesNotMatch(sw, /new Response\("", \{ status: 504 \}\);/);
+    assert.match(sw, /const PAGINA_SIN_RED = `<!doctype html>/);
+    assert.match(sw, /return fresca \|\| \(await sinRed\(\)\);/);
+    assert.match(sw, /return fresca \|\| \(await cache\.match\(request\)\) \|\| \(await sinRed\(\)\);/);
+    assert.match(sw, /Reintentar/);
+  });
+
+  it("y un archivo que no se puede bajar tampoco deja la pantalla sin respuesta", () => {
+    assert.match(sw, /\.catch\(\(\) => new Response\("", \{ status: 504, statusText: "Sin conexion" \}\)\);/);
+    assert.match(sw, /const CACHE_NAME = "fulbito-arena-v35";/);
   });
 });
 

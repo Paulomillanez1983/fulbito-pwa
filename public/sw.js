@@ -4,7 +4,66 @@
  * este. Sin subirla, la version vieja y la nueva comparten el mismo cache y quedan mezcladas —que
  * es la forma mas silenciosa de que una app instalada muestre algo a medio actualizar.
  */
-const CACHE_NAME = "fulbito-arena-v34";
+const CACHE_NAME = "fulbito-arena-v35";
+
+/*
+ * LA PANTALLA QUE SE MUESTRA CUANDO NO SE PUEDE LLEGAR AL SERVIDOR.
+ *
+ * Nacio de un caso real y caro de diagnosticar: el canal abria la app instalada y veia
+ * "No se puede acceder a este sitio - Es posible que la pagina web en https://fulbitoarena.com.ar no
+ * funcione temporalmente". Esa pantalla es del NAVEGADOR, no nuestra: aparece cuando la peticion no se
+ * puede completar y la app no tiene nada guardado para mostrar. Desde adentro parecia que el dominio se
+ * habia caido, y no era eso.
+ *
+ * Con esto, en el mismo caso se ve algo nuestro, que dice que paso y ofrece reintentar. Nunca mas una
+ * pantalla de error del navegador: la app se hace cargo.
+ */
+const PAGINA_SIN_RED = `<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fulbito | Sin conexión</title>
+<style>
+  :root { color-scheme: dark; }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    min-height: 100vh;
+    padding: 24px;
+    background: #070b12;
+    color: #fff8e6;
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+    text-align: center;
+  }
+  main { max-width: 22rem; display: grid; gap: 10px; }
+  img { width: 84px; height: 84px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 1.15rem; }
+  p { margin: 0; color: #b9c6d6; font-size: .9rem; line-height: 1.5; }
+  button {
+    margin: 6px auto 0;
+    min-height: 46px;
+    padding: 0 22px;
+    border: 1px solid rgba(241, 199, 91, .6);
+    border-radius: 999px;
+    background: #f1c75b;
+    color: #06080d;
+    font-size: .9rem;
+    font-weight: 800;
+  }
+</style>
+</head>
+<body>
+<main>
+  <img src="/assets/icon-192.png" alt="Fulbito">
+  <h1>No pudimos conectar con Fulbito</h1>
+  <p>El teléfono no está llegando al servidor. Fijate la conexión (o cambiá de red) y volvé a intentar. El partido y los datos no se pierden.</p>
+  <button onclick="location.reload()" type="button">Reintentar</button>
+</main>
+</body>
+</html>`;
 
 /*
  * LAS PANTALLAS DE TRANSMISION SE PIDEN SIEMPRE NUEVAS.
@@ -47,20 +106,61 @@ const CORE_ASSETS = [
   "/og-fulbito-arena-v2.jpg"
 ];
 
+/*
+ * AL INSTALAR SE GUARDA UNO POR UNO, NO "TODO O NADA".
+ *
+ * Antes esto guardaba todo de una sola vez -`addAll`-, que es atomico: si UNO solo de los veinte archivos tardaba
+ * demasiado o se caia -y esto corre justo cuando la conexion suele estar peor, en medio de una
+ * actualizacion- NO SE GUARDABA NINGUNO. Como ademas `activate` borraba los caches viejos, la app quedaba
+ * SIN NADA guardado. Si en ese momento la red fallaba, la peticion no se podia completar y el navegador
+ * mostraba SU pantalla de error con el dominio: "No se puede acceder a este sitio". Es exactamente lo que
+ * reporto el canal, y explica tambien el "no es la primera vez".
+ *
+ * Ahora cada archivo se guarda por su cuenta: el que falla se guarda en otra apertura, sin arrastrar a los
+ * demas. La app siempre conserva con que abrir.
+ */
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) => cache.addAll(CORE_ASSETS))
-      .catch(() => undefined)
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      await Promise.all(
+        CORE_ASSETS.map(async (ruta) => {
+          try {
+            const respuesta = await fetch(ruta, { cache: "no-store" });
+            if (respuesta && respuesta.ok) await cache.put(ruta, respuesta);
+          } catch {
+            // Este no se pudo guardar. No se cae la instalacion por uno: se guardara despues.
+          }
+        })
+      );
+    })()
   );
   self.skipWaiting();
 });
 
+/*
+ * Y AL ACTIVARSE, LOS CACHES VIEJOS SE BORRAN SOLO SI LA VERSION NUEVA TIENE CON QUE ABRIR.
+ *
+ * Antes se borraban siempre. Con la version nueva a medio guardar -o vacia-, eso dejaba a la app sin
+ * respaldo justo cuando la red estaba fallando. Es preferible abrir con la pantalla vieja que no abrir.
+ */
+async function limpiarCachesViejos() {
+  try {
+    const cache = await caches.open(CACHE_NAME);
+    const tieneConQueAbrir = Boolean(await cache.match("/offline")) || Boolean(await cache.match("/"));
+    if (!tieneConQueAbrir) return false;
+    const claves = await caches.keys();
+    await Promise.all(claves.filter((clave) => clave !== CACHE_NAME).map((clave) => caches.delete(clave)));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     Promise.all([
-      caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))),
+      limpiarCachesViejos(),
       self.registration.navigationPreload?.disable?.().catch(() => undefined)
     ])
   );
@@ -140,6 +240,23 @@ self.addEventListener("fetch", (event) => {
       const cache = await caches.open(CACHE_NAME);
 
       /*
+       * LO ULTIMO QUE SE RESPONDE CUANDO NO SE PUEDE LLEGAR AL SERVIDOR, EN ORDEN.
+       *
+       * Antes esto terminaba en `new Response("", { status: 504 })`: una respuesta vacia, que el navegador
+       * muestra como SU pantalla de error -"No se puede acceder a este sitio", con el dominio a la vista-,
+       * como si el sitio se hubiera caido. Por eso el canal lo vivia como un "error en dominio". Ahora se
+       * responde, en orden: la pantalla de sin conexion, la portada guardada, y si no hay nada, una pagina
+       * nuestra que explica que paso y ofrece reintentar. Siempre algo que la persona pueda leer y tocar.
+       */
+      const sinRed = async () => {
+        const guardadas = [await cache.match("/offline"), await cache.match("/"), await caches.match("/offline"), await caches.match("/")];
+        return (
+          guardadas.find(Boolean) ||
+          new Response(PAGINA_SIN_RED, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } })
+        );
+      };
+
+      /*
        * Las pantallas de transmision van derecho a la red. Es la unica excepcion a "lo guardado primero",
        * y esta explicada arriba: aca una version vieja significa salir al aire con la grafica vieja.
        */
@@ -159,7 +276,7 @@ self.addEventListener("fetch", (event) => {
             return respuesta;
           })
           .catch(() => null);
-        return fresca || (await cache.match(request)) || (await caches.match("/offline")) || new Response("", { status: 504 });
+        return fresca || (await cache.match(request)) || (await sinRed());
       }
 
       const guardada = await cache.match(request);
@@ -167,6 +284,8 @@ self.addEventListener("fetch", (event) => {
         .then((respuesta) => {
           if (respuesta && respuesta.ok) {
             cache.put(request, respuesta.clone()).catch(() => undefined);
+            // Si la pantalla se guardo bien, ahora si se puede limpiar lo viejo (ver `limpiarCachesViejos`).
+            event.waitUntil(limpiarCachesViejos());
           }
           return respuesta;
         })
@@ -178,7 +297,7 @@ self.addEventListener("fetch", (event) => {
       }
 
       const fresca = await deLaRed;
-      return fresca || (await caches.match("/offline")) || new Response("", { status: 504 });
+      return fresca || (await sinRed());
     })());
     return;
   }
@@ -186,16 +305,25 @@ self.addEventListener("fetch", (event) => {
   // Todo lo que no es un archivo nuestro pasa de largo, sin tocarlo.
   if (!esNuestro(request)) return;
 
+  /*
+   * LOS ARCHIVOS (estilos, imagenes, iconos): lo guardado primero, y si no esta, la red.
+   *
+   * El `catch` del final es importante: sin el, cuando la red falla la peticion se queda sin respuesta y el
+   * navegador la da por caida -un archivo menos es una pantalla rota o, en una navegacion, la pantalla de
+   * error del navegador-. Con el, se contesta "no disponible" y la pantalla que ya estaba sigue andando.
+   */
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached;
-      return fetch(request).then((response) => {
-        if (shouldCache(request, response)) {
-          const copy = response.clone();
-          event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => undefined));
-        }
-        return response;
-      });
+      return fetch(request)
+        .then((response) => {
+          if (shouldCache(request, response)) {
+            const copy = response.clone();
+            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => undefined));
+          }
+          return response;
+        })
+        .catch(() => new Response("", { status: 504, statusText: "Sin conexion" }));
     })
   );
 });
