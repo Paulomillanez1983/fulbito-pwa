@@ -1,4 +1,4 @@
-﻿/*
+/*
  * La pantalla de "transmitir desde el telefono".
  *
  * Dos momentos bien distintos:
@@ -1887,4 +1887,128 @@
 .enviar__autor-numero button:disabled {
   opacity: .4;
   cursor: default;
+}
+
+/* ======================================================================================
+   EL MANDO EN HORIZONTAL: QUE ENTRE TODO Y SE PUEDA TOCAR TODO.
+
+   Lo pidio el canal despues de la primera transmision acostada: "faltan botones". No faltaban:
+   estaban ahi pero fuera de la pantalla. El mando tenia `max-height: 62dvh` con scroll, y su
+   contenido pedia mas alto que eso, asi que los ultimos renglones -"Cortar" y "Finalizar
+   partido"- quedaban abajo del borde, fuera del alcance del dedo. En una pantalla de
+   transmision eso es lo peor que puede pasar: son justamente los dos botones que hay que
+   apretar cuando algo sale mal.
+
+   Dos cambios de fondo:
+
+   1. NO HAY SCROLL. El alto del mando no se limita: crece hacia arriba, y como esta pegado al
+      borde de abajo, los BOTONES siempre quedan a la vista -si algun renglon no entra, lo que
+      se pierde es un aviso, nunca un boton-.
+   2. TODO MAS COMPACTO, midiendo. En horizontal hay muchisimo ancho (mas de 900 px en un
+      telefono comun) y poco alto (~410 px). Asi que los renglones se comprimen a lo alto:
+      el reloj pasa a una sola linea -el tiempo y su boton al lado, no uno arriba del otro-,
+      los botones bajan a 44 px de alto (el minimo comodo para el dedo) y las ayudas largas se
+      van: en horizontal queda solo la corta, que dice lo mismo.
+
+   Cuenta del alto final: marcador y reloj ~56 + ayuda ~16 + controles ~44 + separaciones y
+   margenes ~36 = ~150 px de los 410 disponibles. Entra con lugar de sobra, y la camara se
+   queda con el resto de la pantalla.
+   ====================================================================================== */
+.enviar.is-apaisado .enviar__mando {
+  max-height: none;
+  overflow: visible;
+  gap: 8px;
+  padding: 8px max(14px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
+}
+
+/* El reloj, en una sola linea: el tiempo a la izquierda y su boton al lado. */
+.enviar.is-apaisado .enviar__reloj {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 8px;
+}
+
+.enviar.is-apaisado .enviar__reloj-tiempo {
+  gap: 8px;
+}
+
+.enviar.is-apaisado .enviar__reloj-tiempo b {
+  font-size: .76rem;
+}
+
+/* El tiempo un poco mas chico que en vertical: entra igual de claro y deja el renglon en una linea. */
+.enviar.is-apaisado .enviar__reloj-tiempo span {
+  font-size: 1.35rem;
+}
+
+.enviar.is-apaisado .enviar__reloj-tiempo small {
+  font-size: .66rem;
+}
+
+.enviar.is-apaisado .enviar__reloj-acciones {
+  gap: 8px;
+}
+
+/* La ayuda larga se va: en horizontal manda el espacio, y la corta de abajo dice lo mismo. */
+.enviar.is-apaisado .enviar__reloj-ayuda {
+  display: none;
+}
+
+.enviar.is-apaisado .enviar__pista {
+  margin: 0;
+  font-size: .72rem;
+}
+
+/* Botones al alto minimo comodo para el dedo, y anchos: se tocan de apuro. */
+.enviar.is-apaisado .enviar__control {
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: .78rem;
+}
+
+.enviar.is-apaisado .enviar__gol {
+  min-height: 44px;
+  font-size: .78rem;
+}
+
+.enviar.is-apaisado .enviar__goles {
+  gap: 8px;
+  padding: 5px;
+}
+
+.enviar.is-apaisado .enviar__tanteador b {
+  font-size: 2rem;
+}
+
+.enviar.is-apaisado .enviar__control--undo {
+  flex-basis: 44px;
+}
+
+.enviar.is-apaisado .enviar__control--zoom {
+  max-width: 150px;
+  min-height: 44px;
+  gap: 8px;
+}
+
+.enviar.is-apaisado .enviar__control--zoom input[type="range"] {
+  height: 24px;
+}
+
+.enviar.is-apaisado .enviar__control--cortar {
+  min-width: 92px;
+  padding: 0 14px;
+}
+
+.enviar.is-apaisado .enviar__mando .enviar__barra--abajo {
+  gap: 8px;
+}
+
+/* Los avisos de arriba (la placa del resultado, el desfasaje) no se estiran de mas. */
+.enviar.is-apaisado .enviar__final,
+.enviar.is-apaisado .enviar__desfasaje {
+  max-height: 34dvh;
+  overflow-y: auto;
 }

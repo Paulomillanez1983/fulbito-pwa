@@ -424,6 +424,23 @@ describe("canal de Kick", () => {
     assert.match(estilos, /\.enviar\.is-apaisado \.enviar__goles \{ grid-area: goles; \}/);
     assert.match(estilos, /\.enviar\.is-apaisado \.enviar__barra--abajo \{ grid-area: controles; \}/);
 
+    /*
+      Y EN HORIZONTAL NO PUEDE HABER NADA FUERA DE LA PANTALLA.
+
+      "Faltan botones" fue el reporte del canal despues de la primera transmision acostada. No faltaban:
+      estaban ahi pero abajo del borde. El mando tenia `max-height: 62dvh` con scroll y su contenido pedia
+      mas alto que eso, asi que los ultimos renglones -"Cortar" y "Finalizar partido"- quedaban fuera del
+      alcance del dedo. Son justo los dos botones que hay que apretar cuando algo sale mal.
+    */
+    assert.match(estilos, /\.enviar\.is-apaisado \.enviar__mando \{[\s\S]{0,200}max-height: none;[\s\S]{0,80}overflow: visible;/);
+    // Todo se comprime a lo alto: los botones al minimo comodo para el dedo (44 px, ni uno menos).
+    assert.match(estilos, /\.enviar\.is-apaisado \.enviar__control \{[\s\S]{0,60}min-height: 44px;/);
+    assert.match(estilos, /\.enviar\.is-apaisado \.enviar__gol \{[\s\S]{0,60}min-height: 44px;/);
+    // El reloj pasa a una sola linea: el tiempo y su boton al lado, no uno arriba del otro.
+    assert.match(estilos, /\.enviar\.is-apaisado \.enviar__reloj \{[\s\S]{0,120}flex-direction: row;/);
+    // Y la ayuda larga se va: en horizontal manda el espacio, y la corta dice lo mismo.
+    assert.match(estilos, /\.enviar\.is-apaisado \.enviar__reloj-ayuda \{\s*\n\s*display: none;/);
+
     // Marketing DENTRO de la grabacion: el logo girando como una moneda (arriba a la derecha) y el
     // bumper de marca cada 5 minutos.
     assert.match(componente, /function dibujarLogoGirando\(/);
