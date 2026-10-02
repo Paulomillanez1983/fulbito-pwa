@@ -115,6 +115,48 @@ describe("vista previa del enlace en las redes", () => {
   });
 });
 
+describe("la app instalada se actualiza sola (y la transmision, siempre)", () => {
+  const sw = read("public/sw.js");
+
+  it("las pantallas de transmision se piden siempre nuevas, no guardadas", () => {
+    /*
+      EL CASO QUE LO PROVOCO: "no veo ninguno de los cambios".
+ 
+      Se corrigio el cartel y el resultado, y la pantalla siguio mostrando lo viejo. La causa no era el
+      deploy: era el service worker. Para todas las pantallas usa "lo guardado primero" (abre al instante y
+      refresca despues), pero el HTML guardado pide los archivos de SU momento, asi que una pantalla de
+      transmision podia arrancar el partido con la grafica vieja sin que nadie se enterara.
+ 
+      En estas pantallas eso es lo peor que puede pasar, y no se pierde nada con pedirlas a la red: sin
+      internet no hay transmision posible. Si no hay red, se usa lo ultimo guardado.
+    */
+    assert.match(sw, /const PANTALLAS_SIEMPRE_NUEVAS = \["\/transmitir", "\/obs", "\/overlay"\];/);
+    assert.match(sw, /siempreNueva = PANTALLAS_SIEMPRE_NUEVAS\.some\(/);
+    assert.match(sw, /if \(siempreNueva\) \{/);
+    assert.match(
+      sw,
+      /return fresca \|\| \(await cache\.match\(request\)\) \|\| \(await caches\.match\("\/offline"\)\) \|\| new Response\("", \{ status: 504 \}\);/
+    );
+    // Y el cache sube de version: al activarse el service worker nuevo se borra todo lo guardado viejo
+    // (sin eso, la version vieja y la nueva comparten cache y quedan mezcladas).
+    assert.match(sw, /const CACHE_NAME = "fulbito-arena-v33";/);
+  });
+
+  it("la version del codigo se ve en la pantalla y en el HTML", () => {
+    /*
+      Para que "no veo los cambios" deje de ser una discusion: la pantalla muestra que version esta
+      corriendo, y la pagina la publica en su metadata (una etiqueta invisible), asi que se puede saber
+      desde afuera que build esta sirviendo produccion.
+    */
+    const pagina = read("app/transmitir/[id]/page.tsx");
+    assert.match(pagina, /other: \{ "fulbito-version": versionDelCodigo\(\) \}/);
+    assert.match(pagina, /process\.env\.VERCEL_GIT_COMMIT_SHA/);
+    assert.match(pagina, /version=\{versionDelCodigo\(\)\}/);
+    assert.match(read("components/phone-broadcast.tsx"), /data-version=\{version\}/);
+    assert.match(read("app/transmitir/[id]/enviar.css"), /\.enviar__version \{/);
+  });
+});
+
 describe("boton para descargar la app en el telefono", () => {
   const boton = read("components/install-app-button.tsx");
   const portada = read("components/home-boot-shell.tsx");

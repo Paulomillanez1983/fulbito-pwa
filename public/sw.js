@@ -4,7 +4,21 @@
  * este. Sin subirla, la version vieja y la nueva comparten el mismo cache y quedan mezcladas —que
  * es la forma mas silenciosa de que una app instalada muestre algo a medio actualizar.
  */
-const CACHE_NAME = "fulbito-arena-v32";
+const CACHE_NAME = "fulbito-arena-v33";
+
+/*
+ * LAS PANTALLAS DE TRANSMISION SE PIDEN SIEMPRE NUEVAS.
+ *
+ * Por que: son las unicas pantallas donde una version vieja del codigo hace dano de verdad. El resto de
+ * la app puede abrir con la pantalla guardada y refrescarse sola unos segundos despues; pero el que esta
+ * por transmitir no puede salir al aire con la grafica vieja sin enterarse -paso: se corrigio el cartel y
+ * el resultado, y la pantalla sigo mostrando el cartel viejo durante dias porque el service worker
+ * servia el HTML guardado y ese HTML pedia los archivos viejos-.
+ *
+ * Y no se pierde nada: estas pantallas necesitan internet para funcionar (sin red no hay transmision). Si
+ * igual no hay red, se usa lo ultimo guardado.
+ */
+const PANTALLAS_SIEMPRE_NUEVAS = ["/transmitir", "/obs", "/overlay"];
 const CORE_ASSETS = [
   "/",
   "/offline",
@@ -124,6 +138,30 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
+
+      /*
+       * Las pantallas de transmision van derecho a la red. Es la unica excepcion a "lo guardado primero",
+       * y esta explicada arriba: aca una version vieja significa salir al aire con la grafica vieja.
+       */
+      let siempreNueva = false;
+      try {
+        const url = new URL(request.url);
+        siempreNueva = PANTALLAS_SIEMPRE_NUEVAS.some(
+          (ruta) => url.pathname === ruta || url.pathname.startsWith(`${ruta}/`)
+        );
+      } catch {
+        siempreNueva = false;
+      }
+      if (siempreNueva) {
+        const fresca = await fetch(request)
+          .then((respuesta) => {
+            if (respuesta && respuesta.ok) cache.put(request, respuesta.clone()).catch(() => undefined);
+            return respuesta;
+          })
+          .catch(() => null);
+        return fresca || (await cache.match(request)) || (await caches.match("/offline")) || new Response("", { status: 504 });
+      }
+
       const guardada = await cache.match(request);
       const deLaRed = fetch(request)
         .then((respuesta) => {

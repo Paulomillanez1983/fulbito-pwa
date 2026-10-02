@@ -9,13 +9,30 @@ import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/s
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Fulbito TV | Transmitir desde el teléfono",
-  robots: {
-    index: false,
-    follow: false
-  }
-};
+/**
+ * LA VERSION DEL CODIGO, TAMBIEN EN LA PAGINA.
+ *
+ * Va en la metadata (una etiqueta invisible del HTML) y ademas se le pasa a la pantalla para que la
+ * muestre. Por que importa: esta pantalla puede quedar con una version vieja guardada por el service
+ * worker, y desde afuera no habia forma de saber cual estaba corriendo. Con la version en el HTML, un
+ * simple pedido a la pagina dice que build esta sirviendo produccion.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    other: { "fulbito-version": versionDelCodigo() },
+    robots: {
+      follow: false,
+      index: false
+    },
+    title: "Fulbito TV | Transmitir desde el teléfono"
+  };
+}
+
+/** Los primeros caracteres del commit desplegado (vacio en local, donde no hay commit de Vercel). */
+function versionDelCodigo() {
+  const sha = process.env.VERCEL_GIT_COMMIT_SHA ?? "";
+  return sha.trim().slice(0, 7);
+}
 
 type TransmitirPageProps = {
   params: Promise<{ id: string }>;
@@ -141,8 +158,9 @@ export default async function TransmitirPage({ params, searchParams }: Transmiti
   );
 
   return (
-    <PhoneBroadcast
-      auspiciantes={auspiciantes}
+        <PhoneBroadcast
+          auspiciantes={auspiciantes}
+          version={versionDelCodigo()}
       matchId={id}
       partidoInicial={partido}
       puenteDePrueba={puente}

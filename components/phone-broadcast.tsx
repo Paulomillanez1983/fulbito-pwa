@@ -1396,6 +1396,7 @@ export function PhoneBroadcast({
   matchId,
   partidoInicial,
   puenteDePrueba,
+  version = "",
   youtubeConectado = false
 }: {
   /** Las tiendas publicadas en la app, para el banner de auspiciantes de la pantalla de arranque. */
@@ -1406,6 +1407,15 @@ export function PhoneBroadcast({
   partidoInicial: LiveOverlaySnapshot;
   /** Solo para las pruebas locales: si viene, se usa esta direccion en vez de pedirla al servidor. */
   puenteDePrueba?: string;
+  /**
+   * La version del codigo que se esta usando (los primeros caracteres del commit).
+   *
+   * Esta pantalla se puede quedar con una version vieja guardada por el service worker, y desde afuera no
+   * hay forma de saber cual esta corriendo: mostrarla aca hace que se vea de un vistazo. Nacio de un caso
+   * real -se corrigio el cartel y el resultado, y la pantalla siguio dias con el cartel viejo sin que
+   * nadie pudiera notarlo-.
+   */
+  version?: string;
 }) {
   const contenedorRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -3156,6 +3166,20 @@ export function PhoneBroadcast({
               <small>{youtubeConectado ? "Fulbito LATAM" : "Próximamente"}</small>
             </button>
           </div>
+
+          {/*
+            LA VERSION DEL CODIGO, A LA VISTA.
+
+            Nacio de un caso real: se corrigio el cartel y el resultado, y la pantalla siguio mostrando lo
+            viejo durante dias porque se habia quedado con una version guardada, sin forma de notarlo desde
+            afuera. Con la version a la vista, "no veo los cambios" pasa a ser un dato: se compara con el
+            ultimo commit y se sabe si hay que refrescar o si el cambio falto.
+          */}
+          {version ? (
+            <p className="enviar__version" data-version={version}>
+              Versión {version}
+            </p>
+          ) : null}
 
           {/*
             Compartir para juntar gente: un toque abre el menu del telefono (WhatsApp, Instagram, TikTok,

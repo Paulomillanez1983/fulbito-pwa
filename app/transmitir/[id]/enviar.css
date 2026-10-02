@@ -901,6 +901,17 @@
 }
 
 /* El boton de compartir: la vidriera para juntar gente antes de salir al aire (y tambien al aire). */
+/* La version del codigo que esta corriendo esta pantalla: para saber de un vistazo si quedo vieja. */
+.enviar__version {
+  margin: 0;
+  color: #6b7786;
+  font-size: .7rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .06em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
 .enviar__compartir {
   display: flex;
   gap: 8px;
