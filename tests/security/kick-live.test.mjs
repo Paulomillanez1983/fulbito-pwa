@@ -397,6 +397,33 @@ describe("canal de Kick", () => {
     assert.match(estilos, /\.enviar__carta-escudo \{/);
   });
 
+  it("la camara frontal ya no existe en la pantalla que transmite", () => {
+    const componente = read("components/phone-broadcast.tsx");
+    /*
+      EL PEDIDO DEL CANAL: "cuando presiono camara frontal, se corta la transmision... eliminemos la camara
+      frontal".
+ 
+      Por que pasaba: cambiar de lente obliga a mover la pista de video adentro del mismo envio (WebRTC), y
+      no todos los navegadores de telefono lo aguantan: el envio se cae y la transmision se corta. Y para
+      transmitir un partido la frontal no sirve -la camara mira la cancha, no al que transmite-, asi que
+      se saca de raiz: no se ofrece, no se pide y no se puede elegir.
+    */
+    // La funcion que la pedia y el estado que la seguia ya no estan.
+    assert.doesNotMatch(componente, /cambiarCamara/);
+    assert.doesNotMatch(componente, /setFrente/);
+    assert.doesNotMatch(componente, /facingMode: "user"/);
+    // Tampoco queda el boton que ofrecia las dos camaras.
+    assert.doesNotMatch(componente, /Cámara trasera" : "Cámara frontal/);
+    // Y no se puede colar por la lista: las camaras frontales se descartan por su etiqueta.
+    assert.match(componente, /function esCamaraFrontal\(etiqueta: string\) \{/);
+    assert.match(componente, /\.filter\(\(dispositivo\) => !esCamaraFrontal\(dispositivo\.label\)\)/);
+    // El selector queda solo cuando hay algo de verdad para elegir (camaras externas / capturadoras): con
+    // un telefono comun no aparece ningun control de camara.
+    assert.match(componente, /\{camaras\.length > 1 \? \(/);
+    // La camara con la que arranca sigue siendo la trasera.
+    assert.match(componente, /facingMode: \{ ideal: "environment" \}/);
+  });
+
   it("se puede cortar la transmision sin que quede pendiente, y cerrar el partido", () => {
     const componente = read("components/phone-broadcast.tsx");
     const route = read("app/api/live/score/route.ts");

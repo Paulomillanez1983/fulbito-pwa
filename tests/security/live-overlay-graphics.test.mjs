@@ -344,11 +344,47 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.match(cartel, /lienzo\.shadowColor = "rgba\(0, 0, 0, \.45\)";/);
     assert.match(cartel, /lienzo\.shadowBlur = Math\.round\(cajaAlto \* 0\.22\);/);
     // El rotulo del estado y la competencia, abajo del cartel (arriba se saldria de la zona segura).
-    assert.match(cartel, /const rotulo = partido\.live \? "EN VIVO" : "PAUSA";/);
+    assert.match(cartel, /const rotulo = partido\.live \? \(esTorneo \? "TORNEO EN VIVO" : "AMISTOSO EN VIVO"\)/);
     assert.match(cartel, /const competencia = \[partido\.competition, partido\.stage\]/);
     // Y el subrayado del color del club, del ancho justo del nombre: el club se reconoce sin leerlo.
     assert.match(componente, /function subrayar\(/);
     assert.match(cartel, /subrayar\(lienzo, xDer, centroNombreY, dibujadoDer, alineacionDer, partido\.away\.color, fuenteDer\);/);
+  });
+
+  it("los dos nombres van con la misma letra, y el rotulo dice de que es el vivo", () => {
+    const cartel = componente.slice(
+      componente.indexOf("function dibujarCartel("),
+      componente.indexOf("function dibujarBumper(")
+    );
+
+    /*
+      LA MISMA LETRA PARA LOS DOS NOMBRES.
+ 
+      Lo pidio el canal con un caso concreto: un equipo con el nombre largo y el otro con el corto. Antes
+      cada nombre se achicaba por su cuenta, asi que el largo quedaba chico y el corto grande, y el cartel
+      se veia desprolijo. Ahora se saca la letra que necesita el nombre MAS largo y esa misma se usa para
+      los dos: achican los dos igual y quedan simetricos.
+    */
+    assert.match(cartel, /const fuenteNombres = Math\.min\(tamanoDe\(nombreIzq\), tamanoDe\(nombreDer\)\);/);
+    assert.match(cartel, /const fuenteIzq = fuenteNombres;/);
+    assert.match(cartel, /const fuenteDer = fuenteNombres;/);
+    // Y ninguno de los dos puede volver a calcular su tamaño por su cuenta.
+    assert.doesNotMatch(cartel, /const fuenteIzq = tamanoDe\(/);
+    assert.doesNotMatch(cartel, /const fuenteDer = tamanoDe\(/);
+
+    /*
+      EL ROTULO DICE DE QUE ES EL VIVO.
+ 
+      "EN VIVO" a secas no dice nada: tiene que decir si es un amistoso o un torneo. Y como el rotulo ya
+      lo dice, la competencia no lo repite: antes salia "EN VIVO · AMISTOSO", que es lo mismo dos veces.
+      La competencia queda solo para lo que aporta (el nombre del torneo, la fecha, el grupo).
+    */
+    assert.match(cartel, /const esTorneo = partido\.kind === "tournament";/);
+    assert.match(
+      cartel,
+      /const rotulo = partido\.live \? \(esTorneo \? "TORNEO EN VIVO" : "AMISTOSO EN VIVO"\) : esTorneo \? "TORNEO" : "AMISTOSO";/
+    );
+    assert.match(cartel, /\.filter\(\(texto\) => texto\.length > 0 && texto !== "AMISTOSO" && texto !== "TORNEO"\)/);
   });
 
   it("el cartel tiene dos tamaños y la apertura mueve el ancho y los nombres a la vez", () => {

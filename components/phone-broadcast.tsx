@@ -88,6 +88,20 @@ function nombreDe(equipo: LiveOverlaySnapshot["home"]) {
  * Los navegadores devuelven cosas como "camera 1, facing front": eso no se entiende. Aca se traduce a
  * "Camara frontal" / "Camara trasera", y si es una camara externa (una capturadora) se deja su nombre.
  */
+/**
+ * Si una camara es la frontal del telefono.
+ *
+ * Se mira la etiqueta que da el navegador. En Android viene en ingles ("camera2 1, facing front") y en
+ * iPhone en el idioma del telefono ("Camara frontal" / "Front Camera"), asi que se miran las dos formas.
+ * Si la etiqueta no dice nada (algunos equipos no la dan), la camara NO se descarta: mejor ofrecerla que
+ * quedarse sin ninguna.
+ */
+function esCamaraFrontal(etiqueta: string) {
+  const limpio = (etiqueta ?? "").trim();
+  if (!limpio) return false;
+  return /facing\s*front|frontal|\bfront\b|delantera|face\s*time/i.test(limpio);
+}
+
 function nombreDeCamara(etiqueta: string, indice: number) {
   const limpio = (etiqueta ?? "").trim();
   if (/facing\s*front|frontal|\bfront\b/i.test(limpio)) return "Cámara frontal";
@@ -587,8 +601,18 @@ function dibujarCartel(
      */
     const separacionNombre = Math.round(cajaAlto * 0.2);
 
+    /*
+     * LA MISMA LETRA PARA LOS DOS NOMBRES.
+     *
+     * Lo pidio el canal: si un equipo tiene el nombre largo y el otro corto, el largo se achicaba y el
+     * corto quedaba grande, y el cartel se veia desprolijo (uno enorme al lado de uno chico). Ahora se
+     * calcula la letra que necesita el nombre MAS largo y esa misma se usa para los dos: los dos achican
+     * lo mismo y quedan simetricos.
+     */
+    const fuenteNombres = Math.min(tamanoDe(nombreIzq), tamanoDe(nombreDer));
+
     // Casa: alineado contra la placa.
-    const fuenteIzq = tamanoDe(nombreIzq);
+    const fuenteIzq = fuenteNombres;
     lienzo.font = `900 ${fuenteIzq}px Inter, system-ui, sans-serif`;
     const dibujadoIzq = Math.min(anchoNombre, lienzo.measureText(nombreIzq).width);
     const alineacionIzq: CanvasTextAlign = vertical ? "center" : "right";
@@ -597,8 +621,8 @@ function dibujarCartel(
     lienzo.fillText(nombreIzq, xIzq, centroNombreY, anchoNombre);
     subrayar(lienzo, xIzq, centroNombreY, dibujadoIzq, alineacionIzq, partido.home.color, fuenteIzq);
 
-    // Visitante: alineado contra la placa, hacia el otro lado.
-    const fuenteDer = tamanoDe(nombreDer);
+    // Visitante: alineado contra la placa, hacia el otro lado, con la MISMA letra que el de casa.
+    const fuenteDer = fuenteNombres;
     lienzo.font = `900 ${fuenteDer}px Inter, system-ui, sans-serif`;
     const dibujadoDer = Math.min(anchoNombre, lienzo.measureText(nombreDer).width);
     const alineacionDer: CanvasTextAlign = vertical ? "center" : "left";
@@ -612,8 +636,19 @@ function dibujarCartel(
      * verdad (ahi dice "EN VIVO" y de que torneo es). Va debajo y no arriba porque arriba se saldria de
      * la zona segura del cuadro.
      */
-    const rotulo = partido.live ? "EN VIVO" : "PAUSA";
-    const competencia = [partido.competition, partido.stage].filter((texto) => (texto ?? "").trim().length > 0).join(" · ");
+    /*
+     * EL ROTULO DICE DE QUE ES EL VIVO, NO SOLO QUE ESTA EN VIVO.
+     *
+     * Lo pidio el canal: "en vivo" a secas no dice nada; tiene que decir si es un amistoso o un torneo.
+     * Y como el rotulo ya lo dice, la competencia NO lo repite: solo agrega lo que aporta (el nombre del
+     * torneo, la fecha, el grupo). Antes decia "EN VIVO · AMISTOSO", que es lo mismo dos veces.
+     */
+    const esTorneo = partido.kind === "tournament";
+    const rotulo = partido.live ? (esTorneo ? "TORNEO EN VIVO" : "AMISTOSO EN VIVO") : esTorneo ? "TORNEO" : "AMISTOSO";
+    const competencia = [partido.competition, partido.stage]
+      .map((texto) => (texto ?? "").trim().toUpperCase())
+      .filter((texto) => texto.length > 0 && texto !== "AMISTOSO" && texto !== "TORNEO")
+      .join(" · ");
     const letra = Math.round(cajaAlto * 0.2);
     const puntoRadio = Math.max(3, letra * 0.28);
     lienzo.font = `900 ${letra}px Inter, system-ui, sans-serif`;
@@ -1336,7 +1371,6 @@ export function PhoneBroadcast({
   const guardandoRef = useRef(false);
   const [estado, setEstado] = useState<Estado>("listo");
   const [detalle, setDetalle] = useState("Tocá el botón y aceptá la cámara.");
-  const [frente, setFrente] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [zoomMax, setZoomMax] = useState(0);
   // Las camaras que ve el dispositivo y cual se esta usando (para camaras externas / capturadoras).
@@ -1648,28 +1682,6 @@ export function PhoneBroadcast({
       if (transceptor.sender.track?.kind === "video" && "setCodecPreferences" in transceptor) {
         transceptor.setCodecPreferences([...h264, ...resto]);
       }
-    }
-  }
-
-  /**
-   * Lista las camaras que ve el dispositivo.
-   *
-   * Con esto se puede elegir una camara concreta: sirve para camaras externas conectadas por USB y,
-   * sobre todo, para una placa capturadora (una camara de cancha entra por HDMI y la computadora la ve
-   * como una camara mas). Los nombres solo aparecen despues de dar permiso, por eso se lista al abrir.
-   */
-  async function listarCamaras() {
-    try {
-      const dispositivos = await navigator.mediaDevices.enumerateDevices();
-      const video = dispositivos
-        .filter((dispositivo) => dispositivo.kind === "videoinput")
-        .map((dispositivo, indice) => ({
-          id: dispositivo.deviceId,
-          nombre: nombreDeCamara(dispositivo.label, indice)
-        }));
-      setCamaras(video);
-    } catch {
-      // Si el dispositivo no deja listarlas, queda el boton de camara frontal y trasera.
     }
   }
 
@@ -2124,6 +2136,34 @@ export function PhoneBroadcast({
   }
 
   /**
+   * Lista las camaras que ve el dispositivo, SIN LA FRONTAL.
+   *
+   * Con esto se puede elegir una camara concreta: sirve para camaras externas conectadas por USB y,
+   * sobre todo, para las capturadoras (la senal de una camara de verdad que entra por HDMI).
+   *
+   * LA FRONTAL QUEDA AFUERA A PROPOSITO. Lo pidio el canal: al pasar a la camara frontal, la transmision
+   * se cortaba en algunos telefonos (cambiar de lente obliga a mover la pista de video en el mismo envio,
+   * y no todos los navegadores lo aguantan). Y para transmitir un partido la frontal no sirve: la camara
+   * mira la cancha, no al que transmite. Sacandola de la lista, no se puede elegir ni por el selector ni
+   * por ningun boton.
+   */
+  async function listarCamaras() {
+    try {
+      const dispositivos = await navigator.mediaDevices.enumerateDevices();
+      const video = dispositivos
+        .filter((dispositivo) => dispositivo.kind === "videoinput")
+        .filter((dispositivo) => !esCamaraFrontal(dispositivo.label))
+        .map((dispositivo, indice) => ({
+          id: dispositivo.deviceId,
+          nombre: nombreDeCamara(dispositivo.label, indice)
+        }));
+      setCamaras(video);
+    } catch {
+      // Si el dispositivo no deja listarlas, se transmite con la camara trasera y listo.
+    }
+  }
+
+  /**
    * El minuto del partido, contado desde su horario (que es como se cuenta siempre).
    *
    * Si el partido no tiene horario cargado no se inventa un minuto: la placa final sale sin el minuto, y
@@ -2256,13 +2296,6 @@ export function PhoneBroadcast({
     } catch {
       setDetalle("No se pudo abrir esa cámara.");
     }
-  }
-
-  /** Cambia entre camara frontal y trasera (lo normal en un telefono), sin cortar la transmision. */
-  async function cambiarCamara() {
-    const nuevo = !frente;
-    setFrente(nuevo);
-    await usarCamara({ facingMode: nuevo ? "user" : { ideal: "environment" } }, "");
   }
 
   /** Acerca o aleja, si el teléfono lo permite. */
@@ -2704,8 +2737,16 @@ export function PhoneBroadcast({
             ) : null}
 
             <div className="enviar__barra enviar__barra--abajo">
-              {camaras.length > 2 ? (
-                // Con camaras externas conectadas (por ejemplo una capturadora) se elige cual va al aire.
+              {/*
+                LA CAMARA FRONTAL YA NO ESTA, NI COMO BOTON.
+ 
+                Antes, con un telefono normal (dos camaras), este boton ofrecia "Camara frontal": al
+                tocarlo, la transmision se cortaba en algunos equipos. Ahora el boton no existe: la lista
+                de camaras ya viene sin la frontal, asi que con un telefono comun no hay nada que elegir
+                (y no se dibuja nada). El selector queda solo para lo que si sirve: camaras externas y
+                capturadoras conectadas por USB.
+              */}
+              {camaras.length > 1 ? (
                 <label className="enviar__control enviar__control--camara">
                   <RotateCcw aria-hidden="true" size={16} />
                   <select
@@ -2720,12 +2761,7 @@ export function PhoneBroadcast({
                     ))}
                   </select>
                 </label>
-              ) : (
-                <button className="enviar__control" onClick={() => void cambiarCamara()} type="button">
-                  <RotateCcw aria-hidden="true" size={16} />
-                  {frente ? "Cámara trasera" : "Cámara frontal"}
-                </button>
-              )}
+              ) : null}
               <button
                 className={`enviar__control enviar__control--cortar${confirmarCorte ? " is-confirmando" : ""}`}
                 onClick={() => void cortar()}
