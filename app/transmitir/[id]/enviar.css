@@ -901,6 +901,93 @@
 }
 
 /* El boton de compartir: la vidriera para juntar gente antes de salir al aire (y tambien al aire). */
+/* --------------------------------------------------------------------------------------
+   EL RELOJ DEL PARTIDO Y EL ENTRETIEMPO.
+
+   El tiempo que corre en pantalla y los dos botones que lo manejan: arrancar (cuando el arbitro
+   pita) y cerrar el primer tiempo. Va arriba del resultado porque es lo que mas se toca durante
+   el partido.
+   -------------------------------------------------------------------------------------- */
+.enviar__reloj {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 16px;
+  background: rgba(6, 10, 18, .82);
+  backdrop-filter: blur(10px);
+}
+
+.enviar__reloj-tiempo {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.enviar__reloj-tiempo b {
+  color: #f1c75b;
+  font-size: .78rem;
+  font-weight: 1000;
+  letter-spacing: .08em;
+}
+
+.enviar__reloj-tiempo span {
+  color: #fff8e6;
+  font-size: 1.6rem;
+  font-weight: 1000;
+  line-height: 1;
+}
+
+.enviar__reloj-tiempo small {
+  color: #8f9bad;
+  font-size: .7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+.enviar__reloj-acciones {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Arrancar: es el boton que se toca en el pitazo, verde como "empezar a transmitir". */
+.enviar__control--inicio {
+  border-color: rgba(83, 252, 24, .5);
+  background: rgba(83, 252, 24, .16);
+  color: #eaffdf;
+  font-weight: 900;
+}
+
+.enviar__control--inicio:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+/* Cerrar el primer tiempo: ambar (no es el final del partido) y bien claro al armarse. */
+.enviar__control--entretiempo {
+  border-color: rgba(255, 176, 32, .5);
+  background: rgba(255, 176, 32, .14);
+  color: #ffe6b8;
+  font-weight: 900;
+}
+
+.enviar__control--entretiempo.is-confirmando {
+  border-color: #ffb020;
+  background: #ffb020;
+  color: #1a1206;
+}
+
+/* Con el partido finalizado el reloj ya no se toca: el tiempo quedo guardado. */
+.enviar.is-final .enviar__reloj {
+  display: none;
+}
+
 /* La version del codigo que esta corriendo esta pantalla: para saber de un vistazo si quedo vieja. */
 .enviar__version {
   margin: 0;
@@ -1103,10 +1190,18 @@
 @media (orientation: landscape) {
   .enviar__mando {
     /* La pregunta por el autor del gol ocupa el ancho entero, como la ayuda. */
-    grid-template-areas: "marcador controles" "goles zoom" "autor autor" "pista pista" "aviso aviso" "final final";
+    grid-template-areas:
+      "marcador controles"
+      "reloj reloj"
+      "goles zoom"
+      "autor autor"
+      "pista pista"
+      "aviso aviso"
+      "final final";
   }
   .enviar__zoom { grid-area: zoom; }
   .enviar__autor { grid-area: autor; }
+  .enviar__reloj { grid-area: reloj; }
   .enviar__desfasaje { grid-area: aviso; }
   .enviar__final { grid-area: final; }
   /* En horizontal hay poco alto: el plantel se desliza en un solo renglon y no crece de mas. */

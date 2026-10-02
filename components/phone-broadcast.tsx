@@ -8,6 +8,8 @@ import {
   Maximize2,
   MessageCircle,
   Minimize2,
+  Pause,
+  Play,
   Plus,
   RotateCcw,
   Scissors,
@@ -29,6 +31,11 @@ import {
   overlayGolDurationMs,
   overlayJugadorPorNumero,
   overlayPollMs,
+  overlayRelojInicial,
+  overlayRelojLectura,
+  overlayRelojMedio,
+  overlayRelojTexto,
+  type LiveOverlayClock,
   type LiveOverlayPlayer,
   type LiveOverlaySnapshot
 } from "@/lib/live-overlay";
@@ -459,7 +466,8 @@ function dibujarCartel(
   ancho: number,
   alto: number,
   escudos: { casa: HTMLImageElement | null; fuera: HTMLImageElement | null },
-  apertura: number
+  apertura: number,
+  reloj: { medio: string; texto: string } | null = null
 ) {
   const vertical = ancho < alto;
   const t = Math.max(0, Math.min(1, apertura));
@@ -600,6 +608,59 @@ function dibujarCartel(
    * estado: rojo cuando el partido esta en vivo, dorado cuando todavia no arranco (y ahi dice EN PAUSA).
    */
   const esTorneo = partido.kind === "tournament";
+  /*
+   * EL RELOJ DEL PARTIDO, PEGADO AL CARTEL.
+   *
+   * Va SIEMPRE a la vista (tambien con el cartel chico, que es el 95% del partido), porque el tiempo es lo
+   * que mas se mira de una transmision. Va al lado del cartel y no adentro porque necesita su propio lugar
+   * para leerse grande: el cartel ya tiene los escudos y el resultado.
+   *
+   * Lo maneja el que filma: no arranca solo. Cuando el arbitro pita, aprieta "Inicio" y de ahi corre; en el
+   * entretiempo se para, y en el segundo tiempo sigue con el rotulo "2T".
+   */
+  let bordeDerecho = x + cajaAncho;
+  if (reloj) {
+    const letraTiempo = Math.round(cajaAlto * 0.4);
+    const letraMedio = Math.round(cajaAlto * 0.22);
+    lienzo.font = `900 ${letraMedio}px Inter, system-ui, sans-serif`;
+    const anchoMedio = lienzo.measureText(reloj.medio).width;
+    lienzo.font = `900 ${letraTiempo}px Inter, system-ui, sans-serif`;
+    const anchoTiempo = lienzo.measureText(reloj.texto).width;
+    const padReloj = Math.round(cajaAlto * 0.26);
+    const anchoReloj = Math.round(padReloj * 2 + anchoMedio + letraMedio * 0.55 + anchoTiempo);
+    const relojX = x + cajaAncho + Math.round(cajaAlto * 0.22);
+    const centroReloj = y + cajaAlto / 2;
+
+    lienzo.save();
+    lienzo.shadowColor = "rgba(0, 0, 0, .45)";
+    lienzo.shadowBlur = Math.round(cajaAlto * 0.22);
+    lienzo.shadowOffsetY = Math.round(cajaAlto * 0.06);
+    lienzo.fillStyle = "rgba(6, 10, 18, .78)";
+    lienzo.beginPath();
+    lienzo.roundRect(relojX, y, anchoReloj, cajaAlto, esquina);
+    lienzo.fill();
+    lienzo.shadowColor = "transparent";
+    lienzo.shadowBlur = 0;
+    lienzo.shadowOffsetY = 0;
+    lienzo.lineWidth = 1.5;
+    lienzo.strokeStyle = "rgba(255, 255, 255, .16)";
+    lienzo.beginPath();
+    lienzo.roundRect(relojX, y, anchoReloj, cajaAlto, esquina);
+    lienzo.stroke();
+    lienzo.restore();
+
+    lienzo.textAlign = "left";
+    lienzo.textBaseline = "middle";
+    lienzo.fillStyle = "#f1c75b";
+    lienzo.font = `900 ${letraMedio}px Inter, system-ui, sans-serif`;
+    lienzo.fillText(reloj.medio, relojX + padReloj, centroReloj);
+    lienzo.fillStyle = "#fff8e6";
+    lienzo.font = `900 ${letraTiempo}px Inter, system-ui, sans-serif`;
+    lienzo.fillText(reloj.texto, relojX + padReloj + anchoMedio + letraMedio * 0.55, centroReloj + 1);
+
+    bordeDerecho = relojX + anchoReloj;
+  }
+
   const bloqueAncho = margen;
   const bloqueAlto = cajaAlto;
   const colorBloque = partido.live ? "#ff4152" : "#f1c75b";
@@ -696,7 +757,8 @@ function dibujarCartel(
     const altoPastilla = Math.round(cajaAlto * 0.62);
     const airePastilla = Math.round(letraPastilla * 0.7);
     const anchoPastilla = Math.round(puntoRadio * 2 + letraPastilla * 0.45 + anchoEtiqueta + airePastilla * 2);
-    const pastillaX = x + cajaAncho + Math.round(cajaAlto * 0.22);
+    // La pastilla va despues del reloj (que esta siempre): asi ninguno tapa al otro.
+    const pastillaX = bordeDerecho + Math.round(cajaAlto * 0.22);
     const pastillaY = y + (cajaAlto - altoPastilla) / 2;
 
     lienzo.save();
@@ -948,6 +1010,24 @@ function dibujarGol(
   lienzo.restore();
 }
 
+/**
+ * LA PLACA QUE VA EN PANTALLA, con los dos momentos que la usan.
+ *
+ * La misma pieza sirve para el final del partido ("SE FINALIZÓ EL PARTIDO") y para el entretiempo
+ * ("FINAL DEL PRIMER TIEMPO" + "en breve, el segundo tiempo"). Lo unico que cambia es el titulo, el aviso
+ * y lo que se hace despues: la placa -los dos escudos, el resultado, los goleadores, el logo y las
+ * tiendas- es la misma.
+ */
+type PlacaFinal = {
+  fecha: string;
+  goles: GolAnotado[];
+  inicio: number;
+  marcador: { casa: number; fuera: number };
+  /** El aviso de abajo del titulo (en el final va vacio). */
+  nota: string;
+  titulo: string;
+};
+
 /** Un gol anotado desde la pantalla, con lo que hace falta para la placa final. */
 type GolAnotado = {
   lado: "casa" | "fuera";
@@ -992,6 +1072,41 @@ function leerGolesGuardados(matchId: string): GolAnotado[] {
   } catch {
     // Sin almacenamiento (o con datos rotos) se arranca sin historial: la transmision no se rompe por esto.
     return [];
+  }
+}
+
+/*
+ * EL RELOJ DEL PARTIDO TAMBIEN SE GUARDA EN EL TELEFONO.
+ *
+ * Por la misma razon que los goles: si la pantalla se recarga (o el que filma cierra la app sin querer en
+ * el entretiempo), el reloj sigue donde estaba y no hay que acordarse del minuto a mano.
+ */
+function claveDelReloj(matchId: string) {
+  return `fulbito:reloj:${matchId}`;
+}
+
+function leerRelojGuardado(matchId: string): LiveOverlayClock {
+  try {
+    const crudo = window.localStorage.getItem(claveDelReloj(matchId));
+    if (!crudo) return overlayRelojInicial;
+    const datos = JSON.parse(crudo) as Partial<LiveOverlayClock> | null;
+    const half = datos?.half === 2 ? 2 : 1;
+    const carriedMs = typeof datos?.carriedMs === "number" && datos.carriedMs >= 0 ? datos.carriedMs : 0;
+    // Si venia corriendo, se sigue contando desde el momento en que se guardo: el rato con la pantalla
+    // cerrada no se cuenta, que es lo correcto (no se estaba filmando).
+    const runningSinceMs =
+      typeof datos?.runningSinceMs === "number" && datos.runningSinceMs > 0 ? datos.runningSinceMs : null;
+    return { carriedMs, half, runningSinceMs };
+  } catch {
+    return overlayRelojInicial;
+  }
+}
+
+function guardarRelojGuardado(matchId: string, reloj: LiveOverlayClock) {
+  try {
+    window.localStorage.setItem(claveDelReloj(matchId), JSON.stringify(reloj));
+  } catch {
+    // Si el telefono no deja guardar, queda el comportamiento de siempre.
   }
 }
 
@@ -1108,11 +1223,15 @@ function dibujarPlacaFinal(
     cancha: HTMLImageElement | null;
     escudos: { casa: HTMLImageElement | null; fuera: HTMLImageElement | null };
     fecha: string;
+    /** El aviso de abajo del titulo ("En breve, el segundo tiempo"), o vacio. */
+    nota: string;
     goles: GolAnotado[];
     logo: HTMLImageElement | null;
     marcador: { casa: number; fuera: number };
     partido: LiveOverlaySnapshot;
     retratos: Map<string, HTMLImageElement>;
+    /** El titulo de la placa: el final del partido o el final del primer tiempo. */
+    titulo: string;
   },
   ancho: number,
   alto: number,
@@ -1167,7 +1286,17 @@ function dibujarPlacaFinal(
   // Que el partido terminó: es lo que el canal pidió que diga la transmisión.
   lienzo.fillStyle = "#fff8e6";
   lienzo.font = `900 ${Math.round(H * 0.042)}px Inter, system-ui, sans-serif`;
-  lienzo.fillText("SE FINALIZÓ EL PARTIDO", W / 2, H * 0.28);
+  lienzo.fillText(datos.titulo, W / 2, H * 0.28);
+
+  /*
+   * Y el aviso, abajo del título: en el entretiempo dice que vuelve el segundo tiempo. Es lo que hace que
+   * la placa del descanso sirva de algo, porque el que está mirando se entera de que el partido no terminó.
+   */
+  if (datos.nota) {
+    lienzo.fillStyle = "#f1c75b";
+    lienzo.font = `900 ${Math.round(H * 0.03)}px Inter, system-ui, sans-serif`;
+    lienzo.fillText(datos.nota.toUpperCase(), W / 2, H * 0.345);
+  }
 
   // Los dos escudos y el resultado, cada uno en su lugar.
   const centroEscudosY = H * 0.42;
@@ -1474,12 +1603,7 @@ export function PhoneBroadcast({
    * camara con el cartel). Se guarda el marcador y los goles del momento del cierre para que la placa no
    * cambie despues.
    */
-  const finalRef = useRef<{
-    fecha: string;
-    goles: GolAnotado[];
-    inicio: number;
-    marcador: { casa: number; fuera: number };
-  } | null>(null);
+  const placaRef = useRef<PlacaFinal | null>(null);
   // Si estamos al aire. Se guarda en una referencia para poder consultarlo desde los avisos del
   // telefono (el giro) sin volver a dibujar la pantalla entera.
   const alAireRef = useRef(false);
@@ -1495,6 +1619,12 @@ export function PhoneBroadcast({
    * que manda sigue siendo el del servidor: esto es la lista de lo que paso, no el resultado.
    */
   const golesRef = useRef<GolAnotado[]>([]);
+  /*
+   * El reloj del partido (lo maneja el que filma) y un "tick" por segundo para que la pantalla lo muestre
+   * corriendo. El dibujado lo lee de la referencia, que siempre esta al dia.
+   */
+  const cronometroRef = useRef<LiveOverlayClock>(overlayRelojInicial);
+  const [, setRelojTick] = useState(0);
   // Si hay un gol viajando al servidor: el relevo del marcador lo respeta (ver el relevo, mas abajo).
   const guardandoRef = useRef(false);
   const [estado, setEstado] = useState<Estado>("listo");
@@ -1532,8 +1662,14 @@ export function PhoneBroadcast({
     base: { casa: number; fuera: number };
     pantalla: { casa: number; fuera: number };
   } | null>(null);
-  // La imagen del resultado, lista para compartir o bajar (se arma al cerrar el partido).
+  // La imagen del resultado, lista para compartir o bajar (se arma al cerrar el partido o al entretiempo).
   const [imagenFinal, setImagenFinal] = useState<{ archivo: File; url: string } | null>(null);
+  // La placa que esta en pantalla: la del final del partido o la del entretiempo.
+  const [placa, setPlaca] = useState<{ marcador: { casa: number; fuera: number }; nota: string; titulo: string } | null>(
+    null
+  );
+  // El primer toque de "Fin del primer tiempo" pregunta; con el segundo se para el reloj y entra la placa.
+  const [confirmarEntretiempo, setConfirmarEntretiempo] = useState(false);
   // Si ya compartio, para avisarle (y que no toque dos veces creyendo que no funciono).
   const [compartido, setCompartido] = useState<"nada" | "compartido" | "copiado">("nada");
   // Anotar un gol tambien confirma: el primer toque pregunta, el segundo suma. Un roce en el bolsillo
@@ -1668,7 +1804,19 @@ export function PhoneBroadcast({
   useEffect(() => {
     golesRef.current = leerGolesGuardados(matchId);
     setPuedeDeshacer(golesRef.current.length > 0);
+    cronometroRef.current = leerRelojGuardado(matchId);
   }, [matchId]);
+
+  /*
+   * El reloj corre en pantalla: uno por segundo alcanza para que se vea avanzar (el dibujado lo lee de la
+   * referencia en cada cuadro, asi que no pierde precision por esto).
+   */
+  useEffect(() => {
+    const reloj = window.setInterval(() => {
+      if (cronometroRef.current.runningSinceMs !== null) setRelojTick((valor) => valor + 1);
+    }, 1000);
+    return () => window.clearInterval(reloj);
+  }, []);
 
   // El marcador se relee cada pocos segundos: si otro lo cambia, esta pantalla se entera.
   useEffect(() => {
@@ -1944,7 +2092,7 @@ export function PhoneBroadcast({
        * resultado sigue en pantalla. El "inicio" se vuelve a sellar porque el reloj del dibujado arranca
        * de cero otra vez: si no, la placa quedaria invisible.
        */
-      if (finalRef.current) finalRef.current.inicio = 0;
+      if (placaRef.current) placaRef.current.inicio = 0;
       // Los goles anotados no se pierden al cortar y retomar: siguen siendo los del mismo partido, y son
       // los que salen en la placa del resultado.
       setPuedeDeshacer(golesRef.current.length > 0);
@@ -1975,7 +2123,7 @@ export function PhoneBroadcast({
          * Cuando el partido se finaliza, lo que sale al aire es la placa del resultado: no van ni el
          * cartel, ni la publicidad, ni el bumper. Es la pantalla de cierre, y dura hasta que se corta.
          */
-        const finalDelPartido = finalRef.current;
+        const finalDelPartido = placaRef.current;
         if (finalDelPartido) {
           dibujarPlacaFinal(
             lienzo,
@@ -1987,8 +2135,10 @@ export function PhoneBroadcast({
               goles: finalDelPartido.goles,
               logo,
               marcador: finalDelPartido.marcador,
+              nota: finalDelPartido.nota,
               partido: partidoRef.current,
-              retratos: retratosRef.current
+              retratos: retratosRef.current,
+              titulo: finalDelPartido.titulo
             },
             ancho,
             alto,
@@ -2001,7 +2151,12 @@ export function PhoneBroadcast({
            */
           if (desde >= proximaAperturaRef.current) abrirCartel(overlayAperturaPlan().duraMs, desde);
           const apertura = overlayAperturaFactor(desde, aperturaRef.current);
-          dibujarCartel(lienzo, partidoRef.current, ancho, alto, escudosRef.current, apertura);
+          // El tiempo que corre en pantalla (lo maneja el que filma): "1T 12:34".
+          const relojCartel = {
+            medio: overlayRelojMedio(cronometroRef.current.half),
+            texto: overlayRelojTexto(overlayRelojLectura(cronometroRef.current))
+          };
+          dibujarCartel(lienzo, partidoRef.current, ancho, alto, escudosRef.current, apertura, relojCartel);
 
           if (logo) {
             dibujarLogoGirando(lienzo, logo, ancho - alto * 0.09, alto * 0.09, alto * 0.12, Date.now());
@@ -2531,7 +2686,7 @@ export function PhoneBroadcast({
    * los goleadores) con un techo de tiempo: si alguna no llega, la imagen sale igual con lo que haya.
    */
   async function generarImagenFinal() {
-    const datos = finalRef.current;
+    const datos = placaRef.current;
     if (!datos) return;
     await esperarImagenes([
       logoRef.current,
@@ -2557,8 +2712,10 @@ export function PhoneBroadcast({
         goles: datos.goles,
         logo: logoRef.current,
         marcador: datos.marcador,
+        nota: datos.nota,
         partido: partidoRef.current,
-        retratos: retratosRef.current
+        retratos: retratosRef.current,
+        titulo: datos.titulo
       },
       lienzo.width,
       lienzo.height,
@@ -2581,7 +2738,7 @@ export function PhoneBroadcast({
 
   /** El texto que acompaña la imagen al compartirla. */
   function textoDelResultado() {
-    const datos = finalRef.current;
+    const datos = placaRef.current;
     const equipo = partidoRef.current;
     if (!datos) return "";
     const goles = datos.goles
@@ -2591,7 +2748,8 @@ export function PhoneBroadcast({
     return [
       `${nombreDe(equipo.home)} ${datos.marcador.casa} - ${datos.marcador.fuera} ${nombreDe(equipo.away)}`,
       goles ? `Goles: ${goles}` : "",
-      "Resultado final en Fulbito TV"
+      // El titulo de la placa (final del partido o final del primer tiempo): la placa y el texto dicen lo mismo.
+      `${datos.titulo.charAt(0)}${datos.titulo.slice(1).toLowerCase()} en Fulbito TV`
     ]
       .filter((linea) => linea.length > 0)
       .join("\n");
@@ -2623,6 +2781,81 @@ export function PhoneBroadcast({
     enlace.href = imagenFinal.url;
     enlace.rel = "noopener";
     enlace.click();
+  }
+
+  /**
+   * ARRANCA EL JUEGO: el reloj, y la transmision si todavia no esta al aire.
+   *
+   * Es el boton que aprieta el que filma cuando el arbitro pita. Si ya venia transmitiendo (esta filmando
+   * el calentamiento y los equipos entrando), solo arranca el reloj. Si corto en el entretiempo, ademas
+   * vuelve a salir al aire. Y si hay una placa en pantalla, se levanta: vuelve la camara.
+   */
+  async function arrancarJuego() {
+    if (!alAireRef.current) {
+      await empezar();
+      // Si no pudo salir al aire, el reloj no arranca: un reloj sin transmision no le sirve a nadie.
+      if (!alAireRef.current) return;
+    }
+    if (placaRef.current) {
+      placaRef.current = null;
+      setPlaca(null);
+      setImagenFinal((anterior) => {
+        if (anterior) URL.revokeObjectURL(anterior.url);
+        return null;
+      });
+    }
+    const reloj = cronometroRef.current;
+    if (reloj.runningSinceMs === null) {
+      cronometroRef.current = { ...reloj, runningSinceMs: Date.now() };
+      guardarRelojGuardado(matchId, cronometroRef.current);
+      setRelojTick((valor) => valor + 1);
+    }
+    setDetalle(`Reloj corriendo: ${overlayRelojMedio(cronometroRef.current.half)} tiempo.`);
+  }
+
+  /** Para el reloj y guarda lo que corrio (lo usan el entretiempo y el final del partido). */
+  function pararReloj() {
+    const reloj = cronometroRef.current;
+    if (reloj.runningSinceMs === null) return;
+    cronometroRef.current = { carriedMs: overlayRelojLectura(reloj), half: reloj.half, runningSinceMs: null };
+    guardarRelojGuardado(matchId, cronometroRef.current);
+    setRelojTick((valor) => valor + 1);
+  }
+
+  /** Muestra una placa (la del entretiempo o la del final) y arma la imagen para compartir. */
+  async function mostrarPlaca(titulo: string, nota: string, marcadorDeLaPlaca: { casa: number; fuera: number } = marcador) {
+    placaRef.current = {
+      fecha: fechaDelPartido(partidoRef.current.scheduledAt),
+      goles: [...golesRef.current],
+      inicio: Date.now() - inicioRef.current,
+      marcador: { ...marcadorDeLaPlaca },
+      nota,
+      titulo
+    };
+    setPlaca({ marcador: { ...marcadorDeLaPlaca }, nota, titulo });
+    await generarImagenFinal();
+  }
+
+  /**
+   * FIN DEL PRIMER TIEMPO.
+   *
+   * Lo que hace, en orden: para el reloj, pasa el marcador a "segundo tiempo" (para cuando vuelva a
+   * arrancar) y pone en pantalla la placa del entretiempo con el resultado y el aviso de que vuelve el
+   * segundo tiempo. NO corta la transmision sola: el que filma corta cuando quiere, igual que en el final
+   * -asi la placa queda en el video del canal y no se pierde-, y en el mando le queda el aviso al lado.
+   */
+  async function finDelPrimerTiempo() {
+    if (!confirmarEntretiempo) {
+      setConfirmarEntretiempo(true);
+      return;
+    }
+    setConfirmarEntretiempo(false);
+    pararReloj();
+    cronometroRef.current = { ...cronometroRef.current, half: 2 };
+    guardarRelojGuardado(matchId, cronometroRef.current);
+    setRelojTick((valor) => valor + 1);
+    await mostrarPlaca("FINAL DEL PRIMER TIEMPO", "En breve, el segundo tiempo");
+    setDetalle("Primer tiempo cerrado. La placa está en pantalla: cortá cuando quieras.");
   }
 
   async function finalizar(decision?: "base" | { casa: number; fuera: number }) {
@@ -2679,14 +2912,11 @@ export function PhoneBroadcast({
        * cuándo- así la placa queda también en la grabación del canal, que es donde la gente la vuelve a
        * ver. Antes se cortaba al cerrar y la placa se perdía.
        */
-      finalRef.current = {
-        fecha: fechaDelPartido(partidoRef.current.scheduledAt),
-        goles: golesRef.current.map((gol) => ({ ...gol })),
-        inicio: Date.now() - inicioRef.current,
-        marcador: guardado
-      };
+      // El partido terminó: el reloj se para donde quedó y la placa final entra en pantalla.
+      pararReloj();
       setFinalizado(true);
       setDesfasaje(null);
+      await mostrarPlaca("SE FINALIZÓ EL PARTIDO", "", guardado);
       setDetalle("Resultado guardado. La placa está en pantalla: cortá cuando quieras.");
       await generarImagenFinal();
     } catch {
@@ -2789,16 +3019,26 @@ export function PhoneBroadcast({
               </div>
             ) : null}
 
-            {finalizado ? (
+            {/*
+              LA PLACA QUE ESTÁ EN PANTALLA (el final del partido o el entretiempo).
+
+              Misma pieza para los dos momentos: cambia el título y el aviso. Con el partido finalizado el
+              resultado ya quedó cerrado; en el entretiempo todavía se pueden corregir goles.
+            */}
+            {placa ? (
               <div className="enviar__final">
                 <header>
                   <Flag aria-hidden="true" size={16} />
                   <div>
-                    <span>Partido finalizado</span>
+                    <span>{placa.titulo}</span>
                     <strong>
-                      {nombreCasa} {marcador.casa} – {marcador.fuera} {nombreFuera}
+                      {nombreCasa} {placa.marcador.casa} – {placa.marcador.fuera} {nombreFuera}
                     </strong>
-                    <small>La placa del resultado está en pantalla. Cortá la transmisión cuando quieras.</small>
+                    <small>
+                      {placa.nota
+                        ? `La placa está en pantalla. Cortá cuando quieras: al arrancar de nuevo, sigue el segundo tiempo.`
+                        : "La placa del resultado está en pantalla. Cortá la transmisión cuando quieras."}
+                    </small>
                   </div>
                 </header>
                 {imagenFinal ? (
@@ -2819,6 +3059,44 @@ export function PhoneBroadcast({
                 )}
               </div>
             ) : null}
+
+            {/*
+              EL RELOJ DEL PARTIDO Y EL ENTRETIEMPO (ver `arrancarJuego` y `finDelPrimerTiempo`).
+
+              "Inicio" es lo que aprieta el que filma cuando el árbitro pita: arranca el tiempo en pantalla
+              y, si todavía no estaba transmitiendo, sale al aire (así puede filmar el calentamiento y los
+              equipos entrando, y arrancar el reloj justo en el pitazo). "Fin del 1er tiempo" para el reloj
+              y pone en pantalla la placa del descanso con el resultado; después, "Inicio" vuelve a salir y
+              sigue con "2T". Los botones dicen lo que va a pasar antes de tocarlos.
+            */}
+            <div className="enviar__reloj">
+              <div className="enviar__reloj-tiempo">
+                <b>{overlayRelojMedio(cronometroRef.current.half)}</b>
+                <span>{overlayRelojTexto(overlayRelojLectura(cronometroRef.current))}</span>
+                <small>{cronometroRef.current.runningSinceMs === null ? "reloj parado" : "reloj corriendo"}</small>
+              </div>
+              <div className="enviar__reloj-acciones">
+                <button
+                  className="enviar__control enviar__control--inicio"
+                  disabled={cronometroRef.current.runningSinceMs !== null}
+                  onClick={() => void arrancarJuego()}
+                  type="button"
+                >
+                  <Play aria-hidden="true" size={16} />
+                  {cronometroRef.current.runningSinceMs === null
+                    ? `Inicio ${overlayRelojMedio(cronometroRef.current.half)} tiempo`
+                    : "Reloj corriendo"}
+                </button>
+                <button
+                  className={`enviar__control enviar__control--entretiempo${confirmarEntretiempo ? " is-confirmando" : ""}`}
+                  onClick={() => void finDelPrimerTiempo()}
+                  type="button"
+                >
+                  <Pause aria-hidden="true" size={16} />
+                  {confirmarEntretiempo ? "¿Fin del 1er tiempo?" : "Fin del 1er tiempo"}
+                </button>
+              </div>
+            </div>
 
             {/*
               El resultado, en su propio renglon y grande: es lo primero que se mira. Deshacer va al

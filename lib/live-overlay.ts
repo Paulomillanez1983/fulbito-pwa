@@ -232,6 +232,51 @@ export function overlayAperturaFactor(
   return Math.max(0, Math.min(1, Math.min(entra, sale)));
 }
 
+/*
+ * EL RELOJ DEL PARTIDO.
+ *
+ * Lo maneja el que filma: aprieta "Inicio" cuando el arbitro pita y el tiempo corre en pantalla. Se para
+ * en el entretiempo y sigue en el segundo tiempo.
+ *
+ * Se guarda como "cuanto acumulo" + "desde cuando corre AHORA", y no sumando milisegundos: asi el reloj no
+ * se atrasa si el telefono se traba dibujando, y si la pantalla se recarga sigue donde estaba (se guarda
+ * tambien en el telefono, igual que los goles).
+ */
+export type LiveOverlayClock = {
+  /** Lo que ya corrio, en milisegundos (los ratos en los que estuvo corriendo y se paro). */
+  carriedMs: number;
+  /** Que se esta jugando: primer tiempo (1) o segundo (2). */
+  half: 1 | 2;
+  /** Desde cuando corre ahora, o null si esta parado. */
+  runningSinceMs: number | null;
+};
+
+export const overlayRelojInicial: LiveOverlayClock = { carriedMs: 0, half: 1, runningSinceMs: null };
+
+/** Cuanto marca el reloj en este momento. */
+export function overlayRelojLectura(reloj: LiveOverlayClock, ahoraMs: number = Date.now()) {
+  const corriendo = reloj.runningSinceMs === null ? 0 : Math.max(0, ahoraMs - reloj.runningSinceMs);
+  return Math.max(0, Math.round(reloj.carriedMs + corriendo));
+}
+
+/**
+ * El tiempo como se lee en una transmision: "MM:SS".
+ * Si alguna vez pasa de la hora sigue con "H:MM:SS": no deberia pasar en un partido, pero no se rompe.
+ */
+export function overlayRelojTexto(milisegundos: number) {
+  const total = Math.max(0, Math.round(milisegundos / 1000));
+  const segundos = total % 60;
+  const minutos = Math.floor(total / 60) % 60;
+  const horas = Math.floor(total / 3600);
+  const dos = (valor: number) => String(valor).padStart(2, "0");
+  return horas > 0 ? `${horas}:${dos(minutos)}:${dos(segundos)}` : `${dos(minutos)}:${dos(segundos)}`;
+}
+
+/** El rotulo del tiempo que se juega, para pegarle al reloj en el cartel. */
+export function overlayRelojMedio(half: 1 | 2) {
+  return half === 1 ? "1T" : "2T";
+}
+
 /**
  * El jugador de un plantel por su numero de camiseta, o null si ese numero no esta cargado.
  * El numero se compara como numero (el "09" del teclado es el 9 de la camiseta), y nunca adivina: si

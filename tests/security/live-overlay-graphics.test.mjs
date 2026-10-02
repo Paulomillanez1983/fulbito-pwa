@@ -21,6 +21,10 @@ import {
   overlayIsLive,
   overlayJugadorPorNumero,
   overlayPollMs,
+  overlayRelojInicial,
+  overlayRelojLectura,
+  overlayRelojMedio,
+  overlayRelojTexto,
   overlayScore,
   overlayStatusLabel,
   overlayTeamBadge,
@@ -353,7 +357,7 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     */
     assert.match(cartel, /const esTorneo = partido\.kind === "tournament";/);
     assert.match(cartel, /const etiqueta = partido\.live\b/);
-    assert.match(cartel, /const pastillaX = x \+ cajaAncho \+ Math\.round\(cajaAlto \* 0\.22\);/);
+    assert.match(cartel, /const pastillaX = bordeDerecho \+ Math\.round\(cajaAlto \* 0\.22\);/);
     assert.match(cartel, /const altoPastilla = Math\.round\(cajaAlto \* 0\.62\);/);
     assert.match(cartel, /lienzo\.roundRect\(pastillaX, pastillaY, anchoPastilla, altoPastilla, altoPastilla \/ 2\);/);
     assert.match(cartel, /lienzo\.fillStyle = partido\.live \? "#ff4152" : "#f1c75b";\s*\n\s*lienzo\.fill\(\);/);
@@ -560,7 +564,8 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.ok(placa.length > 0, "no se encontro la placa del resultado");
     assert.match(componente, /function dibujarPlacaFinal\(/);
     // Que el partido termino.
-    assert.match(placa, /"SE FINALIZÓ EL PARTIDO"/);
+    assert.match(placa, /lienzo\.fillText\(datos\.titulo, W \/ 2, H \* 0\.28\);/);
+    assert.match(componente, /await mostrarPlaca\("SE FINALIZÓ EL PARTIDO", "", guardado\);/);
     /*
       EL LOGO ORIGINAL DE LA APLICACION.
  
@@ -647,7 +652,7 @@ describe("la grafica del partido en la pantalla del telefono", () => {
       los clubes, ni el logo del margen, ni la publicidad, ni el banner del gol. Y el orden importa: la
       placa se dibuja ANTES de todas esas cosas, asi que las reemplaza en vez de convivir con ellas.
     */
-    assert.match(dibujado, /const finalDelPartido = finalRef\.current;/);
+    assert.match(dibujado, /const finalDelPartido = placaRef\.current;/);
     assert.match(dibujado, /if \(finalDelPartido\) \{[\s\S]{0,420}dibujarPlacaFinal\(/);
     assert.ok(
       dibujado.indexOf("if (finalDelPartido) {") < dibujado.indexOf("} else if (!conBumper) {"),
@@ -698,6 +703,80 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.match(componente, /function fechaDelPartido\(iso: string\) \{/);
     // Y el horario viaja en la grafica (es el dato del que salen las dos cosas).
     assert.match(read("lib/live-overlay.ts"), /scheduledAt: string;/);
+  });
+
+  it("el reloj del partido cuenta bien, se puede parar y sigue en el segundo tiempo", () => {
+    /*
+      EL RELOJ LO MANEJA EL QUE FILMA.
+
+      Aprieta "Inicio" cuando el arbitro pita y el tiempo corre en pantalla. Se para en el entretiempo y
+      sigue en el segundo tiempo. Se guarda como "lo que acumulo" + "desde cuando corre ahora" (y no
+      sumando milisegundos): asi no se atrasa si el telefono se traba dibujando.
+    */
+    assert.deepEqual(overlayRelojInicial, { carriedMs: 0, half: 1, runningSinceMs: null });
+    // Parado no corre, por mas que pase el tiempo.
+    assert.equal(overlayRelojLectura(overlayRelojInicial, 60_000), 0);
+    // Corriendo: dos minutos exactos desde que arranco.
+    assert.equal(overlayRelojLectura({ carriedMs: 0, half: 1, runningSinceMs: 1000 }, 121_000), 120_000);
+    // Se paro a los 30 segundos y volvio a arrancar: sigue sumando lo que ya tenia.
+    assert.equal(overlayRelojLectura({ carriedMs: 30_000, half: 2, runningSinceMs: 100_000 }, 160_000), 90_000);
+
+    assert.equal(overlayRelojTexto(0), "00:00");
+    assert.equal(overlayRelojTexto(65_000), "01:05");
+    assert.equal(overlayRelojTexto(30 * 60_000 + 7000), "30:07");
+    // Si alguna vez pasa de la hora no se rompe: sigue con las horas adelante.
+    assert.equal(overlayRelojTexto(3_600_000), "1:00:00");
+    assert.equal(overlayRelojMedio(1), "1T");
+    assert.equal(overlayRelojMedio(2), "2T");
+  });
+
+  it("el reloj corre en pantalla al lado del cartel, y el entretiempo tiene su placa", () => {
+    const cartel = componente.slice(
+      componente.indexOf("function dibujarCartel("),
+      componente.indexOf("function dibujarBumper(")
+    );
+
+    // El reloj va al lado del cartel, siempre a la vista (tambien con el cartel chico, que es casi todo el
+    // partido): el tiempo es lo que mas se mira. Con el rotulo del tiempo que se juega ("1T"/"2T").
+    assert.match(cartel, /let bordeDerecho = x \+ cajaAncho;/);
+    assert.match(cartel, /lienzo\.fillText\(reloj\.medio, relojX \+ padReloj, centroReloj\);/);
+    assert.match(
+      cartel,
+      /lienzo\.fillText\(reloj\.texto, relojX \+ padReloj \+ anchoMedio \+ letraMedio \* 0\.55, centroReloj \+ 1\);/
+    );
+    // Y la pastilla de "de que es el vivo" arranca DESPUES del reloj, para que no se tapen.
+    assert.match(cartel, /const pastillaX = bordeDerecho \+ Math\.round\(cajaAlto \* 0\.22\);/);
+    // El dibujado le pasa el tiempo que marca en ese momento.
+    assert.match(componente, /texto: overlayRelojTexto\(overlayRelojLectura\(cronometroRef\.current\)\)/);
+
+    /*
+      LOS BOTONES: "Inicio" (el pitazo) y "Fin del 1er tiempo".
+ 
+      "Inicio" arranca el reloj y, si todavia no estaba al aire, tambien sale: asi el que filma puede
+      filmar el calentamiento y los equipos entrando, y arrancar el tiempo justo cuando empieza el partido.
+      En el segundo tiempo hace lo mismo (si corto en el entretiempo, vuelve a salir).
+    */
+    assert.match(componente, /async function arrancarJuego\(\)/);
+    assert.match(componente, /if \(!alAireRef\.current\) \{\s*\n\s*await empezar\(\);/);
+    assert.match(componente, /`Inicio \$\{overlayRelojMedio\(cronometroRef\.current\.half\)\} tiempo`/);
+    assert.match(componente, /"Fin del 1er tiempo"/);
+    assert.match(read("app/transmitir/[id]/enviar.css"), /\.enviar__control--entretiempo\.is-confirmando \{/);
+
+    // El fin del primer tiempo: para el reloj, pasa al segundo tiempo y entra la placa del descanso.
+    assert.match(componente, /function pararReloj\(\)/);
+    assert.match(componente, /async function finDelPrimerTiempo\(\)/);
+    assert.match(componente, /cronometroRef\.current = \{ \.\.\.cronometroRef\.current, half: 2 \};/);
+    assert.match(componente, /await mostrarPlaca\("FINAL DEL PRIMER TIEMPO", "En breve, el segundo tiempo"\);/);
+
+    // La placa del descanso es la MISMA pieza que la del final: cambia el titulo y el aviso.
+    assert.match(componente, /type PlacaFinal = \{/);
+    assert.match(componente, /if \(datos\.nota\) \{/);
+    assert.match(componente, /lienzo\.fillText\(datos\.nota\.toUpperCase\(\), W \/ 2, H \* 0\.345\);/);
+
+    // El reloj se guarda en el telefono: si se recarga la pantalla en el entretiempo, no se pierde el minuto.
+    assert.match(componente, /function leerRelojGuardado\(matchId: string\): LiveOverlayClock \{/);
+    assert.match(componente, /function guardarRelojGuardado\(matchId: string, reloj: LiveOverlayClock\) \{/);
+    assert.match(componente, /function claveDelReloj\(matchId: string\) \{/);
   });
 
   it("el autor del gol se busca por su numero de camiseta en el plantel del equipo", () => {
@@ -829,8 +908,9 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     // del resultado, que aparece cuando el partido se finaliza.
     assert.match(
       css,
-      /grid-template-areas: "marcador controles" "goles zoom" "autor autor" "pista pista" "aviso aviso" "final final";/
+      /"marcador controles"[\s\S]{0,140}"reloj reloj"[\s\S]{0,200}"final final";/
     );
+    assert.match(css, /\.enviar__reloj \{ grid-area: reloj; \}/);
     assert.match(css, /\.enviar__final \{ grid-area: final; \}/);
     assert.match(css, /\.enviar__desfasaje \{ grid-area: aviso; \}/);
   });
