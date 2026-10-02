@@ -771,7 +771,12 @@ export function PhoneBroadcast({
   const inicioRef = useRef<number>(0);
   const pistaVideoRef = useRef<MediaStreamTrack | null>(null);
   const partidoRef = useRef<LiveOverlaySnapshot>(partidoInicial);
-  const historialRef = useRef<Array<{ casa: number; fuera: number }>>([]);
+  // Los goles anotados desde esta pantalla, en orden, con el lado que los hizo: deshacer saca el ultimo
+  // y resta uno en ese mismo equipo. Se guarda el lado y no un marcador entero porque el que manda el
+  // numero final es el servidor.
+  const historialRef = useRef<Array<"casa" | "fuera">>([]);
+  // Si hay un gol viajando al servidor: el relevo del marcador lo respeta (ver el relevo, mas abajo).
+  const guardandoRef = useRef(false);
   const [estado, setEstado] = useState<Estado>("listo");
   const [detalle, setDetalle] = useState("Tocá el botón y aceptá la cámara.");
   const [frente, setFrente] = useState(false);
@@ -915,8 +920,23 @@ export function PhoneBroadcast({
           if (!respuesta.ok) return;
           const datos = (await respuesta.json()) as LiveOverlaySnapshot;
           if (datos?.home && datos?.away) {
-            partidoRef.current = datos;
-            setMarcador({ casa: datos.home.score, fuera: datos.away.score });
+            /*
+             * Mientras un gol se esta guardando, el marcador de la pantalla manda.
+             *
+             * Si el relevo pisara el numero justo en ese momento, el video volveria al marcador viejo
+             * apenas se canta el gol (y despues, cuando el servidor confirma, ya coinciden los dos y
+             * nadie lo arregla hasta el proximo relevo). Todo lo demas -los nombres, los planteles, el
+             * estado- si viene del servidor.
+             */
+            const enVuelo = guardandoRef.current;
+            const casa = enVuelo ? partidoRef.current.home.score : datos.home.score;
+            const fuera = enVuelo ? partidoRef.current.away.score : datos.away.score;
+            partidoRef.current = {
+              ...datos,
+              home: { ...datos.home, score: casa },
+              away: { ...datos.away, score: fuera }
+            };
+            if (!enVuelo) setMarcador({ casa: datos.home.score, fuera: datos.away.score });
           }
         } catch {
           // Sin red queda el ultimo marcador bueno: nunca se inventa un resultado.
@@ -1343,20 +1363,60 @@ export function PhoneBroadcast({
     }
   }
 
-  /** Guarda el marcador en el partido: asi lo ven igual la app, la grafica de OBS y la transmision. */
-  async function guardarMarcador(casa: number, fuera: number) {
+  /** Pinta el marcador dentro del video: el cartel de la grafica se dibuja desde esta misma referencia. */
+  function pintarMarcador(casa: number, fuera: number) {
+    partidoRef.current = {
+      ...partidoRef.current,
+      home: { ...partidoRef.current.home, score: casa },
+      away: { ...partidoRef.current.away, score: fuera }
+    };
+  }
+
+  /**
+   * Guarda un gol en el partido, por el MISMO camino que usa el resto de la app.
+   *
+   * `/api/live/score` suma o resta un gol por toque, y lo hace del lado del servidor: ahi se sabe de que
+   * tabla es el partido (`matches` si es de torneo, `friendly_matches` si es un amistoso) y se validan
+   * los permisos y la ventana del partido. Devuelve el marcador que quedo guardado.
+   *
+   * ANTES ESTA PANTALLA ESCRIBIA SIEMPRE EN `friendly_matches`.
+   *
+   * En un partido de torneo esa fila no existe: la base no daba error, el marcador no se guardaba en
+   * ningun lado, y quedaba distinto lo que se veia en el video (que se actualiza en memoria) y lo que
+   * tenian la app y la base. Ahora la pantalla no escribe tablas: le pide el gol al servidor, que es el
+   * unico que sabe donde va, y el resultado que vale es el que el servidor devuelve.
+   */
+  async function guardarGol(lado: "casa" | "fuera", delta: 1 | -1) {
     setGuardando(true);
+    // Mientras el gol viaja al servidor, el relevo no toca el marcador de la pantalla (ver el relevo).
+    guardandoRef.current = true;
     try {
-      const { createSupabaseBrowserClient } = await import("@/lib/supabase/browser");
-      const supabase = createSupabaseBrowserClient();
-      const { error } = await supabase
-        .from("friendly_matches")
-        .update({ home_score: casa, away_score: fuera })
-        .eq("id", matchId);
-      if (error) throw new Error(error.message);
+      const esAmistoso = partidoRef.current.kind === "friendly";
+      const respuesta = await fetch("/api/live/score", {
+        body: JSON.stringify({
+          ...(esAmistoso ? { friendlyMatchId: matchId } : { matchId }),
+          delta,
+          slot: lado === "casa" ? "home" : "away"
+        }),
+        headers: { "content-type": "application/json" },
+        method: "POST"
+      });
+      const datos = (await respuesta.json().catch(() => null)) as
+        | { error?: string; reason?: string; score?: { away: number; home: number } }
+        | null;
+      if (!respuesta.ok || !datos?.score) {
+        // El motivo lo dice el servidor: la ventana cerrada, un resultado ya cerrado, falta de permisos.
+        setDetalle(datos?.error || datos?.reason || `No se pudo guardar el gol (${respuesta.status}).`);
+        return null;
+      }
+      // La API nombra los lados en ingles (`home`/`away`); adentro de esta pantalla son `casa`/`fuera`.
+      // El cambio de nombre se hace aca, una sola vez, y no se repite por todos lados.
+      return { casa: datos.score.home, fuera: datos.score.away };
     } catch {
-      setDetalle("No se pudo guardar el gol. Probá de nuevo.");
+      setDetalle("No se pudo guardar el gol: no hay conexión.");
+      return null;
     } finally {
+      guardandoRef.current = false;
       setGuardando(false);
     }
   }
@@ -1431,7 +1491,14 @@ export function PhoneBroadcast({
     );
   }
 
-  /** Anota un gol desde la pantalla: se ve en el video al instante y queda guardado en el partido. */
+  /**
+   * Anota un gol desde la pantalla.
+   *
+   * Se ve en el video AL INSTANTE -el que transmite no puede esperar a la red para ver el gol en
+   * pantalla- y despues se confirma contra la base. Si la base no lo toma, el video vuelve al marcador
+   * que si quedo guardado y se explica por que: lo que se ve y lo que tiene la app nunca pueden decir
+   * cosas distintas.
+   */
   async function anotar(lado: "casa" | "fuera") {
     // Primer toque: pregunta. Segundo toque (sobre el mismo equipo): suma el gol.
     if (confirmarGol !== lado) {
@@ -1439,39 +1506,61 @@ export function PhoneBroadcast({
       return;
     }
     setConfirmarGol(null);
-    const siguiente = { ...marcador, [lado]: marcador[lado] + 1 };
-    historialRef.current.push(marcador);
-    setMarcador(siguiente);
-    setPuedeDeshacer(true);
     setPistaGol(false);
-    partidoRef.current = {
-      ...partidoRef.current,
-      home: { ...partidoRef.current.home, score: siguiente.casa },
-      away: { ...partidoRef.current.away, score: siguiente.fuera }
-    };
+    const anterior = marcador;
+    const siguiente = { ...marcador, [lado]: marcador[lado] + 1 };
+    setMarcador(siguiente);
+    pintarMarcador(siguiente.casa, siguiente.fuera);
     // El cartel se abre con el gol (para que se lea quien juega) y el gol se canta ya, con el equipo.
     abrirCartel(overlayAperturaPorGolMs, Date.now() - inicioRef.current);
     cantarGol(lado, null);
-    // Y se pregunta quien lo hizo: el numero del jugador sale del plantel del equipo.
+    setDetalle(`Gol de ${lado === "casa" ? nombreCasa : nombreFuera}.`);
+
+    const guardado = await guardarGol(lado, 1);
+    if (!guardado) {
+      // No quedo en la base: no se canta en el video tampoco.
+      setMarcador(anterior);
+      pintarMarcador(anterior.casa, anterior.fuera);
+      golRef.current = null;
+      return;
+    }
+
+    historialRef.current.push(lado);
+    setPuedeDeshacer(true);
+    // Manda el servidor: si su marcador es otro (por ejemplo si alguien mas sumo un gol), gana el suyo.
+    if (guardado.casa !== siguiente.casa || guardado.fuera !== siguiente.fuera) {
+      setMarcador(guardado);
+      pintarMarcador(guardado.casa, guardado.fuera);
+    }
+    // Y recien ahi se pregunta quien lo hizo: el numero del jugador sale del plantel del equipo.
     setNumeroSuelto("");
     setAutorDe(lado);
-    await guardarMarcador(siguiente.casa, siguiente.fuera);
   }
 
-  /** Deshace el ultimo gol (por si se toco de mas). */
+  /** Deshace el ultimo gol (por si se toco de mas). Resta uno en el equipo que lo hizo, server-side. */
   async function deshacer() {
-    const anterior = historialRef.current.pop();
-    if (!anterior) return;
-    setPuedeDeshacer(historialRef.current.length > 0);
+    const lado = historialRef.current[historialRef.current.length - 1];
+    if (!lado) return;
+    const anterior = marcador;
+    const siguiente = { ...marcador, [lado]: Math.max(0, marcador[lado] - 1) };
+    setMarcador(siguiente);
+    pintarMarcador(siguiente.casa, siguiente.fuera);
     // El gol deshecho tampoco se canta: si no, el banner queda hablando de un gol que ya no esta.
     golRef.current = null;
-    setMarcador(anterior);
-    partidoRef.current = {
-      ...partidoRef.current,
-      home: { ...partidoRef.current.home, score: anterior.casa },
-      away: { ...partidoRef.current.away, score: anterior.fuera }
-    };
-    await guardarMarcador(anterior.casa, anterior.fuera);
+
+    const guardado = await guardarGol(lado, -1);
+    if (!guardado) {
+      setMarcador(anterior);
+      pintarMarcador(anterior.casa, anterior.fuera);
+      return;
+    }
+
+    historialRef.current.pop();
+    setPuedeDeshacer(historialRef.current.length > 0);
+    if (guardado.casa !== siguiente.casa || guardado.fuera !== siguiente.fuera) {
+      setMarcador(guardado);
+      pintarMarcador(guardado.casa, guardado.fuera);
+    }
   }
 
   /**

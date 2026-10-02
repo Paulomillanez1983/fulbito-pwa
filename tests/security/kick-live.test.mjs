@@ -352,8 +352,21 @@ describe("canal de Kick", () => {
 
     // Y lo que pidio el dueno del canal: anotar los goles desde la misma pantalla, guardado en el partido.
     assert.match(componente, /async function anotar\(lado: "casa" \| "fuera"\)/);
-    assert.match(componente, /\.from\("friendly_matches"\)/);
-    assert.match(componente, /\.update\(\{ home_score: casa, away_score: fuera \}\)/);
+    /*
+      LA PANTALLA YA NO ESCRIBE LA BASE: LE PIDE EL GOL AL SERVIDOR.
+ 
+      Esta prueba pedia, con estas dos lineas, que la pantalla escribiera a mano en `friendly_matches`
+      (`home_score` y `away_score` de una). Eso era el defecto: en un partido de TORNEO esa fila no existe,
+      la base no daba error y el marcador no se guardaba en ningun lado, asi que el video (que se actualiza
+      en memoria) y la app quedaban diciendo cosas distintas.
+ 
+      Ahora el unico que escribe es `/api/live/score`, que sabe de que tabla es el partido y valida
+      permisos y ventana del lado del servidor. Las pruebas del camino nuevo estan mas abajo, en "los goles
+      se guardan por el camino que sabe de que tabla es el partido".
+    */
+    assert.match(componente, /async function guardarGol\(lado: "casa" \| "fuera", delta: 1 \| -1\)/);
+    assert.doesNotMatch(componente, /\.from\("friendly_matches"\)/);
+    assert.doesNotMatch(componente, /\.from\("matches"\)/);
     assert.match(componente, /async function deshacer\(\)/);
     assert.match(estilos, /\.enviar__gol \{/);
 
@@ -375,6 +388,64 @@ describe("canal de Kick", () => {
     assert.match(componente, /className="enviar__carta-vs">VS</);
     assert.match(estilos, /\.enviar__pelota \{/);
     assert.match(estilos, /\.enviar__carta-escudo \{/);
+  });
+
+  it("los goles se guardan por el camino que sabe de que tabla es el partido", () => {
+    /*
+      EL DEFECTO QUE ESTO CIERRA.
+ 
+      La pantalla del telefono escribia el marcador a mano en `friendly_matches`. En un amistoso andaba;
+      en un partido de TORNEO esa fila no existe, PostgREST no devuelve error, y el marcador no se
+      guardaba en ningun lado. El que transmite veia el gol en el video (porque se actualiza en memoria) y
+      la app y la base seguian con el resultado viejo: dos verdades distintas del mismo partido.
+ 
+      Ahora la pantalla le pide el gol al servidor, por el MISMO camino que usa el resto de la app
+      (`/api/live/score`). Ese camino sabe de que tabla es el partido, valida los permisos con la sesion y
+      respeta la ventana del partido. La pantalla no escribe tablas: no puede volver a equivocarse de tabla
+      porque ya no elige la tabla.
+    */
+    const componente = read("components/phone-broadcast.tsx");
+    const route = read("app/api/live/score/route.ts");
+
+    // Un solo camino para el gol, y el partido viaja identificado como lo que es.
+    assert.match(componente, /fetch\("\/api\/live\/score"/);
+    assert.match(componente, /const esAmistoso = partidoRef\.current\.kind === "friendly";/);
+    assert.match(componente, /\.\.\.\(esAmistoso \? \{ friendlyMatchId: matchId \} : \{ matchId \}\),/);
+    // Y se manda un gol por vez (suma o resta), no un marcador entero desde el cliente.
+    assert.match(componente, /slot: lado === "casa" \? "home" : "away",?/);
+    assert.doesNotMatch(componente, /home_score: casa/);
+
+    // El servidor es el que elige la tabla y el que deja el marcador: `matches` para el torneo,
+    // `friendly_matches` para el amistoso.
+    assert.match(route, /from\("matches"\)/);
+    assert.match(route, /from\("friendly_matches"\)/);
+    assert.match(route, /const access = await getTournamentAccess\(\{ supabase, tournamentId: match\.tournament_id, userId: auth\.user\.id \}\);/);
+    assert.match(route, /const window = liveScoreWindowState\(/);
+
+    // Manda el servidor: el marcador que se pinta en el video es el que el servidor devolvio.
+    assert.match(componente, /return \{ casa: datos\.score\.home, fuera: datos\.score\.away \};/);
+    assert.match(componente, /if \(guardado\.casa !== siguiente\.casa \|\| guardado\.fuera !== siguiente\.fuera\) \{/);
+
+    /*
+      Y SI LA BASE NO LO TOMA, EL VIDEO TAMPOCO LO CANTA.
+ 
+      El gol se ve al instante (el que transmite no puede esperar a la red), pero si el servidor lo
+      rechaza -ventana cerrada, resultado ya cerrado, sin permisos- el marcador vuelve al que si esta
+      guardado y el banner del gol se borra. Es lo mismo que pedia el canal: nunca dos verdades distintas.
+    */
+    assert.match(componente, /if \(!guardado\) \{[\s\S]{0,220}setMarcador\(anterior\);[\s\S]{0,120}pintarMarcador\(anterior\.casa, anterior\.fuera\);[\s\S]{0,80}golRef\.current = null;/);
+    // Y el motivo lo dice el servidor, no un texto generico: ahi esta escrito por que no se pudo.
+    assert.match(componente, /setDetalle\(datos\?\.error \|\| datos\?\.reason \|\| `No se pudo guardar el gol \(\$\{respuesta\.status\}\)\.`\);/);
+
+    // Deshacer resta uno en el equipo que lo hizo (el historial guarda el lado, no un marcador entero).
+    assert.match(componente, /const historialRef = useRef<Array<"casa" \| "fuera">>\(\[\]\);/);
+    assert.match(componente, /const lado = historialRef\.current\[historialRef\.current\.length - 1\];/);
+    assert.match(componente, /const guardado = await guardarGol\(lado, -1\);/);
+
+    // Y el relevo de cada 12 segundos no pisa el gol que se acaba de cantar mientras viaja al servidor.
+    assert.match(componente, /const guardandoRef = useRef\(false\);/);
+    assert.match(componente, /const enVuelo = guardandoRef\.current;/);
+    assert.match(componente, /if \(!enVuelo\) setMarcador\(\{ casa: datos\.home\.score, fuera: datos\.away\.score \}\);/);
   });
 
   it("deja el mando a mano: el marcador y los controles juntos, abajo y del lado del pulgar", () => {

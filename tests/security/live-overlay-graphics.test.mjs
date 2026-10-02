@@ -511,8 +511,10 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     // Y el gol se canta al instante, con el equipo, antes de saber quien lo hizo.
     assert.match(componente, /abrirCartel\(overlayAperturaPorGolMs, Date\.now\(\) - inicioRef\.current\)/);
     assert.match(componente, /cantarGol\(lado, null\)/);
-    // Deshacer un gol tambien borra su banner: no queda hablando de un gol que ya no esta.
-    assert.match(componente, /golRef\.current = null;\s*\n\s*setMarcador\(anterior\);/);
+    // Deshacer un gol tambien borra su banner: no queda hablando de un gol que ya no esta. (El orden de
+    // las lineas cambio cuando el marcador paso a guardarse por el servidor; lo que se pide es lo mismo.)
+    const deshacer = componente.slice(componente.indexOf("async function deshacer()"));
+    assert.match(deshacer.slice(0, 1400), /golRef\.current = null;/);
 
     const css = read("app/transmitir/[id]/enviar.css");
     assert.match(css, /\.enviar__autor \{[\s\S]*?display: grid;/);
