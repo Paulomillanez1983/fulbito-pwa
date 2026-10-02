@@ -6,10 +6,20 @@ import { join } from "node:path";
 import sharp from "sharp";
 
 import {
+  overlayAperturaCadaMaxMs,
+  overlayAperturaCadaMinMs,
+  overlayAperturaDuraMaxMs,
+  overlayAperturaDuraMinMs,
+  overlayAperturaFactor,
+  overlayAperturaPlan,
+  overlayAperturaPorGolMs,
+  overlayAperturaPrimeraMs,
   overlayBumperDurationMs,
   overlayBumperFirstDelayMs,
   overlayBumperIntervalMs,
+  overlayGolDurationMs,
   overlayIsLive,
+  overlayJugadorPorNumero,
   overlayPollMs,
   overlayScore,
   overlayStatusLabel,
@@ -288,5 +298,188 @@ describe("grafica de transmision de Fulbito TV", () => {
     assert.match(css, /\.overlay-channel-bug__ball \{[\s\S]*?width: 54px;[\s\S]*?height: 54px;/);
     // Sin regla para el logo: si vuelve el archivo, vuelve la marca de agua al margen.
     assert.doesNotMatch(css, /\.overlay-channel-bug__logo/);
+  });
+});
+
+/*
+ * LA GRAFICA QUE VA DENTRO DE LA TRANSMISION DEL TELEFONO.
+ *
+ * Es la otra grafica: no la pantalla que se pega en OBS, sino lo que el telefono dibuja DENTRO del video
+ * que sale al canal. Tres pedidos del dueno del canal, que son los tres bloques de abajo:
+ * 1. los clubes solo arriba a la izquierda, chicos (escudos y resultado), y que cada tanto se abran para
+ *    mostrar los nombres;
+ * 2. cuando entra el bumper de Fulbito TV, no queda ningun otro cartel en pantalla;
+ * 3. al marcar un gol se puede poner el numero del jugador, y su nombre sale en un banner.
+ */
+describe("la grafica del partido en la pantalla del telefono", () => {
+  const componente = read("components/phone-broadcast.tsx");
+
+  it("el cartel de los clubes vive arriba a la izquierda", () => {
+    const cartel = componente.slice(
+      componente.indexOf("function dibujarCartel("),
+      componente.indexOf("function dibujarBumper(")
+    );
+    assert.ok(cartel.length > 0, "no se encontro el cartel del partido");
+    // Arriba a la izquierda: los dos margenes son el mismo y no hay ninguna cuenta que lo baje al pie.
+    assert.match(cartel, /\/\/ Arriba a la izquierda: es el margen que pidio el canal\./);
+    assert.match(cartel, /const x = margen;/);
+    assert.match(cartel, /const y = margen;/);
+    assert.doesNotMatch(cartel, /alto - cajaAlto - margen/);
+  });
+
+  it("el cartel tiene dos tamaños y la apertura mueve el ancho y los nombres a la vez", () => {
+    const cartel = componente.slice(
+      componente.indexOf("function dibujarCartel("),
+      componente.indexOf("function dibujarBumper(")
+    );
+    // El chico es del tamaño justo (escudo y resultado); el abierto es el que ya estaba aprobado, y se
+    // recorta a lo que entra en la pantalla. Lo que se interpola entre los dos es el ancho de la caja.
+    assert.match(cartel, /const columnaChica = radio \* 2 \+ cajaAlto \* 0\.12;/);
+    assert.match(cartel, /const cajaAbierta = Math\.max\(cajaChica, Math\.min\(ancho \* \(vertical \? 0\.92 : 0\.72\), 760\)\);/);
+    assert.match(cartel, /const cajaAncho = Math\.round\(cajaChica \+ \(cajaAbierta - cajaChica\) \* t\);/);
+    // Y el cartel se mide con el lado corto del cuadro: en un telefono parado no se agranda de mas.
+    assert.match(cartel, /Math\.min\(ancho, alto\) \* \(vertical \? 0\.19 : 0\.15\)/);
+    // Los nombres entran y salen con la misma apertura: no aparecen de golpe.
+    assert.match(cartel, /if \(t > 0\.01\) \{[\s\S]*?lienzo\.globalAlpha = t;/);
+    // Se le pasa la apertura desde el dibujado, que es quien sabe cuanto esta abierto ahora.
+    assert.match(componente, /overlayAperturaFactor\(desde, aperturaRef\.current\)/);
+  });
+
+  it("se abre cada 5 o 7 minutos por 15 o 17 segundos, y la primera vez no hace esperar", () => {
+    assert.equal(overlayAperturaCadaMinMs, 5 * 60 * 1000);
+    assert.equal(overlayAperturaCadaMaxMs, 7 * 60 * 1000);
+    assert.equal(overlayAperturaDuraMinMs, 15 * 1000);
+    assert.equal(overlayAperturaDuraMaxMs, 17 * 1000);
+
+    // Con el azar en los extremos cae justo en los limites del pedido, y en el medio queda adentro.
+    assert.deepEqual(overlayAperturaPlan(() => 0), {
+      cadaMs: overlayAperturaCadaMinMs,
+      duraMs: overlayAperturaDuraMinMs
+    });
+    assert.deepEqual(overlayAperturaPlan(() => 1), {
+      cadaMs: overlayAperturaCadaMaxMs,
+      duraMs: overlayAperturaDuraMaxMs
+    });
+    const medio = overlayAperturaPlan(() => 0.5);
+    assert.ok(medio.cadaMs > overlayAperturaCadaMinMs && medio.cadaMs < overlayAperturaCadaMaxMs);
+    assert.ok(medio.duraMs > overlayAperturaDuraMinMs && medio.duraMs < overlayAperturaDuraMaxMs);
+
+    // La primera apertura llega a los pocos segundos: el que transmite ve que funciona sin esperar cinco
+    // minutos mirando la pantalla. Y el rato del gol dura lo mismo que una apertura de las de siempre.
+    assert.ok(overlayAperturaPrimeraMs > 0 && overlayAperturaPrimeraMs < overlayAperturaCadaMinMs);
+    assert.ok(overlayAperturaPorGolMs >= overlayAperturaDuraMinMs && overlayAperturaPorGolMs <= overlayAperturaDuraMaxMs);
+  });
+
+  it("la apertura entra y sale con rampa, y fuera de su rato el cartel esta cerrado", () => {
+    const apertura = { inicio: 1000, duracion: 16000 };
+    // Antes y al empezar: cerrado. Con `null` tambien: nunca quedo abierto de una transmision anterior.
+    assert.equal(overlayAperturaFactor(0, apertura), 0);
+    assert.equal(overlayAperturaFactor(1000, apertura), 0);
+    assert.equal(overlayAperturaFactor(1000, null), 0);
+    assert.equal(overlayAperturaFactor(1000, undefined), 0);
+    // En el medio: abierto del todo.
+    assert.equal(overlayAperturaFactor(9000, apertura), 1);
+    assert.equal(overlayAperturaFactor(1700, apertura), 1);
+    // Y en la salida vuelve a bajar, sin cortarse de golpe.
+    const saliendo = overlayAperturaFactor(16500, apertura);
+    assert.ok(saliendo > 0 && saliendo < 1, `en la salida tiene que estar bajando (hoy ${saliendo})`);
+    // Despues de su rato: cerrado, aunque el dibujado siga corriendo.
+    assert.equal(overlayAperturaFactor(17000, apertura), 0);
+    assert.equal(overlayAperturaFactor(60000, apertura), 0);
+  });
+
+  it("cuando entra el bumper de Fulbito TV no queda ningun otro cartel en pantalla", () => {
+    const dibujado = componente.slice(
+      componente.indexOf("const conBumper ="),
+      componente.indexOf("relojRef.current = window.requestAnimationFrame(dibujar);")
+    );
+    assert.ok(dibujado.length > 0, "no se encontro el dibujado del cuadro");
+
+    // Todo lo que se superpone al video vive del lado de "no hay bumper"...
+    const sinBumper = dibujado.slice(dibujado.indexOf("if (!conBumper) {"), dibujado.indexOf("} else if (logo) {"));
+    assert.match(sinBumper, /dibujarCartel\(/);
+    assert.match(sinBumper, /dibujarLogoGirando\(/);
+    assert.match(sinBumper, /dibujarAuspiciante\(/);
+    assert.match(sinBumper, /dibujarGol\(/);
+    // ...y el bumper NO: si estuviera de los dos lados, se dibujaria dos veces.
+    assert.doesNotMatch(sinBumper, /dibujarBumper\(/);
+
+    // Y del otro lado esta solo el bumper: es el unico momento en que la pantalla queda limpia.
+    const conBumper = dibujado.slice(dibujado.indexOf("} else if (logo) {"));
+    assert.match(conBumper, /dibujarBumper\(lienzo, logo, ancho, alto, avance\);/);
+    assert.doesNotMatch(conBumper, /dibujarCartel\(|dibujarLogoGirando\(|dibujarAuspiciante\(/);
+  });
+
+  it("el plantel de cada equipo viaja en la grafica, con lo justo para el banner del gol", () => {
+    const lib = read("lib/live-overlay.ts");
+    assert.match(lib, /players: LiveOverlayPlayer\[\];/);
+    assert.match(lib, /export type LiveOverlayPlayer = \{[\s\S]*?number: number \| null;[\s\S]*?name: string;/);
+    // Se leen de `team_members`, que ya es publico en la app (lo mismo que se ve en la pantalla del
+    // equipo), y solo el numero y el nombre: lo que no se trae no se puede filtrar.
+    assert.match(lib, /from\("team_members"\)/);
+    assert.match(lib, /select\("team_id,display_name,alias,jersey_number,role"\)/);
+    assert.match(lib, /\.neq\("role", "coach"\)/);
+    assert.match(lib, /\.limit\(120\)/);
+    assert.doesNotMatch(lib, /select\("[^"]*photo_url[^"]*"\)\s*\n\s*\.in\("team_id"/);
+    // Se cargan en los DOS caminos del partido: el de torneo y el del amistoso.
+    assert.equal((lib.match(/loadRosters\(supabase, \[/g) ?? []).length, 2);
+  });
+
+  it("el autor del gol se busca por su numero de camiseta en el plantel del equipo", () => {
+    const plantel = [
+      { number: 9, name: "Paul Misanedito" },
+      { number: 10, name: "Otro Jugador" },
+      { number: null, name: "Sin numero" }
+    ];
+    assert.deepEqual(overlayJugadorPorNumero(plantel, 9), { number: 9, name: "Paul Misanedito" });
+    assert.deepEqual(overlayJugadorPorNumero(plantel, "9"), { number: 9, name: "Paul Misanedito" });
+    // El "09" del teclado es el 9 de la camiseta.
+    assert.deepEqual(overlayJugadorPorNumero(plantel, "09"), { number: 9, name: "Paul Misanedito" });
+    // Nunca adivina: si el numero no esta cargado, no hay nombre.
+    assert.equal(overlayJugadorPorNumero(plantel, 7), null);
+    assert.equal(overlayJugadorPorNumero(plantel, ""), null);
+    assert.equal(overlayJugadorPorNumero(plantel, "  "), null);
+    assert.equal(overlayJugadorPorNumero(plantel, null), null);
+    assert.equal(overlayJugadorPorNumero(plantel, "nueve"), null);
+    assert.equal(overlayJugadorPorNumero(undefined, 9), null);
+    assert.equal(overlayJugadorPorNumero([], 9), null);
+  });
+
+  it("el gol se canta con el nombre del jugador que se elige, y igual se canta sin autor", () => {
+    const banner = componente.slice(
+      componente.indexOf("function dibujarGol("),
+      componente.indexOf("function relojDe(")
+    );
+    assert.ok(banner.length > 0, "no se encontro el banner del gol");
+    // El banner lleva el numero en su circulo y el nombre grande: es de quien fue el gol.
+    assert.match(banner, /if \(gol\.numero !== null\)/);
+    assert.match(banner, /lienzo\.fillText\(nombre, textoX, centroY \+ placaAlto \* 0\.2, anchoTexto\);/);
+    // Si no se eligio a nadie, sale el nombre del equipo: un gol no se pierde nunca.
+    assert.match(banner, /const nombre = \(gol\.nombre \|\| gol\.equipo\)\.trim\(\) \|\| "GOL";/);
+    assert.match(componente, /nombre: jugador\?\.name \?\? ""/);
+    assert.ok(overlayGolDurationMs >= 5000 && overlayGolDurationMs <= 12000, `el banner tiene que quedarse lo justo para leerlo (hoy ${overlayGolDurationMs}ms)`);
+    assert.match(componente, /avance = \(desde - gol\.inicio\) \/ overlayGolDurationMs/);
+
+    // Y la pantalla del telefono pregunta de quien fue, con el plantel a un toque.
+    assert.match(componente, /const \[autorDe, setAutorDe\] = useState<"casa" \| "fuera" \| null>\(null\)/);
+    assert.match(componente, /¿Quién hizo el gol\?/);
+    assert.match(componente, /aria-label="Número del jugador que hizo el gol"/);
+    assert.match(componente, /inputMode="numeric"/);
+    assert.match(componente, /overlayJugadorPorNumero\(plantelDe\(autorDe\), numeroSuelto\)/);
+    // Se puede saltear: el gol ya se sumo y no se puede quedar esperando a que alguien elija.
+    assert.match(componente, /Sin número/);
+    assert.match(componente, /function elegirAutor\(jugador: LiveOverlayPlayer \| null\)/);
+    // Y el gol se canta al instante, con el equipo, antes de saber quien lo hizo.
+    assert.match(componente, /abrirCartel\(overlayAperturaPorGolMs, Date\.now\(\) - inicioRef\.current\)/);
+    assert.match(componente, /cantarGol\(lado, null\)/);
+    // Deshacer un gol tambien borra su banner: no queda hablando de un gol que ya no esta.
+    assert.match(componente, /golRef\.current = null;\s*\n\s*setMarcador\(anterior\);/);
+
+    const css = read("app/transmitir/[id]/enviar.css");
+    assert.match(css, /\.enviar__autor \{[\s\S]*?display: grid;/);
+    assert.match(css, /\.enviar__autor-lista \{[\s\S]*?overflow-x: auto;/);
+    assert.match(css, /\.enviar__autor-numero input \{/);
+    // En horizontal el panel ocupa el ancho entero y no empuja los controles.
+    assert.match(css, /grid-template-areas: "marcador controles" "goles zoom" "autor autor" "pista pista";/);
   });
 });

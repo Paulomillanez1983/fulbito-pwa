@@ -17,7 +17,17 @@ import {
 
 import { fulbitoKickChannelUrl } from "@/lib/live-channels";
 
-import { overlayPollMs, type LiveOverlaySnapshot } from "@/lib/live-overlay";
+import {
+  overlayAperturaFactor,
+  overlayAperturaPlan,
+  overlayAperturaPorGolMs,
+  overlayAperturaPrimeraMs,
+  overlayGolDurationMs,
+  overlayJugadorPorNumero,
+  overlayPollMs,
+  type LiveOverlayPlayer,
+  type LiveOverlaySnapshot
+} from "@/lib/live-overlay";
 
 /**
  * Una tienda que se suma a la app: se muestra en el banner de la pantalla de arranque.
@@ -150,42 +160,123 @@ function dibujarAuspiciante(
    */
   const piso = alto * 0.78;
 
-  if (variante === 0) {
-    // Se desliza desde un costado, por arriba.
-    centroX = ancho / 2 + (1 - entrada) * ancho * 0.7 * lado;
-    centroY = alto * 0.2;
-  } else if (variante === 1) {
-    // Pica en una esquina, arriba del cartel (rebote con escala, como una pelota).
-    const pique = Math.abs(Math.sin(avance * Math.PI * 3)) * (1 - avance);
-    centroY = piso - placaAlto * 0.6 - alto * 0.24 * pique;
-    centroX = lado > 0 ? ancho - anchoPlaca / 2 - ancho * 0.04 : anchoPlaca / 2 + ancho * 0.04;
-    escala = 0.92 + pique * 0.16;
-  } else if (variante === 2) {
-    // Cruza por abajo, de un lado al otro, justo arriba del cartel.
-    centroX = ancho * (0.18 + avance * 0.64);
-    if (lado < 0) centroX = ancho - centroX;
-    centroY = piso - placaAlto * 0.55;
-  } else if (variante === 3) {
-    // Aparece arriba al medio, creciendo.
-    centroY = alto * 0.14;
-    escala = 0.7 + entrada * 0.3;
-  } else if (variante === 4) {
-    // Modo pelota: entra saltando y va picando cada vez mas bajo, estirandose como una pelota.
-    const salto = Math.abs(Math.sin(avance * Math.PI * 4)) * (1 - avance * 0.6);
-    centroY = piso - placaAlto * 0.6 - alto * 0.26 * salto;
-    centroX = ancho / 2 + (1 - entrada) * ancho * 0.45 * lado;
-    escala = 0.9 + salto * 0.18;
-  } else {
-    // Modo choque: entra volando de costado, choca contra el borde de la pantalla y queda temblando.
-    const temblor = avance > 0.3 ? Math.sin(avance * 40) * 0.012 * (1 - avance) : 0;
-    centroX = (lado > 0 ? ancho - anchoPlaca / 2 : anchoPlaca / 2) - (1 - entrada) * ancho * 0.9 * lado;
-    centroY = alto * 0.3 + temblor * alto;
-    giro = temblor * 1.4;
-    escala = 0.97 + (1 - entrada) * 0.06;
+  /*
+   * DIEZ FORMAS DISTINTAS DE ENTRAR.
+   *
+   * Lo pidio el canal: la publicidad de las tiendas tiene que aparecer de formas variadas (alrededor de
+   * diez), porque una placa que entra siempre igual deja de mirarse a la tercera vez. Cada forma tiene su
+   * lugar, su movimiento y su animacion, y todas respetan dos limites: no bajan de la franja del cartel
+   * (`piso`) y no se ponen encima del resultado, que vive arriba a la izquierda (ver el resguardo al
+   * final).
+   */
+  switch (variante) {
+    case 0:
+      // Se desliza desde un costado, por arriba.
+      centroX = ancho / 2 + (1 - entrada) * ancho * 0.7 * lado;
+      centroY = alto * 0.22;
+      break;
+
+    case 1: {
+      // Pica en una esquina, arriba del cartel (rebote con escala, como una pelota).
+      const pique = Math.abs(Math.sin(avance * Math.PI * 3)) * (1 - avance);
+      centroY = piso - placaAlto * 0.6 - alto * 0.24 * pique;
+      centroX = lado > 0 ? ancho - anchoPlaca / 2 - ancho * 0.04 : anchoPlaca / 2 + ancho * 0.04;
+      escala = 0.92 + pique * 0.16;
+      break;
+    }
+
+    case 2:
+      // Cruza por abajo, de un lado al otro, justo arriba del cartel.
+      centroX = ancho * (0.18 + avance * 0.64);
+      if (lado < 0) centroX = ancho - centroX;
+      centroY = piso - placaAlto * 0.55;
+      break;
+
+    case 3:
+      // Aparece arriba al medio, creciendo.
+      centroY = alto * 0.14;
+      escala = 0.7 + entrada * 0.3;
+      break;
+
+    case 4: {
+      // Modo pelota: entra saltando y va picando cada vez mas bajo, estirandose como una pelota.
+      const salto = Math.abs(Math.sin(avance * Math.PI * 4)) * (1 - avance * 0.6);
+      centroY = piso - placaAlto * 0.6 - alto * 0.26 * salto;
+      centroX = ancho / 2 + (1 - entrada) * ancho * 0.45 * lado;
+      escala = 0.9 + salto * 0.18;
+      break;
+    }
+
+    case 5: {
+      // Modo choque: entra volando de costado, choca contra el borde de la pantalla y queda temblando.
+      const temblor = avance > 0.3 ? Math.sin(avance * 40) * 0.012 * (1 - avance) : 0;
+      centroX = (lado > 0 ? ancho - anchoPlaca / 2 : anchoPlaca / 2) - (1 - entrada) * ancho * 0.9 * lado;
+      centroY = alto * 0.3 + temblor * alto;
+      giro = temblor * 1.4;
+      escala = 0.97 + (1 - entrada) * 0.06;
+      break;
+    }
+
+    case 6:
+      // Diagonal: entra por un costado de arriba y baja cruzando la pantalla, con una pizca de giro.
+      centroX = ancho * (0.5 + lado * (0.08 + avance * 0.42));
+      centroY = alto * (0.2 + avance * 0.34);
+      giro = -lado * 0.05 * (1 - avance);
+      break;
+
+    case 7:
+      /*
+       * Se despliega: nace chica abajo a la derecha (arriba del cartel), crece y se endereza. Es la
+       * forma que mas se parece a un aviso que se abre en pantalla.
+       */
+      centroX = ancho - anchoPlaca / 2 - ancho * 0.04;
+      centroY = piso - placaAlto * 0.7;
+      escala = 0.55 + entrada * 0.45;
+      giro = (1 - entrada) * 0.12 * lado;
+      break;
+
+    case 8: {
+      // Sello: cae al medio de la pantalla, entra de golpe con un rebote de escala y se endereza.
+      const golpe = Math.min(1, avance / 0.18);
+      centroY = alto * 0.42;
+      escala = 0.35 + golpe * 0.65 + (golpe < 1 ? 0.06 * Math.sin(golpe * Math.PI * 3) : 0);
+      giro = (1 - golpe) * 0.18 * lado;
+      break;
+    }
+
+    case 9: {
+      // Pendulo: cuelga del borde de arriba, del lado derecho, y se hamaca mientras se ve.
+      const vaiven = Math.sin(avance * Math.PI * 3) * 0.09 * (1 - avance * 0.4);
+      centroX = ancho * 0.72;
+      centroY = alto * 0.26 + Math.abs(vaiven) * alto * 0.04;
+      giro = vaiven;
+      escala = 0.86 + Math.abs(vaiven) * 0.4;
+      break;
+    }
+
+    default:
+      // Cualquier variante nueva que no este escrita cae en el deslizamiento de arriba: nunca queda sin
+      // lugar ni fuera de la pantalla.
+      centroX = ancho / 2 + (1 - entrada) * ancho * 0.7 * lado;
+      centroY = alto * 0.22;
+      break;
   }
 
   // El limite del piso, para todas las formas.
   centroY = Math.min(centroY, piso - (placaAlto * escala) / 2);
+
+  /*
+   * Y el resguardo del cartel: arriba a la izquierda vive el resultado, asi que la publicidad no entra
+   * ahi. Del lado derecho si puede subir -es donde esta el logo del canal-, pero nunca se le pone encima
+   * al marcador: si la placa cae en el rincon del cartel, se la baja justo debajo.
+   */
+  const rinconCartelX = ancho * 0.44;
+  const rinconCartelY = alto * 0.22;
+  const bordePlaca = centroX - (anchoPlaca * escala) / 2;
+  const techoPlaca = centroY - (placaAlto * escala) / 2;
+  if (techoPlaca < rinconCartelY && bordePlaca < rinconCartelX) {
+    centroY = rinconCartelY + (placaAlto * escala) / 2;
+  }
 
   const placaAncho = anchoPlaca * escala;
   const placaAltoReal = placaAlto * escala;
@@ -298,26 +389,85 @@ function dibujarEscudo(
   lienzo.restore();
 }
 
-/** El cartel del partido: los dos equipos (con su escudo) y el resultado. */
+/**
+ * El cartel del partido: los dos clubes y el resultado, ARRIBA A LA IZQUIERDA.
+ *
+ * Tiene dos tamaños, y el chico es el de casi todo el partido:
+ * - CHICO (`apertura` 0): los dos escudos y el resultado. Nada mas.
+ * - ABIERTO (`apertura` 1): ademas va el nombre de cada club.
+ *
+ * Lo pidio el dueno del canal despues de ver un partido entero: con los nombres siempre en pantalla, el
+ * cartel se comia un pedazo de video de principio a fin, y en un partido el video es lo que importa.
+ * Ahora el cartel se abre cada 5 o 7 minutos por 15 o 17 segundos (y tambien cuando hay un gol), y
+ * despues se vuelve a encoger.
+ *
+ * La apertura no es un salto: el ancho de la caja y la aparicion de los nombres siguen el MISMO numero
+ * (`apertura`, de 0 a 1), asi el cartel se estira y se encoge como una sola pieza.
+ *
+ * Dos formas, segun como este el telefono:
+ * - Horizontal: escudo y nombre uno al lado del otro, como en una transmision de liga.
+ * - Vertical: hay mucho menos ancho, asi que el cartel se estira y el escudo va ARRIBA del nombre
+ *   (si se ponen al lado, el escudo se come el lugar del nombre y el nombre desaparece).
+ */
 function dibujarCartel(
   lienzo: CanvasRenderingContext2D,
   partido: LiveOverlaySnapshot,
   ancho: number,
   alto: number,
-  escudos: { casa: HTMLImageElement | null; fuera: HTMLImageElement | null }
+  escudos: { casa: HTMLImageElement | null; fuera: HTMLImageElement | null },
+  apertura: number
 ) {
-  /*
-   * Dos formas de cartel, segun como este el telefono:
-   * - Horizontal: escudo y nombre uno al lado del otro, como en una transmision de liga.
-   * - Vertical: hay mucho menos ancho, asi que el cartel se estira y el escudo va ARRIBA del nombre
-   *   (si se ponen al lado, el escudo se come el lugar del nombre y el nombre desaparece).
-   */
   const vertical = ancho < alto;
+  const t = Math.max(0, Math.min(1, apertura));
   const margen = Math.round(ancho * 0.03);
-  const cajaAlto = Math.round(alto * (vertical ? 0.17 : 0.15));
-  const cajaAncho = Math.round(Math.min(ancho * (vertical ? 0.92 : 0.72), 760));
+  // El cartel se mide con el LADO CORTO del cuadro: asi, en un telefono parado, no se agranda de mas.
+  const cajaAlto = Math.round(Math.min(ancho, alto) * (vertical ? 0.19 : 0.15));
   const x = margen;
-  const y = alto - cajaAlto - margen;
+  // Arriba a la izquierda: es el margen que pidio el canal.
+  const y = margen;
+
+  const placa = Math.round(cajaAlto * (vertical ? 0.5 : 0.62));
+  const placaAncho = Math.round(placa * 1.8);
+  const separacion = Math.round(cajaAlto * 0.16);
+  // El escudo: al lado del nombre en horizontal, arriba del nombre en vertical.
+  const radio = cajaAlto * (vertical ? 0.22 : 0.31);
+  const hueco = cajaAlto * (vertical ? 0.06 : 0.13);
+
+  /*
+   * EL ANCHO SALE DE DOS COLUMNAS (una por club) Y EL RESULTADO AL MEDIO.
+   *
+   * La caja chica es del tamaño justo: el escudo y el resultado. La abierta es la de siempre -la misma
+   * que ya estaba aprobada-, recortada a lo que entra en la pantalla: en un telefono parado el cuadro es
+   * angosto, y ahi el cartel abierto se achica en vez de salirse. Todo lo demas se acomoda solo: el
+   * resultado queda siempre al medio, y los escudos en su punta.
+   */
+  const columnaChica = radio * 2 + cajaAlto * 0.12;
+  const cajaChica = 12 + separacion * 2 + placaAncho + columnaChica * 2;
+  const cajaAbierta = Math.max(cajaChica, Math.min(ancho * (vertical ? 0.92 : 0.72), 760));
+  const cajaAncho = Math.round(cajaChica + (cajaAbierta - cajaChica) * t);
+
+  /*
+   * El cartel se arma en tres columnas: nombre del local, resultado al medio, nombre del visitante.
+   * Cada nombre tiene su columna y se achica para entrar ahi: asi el resultado nunca se pisa con un
+   * nombre largo (que es lo que pasaba con "MIXIS BALON CLUB").
+   */
+  const columna = (cajaAncho - placaAncho - separacion * 2 - 12) / 2;
+  const nombreIzq = nombreDe(partido.home).toUpperCase();
+  const nombreDer = nombreDe(partido.away).toUpperCase();
+
+  /*
+   * El lugar del nombre es el que va a tener CON EL CARTEL ABIERTO, y no cambia mientras el cartel se
+   * estira: asi la letra no se deforma ni cambia de tamaño, solo aparece y desaparece.
+   */
+  const columnaAbierta = (cajaAbierta - placaAncho - separacion * 2 - 12) / 2;
+  const anchoNombre = vertical ? columnaAbierta - cajaAlto * 0.12 : columnaAbierta - radio * 2 - hueco;
+
+  /** Cuanto puede medir la letra para que el nombre entre en su lugar (negrita mayuscula ~0.62em). */
+  function tamanoDe(nombre: string) {
+    const porAlto = cajaAlto * (vertical ? 0.19 : 0.3);
+    const porAncho = (anchoNombre * 0.98) / (Math.max(nombre.length, 1) * 0.62);
+    return Math.round(Math.max(cajaAlto * 0.12, Math.min(porAlto, porAncho)));
+  }
 
   lienzo.save();
   lienzo.fillStyle = "rgba(3, 6, 12, .68)";
@@ -334,48 +484,19 @@ function dibujarCartel(
   lienzo.fill();
 
   const centro = y + cajaAlto / 2;
-  const placa = Math.round(cajaAlto * (vertical ? 0.5 : 0.62));
-  const placaAncho = Math.round(placa * 1.8);
-
-  /*
-   * El cartel se arma en tres columnas: nombre del local, resultado al medio, nombre del visitante.
-   * Cada nombre tiene su columna y se achica para entrar ahi: asi el resultado nunca se pisa con un
-   * nombre largo (que es lo que pasaba con "MIXIS BALON CLUB").
-   */
-  const separacion = Math.round(cajaAlto * 0.16);
-  const columna = (cajaAncho - placaAncho - separacion * 2 - 12) / 2;
-  const nombreIzq = nombreDe(partido.home).toUpperCase();
-  const nombreDer = nombreDe(partido.away).toUpperCase();
-
-  // El escudo: al lado del nombre en horizontal, arriba del nombre en vertical.
-  const radio = cajaAlto * (vertical ? 0.22 : 0.31);
-  const hueco = cajaAlto * (vertical ? 0.06 : 0.13);
-  const anchoNombre = vertical ? columna : columna - radio * 2 - hueco;
-
-  /** Cuanto puede medir la letra para que el nombre entre en su lugar (negrita mayuscula ~0.62em). */
-  function tamanoDe(nombre: string) {
-    const porAlto = cajaAlto * (vertical ? 0.19 : 0.3);
-    const porAncho = (anchoNombre * 0.98) / (Math.max(nombre.length, 1) * 0.62);
-    return Math.round(Math.max(cajaAlto * 0.12, Math.min(porAlto, porAncho)));
-  }
-
   const centroIzq = x + 10 + columna / 2;
   const centroDer = x + cajaAncho - 10 - columna / 2;
+  // Con el cartel chico no hay nombre con el que alinearse: el escudo se centra en su mitad.
   const centroEscudoY = vertical ? y + cajaAlto * 0.31 : centro;
+  const escudoY = centro + (centroEscudoY - centro) * t;
   const centroNombreY = vertical ? y + cajaAlto * 0.75 : centro;
   const centroIzqEscudo = vertical ? centroIzq : x + 8 + radio;
   const centroIzqNombre = vertical ? centroIzq : x + 8 + radio * 2 + hueco + anchoNombre / 2;
   const centroDerEscudo = vertical ? centroDer : x + cajaAncho - 8 - radio;
   const centroDerNombre = vertical ? centroDer : x + cajaAncho - 8 - radio * 2 - hueco - anchoNombre / 2;
 
-  dibujarEscudo(lienzo, escudos.casa, partido.home.initials, partido.home.color, centroIzqEscudo, centroEscudoY, radio);
-  dibujarEscudo(lienzo, escudos.fuera, partido.away.initials, partido.away.color, centroDerEscudo, centroEscudoY, radio);
-
-  lienzo.textAlign = "center";
-  lienzo.textBaseline = "middle";
-  lienzo.fillStyle = "#fff8e6";
-  lienzo.font = `900 ${tamanoDe(nombreIzq)}px Inter, system-ui, sans-serif`;
-  lienzo.fillText(nombreIzq, centroIzqNombre, centroNombreY, anchoNombre);
+  dibujarEscudo(lienzo, escudos.casa, partido.home.initials, partido.home.color, centroIzqEscudo, escudoY, radio);
+  dibujarEscudo(lienzo, escudos.fuera, partido.away.initials, partido.away.color, centroDerEscudo, escudoY, radio);
 
   const placaX = x + cajaAncho / 2 - placaAncho / 2;
   const placaY = centro - placa / 2;
@@ -387,13 +508,23 @@ function dibujarCartel(
   lienzo.roundRect(placaX, placaY, placaAncho, placa, 10);
   lienzo.fill();
 
+  lienzo.textAlign = "center";
+  lienzo.textBaseline = "middle";
   lienzo.fillStyle = "#06080d";
   lienzo.font = `900 ${Math.round(placa * 0.62)}px Inter, system-ui, sans-serif`;
   lienzo.fillText(`${partido.home.score} - ${partido.away.score}`, x + cajaAncho / 2, centro + 1);
 
-  lienzo.fillStyle = "#fff8e6";
-  lienzo.font = `900 ${tamanoDe(nombreDer)}px Inter, system-ui, sans-serif`;
-  lienzo.fillText(nombreDer, centroDerNombre, centroNombreY, anchoNombre);
+  // Los nombres son lo que aparece y desaparece con la apertura: entran y salen con ella.
+  if (t > 0.01) {
+    lienzo.globalAlpha = t;
+    lienzo.fillStyle = "#fff8e6";
+    lienzo.font = `900 ${tamanoDe(nombreIzq)}px Inter, system-ui, sans-serif`;
+    lienzo.fillText(nombreIzq, centroIzqNombre, centroNombreY, anchoNombre);
+    lienzo.font = `900 ${tamanoDe(nombreDer)}px Inter, system-ui, sans-serif`;
+    lienzo.fillText(nombreDer, centroDerNombre, centroNombreY, anchoNombre);
+    lienzo.globalAlpha = 1;
+  }
+
   lienzo.restore();
 }
 
@@ -414,6 +545,92 @@ function dibujarBumper(lienzo: CanvasRenderingContext2D, logo: HTMLImageElement,
   lienzo.fillStyle = "#fff8e6";
   lienzo.font = `900 ${Math.round(tamano * 0.26)}px Inter, system-ui, sans-serif`;
   lienzo.fillText("FULBITO TV", ancho / 2, alto / 2 + tamano * 0.62);
+  lienzo.restore();
+}
+
+/**
+ * El banner del gol: quien lo hizo.
+ *
+ * Es la continuacion de "marcar gol". El que transmite toca +, confirma, y despues elige el numero del
+ * jugador entre los que estan cargados en el equipo: el nombre sale de ahi. Entra abajo al medio -donde
+ * no hay otra cosa- y se queda unos segundos.
+ *
+ * Si no se eligio a nadie, el gol se canta igual con el nombre del equipo: un gol que no aparece en la
+ * transmision es un gol perdido, y el que mira lo vio.
+ */
+function dibujarGol(
+  lienzo: CanvasRenderingContext2D,
+  gol: { nombre: string; numero: number | null; equipo: string; color: string },
+  ancho: number,
+  alto: number,
+  avance: number
+) {
+  // Entra y sale rapido: si tardara, taparia el festejo que se esta transmitiendo.
+  const entra = Math.min(1, avance / 0.08);
+  const sale = Math.min(1, (1 - avance) / 0.08);
+  const vida = Math.max(0, Math.min(entra, sale));
+  if (vida <= 0) return;
+
+  // Sube desde abajo mientras entra: se desliza al lugar, no aparece de golpe.
+  const placaAlto = Math.round(Math.min(alto * 0.17, ancho * 0.16));
+  const centroY = alto * 0.87 + (1 - entra) * placaAlto * 0.6;
+  const fuenteChica = Math.round(placaAlto * 0.19);
+  const fuenteGrande = Math.round(placaAlto * 0.36);
+  const nombre = (gol.nombre || gol.equipo).trim() || "GOL";
+  const etiqueta = `GOL${gol.equipo ? ` · ${gol.equipo.toUpperCase()}` : ""}`;
+  const badge = gol.numero === null ? 0 : placaAlto * 0.62;
+
+  lienzo.save();
+  lienzo.globalAlpha = vida;
+  lienzo.font = `900 ${fuenteChica}px Inter, system-ui, sans-serif`;
+  const anchoChico = lienzo.measureText(etiqueta).width;
+  lienzo.font = `900 ${fuenteGrande}px Inter, system-ui, sans-serif`;
+  const anchoGrande = lienzo.measureText(nombre).width;
+
+  const anchoPlaca = Math.min(ancho * 0.8, Math.max(anchoChico, anchoGrande) + placaAlto * 0.9 + badge);
+  const x = ancho / 2 - anchoPlaca / 2;
+  const y = centroY - placaAlto / 2;
+  const radio = placaAlto * 0.2;
+
+  // La placa: oscura con el borde dorado del canal, y la barra del color del equipo a la izquierda.
+  lienzo.beginPath();
+  lienzo.roundRect(x, y, anchoPlaca, placaAlto, radio);
+  lienzo.fillStyle = "rgba(6, 10, 18, .88)";
+  lienzo.fill();
+  lienzo.lineWidth = 3;
+  lienzo.strokeStyle = "rgba(241, 199, 91, .85)";
+  lienzo.stroke();
+
+  lienzo.beginPath();
+  lienzo.roundRect(x, y, 6, placaAlto, 3);
+  lienzo.fillStyle = gol.color || "#f1c75b";
+  lienzo.fill();
+
+  const textoX = x + anchoPlaca / 2 + badge / 2;
+  const anchoTexto = Math.max(anchoPlaca - badge - placaAlto * 0.7, placaAlto);
+
+  lienzo.textAlign = "center";
+  lienzo.textBaseline = "middle";
+
+  // El numero, en su circulo dorado: es el dato que el que transmite acaba de cargar.
+  if (gol.numero !== null) {
+    const lado = placaAlto * 0.62;
+    const cx = x + placaAlto * 0.3 + lado / 2;
+    lienzo.beginPath();
+    lienzo.arc(cx, centroY, lado / 2, 0, Math.PI * 2);
+    lienzo.fillStyle = "#f1c75b";
+    lienzo.fill();
+    lienzo.fillStyle = "#06080d";
+    lienzo.font = `900 ${Math.round(lado * 0.6)}px Inter, system-ui, sans-serif`;
+    lienzo.fillText(String(gol.numero), cx, centroY + 1);
+  }
+
+  lienzo.fillStyle = "#f1c75b";
+  lienzo.font = `900 ${fuenteChica}px Inter, system-ui, sans-serif`;
+  lienzo.fillText(etiqueta, textoX, centroY - placaAlto * 0.2, anchoTexto);
+  lienzo.fillStyle = "#fff8e6";
+  lienzo.font = `900 ${fuenteGrande}px Inter, system-ui, sans-serif`;
+  lienzo.fillText(nombre, textoX, centroY + placaAlto * 0.2, anchoTexto);
   lienzo.restore();
 }
 
@@ -461,6 +678,16 @@ export function PhoneBroadcast({
   const proximoAuspicianteRef = useRef<number>(45000);
   // La bolsa mezclada de tiendas: de aca sale cual se muestra cada vez (ver `proximaTienda`).
   const bolsaAuspiciantesRef = useRef<number[]>([]);
+  /*
+   * El cartel de los clubes: cuando esta abierto (mostrando los nombres) y cuando le toca abrirse de
+   * nuevo. Son referencias y no estados porque los mira el dibujado, que corre en cada cuadro.
+   */
+  const aperturaRef = useRef<{ inicio: number; duracion: number } | null>(null);
+  const proximaAperturaRef = useRef<number>(overlayAperturaPrimeraMs);
+  // El gol que se esta cantando ahora: quien lo hizo, en que equipo y desde cuando se ve.
+  const golRef = useRef<{ nombre: string; numero: number | null; equipo: string; color: string; inicio: number } | null>(
+    null
+  );
   // Si estamos al aire. Se guarda en una referencia para poder consultarlo desde los avisos del
   // telefono (el giro) sin volver a dibujar la pantalla entera.
   const alAireRef = useRef(false);
@@ -496,6 +723,15 @@ export function PhoneBroadcast({
   // Anotar un gol tambien confirma: el primer toque pregunta, el segundo suma. Un roce en el bolsillo
   // no puede cambiar el resultado de un partido.
   const [confirmarGol, setConfirmarGol] = useState<"casa" | "fuera" | null>(null);
+  /*
+   * DE QUIEN FUE EL GOL.
+   *
+   * Despues de confirmar el gol se abre esta pregunta: el numero del jugador que lo hizo, elegido entre
+   * los que estan cargados en el equipo. El numero se convierte en el nombre (el plantel lo tiene) y el
+   * nombre sale en el banner del video. Se puede saltear: ahi el gol se canta con el nombre del equipo.
+   */
+  const [autorDe, setAutorDe] = useState<"casa" | "fuera" | null>(null);
+  const [numeroSuelto, setNumeroSuelto] = useState("");
   // Por cual de los dos canales nuestros sale la transmision: Kick (Fulbito TV) o YouTube (Fulbito LATAM).
   const [canal, setCanal] = useState<"kick" | "youtube">("kick");
 
@@ -855,51 +1091,77 @@ export function PhoneBroadcast({
       if (!lienzo) throw new Error("El teléfono no soporta el dibujado del cartel.");
 
       inicioRef.current = Date.now();
+      // Se sale al aire limpio: el cartel chico y sin el banner de un gol de la transmision anterior.
+      aperturaRef.current = null;
+      proximaAperturaRef.current = overlayAperturaPrimeraMs;
+      golRef.current = null;
+
       // Lo que se transmite es el canvas: ahi van la camara, el cartel, el logo y el bumper juntos.
       const dibujar = () => {
         const ancho = cuadro.width;
         const alto = cuadro.height;
         dibujarCamara(lienzo, video, ancho, alto);
-        dibujarCartel(lienzo, partidoRef.current, ancho, alto, escudosRef.current);
 
         const logo = logoRef.current;
-        if (logo) {
-          dibujarLogoGirando(lienzo, logo, ancho - alto * 0.09, alto * 0.09, alto * 0.12, Date.now());
-        }
-
-        /*
-         * El bumper de marca: entra a los 20 segundos (para que se vea aunque la transmision sea corta)
-         * y despues cada 5 minutos. Es marketing adentro del partido.
-         */
         const desde = Date.now() - inicioRef.current;
 
         /*
-         * Los auspiciantes: cada 90 segundos sale uno (el primero a los 45), durante 4 segundos y
-         * distinto cada vez. La tienda, el lugar y la animacion se eligen al azar: no sale siempre de la
-         * misma forma, que es lo que lo hace publicidad y no decorado.
+         * El bumper de marca se lleva la pantalla ENTERA: entra a los 20 segundos (para que se vea aunque
+         * la transmision sea corta) y despues cada 5 minutos. Mientras esta, no se dibuja nada mas: ni el
+         * cartel de los clubes, ni el logo del margen, ni la publicidad. Es el unico momento en que la
+         * pantalla queda limpia, y es lo que pidio el canal: cuando entra la marca, desaparece todo lo
+         * demas; cuando se va, vuelven los escudos y el resultado.
          */
-        const tiendas = auspiciantesRef.current;
-        if (tiendas.length > 0 && desde >= proximoAuspicianteRef.current) {
-          auspicianteRef.current = {
-            indice: proximaTienda(bolsaAuspiciantesRef.current, tiendas.length, auspicianteRef.current?.indice ?? -1),
-            inicio: desde,
-            lado: Math.random() < 0.5 ? -1 : 1,
-            // Seis formas distintas: deslizar, picar, cruzar, crecer, modo pelota y choque contra la pantalla.
-            variante: Math.floor(Math.random() * 6)
-          };
-          // El rato hasta la proxima no es siempre igual (75 a 105 segundos): asi no se siente como un
-          // reloj y el partido no queda interrumpido todo el tiempo.
-          proximoAuspicianteRef.current = desde + auspicianteCadaMs + Math.floor(Math.random() * 30000) - 15000;
-        }
-        const saliendo = auspicianteRef.current;
-        if (saliendo && desde - saliendo.inicio <= auspicianteDuraMs && tiendas[saliendo.indice]) {
-          const avance = (desde - saliendo.inicio) / auspicianteDuraMs;
-          dibujarAuspiciante(lienzo, tiendas[saliendo.indice], ancho, alto, avance, saliendo.variante, saliendo.lado);
-        }
-
         const enCiclo = desde % bumperCadaMs;
         const primeraVez = desde > 20000 && desde < 20000 + bumperDuraMs;
-        if (logo && (primeraVez || (desde > 60000 && enCiclo < bumperDuraMs))) {
+        const conBumper = Boolean(logo) && (primeraVez || (desde > 60000 && enCiclo < bumperDuraMs));
+
+        if (!conBumper) {
+          /*
+           * El cartel de los clubes: chico casi todo el partido (los dos escudos y el resultado, arriba a
+           * la izquierda) y cada 5 o 7 minutos se abre por 15 o 17 segundos para mostrar los nombres.
+           */
+          if (desde >= proximaAperturaRef.current) abrirCartel(overlayAperturaPlan().duraMs, desde);
+          const apertura = overlayAperturaFactor(desde, aperturaRef.current);
+          dibujarCartel(lienzo, partidoRef.current, ancho, alto, escudosRef.current, apertura);
+
+          if (logo) {
+            dibujarLogoGirando(lienzo, logo, ancho - alto * 0.09, alto * 0.09, alto * 0.12, Date.now());
+          }
+
+          /*
+           * Los auspiciantes: cada 90 segundos sale uno (el primero a los 45), durante 4 segundos y
+           * distinto cada vez. La tienda, el lugar y la animacion se eligen al azar: no sale siempre de la
+           * misma forma, que es lo que lo hace publicidad y no decorado.
+           */
+          const tiendas = auspiciantesRef.current;
+          if (tiendas.length > 0 && desde >= proximoAuspicianteRef.current) {
+            auspicianteRef.current = {
+              indice: proximaTienda(bolsaAuspiciantesRef.current, tiendas.length, auspicianteRef.current?.indice ?? -1),
+              inicio: desde,
+              lado: Math.random() < 0.5 ? -1 : 1,
+              // Diez formas distintas: deslizar, picar, cruzar, crecer, modo pelota, choque contra la
+              // pantalla, diagonal, desplegarse, sello al medio y pendulo.
+              variante: Math.floor(Math.random() * 10)
+            };
+            // El rato hasta la proxima no es siempre igual (75 a 105 segundos): asi no se siente como un
+            // reloj y el partido no queda interrumpido todo el tiempo.
+            proximoAuspicianteRef.current = desde + auspicianteCadaMs + Math.floor(Math.random() * 30000) - 15000;
+          }
+          const saliendo = auspicianteRef.current;
+          if (saliendo && desde - saliendo.inicio <= auspicianteDuraMs && tiendas[saliendo.indice]) {
+            const avance = (desde - saliendo.inicio) / auspicianteDuraMs;
+            dibujarAuspiciante(lienzo, tiendas[saliendo.indice], ancho, alto, avance, saliendo.variante, saliendo.lado);
+          }
+
+          // El banner del gol va ultimo y encima de todo: es la noticia del momento.
+          const gol = golRef.current;
+          if (gol) {
+            const avance = (desde - gol.inicio) / overlayGolDurationMs;
+            if (avance > 1) golRef.current = null;
+            else dibujarGol(lienzo, gol, ancho, alto, avance);
+          }
+        } else if (logo) {
           const avance = primeraVez ? (desde - 20000) / bumperDuraMs : enCiclo / bumperDuraMs;
           dibujarBumper(lienzo, logo, ancho, alto, avance);
         }
@@ -1023,6 +1285,59 @@ export function PhoneBroadcast({
     }
   }
 
+  /**
+   * Abre el cartel para que se lean los nombres de los clubes.
+   *
+   * Lo llaman dos cosas: el reloj del dibujado (cada 5 o 7 minutos, por 15 o 17 segundos) y un gol (para
+   * que el partido se lea mientras se canta). En los dos casos queda agendada la proxima apertura: asi un
+   * gol no dispara dos veces la misma.
+   */
+  function abrirCartel(duracionMs: number, desde: number) {
+    aperturaRef.current = { inicio: desde, duracion: duracionMs };
+    proximaAperturaRef.current = desde + overlayAperturaPlan().cadaMs;
+  }
+
+  /** El plantel cargado en uno de los dos equipos: de ahi sale quien hizo el gol. */
+  function plantelDe(lado: "casa" | "fuera"): LiveOverlayPlayer[] {
+    return partidoRef.current[lado === "casa" ? "home" : "away"].players ?? [];
+  }
+
+  /**
+   * Canta un gol en el video.
+   *
+   * Los dos momentos del mismo gol: primero con el nombre del equipo (apenas se confirma, para que el
+   * gol no se pierda), y despues con el del jugador, cuando se elige el numero. El reloj del banner es
+   * el mismo que usa el dibujado, que arranca cuando se sale al aire.
+   */
+  function cantarGol(lado: "casa" | "fuera", jugador: LiveOverlayPlayer | null) {
+    const equipo = partidoRef.current[lado === "casa" ? "home" : "away"];
+    golRef.current = {
+      nombre: jugador?.name ?? "",
+      numero: jugador?.number ?? null,
+      equipo: nombreDe(equipo) || (lado === "casa" ? "Local" : "Visitante"),
+      color: equipo.color,
+      inicio: Date.now() - inicioRef.current
+    };
+  }
+
+  /** El autor elegido (o ninguno, si se saltea): se canta el gol y se cierra la pregunta. */
+  function elegirAutor(jugador: LiveOverlayPlayer | null) {
+    if (autorDe) cantarGol(autorDe, jugador);
+    setAutorDe(null);
+    setNumeroSuelto("");
+  }
+
+  /**
+   * El autor por su numero de camiseta.
+   *
+   * El numero se busca en el plantel del equipo: si esta cargado, sale su nombre; si no, igual sale el
+   * numero, porque es lo que el que transmite sabe. Nunca se inventa un nombre.
+   */
+  function elegirPorNumero() {
+    if (!autorDe || !numeroSuelto) return;
+    elegirAutor(overlayJugadorPorNumero(plantelDe(autorDe), numeroSuelto) ?? { name: "", number: Number(numeroSuelto) });
+  }
+
   /** Anota un gol desde la pantalla: se ve en el video al instante y queda guardado en el partido. */
   async function anotar(lado: "casa" | "fuera") {
     // Primer toque: pregunta. Segundo toque (sobre el mismo equipo): suma el gol.
@@ -1041,6 +1356,12 @@ export function PhoneBroadcast({
       home: { ...partidoRef.current.home, score: siguiente.casa },
       away: { ...partidoRef.current.away, score: siguiente.fuera }
     };
+    // El cartel se abre con el gol (para que se lea quien juega) y el gol se canta ya, con el equipo.
+    abrirCartel(overlayAperturaPorGolMs, Date.now() - inicioRef.current);
+    cantarGol(lado, null);
+    // Y se pregunta quien lo hizo: el numero del jugador sale del plantel del equipo.
+    setNumeroSuelto("");
+    setAutorDe(lado);
     await guardarMarcador(siguiente.casa, siguiente.fuera);
   }
 
@@ -1049,6 +1370,8 @@ export function PhoneBroadcast({
     const anterior = historialRef.current.pop();
     if (!anterior) return;
     setPuedeDeshacer(historialRef.current.length > 0);
+    // El gol deshecho tampoco se canta: si no, el banner queda hablando de un gol que ya no esta.
+    golRef.current = null;
     setMarcador(anterior);
     partidoRef.current = {
       ...partidoRef.current,
@@ -1188,11 +1511,65 @@ export function PhoneBroadcast({
                 title="Deshacer el último gol"
                 type="button"
               >
-                <Undo2 aria-hidden="true" size={18} />
-              </button>
-            </div>
+                 <Undo2 aria-hidden="true" size={18} />
+               </button>
+             </div>
 
-            {/* Un boton por equipo: anchos, con aire entre ellos y separados del resultado. */}
+             {/*
+               DE QUIEN FUE EL GOL.
+ 
+               Aparece apenas se confirma un gol, con los jugadores cargados en ese equipo: se toca el
+               numero y sale el nombre en el banner del video. El campo del numero esta siempre, para el
+               equipo que todavia no tiene el plantel cargado; y "Sin número" cierra la pregunta y deja el
+               gol cantado con el nombre del equipo. Nada de esto frena el partido: el gol ya se sumo.
+             */}
+             {autorDe ? (
+               <div className="enviar__autor">
+                 <header>
+                   <span>¿Quién hizo el gol?</span>
+                   <b>{autorDe === "casa" ? nombreCasa : nombreFuera}</b>
+                   <button onClick={() => elegirAutor(null)} type="button">
+                     Sin número
+                   </button>
+                 </header>
+
+                 {plantelDe(autorDe).length > 0 ? (
+                   <div className="enviar__autor-lista">
+                     {plantelDe(autorDe).map((jugador, indice) => (
+                       <button
+                         key={`autor-${jugador.number ?? "s"}-${indice}`}
+                         onClick={() => elegirAutor(jugador)}
+                         type="button"
+                       >
+                         <b>{jugador.number ?? "–"}</b>
+                         <span>{jugador.name || "Sin nombre"}</span>
+                       </button>
+                     ))}
+                   </div>
+                 ) : (
+                   <p className="enviar__autor-aviso">
+                     Este equipo todavía no tiene el plantel cargado: poné el número y listo.
+                   </p>
+                 )}
+
+                 <label className="enviar__autor-numero">
+                   <span>Número</span>
+                   <input
+                     aria-label="Número del jugador que hizo el gol"
+                     inputMode="numeric"
+                     maxLength={2}
+                     onChange={(evento) => setNumeroSuelto(evento.target.value.replace(/\D/g, ""))}
+                     placeholder="9"
+                     value={numeroSuelto}
+                   />
+                   <button disabled={!numeroSuelto} onClick={() => elegirPorNumero()} type="button">
+                     Listo
+                   </button>
+                 </label>
+               </div>
+             ) : null}
+
+             {/* Un boton por equipo: anchos, con aire entre ellos y separados del resultado. */}
             <div className="enviar__goles">
               <button
                 className={`enviar__gol${confirmarGol === "casa" ? " is-confirmando" : ""}`}

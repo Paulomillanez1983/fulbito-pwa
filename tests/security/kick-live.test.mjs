@@ -269,11 +269,25 @@ describe("canal de Kick", () => {
     assert.match(componente, /function dibujarAuspiciante\(/);
     assert.match(componente, /const auspicianteCadaMs = 90 \* 1000;/);
     assert.match(componente, /const auspicianteDuraMs = 4000;/);
-    assert.match(componente, /variante: Math\.floor\(Math\.random\(\) \* 6\)/);
-    // Seis formas distintas, entre ellas el modo pelota (entra saltando y picando) y el modo choque
-    // contra la pantalla (entra volando y queda temblando).
+    /*
+      DIEZ FORMAS, NO SEIS.
+ 
+      Esta prueba pedia seis y quedo vieja: el canal pidio alrededor de diez, porque una placa que entra
+      siempre igual deja de mirarse a la tercera vez. Ahora son diez de verdad (se sumaron la diagonal,
+      la que se despliega, el sello al medio y el pendulo), y todas siguen respetando los dos limites:
+      no bajan de la franja del cartel y no se ponen encima del resultado.
+    */
+    assert.match(componente, /variante: Math\.floor\(Math\.random\(\) \* 10\)/);
+    // Seis de las diez, con su forma escrita: pelota, choque, diagonal, desplegarse, sello y pendulo.
     assert.match(componente, /Modo pelota: entra saltando/);
     assert.match(componente, /Modo choque: entra volando de costado/);
+    assert.match(componente, /Diagonal: entra por un costado de arriba y baja cruzando la pantalla/);
+    assert.match(componente, /Se despliega: nace chica abajo a la derecha/);
+    assert.match(componente, /Sello: cae al medio de la pantalla/);
+    assert.match(componente, /Pendulo: cuelga del borde de arriba/);
+    // Y el resguardo nuevo: la publicidad nunca se pone encima del cartel de los clubes.
+    assert.match(componente, /const rinconCartelX = ancho \* 0\.44;/);
+    assert.match(componente, /const rinconCartelY = alto \* 0\.22;/);
     // Y la publicidad NUNCA baja de la franja del cartel: no tapa el resultado.
     assert.match(componente, /const piso = alto \* 0\.78;/);
     assert.match(componente, /centroY = Math\.min\(centroY, piso - \(placaAlto \* escala\) \/ 2\);/);

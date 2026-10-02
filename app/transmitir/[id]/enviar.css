@@ -1066,9 +1066,13 @@
 }
 @media (orientation: landscape) {
   .enviar__mando {
-    grid-template-areas: "marcador controles" "goles zoom" "pista pista";
+    /* La pregunta por el autor del gol ocupa el ancho entero, como la ayuda. */
+    grid-template-areas: "marcador controles" "goles zoom" "autor autor" "pista pista";
   }
   .enviar__zoom { grid-area: zoom; }
+  .enviar__autor { grid-area: autor; }
+  /* En horizontal hay poco alto: el plantel se desliza en un solo renglon y no crece de mas. */
+  .enviar__autor-lista button { min-width: 68px; }
 }
 
 /* -------------------------------------------------------------------------------------- 
@@ -1111,4 +1115,156 @@
 .enviar__canal:disabled {
   opacity: .45;
   cursor: not-allowed;
+}
+
+/* --------------------------------------------------------------------------------------
+   DE QUIEN FUE EL GOL.
+
+   Aparece apenas se confirma un gol, en el mismo panel de abajo: los jugadores cargados en
+   ese equipo, uno al lado del otro, y el campo del numero para el equipo que todavia no tiene
+   el plantel cargado. Se toca el numero y el nombre de quien lo hizo sale en el video.
+   -------------------------------------------------------------------------------------- */
+.enviar__autor {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(241, 199, 91, .45);
+  border-radius: 16px;
+  background: rgba(6, 10, 18, .9);
+  backdrop-filter: blur(10px);
+}
+
+.enviar__autor header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.enviar__autor header span {
+  color: #f1c75b;
+  font-size: .72rem;
+  font-weight: 900;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.enviar__autor header b {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: #fff8e6;
+  font-size: .84rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Saltear la pregunta: el gol queda cantado con el nombre del equipo. */
+.enviar__autor header button {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 999px;
+  background: rgba(10, 14, 22, .8);
+  color: #dbe6f3;
+  font: inherit;
+  font-size: .74rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* El plantel: un renglon que se desliza, con el numero grande y el nombre al lado. */
+.enviar__autor-lista {
+  display: flex;
+  gap: 8px;
+  padding-bottom: 4px;
+  overflow-x: auto;
+}
+
+.enviar__autor-lista button {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 2px;
+  justify-items: center;
+  min-width: 76px;
+  min-height: 62px;
+  padding: 8px 10px;
+  border: 1px solid rgba(241, 199, 91, .35);
+  border-radius: 12px;
+  background: rgba(241, 199, 91, .12);
+  color: #fff8e6;
+  font: inherit;
+  cursor: pointer;
+}
+
+.enviar__autor-lista b {
+  color: #f1c75b;
+  font-size: 1.05rem;
+  font-weight: 1000;
+  font-variant-numeric: tabular-nums;
+}
+
+.enviar__autor-lista span {
+  max-width: 104px;
+  overflow: hidden;
+  font-size: .7rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.enviar__autor-aviso {
+  margin: 0;
+  color: #9fb0c4;
+  font-size: .74rem;
+  line-height: 1.4;
+}
+
+/* El numero a mano, para el equipo que todavia no tiene el plantel cargado. */
+.enviar__autor-numero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.enviar__autor-numero > span {
+  color: #9fb0c4;
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.enviar__autor-numero input {
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, .2);
+  border-radius: 12px;
+  background: rgba(10, 14, 22, .9);
+  color: #fff8e6;
+  font: inherit;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.enviar__autor-numero input::placeholder { color: rgba(159, 176, 196, .7); }
+
+.enviar__autor-numero button {
+  min-height: 46px;
+  padding: 0 18px;
+  border: 1px solid rgba(83, 252, 24, .5);
+  border-radius: 12px;
+  background: rgba(83, 252, 24, .16);
+  color: #eaffdf;
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.enviar__autor-numero button:disabled {
+  opacity: .4;
+  cursor: default;
 }

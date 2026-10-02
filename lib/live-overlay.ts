@@ -36,6 +36,19 @@ export const overlayBumperDurationMs = 1800;
  */
 export const overlayBumperFirstDelayMs = 10 * 1000;
 
+/**
+ * Un jugador del plantel, con lo justo para el banner del gol: el numero de camiseta y el nombre.
+ *
+ * No se trae nada mas (ni foto, ni documento, ni contacto): la grafica solo necesita saber a quien
+ * nombrar, y lo que no se trae no se puede filtrar.
+ */
+export type LiveOverlayPlayer = {
+  /** El numero de camiseta, o null si todavia no lo cargaron. */
+  number: number | null;
+  /** El nombre que sale en el banner del gol. */
+  name: string;
+};
+
 export type LiveOverlayTeam = {
   name: string;
   shortName: string;
@@ -45,6 +58,13 @@ export type LiveOverlayTeam = {
   badgeUrl: string;
   color: string;
   score: number;
+  /** El id del equipo: es con lo que se busca su plantel. */
+  teamId: string;
+  /**
+   * El plantel cargado en el equipo. Es de aca que sale el nombre de quien hizo el gol: el que
+   * transmite pone el numero y la grafica ya sabe como se llama.
+   */
+  players: LiveOverlayPlayer[];
 };
 
 export type LiveOverlaySnapshot = {
@@ -139,6 +159,73 @@ export function overlayBumperPlan() {
   };
 }
 
+/*
+ * EL CARTEL DE LOS CLUBES: CHICO CASI TODO EL PARTIDO, Y SE ABRE CADA TANTO.
+ *
+ * Lo pidio el dueno del canal despues de ver un partido entero: los nombres de los clubes ocupaban
+ * lugar en el video de principio a fin, y en un partido el video es lo que importa. Ahora arriba a la
+ * izquierda queda lo minimo -los dos escudos y el resultado- y cada tanto el cartel se estira, muestra
+ * los nombres un rato corto y se vuelve a encoger.
+ *
+ * Los tiempos viven aca, con las mismas constantes que usa la pantalla que transmite, para que se
+ * puedan probar y para que no se desincronicen.
+ */
+export const overlayAperturaCadaMinMs = 5 * 60 * 1000;
+export const overlayAperturaCadaMaxMs = 7 * 60 * 1000;
+export const overlayAperturaDuraMinMs = 15 * 1000;
+export const overlayAperturaDuraMaxMs = 17 * 1000;
+/** La primera apertura no espera cinco minutos: a los pocos segundos ya se ve que funciona. */
+export const overlayAperturaPrimeraMs = 12 * 1000;
+/** No se estira de golpe: entra y sale en menos de un segundo, como el bumper. */
+export const overlayAperturaRampaMs = 700;
+/** La apertura que dispara un gol dura lo mismo que una de las de siempre. */
+export const overlayAperturaPorGolMs = 15 * 1000;
+/** Y el banner del gol se queda unos segundos: hay que llegar a leer el nombre. */
+export const overlayGolDurationMs = 9000;
+
+/**
+ * Cuando le toca abrirse al cartel y cuanto se queda abierto.
+ *
+ * El rato entre una apertura y la siguiente, y lo que dura abierto, salen al azar dentro de su rango:
+ * si fueran fijos, el video se sentiria como un reloj. Se le pasa el azar por parametro para poder
+ * probarlo sin depender de la suerte.
+ */
+export function overlayAperturaPlan(alAzar: () => number = Math.random) {
+  const cada = overlayAperturaCadaMinMs + alAzar() * (overlayAperturaCadaMaxMs - overlayAperturaCadaMinMs);
+  const dura = overlayAperturaDuraMinMs + alAzar() * (overlayAperturaDuraMaxMs - overlayAperturaDuraMinMs);
+  return { cadaMs: Math.round(cada), duraMs: Math.round(dura) };
+}
+
+/**
+ * Cuanto esta abierto el cartel ahora mismo: 0 es chico (escudos y resultado) y 1 es abierto (con los
+ * nombres). Fuera de su rato vale 0, asi que el cartel siempre vuelve a su lugar solo.
+ */
+export function overlayAperturaFactor(
+  desdeMs: number,
+  apertura: { inicio: number; duracion: number } | null | undefined,
+  rampaMs: number = overlayAperturaRampaMs
+) {
+  if (!apertura) return 0;
+  const transcurrido = desdeMs - apertura.inicio;
+  if (!Number.isFinite(transcurrido) || transcurrido < 0 || transcurrido > apertura.duracion) return 0;
+  const entra = Math.min(1, transcurrido / rampaMs);
+  const sale = Math.min(1, (apertura.duracion - transcurrido) / rampaMs);
+  return Math.max(0, Math.min(1, Math.min(entra, sale)));
+}
+
+/**
+ * El jugador de un plantel por su numero de camiseta, o null si ese numero no esta cargado.
+ * El numero se compara como numero (el "09" del teclado es el 9 de la camiseta), y nunca adivina: si
+ * no esta, no esta.
+ */
+export function overlayJugadorPorNumero(plantel: LiveOverlayPlayer[] | undefined, numero: string | number | null) {
+  const limpio = String(numero ?? "").trim();
+  if (!limpio) return null;
+  const buscado = Number(limpio);
+  if (!Number.isFinite(buscado)) return null;
+  return (plantel ?? []).find((jugador) => jugador.number === buscado) ?? null;
+}
+
 /**
  * El escudo del equipo para la grafica, con el MISMO criterio que ya usa la app en la pantalla de
  * equipo (`TeamCrest` en `arena-experience.tsx` -> `teamBadgeImage`): primero el icono, despues el
@@ -178,8 +265,61 @@ function teamSide(team: TeamRow | undefined, fallback: string, fallbackColor: st
     initials: overlayTeamInitials(name, team?.short_name),
     badgeUrl: overlayTeamBadge(team),
     color: team?.primary_color?.trim() || fallbackColor,
-    score: overlayScore(score)
+    score: overlayScore(score),
+    teamId: team?.id?.trim() || "",
+    players: []
   };
+}
+
+type MemberRow = {
+  team_id: string | null;
+  display_name: string | null;
+  alias: string | null;
+  jersey_number: number | null;
+  role: string | null;
+};
+
+/**
+ * El plantel de los dos equipos del partido: es de donde sale el nombre de quien hizo el gol.
+ *
+ * Se lee lo mismo que ya se ve en la pantalla del equipo dentro de la app (la politica de lectura de
+ * `team_members` es publica), y se trae solo el numero y el nombre: nada mas viaja.
+ *
+ * Los cuerpos tecnicos quedan afuera: el que hace un gol es un jugador.
+ */
+async function loadRosters(supabase: SupabaseClient, ids: (string | null)[]): Promise<MemberRow[]> {
+  const wanted = ids.filter(Boolean) as string[];
+  if (!wanted.length) return [];
+  const { data } = await supabase
+    .from("team_members")
+    .select("team_id,display_name,alias,jersey_number,role")
+    .in("team_id", wanted)
+    .neq("role", "coach")
+    .order("jersey_number", { ascending: true })
+    .limit(120);
+  return (data ?? []) as MemberRow[];
+}
+
+/** El plantel de un equipo, ya listo para el banner del gol: numero y nombre, nada mas. */
+function rosterOf(members: MemberRow[], teamId: string | null | undefined): LiveOverlayPlayer[] {
+  if (!teamId) return [];
+  return members
+    .filter((member) => member.team_id === teamId && member.role !== "coach")
+    .map((member) => ({
+      number: member.jersey_number === null || member.jersey_number === undefined ? null : Number(member.jersey_number),
+      name: (member.display_name ?? "").trim() || (member.alias ?? "").trim()
+    }))
+    .filter((jugador) => jugador.name.length > 0 || jugador.number !== null);
+}
+
+/**
+ * El equipo con su plantel puesto.
+ * Si la fila del equipo no vino (un club borrado, por ejemplo), el id igual sale del partido: es lo
+ * unico que hace falta para encontrar a los jugadores.
+ */
+function conPlantel(equipo: LiveOverlayTeam, members: MemberRow[], teamId: string | null): LiveOverlayTeam {
+  const id = equipo.teamId || (teamId ?? "");
+  return { ...equipo, teamId: id, players: rosterOf(members, id) };
 }
 
 async function loadTeams(supabase: SupabaseClient, ids: (string | null)[]) {
@@ -209,8 +349,9 @@ export async function loadLiveOverlaySnapshot(supabase: SupabaseClient, matchId:
   const match = matchRow as MatchRow | null;
 
   if (match) {
-    const [teams, tournamentResult] = await Promise.all([
+    const [teams, members, tournamentResult] = await Promise.all([
       loadTeams(supabase, [match.home_team_id, match.away_team_id]),
+      loadRosters(supabase, [match.home_team_id, match.away_team_id]),
       match.tournament_id
         ? supabase.from("tournaments").select("name,edition_label").eq("id", match.tournament_id).maybeSingle()
         : Promise.resolve({ data: null })
@@ -224,8 +365,16 @@ export async function loadLiveOverlaySnapshot(supabase: SupabaseClient, matchId:
       status: overlayStatusLabel(match.status),
       competition: tournament?.name?.trim() || "Torneo Fulbito",
       stage: stage || tournament?.edition_label?.trim() || "Partido",
-      home: teamSide(teams.find((team) => team.id === match.home_team_id), "Local", teamColors.home, match.home_score),
-      away: teamSide(teams.find((team) => team.id === match.away_team_id), "Visitante", teamColors.away, match.away_score)
+      home: conPlantel(
+        teamSide(teams.find((team) => team.id === match.home_team_id), "Local", teamColors.home, match.home_score),
+        members,
+        match.home_team_id
+      ),
+      away: conPlantel(
+        teamSide(teams.find((team) => team.id === match.away_team_id), "Visitante", teamColors.away, match.away_score),
+        members,
+        match.away_team_id
+      )
     };
   }
 
@@ -238,7 +387,10 @@ export async function loadLiveOverlaySnapshot(supabase: SupabaseClient, matchId:
   const friendly = friendlyRow as FriendlyRow | null;
   if (!friendly) return null;
 
-  const teams = await loadTeams(supabase, [friendly.home_team_id, friendly.away_team_id]);
+  const [teams, members] = await Promise.all([
+    loadTeams(supabase, [friendly.home_team_id, friendly.away_team_id]),
+    loadRosters(supabase, [friendly.home_team_id, friendly.away_team_id])
+  ]);
   return {
     matchId: friendly.id,
     kind: "friendly",
@@ -246,7 +398,15 @@ export async function loadLiveOverlaySnapshot(supabase: SupabaseClient, matchId:
     status: overlayStatusLabel(friendly.status),
     competition: friendly.title?.trim() || "Amistoso",
     stage: "Amistoso",
-    home: teamSide(teams.find((team) => team.id === friendly.home_team_id), "Local", teamColors.home, friendly.home_score),
-    away: teamSide(teams.find((team) => team.id === friendly.away_team_id), "Visitante", teamColors.away, friendly.away_score)
+    home: conPlantel(
+      teamSide(teams.find((team) => team.id === friendly.home_team_id), "Local", teamColors.home, friendly.home_score),
+      members,
+      friendly.home_team_id
+    ),
+    away: conPlantel(
+      teamSide(teams.find((team) => team.id === friendly.away_team_id), "Visitante", teamColors.away, friendly.away_score),
+      members,
+      friendly.away_team_id
+    )
   };
 }
