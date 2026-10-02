@@ -46,8 +46,10 @@ describe("el sorteo en vivo: por donde sale y cuanto cuesta", () => {
     assert.match(sorteoAire, /maxBitrate: 2000000/);
     assert.match(sorteoAire, /parametros\.degradationPreference = "maintain-resolution";/);
     assert.match(sorteoAire, /pistaDelCuadro\.contentHint = "text";/);
-    // El de un partido no se toca: es movimiento y va con su propia preferencia.
-    assert.match(partidoAire, /maxBitrate: 3000000/);
+    // El del partido es movimiento y va con su propia preferencia. El número sale de una constante porque,
+    // además, baja solo cuando la placa tapa la cámara (el entretiempo): ver `ajustarTechoDeVideo`.
+    assert.match(partidoAire, /maxBitrate: techoVideoKbps \* 1000/);
+    assert.match(partidoAire, /const techoPlacaKbps = 600;/);
     assert.match(partidoAire, /parametros\.degradationPreference = "balanced";/);
     assert.match(partidoAire, /pistaDelCuadro\.contentHint = "motion";/);
     // Y el tope no puede dejar el aire sin salir si el telefono lo rechaza.

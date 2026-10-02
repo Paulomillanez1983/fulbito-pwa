@@ -371,12 +371,21 @@ describe("la grafica del partido en la pantalla del telefono", () => {
       "EN VIVO" (como los de las cadenas deportivas), pegado a la pantalla, y cambia de color segun el
       estado: rojo cuando el partido esta en vivo, dorado cuando no.
     */
-    assert.match(cartel, /const colorBloque = partido\.live \? "#ff4152" : "#f1c75b";/);
+    assert.match(cartel, /const colorBloque = vivo \? "#ff4152" : "#f1c75b";/);
     assert.match(cartel, /const bloqueAncho = margen;/);
     assert.match(cartel, /lienzo\.roundRect\(0, y, bloqueAncho, bloqueAlto, 0\);/);
     assert.match(cartel, /lienzo\.fillStyle = colorBloque;/);
     assert.match(cartel, /lienzo\.fillText\("EN", bloqueAncho \/ 2, y \+ bloqueAlto \* 0\.35\);/);
-    assert.match(cartel, /lienzo\.fillText\(partido\.live \? "VIVO" : "PAUSA", bloqueAncho \/ 2, y \+ bloqueAlto \* 0\.68\);/);
+    assert.match(cartel, /lienzo\.fillText\(vivo \? "VIVO" : "PAUSA", bloqueAncho \/ 2, y \+ bloqueAlto \* 0\.68\);/);
+    /*
+      Y QUE DIGA "EN VIVO" SALE DE LA PANTALLA QUE TRANSMITE, NO DEL ESTADO GUARDADO.
+ 
+      Es el defecto que reportó el canal: con el partido al aire y el reloj corriendo, el cuadradito decía
+      "EN PAUSA". El estado guardado del partido todavía no había pasado a "en juego", y el cartel le creía a
+      ese dato en vez de a la pantalla, que es la única que sabe si el vivo está saliendo.
+    */
+    assert.match(cartel, /const vivo = enVivo \|\| partido\.live;/);
+    assert.match(cartel, /enVivo = false\s*\n\s*\) \{/);
     // La letra se achica si el margen es angosto (en un telefono parado el margen es mas chico que el alto).
     assert.match(cartel, /const letraBloque = Math\.round\(Math\.min\(cajaAlto \* 0\.26, bloqueAncho \* 0\.4\)\);/);
     // Y la pastilla con "AMISTOSO EN VIVO" entra SOLO cuando el cartel se abre, como lo dejo el canal.
@@ -564,7 +573,7 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.ok(placa.length > 0, "no se encontro la placa del resultado");
     assert.match(componente, /function dibujarPlacaFinal\(/);
     // Que el partido termino.
-    assert.match(placa, /lienzo\.fillText\(datos\.titulo, W \/ 2, H \* 0\.28\);/);
+    assert.match(placa, /lienzo\.fillText\(datos\.titulo, W \/ 2, yTitulo\);/);
     assert.match(componente, /await mostrarPlaca\("SE FINALIZÓ EL PARTIDO", "", guardado\);/);
     /*
       EL LOGO ORIGINAL DE LA APLICACION.
@@ -576,7 +585,7 @@ describe("la grafica del partido en la pantalla del telefono", () => {
       queda el circulo con la inicial (nunca un hueco).
     */
     assert.match(componente, /imagen\.src = "\/assets\/logo-fulbito-transparente\.png";/);
-    assert.match(placa, /lienzo\.drawImage\(datos\.logo, W \/ 2 - ladoLogo \/ 2, H \* 0\.12 - ladoLogo \/ 2, ladoLogo, ladoLogo\);/);
+    assert.match(placa, /lienzo\.drawImage\(datos\.logo, W \/ 2 - ladoLogo \/ 2, yLogo - ladoLogo \/ 2, ladoLogo, ladoLogo\);/);
     assert.match(placa, /"FULBITO TV"/);
     /*
       Y EL FONDO ES UNA CANCHA.
@@ -620,16 +629,19 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.match(placa, /lienzo\.fillText\(textoMinuto, fin - anchoNombre - aire \* 0\.6, filaY\);/);
     // El marketing: las tiendas que se suman a Fulbito.
     assert.match(placa, /"CON EL APOYO DE"/);
-    assert.match(placa, /lienzo\.drawImage\(tienda\.imagen, x, H \* 0\.94 - altoLogo \/ 2, anchoLogo, altoLogo\);/);
-    // Hasta cuatro goleadores por lado: con mas, la placa se llenaria de nombres y no se leeria nada.
-    assert.match(placa, /const filaAlto = H \* 0\.042;/);
-    assert.match(placa, /const inicioY = H \* 0\.665;/);
-    assert.match(placa, /lista\.slice\(0, 4\)\.forEach\(\(gol, indice\) => \{/);
-    assert.match(placa, /lienzo\.fillText\(`\+\$\{lista\.length - 4\} más`, xExtremo, centroFila\(4\)\);/);
+    // Los auspiciantes, en su franja: cada uno en su plaqueta clara, con el logo adentro.
+    assert.match(placa, /lienzo\.drawImage\(\s*\n\s*tienda\.imagen,/);
+    assert.match(placa, /centroFranja - chipAlto \* 0\.34,/);
+    // Hasta TRES goleadores por lado: con mas, la placa se llenaria de nombres, no se leeria nada, y el
+    // cuarto renglon cae encima de la franja de auspiciantes. Los demas se resumen.
+    assert.match(placa, /const filaAlto = filaGol;/);
+    assert.match(placa, /const inicioY = yGolesInicio;/);
+    assert.match(placa, /lista\.slice\(0, 3\)\.forEach\(\(gol, indice\) => \{/);
+    assert.match(placa, /lienzo\.fillText\(`\+\$\{lista\.length - 3\} más`, xExtremo, centroFila\(3\)\);/);
     // Y "Sin goles" tambien va del lado del medio, con la misma alineacion que la lista.
     assert.match(placa, /lienzo\.fillText\("Sin goles", xExtremo, centroFila\(0\)\);/);
     // La fecha y la hora del partido.
-    assert.match(placa, /lienzo\.fillText\(datos\.fecha, W \/ 2, H \* 0\.575\);/);
+    assert.match(placa, /lienzo\.fillText\(datos\.fecha, W \/ 2, yFecha\);/);
 
     /*
       Y SE DIBUJA EN UNA CAJA DE 16:9 CENTRADA.
@@ -771,7 +783,26 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     // La placa del descanso es la MISMA pieza que la del final: cambia el titulo y el aviso.
     assert.match(componente, /type PlacaFinal = \{/);
     assert.match(componente, /if \(datos\.nota\) \{/);
-    assert.match(componente, /lienzo\.fillText\(datos\.nota\.toUpperCase\(\), W \/ 2, H \* 0\.345\);/);
+    assert.match(componente, /lienzo\.fillText\(datos\.nota\.toUpperCase\(\), W \/ 2, yNota\);/);
+
+    /*
+      EL REPARTO DE LA PLACA TIENE QUE RESPETAR EL AREA SEGURA.
+
+      El reproductor de YouTube pone su barra de progreso y sus botones en el ultimo tramo de la pantalla:
+      lo que se dibuje ahi no se ve. Nacio de lo que reporto el canal -la franja de auspiciantes quedaba
+      fuera de cuadro-. Todo el reparto termina antes de ese limite, y los auspiciantes tienen su franja.
+    */
+    assert.match(componente, /const limiteAbajo = H \* 0\.9;/);
+    assert.match(componente, /const franjaY = limiteAbajo - franjaAlto;/);
+    assert.match(componente, /const franjaAlto = H \* 0\.075;/);
+    // La franja es una pieza con su cartel y su rotulo: los auspiciantes tienen su lugar, no van sueltos.
+    assert.match(componente, /const rotulo = datos\.auspiciantes\.length > 0 \? "CON EL APOYO DE" : "FULBITO";/);
+    assert.match(componente, /const chipAlto = franjaAlto \* 0\.64;/);
+    // Y los que no tienen logo cargado salen con su nombre: antes se filtraban y desaparecian de la placa.
+    assert.match(componente, /lienzo\.fillText\(tienda\.nombre \|\| "Auspiciante"/);
+    assert.match(componente, /const tieneLogo = \(tienda: \{ imagen: HTMLImageElement \| null; nombre: string \}\)/);
+    // Tres goleadores por lado: el cuarto renglon chocaria con la franja de auspiciantes.
+    assert.match(componente, /lista\.slice\(0, 3\)\.forEach/);
 
     // El reloj se guarda en el telefono: si se recarga la pantalla en el entretiempo, no se pierde el minuto.
     assert.match(componente, /function leerRelojGuardado\(matchId: string\): LiveOverlayClock \{/);

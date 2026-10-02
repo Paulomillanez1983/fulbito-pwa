@@ -212,7 +212,9 @@ describe("canal de Kick", () => {
     const componente = read("components/phone-broadcast.tsx");
     // Lo que se transmite es el canvas (camara + cartel dibujado): por eso el marcador sale en el video.
     assert.match(componente, /cuadro\.captureStream\(30\)/);
-    assert.match(componente, /dibujarCartel\(lienzo, partidoRef\.current/);
+    assert.match(componente, /dibujarCartel\(\s+lienzo,\s+partidoRef\.current/);
+    // Y el ultimo dato que recibe es si la pantalla esta al aire: con eso el cuadradito dice EN VIVO.
+    assert.match(componente, /alAireRef\.current\s*\n\s*\);/);
     // H.264 antes que VP8: RTMP no lleva VP8 y el puente reenvia en RTMP.
     assert.match(componente, /setCodecPreferences\(\[\.\.\.h264, \.\.\.resto\]\)/);
     // Pide que la pantalla no se apague: si se apaga, el telefono corta la camara.
@@ -229,7 +231,9 @@ describe("canal de Kick", () => {
     assert.match(componente, /requestFullscreen\(\)/);
     // La pantalla avisa en su clase cuando esta al aire y cuando el partido ya se finalizo: con eso el
     // CSS esconde lo que ya no sirve (los botones de gol) y muestra la placa del resultado.
-    assert.match(componente, /className=\{`enviar\$\{alAire \? " is-vivo" : ""\}\$\{finalizado \? " is-final" : ""\}`\}/);
+    // La pantalla cambia de cara segun el momento: al aire, con el partido finalizado, y sin el mando
+    // cuando el que transmite quiere ver el video entero (el boton del ojo).
+    assert.match(componente, /className=\{`enviar\$\{alAire \? " is-vivo" : ""\}\$\{finalizado \? " is-final" : ""\}\$\{mandoOculto \? " is-sin-mando" : ""\}`\}/);
     const estilos = read("app/transmitir/[id]/enviar.css");
     assert.match(estilos, /@media \(orientation: landscape\)/);
     assert.match(estilos, /object-fit: contain/);
@@ -248,11 +252,24 @@ describe("canal de Kick", () => {
       centro del video, que es peor que girar de verdad pero muchisimo mejor que salir vertical sin
       querer.
     */
+    /*
+      Y HORIZONTAL ES LA UNICA FORMA.
+ 
+      Antes se elegia entre horizontal, vertical y automatico, y se recordaba la ultima eleccion. El canal
+      lo cerro: entre todos los partidos la transmision tiene que verse igual, y de pie el cuadro sale
+      recortado al medio. Ya no se elige -arranca en horizontal- y al salir al aire la pantalla se gira
+      sola; si el telefono no lo permite, queda el cartel que pide girarlo a mano.
+    */
     assert.match(
       componente,
-      /const \[orientacion, setOrientacion\] = useState<"auto" \| "vertical" \| "horizontal">\("auto"\)/
+      /const \[orientacion, setOrientacion\] = useState<"auto" \| "vertical" \| "horizontal">\("horizontal"\)/
     );
     assert.match(componente, /orientacion === "horizontal"/);
+    assert.match(componente, /void elegirOrientacion\("horizontal"\);/);
+    assert.match(componente, /className="enviar__gira"/);
+    assert.match(read("app/transmitir/[id]/enviar.css"), /\.enviar__gira \{/);
+    // Y ya no hay nada que elegir: el selector de la forma del video se fue.
+    assert.doesNotMatch(componente, /aria-label="Forma del video"/);
     assert.match(componente, /giro\?\.lock\?\.\("landscape"\)/);
     assert.match(componente, /cuadro\.width = horizontal \? 1280 : 720;/);
     assert.match(componente, /window\.addEventListener\("orientationchange", ajustar\)/);
@@ -322,10 +339,19 @@ describe("canal de Kick", () => {
     // todo el ancho y todo el alto (antes quedaba con franjas y se veia chico).
     assert.match(componente, /document\.documentElement\.requestFullscreen/);
     assert.match(read("app/transmitir/[id]/enviar.css"), /\.enviar\.is-vivo \.enviar__video \{\s*\n\s*object-fit: cover;/);
-    // Y en horizontal el mando se acomoda de verdad: el marcador a un lado y los controles al otro,
-    // con la ayuda abajo (si la ayuda ocupa las dos columnas, empuja los controles a una tercera fila).
-    assert.match(estilos, /\.enviar__goles \{\s*\n\s*grid-column: 1;\s*\n\s*grid-row: 1;/);
-    assert.match(estilos, /\.enviar__barra--abajo \{\s*\n\s*grid-column: 2;\s*\n\s*grid-row: 1;/);
+    /*
+      Y EN HORIZONTAL EL MANDO VA EN FILA, CON CADA BLOQUE EN SU LUGAR.
+
+      Es como se transmite siempre (horizontal), asi que este es el mando de verdad: el marcador de un lado
+      y el reloj del otro en la misma fila, los controles en su propia fila a todo el ancho, y las placas
+      -resultado, entretiempo, aviso de resultado- arriba y a todo el ancho. Antes solo se colocaban el
+      marcador y los controles: el reloj y las placas quedaban donde caian.
+    */
+    assert.match(estilos, /\.enviar__mando \{[\s\S]{0,400}grid-template-areas:[\s\S]{0,400}"controles controles";/);
+    assert.match(estilos, /\.enviar__goles \{ grid-area: goles; \}/);
+    assert.match(estilos, /\.enviar__reloj \{ grid-area: reloj; \}/);
+    assert.match(estilos, /\.enviar__barra--abajo \{ grid-area: controles; \}/);
+    assert.match(estilos, /\.enviar__final \{ grid-area: final; \}/);
 
     // Marketing DENTRO de la grabacion: el logo girando como una moneda (arriba a la derecha) y el
     // bumper de marca cada 5 minutos.
@@ -520,10 +546,17 @@ describe("canal de Kick", () => {
     assert.match(componente, /ultimo\.nombre = jugador\.name;/);
     // Con el partido finalizado el mando esconde lo que ya no sirve (los botones de gol) y muestra la placa.
     assert.match(read("app/transmitir/[id]/enviar.css"), /\.enviar\.is-final \.enviar__goles,[\s\S]{0,120}display: none;/);
-    assert.match(componente, /finalRef\.current = \{/);
-    assert.match(componente, /setDetalle\("Resultado guardado\. La placa está en pantalla: cortá cuando quieras\."\);/);
+    assert.match(componente, /await mostrarPlaca\("SE FINALIZÓ EL PARTIDO", "", guardado\);/);
+    // Y se corta sola a los pocos segundos: el partido terminó y no se deja la cámara gastando datos del
+    // puente. La cuenta atrás queda a la vista, con "Seguir al aire" para el que la quiera dejar más
+    // tiempo (así la placa también puede quedar en la grabación del canal).
+    assert.match(componente, /armarCierreAutomatico\(\);/);
+    assert.match(componente, /setCierreEnSegundos\(cierreAutomaticoSegundos\);/);
+    assert.match(componente, /void cortar\(true\);/);
+    assert.match(componente, /const cierreAutomaticoSegundos = 7;/);
+    assert.match(componente, /"Seguir al aire"/);
     assert.match(componente, /await generarImagenFinal\(\);/);
-    assert.match(componente, /import \{[\s\S]{0,40}Flag,/);
+    assert.match(componente, /import \{[\s\S]{0,90}Flag,/);
     assert.match(componente, /"Finalizar partido"/);
     assert.match(componente, /"¿Finalizar\? Se guarda y se corta"/);
     // La pregunta se olvida sola, como las otras: no puede quedar un boton armado que cierre un resultado.
@@ -733,7 +766,18 @@ describe("partidos: el vivo sale parejo y sin derrochar subida", () => {
     bache de señal sin romperse, y la subida queda libre para lo unico que importa: que no se corte.
   */
   it("tope de bitrate y el codificador cuidando el movimiento", () => {
-    assert.match(componente, /maxBitrate: 3000000/);
+    assert.match(componente, /maxBitrate: techoVideoKbps \* 1000/);
+    /*
+      Y EL TECHO BAJA SOLO CUANDO LA PLACA TAPA LA CAMARA.
+
+      Es el gasto del entretiempo: con la placa en pantalla no hay camara, es una imagen quieta, asi que no
+      hace falta el techo del partido. Se cambia en el mismo envio (`setParameters`), sin reconectar: por eso
+      no se cae la transmision -reconectar es lo que la cortaba al cambiar de camara-.
+    */
+    assert.match(componente, /const techoPlacaKbps = 600;/);
+    assert.match(componente, /async function ajustarTechoDeVideo\(kbps: number\)/);
+    assert.match(componente, /void ajustarTechoDeVideo\(techoPlacaKbps\);/);
+    assert.match(componente, /void ajustarTechoDeVideo\(techoVideoKbps\);/);
     assert.match(componente, /await enviadorVideo\.setParameters\(parametros\);/);
     assert.match(componente, /parametros\.degradationPreference = "balanced";/);
     // En un partido el movimiento es todo: eso se le dice al codificador.

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 
 import {
   AlertTriangle,
+  Eye,
+  EyeOff,
   Flag,
   Maximize2,
   MessageCircle,
@@ -12,6 +14,7 @@ import {
   Play,
   Plus,
   RotateCcw,
+  RotateCw,
   Scissors,
   Share2,
   Undo2,
@@ -82,6 +85,20 @@ const bumperDuraMs = 4000;
 // app, asi que se ven dentro de la grabacion, como el logo de Fulbito.
 const auspicianteCadaMs = 90 * 1000;
 const auspicianteDuraMs = 4000;
+
+/*
+ * LO QUE SE PIDE AL CODIFICADOR Y LO QUE SE ESPERA DESPUES DEL RESULTADO.
+ *
+ * - `techoVideoKbps`: el techo normal, con el partido en juego (720p30 con movimiento).
+ * - `techoPlacaKbps`: el techo con la placa en pantalla. Es una imagen quieta: no hace falta mas, y lo que
+ *   se deja de subir y de reenviar al canal durante los minutos del entretiempo es el gasto que se ahorra
+ *   en la maquina del puente (ver `ajustarTechoDeVideo`).
+ * - `cierreAutomaticoSegundos`: cuanto se queda la transmision al aire despues de guardar el resultado
+ *   antes de cortarse sola. Alcanza para que la placa se vea y quede en la grabacion.
+ */
+const techoVideoKbps = 3000;
+const techoPlacaKbps = 600;
+const cierreAutomaticoSegundos = 7;
 
 /** El nombre que se muestra: si es larguisimo, la sigla del equipo. */
 function nombreDe(equipo: LiveOverlaySnapshot["home"]) {
@@ -467,9 +484,19 @@ function dibujarCartel(
   alto: number,
   escudos: { casa: HTMLImageElement | null; fuera: HTMLImageElement | null },
   apertura: number,
-  reloj: { medio: string; texto: string } | null = null
+  reloj: { medio: string; texto: string } | null = null,
+  /**
+   * Si la pantalla esta TRANSMITIENDO en este momento.
+   *
+   * Manda la pantalla y no el estado que venga guardado del partido: es la unica que sabe si el vivo esta
+   * saliendo. Nacio de un caso real -el cuadradito decia "EN PAUSA" con el partido al aire y el reloj
+   * corriendo, porque el estado guardado del partido todavia no decia que estaba en juego-. Si la pantalla
+   * esta al aire, es un vivo, sin vueltas.
+   */
+  enVivo = false
 ) {
   const vertical = ancho < alto;
+  const vivo = enVivo || partido.live;
   const t = Math.max(0, Math.min(1, apertura));
   /*
    * EL MARGEN ES EL DE LAS TRANSMISIONES DE VERDAD.
@@ -605,7 +632,11 @@ function dibujarCartel(
    * IZQUIERDO -el margen que queda entre el borde del cuadro y el cartel-, no el de la derecha. Asi que la
    * linea de color del cartel se CONTINUA hacia el borde con un cuadradito del mismo color que dice
    * "EN VIVO" (como los que usan las cadenas deportivas), pegado a la pantalla. Cambia de color segun el
-   * estado: rojo cuando el partido esta en vivo, dorado cuando todavia no arranco (y ahi dice EN PAUSA).
+   * estado: rojo cuando el vivo esta saliendo, dorado cuando todavia no arranco (y ahi dice EN PAUSA).
+   *
+   * Que dice sale de `vivo` (ver arriba): si la pantalla esta transmitiendo, dice EN VIVO. Antes salia del
+   * estado guardado del partido, y con el partido al aire y el reloj corriendo el cuadradito decia "EN
+   * PAUSA": el estado guardado todavia no habia pasado a "en juego".
    */
   const esTorneo = partido.kind === "tournament";
   /*
@@ -663,7 +694,7 @@ function dibujarCartel(
 
   const bloqueAncho = margen;
   const bloqueAlto = cajaAlto;
-  const colorBloque = partido.live ? "#ff4152" : "#f1c75b";
+  const colorBloque = vivo ? "#ff4152" : "#f1c75b";
   // La letra se achica si el margen es angosto (en un telefono parado el margen es mas chico que el alto).
   const letraBloque = Math.round(Math.min(cajaAlto * 0.26, bloqueAncho * 0.4));
 
@@ -679,10 +710,10 @@ function dibujarCartel(
 
   lienzo.textAlign = "center";
   lienzo.textBaseline = "middle";
-  lienzo.fillStyle = partido.live ? "#ffffff" : "#06080d";
+  lienzo.fillStyle = vivo ? "#ffffff" : "#06080d";
   lienzo.font = `900 ${letraBloque}px Inter, system-ui, sans-serif`;
   lienzo.fillText("EN", bloqueAncho / 2, y + bloqueAlto * 0.35);
-  lienzo.fillText(partido.live ? "VIVO" : "PAUSA", bloqueAncho / 2, y + bloqueAlto * 0.68);
+  lienzo.fillText(vivo ? "VIVO" : "PAUSA", bloqueAncho / 2, y + bloqueAlto * 0.68);
 
   // Los nombres son lo que aparece y desaparece con la apertura: entran y salen con ella.
   if (t > 0.01) {
@@ -1260,47 +1291,77 @@ function dibujarPlacaFinal(
   lienzo.roundRect(margenMarco, margenMarco, W - margenMarco * 2, H - margenMarco * 2, H * 0.03);
   lienzo.stroke();
 
+  /*
+   * EL REPARTO DE LA PLACA, DE ARRIBA ABAJO.
+   *
+   * Todo en un solo lugar y con nombres, en vez de numeros sueltos repartidos por la funcion. Nacio de lo
+   * que reporto el canal: en la placa del entretiempo el aviso caia encima del resultado y la franja de
+   * auspiciantes quedaba fuera de la pantalla, tapada por la barra del reproductor.
+   *
+   * Dos reglas que hay que respetar al tocar estos numeros:
+   *
+   *   1. Nada mas abajo de `limiteAbajo`. El reproductor de YouTube pone su barra de progreso y sus
+   *      botones en el ultimo tramo de la pantalla: lo que se dibuje ahi no se ve. La franja de los
+   *      auspiciantes vivia en 0.94 y por eso no aparecia.
+   *   2. Cada renglon tiene su lugar y no se pisan. El aviso del entretiempo tiene su propio renglon
+   *      arriba del resultado: es mas facil leer los dos separados que encimados.
+   */
+  const limiteAbajo = H * 0.9;
+  const yLogo = H * 0.1;
+  const yMarca = H * 0.168;
+  const yTitulo = H * 0.232;
+  const yNota = H * 0.288;
+  const yEscudos = H * 0.42;
+  const yNombres = H * 0.53;
+  const yFecha = H * 0.575;
+  const yGolesTitulo = H * 0.628;
+  const yGolesInicio = H * 0.665;
+  const filaGol = H * 0.04;
+
   lienzo.textAlign = "center";
   lienzo.textBaseline = "middle";
 
   // El logo original de Fulbito, con su anillo, y el nombre del canal.
-  const ladoLogo = H * 0.13;
+  const ladoLogo = H * 0.105;
   if (datos.logo) {
     lienzo.save();
     lienzo.beginPath();
-    lienzo.arc(W / 2, H * 0.12, ladoLogo / 2, 0, Math.PI * 2);
+    lienzo.arc(W / 2, yLogo, ladoLogo / 2, 0, Math.PI * 2);
     lienzo.closePath();
     lienzo.clip();
-    lienzo.drawImage(datos.logo, W / 2 - ladoLogo / 2, H * 0.12 - ladoLogo / 2, ladoLogo, ladoLogo);
+    lienzo.drawImage(datos.logo, W / 2 - ladoLogo / 2, yLogo - ladoLogo / 2, ladoLogo, ladoLogo);
     lienzo.restore();
     lienzo.beginPath();
-    lienzo.arc(W / 2, H * 0.12, ladoLogo / 2, 0, Math.PI * 2);
+    lienzo.arc(W / 2, yLogo, ladoLogo / 2, 0, Math.PI * 2);
     lienzo.lineWidth = Math.max(2, H * 0.005);
     lienzo.strokeStyle = "rgba(241, 199, 91, .85)";
     lienzo.stroke();
   }
   lienzo.fillStyle = "#f1c75b";
-  lienzo.font = `900 ${Math.round(H * 0.03)}px Inter, system-ui, sans-serif`;
-  lienzo.fillText("FULBITO TV", W / 2, H * 0.21);
+  lienzo.font = `900 ${Math.round(H * 0.028)}px Inter, system-ui, sans-serif`;
+  lienzo.fillText("FULBITO TV", W / 2, yMarca);
 
   // Que el partido terminó: es lo que el canal pidió que diga la transmisión.
   lienzo.fillStyle = "#fff8e6";
   lienzo.font = `900 ${Math.round(H * 0.042)}px Inter, system-ui, sans-serif`;
-  lienzo.fillText(datos.titulo, W / 2, H * 0.28);
+  lienzo.fillText(datos.titulo, W / 2, yTitulo);
 
   /*
    * Y el aviso, abajo del título: en el entretiempo dice que vuelve el segundo tiempo. Es lo que hace que
    * la placa del descanso sirva de algo, porque el que está mirando se entera de que el partido no terminó.
+   *
+   * Tiene su propio renglón, con el aire que hace falta para que no toque el resultado: antes caía encima
+   * de la placa dorada del marcador y no se leía ni el aviso ni el resultado.
    */
   if (datos.nota) {
     lienzo.fillStyle = "#f1c75b";
-    lienzo.font = `900 ${Math.round(H * 0.03)}px Inter, system-ui, sans-serif`;
-    lienzo.fillText(datos.nota.toUpperCase(), W / 2, H * 0.345);
+    lienzo.font = `900 ${Math.round(H * 0.028)}px Inter, system-ui, sans-serif`;
+    lienzo.fillText(datos.nota.toUpperCase(), W / 2, yNota);
   }
 
   // Los dos escudos y el resultado, cada uno en su lugar.
-  const centroEscudosY = H * 0.42;
-  const radioEscudo = H * 0.07;
+  const centroEscudosY = yEscudos;
+  const radioEscudo = H * 0.066;
   const xCasa = W * 0.28;
   const xFuera = W * 0.72;
   dibujarEscudo(lienzo, datos.escudos.casa, datos.partido.home.initials, datos.partido.home.color, xCasa, centroEscudosY, radioEscudo);
@@ -1308,8 +1369,8 @@ function dibujarPlacaFinal(
 
   lienzo.fillStyle = "#fff8e6";
   lienzo.font = `900 ${Math.round(H * 0.03)}px Inter, system-ui, sans-serif`;
-  lienzo.fillText(nombreDe(datos.partido.home).toUpperCase(), xCasa, H * 0.522, W * 0.32);
-  lienzo.fillText(nombreDe(datos.partido.away).toUpperCase(), xFuera, H * 0.522, W * 0.32);
+  lienzo.fillText(nombreDe(datos.partido.home).toUpperCase(), xCasa, yNombres, W * 0.32);
+  lienzo.fillText(nombreDe(datos.partido.away).toUpperCase(), xFuera, yNombres, W * 0.32);
 
   const placaAlto = H * 0.17;
   const placaAncho = Math.min(W * 0.32, H * 0.36);
@@ -1329,19 +1390,20 @@ function dibujarPlacaFinal(
   // La fecha y la hora del partido, entre los dos nombres.
   if (datos.fecha) {
     lienzo.fillStyle = "rgba(159, 176, 196, .95)";
-    lienzo.font = `700 ${Math.round(H * 0.024)}px Inter, system-ui, sans-serif`;
-    lienzo.fillText(datos.fecha, W / 2, H * 0.575);
+    lienzo.font = `700 ${Math.round(H * 0.022)}px Inter, system-ui, sans-serif`;
+    lienzo.fillText(datos.fecha, W / 2, yFecha);
   }
 
   // Los goles, con la cara de quien los hizo: es lo que pidió el canal.
   lienzo.fillStyle = "#f1c75b";
-  lienzo.font = `900 ${Math.round(H * 0.024)}px Inter, system-ui, sans-serif`;
-  lienzo.fillText("LOS GOLES", W / 2, H * 0.635);
+  lienzo.font = `900 ${Math.round(H * 0.023)}px Inter, system-ui, sans-serif`;
+  lienzo.fillText("LOS GOLES", W / 2, yGolesTitulo);
 
   /*
    * Los goleadores van en dos columnas -los de casa a la izquierda, los del visitante a la derecha- y se
-   * muestran hasta cuatro por lado. Con mas, la placa se llenaria de nombres y no se leeria nada: los
-   * demas se resumen ("+2 mas") en el renglon que sigue, que queda libre.
+   * muestran hasta TRES por lado. Con mas, la placa se llenaria de nombres, no se leeria nada, y el cuarto
+   * renglon cae encima de la franja de auspiciantes: los demas se resumen ("+2 mas") en el renglon que
+   * sigue, que queda libre.
    */
   /*
    * LOS GOLEADORES: DOS LISTAS ESPEJO, LAS DOS PEGADAS AL MEDIO.
@@ -1352,8 +1414,8 @@ function dibujarPlacaFinal(
    * distancia al centro de los dos lados, tenga el lado que tenga mas goles.
    */
   const dibujarGoleadores = (lista: GolAnotado[], lado: "casa" | "fuera") => {
-    const filaAlto = H * 0.042;
-    const inicioY = H * 0.665;
+    const filaAlto = filaGol;
+    const inicioY = yGolesInicio;
     const radioCara = H * 0.019;
     const aire = H * 0.014; // entre la cara y su texto
     const huecoMedio = W * 0.05; // el aire que queda en el medio, entre las dos listas
@@ -1374,8 +1436,8 @@ function dibujarPlacaFinal(
       return;
     }
 
-    // Cuatro por lado: si hay mas, la placa se llenaria de nombres y no se leeria nada.
-    lista.slice(0, 4).forEach((gol, indice) => {
+    // Tres por lado: el cuarto renglon ya chocaria con la franja de auspiciantes de abajo.
+    lista.slice(0, 3).forEach((gol, indice) => {
       const filaY = centroFila(indice);
       const cara = caraX(indice);
       const foto = gol.photoUrl ? datos.retratos.get(gol.photoUrl) : undefined;
@@ -1434,11 +1496,11 @@ function dibujarPlacaFinal(
       lienzo.textAlign = "center";
     });
 
-    if (lista.length > 4) {
+    if (lista.length > 3) {
       lienzo.fillStyle = "rgba(159, 176, 196, .9)";
       lienzo.font = `700 ${Math.round(H * 0.022)}px Inter, system-ui, sans-serif`;
       lienzo.textAlign = alineacion;
-      lienzo.fillText(`+${lista.length - 4} más`, xExtremo, centroFila(4));
+      lienzo.fillText(`+${lista.length - 3} más`, xExtremo, centroFila(3));
       lienzo.textAlign = "center";
     }
   };
@@ -1452,39 +1514,116 @@ function dibujarPlacaFinal(
     "fuera"
   );
 
-  // El marketing: las tiendas que se suman a Fulbito, como en el resto de la transmisión.
-  const conLogo = datos.auspiciantes.filter((tienda) => tienda.imagen?.complete && (tienda.imagen?.naturalWidth ?? 0) > 0);
-  if (conLogo.length > 0) {
-    lienzo.fillStyle = "#f1c75b";
-    lienzo.font = `900 ${Math.round(H * 0.022)}px Inter, system-ui, sans-serif`;
-    lienzo.fillText("CON EL APOYO DE", W / 2, H * 0.895);
+  /*
+   * LA FRANJA DE LOS AUSPICIANTES: UN LUGAR PROPIO, CON SU CARTEL.
+   *
+   * Antes iban sueltos contra el borde de abajo (a 0.94 del alto) sin fondo, y quedaban fuera de la
+   * pantalla: los tapaba la barra del reproductor. Ahora es una franja dedicada, con su cartel y su
+   * rótulo, y adentro cada auspiciante sobre una plaqueta clara: así se leen aunque el logo sea oscuro,
+   * y no hace falta que sean enormes.
+   *
+   * Y se muestran TODOS, también los que no tienen logo cargado -con su nombre-. Antes se filtraban los
+   * que no tenían imagen: un auspiciante sin logo desaparecía de la placa, justo lo contrario de lo que
+   * se busca.
+   */
+  const franjaAlto = H * 0.075;
+  const franjaY = limiteAbajo - franjaAlto;
+  const franjaX = W * 0.11;
+  const franjaAncho = W * 0.78;
+  const franjaPad = franjaAlto * 0.34;
+  const centroFranja = franjaY + franjaAlto / 2;
 
-    const altoLogo = H * 0.05;
-    const anchoLogo = altoLogo * 2.1;
-    const separacionLogo = W * 0.02;
-    const visibles = conLogo.slice(0, 5);
-    const anchoTotal = visibles.length * anchoLogo + (visibles.length - 1) * separacionLogo;
-    let x = W / 2 - anchoTotal / 2;
-    for (const tienda of visibles) {
+  lienzo.fillStyle = "rgba(6, 10, 18, .58)";
+  lienzo.beginPath();
+  lienzo.roundRect(franjaX, franjaY, franjaAncho, franjaAlto, franjaAlto * 0.32);
+  lienzo.fill();
+  lienzo.strokeStyle = "rgba(241, 199, 91, .26)";
+  lienzo.lineWidth = 1.5;
+  lienzo.beginPath();
+  lienzo.roundRect(franjaX, franjaY, franjaAncho, franjaAlto, franjaAlto * 0.32);
+  lienzo.stroke();
+
+  lienzo.textAlign = "left";
+  lienzo.fillStyle = "#f1c75b";
+  lienzo.font = `900 ${Math.round(H * 0.023)}px Inter, system-ui, sans-serif`;
+  const rotulo = datos.auspiciantes.length > 0 ? "CON EL APOYO DE" : "FULBITO";
+  lienzo.fillText(rotulo, franjaX + franjaPad, centroFranja);
+
+  // La línea que separa el rótulo de los auspiciantes.
+  const lineaX = franjaX + franjaPad + lienzo.measureText(rotulo).width + franjaPad * 0.8;
+  lienzo.strokeStyle = "rgba(241, 199, 91, .22)";
+  lienzo.lineWidth = 1;
+  lienzo.beginPath();
+  lienzo.moveTo(lineaX, franjaY + franjaAlto * 0.24);
+  lienzo.lineTo(lineaX, franjaY + franjaAlto * 0.76);
+  lienzo.stroke();
+
+  // Los auspiciantes: plaqueta clara con el logo, y si no hay logo, el nombre.
+  const chipAlto = franjaAlto * 0.64;
+  const chipGap = franjaPad * 0.7;
+  const chipFuente = Math.round(H * 0.021);
+  const desde = lineaX + franjaPad * 0.8;
+  const hasta = franjaX + franjaAncho - franjaPad;
+
+  lienzo.font = `800 ${chipFuente}px Inter, system-ui, sans-serif`;
+  const tieneLogo = (tienda: { imagen: HTMLImageElement | null; nombre: string }) =>
+    Boolean(tienda.imagen?.complete && (tienda.imagen?.naturalWidth ?? 0) > 0);
+  const anchoDe = (tienda: { imagen: HTMLImageElement | null; nombre: string }) =>
+    tieneLogo(tienda)
+      ? chipAlto * 2.3
+      : Math.min(chipAlto * 3.6, lienzo.measureText(tienda.nombre || "Auspiciante").width + chipAlto * 0.6);
+
+  let x = desde;
+  let mostrados = 0;
+  for (const tienda of datos.auspiciantes) {
+    const ancho = anchoDe(tienda);
+    // Al "+N" se le reserva su lugar: no se muestra uno a medias ni se come el aviso de los que faltan.
+    const quedan = datos.auspiciantes.length - mostrados - 1;
+    const reserva = quedan > 0 ? chipGap + chipFuente * 3 : 0;
+    if (x + ancho > hasta - reserva) break;
+
+    const conLogo = tieneLogo(tienda);
+    lienzo.beginPath();
+    lienzo.roundRect(x, centroFranja - chipAlto / 2, ancho, chipAlto, chipAlto * 0.24);
+    lienzo.fillStyle = conLogo ? "rgba(255, 248, 230, .94)" : "rgba(255, 248, 230, .12)";
+    lienzo.fill();
+
+    if (conLogo && tienda.imagen) {
       lienzo.save();
       lienzo.beginPath();
-      lienzo.roundRect(x, H * 0.94 - altoLogo / 2, anchoLogo, altoLogo, altoLogo * 0.18);
+      lienzo.roundRect(x, centroFranja - chipAlto / 2, ancho, chipAlto, chipAlto * 0.24);
       lienzo.clip();
-      if (tienda.imagen) lienzo.drawImage(tienda.imagen, x, H * 0.94 - altoLogo / 2, anchoLogo, altoLogo);
+      lienzo.drawImage(
+        tienda.imagen,
+        x + chipAlto * 0.16,
+        centroFranja - chipAlto * 0.34,
+        ancho - chipAlto * 0.32,
+        chipAlto * 0.68
+      );
       lienzo.restore();
-      lienzo.strokeStyle = "rgba(255, 255, 255, .18)";
-      lienzo.lineWidth = 1.5;
-      lienzo.beginPath();
-      lienzo.roundRect(x, H * 0.94 - altoLogo / 2, anchoLogo, altoLogo, altoLogo * 0.18);
-      lienzo.stroke();
-      x += anchoLogo + separacionLogo;
+    } else {
+      lienzo.fillStyle = "#fff8e6";
+      lienzo.font = `800 ${chipFuente}px Inter, system-ui, sans-serif`;
+      lienzo.textAlign = "center";
+      lienzo.fillText(tienda.nombre || "Auspiciante", x + ancho / 2, centroFranja + 1, ancho - chipAlto * 0.3);
+      lienzo.textAlign = "left";
     }
-  } else {
+    x += ancho + chipGap;
+    mostrados += 1;
+  }
+
+  if (mostrados < datos.auspiciantes.length) {
+    lienzo.fillStyle = "rgba(159, 176, 196, .95)";
+    lienzo.font = `800 ${chipFuente}px Inter, system-ui, sans-serif`;
+    lienzo.fillText(`+${datos.auspiciantes.length - mostrados}`, x, centroFranja + 1);
+  }
+  if (datos.auspiciantes.length === 0) {
     // Sin tiendas cargadas queda la dirección de la app: es la marca igual.
     lienzo.fillStyle = "rgba(159, 176, 196, .95)";
-    lienzo.font = `700 ${Math.round(H * 0.024)}px Inter, system-ui, sans-serif`;
-    lienzo.fillText("fulbitoarena.com.ar", W / 2, H * 0.93);
+    lienzo.font = `800 ${Math.round(H * 0.022)}px Inter, system-ui, sans-serif`;
+    lienzo.fillText("fulbitoarena.com.ar", desde, centroFranja + 1);
   }
+  lienzo.textAlign = "center";
 
   lienzo.restore();
 }
@@ -1627,6 +1766,16 @@ export function PhoneBroadcast({
   const [, setRelojTick] = useState(0);
   // Si hay un gol viajando al servidor: el relevo del marcador lo respeta (ver el relevo, mas abajo).
   const guardandoRef = useRef(false);
+  /*
+   * EL TECHO DE DATOS DEL VIDEO, Y LO QUE DE VERDAD SE ESTA GASTANDO.
+   *
+   * El techo baja cuando la placa tapa la camara -es una imagen quieta- y vuelve a subir cuando vuelve el
+   * video (ver `ajustarTechoDeVideo`). Y lo que se gasta de verdad se mide del envio y se muestra en el
+   * mando: asi el ahorro del entretiempo se ve, en vez de tener que creerle a la calculadora.
+   */
+  const enviadorRef = useRef<RTCRtpSender | null>(null);
+  const techoRef = useRef(3000);
+  const [kbpsActuales, setKbpsActuales] = useState<number | null>(null);
   const [estado, setEstado] = useState<Estado>("listo");
   const [detalle, setDetalle] = useState("Tocá el botón y aceptá la cámara.");
   const [zoom, setZoom] = useState(1);
@@ -1670,6 +1819,12 @@ export function PhoneBroadcast({
   );
   // El primer toque de "Fin del primer tiempo" pregunta; con el segundo se para el reloj y entra la placa.
   const [confirmarEntretiempo, setConfirmarEntretiempo] = useState(false);
+  // La cuenta atras del cierre automatico despues del resultado (ver `armarCierreAutomatico`).
+  const [cierreEnSegundos, setCierreEnSegundos] = useState<number | null>(null);
+  // Si el mando esta escondido: el que transmite ve el video entero, sin controles encima.
+  const [mandoOculto, setMandoOculto] = useState(false);
+  // Si la pantalla esta de pie con la transmision al aire: se transmite en horizontal, hay que girarlo.
+  const [enVertical, setEnVertical] = useState(false);
   // Si ya compartio, para avisarle (y que no toque dos veces creyendo que no funciono).
   const [compartido, setCompartido] = useState<"nada" | "compartido" | "copiado">("nada");
   // Anotar un gol tambien confirma: el primer toque pregunta, el segundo suma. Un roce en el bolsillo
@@ -1688,29 +1843,19 @@ export function PhoneBroadcast({
   const [canal, setCanal] = useState<"kick" | "youtube">("kick");
 
   /*
-   * COMO SALE EL CUADRO: DE PIE O ACOSTADO, A ELECCION.
+   * COMO SALE EL CUADRO: HORIZONTAL, SIEMPRE.
    *
-   * Hasta ahora salia como viniera la camara: si el telefono estaba parado, el canal mostraba un video
-   * vertical (720x1280). Para un partido eso no es lo mejor -se ve mas chico y se pierde la cancha-, pero
-   * tampoco se puede imponer: hay quien transmite con el telefono en la mano y necesita la vertical.
+   * Antes se elegia entre horizontal, vertical y automatico, y se recordaba la ultima eleccion. El canal lo
+   * cerro: entre todos los partidos la transmision tiene que verse igual, y de pie el cuadro sale recortado
+   * al medio -se pierde mas de la mitad de la cancha-. Asi que ahora es horizontal y nada mas.
    *
-   * Se elige antes de arrancar y se recuerda para la proxima. Al elegir horizontal se le pide al
-   * navegador que gire la pantalla con su propio comando (`screen.orientation.lock`), que es la unica
-   * forma de que la CAMARA entregue el cuadro horizontal de verdad, con toda la cancha, y no un recorte
-   * del centro. Ese comando pide pantalla completa primero, asi que se pide. Si el navegador se niega
-   * -pasa en varios Android, o si la persona cancela-, el cuadro igual sale horizontal: se recorta el
-   * centro del video. Es peor que girar de verdad, pero muchisimo mejor que salir vertical sin querer.
+   * Al salir al aire se le pide al navegador que gire la pantalla con su propio comando
+   * (`screen.orientation.lock`), que es la unica forma de que la CAMARA entregue el cuadro horizontal de
+   * verdad y no un recorte del centro. Ese comando pide pantalla completa primero, asi que se pide. Si el
+   * navegador se niega -pasa en varios Android, o si la persona cancela-, el cuadro igual sale horizontal
+   * (se recorta el centro del video) y queda el cartel que avisa que hay que girar el teléfono.
    */
-  const [orientacion, setOrientacion] = useState<"auto" | "vertical" | "horizontal">("auto");
-
-  useEffect(() => {
-    try {
-      const guardada = window.localStorage.getItem("fulbito-orientacion");
-      if (guardada === "auto" || guardada === "vertical" || guardada === "horizontal") setOrientacion(guardada);
-    } catch {
-      // Sin memoria disponible: se arranca siguiendo al aparato, como antes.
-    }
-  }, []);
+  const [orientacion, setOrientacion] = useState<"auto" | "vertical" | "horizontal">("horizontal");
 
   async function elegirOrientacion(valor: "auto" | "vertical" | "horizontal") {
     setOrientacion(valor);
@@ -1874,6 +2019,80 @@ export function PhoneBroadcast({
     const reloj = window.setTimeout(() => setConfirmarCorte(false), 4000);
     return () => window.clearTimeout(reloj);
   }, [confirmarCorte]);
+
+  // Y la de "¿fin del primer tiempo?", igual: para el reloj y saca una placa, no puede quedar armada.
+  useEffect(() => {
+    if (!confirmarEntretiempo) return;
+    const reloj = window.setTimeout(() => setConfirmarEntretiempo(false), 4000);
+    return () => window.clearTimeout(reloj);
+  }, [confirmarEntretiempo]);
+
+  /*
+   * LA CUENTA ATRAS DEL CIERRE AUTOMATICO.
+   *
+   * Un paso por segundo; al llegar a cero se corta de verdad (ver `armarCierreAutomatico`). El que quiere
+   * dejar la placa un rato mas lo cancela desde el mando ("Seguir al aire").
+   */
+  useEffect(() => {
+    if (cierreEnSegundos === null) return;
+    if (cierreEnSegundos <= 0) {
+      setCierreEnSegundos(null);
+      void cortar(true);
+      return;
+    }
+    const reloj = window.setTimeout(() => setCierreEnSegundos((valor) => (valor === null ? null : valor - 1)), 1000);
+    return () => window.clearTimeout(reloj);
+  }, [cierreEnSegundos]);
+
+  /*
+   * LO QUE SE ESTA GASTANDO DE VERDAD.
+   *
+   * Se mide del propio envio -cuantos bytes salieron en el ultimo tramo- y se muestra en el mando. Es el
+   * dato que deja ver cuanto baja el gasto mientras la placa esta en pantalla, sin tener que creerle a la
+   * calculadora.
+   */
+  useEffect(() => {
+    if (estado !== "al-aire") return;
+    let anterior: { bytes: number; cuando: number } | null = null;
+    const reloj = window.setInterval(() => {
+      void (async () => {
+        const enviador = enviadorRef.current;
+        if (!enviador || typeof enviador.getStats !== "function") return;
+        try {
+          const informe = await enviador.getStats();
+          let bytes = 0;
+          informe.forEach((linea) => {
+            const fila = linea as { bytesSent?: number; type?: string };
+            if (fila.type === "outbound-rtp") bytes += Number(fila.bytesSent ?? 0);
+          });
+          const ahora = Date.now();
+          if (anterior && ahora > anterior.cuando) {
+            const kbps = Math.round(((bytes - anterior.bytes) * 8) / (ahora - anterior.cuando));
+            setKbpsActuales(kbps > 0 ? kbps : 0);
+          }
+          anterior = { bytes, cuando: ahora };
+        } catch {
+          // Sin informe no se muestra el dato: es un dato, no una alarma.
+        }
+      })();
+    }, 5000);
+    return () => window.clearInterval(reloj);
+  }, [estado]);
+
+  /*
+   * SE TRANSMITE EN HORIZONTAL.
+   *
+   * La pantalla se gira sola al salir al aire, pero hay navegadores que no lo permiten. Si el telefono
+   * queda de pie con el vivo saliendo, se avisa con un cartel: en horizontal entra toda la cancha, y de pie
+   * el cuadro sale recortado al medio.
+   */
+  useEffect(() => {
+    const medio = window.matchMedia("(orientation: portrait)");
+    const mirar = () => setEnVertical(medio.matches);
+    mirar();
+    medio.addEventListener("change", mirar);
+    return () => medio.removeEventListener("change", mirar);
+  }, []);
 
   // La pregunta de "¿anotar el gol?" tambien se olvida sola, para que no quede un boton armado.
   useEffect(() => {
@@ -2070,6 +2289,14 @@ export function PhoneBroadcast({
       setDetalle("Pidiendo la cámara…");
       // La pantalla completa se pide en el mismo toque: despues de un "await" el telefono ya no lo permite.
       void alternarPantallaCompleta();
+      /*
+       * Y SE SALE EN HORIZONTAL.
+       *
+       * Entre todos los partidos el canal quiere lo mismo: la cancha entera, siempre igual. De pie el cuadro
+       * sale recortado al medio -se pierde mas de la mitad del campo-, asi que al arrancar se gira la
+       * pantalla. Si el telefono no deja girarla, queda el cartel que avisa que hay que girarlo a mano.
+       */
+      void elegirOrientacion("horizontal");
 
       const camara = await abrirCamara({ facingMode: { ideal: "environment" } });
       await listarCamaras();
@@ -2156,7 +2383,17 @@ export function PhoneBroadcast({
             medio: overlayRelojMedio(cronometroRef.current.half),
             texto: overlayRelojTexto(overlayRelojLectura(cronometroRef.current))
           };
-          dibujarCartel(lienzo, partidoRef.current, ancho, alto, escudosRef.current, apertura, relojCartel);
+          // El ultimo dato manda el "EN VIVO" del cuadradito: si esta pantalla esta al aire, es un vivo.
+          dibujarCartel(
+            lienzo,
+            partidoRef.current,
+            ancho,
+            alto,
+            escudosRef.current,
+            apertura,
+            relojCartel,
+            alAireRef.current
+          );
 
           if (logo) {
             dibujarLogoGirando(lienzo, logo, ancho - alto * 0.09, alto * 0.09, alto * 0.12, Date.now());
@@ -2221,12 +2458,16 @@ export function PhoneBroadcast({
          Y "motion": ante la duda, el codificador cuida el movimiento antes que el detalle fino. En un
          partido, el movimiento es todo. */
       try {
-        const enviadorVideo = equipo.getSenders().find((item) => item.track?.kind === "video");
-        if (enviadorVideo) {
-          const parametros = enviadorVideo.getParameters();
+         const enviadorVideo = equipo.getSenders().find((item) => item.track?.kind === "video");
+         if (enviadorVideo) {
+           // Se guarda para poder bajarle el techo cuando la placa tapa la camara (ver
+           // `ajustarTechoDeVideo`): es el ahorro del entretiempo, y se hace sin cortar el envio.
+           enviadorRef.current = enviadorVideo;
+           techoRef.current = techoVideoKbps;
+           const parametros = enviadorVideo.getParameters();
           parametros.encodings = (parametros.encodings?.length ? parametros.encodings : [{}]).map((codificacion) => ({
             ...codificacion,
-            maxBitrate: 3000000
+            maxBitrate: techoVideoKbps * 1000
           }));
           parametros.degradationPreference = "balanced";
           await enviadorVideo.setParameters(parametros);
@@ -2649,6 +2890,11 @@ export function PhoneBroadcast({
     setConfirmarCorte(false);
     setPuedeDeshacer(false);
     setPistaGol(true);
+    // Se apaga todo lo que miraba al envio: la cuenta atras del cierre, el envio y lo que se medía de el.
+    setCierreEnSegundos(null);
+    setKbpsActuales(null);
+    enviadorRef.current = null;
+    techoRef.current = techoVideoKbps;
     if (relojRef.current !== null) window.cancelAnimationFrame(relojRef.current);
     equipoRef.current?.close();
     equipoRef.current = null;
@@ -2803,6 +3049,8 @@ export function PhoneBroadcast({
         if (anterior) URL.revokeObjectURL(anterior.url);
         return null;
       });
+      // La camara vuelve: el techo de datos tambien vuelve a lo normal.
+      void ajustarTechoDeVideo(techoVideoKbps);
     }
     const reloj = cronometroRef.current;
     if (reloj.runningSinceMs === null) {
@@ -2811,6 +3059,59 @@ export function PhoneBroadcast({
       setRelojTick((valor) => valor + 1);
     }
     setDetalle(`Reloj corriendo: ${overlayRelojMedio(cronometroRef.current.half)} tiempo.`);
+  }
+
+  /**
+   * PARAR EL RELOJ A MANO (segundo tiempo).
+   *
+   * En el primer tiempo el segundo boton cierra el descanso. En el segundo tiempo ese boton NO puede seguir
+   * diciendo "Fin del 1er tiempo" -es el defecto que reportó el canal: con el 2T ya empezado, el boton
+   * seguia pidiendo cerrar el primer tiempo-. Ahora cada tiempo tiene su boton: en el 1T cierra el descanso,
+   * y en el 2T para el reloj -una suspension, un incidente- sin cerrar nada. El partido se cierra con
+   * "Finalizar partido", que es el boton que ya existe para eso.
+   */
+  function pararElRelojAMano() {
+    pararReloj();
+    setDetalle("Reloj parado. Con «Inicio 2T» sigue corriendo.");
+  }
+
+  /**
+   * EL TECHO DE DATOS DEL VIDEO, SEGUN LO QUE HAYA EN PANTALLA.
+   *
+   * Con la placa en pantalla no hay camara: es una imagen quieta, y con el mismo techo de siempre se
+   * gastaria lo mismo que con el partido en juego. Bajandolo, los minutos de entretiempo cuestan una
+   * fraccion de lo que costaba -el egreso de la maquina del puente, que es lo que se mide-. Vuelve a
+   * subir cuando vuelve la camara.
+   *
+   * Se cambia SIN cortar el envio -es el mismo canal, con otro techo, con `setParameters`-, que es la gran
+   * diferencia con cambiar de camara: aquello reconectaba el envio y se caia la transmision.
+   */
+  async function ajustarTechoDeVideo(kbps: number) {
+    const enviador = enviadorRef.current;
+    if (!enviador || techoRef.current === kbps) return;
+    try {
+      const parametros = enviador.getParameters();
+      parametros.encodings = (parametros.encodings?.length ? parametros.encodings : [{}]).map((codificacion) => ({
+        ...codificacion,
+        maxBitrate: kbps * 1000
+      }));
+      await enviador.setParameters(parametros);
+      techoRef.current = kbps;
+    } catch {
+      // Si el telefono no deja, se transmite igual: esto ahorra, no habilita.
+    }
+  }
+
+  /**
+   * EL CIERRE AUTOMATICO DESPUES DEL RESULTADO.
+   *
+   * Cuando el resultado ya quedo guardado y la placa esta en pantalla, la transmision se corta sola a los
+   * pocos segundos: el partido termino y no tiene sentido dejar la camara al aire gastando datos del
+   * servidor. En el mando se ve la cuenta atras y queda "Seguir al aire", para el que quiera dejar la placa
+   * un rato mas (por ejemplo, para que quede en la grabacion del canal).
+   */
+  function armarCierreAutomatico() {
+    setCierreEnSegundos(cierreAutomaticoSegundos);
   }
 
   /** Para el reloj y guarda lo que corrio (lo usan el entretiempo y el final del partido). */
@@ -2833,6 +3134,12 @@ export function PhoneBroadcast({
       titulo
     };
     setPlaca({ marcador: { ...marcadorDeLaPlaca }, nota, titulo });
+    /*
+     * La placa tapa la camara: lo que sale al aire es una imagen quieta. Ahi el techo de datos baja (ver
+     * `ajustarTechoDeVideo`), que es lo que hace que los minutos de placa -el entretiempo- cuesten una
+     * fraccion de lo que costarian con el techo del partido en juego.
+     */
+    void ajustarTechoDeVideo(techoPlacaKbps);
     await generarImagenFinal();
   }
 
@@ -2917,8 +3224,13 @@ export function PhoneBroadcast({
       setFinalizado(true);
       setDesfasaje(null);
       await mostrarPlaca("SE FINALIZÓ EL PARTIDO", "", guardado);
-      setDetalle("Resultado guardado. La placa está en pantalla: cortá cuando quieras.");
       await generarImagenFinal();
+      /*
+       * Y la transmision se corta sola unos segundos despues: el partido termino, no se deja la camara al
+       * aire gastando datos del puente. Queda la cuenta atras a la vista y el boton de quedarse al aire.
+       */
+      armarCierreAutomatico();
+      setDetalle(`Resultado guardado. La placa está en pantalla: la transmisión se corta en ${cierreAutomaticoSegundos} s.`);
     } catch {
       setDetalle("No se pudo cerrar el resultado: no hay conexión.");
     } finally {
@@ -2931,7 +3243,10 @@ export function PhoneBroadcast({
   const nombreFuera = nombreDe(partidoInicial.away) || "Visitante";
 
   return (
-    <div className={`enviar${alAire ? " is-vivo" : ""}${finalizado ? " is-final" : ""}`} ref={contenedorRef}>
+    <div
+      className={`enviar${alAire ? " is-vivo" : ""}${finalizado ? " is-final" : ""}${mandoOculto ? " is-sin-mando" : ""}`}
+      ref={contenedorRef}
+    >
       {/* La camara cruda no se muestra: lo que se ve es el canvas, con todo lo que sale al canal. */}
       <video ref={videoRef} playsInline muted style={{ display: "none" }} />
 
@@ -2972,7 +3287,39 @@ export function PhoneBroadcast({
             >
               {completa ? <Minimize2 aria-hidden="true" size={20} /> : <Maximize2 aria-hidden="true" size={20} />}
             </button>
+            {/*
+              VER EL VIDEO SIN LOS CONTROLES.
+
+              El que transmite no siempre necesita el mando a la vista: cuando sigue la jugada, lo que quiere
+              es ver el cuadro entero. Este boton esconde todo el panel -los botones NO salen en el video, son
+              pantalla de esta pantalla- y queda solo este boton para volver.
+            */}
+            <button
+              aria-label={mandoOculto ? "Mostrar los controles" : "Ocultar los controles"}
+              aria-pressed={mandoOculto}
+              className={`enviar__icono${mandoOculto ? " is-activo" : ""}`}
+              onClick={() => setMandoOculto((valor) => !valor)}
+              title={mandoOculto ? "Mostrar los controles" : "Ver el video sin controles"}
+              type="button"
+            >
+              {mandoOculto ? <Eye aria-hidden="true" size={20} /> : <EyeOff aria-hidden="true" size={20} />}
+            </button>
           </div>
+
+          {/*
+            SI EL TELEFONO QUEDA DE PIE, SE AVISA.
+
+            Se transmite en horizontal y la pantalla se gira sola al salir al aire, pero hay navegadores que
+            no dejan. De pie, el cuadro sale recortado al medio: mas de la mitad de la cancha queda afuera.
+            El cartel no tapa nada del video que sale al canal (es pantalla de la pantalla) y desaparece solo
+            cuando el telefono se gira.
+          */}
+          {enVertical && !mandoOculto ? (
+            <p className="enviar__gira">
+              <RotateCw aria-hidden="true" size={18} />
+              Girá el teléfono: se transmite en horizontal
+            </p>
+          ) : null}
 
           {/*
             El mando, abajo y en un solo panel (la zona donde llega el pulgar).
@@ -3037,10 +3384,25 @@ export function PhoneBroadcast({
                     <small>
                       {placa.nota
                         ? `La placa está en pantalla. Cortá cuando quieras: al arrancar de nuevo, sigue el segundo tiempo.`
-                        : "La placa del resultado está en pantalla. Cortá la transmisión cuando quieras."}
+                        : "La placa del resultado está en pantalla. La transmisión se corta sola en unos segundos."}
                     </small>
                   </div>
                 </header>
+                {/*
+                  LA CUENTA ATRAS DEL CIERRE.
+ 
+                  El partido terminó: la placa queda unos segundos y la transmisión se corta sola, para no
+                  dejar la cámara al aire gastando datos del puente. El que la quiera dejar más tiempo -por
+                  ejemplo, para que entre en la grabación del canal- aprieta "Seguir al aire" y se queda.
+                */}
+                {cierreEnSegundos !== null ? (
+                  <p className="enviar__cierre">
+                    La transmisión se corta sola en <b>{cierreEnSegundos} s</b>
+                    <button onClick={() => setCierreEnSegundos(null)} type="button">
+                      Seguir al aire
+                    </button>
+                  </p>
+                ) : null}
                 {imagenFinal ? (
                   <figure className="enviar__final-imagen">
                     <img alt="Placa del resultado final" src={imagenFinal.url} />
@@ -3073,7 +3435,12 @@ export function PhoneBroadcast({
               <div className="enviar__reloj-tiempo">
                 <b>{overlayRelojMedio(cronometroRef.current.half)}</b>
                 <span>{overlayRelojTexto(overlayRelojLectura(cronometroRef.current))}</span>
-                <small>{cronometroRef.current.runningSinceMs === null ? "reloj parado" : "reloj corriendo"}</small>
+                <small>
+                  {cronometroRef.current.runningSinceMs === null ? "reloj parado" : "reloj corriendo"}
+                  {/* Lo que se está subiendo de verdad: con la placa en pantalla baja solo (ver
+                      `ajustarTechoDeVideo`), y acá se ve. */}
+                  {kbpsActuales !== null ? ` · ${kbpsActuales >= 1000 ? `${(kbpsActuales / 1000).toFixed(1)} Mbps` : `${kbpsActuales} kbps`}` : ""}
+                </small>
               </div>
               <div className="enviar__reloj-acciones">
                 <button
@@ -3087,15 +3454,37 @@ export function PhoneBroadcast({
                     ? `Inicio ${overlayRelojMedio(cronometroRef.current.half)} tiempo`
                     : "Reloj corriendo"}
                 </button>
-                <button
-                  className={`enviar__control enviar__control--entretiempo${confirmarEntretiempo ? " is-confirmando" : ""}`}
-                  onClick={() => void finDelPrimerTiempo()}
-                  type="button"
-                >
-                  <Pause aria-hidden="true" size={16} />
-                  {confirmarEntretiempo ? "¿Fin del 1er tiempo?" : "Fin del 1er tiempo"}
-                </button>
+                {cronometroRef.current.half === 1 ? (
+                  <button
+                    className={`enviar__control enviar__control--entretiempo${confirmarEntretiempo ? " is-confirmando" : ""}`}
+                    onClick={() => void finDelPrimerTiempo()}
+                    type="button"
+                  >
+                    <Pause aria-hidden="true" size={16} />
+                    {confirmarEntretiempo ? "¿Fin del 1er tiempo?" : "Fin del 1er tiempo"}
+                  </button>
+                ) : (
+                  /*
+                    En el segundo tiempo el boton del descanso ya no va: el partido se cierra con "Finalizar
+                    partido". Este lugar queda para parar el reloj (una suspension, un incidente) sin tocar
+                    el resultado ni la placa.
+                  */
+                  <button
+                    className="enviar__control enviar__control--entretiempo"
+                    disabled={cronometroRef.current.runningSinceMs === null}
+                    onClick={() => pararElRelojAMano()}
+                    type="button"
+                  >
+                    <Pause aria-hidden="true" size={16} />
+                    {cronometroRef.current.runningSinceMs === null ? "Reloj parado" : "Parar el reloj"}
+                  </button>
+                )}
               </div>
+              {cronometroRef.current.half === 2 ? (
+                <p className="enviar__reloj-ayuda">
+                  Al terminar el partido, usá <b>Finalizar partido</b> (abajo): ahí se cierra el resultado.
+                </p>
+              ) : null}
             </div>
 
             {/*
@@ -3380,42 +3769,20 @@ export function PhoneBroadcast({
           </div>
 
           {/*
-            COMO SE VE EL CUADRO: de pie o acostado.
+            SE TRANSMITE EN HORIZONTAL, SIEMPRE.
 
-            Va arriba del canal a proposito: es la primera decision que se toma -como se va a ver el
-            partido- y no se cambia por accidente una vez que arranco. Para un partido, horizontal gana
-            siempre: entra la cancha entera. Vertical queda para quien transmite con el telefono en la
-            mano, que es una forma legitima de cubrir un partido desde la raya.
+            Antes se elegia entre horizontal, vertical y automatico. El canal lo cerro: entre todos los
+            partidos la transmision tiene que verse igual, y de pie el cuadro sale recortado al medio. Ahora
+            es horizontal y nada mas, y al empezar el telefono se gira solo; si no lo permite, queda el
+            cartel que pide girarlo a mano. Ya no hay nada que elegir aca.
           */}
-          <div aria-label="Forma del video" className="enviar__canales" role="radiogroup">
-            <button
-              aria-pressed={orientacion === "horizontal"}
-              className={`enviar__canal${orientacion === "horizontal" ? " is-elegido" : ""}`}
-              onClick={() => void elegirOrientacion("horizontal")}
-              type="button"
-            >
-              <b>Horizontal</b>
-              <small>Entra la cancha entera</small>
-            </button>
-            <button
-              aria-pressed={orientacion === "vertical"}
-              className={`enviar__canal${orientacion === "vertical" ? " is-elegido" : ""}`}
-              onClick={() => void elegirOrientacion("vertical")}
-              type="button"
-            >
-              <b>Vertical</b>
-              <small>Teléfono en la mano</small>
-            </button>
-            <button
-              aria-pressed={orientacion === "auto"}
-              className={`enviar__canal${orientacion === "auto" ? " is-elegido" : ""}`}
-              onClick={() => void elegirOrientacion("auto")}
-              type="button"
-            >
-              <b>Automático</b>
-              <small>Sigue al teléfono</small>
-            </button>
-          </div>
+          <p className="enviar__forma">
+            <Video aria-hidden="true" size={18} />
+            <span>
+              <b>Se transmite en horizontal</b>
+              <small>Así entra la cancha entera. Al empezar, el teléfono se gira solo.</small>
+            </span>
+          </p>
 
           {/*
             Por cual de los dos canales nuestros sale la transmision. Los dos andan: Kick (Fulbito TV) y

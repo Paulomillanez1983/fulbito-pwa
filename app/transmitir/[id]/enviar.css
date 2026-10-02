@@ -703,21 +703,6 @@
    empujaba los controles a una tercera fila y el mando seguia amontonado como en vertical.
    -------------------------------------------------------------------------------------- */
 @media (orientation: landscape) {
-  .enviar__goles {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .enviar__barra--abajo {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .enviar__pista {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-
   .enviar__control--zoom {
     max-width: 170px;
   }
@@ -988,6 +973,122 @@
   display: none;
 }
 
+/* --------------------------------------------------------------------------------------
+   VER EL VIDEO SIN LOS CONTROLES (el boton del ojo, arriba a la derecha).
+
+   El que transmite sigue la jugada: lo que quiere es el cuadro entero, no el panel. Los controles no
+   salen en el video (son pantalla de la pantalla), asi que se pueden esconder sin tocar la transmision.
+   -------------------------------------------------------------------------------------- */
+.enviar.is-sin-mando .enviar__mando {
+  display: none;
+}
+
+.enviar__icono.is-activo {
+  border-color: rgba(241, 199, 91, .6);
+  background: rgba(241, 199, 91, .22);
+}
+
+/* El cartel que pide girar el telefono: se transmite en horizontal. */
+.enviar__gira {
+  position: absolute;
+  top: max(64px, calc(env(safe-area-inset-top) + 54px));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 9px 14px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(255, 176, 32, .55);
+  border-radius: 999px;
+  background: rgba(10, 14, 22, .88);
+  color: #ffe6b8;
+  font-size: .82rem;
+  font-weight: 800;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+}
+
+/* La cuenta atras del cierre despues del resultado, con la salida para quedarse al aire. */
+.enviar__cierre {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid rgba(255, 176, 32, .45);
+  border-radius: 12px;
+  background: rgba(255, 176, 32, .12);
+  color: #ffe6b8;
+  font-size: .8rem;
+  font-weight: 700;
+}
+
+.enviar__cierre b {
+  color: #ffb020;
+  font-size: .95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.enviar__cierre button {
+  margin-left: auto;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, .3);
+  border-radius: 999px;
+  background: rgba(10, 14, 22, .7);
+  color: #fff8e6;
+  font-size: .78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* La ayuda del segundo tiempo (que el cierre es "Finalizar partido"). */
+.enviar__reloj-ayuda {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #9fb0c4;
+  font-size: .74rem;
+  line-height: 1.35;
+}
+
+.enviar__reloj-ayuda b {
+  color: #f1c75b;
+}
+
+/* La forma del video: ya no se elige, es horizontal y se dice de una. */
+.enviar__forma {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 11px 13px;
+  border: 1px solid rgba(241, 199, 91, .4);
+  border-radius: 14px;
+  background: rgba(241, 199, 91, .1);
+  color: #fff8e6;
+}
+
+.enviar__forma svg {
+  flex: none;
+  color: #f1c75b;
+}
+
+.enviar__forma span {
+  display: grid;
+  gap: 1px;
+}
+
+.enviar__forma b {
+  font-size: .88rem;
+}
+
+.enviar__forma small {
+  color: #b9c6d6;
+  font-size: .74rem;
+}
+
 /* La version del codigo que esta corriendo esta pantalla: para saber de un vistazo si quedo vieja. */
 .enviar__version {
   margin: 0;
@@ -1115,22 +1216,65 @@
   font-size: .74rem;
 }
 
-/* En horizontal: el resultado y los goles de un lado, los controles del otro, y la ayuda abajo. */
+/*
+ * --------------------------------------------------------------------------------------
+ * EN HORIZONTAL EL MANDO VA EN FILA.
+ *
+ * Es como se transmite siempre (horizontal, ver `orientacion`), asi que este es el mando de
+ * verdad: el partido se juega apaisado y la pantalla queda apaisada.
+ *
+ * Reparto, con cada bloque en su lugar y ninguno suelto:
+ *
+ *   1. Lo que informa -las placas (resultado, entretiempo), el aviso de resultado- va
+ *      arriba y a todo el ancho: es lo que hay que leer, no tocar.
+ *   2. El marcador queda de un lado y el reloj del otro, en la misma fila: los dos datos que
+ *      se miran todo el tiempo, juntos y a la vista.
+ *   3. Los controles van en su propia fila, a todo el ancho: cambiar de camara, acercar,
+ *      cortar. Asi el dedo no tiene que apuntar fino.
+ *   4. La ayuda, al final.
+ *
+ * Antes esto era "el marcador de un lado y los controles del otro", y el reloj y las placas
+ * quedaban colocados solos por la grilla: se amontonaban donde caian.
+ * --------------------------------------------------------------------------------------
+ */
 @media (orientation: landscape) {
   .enviar__mando {
+    max-height: 62dvh;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     grid-template-areas:
-      "marcador controles"
-      "goles controles"
-      "pista pista";
+      "final final"
+      "desfasaje desfasaje"
+      "goles reloj"
+      "autor autor"
+      "pista pista"
+      "controles controles";
+    align-items: end;
+    overflow-y: auto;
   }
 
-  .enviar__marcador { grid-area: marcador; }
-
+  .enviar__final { grid-area: final; }
+  .enviar__desfasaje { grid-area: desfasaje; }
   .enviar__goles { grid-area: goles; }
-
+  .enviar__reloj { grid-area: reloj; }
+  .enviar__autor { grid-area: autor; }
+  .enviar__pista { grid-area: pista; }
   .enviar__barra--abajo { grid-area: controles; }
 
-  .enviar__pista { grid-area: pista; }
+  /* El reloj, en su columna: el tiempo arriba y los botones abajo. */
+  .enviar__reloj {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .enviar__reloj-tiempo,
+  .enviar__reloj-acciones {
+    justify-content: center;
+  }
+
+  /* Y el resultado, mas bajo: la fila del marcador y el reloj tiene que ocupar poco. */
+  .enviar__tanteador b {
+    font-size: 2.6rem;
+  }
 }
 
 /* -------------------------------------------------------------------------------------- 
