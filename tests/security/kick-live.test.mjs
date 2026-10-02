@@ -227,7 +227,9 @@ describe("canal de Kick", () => {
     // Al aire el video ocupa toda la pantalla, se puede pasar a pantalla completa, y si el telefono se
     // inclina se acomoda solo (como la app de Kick). Nunca se recorta: lo que se ve es lo que sale.
     assert.match(componente, /requestFullscreen\(\)/);
-    assert.match(componente, /className=\{`enviar\$\{alAire \? " is-vivo" : ""\}`\}/);
+    // La pantalla avisa en su clase cuando esta al aire y cuando el partido ya se finalizo: con eso el
+    // CSS esconde lo que ya no sirve (los botones de gol) y muestra la placa del resultado.
+    assert.match(componente, /className=\{`enviar\$\{alAire \? " is-vivo" : ""\}\$\{finalizado \? " is-final" : ""\}`\}/);
     const estilos = read("app/transmitir/[id]/enviar.css");
     assert.match(estilos, /@media \(orientation: landscape\)/);
     assert.match(estilos, /object-fit: contain/);
@@ -334,7 +336,12 @@ describe("canal de Kick", () => {
     // El cartel se arma en tres columnas: cada nombre se achica para entrar en la suya, asi el
     // resultado nunca se pisa con un nombre largo.
     assert.match(componente, /const columna = \(cajaAncho - placaAncho - separacion \* 2 - 12\) \/ 2;/);
-    assert.match(componente, /lienzo\.fillText\(nombreIzq, centroIzqNombre, centroNombreY, anchoNombre\)/);
+    // Los nombres del cartel ahora van PEGADOS al resultado (el de casa alineado contra la placa, el del
+    // visitante del otro lado), como en cualquier transmision: centrados en su columna quedaban flotando
+    // lejos del marcador. El subrayado del color del club va debajo, del ancho justo del nombre.
+    assert.match(componente, /lienzo\.fillText\(nombreIzq, xIzq, centroNombreY, anchoNombre\);/);
+    assert.match(componente, /lienzo\.fillText\(nombreDer, xDer, centroNombreY, anchoNombre\);/);
+    assert.match(componente, /subrayar\(lienzo, xIzq, centroNombreY, dibujadoIzq, alineacionIzq, partido\.home\.color, fuenteIzq\);/);
     // En vertical el escudo va arriba del nombre: si van al lado, en un telefono parado el escudo se
     // come el ancho y el nombre no se ve.
     assert.match(componente, /const vertical = ancho < alto;/);
@@ -424,7 +431,24 @@ describe("canal de Kick", () => {
     */
     assert.match(componente, /async function finalizar\(\)/);
     assert.match(componente, /\.\.\.\(esAmistoso \? \{ friendlyMatchId: matchId \} : \{ matchId \}\)[\s\S]{0,20}finalizar: true/);
-    assert.match(componente, /await cortar\(true\);[\s\S]{0,120}setDetalle\("Resultado final guardado\. La transmisión se cortó\."\);/);
+    /*
+      Y AHORA LA PLACA FINAL QUEDA EN PANTALLA (NO SE CORTA SOLA).
+ 
+      Esta prueba pedia que al finalizar se cortara en el acto. El canal pidio lo contrario: que la
+      transmision diga que el partido termino, con la placa del resultado (los dos escudos, el marcador,
+      los goleadores, el logo y las tiendas) y que la imagen se pueda compartir. Si se cortara sola, la
+      placa se perderia: no quedaria ni en el vivo ni en la grabacion. Ahora la placa queda al aire y el
+      que transmite corta cuando quiere (el boton de cortar esta al lado).
+    */
+    // Cada gol queda anotado con su lado, su minuto y quien lo hizo: es lo que sale despues en la placa
+    // del resultado (y lo que permite deshacerlo en el equipo correcto).
+    assert.match(componente, /golesRef\.current\.push\(\{ lado, minuto: minutoDeJuego\(\), nombre: "", numero: null, photoUrl: "" \}\);/);
+    assert.match(componente, /ultimo\.nombre = jugador\.name;/);
+    // Con el partido finalizado el mando esconde lo que ya no sirve (los botones de gol) y muestra la placa.
+    assert.match(read("app/transmitir/[id]/enviar.css"), /\.enviar\.is-final \.enviar__goles,[\s\S]{0,120}display: none;/);
+    assert.match(componente, /finalRef\.current = \{/);
+    assert.match(componente, /setDetalle\("Resultado guardado\. La placa está en pantalla: cortá cuando quieras\."\);/);
+    assert.match(componente, /await generarImagenFinal\(\);/);
     assert.match(componente, /import \{[\s\S]{0,40}Flag,/);
     assert.match(componente, /"Finalizar partido"/);
     assert.match(componente, /"¿Finalizar\? Se guarda y se corta"/);
@@ -497,8 +521,10 @@ describe("canal de Kick", () => {
     assert.match(componente, /setDetalle\(datos\?\.error \|\| datos\?\.reason \|\| `No se pudo guardar el gol \(\$\{respuesta\.status\}\)\.`\);/);
 
     // Deshacer resta uno en el equipo que lo hizo (el historial guarda el lado, no un marcador entero).
-    assert.match(componente, /const historialRef = useRef<Array<"casa" \| "fuera">>\(\[\]\);/);
-    assert.match(componente, /const lado = historialRef\.current\[historialRef\.current\.length - 1\];/);
+    // El historial guarda cada gol con lo que hace falta para las tres cosas que dependen de el: deshacer
+    // (el lado), el minuto y quien lo hizo (para la placa final). Antes guardaba solo el lado.
+    assert.match(componente, /const golesRef = useRef<GolAnotado\[\]>\(\[\]\);/);
+    assert.match(componente, /const ultimoGol = golesRef\.current\[golesRef\.current\.length - 1\];/);
     assert.match(componente, /const guardado = await guardarGol\(lado, -1\);/);
 
     // Y el relevo de cada 12 segundos no pisa el gol que se acaba de cantar mientras viaja al servidor.

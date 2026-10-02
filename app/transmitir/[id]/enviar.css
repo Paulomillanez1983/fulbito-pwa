@@ -1092,10 +1092,11 @@
 @media (orientation: landscape) {
   .enviar__mando {
     /* La pregunta por el autor del gol ocupa el ancho entero, como la ayuda. */
-    grid-template-areas: "marcador controles" "goles zoom" "autor autor" "pista pista";
+    grid-template-areas: "marcador controles" "goles zoom" "autor autor" "pista pista" "final final";
   }
   .enviar__zoom { grid-area: zoom; }
   .enviar__autor { grid-area: autor; }
+  .enviar__final { grid-area: final; }
   /* En horizontal hay poco alto: el plantel se desliza en un solo renglon y no crece de mas. */
   .enviar__autor-lista button { min-width: 68px; }
 }
@@ -1157,6 +1158,114 @@
   border-radius: 16px;
   background: rgba(6, 10, 18, .9);
   backdrop-filter: blur(10px);
+}
+
+/* --------------------------------------------------------------------------------------
+   EL PARTIDO TERMINADO.
+
+   Cuando el partido se finaliza, el resultado quedo cerrado: no se cargan mas goles ni se
+   pide autor, y lo que queda en el mando es la placa que salio al aire (para compartirla) y
+   el corte. Los bloques que ya no sirven se esconden desde aca, con una sola clase en la
+   pantalla, en vez de repartir condiciones por todo el JSX.
+   -------------------------------------------------------------------------------------- */
+.enviar.is-final .enviar__marcador,
+.enviar.is-final .enviar__goles,
+.enviar.is-final .enviar__pista,
+.enviar.is-final .enviar__autor,
+.enviar.is-final .enviar__control--final {
+  display: none;
+}
+
+.enviar__final {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(241, 199, 91, .5);
+  border-radius: 16px;
+  background: rgba(6, 10, 18, .92);
+  backdrop-filter: blur(10px);
+}
+
+.enviar__final header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #f1c75b;
+}
+
+.enviar__final header > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.enviar__final header span {
+  color: #f1c75b;
+  font-size: .72rem;
+  font-weight: 900;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.enviar__final header strong {
+  color: #fff8e6;
+  font-size: .95rem;
+  font-weight: 900;
+}
+
+.enviar__final header small {
+  color: #9fb0c4;
+  font-size: .72rem;
+  line-height: 1.35;
+}
+
+/* La imagen del resultado: es lo que se comparte, asi que se ve antes de mandarla. */
+.enviar__final-imagen {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.enviar__final-imagen img {
+  width: 100%;
+  height: auto;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 12px;
+  background: #05070c;
+}
+
+.enviar__final-imagen figcaption {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.enviar__final-imagen button {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid rgba(241, 199, 91, .45);
+  border-radius: 12px;
+  background: rgba(241, 199, 91, .14);
+  color: #ffeec2;
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.enviar__final-imagen button:first-child {
+  border-color: rgba(83, 252, 24, .5);
+  background: rgba(83, 252, 24, .16);
+  color: #eaffdf;
+}
+
+.enviar__final-generando {
+  margin: 0;
+  color: #9fb0c4;
+  font-size: .74rem;
 }
 
 .enviar__autor header {

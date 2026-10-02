@@ -327,6 +327,30 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.doesNotMatch(cartel, /alto - cajaAlto - margen/);
   });
 
+  it("el cartel usa la zona segura de las transmisiones y se lee sobre cualquier imagen", () => {
+    const cartel = componente.slice(
+      componente.indexOf("function dibujarCartel("),
+      componente.indexOf("function dibujarBumper(")
+    );
+    /*
+      LA ZONA SEGURA (lo que hacen las cadenas de verdad).
+ 
+      La convencion de television es 5% de margen para lo que se ve (action safe) y 10% para el texto
+      (title safe): los televisores recortan los bordes y ademas el reproductor de YouTube y el de Kick
+      dibujan sus controles encima. Con 3% el cartel quedaba fuera de esa zona.
+    */
+    assert.match(cartel, /const margen = Math\.round\(ancho \* 0\.05\);/);
+    // La sombra es lo que hace que la placa se lea sobre un paredon blanco o una cancha clara.
+    assert.match(cartel, /lienzo\.shadowColor = "rgba\(0, 0, 0, \.45\)";/);
+    assert.match(cartel, /lienzo\.shadowBlur = Math\.round\(cajaAlto \* 0\.22\);/);
+    // El rotulo del estado y la competencia, abajo del cartel (arriba se saldria de la zona segura).
+    assert.match(cartel, /const rotulo = partido\.live \? "EN VIVO" : "PAUSA";/);
+    assert.match(cartel, /const competencia = \[partido\.competition, partido\.stage\]/);
+    // Y el subrayado del color del club, del ancho justo del nombre: el club se reconoce sin leerlo.
+    assert.match(componente, /function subrayar\(/);
+    assert.match(cartel, /subrayar\(lienzo, xDer, centroNombreY, dibujadoDer, alineacionDer, partido\.away\.color, fuenteDer\);/);
+  });
+
   it("el cartel tiene dos tamaños y la apertura mueve el ancho y los nombres a la vez", () => {
     const cartel = componente.slice(
       componente.indexOf("function dibujarCartel("),
@@ -435,6 +459,123 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.match(read("lib/player-media.ts"), /export function playerAvatarImage\(player\?: ConFoto \| null\)/);
     // Se cargan en los DOS caminos del partido: el de torneo y el del amistoso.
     assert.equal((lib.match(/loadRosters\(supabase, \[/g) ?? []).length, 2);
+  });
+
+  it("al finalizar el partido, la transmision muestra la placa del resultado", () => {
+    /*
+      LA PLACA DEL RESULTADO FINAL.
+ 
+      Lo pidio el canal: cuando se presiona "Finalizar el partido", la transmision tiene que decir que el
+      partido termino, con los dos escudos, el resultado real, quienes hicieron los goles, el marketing
+      (las tiendas que auspician) y el logo original de Fulbito. Y ademas esa misma placa se tiene que
+      poder compartir como imagen.
+ 
+      La misma funcion dibuja las dos cosas -lo que sale al aire y la imagen que se comparte- asi lo que
+      se manda por WhatsApp es EXACTAMENTE lo que se vio en el vivo.
+    */
+    const placa = componente.slice(
+      componente.indexOf("function dibujarPlacaFinal("),
+      componente.indexOf("async function esperarImagenes(")
+    );
+    assert.ok(placa.length > 0, "no se encontro la placa del resultado");
+    assert.match(componente, /function dibujarPlacaFinal\(/);
+    // Que el partido termino.
+    assert.match(placa, /"SE FINALIZÓ EL PARTIDO"/);
+    // El logo original de Fulbito y el nombre del canal.
+    assert.match(placa, /lienzo\.drawImage\(datos\.logo, W \/ 2 - ladoLogo \/ 2, H \* 0\.12 - ladoLogo \/ 2, ladoLogo, ladoLogo\);/);
+    assert.match(placa, /"FULBITO TV"/);
+    // Los dos escudos, cada uno con el color de su club, y el resultado al medio.
+    assert.match(placa, /dibujarEscudo\(lienzo, datos\.escudos\.casa, datos\.partido\.home\.initials, datos\.partido\.home\.color, xCasa, centroEscudosY, radioEscudo\);/);
+    assert.match(placa, /dibujarEscudo\(lienzo, datos\.escudos\.fuera, datos\.partido\.away\.initials, datos\.partido\.away\.color, xFuera, centroEscudosY, radioEscudo\);/);
+    assert.match(placa, /lienzo\.fillText\(`\$\{datos\.marcador\.casa\} - \$\{datos\.marcador\.fuera\}`, W \/ 2, centroEscudosY \+ 2\);/);
+    // Los goleadores, con su cara, su minuto y su numero.
+    assert.match(placa, /"LOS GOLES"/);
+    assert.match(placa, /const dibujarGoleadores = \(lista: GolAnotado\[\], centroX: number\) => \{/);
+    assert.match(placa, /dibujarRetrato\(lienzo, foto, caraX, filaY \+ filaAlto \/ 2, radioCara\);/);
+    assert.match(placa, /const textoMinuto = `\$\{gol\.minuto\}'`;/);
+    // El marketing: las tiendas que se suman a Fulbito.
+    assert.match(placa, /"CON EL APOYO DE"/);
+    assert.match(placa, /lienzo\.drawImage\(tienda\.imagen, x, H \* 0\.94 - altoLogo \/ 2, anchoLogo, altoLogo\);/);
+    // Hasta cuatro goleadores por lado: con mas, la placa se llenaria de nombres y no se leeria nada.
+    assert.match(placa, /const filaAlto = H \* 0\.042;/);
+    assert.match(placa, /const inicioY = H \* 0\.665;/);
+    assert.match(placa, /lista\.slice\(0, 4\)\.forEach\(\(gol, indice\) => \{/);
+    assert.match(placa, /lienzo\.fillText\(`\+\$\{lista\.length - 4\} más`, centroX, inicioY \+ 4 \* filaAlto \+ filaAlto \/ 2\);/);
+    // La fecha y la hora del partido.
+    assert.match(placa, /lienzo\.fillText\(datos\.fecha, W \/ 2, H \* 0\.575\);/);
+
+    /*
+      Y SE DIBUJA EN UNA CAJA DE 16:9 CENTRADA.
+ 
+      Es lo que hace que la placa salga igual de bien en un video horizontal que en uno parado (donde
+      queda en el medio, con aire arriba y abajo) y que la misma funcion sirva para el vivo y para la
+      imagen que se comparte.
+    */
+    assert.match(componente, /function cajaDieciseisNueve\(ancho: number, alto: number\) \{/);
+    assert.match(placa, /const caja = cajaDieciseisNueve\(ancho, alto\);/);
+  });
+
+  it("la placa del resultado manda sobre todo lo demas cuando el partido termino", () => {
+    const dibujado = componente.slice(
+      componente.indexOf("const conBumper ="),
+      componente.indexOf("relojRef.current = window.requestAnimationFrame(dibujar);")
+    );
+    /*
+      Mientras el partido esta finalizado, lo que sale al aire es la placa y nada mas: no van el cartel de
+      los clubes, ni el logo del margen, ni la publicidad, ni el banner del gol. Y el orden importa: la
+      placa se dibuja ANTES de todas esas cosas, asi que las reemplaza en vez de convivir con ellas.
+    */
+    assert.match(dibujado, /const finalDelPartido = finalRef\.current;/);
+    assert.match(dibujado, /if \(finalDelPartido\) \{[\s\S]{0,420}dibujarPlacaFinal\(/);
+    assert.ok(
+      dibujado.indexOf("if (finalDelPartido) {") < dibujado.indexOf("} else if (!conBumper) {"),
+      "la placa del resultado tiene que ir antes del cartel y del bumper"
+    );
+    const sinFinal = dibujado.slice(dibujado.indexOf("} else if (!conBumper) {"));
+    assert.doesNotMatch(sinFinal.slice(0, sinFinal.indexOf("} else if (logo) {")), /dibujarPlacaFinal\(/);
+  });
+
+  it("la imagen del resultado se arma con lo que se vio y se puede compartir", () => {
+    /*
+      LA IMAGEN PARA COMPARTIR.
+ 
+      Se dibuja en un canvas aparte de 1200x675 (16:9) con la MISMA funcion que la placa del vivo, y sale
+      como PNG. Se comparte con el menu del telefono (que es lo unico que puede mandar la imagen dentro de
+      WhatsApp) y, si el navegador no tiene ese menu, se baja el archivo: nunca queda sin poder sacarla.
+      Antes de dibujar se esperan las imagenes con un techo de tiempo, asi la imagen nunca sale con
+      huecos... ni se cuelga esperando una foto.
+    */
+    assert.match(componente, /async function generarImagenFinal\(\) \{/);
+    assert.match(componente, /lienzo\.width = 1200;/);
+    assert.match(componente, /lienzo\.height = 675;/);
+    assert.match(componente, /async function esperarImagenes\(imagenes: Array<HTMLImageElement \| null \| undefined>, tiempoMaximoMs = 2500\)/);
+    assert.match(componente, /Promise\.race\(\[/);
+    assert.match(componente, /new Promise<Blob \| null>\(\(listo\) => lienzo\.toBlob\(listo, "image\/png"\)\)/);
+    assert.match(componente, /new File\(\[blob\], nombre, \{ type: "image\/png" \}\)/);
+    assert.match(componente, /if \(navigator\.canShare\?\.\(\{ files: \[imagenFinal\.archivo\] \}\)\) \{/);
+    assert.match(componente, /navigator\.share\(\{ files: \[imagenFinal\.archivo\], text: texto, title: "Resultado final" \}\)/);
+    // Sin menu del sistema, se baja: nunca queda sin poder sacarla.
+    assert.match(componente, /function descargarFinal\(\) \{/);
+    assert.match(componente, /enlace\.download = imagenFinal\.archivo\.name;/);
+    // Y el texto que acompana la imagen dice el resultado y quien hizo los goles.
+    assert.match(componente, /function textoDelResultado\(\) \{/);
+    // El panel de la pantalla muestra la imagen antes de mandarla.
+    assert.match(componente, /className="enviar__final-imagen"/);
+    assert.match(read("app/transmitir/[id]/enviar.css"), /\.enviar__final-imagen img \{/);
+  });
+
+  it("la fecha y el minuto salen del horario del partido, y no se inventan si no hay", () => {
+    // El minuto se cuenta desde el horario del partido (que es como se cuenta siempre), no desde que
+    // arranco la transmision: si se empieza a transmitir en el minuto 20, el primer gol no es el minuto 1.
+    assert.match(componente, /function minutoDeJuego\(\) \{/);
+    assert.match(componente, /const horario = partidoRef\.current\.scheduledAt;/);
+    assert.match(componente, /return Math\.max\(1, Math\.round\(\(Date\.now\(\) - arranque\) \/ 60000\)\);/);
+    // Sin horario cargado no hay minuto: sale la placa sin el minuto, en vez de un numero que no significa
+    // nada.
+    assert.match(componente, /if \(!horario\) return null;/);
+    assert.match(componente, /function fechaDelPartido\(iso: string\) \{/);
+    // Y el horario viaja en la grafica (es el dato del que salen las dos cosas).
+    assert.match(read("lib/live-overlay.ts"), /scheduledAt: string;/);
   });
 
   it("el autor del gol se busca por su numero de camiseta en el plantel del equipo", () => {
@@ -562,7 +703,9 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.match(css, /\.enviar__autor \{[\s\S]*?display: grid;/);
     assert.match(css, /\.enviar__autor-lista \{[\s\S]*?overflow-x: auto;/);
     assert.match(css, /\.enviar__autor-numero input \{/);
-    // En horizontal el panel ocupa el ancho entero y no empuja los controles.
-    assert.match(css, /grid-template-areas: "marcador controles" "goles zoom" "autor autor" "pista pista";/);
+    // En horizontal el panel ocupa el ancho entero y no empuja los controles. La ultima fila es la placa
+    // del resultado, que aparece cuando el partido se finaliza.
+    assert.match(css, /grid-template-areas: "marcador controles" "goles zoom" "autor autor" "pista pista" "final final";/);
+    assert.match(css, /\.enviar__final \{ grid-area: final; \}/);
   });
 });

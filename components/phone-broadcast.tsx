@@ -448,7 +448,14 @@ function dibujarCartel(
 ) {
   const vertical = ancho < alto;
   const t = Math.max(0, Math.min(1, apertura));
-  const margen = Math.round(ancho * 0.03);
+  /*
+   * EL MARGEN ES EL DE LAS TRANSMISIONES DE VERDAD.
+   *
+   * La convencion de television es dejar 5% de margen para lo que se ve (action safe) y 10% para el
+   * texto (title safe): los televisores recortan los bordes, y ademas el reproductor de YouTube y el de
+   * Kick dibujan sus propios controles encima del cuadro. Con 3% el cartel quedaba fuera de esa zona.
+   */
+  const margen = Math.round(ancho * 0.05);
   /*
    * El cartel se mide con el LADO CORTO del cuadro: asi, en un telefono parado, no se agranda de mas.
    *
@@ -504,18 +511,35 @@ function dibujarCartel(
     return Math.round(Math.max(cajaAlto * 0.12, Math.min(porAlto, porAncho)));
   }
 
+  const esquina = Math.round(cajaAlto * 0.16);
+
   lienzo.save();
-  lienzo.fillStyle = "rgba(3, 6, 12, .68)";
-  lienzo.strokeStyle = "rgba(255, 255, 255, .16)";
-  lienzo.lineWidth = 2;
+  /*
+   * La sombra: es lo que hace que la placa se lea sobre CUALQUIER imagen. Sin ella, cuando el fondo es
+   * claro (un paredon blanco, una cancha de cemento) el cartel se pierde. Todas las cadenas la usan.
+   */
+  lienzo.shadowColor = "rgba(0, 0, 0, .45)";
+  lienzo.shadowBlur = Math.round(cajaAlto * 0.22);
+  lienzo.shadowOffsetY = Math.round(cajaAlto * 0.06);
+  lienzo.fillStyle = "rgba(6, 10, 18, .78)";
   lienzo.beginPath();
-  lienzo.roundRect(x, y, cajaAncho, cajaAlto, 14);
+  lienzo.roundRect(x, y, cajaAncho, cajaAlto, esquina);
   lienzo.fill();
+
+  // El borde fino, ya sin sombra (si no, queda con doble perfil).
+  lienzo.shadowColor = "transparent";
+  lienzo.shadowBlur = 0;
+  lienzo.shadowOffsetY = 0;
+  lienzo.lineWidth = 1.5;
+  lienzo.strokeStyle = "rgba(255, 255, 255, .16)";
+  lienzo.beginPath();
+  lienzo.roundRect(x, y, cajaAncho, cajaAlto, esquina);
   lienzo.stroke();
 
+  // La barrita del estado: roja en vivo, dorada si el partido todavia no arranco.
   lienzo.fillStyle = partido.live ? "#ff4152" : "#f1c75b";
   lienzo.beginPath();
-  lienzo.roundRect(x, y, 6, cajaAlto, 3);
+  lienzo.roundRect(x, y, 5, cajaAlto, 2.5);
   lienzo.fill();
 
   const centro = y + cajaAlto / 2;
@@ -526,21 +550,20 @@ function dibujarCartel(
   const escudoY = centro + (centroEscudoY - centro) * t;
   const centroNombreY = vertical ? y + cajaAlto * 0.75 : centro;
   const centroIzqEscudo = vertical ? centroIzq : x + 8 + radio;
-  const centroIzqNombre = vertical ? centroIzq : x + 8 + radio * 2 + hueco + anchoNombre / 2;
   const centroDerEscudo = vertical ? centroDer : x + cajaAncho - 8 - radio;
-  const centroDerNombre = vertical ? centroDer : x + cajaAncho - 8 - radio * 2 - hueco - anchoNombre / 2;
 
   dibujarEscudo(lienzo, escudos.casa, partido.home.initials, partido.home.color, centroIzqEscudo, escudoY, radio);
   dibujarEscudo(lienzo, escudos.fuera, partido.away.initials, partido.away.color, centroDerEscudo, escudoY, radio);
 
   const placaX = x + cajaAncho / 2 - placaAncho / 2;
   const placaY = centro - placa / 2;
-  const degradado = lienzo.createLinearGradient(placaX, placaY, placaX + placaAncho, placaY + placa);
-  degradado.addColorStop(0, "rgba(255, 244, 214, .96)");
-  degradado.addColorStop(1, "rgba(214, 164, 58, .94)");
+  // El degradado va de arriba a abajo (no en diagonal): queda mas plano, como las placas de ahora.
+  const degradado = lienzo.createLinearGradient(placaX, placaY, placaX, placaY + placa);
+  degradado.addColorStop(0, "rgba(255, 246, 219, .97)");
+  degradado.addColorStop(1, "rgba(222, 174, 66, .95)");
   lienzo.fillStyle = degradado;
   lienzo.beginPath();
-  lienzo.roundRect(placaX, placaY, placaAncho, placa, 10);
+  lienzo.roundRect(placaX, placaY, placaAncho, placa, Math.round(placa * 0.16));
   lienzo.fill();
 
   lienzo.textAlign = "center";
@@ -553,13 +576,92 @@ function dibujarCartel(
   if (t > 0.01) {
     lienzo.globalAlpha = t;
     lienzo.fillStyle = "#fff8e6";
-    lienzo.font = `900 ${tamanoDe(nombreIzq)}px Inter, system-ui, sans-serif`;
-    lienzo.fillText(nombreIzq, centroIzqNombre, centroNombreY, anchoNombre);
-    lienzo.font = `900 ${tamanoDe(nombreDer)}px Inter, system-ui, sans-serif`;
-    lienzo.fillText(nombreDer, centroDerNombre, centroNombreY, anchoNombre);
+
+    /*
+     * LOS NOMBRES VAN PEGADOS AL RESULTADO.
+     *
+     * Es la convencion de cualquier transmision: el ojo va del escudo al nombre y de ahi al numero, asi
+     * que el nombre arranca en la placa y crece hacia afuera (el de casa hacia la izquierda, el del
+     * visitante hacia la derecha). Centrado en su columna, el nombre queda flotando lejos del resultado.
+     * En vertical no hay ancho para eso: ahi sigue centrado abajo del escudo.
+     */
+    const separacionNombre = Math.round(cajaAlto * 0.2);
+
+    // Casa: alineado contra la placa.
+    const fuenteIzq = tamanoDe(nombreIzq);
+    lienzo.font = `900 ${fuenteIzq}px Inter, system-ui, sans-serif`;
+    const dibujadoIzq = Math.min(anchoNombre, lienzo.measureText(nombreIzq).width);
+    const alineacionIzq: CanvasTextAlign = vertical ? "center" : "right";
+    const xIzq = vertical ? centroIzq : placaX - separacionNombre;
+    lienzo.textAlign = alineacionIzq;
+    lienzo.fillText(nombreIzq, xIzq, centroNombreY, anchoNombre);
+    subrayar(lienzo, xIzq, centroNombreY, dibujadoIzq, alineacionIzq, partido.home.color, fuenteIzq);
+
+    // Visitante: alineado contra la placa, hacia el otro lado.
+    const fuenteDer = tamanoDe(nombreDer);
+    lienzo.font = `900 ${fuenteDer}px Inter, system-ui, sans-serif`;
+    const dibujadoDer = Math.min(anchoNombre, lienzo.measureText(nombreDer).width);
+    const alineacionDer: CanvasTextAlign = vertical ? "center" : "left";
+    const xDer = vertical ? centroDer : placaX + placaAncho + separacionNombre;
+    lienzo.textAlign = alineacionDer;
+    lienzo.fillText(nombreDer, xDer, centroNombreY, anchoNombre);
+    subrayar(lienzo, xDer, centroNombreY, dibujadoDer, alineacionDer, partido.away.color, fuenteDer);
+
+    /*
+     * Y abajo del cartel, el rotulo del estado y la competencia: es el detalle de las transmisiones de
+     * verdad (ahi dice "EN VIVO" y de que torneo es). Va debajo y no arriba porque arriba se saldria de
+     * la zona segura del cuadro.
+     */
+    const rotulo = partido.live ? "EN VIVO" : "PAUSA";
+    const competencia = [partido.competition, partido.stage].filter((texto) => (texto ?? "").trim().length > 0).join(" · ");
+    const letra = Math.round(cajaAlto * 0.2);
+    const puntoRadio = Math.max(3, letra * 0.28);
+    lienzo.font = `900 ${letra}px Inter, system-ui, sans-serif`;
+    lienzo.textAlign = "left";
+    lienzo.textBaseline = "middle";
+    const rotuloY = y + cajaAlto + letra * 1.15;
+    lienzo.fillStyle = partido.live ? "#ff4152" : "#f1c75b";
+    lienzo.beginPath();
+    lienzo.arc(x + 10 + puntoRadio, rotuloY, puntoRadio, 0, Math.PI * 2);
+    lienzo.fill();
+    lienzo.fillStyle = "#fff8e6";
+    lienzo.fillText(rotulo, x + 10 + puntoRadio * 2 + letra * 0.4, rotuloY);
+    if (competencia) {
+      lienzo.fillStyle = "rgba(241, 199, 91, .95)";
+      const anchoRotulo = lienzo.measureText(rotulo).width;
+      lienzo.fillText(competencia.toUpperCase(), x + 10 + puntoRadio * 2 + letra * 0.4 + anchoRotulo + letra * 0.6, rotuloY);
+    }
+
     lienzo.globalAlpha = 1;
   }
 
+  lienzo.restore();
+}
+
+/**
+ * El subrayado del color del club, del ancho justo del nombre.
+ *
+ * Es un detalle chico y se nota: el club se reconoce por su color sin leer el nombre. Se dibuja con la
+ * misma alineacion que el texto para que quede pegado abajo, sin corrimientos.
+ */
+function subrayar(
+  lienzo: CanvasRenderingContext2D,
+  textoX: number,
+  textoY: number,
+  anchoTexto: number,
+  alineacion: CanvasTextAlign,
+  color: string,
+  fuente: number
+) {
+  const alto = Math.max(2, Math.round(fuente * 0.11));
+  const y = Math.round(textoY + fuente * 0.62);
+  const x = alineacion === "right" ? textoX - anchoTexto : alineacion === "center" ? textoX - anchoTexto / 2 : textoX;
+  lienzo.save();
+  lienzo.globalAlpha = Math.min(lienzo.globalAlpha, 0.9);
+  lienzo.fillStyle = color || "#f1c75b";
+  lienzo.beginPath();
+  lienzo.roundRect(x, y, anchoTexto, alto, alto / 2);
+  lienzo.fill();
   lienzo.restore();
 }
 
@@ -739,6 +841,291 @@ function dibujarGol(
   lienzo.restore();
 }
 
+/** Un gol anotado desde la pantalla, con lo que hace falta para la placa final. */
+type GolAnotado = {
+  lado: "casa" | "fuera";
+  numero: number | null;
+  nombre: string;
+  photoUrl: string;
+  minuto: number | null;
+};
+
+/** La fecha y la hora del partido en palabras, para la placa del resultado (vacio si no tiene horario). */
+function fechaDelPartido(iso: string) {
+  if (!iso) return "";
+  const fecha = new Date(iso);
+  if (Number.isNaN(fecha.getTime())) return "";
+  const dia = fecha.toLocaleDateString("es-AR", { day: "numeric", month: "long" });
+  const hora = fecha.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+  return `${dia} · ${hora}`;
+}
+
+/** La caja de 16:9 mas grande que entra en el cuadro, centrada (el video puede ser horizontal o parado). */
+function cajaDieciseisNueve(ancho: number, alto: number) {
+  const proporcion = 16 / 9;
+  if (ancho / alto > proporcion) {
+    const cajaAlto = alto;
+    const cajaAncho = Math.round(alto * proporcion);
+    return { alto: cajaAlto, ancho: cajaAncho, x: Math.round((ancho - cajaAncho) / 2), y: 0 };
+  }
+  const cajaAncho = ancho;
+  const cajaAlto = Math.round(ancho / proporcion);
+  return { alto: cajaAlto, ancho: cajaAncho, x: 0, y: Math.round((alto - cajaAlto) / 2) };
+}
+
+/**
+ * LA PLACA DEL RESULTADO FINAL.
+ *
+ * Es la pantalla del cierre: el partido terminó y esto es lo que queda. Dice las cinco cosas que pide
+ * una transmisión de fútbol al final: la marca (el logo original de Fulbito), que el partido terminó, el
+ * resultado con los dos escudos, quiénes hicieron los goles y quiénes auspician.
+ *
+ * La misma función dibuja las dos cosas:
+ * - Lo que se ve en la transmisión, arriba de la cámara (el video sigue corriendo por debajo).
+ * - La imagen que se comparte (un canvas del mismo tamaño 16:9 que se baja como PNG).
+ * Así lo que se comparte es EXACTAMENTE lo que se vio en el vivo.
+ *
+ * La caja de 16:9 centrada es lo que hace que salga bien tanto en un video horizontal como en uno
+ * parado (donde la placa queda en el medio, con aire arriba y abajo).
+ */
+function dibujarPlacaFinal(
+  lienzo: CanvasRenderingContext2D,
+  datos: {
+    auspiciantes: Array<{ nombre: string; imagen: HTMLImageElement | null }>;
+    escudos: { casa: HTMLImageElement | null; fuera: HTMLImageElement | null };
+    fecha: string;
+    goles: GolAnotado[];
+    logo: HTMLImageElement | null;
+    marcador: { casa: number; fuera: number };
+    partido: LiveOverlaySnapshot;
+    retratos: Map<string, HTMLImageElement>;
+  },
+  ancho: number,
+  alto: number,
+  avance: number
+) {
+  const entra = Math.max(0, Math.min(1, avance / 0.12));
+  if (entra <= 0) return;
+
+  const caja = cajaDieciseisNueve(ancho, alto);
+  const W = caja.ancho;
+  const H = caja.alto;
+
+  lienzo.save();
+  lienzo.globalAlpha = entra;
+  lienzo.translate(caja.x, caja.y);
+
+  // El fondo de la marca: la placa se lee igual con la cámara detrás que sola.
+  const fondo = lienzo.createLinearGradient(0, 0, 0, H);
+  fondo.addColorStop(0, "rgba(10, 15, 26, .97)");
+  fondo.addColorStop(0.55, "rgba(6, 10, 18, .98)");
+  fondo.addColorStop(1, "rgba(3, 5, 10, .99)");
+  lienzo.fillStyle = fondo;
+  lienzo.fillRect(0, 0, W, H);
+
+  // El marco dorado del canal.
+  const margenMarco = H * 0.035;
+  lienzo.strokeStyle = "rgba(241, 199, 91, .4)";
+  lienzo.lineWidth = Math.max(2, H * 0.004);
+  lienzo.beginPath();
+  lienzo.roundRect(margenMarco, margenMarco, W - margenMarco * 2, H - margenMarco * 2, H * 0.03);
+  lienzo.stroke();
+
+  lienzo.textAlign = "center";
+  lienzo.textBaseline = "middle";
+
+  // El logo original de Fulbito, con su anillo, y el nombre del canal.
+  const ladoLogo = H * 0.13;
+  if (datos.logo) {
+    lienzo.save();
+    lienzo.beginPath();
+    lienzo.arc(W / 2, H * 0.12, ladoLogo / 2, 0, Math.PI * 2);
+    lienzo.closePath();
+    lienzo.clip();
+    lienzo.drawImage(datos.logo, W / 2 - ladoLogo / 2, H * 0.12 - ladoLogo / 2, ladoLogo, ladoLogo);
+    lienzo.restore();
+    lienzo.beginPath();
+    lienzo.arc(W / 2, H * 0.12, ladoLogo / 2, 0, Math.PI * 2);
+    lienzo.lineWidth = Math.max(2, H * 0.005);
+    lienzo.strokeStyle = "rgba(241, 199, 91, .85)";
+    lienzo.stroke();
+  }
+  lienzo.fillStyle = "#f1c75b";
+  lienzo.font = `900 ${Math.round(H * 0.03)}px Inter, system-ui, sans-serif`;
+  lienzo.fillText("FULBITO TV", W / 2, H * 0.21);
+
+  // Que el partido terminó: es lo que el canal pidió que diga la transmisión.
+  lienzo.fillStyle = "#fff8e6";
+  lienzo.font = `900 ${Math.round(H * 0.042)}px Inter, system-ui, sans-serif`;
+  lienzo.fillText("SE FINALIZÓ EL PARTIDO", W / 2, H * 0.28);
+
+  // Los dos escudos y el resultado, cada uno en su lugar.
+  const centroEscudosY = H * 0.42;
+  const radioEscudo = H * 0.07;
+  const xCasa = W * 0.28;
+  const xFuera = W * 0.72;
+  dibujarEscudo(lienzo, datos.escudos.casa, datos.partido.home.initials, datos.partido.home.color, xCasa, centroEscudosY, radioEscudo);
+  dibujarEscudo(lienzo, datos.escudos.fuera, datos.partido.away.initials, datos.partido.away.color, xFuera, centroEscudosY, radioEscudo);
+
+  lienzo.fillStyle = "#fff8e6";
+  lienzo.font = `900 ${Math.round(H * 0.03)}px Inter, system-ui, sans-serif`;
+  lienzo.fillText(nombreDe(datos.partido.home).toUpperCase(), xCasa, H * 0.522, W * 0.32);
+  lienzo.fillText(nombreDe(datos.partido.away).toUpperCase(), xFuera, H * 0.522, W * 0.32);
+
+  const placaAlto = H * 0.17;
+  const placaAncho = Math.min(W * 0.32, H * 0.36);
+  const placaX = W / 2 - placaAncho / 2;
+  const placaY = centroEscudosY - placaAlto / 2;
+  const degradado = lienzo.createLinearGradient(placaX, placaY, placaX, placaY + placaAlto);
+  degradado.addColorStop(0, "rgba(255, 246, 219, .98)");
+  degradado.addColorStop(1, "rgba(222, 174, 66, .96)");
+  lienzo.fillStyle = degradado;
+  lienzo.beginPath();
+  lienzo.roundRect(placaX, placaY, placaAncho, placaAlto, placaAlto * 0.18);
+  lienzo.fill();
+  lienzo.fillStyle = "#06080d";
+  lienzo.font = `900 ${Math.round(placaAlto * 0.62)}px Inter, system-ui, sans-serif`;
+  lienzo.fillText(`${datos.marcador.casa} - ${datos.marcador.fuera}`, W / 2, centroEscudosY + 2);
+
+  // La fecha y la hora del partido, entre los dos nombres.
+  if (datos.fecha) {
+    lienzo.fillStyle = "rgba(159, 176, 196, .95)";
+    lienzo.font = `700 ${Math.round(H * 0.024)}px Inter, system-ui, sans-serif`;
+    lienzo.fillText(datos.fecha, W / 2, H * 0.575);
+  }
+
+  // Los goles, con la cara de quien los hizo: es lo que pidió el canal.
+  lienzo.fillStyle = "#f1c75b";
+  lienzo.font = `900 ${Math.round(H * 0.024)}px Inter, system-ui, sans-serif`;
+  lienzo.fillText("LOS GOLES", W / 2, H * 0.635);
+
+  /*
+   * Los goleadores van en dos columnas -los de casa a la izquierda, los del visitante a la derecha- y se
+   * muestran hasta cuatro por lado. Con mas, la placa se llenaria de nombres y no se leeria nada: los
+   * demas se resumen ("+2 mas") en el renglon que sigue, que queda libre.
+   */
+  const dibujarGoleadores = (lista: GolAnotado[], centroX: number) => {
+    const filaAlto = H * 0.042;
+    const inicioY = H * 0.665;
+    if (lista.length === 0) {
+      lienzo.fillStyle = "rgba(159, 176, 196, .9)";
+      lienzo.font = `700 ${Math.round(H * 0.022)}px Inter, system-ui, sans-serif`;
+      lienzo.fillText("Sin goles", centroX, inicioY + filaAlto / 2);
+      return;
+    }
+    // Cuatro por lado: si hay mas, la placa se llenaria de nombres y no se leeria nada.
+    lista.slice(0, 4).forEach((gol, indice) => {
+      const filaY = inicioY + indice * filaAlto;
+      const radioCara = H * 0.019;
+      const caraX = centroX - W * 0.17 + radioCara;
+      const foto = gol.photoUrl ? datos.retratos.get(gol.photoUrl) : undefined;
+      if (foto?.complete && foto.naturalWidth > 0) {
+        dibujarRetrato(lienzo, foto, caraX, filaY + filaAlto / 2, radioCara);
+      } else {
+        lienzo.beginPath();
+        lienzo.arc(caraX, filaY + filaAlto / 2, radioCara, 0, Math.PI * 2);
+        lienzo.fillStyle = "rgba(241, 199, 91, .18)";
+        lienzo.fill();
+        lienzo.fillStyle = "#fff8e6";
+        lienzo.font = `900 ${Math.round(radioCara * 1.1)}px Inter, system-ui, sans-serif`;
+        lienzo.fillText(getPlayerInitials({ display_name: gol.nombre }), caraX, filaY + filaAlto / 2 + 1);
+      }
+
+      // El minuto, en dorado, y el nombre al lado.
+      lienzo.textAlign = "left";
+      const textoX = caraX + radioCara + H * 0.012;
+      let anchoUsado = 0;
+      if (gol.minuto !== null) {
+        lienzo.fillStyle = "#f1c75b";
+        lienzo.font = `900 ${Math.round(H * 0.024)}px Inter, system-ui, sans-serif`;
+        const textoMinuto = `${gol.minuto}'`;
+        lienzo.fillText(textoMinuto, textoX, filaY + filaAlto / 2);
+        anchoUsado = lienzo.measureText(textoMinuto).width + H * 0.008;
+      }
+      lienzo.fillStyle = "#fff8e6";
+      lienzo.font = `700 ${Math.round(H * 0.024)}px Inter, system-ui, sans-serif`;
+      const nombre = gol.nombre ? (gol.numero !== null ? `${gol.numero} · ${gol.nombre}` : gol.nombre) : "—";
+      lienzo.fillText(nombre, textoX + anchoUsado, filaY + filaAlto / 2, W * 0.17 - anchoUsado);
+      lienzo.textAlign = "center";
+    });
+    if (lista.length > 4) {
+      lienzo.fillStyle = "rgba(159, 176, 196, .9)";
+      lienzo.font = `700 ${Math.round(H * 0.022)}px Inter, system-ui, sans-serif`;
+      lienzo.fillText(`+${lista.length - 4} más`, centroX, inicioY + 4 * filaAlto + filaAlto / 2);
+    }
+  };
+
+  dibujarGoleadores(
+    datos.goles.filter((gol) => gol.lado === "casa"),
+    W * 0.28
+  );
+  dibujarGoleadores(
+    datos.goles.filter((gol) => gol.lado === "fuera"),
+    W * 0.72
+  );
+
+  // El marketing: las tiendas que se suman a Fulbito, como en el resto de la transmisión.
+  const conLogo = datos.auspiciantes.filter((tienda) => tienda.imagen?.complete && (tienda.imagen?.naturalWidth ?? 0) > 0);
+  if (conLogo.length > 0) {
+    lienzo.fillStyle = "#f1c75b";
+    lienzo.font = `900 ${Math.round(H * 0.022)}px Inter, system-ui, sans-serif`;
+    lienzo.fillText("CON EL APOYO DE", W / 2, H * 0.895);
+
+    const altoLogo = H * 0.05;
+    const anchoLogo = altoLogo * 2.1;
+    const separacionLogo = W * 0.02;
+    const visibles = conLogo.slice(0, 5);
+    const anchoTotal = visibles.length * anchoLogo + (visibles.length - 1) * separacionLogo;
+    let x = W / 2 - anchoTotal / 2;
+    for (const tienda of visibles) {
+      lienzo.save();
+      lienzo.beginPath();
+      lienzo.roundRect(x, H * 0.94 - altoLogo / 2, anchoLogo, altoLogo, altoLogo * 0.18);
+      lienzo.clip();
+      if (tienda.imagen) lienzo.drawImage(tienda.imagen, x, H * 0.94 - altoLogo / 2, anchoLogo, altoLogo);
+      lienzo.restore();
+      lienzo.strokeStyle = "rgba(255, 255, 255, .18)";
+      lienzo.lineWidth = 1.5;
+      lienzo.beginPath();
+      lienzo.roundRect(x, H * 0.94 - altoLogo / 2, anchoLogo, altoLogo, altoLogo * 0.18);
+      lienzo.stroke();
+      x += anchoLogo + separacionLogo;
+    }
+  } else {
+    // Sin tiendas cargadas queda la dirección de la app: es la marca igual.
+    lienzo.fillStyle = "rgba(159, 176, 196, .95)";
+    lienzo.font = `700 ${Math.round(H * 0.024)}px Inter, system-ui, sans-serif`;
+    lienzo.fillText("fulbitoarena.com.ar", W / 2, H * 0.93);
+  }
+
+  lienzo.restore();
+}
+
+/**
+ * Espera a que las imagenes esten cargadas, con un techo de tiempo.
+ *
+ * Sirve para que la imagen que se comparte salga con los escudos ya puestos y no con huecos: si alguna
+ * tarda, se dibuja igual lo que haya (nunca se cuelga esperando una imagen).
+ */
+async function esperarImagenes(imagenes: Array<HTMLImageElement | null | undefined>, tiempoMaximoMs = 2500) {
+  const pendientes = imagenes.filter(
+    (imagen): imagen is HTMLImageElement => imagen !== null && imagen !== undefined && !imagen.complete
+  );
+  if (pendientes.length === 0) return;
+  await Promise.race([
+    Promise.all(
+      pendientes.map(
+        (imagen) =>
+          new Promise<void>((listo) => {
+            imagen.addEventListener("load", () => listo(), { once: true });
+            imagen.addEventListener("error", () => listo(), { once: true });
+          })
+      )
+    ),
+    new Promise<void>((listo) => window.setTimeout(listo, tiempoMaximoMs))
+  ]);
+}
+
 function relojDe(segundos: number) {
   const minutos = Math.floor(segundos / 60);
   const resto = segundos % 60;
@@ -811,6 +1198,17 @@ export function PhoneBroadcast({
   const retratosRef = useRef<Map<string, HTMLImageElement>>(new Map());
   // La publicacion de YouTube creada para esta transmision: es la que se cierra cuando se corta.
   const publicacionRef = useRef<string>("");
+  /*
+   * El partido terminado: mientras esto tenga algo, lo que se transmite es la placa del resultado (no la
+   * camara con el cartel). Se guarda el marcador y los goles del momento del cierre para que la placa no
+   * cambie despues.
+   */
+  const finalRef = useRef<{
+    fecha: string;
+    goles: GolAnotado[];
+    inicio: number;
+    marcador: { casa: number; fuera: number };
+  } | null>(null);
   // Si estamos al aire. Se guarda en una referencia para poder consultarlo desde los avisos del
   // telefono (el giro) sin volver a dibujar la pantalla entera.
   const alAireRef = useRef(false);
@@ -818,10 +1216,14 @@ export function PhoneBroadcast({
   const inicioRef = useRef<number>(0);
   const pistaVideoRef = useRef<MediaStreamTrack | null>(null);
   const partidoRef = useRef<LiveOverlaySnapshot>(partidoInicial);
-  // Los goles anotados desde esta pantalla, en orden, con el lado que los hizo: deshacer saca el ultimo
-  // y resta uno en ese mismo equipo. Se guarda el lado y no un marcador entero porque el que manda el
-  // numero final es el servidor.
-  const historialRef = useRef<Array<"casa" | "fuera">>([]);
+  /*
+   * Los goles anotados desde esta pantalla, en orden.
+   *
+   * Se guarda cada gol con lo que hace falta para las tres cosas que dependen de el: deshacer (el lado,
+   * para restar uno en ese mismo equipo), el minuto y quien lo hizo (para la placa final). El marcador
+   * que manda sigue siendo el del servidor: esto es la lista de lo que paso, no el resultado.
+   */
+  const golesRef = useRef<GolAnotado[]>([]);
   // Si hay un gol viajando al servidor: el relevo del marcador lo respeta (ver el relevo, mas abajo).
   const guardandoRef = useRef(false);
   const [estado, setEstado] = useState<Estado>("listo");
@@ -849,6 +1251,10 @@ export function PhoneBroadcast({
   // El primer toque de "Finalizar partido" pregunta; con el segundo se cierra el resultado de verdad.
   const [confirmarFinal, setConfirmarFinal] = useState(false);
   const [cerrando, setCerrando] = useState(false);
+  // El partido ya cerrado: la pantalla deja de pedir goles y muestra el resultado y la imagen.
+  const [finalizado, setFinalizado] = useState(false);
+  // La imagen del resultado, lista para compartir o bajar (se arma al cerrar el partido).
+  const [imagenFinal, setImagenFinal] = useState<{ archivo: File; url: string } | null>(null);
   // Si ya compartio, para avisarle (y que no toque dos veces creyendo que no funciono).
   const [compartido, setCompartido] = useState<"nada" | "compartido" | "copiado">("nada");
   // Anotar un gol tambien confirma: el primer toque pregunta, el segundo suma. Un roce en el bolsillo
@@ -1252,6 +1658,15 @@ export function PhoneBroadcast({
       golRef.current = null;
       // Y se dejan pedidas las caras del plantel: cuando haya un gol, la foto ya esta.
       precargarRetratos(partidoRef.current);
+      /*
+       * Si se vuelve a salir al aire con el partido ya finalizado (se corto y se retomo), la placa del
+       * resultado sigue en pantalla. El "inicio" se vuelve a sellar porque el reloj del dibujado arranca
+       * de cero otra vez: si no, la placa quedaria invisible.
+       */
+      if (finalRef.current) finalRef.current.inicio = 0;
+      // Los goles anotados no se pierden al cortar y retomar: siguen siendo los del mismo partido, y son
+      // los que salen en la placa del resultado.
+      setPuedeDeshacer(golesRef.current.length > 0);
 
       // Lo que se transmite es el canvas: ahi van la camara, el cartel, el logo y el bumper juntos.
       const dibujar = () => {
@@ -1273,7 +1688,31 @@ export function PhoneBroadcast({
         const primeraVez = desde > 20000 && desde < 20000 + bumperDuraMs;
         const conBumper = Boolean(logo) && (primeraVez || (desde > 60000 && enCiclo < bumperDuraMs));
 
-        if (!conBumper) {
+        /*
+         * EL PARTIDO TERMINADO MANDA SOBRE TODO LO DEMAS.
+         *
+         * Cuando el partido se finaliza, lo que sale al aire es la placa del resultado: no van ni el
+         * cartel, ni la publicidad, ni el bumper. Es la pantalla de cierre, y dura hasta que se corta.
+         */
+        const finalDelPartido = finalRef.current;
+        if (finalDelPartido) {
+          dibujarPlacaFinal(
+            lienzo,
+            {
+              auspiciantes: auspiciantesRef.current,
+              escudos: escudosRef.current,
+              fecha: finalDelPartido.fecha,
+              goles: finalDelPartido.goles,
+              logo,
+              marcador: finalDelPartido.marcador,
+              partido: partidoRef.current,
+              retratos: retratosRef.current
+            },
+            ancho,
+            alto,
+            (desde - finalDelPartido.inicio) / 1000
+          );
+        } else if (!conBumper) {
           /*
            * El cartel de los clubes: chico casi todo el partido (los dos escudos y el resultado, arriba a
            * la izquierda) y cada 5 o 7 minutos se abre por 15 o 17 segundos para mostrar los nombres.
@@ -1562,9 +2001,32 @@ export function PhoneBroadcast({
     };
   }
 
+  /**
+   * El minuto del partido, contado desde su horario (que es como se cuenta siempre).
+   *
+   * Si el partido no tiene horario cargado no se inventa un minuto: la placa final sale sin el minuto, y
+   * es mejor eso que un "1'" que no significa nada.
+   */
+  function minutoDeJuego() {
+    const horario = partidoRef.current.scheduledAt;
+    if (!horario) return null;
+    const arranque = new Date(horario).getTime();
+    if (!Number.isFinite(arranque)) return null;
+    return Math.max(1, Math.round((Date.now() - arranque) / 60000));
+  }
+
   /** El autor elegido (o ninguno, si se saltea): se canta el gol y se cierra la pregunta. */
   function elegirAutor(jugador: LiveOverlayPlayer | null) {
-    if (autorDe) cantarGol(autorDe, jugador);
+    if (autorDe) {
+      cantarGol(autorDe, jugador);
+      // Y queda anotado quien lo hizo: es lo que sale despues en la placa final.
+      const ultimo = [...golesRef.current].reverse().find((gol) => gol.lado === autorDe);
+      if (ultimo && jugador) {
+        ultimo.nombre = jugador.name;
+        ultimo.numero = jugador.number;
+        ultimo.photoUrl = jugador.photoUrl;
+      }
+    }
     setAutorDe(null);
     setNumeroSuelto("");
   }
@@ -1616,7 +2078,7 @@ export function PhoneBroadcast({
       return;
     }
 
-    historialRef.current.push(lado);
+    golesRef.current.push({ lado, minuto: minutoDeJuego(), nombre: "", numero: null, photoUrl: "" });
     setPuedeDeshacer(true);
     // Manda el servidor: si su marcador es otro (por ejemplo si alguien mas sumo un gol), gana el suyo.
     if (guardado.casa !== siguiente.casa || guardado.fuera !== siguiente.fuera) {
@@ -1630,7 +2092,8 @@ export function PhoneBroadcast({
 
   /** Deshace el ultimo gol (por si se toco de mas). Resta uno en el equipo que lo hizo, server-side. */
   async function deshacer() {
-    const lado = historialRef.current[historialRef.current.length - 1];
+    const ultimoGol = golesRef.current[golesRef.current.length - 1];
+    const lado = ultimoGol?.lado;
     if (!lado) return;
     const anterior = marcador;
     const siguiente = { ...marcador, [lado]: Math.max(0, marcador[lado] - 1) };
@@ -1646,8 +2109,8 @@ export function PhoneBroadcast({
       return;
     }
 
-    historialRef.current.pop();
-    setPuedeDeshacer(historialRef.current.length > 0);
+    golesRef.current.pop();
+    setPuedeDeshacer(golesRef.current.length > 0);
     if (guardado.casa !== siguiente.casa || guardado.fuera !== siguiente.fuera) {
       setMarcador(guardado);
       pintarMarcador(guardado.casa, guardado.fuera);
@@ -1740,6 +2203,106 @@ export function PhoneBroadcast({
    * Y después corta la transmisión: el partido terminó, no tiene sentido dejar la cámara al aire. Se
    * dice en la pregunta, para que nadie se sorprenda.
    */
+  /**
+   * Arma la IMAGEN del resultado (PNG 16:9) para compartir por WhatsApp o guardar.
+   *
+   * Se dibuja con la MISMA funcion que la placa que sale al aire, así lo que se comparte es exactamente
+   * lo que se vio en la transmisión. Antes de dibujar se esperan las imágenes (escudos, logo, caras de
+   * los goleadores) con un techo de tiempo: si alguna no llega, la imagen sale igual con lo que haya.
+   */
+  async function generarImagenFinal() {
+    const datos = finalRef.current;
+    if (!datos) return;
+    await esperarImagenes([
+      logoRef.current,
+      escudosRef.current.casa,
+      escudosRef.current.fuera,
+      ...auspiciantesRef.current.map((tienda) => tienda.imagen),
+      ...datos.goles.map((gol) => (gol.photoUrl ? retratosRef.current.get(gol.photoUrl) : null))
+    ]);
+
+    const lienzo = document.createElement("canvas");
+    lienzo.width = 1200;
+    lienzo.height = 675;
+    const contexto = lienzo.getContext("2d");
+    if (!contexto) return;
+    dibujarPlacaFinal(
+      contexto,
+      {
+        auspiciantes: auspiciantesRef.current,
+        escudos: escudosRef.current,
+        fecha: datos.fecha,
+        goles: datos.goles,
+        logo: logoRef.current,
+        marcador: datos.marcador,
+        partido: partidoRef.current,
+        retratos: retratosRef.current
+      },
+      lienzo.width,
+      lienzo.height,
+      1
+    );
+
+    const blob = await new Promise<Blob | null>((listo) => lienzo.toBlob(listo, "image/png"));
+    if (!blob) return;
+    const equipo = partidoRef.current;
+    const nombre = `fulbito-${equipo.home.shortName}-${datos.marcador.casa}-${datos.marcador.fuera}-${equipo.away.shortName}.png`
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^A-Za-z0-9.-]+/g, "-")
+      .toLowerCase();
+    setImagenFinal((anterior) => {
+      if (anterior) URL.revokeObjectURL(anterior.url);
+      return { archivo: new File([blob], nombre, { type: "image/png" }), url: URL.createObjectURL(blob) };
+    });
+  }
+
+  /** El texto que acompaña la imagen al compartirla. */
+  function textoDelResultado() {
+    const datos = finalRef.current;
+    const equipo = partidoRef.current;
+    if (!datos) return "";
+    const goles = datos.goles
+      .filter((gol) => gol.nombre)
+      .map((gol) => `${gol.nombre}${gol.minuto !== null ? ` (${gol.minuto}')` : ""}`)
+      .join(" · ");
+    return [
+      `${nombreDe(equipo.home)} ${datos.marcador.casa} - ${datos.marcador.fuera} ${nombreDe(equipo.away)}`,
+      goles ? `Goles: ${goles}` : "",
+      "Resultado final en Fulbito TV"
+    ]
+      .filter((linea) => linea.length > 0)
+      .join("\n");
+  }
+
+  /** Comparte la imagen con el menú del teléfono (WhatsApp, Instagram, lo que tenga). */
+  async function compartirFinal() {
+    if (!imagenFinal) return;
+    const texto = textoDelResultado();
+    // El menú del sistema es el único que puede mandar la imagen adentro de WhatsApp. Si el navegador no
+    // lo tiene (o el teléfono no lo permite), se baja el archivo: nunca queda sin poder sacarla.
+    if (navigator.canShare?.({ files: [imagenFinal.archivo] })) {
+      try {
+        await navigator.share({ files: [imagenFinal.archivo], text: texto, title: "Resultado final" });
+        return;
+      } catch {
+        // Si cancela el menú, no es un error: queda la imagen ahí para bajarla.
+        return;
+      }
+    }
+    descargarFinal();
+  }
+
+  /** Baja la imagen del resultado. */
+  function descargarFinal() {
+    if (!imagenFinal) return;
+    const enlace = document.createElement("a");
+    enlace.download = imagenFinal.archivo.name;
+    enlace.href = imagenFinal.url;
+    enlace.rel = "noopener";
+    enlace.click();
+  }
+
   async function finalizar() {
     if (!confirmarFinal) {
       setConfirmarFinal(true);
@@ -1767,8 +2330,23 @@ export function PhoneBroadcast({
       const guardado = { casa: datos.score.home, fuera: datos.score.away };
       setMarcador(guardado);
       pintarMarcador(guardado.casa, guardado.fuera);
-      await cortar(true);
-      setDetalle("Resultado final guardado. La transmisión se cortó.");
+      /*
+       * LA PLACA FINAL QUEDA EN PANTALLA, Y NO SE CORTA SOLA.
+       *
+       * El partido terminó: lo que sale al aire es la placa del resultado (los dos escudos, el marcador,
+       * los goleadores, el logo y las tiendas). No se corta automáticamente -el que transmite decide
+       * cuándo- así la placa queda también en la grabación del canal, que es donde la gente la vuelve a
+       * ver. Antes se cortaba al cerrar y la placa se perdía.
+       */
+      finalRef.current = {
+        fecha: fechaDelPartido(partidoRef.current.scheduledAt),
+        goles: golesRef.current.map((gol) => ({ ...gol })),
+        inicio: Date.now() - inicioRef.current,
+        marcador: guardado
+      };
+      setFinalizado(true);
+      setDetalle("Resultado guardado. La placa está en pantalla: cortá cuando quieras.");
+      await generarImagenFinal();
     } catch {
       setDetalle("No se pudo cerrar el resultado: no hay conexión.");
     } finally {
@@ -1781,7 +2359,7 @@ export function PhoneBroadcast({
   const nombreFuera = nombreDe(partidoInicial.away) || "Visitante";
 
   return (
-    <div className={`enviar${alAire ? " is-vivo" : ""}`} ref={contenedorRef}>
+    <div className={`enviar${alAire ? " is-vivo" : ""}${finalizado ? " is-final" : ""}`} ref={contenedorRef}>
       {/* La camara cruda no se muestra: lo que se ve es el canvas, con todo lo que sale al canal. */}
       <video ref={videoRef} playsInline muted style={{ display: "none" }} />
 
@@ -1831,6 +2409,37 @@ export function PhoneBroadcast({
             - Abajo, los tres controles: cambiar de camara, acercar y cortar.
           */}
           <div className="enviar__mando">
+            {finalizado ? (
+              <div className="enviar__final">
+                <header>
+                  <Flag aria-hidden="true" size={16} />
+                  <div>
+                    <span>Partido finalizado</span>
+                    <strong>
+                      {nombreCasa} {marcador.casa} – {marcador.fuera} {nombreFuera}
+                    </strong>
+                    <small>La placa del resultado está en pantalla. Cortá la transmisión cuando quieras.</small>
+                  </div>
+                </header>
+                {imagenFinal ? (
+                  <figure className="enviar__final-imagen">
+                    <img alt="Placa del resultado final" src={imagenFinal.url} />
+                    <figcaption>
+                      <button onClick={() => void compartirFinal()} type="button">
+                        <Share2 aria-hidden="true" size={16} />
+                        Compartir
+                      </button>
+                      <button onClick={descargarFinal} type="button">
+                        Descargar
+                      </button>
+                    </figcaption>
+                  </figure>
+                ) : (
+                  <p className="enviar__final-generando">Armando la imagen del resultado…</p>
+                )}
+              </div>
+            ) : null}
+
             {/*
               El resultado, en su propio renglon y grande: es lo primero que se mira. Deshacer va al
               costado, lejos de los botones de gol, para no tocarlo sin querer.

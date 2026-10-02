@@ -1,4 +1,4 @@
-/**
+﻿/**
  * La grafica de transmision de Fulbito TV: el "scoreboard" que se superpone al video en OBS.
  *
  * Vive en un solo lugar porque la usan dos lados: la pantalla publica que se pega en OBS
@@ -82,6 +82,15 @@ export type LiveOverlaySnapshot = {
   status: string;
   competition: string;
   stage: string;
+  /**
+   * El horario del partido, tal como quedo cargado (vacio si no tiene).
+   *
+   * Lo usa la grafica para dos cosas de la placa final: poner la fecha y la hora, y calcular el minuto
+   * de cada gol. El minuto se cuenta desde el horario del partido -que es como se cuenta siempre- y no
+   * desde que arranco la transmision: si la transmision empieza en el minuto 20, el primer gol no es
+   * "minuto 1".
+   */
+  scheduledAt: string;
   home: LiveOverlayTeam;
   away: LiveOverlayTeam;
 };
@@ -96,6 +105,7 @@ type MatchRow = {
   away_score: number | null;
   round_name?: string | null;
   group_code?: string | null;
+  scheduled_at?: string | null;
 };
 
 type FriendlyRow = {
@@ -106,6 +116,7 @@ type FriendlyRow = {
   status: string | null;
   home_score: number | null;
   away_score: number | null;
+  scheduled_at?: string | null;
 };
 
 type TeamRow = {
@@ -357,7 +368,7 @@ export async function loadLiveOverlaySnapshot(supabase: SupabaseClient, matchId:
 
   const { data: matchRow } = await supabase
     .from("matches")
-    .select("id,tournament_id,home_team_id,away_team_id,status,home_score,away_score,round_name,group_code")
+    .select("id,tournament_id,home_team_id,away_team_id,status,home_score,away_score,round_name,group_code,scheduled_at")
     .eq("id", id)
     .maybeSingle();
   const match = matchRow as MatchRow | null;
@@ -379,6 +390,8 @@ export async function loadLiveOverlaySnapshot(supabase: SupabaseClient, matchId:
       status: overlayStatusLabel(match.status),
       competition: tournament?.name?.trim() || "Torneo Fulbito",
       stage: stage || tournament?.edition_label?.trim() || "Partido",
+
+      scheduledAt: match.scheduled_at ?? "",
       home: conPlantel(
         teamSide(teams.find((team) => team.id === match.home_team_id), "Local", teamColors.home, match.home_score),
         members,
@@ -395,7 +408,7 @@ export async function loadLiveOverlaySnapshot(supabase: SupabaseClient, matchId:
   // Un amistoso no cuelga de un torneo: se busca por su propio id, igual que en el marcador en vivo.
   const { data: friendlyRow } = await supabase
     .from("friendly_matches")
-    .select("id,title,home_team_id,away_team_id,status,home_score,away_score")
+    .select("id,title,home_team_id,away_team_id,status,home_score,away_score,scheduled_at")
     .eq("id", id)
     .maybeSingle();
   const friendly = friendlyRow as FriendlyRow | null;
@@ -412,6 +425,8 @@ export async function loadLiveOverlaySnapshot(supabase: SupabaseClient, matchId:
     status: overlayStatusLabel(friendly.status),
     competition: friendly.title?.trim() || "Amistoso",
     stage: "Amistoso",
+
+    scheduledAt: friendly.scheduled_at ?? "",
     home: conPlantel(
       teamSide(teams.find((team) => team.id === friendly.home_team_id), "Local", teamColors.home, friendly.home_score),
       members,
