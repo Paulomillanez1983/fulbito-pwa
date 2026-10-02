@@ -176,9 +176,17 @@ describe("canal de Kick", () => {
     // La direccion del puente NO va escrita en la pagina: se la pide al servidor la ruta de abajo.
     assert.match(pagina, /auspiciantes={auspiciantes}/);
     assert.match(pagina, /partidoInicial={partido}/);
-    // El canal de YouTube esta autorizado, pero la salida del puente todavia no esta configurada: la
-    // opcion viaja apagada hasta que lo este (asi nadie elige YouTube y se choca con un error).
-    assert.doesNotMatch(pagina, /youtubeConectado\s*\n\s*\/>/);
+    /*
+      EL CANAL DE YOUTUBE YA SE PUEDE ELEGIR, Y LA PAGINA TIENE QUE DECIRLO.
+
+      Esta prueba pedia lo contrario: que la pagina NO pasara `youtubeConectado`, porque cuando se
+      escribio al puente le faltaba el camino de salida hacia YouTube y la opcion viajaba apagada para
+      que nadie se chocara con un error. Ese motivo vencio: el puente tiene el camino (`celular-youtube`)
+      y el canal esta autorizado y andando. Una prueba que pide dejar apagada una funcion que ya funciona
+      no protege nada: le esconde al partido la mitad de su alcance.
+    */
+    assert.match(pagina, /youtubeConectado=\{youtubeConectado\}/);
+    assert.match(pagina, /process\.env\.YOUTUBE_REFRESH_TOKEN/);
     // Y el canal elegido cambia el camino del puente: Kick va a `celular`, YouTube a `celular-youtube`.
     const puente = read("app/api/live/puente/whip/route.ts");
     assert.match(puente, /canal === "youtube" \? base\.replace\("\/celular\/", "\/celular-youtube\/"\) : base/);
@@ -217,10 +225,25 @@ describe("canal de Kick", () => {
     assert.match(estilos, /object-fit: contain/);
     assert.match(estilos, /\.enviar\.is-vivo \.enviar__cuadro \{\s*\n\s*position: absolute;\s*\n\s*inset: 0;/);
 
-    // El cuadro cambia de forma: manda la CAMARA, no la pantalla. Si el telefono entrega el video
-    // horizontal (girado, o con la rotacion bloqueada), el cuadro va horizontal igual: sin esto el
-    // video salia torcido y el cartel quedaba en el lugar de siempre.
-    assert.match(componente, /const horizontal = anchoCamara && altoCamara \? anchoCamara >= altoCamara : !medio\.matches;/);
+    /*
+      LA FORMA DEL CUADRO SE ELIGE, Y HORIZONTAL SALE DE VERDAD.
+
+      Antes mandaba solo la camara: si el telefono estaba parado, el canal mostraba un video vertical
+      (720x1280), y en un partido eso se ve mas chico y se pierde la cancha. Ahora se elige antes de
+      salir -horizontal, vertical o automatico- y se recuerda para la proxima.
+
+      Para que horizontal traiga TODA la cancha y no un recorte del centro hay que pedirle al navegador
+      que gire la pantalla: `screen.orientation.lock("landscape")`. Ese comando exige pantalla completa,
+      asi que primero se pide. Si el navegador se niega, el cuadro sale horizontal igual: se recorta el
+      centro del video, que es peor que girar de verdad pero muchisimo mejor que salir vertical sin
+      querer.
+    */
+    assert.match(
+      componente,
+      /const \[orientacion, setOrientacion\] = useState<"auto" \| "vertical" \| "horizontal">\("auto"\)/
+    );
+    assert.match(componente, /orientacion === "horizontal"/);
+    assert.match(componente, /giro\?\.lock\?\.\("landscape"\)/);
     assert.match(componente, /cuadro\.width = horizontal \? 1280 : 720;/);
     assert.match(componente, /window\.addEventListener\("orientationchange", ajustar\)/);
 

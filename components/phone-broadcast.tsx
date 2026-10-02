@@ -499,6 +499,58 @@ export function PhoneBroadcast({
   // Por cual de los dos canales nuestros sale la transmision: Kick (Fulbito TV) o YouTube (Fulbito LATAM).
   const [canal, setCanal] = useState<"kick" | "youtube">("kick");
 
+  /*
+   * COMO SALE EL CUADRO: DE PIE O ACOSTADO, A ELECCION.
+   *
+   * Hasta ahora salia como viniera la camara: si el telefono estaba parado, el canal mostraba un video
+   * vertical (720x1280). Para un partido eso no es lo mejor -se ve mas chico y se pierde la cancha-, pero
+   * tampoco se puede imponer: hay quien transmite con el telefono en la mano y necesita la vertical.
+   *
+   * Se elige antes de arrancar y se recuerda para la proxima. Al elegir horizontal se le pide al
+   * navegador que gire la pantalla con su propio comando (`screen.orientation.lock`), que es la unica
+   * forma de que la CAMARA entregue el cuadro horizontal de verdad, con toda la cancha, y no un recorte
+   * del centro. Ese comando pide pantalla completa primero, asi que se pide. Si el navegador se niega
+   * -pasa en varios Android, o si la persona cancela-, el cuadro igual sale horizontal: se recorta el
+   * centro del video. Es peor que girar de verdad, pero muchisimo mejor que salir vertical sin querer.
+   */
+  const [orientacion, setOrientacion] = useState<"auto" | "vertical" | "horizontal">("auto");
+
+  useEffect(() => {
+    try {
+      const guardada = window.localStorage.getItem("fulbito-orientacion");
+      if (guardada === "auto" || guardada === "vertical" || guardada === "horizontal") setOrientacion(guardada);
+    } catch {
+      // Sin memoria disponible: se arranca siguiendo al aparato, como antes.
+    }
+  }, []);
+
+  async function elegirOrientacion(valor: "auto" | "vertical" | "horizontal") {
+    setOrientacion(valor);
+    try {
+      window.localStorage.setItem("fulbito-orientacion", valor);
+    } catch {
+      // Sin memoria: la eleccion vale para esta transmision igual.
+    }
+    const giro = (
+      screen as unknown as {
+        orientation?: { lock?: (modo: string) => Promise<void>; unlock?: () => void };
+      }
+    ).orientation;
+    try {
+      if (valor === "horizontal") {
+        // El comando del giro solo funciona con la pantalla completa: primero se pide, despues se gira.
+        if (document.fullscreenEnabled && !document.fullscreenElement) {
+          await document.documentElement.requestFullscreen?.();
+        }
+        await giro?.lock?.("landscape");
+      } else {
+        giro?.unlock?.();
+      }
+    } catch {
+      // Si no lo deja girar, el cuadro sale horizontal igual: recorte centrado del video.
+    }
+  }
+
   // El logo de Fulbito, que se dibuja en el video (arriba a la derecha y en el bumper).
   useEffect(() => {
     const imagen = new Image();
@@ -612,7 +664,15 @@ export function PhoneBroadcast({
       const ajustes = (pista?.getSettings?.() ?? {}) as MediaTrackSettings;
       const anchoCamara = Number(ajustes.width ?? 0);
       const altoCamara = Number(ajustes.height ?? 0);
-      const horizontal = anchoCamara && altoCamara ? anchoCamara >= altoCamara : !medio.matches;
+      // Si hay una eleccion del que transmite, manda esa. Si no, manda la camara.
+      const horizontal =
+        orientacion === "horizontal"
+          ? true
+          : orientacion === "vertical"
+            ? false
+            : anchoCamara && altoCamara
+              ? anchoCamara >= altoCamara
+              : !medio.matches;
       cuadro.width = horizontal ? 1280 : 720;
       cuadro.height = horizontal ? 720 : 1280;
 
@@ -635,7 +695,8 @@ export function PhoneBroadcast({
       window.removeEventListener("orientationchange", ajustar);
       window.removeEventListener("resize", ajustar);
     };
-  }, []);
+    // Tambien al cambiar la eleccion: ahi el cuadro tiene que cambiar de forma en el acto.
+  }, [orientacion]);
 
   useEffect(() => {
     return () => {
@@ -732,8 +793,11 @@ export function PhoneBroadcast({
     const anchoCamara = Number(ajustes.width ?? 0);
     const altoCamara = Number(ajustes.height ?? 0);
     if (cuadro && anchoCamara && altoCamara) {
-      cuadro.width = anchoCamara >= altoCamara ? 1280 : 720;
-      cuadro.height = anchoCamara >= altoCamara ? 720 : 1280;
+      // La eleccion del que transmite manda sobre lo que entregue la camara (ver `orientacion`).
+      const horizontal =
+        orientacion === "horizontal" ? true : orientacion === "vertical" ? false : anchoCamara >= altoCamara;
+      cuadro.width = horizontal ? 1280 : 720;
+      cuadro.height = horizontal ? 720 : 1280;
     }
     const capacidades = (pista?.getCapabilities?.() ?? {}) as MediaTrackCapabilities & { zoom?: { max?: number } };
     setZoomMax(Number(capacidades.zoom?.max ?? 0));
@@ -892,6 +956,26 @@ export function PhoneBroadcast({
         equipo.addEventListener("icegatheringstatechange", mirar);
         window.setTimeout(listo, 4000);
       });
+
+      /*
+       * SI SE SALE POR YOUTUBE, PRIMERO HAY QUE CREAR LA PUBLICACION.
+       *
+       * En Kick la clave del canal publica sola: se empuja el video y sale. En YouTube no: el puente
+       * empuja a la clave FIJA del canal, y esa clave no muestra nada si no hay una publicacion
+       * esperandola. Se crea antes de conectar, para que cuando llegue el video ya haya donde mostrarlo.
+       * Si esto falla se avisa, que es mejor que salir al aire con la certeza de que no lo ve nadie.
+       */
+      if (canal === "youtube" && !puenteDePrueba) {
+        const publicacion = await fetch("/api/live/youtube/partido", {
+          body: JSON.stringify({ matchId }),
+          headers: { "Content-Type": "application/json" },
+          method: "POST"
+        });
+        if (!publicacion.ok) {
+          const datos = (await publicacion.json().catch(() => null)) as { error?: string; reason?: string } | null;
+          throw new Error(datos?.error ?? datos?.reason ?? `YouTube no aceptó la transmisión (${publicacion.status}).`);
+        }
+      }
 
       // El ofrecimiento va a nuestra direccion: el servidor le agrega las credenciales del puente.
       const respuesta = await fetch(urlDelApreton(), {
@@ -1274,9 +1358,47 @@ export function PhoneBroadcast({
           </div>
 
           {/*
-            Por cual de los dos canales nuestros sale la transmision. El de Kick ya anda; el de YouTube
-            (Fulbito LATAM) queda apagado y avisado hasta que el canal este conectado: asi nadie cree que
-            va a salir por YouTube cuando todavia no esta.
+            COMO SE VE EL CUADRO: de pie o acostado.
+
+            Va arriba del canal a proposito: es la primera decision que se toma -como se va a ver el
+            partido- y no se cambia por accidente una vez que arranco. Para un partido, horizontal gana
+            siempre: entra la cancha entera. Vertical queda para quien transmite con el telefono en la
+            mano, que es una forma legitima de cubrir un partido desde la raya.
+          */}
+          <div aria-label="Forma del video" className="enviar__canales" role="radiogroup">
+            <button
+              aria-pressed={orientacion === "horizontal"}
+              className={`enviar__canal${orientacion === "horizontal" ? " is-elegido" : ""}`}
+              onClick={() => void elegirOrientacion("horizontal")}
+              type="button"
+            >
+              <b>Horizontal</b>
+              <small>Entra la cancha entera</small>
+            </button>
+            <button
+              aria-pressed={orientacion === "vertical"}
+              className={`enviar__canal${orientacion === "vertical" ? " is-elegido" : ""}`}
+              onClick={() => void elegirOrientacion("vertical")}
+              type="button"
+            >
+              <b>Vertical</b>
+              <small>Teléfono en la mano</small>
+            </button>
+            <button
+              aria-pressed={orientacion === "auto"}
+              className={`enviar__canal${orientacion === "auto" ? " is-elegido" : ""}`}
+              onClick={() => void elegirOrientacion("auto")}
+              type="button"
+            >
+              <b>Automático</b>
+              <small>Sigue al teléfono</small>
+            </button>
+          </div>
+
+          {/*
+            Por cual de los dos canales nuestros sale la transmision. Los dos andan: Kick (Fulbito TV) y
+            YouTube (Fulbito LATAM). El de YouTube se habilita solo cuando las credenciales del canal
+            estan cargadas, para que nadie elija un canal que no va a recibir nada.
           */}
           <div aria-label="Canal por el que se transmite" className="enviar__canales" role="radiogroup">
             <button
