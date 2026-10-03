@@ -2832,3 +2832,46 @@
   line-height: 1.3;
   color: rgba(255, 230, 232, .85);
 }
+
+/* ======================================================================================
+   DINAMISMO: LO QUE NO SE PUEDE USAR, NO ESTA.
+
+   Lo pidio el canal con estas palabras: "botones que si se pueden utilizar estan, y los que no se deben
+   utilizar desaparecen porque no son utiles". El ejemplo que dio fue deshacer despues del final del partido.
+
+   Es al reves de dejarlos grises y deshabilitados: un boton apagado ocupa lugar, se toca de gusto y no dice
+   nada. Si no sirve, no esta.
+
+   Los estados se marcan como clase en el contenedor (las pone el componente):
+     `is-final`      el partido ya termino y el resultado esta guardado
+     `sin-deshacer`  no hay ningun gol anotado para deshacer
+   ====================================================================================== */
+
+/* CON EL PARTIDO TERMINADO: se van los goles, el reloj con su boton, deshacer, la ayuda y "Finalizar
+   partido" (ya se finalizo). Queda lo que si sirve: el festejo, el jugador del partido, cortar y el zoom. */
+.enviar.is-final .enviar__goles,
+.enviar.is-final .enviar__reloj,
+.enviar.is-final .enviar__deshacer,
+.enviar.is-final .enviar__pista,
+.enviar.is-final .enviar__control--final {
+  display: none;
+}
+
+/* SIN GOLES PARA DESHACER: deshacer no esta. Aparece con el primer gol y se va cuando no queda ninguno. */
+.enviar.sin-deshacer .enviar__deshacer {
+  display: none;
+}
+
+/* La pregunta adentro del boton: amarillo, como las otras confirmaciones, para que se lea de reojo que
+   todavia no paso nada y hay que volver a tocar. */
+.enviar.is-vivo .enviar__control--undo.is-confirmando {
+  border-color: rgba(241, 199, 91, .75);
+  background: rgba(241, 199, 91, .22);
+  color: #fff8e6;
+}
+
+/* Cuando esta preguntando, el boton crece para que entre la pregunta entera. */
+.enviar.is-vivo .enviar__control--undo.is-confirmando span {
+  font-size: .78rem;
+  white-space: nowrap;
+}

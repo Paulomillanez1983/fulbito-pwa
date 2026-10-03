@@ -244,7 +244,7 @@ describe("canal de Kick", () => {
     // cuando el que transmite quiere ver el video entero (el boton del ojo).
     assert.match(
       componente,
-      /className=\{`enviar\$\{alAire \? " is-vivo" : ""\}\$\{finalizado \? " is-final" : ""\}\$\{mandoOculto \? " is-sin-mando" : ""\}\$\{apaisado \? " is-apaisado" : ""\}`\}/
+      /className=\{`enviar\$\{alAire \? " is-vivo" : ""\}\$\{finalizado \? " is-final" : ""\}\$\{mandoOculto \? " is-sin-mando" : ""\}\$\{apaisado \? " is-apaisado" : ""\}\$\{puedeDeshacer \? "" : " sin-deshacer"\}`\}/
     );
     const estilos = read("app/transmitir/[id]/enviar.css");
     assert.match(estilos, /@media \(orientation: landscape\)/);
@@ -758,7 +758,10 @@ describe("canal de Kick", () => {
     // El boton de deshacer aparece y desaparece de verdad: con una referencia no alcanza, porque el
     // dibujado no se vuelve a hacer cuando cambia y el boton quedaba escondido.
     assert.match(componente, /const \[puedeDeshacer, setPuedeDeshacer\] = useState\(false\)/);
-    assert.match(componente, /disabled=\{!puedeDeshacer \|\| guardando\}/);
+    // El boton solo existe cuando hay algo para deshacer (ver el bloque de dinamismo), asi que en el
+    // marcado solo queda el bloqueo por "guardando".
+    assert.match(componente, /className=\{`enviar__control enviar__control--undo\$\{confirmarDeshacer \? " is-confirmando" : ""\}`\}/);
+    assert.match(componente, /disabled=\{guardando\}/);
     assert.doesNotMatch(componente, /historialRef\.current\.length > 0 \?/);
 
     // Cortar de un solo toque dejaria el partido sin transmision por un roce: el primero pregunta, el

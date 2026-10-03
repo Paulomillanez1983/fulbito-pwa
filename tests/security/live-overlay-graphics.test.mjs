@@ -1225,7 +1225,8 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     //    tiene su lugar abajo, al medio, con la palabra escrita.
     assert.match(componente, /className="enviar__deshacer"/);
     assert.match(css, /\.enviar\.is-vivo \.enviar__deshacer \{[\s\S]{0,200}left: 50%;/);
-    assert.match(componente, /<span>Deshacer<\/span>/);
+    // Y con su palabra escrita; al tocarlo, la misma palabra pasa a ser la pregunta.
+    assert.match(componente, /\{confirmarDeshacer \? "¿Seguro que querés deshacer el resultado\?" : "Deshacer"\}/);
     // Y ya no esta adentro del marcador: el marcador es solo el resultado.
     const marcador = componente.slice(
       componente.indexOf('<div className="enviar__marcador">'),
@@ -1329,5 +1330,50 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     // (Con `^` adelante: la regla suelta -la que sobraba-. Las que van con `.enviar.is-apaisado` adelante
     // si valen, son otra cosa.)
     assert.doesNotMatch(css, /^\.enviar__reloj-tiempo span \{/m);
+  });
+
+  it("deshacer pregunta antes, y lo que no sirve no esta en pantalla", () => {
+    const componente = read("components/phone-broadcast.tsx");
+    const css = read("app/transmitir/[id]/enviar.css");
+
+    /*
+      LO QUE PIDIO EL CANAL.
+
+      1. QUE DESHACER PREGUNTE. Es un cambio en un resultado que ya se esta viendo en el canal, asi que se
+         toca una vez para preguntar -"seguro que queres deshacer el resultado"- y otra para hacerlo. Como
+         las demas confirmaciones, la pregunta se olvida sola a los cuatro segundos: no puede quedar armada
+         esperando un roce.
+
+      2. DINAMISMO: "botones que si se pueden utilizar estan, y los que no se deben utilizar desaparecen
+         porque no son utiles". Con el partido terminado se van los botones de gol, el reloj con su boton,
+         deshacer, la ayuda y "Finalizar partido" (ya se finalizo). Y deshacer tampoco esta cuando no hay
+         ningun gol para deshacer.
+
+         Es al reves de dejarlos grises: un boton apagado ocupa lugar, se toca de gusto y no dice nada.
+    */
+    assert.match(componente, /const \[confirmarDeshacer, setConfirmarDeshacer\] = useState\(false\);/);
+    assert.match(componente, /async function pedirDeshacer\(\)/);
+    assert.match(componente, /if \(!confirmarDeshacer\) \{\s*\n\s*setConfirmarDeshacer\(true\);/);
+    assert.match(componente, /onClick=\{\(\) => void pedirDeshacer\(\)\}/);
+    assert.match(componente, /\{confirmarDeshacer \? "¿Seguro que querés deshacer el resultado\?" : "Deshacer"\}/);
+    assert.match(componente, /enviar__control--undo\$\{confirmarDeshacer \? " is-confirmando" : ""\}/);
+    assert.match(componente, /window\.setTimeout\(\(\) => setConfirmarDeshacer\(false\), 4000\)/);
+    assert.match(css, /\.enviar\.is-vivo \.enviar__control--undo\.is-confirmando \{/);
+
+    // Las clases de estado que pone el componente...
+    assert.match(componente, /\$\{puedeDeshacer \? "" : " sin-deshacer"\}/);
+    // ...y las reglas que esconden lo que no se puede usar.
+    assert.match(css, /DINAMISMO: LO QUE NO SE PUEDE USAR, NO ESTA\./);
+    assert.match(css, /\.enviar\.sin-deshacer \.enviar__deshacer \{\s*\n\s*display: none;/);
+    const bloque = css.slice(css.indexOf("DINAMISMO: LO QUE NO SE PUEDE USAR"));
+    for (const clase of [
+      ".enviar__goles",
+      ".enviar__reloj",
+      ".enviar__deshacer",
+      ".enviar__pista",
+      ".enviar__control--final"
+    ]) {
+      assert.ok(bloque.includes(".enviar.is-final " + clase), "con el partido terminado falta esconder " + clase);
+    }
   });
 });

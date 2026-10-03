@@ -1926,6 +1926,8 @@ export function PhoneBroadcast({
   );
   // El primer toque de "Fin del primer tiempo" pregunta; con el segundo se para el reloj y entra la placa.
   const [confirmarEntretiempo, setConfirmarEntretiempo] = useState(false);
+  // Deshacer tambien pregunta: cambia un resultado que ya se esta viendo en el canal.
+  const [confirmarDeshacer, setConfirmarDeshacer] = useState(false);
   // La cuenta atras del cierre automatico despues del resultado (ver `armarCierreAutomatico`).
   const [cierreEnSegundos, setCierreEnSegundos] = useState<number | null>(null);
   /*
@@ -2220,6 +2222,13 @@ export function PhoneBroadcast({
     const reloj = window.setTimeout(() => setConfirmarEntretiempo(false), 4000);
     return () => window.clearTimeout(reloj);
   }, [confirmarEntretiempo]);
+
+  // La de deshacer, igual: cambia el resultado, no puede quedar armada esperando un roce.
+  useEffect(() => {
+    if (!confirmarDeshacer) return;
+    const reloj = window.setTimeout(() => setConfirmarDeshacer(false), 4000);
+    return () => window.clearTimeout(reloj);
+  }, [confirmarDeshacer]);
 
   /*
    * LA CUENTA ATRAS DEL CIERRE AUTOMATICO.
@@ -3052,6 +3061,25 @@ export function PhoneBroadcast({
     setAutorDe(lado);
   }
 
+  /**
+   * PEDIR DESHACER: DOS TOQUES, PORQUE CAMBIA LO QUE SE VE EN EL CANAL.
+   *
+   * El primer toque pregunta -"seguro que queres deshacer el resultado"- y el segundo lo hace. Es el mismo
+   * criterio que el resto de las acciones que cambian algo al aire (el gol, el entretiempo, el final): la
+   * pregunta se olvida sola a los cuatro segundos, para que no quede armada y el proximo roce la ejecute.
+   *
+   * Va aparte de `deshacer()` para que la funcion que hace el cambio quede igual de simple y se pueda llamar
+   * sin pregunta desde donde haga falta.
+   */
+  async function pedirDeshacer() {
+    if (!confirmarDeshacer) {
+      setConfirmarDeshacer(true);
+      return;
+    }
+    setConfirmarDeshacer(false);
+    await deshacer();
+  }
+
   /** Deshace el ultimo gol (por si se toco de mas). Resta uno en el equipo que lo hizo, server-side. */
   async function deshacer() {
     const ultimoGol = golesRef.current[golesRef.current.length - 1];
@@ -3533,7 +3561,14 @@ export function PhoneBroadcast({
 
   return (
     <div
-      className={`enviar${alAire ? " is-vivo" : ""}${finalizado ? " is-final" : ""}${mandoOculto ? " is-sin-mando" : ""}${apaisado ? " is-apaisado" : ""}`}
+      /*
+       * LAS CLASES DICEN QUE SE PUEDE USAR EN ESTE MOMENTO.
+       *
+       * `is-final` cuando el partido termino y `sin-deshacer` cuando no hay ningun gol para deshacer: con eso
+       * el CSS esconde los controles que ya no sirven (ver el bloque de dinamismo en enviar.css). La pantalla
+       * queda con lo que se puede tocar, y nada mas.
+       */
+      className={`enviar${alAire ? " is-vivo" : ""}${finalizado ? " is-final" : ""}${mandoOculto ? " is-sin-mando" : ""}${apaisado ? " is-apaisado" : ""}${puedeDeshacer ? "" : " sin-deshacer"}`}
       ref={contenedorRef}
     >
       {/* La camara cruda no se muestra: lo que se ve es el canvas, con todo lo que sale al canal. */}
@@ -3921,14 +3956,15 @@ export function PhoneBroadcast({
             <div className="enviar__deshacer">
               <button
                 aria-label="Deshacer el último gol"
-                className="enviar__control enviar__control--undo"
-                disabled={!puedeDeshacer || guardando}
-                onClick={() => void deshacer()}
+                className={`enviar__control enviar__control--undo${confirmarDeshacer ? " is-confirmando" : ""}`}
+                disabled={guardando}
+                onClick={() => void pedirDeshacer()}
                 title="Deshacer el último gol"
                 type="button"
               >
                 <Undo2 aria-hidden="true" size={18} />
-                <span>Deshacer</span>
+                {/* La pregunta, adentro del boton: es donde esta mirando el dedo. */}
+                <span>{confirmarDeshacer ? "¿Seguro que querés deshacer el resultado?" : "Deshacer"}</span>
               </button>
             </div>
 
