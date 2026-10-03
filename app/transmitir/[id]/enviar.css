@@ -2181,13 +2181,11 @@
   pointer-events: auto;
 }
 
-.enviar.is-vivo .enviar__control--zoom {
-  position: absolute;
-  right: max(8px, env(safe-area-inset-right));
-  top: 50%;
-  transform: translateY(-50%);
-  width: min(38vw, 150px);
-}
+/*
+ * (Aca iba una regla para `.enviar__control--zoom`, que NO existe en el marcado: el control esta marcado
+ * como `.enviar__zoom`. Esa regla no hacia nada, y por creerla buena el control quedo suelto ocupando la
+ * fila de arriba. El reparto del deslizador esta ahora en el bloque del final, con la clase de verdad.)
+ */
 
 .enviar.is-vivo .enviar__control--cortar {
   position: absolute;
@@ -2227,4 +2225,201 @@
     aspect-ratio: auto;
     transform: none;
   }
+}
+
+/* ======================================================================================
+   LA CARA DE LA PANTALLA, COMO LA REFERENCIA (Y QUE ANDE EN CUALQUIER TELEFONO).
+
+   La referencia que trajo el canal tiene: el marcador en una pastilla arriba en el medio, el deslizador de
+   acercar VERTICAL sobre el costado derecho, y los botones de gol como bolas grandes abajo, una en cada
+   punta, con el nombre del equipo al lado.
+
+   CRITERIO DE COMPATIBILIDAD (esto lo van a usar miles de personas, con telefonos de cualquier marca y
+   año). Todo lo de abajo se apoya en cosas que andan en todos lados:
+     * flex, columnas y bordes redondeados: universal.
+     * `env(safe-area-inset-*)` y `max()`: universal en los navegadores de estos años, y si no, cae en el
+       valor de respaldo (8px) porque esta escrito `max(8px, env(...))`.
+     * girar el deslizador con `transform: rotate(-90deg)`: existe desde siempre en cualquier telefono.
+       NO se usa la propiedad nueva de deslizadores verticales (`writing-mode`/`appearance: slider-vertical`)
+       porque todavia no esta en todos los navegadores: si no estuviera, el deslizador quedaria horizontal
+       (usable igual) en vez de vertical.
+     * `backdrop-filter` (el vidrio esmerilado): se usa SOLO como adorno. Donde no este, queda el fondo
+       semitransparente igual, que es lo que se ve.
+   ====================================================================================== */
+
+/*
+ * EL DESLIZADOR DE ACERCAR: VERTICAL Y EN EL COSTADO DERECHO.
+ *
+ * Ojo con el nombre de la clase: el control esta marcado como `.enviar__zoom`. La version anterior de estas
+ * reglas apuntaba a `.enviar__control--zoom`, que no existe en el marcado: por eso el control quedaba
+ * suelto, ocupando toda la fila de arriba y tapando el cartel de EN VIVO y el resultado. Ese fue el defecto
+ * que reporto el canal con la foto.
+ */
+.enviar.is-vivo .enviar__zoom {
+  position: absolute;
+  right: max(8px, env(safe-area-inset-right));
+  top: 50%;
+  transform: translateY(-50%);
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  min-height: 0;
+  padding: 12px 8px;
+  border-radius: 999px;
+  background: rgba(6, 10, 18, .55);
+  border: 1px solid rgba(255, 255, 255, .14);
+  backdrop-filter: blur(8px);
+}
+
+/* Los signos − y + de la referencia, dibujados con CSS (no hace falta agregar nada al marcado). */
+.enviar.is-vivo .enviar__zoom::before,
+.enviar.is-vivo .enviar__zoom::after {
+  color: rgba(255, 255, 255, .75);
+  font-size: .9rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.enviar.is-vivo .enviar__zoom::before { content: "+"; }
+.enviar.is-vivo .enviar__zoom::after { content: "−"; }
+
+/* La barra se gira: el ancho pasa a ser el alto. Los margenes compensan el giro, que no cambia el lugar
+   que ocupa en la columna (por eso hay que descontarle el alto). */
+.enviar.is-vivo .enviar__zoom input[type="range"] {
+  width: 132px;
+  height: 22px;
+  margin: 55px -55px;
+  transform: rotate(-90deg);
+}
+
+/* El texto "Acercar" y el valor, chicos y de costado. */
+.enviar.is-vivo .enviar__zoom span,
+.enviar.is-vivo .enviar__zoom b {
+  font-size: .68rem;
+  letter-spacing: .02em;
+}
+
+/*
+ * EL MARCADOR: PASTILLA ARRIBA EN EL MEDIO.
+ *
+ * En la referencia el resultado esta ahi, centrado y solo -los controles van a los costados y el medio
+ * queda libre-. Ademas de parecerse, tiene una ventaja concreta: arriba a la izquierda esta el cartel que se
+ * graba en el video y arriba a la derecha estan los iconos, asi que el medio es el unico lugar del techo que
+ * no se pisa con nada.
+ */
+.enviar.is-vivo .enviar__marcador {
+  top: max(8px, env(safe-area-inset-top));
+  right: auto;
+  bottom: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  gap: 8px;
+}
+
+.enviar.is-vivo .enviar__tanteador {
+  padding: 2px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .34);
+  background: rgba(244, 246, 248, .2);
+  backdrop-filter: blur(8px);
+}
+
+.enviar.is-vivo .enviar__tanteador b {
+  font-size: 1.5rem;
+  color: #fff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .55);
+}
+
+/* Deshacer, al lado de la pastilla: el unico control que tiene que estar a mano cuando algo se tocó de más. */
+.enviar.is-vivo .enviar__control--undo {
+  min-width: 42px;
+  min-height: 42px;
+  border-radius: 50%;
+}
+
+/*
+ * LOS BOTONES DE GOL: UNA BOLA GRANDE EN CADA PUNTA DEL PISO.
+ *
+ * Como en la referencia: la bola verde con el "+" y la letra del equipo, y el nombre al lado. La bola va
+ * hacia afuera (la de casa a la izquierda, la del visitante a la derecha), asi queda debajo del pulgar y el
+ * medio del piso queda libre.
+ */
+.enviar.is-vivo .enviar__gol {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+/* El boton del visitante se da vuelta: el nombre primero y la bola contra el borde derecho. */
+.enviar.is-vivo .enviar__gol:last-child {
+  flex-direction: row-reverse;
+}
+
+.enviar.is-vivo .enviar__gol-bola {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #1f9d55;
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .38);
+}
+
+.enviar.is-vivo .enviar__gol-bola i {
+  font-style: normal;
+  font-weight: 900;
+  font-size: 1.2rem;
+}
+
+.enviar.is-vivo .enviar__gol b {
+  max-width: min(46vw, 220px);
+  font-size: 1rem;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, .6);
+}
+
+/* Confirmando el gol, la bola se pone mas grande y clara: se ve de reojo. */
+.enviar.is-vivo .enviar__gol.is-confirmando .enviar__gol-bola {
+  background: #f1c75b;
+  color: #06080d;
+}
+
+/* Apagado (con el reloj parado) sigue leyendose, pero se nota que no se puede tocar. */
+.enviar.is-vivo .enviar__gol:disabled {
+  opacity: .45;
+}
+
+/*
+ * LA AYUDA: UNA LINEA DISCRETA ENTRE LAS DOS BOLAS.
+ *
+ * Va centrada y con tope de ancho para no meterse encima de los nombres de los equipos. Es una ayuda, no un
+ * control: por eso no ocupa lugar propio.
+ */
+.enviar.is-vivo .enviar__pista {
+  left: 50%;
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 10px);
+  transform: translateX(-50%);
+  max-width: min(44vw, 260px);
+  margin: 0;
+  font-size: .72rem;
+  line-height: 1.15;
+  text-align: center;
+}
+
+/* Cortar y finalizar: arriba de cada bola, como en la referencia. */
+.enviar.is-vivo .enviar__control--cortar {
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 78px);
+}
+
+.enviar.is-vivo .enviar__control--final {
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 78px);
 }

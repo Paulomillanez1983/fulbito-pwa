@@ -1052,13 +1052,49 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     );
     // Los dos botones de gol: uno en cada punta del piso.
     assert.match(css, /\.enviar\.is-vivo \.enviar__goles \{[\s\S]{0,400}justify-content: space-between;/);
-    // El marcador, en el medio del piso (entre los dos botones).
-    assert.match(css, /\.enviar\.is-vivo \.enviar__marcador \{[\s\S]{0,160}left: 50%;/);
-    // El zoom, en el costado derecho; cortar y finalizar, arriba de cada boton de gol.
+    /*
+      El marcador: pastilla arriba en el medio, como en la referencia.
+ 
+      Ademas de parecerse, tiene una ventaja concreta: arriba a la izquierda esta el cartel que se graba en
+      el video y arriba a la derecha los iconos, asi que el medio del techo es el unico lugar que no se pisa
+      con nada.
+    */
+    assert.match(css, /\.enviar\.is-vivo \.enviar__marcador \{[\s\S]{0,200}left: 50%;/);
+    assert.match(css, /\.enviar\.is-vivo \.enviar__tanteador \{[\s\S]{0,220}border-radius: 999px;/);
+    /*
+      Las bolas de gol, con la letra del equipo adentro (+ la del visitante dada vuelta): la bola queda
+      contra el borde y el nombre hacia adentro.
+    */
+    assert.match(css, /\.enviar\.is-vivo \.enviar__gol-bola \{[\s\S]{0,300}border-radius: 50%;/);
+    assert.match(css, /\.enviar\.is-vivo \.enviar__gol:last-child \{\s*\n\s*flex-direction: row-reverse;/);
+    // Y el marcado tiene que traer la letra, si no la bola queda con el "+" solo.
+    const componente = read("components/phone-broadcast.tsx");
+    assert.match(componente, /const inicialCasa = nombreCasa\.trim\(\)\.charAt\(0\)\.toUpperCase\(\);/);
+    assert.match(componente, /const inicialFuera = nombreFuera\.trim\(\)\.charAt\(0\)\.toUpperCase\(\);/);
+    assert.match(componente, /<i>\{inicialCasa\}<\/i>/);
+    assert.match(componente, /<i>\{inicialFuera\}<\/i>/);
+    /*
+      El zoom, en el costado derecho.
+ 
+      OJO CON LA CLASE, que aca me equivoque: el control esta marcado como `.enviar__zoom`, NO como
+      `.enviar__control--zoom`. La regla que habia escrito apuntaba a la clase equivocada, asi que no hacia
+      nada: el control quedaba suelto al principio de la capa y ocupaba toda la fila de arriba, tapando el
+      cartel de EN VIVO y el resultado. Por eso la prueba mira la clase de verdad.
+    */
     assert.match(
       css,
-      /\.enviar\.is-vivo \.enviar__control--zoom \{[\s\S]{0,160}right: max\(8px, env\(safe-area-inset-right\)\);/
+      /\.enviar\.is-vivo \.enviar__zoom \{[\s\S]{0,240}right: max\(8px, env\(safe-area-inset-right\)\);/
     );
+    assert.doesNotMatch(css, /\.enviar\.is-vivo \.enviar__control--zoom \{/);
+    // Y es VERTICAL, como en la referencia, girando el deslizador: la tecnica que anda en cualquier telefono.
+    assert.match(css, /\.enviar\.is-vivo \.enviar__zoom input\[type="range"\] \{[\s\S]{0,120}transform: rotate\(-90deg\);/);
+    // Sin las propiedades nuevas de deslizadores verticales: no estan en todos los navegadores. (La regla,
+    // no el comentario: el comentario las nombra justamente para explicar por que no se usan.)
+    assert.doesNotMatch(css, /-webkit-appearance: slider-vertical/);
+    assert.doesNotMatch(css, /writing-mode: vertical/);
+    // Los signos + y − de la referencia, dibujados con CSS.
+    assert.match(css, /\.enviar\.is-vivo \.enviar__zoom::before \{ content: "\+"; \}/);
+    assert.match(css, /\.enviar\.is-vivo \.enviar__zoom::after \{ content: "−"; \}/);
     assert.match(
       css,
       /\.enviar\.is-vivo \.enviar__control--cortar \{[\s\S]{0,140}left: max\(10px, env\(safe-area-inset-left\)\);/

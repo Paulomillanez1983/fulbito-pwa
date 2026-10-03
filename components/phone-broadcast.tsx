@@ -3482,6 +3482,9 @@ export function PhoneBroadcast({
   const alAire = estado === "al-aire";
   const nombreCasa = nombreDe(partidoInicial.home) || "Local";
   const nombreFuera = nombreDe(partidoInicial.away) || "Visitante";
+  // La letra de cada equipo, para la bola del boton de gol (la referencia muestra "+B" y el nombre al lado).
+  const inicialCasa = nombreCasa.trim().charAt(0).toUpperCase();
+  const inicialFuera = nombreFuera.trim().charAt(0).toUpperCase();
   /*
    * SI EL RELOJ ESTA CORRIENDO -y por lo tanto, si se puede tocar el partido-.
    *
@@ -3924,7 +3927,15 @@ export function PhoneBroadcast({
                 onClick={() => void anotar("casa")}
                 type="button"
               >
-                <Plus aria-hidden="true" size={18} />
+                {/*
+                  LA BOLA VERDE CON EL "+" Y LA LETRA DEL EQUIPO, y el nombre al lado: es el boton de la
+                  referencia que trajo el canal. La bola es lo que se toca -queda grande, abajo a la
+                  izquierda, donde llega el pulgar- y el nombre acompana para no dudar de que equipo es.
+                */}
+                <span aria-hidden="true" className="enviar__gol-bola">
+                  <Plus size={18} />
+                  <i>{inicialCasa}</i>
+                </span>
                 <b>{confirmarGol === "casa" ? "¿Confirmás el gol?" : nombreCasa}</b>
               </button>
 
@@ -3934,7 +3945,10 @@ export function PhoneBroadcast({
                 onClick={() => void anotar("fuera")}
                 type="button"
               >
-                <Plus aria-hidden="true" size={18} />
+                <span aria-hidden="true" className="enviar__gol-bola">
+                  <Plus size={18} />
+                  <i>{inicialFuera}</i>
+                </span>
                 <b>{confirmarGol === "fuera" ? "¿Confirmás el gol?" : nombreFuera}</b>
               </button>
             </div>
