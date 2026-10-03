@@ -200,6 +200,43 @@ describe("boton para descargar la app en el telefono", () => {
   });
 });
 
+describe("una actualizacion no puede cortar un vivo, y la app avisa cuando no transmite", () => {
+  const aviso = read("components/app-update-alert.tsx");
+  const componente = read("components/phone-broadcast.tsx");
+  const css = read("app/transmitir/[id]/enviar.css");
+
+  it("el aviso de version no recarga mientras hay un vivo, y la pantalla previa lo dice fuerte", () => {
+    /*
+      EL CASO QUE LO PROVOCO (medido en el telefono del canal, con la transmision al aire).
+
+      El canal dejo el telefono filmando, la app se habia recargado -una actualizacion- y habia vuelto sola a
+      la pantalla de "Empezar a transmitir". El cuadro de video queda apagado y esa pantalla se parece
+      bastante a la del vivo, asi que el camarografo siguio filmando creyendo que estaba al aire: NO SE
+      ESTABA TRANSMITIENDO NADA. Desde adentro no habia ninguna senal de que el vivo se habia cortado.
+
+      Dos arreglos, y este es el sentido de la prueba:
+        1. Si la app esta transmitiendo, el cartel de version NO ofrece actualizar (recargar corta el vivo):
+           solo avisa y espera. La actualizacion se ofrece cuando el partido termina.
+        2. La pantalla previa avisa arriba de todo, en grande, que no se esta transmitiendo y que hay que
+           tocar el boton.
+    */
+    // 1. El aviso de version, con guarda de vivo.
+    assert.match(aviso, /const \[enVivo, setEnVivo\] = useState\(false\);/);
+    assert.match(aviso, /setEnVivo\(Boolean\(document\.querySelector\("\.enviar\.is-vivo"\)\)\);/);
+    // El boton de actualizar existe SOLO cuando no hay vivo.
+    assert.match(aviso, /\{enVivo \? null : \(/);
+    assert.match(aviso, /Estás transmitiendo: no la aplicamos ahora para no cortar el vivo\./);
+    assert.match(aviso, /\{enVivo \? "Entendido" : "Después"\}/);
+
+    // 2. La pantalla previa que grita que no se esta transmitiendo.
+    assert.match(componente, /className="enviar__apagado" role="status"/);
+    assert.match(componente, /<b>No estás transmitiendo<\/b>/);
+    assert.match(componente, /Tocá «Empezar a transmitir»\./);
+    assert.match(css, /\.enviar__apagado \{/);
+    assert.match(css, /\.enviar__apagado b \{/);
+  });
+});
+
 describe("la app instalada nunca queda sin abrir (el error de dominio)", () => {
   const sw = read("public/sw.js");
 
@@ -280,7 +317,10 @@ describe("la app avisa sola que hay una version nueva (y se actualiza con un toq
     */
     assert.match(aviso, /document\.querySelector\('meta\[name="fulbito-version"\]'\)/);
     assert.match(aviso, /fetch\("\/api\/version", \{ cache: "no-store" \}\)/);
-    assert.match(aviso, /if \(sigueVivo && version !== versionDeEstaCarga\) setHayNueva\(version\);/);
+    // Y cuando la version cambio, ademas de avisar se fija si hay un vivo en curso: con el vivo al aire no
+    // se ofrece actualizar (recargar lo corta). Ver la prueba del aviso que no corta la transmision.
+    assert.match(aviso, /if \(sigueVivo && version !== versionDeEstaCarga\) \{/);
+    assert.match(aviso, /setHayNueva\(version\);/);
     // Y la etiqueta la publica el layout, con la misma version que muestra la pantalla de transmision.
     assert.match(layout, /<meta content=\{versionDelCodigo\(\)\} name="fulbito-version" \/>/);
     assert.match(layout, /import \{ versionDelCodigo \} from "@\/lib\/version";/);

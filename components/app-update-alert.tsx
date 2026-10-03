@@ -34,6 +34,11 @@ export function AppUpdateAlert() {
   // La version que hay publicada y todavia no tenemos, o null si no hay nada nuevo.
   const [hayNueva, setHayNueva] = useState<string | null>(null);
   const [actualizando, setActualizando] = useState(false);
+  /*
+   * Si la app esta TRANSMITIENDO en este momento, la actualizacion NO se ofrece: recargar corta el vivo
+   * (ver el comentario del control de version). Se ofrece de nuevo cuando el partido termina.
+   */
+  const [enVivo, setEnVivo] = useState(false);
   // El cartel pospuesto: no vuelve a aparecer en esta sesion hasta que la persona lo pida de nuevo.
   const [pospuesto, setPospuesto] = useState(false);
 
@@ -70,7 +75,21 @@ export function AppUpdateAlert() {
           versionDeEstaCarga = version;
           return;
         }
-        if (sigueVivo && version !== versionDeEstaCarga) setHayNueva(version);
+        if (sigueVivo && version !== versionDeEstaCarga) {
+          /*
+           * SI LA APP ESTA TRANSMITIENDO, NO SE OFRECE ACTUALIZAR AHORA.
+           *
+           * Recargar la pagina CORTA EL VIVO: se cae la camara y la publicacion. Se descubrio en el peor
+           * momento -el canal estaba filmando un partido, la app se recargo y volvio sola a la pantalla de
+           * "Empezar a transmitir"-, y desde adentro no habia ninguna senal de que ya no estaba al aire: el
+           * camarografo siguio filmando creyendo que transmitia.
+           *
+           * Ahora, si hay un vivo en curso, el cartel solo avisa y espera: la actualizacion se ofrece de
+           * nuevo cuando el partido termina.
+           */
+          setEnVivo(Boolean(document.querySelector(".enviar.is-vivo")));
+          setHayNueva(version);
+        }
       } catch {
         // Sin red no hay nada que avisar: se vuelve a intentar en el proximo control.
       }
@@ -141,13 +160,16 @@ export function AppUpdateAlert() {
       <div style={{ display: "grid", gap: 2, flex: "1 1 210px" }}>
         <strong style={{ fontSize: ".92rem" }}>Hay una versión nueva de Fulbito</strong>
         <span style={{ color: "#b9c6d6", fontSize: ".78rem", lineHeight: 1.35 }}>
-          Se actualiza sola en unos segundos. Tocá el botón y listo.
+          {enVivo
+            ? "Estás transmitiendo: no la aplicamos ahora para no cortar el vivo. Te la ofrecemos cuando termines."
+            : "Se actualiza sola en unos segundos. Tocá el botón y listo."}
         </span>
       </div>
-      <button
-        disabled={actualizando}
-        onClick={() => void actualizar()}
-        type="button"
+      {enVivo ? null : (
+        <button
+          disabled={actualizando}
+          onClick={() => void actualizar()}
+          type="button"
         style={{
           minHeight: 44,
           padding: "0 16px",
@@ -161,7 +183,8 @@ export function AppUpdateAlert() {
         }}
       >
         {actualizando ? "Actualizando…" : "Actualizar ahora"}
-      </button>
+        </button>
+      )}
       <button
         onClick={() => setPospuesto(true)}
         type="button"
@@ -177,7 +200,7 @@ export function AppUpdateAlert() {
           cursor: "pointer"
         }}
       >
-        Después
+        {enVivo ? "Entendido" : "Después"}
       </button>
     </div>
   );

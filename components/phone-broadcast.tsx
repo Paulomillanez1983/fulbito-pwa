@@ -4114,6 +4114,26 @@ export function PhoneBroadcast({
         </>
       ) : (
         <div className="enviar__preparacion">
+          {/*
+            AVISO GRANDE: AHORA MISMO NO ESTAS TRANSMITIENDO.
+
+            Nacio de un caso real y caro: el canal dejo el telefono filmando un partido, la app se habia
+            recargado (una actualizacion) y habia vuelto sola a esta pantalla. Como el cuadro de video queda
+            apagado y la pantalla previa se parece bastante a la del vivo, el camarografo siguio filmando
+            creyendo que estaba al aire: no se estaba transmitiendo nada.
+
+            De ahi que este cartel vaya ARRIBA DE TODO, antes que cualquier otra cosa, y diga dos cosas: que
+            no se esta transmitiendo y que hay que tocar el boton. No es decoracion: es la diferencia entre
+            un partido transmitido y un partido perdido.
+          */}
+          <p className="enviar__apagado" role="status">
+            <AlertTriangle aria-hidden="true" size={20} />
+            <span>
+              <b>No estás transmitiendo</b>
+              <small>La cámara está apagada y no se está viendo en el canal. Tocá «Empezar a transmitir».</small>
+            </span>
+          </p>
+
           <header className="enviar__marca">
             <img alt="" className="enviar__pelota" src="/assets/logo-fulbito-transparente.png" />
             <div className="enviar__marca-texto">
