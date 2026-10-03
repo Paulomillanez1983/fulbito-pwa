@@ -902,19 +902,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-.enviar__reloj-tiempo b {
-  color: #f1c75b;
-  font-size: .78rem;
-  font-weight: 1000;
-  letter-spacing: .08em;
-}
-
-.enviar__reloj-tiempo span {
-  color: #fff8e6;
-  font-size: 1.6rem;
-  font-weight: 1000;
-  line-height: 1;
-}
+/*
+ * (Aca estaban los estilos del tiempo del reloj -`b` y `span`-, que ya no existen en el marcado: el tiempo
+ * se fue a un solo lugar, el cartel que se graba en el video, y en el mando quedo solo el estado. Los saco
+ * la auditoria de la capa de controles: eran reglas muertas.)
+ */
 
 .enviar__reloj-tiempo small {
   color: #8f9bad;
@@ -1304,12 +1296,11 @@
   font-size: 1.7rem;
 }
 
-.enviar__marcador .enviar__control--undo {
-  position: absolute;
-  top: 50%;
-  right: 0;
-  transform: translateY(-50%);
-}
+/*
+ * (Aca estaba el deshacer pegado al marcador, cuando vivia en el techo. Ahora tiene su propio lugar abajo,
+ * al medio del piso -porque en el techo se leia como un boton de volver-, asi que esta regla no podia
+ * coincidir con nada. La saco la auditoria de la capa de controles.)
+ */
 
 /* Los dos botones de gol: uno al lado del otro, anchos y con aire entre ellos. */
 .enviar__goles {
@@ -2715,4 +2706,89 @@
   .enviar.is-vivo .enviar__zoom {
     gap: 6px;
   }
+}
+
+/* ======================================================================================
+   LO QUE IMPEDIA TOCAR UN BOTON, Y LO QUE TAPABA EL TECHO.
+
+   Salio de una auditoria de la capa de controles (clase por clase, midiendo las cajas en 915x412 y en
+   1920x1080). Los dos defectos que encontro:
+
+   1. EL BOTON DE EMPEZAR/TERMINAR EL TIEMPO NO RESPONDIA.
+
+      `enviar__goles` es un contenedor absoluto que ocupa TODO el ancho con `justify-content: space-between`:
+      las dos bolas de gol quedan en las puntas y el medio es un hueco grande y vacio. Ese hueco heredaba
+      `pointer-events: auto` (de `.enviar__mando > *`), y como `enviar__goles` se pinta DESPUES de la tarjeta
+      del reloj, quedaba encima: la zona del boton (280 x 64 px, igual en cualquier pantalla) estaba tapada
+      por un hueco que no hace nada. De ahi el "no funciona nada" del canal.
+
+      La solucion es la de siempre en estos casos: el CONTENEDOR no intercepta toques, sus PIEZAS si. Lo
+      mismo, mas chico, pasaba con la ayuda (una linea de texto que ocupaba su ancho completo).
+
+   2. LOS PANELES TAPABAN LOS ICONOS DEL TECHO.
+
+      `enviar__final` (la placa del resultado), `enviar__desfasaje` (el aviso de resultado desfasado) y
+      `enviar__autor` (el selector de quien hizo el gol) NO tenian `position` en vivo. Como el mando es un
+      bloque de pantalla completa, caian como bloques ARRIBA Y A TODO EL ANCHO, desde la esquina, encima de
+      los iconos de compartir, pantalla completa y el ojo. En la foto del final del partido se veia
+      justamente eso: la tarjeta arriba, cortada, y los iconos perdidos.
+
+      Ahora son tarjetas centradas debajo de la barra, con ancho maximo y fondo solido para leerse sobre la
+      placa que se graba en el video (que es oscura y con el escudo del club).
+   ====================================================================================== */
+
+/* 1. LOS HUECOS NO SE COMEN LOS TOQUES: el contenedor no, las piezas si. */
+.enviar.is-vivo .enviar__goles,
+.enviar.is-vivo .enviar__pista,
+.enviar.is-vivo .enviar__marcador {
+  pointer-events: none;
+}
+
+.enviar.is-vivo .enviar__gol,
+.enviar.is-vivo .enviar__gol * {
+  pointer-events: auto;
+}
+
+/* Deshacer: igual, el contenedor no intercepta, el boton si. */
+.enviar.is-vivo .enviar__deshacer {
+  pointer-events: none;
+}
+
+.enviar.is-vivo .enviar__deshacer button {
+  pointer-events: auto;
+}
+
+/* 2. LOS PANELES, COMO TARJETAS CENTRADAS DEBAJO DE LA BARRA. */
+.enviar.is-vivo .enviar__final,
+.enviar.is-vivo .enviar__desfasaje,
+.enviar.is-vivo .enviar__autor {
+  position: absolute;
+  top: calc(max(8px, env(safe-area-inset-top)) + 58px);
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  transform: translateX(-50%);
+  width: min(92vw, 560px);
+  /* Si el contenido no entra (en una pantalla baja), la tarjeta se desliza: nunca se corta un boton. */
+  max-height: calc(100dvh - 104px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  pointer-events: auto;
+}
+
+/* La placa del resultado con fondo propio y opaco: se lee sobre la placa del video. */
+.enviar.is-vivo .enviar__final {
+  background: rgba(8, 12, 18, .97);
+  border-color: rgba(241, 199, 91, .55);
+}
+
+/* 3. EL AVISO DE GIRAR EL TELEFONO no se pisa con el marcador: los dos van centrados arriba. Uno debajo del
+   otro, no encima. */
+.enviar.is-vivo .enviar__gira {
+  top: calc(max(8px, env(safe-area-inset-top)) + 58px);
+}
+
+/* 4. El guion del resultado se veia apagado sobre la pastilla clara -en la foto parecia que faltaba-. */
+.enviar.is-vivo .enviar__tanteador i {
+  color: rgba(255, 255, 255, .78);
 }

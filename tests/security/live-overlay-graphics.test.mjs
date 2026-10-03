@@ -1277,4 +1277,57 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.match(componente, /SI SE VUELVE A SALIR AL AIRE DESPUES DEL RESULTADO, LA CAMARA ES LO QUE SE VE\./);
     assert.match(componente, /if \(placaRef\.current\) \{\s*\n\s*placaRef\.current = null;/);
   });
+
+  it("los huecos no se comen los toques y los paneles no tapan el techo", () => {
+    const css = read("app/transmitir/[id]/enviar.css");
+
+    /*
+      LO QUE ENCONTRO LA AUDITORIA DE LA CAPA DE CONTROLES (clase por clase, midiendo las cajas).
+
+      1. EL BOTON DE EMPEZAR/TERMINAR EL TIEMPO NO RESPONDIA. `enviar__goles` es un contenedor absoluto que
+         ocupa todo el ancho con `space-between`: las bolas en las puntas y el medio vacio. Ese hueco
+         heredaba `pointer-events: auto` y, como los goles se pintan despues de la tarjeta del reloj, quedaba
+         encima: 280x64 px de boton tapados por un hueco que no hace nada. De ahi el "no funciona nada".
+
+      2. LOS PANELES TAPABAN LOS ICONOS DEL TECHO: `final`, `desfasaje` y `autor` no tenian `position` en
+         vivo, asi que caian como bloques arriba y a todo el ancho, desde la esquina.
+
+      La regla general que queda escrita: los CONTENEDORES no interceptan toques, las PIEZAS si.
+    */
+    assert.match(
+      css,
+      /\.enviar\.is-vivo \.enviar__goles,\s*\n\s*\.enviar\.is-vivo \.enviar__pista,\s*\n\s*\.enviar\.is-vivo \.enviar__marcador \{\s*\n\s*pointer-events: none;/
+    );
+    assert.match(
+      css,
+      /\.enviar\.is-vivo \.enviar__gol,\s*\n\s*\.enviar\.is-vivo \.enviar__gol \* \{\s*\n\s*pointer-events: auto;/
+    );
+    assert.match(css, /\.enviar\.is-vivo \.enviar__deshacer \{\s*\n\s*pointer-events: none;/);
+    assert.match(css, /\.enviar\.is-vivo \.enviar__deshacer button \{\s*\n\s*pointer-events: auto;/);
+
+    assert.match(
+      css,
+      /\.enviar\.is-vivo \.enviar__final,\s*\n\s*\.enviar\.is-vivo \.enviar__desfasaje,\s*\n\s*\.enviar\.is-vivo \.enviar__autor \{[\s\S]{0,240}position: absolute;/
+    );
+    assert.match(
+      css,
+      /\.enviar\.is-vivo \.enviar__final,\s*\n\s*\.enviar\.is-vivo \.enviar__desfasaje,\s*\n\s*\.enviar\.is-vivo \.enviar__autor \{[\s\S]{0,420}max-height: calc\(100dvh - 104px\);[\s\S]{0,140}overflow-y: auto;/
+    );
+    // Con fondo propio: la placa que se graba en el video es oscura y con el escudo, y la tarjeta tiene que
+    // leerse encima.
+    assert.match(css, /\.enviar\.is-vivo \.enviar__final \{\s*\n\s*background: rgba\(8, 12, 18, \.97\);/);
+    // El aviso de girar, debajo del marcador: los dos van centrados arriba y se pisaban.
+    assert.match(
+      css,
+      /\.enviar\.is-vivo \.enviar__gira \{\s*\n\s*top: calc\(max\(8px, env\(safe-area-inset-top\)\) \+ 58px\);/
+    );
+    // El guion del resultado, visible sobre la pastilla clara.
+    assert.match(css, /\.enviar\.is-vivo \.enviar__tanteador i \{\s*\n\s*color: rgba\(255, 255, 255, \.78\);/);
+
+    // Y las dos reglas muertas que marco la auditoria se fueron.
+    assert.doesNotMatch(css, /\.enviar__marcador \.enviar__control--undo \{/);
+    // (Con `^` adelante: la regla suelta -la que sobraba-. Las que van con `.enviar.is-apaisado` adelante
+    // si valen, son otra cosa.)
+    assert.doesNotMatch(css, /^\.enviar__reloj-tiempo span \{/m);
+  });
 });
