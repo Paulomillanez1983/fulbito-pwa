@@ -788,7 +788,8 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     */
     assert.match(componente, /async function arrancarJuego\(\)/);
     assert.match(componente, /if \(!alAireRef\.current\) \{\s*\n\s*await empezar\(\);/);
-    assert.match(componente, /\{cronometroRef\.current\.half === 1 \? "Iniciar primer tiempo" : "Iniciar segundo tiempo"\}/);
+    // Los botones dicen empezar y terminar, en palabras del que filma (ver la prueba del cierre, mas abajo).
+    assert.match(componente, /\{cronometroRef\.current\.half === 1 \? "Empezar el 1er tiempo" : "Empezar el 2do tiempo"\}/);
     assert.match(componente, /"Fin del 1er tiempo"/);
     // En el segundo tiempo el mismo lugar cierra el partido -y ahi entra el festejo de los 10 minutos-.
     assert.match(componente, /\{enJuego \? \(/);
@@ -994,7 +995,8 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.match(componente, /const festejoMs = 10 \* 60 \* 1000;/);
     assert.match(componente, /async function empezarFestejo\(\)/);
     assert.match(componente, /setFestejoHasta\(Date\.now\(\) \+ festejoMs\);/);
-    assert.match(componente, /10 minutos de festejo/);
+    // El boton que lo arranca, con el nombre que el canal pidio (que ademas promete que vuelve la camara).
+    assert.match(componente, /Seguir filmando el festejo/);
     // Al terminar los diez minutos se corta sola, y mientras corre se ve cuanto queda.
     assert.match(componente, /if \(resta <= 0\) \{\s*\n\s*setFestejoHasta\(null\);\s*\n\s*void cortar\(true\);/);
     assert.match(componente, /Festejo al aire: quedan/);
@@ -1145,5 +1147,60 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.match(css, /\.enviar\.is-vivo \.enviar__cuadro \{[\s\S]{0,60}top: calc\(56px \+ env\(safe-area-inset-top\)\);/);
     assert.match(css, /\.enviar\.is-vivo \.enviar__cuadro \{[\s\S]{0,260}aspect-ratio: 16 \/ 9;/);
     assert.match(css, /\.enviar\.is-vivo \.enviar__video \{[\s\S]{0,60}width: 100%;\s*\n\s*height: 100%;/);
+  });
+
+  it("el acercar sin la tarjeta redonda, el tiempo en un solo lugar y las salidas claras al terminar", () => {
+    const componente = read("components/phone-broadcast.tsx");
+    const css = read("app/transmitir/[id]/enviar.css");
+
+    /*
+      LO QUE EL CANAL CORRIGIO DESPUES DE TRANSMITIR CON ESTA CARA.
+
+      "Ese circulo grande de acercar lo veo innecesario": el control habia quedado con una tarjeta redonda
+      enorme. La causa de fondo: la regla base del control es `display: grid` con cuatro columnas, asi que
+      pedirle `flex-direction: column` en el bloque de las islas NO hacia nada -seguia siendo una fila ancha-
+      y encima el borde redondeado la convertia en un circulo. Ahora es una columna de verdad y sin tarjeta.
+    */
+    assert.match(css, /\.enviar\.is-vivo \.enviar__zoom \{[\s\S]{0,200}display: flex;/);
+    assert.match(css, /\.enviar\.is-vivo \.enviar__zoom \{[\s\S]{0,600}border-radius: 0;[\s\S]{0,120}background: none;/);
+    // El texto "Acercar" se va; queda el icono, el valor y los signos.
+    assert.match(css, /\.enviar\.is-vivo \.enviar__zoom > span \{\s*\n\s*display: none;/);
+    // El orden en la columna: icono, valor, +, la barra, −.
+    assert.match(css, /\.enviar\.is-vivo \.enviar__zoom > svg \{[\s\S]{0,40}order: 1;/);
+    assert.match(css, /\.enviar\.is-vivo \.enviar__zoom input\[type="range"\] \{[\s\S]{0,40}order: 4;/);
+
+    /*
+      EL TIEMPO, EN UN SOLO LUGAR.
+
+      Estaba en el cartel que se graba en el video (arriba a la izquierda) y en el mando. El canal pidio
+      dejar el de arriba: el mando queda solo con el estado del reloj y lo que se esta subiendo.
+    */
+    assert.doesNotMatch(componente, /<span>\{overlayRelojTexto/);
+    assert.match(componente, /ACA YA NO VA EL TIEMPO, SOLO EL ESTADO\./);
+
+    /*
+      LAS SALIDAS AL TERMINAR, EN PALABRAS DEL QUE FILMA.
+
+      El canal toco "seguir" y la placa del resultado se quedo tapando la camara: "no se ve la camara". La
+      salida que sigue tiene que prometer y CUMPLIR que la camara vuelve, y la otra tiene que cortar en el
+      acto. Cada boton lo dice con su titulo y su explicacion.
+    */
+    assert.match(componente, /Seguir filmando el festejo/);
+    assert.match(componente, /Vuelve la cámara y tenés 10 minutos más/);
+    assert.match(componente, /Cortar ahora/);
+    assert.match(componente, /Se termina la transmisión/);
+    // Y el boton "Seguir al aire" se fue: prometia seguir al aire sin devolver la imagen. (Se mira el
+    // marcado -el texto del boton-, no los comentarios, que lo nombran para explicar por que no esta.)
+    assert.doesNotMatch(componente, />\s*Seguir al aire\s*</);
+    assert.match(css, /\.enviar\.is-vivo \.enviar__cierre-acciones button \{/);
+
+    // El reloj con su boton: empezar y terminar, como se habla.
+    assert.match(componente, /"Empezar el 1er tiempo" : "Empezar el 2do tiempo"/);
+    assert.match(componente, /"Terminar el 1er tiempo"/);
+    assert.match(componente, /"Terminar el partido"/);
+    // El texto viejo del boton se fue (el comentario lo nombra para explicar el cambio, por eso se mira la
+    // forma en que estaba escrito en el boton).
+    assert.doesNotMatch(componente, /\? "Final del 2do tiempo"/);
+    assert.doesNotMatch(componente, /«Final del 2do tiempo»/);
   });
 });

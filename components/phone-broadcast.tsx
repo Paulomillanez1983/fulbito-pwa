@@ -2217,7 +2217,8 @@ export function PhoneBroadcast({
    * LA CUENTA ATRAS DEL CIERRE AUTOMATICO.
    *
    * Un paso por segundo; al llegar a cero se corta de verdad (ver `armarCierreAutomatico`). El que quiere
-   * dejar la placa un rato mas lo cancela desde el mando ("Seguir al aire").
+   * seguir filmando lo decide desde el mando, con dos salidas que dicen lo que hacen: "Seguir filmando el
+   * festejo" -levanta la placa y devuelve la camara- o "Cortar ahora".
    */
   /*
    * EL FESTEJO CORRE EN PANTALLA, y al terminarse la transmision se corta sola. Al lado del reloj del
@@ -3301,8 +3302,8 @@ export function PhoneBroadcast({
    *
    * Cuando el resultado ya quedo guardado y la placa esta en pantalla, la transmision se corta sola a los
    * pocos segundos: el partido termino y no tiene sentido dejar la camara al aire gastando datos del
-   * servidor. En el mando se ve la cuenta atras y queda "Seguir al aire", para el que quiera dejar la placa
-   * un rato mas (por ejemplo, para que quede en la grabacion del canal).
+   * servidor. En el mando se ve la cuenta atras y quedan dos salidas que dicen lo que hacen: seguir
+   * filmando el festejo -levanta la placa y devuelve la camara, diez minutos mas- o cortar ahora.
    */
   function armarCierreAutomatico() {
     setCierreEnSegundos(cierreAutomaticoSegundos);
@@ -3661,23 +3662,46 @@ export function PhoneBroadcast({
                   LA CUENTA ATRAS DEL CIERRE.
  
                   El partido terminó: la placa queda unos segundos y la transmisión se corta sola, para no
-                  dejar la cámara al aire gastando datos del puente. El que la quiera dejar más tiempo -por
-                  ejemplo, para que entre en la grabación del canal- aprieta "Seguir al aire" y se queda.
+                  dejar la cámara al aire gastando datos del puente. Y quedan dos salidas que dicen lo que
+                  hacen: seguir filmando el festejo -levanta la placa, vuelve la cámara y da diez minutos
+                  más- o cortar en el acto.
                 */}
                 {finalizado ? (
                   <>
                     {cierreEnSegundos !== null ? (
-                      <p className="enviar__cierre">
-                        La transmisión se corta sola en <b>{cierreEnSegundos} s</b>
-                        <button onClick={() => setCierreEnSegundos(null)} type="button">
-                          Seguir al aire
-                        </button>
-                        {/* El festejo: diez minutos más de cámara para el mejor momento del partido. */}
-                        <button onClick={() => void empezarFestejo()} type="button">
-                          <PartyPopper aria-hidden="true" size={15} />
-                          10 minutos de festejo
-                        </button>
-                      </p>
+                      <div className="enviar__cierre">
+                        <p>
+                          La transmisión se corta sola en <b>{cierreEnSegundos} s</b>.
+                        </p>
+                        {/*
+                          DOS SALIDAS CLARAS, EN PALABRAS DEL QUE FILMA.
+
+                          Antes había tres cosas juntas -la cuenta atrás, "Seguir al aire" y "10 minutos de
+                          festejo"- y el canal lo vivió como un problema: tocaba seguir y la placa del
+                          resultado se quedaba tapando la cámara ("no se ve la cámara"). "Seguir al aire"
+                          prometía seguir al aire, pero no devolvía la imagen.
+
+                          Ahora hay dos botones y cada uno dice lo que hace, con la cámara como parte de la
+                          promesa: uno sigue filmando el festejo -levanta la placa, vuelve la cámara y da
+                          diez minutos más- y el otro corta en el acto.
+                        */}
+                        <div className="enviar__cierre-acciones">
+                          <button onClick={() => void empezarFestejo()} type="button">
+                            <PartyPopper aria-hidden="true" size={16} />
+                            <span>
+                              Seguir filmando el festejo
+                              <small>Vuelve la cámara y tenés 10 minutos más</small>
+                            </span>
+                          </button>
+                          <button onClick={() => void cortar(true)} type="button">
+                            <Scissors aria-hidden="true" size={16} />
+                            <span>
+                              Cortar ahora
+                              <small>Se termina la transmisión</small>
+                            </span>
+                          </button>
+                        </div>
+                      </div>
                     ) : null}
 
                     {festejoHasta !== null ? (
@@ -3771,8 +3795,14 @@ export function PhoneBroadcast({
             */}
             <div className="enviar__reloj">
               <div className="enviar__reloj-tiempo">
-                <b>{overlayRelojMedio(cronometroRef.current.half)}</b>
-                <span>{overlayRelojTexto(overlayRelojLectura(cronometroRef.current))}</span>
+                {/*
+                  ACA YA NO VA EL TIEMPO, SOLO EL ESTADO.
+
+                  El tiempo estaba dos veces en la pantalla: en el cartel que se graba en el video (arriba a
+                  la izquierda, que es el que ve el que mira el partido) y aca, en el mando. El canal pidio
+                  dejar uno solo: el de arriba. Asi que aca queda nada mas el estado del reloj y lo que se
+                  esta subiendo, que es lo que el mando aporta y el cartel no dice.
+                */}
                 <small>
                   {cronometroRef.current.runningSinceMs === null ? "reloj parado" : "reloj corriendo"}
                   {/* Lo que se está subiendo de verdad: con la placa en pantalla baja solo (ver
@@ -3788,8 +3818,8 @@ export function PhoneBroadcast({
                 seguia apareciendo "Fin del 1er tiempo". El canal lo pidio al reves: un boton que diga
                 lo que se puede hacer ahora, y nada mas. El recorrido completo es:
 
-                  Iniciar primer tiempo  ->  Fin del 1er tiempo  ->  Iniciar segundo tiempo
-                  ->  Final del 2do tiempo (que cierra el partido)
+                   Empezar el 1er tiempo  ->  Terminar el 1er tiempo  ->  Empezar el 2do tiempo
+                   ->  Terminar el partido (que cierra el partido y guarda el resultado)
 
                 El reloj manda: si esta corriendo, el boton cierra el tiempo; si esta parado, arranca el
                 tiempo en el que estamos. No hay forma de tocar el que no es.
@@ -3802,13 +3832,22 @@ export function PhoneBroadcast({
                     type="button"
                   >
                     <Pause aria-hidden="true" size={16} />
+                    {/*
+                      LOS BOTONES DICEN QUE VA A PASAR, EN PALABRAS DEL QUE FILMA.
+ 
+                      El canal lo pidio asi: "que sea mas practico, mas entendible para el usuario que
+                      graba". Antes el del segundo tiempo decia "Final del 2do tiempo" y no se entendia que
+                      con eso se cierra el partido y se guarda el resultado. Ahora es "Terminar el partido",
+                      y el arranque del segundo tiempo es "Empezar el 2do tiempo": empezar y terminar, como
+                      se habla.
+                    */}
                     {cronometroRef.current.half === 1
                       ? confirmarEntretiempo
-                        ? "¿Fin del 1er tiempo?"
-                        : "Fin del 1er tiempo"
+                        ? "¿Terminar el 1er tiempo?"
+                        : "Terminar el 1er tiempo"
                       : confirmarFinal
-                        ? "¿Finalizar el partido?"
-                        : "Final del 2do tiempo"}
+                        ? "¿Terminar el partido?"
+                        : "Terminar el partido"}
                   </button>
                 ) : (
                   <button
@@ -3817,7 +3856,7 @@ export function PhoneBroadcast({
                     type="button"
                   >
                     <Play aria-hidden="true" size={16} />
-                    {cronometroRef.current.half === 1 ? "Iniciar primer tiempo" : "Iniciar segundo tiempo"}
+                    {cronometroRef.current.half === 1 ? "Empezar el 1er tiempo" : "Empezar el 2do tiempo"}
                   </button>
                 )}
               </div>
@@ -3825,7 +3864,7 @@ export function PhoneBroadcast({
                 {cronometroRef.current.half === 1 && !enJuego
                   ? "Arrancá el reloj cuando el árbitro pita: hasta entonces no se pueden marcar goles."
                   : cronometroRef.current.half === 2 && enJuego
-                    ? "Al terminar, «Final del 2do tiempo» cierra el resultado y ofrece los 10 minutos de festejo."
+                    ? "Al terminar, «Terminar el partido» cierra el resultado y te ofrece seguir filmando el festejo."
                     : "Los goles se marcan con el reloj corriendo."}
               </p>
             </div>

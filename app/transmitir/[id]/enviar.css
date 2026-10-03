@@ -2423,3 +2423,139 @@
 .enviar.is-vivo .enviar__control--final {
   bottom: calc(max(14px, env(safe-area-inset-bottom)) + 78px);
 }
+
+/* ======================================================================================
+   LO QUE PIDIO EL CANAL DESPUES DE LA PRIMERA TRANSMISION CON ESTA CARA.
+
+   1. "Ese circulo grande de acercar lo veo innecesario": el control habia quedado con una tarjeta redonda
+      enorme. Se va la tarjeta y queda el deslizador, limpio.
+   2. "El tiempo esta en dos lugares": estaba en el cartel del video y en el mando. Queda el de arriba.
+   3. "Que sea mas practico y entendible para el que graba": los botones dicen empezar y terminar, y al
+      seguir filmando VUELVE LA CAMARA (ver el marcado).
+   ====================================================================================== */
+
+/*
+ * EL ACERCAR: VERTICAL, SIN TARJETA.
+ *
+ * Ojo con `display: flex`: la regla base de este control es `display: grid` con cuatro columnas -icono,
+ * texto, barra y valor-, asi que la version anterior, que pedia `flex-direction: column`, no hacia nada: el
+ * control seguia siendo una fila ancha con una tarjeta redonda alrededor. Ahora si es una columna.
+ */
+.enviar.is-vivo .enviar__zoom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* El texto "Acercar" se va (en una columna angosta no entra, y el icono ya lo dice). Queda el valor, que es
+   el dato que el texto no daba. */
+.enviar.is-vivo .enviar__zoom > span {
+  display: none;
+}
+
+.enviar.is-vivo .enviar__zoom > svg {
+  order: 1;
+  opacity: .9;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .65));
+}
+
+.enviar.is-vivo .enviar__zoom > b {
+  order: 2;
+  font-size: .66rem;
+  color: #fff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .8);
+}
+
+/* Los signos + y −, arriba y abajo de la barra: los dibuja el CSS, no hace falta marcado nuevo. */
+.enviar.is-vivo .enviar__zoom::before,
+.enviar.is-vivo .enviar__zoom::after {
+  font-size: 1rem;
+  font-weight: 900;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, .8);
+}
+
+.enviar.is-vivo .enviar__zoom::before { content: "+"; order: 3; }
+.enviar.is-vivo .enviar__zoom::after { content: "−"; order: 5; }
+
+/* La barra se gira: el ancho pasa a ser el alto. Los margenes compensan el giro (sin ellos, la columna
+   quedaria tan ancha como la barra). Todo con `transform`, que existe en cualquier telefono. */
+.enviar.is-vivo .enviar__zoom input[type="range"] {
+  order: 4;
+  width: 120px;
+  height: 30px;
+  margin: 45px -45px;
+  transform: rotate(-90deg);
+}
+
+/* El marcador, sin recortes: con la pastilla redonda y el numero grande, un ancho minimo evita que el
+   resultado quede cortado si el equipo tiene un digito de dos cifras. */
+.enviar.is-vivo .enviar__tanteador {
+  min-width: 86px;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+/*
+ * LAS DOS SALIDAS DESPUES DEL RESULTADO.
+ *
+ * Cada boton es una pieza grande con su titulo y su explicacion: el que filma lee y entiende sin pensar, que
+ * es lo que se pidio. El primero -seguir filmando- va destacado en verde porque devuelve la camara.
+ */
+.enviar.is-vivo .enviar__cierre {
+  display: grid;
+  gap: 8px;
+}
+
+.enviar.is-vivo .enviar__cierre p {
+  margin: 0;
+  font-size: .8rem;
+  color: #ffd9d9;
+}
+
+.enviar.is-vivo .enviar__cierre-acciones {
+  display: grid;
+  gap: 8px;
+}
+
+.enviar.is-vivo .enviar__cierre-acciones button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .06);
+  color: #fff8e6;
+  text-align: left;
+  cursor: pointer;
+}
+
+.enviar.is-vivo .enviar__cierre-acciones button:first-child {
+  border-color: rgba(31, 157, 85, .65);
+  background: rgba(31, 157, 85, .22);
+}
+
+.enviar.is-vivo .enviar__cierre-acciones span {
+  display: grid;
+  gap: 2px;
+  font-size: .84rem;
+  font-weight: 800;
+}
+
+.enviar.is-vivo .enviar__cierre-acciones small {
+  font-size: .7rem;
+  font-weight: 600;
+  color: rgba(255, 248, 230, .75);
+}
