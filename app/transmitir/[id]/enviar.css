@@ -2559,3 +2559,160 @@
   font-weight: 600;
   color: rgba(255, 248, 230, .75);
 }
+
+/* ======================================================================================
+   CADA COSA EN SU ZONA (y las cuentas hechas para que nada se pise).
+
+   Lo que reporto el canal con las dos fotos: "el boton de finalizar partido se ve encima de la parte de
+   hacer zoom", la fila de arriba confusa, y que despues del resultado no aparecia "Seguir filmando".
+
+   EL REPARTO, CON LAS MEDIDAS (en una pantalla acostada de 412 px de alto, el caso mas apretado):
+
+     arriba a la izq.   NADA nuestro: ahi va el cartel que se graba en el video (EN VIVO, escudos, reloj).
+     arriba al medio     el resultado, en su pastilla.
+     arriba a la der.    el cartel de EN VIVO con el cronometro, y los tres iconos.   (8 a 52 px)
+     costado derecho     el acercar, vertical, centrado mas arriba (42%): 78 a 268 px.
+     piso izq.           la bola de gol del local, y arriba su "Cortar".
+     piso centro         la accion del partido (empezar/terminar) y, arriba, deshacer y la ayuda.
+     piso der.           la bola del visitante, y arriba "Finalizar partido".  (el pill: 278 a 332 px)
+
+   El acercar termina en 268 px y "Finalizar partido" empieza en 278: diez pixeles de aire entre los dos.
+   Antes el acercar era una tarjeta enorme centrada que bajaba hasta los 310 px, justo encima del boton.
+   ====================================================================================== */
+
+/*
+ * EL CARTEL DE EN VIVO, CON EL CRONOMETRO ADENTRO.
+ *
+ * Pegado a los iconos, sin ocupar lugar propio: es el estado de la transmision.
+ */
+.enviar.is-vivo .enviar__vivo em {
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .14);
+  font-style: normal;
+  font-size: .72rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+}
+
+/*
+ * EL ACERCAR: MAS CORTO Y MAS ARRIBA.
+ *
+ * Con la barra mas corta y el conjunto mas arriba queda dentro de su franja, sin acercarse al boton de
+ * finalizar partido. Las cuentas estan arriba.
+ */
+.enviar.is-vivo .enviar__zoom {
+  top: 42%;
+}
+
+.enviar.is-vivo .enviar__zoom input[type="range"] {
+  width: 92px;
+  height: 30px;
+  margin: 31px -31px;
+}
+
+/* El valor, chico y pegado al icono. */
+.enviar.is-vivo .enviar__zoom > b {
+  margin-top: -4px;
+}
+
+/*
+ * LA ACCION DEL PARTIDO (empezar / terminar), EN EL MEDIO DEL PISO.
+ *
+ * Es lo que mas se toca durante el partido -cuando el arbitro pita, cuando termina el tiempo-, asi que va
+ * donde llega el pulgar y con el texto grande. Su estado -si el reloj corre y cuanto se esta subiendo- va
+ * arriba del boton, en una linea chica.
+ */
+.enviar.is-vivo .enviar__reloj {
+  position: absolute;
+  top: auto;
+  right: auto;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: auto;
+  min-width: min(62vw, 280px);
+  max-width: min(80vw, 360px);
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 16px;
+  background: rgba(6, 10, 18, .72);
+  backdrop-filter: blur(10px);
+}
+
+.enviar.is-vivo .enviar__reloj-tiempo {
+  justify-content: center;
+}
+
+.enviar.is-vivo .enviar__reloj-tiempo small {
+  text-align: center;
+}
+
+.enviar.is-vivo .enviar__reloj-acciones {
+  justify-content: center;
+}
+
+.enviar.is-vivo .enviar__reloj-acciones .enviar__control {
+  width: 100%;
+  min-height: 52px;
+  justify-content: center;
+  font-size: .92rem;
+}
+
+/*
+ * DESHACER: ARRIBA DE LA ACCION, SIN CONFUNDIRSE CON UN "VOLVER".
+ *
+ * Va con su palabra escrita y lejos de los iconos del techo, que era donde el canal lo leyo como una
+ * flechita de volver.
+ */
+.enviar.is-vivo .enviar__deshacer {
+  position: absolute;
+  left: 50%;
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 96px);
+  transform: translateX(-50%);
+}
+
+.enviar.is-vivo .enviar__control--undo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 800;
+}
+
+.enviar.is-vivo .enviar__control--undo span {
+  font-size: .8rem;
+}
+
+/* La ayuda, una linea arriba de todo eso. */
+.enviar.is-vivo .enviar__pista {
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 148px);
+  max-width: min(56vw, 380px);
+}
+
+/* Los dos pills, justo arriba de cada bola (la bola mide 64 y arranca en 14: su techo esta en 78). */
+.enviar.is-vivo .enviar__control--cortar,
+.enviar.is-vivo .enviar__control--final {
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 80px);
+}
+
+/* En pantallas bajas, el deslizador se acorta un poco mas para no arrimarse al boton de finalizar. */
+@media (max-height: 430px) {
+  .enviar.is-vivo .enviar__zoom input[type="range"] {
+    width: 72px;
+    height: 26px;
+    margin: 23px -23px;
+  }
+
+  .enviar.is-vivo .enviar__zoom {
+    gap: 6px;
+  }
+}

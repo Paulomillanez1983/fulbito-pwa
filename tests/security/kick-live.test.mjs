@@ -644,8 +644,17 @@ describe("canal de Kick", () => {
     assert.match(componente, /armarCierreAutomatico\(\);/);
     assert.match(componente, /setCierreEnSegundos\(cierreAutomaticoSegundos\);/);
     assert.match(componente, /void cortar\(true\);/);
-    assert.match(componente, /const cierreAutomaticoSegundos = 7;/);
-    assert.match(componente, /"Seguir al aire"/);
+    /*
+      Y Cuanto se espera antes de cortar sola: 20 segundos.
+ 
+      Eran 7. Se subio porque con la placa en pantalla hay que leer dos botones y elegir, y en 7 segundos el
+      corte llegaba antes de poder tocar "Seguir filmando el festejo": el canal lo vivio como que el boton no
+      estaba. Sigue siendo un tope, para no dejar la camara al aire si nadie toca nada.
+    */
+    assert.match(componente, /const cierreAutomaticoSegundos = 20;/);
+    // Y las dos salidas que reemplazaron a "Seguir al aire": una devuelve la cámara, la otra corta.
+    assert.match(componente, /Seguir filmando el festejo/);
+    assert.match(componente, /Cortar ahora/);
     assert.match(componente, /await generarImagenFinal\(\);/);
     assert.match(componente, /import \{[\s\S]{0,90}Flag,/);
     assert.match(componente, /"Finalizar partido"/);

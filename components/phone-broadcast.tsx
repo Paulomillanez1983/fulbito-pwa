@@ -99,7 +99,15 @@ const auspicianteDuraMs = 4000;
  */
 const techoVideoKbps = 3000;
 const techoPlacaKbps = 600;
-const cierreAutomaticoSegundos = 7;
+/*
+ * CUANTO SE ESPERA ANTES DE CORTAR SOLA DESPUES DEL RESULTADO.
+ *
+ * Eran 7 segundos. Se subio a 20 por lo que reporto el canal: con la placa en pantalla hay que leer dos
+ * botones y elegir, y en 7 segundos no daba tiempo -terminaba el corte antes de poder tocar "Seguir
+ * filmando el festejo"-. Veinte segundos alcanzan para decidir y siguen evitando dejar la camara al aire
+ * gastando datos del puente si nadie toca nada. Es un solo numero: se cambia aca y listo.
+ */
+const cierreAutomaticoSegundos = 20;
 /*
  * EL FESTEJO: LOS MINUTOS DESPUES DEL PARTIDO.
  *
@@ -2749,6 +2757,19 @@ export function PhoneBroadcast({
 
       setSegundos(0);
       setEstado("al-aire");
+      /*
+       * SI SE VUELVE A SALIR AL AIRE DESPUES DEL RESULTADO, LA CAMARA ES LO QUE SE VE.
+       *
+       * Caso real: el partido se cerro, la placa quedo en pantalla y la transmision se corto sola. Al volver
+       * a transmitir -para el festejo- sin esto seguia saliendo la placa del resultado, asi que el que filma
+       * no veia la camara. Ahora, si habia una placa en pantalla, se levanta al volver: el resultado ya esta
+       * guardado y lo que hace falta es la imagen.
+       */
+      if (placaRef.current) {
+        placaRef.current = null;
+        setPlaca(null);
+        void ajustarTechoDeVideo(techoVideoKbps);
+      }
       setDetalle("Estás al aire.");
     } catch (error) {
       setEstado("error");
@@ -3531,11 +3552,19 @@ export function PhoneBroadcast({
           {/* Arriba: la senal y el reloj del lado izquierdo. El logo de Fulbito va dibujado en el video
               (arriba a la derecha): si los controles fueran ahi, lo taparian. */}
           <div className="enviar__barra enviar__barra--arriba">
+            {/*
+              EL ESTADO Y EL CRONOMETRO, EN UNA SOLA PIEZA.
+
+              Estaban separados y -peor- el cronometro de la transmision usaba la MISMA clase que el reloj
+              del partido (`enviar__reloj`): dos cosas distintas con el mismo nombre, asi que las reglas que
+              movian el reloj del partido movian tambien este, y uno terminaba tapando al otro. Ahora el
+              cronometro vive adentro del cartel de EN VIVO, con su propia clase, y no se pisan.
+            */}
             <span className="enviar__vivo">
               <i aria-hidden="true" />
               EN VIVO
+              <em className="enviar__aire">{relojDe(segundos)}</em>
             </span>
-            <span className="enviar__reloj">{relojDe(segundos)}</span>
             {/* Tambien al aire se puede compartir: engancha gente mientras se juega. */}
             <button
               aria-label="Compartir el partido"
@@ -3668,24 +3697,25 @@ export function PhoneBroadcast({
                 */}
                 {finalizado ? (
                   <>
-                    {cierreEnSegundos !== null ? (
-                      <div className="enviar__cierre">
+                    {/*
+                      LAS DOS SALIDAS, SIEMPRE A LA VISTA.
+
+                      Antes estaban adentro del bloque de la cuenta atrás: cuando la cuenta terminaba -o el
+                      corte se disparaba- desaparecían, y el que filma se quedaba sin ninguna forma de
+                      seguir filmando el festejo. El canal lo reportó tal cual: "no se ve el botón Seguir
+                      filmando ni el festejo".
+
+                      Ahora quedan fijas mientras la placa esté en pantalla, y la cuenta atrás es solo el
+                      aviso de que se va a cortar sola. Cada botón dice lo que hace, con la cámara como
+                      parte de la promesa: uno levanta la placa y devuelve la imagen, el otro corta.
+                    */}
+                    <div className="enviar__cierre">
+                      {cierreEnSegundos !== null ? (
                         <p>
-                          La transmisión se corta sola en <b>{cierreEnSegundos} s</b>.
+                          Se corta sola en <b>{cierreEnSegundos} s</b> si no tocás nada.
                         </p>
-                        {/*
-                          DOS SALIDAS CLARAS, EN PALABRAS DEL QUE FILMA.
-
-                          Antes había tres cosas juntas -la cuenta atrás, "Seguir al aire" y "10 minutos de
-                          festejo"- y el canal lo vivió como un problema: tocaba seguir y la placa del
-                          resultado se quedaba tapando la cámara ("no se ve la cámara"). "Seguir al aire"
-                          prometía seguir al aire, pero no devolvía la imagen.
-
-                          Ahora hay dos botones y cada uno dice lo que hace, con la cámara como parte de la
-                          promesa: uno sigue filmando el festejo -levanta la placa, vuelve la cámara y da
-                          diez minutos más- y el otro corta en el acto.
-                        */}
-                        <div className="enviar__cierre-acciones">
+                      ) : null}
+                      <div className="enviar__cierre-acciones">
                           <button onClick={() => void empezarFestejo()} type="button">
                             <PartyPopper aria-hidden="true" size={16} />
                             <span>
@@ -3699,10 +3729,9 @@ export function PhoneBroadcast({
                               Cortar ahora
                               <small>Se termina la transmisión</small>
                             </span>
-                          </button>
-                        </div>
+                      </button>
                       </div>
-                    ) : null}
+                    </div>
 
                     {festejoHasta !== null ? (
                       <p className="enviar__festejo">
@@ -3879,6 +3908,17 @@ export function PhoneBroadcast({
                 <i aria-hidden="true">–</i>
                 <b>{marcador.fuera}</b>
               </span>
+            </div>
+
+            {/*
+              DESHACER, ABAJO Y AL MEDIO.
+
+              Estaba en el techo, al lado del resultado, y el canal lo leyo como lo que parece: "una flechita
+              de volver" entre los iconos de arriba (compartir, ojo, pantalla completa). Deshacer pertenece a
+              los goles, asi que se va abajo, al medio del piso, entre los dos botones de gol, y con su
+              palabra escrita para que no haya dudas de que hace.
+            */}
+            <div className="enviar__deshacer">
               <button
                 aria-label="Deshacer el último gol"
                 className="enviar__control enviar__control--undo"
@@ -3887,9 +3927,10 @@ export function PhoneBroadcast({
                 title="Deshacer el último gol"
                 type="button"
               >
-                 <Undo2 aria-hidden="true" size={18} />
-               </button>
-             </div>
+                <Undo2 aria-hidden="true" size={18} />
+                <span>Deshacer</span>
+              </button>
+            </div>
 
              {/*
                DE QUIEN FUE EL GOL.

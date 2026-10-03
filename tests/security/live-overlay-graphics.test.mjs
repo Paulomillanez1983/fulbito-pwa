@@ -1203,4 +1203,78 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.doesNotMatch(componente, /\? "Final del 2do tiempo"/);
     assert.doesNotMatch(componente, /«Final del 2do tiempo»/);
   });
+
+  it("cada cosa en su zona, y las salidas del resultado siempre a la vista", () => {
+    const componente = read("components/phone-broadcast.tsx");
+    const css = read("app/transmitir/[id]/enviar.css");
+
+    /*
+      LAS DOS FOTOS QUE MANDO EL CANAL.
+
+      Foto 1 (la pantalla en vivo): "el boton de finalizar partido se ve encima de la parte de hacer zoom", y
+      en el techo aparecian cosas que confundian -entre ellas "una flechita de volver" (era deshacer) mezclada
+      con compartir, el ojo y pantalla completa-.
+
+      Foto 2 (el final del partido): "no se ve el boton Seguir filmando ni el festejo". La causa era doble: el
+      boton vivia adentro del bloque de la cuenta atras -asi que desaparecia con ella- y, si la transmision ya
+      se habia cortado, tampoco volvia la camara al retomar.
+
+      Lo que se fija aca es el reparto y las dos correcciones de fondo.
+    */
+    // 1. DESHACER SE VA DEL TECHO. Estaba al lado del resultado y se leia como un boton de volver; ahora
+    //    tiene su lugar abajo, al medio, con la palabra escrita.
+    assert.match(componente, /className="enviar__deshacer"/);
+    assert.match(css, /\.enviar\.is-vivo \.enviar__deshacer \{[\s\S]{0,200}left: 50%;/);
+    assert.match(componente, /<span>Deshacer<\/span>/);
+    // Y ya no esta adentro del marcador: el marcador es solo el resultado.
+    const marcador = componente.slice(
+      componente.indexOf('<div className="enviar__marcador">'),
+      componente.indexOf('<div className="enviar__deshacer">')
+    );
+    assert.doesNotMatch(marcador, /enviar__control--undo/);
+
+    /*
+      2. DOS COSAS DISTINTAS CON EL MISMO NOMBRE.
+ 
+      El cronometro de la transmision y el reloj del partido compartian la clase `enviar__reloj`, asi que las
+      reglas que movian uno movian al otro y terminaban encima. Ahora el cronometro vive adentro del cartel de
+      EN VIVO, con su propia clase.
+    */
+    assert.match(componente, /className="enviar__aire"/);
+    assert.doesNotMatch(componente, /<span className="enviar__reloj">\{relojDe/);
+    assert.match(css, /\.enviar\.is-vivo \.enviar__vivo em \{/);
+
+    /*
+      3. EL ACERCAR NO LLEGA HASTA EL BOTON DE FINALIZAR.
+ 
+      Se acorto la barra y se subio el conjunto (42% del alto) para que termine antes de los 278 px donde
+      arranca el pill de "Finalizar partido" en la pantalla mas apretada (412 px de alto). Las cuentas estan
+      escritas en el CSS.
+    */
+    assert.match(css, /\.enviar\.is-vivo \.enviar__zoom \{[\s\S]{0,60}top: 42%;/);
+    assert.match(css, /\.enviar\.is-vivo \.enviar__zoom input\[type="range"\] \{[\s\S]{0,60}width: 92px;/);
+    assert.match(css, /@media \(max-height: 430px\)/);
+
+    // 4. LA ACCION DEL PARTIDO, EN EL MEDIO DEL PISO (es lo que mas se toca).
+    assert.match(css, /\.enviar\.is-vivo \.enviar__reloj \{[\s\S]{0,240}left: 50%;/);
+    assert.match(
+      css,
+      /\.enviar\.is-vivo \.enviar__reloj \{[\s\S]{0,380}bottom: max\(14px, env\(safe-area-inset-bottom\)\);/
+    );
+
+    /*
+      5. LAS SALIDAS DEL RESULTADO, FUERA DE LA CUENTA ATRAS.
+ 
+      Adentro desaparecian con ella, y el que filma se quedaba sin ninguna forma de seguir filmando el
+      festejo: "no se ve el boton Seguir filmando ni el festejo".
+    */
+    assert.match(componente, /LAS DOS SALIDAS, SIEMPRE A LA VISTA\./);
+    assert.match(componente, /<div className="enviar__cierre">\s*\n\s*\{cierreEnSegundos !== null \? \(/);
+    assert.match(componente, /Seguir filmando el festejo/);
+    assert.match(componente, /Cortar ahora/);
+
+    // 6. Y al volver a salir al aire despues del resultado, se levanta la placa: la camara es lo que se ve.
+    assert.match(componente, /SI SE VUELVE A SALIR AL AIRE DESPUES DEL RESULTADO, LA CAMARA ES LO QUE SE VE\./);
+    assert.match(componente, /if \(placaRef\.current\) \{\s*\n\s*placaRef\.current = null;/);
+  });
 });
