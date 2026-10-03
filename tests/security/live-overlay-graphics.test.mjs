@@ -324,9 +324,13 @@ describe("la grafica del partido en la pantalla del telefono", () => {
       componente.indexOf("function dibujarBumper(")
     );
     assert.ok(cartel.length > 0, "no se encontro el cartel del partido");
-    // Arriba a la izquierda: los dos margenes son el mismo y no hay ninguna cuenta que lo baje al pie.
+    /*
+      Arriba a la izquierda: el margen de arriba no cambia y no hay ninguna cuenta que lo baje al pie. El de
+      la izquierda ahora deja lugar al cuadradito de EN VIVO, que va adelante y adentro de la zona segura
+      (ver el caso del televisor, mas abajo).
+    */
     assert.match(cartel, /\/\/ Arriba a la izquierda: es el margen que pidio el canal\./);
-    assert.match(cartel, /const x = margen;/);
+    assert.match(cartel, /const x = margen \+ bloqueAncho \+ huecoBloque;/);
     assert.match(cartel, /const y = margen;/);
     assert.doesNotMatch(cartel, /alto - cajaAlto - margen/);
   });
@@ -363,20 +367,30 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.match(cartel, /lienzo\.fillStyle = partido\.live \? "#ff4152" : "#f1c75b";\s*\n\s*lienzo\.fill\(\);/);
 
     /*
-      EL CUADRADITO DE EN VIVO, PEGADO AL BORDE IZQUIERDO.
- 
-      El primer intento puso la pastilla a la DERECHA del cartel, y el canal lo corrigio: el espacio libre
-      que hay que aprovechar es el del margen IZQUIERDO -entre el borde del cuadro y el cartel-. Asi que la
-      linea de color del cartel se CONTINUA hacia el borde con un cuadradito del mismo color que dice
-      "EN VIVO" (como los de las cadenas deportivas), pegado a la pantalla, y cambia de color segun el
-      estado: rojo cuando el partido esta en vivo, dorado cuando no.
+      EL CUADRADITO DE EN VIVO, ADENTRO DE LA ZONA SEGURA (NO PEGADO AL BORDE).
+
+      Historia completa, porque aca me equivoque dos veces. El primer intento puso la pastilla a la DERECHA
+      del cartel y el canal lo corrigio: el espacio libre a aprovechar era el del margen IZQUIERDO. Se hizo
+      asi, con el cuadradito pegado al borde del cuadro... y al verlo en un TELEVISOR el canal reporto que se
+      veia cortado y corrido hacia la izquierda.
+
+      La causa es del televisor, no de la placa: los televisores recortan los primeros centimetros del cuadro
+      -el "overscan", del 3 al 5 por ciento segun el aparato-, asi que lo que toca el borde no se ve. El
+      reproductor tambien recorta cuando alguien mira en pantalla completa.
+
+      Ahora el cuadradito arranca en el margen de la zona segura (el mismo 5% que el cartel), tapa el mismo
+      color segun el estado -rojo en vivo, dorado si no- y el cartel corre a su lado. Nada de lo que sale al
+      aire toca los bordes: se ve entero en un telefono, en una computadora y en un televisor.
     */
     assert.match(cartel, /const colorBloque = vivo \? "#ff4152" : "#f1c75b";/);
     assert.match(cartel, /const bloqueAncho = margen;/);
-    assert.match(cartel, /lienzo\.roundRect\(0, y, bloqueAncho, bloqueAlto, 0\);/);
+    assert.match(cartel, /const huecoBloque = Math\.round\(cajaAlto \* 0\.16\);/);
+    // Adentro de la zona segura: el `margen` como borde izquierdo, no el 0 del borde del cuadro.
+    assert.match(cartel, /lienzo\.roundRect\(margen, y, bloqueAncho, bloqueAlto, Math\.round\(bloqueAlto \* 0\.16\)\);/);
+    assert.doesNotMatch(cartel, /lienzo\.roundRect\(0, y, bloqueAncho, bloqueAlto, 0\);/);
     assert.match(cartel, /lienzo\.fillStyle = colorBloque;/);
-    assert.match(cartel, /lienzo\.fillText\("EN", bloqueAncho \/ 2, y \+ bloqueAlto \* 0\.35\);/);
-    assert.match(cartel, /lienzo\.fillText\(vivo \? "VIVO" : "PAUSA", bloqueAncho \/ 2, y \+ bloqueAlto \* 0\.68\);/);
+    assert.match(cartel, /lienzo\.fillText\("EN", margen \+ bloqueAncho \/ 2, y \+ bloqueAlto \* 0\.35\);/);
+    assert.match(cartel, /lienzo\.fillText\(vivo \? "VIVO" : "PAUSA", margen \+ bloqueAncho \/ 2, y \+ bloqueAlto \* 0\.68\);/);
     /*
       Y QUE DIGA "EN VIVO" SALE DE LA PANTALLA QUE TRANSMITE, NO DEL ESTADO GUARDADO.
  
@@ -1004,5 +1018,31 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.match(css, /\.enviar__festejo \{/);
     assert.match(css, /\.enviar__mvp \{/);
     assert.match(css, /\.enviar__mvp-elegir select \{/);
+  });
+
+  it("en pantalla grande (televisor) los controles no se estiran ni se pisan con el video", () => {
+    const css = read("app/transmitir/[id]/enviar.css");
+
+    /*
+      LO QUE SE VIO EN EL TELEVISOR.
+
+      El canal abrio la pantalla en un televisor -una de las formas de transmitir- y la encontro desarmada:
+      los controles repartidos de punta a punta de 1920 px ("cortar" en una punta, "acercar" en la otra, el
+      marcador pisado con la barra de arriba) y, ademas, lo que SALE AL AIRE se dibuja proporcional al video,
+      asi que en una pantalla grande el cartelito de EN VIVO y el resultado quedaban justo debajo de los
+      controles.
+
+      La solucion tiene dos partes: la barra de arriba y el mando se centran con un tope de ancho, y la vista
+      previa pasa a ser una ventana de 16:9 debajo de la barra. Asi cada cosa tiene su franja.
+    */
+    assert.match(css, /@media \(min-width: 1000px\)/);
+    assert.match(
+      css,
+      /\.enviar__barra,\s*\n\s*\.enviar__mando \{[\s\S]{0,160}width: min\(100%, 1120px\);[\s\S]{0,80}transform: translateX\(-50%\);/
+    );
+    // La vista previa, como ventana 16:9: debajo de la barra y sin recortar el cuadro.
+    assert.match(css, /\.enviar\.is-vivo \.enviar__cuadro \{[\s\S]{0,60}top: calc\(56px \+ env\(safe-area-inset-top\)\);/);
+    assert.match(css, /\.enviar\.is-vivo \.enviar__cuadro \{[\s\S]{0,260}aspect-ratio: 16 \/ 9;/);
+    assert.match(css, /\.enviar\.is-vivo \.enviar__video \{[\s\S]{0,60}width: 100%;\s*\n\s*height: 100%;/);
   });
 });

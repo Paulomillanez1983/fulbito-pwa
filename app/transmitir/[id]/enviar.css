@@ -2012,3 +2012,52 @@
   max-height: 34dvh;
   overflow-y: auto;
 }
+/* ======================================================================================
+   PANTALLA GRANDE (TELEVISOR O MONITOR): NI SE ESTIRA NI SE PISA.
+
+   Nacio de ver la pantalla en un televisor, que es una de las formas de transmitir. Dos cosas que en el
+   telefono no pasan y ahi si:
+
+   1. Los controles se repartian de punta a punta de 1920 px: "Cortar" en una punta, "acercar" en la otra, y
+      el marcador pisado con la barra de arriba. Se veia desarmado.
+   2. La vista previa ocupaba la pantalla entera, asi que lo que SALE AL AIRE -el cartelito de EN VIVO, los
+      escudos, el marcador- se dibuja en grande y quedaba justo debajo de los controles.
+
+   Con esto la barra de arriba y el mando se centran y no pasan de 1120 px de ancho, y la vista previa pasa
+   a ser una ventana de 16:9 con tope, debajo de la barra y arriba del mando: los controles quedan en su
+   franja y nada se pisa. La vista previa nunca se recorta: muestra el cuadro entero, tal como sale al aire.
+   ====================================================================================== */
+@media (min-width: 1000px) {
+  .enviar__barra,
+  .enviar__mando {
+    left: 50%;
+    right: auto;
+    width: min(100%, 1120px);
+    transform: translateX(-50%);
+  }
+
+  /*
+   * La vista previa, como ventana: 16:9, centrada, debajo de la barra de arriba. El alto no se inventa: sale
+   * del ancho por la relacion 16:9, asi que no hay recorte ni deformacion.
+   */
+  .enviar.is-vivo .enviar__cuadro {
+    top: calc(56px + env(safe-area-inset-top));
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    width: min(100%, 1120px);
+    height: auto;
+    aspect-ratio: 16 / 9;
+    transform: translateX(-50%);
+  }
+
+  .enviar.is-vivo .enviar__video {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Con mas ancho disponible, los nombres de los equipos pueden verse mas largos antes de cortarse. */
+  .enviar__gol b {
+    max-width: min(28vw, 190px);
+  }
+}

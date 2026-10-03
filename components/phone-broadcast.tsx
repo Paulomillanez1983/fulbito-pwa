@@ -526,7 +526,23 @@ function dibujarCartel(
    * tenia (que equivalian a 135). Los dos tamaños (el chico y el abierto) siguen bajando parejo.
    */
   const cajaAlto = Math.round(Math.min(ancho, alto) * (vertical ? 0.11 : 0.09));
-  const x = margen;
+  /*
+   * EL CUADRADITO DE "EN VIVO" TIENE SU LUGAR RESERVADO, ADENTRO DEL AREA SEGURA.
+   *
+   * Antes iba pegado al borde izquierdo del cuadro -fue un pedido del canal, para aprovechar el margen de
+   * ese lado-, y al verlo en un TELEVISOR se veia cortado y "corrido" hacia la izquierda. La razon: los
+   * televisores recortan los primeros centimetros del cuadro (el "overscan", que puede ser del 3 al 5 por
+   * ciento según el aparato), asi que lo que toca el borde no se ve. El reproductor tambien recorta cuando
+   * alguien mira en pantalla completa.
+   *
+   * Ahora el cuadradito arranca DENTRO del area segura -el mismo 5% que usa el cartel- y el cartel corre a
+   * su lado. Nada de lo que sale al aire toca los bordes: se ve entero en un telefono, en una computadora y
+   * en un televisor de cualquier medida.
+   */
+  const bloqueAncho = margen;
+  const bloqueAlto = cajaAlto;
+  const huecoBloque = Math.round(cajaAlto * 0.16);
+  const x = margen + bloqueAncho + huecoBloque;
   // Arriba a la izquierda: es el margen que pidio el canal.
   const y = margen;
 
@@ -701,10 +717,8 @@ function dibujarCartel(
     bordeDerecho = relojX + anchoReloj;
   }
 
-  const bloqueAncho = margen;
-  const bloqueAlto = cajaAlto;
   const colorBloque = vivo ? "#ff4152" : "#f1c75b";
-  // La letra se achica si el margen es angosto (en un telefono parado el margen es mas chico que el alto).
+  // La letra se achica si el cuadradito es angosto (en un telefono parado el margen es mas chico que el alto).
   const letraBloque = Math.round(Math.min(cajaAlto * 0.26, bloqueAncho * 0.4));
 
   lienzo.save();
@@ -713,7 +727,8 @@ function dibujarCartel(
   lienzo.shadowOffsetY = Math.round(cajaAlto * 0.06);
   lienzo.fillStyle = colorBloque;
   lienzo.beginPath();
-  lienzo.roundRect(0, y, bloqueAncho, bloqueAlto, 0);
+  // Adentro del area segura, no pegado al borde (ver el comentario de la geometria, arriba).
+  lienzo.roundRect(margen, y, bloqueAncho, bloqueAlto, Math.round(bloqueAlto * 0.16));
   lienzo.fill();
   lienzo.restore();
 
@@ -721,8 +736,8 @@ function dibujarCartel(
   lienzo.textBaseline = "middle";
   lienzo.fillStyle = vivo ? "#ffffff" : "#06080d";
   lienzo.font = `900 ${letraBloque}px Inter, system-ui, sans-serif`;
-  lienzo.fillText("EN", bloqueAncho / 2, y + bloqueAlto * 0.35);
-  lienzo.fillText(vivo ? "VIVO" : "PAUSA", bloqueAncho / 2, y + bloqueAlto * 0.68);
+  lienzo.fillText("EN", margen + bloqueAncho / 2, y + bloqueAlto * 0.35);
+  lienzo.fillText(vivo ? "VIVO" : "PAUSA", margen + bloqueAncho / 2, y + bloqueAlto * 0.68);
 
   // Los nombres son lo que aparece y desaparece con la apertura: entran y salen con ella.
   if (t > 0.01) {
