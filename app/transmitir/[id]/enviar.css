@@ -2061,3 +2061,170 @@
     max-width: min(28vw, 190px);
   }
 }
+
+/* ======================================================================================
+   EL MANDO COMO ISLAS: TODO PEGADO A LOS BORDES, NADA EN EL MEDIO.
+
+   Nacio de la referencia que trajo el canal: una pantalla de control donde los controles son piezas
+   chicas pegadas a los bordes y el MEDIO queda libre para la imagen. Es lo contrario del panel debajo del
+   video que teniamos -una franja que se comia media pantalla y que, en un televisor, se estiraba de punta
+   a punta y se pisaba con lo que sale al aire-.
+
+   Por que resuelve los problemas que venian apareciendo:
+     * El MEDIO queda libre: la vista previa se ve entera, en cualquier pantalla.
+     * ARRIBA A LA IZQUIERDA NO HAY NADA NUESTRO. Ese es el lugar del cartelito que se dibuja en el video
+       (EN VIVO, los escudos, el resultado), que era justo lo que quedaba tapado por los controles y lo que
+       se veia "cortado" en el televisor.
+     * Al ir pegado a los bordes, no se estira en pantallas anchas ni se amontona en las bajas: es el mismo
+       reparto en un telefono de pie, acostado, en una tablet o en un televisor.
+   ====================================================================================== */
+
+/*
+ * El mando deja de ser una franja y pasa a ser la capa de islas (sigue sin interceptar toques).
+ *
+ * El `left/right/width/transform` de abajo NO es decorativo: la regla de pantalla grande que se habia puesto
+ * antes centraba el mando con `left: 50%` y `transform: translateX(-50%)`, y esas dos cosas, aplicadas a una
+ * capa que ahora ocupa la pantalla entera, correrian todas las islas fuera de cuadro. Se dejan en cero.
+ */
+.enviar.is-vivo .enviar__mando {
+  position: absolute;
+  inset: 0;
+  left: 0;
+  right: 0;
+  width: auto;
+  transform: none;
+  display: block;
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+  gap: 0;
+  background: none;
+}
+
+/* Arriba a la derecha: EN VIVO, el cronometro de la transmision y los iconos. */
+.enviar.is-vivo .enviar__barra--arriba {
+  top: 0;
+  left: auto;
+  right: max(8px, env(safe-area-inset-right));
+  width: auto;
+  /* Anula el `transform` de centrado de pantalla grande (ver el comentario del mando, arriba). */
+  transform: none;
+  padding: max(8px, env(safe-area-inset-top)) 0 8px;
+  justify-content: flex-end;
+  gap: 8px;
+  background: none;
+  backdrop-filter: none;
+}
+
+/* El reloj del partido y su boton: debajo de los iconos, tambien a la derecha. */
+.enviar.is-vivo .enviar__reloj {
+  position: absolute;
+  top: calc(max(8px, env(safe-area-inset-top)) + 54px);
+  left: auto;
+  right: max(8px, env(safe-area-inset-right));
+  width: auto;
+  max-width: min(92vw, 400px);
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 16px;
+  background: rgba(6, 10, 18, .74);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+}
+
+/* El marcador y deshacer: abajo, en el medio, entre los dos botones de gol. */
+.enviar.is-vivo .enviar__marcador {
+  position: absolute;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  margin: 0;
+}
+
+/* Los dos botones de gol: uno en cada punta, al ras del piso. */
+.enviar.is-vivo .enviar__goles {
+  position: absolute;
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+/* La ayuda: una linea discreta arriba del marcador. */
+.enviar.is-vivo .enviar__pista {
+  position: absolute;
+  left: 50%;
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 46px);
+  transform: translateX(-50%);
+  margin: 0;
+  text-align: center;
+}
+
+/*
+ * La barra de abajo se desarma y cada control va a su lugar: el zoom al costado derecho, y cortar/finalizar
+ * arriba de cada boton de gol (como en la referencia).
+ */
+.enviar.is-vivo .enviar__barra--abajo {
+  display: contents;
+}
+
+.enviar.is-vivo .enviar__barra--abajo .enviar__control {
+  /* Con `display: contents` estos botones dejan de ser hijos directos del mando: sin esto no se tocan. */
+  pointer-events: auto;
+}
+
+.enviar.is-vivo .enviar__control--zoom {
+  position: absolute;
+  right: max(8px, env(safe-area-inset-right));
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(38vw, 150px);
+}
+
+.enviar.is-vivo .enviar__control--cortar {
+  position: absolute;
+  left: max(10px, env(safe-area-inset-left));
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 64px);
+}
+
+.enviar.is-vivo .enviar__control--final {
+  position: absolute;
+  right: max(10px, env(safe-area-inset-right));
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 64px);
+}
+
+/* El aviso de girar: arriba, en el medio, sin tocar los iconos de la derecha. */
+.enviar.is-vivo .enviar__gira {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  max-width: min(60vw, 420px);
+}
+
+/*
+ * Y con el mando como islas, la vista previa vuelve a ocupar la pantalla entera: el video es el que manda y
+ * las islas van encima, en los bordes. (Esto reemplaza la ventana de 16:9 que se habia puesto antes: con
+ * las islas ya no hay nada que colisione con lo que sale al aire.)
+ */
+@media (min-width: 1000px) {
+  .enviar.is-vivo .enviar__cuadro {
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    transform: none;
+  }
+}

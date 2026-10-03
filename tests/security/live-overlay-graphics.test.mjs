@@ -1020,6 +1020,71 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.match(css, /\.enviar__mvp-elegir select \{/);
   });
 
+  it("el mando son islas pegadas a los bordes: el medio y la esquina de arriba son del video", () => {
+    const css = read("app/transmitir/[id]/enviar.css");
+
+    /*
+      LA IDEA QUE TRAJO EL CANAL, DE UNA REFERENCIA QUE LE GUSTO.
+
+      Sus palabras: compacta, previsible y con perspectiva. En la referencia los controles son piezas chicas
+      pegadas a los bordes y el MEDIO queda libre para la imagen. Es lo contrario de la franja que teniamos
+      debajo del video: esa se comia media pantalla, en un televisor se estiraba de punta a punta y, peor, se
+      pisaba con lo que sale al aire -el cartelito de EN VIVO y el resultado se dibujan en la esquina de
+      arriba a la izquierda del video, que era justo donde poniamos nuestros controles-.
+
+      Con las islas, las tres cosas se arreglan juntas: el medio queda para la imagen, la esquina de arriba a
+      la izquierda no tiene NADA nuestro, y el reparto es el mismo en cualquier pantalla.
+    */
+    // El mando deja de ser una franja y pasa a ser una capa de pantalla completa (sin interceptar toques).
+    assert.match(
+      css,
+      /\.enviar\.is-vivo \.enviar__mando \{[\s\S]{0,500}display: block;[\s\S]{0,160}background: none;/
+    );
+    // Arriba a la izquierda, nada nuestro: la barra se corre a la derecha.
+    assert.match(
+      css,
+      /\.enviar\.is-vivo \.enviar__barra--arriba \{[\s\S]{0,200}left: auto;[\s\S]{0,120}right: max\(8px, env\(safe-area-inset-right\)\);/
+    );
+    // El reloj del partido, debajo de los iconos, tambien a la derecha.
+    assert.match(
+      css,
+      /\.enviar\.is-vivo \.enviar__reloj \{[\s\S]{0,200}right: max\(8px, env\(safe-area-inset-right\)\);/
+    );
+    // Los dos botones de gol: uno en cada punta del piso.
+    assert.match(css, /\.enviar\.is-vivo \.enviar__goles \{[\s\S]{0,400}justify-content: space-between;/);
+    // El marcador, en el medio del piso (entre los dos botones).
+    assert.match(css, /\.enviar\.is-vivo \.enviar__marcador \{[\s\S]{0,160}left: 50%;/);
+    // El zoom, en el costado derecho; cortar y finalizar, arriba de cada boton de gol.
+    assert.match(
+      css,
+      /\.enviar\.is-vivo \.enviar__control--zoom \{[\s\S]{0,160}right: max\(8px, env\(safe-area-inset-right\)\);/
+    );
+    assert.match(
+      css,
+      /\.enviar\.is-vivo \.enviar__control--cortar \{[\s\S]{0,140}left: max\(10px, env\(safe-area-inset-left\)\);/
+    );
+    assert.match(
+      css,
+      /\.enviar\.is-vivo \.enviar__control--final \{[\s\S]{0,140}right: max\(10px, env\(safe-area-inset-right\)\);/
+    );
+    /*
+      La barra de abajo se desarma con `display: contents` para que cada control se vaya a su isla. Ojo con
+      esto: al desarmarse, sus botones dejan de ser hijos directos del mando y pierden el `pointer-events`
+      que los hace tocables. Por eso se les devuelve explicito: sin esa linea, el zoom y cortar quedan
+      dibujados pero muertos al tacto.
+    */
+    assert.match(css, /\.enviar\.is-vivo \.enviar__barra--abajo \{\s*\n\s*display: contents;/);
+    assert.match(
+      css,
+      /\.enviar\.is-vivo \.enviar__barra--abajo \.enviar__control \{[\s\S]{0,140}pointer-events: auto;/
+    );
+    // Y con las islas, la vista previa vuelve a ocupar la pantalla entera (reemplaza la ventana 16:9).
+    assert.match(
+      css,
+      /@media \(min-width: 1000px\) \{[\s\S]{0,500}\.enviar\.is-vivo \.enviar__cuadro \{[\s\S]{0,220}aspect-ratio: auto;/
+    );
+  });
+
   it("en pantalla grande (televisor) los controles no se estiran ni se pisan con el video", () => {
     const css = read("app/transmitir/[id]/enviar.css");
 
