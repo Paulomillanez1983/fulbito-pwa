@@ -24,6 +24,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // Relativo y con extension a proposito: este archivo lo importan las pruebas con node, que no entiende
 // el alias `@/` ni resuelve un import sin extension.
 import { playerAvatarImage } from "./player-media.ts";
+import { playerPositionCode } from "./player-position.ts";
 
 /** Cada cuanto se vuelve a leer el marcador. OBS no se toca: la grafica se actualiza sola. */
 export const overlayPollMs = 12000;
@@ -55,6 +56,13 @@ export type LiveOverlayPlayer = {
   name: string;
   /** La foto del jugador, o vacio si no tiene: ahi van sus iniciales. */
   photoUrl: string;
+  /**
+   * El puesto, ya en tres letras ("ARQ", "DEF", "MED", "DEL", "PIV", "JUG").
+   *
+   * Se traduce aca, una sola vez, con la MISMA funcion que usa la ficha del jugador de la app
+   * (`lib/player-position`): el puesto se guarda como texto libre, no como una lista cerrada.
+   */
+  position: string;
 };
 
 export type LiveOverlayTeam = {
@@ -339,6 +347,8 @@ type MemberRow = {
   alias: string | null;
   jersey_number: number | null;
   role: string | null;
+  /** El puesto cargado en el plantel ("Arquero", "Defensor"...). Se lee, no se inventa. */
+  position: string | null;
   photo_url: string | null;
   avatar_url: string | null;
   card_photo_url: string | null;
@@ -358,7 +368,7 @@ async function loadRosters(supabase: SupabaseClient, ids: (string | null)[]): Pr
   if (!wanted.length) return [];
   const { data } = await supabase
     .from("team_members")
-    .select("team_id,display_name,alias,jersey_number,role,photo_url,avatar_url,card_photo_url")
+    .select("team_id,display_name,alias,jersey_number,role,position,photo_url,avatar_url,card_photo_url")
     .in("team_id", wanted)
     .neq("role", "coach")
     .order("jersey_number", { ascending: true })
@@ -375,7 +385,15 @@ function rosterOf(members: MemberRow[], teamId: string | null | undefined): Live
       number: member.jersey_number === null || member.jersey_number === undefined ? null : Number(member.jersey_number),
       name: (member.display_name ?? "").trim() || (member.alias ?? "").trim(),
       // La foto con el MISMO criterio que la app (`lib/player-media`): la cara, no la carta entera.
-      photoUrl: playerAvatarImage(member)
+      photoUrl: playerAvatarImage(member),
+      /*
+       * El puesto, traducido con la MISMA funcion que usa la ficha del jugador de la app.
+       *
+       * Se guardaba desde siempre en el plantel (`team_members.position`), pero no viajaba al vivo: el
+       * plantel que llegaba a la grafica eran numero, nombre y foto, y nada mas. Por eso la placa del gol
+       * no podia decir en que juega el que lo hizo.
+       */
+      position: playerPositionCode(member)
     }))
     .filter((jugador) => jugador.name.length > 0 || jugador.number !== null);
 }

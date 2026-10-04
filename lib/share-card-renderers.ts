@@ -1,5 +1,6 @@
 import { storedImageFrameTransform, type StoredImageFrameShape } from "@/lib/image-frame";
 import type { ArenaMatch, ArenaPlayer, ArenaTeam, ArenaTournament, FieldMode, FriendlyMatch } from "@/lib/types";
+import { playerPositionCode } from "@/lib/player-position";
 
 export type ShareFormationSlot = { x: number; y: number; label: string };
 export type ShareFormationPreset = { id: string; name: string; shape: string; slots: ShareFormationSlot[] };
@@ -72,16 +73,10 @@ function getPlayerStatus(player: ArenaPlayer) {
   return "Disponible";
 }
 
-function playerPositionCode(player: ArenaPlayer) {
-  const position = (player.position ?? "").toLowerCase();
-  if (position.includes("arquero") || position.includes("arq")) return "ARQ";
-  if (position.includes("def")) return "DEF";
-  if (position.includes("vol") || position.includes("med")) return "MED";
-  if (position.includes("del") || position.includes("ata")) return "DEL";
-  // El pivot es un puesto propio del futbol 5 y caia en el generico "JUG", que no dice nada.
-  if (position.includes("piv")) return "PIV";
-  return "JUG";
-}
+/*
+ * El puesto se traduce en `lib/player-position`: un solo lugar, porque ahora lo necesitan los dos, la ficha
+ * del jugador de la app (aca) y la placa del gol de la transmision. Antes vivia aca adentro, privado.
+ */
 
 function playerGameStats(player: ArenaPlayer, team?: ArenaTeam) {
   const rating = getPlayerRating(player, team);

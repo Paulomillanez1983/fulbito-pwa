@@ -553,9 +553,11 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.match(lib, /players: LiveOverlayPlayer\[\];/);
     assert.match(lib, /export type LiveOverlayPlayer = \{[\s\S]*?number: number \| null;[\s\S]*?name: string;[\s\S]*?photoUrl: string;/);
     // Se leen de `team_members`, que ya es publico en la app (lo mismo que se ve en la pantalla del
-    // equipo), y solo el numero, el nombre y los campos de la foto: lo que no se trae no se filtra.
+    // equipo), y solo el numero, el nombre, el puesto y los campos de la foto: lo que no se trae no se
+    // filtra. El puesto se sumo despues -la base ya lo tenia y la placa del gol lo necesitaba-, sin leer
+    // una columna de mas.
     assert.match(lib, /from\("team_members"\)/);
-    assert.match(lib, /select\("team_id,display_name,alias,jersey_number,role,photo_url,avatar_url,card_photo_url"\)/);
+    assert.match(lib, /select\("team_id,display_name,alias,jersey_number,role,position,photo_url,avatar_url,card_photo_url"\)/);
     assert.doesNotMatch(lib, /from\("team_members"\)[\s\S]{0,120}select\("\*"\)/);
     assert.match(lib, /\.neq\("role", "coach"\)/);
     assert.match(lib, /\.limit\(120\)/);
@@ -1444,5 +1446,76 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     // Y el boton sigue siendo uno solo, el que toca en ese momento (no volvieron los dos juntos).
     assert.match(componente, /className="enviar__control enviar__control--inicio"/);
     assert.match(componente, /enviar__control enviar__control--entretiempo/);
+  });
+});
+
+describe("la placa del gol dice el puesto, y se pinta dorada en el hat trick", () => {
+  /*
+    EL PEDIDO DEL CANAL
+
+    "La card del jugador con la imagen del jugador, el gol que hizo, la posicion... y cuando hace un hat
+    trick, esa card deberia tener un color dorado y decir hat trick."
+
+    LA POSICION YA ESTABA: NO LLEGABA.
+
+    `team_members.position` se guarda desde el primer dia, y la ficha del jugador de la app ya la mostraba
+    ("ARQ · ARQUERO"). Pero el plantel que viaja a la transmision se armaba con numero, nombre y foto: la
+    posicion no se leia siquiera. Por eso aca no se agrega ninguna columna ni ninguna pantalla de carga: se
+    agrega a la consulta, al tipo y al plantel. La base ya la tenia.
+  */
+  it("el puesto viaja del plantel a la placa por un solo traductor", () => {
+    const overlay = read("lib/live-overlay.ts");
+    const fichas = read("lib/share-card-renderers.ts");
+    const componente = read("components/phone-broadcast.tsx");
+
+    // Se lee de la base (que ya la tenia) y viaja en el tipo.
+    assert.match(overlay, /\.select\("team_id,display_name,alias,jersey_number,role,position,photo_url,avatar_url,card_photo_url"\)/);
+    assert.match(overlay, /position: string \| null;/);
+    assert.match(overlay, /position: string;/);
+    assert.match(overlay, /position: playerPositionCode\(member\)/);
+
+    // Una sola traduccion, compartida por la ficha de la app y por la placa del gol.
+    assert.match(overlay, /import \{ playerPositionCode \} from "\.\/player-position\.ts";/);
+    assert.match(fichas, /import \{ playerPositionCode \} from "@\/lib\/player-position";/);
+    assert.ok(
+      !/^function playerPositionCode/m.test(fichas),
+      "el traductor de puestos no puede volver a estar duplicado: tiene que quedar uno solo, en lib/player-position"
+    );
+
+    // Y la placa lo muestra: en la etiqueta, donde el ancho se acomoda solo.
+    assert.match(componente, /puesto: jugador\?\.position \?\? ""/);
+    assert.match(componente, /const puesto = gol\.puesto\.trim\(\);/);
+  });
+
+  it("el hat trick se cuenta y se pinta entero de dorado", () => {
+    const componente = read("components/phone-broadcast.tsx");
+
+    // Se cuenta en el telefono, sobre los goles del partido que ya estan guardados con su autor.
+    assert.match(componente, /delJugador: jugador \? previos \+ 1 : 0/);
+    assert.match(componente, /const hatTrick = gol\.delJugador >= 3;/);
+    // La etiqueta cambia: deja de decir de que club es -eso ya lo dice el escudo- y dice lo que paso.
+    assert.match(componente, /`\$\{hatTrick \? "HAT TRICK" : "GOL"\}\$\{cola\}`/);
+    // Y la placa, entera: fondo dorado, borde mas grueso y mas brillante.
+    assert.match(componente, /lienzo\.fillStyle = hatTrick \? "rgba\(56, 39, 5, \.94\)" : "rgba\(6, 10, 18, \.88\)";/);
+    assert.match(componente, /lienzo\.lineWidth = hatTrick \? 5 : 3;/);
+    assert.match(componente, /lienzo\.strokeStyle = hatTrick \? "rgba\(255, 213, 86, \.98\)" : "rgba\(241, 199, 91, \.85\)";/);
+  });
+
+  it("el conteo depende de un orden: se canta ANTES de firmar el gol", () => {
+    const componente = read("components/phone-broadcast.tsx");
+
+    /*
+      Esto no es un detalle: es la mitad de la cuenta.
+
+      `cantarGol` cuenta los goles que YA estan en la lista y suma uno -el que se esta cantando-. Eso solo da
+      bien si el gol que se canta TODAVIA no quedo firmado con su autor. Si algun dia alguien mueve el
+      firmado antes del canto, el hat trick pasaria a contar cuatro, y se veria en el tercer gol: la placa
+      dorada no saldria nunca.
+    */
+    const elegir = componente.slice(componente.indexOf("function elegirAutor"));
+    const canta = elegir.indexOf("cantarGol(autorDe, jugador)");
+    const firma = elegir.indexOf("ultimo.nombre = jugador.name");
+    assert.ok(canta > -1 && firma > -1, "tienen que estar los dos: el canto y el firmado");
+    assert.ok(canta < firma, "primero se canta y despues se firma: la cuenta de goles depende de ese orden");
   });
 });

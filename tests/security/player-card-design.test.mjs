@@ -80,6 +80,10 @@ describe("carta del jugador: se ve bien con y sin recorte de fondo", () => {
 describe("puestos del futbol 5", () => {
   it("el pivot tiene su propio codigo, no el generico", () => {
     // El pivot caia en "JUG", que no dice nada y ademas cambia el rasgo de la carta.
-    assert.match(render, /if \(position\.includes\("piv"\)\) return "PIV";/);
+    //
+    // El traductor de puestos se mudo a `lib/player-position` cuando la placa del gol de la transmision
+    // tambien empezo a necesitar el puesto: ahora lo usan la ficha de la app y el vivo, y la traduccion vive
+    // en un solo lugar (`render` la importa, ya no la define).
+    assert.match(read("lib/player-position.ts"), /if \(position\.includes\("piv"\)\) return "PIV";/);
   });
 });

@@ -934,6 +934,10 @@ function dibujarGol(
   gol: {
     nombre: string;
     numero: number | null;
+    /** El puesto en tres letras ("ARQ", "DEL"...), o vacio si el plantel no lo tiene cargado. */
+    puesto: string;
+    /** Cuantos goles lleva ese jugador en el partido, contando este. 3 o mas es hat trick. */
+    delJugador: number;
     equipo: string;
     color: string;
     foto: HTMLImageElement | null;
@@ -965,7 +969,22 @@ function dibujarGol(
   const fuenteGrande = Math.round(placaAlto * 0.36);
   const nombrePropio = gol.nombre.trim();
   const nombre = nombrePropio || gol.equipo.trim() || "GOL";
-  const etiqueta = `GOL${gol.equipo ? ` · ${gol.equipo.toUpperCase()}` : ""}`;
+  /*
+   * EL HAT TRICK.
+   *
+   * Tres goles del mismo jugador en un partido son LA historia del partido, y hasta ahora se contaban igual
+   * que el primero: misma placa, mismo color, mismo texto. Cuando pasa, la placa cambia entera -pasa a
+   * dorada, con el borde mas grueso- y la etiqueta deja de decir de que club es (eso ya lo dice el escudo de
+   * al lado) para decir lo que acaba de pasar.
+   *
+   * El puesto se suma a la etiqueta por el mismo motivo: es el dato que el relator nombra ("el arquero...")
+   * y no habia donde leerlo en la pantalla. Va en la etiqueta porque ahi el ancho se acomoda solo: la placa
+   * se calcula con el texto mas largo, asi que agregarlo no puede desbordar nada.
+   */
+  const hatTrick = gol.delJugador >= 3;
+  const puesto = gol.puesto.trim();
+  const cola = `${gol.equipo ? ` · ${gol.equipo.toUpperCase()}` : ""}${puesto ? ` · ${puesto}` : ""}`;
+  const etiqueta = `${hatTrick ? "HAT TRICK" : "GOL"}${cola}`;
 
   /*
    * EL ESCUDO DEL CLUB, Y AL LADO LA CARA DEL JUGADOR.
@@ -1000,10 +1019,11 @@ function dibujarGol(
   // La placa: oscura con el borde dorado del canal, y la barra del color del equipo a la izquierda.
   lienzo.beginPath();
   lienzo.roundRect(x, y, anchoPlaca, placaAlto, radio);
-  lienzo.fillStyle = "rgba(6, 10, 18, .88)";
+  // Dorada entera cuando es hat trick: el mismo dorado del canal, pero ocupando toda la placa.
+  lienzo.fillStyle = hatTrick ? "rgba(56, 39, 5, .94)" : "rgba(6, 10, 18, .88)";
   lienzo.fill();
-  lienzo.lineWidth = 3;
-  lienzo.strokeStyle = "rgba(241, 199, 91, .85)";
+  lienzo.lineWidth = hatTrick ? 5 : 3;
+  lienzo.strokeStyle = hatTrick ? "rgba(255, 213, 86, .98)" : "rgba(241, 199, 91, .85)";
   lienzo.stroke();
 
   lienzo.beginPath();
@@ -1826,6 +1846,10 @@ export function PhoneBroadcast({
   const golRef = useRef<{
     nombre: string;
     numero: number | null;
+    /** El puesto del que lo hizo, en tres letras. Vacio si el plantel no lo tiene cargado. */
+    puesto: string;
+    /** Cuantos goles lleva en el partido, contando este: 3 o mas es hat trick. */
+    delJugador: number;
     equipo: string;
     color: string;
     foto: HTMLImageElement | null;
@@ -2915,9 +2939,30 @@ export function PhoneBroadcast({
    */
   function cantarGol(lado: "casa" | "fuera", jugador: LiveOverlayPlayer | null) {
     const equipo = partidoRef.current[lado === "casa" ? "home" : "away"];
+    /*
+     * CUANTOS GOLES LLEVA ESTE JUGADOR EN EL PARTIDO.
+     *
+     * Se cuenta aca, y no mas tarde, por una razon de orden que importa: este llamado ocurre ANTES de que el
+     * gol quede firmado con su autor en `golesRef` (ver `elegirAutor`). Asi que lo que hay en la lista son
+     * los goles ANTERIORES del mismo jugador, y el que se esta cantando es uno mas. Ese total es justo lo
+     * que necesita la placa para saber si acaba de hacer un hat trick.
+     *
+     * Se busca por numero de camiseta; si el plantel no lo tiene, por nombre.
+     */
+    const previos = jugador
+      ? golesRef.current.filter((gol) =>
+          gol.lado === lado &&
+          (jugador.number !== null ? gol.numero === jugador.number : gol.nombre === jugador.name)
+        ).length
+      : 0;
+
     golRef.current = {
       nombre: jugador?.name ?? "",
       numero: jugador?.number ?? null,
+      // El puesto, para que la placa diga en que juega el que hizo el gol.
+      puesto: jugador?.position ?? "",
+      // 1 = el gol que se esta cantando. 3 o mas = hat trick.
+      delJugador: jugador ? previos + 1 : 0,
       equipo: nombreDe(equipo) || (lado === "casa" ? "Local" : "Visitante"),
       color: equipo.color,
       foto: jugador?.photoUrl ? cargarRetrato(jugador.photoUrl) : null,
@@ -2997,7 +3042,10 @@ export function PhoneBroadcast({
   function elegirPorNumero() {
     if (!autorDe || !numeroSuelto) return;
     elegirAutor(
-      overlayJugadorPorNumero(plantelDe(autorDe), numeroSuelto) ?? { name: "", number: Number(numeroSuelto), photoUrl: "" }
+      // Si ese numero no esta en el plantel, igual se canta el gol con el numero: sin puesto, porque no se
+      // sabe, pero nunca inventado.
+      overlayJugadorPorNumero(plantelDe(autorDe), numeroSuelto) ??
+        { name: "", number: Number(numeroSuelto), photoUrl: "", position: "" }
     );
   }
 
