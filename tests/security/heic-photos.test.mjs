@@ -29,10 +29,20 @@ describe("fotos HEIC: el navegador no las lee, la app si", () => {
   it("reconoce el HEIC por el CONTENIDO y no por el nombre ni el tipo", () => {
     // En Android el selector entrega el HEIC con `file.type` VACIO, y ese tipo vacio fue
     // justamente la pista que costo encontrar el problema: mirar el nombre o el tipo falla.
-    assert.match(heic, /file\.slice\(0, 12\)\.arrayBuffer\(\)/);
     assert.match(heic, /!== "ftyp"/);
     assert.match(heic, /subarray\(8, 12\)/);
-    for (const marca of ["heic", "heix", "hevc", "hevx", "mif1", "msf1"]) {
+    /*
+      Y no alcanza con la marca PRINCIPAL.
+
+      Se leen los primeros 64 bytes y se recorren tambien las marcas COMPATIBLES: un mismo archivo HEIF puede
+      venir con una marca principal generica (`mif1`, `msf1`) y la que de verdad lo delata -`heic`- mas
+      adelante. Mirando solo las 4 letras que siguen a `ftyp`, esos archivos pasaban como "no es HEIC", se
+      mandaban al decodificador comun y el navegador los rechazaba con "No pudimos leer esa foto".
+    */
+    assert.match(heic, /file\.slice\(0, 64\)\.arrayBuffer\(\)/);
+    assert.match(heic, /for \(let i = 16; i \+ 4 <= cabecera\.length; i \+= 4\)/);
+    // Con la lista completa: faltaban `heif` y las variantes de secuencia.
+    for (const marca of ["heic", "heix", "hevc", "hevx", "mif1", "msf1", "heif", "heics", "heifs"]) {
       assert.match(heic, new RegExp(`"${marca}"`));
     }
   });
@@ -103,5 +113,51 @@ describe("fotos HEIC: conectado en todos los caminos de subida", () => {
     // La causa real era la camara del S23 FE guardando en HEIC.
     assert.doesNotMatch(uploader, /fotos HEIC de iPhone abiertas desde Android/);
     assert.doesNotMatch(actions, /fotos HEIC de iPhone abiertas desde Android/);
+  });
+});
+
+describe("la foto que el decodificador moderno no abre, se lee igual", () => {
+  it("se prueba por DOS decodificadores distintos, no dos veces el mismo", () => {
+    /*
+      EL DEFECTO, TAL CUAL LO VIO EL CANAL EN LA PANTALLA DEL TELEFONO:
+
+        "No pudimos leer esa foto (269920.jpg, 123 KB, image/jpeg)"
+
+      Un JPEG normal -nombre normal, peso normal, tipo correcto- que el telefono no podia abrir.
+
+      Y el arreglo NO era reintentar: los dos intentos que habia usaban EL MISMO decodificador
+      (`createImageBitmap`), asi que fallaban los dos por la misma razon y el segundo intento no aportaba
+      nada.
+
+      Ahora se prueban dos caminos distintos: `createImageBitmap` y el elemento de imagen con `decode()`.
+      Son decodificadores diferentes dentro del navegador, y hay fotos que uno abre y el otro no. Ademas
+      `<img>` respeta solo la orientacion que la foto trae en sus datos (EXIF), asi que la cara no sale
+      girada. Lo que devuelve cualquiera de los dos se dibuja igual, asi que la foto SIGUE saliendo WebP
+      liviana: no se toco la conversion.
+    */
+    const optimizador = read("lib/image-optimizer.ts");
+
+    // Un camino moderno...
+    assert.match(optimizador, /return await createImageBitmap\(file, \{ imageOrientation: "from-image", resizeQuality: "high" \}\);/);
+    // ...y el otro, que es otro decodificador del navegador.
+    assert.match(optimizador, /const url = URL\.createObjectURL\(file\);/);
+    assert.match(optimizador, /await imagen\.decode\(\);/);
+    assert.match(optimizador, /URL\.revokeObjectURL\(url\);/);
+
+    // El tipo devuelto tiene que aceptar los dos, o el camino se rompe al dibujar.
+    assert.match(optimizador, /async function readBitmap\(file: File\): Promise<ImageBitmap \| HTMLImageElement>/);
+    assert.match(optimizador, /bitmap: ImageBitmap \| HTMLImageElement,/);
+    assert.match(optimizador, /function resolveDrawRect\(bitmap: ImageBitmap \| HTMLImageElement,/);
+
+    // Y soltar el recurso no puede pedirle `close()` a un elemento de imagen, que no lo tiene: seria
+    // reventar justo despues de haber arreglado la lectura.
+    assert.match(optimizador, /function liberarBitmap\(leido: ImageBitmap \| HTMLImageElement\)/);
+    assert.ok(
+      !/(^|\s)bitmap\.close\(\);/m.test(optimizador),
+      "no se le puede pedir close() directo: lo leido puede ser un elemento de imagen"
+    );
+
+    // El recorte automatico y la conversion siguen intactos: la foto sale WebP como siempre.
+    assert.match(optimizador, /canvas\.toBlob\(resolve, "image\/webp", Number\(quality\.toFixed\(2\)\)\);/);
   });
 });

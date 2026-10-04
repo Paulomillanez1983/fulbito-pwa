@@ -16,8 +16,28 @@
  * JPG no paga ni un byte ni un milisegundo de mas.
  */
 
-/** Marcas de contenedor que corresponden a HEIC/HEIF (incluye los envoltorios genericos). */
-const MARCAS_HEIC = new Set(["heic", "heix", "hevc", "hevx", "heim", "heis", "hevm", "hevs", "mif1", "msf1"]);
+/**
+ * Marcas de contenedor que corresponden a HEIC/HEIF (incluye los envoltorios genericos).
+ *
+ * Se agregaron las que faltaban: `heif` a secas y las variantes de secuencia `heics`/`heifs`. El sistema
+ * puede entregar la foto con cualquiera de estas, y una marca que no figure aca hace que la foto se trate
+ * como un formato que el navegador NO sabe leer: el resultado es el cartel "No pudimos leer esa foto".
+ */
+const MARCAS_HEIC = new Set([
+  "heic",
+  "heix",
+  "hevc",
+  "hevx",
+  "heim",
+  "heis",
+  "hevm",
+  "hevs",
+  "mif1",
+  "msf1",
+  "heif",
+  "heics",
+  "heifs"
+]);
 
 /**
  * Tope de pixeles que se aceptan decodificar.
@@ -48,10 +68,24 @@ type ApiLibheif = {
  */
 export async function esHeic(file: File): Promise<boolean> {
   try {
-    const cabecera = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    /*
+     * Se leen los primeros 64 bytes y NO alcanza con la marca principal.
+     *
+     * Un mismo archivo HEIF puede venir con una marca principal generica (`mif1`, `msf1`, o incluso una
+     * envoltura de video) y la marca que de verdad lo delata -`heic`- entre las marcas COMPATIBLES, que van
+     * mas adelante en la misma cabecera. Mirando solo las 4 letras que siguen a `ftyp`, esos archivos
+     * pasaban como "no es HEIC", se mandaban al decodificador comun y el navegador los rechazaba.
+     */
+    const cabecera = new Uint8Array(await file.slice(0, 64).arrayBuffer());
     if (cabecera.length < 12) return false;
     if (String.fromCharCode(...cabecera.subarray(4, 8)) !== "ftyp") return false;
-    return MARCAS_HEIC.has(String.fromCharCode(...cabecera.subarray(8, 12)));
+    // Primero la marca principal...
+    if (MARCAS_HEIC.has(String.fromCharCode(...cabecera.subarray(8, 12)))) return true;
+    // ...y despues todas las compatibles, que van de a 4 bytes a partir del byte 16.
+    for (let i = 16; i + 4 <= cabecera.length; i += 4) {
+      if (MARCAS_HEIC.has(String.fromCharCode(...cabecera.subarray(i, i + 4)))) return true;
+    }
+    return false;
   } catch {
     return false;
   }

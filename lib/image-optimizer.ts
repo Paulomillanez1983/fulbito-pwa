@@ -294,12 +294,64 @@ function canvasToBlob(canvas: HTMLCanvasElement, quality: number) {
   });
 }
 
-async function readBitmap(file: File) {
+/**
+ * LEE LA FOTO, PROBANDO POR DOS CAMINOS DISTINTOS.
+ *
+ * POR QUE NO ALCANZA CON `createImageBitmap`
+ *
+ * `createImageBitmap` es el camino moderno y el mas rapido, pero en Android tiene un problema real: hay
+ * fotos -JPEG normales, con su tipo correcto y su peso normal- que ese decodificador NO abre y devuelve
+ * error. Paso en cancha, con la foto de un jugador:
+ *
+ *   "No pudimos leer esa foto (269920.jpg, 123 KB, image/jpeg)"
+ *
+ * Y el arreglo no era reintentar: los dos intentos que habia usaban EL MISMO decodificador, asi que
+ * fallaban los dos por la misma razon.
+ *
+ * El camino viejo -`<img>` con la direccion del archivo y `decode()`- usa OTRO decodificador del navegador.
+ * No es un capricho ni una rareza: son dos caminos distintos, y hay archivos que uno abre y el otro no.
+ * Ademas `<img>` respeta solo la orientacion que la foto trae en sus propios datos (EXIF), que es justo lo
+ * que se quiere para que la cara no salga girada.
+ *
+ * Los dos caminos devuelven algo que `drawImage` acepta igual, asi que el resto de la cadena -el recorte
+ * automatico y la conversion a WebP- no cambia en nada: la foto sigue saliendo WebP y liviana.
+ */
+async function readBitmap(file: File): Promise<ImageBitmap | HTMLImageElement> {
+  // 1) El camino moderno, pidiendole la orientacion y la calidad.
   try {
     return await createImageBitmap(file, { imageOrientation: "from-image", resizeQuality: "high" });
   } catch {
-    return createImageBitmap(file);
+    // Puede ser que no le gusten las opciones y no el archivo: se prueba pelado.
   }
+
+  try {
+    return await createImageBitmap(file);
+  } catch {
+    // Tampoco: se prueba el otro decodificador.
+  }
+
+  // 2) El camino del elemento de imagen, que es otro decodificador.
+  const url = URL.createObjectURL(file);
+  try {
+    const imagen = new Image();
+    imagen.src = url;
+    // `decode()` avisa cuando la foto esta lista -o tira si no se pudo- sin depender de eventos.
+    await imagen.decode();
+    return imagen;
+  } finally {
+    // Es seguro soltar la direccion con la foto ya decodificada: los pixeles ya estan adentro del elemento.
+    URL.revokeObjectURL(url);
+  }
+}
+
+/**
+ * Suelta lo que se haya leido, sea mapa de bits o elemento de imagen.
+ *
+ * Los dos se dibujan igual, pero solo el mapa de bits tiene `close()`: si se le pidiera a un elemento de
+ * imagen, reventaria con "close no es una funcion" justo despues de haber arreglado la lectura.
+ */
+function liberarBitmap(leido: ImageBitmap | HTMLImageElement) {
+  if (typeof (leido as ImageBitmap).close === "function") (leido as ImageBitmap).close();
 }
 
 function clampNumber(value: number, min: number, max: number, fallback: number) {
@@ -371,7 +423,8 @@ function applyClipPath(context: CanvasRenderingContext2D, width: number, height:
   context.clip();
 }
 
-function resolveDrawRect(bitmap: ImageBitmap, width: number, height: number, target: ImageTarget, frame: Required<ImageFrameOptions>) {
+// Acepta los dos: de aca solo se leen el ancho y el alto, y los dos los tienen.
+function resolveDrawRect(bitmap: ImageBitmap | HTMLImageElement, width: number, height: number, target: ImageTarget, frame: Required<ImageFrameOptions>) {
   if (target.fit === "cover") {
     const baseScale = Math.max(width / bitmap.width, height / bitmap.height);
     const scale = baseScale * frame.zoom;
@@ -406,7 +459,12 @@ function clampOffset(center: number, drawSize: number, canvasSize: number, norma
 
 function drawImage(
   context: CanvasRenderingContext2D,
-  bitmap: ImageBitmap,
+  /*
+   * Puede ser un mapa de bits o un elemento de imagen: se lee con los dos caminos (ver `readBitmap`), y
+   * `drawImage` del navegador acepta los dos igual. El nombre sigue siendo `bitmap` porque es lo que se
+   * dibuja, no porque siempre sea un mapa de bits.
+   */
+  bitmap: ImageBitmap | HTMLImageElement,
   width: number,
   height: number,
   target: ImageTarget,
@@ -459,7 +517,7 @@ export async function optimizeImageForUpload(file: File, preset: UploadImagePres
       if (!blob) continue;
       if (!bestBlob || blob.size < bestBlob.size) bestBlob = blob;
       if (blob.size <= target.maxBytes) {
-        bitmap.close();
+        liberarBitmap(bitmap);
         return new File([blob], `${basename(file, target.fallbackName)}.webp`, { type: "image/webp" });
       }
     }
@@ -467,7 +525,7 @@ export async function optimizeImageForUpload(file: File, preset: UploadImagePres
     scale *= 0.84;
   }
 
-  bitmap.close();
+  liberarBitmap(bitmap);
   if (!bestBlob) return file;
   return new File([bestBlob], `${basename(file, imageTargets[preset].fallbackName)}.webp`, { type: "image/webp" });
 }
