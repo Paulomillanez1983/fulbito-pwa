@@ -197,8 +197,6 @@ export const overlayAperturaDuraMaxMs = 17 * 1000;
 export const overlayAperturaPrimeraMs = 12 * 1000;
 /** No se estira de golpe: entra y sale en menos de un segundo, como el bumper. */
 export const overlayAperturaRampaMs = 700;
-/** La apertura que dispara un gol dura lo mismo que una de las de siempre. */
-export const overlayAperturaPorGolMs = 15 * 1000;
 /** Y el banner del gol se queda unos segundos: hay que llegar a leer el nombre. */
 export const overlayGolDurationMs = 9000;
 

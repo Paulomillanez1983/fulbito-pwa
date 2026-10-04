@@ -12,7 +12,6 @@ import {
   overlayAperturaDuraMinMs,
   overlayAperturaFactor,
   overlayAperturaPlan,
-  overlayAperturaPorGolMs,
   overlayAperturaPrimeraMs,
   overlayBumperDurationMs,
   overlayBumperFirstDelayMs,
@@ -502,9 +501,11 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.ok(medio.duraMs > overlayAperturaDuraMinMs && medio.duraMs < overlayAperturaDuraMaxMs);
 
     // La primera apertura llega a los pocos segundos: el que transmite ve que funciona sin esperar cinco
-    // minutos mirando la pantalla. Y el rato del gol dura lo mismo que una apertura de las de siempre.
+    // minutos mirando la pantalla.
+    //
+    // Ya NO existe la "apertura por gol": se saco para que en pantalla no queden dos placas encimadas, el
+    // cartel del equipo y el banner del jugador. Ver la prueba del cartel que no se abre con el gol.
     assert.ok(overlayAperturaPrimeraMs > 0 && overlayAperturaPrimeraMs < overlayAperturaCadaMinMs);
-    assert.ok(overlayAperturaPorGolMs >= overlayAperturaDuraMinMs && overlayAperturaPorGolMs <= overlayAperturaDuraMaxMs);
   });
 
   it("la apertura entra y sale con rampa, y fuera de su rato el cartel esta cerrado", () => {
@@ -958,8 +959,21 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.match(componente, /Sin número/);
     assert.match(componente, /function elegirAutor\(jugador: LiveOverlayPlayer \| null\)/);
     // Y el gol se canta al instante, con el equipo, antes de saber quien lo hizo.
-    assert.match(componente, /abrirCartel\(overlayAperturaPorGolMs, Date\.now\(\) - inicioRef\.current\)/);
     assert.match(componente, /cantarGol\(lado, null\)/);
+    /*
+      Y NO SE ABRE EL CARTEL DEL EQUIPO.
+
+      "Aparecen dos cards: una card del equipo y una card del jugador. Esa, saquemosla." El cartel se abria
+      en este mismo lugar, con el gol, y quedaba encimado con el banner del jugador.
+
+      Se saco solo esa apertura: el cartel sigue con su ciclo de 5 a 7 minutos, que es donde tiene sentido
+      -mostrar los nombres y el resultado cuando no esta pasando nada-. Queda UNA sola apertura en todo el
+      componente, la del ciclo: si alguna vez aparece una segunda, esta prueba lo dice.
+    */
+    // Se descuenta la definicion de la funcion: lo que se cuenta son las LLAMADAS.
+    const llamadas = (componente.match(/abrirCartel\(/g) ?? []).length;
+    const definicion = (componente.match(/function abrirCartel\(/g) ?? []).length;
+    assert.ok(llamadas - definicion === 1, "tiene que quedar UNA sola apertura del cartel: la del ciclo de 5 a 7 minutos");
     // Deshacer un gol tambien borra su banner: no queda hablando de un gol que ya no esta. (El orden de
     // las lineas cambio cuando el marcador paso a guardarse por el servidor; lo que se pide es lo mismo.)
     const deshacer = componente.slice(componente.indexOf("async function deshacer()"));

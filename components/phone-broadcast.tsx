@@ -30,7 +30,6 @@ import { getPlayerInitials } from "@/lib/player-media";
 import {
   overlayAperturaFactor,
   overlayAperturaPlan,
-  overlayAperturaPorGolMs,
   overlayAperturaPrimeraMs,
   overlayGolDurationMs,
   overlayJugadorPorNumero,
@@ -3034,8 +3033,17 @@ export function PhoneBroadcast({
     const siguiente = { ...marcador, [lado]: marcador[lado] + 1 };
     setMarcador(siguiente);
     pintarMarcador(siguiente.casa, siguiente.fuera);
-    // El cartel se abre con el gol (para que se lea quien juega) y el gol se canta ya, con el equipo.
-    abrirCartel(overlayAperturaPorGolMs, Date.now() - inicioRef.current);
+    /*
+     * EL CARTEL DEL EQUIPO YA NO SE ABRE CON EL GOL.
+     *
+     * Se abria aca "para que se lea quien juega", pero justo en ese momento sale tambien el banner del gol:
+     * en pantalla quedaban DOS placas encimadas, la del equipo (los escudos, los nombres y el resultado) y la
+     * del jugador. Dos placas juntas son ruido, y la noticia del momento es QUIEN hizo el gol: quien va
+     * ganando ya lo dice el marcador, que no se va nunca de la pantalla.
+     *
+     * Se saca SOLO esta apertura, la que dispara el gol. El cartel sigue con su vida de siempre: chico casi
+     * todo el partido y abriendose cada 5 a 7 minutos para mostrar los nombres.
+     */
     cantarGol(lado, null);
     setDetalle(`Gol de ${lado === "casa" ? nombreCasa : nombreFuera}.`);
 
