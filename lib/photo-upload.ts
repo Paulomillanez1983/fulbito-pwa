@@ -136,26 +136,16 @@ export async function uploadPhoto({
    * Y si el sistema no deja leer el archivo ni una vez, se dice con precision: es un problema de permiso del
    * telefono, no del formato, y no se le puede pedir a la persona que adivine.
    */
-  let entrada = file;
-  try {
-    const bytes = await file.arrayBuffer();
-    entrada = new File([bytes], file.name || "foto.jpg", {
-      type: file.type || "image/jpeg",
-      lastModified: file.lastModified
-    });
-  } catch {
-    throw new Error(
-      `El teléfono no nos dejó abrir ese archivo (${file.name || "sin nombre"}, ${Math.round(file.size / 1024)} KB). ` +
-        "Probá eligiendo la foto de nuevo; si sigue igual, mandala por WhatsApp y subí la copia que llega."
-    );
-  }
-
   /*
     Un HEIC no lo puede leer el navegador: se midio en el S23 FE y Chrome no lo decodifica por
     ninguna de las dos vias. Se pasa a WebP antes de optimizar. Para cualquier otro formato el
     archivo vuelve intacto, asi que esto no le cuesta nada a quien sube un JPG.
+
+    Ojo: no hace falta leer los bytes aca. `prepararFotoParaSubir` YA lo hace, y es el punto por el que
+    pasan todas las fotos -incluido el recorte del fondo, que ocurre antes de llegar a esta funcion-. El
+    porque esta explicado alla, con la causa medida (`ERR_ACCESS_DENIED` sobre `blob:`).
   */
-  const origen = await prepararFotoParaSubir(entrada);
+  const origen = await prepararFotoParaSubir(file);
 
   let upload = origen;
   try {

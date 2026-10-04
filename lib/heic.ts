@@ -164,6 +164,42 @@ export async function convertirHeic(file: File, ladoMaximo = LADO_MAXIMO_POR_DEF
  * pasar por el decodificador.
  */
 export async function prepararFotoParaSubir(file: File, ladoMaximo = LADO_MAXIMO_POR_DEFECTO): Promise<File> {
-  if (!(await esHeic(file))) return file;
-  return (await convertirHeic(file, ladoMaximo)) ?? file;
+  /*
+   * PRIMERO SE LEE EL ARCHIVO, UNA SOLA VEZ. DESPUES DE ESTO, TODO PASA EN MEMORIA.
+   *
+   * LA CAUSA DE TODO EL PROBLEMA, MEDIDA EN EL TELEFONO DEL CANAL.
+   *
+   * La foto que elige la persona no vive adentro de la app: en Android es un archivo del telefono, detras de
+   * una direccion `content://` que el sistema le presta al navegador mientras dura la pantalla del selector.
+   * Despues, CUALQUIER lectura de ese archivo por direccion `blob:` -que es como el navegador dibuja una
+   * foto en un canvas- queda rechazada:
+   *
+   *   net::ERR_ACCESS_DENIED  |  blob:https://fulbitoarena.com.ar/f6387d1f-...
+   *
+   * Y esa lectura pasa TRES veces: al recortar el fondo, al optimizar y al subir. Por eso el cartel decia
+   * "No pudimos leer esa foto" con CUALQUIER foto -otra, o la misma reenviada por WhatsApp-, y por eso la
+   * prueba automatica si funcionaba: le entrega a la app una foto que ya esta en memoria.
+   *
+   * Leyendo los bytes UNA vez, al entrar por aca, lo que sigue -reconocer el HEIC, recortar, optimizar y
+   * subir- trabaja sobre una copia nuestra y no depende mas del permiso del sistema.
+   *
+   * Va ACA y no en la subida porque este es el punto por el que pasan TODAS las fotos: las dos pantallas lo
+   * llaman antes de recortar. Ponerlo mas adelante dejaba el recorte del fondo con el archivo del telefono.
+   *
+   * Si el sistema no deja leer el archivo ni una vez, se dice con precision: es un permiso del telefono, no
+   * el formato del archivo, y no se le puede pedir a la persona que lo adivine.
+   */
+  let enMemoria = file;
+  try {
+    const bytes = await file.arrayBuffer();
+    enMemoria = new File([bytes], file.name || "foto.jpg", { type: file.type || "image/jpeg" });
+  } catch {
+    throw new Error(
+      `El teléfono no nos dejó abrir ese archivo (${file.name || "sin nombre"}, ${Math.round(file.size / 1024)} KB). ` +
+        "Probá eligiendo la foto de nuevo; si sigue igual, mandala por WhatsApp y subí la copia que llega."
+    );
+  }
+
+  if (!(await esHeic(enMemoria))) return enMemoria;
+  return (await convertirHeic(enMemoria, ladoMaximo)) ?? enMemoria;
 }

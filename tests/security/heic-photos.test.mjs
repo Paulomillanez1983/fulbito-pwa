@@ -54,14 +54,19 @@ describe("fotos HEIC: el navegador no las lee, la app si", () => {
     // Import estatico NO: eso lo cargaria todo el mundo aunque suba un JPG.
     assert.doesNotMatch(heic, /^import .*libheif-js/m);
     // Y el unico camino hacia el decodificador pasa por la comprobacion de formato.
-    assert.match(heic, /if \(!\(await esHeic\(file\)\)\) return file;/);
+    // La comprobacion de formato trabaja sobre la copia en memoria, no sobre el archivo del telefono: leer
+    // ese archivo dos veces es justo lo que fallaba en Android.
+    assert.match(heic, /if \(!\(await esHeic\(enMemoria\)\)\) return enMemoria;/);
   });
 
   it("entrega WebP y no JPG, que es lo mas liviano", () => {
     // Medido en el S23 FE con una foto de 50 MP: WebP 105 KB contra JPEG 122 KB a la medida
     // de la carta, y 798 KB contra 895 KB a 2048 px. Gana en las dos medidas.
     assert.match(heic, /toBlob\(resolver, "image\/webp", 0\.92\)/);
-    assert.doesNotMatch(heic, /"image\/jpeg"/);
+    // Y la foto CONVERTIDA sale en WebP. El `"image/jpeg"` que aparece en el archivo es otra cosa: es el
+    // tipo que se le pone a la copia en memoria cuando el archivo no trae ninguno, no la salida.
+    assert.match(heic, /\.webp`, \{ type: "image\/webp" \}\)/);
+    assert.doesNotMatch(heic, /toBlob\(resolver, "image\/jpeg"/);
   });
 
   it("no se queda sin memoria con fotos enormes", () => {
@@ -80,7 +85,7 @@ describe("fotos HEIC: el navegador no las lee, la app si", () => {
 
   it("devuelve el archivo intacto si no es HEIC", () => {
     assert.match(heic, /export async function prepararFotoParaSubir\(file: File/);
-    assert.match(heic, /return \(await convertirHeic\(file, ladoMaximo\)\) \?\? file;/);
+    assert.match(heic, /return \(await convertirHeic\(enMemoria, ladoMaximo\)\) \?\? enMemoria;/);
   });
 });
 
@@ -94,9 +99,13 @@ describe("fotos HEIC: conectado en todos los caminos de subida", () => {
       las tres puede fallar con `ERR_UPLOAD_FILE_CHANGED` y el cartel culpa al formato. Leyendo los bytes al
       entrar, todo lo que sigue pasa en memoria.
     */
-    assert.match(uploader, /const bytes = await file\.arrayBuffer\(\);/);
-    assert.match(uploader, /entrada = new File\(\[bytes\], file\.name \|\| "foto\.jpg", \{/);
-    assert.match(uploader, /const origen = await prepararFotoParaSubir\(entrada\);/);
+    // Los bytes se leen UNA sola vez, y eso vive en el punto COMPARTIDO -`prepararFotoParaSubir`-, no en la
+    // subida: es el punto por el que pasan todas las fotos, y las dos pantallas lo llaman ANTES de recortar
+    // el fondo. Ponerlo en la subida dejaba el recorte del fondo con el archivo del telefono, y ahi es donde
+    // reventaba (`ERR_ACCESS_DENIED` sobre `blob:`).
+    assert.match(heic, /const bytes = await file\.arrayBuffer\(\);/);
+    assert.match(heic, /enMemoria = new File\(\[bytes\], file\.name \|\| "foto\.jpg", \{ type: file\.type \|\| "image\/jpeg" \}\);/);
+    assert.match(uploader, /const origen = await prepararFotoParaSubir\(file\);/);
   });
 
   it("la subida del menu Equipo tambien, incluido el escudo", () => {
