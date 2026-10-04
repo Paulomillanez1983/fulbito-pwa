@@ -13,7 +13,7 @@ import { useCallback, useEffect, useState } from "react";
  *
  * Asi que la app se avisa sola: cada tanto -y cada vez que el usuario vuelve a ella- pregunta que version
  * esta sirviendo el servidor (ver `app/api/version/route.ts`). Si cambio, aparece este cartel con un solo
- * boton: "Actualizar ahora", que baja la version nueva y recarga. Es el pop-up que pidio el canal.
+ * boton: "Actualizar ahora", que baja la version nueva y recarga.
  *
  * Tres decisiones:
  *
@@ -21,14 +21,182 @@ import { useCallback, useEffect, useState } from "react";
  *      vivo molesta justo en el peor momento. Esas pantallas, ademas, ya se piden siempre nuevas.
  *   2. SE PUEDE POSPONER. Si el que mira esta en medio de algo, el cartel se va y vuelve en el proximo
  *      control: no se le mete encima de lo que esta haciendo.
- *   3. LA RECARGA VA CON UNA DIRECCION NUEVA (`?v=`). Es lo que hace que la actualizacion sea de verdad:
- *      el service worker guarda las pantallas por direccion, asi que una direccion nueva va derecho a la
- *      red en vez de servir el HTML viejo. Sin eso, "Actualizar" recargaria lo mismo que ya estaba.
+ *   3. MIENTRAS HAY UN VIVO, NO SE OFRECE ACTUALIZAR. Recargar corta la transmision (ver mas abajo).
  *
- * Los estilos van en linea y no en una hoja aparte: es una pieza suelta que tiene que verse igual en toda
- * la app, y asi no depende de ninguna hoja de estilos de una pantalla en particular.
+ * ---------------------------------------------------------------------------------------------
+ * "ACTUALIZAR AHORA" NO ESTABA ACTUALIZANDO DE VERDAD. LO QUE PASABA, MEDIDO EN EL TELEFONO:
+ *
+ *   /app guardado en el telefono  ->  version 88303c2   (al dia)
+ *   /    guardado en el telefono  ->  version 93fb6fd   (VIEJA)
+ *
+ * La app instalada abre por `/`. El service worker guarda las pantallas por direccion y las sirve sin ir a
+ * la red (a proposito: asi abre al instante), asi que la portada seguia siendo la vieja. El cartel compara
+ * la version que dice ESE HTML contra la del servidor, ve que no coinciden, y sale. Para siempre:
+ *
+ *   1. la persona tocaba "Actualizar ahora";
+ *   2. la recarga iba a una direccion nueva (`?v=<version>`), que al no estar guardada bajaba el HTML
+ *      nuevo... y lo guardaba con ESA direccion;
+ *   3. la direccion LIMPIA (`/`) seguia con el HTML viejo, intacta;
+ *   4. la proxima vez que abria la app, volvia a entrar por `/`, volvia a recibir el HTML viejo, y el
+ *      cartel reaparecia.
+ *
+ * Y quedaba peor: cada intento dejaba su propia copia con `?v=`. En el telefono habia 17 pantallas
+ * guardadas, con restos de `?v=93fb6fd`, `?v=5d09195`, `?v=ac52c2c`... una por cada vez que alguien toco el
+ * boton desde que existe.
+ *
+ * LO QUE SE HACE AHORA, Y POR QUE ESTA VEZ SI FUNCIONA
+ *
+ * Antes de recargar se BORRAN las pantallas guardadas (el HTML), que es lo unico que hace falta borrar: los
+ * archivos (estilos, codigo, imagenes) no se tocan, asi que la app no pierde nada de lo que ya tenia. Cuando
+ * la recarga sale, la direccion limpia ya no tiene nada guardado y va derecho a la red: el HTML que queda
+ * guardado es el nuevo, con la direccion correcta. A partir de ahi el cartel no puede volver a salir, porque
+ * lo que se compara ya es la version nueva.
+ *
+ * Se borra por tipo de contenido -`text/html`- y no por tipo de pedido: medido en el telefono, el pedido
+ * guardado pierde su "destino" (`destination` viene vacio, `mode` viene `no-cors`), asi que filtrar por ahi
+ * no borraria nada. El tipo de contenido si sobrevive.
+ *
+ * Y SI AUN ASI NO ALCANZA: hay un segundo intento, mas de fondo, que se dispara solo. Ver `prepararLa
+ * Actualizacion`. Lo que no se hace nunca es recargar en bucle: si las dos vias fallaron, el cartel lo dice
+ * y se queda quieto.
  */
 const CADA_CUANTO_MIRAR_MS = 5 * 60 * 1000;
+
+/**
+ * Lo que se anota en el telefono para saber que ya se intento actualizar y no alcanzo.
+ *
+ * Va en `sessionStorage` y no en `localStorage` a proposito: es un dato de este rato, no algo que tenga que
+ * sobrevivir para siempre. Si la persona cierra la app del todo, la cuenta se limpia sola, que es
+ * exactamente lo que corresponde: un intento nuevo, desde cero.
+ */
+const CLAVE_DEL_INTENTO = "fulbito-actualizando";
+
+type Intento = { version: string; paso: number };
+
+function leerIntento(): Intento | null {
+  try {
+    const crudo = window.sessionStorage.getItem(CLAVE_DEL_INTENTO);
+    if (!crudo) return null;
+    const datos = JSON.parse(crudo) as Partial<Intento>;
+    if (!datos || typeof datos.version !== "string" || typeof datos.paso !== "number") return null;
+    return { version: datos.version, paso: datos.paso };
+  } catch {
+    return null;
+  }
+}
+
+function anotarIntento(intento: Intento) {
+  try {
+    window.sessionStorage.setItem(CLAVE_DEL_INTENTO, JSON.stringify(intento));
+  } catch {
+    // Si el telefono no deja guardar, el camino suave se intenta igual: solo se pierde la red de seguridad
+    // del segundo intento.
+  }
+}
+
+function olvidarIntento() {
+  try {
+    window.sessionStorage.removeItem(CLAVE_DEL_INTENTO);
+  } catch {
+    // nada
+  }
+}
+
+/**
+ * LA DIRECCION LIMPIA, SIN `v=`.
+ *
+ * Es la direccion con la que la persona abre la app siempre, y la unica que importa: si se recarga con
+ * `v=` -como se hacia antes-, lo que queda guardado queda con esa direccion y la limpia sigue vieja. Esa
+ * era, exactamente, la mitad del defecto.
+ */
+function direccionLimpia() {
+  const destino = new URL(window.location.href);
+  destino.searchParams.delete("v");
+  return destino.toString();
+}
+
+/**
+ * BORRA LAS PANTALLAS GUARDADAS (lo unico que hay que borrar).
+ *
+ * Los archivos no se tocan: los nombres del codigo y de los estilos llevan la version adentro, asi que el
+ * HTML nuevo pide los suyos y los viejos quedan ahi sin molestar. Borrar todo obligaria a bajar la app
+ * entera otra vez al pedo.
+ */
+async function borrarLasPantallasGuardadas() {
+  let borradas = 0;
+  try {
+    for (const clave of await caches.keys()) {
+      const cache = await caches.open(clave);
+      const pedidos = await cache.keys();
+      await Promise.all(
+        pedidos.map(async (pedido) => {
+          const respuesta = await cache.match(pedido);
+          const tipo = respuesta?.headers.get("content-type") ?? "";
+          if (!tipo.includes("text/html")) return;
+          if (await cache.delete(pedido)) borradas += 1;
+        })
+      );
+    }
+  } catch {
+    // Sin acceso a lo guardado se recarga igual: el camino de fondo lo cubre.
+  }
+  return borradas;
+}
+
+/** Borra TODO, sin distinguir. Es la ultima carta. */
+async function borrarTodoLoGuardado() {
+  try {
+    const claves = await caches.keys();
+    await Promise.all(claves.map((clave) => caches.delete(clave).catch(() => false)));
+  } catch {
+    // nada
+  }
+}
+
+/**
+ * Le pide al service worker que busque una version nueva y que no espere turno.
+ *
+ * Sin esto, un service worker nuevo se queda "esperando" hasta que se cierren TODAS las ventanas de la app,
+ * cosa que en un telefono puede no pasar nunca: el icono vive abierto de fondo.
+ */
+async function pedirleAlServiceWorkerQueSeActualice() {
+  try {
+    const registro = await navigator.serviceWorker?.getRegistration();
+    if (!registro) return;
+    await registro.update().catch(() => undefined);
+    registro.waiting?.postMessage({ type: "SALTAR_ESPERA" });
+  } catch {
+    // Si el navegador no deja tocar el service worker, la recarga limpia igual arregla el HTML.
+  }
+}
+
+/**
+ * LA ACTUALIZACION, EN DOS PASOS.
+ *
+ *   paso 1 - el camino suave: se pide el service worker nuevo y se borran las pantallas guardadas.
+ *   paso 2 - el camino de fondo: se borra TODO lo guardado y se suelta el service worker. La proxima carga
+ *            viene entera de la red, sin nada que pueda contestar viejo. La app vuelve a registrar su
+ *            service worker sola al abrir (ver `components/service-worker-register.tsx`).
+ *
+ * El paso 2 no lo elige nadie a mano: se dispara solo cuando el paso 1 ya se probo y la version seguia
+ * vieja. Eso es lo que hace que "Actualizar" sea de verdad y no algo que "parece" andar.
+ */
+async function prepararLaActualizacion(version: string, paso: number) {
+  anotarIntento({ version, paso });
+  if (paso >= 2) {
+    await borrarTodoLoGuardado();
+    try {
+      const registro = await navigator.serviceWorker?.getRegistration();
+      await registro?.unregister();
+    } catch {
+      // nada
+    }
+  } else {
+    await pedirleAlServiceWorkerQueSeActualice();
+    await borrarLasPantallasGuardadas();
+  }
+  window.location.replace(direccionLimpia());
+}
 
 export function AppUpdateAlert() {
   // La version que hay publicada y todavia no tenemos, o null si no hay nada nuevo.
@@ -41,6 +209,8 @@ export function AppUpdateAlert() {
   const [enVivo, setEnVivo] = useState(false);
   // El cartel pospuesto: no vuelve a aparecer en esta sesion hasta que la persona lo pida de nuevo.
   const [pospuesto, setPospuesto] = useState(false);
+  // Se probaron las dos vias y la version sigue vieja. En vez de recargar en bucle, se dice.
+  const [noPudimos, setNoPudimos] = useState(false);
 
   useEffect(() => {
     // En la pantalla que transmite no se avisa: ahi la version se ve abajo y un cartel encima del vivo
@@ -75,7 +245,43 @@ export function AppUpdateAlert() {
           versionDeEstaCarga = version;
           return;
         }
-        if (sigueVivo && version !== versionDeEstaCarga) {
+
+        // Estamos al dia: se olvida cualquier intento anterior, para no arrastrarlo a la proxima version.
+        if (version === versionDeEstaCarga) {
+          olvidarIntento();
+          return;
+        }
+
+        const intento = leerIntento();
+        if (intento?.version === version && intento.paso >= 2) {
+          /*
+           * YA SE PROBARON LAS DOS VIAS Y EL HTML SIGUE VIEJO.
+           *
+           * No se recarga mas: recargar de nuevo seria un bucle, y un bucle es peor que no actualizar
+           * -la app se queda inusable-. Se dice lo que pasa y se deja el boton, por si la persona quiere
+           * intentar una vez mas despues de cerrar la app del todo.
+           */
+          if (!sigueVivo) return;
+          setActualizando(false);
+          setNoPudimos(true);
+          setHayNueva(version);
+          return;
+        }
+
+        if (intento?.version === version && intento.paso === 1) {
+          /*
+           * EL CAMINO SUAVE YA SE PROBO Y NO ALCANZO. SE VA AL DE FONDO, SOLO.
+           *
+           * Esto es lo que hace que la actualizacion sea de verdad: la persona toco el boton una vez, y la
+           * app insiste hasta lograrlo en vez de mostrarle el mismo cartel de nuevo.
+           */
+          if (!sigueVivo) return;
+          setActualizando(true);
+          void prepararLaActualizacion(version, 2);
+          return;
+        }
+
+        if (sigueVivo) {
           /*
            * SI LA APP ESTA TRANSMITIENDO, NO SE OFRECE ACTUALIZAR AHORA.
            *
@@ -112,24 +318,19 @@ export function AppUpdateAlert() {
   }, []);
 
   /**
-   * Baja la version nueva y recarga.
+   * El boton: baja la version nueva y recarga.
    *
-   * Se le pide al service worker que se actualice y que no espere turno (`SALTAR_ESPERA`), y la recarga va
-   * con una direccion distinta para que no la conteste lo guardado. Si el navegador no deja tocar el service
-   * worker, igual se recarga: en el peor caso queda la version de antes y el cartel vuelve a salir.
+   * El paso lo decide el intento anterior, no la persona: si todavia no se intento, va el camino suave; si
+   * ya se intento y no alcanzo, va el de fondo. Tocando el boton de nuevo nunca se repite el mismo camino
+   * que ya fallo.
    */
   const actualizar = useCallback(async () => {
+    if (!hayNueva) return;
     setActualizando(true);
-    try {
-      const registro = await navigator.serviceWorker?.getRegistration();
-      await registro?.update();
-      registro?.waiting?.postMessage({ type: "SALTAR_ESPERA" });
-    } catch {
-      // Si no lo deja, se recarga igual.
-    }
-    const destino = new URL(window.location.href);
-    destino.searchParams.set("v", hayNueva ?? "nueva");
-    window.location.replace(destino.toString());
+    setNoPudimos(false);
+    const intento = leerIntento();
+    const paso = intento?.version === hayNueva ? intento.paso + 1 : 1;
+    await prepararLaActualizacion(hayNueva, paso);
   }, [hayNueva]);
 
   if (!hayNueva || pospuesto) return null;
@@ -162,7 +363,9 @@ export function AppUpdateAlert() {
         <span style={{ color: "#b9c6d6", fontSize: ".78rem", lineHeight: 1.35 }}>
           {enVivo
             ? "Estás transmitiendo: no la aplicamos ahora para no cortar el vivo. Te la ofrecemos cuando termines."
-            : "Se actualiza sola en unos segundos. Tocá el botón y listo."}
+            : noPudimos
+              ? "No pudimos aplicarla sola. Cerrá la app del todo (deslizala hacia arriba en el selector de apps) y volvé a abrirla."
+              : "Se actualiza sola en unos segundos. Tocá el botón y listo."}
         </span>
       </div>
       {enVivo ? null : (
@@ -182,7 +385,7 @@ export function AppUpdateAlert() {
           cursor: actualizando ? "wait" : "pointer"
         }}
       >
-        {actualizando ? "Actualizando…" : "Actualizar ahora"}
+        {actualizando ? "Actualizando…" : noPudimos ? "Reintentar" : "Actualizar ahora"}
         </button>
       )}
       <button

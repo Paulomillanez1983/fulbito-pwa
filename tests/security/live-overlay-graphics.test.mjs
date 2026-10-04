@@ -1258,9 +1258,15 @@ describe("la grafica del partido en la pantalla del telefono", () => {
 
     // 4. LA ACCION DEL PARTIDO, EN EL MEDIO DEL PISO (es lo que mas se toca).
     assert.match(css, /\.enviar\.is-vivo \.enviar__reloj \{[\s\S]{0,240}left: 50%;/);
+    /*
+      ...y en su propio renglon, no compartiendo el borde con la fila de los botones de gol.
+      Estaba en `bottom: max(14px, ...)`, el mismo borde que los goles: los nombres de los equipos -que
+      salen hacia el medio- tapaban la mitad de abajo de la pastilla, justo donde esta el boton. El canal lo
+      reporto como "no estan todos los comandos". Ver la prueba del boton de empezar/terminar el tiempo.
+    */
     assert.match(
       css,
-      /\.enviar\.is-vivo \.enviar__reloj \{[\s\S]{0,380}bottom: max\(14px, env\(safe-area-inset-bottom\)\);/
+      /\.enviar\.is-vivo \.enviar__reloj \{[\s\S]{0,1800}bottom: calc\(max\(14px, env\(safe-area-inset-bottom\)\) \+ 80px\);/
     );
 
     /*
@@ -1375,5 +1381,54 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     ]) {
       assert.ok(bloque.includes(".enviar.is-final " + clase), "con el partido terminado falta esconder " + clase);
     }
+  });
+
+  it("el boton de empezar/terminar el tiempo no comparte el borde con los botones de gol", () => {
+    const componente = read("components/phone-broadcast.tsx");
+    const css = read("app/transmitir/[id]/enviar.css");
+
+    /*
+      "NO FUNCIONA, EMPIEZA OTRO PARTIDO Y NO ESTAN TODOS LOS COMANDOS."
+
+      El comando estrella -empezar el 1er tiempo, terminarlo- ESTABA en la pantalla, pero no se veia. En la
+      pantalla al aire, la pastilla del reloj y la fila de los botones de gol compartian EL MISMO borde de
+      abajo:
+
+        .enviar.is-vivo .enviar__reloj  { bottom: max(14px, ...); }
+        .enviar.is-vivo .enviar__goles  { bottom: max(14px, ...); }
+
+      Y esa fila es ancha: las dos bolas van en las puntas y los NOMBRES de los equipos salen hacia el medio
+      -hasta 46vw cada uno-. La pastilla del reloj -hasta 280px en horizontal- caia debajo de esos nombres,
+      que la tapaban justo donde esta el boton, que es el ultimo elemento de la pastilla.
+
+      La prueba fija las dos mitades del arreglo: que las dos cosas NO vuelvan a compartir el borde, y que
+      el deshacer siga quedando arriba de la accion del partido.
+    */
+    // Con `lastIndexOf`: la pantalla al aire tiene DOS reglas del reloj (una vieja arriba a la derecha y la
+    // definitiva abajo), y la que manda es la ultima.
+    const bloqueReloj = css.slice(
+      css.lastIndexOf(".enviar.is-vivo .enviar__reloj {"),
+      css.indexOf(".enviar.is-vivo .enviar__reloj-tiempo")
+    );
+    const bloqueGoles = css.slice(css.indexOf(".enviar.is-vivo .enviar__goles {"), css.indexOf(".enviar.is-vivo .enviar__gol {"));
+    // Se toma el bloque desde la PRIMERA regla del deshacer (la que le da la posicion) y se corta por largo:
+    // mas abajo hay otra regla del mismo selector -la de los toques-, y usarla de ancla dejaria afuera la
+    // posicion que es lo que se quiere fijar.
+    const desdeDeshacer = css.indexOf(".enviar.is-vivo .enviar__deshacer {");
+    const bloqueDeshacer = css.slice(desdeDeshacer, desdeDeshacer + 400);
+
+    // La fila de goles sigue pegada al borde del piso.
+    assert.match(bloqueGoles, /bottom: max\(14px, env\(safe-area-inset-bottom\)\);/, "la fila de goles va al piso");
+    // Y la accion del partido, NO: tiene su propio renglon, arriba de los goles.
+    assert.match(bloqueReloj, /bottom: calc\(max\(14px, env\(safe-area-inset-bottom\)\) \+ 80px\);/, "el reloj tiene que subir por encima de los botones de gol");
+    assert.ok(
+      !/bottom: max\(14px, env\(safe-area-inset-bottom\)\);/.test(bloqueReloj),
+      "el reloj no puede volver a compartir el borde con la fila de gol: ahi se tapaba el boton"
+    );
+    // El deshacer acompaña: siempre arriba de la accion del partido.
+    assert.match(bloqueDeshacer, /bottom: calc\(max\(14px, env\(safe-area-inset-bottom\)\) \+ 176px\);/);
+    // Y el boton sigue siendo uno solo, el que toca en ese momento (no volvieron los dos juntos).
+    assert.match(componente, /className="enviar__control enviar__control--inicio"/);
+    assert.match(componente, /enviar__control enviar__control--entretiempo/);
   });
 });

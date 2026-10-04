@@ -2621,7 +2621,22 @@
   top: auto;
   right: auto;
   left: 50%;
-  bottom: max(14px, env(safe-area-inset-bottom));
+  /*
+   * ARRIBA DE LAS BOLAS DE GOL, NO ENCIMA.
+   *
+   * Estaba en `bottom: max(14px, ...)`: EL MISMO borde que la fila de los botones de gol. Y esa fila es
+   * ancha, porque las dos bolas van en las puntas y los NOMBRES de los equipos salen hacia el medio -hasta
+   * 46vw cada uno-. La pastilla del reloj, que en horizontal mide hasta 280px, caia justo debajo de esos
+   * nombres: la banda del nombre tapaba su mitad de abajo.
+   *
+   * Y abajo de todo esta EL BOTON: el de empezar el 1er tiempo, el de terminarlo. El canal lo reporto como
+   * "no estan todos los comandos": el comando estaba, pero tapado por el nombre del equipo. Es el que mas
+   * se toca en un partido -cuando el arbitro pita, cuando termina el tiempo-.
+   *
+   * Los 80px son el alto de la fila de goles (bola de 64 mas los 14 del borde) con un respiro. La ayuda y
+   * la pastilla del marcador NO se mueven: la ayuda vive entre las dos bolas y el marcador esta arriba.
+   */
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 80px);
   transform: translateX(-50%);
   flex-direction: column;
   align-items: stretch;
@@ -2664,7 +2679,8 @@
 .enviar.is-vivo .enviar__deshacer {
   position: absolute;
   left: 50%;
-  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 96px);
+  /* Sube con la accion del partido -los mismos 80px- para seguir quedando ARRIBA de ella y nunca encima. */
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 176px);
   transform: translateX(-50%);
 }
 

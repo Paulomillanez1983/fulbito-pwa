@@ -3,8 +3,20 @@
  * guardado: al activarse un service worker nuevo, se borran todos los caches cuyo nombre no sea
  * este. Sin subirla, la version vieja y la nueva comparten el mismo cache y quedan mezcladas —que
  * es la forma mas silenciosa de que una app instalada muestre algo a medio actualizar.
+ *
+ *
+ * v36: SEGUNDA RED DE SEGURIDAD PARA EL CARTEL DE ACTUALIZAR.
+ *
+ * El defecto de fondo estaba en la pantalla, no aca (ver `components/app-update-alert.tsx`): se recargaba
+ * con una direccion con `?v=`, asi que el HTML nuevo quedaba guardado con ESA direccion y la direccion
+ * limpia se quedaba con el viejo. La app instalada abre por la limpia, recibia el HTML viejo, y el cartel
+ * de "hay una version nueva" volvia a salir. Para siempre.
+ *
+ * El arreglo de verdad es que la pantalla borre las pantallas guardadas antes de recargar. Subir el nombre
+ * del cache es la red que queda por detras: al activarse un service worker nuevo, esto borra todos los
+ * caches que no se llamen como este, asi que la copia vieja de la portada se va sola.
  */
-const CACHE_NAME = "fulbito-arena-v35";
+const CACHE_NAME = "fulbito-arena-v36";
 
 /*
  * LA PANTALLA QUE SE MUESTRA CUANDO NO SE PUEDE LLEGAR AL SERVIDOR.

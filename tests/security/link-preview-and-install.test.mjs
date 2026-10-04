@@ -138,7 +138,9 @@ describe("la app instalada se actualiza sola (y la transmision, siempre)", () =>
     assert.match(sw, /return fresca \|\| \(await cache\.match\(request\)\) \|\| \(await sinRed\(\)\);/);
     // Y el cache sube de version: al activarse el service worker nuevo se borra todo lo guardado viejo
     // (sin eso, la version vieja y la nueva comparten cache y quedan mezcladas).
-    assert.match(sw, /const CACHE_NAME = "fulbito-arena-v35";/);
+    // v36: ademas deja atras la copia vieja de la portada, que era la que hacia volver el cartel de
+    // actualizar (ver la prueba de la actualizacion que se aplica de verdad).
+    assert.match(sw, /const CACHE_NAME = "fulbito-arena-v36";/);
   });
 
   it("la version del codigo se ve en la pantalla y en el HTML", () => {
@@ -284,7 +286,7 @@ describe("la app instalada nunca queda sin abrir (el error de dominio)", () => {
 
   it("y un archivo que no se puede bajar tampoco deja la pantalla sin respuesta", () => {
     assert.match(sw, /\.catch\(\(\) => new Response\("", \{ status: 504, statusText: "Sin conexion" \}\)\);/);
-    assert.match(sw, /const CACHE_NAME = "fulbito-arena-v35";/);
+    assert.match(sw, /const CACHE_NAME = "fulbito-arena-v36";/);
   });
 });
 
@@ -319,7 +321,7 @@ describe("la app avisa sola que hay una version nueva (y se actualiza con un toq
     assert.match(aviso, /fetch\("\/api\/version", \{ cache: "no-store" \}\)/);
     // Y cuando la version cambio, ademas de avisar se fija si hay un vivo en curso: con el vivo al aire no
     // se ofrece actualizar (recargar lo corta). Ver la prueba del aviso que no corta la transmision.
-    assert.match(aviso, /if \(sigueVivo && version !== versionDeEstaCarga\) \{/);
+    assert.match(aviso, /if \(version === versionDeEstaCarga\) \{/);
     assert.match(aviso, /setHayNueva\(version\);/);
     // Y la etiqueta la publica el layout, con la misma version que muestra la pantalla de transmision.
     assert.match(layout, /<meta content=\{versionDelCodigo\(\)\} name="fulbito-version" \/>/);
@@ -327,15 +329,86 @@ describe("la app avisa sola que hay una version nueva (y se actualiza con un toq
     assert.match(read("lib/version.ts"), /export function versionDelCodigo\(\)/);
   });
 
-  it("el boton actualiza de verdad: no espera turno y recarga por una direccion nueva", () => {
-    // No alcanza con recargar: el service worker guarda las pantallas por direccion, asi que una direccion
-    // nueva va derecho a la red. Sin eso, "Actualizar" recargaria lo mismo que ya estaba.
-    assert.match(aviso, /registro\?\.waiting\?\.postMessage\(\{ type: "SALTAR_ESPERA" \}\)/);
-    assert.match(aviso, /destino\.searchParams\.set\("v", hayNueva \?\? "nueva"\)/);
-    assert.match(aviso, /window\.location\.replace\(destino\.toString\(\)\)/);
+  it("el boton actualiza de verdad: borra las pantallas guardadas y recarga por la direccion limpia", () => {
+    /*
+      EL DEFECTO QUE ARREGLA ESTA PRUEBA, MEDIDO EN EL TELEFONO DEL CANAL:
+
+        /app guardado en el telefono  ->  version 88303c2   (al dia)
+        /    guardado en el telefono  ->  version 93fb6fd   (VIEJA)
+
+      La app instalada abre por `/`. El service worker sirve la pantalla guardada -a proposito: asi abre al
+      instante-, asi que la portada seguia siendo la vieja. El cartel compara esa version contra la del
+      servidor, ve que no coinciden, y sale. Para siempre:
+
+        1. la persona tocaba "Actualizar ahora";
+        2. la recarga iba a `?v=<version>`, que al no estar guardada bajaba el HTML nuevo... y lo guardaba
+           con ESA direccion;
+        3. la direccion LIMPIA seguia con el HTML viejo, intacta;
+        4. al abrir la app de nuevo entraba por la limpia, recibia el HTML viejo, y el cartel reaparecia.
+
+      Y cada intento dejaba su copia: en el telefono habia 17 pantallas guardadas, con restos de
+      `?v=93fb6fd`, `?v=5d09195`, `?v=ac52c2c`... una por cada vez que alguien toco el boton.
+
+      Ahora, antes de recargar, se borran LAS PANTALLAS GUARDADAS (solo el HTML) y la recarga va por la
+      direccion LIMPIA: como en esa direccion no queda nada guardado, va derecho a la red, y lo que queda
+      guardado es el HTML nuevo en el lugar correcto. A partir de ahi el cartel no puede volver a salir.
+    */
+    // Se borra por TIPO DE CONTENIDO y no por tipo de pedido: medido en el telefono, el pedido guardado
+    // pierde su destino (`destination` viene vacio y `mode` viene `no-cors`), asi que filtrar por ahi no
+    // borraria absolutamente nada.
+    assert.match(aviso, /const tipo = respuesta\?\.headers\.get\("content-type"\) \?\? "";/);
+    assert.match(aviso, /if \(!tipo\.includes\("text\/html"\)\) return;/);
+    assert.match(aviso, /if \(await cache\.delete\(pedido\)\) borradas \+= 1;/);
+    // Los archivos NO se tocan: los nombres del codigo y de los estilos llevan la version adentro, y borrar
+    // todo obligaria a bajar la app entera otra vez al pedo.
+    const borradoSuave = aviso.slice(
+      aviso.indexOf("async function borrarLasPantallasGuardadas"),
+      aviso.indexOf("async function borrarTodoLoGuardado")
+    );
+    assert.ok(!borradoSuave.includes("caches.delete("), "el camino suave no puede borrar los archivos");
+    // Y la recarga va por la direccion LIMPIA: es la mitad del defecto que no estaba resuelta.
+    assert.match(aviso, /destino\.searchParams\.delete\("v"\)/);
+    assert.match(aviso, /window\.location\.replace\(direccionLimpia\(\)\)/);
+    // Ya no se recarga con `?v=`: era justo lo que dejaba la direccion limpia sin actualizar.
+    assert.ok(!/searchParams\.set\("v"/.test(aviso), "no se puede volver a recargar por una direccion con v=");
+    // El service worker se avisa igual, asi no queda esperando turno para siempre.
+    assert.match(aviso, /registro\.waiting\?\.postMessage\(\{ type: "SALTAR_ESPERA" \}\)/);
     assert.match(sw, /if \(tipo === "SALTAR_ESPERA"\) \{\s*\n\s*self\.skipWaiting\(\);/);
     // Y al tocarlo se ve que esta trabajando, no queda el boton como si no hubiera pasado nada.
-    assert.match(aviso, /"Actualizando…" : "Actualizar ahora"/);
+    assert.match(aviso, /noPudimos \? "Reintentar" : "Actualizar ahora"/);
+  });
+
+  it("si el primer intento no alcanza, la app insiste sola (y nunca recarga en bucle)", () => {
+    /*
+      LO QUE PIDIO EL CANAL: "que sea efectivo al 100%, no algo superficial".
+
+      Un solo intento no puede ser la unica carta. Si el service worker no suelta el HTML viejo por lo que
+      sea, la persona toca el boton, la app recarga, y se encuentra el mismo cartel: eso es exactamente lo
+      que estaba pasando. Asi que hay un SEGUNDO paso, mas de fondo -se borra TODO lo guardado y se suelta
+      el service worker, para que la proxima carga venga entera de la red-, y se dispara SOLO, sin que nadie
+      lo elija.
+
+      Lo que no se hace nunca es recargar en bucle: si los dos pasos fallaron, el cartel lo dice y se queda
+      quieto. Una app que se recarga sola sin parar es peor que una app vieja.
+    */
+    assert.match(aviso, /async function prepararLaActualizacion\(version: string, paso: number\)/);
+    // Paso 2: todo borrado y el service worker suelto.
+    assert.match(aviso, /await borrarTodoLoGuardado\(\);/);
+    assert.match(aviso, /await registro\?\.unregister\(\);/);
+    // Se dispara solo cuando el intento anterior fue el paso 1 y no alcanzo.
+    assert.match(aviso, /if \(intento\?\.version === version && intento\.paso === 1\) \{/);
+    assert.match(aviso, /void prepararLaActualizacion\(version, 2\);/);
+    // Y con el paso 2 ya hecho, no se recarga mas: se dice lo que pasa y se deja el boton.
+    assert.match(aviso, /if \(intento\?\.version === version && intento\.paso >= 2\) \{/);
+    assert.match(aviso, /setNoPudimos\(true\);/);
+    assert.match(aviso, /No pudimos aplicarla sola\. Cerrá la app del todo/);
+    // El intento se anota en `sessionStorage`: si la app se cierra del todo, la cuenta arranca de cero.
+    assert.match(aviso, /const CLAVE_DEL_INTENTO = "fulbito-actualizando";/);
+    assert.match(aviso, /window\.sessionStorage\.setItem\(CLAVE_DEL_INTENTO/);
+    // Y cuando la version cargada ya es la del servidor, se olvida el intento: no se arrastra a la proxima.
+    assert.match(aviso, /if \(version === versionDeEstaCarga\) \{\s*\n\s*olvidarIntento\(\);/);
+    // El boton no repite el camino que ya fallo: el paso lo decide el intento anterior, no la persona.
+    assert.match(aviso, /const paso = intento\?\.version === hayNueva \? intento\.paso \+ 1 : 1;/);
   });
 
   it("no aparece encima del vivo, y se puede posponer", () => {
