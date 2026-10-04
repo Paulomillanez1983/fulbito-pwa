@@ -196,8 +196,12 @@ describe("canal de Kick", () => {
     assert.match(pagina, /youtubeConectado=\{youtubeConectado\}/);
     assert.match(pagina, /process\.env\.YOUTUBE_REFRESH_TOKEN/);
     // Y el canal elegido cambia el camino del puente: Kick va a `celular`, YouTube a `celular-youtube`.
+    // Ese armado se mudo a `lib/puente.ts` cuando los caminos pasaron a llevar el sello del partido: la
+    // ruta del apreton ahora se lo pide a esa funcion (ver la prueba del camino por partido).
     const puente = read("app/api/live/puente/whip/route.ts");
-    assert.match(puente, /canal === "youtube" \? base\.replace\("\/celular\/", "\/celular-youtube\/"\) : base/);
+    const puenteLib = read("lib/puente.ts");
+    assert.match(puenteLib, /replace\("\/celular\/", "\/celular-youtube\/"\)/);
+    assert.match(puente, /caminoDelPuente\(\{/);
     // Y el banner de auspiciantes sale de las tiendas YA publicadas en la app (la tabla `stores`), no de
     // una lista escrita a mano: cuando entra una tienda nueva, aparece sola en la pantalla de transmision.
     assert.match(pagina, /\.from\("stores"\)\s*\n\s*\.select\("name, logo_url"\)\s*\n\s*\.eq\("status", "active"\)/);

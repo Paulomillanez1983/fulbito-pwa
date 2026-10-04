@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { canCreateLiveStream } from "@/lib/live";
+import { caminoDelPuente } from "@/lib/puente";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
@@ -122,12 +123,36 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // El canal que se eligio en la pantalla del telefono viaja hasta aca: en el puente hay un camino por
-  // cada canal nuestro (Kick = `celular`, YouTube = `celular-youtube`), igual que el resto del sistema.
+  /*
+   * EL CAMINO AL PUENTE, CON LA IDENTIDAD DEL PARTIDO.
+   *
+   * El canal que se eligio en la pantalla del telefono viaja hasta aca: en el puente hay un camino por cada
+   * canal nuestro (Kick = `celular`, YouTube = `celular-youtube`), igual que el resto del sistema.
+   *
+   * LO QUE FALTABA: el id del partido nunca llegaba al puente. Se usaba para revisar el permiso -eso ya
+   * esta hecho unas lineas mas arriba- y despues se tiraba. Como el camino era siempre el mismo, dos
+   * partidos seguidos entraban por el MISMO lugar: del lado del canal son una sola transmision, asi que el
+   * segundo no arranca un video nuevo, sigue el que estaba. Y si el envio del partido anterior todavia
+   * vive (una pestana que quedo abierta), el partido nuevo se encuentra el camino ocupado y no sale.
+   *
+   * Con el sello del partido en el camino, cada partido tiene el suyo. Ver `lib/puente.ts`.
+   *
+   * VA APAGADO: se prende con `PUENTE_POR_PARTIDO=1`, y recien despues de que el puente conozca los caminos
+   * nuevos. Al reves, el video entraria en un camino que el puente no reenvia: el apreton contestaria que
+   * si y el canal quedaria en negro. El script del servidor (`auditar-puente-por-partido.mjs`) deja el
+   * puente listo para los dos caminos, asi el cambio se puede prender y apagar sin tocar nada mas.
+   */
   const canal = String(request.nextUrl.searchParams.get("canal") || "kick").trim();
   const base = String(process.env.PUENTE_WHIP_URL ?? "").trim();
   if (!base) return new NextResponse("El puente de transmision no esta configurado.", { status: 503 });
-  const destino = canal === "youtube" ? base.replace("/celular/", "/celular-youtube/") : base;
+  const porPartido = /^(1|true|si|yes)$/i.test(String(process.env.PUENTE_POR_PARTIDO ?? "").trim());
+  const destino = caminoDelPuente({
+    base,
+    canal,
+    identidad: amistosoId || torneoId,
+    porPartido
+  });
+  if (!destino) return new NextResponse("El puente de transmision no esta configurado.", { status: 503 });
 
   const usuario = String(process.env.PUENTE_USUARIO ?? "").trim();
   const clave = String(process.env.PUENTE_CLAVE ?? "").trim();

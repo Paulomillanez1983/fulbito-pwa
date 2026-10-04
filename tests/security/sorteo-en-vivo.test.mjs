@@ -67,7 +67,10 @@ const reproductor = read("lib/sorteo-en-vivo.ts");
   });
 
   it("sale por Kick o por YouTube, igual que un partido", () => {
-    assert.match(puente, /canal === "youtube" \? base\.replace\("\/celular\/", "\/celular-youtube\/"\) : base/);
+    // El camino segun el canal se mudo a `lib/puente.ts` cuando los caminos pasaron a llevar el sello del
+    // partido (un sorteo se sella con el id del torneo). Ver la prueba del camino por partido.
+    assert.match(read("lib/puente.ts"), /replace\("\/celular\/", "\/celular-youtube\/"\)/);
+    assert.match(puente, /caminoDelPuente\(\{/);
     assert.match(panel, /canal=\$\{canal\}/);
     assert.match(panel, /api\/live\/puente\/whip\?tournamentId=/);
   });

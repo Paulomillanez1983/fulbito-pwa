@@ -14,6 +14,8 @@ const sorteoAire = leer("components/draw-broadcast.tsx");
 const partidoAire = leer("components/phone-broadcast.tsx");
 const cuadro = leer("components/draw-machine-canvas.tsx");
 const puente = leer("app/api/live/puente/whip/route.ts");
+// El armado de la direccion al puente (incluido el sello del partido) vive aparte, para poder probarlo.
+const puenteLib = leer("lib/puente.ts");
 const envEjemplo = leer(".env.example");
 
 /**
@@ -94,8 +96,38 @@ describe("el sorteo en vivo: por donde sale y cuanto cuesta", () => {
         `${variable} no puede ser publica: son las credenciales del puente`
       );
     }
-    // El canal de YouTube es el camino hermano del de Kick, y el codigo lo cambia solo.
-    assert.match(puente, /base\.replace\("\/celular\/", "\/celular-youtube\/"\)/);
+    // El canal de YouTube es el camino hermano del de Kick, y el codigo lo cambia solo. Ahora eso vive en
+    // `lib/puente.ts`, junto con el sello del partido (ver la prueba del camino por partido).
+    assert.match(puenteLib, /replace\("\/celular\/", "\/celular-youtube\/"\)/);
+  });
+
+  it("cada partido tiene su propio camino en el puente, y el cambio va apagado", () => {
+    /*
+      LO QUE PROVOCO ESTA PRUEBA.
+
+      El canal genero un amistoso nuevo y, al transmitirlo, el video seguia el del partido anterior en vez
+      de arrancar uno nuevo. Y el motivo estaba en el codigo: el puente organiza todo por NOMBRE DE CAMINO,
+      y el camino era SIEMPRE el mismo (`celular`) para todos los partidos. El id del partido llegaba hasta
+      esta ruta, se usaba para revisar el permiso... y se tiraba. Nunca llegaba al puente.
+
+      Con el mismo camino, del lado de la plataforma dos partidos seguidos son la misma transmision: el
+      segundo no abre un video nuevo, sigue el que estaba. Y si el envio del partido anterior todavia vive
+      -una pestana que quedo abierta-, el nuevo se encuentra el camino ocupado y no sale al aire.
+
+      El sello va en la direccion, y el cambio va APAGADO a proposito: prenderlo antes de que el puente
+      conozca los caminos nuevos manda el video a un lugar que no lo reenvia. El apreton contesta que si y
+      el canal queda en negro, que es la peor falla posible porque no se nota desde la pantalla.
+    */
+    assert.match(puente, /import \{ caminoDelPuente \} from "@\/lib\/puente";/);
+    assert.match(puenteLib, /export function caminoDelPuente\(\{/);
+    assert.match(puenteLib, /export function selloDeIdentidad\(identidad: string\)/);
+    assert.match(puenteLib, /if \(!partes \|\| !sello\) return viejo\(\);/);
+
+    // La identidad que viaja al puente: el amistoso, o el torneo cuando es un sorteo.
+    assert.match(puente, /identidad: amistosoId \|\| torneoId/);
+    // El interruptor, apagado por defecto.
+    assert.match(puente, /process\.env\.PUENTE_POR_PARTIDO/);
+    assert.ok(puente.includes("const porPartido = /^(1|true|si|yes)$/i.test("));
   });
 
   it("el archivo de ejemplo existe y no se lleno con valores reales", () => {
