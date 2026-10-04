@@ -14,6 +14,7 @@ import {
   tituloDeAcreditacion
 } from "@/lib/admin-grant";
 import { requirePrimaryAdmin } from "@/lib/admin-server";
+import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { fulfillApprovedPayment, notifyPaymentReview } from "@/lib/payment-fulfillment";
 import type { PaymentRequest } from "@/lib/types";
 
@@ -118,7 +119,31 @@ export async function POST(request: NextRequest) {
 
   const ahora = new Date().toISOString();
 
-  const { data: creado, error: insertError } = await supabase
+  /*
+   * SE ESCRIBE CON LA CLAVE DE SERVICIO, NO CON LA SESION DEL ADMIN.
+   *
+   * La fila que se crea es un pago a nombre de OTRA persona: `requester_id` es la persona elegida, no el
+   * admin que acredita. Y la politica de la tabla solo deja crear pagos PROPIOS:
+   *
+   *   "users can create own payment requests" ... with check (requester_id = auth.uid())
+   *
+   * Con la sesion del admin eso no se cumple nunca -el id del admin no es el de la persona acreditada-, asi
+   * que el formulario devolvia "new row violates row-level security policy for table payment_requests" y
+   * NINGUNA acreditacion a mano podia entrar. Sin acreditar no hay Equipo Pro; sin Equipo Pro no hay fotos
+   * de jugador; y sin fotos, ni la ficha ni la card del gol las pueden mostrar.
+   *
+   * El permiso ya se verifico antes con `requirePrimaryAdmin()` -y el objetivo y su duenio tambien-. Lo que
+   * faltaba era el permiso de ESCRITURA sobre una fila ajena, que es exactamente lo que da esta clave.
+   *
+   * Es el mismo camino que ya usan otras rutas de admin que escriben en nombre de otros
+   * (`api/admin/escudos`, `api/admin/stream-safety/review`).
+   */
+  const escritor = createSupabaseServiceClient();
+  if (!escritor) {
+    return rechazo("Falta la clave de servicio para poder acreditar. Avisale al administrador tecnico.");
+  }
+
+  const { data: creado, error: insertError } = await escritor
     .from("payment_requests")
     .insert({
       requester_id: profileId,
@@ -150,7 +175,8 @@ export async function POST(request: NextRequest) {
     // -o trabajo- sin entregar y sin ninguna señal. Marcada como activacion pendiente cae en el
     // monitor y en la cola, donde ya existe la accion de reintentar la entrega.
     const detalle = falla instanceof Error ? falla.message : "No se pudo entregar el beneficio.";
-    const { data: roto } = await supabase
+    // Tambien con la clave de servicio: se esta marcando una fila ajena, la misma razon que arriba.
+    const { data: roto } = await escritor
       .from("payment_requests")
       .update({
         provider_status: "approved_activation_pending",

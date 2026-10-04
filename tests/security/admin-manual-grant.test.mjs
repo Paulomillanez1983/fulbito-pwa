@@ -314,3 +314,45 @@ describe("todo lo que se toca, en el telefono", () => {
     assert.match(cuerpo(shell, ".admin-grant__meses > div"), /grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
   });
 });
+
+describe("acreditar a mano escribe con la clave de servicio (la politica no deja filas ajenas)", () => {
+  it("la ruta usa el cliente privilegiado, y sigue verificando el admin ANTES de escribir", () => {
+    /*
+      EL DEFECTO, REPORTADO DESDE EL PANEL CON EL ERROR A LA VISTA:
+
+        new row violates row-level security policy for table "payment_requests"
+
+      La fila que crea una acreditacion es un pago a nombre de OTRA persona: `requester_id` es la persona
+      elegida, no el admin que acredita. Y la politica de la tabla solo deja crear pagos PROPIOS:
+
+        "users can create own payment requests" ... with check (requester_id = auth.uid())
+
+      Con la sesion del admin eso no se cumple NUNCA -el id del admin no es el de la persona acreditada-,
+      asi que ninguna acreditacion a mano podia entrar: el formulario fallaba siempre.
+
+      Y eso arrastraba todo lo demas: el plan es lo que habilita las fotos de jugador, asi que sin poder
+      acreditar no hay Equipo Pro, sin Equipo Pro no hay fotos, y sin fotos la ficha del jugador queda con
+      las iniciales y la card del gol tambien.
+
+      Se arregla dandole a la ruta el permiso de ESCRITURA que le falta -la clave de servicio-, despues de
+      verificar, como ya hacia, que quien acredita es el admin principal. Es el mismo camino que usan otras
+      rutas de admin que escriben en nombre de otros (`api/admin/escudos`, `api/admin/stream-safety/review`).
+    */
+    assert.match(ruta, /import \{ createSupabaseServiceClient \} from "@\/lib\/supabase\/server";/);
+    assert.match(ruta, /const escritor = createSupabaseServiceClient\(\);/);
+
+    // Si falta la clave se corta con un mensaje claro, en vez de volver a la sesion del admin y repetir el
+    // error opaco de RLS.
+    assert.ok(ruta.includes("Falta la clave de servicio para poder acreditar"), "sin clave de servicio tiene que avisar claro");
+
+    // La fila ajena se escribe con el cliente privilegiado: el alta y la marca de entrega fallida.
+    assert.match(ruta, /await escritor\s*\n\s*\.from\("payment_requests"\)\s*\n\s*\.insert\(/);
+    assert.match(ruta, /await escritor\s*\n\s*\.from\("payment_requests"\)\s*\n\s*\.update\(/);
+
+    // Y el orden importa: primero se verifica el admin, despues se escribe. La clave de servicio saltea TODAS
+    // las politicas, asi que no puede existir un camino donde se escriba antes de comprobar quien es.
+    const verificaAdmin = ruta.indexOf("requirePrimaryAdmin()");
+    const escribe = ruta.indexOf("await escritor");
+    assert.ok(verificaAdmin > -1 && escribe > -1 && verificaAdmin < escribe, "primero se verifica el admin, despues se escribe");
+  });
+});
