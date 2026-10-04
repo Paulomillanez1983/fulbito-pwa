@@ -86,7 +86,17 @@ describe("fotos HEIC: el navegador no las lee, la app si", () => {
 
 describe("fotos HEIC: conectado en todos los caminos de subida", () => {
   it("la subida compartida lo aplica antes de optimizar", () => {
-    assert.match(uploader, /const origen = await prepararFotoParaSubir\(file\);/);
+    /*
+      Y antes de todo eso, los bytes se leen UNA sola vez.
+
+      La foto que elige la persona es un archivo del telefono detras de una direccion `content://`, y ese
+      permiso se vence. Si se lee tres veces -para ver si es HEIC, para recortar y para subir-, cualquiera de
+      las tres puede fallar con `ERR_UPLOAD_FILE_CHANGED` y el cartel culpa al formato. Leyendo los bytes al
+      entrar, todo lo que sigue pasa en memoria.
+    */
+    assert.match(uploader, /const bytes = await file\.arrayBuffer\(\);/);
+    assert.match(uploader, /entrada = new File\(\[bytes\], file\.name \|\| "foto\.jpg", \{/);
+    assert.match(uploader, /const origen = await prepararFotoParaSubir\(entrada\);/);
   });
 
   it("la subida del menu Equipo tambien, incluido el escudo", () => {

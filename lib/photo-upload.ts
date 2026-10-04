@@ -113,11 +113,49 @@ export async function uploadPhoto({
   const supabase = createSupabaseBrowserClient();
 
   /*
+   * LA FOTO SE LEE UNA VEZ, Y TODO LO DEMAS PASA EN MEMORIA.
+   *
+   * POR QUE ESTO VA PRIMERO, ANTES QUE NADA.
+   *
+   * La foto que elige la persona no vive adentro de la app: en Android es un archivo del telefono, detras de
+   * una direccion `content://` que el sistema le presta al navegador mientras dura la pantalla del selector.
+   * Despues el permiso se puede vencer, y entonces aparece en la consola el error que costo encontrar:
+   *
+   *   net::ERR_UPLOAD_FILE_CHANGED
+   *
+   * Desde ahi, CUALQUIER lectura del archivo puede fallar: la que lo decodifica para recortarlo y la que lo
+   * sube. Y el cartel que ve la persona dice "No pudimos leer esa foto", que manda a buscar el problema en
+   * el formato del archivo cuando el archivo estaba perfecto. Por eso se probaba con otra foto, y con la
+   * misma foto reenviada por WhatsApp, y fallaban todas: el problema nunca fue la foto.
+   *
+   * Leyendolo UNA sola vez, al entrar, los bytes ya son nuestros. Todo lo que sigue -reconocer si es HEIC,
+   * recortar, convertir a WebP y subir- trabaja sobre una copia en memoria y no depende mas del permiso del
+   * sistema. Esto explica por que la prueba automatica SI funcionaba y la pantalla real no: la prueba le
+   * entrega a la app una foto que ya esta en memoria.
+   *
+   * Y si el sistema no deja leer el archivo ni una vez, se dice con precision: es un problema de permiso del
+   * telefono, no del formato, y no se le puede pedir a la persona que adivine.
+   */
+  let entrada = file;
+  try {
+    const bytes = await file.arrayBuffer();
+    entrada = new File([bytes], file.name || "foto.jpg", {
+      type: file.type || "image/jpeg",
+      lastModified: file.lastModified
+    });
+  } catch {
+    throw new Error(
+      `El teléfono no nos dejó abrir ese archivo (${file.name || "sin nombre"}, ${Math.round(file.size / 1024)} KB). ` +
+        "Probá eligiendo la foto de nuevo; si sigue igual, mandala por WhatsApp y subí la copia que llega."
+    );
+  }
+
+  /*
     Un HEIC no lo puede leer el navegador: se midio en el S23 FE y Chrome no lo decodifica por
     ninguna de las dos vias. Se pasa a WebP antes de optimizar. Para cualquier otro formato el
     archivo vuelve intacto, asi que esto no le cuesta nada a quien sube un JPG.
   */
-  const origen = await prepararFotoParaSubir(file);
+  const origen = await prepararFotoParaSubir(entrada);
 
   let upload = origen;
   try {

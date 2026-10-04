@@ -621,7 +621,12 @@ describe("tienda: una publicacion no se pierde por la foto", () => {
     const uploader = read("lib/photo-upload.ts");
     // Antes de optimizar se pasa por el puente de HEIC: lo que el navegador no puede leer
     // (medido en Android) se convierte primero. Para el resto de formatos vuelve intacto.
-    assert.match(uploader, /const origen = await prepararFotoParaSubir\(file\);/);
+    //
+    // Y antes de eso, los bytes se leen UNA sola vez: la foto es un archivo del telefono detras de una
+    // direccion `content://`, y ese permiso se vence. Leyendo al entrar, el resto pasa en memoria y no
+    // depende mas del sistema (era la causa del `ERR_UPLOAD_FILE_CHANGED`).
+    assert.match(uploader, /const bytes = await file\.arrayBuffer\(\);/);
+    assert.match(uploader, /const origen = await prepararFotoParaSubir\(entrada\);/);
     assert.match(uploader, /upload = await optimizeImageForUpload\(origen, preset, null\);/);
     assert.match(uploader, /const converted = await convertPhotoWithCanvas\(\{ background, fallbackName, file: origen, size \}\);/);
     assert.match(uploader, /canvas\.toBlob\(resolve, "image\/webp", 0\.74\)/);
