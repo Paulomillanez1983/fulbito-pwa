@@ -5,15 +5,44 @@ import { expect, test } from "@playwright/test";
 // desborde real en un viewport de telefono en vez de confiar en el CSS.
 const PHONE = { width: 375, height: 812 };
 
+/**
+ * Lo que NO cuenta como desborde: estar adentro de algo que se desliza a lo ancho.
+ *
+ * Medido el 2026-10-05: esta medicion marcaba ocho elementos como desbordados en la pantalla de
+ * profesores —los chips de filtro (`professor-chip`)— y los chips no son un defecto. La fila se
+ * desliza a proposito, y el CSS lo dice con todas las letras: `.professor-chips { overflow-x: auto }`
+ * y un comentario que aclara "se desliza, no se corta". Un hijo de un contenedor que se desliza
+ * SIEMPRE sobresale del ancho visible: es como funciona, no como se rompe.
+ *
+ * Sin esto la prueba no podia pasar nunca, y peor: marcaba como error una decision de diseño, asi que
+ * su resultado no decia nada. Un elemento que se sale de un contenedor QUE NO SE DESLIZA si es un
+ * desborde de verdad, y eso es lo que sigue midiendo.
+ */
 const overflowReport = (selector: string) => {
   const root = document.querySelector(selector);
   if (!root) return null;
   const width = window.innerWidth;
+  /*
+    El ayudante va ADENTRO de esta funcion, y no es un capricho de estilo: `page.evaluate` serializa
+    SOLO la funcion que se le pasa, asi que una funcion de afuera no existe del otro lado de la
+    frontera del navegador. Medido el 2026-10-05: con el ayudante afuera, la corrida murio con
+    `ReferenceError: dentroDeAlgoQueSeDesliza is not defined` y la prueba no llego a medir nada.
+  */
+  const dentroDeAlgoQueSeDesliza = (node: Element) => {
+    let actual = node.parentElement;
+    while (actual && actual !== root) {
+      const { overflowX } = getComputedStyle(actual);
+      if (overflowX === "auto" || overflowX === "scroll") return true;
+      actual = actual.parentElement;
+    }
+    return false;
+  };
   return Array.from(root.querySelectorAll("*"))
     .filter((node) => {
       const rect = node.getBoundingClientRect();
       return rect.width > 0 && rect.height > 0 && rect.right > width + 1;
     })
+    .filter((node) => !dentroDeAlgoQueSeDesliza(node))
     .slice(0, 6)
     .map((node) => node.className || node.tagName);
 };
@@ -41,7 +70,24 @@ test.describe("Fulbito mobile layout", () => {
     }
 
     await expect(page.locator(".professors-hero")).toBeVisible();
-    await expect(page.locator(".professor-register-panel")).toBeVisible();
+    /*
+      ESTA PRUEBA PEDIA UNA CLASE QUE YA NO EXISTE, Y NUNCA SE NOTO.
+
+      Decia `.professor-register-panel` —el panel plegable con flechita—. El alta de profesor se rehizo
+      y esa clase desaparecio; el test de seguridad de `professors-screen` la PROHIBE desde entonces
+      ("El alta de profesor es un flujo guiado, ya no un panel plegable"). O sea que dos pruebas
+      convivian en verde afirmando cosas opuestas.
+
+      Por que no se noto: en local, sin datos, la app se queda en el shell de arranque, asi que esta
+      prueba se SALTABA sola con su motivo — y un salto cuenta como verde. Aparecio recien al correr la
+      suite contra produccion, que es donde hay datos y no se saltea. Medido el 2026-10-05.
+
+      Las dos clases de abajo NO son una suposicion: se volcaron del navegador contra produccion, a
+      375 px y sin sesion, para saber que se dibuja de verdad en esta pantalla hoy. Si algun dia
+      cambian, el volcado es el que manda.
+    */
+    await expect(page.locator(".professors-directory")).toBeVisible();
+    await expect(page.locator(".professors-promo")).toBeVisible();
 
     expect(await page.evaluate(overflowReport, ".professors-screen-flow")).toEqual([]);
     expect(errors).toEqual([]);
