@@ -1,25 +1,18 @@
--- LA TABLA DEL VIVO EXIGIA UN TORNEO, Y POR ESO UN AMISTOSO NO SE PODIA ASENTAR NUNCA.
+-- INDICE PARA ENCONTRAR EL EVENTO ABIERTO DE UN AMISTOSO.
 --
--- Medido el 2026-10-05: `live_stream_events` estaba en CERO filas, y la app transmite todos los dias.
--- La pantalla que transmite desde el telefono manda el video, dibuja la placa y cierra la publicacion
--- del canal, pero no dejaba registro del partido. Al agregar el asiento desde el servidor aparecio esta
--- traba: la tabla se creo con `tournament_id uuid NOT NULL`, asi que un partido de torneo se puede
--- asentar pero **un amistoso no** (no tiene torneo), y el insert lo rechaza la base.
+-- QUE PASO ACA, PARA QUE NO SE REPITA (correccion honesta del 2026-10-05):
+-- Este archivo nacio con un `alter table ... alter column tournament_id drop not null`, porque leí la
+-- migracion que CREO la tabla (`live_stream_events`) y vi `tournament_id uuid NOT NULL`. Concluí que la
+-- tabla exigia un torneo y que por eso un amistoso no se podia asentar. **Estaba equivocado**: al
+-- aplicar el cambio y sacar la foto del estado "antes", la columna YA figuraba como `is_nullable = YES`.
+-- La migracion `20260921120000_add_friendly_live_events.sql` (del 21/09) ya habia hecho exactamente ese
+-- `drop not null` — esta en su linea 5.
 --
--- El amistoso ya tenia su columna (`friendly_match_id`, agregada despues). Lo unico que faltaba era que
--- el torneo pudiera estar vacio.
+-- Leer la migracion que crea una tabla NO dice como esta hoy: hay que mirar las que vinieron despues, o
+-- preguntarle a la base. Se dejo escrito para que el proximo no vuelva a deducirlo del archivo viejo.
 --
--- POR QUE ESTO ES SEGURO: aflojar una restriccion de "no nulo" es una AMPLIACION. No puede romper
--- ninguna fila existente (y hoy no hay ninguna: la tabla esta vacia). No se borra ni se cambia ningun
--- dato; solo se permite una fila que antes no entraba.
---
--- OJO: NO se agrega una restriccion de "tiene que estar atado a un partido o a un amistoso". La tabla
--- tambien guarda los SORTEOS, que no tienen partido: solo torneo. Una restriccion asi romperia el
--- sorteo en vivo, que es una funcion que anda.
-alter table public.live_stream_events
-  alter column tournament_id drop not null;
-
--- Un indice para encontrar rapido el evento abierto de un amistoso (el de los partidos ya existe).
+-- Lo que SI hacía falta de este archivo es el indice: el evento abierto de un amistoso se busca por
+-- `friendly_match_id` (ver `lib/live-evento.ts`), y ese camino no tenia indice.
 create index if not exists live_stream_events_friendly_match_id_idx
   on public.live_stream_events (friendly_match_id)
   where friendly_match_id is not null;
