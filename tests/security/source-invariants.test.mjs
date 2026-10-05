@@ -1657,6 +1657,15 @@ describe("el formulario del vivo dice lo que hace", () => {
     assert.match(ruta, /const A_LA_VEZ = 6;/);
     assert.match(ruta, /const TOPE_DIRECCIONES = 300;/);
 
+    /*
+      EL ORDEN ROTA EN CADA CORRIDA. Si una corrida se corta por tiempo, sin rotar se precalentarian
+      siempre las mismas primeras placas y las ultimas no se precalentarian nunca. Y como las
+      direcciones vienen agrupadas por tipo, lo que quedaria frio para siempre serian los profesores
+      enteros: 24 de las 33 fichas.
+    */
+    assert.match(ruta, /const desde = Math\.floor\(Date\.now\(\) \/ 60000\) % Math\.max\(placas\.length, 1\);/);
+    assert.match(ruta, /enTandas\(ordenadas, A_LA_VEZ/);
+
     // Y la corrida automatica esta declarada: una ruta que existe y nadie llama no precalienta nada.
     const vercel = JSON.parse(read("vercel.json").replace(/^\uFEFF/, ""));
     const cron = (vercel.crons || []).find((entrada) => entrada.path === "/api/cron/calentar-placas");

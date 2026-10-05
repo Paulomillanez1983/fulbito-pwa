@@ -121,7 +121,19 @@ async function calentar(request: NextRequest) {
     }
   }
 
-  const resultados = await enTandas(placas, A_LA_VEZ, (url) => pedir(url, base));
+  /*
+    EL ORDEN ROTA EN CADA CORRIDA, y no es un capricho: si una corrida se corta por tiempo —una red
+    lenta, un dia de muchos pedidos—, sin rotar se precalentarian SIEMPRE las mismas primeras placas y
+    las ultimas no se precalentarian nunca. Como las direcciones vienen agrupadas por tipo, lo que
+    quedaria frio para siempre serian los profesores enteros.
+
+    El punto de arranque sale del reloj en minutos, asi que en quince minutos de corridas se pasa por
+    todos los puntos de arranque posibles.
+  */
+  const desde = Math.floor(Date.now() / 60000) % Math.max(placas.length, 1);
+  const ordenadas = placas.slice(desde).concat(placas.slice(0, desde));
+
+  const resultados = await enTandas(ordenadas, A_LA_VEZ, (url) => pedir(url, base));
   const fallidas = resultados.filter((r) => !r.ok);
 
   return NextResponse.json({
