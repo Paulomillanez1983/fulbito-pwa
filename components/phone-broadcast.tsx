@@ -136,12 +136,21 @@ const repeticionAntesSegundos = 9;
 /*
  * Lo que se muestra DESPUES del toque: el cierre.
  *
- * SON DOS SEGUNDOS, Y SON DOS A PROPOSITO. El que filma toca el boton cuando el gol acaba de pasar, asi que
- * estos segundos son el festejo. Con seis -lo que habia- la repeticion volvia a mostrar el festejo que se
- * acababa de ver en vivo: eso es lo que se noto como "repetido". Con dos alcanza para que el corte no sea
- * seco -se ve el remate entrando y el gesto del jugador- y la repeticion sale antes al aire.
+ * POR QUE CUATRO Y NO DOS.
+ *
+ * Dos quedaba JUSTO: el que filma toca el boton cuando el gol acaba de pasar, asi que si aprieta un instante
+ * tarde -lo normal: primero mira que entro, despues toca-, el gol entero cae pegado al final del clip y se corta
+ * ahi mismo. Y a 0,75x, que es como se pasa la repeticion, no se puede estirar mirando: el margen tiene que
+ * estar en el material.
+ *
+ * Cuatro segundos de material son unos cinco y medio al aire con la camara lenta, y eso alcanza para que el
+ * remate se vea entrando y el festejo arranque.
+ *
+ * Por que no mas: con seis -lo que habia antes- la repeticion volvia a mostrar casi todo el festejo que se
+ * acababa de ver en vivo, y eso se noto como "repetido". Cuatro es el punto medio: sobra para que el gol no
+ * quede justo, y no repite la fiesta entera.
  */
-const repeticionDespuesSegundos = 2;
+const repeticionDespuesSegundos = 4;
 /** Cuanto se guarda en memoria. */
 const repeticionGuardaMs = 30 * 1000;
 /*

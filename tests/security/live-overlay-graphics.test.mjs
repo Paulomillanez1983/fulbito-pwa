@@ -1573,7 +1573,9 @@ describe("la repeticion instantanea", () => {
     assert.match(componente, /const repeticionAntesSegundos = 9;/);
     // Dos segundos de cierre: lo justo para que el corte no sea seco. Con seis, la repeticion volvia a mostrar
     // el festejo que ya se habia visto en vivo.
-    assert.match(componente, /const repeticionDespuesSegundos = 2;/);
+    // Cuatro segundos de cierre: con dos, el gol quedaba pegado al final del clip y se cortaba justo. Y como la
+    // repeticion se pasa a 0,75x, el margen tiene que estar en el material, no se puede estirar al aire.
+    assert.match(componente, /const repeticionDespuesSegundos = 4;/);
     // La cortina de la repeticion: el logotipo chocando contra el lente, 1,4 segundos al entrar y al salir.
     assert.match(componente, /const repeticionGolpeMs = 1400;/);
     /*
