@@ -1013,12 +1013,27 @@ type GolEnPantalla = {
  * EL GOL, COMO TARJETA, EN EL MARGEN IZQUIERDO.
  *
  * Lo pidio el dueno del canal: el gol no puede salir como un renglon de texto con una cara al lado. Va como
- * la ficha del jugador -la misma que la persona tiene en la app-, en el margen izquierdo de la pantalla: la
- * cara con su anillo, el numero, el nombre, de que club es y en que puesto juega. Es la pieza que hace que
- * un gol se vea como en una transmision grande y no como un cartelito.
+ * la ficha del jugador -la misma que la persona tiene en la app-, en el margen izquierdo y apoyada arriba de
+ * la franja de abajo, fuera del area donde el reproductor dibuja su barra de progreso. Entra deslizando desde
+ * el borde y se va sola.
  *
- * Va pegada al margen izquierdo y apoyada arriba del borde de abajo, fuera del area donde el reproductor
- * dibuja su barra de progreso. Entra deslizando desde el borde y se va sola.
+ * COMO SE VE, Y POR QUE (SEGUNDA VUELTA: "SON MUY FEAS, MUY BRUTAS").
+ *
+ * La primera version era grande y tosca: borde grueso, un circulo enorme con iniciales, las tipografias sin
+ * jerarquia y -cuando el jugador no tenia nombre cargado- EL CLUB APARECIA DOS VECES, una como titulo y otra
+ * debajo. La tarjeta de ahora es la misma ficha, con lo justo y con aire:
+ *
+ *  - Chica y liviana: el borde es una LINEA FINA dorada, con sombra suave y un degradé apenas mas oscuro
+ *    abajo, para que apoye sobre la imagen sin parecer un parche pegado.
+ *  - El color del club es una BARRA FINA pegada al costado izquierdo: dice de que equipo es sin leer una
+ *    palabra. El escudo queda chico, arriba a la derecha.
+ *  - La cara va en un circulo con anillo fino, y el numero en una escarapela chica sobre el hombro del
+ *    circulo, como en las fichas de la app.
+ *  - EL CLUB NO SE REPITE NUNCA: si hay nombre de jugador, el titulo es el nombre y el club vive solo en la
+ *    barra y el escudo; si no hay nombre, el titulo pasa a ser el club y la linea de abajo queda con el
+ *    puesto y el numero. Nunca la misma palabra dos veces.
+ *  - La etiqueta (GOL, HAT TRICK) es un chip, no un texto suelto: es lo que dice que paso, en un golpe de
+ *    vista.
  */
 function dibujarGolTarjeta(
   lienzo: CanvasRenderingContext2D,
@@ -1028,100 +1043,150 @@ function dibujarGolTarjeta(
   avance: number
 ) {
   // Entra y sale rapido: si tardara, taparia el festejo que se esta transmitiendo.
-  const entra = Math.min(1, avance / 0.08);
-  const sale = Math.min(1, (1 - avance) / 0.08);
+  const entra = Math.min(1, avance / 0.1);
+  const sale = Math.min(1, (1 - avance) / 0.1);
   const vida = Math.max(0, Math.min(entra, sale));
   if (vida <= 0) return;
 
   const corto = Math.min(ancho, alto);
   const hatTrick = gol.delJugador >= 3;
-  const margen = Math.round(ancho * 0.028);
-  const tarjetaAncho = Math.round(Math.min(ancho * 0.235, corto * 0.44));
-  const tarjetaAlto = Math.round(tarjetaAncho * 1.34);
-  // Entra desde el borde izquierdo: la tarjeta vive en el margen, y de ahi sale.
-  const x = margen - (1 - entra) * tarjetaAncho * 0.75;
-  const y = Math.round(alto * 0.92 - tarjetaAlto);
-  const radio = tarjetaAncho * 0.09;
+  const margen = Math.round(ancho * 0.03);
+  const tarjetaAncho = Math.round(Math.min(ancho * 0.205, corto * 0.36));
+  const tarjetaAlto = Math.round(tarjetaAncho * 1.42);
+  // Entra deslizando desde el borde izquierdo: la tarjeta vive en el margen, y de ahi sale.
+  const x = margen - (1 - entra) * tarjetaAncho * 0.6;
+  const y = Math.round(alto * 0.9 - tarjetaAlto);
+  const radio = tarjetaAncho * 0.1;
+  const relleno = tarjetaAncho * 0.085;
 
   const nombrePropio = gol.nombre.trim();
-  const nombre = nombrePropio || gol.equipo.trim() || "GOL";
-  const cola = [
-    gol.equipo.toUpperCase(),
+  const club = gol.equipo.trim();
+  // El titulo es el jugador; si no hay nombre cargado, el club. Y nunca los dos: eso era la repeticion.
+  const titular = nombrePropio || club || "GOL";
+  const detalle = [
     gol.puesto.trim(),
     gol.numero === null ? "" : `N° ${gol.numero}`
-  ].filter(Boolean).join(" · ");
+  ].filter(Boolean).join("  ·  ");
 
   lienzo.save();
   lienzo.globalAlpha = vida;
 
-  // La tarjeta: oscura, con el borde dorado del canal. En el hat trick pasa a dorada entera y con el borde
-  // mas grueso: tres goles del mismo jugador son LA historia del partido.
+  // La tarjeta: sombra suave, degradé y nada mas. Nada de bordes gruesos.
+  lienzo.save();
+  lienzo.shadowColor = "rgba(0, 0, 0, .55)";
+  lienzo.shadowBlur = tarjetaAncho * 0.14;
+  lienzo.shadowOffsetY = tarjetaAncho * 0.03;
   lienzo.beginPath();
   lienzo.roundRect(x, y, tarjetaAncho, tarjetaAlto, radio);
-  lienzo.fillStyle = hatTrick ? "rgba(48, 34, 6, .93)" : "rgba(6, 10, 18, .86)";
+  const fondo = lienzo.createLinearGradient(x, y, x, y + tarjetaAlto);
+  if (hatTrick) {
+    fondo.addColorStop(0, "rgba(58, 41, 8, .95)");
+    fondo.addColorStop(1, "rgba(28, 19, 4, .92)");
+  } else {
+    fondo.addColorStop(0, "rgba(12, 17, 26, .94)");
+    fondo.addColorStop(1, "rgba(4, 7, 12, .9)");
+  }
+  lienzo.fillStyle = fondo;
   lienzo.fill();
-  lienzo.lineWidth = hatTrick ? Math.max(3, tarjetaAncho * 0.032) : Math.max(2, tarjetaAncho * 0.02);
-  lienzo.strokeStyle = hatTrick ? "rgba(255, 213, 86, .98)" : "rgba(241, 199, 91, .8)";
-  lienzo.stroke();
+  lienzo.restore();
 
-  // La barra del color del club, arriba de todo: dice de que equipo es sin leer nada.
+  // La barra del color del club, pegada al costado izquierdo, recortada por las esquinas de la tarjeta.
+  const barra = Math.max(4, tarjetaAncho * 0.045);
   lienzo.save();
   lienzo.beginPath();
   lienzo.roundRect(x, y, tarjetaAncho, tarjetaAlto, radio);
   lienzo.clip();
   lienzo.fillStyle = gol.color || "#f1c75b";
-  lienzo.fillRect(x, y, tarjetaAncho, Math.max(4, tarjetaAncho * 0.04));
+  lienzo.fillRect(x, y, barra, tarjetaAlto);
   lienzo.restore();
 
-  // El escudo del club, chico, en la esquina de arriba a la derecha.
-  const escudoLado = tarjetaAncho * 0.2;
+  // Y la linea fina del borde: en el hat trick pasa a dorada entera y un poco mas marcada, porque tres goles
+  // del mismo jugador son LA historia del partido.
+  lienzo.beginPath();
+  lienzo.roundRect(x + 0.5, y + 0.5, tarjetaAncho - 1, tarjetaAlto - 1, radio);
+  lienzo.lineWidth = Math.max(1, tarjetaAncho * (hatTrick ? 0.018 : 0.011));
+  lienzo.strokeStyle = hatTrick ? "rgba(255, 213, 86, .95)" : "rgba(241, 199, 91, .5)";
+  lienzo.stroke();
+
+  lienzo.textAlign = "center";
+  lienzo.textBaseline = "middle";
+
+  // La etiqueta, como chip: es lo que dice que paso en un golpe de vista.
+  const etiqueta = hatTrick ? "HAT TRICK" : "GOL";
+  lienzo.font = `800 ${Math.round(tarjetaAncho * 0.1)}px Inter, system-ui, sans-serif`;
+  const chipAlto = tarjetaAncho * 0.17;
+  const chipAncho = lienzo.measureText(etiqueta).width + relleno * 1.5;
+  const chipX = x + barra + relleno * 0.9;
+  const chipY = y + relleno;
+  lienzo.beginPath();
+  lienzo.roundRect(chipX, chipY, chipAncho, chipAlto, chipAlto / 2);
+  lienzo.fillStyle = hatTrick ? "rgba(255, 213, 86, .22)" : "rgba(241, 199, 91, .16)";
+  lienzo.fill();
+  lienzo.fillStyle = hatTrick ? "#ffd556" : "#f1c75b";
+  lienzo.fillText(etiqueta, chipX + chipAncho / 2, chipY + chipAlto * 0.55);
+
+  // El escudo del club, chico, arriba a la derecha.
+  const escudoLado = tarjetaAncho * 0.17;
   dibujarEscudo(
     lienzo,
     gol.escudo,
     gol.escudoIniciales,
     gol.color,
-    x + tarjetaAncho - escudoLado * 0.72,
-    y + escudoLado * 0.86,
+    x + tarjetaAncho - relleno - escudoLado / 2,
+    chipY + chipAlto / 2,
     escudoLado / 2
   );
 
-  // La cara del jugador: el medallon del canal, con su anillo dorado. Si todavia no llego la foto, van las
-  // iniciales en el mismo lugar: un gol se canta igual.
-  const fotoRadio = tarjetaAncho * 0.26;
+  // La cara: circulo con anillo fino. Sin foto van las iniciales, en el mismo lugar y con el mismo peso, para
+  // que la tarjeta nunca quede con un hueco.
+  const fotoRadio = tarjetaAncho * 0.215;
   const caraX = x + tarjetaAncho / 2;
-  const caraY = y + tarjetaAlto * 0.37;
+  const caraY = y + tarjetaAlto * 0.44;
   const conRetrato = Boolean(gol.foto?.complete && (gol.foto?.naturalWidth ?? 0) > 0);
   if (conRetrato && gol.foto) {
     dibujarRetrato(lienzo, gol.foto, caraX, caraY, fotoRadio);
   } else {
     lienzo.beginPath();
     lienzo.arc(caraX, caraY, fotoRadio, 0, Math.PI * 2);
-    lienzo.fillStyle = "rgba(3, 6, 12, .92)";
+    lienzo.fillStyle = "rgba(255, 255, 255, .07)";
     lienzo.fill();
-    lienzo.textAlign = "center";
-    lienzo.textBaseline = "middle";
-    lienzo.fillStyle = "#fff8e6";
-    lienzo.font = `900 ${Math.round(fotoRadio * 0.9)}px Inter, system-ui, sans-serif`;
-    lienzo.fillText(getPlayerInitials({ display_name: nombrePropio }), caraX, caraY + 1);
+    lienzo.fillStyle = "rgba(255, 248, 230, .9)";
+    lienzo.font = `700 ${Math.round(fotoRadio * 0.78)}px Inter, system-ui, sans-serif`;
+    lienzo.fillText(getPlayerInitials({ display_name: nombrePropio || club }), caraX, caraY + 1);
   }
-  lienzo.lineWidth = Math.max(2, fotoRadio * 0.13);
-  lienzo.strokeStyle = "rgba(241, 199, 91, .92)";
+  lienzo.lineWidth = Math.max(1.5, fotoRadio * 0.085);
+  lienzo.strokeStyle = "rgba(241, 199, 91, .9)";
   lienzo.beginPath();
   lienzo.arc(caraX, caraY, fotoRadio - lienzo.lineWidth / 2, 0, Math.PI * 2);
   lienzo.stroke();
 
-  // Y los textos: la etiqueta, el nombre y de quien es.
-  lienzo.textAlign = "center";
-  lienzo.textBaseline = "middle";
-  lienzo.fillStyle = "#f1c75b";
-  lienzo.font = `900 ${Math.round(tarjetaAncho * 0.115)}px Inter, system-ui, sans-serif`;
-  lienzo.fillText(hatTrick ? "HAT TRICK" : "GOL", caraX, y + tarjetaAlto * 0.1, tarjetaAncho * 0.78);
+  // El numero, en una escarapela chica sobre el hombro del circulo: el dato que se acaba de cargar.
+  if (gol.numero !== null) {
+    const escarapela = tarjetaAncho * 0.115;
+    const escarapelaX = caraX + fotoRadio * 0.76;
+    const escarapelaY = caraY + fotoRadio * 0.7;
+    lienzo.beginPath();
+    lienzo.arc(escarapelaX, escarapelaY, escarapela, 0, Math.PI * 2);
+    lienzo.fillStyle = gol.color || "#f1c75b";
+    lienzo.fill();
+    lienzo.lineWidth = Math.max(1.5, escarapela * 0.16);
+    lienzo.strokeStyle = "rgba(4, 7, 12, .9)";
+    lienzo.stroke();
+    lienzo.fillStyle = "#04070c";
+    lienzo.font = `900 ${Math.round(escarapela * 1.05)}px Inter, system-ui, sans-serif`;
+    lienzo.fillText(String(gol.numero), escarapelaX, escarapelaY + 1);
+  }
+
+  // El nombre y, abajo, el puesto con el numero. El club no aparece en el texto: ya esta en la barra y en el
+  // escudo, y repetirlo era lo que hacia que la tarjeta se viera tosca.
   lienzo.fillStyle = "#fff8e6";
-  lienzo.font = `900 ${Math.round(tarjetaAncho * 0.16)}px Inter, system-ui, sans-serif`;
-  lienzo.fillText(nombre, caraX, y + tarjetaAlto * 0.65, tarjetaAncho * 0.86);
-  lienzo.fillStyle = "rgba(255, 248, 230, .8)";
-  lienzo.font = `700 ${Math.round(tarjetaAncho * 0.095)}px Inter, system-ui, sans-serif`;
-  lienzo.fillText(cola, caraX, y + tarjetaAlto * 0.8, tarjetaAncho * 0.86);
+  lienzo.font = `800 ${Math.round(tarjetaAncho * 0.155)}px Inter, system-ui, sans-serif`;
+  lienzo.fillText(titular, caraX, y + tarjetaAlto * 0.755, tarjetaAncho * 0.84);
+  if (detalle) {
+    lienzo.fillStyle = "rgba(255, 248, 230, .6)";
+    lienzo.font = `600 ${Math.round(tarjetaAncho * 0.088)}px Inter, system-ui, sans-serif`;
+    lienzo.fillText(detalle, caraX, y + tarjetaAlto * 0.875, tarjetaAncho * 0.84);
+  }
   lienzo.restore();
 }
 
