@@ -319,14 +319,34 @@ export async function canCreateLiveStream({
     if (requestedStart && channels?.length) {
       const start = new Date(requestedStart.getTime() - 2 * 60 * 60 * 1000).toISOString();
       const end = new Date(requestedStart.getTime() + 3 * 60 * 60 * 1000).toISOString();
+      /*
+       * QUIEN ESTA OCUPANDO EL CANAL, SIN CONTARSE A SI MISMO.
+       *
+       * EL PROBLEMA QUE ESTO ARREGLA ("NO HAY CANAL DISPONIBLE").
+       *
+       * Esta consulta mira los vivos abiertos en la ventana del partido (de 2 horas antes a 3 horas
+       * despues) y marca sus canales como ocupados. El problema: contaba TAMBIEN el vivo del propio
+       * partido. Entonces un partido que alguna vez tuvo su vivo oficial creado -aunque el video nunca
+       * haya llegado, aunque ya nadie lo use- se ocupaba el canal a si mismo y no podia transmitir:
+       *
+       *     "No hay canal disponible en este horario."
+       *
+       * Y quedaba encerrado: para transmitir necesitaba el canal libre, y el canal lo ocupaba su propio
+       * vivo viejo, que solo se cierra transmitiendo. Con la pantalla del telefono -que es la que ahora
+       * reenvia al canal- ese vivo viejo ni se usa.
+       *
+       * Un vivo del MISMO partido no es otra transmision: es este partido. Se saltea.
+       */
       const { data: busyEvents } = await supabase
         .from("live_stream_events")
-        .select("channel_id")
+        .select("channel_id,friendly_match_id,match_id")
         .not("channel_id", "is", null)
         .not("lifecycle_status", "in", "(complete,cancelled,failed)")
         .gte("scheduled_start_at", start)
         .lte("scheduled_start_at", end);
-      (busyEvents ?? []).forEach((event: Pick<LiveStreamEvent, "channel_id">) => {
+      (busyEvents ?? []).forEach((event: Pick<LiveStreamEvent, "channel_id" | "friendly_match_id" | "match_id">) => {
+        const esEsteMismoPartido = event.friendly_match_id === friendlyMatchId || event.match_id === friendlyMatchId;
+        if (esEsteMismoPartido) return;
         if (event.channel_id) busyChannelIds.add(event.channel_id);
       });
     }

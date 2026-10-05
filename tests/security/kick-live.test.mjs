@@ -220,6 +220,30 @@ describe("canal de Kick", () => {
     assert.match(read("app/api/live/events/auto-create/route.ts"), /export async function POST/);
   });
 
+  it("un vivo viejo del propio partido no le ocupa el canal: se puede transmitir igual", () => {
+    /*
+      "NO HAY CANAL DISPONIBLE EN ESTE HORARIO".
+
+      La comprobacion de canal ocupado mira los vivos abiertos en la ventana del partido (de 2 horas antes a 3
+      horas despues de su horario) y marca sus canales como ocupados. Contaba TAMBIEN el vivo del propio
+      partido, asi que un partido con un vivo oficial viejo -creado alguna vez por el camino de la direccion y
+      la clave, y nunca cerrado- se ocupaba el canal a si mismo y no podia transmitir nunca mas: para
+      transmitir necesitaba el canal libre, y el canal lo ocupaba su propio vivo, que solo se cierra
+      transmitiendo.
+
+      Un vivo del MISMO partido no es otra transmision: es este partido.
+    */
+    const live = read("lib/live.ts");
+    // Se traen los datos de a que partido pertenece cada vivo que ocupa la ventana...
+    assert.match(live, /\.select\("channel_id,friendly_match_id,match_id"\)/);
+    // ...y el del propio partido no cuenta como ocupacion.
+    assert.match(live, /const esEsteMismoPartido = event\.friendly_match_id === friendlyMatchId \|\| event\.match_id === friendlyMatchId;/);
+    assert.match(live, /if \(esEsteMismoPartido\) return;/);
+    // Lo demas sigue igual: los otros vivos de la ventana SI ocupan el canal, y el aviso sigue existiendo.
+    assert.match(live, /if \(event\.channel_id\) busyChannelIds\.add\(event\.channel_id\);/);
+    assert.match(live, /reason: "No hay canal disponible en este horario\."/);
+  });
+
   it("no manda a nadie a una computadora: los dos medios salen del telefono", () => {
     // El dueno del canal saco la receta de YouTube Studio ("desde una computadora, Transmitir en vivo,
     // Camara"). Lo que queda dice lo que importa: los dos medios son desde el telefono.
