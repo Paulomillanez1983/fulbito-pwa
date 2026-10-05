@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { canCreateLiveStream } from "@/lib/live";
 import { loadLiveOverlaySnapshot } from "@/lib/live-overlay";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { marcarEventoTerminado, registrarEventoDelVivo } from "@/lib/live-evento";
+import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase/server";
 import { cerrarTransmision, crearTransmision, ErrorDeTransmision } from "@/lib/youtube-live";
 
 /**
@@ -66,6 +67,25 @@ export async function POST(request: NextRequest) {
 
   try {
     const datos = await crearTransmision({ titulo });
+
+    /*
+      ASENTAR EL PARTIDO. Es la pieza que faltaba.
+      Medido en la base el 2026-10-05: `live_stream_events` estaba en CERO filas, y la app transmite todos
+      los dias. El telefono manda el video, dibuja la placa y cierra la publicacion, pero hasta hoy no
+      dejaba registro de que ese partido se transmitio — y sin registro, el menu de partidos no puede
+      ofrecer "Ver repeticion" ni los enlaces al canal. La funcion ya estaba construida y nunca recibia
+      el dato.
+      Va con la clave de servicio (el porque esta en lib/live-evento.ts) y NO puede tumbar la
+      transmision: si esto falla, se registra en los logs y el video sigue saliendo igual por el puente.
+    */
+    await registrarEventoDelVivo(createSupabaseServiceClient() ?? supabase, {
+      partidoId,
+      torneoId,
+      usuarioId: auth.user.id,
+      titulo,
+      datos
+    });
+
     return NextResponse.json({ allowed: true, broadcastId: datos.broadcastId, urlDelVivo: datos.urlDelVivo });
   } catch (error) {
     const detalle =
@@ -121,6 +141,9 @@ export async function DELETE(request: NextRequest) {
 
   try {
     await cerrarTransmision(broadcastId);
+    /* Y el partido queda TERMINADO: es exactamente lo que enciende "Ver repeticion" y los enlaces en el
+       menu de partidos de la app. */
+    await marcarEventoTerminado(createSupabaseServiceClient() ?? supabase, { partidoId });
     return NextResponse.json({ closed: true });
   } catch (error) {
     const detalle = error instanceof ErrorDeTransmision ? error.message : "No se pudo cerrar la transmision de YouTube.";

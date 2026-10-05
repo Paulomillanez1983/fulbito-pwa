@@ -3,6 +3,8 @@ import { describe, it } from "node:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { cambiosDeCierre, filaDelEvento, marcarEventoTerminado, registrarEventoDelVivo } from "../../lib/live-evento.ts";
+
 /**
  * La llamada a YouTube estuvo rota sin que se notara: la direccion llevaba la accion en la
  * ruta (`/liveStreams/insert`), que en la API v3 no existe, y Google respondia 404 con el
@@ -49,5 +51,81 @@ describe("la app le habla a YouTube con las direcciones correctas", () => {
     const ruta = readFileSync(join(root, "app/api/live/events/[id]/ingest/route.ts"), "utf8");
     assert.match(ruta, /datosDeIngesta/);
     assert.doesNotMatch(ruta, /stream_name|ingestionAddress/);
+  });
+});
+
+/*
+  ASENTAR EL PARTIDO QUE SE TRANSMITE.
+
+  Medido en la base el 2026-10-05: `live_stream_events` estaba en CERO filas y la app transmite todos los
+  dias. El telefono manda el video, dibuja la placa y cierra la publicacion del canal, pero hasta hoy no
+  dejaba registro del partido. Y sin registro, el menu de partidos no puede ofrecer "Ver repeticion" ni
+  los enlaces al canal: la funcion ya estaba construida y nunca recibia el dato.
+*/
+describe("asentar el partido del vivo", () => {
+  const datos = { broadcastId: "br-123", urlDelVivo: "https://youtube.com/watch?v=abc" };
+  const entrada = {
+    partidoId: "partido-1",
+    torneoId: "torneo-1",
+    usuarioId: "usuario-1",
+    titulo: "Sub 13 · Fecha 3",
+    datos,
+    ahora: "2026-10-05T18:00:00.000Z"
+  };
+
+  it("al salir al aire, la fila queda EN VIVO con su enlace y su hora de arranque", () => {
+    const fila = filaDelEvento(entrada);
+    assert.equal(fila.lifecycle_status, "live");
+    assert.equal(fila.actual_started_at, "2026-10-05T18:00:00.000Z");
+    // El enlace guardado es lo que despues enciende "Ver repeticion" en la app.
+    assert.equal(fila.youtube_watch_url, "https://youtube.com/watch?v=abc");
+    assert.equal(fila.watch_url, "https://youtube.com/watch?v=abc");
+    assert.equal(fila.youtube_broadcast_id, "br-123");
+    assert.equal(fila.match_id, "partido-1");
+    assert.equal(fila.tournament_id, "torneo-1");
+    // El modo y el tipo tienen que ser los mismos con los que se midio el permiso, o la fila miente.
+    assert.equal(fila.mode, "official_auto");
+    assert.equal(fila.stream_type, "match");
+  });
+
+  it("al cortar, queda TERMINADO con su hora de fin", () => {
+    assert.deepEqual(cambiosDeCierre("2026-10-05T20:30:00.000Z"), {
+      lifecycle_status: "complete",
+      actual_ended_at: "2026-10-05T20:30:00.000Z"
+    });
+  });
+
+  it("un AMISTOSO todavia no se puede asentar: devuelve null en vez de pedir un rechazo", () => {
+    /* La tabla exige torneo (`tournament_id not null`), asi que hoy un amistoso no entra. Devolver la
+       fila igual seria pedir un rechazo seguro — y peor: un rechazo que nadie mira. Queda pendiente la
+       migracion que permita el torneo vacio (Paso 1b). */
+    assert.equal(filaDelEvento({ ...entrada, torneoId: "" }), null);
+  });
+
+  it("si la base falla, NO se rompe la transmision (devuelve null, no explota)", async () => {
+    /*
+      ESTA ES LA PRUEBA QUE MAS IMPORTA. Esto corre en el camino por el que el telefono ya esta
+      transmitiendo. Si asentar la fila pudiera lanzar un error, el catch de la ruta convertiria la
+      respuesta en un 502 y el que filma veria que "no se pudo preparar la transmision" — con el video
+      saliendo igual. El asiento no puede costar una transmision.
+    */
+    const clienteQueRompe = {
+      from() {
+        throw new Error("la base se cayo");
+      }
+    };
+    assert.equal(await registrarEventoDelVivo(clienteQueRompe, entrada), null);
+    assert.equal(await marcarEventoTerminado(clienteQueRompe, { partidoId: "partido-1" }), false);
+  });
+
+  it("la ruta que el telefono ya llama asienta y cierra el partido", () => {
+    /* La guarda de cableado: sin estas dos llamadas, el archivo de arriba existe y no lo usa nadie —
+       que es exactamente el error que dejo la tabla vacia. */
+    const ruta = readFileSync("app/api/live/youtube/partido/route.ts", "utf8");
+    assert.match(ruta, /registrarEventoDelVivo\(/);
+    assert.match(ruta, /marcarEventoTerminado\(/);
+    /* Y con la clave de servicio: la leccion ya escrita en auto-create es que con la sesion del usuario
+       la escritura choca con RLS, vuelve 403 y nadie mira la respuesta. */
+    assert.match(ruta, /createSupabaseServiceClient\(\) \?\? supabase/);
   });
 });
