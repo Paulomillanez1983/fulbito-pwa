@@ -117,16 +117,32 @@ const cierreAutomaticoSegundos = 20;
 const festejoMs = 10 * 60 * 1000;
 
 /*
- * LA REPETICION: CUANTO GUARDA Y CUANTO DURA EL GOLPE DE MARCA.
+ * LA REPETICION: LOS NUMEROS, Y DE DONDE SALEN.
  *
- * Nueve segundos son los que alcanzan para ver la jugada entera del gol -el pase, la definicion y el
- * festejo-, y es lo que se ve en una repeticion de television. El golpe de marca dura lo justo para tapar
- * el corte: mas tiempo, y el que mira siente que le esconden el partido.
+ * No son inventados: es como se arma una repeticion en una transmision de verdad.
+ *
+ * - Cuanto guardar: la herramienta de vivo mas usada (OBS) guarda entre 10 y 20 segundos en memoria, y las
+ *   plataformas de video dejan recortar entre 5 y 60. Con 30 segundos alcanza para armar la jugada entera.
+ * - El clip se arma como en television: la JUGADA (lo que paso antes del gol) y el CIERRE (el festejo). La
+ *   jugada manda -sin ella la repeticion no se entiende- y el festejo cierra.
+ * - Sale al aire DESPUES del cierre, no en el instante del gol: primero se canta el gol, y cuando el festejo
+ *   ya paso entra la repeticion. Asi el gol se ve dos veces, que es el punto de repetirlo.
+ * - La camara lenta es lo que lo hace ver de television. La referencia de la industria es 0,5x, pero quince
+ *   segundos a 0,5x ocupan treinta al aire y en un amistoso eso es una eternidad. A 0,75x se ve claramente
+ *   mas lento y el clip sigue entrando en veinte segundos.
  */
-const repeticionSegundos = 9;
+/** Lo que se muestra ANTES del toque: la jugada. */
+const repeticionAntesSegundos = 9;
+/** Lo que se muestra DESPUES del toque: el festejo. */
+const repeticionDespuesSegundos = 6;
+/** Cuanto se guarda en memoria. */
+const repeticionGuardaMs = 30 * 1000;
+/** Cada cuanto se cierra un tramo. Cada tramo es un archivo COMPLETO (ver `abrirTramo`). */
+const repeticionTramoMs = 2500;
+/** A que velocidad se pasa la repeticion. */
+const repeticionVelocidad = 0.75;
+/** El golpe de marca: la cortina que tapa el corte entre el vivo y la repeticion. */
 const repeticionGolpeMs = 1500;
-/** Cuanto se guarda: el doble de lo que se muestra, para poder elegir el tramo con el gol adentro. */
-const repeticionGuardaMs = 26 * 1000;
 
 /** El nombre que se muestra: si es larguisimo, la sigla del equipo. */
 function nombreDe(equipo: LiveOverlaySnapshot["home"]) {
@@ -1839,17 +1855,21 @@ export function PhoneBroadcast({
   /*
    * LA REPETICION INSTANTANEA.
    *
-   * La pantalla graba lo que va dibujando mientras esta al aire, en trozos de un segundo. Cuando el que
-   * filma toca "Repetición", se arma un video con los ULTIMOS SEGUNDOS -lo que ya salio al canal, con su
-   * cartel y todo- y se pone en el lugar del vivo. Entra con el golpe de marca (ver `dibujarBumperGolpe`),
-   * asi el corte entre el vivo y el video no se nota.
+   * La pantalla graba lo que va dibujando mientras esta al aire -o sea, lo que sale al canal- y lo guarda en
+   * TRAMOS COMPLETOS de dos segundos y medio, los ultimos treinta. Cuando hay un gol, se arman con esos
+   * tramos la jugada y el festejo, y eso se pasa en el lugar del vivo. Entra con el golpe de marca (ver
+   * `dibujarBumperGolpe`), asi el corte entre el vivo y el video no se nota.
    *
    * El que filma sigue viendo la camara en vivo mientras la repeticion sale al aire (ver `enviar__camara`):
    * el tiene que poder seguir filmando, no quedarse mirando la repeticion.
    */
-  const grabadorRef = useRef<MediaRecorder | null>(null);
   const trozosRef = useRef<Array<{ t: number; dato: Blob }>>([]);
-  const cabeceraRef = useRef<Blob | null>(null);
+  const grabadorRef = useRef<MediaRecorder | null>(null);
+  const fuenteParaRepeticionRef = useRef<MediaStream | null>(null);
+  const tipoDeRepeticionRef = useRef<string>("video/webm");
+  const temporizadorRef = useRef<number | null>(null);
+  /** El momento del gol que todavia no salio al aire. */
+  const golPendienteRef = useRef<number | null>(null);
   const repeticionRef = useRef<{ fin: number; golpe: number; video: HTMLVideoElement } | null>(null);
   const [repetiendo, setRepetiendo] = useState(false);
   const [puedeRepetir, setPuedeRepetir] = useState(false);
@@ -2612,6 +2632,17 @@ export function PhoneBroadcast({
          */
         const repeticion = repeticionRef.current;
         const ahora = Date.now();
+        /*
+         * EL GOL ESPERA SU REPETICION: CUANDO EL FESTEJO YA PASO, SALE AL AIRE SOLA.
+         *
+         * No sale en el instante del gol -primero se canta el gol, que es la noticia- y sale con el cierre
+         * adentro: por eso se espera. El que filma no toca nada mas que el boton de gol.
+         */
+        const pendiente = golPendienteRef.current;
+        if (pendiente !== null && ahora >= pendiente + repeticionDespuesSegundos * 1000 && !repeticion) {
+          golPendienteRef.current = null;
+          void pasarRepeticion(pendiente - repeticionAntesSegundos * 1000, ahora);
+        }
         if (repeticion && ahora >= repeticion.golpe && ahora < repeticion.fin) {
           dibujarCamara(lienzo, repeticion.video, ancho, alto);
         } else {
@@ -3174,6 +3205,8 @@ export function PhoneBroadcast({
     golesRef.current.push({ lado, minuto: minutoDeJuego(), nombre: "", numero: null, photoUrl: "" });
     guardarGolesGuardados(matchId, golesRef.current);
     setPuedeDeshacer(true);
+    // Y el gol ya disparo solo la repeticion: sale unos segundos despues, con la jugada y el festejo.
+    marcarGolParaRepetir();
     // Manda el servidor: si su marcador es otro (por ejemplo si alguien mas sumo un gol), gana el suyo.
     if (guardado.casa !== siguiente.casa || guardado.fuera !== siguiente.fuera) {
       setMarcador(guardado);
@@ -3266,100 +3299,205 @@ export function PhoneBroadcast({
   /**
    * Arranca la grabacion que alimenta la repeticion.
    *
-   * Se graba lo que se dibuja en el canvas -o sea, lo que sale al canal- en trozos de un segundo, y se
-   * guardan los ultimos veintiseis: alcanza de sobra para mostrar nueve segundos de jugada.
+   * SE GRABA EN TRAMOS COMPLETOS, Y ESA ES LA DIFERENCIA QUE HACE QUE FUNCIONE.
    *
-   * El primer trozo es la cabecera del archivo: sin el, los trozos siguientes no se pueden reproducir. Por
-   * eso se guarda aparte y no se tira nunca.
+   * La primera version grababa una sola tirada y despues pegaba los pedazos en un archivo. No sirve: un
+   * archivo armado con pedazos pegados sale SIN DURACION y sin indices, y el navegador no lo reproduce -quedo
+   * en pantalla negra, que es exactamente lo que se vio-. La forma que si funciona es al reves: cada tramo se
+   * cierra como un archivo ENTERO, con su propia cabecera, y la repeticion se arma encadenando tramos enteros
+   * con `MediaSource`, que los pega sin que se vea el corte.
+   *
+   * Los tramos se cierran cada dos segundos y medio: cuanto mas cortos, mas fino el corte por donde empieza la
+   * repeticion. Se guardan los ultimos treinta segundos y lo que sobra se tira: la memoria del telefono es del
+   * partido, no de la aplicacion.
    */
   function arrancarGrabacion(fuente: MediaStream) {
     pararGrabacion();
     if (typeof MediaRecorder === "undefined") return;
     /*
-     * El formato: el primero que el telefono acepte. Chrome graba webm; algunos telefonos ya solo ofrecen
-     * mp4. Si no hay ninguno, la pantalla funciona igual: se queda sin repeticion, pero sin romperse.
+     * El formato: el primero que el telefono acepte. Chrome graba webm. Si no hay ninguno, la pantalla
+     * funciona igual: se queda sin repeticion, pero sin romperse.
      */
-    const candidatos = ["video/webm;codecs=vp8,opus", "video/webm;codecs=vp8", "video/webm", "video/mp4"];
-    let tipo: string | undefined;
+    const candidatos = ["video/webm;codecs=vp8", "video/webm", "video/mp4"];
+    let tipo = "video/webm";
     for (const candidato of candidatos) {
       try {
         if (MediaRecorder.isTypeSupported(candidato)) { tipo = candidato; break; }
       } catch { /* este telefono no lo sabe decir: se prueba el siguiente */ }
     }
+    fuenteParaRepeticionRef.current = fuente;
+    tipoDeRepeticionRef.current = tipo;
+    abrirTramo();
+  }
+
+  /**
+   * Abre un tramo de grabacion, lo cierra solo, y abre el que sigue.
+   *
+   * El hueco entre tramo y tramo se nota en la repeticion, asi que el que sigue se abre apenas se cierra el
+   * anterior: ese es el pedacito que hace que los empalmes no se vean.
+   */
+  function abrirTramo() {
+    const fuente = fuenteParaRepeticionRef.current;
+    if (!fuente || typeof MediaRecorder === "undefined") return;
+    let grabador: MediaRecorder;
     try {
-      const grabador = new MediaRecorder(fuente, tipo ? { mimeType: tipo } : undefined);
-      trozosRef.current = [];
-      cabeceraRef.current = null;
-      grabador.ondataavailable = (evento) => {
-        if (!evento.data || !evento.data.size) return;
-        if (!cabeceraRef.current) {
-          cabeceraRef.current = evento.data;
-          return;
-        }
-        trozosRef.current.push({ t: Date.now(), dato: evento.data });
-        // Se tira lo viejo: la memoria del telefono es del partido, no de la aplicacion.
+      grabador = new MediaRecorder(fuente, { mimeType: tipoDeRepeticionRef.current });
+    } catch {
+      return;
+    }
+    const pedazos: Blob[] = [];
+    grabador.ondataavailable = (evento) => {
+      if (evento.data && evento.data.size) pedazos.push(evento.data);
+    };
+    grabador.onstop = () => {
+      const dato = new Blob(pedazos, { type: tipoDeRepeticionRef.current });
+      if (dato.size > 2000) {
+        trozosRef.current.push({ t: Date.now(), dato });
         const desde = Date.now() - repeticionGuardaMs;
         trozosRef.current = trozosRef.current.filter((trozo) => trozo.t >= desde);
-        setPuedeRepetir(true);
-      };
-      // Un trozo por segundo: es lo que permite cortar justo donde empieza el gol.
-      grabador.start(1000);
-      grabadorRef.current = grabador;
-    } catch {
-      grabadorRef.current = null;
-    }
+        setPuedeRepetir(trozosRef.current.length >= 2);
+      }
+      // Y enseguida el que sigue: el hueco entre tramos tiene que ser el mas chico posible.
+      if (grabadorRef.current === grabador) abrirTramo();
+    };
+    grabador.start();
+    grabadorRef.current = grabador;
+    temporizadorRef.current = window.setTimeout(() => {
+      if (grabador.state === "recording") {
+        try { grabador.stop(); } catch { /* ya estaba cerrado */ }
+      }
+    }, repeticionTramoMs);
   }
 
   function pararGrabacion() {
+    if (temporizadorRef.current !== null) {
+      window.clearTimeout(temporizadorRef.current);
+      temporizadorRef.current = null;
+    }
     const grabador = grabadorRef.current;
     grabadorRef.current = null;
     if (grabador && grabador.state !== "inactive") {
       try { grabador.stop(); } catch { /* ya estaba parado */ }
     }
     trozosRef.current = [];
-    cabeceraRef.current = null;
+    fuenteParaRepeticionRef.current = null;
+    golPendienteRef.current = null;
+    repeticionRef.current = null;
     setPuedeRepetir(false);
+    setRepetiendo(false);
   }
 
   /**
-   * Muestra la repeticion: los ultimos segundos, con el golpe de marca adelante.
+   * Espera a que el video tenga cuadros.
    *
-   * El video se arma con la cabecera y los trozos de los ultimos segundos. Se pide un poco mas de lo que se
-   * muestra -un segundo y medio- porque el gol acaba de pasar: asi la jugada entra entera.
+   * Esto es lo que faltaba: la pantalla dibujaba el video antes de que tuviera su primer cuadro, dibujaba un
+   * cuadro vacio, y la repeticion no se veia. Y si el telefono no avisa nada, no se espera para siempre: la
+   * transmision no se puede trabar por la repeticion.
    */
-  async function repetir() {
-    if (repetiendo) return;
-    const cabecera = cabeceraRef.current;
-    const trozos = trozosRef.current;
-    if (!cabecera || !trozos.length) {
-      setDetalle("Todavía no hay nada para repetir: la repetición se arma con lo que ya salió al aire.");
+  function esperarCuadros(video: HTMLVideoElement): Promise<void> {
+    return new Promise((resolver) => {
+      let listo = false;
+      const terminar = () => { if (!listo) { listo = true; resolver(); } };
+      if (video.readyState >= 2 && video.videoWidth > 0) { terminar(); return; }
+      video.addEventListener("loadeddata", terminar);
+      video.addEventListener("canplay", terminar);
+      window.setTimeout(terminar, 2500);
+    });
+  }
+
+  /**
+   * Pasa la repeticion: los tramos de `[desde, hasta]`, encadenados, en el lugar del vivo.
+   *
+   * Se encadenan con `MediaSource`, que es lo que permite pegar tramos sin que se vea el corte. Si el telefono
+   * no lo tiene, se pasan uno detras del otro: se ve un parpadeo en cada empalme, pero se ve.
+   */
+  async function pasarRepeticion(desde: number, hasta: number) {
+    if (repeticionRef.current) return;
+    const tramos = trozosRef.current.filter((trozo) => trozo.t >= desde && trozo.t <= hasta + repeticionTramoMs);
+    if (tramos.length < 2) {
+      setDetalle("Todavía no hay jugada grabada para repetir.");
       return;
     }
-    const desde = Date.now() - (repeticionSegundos + 1.5) * 1000;
-    const ultimos = trozos.filter((trozo) => trozo.t >= desde);
-    if (!ultimos.length) return;
+    const video = document.createElement("video");
+    video.playsInline = true;
+    video.muted = true;
+    let limpiar = () => {};
     try {
-      const video = document.createElement("video");
-      video.playsInline = true;
-      video.muted = true;
-      const url = URL.createObjectURL(
-        new Blob([cabecera, ...ultimos.map((trozo) => trozo.dato)], { type: cabecera.type || "video/webm" })
-      );
-      video.src = url;
-      await video.play();
-      repeticionRef.current = {
-        fin: Date.now() + repeticionGolpeMs + repeticionSegundos * 1000,
-        golpe: Date.now() + repeticionGolpeMs,
-        video
-      };
+      if (typeof MediaSource !== "undefined") {
+        const fuente = new MediaSource();
+        const url = URL.createObjectURL(fuente);
+        video.src = url;
+        await new Promise<void>((resolver) => {
+          if (fuente.readyState === "open") { resolver(); return; }
+          fuente.addEventListener("sourceopen", () => resolver(), { once: true });
+          window.setTimeout(resolver, 2000);
+        });
+        const buffer = fuente.addSourceBuffer(tipoDeRepeticionRef.current);
+        for (const tramo of tramos) {
+          await new Promise<void>((resolver) => {
+            const listo = () => { buffer.removeEventListener("updateend", listo); resolver(); };
+            buffer.addEventListener("updateend", listo);
+            /*
+             * Cada tramo empieza a contar de cero: se lo corre hasta donde termino el anterior para que la
+             * union sea continua. Sin esto los tramos se pisarian, porque los dos dicen empezar en el segundo
+             * cero, y el pegote no saldria.
+             */
+            buffer.timestampOffset = buffer.buffered.length ? buffer.buffered.end(buffer.buffered.length - 1) : 0;
+            // `appendBuffer` quiere bytes, no un Blob: se convierte el tramo.
+            void tramo.dato.arrayBuffer().then((bytes) => buffer.appendBuffer(bytes)).catch(listo);
+            // Si el telefono no avisa que termino de pegar, no se espera para siempre.
+            window.setTimeout(listo, 2500);
+          });
+        }
+        limpiar = () => {
+          try { if (fuente.readyState === "open") fuente.endOfStream(); } catch { /* nada */ }
+          try { URL.revokeObjectURL(url); } catch { /* nada */ }
+        };
+      } else {
+        let indice = 0;
+        const urls: string[] = [];
+        const siguiente = () => {
+          if (indice >= tramos.length) return;
+          const url = URL.createObjectURL(tramos[indice].dato);
+          urls.push(url);
+          video.src = url;
+          void video.play().catch(() => {});
+          video.onended = () => { indice += 1; siguiente(); };
+        };
+        siguiente();
+        limpiar = () => { urls.forEach((url) => { try { URL.revokeObjectURL(url); } catch { /* nada */ } }); };
+      }
+      // El video tiene que tener cuadros ANTES de que la pantalla lo dibuje (ver `esperarCuadros`).
+      await esperarCuadros(video);
+      video.playbackRate = repeticionVelocidad;
+      const clipMs = ((repeticionAntesSegundos + repeticionDespuesSegundos) / repeticionVelocidad) * 1000;
+      const ahora = Date.now();
+      repeticionRef.current = { fin: ahora + repeticionGolpeMs + clipMs, golpe: ahora + repeticionGolpeMs, video };
       setRepetiendo(true);
       setDetalle("Repetición al aire.");
-      window.setTimeout(() => {
-        try { URL.revokeObjectURL(url); } catch { /* nada */ }
-      }, repeticionGolpeMs + repeticionSegundos * 1000 + 4000);
+      void video.play().catch(() => {});
+      window.setTimeout(limpiar, repeticionGolpeMs + clipMs + 2500);
     } catch {
-      setDetalle("No se pudo armar la repetición con este teléfono.");
+      setDetalle("No se pudo armar la repetición en este teléfono.");
+      limpiar();
     }
+  }
+
+  /**
+   * El gol dispara la repeticion, solo: el que filma no tiene que hacer nada mas.
+   *
+   * Se guarda el momento del gol y se deja pasar el festejo. Cuando el festejo ya paso, entra la repeticion
+   * con la jugada y el cierre. El que filma sigue viendo la cancha y filmando todo el tiempo.
+   */
+  function marcarGolParaRepetir() {
+    golPendienteRef.current = Date.now();
+    setDetalle("Gol anotado: la repetición sale en unos segundos.");
+  }
+
+  /** Pasa la repeticion a mano: los ultimos segundos de lo que ya salio al aire. */
+  async function repetir() {
+    const ahora = Date.now();
+    await pasarRepeticion(ahora - repeticionAntesSegundos * 1000, ahora);
   }
 
   /**

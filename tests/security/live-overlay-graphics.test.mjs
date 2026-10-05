@@ -1549,17 +1549,50 @@ describe("la repeticion instantanea", () => {
    * arma con lo que YA salio al canal -lo que la pantalla fue dibujando-, asi que la jugada del gol esta
    * adentro sin que nadie tenga que marcar nada.
    */
-  it("graba lo que sale al aire y lo vuelve a mostrar los ultimos segundos", () => {
-    assert.match(componente, /const repeticionSegundos = 9;/);
-    assert.match(componente, /const repeticionGolpeMs = 1500;/);
-    assert.match(componente, /const repeticionGuardaMs = 26 \* 1000;/);
+  it("graba lo que sale al aire en tramos COMPLETOS, y los encadena", () => {
+    /*
+      LA DIFERENCIA QUE HACE QUE FUNCIONE.
+
+      La primera version grababa una sola tirada y despues pegaba los pedazos en un archivo. No sirve: un
+      archivo armado con pedazos pegados sale SIN DURACION y sin indices, y el navegador no lo reproduce -quedo
+      en pantalla negra-. Ahora cada tramo se cierra como archivo ENTERO, con su propia cabecera, y la
+      repeticion se arma encadenando tramos con `MediaSource`.
+    */
+    assert.match(componente, /const repeticionAntesSegundos = 9;/);
+    assert.match(componente, /const repeticionDespuesSegundos = 6;/);
+    assert.match(componente, /const repeticionGuardaMs = 30 \* 1000;/);
+    assert.match(componente, /const repeticionTramoMs = 2500;/);
+    assert.match(componente, /const repeticionVelocidad = 0\.75;/);
     // Se graba la MISMA senal que se manda al puente: lo que se repite es lo que se vio.
     assert.match(componente, /arrancarGrabacion\(salida\);/);
-    assert.match(componente, /grabador\.start\(1000\);/);
-    // La cabecera se guarda aparte: sin ella los trozos no se reproducen.
-    assert.match(componente, /cabeceraRef\.current = evento\.data;/);
-    assert.match(componente, /new Blob\(\[cabecera, \.\.\.ultimos\.map\(\(trozo\) => trozo\.dato\)\]/);
-    assert.match(componente, /repeticionRef\.current = \{/);
+    // Cada tramo se cierra entero y el que sigue se abre enseguida.
+    assert.match(componente, /const dato = new Blob\(pedazos, \{ type: tipoDeRepeticionRef\.current \}\);/);
+    assert.match(componente, /if \(grabadorRef\.current === grabador\) abrirTramo\(\);/);
+    // Y se encadenan con MediaSource, que es lo que los pega sin que se vea el corte.
+    assert.match(componente, /new MediaSource\(\)/);
+    assert.match(componente, /buffer\.timestampOffset = buffer\.buffered\.length \? buffer\.buffered\.end\(buffer\.buffered\.length - 1\) : 0;/);
+    // `appendBuffer` quiere bytes, no un Blob: el tramo se convierte antes de pegarlo.
+    assert.match(componente, /tramo\.dato\.arrayBuffer\(\)\.then\(\(bytes\) => buffer\.appendBuffer\(bytes\)\)/);
+    // El video tiene que tener cuadros antes de que la pantalla lo dibuje: si no, se dibuja un cuadro vacio.
+    assert.match(componente, /function esperarCuadros\(video: HTMLVideoElement\)/);
+    assert.match(componente, /await esperarCuadros\(video\);/);
+    // Y lo que fallaba no puede volver: nada de armar el archivo pegando pedazos.
+    assert.doesNotMatch(componente, /new Blob\(\[cabecera/);
+    assert.doesNotMatch(componente, /cabeceraRef/);
+  });
+
+  it("el gol dispara la repeticion solo, y sale cuando el festejo ya paso", () => {
+    /*
+      El que filma toca "gol" y no hace nada mas. La jugada y el festejo salen del momento del toque: los
+      segundos de antes son la jugada y los de despues son el cierre. Y sale DESPUES del cierre, no en el
+      instante del gol: primero se canta el gol.
+    */
+    assert.match(componente, /marcarGolParaRepetir\(\);/);
+    assert.match(componente, /golPendienteRef\.current = Date\.now\(\);/);
+    assert.match(componente, /ahora >= pendiente \+ repeticionDespuesSegundos \* 1000 && !repeticion/);
+    assert.match(componente, /void pasarRepeticion\(pendiente - repeticionAntesSegundos \* 1000, ahora\);/);
+    // Y tambien se puede pasar a mano, para una jugada que no es gol.
+    assert.match(componente, /await pasarRepeticion\(ahora - repeticionAntesSegundos \* 1000, ahora\);/);
   });
 
   it("el golpe de marca entra ultimo, y la repeticion ocupa el lugar del vivo", () => {
