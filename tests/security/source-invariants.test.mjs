@@ -1595,4 +1595,77 @@ describe("el formulario del vivo dice lo que hace", () => {
     assert.match(codigoPagina, /openGraph: \{ title: titulo, description: descripcion, type: "website" \}/);
     assert.doesNotMatch(codigoPagina, /openGraph:\s*\{[\s\S]{0,220}?images/);
   });
+
+  it("las placas se precalientan: pedirlas despues del deploy es pedirlas siempre de nuevo", () => {
+    /*
+      MEDIDO EL 2026-10-05, Y ES LA RAZON DE ESTA RUTA.
+
+      Pedir la placa como la pide WhatsApp, contra produccion:
+
+        copia ya en el CDN ................. 0,21 s
+        funcion despierta, sin copia ....... 0,80 s
+        funcion dormida .................... 2,10 a 3,48 s
+
+      Y el desglose de los 2,10-3,48 s, medido dibujando la placa en la misma maquina: el PRIMER
+      dibujo de cada proceso tarda 1.550 ms y el segundo 192 ms. No es el dibujo, que es el mismo:
+      es la preparacion de la tipografia de marca, que se paga una vez por proceso. Con poco
+      trafico, casi todo pedido de WhatsApp es el primer pedido de su proceso.
+
+      Y ADEMAS: cada publicacion VACIA la copia del CDN. Una placa pedida a las 16:42 volvio a dar
+      `MISS` a las 16:56, despues de dos publicaciones. Por eso la salida no es subir un plazo de
+      cache, que la publicacion borra igual: es que la copia YA ESTE hecha antes de que alguien
+      comparta.
+
+      Lo que se fija aca es de donde saca las paginas y que no pueda dispararse desde afuera.
+    */
+    const ruta = read("app/api/cron/calentar-placas/route.ts");
+
+    // Es una ruta de cron: GET porque Vercel Cron pega con GET, y la puerta de siempre.
+    assert.match(ruta, /export async function GET\(request: NextRequest\)/);
+    assert.match(ruta, /export async function POST\(request: NextRequest\)/);
+    assert.match(ruta, /const unauthorized = await authorizeCronRequest\(request\);/);
+    assert.match(ruta, /if \(unauthorized\) return unauthorized;/);
+    assert.match(ruta, /export const runtime = "nodejs"/);
+    assert.match(ruta, /export const maxDuration = 60/);
+
+    /*
+      LAS PAGINAS SALEN DEL MAPA DEL SITIO, no de una consulta propia. El mapa ya sabe cuales son
+      publicas con las reglas de cada ficha (profe verificado, cancha verificada, torneo activo y
+      visible, equipo con plantel). Repetir esos filtros aca seria tener dos lugares diciendo lo
+      mismo, y el dia que cambie uno el otro empieza a precalentar fichas que no existen.
+    */
+    assert.match(ruta, /\/sitemap\.xml/);
+    assert.doesNotMatch(ruta, /commercial_status/);
+    assert.doesNotMatch(ruta, /public_visibility/);
+    assert.doesNotMatch(ruta, /from\("teams"\)/);
+
+    /*
+      Y PIDE LAS DOS PLACAS. La de X es OTRA direccion, con su propia copia: sin pedirla, X queda
+      frio aunque WhatsApp este caliente. Ya paso medido con el torneo: con un solo archivo, X
+      seguia mostrando la imagen generica.
+    */
+    assert.match(ruta, /\/opengraph-image\$\{sufijos\.og\}/);
+    assert.match(ruta, /\/twitter-image\$\{sufijos\.twitter\}/);
+
+    // El sufijo se AVERIGUA en cada corrida, no se guarda: cambia cuando cambia el archivo de la
+    // placa, y un sufijo viejo precalentaria una direccion que ya no existe.
+    assert.match(ruta, /const sufijos = await sufijosDeUnaPagina\(delTipo\[0\]\);/);
+    // Y las tres rutas que tienen placa estan todas: si falta una, esa ficha queda fria en silencio.
+    assert.match(ruta, /const TIPOS_CON_PLACA = \["\/e\/", "\/t\/", "\/p\/"\];/);
+
+    // Tiene tope de a cuantas pide a la vez y tope de cuantas direcciones, para no colgar la funcion.
+    assert.match(ruta, /const A_LA_VEZ = 6;/);
+    assert.match(ruta, /const TOPE_DIRECCIONES = 300;/);
+
+    // Y la corrida automatica esta declarada: una ruta que existe y nadie llama no precalienta nada.
+    const vercel = JSON.parse(read("vercel.json").replace(/^\uFEFF/, ""));
+    const cron = (vercel.crons || []).find((entrada) => entrada.path === "/api/cron/calentar-placas");
+    assert.ok(cron, "falta la corrida de /api/cron/calentar-placas en vercel.json");
+    /*
+      Cada 15 minutos, y el numero tiene motivo: la copia del CDN dura una hora como mucho (medido:
+      el navegador recibe `max-age=3600`) y una publicacion la borra antes. Una corrida cada 15
+      minutos deja la ventana fria en 15 minutos y cuesta tres lecturas de pagina por corrida.
+    */
+    assert.equal(cron.schedule, "*/15 * * * *");
+  });
 });
