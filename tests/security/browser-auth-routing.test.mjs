@@ -170,3 +170,98 @@ describe("a donde vuelve el login", () => {
     assert.doesNotMatch(pantalla, /sanitizeInternalNext\(nextTarget\)/);
   });
 });
+
+const {
+  CLAVE_INVITACION_PENDIENTE,
+  convieneOfrecerContinuar,
+  guardarInvitacionPendiente,
+  leerInvitacionPendiente,
+  olvidarInvitacionPendiente
+} = loadTsModule("lib/invitacion-pendiente.ts");
+
+/*
+  LA INVITACION QUE QUEDA ESPERANDO EN EL TELEFONO.
+
+  El caso que rompe todo es el mas comun: la persona recibe la invitacion por WhatsApp, no tiene la app,
+  entra con Google, y en el medio instala la app y la abre DESDE EL ICONO. Ahi el telefono abre la
+  direccion de arranque y el enlace de la invitacion NO viaja: sin memoria, esa persona tiene que volver
+  al chat, buscar el mensaje y empezar de nuevo. Eso es lo que se quiere evitar.
+*/
+describe("la invitacion pendiente en el telefono", () => {
+  function almacenDeMentira(inicial = {}) {
+    const datos = { ...inicial };
+    return {
+      datos,
+      getItem: (k) => (k in datos ? datos[k] : null),
+      setItem: (k, v) => {
+        datos[k] = String(v);
+      },
+      removeItem: (k) => {
+        delete datos[k];
+      }
+    };
+  }
+
+  const DIA = 24 * 60 * 60 * 1000;
+
+  test("guarda y devuelve la invitacion", () => {
+    const almacen = almacenDeMentira();
+    guardarInvitacionPendiente(almacen, { invite: "ABC123" }, 1000);
+    assert.equal(leerInvitacionPendiente(almacen, 2000).invite, "ABC123");
+  });
+
+  test("sin contexto no guarda nada, y NO borra lo que ya habia", () => {
+    /* Abrir la app de cero (sin contexto) no puede llevarse por delante la invitacion que esperaba. */
+    const almacen = almacenDeMentira();
+    guardarInvitacionPendiente(almacen, { invite: "ABC123" }, 1000);
+    guardarInvitacionPendiente(almacen, {}, 2000);
+    assert.equal(leerInvitacionPendiente(almacen, 3000).invite, "ABC123");
+  });
+
+  test("una invitacion vieja se olvida sola (y se limpia el dato)", () => {
+    /* Una invitacion de hace un mes ya no es una invitacion: es un malentendido. Si el link venciera y
+       la app igual ofreciera continuar, la persona comeria un error por una promesa que no pidio. */
+    const almacen = almacenDeMentira();
+    guardarInvitacionPendiente(almacen, { invite: "ABC123" }, 0);
+    assert.equal(leerInvitacionPendiente(almacen, 8 * DIA), null);
+    assert.equal(almacen.getItem(CLAVE_INVITACION_PENDIENTE), null, "ademas de ignorarla, la borra");
+  });
+
+  test("un dato corrupto no deja el aviso pegado para siempre", () => {
+    const almacen = almacenDeMentira({ [CLAVE_INVITACION_PENDIENTE]: "{esto no es json" });
+    assert.equal(leerInvitacionPendiente(almacen, 1000), null);
+    assert.equal(almacen.getItem(CLAVE_INVITACION_PENDIENTE), null);
+  });
+
+  test("se puede descartar a mano", () => {
+    const almacen = almacenDeMentira();
+    guardarInvitacionPendiente(almacen, { invite: "ABC123" }, 1000);
+    olvidarInvitacionPendiente(almacen);
+    assert.equal(leerInvitacionPendiente(almacen, 1000), null);
+  });
+
+  test("no ofrece continuar si la invitacion ya esta a la vista", () => {
+    /* Ofrecer "continuar" con la invitacion que la persona ya tiene abierta delante es la clase de aviso
+       que molesta y no informa. */
+    assert.equal(convieneOfrecerContinuar(null, {}), false, "sin nada pendiente, no se ofrece");
+    assert.equal(
+      convieneOfrecerContinuar({ invite: "ABC" }, { invite: "ABC" }),
+      false,
+      "la misma invitacion ya abierta: no se ofrece"
+    );
+    assert.equal(convieneOfrecerContinuar({ invite: "ABC" }, {}), true, "hay una esperando y no se ve");
+    assert.equal(
+      convieneOfrecerContinuar({ invite: "ABC" }, { invite: "OTRA" }),
+      true,
+      "es otra invitacion: si se ofrece"
+    );
+  });
+
+  test("la pantalla de entrada guarda la invitacion y la ofrece al volver", () => {
+    /* La guarda de cableado: sin estas dos lineas, el archivo de arriba existe y no lo usa nadie. */
+    const pantalla = readFileSync(join(root, "components/arena-experience-loader.tsx"), "utf8");
+    assert.match(pantalla, /guardarInvitacionPendiente\(almacen, contextoActual\)/);
+    assert.match(pantalla, /olvidarInvitacionPendiente\(almacen\)/);
+    assert.match(pantalla, /<InvitacionPendienteAviso contextoActual=\{contextoActual\} \/>/);
+  });
+});

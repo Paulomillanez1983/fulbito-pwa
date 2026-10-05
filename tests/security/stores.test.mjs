@@ -885,7 +885,13 @@ describe("tienda: entrada desde el inicio", () => {
 
   it("el arranque lee la pestaña del link que abre", () => {
     assert.match(loader, /const \[requestedTab, setRequestedTab\] = useState\(props\.initialTab \?\? ""\);/);
-    assert.match(loader, /return <ArenaExperience \{\.\.\.props\} initialTab=\{requestedTab \|\| props\.initialTab\} \/>;/);
+    /*
+      Se mira el ELEMENTO, no el renglon exacto. Antes esto exigia que la pantalla se devolviera en una
+      sola linea; envolverla para mostrar el aviso de la invitacion pendiente es un cambio legitimo, y
+      atar la prueba a la forma exacta la ponia en rojo por algo que no tiene nada que ver con lo que
+      custodia: que la pestaña que trae el link llegue a la app.
+    */
+    assert.match(loader, /<ArenaExperience[\s\S]{0,240}?initialTab=\{requestedTab \|\| props\.initialTab\}/);
   });
 
   it("el servidor acepta la pantalla y la barra no suma una septima pestaña", () => {

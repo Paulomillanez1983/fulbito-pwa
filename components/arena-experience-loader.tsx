@@ -1,12 +1,19 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { BootLoadingIndicator } from "@/components/boot-loading-indicator";
 import { InstallAppButton } from "@/components/install-app-button";
 import { ModeCardGrid } from "@/components/mode-card-grid";
+import { InvitacionPendienteAviso } from "@/components/invitacion-pendiente-aviso";
 import { destinoDeLaPantalla, destinoParaElLogin } from "@/lib/destino-actual";
+import {
+  guardarInvitacionPendiente,
+  olvidarInvitacionPendiente,
+  type Almacen,
+  type ContextoDeInvitacion
+} from "@/lib/invitacion-pendiente";
 import { sanitizeInternalNext } from "@/lib/safe-next";
 import type { AppRole, ArenaData } from "@/lib/types";
 
@@ -80,6 +87,45 @@ export function ArenaExperienceLoader(props: ArenaExperienceLoaderProps) {
     props.initialTab
   ]);
 
+  /* El contexto crudo (los codigos), para poder comparar y anotar. `destinoActual` es lo mismo ya
+     convertido en direccion: aca se necesita el dato suelto. */
+  const contextoActual = useMemo<ContextoDeInvitacion>(
+    () => ({
+      invite: props.inviteCode,
+      join: props.joinCode,
+      team: props.inviteTeamCode,
+      friendly: props.friendlyCode
+    }),
+    [props.inviteCode, props.joinCode, props.inviteTeamCode, props.friendlyCode]
+  );
+
+  /*
+    ANOTAR LA INVITACION MIENTRAS ESTA PENDIENTE, Y OLVIDARLA CUANDO YA SE RESOLVIO.
+
+    Es el pedido concreto del dueño: que quien recibe una invitacion no tenga que "volver a hacer todo
+    de nuevo". El caso que lo rompe es el mas comun de todos: la persona instala la app y la abre DESDE
+    EL ICONO — y ahi el telefono abre la direccion de arranque, no el enlace. Sin esta memoria, la
+    invitacion se pierde aunque el mensaje siga en el chat.
+
+    Se olvida cuando la persona ya entro CON la invitacion encima: en ese momento la invitacion dejo de
+    estar pendiente y seguir ofreciendola seria ofrecer algo que ya esta pasando.
+  */
+  useEffect(() => {
+    try {
+      const almacen = window.localStorage as unknown as Almacen;
+      if (!Object.keys(contextoActual).some((clave) => Boolean(contextoActual[clave as keyof ContextoDeInvitacion]))) {
+        return;
+      }
+      if (props.data.user) {
+        olvidarInvitacionPendiente(almacen);
+        return;
+      }
+      guardarInvitacionPendiente(almacen, contextoActual);
+    } catch {
+      /* Sin almacen no hay memoria de invitacion, pero la pantalla sigue funcionando igual. */
+    }
+  }, [contextoActual, props.data.user]);
+
   function openFullExperience(nextUrl = "/app") {
     if (typeof window !== "undefined" && nextUrl !== "/") {
       window.history.replaceState(window.history.state ?? {}, "", nextUrl);
@@ -146,7 +192,13 @@ export function ArenaExperienceLoader(props: ArenaExperienceLoaderProps) {
     );
   }
 
-  return <ArenaExperience {...props} initialTab={requestedTab || props.initialTab} />;
+  return (
+    <>
+      {/* La invitacion que quedo esperando, si la hay: se ofrece retomarla sin secuestrar la pantalla. */}
+      <InvitacionPendienteAviso contextoActual={contextoActual} />
+      <ArenaExperience {...props} initialTab={requestedTab || props.initialTab} />
+    </>
+  );
 }
 
 function ArenaLoadingShell() {
