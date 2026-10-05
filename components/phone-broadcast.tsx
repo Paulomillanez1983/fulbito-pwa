@@ -164,8 +164,14 @@ const repeticionTramoMs = 5000;
 const repeticionBits = 2_500_000;
 /** A que velocidad se pasa la repeticion. */
 const repeticionVelocidad = 0.75;
-/** El golpe de marca: la cortina que tapa el corte entre el vivo y la repeticion. */
-const repeticionGolpeMs = 1500;
+  /**
+   * La cortina de la repeticion: el logotipo chocando contra el lente.
+   *
+   * Dura lo mismo al entrar que al salir, y el cambio de imagen pasa en la mitad -cuando el logotipo ya tapa el
+   * cuadro-, asi que el corte no se ve nunca. Mil cuatrocientos milisegundos es lo que tarda el ojo en seguir el
+   * movimiento: menos, el golpe se pierde; mas, el que mira siente que le esconden el partido.
+   */
+  const repeticionGolpeMs = 1400;
 
 /** El nombre que se muestra: si es larguisimo, la sigla del equipo. */
 function nombreDe(equipo: LiveOverlaySnapshot["home"]) {
@@ -986,33 +992,54 @@ function dibujarBumperGolpe(
 ) {
   if (!logo) return;
   const t = Math.max(0, Math.min(1, avance));
-  // El impacto ocupa el primer tercio: entra, se pasa de tamano y vuelve.
-  const choque = Math.min(1, t / 0.34);
-  const sobra = Math.sin(choque * Math.PI) * 0.45;
-  const escala = 2.5 - 1.5 * choque + sobra;
-  const temblor = (1 - choque) * Math.min(ancho, alto) * 0.022;
-  const desliz = Math.sin(t * 46) * temblor;
+  const corto = Math.min(ancho, alto);
+  /*
+   * La misma pieza sirve para entrar y para salir: la primera mitad es la ENTRADA -el logotipo se viene encima
+   * hasta tapar el cuadro- y la segunda es la SALIDA -se va hacia la cancha, al reves que como vino-. Por eso
+   * las dos puntas de la repeticion se sienten iguales.
+   */
+  const entrando = t <= 0.5;
+  const fase = entrando ? t / 0.5 : (t - 0.5) / 0.5;
+  // Se viene encima: crece cada vez mas rapido, como algo que se acerca a la camara, y se pasa de tamano en el
+  // golpe. Al salir hace el mismo camino al reves.
+  const escala = entrando ? 0.18 + Math.pow(fase, 2.3) * 3.1 : 3.28 * (1 - Math.pow(fase, 1.75));
+  const tamano = corto * escala;
+  // El sacudon del choque: la camara tiembla un instante y se acomoda.
+  const golpe = entrando ? Math.max(0, 1 - (1 - fase) * 3.5) : 0;
+  const temblor = golpe * corto * 0.018;
+  const desliz = Math.sin(t * 52) * temblor;
 
   lienzo.save();
-  // El fondo se cierra a negro: abajo ya esta corriendo la repeticion.
-  lienzo.fillStyle = `rgba(3, 6, 12, ${Math.min(0.97, choque * 1.15)})`;
-  lienzo.fillRect(0, 0, ancho, alto);
+  /*
+   * EL FONDO LO PONE EL LOGOTIPO, NO UN RECTANGULO NEGRO.
+   *
+   * Es lo que pidio el canal: "que no se vea una pantalla negra, sino que se vea solamente el logo, como que
+   * choca contra el lente". El logotipo es transparente y crece hasta tapar el cuadro entero, asi que la
+   * cortina es la marca. Lo unico que se agrega es el resplandor del golpe, y solo en el momento del impacto:
+   * sin el, el cambio de imagen se veria por los bordes de la marca.
+   */
+  if (entrando && fase > 0.5) {
+    const luz = (fase - 0.5) / 0.5;
+    const resplandor = lienzo.createRadialGradient(ancho / 2, alto / 2, 0, ancho / 2, alto / 2, corto * (0.35 + luz * 0.55));
+    resplandor.addColorStop(0, `rgba(4, 7, 12, ${0.9 * luz})`);
+    resplandor.addColorStop(0.6, `rgba(4, 7, 12, ${0.45 * luz})`);
+    resplandor.addColorStop(1, "rgba(4, 7, 12, 0)");
+    lienzo.fillStyle = resplandor;
+    lienzo.fillRect(0, 0, ancho, alto);
+  }
+  lienzo.globalAlpha = entrando ? Math.min(1, 0.45 + fase * 1.4) : Math.max(0, 1 - Math.pow(fase, 2.2));
+  lienzo.drawImage(logo, ancho / 2 - tamano / 2 + desliz, alto / 2 - tamano / 2, tamano, tamano);
 
-  const tamano = Math.min(ancho, alto) * 0.3 * escala;
-  const cx = ancho / 2 + desliz;
-  const cy = alto / 2 - tamano * 0.05;
-  lienzo.globalAlpha = Math.min(1, choque * 1.7);
-  lienzo.drawImage(logo, cx - tamano / 2, cy - tamano / 2, tamano, tamano);
-
-  // La palabra de la marca, cuando el golpe ya paso.
-  const texto = Math.max(0, (t - 0.34) / 0.4);
-  if (texto > 0) {
-    lienzo.globalAlpha = Math.min(1, texto);
+  // El titulo: aparece cuando el logotipo ya tapo el cuadro y se va con el. Va en un lugar fijo para que no
+  // salte mientras la marca cambia de tamano.
+  const titulo = entrando ? Math.max(0, (fase - 0.62) / 0.38) : Math.max(0, 1 - fase / 0.4);
+  if (titulo > 0) {
+    lienzo.globalAlpha = Math.min(1, titulo);
     lienzo.textAlign = "center";
     lienzo.textBaseline = "middle";
-    lienzo.fillStyle = "#fff8e6";
-    lienzo.font = `900 ${Math.round(Math.min(ancho, alto) * 0.058)}px Inter, system-ui, sans-serif`;
-    lienzo.fillText("REPETICIÓN", cx, cy + tamano * 0.74);
+    lienzo.fillStyle = "rgba(255, 248, 230, .96)";
+    lienzo.font = `800 ${Math.round(corto * 0.05)}px Inter, system-ui, sans-serif`;
+    lienzo.fillText("REPETICIÓN", ancho / 2, alto * 0.78);
   }
   lienzo.restore();
 }
@@ -1958,7 +1985,19 @@ export function PhoneBroadcast({
   const temporizadorRef = useRef<number | null>(null);
   /** El momento del gol que todavia no salio al aire. */
   const golPendienteRef = useRef<number | null>(null);
-  const repeticionRef = useRef<{ fin: number; golpe: number; video: HTMLVideoElement } | null>(null);
+  const repeticionRef = useRef<{
+    /** Cuando arranca la cortina de entrada. */
+    golpe: number;
+    /** Cuando el logotipo tapa el cuadro: ahi la pantalla cambia al video de la repeticion. */
+    entradaMedio: number;
+    /** Cuando arranca la cortina de salida. */
+    salidaInicio: number;
+    /** Cuando el logotipo vuelve a tapar: ahi la pantalla vuelve al vivo. */
+    salidaMedio: number;
+    /** Cuando termina todo. */
+    fin: number;
+    video: HTMLVideoElement;
+  } | null>(null);
   const [repetiendo, setRepetiendo] = useState(false);
   const [puedeRepetir, setPuedeRepetir] = useState(false);
   // La cancha de noche: el fondo de la placa del resultado.
@@ -2731,15 +2770,19 @@ export function PhoneBroadcast({
           golPendienteRef.current = null;
           void pasarRepeticion(pendiente - repeticionAntesSegundos * 1000, ahora);
         }
-        if (repeticion && ahora >= repeticion.golpe && ahora < repeticion.fin) {
-          dibujarCamara(lienzo, repeticion.video, ancho, alto);
-        } else {
-          if (repeticion && ahora >= repeticion.fin) {
-            repeticionRef.current = null;
-            setRepetiendo(false);
-          }
-          dibujarCamara(lienzo, video, ancho, alto);
+        /*
+         * MIENTRAS LA CORTINA ESTA PUESTA, LO QUE SALE AL CANAL ES LA REPETICION.
+         *
+         * La camara no se toca: sigue andando y el que filma la sigue viendo. Lo unico que cambia es lo que se
+         * dibuja: entre los dos momentos en que el logotipo tapa el cuadro va el video de la repeticion, y en el
+         * resto va el vivo. Los dos cambios de imagen pasan escondidos debajo de la cortina.
+         */
+        const mostrandoRepeticion = Boolean(repeticion && ahora >= repeticion.entradaMedio && ahora < repeticion.salidaMedio);
+        if (repeticion && ahora >= repeticion.fin) {
+          repeticionRef.current = null;
+          setRepetiendo(false);
         }
+        dibujarCamara(lienzo, mostrandoRepeticion && repeticion ? repeticion.video : video, ancho, alto);
 
         const logo = logoRef.current;
         const desde = Date.now() - inicioRef.current;
@@ -2862,10 +2905,20 @@ export function PhoneBroadcast({
          * y el video que empieza. Va despues de todo -del cartel, de la publicidad, del banner del gol-
          * porque mientras esta, no tiene que verse nada mas.
          */
-        const golpe = repeticionRef.current;
-        if (golpe && Date.now() < golpe.golpe) {
-          dibujarBumperGolpe(lienzo, logo, ancho, alto, 1 - (golpe.golpe - Date.now()) / repeticionGolpeMs);
-        }
+          /*
+           * LA CORTINA VA ULTIMA Y ENCIMA DE TODO: nada puede quedar por encima de ella.
+           *
+           * Entra cuando arranca la repeticion y vuelve a entrar cuando termina, para devolver el vivo. En el
+           * medio, la repeticion corre sola con sus graficos en vivo por encima.
+           */
+          const cortina = repeticionRef.current;
+          if (cortina) {
+            if (ahora < cortina.entradaMedio) {
+              dibujarBumperGolpe(lienzo, logo, ancho, alto, (ahora - cortina.golpe) / (cortina.entradaMedio - cortina.golpe));
+            } else if (ahora >= cortina.salidaInicio && ahora < cortina.fin) {
+              dibujarBumperGolpe(lienzo, logo, ancho, alto, (ahora - cortina.salidaInicio) / (cortina.fin - cortina.salidaInicio));
+            }
+          }
 
         relojRef.current = window.requestAnimationFrame(dibujar);
       };
@@ -3557,8 +3610,25 @@ export function PhoneBroadcast({
       await esperarCuadros(video);
       video.playbackRate = repeticionVelocidad;
       const clipMs = ((repeticionAntesSegundos + repeticionDespuesSegundos) / repeticionVelocidad) * 1000;
-      const ahora = Date.now();
-      repeticionRef.current = { fin: ahora + repeticionGolpeMs + clipMs, golpe: ahora + repeticionGolpeMs, video };
+        const ahora = Date.now();
+        /*
+         * LAS MARCAS DE LA CORTINA.
+         *
+         * El logotipo choca contra el lente y, en el momento en que tapa el cuadro, la pantalla cambia de imagen:
+         * ahi empieza la repeticion. Al terminar, lo mismo al reves -el logotipo vuelve a tapar, se cambia al
+         * vivo y se va hacia la cancha-. Como el cambio pasa escondido debajo del logotipo, el corte no se ve.
+         */
+        const medioChoque = repeticionGolpeMs / 2;
+        const entradaMedio = ahora + medioChoque;
+        const salidaMedio = entradaMedio + clipMs;
+        repeticionRef.current = {
+          golpe: ahora,
+          entradaMedio,
+          salidaInicio: salidaMedio - medioChoque,
+          salidaMedio,
+          fin: salidaMedio + medioChoque,
+          video
+        };
       setRepetiendo(true);
       setDetalle("Repetición al aire.");
       void video.play().catch(() => {});

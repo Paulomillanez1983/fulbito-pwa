@@ -1523,6 +1523,7 @@ describe("la placa del gol dice el puesto, y se pinta dorada en el hat trick", (
     assert.match(componente, /delJugador: jugador \? previos \+ 1 : 0/);
     assert.match(componente, /const hatTrick = gol\.delJugador >= 3;/);
     // La etiqueta cambia: deja de decir de que club es -eso ya lo dice el escudo- y dice lo que paso.
+    assert.match(componente, /const titulo = entrando \? Math\.max\(0, \(fase - 0\.62\) \/ 0\.38\) : Math\.max\(0, 1 - fase \/ 0\.4\);/);
     assert.match(componente, /const etiqueta = hatTrick \? "HAT TRICK" : "GOL";/);
     // Y la tarjeta, entera: fondo dorado y el borde un poco mas marcado.
     assert.match(componente, /fondo\.addColorStop\(0, "rgba\(58, 41, 8, \.95\)"\);/);
@@ -1573,6 +1574,18 @@ describe("la repeticion instantanea", () => {
     // Dos segundos de cierre: lo justo para que el corte no sea seco. Con seis, la repeticion volvia a mostrar
     // el festejo que ya se habia visto en vivo.
     assert.match(componente, /const repeticionDespuesSegundos = 2;/);
+    // La cortina de la repeticion: el logotipo chocando contra el lente, 1,4 segundos al entrar y al salir.
+    assert.match(componente, /const repeticionGolpeMs = 1400;/);
+    /*
+      LAS MARCAS DE LA CORTINA, QUE ES LO QUE HACE QUE EL CORTE NO SE VEA.
+
+      El cambio de imagen -del vivo a la repeticion y de la repeticion al vivo- pasa JUSTO CUANDO EL LOGOTIPO
+      TAPA EL CUADRO, nunca antes. Por eso el corte es invisible: no queda nada que ver.
+    */
+    assert.match(componente, /const medioChoque = repeticionGolpeMs \/ 2;/);
+    assert.match(componente, /const entradaMedio = ahora \+ medioChoque;/);
+    assert.match(componente, /const salidaMedio = entradaMedio \+ clipMs;/);
+    assert.match(componente, /salidaInicio: salidaMedio - medioChoque,/);
     assert.match(componente, /const repeticionGuardaMs = 30 \* 1000;/);
     // Cinco segundos por tramo: los empalmes se ven, asi que cuantos menos mejor (ver el comentario del
     // archivo). Y la calidad dicha a mano, o la repeticion sale pixelada.
@@ -1628,9 +1641,12 @@ describe("la repeticion instantanea", () => {
   it("el golpe de marca entra ultimo, y la repeticion ocupa el lugar del vivo", () => {
     // El logotipo chocando contra la pantalla: es la cortina que tapa el corte.
     assert.match(componente, /function dibujarBumperGolpe\(/);
-    assert.match(componente, /dibujarBumperGolpe\(lienzo, logo, ancho, alto, 1 - \(golpe\.golpe - Date\.now\(\)\) \/ repeticionGolpeMs\);/);
-    // Mientras la repeticion esta al aire, lo que se dibuja es el video de la repeticion.
-    assert.match(componente, /dibujarCamara\(lienzo, repeticion\.video, ancho, alto\);/);
+    // La cortina entra al empezar y vuelve a entrar al terminar: con el mismo movimiento, al reves.
+    assert.match(componente, /if \(ahora < cortina\.entradaMedio\) \{/);
+    assert.match(componente, /else if \(ahora >= cortina\.salidaInicio && ahora < cortina\.fin\) \{/);
+    assert.match(componente, /dibujarBumperGolpe\(lienzo, logo, ancho, alto, \(ahora - cortina\.golpe\) \/ \(cortina\.entradaMedio - cortina\.golpe\)\);/);
+    // Y la imagen de la repeticion ocupa el cuadro solo entre los dos tapados.
+    assert.match(componente, /dibujarCamara\(lienzo, mostrandoRepeticion && repeticion \? repeticion\.video : video, ancho, alto\);/);
     // Y cuando el video termina, vuelve el vivo solo.
     assert.match(componente, /repeticionRef\.current = null;\s*setRepetiendo\(false\);/);
   });
