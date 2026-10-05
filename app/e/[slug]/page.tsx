@@ -53,7 +53,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: { canonical: `${siteUrl}/e/${equipo.slug}` },
     robots: { index: indexable, follow: indexable },
     openGraph: { title: titulo, description: descripcion, type: "website" },
-    twitter: { card: "summary", title: titulo, description: descripcion }
+    /*
+      `summary_large_image`, no `summary`: la placa es 1200x630 (1.91:1). Con `summary`, X la muestra
+      como miniatura cuadrada y recorta lo que importa —el nombre del equipo y la sigla—. Asi estaban
+      todas las otras fichas publicas del proyecto (torneo, profe, cancha); esta era la unica con la
+      tarjeta chica, y con la placa ya publicada el defecto se veria.
+    */
+    twitter: { card: "summary_large_image", title: titulo, description: descripcion }
   };
 }
 

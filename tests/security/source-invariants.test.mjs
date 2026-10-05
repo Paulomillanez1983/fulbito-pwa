@@ -1489,4 +1489,90 @@ describe("el formulario del vivo dice lo que hace", () => {
     assert.match(twitter, /export \{ default \} from "\.\/opengraph-image"/);
     assert.match(twitter, /export const contentType = "image\/webp"/);
   });
+
+  it("la placa del equipo tambien la dibuja el servidor, y no promete un plantel que no tiene", () => {
+    /*
+      POR QUE ESTA PRUEBA. Es la cuarta placa del proyecto (torneo, amistoso, profe, equipo) y cierra
+      el circulo de compartir sin espera. Compartir la plantilla obligaba al telefono a dibujar el
+      escudo mas un retrato por titular y hasta ocho suplentes, y entregarselo a la hoja de compartir
+      del sistema: el mismo costo ya medido en el torneo (655 ms de dibujo mas 5.728 ms de hoja). Con
+      la placa del servidor, el que comparte manda un ENLACE —sin espera— y el que recibe ve una
+      imagen igual, porque la dibuja el servidor.
+
+      Cuida las tres decisiones que no se ven mirando el dibujo: de donde salen los datos, que pasa
+      cuando el equipo NO tiene escudo, y que no se prometa un plantel que no existe.
+    */
+    const placa = read("app/e/[slug]/opengraph-image.tsx");
+
+    // Misma forma que las otras placas de vista previa: 1200x630 en webp y en Node.
+    assert.match(placa, /export const size = \{ width: 1200, height: 630 \}/);
+    assert.match(placa, /export const contentType = "image\/webp"/);
+    assert.match(placa, /export const runtime = "nodejs"/);
+
+    // Mismos materiales de marca que las otras placas, no unos propios: dos placas de la misma marca
+    // con materiales separados se parecen cada vez menos.
+    assert.match(placa, /from "@\/lib\/og-assets"/);
+    assert.match(placa, /bloqueDeMarca\(/);
+
+    /*
+      LOS DATOS SALEN DE LA MISMA FUNCION QUE LA PAGINA PUBLICA, no de una consulta propia. Si la placa
+      leyera por su cuenta, la vista previa y la ficha podrian decir cosas distintas del mismo equipo
+      —y la vista previa es, muchas veces, lo unico que se ve del enlace.
+    */
+    assert.match(placa, /cargarEquipoPublico\(slug\)/);
+    assert.doesNotMatch(placa, /from\("teams"\)/);
+
+    /*
+      SIN ESCUDO NO VA UN HUECO GRIS. Muchos equipos no tienen escudo —el plan gratis no lleva
+      imagenes, porque el almacenamiento es el costo real—, y un hueco gris en la vista previa no
+      publicita nada. Va la SIGLA con el color del club, que es la identidad que la app ya usa cuando
+      todavia no hay imagen.
+    */
+    assert.match(placa, /short_name/);
+    // Y el color se valida antes de usarlo: un texto suelto como fondo de la placa se ve roto.
+    assert.match(placa, /function colorDelClub\(/);
+    assert.match(placa, /\^#\[0-9a-f\]\{3\}\$\|\^#\[0-9a-f\]\{6\}\$/i);
+
+    /*
+      NO PROMETE PLANTEL SI NO HAY. Un equipo vacio no se indexa —cualquier cuenta puede crear uno con
+      cualquier nombre—, asi que la placa no puede decir "11 jugadores" si no hay ninguno: seria la
+      misma clase de mentira que el precio que no se pudo leer.
+    */
+    assert.match(placa, /plantel\.length > 0 \?/);
+
+    // Sin equipo igual devuelve una placa de marca: el robot que la pide (WhatsApp, Facebook, X) no
+    // entiende de errores y, si recibe HTML roto, muestra el enlace pelado.
+    assert.match(placa, /"Fulbito Arena"/);
+    // Y si la conversion a webp falla, devuelve el PNG antes que dejar al robot sin imagen.
+    assert.match(placa, /"content-type": "image\/png"/);
+
+    /*
+      X USA OTRA CONVENCION DE ARCHIVO. Sin `twitter-image` la placa no aparece en X: ya se midio en
+      produccion con el torneo. Y re-exporta en vez de copiar, para no tener dos placas de la misma
+      marca separandose en cuanto alguien toque una.
+    */
+    const twitter = read("app/e/[slug]/twitter-image.tsx");
+    assert.match(twitter, /export \{ default \} from "\.\/opengraph-image"/);
+    assert.match(twitter, /export const contentType = "image\/webp"/);
+
+    /*
+      Y LA TARJETA DE X ES LA GRANDE. La ficha del equipo era la unica de las paginas publicas que
+      declaraba `summary` a secas: con eso X muestra la placa 1200x630 como miniatura cuadrada y
+      recorta justo lo que importa —el nombre del equipo y la sigla—. Las otras ya usaban la grande
+      (torneo, profe, cancha, invitacion). Se compara contra el codigo, sin comentarios.
+    */
+    const codigoPagina = read("app/e/[slug]/page.tsx").replace(/\/\*[\s\S]*?\*\//g, "");
+    assert.match(
+      codigoPagina,
+      /twitter: \{ card: "summary_large_image", title: titulo, description: descripcion \}/
+    );
+
+    /*
+      Y NO declara `images` dentro de `openGraph`: la placa la aporta el archivo `opengraph-image.tsx`
+      de la carpeta, y declarar imagenes aca la pisa. El enlace quedaria sin imagen y ninguna prueba lo
+      notaria, que es exactamente la clase de error que ya paso en este proyecto.
+    */
+    assert.match(codigoPagina, /openGraph: \{ title: titulo, description: descripcion, type: "website" \}/);
+    assert.doesNotMatch(codigoPagina, /openGraph:\s*\{[\s\S]{0,220}?images/);
+  });
 });
