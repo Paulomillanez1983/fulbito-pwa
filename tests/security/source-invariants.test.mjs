@@ -1640,12 +1640,20 @@ describe("el formulario del vivo dice lo que hace", () => {
     assert.doesNotMatch(ruta, /from\("teams"\)/);
 
     /*
-      Y PIDE LAS DOS PLACAS. La de X es OTRA direccion, con su propia copia: sin pedirla, X queda
-      frio aunque WhatsApp este caliente. Ya paso medido con el torneo: con un solo archivo, X
-      seguia mostrando la imagen generica.
+      PIDE LAS DOS PLACAS, PERO LA DE X SOLO SI EXISTE. La placa de X es OTRA direccion con su propia
+      copia: sin pedirla, X queda frio aunque WhatsApp este caliente (medido antes con el torneo).
+
+      Pero NO todos los tipos tienen una, y esto salio de reproducir la ruta entera contra produccion:
+      24 de 66 pedidos fallaban, y eran exactamente los 24 profesores. La ficha del profe no tiene
+      archivo `twitter-image`, asi que declara `twitter:image` apuntando a la MISMA direccion que
+      `og:image` —que no termina en `/twitter-image`— y `/p/<slug>/twitter-image` responde 404. La
+      ruta pedia igual esa direccion y juntaba 24 fallas por corrida, un error que no era tal y que
+      ademas tapaba las fallas de verdad.
     */
     assert.match(ruta, /\/opengraph-image\$\{sufijos\.og\}/);
-    assert.match(ruta, /\/twitter-image\$\{sufijos\.twitter\}/);
+    assert.match(ruta, /if \(sufijos\.twitter !== null\) placas\.push\(/);
+    assert.match(ruta, /Promise<\{ og: string; twitter: string \| null \} \| null>/);
+    assert.match(ruta, /\.test\(twitter\) \? sufijoDe\(twitter\) : null/);
 
     // El sufijo se AVERIGUA en cada corrida, no se guarda: cambia cuando cambia el archivo de la
     // placa, y un sufijo viejo precalentaria una direccion que ya no existe.

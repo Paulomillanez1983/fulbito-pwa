@@ -125,7 +125,8 @@ async function calentar(request: NextRequest) {
       const ficha = pagina.replace(/\/+$/, "");
       placas.push(`${ficha}/opengraph-image${sufijos.og}`);
       // La placa de X es OTRA direccion y tiene su propia copia: sin pedirla, X queda frio.
-      placas.push(`${ficha}/twitter-image${sufijos.twitter}`);
+      // Pero NO todos los tipos tienen una: ver `sufijosDeUnaPagina`.
+      if (sufijos.twitter !== null) placas.push(`${ficha}/twitter-image${sufijos.twitter}`);
     }
   }
 
@@ -156,12 +157,18 @@ async function calentar(request: NextRequest) {
 }
 
 /**
- * El sufijo de una ficha, sacado de sus propias etiquetas de vista previa.
+ * Los sufijos de una ficha, sacados de sus propias etiquetas de vista previa.
  *
- * Se lee la pagina y no se arma a mano: el sufijo lo genera Next y no hay forma de calcularlo desde
- * aca. Leerlo de la pagina que lo publica es lo unico que sigue siendo cierto si Next cambia.
+ * Se leen de la pagina y no se arman a mano: el sufijo lo genera Next y no hay forma de calcularlo
+ * desde aca. Leerlo de la pagina que lo publica es lo unico que sigue siendo cierto si Next cambia.
+ *
+ * LA PLACA DE X PUEDE NO EXISTIR, Y ESO SE MIRA ACA. Medido el 2026-10-05: la ficha del profe no
+ * tiene archivo `twitter-image`, asi que declara `twitter:image` apuntando a la MISMA direccion que
+ * `og:image` —una direccion que no termina en `/twitter-image`—. Pidiendo igual `/p/<slug>/twitter-image`
+ * la ruta juntaba 24 fallas por corrida, una por profe, y ensuciaba el resultado con un error que no
+ * era tal: 24 de 66 pedidos. Ahora se pide la placa de X solo cuando la pagina declara una de verdad.
  */
-async function sufijosDeUnaPagina(pagina: string): Promise<{ og: string; twitter: string } | null> {
+async function sufijosDeUnaPagina(pagina: string): Promise<{ og: string; twitter: string | null } | null> {
   try {
     const respuesta = await fetch(pagina, {
       cache: "no-store",
@@ -169,21 +176,30 @@ async function sufijosDeUnaPagina(pagina: string): Promise<{ og: string; twitter
     });
     if (!respuesta.ok) return null;
     const html = await respuesta.text();
-    const og = sufijoDe(html, "og:image");
-    const twitter = sufijoDe(html, "twitter:image");
-    return og && twitter ? { og, twitter } : null;
+    const og = contenidoDe(html, "og:image");
+    if (!og) return null;
+    const twitter = contenidoDe(html, "twitter:image");
+    return {
+      og: sufijoDe(og),
+      twitter: /\/twitter-image(\?|$)/.test(twitter) ? sufijoDe(twitter) : null
+    };
   } catch {
     return null;
   }
 }
 
-function sufijoDe(html: string, etiqueta: string) {
+/** El `content` de una etiqueta de vista previa, o cadena vacia si no esta. */
+function contenidoDe(html: string, etiqueta: string) {
   const meta = html.match(new RegExp(`<meta[^>]+(?:property|name)="${etiqueta}"[^>]*>`, "i"));
   if (!meta) return "";
   const contenido = meta[0].match(/content="([^"]*)"/i);
-  if (!contenido) return "";
-  const pregunta = contenido[1].indexOf("?");
-  return pregunta === -1 ? "" : contenido[1].slice(pregunta);
+  return contenido ? contenido[1] : "";
+}
+
+/** Lo que va despues del `?`: es lo unico que cambia entre una ficha y otra del mismo tipo. */
+function sufijoDe(url: string) {
+  const pregunta = url.indexOf("?");
+  return pregunta === -1 ? "" : url.slice(pregunta);
 }
 
 async function pedir(url: string, base: string) {
