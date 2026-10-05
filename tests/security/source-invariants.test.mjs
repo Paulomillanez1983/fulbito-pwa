@@ -1412,4 +1412,46 @@ describe("el formulario del vivo dice lo que hace", () => {
     assert.match(liveRoute, /const \{ error: perfilError \} = await/);
     assert.match(liveRoute, /if \(perfilError\)/);
   });
+
+  it("la placa del torneo la dibuja el servidor, para que compartir no tenga espera", () => {
+    /*
+      POR QUE ESTA PRUEBA. Compartir el fixture obligaba al telefono a dibujar una placa de 1080x1520
+      y entregarsela a la hoja de compartir del sistema: medido con un toque real y cronometro en el
+      telefono, 655 ms de dibujo mas 5.728 ms de hoja. La salida es que la imagen la arme el servidor y
+      el que comparte mande un enlace. Esta prueba cuida que la placa exista, que sea la de la marca, y
+      que no vuelva el error de la fecha que ya se cometio una vez.
+    */
+    const placa = read("app/t/[slug]/opengraph-image.tsx");
+    // Se comparan las lineas de codigo, no los comentarios: los comentarios explican el error de la
+    // fecha nombrando `new Date()`, y buscarlo en el texto crudo daria un falso positivo.
+    const codigo = placa.replace(/\/\*[\s\S]*?\*\//g, "");
+
+    // Es una placa de vista previa: 1200x630 en webp y en Node, como las otras dos del proyecto.
+    assert.match(codigo, /export const size = \{ width: 1200, height: 630 \}/);
+    assert.match(codigo, /export const contentType = "image\/webp"/);
+    assert.match(codigo, /export const runtime = "nodejs"/);
+
+    // Usa los MISMOS materiales de marca que la placa del profe, no unos propios: dos placas de la
+    // misma marca con materiales separados se parecen cada vez menos.
+    assert.match(codigo, /from "@\/lib\/og-assets"/);
+    assert.match(codigo, /bloqueDeMarca\(/);
+
+    // Las mismas condiciones que la pagina publica: la placa no puede prometer un torneo que despues
+    // recibe al que entro con un "Torneo no publicado".
+    assert.match(codigo, /\.eq\("commercial_status", "active"\)/);
+    assert.match(codigo, /\.in\("public_visibility", \["public", "unlisted"\]\)/);
+
+    /*
+      `starts_on` es una columna `date`: llega como "2026-09-29". Pasarla por `new Date()` la lee como
+      MEDIANOCHE UTC, y al mostrarla en Buenos Aires cae el dia anterior. Ya paso: un torneo que
+      arrancaba el 29 se anunciaba el 28. Esta placa no puede reintroducir ese error.
+    */
+    assert.doesNotMatch(codigo, /new Date\(/);
+
+    // Sin torneo igual devuelve una placa de marca: el robot que la pide (WhatsApp, Facebook, X) no
+    // entiende de 404 y, si recibe HTML roto, muestra el enlace pelado.
+    assert.match(codigo, /"Fulbito Arena"/);
+    // Y si la conversion a webp falla, devuelve el PNG antes que dejar al robot sin imagen.
+    assert.match(codigo, /"content-type": "image\/png"/);
+  });
 });
