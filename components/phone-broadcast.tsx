@@ -137,8 +137,24 @@ const repeticionAntesSegundos = 9;
 const repeticionDespuesSegundos = 6;
 /** Cuanto se guarda en memoria. */
 const repeticionGuardaMs = 30 * 1000;
-/** Cada cuanto se cierra un tramo. Cada tramo es un archivo COMPLETO (ver `abrirTramo`). */
-const repeticionTramoMs = 2500;
+/*
+ * Cada cuanto se cierra un tramo. Cada tramo es un archivo COMPLETO (ver `abrirTramo`).
+ *
+ * Cinco segundos y no dos y medio: los tramos se pasan uno detras del otro, asi que CADA EMPALME SE VE, y con
+ * tramos cortos una repeticion de quince segundos tendria seis parpadeos ("se ve todo tildado"). Con cinco
+ * segundos quedan dos. El precio es que el clip puede empezar hasta cinco segundos antes de lo previsto, que
+ * en una repeticion no se nota -el pedido es "unos segundos antes del gol"-, y ademas se reinicia la grabacion
+ * la mitad de veces, que es menos trabajo para el telefono mientras transmite.
+ */
+const repeticionTramoMs = 5000;
+/**
+ * La calidad con la que se graba la repeticion.
+ *
+ * Sin decirlo, el grabador elige un valor bajisimo para 720p y la repeticion sale PIXELADA -bloques-, que es
+ * lo que se vio en el partido. Dos megas y medio y medio alcanzan para que se vea bien sin cargar de mas al
+ * telefono, que al mismo tiempo esta mandando el vivo.
+ */
+const repeticionBits = 2_500_000;
 /** A que velocidad se pasa la repeticion. */
 const repeticionVelocidad = 0.75;
 /** El golpe de marca: la cortina que tapa el corte entre el vivo y la repeticion. */
@@ -3406,7 +3422,11 @@ export function PhoneBroadcast({
     if (!fuente || typeof MediaRecorder === "undefined") return;
     let grabador: MediaRecorder;
     try {
-      grabador = new MediaRecorder(fuente, { mimeType: tipoDeRepeticionRef.current });
+      // Con la calidad dicha a mano: si no, el grabador elige una muy baja y la repeticion sale pixelada.
+      grabador = new MediaRecorder(fuente, {
+        mimeType: tipoDeRepeticionRef.current,
+        videoBitsPerSecond: repeticionBits
+      });
     } catch {
       return;
     }

@@ -1572,7 +1572,11 @@ describe("la repeticion instantanea", () => {
     assert.match(componente, /const repeticionAntesSegundos = 9;/);
     assert.match(componente, /const repeticionDespuesSegundos = 6;/);
     assert.match(componente, /const repeticionGuardaMs = 30 \* 1000;/);
-    assert.match(componente, /const repeticionTramoMs = 2500;/);
+    // Cinco segundos por tramo: los empalmes se ven, asi que cuantos menos mejor (ver el comentario del
+    // archivo). Y la calidad dicha a mano, o la repeticion sale pixelada.
+    assert.match(componente, /const repeticionTramoMs = 5000;/);
+    assert.match(componente, /const repeticionBits = 2_500_000;/);
+    assert.match(componente, /videoBitsPerSecond: repeticionBits/);
     assert.match(componente, /const repeticionVelocidad = 0\.75;/);
     // Se graba la MISMA senal que se manda al puente: lo que se repite es lo que se vio.
     assert.match(componente, /arrancarGrabacion\(salida\);/);
