@@ -1595,4 +1595,33 @@ describe("el formulario del vivo dice lo que hace", () => {
     assert.match(codigoPagina, /openGraph: \{ title: titulo, description: descripcion, type: "website" \}/);
     assert.doesNotMatch(codigoPagina, /openGraph:\s*\{[\s\S]{0,220}?images/);
   });
+
+  it("los materiales de marca se buscan una vez por proceso, no una vez por placa", () => {
+    /*
+      MEDIDO EN PRODUCCION EL 2026-10-05, con cronometro. La placa se dibujaba en 0,80 s con el
+      proceso caliente, y de esos 0,80 s unos 0,70 s eran DOS pedidos por HTTP que se repetian en
+      CADA dibujo: la tipografia (170 KB en 0,48 s) y el escudo (64 KB en 0,21 s).
+
+      Por que se repiten siempre: en Vercel leer `public/` con `readFile` no funciona —los archivos
+      de `public/` los sirve el CDN, no la funcion—, asi que el respaldo por HTTP es el camino
+      NORMAL, no el raro. Ver el comentario largo de `desdeElSitio`.
+
+      Son dos archivos de la marca que no cambian entre un pedido y el siguiente. Buscarlos una vez
+      por proceso es la diferencia entre 0,8 s y 0,2 s, y 0,2 s es el numero que hace que la vista
+      previa aparezca en WhatsApp en el momento.
+
+      Y cuida lo que NO hay que hacer: guardar el fallo. Si se cacheara el `null`, una red que se
+      cae durante un segundo dejaria TODAS las placas sin marca hasta que la funcion se recicle,
+      en silencio y sin ningun error.
+    */
+    const assets = read("lib/og-assets.tsx");
+    assert.match(assets, /function unaVezPorProceso<T>\(traer: \(\) => Promise<T \| null>\)/);
+    assert.match(assets, /const traerFuenteDeMarca = unaVezPorProceso\(async \(\) => \{/);
+    assert.match(assets, /const traerEscudo = unaVezPorProceso\(async \(\) => \{/);
+    // El fallo NO se guarda: la proxima placa lo vuelve a intentar.
+    assert.match(assets, /if \(!valor\) enCurso = null;/);
+    // Y las funciones que usan las cuatro placas siguen existiendo con la misma forma.
+    assert.match(assets, /export async function fuenteDeMarca\(\)/);
+    assert.match(assets, /export async function escudoComoDataUrl\(\)/);
+  });
 });

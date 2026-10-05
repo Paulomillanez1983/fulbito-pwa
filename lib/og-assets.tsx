@@ -225,7 +225,33 @@ async function desdeElSitio(ruta: string, tipo: string) {
   }
 }
 
-export async function fuenteDeMarca() {
+/**
+ * Un material de marca se busca UNA vez por proceso, no una vez por placa.
+ *
+ * MEDIDO EN PRODUCCION EL 2026-10-05, y es buena parte del tiempo de la placa: en Vercel, leer
+ * `public/` con `readFile` no funciona —los archivos de `public/` los sirve el CDN, no la funcion—,
+ * asi que la tipografia y el escudo SIEMPRE caen al respaldo por HTTP. Medido con cronometro:
+ * 170 KB de fuente en 0,48 s y 64 KB de escudo en 0,21 s, en CADA dibujo. Son archivos de la marca
+ * y no cambian entre un pedido y el siguiente.
+ *
+ * NO SE GUARDA EL FALLO, a proposito: si la red se cae justo en el primer pedido, ese pedido sale
+ * sin marca —como hasta hoy— pero el siguiente lo vuelve a intentar, en vez de arrastrar la placa
+ * vacia hasta que la funcion se recicle.
+ */
+function unaVezPorProceso<T>(traer: () => Promise<T | null>) {
+  let enCurso: Promise<T | null> | null = null;
+  return (): Promise<T | null> => {
+    if (!enCurso) {
+      enCurso = traer().catch(() => null);
+      void enCurso.then((valor) => {
+        if (!valor) enCurso = null;
+      });
+    }
+    return enCurso;
+  };
+}
+
+const traerFuenteDeMarca = unaVezPorProceso(async () => {
   try {
     const delDisco = await readFile(path.join(process.cwd(), "public", "fonts", "anton-regular.ttf"));
     if (delDisco?.length) return delDisco;
@@ -243,6 +269,10 @@ export async function fuenteDeMarca() {
   } catch {
     return null;
   }
+});
+
+export async function fuenteDeMarca() {
+  return traerFuenteDeMarca();
 }
 
 /**
@@ -252,13 +282,17 @@ export async function fuenteDeMarca() {
  * que funciona en produccion: leer `public/` desde la funcion no es confiable, y sin este respaldo
  * las placas salian SIN LOGO, en silencio y sin error.
  */
-export async function escudoComoDataUrl() {
+const traerEscudo = unaVezPorProceso(async () => {
   const delDisco = await archivoComoDataUrl(
     path.join("public", "assets", "logo-fulbito-transparente.png"),
     "image/png"
   );
   if (delDisco) return delDisco;
   return desdeElSitio("/assets/logo-fulbito-transparente.png", "image/png");
+});
+
+export async function escudoComoDataUrl() {
+  return traerEscudo();
 }
 
 /**
