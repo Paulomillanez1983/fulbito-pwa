@@ -1454,4 +1454,31 @@ describe("el formulario del vivo dice lo que hace", () => {
     // Y si la conversion a webp falla, devuelve el PNG antes que dejar al robot sin imagen.
     assert.match(codigo, /"content-type": "image\/png"/);
   });
+
+  it("el enlace del torneo se anuncia con el nombre del torneo, y tambien tiene placa en X", () => {
+    /*
+      POR QUE ESTA PRUEBA. Con la placa ya publicada, medido en produccion quedaban dos huecos: arriba
+      de la imagen el texto decia el eslogan de la portada ("El barrio entra en modo torneo") en vez del
+      nombre del torneo, y en X seguia apareciendo la imagen generica del sitio. La imagen y el texto son
+      la misma promesa: si el texto no nombra el torneo, el aviso se pierde entre los demas del grupo.
+    */
+    const pagina = read("app/t/[slug]/page.tsx");
+    assert.match(pagina, /export async function generateMetadata/);
+    // El titulo usa el nombre del torneo y no el de la portada.
+    assert.match(pagina, /title: titulo/);
+    assert.match(pagina, /titulo = `\$\{data\.name\}/);
+
+    /*
+      Y NO declara `openGraph`: la placa la aporta el archivo `opengraph-image.tsx` de la carpeta, y un
+      `openGraph` sin `images` la pisa. El enlace quedaria sin imagen y ninguna prueba lo notaria, que es
+      exactamente la clase de error que ya paso en este proyecto.
+    */
+    const codigoPagina = pagina.replace(/\/\*[\s\S]*?\*\//g, "");
+    assert.doesNotMatch(codigoPagina, /openGraph:/);
+
+    // X/Twitter usa OTRA convencion de archivo: sin `twitter-image` la placa no aparece en X.
+    const twitter = read("app/t/[slug]/twitter-image.tsx");
+    assert.match(twitter, /export \{ default \} from "\.\/opengraph-image"/);
+    assert.match(twitter, /export const contentType = "image\/webp"/);
+  });
 });

@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 import { getSupabaseEnv } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { computeStandings } from "@/lib/standings";
@@ -14,6 +16,56 @@ type PublicVenue = Pick<ArenaVenue, "id" | "name" | "neighborhood" | "address" |
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
+
+/**
+ * El titulo y la descripcion que se leen ARRIBA de la placa cuando alguien pega el enlace.
+ *
+ * POR QUE EXISTE. Esta pagina no tenia metadatos propios, asi que heredaba los de la portada: en el
+ * grupo de WhatsApp el enlace decia "Fulbito Arena | El barrio entra en modo torneo" en vez del nombre
+ * del torneo. La placa decia lo correcto y el texto mentia por omision; y el texto se lee ANTES que la
+ * imagen. El torneo se llama por su nombre o el aviso pierde.
+ *
+ * POR QUE NO SE DECLARA `openGraph`. La placa la aporta el archivo `opengraph-image.tsx` de esta misma
+ * carpeta. Declarar `openGraph` sin `images` es la forma mas facil de pisar esa convencion y dejar el
+ * enlace sin placa: la imagen se pierde y el error no se ve en ninguna prueba. Las versiones `og:` del
+ * titulo y la descripcion caen solas desde `title` y `description`.
+ */
+export async function generateMetadata({ params }: TournamentPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  try {
+    const env = getSupabaseEnv();
+    const supabase = await createSupabaseServerClient();
+    if (!env.configured || !supabase) return {};
+
+    /* Mismas condiciones que la pagina y que la placa: si el enlace anunciara un torneo que la pagina
+       no muestra, el que entra se come un "Torneo no publicado" despues de haber leido lo contrario. */
+    const { data } = await supabase
+      .from("tournaments")
+      .select("name,edition_label,category_label,division_label,public_summary")
+      .eq("slug", slug)
+      .eq("commercial_status", "active")
+      .in("public_visibility", ["public", "unlisted"])
+      .maybeSingle();
+    if (!data) return {};
+
+    const partes = [data.edition_label, data.category_label, data.division_label].filter(Boolean).join(" / ");
+    const titulo = `${data.name}${partes ? ` · ${partes}` : ""} | Fulbito Arena`;
+    // Si el organizador escribio un resumen, manda el suyo: es el que mejor vende ESE torneo. Si no,
+    // se describe lo que hay del otro lado, que es lo que promete el enlace.
+    const descripcion =
+      (data.public_summary && String(data.public_summary).trim()) ||
+      `Fixture, tabla de posiciones, goleadores y resultados${partes ? ` del ${partes}` : ""} en Fulbito Arena.`;
+
+    return {
+      title: titulo,
+      description: descripcion,
+      twitter: { card: "summary_large_image", title: titulo, description: descripcion }
+    };
+  } catch {
+    // Sin metadatos propios la pagina sigue andando con los de la portada: esto nunca rompe la vista.
+    return {};
+  }
+}
 
 function formatDateTime(value?: string | null) {
   if (!value) return "A confirmar";
