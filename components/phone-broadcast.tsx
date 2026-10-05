@@ -1992,8 +1992,15 @@ export function PhoneBroadcast({
   const fuenteParaRepeticionRef = useRef<MediaStream | null>(null);
   const tipoDeRepeticionRef = useRef<string>("video/webm");
   const temporizadorRef = useRef<number | null>(null);
-  /** El momento del gol que todavia no salio al aire. */
-  const golPendienteRef = useRef<number | null>(null);
+  /**
+   * Los goles que todavia no salieron al aire, EN ORDEN: una cola, no una casilla.
+   *
+   * Era UNA sola casilla y cada gol la pisaba sin preguntar. Con dos goles seguidos, el momento del
+   * primero se perdia y ese gol se quedaba sin su repeticion: la del segundo mira 9 segundos hacia
+   * atras y muchas veces los muestra a los dos juntos, asi que la falta no se notaba. Con la cola, cada
+   * gol guarda SU momento y sale el suyo.
+   */
+  const golesPendientesRef = useRef<number[]>([]);
   const repeticionRef = useRef<{
     /** Cuando arranca la cortina de entrada. */
     golpe: number;
@@ -2774,11 +2781,24 @@ export function PhoneBroadcast({
          * No sale en el instante del gol -primero se canta el gol, que es la noticia- y sale con el cierre
          * adentro: por eso se espera. El que filma no toca nada mas que el boton de gol.
          */
-        const pendiente = golPendienteRef.current;
-        if (pendiente !== null && ahora >= pendiente + repeticionDespuesSegundos * 1000 && !repeticion) {
-          golPendienteRef.current = null;
-          void pasarRepeticion(pendiente - repeticionAntesSegundos * 1000, ahora);
-        }
+         /*
+          * SI HAY VARIOS GOLES ESPERANDO, SALEN EN ORDEN: UNO POR GOL.
+          *
+          * Era una sola casilla y cada gol la pisaba, asi que un gol podia quedarse sin repeticion. Ahora
+          * sale el mas viejo de la cola y los demas esperan su turno.
+          */
+         const pendiente = golesPendientesRef.current[0];
+         if (pendiente !== undefined && ahora >= pendiente + repeticionDespuesSegundos * 1000 && !repeticion) {
+           golesPendientesRef.current.shift();
+           /*
+            * EL CIERRE TERMINA EN EL GOL MAS CUATRO SEGUNDOS, no en el momento en que la repeticion alcanza a
+            * salir. En el caso normal es exactamente lo mismo -sale apenas se cumple el plazo, asi que `ahora`
+            * ya es `gol + 4`-, pero cuando tiene que esperar a que termine otra, sin este tope la espera se
+            * sumaria al cierre: tres goles seguidos darian una repeticion de casi un minuto.
+            */
+           const hasta = Math.min(ahora, pendiente + repeticionDespuesSegundos * 1000);
+           void pasarRepeticion(pendiente - repeticionAntesSegundos * 1000, hasta);
+         }
         /*
          * MIENTRAS LA CORTINA ESTA PUESTA, LO QUE SALE AL CANAL ES LA REPETICION.
          *
@@ -3548,7 +3568,7 @@ export function PhoneBroadcast({
     }
     trozosRef.current = [];
     fuenteParaRepeticionRef.current = null;
-    golPendienteRef.current = null;
+    golesPendientesRef.current = [];
     repeticionRef.current = null;
     setPuedeRepetir(false);
     setRepetiendo(false);
@@ -3655,7 +3675,11 @@ export function PhoneBroadcast({
    * con la jugada y el cierre. El que filma sigue viendo la cancha y filmando todo el tiempo.
    */
   function marcarGolParaRepetir() {
-    golPendienteRef.current = Date.now();
+    /*
+      Se guarda el momento de ESTE gol y se espera turno. Ningun gol pisa al anterior: cada uno tiene su
+      repeticion, que es lo que pide el canal ("que la repeticion funcione para todos los goles").
+    */
+    golesPendientesRef.current.push(Date.now());
     setDetalle("Gol anotado: la repetición sale en unos segundos.");
   }
 

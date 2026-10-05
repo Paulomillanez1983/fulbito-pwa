@@ -1633,9 +1633,35 @@ describe("la repeticion instantanea", () => {
       instante del gol: primero se canta el gol.
     */
     assert.match(componente, /marcarGolParaRepetir\(\);/);
-    assert.match(componente, /golPendienteRef\.current = Date\.now\(\);/);
+    /*
+      CADA GOL TIENE SU REPETICION: LOS QUE ESPERAN SON UNA COLA, NO UNA CASILLA.
+
+      Era `golPendienteRef.current = Date.now()` -una sola casilla- y cada gol la PISABA sin preguntar.
+      Si entraba otro gol antes de que saliera la repeticion del primero, el momento del primero se
+      perdia y ese gol se quedaba sin repeticion. Y no se notaba: la repeticion del segundo mira 9
+      segundos hacia atras, asi que muchas veces los muestra a los dos juntos y parece que salio todo.
+      Lo pidio el canal: "que la repeticion funcione para todos los goles". Lo encontro la revision del
+      2026-10-05, leyendo el codigo.
+    */
+    assert.match(componente, /golesPendientesRef\.current\.push\(Date\.now\(\)\);/);
+    assert.match(componente, /const pendiente = golesPendientesRef\.current\[0\];/);
+    assert.match(componente, /golesPendientesRef\.current\.shift\(\);/);
+    // La casilla vieja no puede volver: si vuelve, vuelve el gol sin repeticion.
+    assert.doesNotMatch(componente, /golPendienteRef/);
     assert.match(componente, /ahora >= pendiente \+ repeticionDespuesSegundos \* 1000 && !repeticion/);
-    assert.match(componente, /void pasarRepeticion\(pendiente - repeticionAntesSegundos \* 1000, ahora\);/);
+    /*
+      Y EL CIERRE NO SE ESTIRA CON LA ESPERA.
+
+      El final del material que se pasa es `gol + 4`, no el momento en que la repeticion alcanza a salir.
+      Si el gol tuvo que esperar a que terminara otra repeticion, sin este tope la espera se sumaria al
+      cierre: tres goles seguidos darian casi un minuto de repeticion. En el caso normal es exactamente
+      lo mismo -sale apenas se cumple el plazo, asi que `ahora` ya es `gol + 4`-, por eso no cambia nada
+      de lo que se ve hoy.
+    */
+    assert.match(componente, /const hasta = Math\.min\(ahora, pendiente \+ repeticionDespuesSegundos \* 1000\);/);
+    assert.match(componente, /void pasarRepeticion\(pendiente - repeticionAntesSegundos \* 1000, hasta\);/);
+    // Y al cortar la grabacion la cola se vacia: un gol del partido anterior no puede salir en el que sigue.
+    assert.match(componente, /golesPendientesRef\.current = \[\];/);
     // Y tambien se puede pasar a mano, para una jugada que no es gol.
     assert.match(componente, /await pasarRepeticion\(ahora - repeticionAntesSegundos \* 1000, ahora\);/);
   });
