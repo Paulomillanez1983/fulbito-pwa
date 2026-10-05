@@ -5,7 +5,7 @@ import { ArrowLeft, MapPin, ShieldPlus, Users } from "lucide-react";
 import { ShareProfileButton } from "@/components/share-profile-button";
 import { siteUrl } from "@/lib/site";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { cargarEquipoPublico, descripcionDe, esIndexable, tituloDe } from "@/lib/team-public";
+import { cargarEquipoPublico, descripcionDe, esIndexable, etiquetaDeRol, tituloDe } from "@/lib/team-public";
 
 /*
  * LA FICHA PUBLICA DE UN EQUIPO
@@ -24,11 +24,9 @@ import { cargarEquipoPublico, descripcionDe, esIndexable, tituloDe } from "@/lib
  * la ficha gratis vende sin decirlo.
  */
 
-const ETIQUETA_ROL: Record<string, string> = {
-  captain: "Capitan",
-  coach: "DT",
-  player: "Jugador"
-};
+/* La lista de roles vive en `lib/team-public.ts`: la comparten esta ficha y la placa de vista previa.
+   Antes estaba aca y la placa usaba el rol crudo, asi que el mismo jugador decia "Jugador" en la ficha
+   y "player" en WhatsApp. */
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -137,7 +135,7 @@ export default async function EquipoPublicoPage({ params }: { params: Promise<{ 
             {plantel.map((jugador) => (
               <li key={jugador.display_name}>
                 <span>{jugador.display_name}</span>
-                <small>{ETIQUETA_ROL[jugador.role ?? "player"] ?? "Jugador"}</small>
+                <small>{etiquetaDeRol(jugador.role)}</small>
               </li>
             ))}
           </ul>

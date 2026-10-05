@@ -1540,6 +1540,26 @@ describe("el formulario del vivo dice lo que hace", () => {
     */
     assert.match(placa, /plantel\.length > 0 \?/);
 
+    /*
+      EL ROL VA TRADUCIDO, CON LA MISMA LISTA QUE LA FICHA.
+
+      El defecto salio de MIRAR la placa publicada, no del codigo: en WhatsApp se leia
+      "Millanez Maximo · player" —en ingles, en una app entera en castellano— mientras la ficha del
+      mismo jugador decia "Jugador". Las dos partes eran correctas por separado, asi que ninguna prueba
+      de texto lo veia: la placa usaba el rol crudo y la ficha tenia su propia lista.
+
+      Ahora hay UNA lista, en `lib/team-public.ts`, y las dos la usan. Esta prueba es la que impide que
+      vuelvan a separarse.
+    */
+    assert.match(placa, /etiquetaDeRol\(jugador\.role\)/);
+    assert.doesNotMatch(placa, /· \$\{jugador\.role\}/);
+    const publico = read("lib/team-public.ts");
+    assert.match(publico, /export function etiquetaDeRol\(role: string \| null \| undefined\)/);
+    assert.match(publico, /captain: "Capitan"/);
+    // Y la ficha ya no tiene su propia copia de la lista.
+    assert.match(read("app/e/[slug]/page.tsx"), /etiquetaDeRol\(jugador\.role\)/);
+    assert.doesNotMatch(read("app/e/[slug]/page.tsx"), /ETIQUETA_ROL/);
+
     // Sin equipo igual devuelve una placa de marca: el robot que la pide (WhatsApp, Facebook, X) no
     // entiende de errores y, si recibe HTML roto, muestra el enlace pelado.
     assert.match(placa, /"Fulbito Arena"/);

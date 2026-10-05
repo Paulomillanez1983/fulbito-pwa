@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
 
-import { cargarEquipoPublico } from "@/lib/team-public";
+import { cargarEquipoPublico, etiquetaDeRol } from "@/lib/team-public";
 import {
   AZUL_MARCA,
   SITIO_VISIBLE,
@@ -64,10 +64,18 @@ export default async function TarjetaEquipo({ params }: { params: Promise<{ slug
   const desde = equipo?.founded_year ? `Desde ${equipo.founded_year}` : "";
   const cuantos = plantel.length > 0 ? `${plantel.length} ${plantel.length === 1 ? "jugador" : "jugadores"}` : "";
   const linea = [barrio, desde, cuantos].filter(Boolean).join(" · ");
-  // Los primeros del plantel: es lo que hace que un jugador quiera compartir la placa de su equipo.
+  /*
+    Los primeros del plantel: es lo que hace que un jugador quiera compartir la placa de su equipo.
+
+    El rol va TRADUCIDO, con la misma funcion que usa la ficha. Antes iba crudo y en la placa publicada
+    se leia "Millanez Maximo · player" —en ingles— mientras la ficha del mismo jugador decia "Jugador".
+    Se vio mirando la imagen en produccion, no el codigo: las dos partes eran correctas por separado.
+  */
   const nombres = plantel
     .slice(0, 5)
-    .map((jugador) => (jugador.role ? `${jugador.display_name} · ${jugador.role}` : jugador.display_name));
+    .map((jugador) =>
+      jugador.role ? `${jugador.display_name} · ${etiquetaDeRol(jugador.role)}` : jugador.display_name
+    );
 
   const [escudoMarca, anton, escudoEquipo] = await Promise.all([
     escudoComoDataUrl(),

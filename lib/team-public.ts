@@ -86,6 +86,27 @@ export const cargarEquipoPublico = cache(async (slug: string): Promise<CargaEqui
   return { equipo, plantel, configurado: true };
 });
 
+/**
+ * El nombre del rol, en castellano.
+ *
+ * POR QUE VIVE ACA. Estaba escrito dos veces: la ficha lo traducia y la placa de vista previa NO, asi
+ * que en WhatsApp se leia "Millanez Maximo · player" —en ingles, en una app entera en castellano—
+ * mientras la ficha del mismo jugador decia "Jugador". Lo encontro la revision de la placa ya
+ * publicada, mirando la imagen y no el codigo (2026-10-05): ninguna prueba de texto lo veia, porque
+ * las dos partes eran correctas por separado.
+ *
+ * Una sola lista, entonces. Dos lugares que dicen lo mismo se separan.
+ */
+const ETIQUETA_ROL: Record<string, string> = {
+  captain: "Capitan",
+  coach: "DT",
+  player: "Jugador"
+};
+
+export function etiquetaDeRol(role: string | null | undefined) {
+  return ETIQUETA_ROL[role ?? "player"] ?? "Jugador";
+}
+
 /** El titulo del enlace. Empieza por el nombre: el que lo recibe quiere saber QUE le pasan. */
 export function tituloDe(equipo: EquipoPublico) {
   const donde = equipo.neighborhood ? ` en ${equipo.neighborhood}` : "";
