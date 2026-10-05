@@ -1711,3 +1711,38 @@ describe("la repeticion instantanea", () => {
     assert.match(componente, /pararGrabacion\(\);\s*void cerrarVivosDelPartido\(\);/);
   });
 });
+
+/*
+  EL CIERRE DE LA TRANSMISION: EL NUMERO Y SU MOTIVO.
+
+  Eran 7 segundos. El canal pidio subirlo a 20: con la placa en pantalla hay que leer dos botones y
+  elegir, y en 7 segundos el corte los alcanzaba ANTES de poder tocar "Seguir filmando el festejo".
+  El dueño quiso bajarlo otra vez a 7 el 2026-10-05; se le mostro este motivo y decidio dejarlo en 20.
+
+  Estas pruebas existen para que nadie lo baje —ni unifique los botones— sin ver el motivo. El numero
+  solo no explica nada, y esta pantalla ya tuvo problemas reales en la cancha.
+*/
+describe("el cierre de la transmision", () => {
+  const leerEnviar = () => readFileSync(join("components", "phone-broadcast.tsx"), "utf8");
+
+  it("deja la placa del final al aire 20 segundos, con el motivo escrito al lado", () => {
+    const enviar = leerEnviar();
+    assert.match(enviar, /const cierreAutomaticoSegundos = 20;/);
+    // El motivo tiene que seguir ahi: sin el, el proximo que lea "20" lo va a querer bajar.
+    assert.match(enviar, /Eran 7 segundos/);
+    assert.match(enviar, /no daba tiempo/);
+  });
+
+  it("cortar y finalizar siguen siendo DOS acciones distintas", () => {
+    /*
+      NO son el mismo boton con distinto nombre, y unificarlos seria peligroso:
+      - "Cortar" corta la transmision y cierra el canal: EL RESULTADO QUEDA COMO ESTA (el partido sigue).
+      - "Finalizar partido" ademas CIERRA EL RESULTADO en la base: queda final y bloqueado, no se toca mas.
+      Si se sacara "Cortar", la unica forma de parar la transmision cerraria el resultado para siempre:
+      un toque equivocado a mitad de partido bloquearia el resultado.
+    */
+    const enviar = leerEnviar();
+    assert.match(enviar, /Corta la transmisión y cierra el canal\. El resultado queda como está\./);
+    assert.match(enviar, /cierra el resultado en la base \(queda final y bloqueado, no se toca más\)/);
+  });
+});

@@ -4703,7 +4703,10 @@ export function PhoneBroadcast({
                 type="button"
               >
                 <Scissors aria-hidden="true" size={16} />
-                {confirmarCorte ? "¿Cortar ahora?" : "Cortar"}
+                {/* El nombre dice la CONSECUENCIA, que es lo que distingue a este boton del otro:
+                    cortar deja el partido como esta. Antes decia solo "Cortar" y se confundia con
+                    "Finalizar partido", que ademas cierra el resultado para siempre. */}
+                {confirmarCorte ? "¿Cortar ahora?" : "Cortar (sigue el partido)"}
               </button>
 
               {/*
@@ -4722,11 +4725,17 @@ export function PhoneBroadcast({
                 type="button"
               >
                 <Flag aria-hidden="true" size={16} />
+                {/* Y aca al reves: el nombre tiene que avisar que esto NO es solo cortar el vivo —
+                    cierra el resultado en la base y queda bloqueado, no se deshace.
+                    OJO: el aviso de confirmacion de abajo se deja EXACTAMENTE como estaba
+                    ("Se guarda y se corta"): dice las DOS consecuencias, y una version anterior de este
+                    cambio lo habia acortado a "Cierra el resultado", comiendose la mitad del aviso justo
+                    en una accion irreversible. Lo atrapo kick-live.test.mjs. */}
                 {cerrando
                   ? "Cerrando…"
                   : confirmarFinal
                     ? "¿Finalizar? Se guarda y se corta"
-                    : "Finalizar partido"}
+                    : "Finalizar partido (cierra el resultado)"}
               </button>
             </div>
           </div>

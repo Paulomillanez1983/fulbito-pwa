@@ -737,7 +737,16 @@ describe("canal de Kick", () => {
     assert.match(componente, /Cortar ahora/);
     assert.match(componente, /await generarImagenFinal\(\);/);
     assert.match(componente, /import \{[\s\S]{0,90}Flag,/);
-    assert.match(componente, /"Finalizar partido"/);
+    /*
+      EL NOMBRE DEL BOTON DICE LA CONSECUENCIA (2026-10-05).
+
+      El canal pidio que se entienda, de un vistazo, que "Finalizar partido" NO es solo apagar la camara:
+      cierra el resultado para siempre. Por eso el nombre largo. El AVISO DE CONFIRMACION, en cambio, se
+      deja palabra por palabra como estaba ("Se guarda y se corta"): dice las DOS cosas que pasan. Una
+      version intermedia de este cambio lo habia acortado a "Cierra el resultado" y se comia la mitad del
+      aviso justo en la accion que no se deshace; esta prueba fue la que lo atrapo.
+    */
+    assert.match(componente, /"Finalizar partido \(cierra el resultado\)"/);
     assert.match(componente, /"¿Finalizar\? Se guarda y se corta"/);
     // La pregunta se olvida sola, como las otras: no puede quedar un boton armado que cierre un resultado.
     assert.match(componente, /window\.setTimeout\(\(\) => setConfirmarFinal\(false\), 4000\)/);
@@ -856,7 +865,14 @@ describe("canal de Kick", () => {
     */
     assert.match(componente, /if \(!forzado && !confirmarCorte\) \{\s*\n\s*setConfirmarCorte\(true\);/);
     assert.match(componente, /onClick=\{\(\) => void cortar\(\)\}/);
-    assert.match(componente, /\{confirmarCorte \? "¿Cortar ahora\?" : "Cortar"\}/);
+    /*
+      Y el nombre de "Cortar" tambien dice su consecuencia: el partido SIGUE.
+
+      Los dos botones apagan la camara, y esa era toda la confusion: parecian lo mismo. La unica
+      diferencia real es lo que pasa con el resultado -cortar lo deja como esta, finalizar lo cierra-,
+      asi que ahora esta escrito en los dos nombres. La proteccion del roce no cambio: sigue preguntando.
+    */
+    assert.match(componente, /\{confirmarCorte \? "¿Cortar ahora\?" : "Cortar \(sigue el partido\)"\}/);
     assert.match(componente, /window\.setTimeout\(\(\) => setConfirmarCorte\(false\), 4000\)/);
 
     // Los nombres de las camaras vienen en idioma de navegador ("camera 1, facing front"): se traducen.
