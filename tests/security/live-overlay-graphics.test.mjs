@@ -1579,11 +1579,17 @@ describe("la repeticion instantanea", () => {
     // Cada tramo se cierra entero y el que sigue se abre enseguida.
     assert.match(componente, /const dato = new Blob\(pedazos, \{ type: tipoDeRepeticionRef\.current \}\);/);
     assert.match(componente, /if \(grabadorRef\.current === grabador\) abrirTramo\(\);/);
-    // Y se encadenan con MediaSource, que es lo que los pega sin que se vea el corte.
-    assert.match(componente, /new MediaSource\(\)/);
-    assert.match(componente, /buffer\.timestampOffset = buffer\.buffered\.length \? buffer\.buffered\.end\(buffer\.buffered\.length - 1\) : 0;/);
-    // `appendBuffer` quiere bytes, no un Blob: el tramo se convierte antes de pegarlo.
-    assert.match(componente, /tramo\.dato\.arrayBuffer\(\)\.then\(\(bytes\) => buffer\.appendBuffer\(bytes\)\)/);
+    /*
+      Y SE PASAN UNO DETRAS DEL OTRO, NO PEGADOS CON `MediaSource`.
+
+      Se probo pegarlos con `MediaSource` -que los uniria sin ningun parpadeo- y AL AIRE no aguanta: pega el
+      primer tramo y despues el navegador suelta el pegote, con este error textual medido en el telefono
+      durante un partido: "InvalidStateError: This SourceBuffer has been removed from the parent media source".
+      Con eso la repeticion no llegaba a armarse nunca. Uno detras del otro anda siempre.
+    */
+    assert.match(componente, /const url = URL\.createObjectURL\(tramos\[indice\]\.dato\);/);
+    assert.match(componente, /video\.onended = \(\) => \{ indice \+= 1; siguiente\(\); \};/);
+    assert.doesNotMatch(componente, /addSourceBuffer/);
     // El video tiene que tener cuadros antes de que la pantalla lo dibuje: si no, se dibuja un cuadro vacio.
     assert.match(componente, /function esperarCuadros\(video: HTMLVideoElement\)/);
     assert.match(componente, /await esperarCuadros\(video\);/);

@@ -3488,50 +3488,31 @@ export function PhoneBroadcast({
     video.muted = true;
     let limpiar = () => {};
     try {
-      if (typeof MediaSource !== "undefined") {
-        const fuente = new MediaSource();
-        const url = URL.createObjectURL(fuente);
+      /*
+       * LOS TRAMOS SE PASAN UNO DETRAS DEL OTRO.
+       *
+       * Se probo encadenarlos con `MediaSource` -que los pegaria sin ningun parpadeo entre tramo y tramo- y EN
+       * LA TRANSMISION AL AIRE no aguanta: pega el primer tramo y despues el navegador suelta el pegote, con
+       * este error textual, medido en el telefono durante un partido:
+       *
+       *     InvalidStateError: This SourceBuffer has been removed from the parent media source
+       *
+       * Con eso, la repeticion no llegaba a armarse nunca. Uno detras del otro, en cambio, anda siempre: cada
+       * tramo es un archivo completo, se reproduce entero y se pasa al siguiente. El precio es un parpadeo de
+       * un cuadro en cada empalme; el beneficio es que la repeticion sale. Primero que salga.
+       */
+      let indice = 0;
+      const urls: string[] = [];
+      const siguiente = () => {
+        if (indice >= tramos.length) return;
+        const url = URL.createObjectURL(tramos[indice].dato);
+        urls.push(url);
         video.src = url;
-        await new Promise<void>((resolver) => {
-          if (fuente.readyState === "open") { resolver(); return; }
-          fuente.addEventListener("sourceopen", () => resolver(), { once: true });
-          window.setTimeout(resolver, 2000);
-        });
-        const buffer = fuente.addSourceBuffer(tipoDeRepeticionRef.current);
-        for (const tramo of tramos) {
-          await new Promise<void>((resolver) => {
-            const listo = () => { buffer.removeEventListener("updateend", listo); resolver(); };
-            buffer.addEventListener("updateend", listo);
-            /*
-             * Cada tramo empieza a contar de cero: se lo corre hasta donde termino el anterior para que la
-             * union sea continua. Sin esto los tramos se pisarian, porque los dos dicen empezar en el segundo
-             * cero, y el pegote no saldria.
-             */
-            buffer.timestampOffset = buffer.buffered.length ? buffer.buffered.end(buffer.buffered.length - 1) : 0;
-            // `appendBuffer` quiere bytes, no un Blob: se convierte el tramo.
-            void tramo.dato.arrayBuffer().then((bytes) => buffer.appendBuffer(bytes)).catch(listo);
-            // Si el telefono no avisa que termino de pegar, no se espera para siempre.
-            window.setTimeout(listo, 2500);
-          });
-        }
-        limpiar = () => {
-          try { if (fuente.readyState === "open") fuente.endOfStream(); } catch { /* nada */ }
-          try { URL.revokeObjectURL(url); } catch { /* nada */ }
-        };
-      } else {
-        let indice = 0;
-        const urls: string[] = [];
-        const siguiente = () => {
-          if (indice >= tramos.length) return;
-          const url = URL.createObjectURL(tramos[indice].dato);
-          urls.push(url);
-          video.src = url;
-          void video.play().catch(() => {});
-          video.onended = () => { indice += 1; siguiente(); };
-        };
-        siguiente();
-        limpiar = () => { urls.forEach((url) => { try { URL.revokeObjectURL(url); } catch { /* nada */ } }); };
-      }
+        void video.play().catch(() => {});
+        video.onended = () => { indice += 1; siguiente(); };
+      };
+      siguiente();
+      limpiar = () => { urls.forEach((url) => { try { URL.revokeObjectURL(url); } catch { /* nada */ } }); };
       // El video tiene que tener cuadros ANTES de que la pantalla lo dibuje (ver `esperarCuadros`).
       await esperarCuadros(video);
       video.playbackRate = repeticionVelocidad;
