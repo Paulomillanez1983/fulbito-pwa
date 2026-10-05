@@ -103,3 +103,70 @@ describe("safe next routing", () => {
     assert.equal(sanitizeInternalNext(undefined), "/app");
   });
 });
+
+const { destinoDeLaPantalla, destinoParaElLogin } = loadTsModule("lib/destino-actual.ts");
+
+/*
+  A DONDE VUELVE EL LOGIN.
+
+  Medido en el codigo: el boton "Continuar con Google" le pasaba al login un `/app` escrito a mano. Con
+  eso, quien llegaba desde una invitacion —casi siempre sin la app instalada y sin cuenta— hacia Google
+  y volvia a la CASA, con la invitacion perdida. Tenia que buscarla otra vez: eso es, literalmente,
+  "volver a hacer todo de nuevo".
+*/
+describe("a donde vuelve el login", () => {
+  test("vuelve a la invitacion, no a la casa", () => {
+    assert.equal(destinoDeLaPantalla({ inviteCode: "ABC123" }), "/app?invite=ABC123");
+    assert.equal(destinoParaElLogin("/app", "/app?invite=ABC123"), "/app?invite=ABC123");
+  });
+
+  test("conserva todos los contextos que la app entiende (los mismos nombres que app/app/page.tsx)", () => {
+    /* Si estos nombres se separan de los que lee la pantalla, el login devuelve a la persona a un lugar
+       que la app ya no entiende... y el error no se ve en ninguna pantalla: se ve en que la invitacion
+       "desaparece". */
+    assert.equal(
+      destinoDeLaPantalla({
+        inviteCode: "ABC",
+        joinCode: "TOR",
+        inviteTeamCode: "EQP",
+        friendlyCode: "AMI",
+        matchId: "m1",
+        friendlyMatchId: "f1",
+        paymentStatus: "ok",
+        subscriptionPlan: "team_pro",
+        tab: "squad"
+      }),
+      "/app?invite=ABC&join=TOR&team=EQP&friendly=AMI&match=m1&friendlyMatch=f1&payment=ok&subscription=team_pro&tab=squad"
+    );
+  });
+
+  test("sin contexto sigue volviendo a /app: el caso comun no cambia", () => {
+    assert.equal(destinoDeLaPantalla({}), "/app");
+    assert.equal(destinoParaElLogin("/app", "/app"), "/app");
+  });
+
+  test("los botones que piden algo concreto NO se pisan", () => {
+    /* "Torneos", "Amistoso", "Tiendas" y "Equipo" mandan a su seccion a proposito: eso es una decision.
+       El unico que estaba perdiendo el contexto era el boton generico. */
+    assert.equal(destinoParaElLogin("/app?start=tournament#pro", "/app?invite=X"), "/app?start=tournament#pro");
+    assert.equal(destinoParaElLogin("/app?start=squad", "/app?invite=X"), "/app?start=squad");
+    assert.equal(destinoParaElLogin("/app?start=stores&tab=stores", "/app?invite=X"), "/app?start=stores&tab=stores");
+  });
+
+  test("escapa los codigos: uno con caracteres raros no puede romper la direccion", () => {
+    assert.equal(destinoDeLaPantalla({ inviteCode: "a b&c=d" }), "/app?invite=a%20b%26c%3Dd");
+  });
+
+  test("la pantalla de entrada usa el destino de la persona, no un /app escrito a mano", () => {
+    /*
+      ESTA ES LA LINEA QUE ESTABA MAL. El boton le pasaba al login un `/app` fijo, asi que quien entraba
+      desde una invitacion volvia a la casa con la invitacion perdida. La prueba mira el codigo de la
+      pantalla para que nadie lo escriba a mano otra vez: los botones que piden algo concreto pasan su
+      propio destino, el generico pasa el de la persona.
+    */
+    const pantalla = readFileSync(join(root, "components/arena-experience-loader.tsx"), "utf8");
+    assert.match(pantalla, /destinoParaElLogin\(nextTarget, destinoActual\)/);
+    // El destino que se le manda a Google tiene que ser el resuelto, no el pedido crudo.
+    assert.doesNotMatch(pantalla, /sanitizeInternalNext\(nextTarget\)/);
+  });
+});

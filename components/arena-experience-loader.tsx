@@ -6,6 +6,7 @@ import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { BootLoadingIndicator } from "@/components/boot-loading-indicator";
 import { InstallAppButton } from "@/components/install-app-button";
 import { ModeCardGrid } from "@/components/mode-card-grid";
+import { destinoDeLaPantalla, destinoParaElLogin } from "@/lib/destino-actual";
 import { sanitizeInternalNext } from "@/lib/safe-next";
 import type { AppRole, ArenaData } from "@/lib/types";
 
@@ -50,6 +51,35 @@ export function ArenaExperienceLoader(props: ArenaExperienceLoaderProps) {
   const [loginPending, setLoginPending] = useState<"player" | "captain" | "organizer" | null>(null);
   const [requestedTab, setRequestedTab] = useState(props.initialTab ?? "");
 
+  /*
+    DONDE ESTA LA PERSONA AHORA MISMO, armado con los mismos parametros que el servidor le paso a esta
+    pantalla. Existe para que el login pueda devolverla aca y no a la casa.
+
+    No se lee `window.location` a proposito: asi el destino es el mismo en el servidor y en el
+    navegador, no depende de si el componente ya hidrato, y queda cubierto por una prueba.
+  */
+  const destinoActual = useMemo(() => destinoDeLaPantalla({
+    inviteCode: props.inviteCode,
+    joinCode: props.joinCode,
+    inviteTeamCode: props.inviteTeamCode,
+    friendlyCode: props.friendlyCode,
+    matchId: props.initialMatchId,
+    friendlyMatchId: props.initialFriendlyMatchId,
+    paymentStatus: props.paymentStatus,
+    subscriptionPlan: props.subscriptionPlan,
+    tab: props.initialTab
+  }), [
+    props.inviteCode,
+    props.joinCode,
+    props.inviteTeamCode,
+    props.friendlyCode,
+    props.initialMatchId,
+    props.initialFriendlyMatchId,
+    props.paymentStatus,
+    props.subscriptionPlan,
+    props.initialTab
+  ]);
+
   function openFullExperience(nextUrl = "/app") {
     if (typeof window !== "undefined" && nextUrl !== "/") {
       window.history.replaceState(window.history.state ?? {}, "", nextUrl);
@@ -63,8 +93,22 @@ export function ArenaExperienceLoader(props: ArenaExperienceLoaderProps) {
   }
 
   async function startGoogleLogin(nextTarget: string, role: AppRole) {
+    /*
+      EL DESTINO GENERICO SE CAMBIA POR EL DE LA PERSONA.
+
+      Antes esta pantalla le pasaba al login un `/app` escrito a mano. Consecuencia medida en el codigo:
+      quien entraba desde una invitacion —sin app y sin cuenta, casi siempre— hacia Google y volvia a
+      la CASA, con la invitacion perdida. Tenia que buscarla otra vez, que es exactamente "volver a
+      hacer todo de nuevo".
+
+      La regla: si el pedido es el generico (`/app` pelado), se usa el destino actual, que trae la
+      invitacion (o el amistoso, o el pago) adentro. Los botones que piden algo concreto —amistoso,
+      torneo, tiendas, equipo— siguen mandando lo suyo, porque ahi el destino es una decision, no un
+      descuido.
+    */
+    const destino = destinoParaElLogin(nextTarget, destinoActual);
     if (!props.data.configured) {
-      openFullExperience(nextTarget);
+      openFullExperience(destino);
       return;
     }
     setLoginPending(role === "organizer" ? "organizer" : role === "captain" ? "captain" : "player");
@@ -73,7 +117,7 @@ export function ArenaExperienceLoader(props: ArenaExperienceLoaderProps) {
       const supabase = createSupabaseBrowserClient();
       const siteOrigin = window.location.origin;
       const callbackUrl = new URL("/auth/callback", siteOrigin);
-      callbackUrl.searchParams.set("next", sanitizeInternalNext(nextTarget));
+      callbackUrl.searchParams.set("next", sanitizeInternalNext(destino));
       callbackUrl.searchParams.set("role", role);
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
