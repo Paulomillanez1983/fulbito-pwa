@@ -7,6 +7,18 @@ export type PaymentPlan = {
   title: string;
   amount: number;
   regularAmount?: number;
+  /**
+   * ¿Este precio salio de la base de datos, o es el que quedo escrito a mano?
+   *
+   * Existe por un caso real y medido: la app mostraba **Equipo Pro a 5.000** mientras la base de datos
+   * tenia **17.999** (y Torneo Pro a 15.000 en vez de 29.999). Pasaba cuando la lista de ajustes
+   * llegaba vacia: ahi `mergePaymentPlans` devuelve los valores escritos a mano —los que sembro la
+   * primera migracion— y la tarjeta los mostraba **como si fueran el precio real**, sin ninguna senal.
+   *
+   * Con esta marca, la pantalla puede decir "no pudimos cargar el precio" en vez de mentir. Un precio
+   * que no salio de la base NO es un precio: es un recuerdo.
+   */
+  amountConfirmed?: boolean;
   targetType: PaymentTargetType;
   kicker: string;
   description: string;
@@ -168,14 +180,19 @@ export function mergePaymentPlans(
         && (!setting || !setting.is_active)
         && !options.includeUnlaunchedPlans;
       if (notLaunched) return null;
-      if (!setting || !setting.is_active) return setting?.is_active === false ? null : plan;
+      /* Una fila con `is_active = false` es una decision: el plan se OCULTA. */
+      if (setting && setting.is_active === false) return null;
+      /* Sin fila (o sin cargar), el numero que queda es el escrito a mano. Se devuelve marcado como NO
+         confirmado: la pantalla decide si lo puede mostrar o si tiene que avisar que no pudo leerlo. */
+      if (!setting || !setting.is_active) return { ...plan, amountConfirmed: false };
       return {
         ...plan,
         title: setting.title,
         amount: setting.amount,
         kicker: setting.kicker,
         description: setting.description,
-        features: setting.features.length ? setting.features : plan.features
+        features: setting.features.length ? setting.features : plan.features,
+        amountConfirmed: true
       };
     })
     .map((plan) => plan ? attachPromotion(plan, promotions) : null)

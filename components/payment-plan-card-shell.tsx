@@ -105,6 +105,18 @@ export const PaymentPlanCardShell = forwardRef<HTMLElement, PaymentPlanCardShell
               Bonificado
               <small>incluido en tu beneficio</small>
             </>
+          ) : plan.amountConfirmed === false ? (
+            /*
+              NO SE MUESTRA UN PRECIO QUE NO SALIO DE LA BASE.
+              Cuando la lista de ajustes no se pudo cargar, `plan.amount` es el valor escrito a mano que
+              sembro la primera migracion. Antes la tarjeta lo imprimia igual, como si fuera el precio
+              real: medido en produccion, decia "Equipo Pro 5.000" mientras la base tenia 17.999. Un
+              precio que no se pudo leer no se inventa ni se recuerda: se avisa.
+            */
+            <>
+              A confirmar
+              <small>no pudimos cargar el precio</small>
+            </>
           ) : (
             <>
               {plan.regularAmount ? <del>{formatPaymentMoney(plan.regularAmount)}</del> : null}

@@ -15,7 +15,7 @@ import {
   tiposAcreditables,
   tituloDeAcreditacion
 } from "../../lib/admin-grant.ts";
-import { paymentPlans } from "../../lib/payments.ts";
+import { mergePaymentPlans, paymentPlans } from "../../lib/payments.ts";
 
 const read = (ruta) => readFileSync(ruta, "utf8");
 
@@ -354,5 +354,64 @@ describe("acreditar a mano escribe con la clave de servicio (la politica no deja
     const verificaAdmin = ruta.indexOf("requirePrimaryAdmin()");
     const escribe = ruta.indexOf("await escritor");
     assert.ok(verificaAdmin > -1 && escribe > -1 && verificaAdmin < escribe, "primero se verifica el admin, despues se escribe");
+  });
+});
+
+/*
+  UN PRECIO QUE NO SALIO DE LA BASE NO ES UN PRECIO: ES UN RECUERDO.
+
+  Caso real y medido en produccion (2026-10-05). El dueño reporto que la app mostraba "Equipo Pro /
+  Identidad del club / 5.000". La base de datos tenia **17.999** desde el 25/09. La causa: cuando la
+  lista de ajustes llegaba VACIA, `mergePaymentPlans` devolvia los precios escritos a mano en
+  `lib/payments.ts` —los que sembro la primera migracion— y la tarjeta los imprimia **como si fueran
+  el precio real**, sin ninguna senal.
+
+  No era solo Equipo Pro: en ese mismo camino Torneo Pro se mostraba a 15.000 en vez de 29.999.
+  Sponsor y Cancha destacada coincidian de casualidad (sus dos valores son iguales), asi que ahi no
+  se notaba: la peor clase de error, el que solo se ve a veces.
+*/
+describe("precios que no salieron de la base", () => {
+  const ajusteDeLaBase = {
+    plan_code: "team_pro",
+    title: "Equipo Pro",
+    kicker: "Identidad del club",
+    description: "x",
+    amount: 17999,
+    features: [],
+    is_active: true,
+    sort_order: 10
+  };
+
+  it("con la fila de la base, muestra el precio real y lo marca como confirmado", () => {
+    const plan = mergePaymentPlans([ajusteDeLaBase], []).find((item) => item.code === "team_pro");
+    assert.equal(plan.amount, 17999, "el precio de la base manda sobre el escrito a mano");
+    assert.equal(plan.amountConfirmed, true);
+  });
+
+  it("sin la fila cargada, el precio NO queda confirmado (la pantalla puede avisar en vez de mentir)", () => {
+    const plan = mergePaymentPlans([], []).find((item) => item.code === "team_pro");
+    assert.equal(plan.amountConfirmed, false);
+    // El numero viejo sigue en el objeto (para editores y respaldos), pero ya no se puede confundir
+    // con un precio leido de la base.
+    assert.equal(plan.amount, 5000);
+  });
+
+  it("la tarjeta del plan no imprime un numero cuando el precio no esta confirmado", () => {
+    const tarjeta = read("components/payment-plan-card-shell.tsx");
+    assert.match(tarjeta, /plan\.amountConfirmed === false \?/);
+    assert.match(tarjeta, /no pudimos cargar el precio/);
+    /* Y el aviso va ANTES de imprimir el monto: con la rama al reves, el numero se dibujaria igual y el
+       aviso quedaria muerto, que es exactamente el error que esto viene a evitar. */
+    assert.ok(
+      tarjeta.indexOf("plan.amountConfirmed === false") < tarjeta.indexOf("formatPaymentMoney(plan.amount)"),
+      "la guarda tiene que estar antes de imprimir el monto"
+    );
+  });
+
+  it("una fila desactivada sigue OCULTANDO el plan (eso no cambia)", () => {
+    const plan = mergePaymentPlans([{ ...ajusteDeLaBase, is_active: false }], []).find(
+      (item) => item.code === "team_pro"
+    );
+    assert.equal(plan, undefined, "con la fila apagada el plan no se ofrece");
   });
 });
