@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getSupabaseEnv } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { computeStandings } from "@/lib/standings";
+import { CalentarVistaPrevia } from "@/components/calentar-vista-previa";
 import { FixtureBoard } from "@/components/torneo/fixture-board";
 import { StandingsTable } from "@/components/torneo/standings-table";
 import { TorneoLive } from "@/components/torneo/torneo-live";
@@ -295,6 +296,9 @@ export default async function PublicTournamentPage({ params }: TournamentPagePro
 
   return (
     <main className="public-tournament-page">
+      {/* Calienta la placa de ESTE torneo (lee su propia `og:image`) para que la vista previa ya este
+          hecha cuando este enlace entre en WhatsApp. Ver `components/calentar-vista-previa.tsx`. */}
+      <CalentarVistaPrevia />
       <section className="public-tournament-hero" style={heroImage ? { backgroundImage: `linear-gradient(90deg, rgba(6, 10, 14, 0.92), rgba(6, 10, 14, 0.48)), url(${heroImage})` } : undefined}>
         <div className="public-tournament-hero__copy">
           <span>{tournament.edition_label || "Torneo Fulbito"} / {tournament.category_label || "Categoria libre"} / {tournament.division_label || "Division general"}</span>

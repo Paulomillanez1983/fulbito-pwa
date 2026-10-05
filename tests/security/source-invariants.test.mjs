@@ -1690,6 +1690,50 @@ describe("el formulario del vivo dice lo que hace", () => {
       Esta prueba fija las dos cosas: que el horario sea diario (si alguien lo cambia sin subir de
       plan, el deploy deja de salir y el sintoma enganya), y que el motivo quede escrito al lado.
     */
+    /*
+      Y LA PIEZA QUE HACE QUE LA COPIA YA ESTE: la ficha se calienta a si misma.
+
+      La medicion que la justifica, contra produccion y con cronometro: copia ya hecha 0,21 s, funcion
+      despierta dibujando 0,80 s, funcion dormida 2,10-3,48 s. Y el primer dibujo de cada proceso
+      cuesta 1.550 ms contra 192 ms del segundo: es la preparacion de la tipografia de marca, que se
+      paga una vez por proceso. Con poco trafico, casi todo pedido de WhatsApp es el primero de su
+      proceso.
+
+      Lo que esta prueba cuida es la DECISION que hace que esto sirva para cualquier equipo: la ficha
+      NO arma la direccion de la placa. La LEE de su propio `og:image`, que Next ya escribio en su
+      HTML con el sufijo que le corresponde. Armar la direccion a mano —con el slug del equipo— seria
+      tener que saber de antemano que equipos existen, y el proximo equipo que se cree quedaria sin
+      calentar. Leer la publicada funciona para el equipo que todavia no existe.
+    */
+    const calentar = read("components/calentar-vista-previa.tsx");
+    assert.match(calentar, /^"use client";/);
+    assert.match(calentar, /meta\[property="og:image"\]/);
+    assert.match(calentar, /meta\[name="twitter:image"\]/);
+    // Lee la direccion, no la arma: nada de slug, ni de tipo de ficha, ni del dominio del sitio.
+    assert.doesNotMatch(calentar, /siteUrl|basePath|slug/);
+    /*
+      SI FALLA, NO AVISA. Es una mejora de velocidad, no algo que el usuario haya pedido: un cartel de
+      error por no poder calentar una vista previa seria peor que la demora que evita.
+    */
+    assert.match(calentar, /\.catch\(\(\) => null\)/);
+    // Y espera un momento antes de pedirla, para no pelearle el ancho de banda a la propia pagina.
+    assert.match(calentar, /const ESPERA_ANTES_DE_CALENTAR_MS = 500;/);
+    assert.match(calentar, /window\.setTimeout\(/);
+
+    // Esta montada en las tres fichas que dibujan placa, y en la parte que SI se ve (no en los
+    // estados de "no encontrado", que no publican ninguna placa).
+    for (const ficha of ["app/e/[slug]/page.tsx", "app/t/[slug]/page.tsx", "app/p/[slug]/page.tsx"]) {
+      assert.match(read(ficha), /<CalentarVistaPrevia \/>/, `${ficha} no monta CalentarVistaPrevia`);
+    }
+
+    /*
+      Y NO ESTA EN EL LAYOUT RAIZ. Ponerlo ahi lo meteria tambien en la pantalla de transmision en
+      vivo, que es el area protegida del proyecto: ahi no se agrega nada que no sea imprescindible.
+      Ademas, las pantallas de la app no tienen `og:image` propio, asi que no habria nada que
+      calentar.
+    */
+    assert.doesNotMatch(read("app/layout.tsx"), /CalentarVistaPrevia/);
+
     assert.equal(cron.schedule, "0 6 * * *");
     /*
       Se busca un TRAMO CORTO y no la frase entera, y esto ya me mordio una vez: escribi la

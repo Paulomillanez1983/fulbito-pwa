@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, MapPin, ShieldPlus, Users } from "lucide-react";
+import { CalentarVistaPrevia } from "@/components/calentar-vista-previa";
 import { ShareProfileButton } from "@/components/share-profile-button";
 import { siteUrl } from "@/lib/site";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -103,6 +104,10 @@ export default async function EquipoPublicoPage({ params }: { params: Promise<{ 
           texto="Compartir el equipo"
         />
       </header>
+
+      {/* Calienta la placa de ESTA ficha (lee su propia `og:image`) para que la vista previa ya este
+          hecha cuando este enlace entre en WhatsApp. Ver `components/calentar-vista-previa.tsx`. */}
+      <CalentarVistaPrevia />
 
       <section className="professor-public__ficha">
         <div

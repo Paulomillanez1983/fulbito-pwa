@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, AtSign, BadgeCheck, Download, GraduationCap, MapPin, MessageCircle } from "lucide-react";
+import { CalentarVistaPrevia } from "@/components/calentar-vista-previa";
 import { ProfessorOwnMap } from "@/components/professor-own-map";
 import { ShareProfileButton } from "@/components/share-profile-button";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -117,6 +118,10 @@ export default async function ProfesorPublicoPage({ params }: { params: Promise<
             El texto es neutro por eso: sirve para los dos sin mentirle a ninguno. */}
         <ShareProfileButton nombre={profesor.name} rol={tipo} slug={profesor.slug} />
       </header>
+
+      {/* Calienta la placa de ESTA ficha (lee su propia `og:image`) para que la vista previa ya este
+          hecha cuando este enlace entre en WhatsApp. Ver `components/calentar-vista-previa.tsx`. */}
+      <CalentarVistaPrevia />
 
       <section className="professor-public__ficha">
         <span
