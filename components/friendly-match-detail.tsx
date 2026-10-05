@@ -7,7 +7,6 @@ import type { AppRole, ArenaPlayer, ArenaTeam, ArenaTeamFormation, FriendlyMatch
 import { buildAndroidAppIntentUrl } from "@/lib/external-browser";
 import { fulbitoKickChannelUrl, fulbitoYouTubeLiveUrl as fulbitoLiveWatchUrl } from "@/lib/live-channels";
 import { LiveScoreControl } from "@/components/live-score-control";
-import { LiveStreamPanel } from "@/components/live-stream-panel";
 // La ventana del partido (45 minutos antes del horario y hasta 4 horas despues del inicio) vive en
 // lib/live-score.ts: la comparten el vivo, la carga de goles en vivo y el endpoint, asi todos
 // abren y cierran a la misma hora y los numeros no quedan repetidos en cada pantalla.
@@ -250,12 +249,9 @@ export function FriendlyMatchDetail({
   const [consentParticipant, setConsentParticipant] = useState("");
   const [consentContact, setConsentContact] = useState("");
   const [consentLink, setConsentLink] = useState("");
-  // Vivo oficial del amistoso: cuando existe, la pantalla muestra la direccion y la clave.
   // La direccion, la clave y la grafica de Kick, cuando se piden.
   const [kickDatos, setKickDatos] = useState<{ clave: string; grafica: string; servidor: string } | null>(null);
   const [kickCopiado, setKickCopiado] = useState("");
-  const [officialLiveId, setOfficialLiveId] = useState<string | null>(null);
-  const [officialLivePending, setOfficialLivePending] = useState(false);
   const isFinal = match.status === "final";
   const hasRival = Boolean(match.away_team_id);
   const scheduledAtMs = match.scheduled_at ? new Date(match.scheduled_at).getTime() : 0;
@@ -323,7 +319,27 @@ export function FriendlyMatchDetail({
         if (!cancelled && data) {
           const next = data as FriendlyStreamSafety;
           setFriendlySafety(next);
-          if (next.safety_status === "minors_authorized" || next.safety_status === "needs_review" || next.safety_status === "minors_blocked") {
+          /*
+           * LA DECLARACION YA HECHA SE VUELVE A PONER EN PANTALLA.
+           *
+           * POR QUE ESTO ES UN ARREGLO Y NO UN DETALLE.
+           *
+           * Cuando se elige "No hay menores", la declaracion se guarda con el estado `no_minors`. La lista
+           * de abajo solo miraba los estados de MENORES, asi que `no_minors` no estaba: al volver a abrir el
+           * partido, la declaracion se daba por no hecha.
+           *
+           * Y `streamSafetyReady` depende de ella. Sin declaracion, TODOS los botones de transmitir quedan
+           * apagados y el que organiza ve "Requiere seguridad" cada vez, como si nunca hubiera declarado
+           * nada. Eso empujaba al camino viejo: con los botones apagados, lo unico que quedaba a mano era el
+           * vivo oficial con su direccion y su clave -y la receta de Streamlabs-, justo lo que el dueno del
+           * canal pidio no volver a ver.
+           *
+           * Un amistoso de chicos declarado sin menores es, casi siempre, un partido de adultos: la
+           * declaracion se hace una vez y tiene que quedar hecha.
+           */
+          if (next.safety_status === "no_minors" && next.review_status === "approved") {
+            setMinorDeclaration("no");
+          } else if (next.safety_status === "minors_authorized" || next.safety_status === "needs_review" || next.safety_status === "minors_blocked") {
             setMinorDeclaration("yes");
           }
         }
@@ -337,32 +353,21 @@ export function FriendlyMatchDetail({
     };
   }, [canManage, match.id, userId]);
 
-  // Si el amistoso ya tiene su vivo oficial, la pantalla abre directo con la direccion y la clave.
-  useEffect(() => {
-    if (!userId || !canManage) return;
-    let cancelled = false;
-    async function loadOfficialLive() {
-      try {
-        const { createSupabaseBrowserClient } = await import("@/lib/supabase/browser");
-        const supabase = createSupabaseBrowserClient();
-        const { data } = await supabase
-          .from("live_stream_events")
-          .select("id")
-          .eq("friendly_match_id", match.id)
-          .not("lifecycle_status", "in", "(complete,cancelled,failed)")
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        if (!cancelled && data?.id) setOfficialLiveId(String(data.id));
-      } catch {
-        if (!cancelled) setOfficialLiveId(null);
-      }
-    }
-    loadOfficialLive();
-    return () => {
-      cancelled = true;
-    };
-  }, [canManage, match.id, userId]);
+  /*
+   * ACA ESTABA LA RAZON DE "ABRO EL PARTIDO Y ME APARECE LA DIRECCION Y LA CLAVE".
+   *
+   * Si el amistoso ya tenia un vivo oficial, esta pantalla lo buscaba y abria sola el panel con la direccion
+   * y la clave (mas la receta de Streamlabs). O sea: cada vez que el que organiza volvia a entrar, se
+   * encontraba con las claves de su canal a la vista, aunque no las hubiera pedido.
+   *
+   * Ese camino ya no es el camino. La pantalla que transmite desde el telefono NO usa esta direccion ni esta
+   * clave: entra al puente por `/api/live/puente/whip` y el puente reenvia el video al canal. Por eso no hace
+   * falta buscarlo, ni mostrarlo, ni abrir nada: los dos botones de transmitir llevan derecho a la pantalla
+   * del telefono.
+   *
+   * La ruta del servidor (`/api/live/events/auto-create`) queda intacta, por si algun dia se transmite desde
+   * una computadora. Lo que se saca es la pantalla que le ponia las claves delante al operador.
+   */
 
   async function saveScore(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -510,47 +515,16 @@ export function FriendlyMatchDetail({
     }
   }
 
-  /**
-   * Un toque para salir por el canal oficial de Fulbito TV: sin pegar links ni claves a mano.
+  /*
+   * ACA VIVIA EL BOTON "TRANSMITIR EN FULBITO TV".
    *
-   * Crea el vivo del amistoso en el canal de Fulbito y deja abierto el panel con la direccion y
-   * la clave. La declaracion de seguridad viaja con el pedido, igual que en los torneos.
+   * Creaba el vivo oficial del amistoso y abria el panel con la direccion y la clave para pegarlas en
+   * Streamlabs (o Larix, o OBS). Era el unico camino cuando el telefono no podia transmitir solo.
+   *
+   * Ya no hace falta: la pantalla del telefono entra al puente por `/api/live/puente/whip` y el puente
+   * reenvia el video al canal. Un toque, y sin claves a la vista. La ruta del servidor
+   * (`/api/live/events/auto-create`) queda como estaba, por si algun dia se transmite desde una computadora.
    */
-  async function createOfficialLive() {
-    if (!userId) return setMessage("Entra con Google para transmitir.");
-    if (!streamSafetyReady) return setMessage("Completa la seguridad del vivo antes de transmitir.");
-    setOfficialLivePending(true);
-    setMessage("");
-    try {
-      const response = await fetch("/api/live/events/auto-create", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          friendlyMatchId: match.id,
-          mode: "official_auto",
-          streamType: "match",
-          title: `${match.homeTeam?.short_name ?? "Local"} vs ${match.awayTeam?.short_name ?? "Visitante"} - Fulbito Live`,
-          scheduledStartAt: match.scheduled_at,
-          minorSafety: {
-            containsMinors: minorDeclaration === "yes",
-            noMinorsConfirmed: minorDeclaration === "no",
-            guardianConsentConfirmed,
-            organizationAuthorized,
-            privacyNoticeAccepted,
-            responsibleAdultName
-          }
-        })
-      });
-      const result = await response.json() as { event?: { id: string }; reason?: string; error?: string };
-      if (!response.ok || !result.event) throw new Error(result.reason || result.error || "No se pudo crear el vivo.");
-      setOfficialLiveId(result.event.id);
-      setMessage(result.reason || "Vivo creado en Fulbito TV.");
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "No se pudo crear el vivo.");
-    } finally {
-      setOfficialLivePending(false);
-    }
-  }
 
   async function createConsentRequest() {
     if (!userId) return setMessage("Entra con Google para crear el consentimiento.");
@@ -825,29 +799,15 @@ export function FriendlyMatchDetail({
               habilita al conectar el canal.
             </p>
           ) : null}
-          {canManageBroadcastWindow && !officialLiveId ? (
-          <button
-            aria-label="Transmitir el amistoso en Fulbito TV"
-            className="live-fast-path"
-            disabled={!canOperateBroadcast || officialLivePending}
-            onClick={createOfficialLive}
-            type="button"
-          >
-            <RadioTower size={16} />
-            <span>
-              <strong>Transmitir en Fulbito TV</strong>
-              <small>Sale por el canal de Fulbito. Un toque, sin cargar links.</small>
-            </span>
-          </button>
-        ) : null}
-        {officialLiveId ? (
-          <LiveStreamPanel
-            eventId={officialLiveId}
-            matchId={match.id}
-            onClose={() => setOfficialLiveId(null)}
-            titulo="Transmitir este amistoso"
-          />
-        ) : null}
+           {/*
+             Aca estaba el boton "Transmitir en Fulbito TV" y, al lado, el panel que abria con la DIRECCION y
+             la CLAVE del canal (mas la receta de Streamlabs). Era el camino viejo: crear el vivo oficial,
+             copiar la direccion y la clave, y pegarlas en otra aplicacion.
+
+             Se saco por pedido del dueno del canal: el que filma no tiene que ver claves ni direcciones. Los
+             dos botones de arriba (YouTube y Kick) llevan derecho a la pantalla que transmite desde el
+             telefono, que entra al puente por `/api/live/puente/whip` sin que nadie copie nada.
+           */}
         {/* Con el resultado final cerrado ya no hay nada que preparar: no se muestra mas el formulario. */}
         {canManage && broadcastEnabled && !isFinal ? (
           <section className="friendly-stream-safety" aria-label="Seguridad para transmitir el amistoso">

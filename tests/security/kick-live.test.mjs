@@ -168,6 +168,58 @@ describe("canal de Kick", () => {
     assert.match(read("app/transmitir/[id]/enviar.css"), /\.enviar__canal\.is-elegido \{/);
   });
 
+  it("la declaracion del vivo se recuerda: no se vuelve a pedir en cada visita", () => {
+    /*
+      EL ARREGLO DE "ABRO EL PARTIDO Y NO PUEDO TRANSMITIR".
+
+      Cuando se elige "No hay menores", la declaracion se guarda con el estado `no_minors`. La pantalla solo
+      reconocia los estados de MENORES (`minors_authorized`, `needs_review`, `minors_blocked`), asi que
+      `no_minors` no estaba: al volver a abrir el partido, la declaracion se daba por no hecha.
+
+      Y de ella depende `streamSafetyReady`. Sin declaracion, TODOS los botones de transmitir quedaban
+      apagados y el que organiza veia "Requiere seguridad" cada vez, como si nunca hubiera declarado nada.
+      Con los botones apagados, lo unico que quedaba a mano era el camino viejo: el vivo oficial con su
+      direccion y su clave.
+
+      Un amistoso declarado sin menores es, casi siempre, un partido de adultos: se declara una vez.
+    */
+    const detalle = read("components/friendly-match-detail.tsx");
+    assert.match(detalle, /next\.safety_status === "no_minors" && next\.review_status === "approved"/);
+    assert.match(detalle, /setMinorDeclaration\("no"\);/);
+    assert.match(detalle, /next\.safety_status === "minors_authorized" \|\| next\.safety_status === "needs_review" \|\| next\.safety_status === "minors_blocked"/);
+    // Y la declaracion sigue siendo lo que habilita transmitir: no se aflojo nada.
+    assert.match(detalle, /const streamSafetyReady = minorDeclaration === "no" \|\| minorFlowApproved \|\| \(/);
+  });
+
+  it("la ficha del amistoso no muestra direccion ni clave: transmite desde el telefono", () => {
+    /*
+      Lo pidio el dueno del canal, y es la regla de esta pantalla: el que filma no ve claves ni direcciones.
+
+      La ficha abria sola el panel del vivo oficial -con la direccion, la clave y la receta de Streamlabs-
+      cada vez que el partido ya tenia un vivo creado. Eso ponia las claves del canal delante del operador
+      sin que las hubiera pedido, y ademas empujaba al camino viejo justo cuando los botones de transmitir
+      estaban apagados.
+
+      Lo que queda son los dos botones que llevan a la pantalla que transmite desde el telefono. El panel y
+      la ruta del servidor siguen existiendo para el camino de una computadora: no se borro ningun camino.
+    */
+    const detalle = read("components/friendly-match-detail.tsx");
+    assert.doesNotMatch(detalle, /LiveStreamPanel/);
+    assert.doesNotMatch(detalle, /officialLiveId/);
+    // El boton en si (el rotulo adentro del JSX). El comentario que explica por que se saco puede nombrarlo.
+    assert.doesNotMatch(detalle, />Transmitir en Fulbito TV</);
+    assert.doesNotMatch(detalle, /live-fast-path/);
+    assert.doesNotMatch(detalle, /createOfficialLive/);
+    assert.doesNotMatch(detalle, /rtmp:\/\//);
+    // Los dos caminos que quedan van a la pantalla del telefono.
+    assert.match(detalle, /onClick=\{\(\) => irATransmitir\("kick"\)\}/);
+    assert.match(detalle, /onClick=\{\(\) => irATransmitir\("youtube"\)\}/);
+    assert.match(detalle, /window\.location\.assign\(`\/transmitir\/\$\{match\.id\}`\)/);
+    // Y los dos caminos de computadora siguen enteros, por si algun dia se usan.
+    assert.match(read("components/live-stream-panel.tsx"), /Copiar la gráfica/);
+    assert.match(read("app/api/live/events/auto-create/route.ts"), /export async function POST/);
+  });
+
   it("no manda a nadie a una computadora: los dos medios salen del telefono", () => {
     // El dueno del canal saco la receta de YouTube Studio ("desde una computadora, Transmitir en vivo,
     // Camara"). Lo que queda dice lo que importa: los dos medios son desde el telefono.

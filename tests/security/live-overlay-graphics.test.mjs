@@ -144,9 +144,13 @@ describe("grafica de transmision de Fulbito TV", () => {
     assert.match(panel, /Ancho 1920 por alto 1080/);
     assert.match(panel, /fondo transparente/);
 
-    // El id del partido baja desde las dos pantallas que pueden salir al aire.
+    // El id del partido baja desde las pantallas que pueden salir al aire por este camino.
+    //
+    // Antes eran DOS: el torneo y el amistoso. El amistoso ya no: su ficha transmite desde el telefono
+    // (entra al puente por `/api/live/puente/whip`), asi que no abre este panel ni muestra su direccion ni
+    // su clave. El panel y la ruta del servidor quedan enteros para el camino de una computadora.
     assert.match(read("components/arena-experience.tsx"), /eventId=\{liveEvent\.id\}\r?\n\s*matchId=\{match\.id\}/);
-    assert.match(read("components/friendly-match-detail.tsx"), /eventId=\{officialLiveId\}\r?\n\s*matchId=\{match\.id\}/);
+    assert.doesNotMatch(read("components/friendly-match-detail.tsx"), /LiveStreamPanel/);
   });
 
   it("recomienda una app de transmision que no se corte a la mitad del partido", () => {
