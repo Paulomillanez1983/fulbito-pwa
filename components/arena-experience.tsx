@@ -2190,42 +2190,29 @@ function FriendlyPanel({
     }
   }
 
-  async function shareFriendlyMatch(match: FriendlyMatch) {
+  function shareFriendlyMatch(match: FriendlyMatch) {
+    /*
+      WhatsApp directo, sin la hoja del sistema. Medido en el telefono: entregarle una imagen a la hoja
+      del sistema cuesta ~5,7 s; abrir WhatsApp con el texto y el enlace, casi nada. La placa no se
+      pierde: la arma el servidor y WhatsApp la muestra en la vista previa del enlace (`/f/[code]/og.webp`).
+    */
     const hydratedMatch = hydrateFriendlyMatch(match);
-    setMessage("Armando la imagen del amistoso...");
-    setPending(true);
-    try {
-      const { createFriendlyMatchShareFile } = await loadShareCardRenderers();
-      const file = await createFriendlyMatchShareFile(hydratedMatch);
-      const home = hydratedMatch.homeTeam?.name ?? "Local";
-      const away = hydratedMatch.awayTeam?.name ?? (hydratedMatch.status === "open" ? "rival" : "Visitante");
-      const result = friendlyResultLabel(hydratedMatch);
-      const url = `${window.location.origin}/f/${encodeURIComponent(hydratedMatch.invite_code)}?share=match-v3`;
-      const text = result
-        ? `${home} ${result} ${away}. Resultado del amistoso en Fulbito Arena.`
-        : `${home} vs ${away}: amistoso ${fieldModeCompactLabel(hydratedMatch.field_mode)} en Fulbito Arena.`;
-      if (isMobileShareRuntime() && navigator.share && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ title: `${home} vs ${away}`, text, url, files: [file] });
-        setMessage("Imagen compartida desde Fulbito Arena.");
-        return;
-      }
-      if (navigator.share) {
-        await navigator.share({ title: `${home} vs ${away}`, text, url });
-        setMessage("Enlace compartido. Si el telefono no acepta archivos, WhatsApp usa la placa del link.");
-        return;
-      }
-      const downloadUrl = URL.createObjectURL(file);
-      const link = document.createElement("a");
-      link.href = downloadUrl;
-      link.download = file.name;
-      link.click();
-      URL.revokeObjectURL(downloadUrl);
-      setMessage("Imagen WebP descargada para compartir por WhatsApp.");
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "No se pudo compartir el amistoso.");
-    } finally {
-      setPending(false);
-    }
+    const home = hydratedMatch.homeTeam?.name ?? "Local";
+    const away = hydratedMatch.awayTeam?.name ?? (hydratedMatch.status === "open" ? "rival" : "Visitante");
+    const result = friendlyResultLabel(hydratedMatch);
+    const url = `${window.location.origin}/f/${encodeURIComponent(hydratedMatch.invite_code)}?share=match-v3`;
+    // El enlace va en el TEXTO: hay aplicaciones que, al recibir una imagen, se olvidan del campo `url`.
+    const text = result
+      ? `${home} ${result} ${away}. Resultado del amistoso en Fulbito Arena. Entra: ${url}`
+      : `${home} vs ${away}: amistoso ${fieldModeCompactLabel(hydratedMatch.field_mode)} en Fulbito Arena. Entra: ${url}`;
+    // Un ancla propia: es la forma que ya usa este archivo para abrir un enlace del sistema.
+    const link = document.createElement("a");
+    link.href = whatsappShareHref(text);
+    link.rel = "noreferrer";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setMessage("Aviso abierto en WhatsApp.");
   }
   function teamFormationFor(team?: ArenaTeam | null) {
     if (!team) return null;

@@ -128,4 +128,25 @@ describe("el enlace compartido de un amistoso sirve para ver el partido", () => 
     assert.match(og, /getFriendlyPreview/);
     assert.match(og, /renderFriendlyOgPng\(preview, background, homeClubImage, awayClubImage, fubiaLogo\)/);
   });
+
+  it("compartir un amistoso abre WhatsApp directo, sin armar la imagen en el telefono", () => {
+    /*
+      Medido en el telefono con un toque real y cronometro: entregarle una imagen a la hoja del sistema
+      del celular cuesta ~5,7 s, mientras que abrir WhatsApp con el texto y el enlace no tiene espera.
+      La placa NO se pierde: la arma el servidor y viaja en la vista previa del enlace
+      (app/f/[code]/og.webp), asi que el que recibe ve lo mismo. Lo que se saca es la espera del que comparte.
+    */
+    const arena = read("components/arena-experience.tsx");
+    const desde = arena.indexOf("function shareFriendlyMatch(");
+    assert.ok(desde > -1, "tiene que existir shareFriendlyMatch");
+    const cuerpo = arena.slice(desde, arena.indexOf("\n  function ", desde));
+    // El enlace que se comparte sigue siendo el de la pagina del partido.
+    assert.match(cuerpo, /\/f\/\$\{encodeURIComponent\(hydratedMatch\.invite_code\)\}\?share=match-v3/);
+    // Y viaja en el TEXTO: hay aplicaciones que, al recibir una imagen, se olvidan del campo `url`.
+    assert.match(cuerpo, /Entra: \$\{url\}/);
+    assert.match(cuerpo, /whatsappShareHref\(/);
+    // Lo que NO puede volver: esperar a generar la imagen y entregarsela a la hoja del sistema.
+    assert.doesNotMatch(cuerpo, /navigator\.share/);
+    assert.doesNotMatch(cuerpo, /createFriendlyMatchShareFile/);
+  });
 });
