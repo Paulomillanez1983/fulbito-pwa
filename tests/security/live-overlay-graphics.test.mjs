@@ -542,7 +542,7 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.match(sinBumper, /dibujarCartel\(/);
     assert.match(sinBumper, /dibujarLogoGirando\(/);
     assert.match(sinBumper, /dibujarAuspiciante\(/);
-    assert.match(sinBumper, /dibujarGol\(/);
+    assert.match(sinBumper, /dibujarGolTarjeta\(/);
     // ...y el bumper NO: si estuviera de los dos lados, se dibujaria dos veces.
     assert.doesNotMatch(sinBumper, /dibujarBumper\(/);
 
@@ -873,7 +873,7 @@ describe("la grafica del partido en la pantalla del telefono", () => {
 
   it("el gol se canta con la foto y el nombre del jugador que se elige", () => {
     const banner = componente.slice(
-      componente.indexOf("function dibujarGol("),
+      componente.indexOf("function dibujarGolTarjeta("),
       componente.indexOf("function relojDe(")
     );
     assert.ok(banner.length > 0, "no se encontro el banner del gol");
@@ -886,19 +886,25 @@ describe("la grafica del partido en la pantalla del telefono", () => {
      * se dibuja recortada en circulo, con el anillo dorado del canal y el numero en su escarapela.
      */
     assert.match(componente, /function dibujarRetrato\(/);
-    assert.match(banner, /dibujarRetrato\(lienzo, gol\.foto, cx, centroY, radioMedallon\)/);
+    assert.match(banner, /dibujarRetrato\(lienzo, gol\.foto, caraX, caraY, fotoRadio\)/);
     assert.match(banner, /const conRetrato = Boolean\(gol\.foto\?\.complete && \(gol\.foto\?\.naturalWidth \?\? 0\) > 0\)/);
-    // Los dos circulos del banner: el ESCUDO DEL CLUB (que pidio el canal: "tiene que aparecer tambien
-    // el logo del club") y al lado la cara del jugador. Sin jugador elegido queda solo el escudo.
-    assert.match(banner, /const escudoLado = placaAlto \* 0\.62;/);
-    assert.match(banner, /const medallon = hayJugador \? placaAlto \* 0\.78 : 0;/);
-    assert.match(banner, /dibujarEscudo\(lienzo, gol\.escudo, gol\.escudoIniciales, gol\.color, cxEscudo, centroY, escudoLado \/ 2\);/);
+    /*
+      EL ESCUDO DEL CLUB Y LA CARA DEL JUGADOR, ADENTRO DE LA TARJETA.
+
+      El escudo lo pidio el canal ("tiene que aparecer tambien el logo del club") y va arriba a la derecha; la
+      cara del jugador va en el medallon de la tarjeta, con el anillo dorado. La tarjeta es la ficha del
+      jugador -la misma que la persona tiene en la app-, en el margen izquierdo de la pantalla.
+    */
+    assert.match(banner, /const escudoLado = tarjetaAncho \* 0\.2;/);
+    assert.match(banner, /const fotoRadio = tarjetaAncho \* 0\.26;/);
+    assert.match(banner, /dibujarEscudo\(/);
+    assert.match(banner, /escudoLado \/ 2/);
     assert.match(componente, /escudo: escudosRef\.current\[lado === "casa" \? "casa" : "fuera"\],/);
     // Sin foto van las iniciales, con la misma regla que el resto de la app: nunca queda un hueco.
     assert.match(banner, /getPlayerInitials\(\{ display_name: nombrePropio \}\)/);
-    // Y el numero en su escarapela sobre el medallon: es el dato que se acaba de cargar.
-    assert.match(banner, /if \(gol\.numero !== null\) \{/);
-    assert.match(banner, /lienzo\.fillText\(nombre, textoX, centroY \+ placaAlto \* 0\.2, lugarDelTexto\);/);
+    // El numero, el club y el puesto, en la linea de abajo: los datos que se acaban de cargar.
+    assert.match(banner, /gol\.numero === null \? "" : `N° \$\{gol\.numero\}`/);
+    assert.match(banner, /lienzo\.fillText\(nombre, caraX, y \+ tarjetaAlto \* 0\.65, tarjetaAncho \* 0\.86\);/);
 
     // La foto viaja en el gol y se pide por NUESTRA direccion, como los escudos: una imagen de otro
     // dominio marca el canvas y el navegador prohibiria transmitir. Es lo mismo que ya se hacia con los
@@ -919,8 +925,17 @@ describe("la grafica del partido en la pantalla del telefono", () => {
       progreso y de los controles del reproductor (YouTube y Kick los dibujan en los ultimos pixeles) y
       ahi se perdia el nombre. Ahora el centro va en el 80% del alto, y el banner se achico un poco.
     */
-    assert.match(banner, /const placaAlto = Math\.round\(Math\.min\(alto \* 0\.15, ancho \* 0\.14\)\);/);
-    assert.match(banner, /const centroY = alto \* 0\.8 \+ \(1 - entra\) \* placaAlto \* 0\.6;/);
+    /*
+      DONDE VA LA TARJETA: EN EL MARGEN IZQUIERDO.
+
+      Antes el gol salia como una franja al medio, abajo. El dueno del canal lo cambio: la card del jugador va
+      pegada al margen izquierdo, apoyada arriba de la franja de abajo (donde el reproductor dibuja su barra de
+      progreso, que si no la tapa), y entra deslizando desde el borde.
+    */
+    assert.match(banner, /const tarjetaAncho = Math\.round\(Math\.min\(ancho \* 0\.235, corto \* 0\.44\)\);/);
+    assert.match(banner, /const x = margen - \(1 - entra\) \* tarjetaAncho \* 0\.75;/);
+    assert.match(banner, /const y = Math\.round\(alto \* 0\.92 - tarjetaAlto\);/);
+    assert.match(banner, /const margen = Math\.round\(ancho \* 0\.028\);/);
 
     /*
       LA CARA SE PIDE ANTES DEL GOL, NO CUANDO PASA.
@@ -1488,7 +1503,7 @@ describe("la placa del gol dice el puesto, y se pinta dorada en el hat trick", (
 
     // Y la placa lo muestra: en la etiqueta, donde el ancho se acomoda solo.
     assert.match(componente, /puesto: jugador\?\.position \?\? ""/);
-    assert.match(componente, /const puesto = gol\.puesto\.trim\(\);/);
+    assert.match(componente, /gol\.puesto\.trim\(\),/);
   });
 
   it("el hat trick se cuenta y se pinta entero de dorado", () => {
@@ -1498,11 +1513,11 @@ describe("la placa del gol dice el puesto, y se pinta dorada en el hat trick", (
     assert.match(componente, /delJugador: jugador \? previos \+ 1 : 0/);
     assert.match(componente, /const hatTrick = gol\.delJugador >= 3;/);
     // La etiqueta cambia: deja de decir de que club es -eso ya lo dice el escudo- y dice lo que paso.
-    assert.match(componente, /`\$\{hatTrick \? "HAT TRICK" : "GOL"\}\$\{cola\}`/);
-    // Y la placa, entera: fondo dorado, borde mas grueso y mas brillante.
-    assert.match(componente, /lienzo\.fillStyle = hatTrick \? "rgba\(56, 39, 5, \.94\)" : "rgba\(6, 10, 18, \.88\)";/);
-    assert.match(componente, /lienzo\.lineWidth = hatTrick \? 5 : 3;/);
-    assert.match(componente, /lienzo\.strokeStyle = hatTrick \? "rgba\(255, 213, 86, \.98\)" : "rgba\(241, 199, 91, \.85\)";/);
+    assert.match(componente, /lienzo\.fillText\(hatTrick \? "HAT TRICK" : "GOL", caraX, y \+ tarjetaAlto \* 0\.1, tarjetaAncho \* 0\.78\);/);
+    // Y la tarjeta, entera: fondo dorado, borde mas grueso y mas brillante.
+    assert.match(componente, /lienzo\.fillStyle = hatTrick \? "rgba\(48, 34, 6, \.93\)" : "rgba\(6, 10, 18, \.86\)";/);
+    assert.match(componente, /lienzo\.lineWidth = hatTrick \? Math\.max\(3, tarjetaAncho \* 0\.032\) : Math\.max\(2, tarjetaAncho \* 0\.02\);/);
+    assert.match(componente, /lienzo\.strokeStyle = hatTrick \? "rgba\(255, 213, 86, \.98\)" : "rgba\(241, 199, 91, \.8\)";/);
   });
 
   it("el conteo depende de un orden: se canta ANTES de firmar el gol", () => {
@@ -1521,5 +1536,75 @@ describe("la placa del gol dice el puesto, y se pinta dorada en el hat trick", (
     const firma = elegir.indexOf("ultimo.nombre = jugador.name");
     assert.ok(canta > -1 && firma > -1, "tienen que estar los dos: el canto y el firmado");
     assert.ok(canta < firma, "primero se canta y despues se firma: la cuenta de goles depende de ese orden");
+  });
+});
+
+describe("la repeticion instantanea", () => {
+  const componente = read("components/phone-broadcast.tsx");
+
+  /**
+   * LO QUE PIDE UNA REPETICION DE TELEVISION.
+   *
+   * Que vuelva a mostrar la jugada que acaba de pasar, sin que se note el salto entre el vivo y el video. Se
+   * arma con lo que YA salio al canal -lo que la pantalla fue dibujando-, asi que la jugada del gol esta
+   * adentro sin que nadie tenga que marcar nada.
+   */
+  it("graba lo que sale al aire y lo vuelve a mostrar los ultimos segundos", () => {
+    assert.match(componente, /const repeticionSegundos = 9;/);
+    assert.match(componente, /const repeticionGolpeMs = 1500;/);
+    assert.match(componente, /const repeticionGuardaMs = 26 \* 1000;/);
+    // Se graba la MISMA senal que se manda al puente: lo que se repite es lo que se vio.
+    assert.match(componente, /arrancarGrabacion\(salida\);/);
+    assert.match(componente, /grabador\.start\(1000\);/);
+    // La cabecera se guarda aparte: sin ella los trozos no se reproducen.
+    assert.match(componente, /cabeceraRef\.current = evento\.data;/);
+    assert.match(componente, /new Blob\(\[cabecera, \.\.\.ultimos\.map\(\(trozo\) => trozo\.dato\)\]/);
+    assert.match(componente, /repeticionRef\.current = \{/);
+  });
+
+  it("el golpe de marca entra ultimo, y la repeticion ocupa el lugar del vivo", () => {
+    // El logotipo chocando contra la pantalla: es la cortina que tapa el corte.
+    assert.match(componente, /function dibujarBumperGolpe\(/);
+    assert.match(componente, /dibujarBumperGolpe\(lienzo, logo, ancho, alto, 1 - \(golpe\.golpe - Date\.now\(\)\) \/ repeticionGolpeMs\);/);
+    // Mientras la repeticion esta al aire, lo que se dibuja es el video de la repeticion.
+    assert.match(componente, /dibujarCamara\(lienzo, repeticion\.video, ancho, alto\);/);
+    // Y cuando el video termina, vuelve el vivo solo.
+    assert.match(componente, /repeticionRef\.current = null;\s*setRepetiendo\(false\);/);
+  });
+
+  it("el boton dice su estado, y el que filma sigue viendo la camara", () => {
+    assert.match(componente, /className=\{`enviar__repetir\$\{repetiendo \? " is-activa" : ""\}`\}/);
+    assert.match(componente, /disabled=\{!puedeRepetir \|\| repetiendo\}/);
+    assert.match(componente, /onClick=\{\(\) => void repetir\(\)\}/);
+    assert.match(componente, /repetiendo \? "Repitiendo…" : "Repetición"/);
+
+    /*
+      LA VISTA DEL QUE FILMA.
+
+      Las dos piezas dicen cosas distintas: el canvas es lo que ve la gente en el canal -el cartel, la
+      publicidad, la tarjeta del gol, la repeticion- y la camara cruda es la cancha limpia. El que filma mira
+      la camara: si mirara el canvas, durante una repeticion se quedaria viendo lo que ya paso en vez de lo
+      que pasa enfrente, y se perderia el festejo.
+    */
+    assert.match(componente, /<video className="enviar__camara" ref=\{videoRef\} playsInline muted \/>/);
+    assert.doesNotMatch(componente, /style=\{\{ display: "none" \}\} \/>/);
+    assert.match(read("app/transmitir/[id]/enviar.css"), /\.enviar__camara \{[\s\S]*?object-fit: contain;/);
+    assert.match(read("app/transmitir/[id]/enviar.css"), /\.enviar__repetir \{/);
+    assert.match(read("app/transmitir/[id]/enviar.css"), /\.enviar__repetir\.is-activa \{/);
+  });
+
+  it("al cortar se cierran los vivos del partido que quedaron abiertos", () => {
+    /*
+      UN VIVO VIEJO OCUPA EL CANAL.
+
+      Es lo que producia el "No hay canal disponible en este horario": un vivo oficial que se creo alguna vez y
+      nunca se cerro deja el canal ocupado para el partido que venga en la misma franja horaria. Se cierran al
+      cortar la transmision, que es el momento en el que ese vivo deja de tener sentido.
+    */
+    assert.match(componente, /async function cerrarVivosDelPartido\(\)/);
+    assert.match(componente, /\.update\(\{ lifecycle_status: "complete" \}\)/);
+    assert.match(componente, /\.eq\("friendly_match_id", matchId\)/);
+    assert.match(componente, /\.eq\("match_id", matchId\)/);
+    assert.match(componente, /pararGrabacion\(\);\s*void cerrarVivosDelPartido\(\);/);
   });
 });

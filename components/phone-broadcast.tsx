@@ -116,6 +116,18 @@ const cierreAutomaticoSegundos = 20;
  */
 const festejoMs = 10 * 60 * 1000;
 
+/*
+ * LA REPETICION: CUANTO GUARDA Y CUANTO DURA EL GOLPE DE MARCA.
+ *
+ * Nueve segundos son los que alcanzan para ver la jugada entera del gol -el pase, la definicion y el
+ * festejo-, y es lo que se ve en una repeticion de television. El golpe de marca dura lo justo para tapar
+ * el corte: mas tiempo, y el que mira siente que le esconden el partido.
+ */
+const repeticionSegundos = 9;
+const repeticionGolpeMs = 1500;
+/** Cuanto se guarda: el doble de lo que se muestra, para poder elegir el tramo con el gol adentro. */
+const repeticionGuardaMs = 26 * 1000;
+
 /** El nombre que se muestra: si es larguisimo, la sigla del equipo. */
 function nombreDe(equipo: LiveOverlaySnapshot["home"]) {
   const completo = (equipo.name ?? "").trim();
@@ -917,34 +929,84 @@ function dibujarBumper(lienzo: CanvasRenderingContext2D, logo: HTMLImageElement,
 }
 
 /**
- * El banner del gol: quien lo hizo, con su cara.
+ * EL GOLPE DE MARCA: EL LOGOTIPO CHOCANDO CONTRA LA PANTALLA.
  *
- * Es la continuacion de "marcar gol". El que transmite toca +, confirma, y despues elige el numero del
- * jugador entre los que estan cargados en el equipo: de ahi salen el nombre y la FOTO, que es la misma
- * que ese jugador tiene cargada en su equipo (la cara, no la carta entera).
+ * Es la cortina de la repeticion. Una repeticion no puede empezar de golpe: se veria el salto entre el vivo
+ * y el video. Entonces entra la marca -el logotipo de Fulbito, grande, chocando contra la pantalla- y
+ * cuando se corre, ya esta corriendo la repeticion y el corte no se nota.
  *
- * Este banner NO es un cartel fijo: existe solo mientras hay un gol para contar. Entra abajo al medio
- * -donde no hay otra cosa- cuando se anota un gol, se queda unos segundos y se va solo.
- *
- * Si el jugador no tiene foto van sus iniciales, en el mismo medallon. Y si no se eligio a nadie, el gol
- * se canta igual con el nombre del equipo: un gol que no aparece en la transmision es un gol perdido.
+ * El "choque" es lo que lo hace sentir un golpe y no una aparicion: el logo entra MAS GRANDE de lo que tiene
+ * que quedar (se pasa de tamano), rebota, y la pantalla tiembla con el un instante. Despues se acomoda.
  */
-function dibujarGol(
+function dibujarBumperGolpe(
   lienzo: CanvasRenderingContext2D,
-  gol: {
-    nombre: string;
-    numero: number | null;
-    /** El puesto en tres letras ("ARQ", "DEL"...), o vacio si el plantel no lo tiene cargado. */
-    puesto: string;
-    /** Cuantos goles lleva ese jugador en el partido, contando este. 3 o mas es hat trick. */
-    delJugador: number;
-    equipo: string;
-    color: string;
-    foto: HTMLImageElement | null;
-    /** El escudo del club que hizo el gol, y sus iniciales por si el club no subio escudo. */
-    escudo: HTMLImageElement | null;
-    escudoIniciales: string;
-  },
+  logo: HTMLImageElement | null,
+  ancho: number,
+  alto: number,
+  avance: number
+) {
+  if (!logo) return;
+  const t = Math.max(0, Math.min(1, avance));
+  // El impacto ocupa el primer tercio: entra, se pasa de tamano y vuelve.
+  const choque = Math.min(1, t / 0.34);
+  const sobra = Math.sin(choque * Math.PI) * 0.45;
+  const escala = 2.5 - 1.5 * choque + sobra;
+  const temblor = (1 - choque) * Math.min(ancho, alto) * 0.022;
+  const desliz = Math.sin(t * 46) * temblor;
+
+  lienzo.save();
+  // El fondo se cierra a negro: abajo ya esta corriendo la repeticion.
+  lienzo.fillStyle = `rgba(3, 6, 12, ${Math.min(0.97, choque * 1.15)})`;
+  lienzo.fillRect(0, 0, ancho, alto);
+
+  const tamano = Math.min(ancho, alto) * 0.3 * escala;
+  const cx = ancho / 2 + desliz;
+  const cy = alto / 2 - tamano * 0.05;
+  lienzo.globalAlpha = Math.min(1, choque * 1.7);
+  lienzo.drawImage(logo, cx - tamano / 2, cy - tamano / 2, tamano, tamano);
+
+  // La palabra de la marca, cuando el golpe ya paso.
+  const texto = Math.max(0, (t - 0.34) / 0.4);
+  if (texto > 0) {
+    lienzo.globalAlpha = Math.min(1, texto);
+    lienzo.textAlign = "center";
+    lienzo.textBaseline = "middle";
+    lienzo.fillStyle = "#fff8e6";
+    lienzo.font = `900 ${Math.round(Math.min(ancho, alto) * 0.058)}px Inter, system-ui, sans-serif`;
+    lienzo.fillText("REPETICIÓN", cx, cy + tamano * 0.74);
+  }
+  lienzo.restore();
+}
+
+/** Lo que hace falta para dibujar un gol en pantalla. */
+type GolEnPantalla = {
+  nombre: string;
+  numero: number | null;
+  /** El puesto en tres letras ("ARQ", "DEL"...), o vacio si el plantel no lo tiene cargado. */
+  puesto: string;
+  /** Cuantos goles lleva ese jugador en el partido, contando este. 3 o mas es hat trick. */
+  delJugador: number;
+  equipo: string;
+  color: string;
+  foto: HTMLImageElement | null;
+  escudo: HTMLImageElement | null;
+  escudoIniciales: string;
+};
+
+/**
+ * EL GOL, COMO TARJETA, EN EL MARGEN IZQUIERDO.
+ *
+ * Lo pidio el dueno del canal: el gol no puede salir como un renglon de texto con una cara al lado. Va como
+ * la ficha del jugador -la misma que la persona tiene en la app-, en el margen izquierdo de la pantalla: la
+ * cara con su anillo, el numero, el nombre, de que club es y en que puesto juega. Es la pieza que hace que
+ * un gol se vea como en una transmision grande y no como un cartelito.
+ *
+ * Va pegada al margen izquierdo y apoyada arriba del borde de abajo, fuera del area donde el reproductor
+ * dibuja su barra de progreso. Entra deslizando desde el borde y se va sola.
+ */
+function dibujarGolTarjeta(
+  lienzo: CanvasRenderingContext2D,
+  gol: GolEnPantalla,
   ancho: number,
   alto: number,
   avance: number
@@ -955,142 +1017,98 @@ function dibujarGol(
   const vida = Math.max(0, Math.min(entra, sale));
   if (vida <= 0) return;
 
-  /*
-   * Donde va y cuanto mide: arriba de la franja mas baja del cuadro.
-   *
-   * Medido sobre el vivo real: pegado al borde de abajo, el banner quedaba justo debajo de la barra de
-   * progreso y de los controles del reproductor (YouTube y Kick los dibujan en los ultimos pixeles), y
-   * ahi se perdia el nombre. Con el centro en el 80% del alto queda en el tercio de abajo, lejos de los
-   * controles y sin tapar el partido.
-   */
-  const placaAlto = Math.round(Math.min(alto * 0.15, ancho * 0.14));
-  const centroY = alto * 0.8 + (1 - entra) * placaAlto * 0.6;
-  const fuenteChica = Math.round(placaAlto * 0.19);
-  const fuenteGrande = Math.round(placaAlto * 0.36);
+  const corto = Math.min(ancho, alto);
+  const hatTrick = gol.delJugador >= 3;
+  const margen = Math.round(ancho * 0.028);
+  const tarjetaAncho = Math.round(Math.min(ancho * 0.235, corto * 0.44));
+  const tarjetaAlto = Math.round(tarjetaAncho * 1.34);
+  // Entra desde el borde izquierdo: la tarjeta vive en el margen, y de ahi sale.
+  const x = margen - (1 - entra) * tarjetaAncho * 0.75;
+  const y = Math.round(alto * 0.92 - tarjetaAlto);
+  const radio = tarjetaAncho * 0.09;
+
   const nombrePropio = gol.nombre.trim();
   const nombre = nombrePropio || gol.equipo.trim() || "GOL";
-  /*
-   * EL HAT TRICK.
-   *
-   * Tres goles del mismo jugador en un partido son LA historia del partido, y hasta ahora se contaban igual
-   * que el primero: misma placa, mismo color, mismo texto. Cuando pasa, la placa cambia entera -pasa a
-   * dorada, con el borde mas grueso- y la etiqueta deja de decir de que club es (eso ya lo dice el escudo de
-   * al lado) para decir lo que acaba de pasar.
-   *
-   * El puesto se suma a la etiqueta por el mismo motivo: es el dato que el relator nombra ("el arquero...")
-   * y no habia donde leerlo en la pantalla. Va en la etiqueta porque ahi el ancho se acomoda solo: la placa
-   * se calcula con el texto mas largo, asi que agregarlo no puede desbordar nada.
-   */
-  const hatTrick = gol.delJugador >= 3;
-  const puesto = gol.puesto.trim();
-  const cola = `${gol.equipo ? ` · ${gol.equipo.toUpperCase()}` : ""}${puesto ? ` · ${puesto}` : ""}`;
-  const etiqueta = `${hatTrick ? "HAT TRICK" : "GOL"}${cola}`;
-
-  /*
-   * EL ESCUDO DEL CLUB, Y AL LADO LA CARA DEL JUGADOR.
-   *
-   * Un gol dice dos cosas: de que club es y quien lo hizo. Va primero el escudo del club (el mismo que
-   * ya dibuja el cartel del partido, asi no se pide ninguna imagen nueva) y despues el retrato del
-   * jugador. Si la foto todavia no llego, en ese circulo van sus iniciales; y si el gol se canto sin
-   * autor, queda el escudo con el nombre del equipo.
-   */
-  const hayJugador = nombrePropio.length > 0;
-  const conRetrato = Boolean(gol.foto?.complete && (gol.foto?.naturalWidth ?? 0) > 0);
-  const escudoLado = placaAlto * 0.62;
-  const medallon = hayJugador ? placaAlto * 0.78 : 0;
-  const hueco = hayJugador ? placaAlto * 0.14 : 0;
-  const padIzq = placaAlto * 0.26;
-  const padDer = placaAlto * 0.32;
-  const bloqueIzq = escudoLado + hueco + medallon;
+  const cola = [
+    gol.equipo.toUpperCase(),
+    gol.puesto.trim(),
+    gol.numero === null ? "" : `N° ${gol.numero}`
+  ].filter(Boolean).join(" · ");
 
   lienzo.save();
   lienzo.globalAlpha = vida;
-  lienzo.font = `900 ${fuenteChica}px Inter, system-ui, sans-serif`;
-  const anchoChico = lienzo.measureText(etiqueta).width;
-  lienzo.font = `900 ${fuenteGrande}px Inter, system-ui, sans-serif`;
-  const anchoGrande = lienzo.measureText(nombre).width;
 
-  const anchoTexto = Math.max(anchoChico, anchoGrande);
-  const anchoPlaca = Math.min(ancho * 0.8, padIzq * 2 + bloqueIzq + anchoTexto);
-  const x = ancho / 2 - anchoPlaca / 2;
-  const y = centroY - placaAlto / 2;
-  const radio = placaAlto * 0.2;
-
-  // La placa: oscura con el borde dorado del canal, y la barra del color del equipo a la izquierda.
+  // La tarjeta: oscura, con el borde dorado del canal. En el hat trick pasa a dorada entera y con el borde
+  // mas grueso: tres goles del mismo jugador son LA historia del partido.
   lienzo.beginPath();
-  lienzo.roundRect(x, y, anchoPlaca, placaAlto, radio);
-  // Dorada entera cuando es hat trick: el mismo dorado del canal, pero ocupando toda la placa.
-  lienzo.fillStyle = hatTrick ? "rgba(56, 39, 5, .94)" : "rgba(6, 10, 18, .88)";
+  lienzo.roundRect(x, y, tarjetaAncho, tarjetaAlto, radio);
+  lienzo.fillStyle = hatTrick ? "rgba(48, 34, 6, .93)" : "rgba(6, 10, 18, .86)";
   lienzo.fill();
-  lienzo.lineWidth = hatTrick ? 5 : 3;
-  lienzo.strokeStyle = hatTrick ? "rgba(255, 213, 86, .98)" : "rgba(241, 199, 91, .85)";
+  lienzo.lineWidth = hatTrick ? Math.max(3, tarjetaAncho * 0.032) : Math.max(2, tarjetaAncho * 0.02);
+  lienzo.strokeStyle = hatTrick ? "rgba(255, 213, 86, .98)" : "rgba(241, 199, 91, .8)";
   lienzo.stroke();
 
+  // La barra del color del club, arriba de todo: dice de que equipo es sin leer nada.
+  lienzo.save();
   lienzo.beginPath();
-  lienzo.roundRect(x, y, 6, placaAlto, 3);
+  lienzo.roundRect(x, y, tarjetaAncho, tarjetaAlto, radio);
+  lienzo.clip();
   lienzo.fillStyle = gol.color || "#f1c75b";
-  lienzo.fill();
+  lienzo.fillRect(x, y, tarjetaAncho, Math.max(4, tarjetaAncho * 0.04));
+  lienzo.restore();
 
+  // El escudo del club, chico, en la esquina de arriba a la derecha.
+  const escudoLado = tarjetaAncho * 0.2;
+  dibujarEscudo(
+    lienzo,
+    gol.escudo,
+    gol.escudoIniciales,
+    gol.color,
+    x + tarjetaAncho - escudoLado * 0.72,
+    y + escudoLado * 0.86,
+    escudoLado / 2
+  );
+
+  // La cara del jugador: el medallon del canal, con su anillo dorado. Si todavia no llego la foto, van las
+  // iniciales en el mismo lugar: un gol se canta igual.
+  const fotoRadio = tarjetaAncho * 0.26;
+  const caraX = x + tarjetaAncho / 2;
+  const caraY = y + tarjetaAlto * 0.37;
+  const conRetrato = Boolean(gol.foto?.complete && (gol.foto?.naturalWidth ?? 0) > 0);
+  if (conRetrato && gol.foto) {
+    dibujarRetrato(lienzo, gol.foto, caraX, caraY, fotoRadio);
+  } else {
+    lienzo.beginPath();
+    lienzo.arc(caraX, caraY, fotoRadio, 0, Math.PI * 2);
+    lienzo.fillStyle = "rgba(3, 6, 12, .92)";
+    lienzo.fill();
+    lienzo.textAlign = "center";
+    lienzo.textBaseline = "middle";
+    lienzo.fillStyle = "#fff8e6";
+    lienzo.font = `900 ${Math.round(fotoRadio * 0.9)}px Inter, system-ui, sans-serif`;
+    lienzo.fillText(getPlayerInitials({ display_name: nombrePropio }), caraX, caraY + 1);
+  }
+  lienzo.lineWidth = Math.max(2, fotoRadio * 0.13);
+  lienzo.strokeStyle = "rgba(241, 199, 91, .92)";
+  lienzo.beginPath();
+  lienzo.arc(caraX, caraY, fotoRadio - lienzo.lineWidth / 2, 0, Math.PI * 2);
+  lienzo.stroke();
+
+  // Y los textos: la etiqueta, el nombre y de quien es.
   lienzo.textAlign = "center";
   lienzo.textBaseline = "middle";
-
-  // El escudo del club que hizo el gol: redondo, con el anillo de su color, igual que en el cartel.
-  const cxEscudo = x + padIzq + escudoLado / 2;
-  dibujarEscudo(lienzo, gol.escudo, gol.escudoIniciales, gol.color, cxEscudo, centroY, escudoLado / 2);
-
-  if (medallon > 0) {
-    const radioMedallon = medallon / 2;
-    const cx = cxEscudo + escudoLado / 2 + hueco + radioMedallon;
-
-    if (conRetrato && gol.foto) {
-      dibujarRetrato(lienzo, gol.foto, cx, centroY, radioMedallon);
-    } else {
-      lienzo.beginPath();
-      lienzo.arc(cx, centroY, radioMedallon, 0, Math.PI * 2);
-      lienzo.fillStyle = "rgba(3, 6, 12, .92)";
-      lienzo.fill();
-      lienzo.fillStyle = "#fff8e6";
-      lienzo.font = `900 ${Math.round(radioMedallon * 0.8)}px Inter, system-ui, sans-serif`;
-      lienzo.fillText(getPlayerInitials({ display_name: nombrePropio }), cx, centroY + 1);
-    }
-
-    // El anillo dorado, igual para la cara y para las iniciales: es el marco del canal.
-    lienzo.lineWidth = Math.max(2, medallon * 0.06);
-    lienzo.strokeStyle = "rgba(241, 199, 91, .9)";
-    lienzo.beginPath();
-    lienzo.arc(cx, centroY, radioMedallon - lienzo.lineWidth / 2, 0, Math.PI * 2);
-    lienzo.stroke();
-
-    // Y el numero en su escarapela, sobre la esquina del medallon: es el dato que se acaba de cargar.
-    if (gol.numero !== null) {
-      const lado = placaAlto * 0.36;
-      const bx = cx + radioMedallon * 0.6;
-      const by = centroY + radioMedallon * 0.6;
-      lienzo.beginPath();
-      lienzo.arc(bx, by, lado / 2, 0, Math.PI * 2);
-      lienzo.fillStyle = "#f1c75b";
-      lienzo.fill();
-      lienzo.lineWidth = Math.max(2, lado * 0.1);
-      lienzo.strokeStyle = "rgba(6, 10, 18, .9)";
-      lienzo.stroke();
-      lienzo.fillStyle = "#06080d";
-      lienzo.font = `900 ${Math.round(lado * 0.58)}px Inter, system-ui, sans-serif`;
-      lienzo.fillText(String(gol.numero), bx, by + 1);
-    }
-  }
-
-  // El texto: la etiqueta del gol arriba y el nombre grande abajo, en el lugar que dejan los dos circulos.
-  const textoIzq = x + padIzq * 2 + bloqueIzq;
-  const lugarDelTexto = Math.max(placaAlto, x + anchoPlaca - padDer - textoIzq);
-  const textoX = textoIzq + lugarDelTexto / 2;
   lienzo.fillStyle = "#f1c75b";
-  lienzo.font = `900 ${fuenteChica}px Inter, system-ui, sans-serif`;
-  lienzo.fillText(etiqueta, textoX, centroY - placaAlto * 0.2, lugarDelTexto);
+  lienzo.font = `900 ${Math.round(tarjetaAncho * 0.115)}px Inter, system-ui, sans-serif`;
+  lienzo.fillText(hatTrick ? "HAT TRICK" : "GOL", caraX, y + tarjetaAlto * 0.1, tarjetaAncho * 0.78);
   lienzo.fillStyle = "#fff8e6";
-  lienzo.font = `900 ${fuenteGrande}px Inter, system-ui, sans-serif`;
-  lienzo.fillText(nombre, textoX, centroY + placaAlto * 0.2, lugarDelTexto);
+  lienzo.font = `900 ${Math.round(tarjetaAncho * 0.16)}px Inter, system-ui, sans-serif`;
+  lienzo.fillText(nombre, caraX, y + tarjetaAlto * 0.65, tarjetaAncho * 0.86);
+  lienzo.fillStyle = "rgba(255, 248, 230, .8)";
+  lienzo.font = `700 ${Math.round(tarjetaAncho * 0.095)}px Inter, system-ui, sans-serif`;
+  lienzo.fillText(cola, caraX, y + tarjetaAlto * 0.8, tarjetaAncho * 0.86);
   lienzo.restore();
 }
+
 
 /**
  * EL JUGADOR DEL PARTIDO, EN PANTALLA.
@@ -1817,6 +1835,24 @@ export function PhoneBroadcast({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const equipoRef = useRef<RTCPeerConnection | null>(null);
   const logoRef = useRef<HTMLImageElement | null>(null);
+
+  /*
+   * LA REPETICION INSTANTANEA.
+   *
+   * La pantalla graba lo que va dibujando mientras esta al aire, en trozos de un segundo. Cuando el que
+   * filma toca "Repetición", se arma un video con los ULTIMOS SEGUNDOS -lo que ya salio al canal, con su
+   * cartel y todo- y se pone en el lugar del vivo. Entra con el golpe de marca (ver `dibujarBumperGolpe`),
+   * asi el corte entre el vivo y el video no se nota.
+   *
+   * El que filma sigue viendo la camara en vivo mientras la repeticion sale al aire (ver `enviar__camara`):
+   * el tiene que poder seguir filmando, no quedarse mirando la repeticion.
+   */
+  const grabadorRef = useRef<MediaRecorder | null>(null);
+  const trozosRef = useRef<Array<{ t: number; dato: Blob }>>([]);
+  const cabeceraRef = useRef<Blob | null>(null);
+  const repeticionRef = useRef<{ fin: number; golpe: number; video: HTMLVideoElement } | null>(null);
+  const [repetiendo, setRepetiendo] = useState(false);
+  const [puedeRepetir, setPuedeRepetir] = useState(false);
   // La cancha de noche: el fondo de la placa del resultado.
   const canchaRef = useRef<HTMLImageElement | null>(null);
   // Los escudos de los equipos. Se piden por nuestra propia direccion (ver app/api/live/escudo): si el
@@ -2567,7 +2603,24 @@ export function PhoneBroadcast({
       const dibujar = () => {
         const ancho = cuadro.width;
         const alto = cuadro.height;
-        dibujarCamara(lienzo, video, ancho, alto);
+        /*
+         * MIENTRAS HAY REPETICION, LO QUE SALE AL CANAL ES LA REPETICION.
+         *
+         * La camara no se toca: sigue andando y el que filma la sigue viendo. Lo unico que cambia es lo que
+         * se dibuja: en lugar de la imagen de ahora, va el video de los ultimos segundos. Cuando el video
+         * termina, vuelve el vivo solo.
+         */
+        const repeticion = repeticionRef.current;
+        const ahora = Date.now();
+        if (repeticion && ahora >= repeticion.golpe && ahora < repeticion.fin) {
+          dibujarCamara(lienzo, repeticion.video, ancho, alto);
+        } else {
+          if (repeticion && ahora >= repeticion.fin) {
+            repeticionRef.current = null;
+            setRepetiendo(false);
+          }
+          dibujarCamara(lienzo, video, ancho, alto);
+        }
 
         const logo = logoRef.current;
         const desde = Date.now() - inicioRef.current;
@@ -2676,11 +2729,23 @@ export function PhoneBroadcast({
           if (gol) {
             const avance = (desde - gol.inicio) / overlayGolDurationMs;
             if (avance > 1) golRef.current = null;
-            else dibujarGol(lienzo, gol, ancho, alto, avance);
+            else dibujarGolTarjeta(lienzo, gol, ancho, alto, avance);
           }
         } else if (logo) {
           const avance = primeraVez ? (desde - 20000) / bumperDuraMs : enCiclo / bumperDuraMs;
           dibujarBumper(lienzo, logo, ancho, alto, avance);
+        }
+
+        /*
+         * EL GOLPE DE MARCA ENTRA ULTIMO Y ENCIMA DE TODO.
+         *
+         * Es la cortina de la repeticion: el logotipo chocando contra la pantalla tapa el corte entre el vivo
+         * y el video que empieza. Va despues de todo -del cartel, de la publicidad, del banner del gol-
+         * porque mientras esta, no tiene que verse nada mas.
+         */
+        const golpe = repeticionRef.current;
+        if (golpe && Date.now() < golpe.golpe) {
+          dibujarBumperGolpe(lienzo, logo, ancho, alto, 1 - (golpe.golpe - Date.now()) / repeticionGolpeMs);
         }
 
         relojRef.current = window.requestAnimationFrame(dibujar);
@@ -2689,6 +2754,8 @@ export function PhoneBroadcast({
 
       const salida = cuadro.captureStream(30);
       for (const pista of camara.getAudioTracks()) salida.addTrack(pista);
+      // Y se arranca la grabacion que va a alimentar la repeticion (ver `arrancarGrabacion`).
+      arrancarGrabacion(salida);
 
       setDetalle("Conectando con el puente…");
       const equipo = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
@@ -3196,6 +3263,131 @@ export function PhoneBroadcast({
    * termina de verdad y no queda nada al aire. En YouTube, además, se cierra la publicación (con
    * `enableAutoStop` se cerraría sola, pero pedirla es la garantía de que no quede pendiente ahí).
    */
+  /**
+   * Arranca la grabacion que alimenta la repeticion.
+   *
+   * Se graba lo que se dibuja en el canvas -o sea, lo que sale al canal- en trozos de un segundo, y se
+   * guardan los ultimos veintiseis: alcanza de sobra para mostrar nueve segundos de jugada.
+   *
+   * El primer trozo es la cabecera del archivo: sin el, los trozos siguientes no se pueden reproducir. Por
+   * eso se guarda aparte y no se tira nunca.
+   */
+  function arrancarGrabacion(fuente: MediaStream) {
+    pararGrabacion();
+    if (typeof MediaRecorder === "undefined") return;
+    /*
+     * El formato: el primero que el telefono acepte. Chrome graba webm; algunos telefonos ya solo ofrecen
+     * mp4. Si no hay ninguno, la pantalla funciona igual: se queda sin repeticion, pero sin romperse.
+     */
+    const candidatos = ["video/webm;codecs=vp8,opus", "video/webm;codecs=vp8", "video/webm", "video/mp4"];
+    let tipo: string | undefined;
+    for (const candidato of candidatos) {
+      try {
+        if (MediaRecorder.isTypeSupported(candidato)) { tipo = candidato; break; }
+      } catch { /* este telefono no lo sabe decir: se prueba el siguiente */ }
+    }
+    try {
+      const grabador = new MediaRecorder(fuente, tipo ? { mimeType: tipo } : undefined);
+      trozosRef.current = [];
+      cabeceraRef.current = null;
+      grabador.ondataavailable = (evento) => {
+        if (!evento.data || !evento.data.size) return;
+        if (!cabeceraRef.current) {
+          cabeceraRef.current = evento.data;
+          return;
+        }
+        trozosRef.current.push({ t: Date.now(), dato: evento.data });
+        // Se tira lo viejo: la memoria del telefono es del partido, no de la aplicacion.
+        const desde = Date.now() - repeticionGuardaMs;
+        trozosRef.current = trozosRef.current.filter((trozo) => trozo.t >= desde);
+        setPuedeRepetir(true);
+      };
+      // Un trozo por segundo: es lo que permite cortar justo donde empieza el gol.
+      grabador.start(1000);
+      grabadorRef.current = grabador;
+    } catch {
+      grabadorRef.current = null;
+    }
+  }
+
+  function pararGrabacion() {
+    const grabador = grabadorRef.current;
+    grabadorRef.current = null;
+    if (grabador && grabador.state !== "inactive") {
+      try { grabador.stop(); } catch { /* ya estaba parado */ }
+    }
+    trozosRef.current = [];
+    cabeceraRef.current = null;
+    setPuedeRepetir(false);
+  }
+
+  /**
+   * Muestra la repeticion: los ultimos segundos, con el golpe de marca adelante.
+   *
+   * El video se arma con la cabecera y los trozos de los ultimos segundos. Se pide un poco mas de lo que se
+   * muestra -un segundo y medio- porque el gol acaba de pasar: asi la jugada entra entera.
+   */
+  async function repetir() {
+    if (repetiendo) return;
+    const cabecera = cabeceraRef.current;
+    const trozos = trozosRef.current;
+    if (!cabecera || !trozos.length) {
+      setDetalle("Todavía no hay nada para repetir: la repetición se arma con lo que ya salió al aire.");
+      return;
+    }
+    const desde = Date.now() - (repeticionSegundos + 1.5) * 1000;
+    const ultimos = trozos.filter((trozo) => trozo.t >= desde);
+    if (!ultimos.length) return;
+    try {
+      const video = document.createElement("video");
+      video.playsInline = true;
+      video.muted = true;
+      const url = URL.createObjectURL(
+        new Blob([cabecera, ...ultimos.map((trozo) => trozo.dato)], { type: cabecera.type || "video/webm" })
+      );
+      video.src = url;
+      await video.play();
+      repeticionRef.current = {
+        fin: Date.now() + repeticionGolpeMs + repeticionSegundos * 1000,
+        golpe: Date.now() + repeticionGolpeMs,
+        video
+      };
+      setRepetiendo(true);
+      setDetalle("Repetición al aire.");
+      window.setTimeout(() => {
+        try { URL.revokeObjectURL(url); } catch { /* nada */ }
+      }, repeticionGolpeMs + repeticionSegundos * 1000 + 4000);
+    } catch {
+      setDetalle("No se pudo armar la repetición con este teléfono.");
+    }
+  }
+
+  /**
+   * Cierra los vivos oficiales de ESTE partido que quedaron abiertos.
+   *
+   * Un vivo viejo ocupa el canal: mientras siga abierto, el partido que venga en la misma franja horaria no
+   * puede transmitir ("No hay canal disponible"). Se cierran al cortar, que es cuando ese vivo deja de tener
+   * sentido. No se espera la respuesta: cortar no puede depender de esto.
+   */
+  async function cerrarVivosDelPartido() {
+    try {
+      const { createSupabaseBrowserClient } = await import("@/lib/supabase/browser");
+      const supabase = createSupabaseBrowserClient();
+      await supabase
+        .from("live_stream_events")
+        .update({ lifecycle_status: "complete" })
+        .eq("friendly_match_id", matchId)
+        .not("lifecycle_status", "in", "(complete,cancelled,failed)");
+      await supabase
+        .from("live_stream_events")
+        .update({ lifecycle_status: "complete" })
+        .eq("match_id", matchId)
+        .not("lifecycle_status", "in", "(complete,cancelled,failed)");
+    } catch {
+      // No es critico: el arreglo del permiso igual deja transmitir al mismo partido.
+    }
+  }
+
   async function cortar(forzado = false) {
     if (!forzado && !confirmarCorte) {
       setConfirmarCorte(true);
@@ -3209,6 +3401,10 @@ export function PhoneBroadcast({
     setKbpsActuales(null);
     enviadorRef.current = null;
     techoRef.current = techoVideoKbps;
+    // Se apaga la grabacion de la repeticion, y se cierran los vivos de este partido que quedaron abiertos:
+    // un vivo viejo ocupa el canal y le impide transmitir al proximo partido de la misma franja.
+    pararGrabacion();
+    void cerrarVivosDelPartido();
     if (relojRef.current !== null) window.cancelAnimationFrame(relojRef.current);
     equipoRef.current?.close();
     equipoRef.current = null;
@@ -3627,15 +3823,20 @@ export function PhoneBroadcast({
       className={`enviar${alAire ? " is-vivo" : ""}${finalizado ? " is-final" : ""}${mandoOculto ? " is-sin-mando" : ""}${apaisado ? " is-apaisado" : ""}${puedeDeshacer ? "" : " sin-deshacer"}`}
       ref={contenedorRef}
     >
-      {/* La camara cruda no se muestra: lo que se ve es el canvas, con todo lo que sale al canal. */}
-      <video ref={videoRef} playsInline muted style={{ display: "none" }} />
-
       {/*
-        El canvas esta siempre montado (aunque no se vea hasta que se transmite): ahi se dibuja la camara
-        con el cartel, y es lo que se manda al puente. Si se desmontara, no habria nada que transmitir.
+        EL CUADRO: LO QUE SALE AL CANAL, Y LA VISTA DEL QUE FILMA.
+
+        El canvas esta siempre montado (aunque no se vea hasta que se transmite): ahi se dibuja la camara con
+        el cartel, y es lo que se manda al puente. Si se desmontara, no habria nada que transmitir.
+
+        Encima va la CAMARA CRUDA, que es lo que mira el que filma. Las dos piezas dicen cosas distintas: el
+        canvas es lo que ve la gente en el canal -el cartel, la publicidad, la tarjeta del gol, la repeticion-,
+        y la camara es la cancha, limpia. El que filma necesita la cancha: si mirara el canvas, durante una
+        repeticion estaria viendo la repeticion en vez de lo que pasa enfrente, y se perderia el festejo.
       */}
       <div className="enviar__cuadro">
         <canvas className="enviar__video" ref={canvasRef} />
+        <video className="enviar__camara" ref={videoRef} playsInline muted />
       </div>
 
       {alAire ? (
@@ -4124,6 +4325,29 @@ export function PhoneBroadcast({
                 <b>{confirmarGol === "fuera" ? "¿Confirmás el gol?" : nombreFuera}</b>
               </button>
             </div>
+
+            {/*
+              LA REPETICION, A MANO DEL QUE FILMA.
+
+              Es el boton que hace lo que hace una repeticion de television: vuelve a mostrar los ultimos
+              segundos, con el golpe de marca adelante. Existe solo con la transmision al aire y con algo ya
+              grabado, y dice su estado: mientras la repeticion sale al aire, el boton lo dice, para que nadie
+              toque de nuevo pensando que el toque no entro.
+
+              Lo que se repite es lo que YA salio al canal, asi que la jugada del gol esta adentro: el que
+              filma toca el boton cuando el gol acaba de pasar.
+            */}
+            {alAire ? (
+              <button
+                className={`enviar__repetir${repetiendo ? " is-activa" : ""}`}
+                disabled={!puedeRepetir || repetiendo}
+                onClick={() => void repetir()}
+                type="button"
+              >
+                <span aria-hidden="true" className="enviar__repetir-flecha">↺</span>
+                <b>{repetiendo ? "Repitiendo…" : "Repetición"}</b>
+              </button>
+            ) : null}
 
             {pistaGol ? (
               <p className="enviar__pista">

@@ -2891,3 +2891,71 @@
   font-size: .78rem;
   white-space: nowrap;
 }
+
+/*
+  LA CAMARA CRUDA, ADELANTE: LA VISTA DEL QUE FILMA.
+
+  El canvas (lo que sale al canal) queda montado debajo, siempre: es lo que se manda al puente. Encima va la
+  camara, que es lo que mira el que filma. Son dos cosas distintas a proposito: el canvas lleva el cartel, la
+  publicidad, la tarjeta del gol y la repeticion; la camara es la cancha limpia.
+
+  Por que adelante y no al lado: el que filma sigue el partido con la vista, y durante una repeticion tiene que
+  poder seguir filmando el festejo. Mirando el canvas, se quedaria viendo lo que ya paso.
+
+  Se usa `contain` -igual que el canvas- y no `cover`: aca no se recorta nada, el que filma ve todo el cuadro
+  de la camara, que es lo que despues se dibuja.
+*/
+.enviar__camara {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+/*
+  LA REPETICION: EL BOTON QUE VUELVE A MOSTRAR LOS ULTIMOS SEGUNDOS.
+
+  Es un boton mas del mando de abajo, al lado de los goles, con el mismo peso visual: se toca con el pulgar
+  sin mirar. Queda apagado hasta que hay algo grabado, y mientras la repeticion esta al aire lo dice.
+*/
+.enviar__repetir {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid rgba(241, 199, 91, .45);
+  border-radius: 14px;
+  background: rgba(241, 199, 91, .1);
+  color: #fff8e6;
+  font: inherit;
+  cursor: pointer;
+}
+
+.enviar__repetir b {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: .02em;
+}
+
+.enviar__repetir-flecha {
+  font-size: 18px;
+  line-height: 1;
+  color: #f1c75b;
+}
+
+.enviar__repetir.is-activa {
+  border-color: rgba(241, 199, 91, .95);
+  background: rgba(241, 199, 91, .22);
+  color: #f1c75b;
+}
+
+.enviar__repetir:disabled {
+  opacity: .45;
+  cursor: default;
+}
