@@ -49,8 +49,15 @@ export function AdminPricingPanel({
   const [promotionQuery, setPromotionQuery] = useState("");
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
-  const basePlans = useMemo(() => mergePaymentPlans(settings, [], { includeUnlaunchedPlans: true }), [settings]);
-  const promotedPlans = useMemo(() => mergePaymentPlans(settings, promotions, { includeUnlaunchedPlans: true }), [settings, promotions]);
+  /* El editor SI necesita ver los planes sin precio confirmado: es la pantalla donde se los carga. */
+  const basePlans = useMemo(
+    () => mergePaymentPlans(settings, [], { includeUnlaunchedPlans: true, allowUnconfirmedPrices: true }),
+    [settings]
+  );
+  const promotedPlans = useMemo(
+    () => mergePaymentPlans(settings, promotions, { includeUnlaunchedPlans: true, allowUnconfirmedPrices: true }),
+    [settings, promotions]
+  );
   const activePromotions = useMemo(() => promotions.filter((promotion) => {
     if (!promotion.is_active) return false;
     const now = Date.now();

@@ -170,7 +170,7 @@ const activationRequiredPlanCodes: BillingPlanCode[] = ["professor_pro"];
 export function mergePaymentPlans(
   settings: BillingPlanSetting[] = [],
   promotions: BillingPromotion[] = [],
-  options: { includeUnlaunchedPlans?: boolean } = {}
+  options: { includeUnlaunchedPlans?: boolean; allowUnconfirmedPrices?: boolean } = {}
 ) {
   const byCode = new Map(settings.map((setting) => [setting.plan_code, setting]));
   return paymentPlans
@@ -182,9 +182,22 @@ export function mergePaymentPlans(
       if (notLaunched) return null;
       /* Una fila con `is_active = false` es una decision: el plan se OCULTA. */
       if (setting && setting.is_active === false) return null;
-      /* Sin fila (o sin cargar), el numero que queda es el escrito a mano. Se devuelve marcado como NO
-         confirmado: la pantalla decide si lo puede mostrar o si tiene que avisar que no pudo leerlo. */
-      if (!setting || !setting.is_active) return { ...plan, amountConfirmed: false };
+      /*
+        SIN PRECIO CONFIRMADO, EL PLAN NO SE OFRECE.
+
+        El numero que queda sin fila es el escrito a mano (el que sembro la primera migracion), y ya se
+        midio que se filtraba por varios lados a la vez: la tarjeta decia "A confirmar" y la MISMA
+        pantalla seguia mostrando "$ 5.000" cuatro veces y un anual de "$ 55.000" calculado sobre ese
+        valor viejo. Tapar la tarjeta no alcanzaba.
+
+        Un plan cuyo precio no se pudo leer no se puede comprar: no hay forma de cobrar bien. Se omite.
+        El editor del panel si los pide (`allowUnconfirmedPrices`), porque necesita mostrarlos para
+        poder cargarlos.
+      */
+      if (!setting || !setting.is_active) {
+        if (!options.allowUnconfirmedPrices) return null;
+        return { ...plan, amountConfirmed: false };
+      }
       return {
         ...plan,
         title: setting.title,

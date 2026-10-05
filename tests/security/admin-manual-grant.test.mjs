@@ -388,12 +388,23 @@ describe("precios que no salieron de la base", () => {
     assert.equal(plan.amountConfirmed, true);
   });
 
-  it("sin la fila cargada, el precio NO queda confirmado (la pantalla puede avisar en vez de mentir)", () => {
+  it("sin la fila cargada, el plan NO se ofrece (no se puede comprar un precio que no se leyo)", () => {
+    /*
+      Taparlo en la tarjeta no alcanzaba: medido en el telefono, la MISMA pantalla seguia mostrando
+      "$ 5.000" cuatro veces y un anual de "$ 55.000" calculado sobre ese valor viejo. Si el precio no
+      se pudo leer, el plan se omite: no hay forma de cobrarlo bien.
+    */
     const plan = mergePaymentPlans([], []).find((item) => item.code === "team_pro");
-    assert.equal(plan.amountConfirmed, false);
-    // El numero viejo sigue en el objeto (para editores y respaldos), pero ya no se puede confundir
-    // con un precio leido de la base.
-    assert.equal(plan.amount, 5000);
+    assert.equal(plan, undefined, "sin precio confirmado el plan no se ofrece");
+
+    // El editor del panel SI necesita verlo: es la pantalla donde se carga el precio.
+    const enElEditor = mergePaymentPlans([], [], { allowUnconfirmedPrices: true }).find(
+      (item) => item.code === "team_pro"
+    );
+    assert.ok(enElEditor, "el editor tiene que verlo para poder cargarlo");
+    assert.equal(enElEditor.amountConfirmed, false);
+    // El numero viejo sigue en el objeto, pero marcado: ya no puede pasar por precio leido.
+    assert.equal(enElEditor.amount, 5000);
   });
 
   it("la tarjeta del plan no imprime un numero cuando el precio no esta confirmado", () => {
