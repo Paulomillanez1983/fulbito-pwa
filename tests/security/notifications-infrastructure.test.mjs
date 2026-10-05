@@ -770,6 +770,15 @@ describe("bloque 2: la pagina donde aterriza la invitacion (YA EXISTIA)", () => 
     const redirect = read("components/invite-landing-redirect.tsx");
     assert.match(redirect, /\/\?invite=\$\{encodeURIComponent\(code\)\}/);
     assert.match(page, /InviteLandingRedirect/);
+
+    /*
+      Y NO PUEDE VOLVER LA CUENTA REGRESIVA. La landing redirigia sola a los 650 ms, asi que quien
+      recibia la invitacion —muchas veces sin la app instalada y sin cuenta, llegando de un mensaje de
+      WhatsApp— no alcanzaba a leer quien lo invitaba: la pantalla se iba antes. Se mira el codigo sin
+      comentarios, porque el comentario del archivo explica el error nombrandolo.
+    */
+    const redirectSinComentarios = redirect.replace(/\/\*[\s\S]*?\*\//g, "");
+    assert.doesNotMatch(redirectSinComentarios, /setTimeout|location\.replace/);
   });
 });
 
