@@ -1469,12 +1469,20 @@ describe("el formulario del vivo dice lo que hace", () => {
     assert.match(pagina, /titulo = `\$\{data\.name\}/);
 
     /*
-      Y NO declara `openGraph`: la placa la aporta el archivo `opengraph-image.tsx` de la carpeta, y un
-      `openGraph` sin `images` la pisa. El enlace quedaria sin imagen y ninguna prueba lo notaria, que es
-      exactamente la clase de error que ya paso en este proyecto.
+      `openGraph` se declara CON titulo y descripcion, y esto tambien esta medido: la primera version no
+      lo declaro, dando por hecho que las etiquetas `og:` caian solas desde `title`. En produccion no
+      cayo: el layout raiz declara `openGraph` y sus textos sobrevivieron, asi que la pestana y X decian
+      el nombre del torneo y WhatsApp seguia diciendo el eslogan de la portada.
     */
     const codigoPagina = pagina.replace(/\/\*[\s\S]*?\*\//g, "");
-    assert.doesNotMatch(codigoPagina, /openGraph:/);
+    assert.match(codigoPagina, /openGraph: \{ title: titulo, description: descripcion \}/);
+
+    /*
+      Y NO declara `images` dentro de `openGraph`: la placa la aporta el archivo `opengraph-image.tsx` de
+      la carpeta, y declarar imagenes aca la pisa. El enlace quedaria sin imagen y ninguna prueba lo
+      notaria, que es exactamente la clase de error que ya paso en este proyecto.
+    */
+    assert.doesNotMatch(codigoPagina, /openGraph:\s*\{[\s\S]{0,220}?images/);
 
     // X/Twitter usa OTRA convencion de archivo: sin `twitter-image` la placa no aparece en X.
     const twitter = read("app/t/[slug]/twitter-image.tsx");

@@ -56,9 +56,22 @@ export async function generateMetadata({ params }: TournamentPageProps): Promise
       (data.public_summary && String(data.public_summary).trim()) ||
       `Fixture, tabla de posiciones, goleadores y resultados${partes ? ` del ${partes}` : ""} en Fulbito Arena.`;
 
+    /*
+      `openGraph` SE DECLARA, y el por que esta medido, no supuesto. La primera version solo puso
+      `title` y `twitter`, dando por hecho que las etiquetas `og:` caian solas desde `title`. Se probo
+      en produccion y NO cae: el layout raiz declara `openGraph`, y sus campos sobreviven a los del
+      hijo. Resultado medido: la pestana y X mostraban el nombre del torneo, y WhatsApp seguia mostrando
+      "El barrio entra en modo torneo" arriba de la placa. Medio arreglo es peor que nada: la mitad de
+      los lugares decia una cosa y la otra mitad, otra.
+
+      Y NUNCA `images` aca: la placa la aporta el archivo `opengraph-image.tsx` de esta carpeta, y
+      declarar imagenes en `openGraph` la pisaria y dejaria el enlace sin imagen, sin que ninguna prueba
+      lo note.
+    */
     return {
       title: titulo,
       description: descripcion,
+      openGraph: { title: titulo, description: descripcion },
       twitter: { card: "summary_large_image", title: titulo, description: descripcion }
     };
   } catch {
