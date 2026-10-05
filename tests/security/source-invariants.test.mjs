@@ -1671,10 +1671,25 @@ describe("el formulario del vivo dice lo que hace", () => {
     const cron = (vercel.crons || []).find((entrada) => entrada.path === "/api/cron/calentar-placas");
     assert.ok(cron, "falta la corrida de /api/cron/calentar-placas en vercel.json");
     /*
-      Cada 15 minutos, y el numero tiene motivo: la copia del CDN dura una hora como mucho (medido:
-      el navegador recibe `max-age=3600`) y una publicacion la borra antes. Una corrida cada 15
-      minutos deja la ventana fria en 15 minutos y cuesta tres lecturas de pagina por corrida.
+      UNA VEZ POR DIA, Y NO ES UNA ELECCION DE DISENO: LA CUENTA ES HOBBY.
+
+      Vercel rechaza el DEPLOY ENTERO si un cron corre mas de una vez por dia. Paso el 2026-10-05:
+      el commit que puso un cron cada quince minutos no se desplego nunca —Vercel no creo ni un
+      deployment— y desde afuera eso se ve EXACTAMENTE igual que una ruta que no existe: la direccion
+      da 404 y la version desplegada no se mueve. Se perdio media hora buscando el problema en el
+      webhook de GitHub, cuando el motivo lo estaba diciendo Vercel al intentar desplegar a mano.
+
+      Esta prueba fija las dos cosas: que el horario sea diario (si alguien lo cambia sin subir de
+      plan, el deploy deja de salir y el sintoma enganya), y que el motivo quede escrito al lado.
     */
-    assert.equal(cron.schedule, "*/15 * * * *");
+    assert.equal(cron.schedule, "0 6 * * *");
+    /*
+      Se busca un TRAMO CORTO y no la frase entera, y esto ya me mordio una vez: escribi la
+      verificacion con la oracion completa y fallo porque el comentario se envuelve en dos lineas
+      —"la" queda al final de una y "cuenta es Hobby..." al principio de la siguiente—. La prueba
+      estaba en rojo por como estaba ESCrito el comentario, no por lo que decia. Es la misma clase de
+      prueba rigida que ya rompio otras dos veces en este proyecto.
+    */
+    assert.match(ruta, /Vercel RECHAZA EL DEPLOY ENTERO/);
   });
 });

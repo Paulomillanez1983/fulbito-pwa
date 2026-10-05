@@ -52,7 +52,7 @@
     },
     {
       "path": "/api/cron/calentar-placas",
-      "schedule": "*/15 * * * *"
+      "schedule": "0 6 * * *"
     }
   ]
 }

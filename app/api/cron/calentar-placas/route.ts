@@ -39,6 +39,14 @@ import { siteUrl } from "@/lib/site";
  * Asi se precalientan 33 fichas leyendo 3, en vez de leer las 33 para averiguar algo que es igual.
  * El sufijo CAMBIA cuando cambia el archivo de la placa, y por eso no se guarda: se averigua en cada
  * corrida.
+ *
+ * CADA CUANTO CORRE, Y POR QUE NO MAS SEGUIDO. Una vez por dia, y NO es una eleccion de diseno: la
+ * cuenta es Hobby, y Vercel RECHAZA EL DEPLOY ENTERO si un cron corre mas de una vez por dia.
+ * Paso el 2026-10-05 y costo caro: el commit que puso un cron cada quince minutos no se desplego
+ * nunca —Vercel no creo ni un deployment— y desde afuera eso se ve EXACTAMENTE igual que una ruta
+ * que no existe: la direccion da 404 y la version desplegada no se mueve. Se perdio media hora
+ * buscando el problema en el webhook de GitHub. Si algun dia hace falta mas seguido, primero hay que
+ * subir de plan; no alcanza con cambiar el numero.
  */
 
 export const runtime = "nodejs";
