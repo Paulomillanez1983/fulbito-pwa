@@ -85,3 +85,19 @@ Genera:
 - `public/assets/icon-192.png`
 - `public/assets/icon-512.png`
 - `public/og-image.jpg`
+
+---
+
+## ⚠️ La transmisión en vivo está TERMINADA — no regresar
+
+El envío desde el teléfono, los gráficos que salen al canal y la repetición instantánea **funcionan y quedaron
+verificados en un partido real**. Es lo mejor que tiene la aplicación.
+
+**Antes de tocar esa parte, leé [TRANSMISION-PROTEGIDA.md](TRANSMISION-PROTEGIDA.md).** Ahí están las reglas que
+no se tocan y **cada error que ya se cometió**, con su causa —incluido el que le tapó los botones al que filma y
+el que hizo que la repetición no saliera nunca—.
+
+Y antes de publicar, siempre:
+
+    npm run test:security
+    npm run test:logic
