@@ -1593,6 +1593,28 @@ describe("la repeticion instantanea", () => {
     assert.match(read("app/transmitir/[id]/enviar.css"), /\.enviar__repetir\.is-activa \{/);
   });
 
+  it("la camara no se pone por encima del mando: el que filma no puede quedarse sin botones", () => {
+    /*
+      ESTO YA PASO, Y POR ESO QUEDA FIJADO.
+
+      La camara cruda se puso adelante del canvas para que el que filma vea la cancha limpia. Pero se le agrego
+      un `z-index: 1`, y el mando del operador no vive al lado del cuadro: vive ENCIMA (pegado abajo, con
+      `pointer-events: none` y sus hijos en `auto`). Con ese `z-index`, la camara se dibujaba por encima del
+      mando y el que filma se quedaba sin un solo boton a la vista: no podia marcar goles.
+
+      La regla: la camara va adelante del canvas y NADA mas. El orden del HTML ya deja el mando arriba (viene
+      despues del cuadro), asi que la camara no lleva `z-index` ni ningun hermano del cuadro lo lleva.
+    */
+    const css = read("app/transmitir/[id]/enviar.css");
+    const desde = css.indexOf(".enviar__camara {");
+    assert.ok(desde > 0, "no encuentro la regla de la camara");
+    const reglaCamara = css.slice(desde, css.indexOf("}", desde));
+    assert.doesNotMatch(reglaCamara, /z-index/, "la camara no puede llevar z-index: tapa el mando del operador");
+    // Y el mando sigue siendo la capa de arriba: es la unica forma de que sus botones se puedan tocar.
+    assert.match(css, /\.enviar__mando \{[\s\S]{0,400}?position: absolute;/);
+    assert.match(css, /\.enviar__mando > \* \{ pointer-events: auto; \}/);
+  });
+
   it("al cortar se cierran los vivos del partido que quedaron abiertos", () => {
     /*
       UN VIVO VIEJO OCUPA EL CANAL.

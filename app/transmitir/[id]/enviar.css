@@ -2904,11 +2904,19 @@
 
   Se usa `contain` -igual que el canvas- y no `cover`: aca no se recorta nada, el que filma ve todo el cuadro
   de la camara, que es lo que despues se dibuja.
+
+  OJO: SIN `z-index`. Ya se probo y sale mal. El mando del operador -el marcador de bolsillo, los botones de
+  gol, deshacer, la repeticion- NO vive al lado del cuadro: vive ENCIMA (`position: absolute`, pegado abajo,
+  con `pointer-events: none` y sus hijos en `auto`). Con un `z-index: 1` aca, la camara se pintaba por encima
+  del mando y el que filma se quedaba sin un solo boton a la vista: no podia marcar goles.
+
+  Sin `z-index`, las dos capas quedan en el mismo nivel y decide el orden del HTML: el mando viene despues del
+  cuadro, asi que se dibuja arriba. Es lo que tiene que pasar: la camara adelante del canvas, y el mando
+  adelante de todo.
 */
 .enviar__camara {
   position: absolute;
   inset: 0;
-  z-index: 1;
   display: block;
   width: 100%;
   height: 100%;
