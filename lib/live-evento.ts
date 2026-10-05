@@ -25,9 +25,11 @@ import type { LiveStreamMode, LiveStreamType } from "@/lib/types";
  * `canCreateLiveStream`); esto es el asiento, no la puerta. Y si aun asi falla, se registra en los logs
  * del deploy en vez de desaparecer en silencio.
  *
- * LIMITE CONOCIDO, PENDIENTE (Paso 1b): la tabla exige torneo (`tournament_id not null`), asi que un
- * AMISTOSO todavia no se puede asentar. `filaDelEvento` devuelve null en ese caso, en vez de intentar un
- * insert que la base va a rechazar. Hace falta una migracion para que el torneo pueda estar vacio.
+ * LOS AMISTOSOS (Paso 1b). Faltaban: la tabla se creo con `tournament_id not null`, y un amistoso no
+ * tiene torneo, asi que el insert lo rechazaba la base. Se arregla en dos partes: la migracion
+ * `20261005154500_live_sin_torneo_obligatorio.sql` (el torneo deja de ser obligatorio) y, aca, la fila
+ * que se ata al AMISTOSO en su propia columna (`friendly_match_id`) en vez de inventar un torneo.
+ * `filaDelEvento` devuelve null solo si no hay NI torneo NI amistoso: ahi no hay nada que asentar.
  */
 
 export type DatosDeLaTransmision = {
@@ -36,8 +38,11 @@ export type DatosDeLaTransmision = {
 };
 
 export type EntradaDelEvento = {
+  /** El id del partido (de torneo) o del amistoso: en los dos casos es "lo que se transmite". */
   partidoId: string;
   torneoId: string;
+  /** Cuando lo que se transmite es un amistoso (no tiene torneo). */
+  amistosoId?: string;
   usuarioId: string;
   titulo: string;
   datos: DatosDeLaTransmision;
@@ -56,15 +61,19 @@ export const TIPO_DEL_VIVO: LiveStreamType = "match";
  * La fila del evento, tal como se escribe al salir al aire. Es PURA a proposito: se le dan los datos y
  * se mira que devuelve, sin base ni navegador de por medio.
  *
- * Devuelve `null` cuando no hay torneo: hoy la base lo exige, y devolver la fila igual seria pedir un
- * rechazo seguro (y peor: un rechazo que nadie mira).
+ * Devuelve `null` cuando no hay ni torneo ni amistoso: ahi no hay nada que asentar, y devolver la fila
+ * igual seria pedir un rechazo seguro (y peor: un rechazo que nadie mira).
+ *
+ * Cuando es un amistoso, `tournament_id` va vacio a proposito y la fila se ata por `friendly_match_id`.
+ * NO se inventa un torneo para que entre: un dato inventado en la tabla del vivo es peor que un hueco.
  */
 export function filaDelEvento(entrada: EntradaDelEvento) {
-  if (!entrada.torneoId) return null;
+  if (!entrada.torneoId && !entrada.amistosoId) return null;
   const ahora = entrada.ahora ?? new Date().toISOString();
   return {
-    tournament_id: entrada.torneoId,
-    match_id: entrada.partidoId,
+    tournament_id: entrada.torneoId || null,
+    match_id: entrada.amistosoId ? null : entrada.partidoId,
+    friendly_match_id: entrada.amistosoId ?? null,
     created_by_user_id: entrada.usuarioId,
     mode: MODO_DEL_VIVO,
     stream_type: TIPO_DEL_VIVO,
@@ -101,11 +110,16 @@ export async function registrarEventoDelVivo(
   const fila = filaDelEvento(entrada);
   if (!fila) return null;
 
+  /* La clave con la que se busca el evento abierto: un partido de torneo se ata por `match_id`, un
+     amistoso por `friendly_match_id`. Buscar siempre en `match_id` dejaria a los amistosos creando una
+     fila nueva en cada reconexion. */
+  const columna = entrada.amistosoId ? "friendly_match_id" : "match_id";
+
   try {
     const { data: abiertos } = await cliente
       .from("live_stream_events")
       .select("id")
-      .eq("match_id", entrada.partidoId)
+      .eq(columna, entrada.partidoId)
       .not("lifecycle_status", "in", "(complete,cancelled,failed)")
       .order("created_at", { ascending: false })
       .limit(1);
@@ -150,13 +164,14 @@ export async function registrarEventoDelVivo(
 /** Al cortar: el partido queda terminado. Devuelve si se cerro algo. */
 export async function marcarEventoTerminado(
   cliente: ClienteDeEventos,
-  { partidoId, ahora = new Date().toISOString() }: { partidoId: string; ahora?: string }
+  { partidoId, amistosoId, ahora = new Date().toISOString() }: { partidoId: string; amistosoId?: string; ahora?: string }
 ): Promise<boolean> {
+  const columna = amistosoId ? "friendly_match_id" : "match_id";
   try {
     const { data, error } = await cliente
       .from("live_stream_events")
       .update(cambiosDeCierre(ahora))
-      .eq("match_id", partidoId)
+      .eq(columna, partidoId)
       .not("lifecycle_status", "in", "(complete,cancelled,failed)")
       .select("id");
     if (error) throw error;

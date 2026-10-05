@@ -48,6 +48,21 @@ export async function POST(request: NextRequest) {
     .maybeSingle();
   const torneoId = String((fila as { tournament_id?: string } | null)?.tournament_id ?? "").trim();
 
+  /*
+    UN AMISTOSO NO ESTA EN `matches`. Si el id no aparece ahi, se lo busca entre los amistosos para poder
+    atar la fila del vivo al amistoso en su propia columna — sin inventar un torneo, que es justo lo que
+    esta ruta evita a proposito.
+
+    Y si no aparece en NINGUNA de las dos, NO se corta nada: se sigue sin asentar el evento y la
+    transmision sale igual. El asiento es lo mejor que se puede; la transmision no se negocia. Agregar
+    aca un error nuevo seria meter una forma de que el vivo no arranque por un dato accesorio.
+  */
+  let amistosoId = "";
+  if (!fila) {
+    const { data: amistoso } = await supabase.from("friendly_matches").select("id").eq("id", partidoId).maybeSingle();
+    amistosoId = amistoso ? partidoId : "";
+  }
+
   // Misma puerta que el vivo del partido: mismo modo y mismo tipo (ver la ruta del apreton de manos).
   const permiso = await canCreateLiveStream({
     matchId: partidoId,
@@ -81,6 +96,7 @@ export async function POST(request: NextRequest) {
     await registrarEventoDelVivo(createSupabaseServiceClient() ?? supabase, {
       partidoId,
       torneoId,
+      amistosoId,
       usuarioId: auth.user.id,
       titulo,
       datos
@@ -127,6 +143,15 @@ export async function DELETE(request: NextRequest) {
     .maybeSingle();
   const torneoId = String((fila as { tournament_id?: string } | null)?.tournament_id ?? "").trim();
 
+  /* Igual que en el POST: si no es un partido de torneo puede ser un amistoso, y la fila del vivo se ata
+     al amistoso en su propia columna. Si no es ninguno de los dos, se cierra la publicacion igual y
+     simplemente no hay fila que marcar. */
+  let amistosoId = "";
+  if (!fila) {
+    const { data: amistoso } = await supabase.from("friendly_matches").select("id").eq("id", partidoId).maybeSingle();
+    amistosoId = amistoso ? partidoId : "";
+  }
+
   const permiso = await canCreateLiveStream({
     matchId: partidoId,
     mode: "official_auto",
@@ -143,7 +168,7 @@ export async function DELETE(request: NextRequest) {
     await cerrarTransmision(broadcastId);
     /* Y el partido queda TERMINADO: es exactamente lo que enciende "Ver repeticion" y los enlaces en el
        menu de partidos de la app. */
-    await marcarEventoTerminado(createSupabaseServiceClient() ?? supabase, { partidoId });
+    await marcarEventoTerminado(createSupabaseServiceClient() ?? supabase, { partidoId, amistosoId });
     return NextResponse.json({ closed: true });
   } catch (error) {
     const detalle = error instanceof ErrorDeTransmision ? error.message : "No se pudo cerrar la transmision de YouTube.";

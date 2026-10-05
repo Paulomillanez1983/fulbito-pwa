@@ -95,11 +95,22 @@ describe("asentar el partido del vivo", () => {
     });
   });
 
-  it("un AMISTOSO todavia no se puede asentar: devuelve null en vez de pedir un rechazo", () => {
-    /* La tabla exige torneo (`tournament_id not null`), asi que hoy un amistoso no entra. Devolver la
-       fila igual seria pedir un rechazo seguro — y peor: un rechazo que nadie mira. Queda pendiente la
-       migracion que permita el torneo vacio (Paso 1b). */
-    assert.equal(filaDelEvento({ ...entrada, torneoId: "" }), null);
+  it("un AMISTOSO se asienta atado al amistoso, sin inventar un torneo", () => {
+    /*
+      Antes esto devolvia null: la tabla se habia creado con `tournament_id not null` y un amistoso no
+      tiene torneo, asi que el insert lo rechazaba la base. La migracion
+      `20261005154500_live_sin_torneo_obligatorio.sql` deja el torneo vacio, y la fila se ata al amistoso
+      en su propia columna. NO se le inventa un torneo para que entre: un dato inventado en la tabla del
+      vivo es peor que un hueco.
+    */
+    const fila = filaDelEvento({ ...entrada, torneoId: "", amistosoId: "amistoso-9" });
+    assert.equal(fila.tournament_id, null, "el amistoso no tiene torneo, y se asienta vacio");
+    assert.equal(fila.friendly_match_id, "amistoso-9");
+    assert.equal(fila.match_id, null, "y no se cuela como si fuera partido de torneo");
+  });
+
+  it("sin torneo NI amistoso no se asienta nada (y tampoco se rompe nada)", () => {
+    assert.equal(filaDelEvento({ ...entrada, torneoId: "", amistosoId: "" }), null);
   });
 
   it("si la base falla, NO se rompe la transmision (devuelve null, no explota)", async () => {
