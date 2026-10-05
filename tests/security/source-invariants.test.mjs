@@ -1596,6 +1596,35 @@ describe("el formulario del vivo dice lo que hace", () => {
     assert.doesNotMatch(codigoPagina, /openGraph:\s*\{[\s\S]{0,220}?images/);
   });
 
+  it("el boton de compartir no decide el icono durante el dibujado: eso rompia toda la hidratacion", () => {
+    /*
+      MEDIDO CON LIGHTHOUSE CONTRA PRODUCCION EL 2026-10-05. En la ficha de equipo y en la de profe
+      —y en NINGUNA otra pagina— aparecia en consola:
+
+        Minified React error #418
+
+      y en la categoria "buenas practicas": "Browser errors were logged to the console". #418 es un
+      fallo de HIDRATACION: React descarta TODO el HTML que vino del servidor y lo vuelve a dibujar en
+      el cliente.
+
+      La causa era una sola linea de este boton, que elegia el icono dentro del dibujado con
+      `typeof navigator !== "undefined" && typeof navigator.share === "function" ? <Share2/> : <Link2/>`.
+      En el SERVIDOR no existe `navigator`, asi que salia el icono de enlace; en el CELULAR existe y
+      `navigator.share` es una funcion, asi que el navegador ponia el de compartir. Los dos dibujados
+      no coinciden — y por eso el error aparecia justo en las DOS paginas que montan este boton: ese
+      es el enlace causal que permitio ubicarlo.
+
+      Lo que se fija: que el primer dibujado no dependa de nada que exista solo en el navegador.
+    */
+    const boton = read("components/share-profile-button.tsx");
+    assert.match(boton, /const \[comparteNativo, setComparteNativo\] = useState\(false\);/);
+    assert.match(boton, /setComparteNativo\(typeof navigator !== "undefined" && typeof navigator\.share === "function"\)/);
+    // El dibujado usa el ESTADO, no `navigator`.
+    assert.match(boton, /copiado \? <Check size=\{17\} \/> : comparteNativo \? <Share2 size=\{17\} \/> : <Link2 size=\{17\} \/>/);
+    // Y la forma vieja —`navigator` adentro del dibujado— no puede volver.
+    assert.doesNotMatch(boton, /"function" \? <Share2 size=\{17\} \/> : <Link2 size=\{17\} \/>\}\s*\n\s*\{copiado \? "Enlace copiado"/);
+  });
+
   it("las placas se precalientan: pedirlas despues del deploy es pedirlas siempre de nuevo", () => {
     /*
       MEDIDO EL 2026-10-05, Y ES LA RAZON DE ESTA RUTA.

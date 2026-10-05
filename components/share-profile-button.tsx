@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Link2, Share2 } from "lucide-react";
 import { siteUrl } from "@/lib/site";
 
@@ -57,6 +57,29 @@ export function ShareProfileButton({
   basePath?: string;
 }) {
   const [copiado, setCopiado] = useState(false);
+  /*
+    EL ICONO NO SE DECIDE DURANTE EL DIBUJADO. No es una cuestion de estilo: era un error pasando en
+    produccion.
+
+    Antes el icono se elegia en el mismo dibujado, con `typeof navigator !== "undefined" && typeof
+    navigator.share === "function" ? <Share2/> : <Link2/>`. En el SERVIDOR no existe `navigator`, asi
+    que salia el icono de enlace; en el CELULAR existe y `navigator.share` es una funcion, asi que el
+    primer dibujado del navegador ponia el de compartir. Los dos no coinciden, y React lo trata como
+    el peor de los errores de hidratacion: TIRA TODO el HTML que vino del servidor y lo vuelve a
+    dibujar en el cliente.
+
+    MEDIDO con Lighthouse contra produccion el 2026-10-05: `Minified React error #418` en la ficha de
+    equipo y en la de profe —las dos que usan este boton— y en NINGUNA otra pagina. Se veia en la
+    categoria "buenas practicas" como "Browser errors were logged to the console".
+
+    Se averigua DESPUES de montar, entonces: el primer dibujado queda igual en el servidor y en el
+    navegador, y el icono se corrige enseguida. El costo es que en el celular el icono cambia una vez,
+    apenas hidrata; el beneficio es que React deja de tirar el HTML del servidor.
+  */
+  const [comparteNativo, setComparteNativo] = useState(false);
+  useEffect(() => {
+    setComparteNativo(typeof navigator !== "undefined" && typeof navigator.share === "function");
+  }, []);
 
   async function compartir() {
     const url = slug ? `${siteUrl}${basePath}/${slug}` : typeof window === "undefined" ? "" : window.location.href;
@@ -89,7 +112,7 @@ export function ShareProfileButton({
 
   return (
     <button className="professor-public__compartir" onClick={compartir} type="button">
-      {copiado ? <Check size={17} /> : typeof navigator !== "undefined" && typeof navigator.share === "function" ? <Share2 size={17} /> : <Link2 size={17} />}
+      {copiado ? <Check size={17} /> : comparteNativo ? <Share2 size={17} /> : <Link2 size={17} />}
       {copiado ? "Enlace copiado" : texto}
     </button>
   );
