@@ -133,8 +133,15 @@ const festejoMs = 10 * 60 * 1000;
  */
 /** Lo que se muestra ANTES del toque: la jugada. */
 const repeticionAntesSegundos = 9;
-/** Lo que se muestra DESPUES del toque: el festejo. */
-const repeticionDespuesSegundos = 6;
+/*
+ * Lo que se muestra DESPUES del toque: el cierre.
+ *
+ * SON DOS SEGUNDOS, Y SON DOS A PROPOSITO. El que filma toca el boton cuando el gol acaba de pasar, asi que
+ * estos segundos son el festejo. Con seis -lo que habia- la repeticion volvia a mostrar el festejo que se
+ * acababa de ver en vivo: eso es lo que se noto como "repetido". Con dos alcanza para que el corte no sea
+ * seco -se ve el remate entrando y el gesto del jugador- y la repeticion sale antes al aire.
+ */
+const repeticionDespuesSegundos = 2;
 /** Cuanto se guarda en memoria. */
 const repeticionGuardaMs = 30 * 1000;
 /*

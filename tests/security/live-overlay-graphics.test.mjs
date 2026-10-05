@@ -1570,7 +1570,9 @@ describe("la repeticion instantanea", () => {
       repeticion se arma encadenando tramos con `MediaSource`.
     */
     assert.match(componente, /const repeticionAntesSegundos = 9;/);
-    assert.match(componente, /const repeticionDespuesSegundos = 6;/);
+    // Dos segundos de cierre: lo justo para que el corte no sea seco. Con seis, la repeticion volvia a mostrar
+    // el festejo que ya se habia visto en vivo.
+    assert.match(componente, /const repeticionDespuesSegundos = 2;/);
     assert.match(componente, /const repeticionGuardaMs = 30 \* 1000;/);
     // Cinco segundos por tramo: los empalmes se ven, asi que cuantos menos mejor (ver el comentario del
     // archivo). Y la calidad dicha a mano, o la repeticion sale pixelada.
