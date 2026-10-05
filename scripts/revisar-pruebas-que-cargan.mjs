@@ -49,8 +49,9 @@ const SENALES_DE_CARGA_ROTA =
   con dueño. Cuando el motivo desaparece, se saca de aca y se declara en la lista.
 */
 const EXCLUIDOS = {
-  "tests/security/og-puesto-invite.test.mjs":
-    "1 de sus 6 pruebas esta en rojo hoy: 'la pantalla que contesta la invitacion es la que arma el preview'. Estaba fuera de la lista, y por eso nadie lo miraba. Pendiente de arreglar; cuando se arregle, se declara en test:security y se borra esta linea."
+  /* Vacio, y ese es el estado deseado: hoy TODOS los archivos de prueba estan declarados y corren.
+     El mecanismo queda porque hace falta antes de arreglar algo: es mejor excluir un archivo con el
+     motivo a la vista que sacarlo de la lista en silencio. */
 };
 
 const pkg = JSON.parse(readFileSync(join(RAIZ, "package.json"), "utf8"));

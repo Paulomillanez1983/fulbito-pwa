@@ -55,7 +55,15 @@ describe("la invitacion por puesto dice que puesto se busca", () => {
     // El enlace del club es /?join=...&team=...&puesto=arquero, pero la raiz redirige a /app?...: el
     // rastreador de WhatsApp lee el HTML de la pantalla que finalmente contesta, no el de la raiz.
     // Por eso los metadatos cuelgan de /app y el armado vive en el modulo compartido.
-    assert.match(pantallaApp, /import \{ ogMetadataDePuesto \} from "@\/lib\/og-metadata";/);
+    /*
+      Se mira QUE SE IMPORTE el armado del puesto, no como esta escrita la llave.
+      Antes esto exigia el import exacto de un solo nombre, y se puso en rojo cuando alguien sumo
+      `ogMetadataDeProfes` al mismo import — un cambio legitimo, en otro tema, que no toca nada de lo que
+      esta prueba custodia. Es la misma clase de prueba rigida que la de `stores.test.mjs`: la prueba no
+      estaba mal por lo que cuidaba, sino por atarse a la forma.
+      (Y como el archivo estaba fuera de la lista, nadie lo miraba: quedo en rojo sin que se notara.)
+    */
+    assert.match(pantallaApp, /import \{[^}]*\bogMetadataDePuesto\b[^}]*\} from "@\/lib\/og-metadata";/);
     assert.match(
       pantallaApp,
       /export async function generateMetadata\(\{ searchParams \}: AppPageProps\): Promise<Metadata> \{[\s\S]*?return ogMetadataDePuesto\(firstParam\(params\.puesto\)\);/
