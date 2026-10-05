@@ -2873,8 +2873,21 @@ export function PhoneBroadcast({
 
       const salida = cuadro.captureStream(30);
       for (const pista of camara.getAudioTracks()) salida.addTrack(pista);
-      // Y se arranca la grabacion que va a alimentar la repeticion (ver `arrancarGrabacion`).
-      arrancarGrabacion(salida);
+      /*
+       * LA REPETICION GRABA LA CAMARA LIMPIA, NO LO QUE SALE AL CANAL.
+       *
+       * Antes grababa el canvas, o sea exactamente lo que salia al aire. Por eso la repeticion volvia a mostrar
+       * la tarjeta del goleador y la publicidad que se acababan de ver: quedaban grabadas adentro del video.
+       *
+       * Asi no lo hace la television, y asi se hace ahora: la repeticion es la IMAGEN LIMPIA, y los graficos se
+       * dibujan en vivo por encima -el cartel y el reloj siguen corriendo durante la repeticion, porque los
+       * dibuja la pantalla, no el video-.
+       *
+       * Se graba la pista de video de la camara: 1280x720, la misma medida en que se abre (ver `abrirCamara`) y
+       * la misma del canvas, asi que entra justo. Sin audio: la repeticion va muda -el sonido del partido sigue
+       * saliendo en vivo- y ademas sale mas liviana, que es menos trabajo para el telefono mientras transmite.
+       */
+      arrancarGrabacion(new MediaStream(camara.getVideoTracks()));
 
       setDetalle("Conectando con el puente…");
       const equipo = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });

@@ -1580,8 +1580,15 @@ describe("la repeticion instantanea", () => {
     assert.match(componente, /const repeticionBits = 2_500_000;/);
     assert.match(componente, /videoBitsPerSecond: repeticionBits/);
     assert.match(componente, /const repeticionVelocidad = 0\.75;/);
-    // Se graba la MISMA senal que se manda al puente: lo que se repite es lo que se vio.
-    assert.match(componente, /arrancarGrabacion\(salida\);/);
+    /*
+      SE GRABA LA CAMARA LIMPIA, NO LO QUE SALE AL CANAL.
+
+      Antes se grababa el canvas -lo que salia al aire- y por eso la repeticion volvia a mostrar la tarjeta del
+      goleador y la publicidad que se acababan de ver. La repeticion es la IMAGEN LIMPIA, como en television, y
+      los graficos se dibujan en vivo por encima. Va sin audio: la repeticion es muda.
+    */
+    assert.match(componente, /arrancarGrabacion\(new MediaStream\(camara\.getVideoTracks\(\)\)\);/);
+    assert.doesNotMatch(componente, /arrancarGrabacion\(salida\);/);
     // Cada tramo se cierra entero y el que sigue se abre enseguida.
     assert.match(componente, /const dato = new Blob\(pedazos, \{ type: tipoDeRepeticionRef\.current \}\);/);
     assert.match(componente, /if \(grabadorRef\.current === grabador\) abrirTramo\(\);/);
