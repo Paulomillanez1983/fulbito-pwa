@@ -98,6 +98,52 @@ async function puedeCargarElReplay({
   return casa || visita;
 }
 
+/**
+ * LEER EL REPLAY GUARDADO DE UN PARTIDO.
+ *
+ * POR QUE HACE FALTA. La pantalla de un amistoso no recibe los vivos por props -el menu de partidos
+ * arma ese mapa con los partidos de torneo-, asi que el bloque del replay de un amistoso pide el suyo
+ * por aca. Sin esta lectura, el organizador cargaria el enlace y el video no apareceria.
+ *
+ * BUSCA POR LAS DOS COLUMNAS, igual que todo lo que busca el vivo de un partido: `match_id` para un
+ * partido de torneo y `friendly_match_id` para un amistoso (ver `elegirEventoDelPartido`).
+ *
+ * NO PIDE SESION: es el mismo dato que ya se ve en la pantalla del partido, y quien mira un replay no
+ * tiene por que tener cuenta. La lectura va con la llave de servicio, por la misma razon que el enlace
+ * compartido de un amistoso (`getFriendlyWatch`): las reglas de fila del vivo no son cosa del que mira.
+ */
+const columnasDelReplay =
+  "id,title,lifecycle_status,visibility,watch_url,embed_url,stream_provider,youtube_watch_url,youtube_embed_url,sponsor_name,sponsor_url,match_id,friendly_match_id";
+
+export async function GET(request: NextRequest) {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return NextResponse.json({ error: "Fulbito no esta configurado." }, { status: 500 });
+
+  const partidoId = String(request.nextUrl.searchParams.get("matchId") || "").trim();
+  if (!partidoId) return NextResponse.json({ error: "Falta el partido." }, { status: 400 });
+
+  const cliente = createSupabaseServiceClient() ?? supabase;
+
+  const porPartido = await cliente
+    .from("live_stream_events")
+    .select(columnasDelReplay)
+    .eq("match_id", partidoId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (porPartido.data) return NextResponse.json({ event: porPartido.data });
+
+  const porAmistoso = await cliente
+    .from("live_stream_events")
+    .select(columnasDelReplay)
+    .eq("friendly_match_id", partidoId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  return NextResponse.json({ event: porAmistoso.data ?? null });
+}
+
 export async function POST(request: NextRequest) {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return NextResponse.json({ error: "Fulbito no esta configurado." }, { status: 500 });

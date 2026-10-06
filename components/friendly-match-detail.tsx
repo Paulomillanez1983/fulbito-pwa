@@ -6,6 +6,7 @@ import { BadgeCheck, CalendarDays, ExternalLink, MapPinned, RadioTower, Share2, 
 import type { AppRole, ArenaPlayer, ArenaTeam, ArenaTeamFormation, FriendlyMatch } from "@/lib/types";
 import { buildAndroidAppIntentUrl } from "@/lib/external-browser";
 import { fulbitoKickChannelUrl, fulbitoYouTubeLiveUrl as fulbitoLiveWatchUrl } from "@/lib/live-channels";
+import { FriendlyReplay } from "@/components/friendly-replay";
 import { LiveScoreControl } from "@/components/live-score-control";
 // La ventana del partido (45 minutos antes del horario y hasta 4 horas despues del inicio) vive en
 // lib/live-score.ts: la comparten el vivo, la carga de goles en vivo y el endpoint, asi todos
@@ -878,6 +879,18 @@ export function FriendlyMatchDetail({
           </section>
         ) : null}
       </section>
+
+      {/*
+        El replay del amistoso, entre la transmision y la operacion del partido: es lo que queda cuando
+        el vivo ya paso. Hasta hoy no existia NINGUN lugar donde cargar el replay de un amistoso -el
+        unico formulario vivia en la pantalla de un partido de torneo-, asi que el vivo de un amistoso
+        quedaba sin video para siempre. Ver `components/friendly-replay.tsx`.
+      */}
+      <FriendlyReplay
+        canManage={canManage}
+        matchId={match.id}
+        title={`${match.homeTeam?.short_name ?? "Local"} vs ${match.awayTeam?.short_name ?? "Visitante"}`}
+      />
 
       {canManage && hasRival && !isFinal ? (
         <form className="friendly-live-score-form" onSubmit={saveScore}>

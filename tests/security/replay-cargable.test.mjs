@@ -80,4 +80,36 @@ describe("el replay de un partido que ya se jugo se puede cargar a mano", () => 
     assert.match(datos, /event\.tournament_id\s*\? relatedTournamentIds\.has\(event\.tournament_id\)\s*:/);
     assert.match(datos, /event\.friendly_match_id && friendlyMatchRows\.some/);
   });
+
+  it("el amistoso tambien tiene donde cargar su replay", () => {
+    /*
+      MEDIDO EL 06/10/2026, en el telefono del dueño. El unico formulario de replay vivia en la pantalla
+      de un partido de torneo: `canManageSelectedMatchLive` exige que el partido sea del torneo activo,
+      asi que un amistoso no ofrecia NUNCA el formulario. El dueño lo dijo con sus palabras: "los
+      amistosos no tienen replay, no van a tener replay". No era una decision de producto: era que no
+      habia donde pegar el enlace. Ahora el amistoso tiene su propio panel, y su pantalla lo muestra.
+    */
+    const amistoso = read("components/friendly-replay.tsx");
+    assert.match(amistoso, /Guardar replay/);
+    assert.match(amistoso, /canManage\s*\?\s*\(\s*<form className="replay-clip-form" onSubmit=\{guardarElEnlace\}>/);
+    assert.match(amistoso, /fetch\("\/api\/live\/replay"/);
+    // El boton tiene que estar en la pantalla del amistoso, no solo escrito en un archivo que nadie usa.
+    assert.match(read("components/friendly-match-detail.tsx"), /<FriendlyReplay/);
+  });
+
+  it("la lectura del replay busca por las dos columnas y no pide sesion", () => {
+    // Un amistoso guarda su vivo con `match_id` vacio y el id del amistoso en `friendly_match_id`: mirar
+    // una sola columna es exactamente el error que dejo al vivo de un amistoso sin encontrar.
+    assert.match(ruta, /export async function GET/);
+    assert.match(ruta, /\.eq\("match_id", partidoId\)/);
+    assert.match(ruta, /\.eq\("friendly_match_id", partidoId\)/);
+  });
+
+  it("la etiqueta del replay no promete lo que no hay", () => {
+    // Un vivo cancelado no se mira, y una fila terminada sin enlace no es un video.
+    const etiqueta = read("lib/live-evento.ts");
+    assert.match(etiqueta, /export function estadoDelReplay/);
+    assert.match(etiqueta, /etiqueta: "Sin video cargado"/);
+    assert.match(etiqueta, /etiqueta: "No disponible", tono: "invalid", url: null/);
+  });
 });

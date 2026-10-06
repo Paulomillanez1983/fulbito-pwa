@@ -19,7 +19,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { camposDelReplay, filaDelReplay, type DatosDelReplay } from "../../lib/live-evento.ts";
+import { camposDelReplay, estadoDelReplay, filaDelReplay, type DatosDelReplay } from "../../lib/live-evento.ts";
 
 const YOUTUBE: DatosDelReplay = {
   provider: "youtube",
@@ -133,4 +133,91 @@ test("una columna uuid NUNCA queda en cadena vacia: el caso que dejo la tabla en
     [],
     "una cadena vacia en cualquier columna uuid hace fallar el insert entero"
   );
+});
+
+/*
+  QUE DICE EL PANEL DEL REPLAY, CON LA FILA QUE HAYA.
+
+  POR QUE ESTAS PRUEBAS. El dueño reporto el 06/10/2026 que un amistoso no podia tener replay: "los
+  amistosos no tienen replay, no van a tener replay". Al revisarlo no era una decision de producto sino
+  que el unico formulario de replay vivia en la pantalla de un partido de torneo, atado a que el partido
+  fuera del torneo activo. Al abrir el formulario tambien para los amistosos aparece una pregunta que
+  antes no existia, y que es la razon de que estas pruebas esten aca: QUE se le dice al que mira. Dos
+  cosas no se pueden prometer nunca: un reproductor para un vivo cancelado, ni un video cuando la fila
+  existe pero no tiene enlace.
+*/
+function evento(estado: "complete" | "live" | "testing" | "cancelled" | "failed" | "scheduled" | "ready", url: string | null) {
+  return {
+    id: "evento-1",
+    lifecycle_status: estado,
+    watch_url: url,
+    youtube_watch_url: null,
+    embed_url: null,
+    youtube_embed_url: null
+  } as never;
+}
+
+test("sin fila no hay replay, y se dice tal cual", () => {
+  const estado = estadoDelReplay(null);
+  assert.equal(estado.etiqueta, "Sin replay");
+  assert.equal(estado.tono, "empty");
+  assert.equal(estado.url, null);
+});
+
+test("un vivo terminado con enlace es un replay disponible, sea de Kick o de YouTube", () => {
+  for (const enlace of ["https://kick.com/fulbitolatam", "https://www.youtube.com/watch?v=abc123"]) {
+    const estado = estadoDelReplay(evento("complete", enlace));
+    assert.equal(estado.etiqueta, "Replay disponible");
+    assert.equal(estado.tono, "replay", "el tono es el que la hoja de estilos pinta como replay");
+    assert.equal(estado.url, enlace);
+  }
+});
+
+test("un vivo terminado SIN enlace no promete un video que no esta", () => {
+  /*
+    Es el caso que deja la firma de arriba cuando se guarda a medias: la fila queda `complete` pero el
+    enlace se pierde. Decir "Replay disponible" ahi mandaria al que mira a un reproductor vacio.
+  */
+  const estado = estadoDelReplay(evento("complete", null));
+  assert.equal(estado.etiqueta, "Sin video cargado");
+  assert.equal(estado.tono, "empty");
+  assert.equal(estado.url, null);
+});
+
+test("un vivo al aire no se anuncia como replay", () => {
+  for (const alAire of ["live", "testing"] as const) {
+    const estado = estadoDelReplay(evento(alAire, "https://kick.com/fulbitolatam"));
+    assert.equal(estado.etiqueta, "En vivo ahora");
+    assert.equal(estado.tono, "live");
+  }
+});
+
+test("un vivo programado se anuncia programado", () => {
+  for (const programado of ["scheduled", "ready"] as const) {
+    const estado = estadoDelReplay(evento(programado, "https://kick.com/fulbitolatam"));
+    assert.equal(estado.etiqueta, "Programado");
+    assert.equal(estado.tono, "scheduled");
+  }
+});
+
+test("un vivo cancelado o caido no ofrece reproductor ni enlace, aunque tenga uno guardado", () => {
+  for (const roto of ["cancelled", "failed"] as const) {
+    const estado = estadoDelReplay(evento(roto, "https://kick.com/fulbitolatam"));
+    assert.equal(estado.etiqueta, "No disponible");
+    assert.equal(estado.tono, "invalid");
+    assert.equal(estado.url, null, "abrir un vivo caido es peor que no ofrecer nada");
+  }
+});
+
+test("un enlace en blanco no cuenta como enlace", () => {
+  const estado = estadoDelReplay({
+    id: "evento-2",
+    lifecycle_status: "complete",
+    watch_url: "   ",
+    youtube_watch_url: "",
+    embed_url: null,
+    youtube_embed_url: null
+  } as never);
+  assert.equal(estado.etiqueta, "Sin video cargado", "espacios en blanco no son un video");
+  assert.equal(estado.url, null);
 });

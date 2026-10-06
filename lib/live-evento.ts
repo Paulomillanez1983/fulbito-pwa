@@ -329,6 +329,61 @@ export async function guardarReplay(
 }
 
 /**
+ * QUE DECIR Y QUE ENLACE ABRIR, DE UN REPLAY YA GUARDADO.
+ *
+ * POR QUE EXISTE. El panel del replay vivia SOLO en la pantalla de un partido de torneo: el permiso
+ * (`canManageSelectedMatchLive`, en `components/arena-experience.tsx`) exige que el partido sea del
+ * torneo activo, asi que en un amistoso la pantalla no ofrecia ningun lugar donde pegar el enlace. El
+ * dueño lo dijo con sus palabras, el 06/10/2026: "los amistosos no tienen replay, no van a tener
+ * replay". No era una decision de producto: era que no habia donde cargarlo.
+ *
+ * La decision de que mostrar es la misma en las dos pantallas, y por eso vive aca y es pura: entra una
+ * fila y sale una etiqueta. Se prueba con `node --test`, sin base y sin navegador.
+ * Ver `tests/logic/replay-del-partido.test.ts`.
+ */
+/**
+ * Los tonos son los mismos nombres que usa la hoja de estilos para el panel
+ * (`.match-replay-panel--live`, `--scheduled`, `--empty`, `--invalid`), asi que el color sale solo y no
+ * hay que traducir nada en la pantalla.
+ */
+export type EstadoDelReplay = {
+  etiqueta: string;
+  tono: "empty" | "live" | "scheduled" | "replay" | "invalid";
+  url: string | null;
+};
+
+function primerTexto(...valores: Array<string | null | undefined>) {
+  for (const valor of valores) {
+    const texto = String(valor ?? "").trim();
+    if (texto) return texto;
+  }
+  return null;
+}
+
+export function estadoDelReplay(evento?: LiveStreamEvent | null): EstadoDelReplay {
+  if (!evento) return { etiqueta: "Sin replay", tono: "empty", url: null };
+
+  const url = primerTexto(evento.watch_url, evento.youtube_watch_url, evento.embed_url, evento.youtube_embed_url);
+
+  // Un vivo cancelado o caido no se mira: ni reproductor ni enlace.
+  if (evento.lifecycle_status === "cancelled" || evento.lifecycle_status === "failed") {
+    return { etiqueta: "No disponible", tono: "invalid", url: null };
+  }
+  if (evento.lifecycle_status === "live" || evento.lifecycle_status === "testing") {
+    return { etiqueta: "En vivo ahora", tono: "live", url };
+  }
+  if (evento.lifecycle_status === "scheduled" || evento.lifecycle_status === "ready") {
+    return { etiqueta: "Programado", tono: "scheduled", url };
+  }
+
+  // Terminado: hay replay solo si quedo guardado el enlace. Sin enlace la fila existe, pero no se puede
+  // mirar nada, y decir "Replay disponible" seria prometer un video que no esta.
+  return url
+    ? { etiqueta: "Replay disponible", tono: "replay", url }
+    : { etiqueta: "Sin video cargado", tono: "empty", url: null };
+}
+
+/**
  * QUE VIVO LE CORRESPONDE A CADA PARTIDO.
  *
  * EL PROBLEMA QUE CIERRA, MEDIDO EL 06/10/2026. El dueño del canal aviso que el vivo de un amistoso SI
