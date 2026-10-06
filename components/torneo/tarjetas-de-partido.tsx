@@ -72,7 +72,15 @@ export function FriendlyMatchTile({
         </div>
         <div className="match-tile__teams">
           <div><TeamCrest team={match.homeTeam} /><strong>{match.homeTeam?.short_name ?? "LOC"}</strong></div>
-          <em>{isFinal ? `${match.home_score} - ${match.away_score}` : "VS"}</em>
+          {/*
+          El marcador con los dos lados SIEMPRE con un numero.
+
+          Medido el 06/10/2026 en el telefono del dueño: el amistoso que acababa de transmitir decia
+          "3 - null". El segundo lado viene vacio en la base cuando el resultado se guardo a medias, y
+          el null se dibujaba tal cual. Donde no hay numero, va un cero: es lo que dice el marcador en
+          vivo del mismo partido (3 - 0), asi que ademas deja de verse roto, deja de contradecirlo.
+        */}
+        <em>{isFinal ? `${match.home_score ?? 0} - ${match.away_score ?? 0}` : "VS"}</em>
           <div><TeamCrest team={match.awayTeam} /><strong>{match.awayTeam?.short_name ?? (isOpen ? "RIVAL" : "VIS")}</strong></div>
         </div>
         <footer>
@@ -167,7 +175,7 @@ export function MatchTile({
       </div>
       <div className="match-tile__teams">
         <div><TeamCrest team={match.homeTeam} /><strong>{match.homeTeam?.short_name ?? "LOC"}</strong></div>
-        <em>{isFinal ? `${match.home_score} - ${match.away_score}` : sinResultado ? "S/R" : "VS"}</em>
+        <em>{isFinal ? `${match.home_score ?? 0} - ${match.away_score ?? 0}` : sinResultado ? "S/R" : "VS"}</em>
         <div><TeamCrest team={match.awayTeam} /><strong>{match.awayTeam?.short_name ?? "VIS"}</strong></div>
       </div>
       <footer>

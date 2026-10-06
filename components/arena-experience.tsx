@@ -2395,8 +2395,9 @@ function FriendlyPanel({
                       {hydratedMatch.awayTeam ? <button className="friendly-ghost-button" onClick={() => setExpandedFormationTeamId(hydratedMatch.awayTeam?.id ?? null)} type="button">Ver visitante</button> : null}
                       {canManage && hydratedMatch.status !== "final" ? <button className="friendly-danger-button" disabled={pending} onClick={() => cancelFriendly(hydratedMatch)} type="button"><X size={14} /> Cancelar</button> : null}
                     </div>
-                    {hydratedMatch.status === "final" ? (
-                      <b className="friendly-score">{hydratedMatch.home_score} - {hydratedMatch.away_score}</b>
+                      {/* Los dos lados con un numero: un lado vacio se dibujaba como "null" (ver la tarjeta del amistoso). */}
+                      {hydratedMatch.status === "final" ? (
+                      <b className="friendly-score">{hydratedMatch.home_score ?? 0} - {hydratedMatch.away_score ?? 0}</b>
                     ) : canResult ? (
                       <form className="friendly-result-form" onSubmit={(event) => saveFriendlyResult(event, hydratedMatch)}>
                         <input name="homeScore" inputMode="numeric" placeholder={hydratedMatch.homeTeam?.short_name ?? "LOC"} />
