@@ -30,7 +30,13 @@ describe("el inicio no muestra huecos", () => {
   it("el resto de los estados vacios de la app siguen existiendo", () => {
     // Esto era del inicio, no de todos: hay pantallas donde el vacio tambien informa, y ahi se
     // queda. Si alguna se saca, tiene que ser una decision, no un efecto de este cambio.
-    assert.match(experience, /Todavia no tenes fixture personal/);
+    /*
+      El texto cambio el 06/10/2026, y el motivo manda: "Mi agenda" ahora dice "partidos por jugar"
+      porque ademas se la filtro para que muestre SOLO lo que falta jugar. Antes encabezaba un partido
+      del 29 de septiembre que nunca se jugo. Lo que esta prueba protege sigue siendo lo mismo: que el
+      estado vacio EXISTA, y que sacarlo sea una decision y no un descuido.
+    */
+    assert.match(experience, /Todavia no tenes partidos por jugar/);
     assert.match(experience, /Sin fixture adicional/);
   });
 

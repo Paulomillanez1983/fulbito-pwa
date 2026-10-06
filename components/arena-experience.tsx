@@ -54,7 +54,9 @@ import { VenuesScreen } from "@/components/venues-screen";
 import { ProfessorsScreen } from "@/components/professors-screen";
 import { StoresScreen } from "@/components/stores-screen";
 import { hasAllowedAdminAccess } from "@/lib/admin-access";
-import { useProximoPartido } from "@/lib/use-ahora";
+import { useAhora, useProximoPartido } from "@/lib/use-ahora";
+import { estadoVisibleDe, esPendiente } from "@/lib/estado-de-partido";
+import { TeamCrest, formatDate, matchRoundLabel, matchRoundNumber, teamBadgeImage } from "@/components/torneo/piezas-partido";
 import { buildPositionInviteHref, useTeamPlayerInviteHref } from "@/lib/use-team-player-invite";
 import { cupTierCatalog, formatLabels, type CupTier } from "@/lib/cup-tier-catalog";
 import { buildSimulatedDrawTeams, findDrawDestination, resolveDrawDurationSeconds, resolveDrawRoundLabel, type DrawReveal } from "@/components/draw-bolillero";
@@ -485,26 +487,8 @@ function friendlyResultEnabled(match: FriendlyMatch, now = Date.now()) {
   return Boolean(match.scheduled_at && new Date(match.scheduled_at).getTime() <= now);
 }
 
-function teamBadgeImage(team?: ArenaTeam | null) {
-  return team?.badge_icon_url || team?.badge_url || team?.badge_card_url || "";
-}
-
 function teamBadgeCardImage(team?: ArenaTeam | null) {
   return team?.badge_card_url || team?.badge_icon_url || team?.badge_url || "";
-}
-
-function formatDate(value: string | null) {
-  if (!value) return "A confirmar";
-  const source = new Date(value);
-  const argentinaTime = new Date(source.getTime() - 3 * 60 * 60 * 1000);
-  const days = ["dom", "lun", "mar", "mie", "jue", "vie", "sab"];
-  const months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-  const day = days[argentinaTime.getUTCDay()];
-  const date = String(argentinaTime.getUTCDate()).padStart(2, "0");
-  const month = months[argentinaTime.getUTCMonth()];
-  const hour = String(argentinaTime.getUTCHours()).padStart(2, "0");
-  const minute = String(argentinaTime.getUTCMinutes()).padStart(2, "0");
-  return `${day}, ${date} ${month}, ${hour}:${minute}`;
 }
 
 function combineDateTime(date: FormDataEntryValue | null, time: FormDataEntryValue | null) {
@@ -630,17 +614,6 @@ function matchKnockoutRound(match: ArenaMatch) {
   return normalizeKnockoutRound(`${match.phase} ${match.round_name}`);
 }
 
-function matchRoundNumber(match: Pick<ArenaMatch, "round_name" | "match_order">) {
-  const roundMatch = String(match.round_name || "").match(/fecha\s+(\d+)/i);
-  if (roundMatch) return Number(roundMatch[1]);
-  return null;
-}
-
-function matchRoundLabel(match: Pick<ArenaMatch, "round_name" | "match_order">) {
-  const round = matchRoundNumber(match);
-  return round ? `Fecha ${round}` : match.round_name || "Fecha";
-}
-
 type RoundSummary = {
   key: string;
   label: string;
@@ -750,19 +723,6 @@ function getTournamentChampion(matches: ArenaMatch[], teamsById: Map<string, Are
 
 
 
-
-function TeamCrest({ team, size = "normal" }: { team?: ArenaTeam | null; size?: "normal" | "large" }) {
-  const badgeUrl = teamBadgeImage(team);
-  return (
-    <span
-      className={`team-crest ${size === "large" ? "team-crest--large" : ""}`}
-      data-frame-shape={storedImageFrameShape(team?.badge_frame, "shield")}
-      style={{ "--crest": team?.primary_color ?? "#eec15c", ...storedImageFrameCssVars(team?.badge_frame, "shield") } as CSSProperties}
-    >
-      {badgeUrl ? <img alt="" src={badgeUrl} /> : <b>{team?.short_name ?? "FC"}</b>}
-    </span>
-  );
-}
 
 function getPlayerRating(player: ArenaPlayer, team?: ArenaTeam) {
   const position = (player.position ?? "").toLowerCase();
@@ -1696,8 +1656,11 @@ function MatchTile({
   const isLive = liveEvent?.lifecycle_status === "live" || liveEvent?.lifecycle_status === "testing";
   const hasReplay = liveEvent?.lifecycle_status === "complete" && Boolean(getLiveEventWatchUrl(liveEvent));
   const isScheduledLive = liveEvent?.lifecycle_status === "scheduled" || liveEvent?.lifecycle_status === "ready";
-  const statusLabel = isLive ? "En vivo" : hasReplay ? "Replay" : isFinal ? "Final" : isScheduledLive ? "Programado" : "Por jugar";
-  const statusClass = isLive ? "is-live" : hasReplay ? "has-replay" : isScheduledLive ? "is-scheduled" : "";
+  // La fecha decide si TODAVIA SE VA A JUGAR: ver `lib/estado-de-partido.ts`.
+  const ahora = useAhora();
+  const sinResultado = ahora !== null && estadoVisibleDe(match, ahora) === "sin-resultado";
+  const statusLabel = isLive ? "En vivo" : hasReplay ? "Replay" : isFinal ? "Final" : isScheduledLive ? "Programado" : sinResultado ? "Sin resultado" : "Por jugar";
+  const statusClass = isLive ? "is-live" : hasReplay ? "has-replay" : isScheduledLive ? "is-scheduled" : sinResultado ? "is-overdue" : "";
   return (
     <button className={featured ? "match-tile match-tile--featured match-tile--tournament match-tile--button" : "match-tile match-tile--tournament match-tile--button"} onClick={onOpen} type="button">
       <div className="match-tile__meta">
@@ -1709,7 +1672,7 @@ function MatchTile({
       </div>
       <div className="match-tile__teams">
         <div><TeamCrest team={match.homeTeam} /><strong>{match.homeTeam?.short_name ?? "LOC"}</strong></div>
-        <em>{isFinal ? `${match.home_score} - ${match.away_score}` : "VS"}</em>
+        <em>{isFinal ? `${match.home_score} - ${match.away_score}` : sinResultado ? "S/R" : "VS"}</em>
         <div><TeamCrest team={match.awayTeam} /><strong>{match.awayTeam?.short_name ?? "VIS"}</strong></div>
       </div>
       <footer>
@@ -3984,6 +3947,8 @@ export function ArenaExperience({
   const nextMatch = useProximoPartido(data.matches);
   // El panel de detalle siempre necesita un partido: la agenda calla, la seleccion no.
   const matchPorDefecto = nextMatch ?? data.matches[0] ?? null;
+  // La hora, despues de montar: ver `lib/use-ahora.ts`.
+  const ahora = useAhora();
   const selectedMatch = data.matches.find((match) => match.id === selectedMatchId) ?? matchPorDefecto;
   const liveEventByMatch = useMemo(() => {
     return data.liveEvents.reduce<Map<string, LiveStreamEvent>>((map, event) => {
@@ -5140,7 +5105,12 @@ export function ArenaExperience({
   }
 
   function renderMatches() {
-    const hasPersonalAgenda = personalFriendlyMatches.length || personalTournamentMatches.length;
+    // Mi agenda muestra SOLO lo que falta jugar: antes encabezaba un partido del 29 de septiembre.
+    const friendlyPorJugar = ahora === null ? personalFriendlyMatches : personalFriendlyMatches.filter((match) => esPendiente(match, ahora));
+    const torneoPorJugar = ahora === null ? personalTournamentMatches : personalTournamentMatches.filter((match) => esPendiente(match, ahora));
+    const cuantosPorJugar = friendlyPorJugar.length + torneoPorJugar.length;
+    // Los que ya pasaron se ven abajo, en el fixture, etiquetados "Sin resultado".
+    const cuantosAnteriores = personalFriendlyMatches.length + personalTournamentMatches.length - cuantosPorJugar;
     const tournamentFixture = tournamentMatches.filter((match) => !personalTournamentMatches.some((ownMatch) => ownMatch.id === match.id));
     const liveFriendlyTarget = personalFriendlyMatches.find((match) => {
       const status = friendlyResolvedStatus(match);
@@ -5240,25 +5210,25 @@ export function ArenaExperience({
         <section className="fixture-section fixture-section--personal">
           <header>
             <span>Mi agenda</span>
-            <strong>{hasPersonalAgenda ? `${personalFriendlyMatches.length + personalTournamentMatches.length} partidos vinculados` : "Sin partidos propios"}</strong>
-          </header>
-          {hasPersonalAgenda ? (
-            <div className="match-stack">
-              {personalFriendlyMatches.map((match) => (
-                <FriendlyMatchTile
-                  key={`friendly-${match.id}`}
-                  match={match}
-                  onOpen={() => openFriendlyMatch(match)}
-                />
-              ))}
-              {personalTournamentMatches.map((match) => <MatchTile key={match.id} liveEvent={liveEventByMatch.get(match.id)} match={match} onOpen={() => { setSelectedFriendlyMatchId(""); openMatch(match); }} />)}
-            </div>
-          ) : (
-            <EmptyState icon={<CalendarDays />} title="Todavia no tenes fixture personal">
-              Cuando tu equipo tenga amistosos o partidos de torneo, aparecen primero aca.
-            </EmptyState>
-          )}
-        </section>
+              <strong>{cuantosPorJugar ? `${cuantosPorJugar} por jugar` : cuantosAnteriores ? "Sin partidos por jugar" : "Sin partidos propios"}</strong>
+            </header>
+            {cuantosPorJugar ? (
+              <div className="match-stack">
+                {friendlyPorJugar.map((match) => (
+                  <FriendlyMatchTile
+                    key={`friendly-${match.id}`}
+                    match={match}
+                    onOpen={() => openFriendlyMatch(match)}
+                  />
+                ))}
+                {torneoPorJugar.map((match) => <MatchTile key={match.id} liveEvent={liveEventByMatch.get(match.id)} match={match} onOpen={() => { setSelectedFriendlyMatchId(""); openMatch(match); }} />)}
+              </div>
+            ) : (
+              <EmptyState icon={<CalendarDays />} title="Todavia no tenes partidos por jugar">
+                Cuando tu equipo tenga amistosos o partidos de torneo, aparecen primero aca.
+              </EmptyState>
+            )}
+          </section>
 
         <section className="fixture-section">
           <header>
