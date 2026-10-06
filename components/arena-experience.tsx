@@ -57,7 +57,7 @@ import { hasAllowedAdminAccess } from "@/lib/admin-access";
 import { useAhora, useProximoPartido } from "@/lib/use-ahora";
 import { esPendiente } from "@/lib/estado-de-partido";
 import { TeamCrest, formatDate, matchRoundLabel, matchRoundNumber, teamBadgeImage } from "@/components/torneo/piezas-partido";
-import { FriendlyMatchTile, MatchTile } from "@/components/torneo/tarjetas-de-partido";
+import { FriendlyMatchTile, ListaDePartidos, MatchTile } from "@/components/torneo/tarjetas-de-partido";
 import { buildPositionInviteHref, useTeamPlayerInviteHref } from "@/lib/use-team-player-invite";
 import { cupTierCatalog, formatLabels, type CupTier } from "@/lib/cup-tier-catalog";
 import { buildSimulatedDrawTeams, findDrawDestination, resolveDrawDurationSeconds, resolveDrawRoundLabel, type DrawReveal } from "@/components/draw-bolillero";
@@ -5049,52 +5049,31 @@ export function ArenaExperience({
     const cuantosAnteriores = friendlyAnteriores.length + torneoAnteriores.length;
     // Las dos listas se dibujan igual en los dos lugares donde van, para no tener dos copias del mismo
     // bloque de tarjetas: lo unico que cambia es QUE lista se le pasa.
-    const tarjetasAmistosas = (lista: FriendlyMatch[]) => lista.map((match) => (
+    const tarjetaAmistosa = (match: FriendlyMatch) => (
       <FriendlyMatchTile
         key={`friendly-${match.id}`}
+        /*
+         * El vivo del AMISTOSO. Antes esta tarjeta no lo recibia -era la unica de las dos que no-, asi que un
+         * amistoso transmitido se veia igual que uno que nunca tuvo camara: el dueño del canal lo reporto el
+         * 06/10/2026, con el vivo andando y la pantalla sin decir nada. Se busca con la misma clave que la de
+         * torneo (ver `eventosPorPartido`: `match_id` o `friendly_match_id`).
+         */
+        liveEvent={liveEventByMatch.get(match.id)}
         match={match}
         onOpen={() => openFriendlyMatch(match)}
         shareHref={friendlyShareHref(match)}
         status={friendlyResolvedStatus(match)}
       />
-    ));
-    const tarjetasDeTorneo = (lista: ArenaMatch[]) => lista.map((match) => (
-      <MatchTile key={match.id} liveEvent={liveEventByMatch.get(match.id)} match={match} onOpen={() => { setSelectedFriendlyMatchId(""); openMatch(match); }} />
-    ));
-    /*
-     * DOS CLASES DE PARTIDO, DOS ROTULOS.
-     *
-     * Lo pidio el dueño del canal al recorrer la pantalla de Partidos: "tendrias que diferenciar entre
-     * partidos de torneo y partidos amistosos... hacer una division". Las tarjetas ya decian su tipo, pero
-     * iban mezcladas en la misma pila y habia que leerlas una por una para saber cual era cual.
-     *
-     * El rotulo sale siempre que ese grupo tenga partidos -aunque sea el unico tipo de la lista-: es la
-     * unica forma de que la division se vea tambien cuando hay solo amistosos, que es el caso mas comun
-     * de "Anteriores". Con el grupo vacio no se dibuja nada.
-     */
-    /*
-     * Cada clase en su propia pila, con el rotulo al nivel de la seccion -hermano de la pila, no adentro-:
-     * `header.fixture-subhead` solo estila a los hijos directos, y `.match-stack` es una GRILLA (una
-     * columna en el telefono, tres en escritorio), asi que un rotulo adentro seria una celda mas.
-     */
-    const listaDePartidos = (amistosos: FriendlyMatch[], deTorneo: ArenaMatch[]) => (
-      <>
-        {deTorneo.length ? (
-          <header className="fixture-subhead">
-            <span>Partidos de torneo</span>
-            <strong>{deTorneo.length === 1 ? "1 partido" : `${deTorneo.length} partidos`}</strong>
-          </header>
-        ) : null}
-        <div className="match-stack">{tarjetasDeTorneo(deTorneo)}</div>
-        {amistosos.length ? (
-          <header className="fixture-subhead">
-            <span>Amistosos</span>
-            <strong>{amistosos.length === 1 ? "1 amistoso" : `${amistosos.length} amistosos`}</strong>
-          </header>
-        ) : null}
-        <div className="match-stack">{tarjetasAmistosas(amistosos)}</div>
-      </>
     );
+    const tarjetaDeTorneo = (match: ArenaMatch) => (
+      <MatchTile key={match.id} liveEvent={liveEventByMatch.get(match.id)} match={match} onOpen={() => { setSelectedFriendlyMatchId(""); openMatch(match); }} />
+    );
+    const tarjetasDeTorneo = (lista: ArenaMatch[]) => lista.map((match) => tarjetaDeTorneo(match));
+    /*
+     * La lista rotulada -partidos de torneo arriba, amistosos abajo, cada uno con su cuenta- vive en
+     * `components/torneo/tarjetas-de-partido.tsx` (`ListaDePartidos`), por el tope de peso de este
+     * archivo: es una pieza de lista, como las tarjetas, no la pantalla.
+     */
     const tournamentFixture = tournamentMatches.filter((match) => !personalTournamentMatches.some((ownMatch) => ownMatch.id === match.id));
     const liveFriendlyTarget = personalFriendlyMatches.find((match) => {
       const status = friendlyResolvedStatus(match);
@@ -5197,7 +5176,12 @@ export function ArenaExperience({
               <strong>{cuantosPorJugar ? `${cuantosPorJugar} por jugar` : cuantosAnteriores ? "Sin partidos por jugar" : "Sin partidos propios"}</strong>
             </header>
             {cuantosPorJugar ? (
-              listaDePartidos(friendlyPorJugar, torneoPorJugar)
+                            <ListaDePartidos
+                amistosos={friendlyPorJugar}
+                deTorneo={torneoPorJugar}
+                tarjetaAmistosa={tarjetaAmistosa}
+                tarjetaDeTorneo={tarjetaDeTorneo}
+              />
             ) : (
               <EmptyState icon={<CalendarDays />} title="Todavia no tenes partidos por jugar">
                 Cuando tu equipo tenga amistosos o partidos de torneo, aparecen primero aca.
@@ -5209,7 +5193,12 @@ export function ArenaExperience({
                   <span>Anteriores</span>
                   <strong>{cuantosAnteriores === 1 ? "1 partido" : `${cuantosAnteriores} partidos`}</strong>
                 </header>
-                {listaDePartidos(friendlyAnteriores, torneoAnteriores)}
+                              <ListaDePartidos
+                amistosos={friendlyAnteriores}
+                deTorneo={torneoAnteriores}
+                tarjetaAmistosa={tarjetaAmistosa}
+                tarjetaDeTorneo={tarjetaDeTorneo}
+              />
               </>
             ) : null}
           </section>

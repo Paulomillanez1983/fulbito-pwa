@@ -70,7 +70,7 @@ describe("la pantalla de partidos no encabeza con un partido que ya no se juega"
   it("las tarjetas de partido viven en su archivo, y la pantalla las importa", () => {
     assert.match(tarjetas, /export function MatchTile\(/);
     assert.match(tarjetas, /export function FriendlyMatchTile\(/);
-    assert.match(experience, /import \{ FriendlyMatchTile, MatchTile \} from "@\/components\/torneo\/tarjetas-de-partido";/);
+    assert.match(experience, /import \{ FriendlyMatchTile, ListaDePartidos, MatchTile \} from "@\/components\/torneo\/tarjetas-de-partido";/);
     // La misma lista de tarjetas se dibuja una sola vez: el fixture del torneo y "Mi agenda" no tienen
     // dos copias del mismo bloque, que es como se desincronizan dos listas.
     assert.match(experience, /tarjetasDeTorneo\(tournamentFixture\)/);
@@ -80,7 +80,7 @@ describe("la pantalla de partidos no encabeza con un partido que ya no se juega"
      * `tests/security/agenda-separada.test.mjs`. Lo que esta prueba cuida se mantiene igual: una sola
      * funcion dibuja cada lista, y no hay dos copias del mismo bloque.
      */
-    assert.match(experience, /listaDePartidos\(friendlyPorJugar, torneoPorJugar\)/);
+    assert.match(experience, /amistosos=\{friendlyPorJugar\}/);
     assert.ok(
       statSync(join(root, "components/arena-experience.tsx")).size < 270000,
       "la pantalla no puede pasar el tope de 270.000 bytes"
