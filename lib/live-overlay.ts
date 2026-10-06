@@ -23,7 +23,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 // Relativo y con extension a proposito: este archivo lo importan las pruebas con node, que no entiende
 // el alias `@/` ni resuelve un import sin extension.
-import { playerAvatarImage } from "./player-media.ts";
+import { playerAvatarImage, playerCardImage } from "./player-media.ts";
 import { playerPositionCode } from "./player-position.ts";
 
 /** Cada cuanto se vuelve a leer el marcador. OBS no se toca: la grafica se actualiza sola. */
@@ -54,6 +54,10 @@ export type LiveOverlayPlayer = {
   number: number | null;
   /** El nombre que sale en el banner del gol. */
   name: string;
+  /** El apodo. En la carta es el nombre grande ("PUPI"), y el nombre queda como segunda linea. */
+  alias: string;
+  /** El puesto como esta cargado ("Delantero"), para la linea "DEL · DELANTERO" de la carta. */
+  positionLong: string;
   /** La foto del jugador, o vacio si no tiene: ahi van sus iniciales. */
   photoUrl: string;
   /**
@@ -63,6 +67,25 @@ export type LiveOverlayPlayer = {
    * (`lib/player-position`): el puesto se guarda como texto libre, no como una lista cerrada.
    */
   position: string;
+  /**
+   * La foto de la CARTA (la de cuerpo entero), que es la que va en la tarjeta del gol.
+   *
+   * No es la misma que `photoUrl` a proposito: la cara recortada se ve bien en un circulo chico, pero en
+   * una carta vertical -con la foto ocupando la mitad de arriba- lo que manda es la foto completa. Es el
+   * MISMO criterio que usa la carta que se comparte desde Equipo (`playerCardImage`), para que el aire y
+   * la app muestren la misma imagen del mismo jugador.
+   */
+  cardPhotoUrl: string;
+  /**
+   * Sus goles y sus tarjetas en el equipo.
+   *
+   * Viajan crudos, sin calcular, porque son la ENTRADA del OVR y de las seis barras de la carta: el
+   * calculo vive en `lib/player-card-data` y lo hacen los dos, la carta de la app y la del vivo. Si aca
+   * mandaramos los numeros ya hechos, cualquier ajuste de la formula tendria que viajar dos veces.
+   */
+  goals: number;
+  yellowCards: number;
+  redCards: number;
 };
 
 export type LiveOverlayTeam = {
@@ -81,6 +104,13 @@ export type LiveOverlayTeam = {
    * transmite pone el numero y la grafica ya sabe como se llama.
    */
   players: LiveOverlayPlayer[];
+  /**
+   * Los partidos TERMINADOS del equipo, con la misma regla que la tabla de posiciones (`status = final`
+   * y con marcador). Entra en el OVR -hasta 10 puntos por experiencia- y en las barras de VEL y FIS, asi
+   * que tiene que ser el mismo numero que muestra la ficha del jugador en la app: si aca fuera 0, la
+   * carta del aire diria un OVR mas bajo que la carta del telefono, para el mismo jugador.
+   */
+  played: number;
 };
 
 export type LiveOverlaySnapshot = {
@@ -337,8 +367,68 @@ function teamSide(team: TeamRow | undefined, fallback: string, fallbackColor: st
     color: team?.primary_color?.trim() || fallbackColor,
     score: overlayScore(score),
     teamId: team?.id?.trim() || "",
-    players: []
+    players: [],
+    // Se completa con `loadPlayedCounts` cuando se arma el equipo del partido.
+    played: 0
   };
+}
+
+/**
+ * CUANTOS PARTIDOS TERMINADOS LLEVA CADA EQUIPO.
+ *
+ * `played` no es una columna: se cuenta. Y se cuenta con la MISMA regla que la tabla de posiciones
+ * (`lib/standings.ts`): un partido cuenta solo si termino (`status = 'final'`) y tiene marcador.
+ *
+ * POR QUE LA REGLA TIENE QUE COINCIDIR. El OVR de la carta suma hasta 10 puntos por experiencia, y las
+ * barras de VEL y FIS tambien miran los partidos jugados. Si aca se contara distinto, la carta del aire
+ * y la ficha del jugador en la app dirian numeros distintos para el MISMO jugador -y el que lo vea no
+ * va a saber cual creer-.
+ *
+ * POR QUE SE CUENTA Y NO SE TRAE LA TABLA. El overlay se pide cada pocos segundos (lo piden la pantalla
+ * que se pega en OBS y el telefono que transmite), asi que no se puede bajar el torneo entero para
+ * contar cinco filas: con torneo se pide UNA vez la lista de partidos terminados de ese torneo (dos
+ * columnas por fila) y se cuenta aca; sin torneo -un amistoso- se piden dos conteos exactos, que no
+ * bajan ninguna fila.
+ */
+async function loadPlayedCounts(
+  supabase: SupabaseClient,
+  ids: (string | null)[],
+  tournamentId: string | null
+): Promise<Map<string, number>> {
+  const wanted = ids.filter(Boolean) as string[];
+  const cuenta = new Map<string, number>();
+  if (!wanted.length) return cuenta;
+
+  if (tournamentId) {
+    const { data } = await supabase
+      .from("matches")
+      .select("home_team_id,away_team_id")
+      .eq("tournament_id", tournamentId)
+      .eq("status", "final")
+      .not("home_score", "is", null)
+      .not("away_score", "is", null)
+      .limit(1000);
+    for (const fila of (data ?? []) as { home_team_id: string | null; away_team_id: string | null }[]) {
+      for (const id of [fila.home_team_id, fila.away_team_id]) {
+        if (id && wanted.includes(id)) cuenta.set(id, (cuenta.get(id) ?? 0) + 1);
+      }
+    }
+    return cuenta;
+  }
+
+  await Promise.all(
+    wanted.map(async (id) => {
+      const { count } = await supabase
+        .from("matches")
+        .select("id", { count: "exact", head: true })
+        .or(`home_team_id.eq.${id},away_team_id.eq.${id}`)
+        .eq("status", "final")
+        .not("home_score", "is", null)
+        .not("away_score", "is", null);
+      cuenta.set(id, count ?? 0);
+    })
+  );
+  return cuenta;
 }
 
 type MemberRow = {
@@ -352,6 +442,10 @@ type MemberRow = {
   photo_url: string | null;
   avatar_url: string | null;
   card_photo_url: string | null;
+  /** Los goles y las tarjetas del jugador: la entrada del OVR y de las barras de la carta. */
+  goals: number | null;
+  yellow_cards: number | null;
+  red_cards: number | null;
 };
 
 /**
@@ -368,7 +462,9 @@ async function loadRosters(supabase: SupabaseClient, ids: (string | null)[]): Pr
   if (!wanted.length) return [];
   const { data } = await supabase
     .from("team_members")
-    .select("team_id,display_name,alias,jersey_number,role,position,photo_url,avatar_url,card_photo_url")
+    .select(
+      "team_id,display_name,alias,jersey_number,role,position,photo_url,avatar_url,card_photo_url,goals,yellow_cards,red_cards"
+    )
     .in("team_id", wanted)
     .neq("role", "coach")
     .order("jersey_number", { ascending: true })
@@ -393,7 +489,19 @@ function rosterOf(members: MemberRow[], teamId: string | null | undefined): Live
        * plantel que llegaba a la grafica eran numero, nombre y foto, y nada mas. Por eso la placa del gol
        * no podia decir en que juega el que lo hizo.
        */
-      position: playerPositionCode(member)
+      position: playerPositionCode(member),
+      // El apodo y el puesto completo: la carta muestra el apodo en grande y el puesto en dos formatos.
+      alias: (member.alias ?? "").trim(),
+      positionLong: (member.position ?? "").trim(),
+      // La foto de la carta, con el MISMO criterio que la carta de la app (`lib/player-media`).
+      cardPhotoUrl: playerCardImage(member),
+      /*
+       * Sus goles y sus tarjetas, que es lo que la carta necesita para calcular el OVR y las barras.
+       * Van crudos: la cuenta la hace `lib/player-card-data`, la misma que usa la carta de la app.
+       */
+      goals: Number(member.goals ?? 0),
+      yellowCards: Number(member.yellow_cards ?? 0),
+      redCards: Number(member.red_cards ?? 0)
     }))
     .filter((jugador) => jugador.name.length > 0 || jugador.number !== null);
 }
@@ -403,9 +511,14 @@ function rosterOf(members: MemberRow[], teamId: string | null | undefined): Live
  * Si la fila del equipo no vino (un club borrado, por ejemplo), el id igual sale del partido: es lo
  * unico que hace falta para encontrar a los jugadores.
  */
-function conPlantel(equipo: LiveOverlayTeam, members: MemberRow[], teamId: string | null): LiveOverlayTeam {
+function conPlantel(
+  equipo: LiveOverlayTeam,
+  members: MemberRow[],
+  teamId: string | null,
+  played: number
+): LiveOverlayTeam {
   const id = equipo.teamId || (teamId ?? "");
-  return { ...equipo, teamId: id, players: rosterOf(members, id) };
+  return { ...equipo, teamId: id, players: rosterOf(members, id), played };
 }
 
 async function loadTeams(supabase: SupabaseClient, ids: (string | null)[]) {
@@ -435,13 +548,16 @@ export async function loadLiveOverlaySnapshot(supabase: SupabaseClient, matchId:
   const match = matchRow as MatchRow | null;
 
   if (match) {
-    const [teams, members, tournamentResult] = await Promise.all([
+    const [teams, members, tournamentResult, jugadosPorEquipo] = await Promise.all([
       loadTeams(supabase, [match.home_team_id, match.away_team_id]),
       loadRosters(supabase, [match.home_team_id, match.away_team_id]),
       match.tournament_id
         ? supabase.from("tournaments").select("name,edition_label").eq("id", match.tournament_id).maybeSingle()
-        : Promise.resolve({ data: null })
+        : Promise.resolve({ data: null }),
+      // Los partidos jugados entran en el OVR de la carta: se cuentan con la regla de la tabla.
+      loadPlayedCounts(supabase, [match.home_team_id, match.away_team_id], match.tournament_id)
     ]);
+    const jugados = (teamId: string | null) => (teamId ? jugadosPorEquipo.get(teamId) ?? 0 : 0);
     const tournament = (tournamentResult.data ?? null) as TournamentRow | null;
     const stage = [match.round_name?.trim(), match.group_code ? `Zona ${match.group_code}` : ""].filter(Boolean).join(" / ");
     return {
@@ -456,12 +572,14 @@ export async function loadLiveOverlaySnapshot(supabase: SupabaseClient, matchId:
       home: conPlantel(
         teamSide(teams.find((team) => team.id === match.home_team_id), "Local", teamColors.home, match.home_score),
         members,
-        match.home_team_id
+        match.home_team_id,
+        jugados(match.home_team_id)
       ),
       away: conPlantel(
         teamSide(teams.find((team) => team.id === match.away_team_id), "Visitante", teamColors.away, match.away_score),
         members,
-        match.away_team_id
+        match.away_team_id,
+        jugados(match.away_team_id)
       )
     };
   }
@@ -475,10 +593,13 @@ export async function loadLiveOverlaySnapshot(supabase: SupabaseClient, matchId:
   const friendly = friendlyRow as FriendlyRow | null;
   if (!friendly) return null;
 
-  const [teams, members] = await Promise.all([
+  const [teams, members, jugadosPorEquipo] = await Promise.all([
     loadTeams(supabase, [friendly.home_team_id, friendly.away_team_id]),
-    loadRosters(supabase, [friendly.home_team_id, friendly.away_team_id])
+    loadRosters(supabase, [friendly.home_team_id, friendly.away_team_id]),
+    // Un amistoso no cuelga de un torneo: cada equipo trae su propio conteo de partidos terminados.
+    loadPlayedCounts(supabase, [friendly.home_team_id, friendly.away_team_id], null)
   ]);
+  const jugados = (teamId: string | null) => (teamId ? jugadosPorEquipo.get(teamId) ?? 0 : 0);
   return {
     matchId: friendly.id,
     kind: "friendly",
@@ -491,12 +612,14 @@ export async function loadLiveOverlaySnapshot(supabase: SupabaseClient, matchId:
     home: conPlantel(
       teamSide(teams.find((team) => team.id === friendly.home_team_id), "Local", teamColors.home, friendly.home_score),
       members,
-      friendly.home_team_id
+      friendly.home_team_id,
+      jugados(friendly.home_team_id)
     ),
     away: conPlantel(
       teamSide(teams.find((team) => team.id === friendly.away_team_id), "Visitante", teamColors.away, friendly.away_score),
       members,
-      friendly.away_team_id
+      friendly.away_team_id,
+      jugados(friendly.away_team_id)
     )
   };
 }

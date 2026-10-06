@@ -1,0 +1,150 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const root = process.cwd();
+
+/*
+  El fin de linea se normaliza a proposito: en Windows el working copy es CRLF, y una regex multilinea sin
+  normalizar no encuentra nada -o encuentra por casualidad-, asi que el veredicto dependeria del sistema
+  operativo. Ver `scripts/revisar-tests-crlf.mjs`.
+*/
+function read(path) {
+  return readFileSync(join(root, path), "utf8").replace(/\r\n/g, "\n");
+}
+
+/*
+  LA CARTA DEL GOL: UNA SOLA PIEZA, UNA SOLA FUENTE DE NUMEROS, Y SE PUEDE MIRAR SIN FILMAR.
+
+  POR QUE ESTA PRUEBA EXISTE, CON EL PROBLEMA QUE LA ORIGINO
+
+  La tarjeta del gol se dibujaba adentro de `components/phone-broadcast.tsx`, que es la pantalla del
+  telefono que transmite. Eso tenia dos consecuencias malas, y las dos son las que esta prueba evita:
+
+    1. Para ver como quedaba la carta habia que SALIR AL AIRE y meter un gol. Revisar un diseño costaba un
+       partido. (Ahora: `node mirar-tarjeta-del-gol.mjs` escribe una foto de la carta, con el mismo codigo
+       que sale al aire.)
+    2. Los numeros de la carta -el OVR, las seis barras y el rasgo- podian calcularse en un lado y en otro
+       por separado. El OVR del aire y el de la ficha del jugador en la app tienen que ser el MISMO numero
+       para el mismo jugador; si se calculan dos veces, un dia dicen cosas distintas.
+
+  QUE CUSTODIA, ENTONCES
+
+    a. Que el dibujo viva en `lib/gol-tarjeta.ts` y que la pantalla del telefono solo delegue.
+    b. Que los numeros salgan de `lib/player-card-data`, que es la misma pieza que usa la carta de la app.
+    c. Que el plantel que viaja al vivo lleve los datos crudos que esas cuentas necesitan (goles, tarjetas y
+       los partidos jugados del equipo), y la foto de la CARTA ademas de la cara.
+    d. Que la herramienta para mirar la carta siga existiendo y dibuje el codigo de verdad.
+    e. Que la formula del OVR tenga UNA sola definicion en el codigo: si alguien la vuelve a escribir
+       adentro de un componente, esto lo dice.
+*/
+
+describe("la carta del gol", () => {
+  const tarjeta = read("lib/gol-tarjeta.ts");
+  const componente = read("components/phone-broadcast.tsx");
+  const overlay = read("lib/live-overlay.ts");
+  const piezaDeDatos = read("lib/player-card-data.ts");
+  const cartas = read("lib/share-card-renderers.ts");
+  const herramienta = read("mirar-tarjeta-del-gol.mjs");
+
+  it("la pantalla del telefono delega el dibujo en la pieza de la carta", () => {
+    assert.match(componente, /import \{ dibujarGolTarjeta as dibujarTarjetaDelGol, type GolEnPantalla \} from "@\/lib\/gol-tarjeta";/);
+    assert.match(componente, /dibujarTarjetaDelGol\(lienzo, gol, ancho, alto, avance, dibujarEscudo\);/);
+    // Y no quedo una segunda copia del dibujo adentro del componente: la unica definicion esta en la pieza.
+    assert.doesNotMatch(componente, /lienzo\.fillText\("FULBITO"/);
+    assert.doesNotMatch(componente, /const IRIS = \[/);
+    assert.equal((componente.match(/function dibujarGolTarjeta\(/g) ?? []).length, 1);
+  });
+
+  it("los numeros de la carta tienen una sola definicion en todo el codigo", () => {
+    /*
+      La cuenta del OVR vivia en `share-card-renderers` (la carta de la app) y en `arena-experience` (la
+      ficha) -dos copias, que es lo que este archivo viene a evitar para el vivo-. Ahora la definicion
+      canonica es `lib/player-card-data`: la carta de la app la importa de ahi, y la del vivo tambien.
+    */
+    assert.match(piezaDeDatos, /export function getPlayerRating\(player: JugadorParaLaCarta, team\?: EquipoParaLaCarta\): number \{/);
+    assert.match(piezaDeDatos, /export function playerGameStats\(player: JugadorParaLaCarta, team\?: EquipoParaLaCarta\): PlayerStatLine\[\] \{/);
+    assert.match(piezaDeDatos, /export function playerTraitTitle\(player: JugadorParaLaCarta, team\?: EquipoParaLaCarta\): string \{/);
+
+    // La carta que se comparte desde Equipo ya NO define la cuenta por su cuenta: la importa.
+    assert.match(cartas, /import \{ getPlayerRating, playerGameStats, playerTraitTitle \} from "@\/lib\/player-card-data";/);
+    assert.ok(
+      !/^function getPlayerRating\(/m.test(cartas),
+      "la carta de la app no puede volver a calcular el OVR por su cuenta: tiene que usar lib/player-card-data"
+    );
+    assert.ok(
+      !/^function playerGameStats\(/m.test(cartas),
+      "la carta de la app no puede volver a calcular las barras por su cuenta"
+    );
+
+    // Y el vivo la usa desde la pantalla, no desde la pieza de dibujo.
+    assert.match(componente, /import \{ playerCardNumbers \} from "@\/lib\/player-card-data";/);
+    assert.match(componente, /const numeros = jugador\s*\?\s*playerCardNumbers\(/);
+    assert.doesNotMatch(tarjeta, /function getPlayerRating\(/);
+  });
+
+  it("el plantel que viaja al vivo lleva los datos crudos que la carta necesita", () => {
+    // Los goles y las tarjetas del jugador, y los partidos jugados del equipo: la entrada de las cuentas.
+    assert.match(overlay, /select\([\s\S]{0,220}goals,yellow_cards,red_cards[\s\S]{0,40}\)/);
+    assert.match(overlay, /goals: Number\(member\.goals \?\? 0\),/);
+    assert.match(overlay, /yellowCards: Number\(member\.yellow_cards \?\? 0\),/);
+    assert.match(overlay, /redCards: Number\(member\.red_cards \?\? 0\)/);
+    assert.match(overlay, /played: number;/);
+    // La foto de la carta, con el mismo criterio que la carta de la app.
+    assert.match(overlay, /cardPhotoUrl: playerCardImage\(member\)/);
+    // Y el apodo y el puesto completo, que son las dos lineas de arriba de la carta.
+    assert.match(overlay, /alias: \(member\.alias \?\? ""\)\.trim\(\),/);
+    assert.match(overlay, /positionLong: \(member\.position \?\? ""\)\.trim\(\),/);
+  });
+
+  it("los partidos jugados se cuentan con la misma regla que la tabla de posiciones", () => {
+    /*
+      Si `played` se contara distinto, el OVR del aire no seria el de la app: la cuenta le suma hasta 10
+      puntos por experiencia. La regla de la tabla (`lib/standings.ts`) es: terminado y con marcador. Y se
+      cuenta con un select chico, no bajando el torneo entero: el overlay se pide cada pocos segundos.
+    */
+    assert.match(overlay, /function loadPlayedCounts\(/);
+    assert.match(overlay, /\.eq\("status", "final"\)/);
+    assert.match(overlay, /\.not\("home_score", "is", null\)/);
+    assert.match(overlay, /\.not\("away_score", "is", null\)/);
+    // Con torneo se cuenta de una sola lectura; sin torneo, dos conteos exactos que no bajan filas.
+    assert.match(overlay, /\.select\("home_team_id,away_team_id"\)/);
+    assert.match(overlay, /count: "exact", head: true/);
+  });
+
+  it("la foto de la carta no ensucia el canvas: se pide por nuestra direccion", () => {
+    // Es la razon por la que existe el proxy: una imagen de otro dominio marca el canvas y el navegador
+    // prohibe transmitirlo. Vale para la foto del jugador igual que para el escudo.
+    assert.match(componente, /imagen\.src = `\/api\/live\/escudo\?url=\$\{encodeURIComponent\(url\)\}`;/);
+    assert.match(componente, /const fotoDeLaCarta = jugador\?\.cardPhotoUrl \|\| jugador\?\.photoUrl \|\| "";/);
+    assert.match(componente, /foto: fotoDeLaCarta \? cargarRetrato\(fotoDeLaCarta\) : null/);
+    assert.match(componente, /if \(jugador\.cardPhotoUrl\) cargarRetrato\(jugador\.cardPhotoUrl\);/);
+  });
+
+  it("la carta se puede mirar sin filmar, y la herramienta dibuja el codigo de verdad", () => {
+    /*
+      Un diseño que solo se puede revisar saliendo al aire se revisa mal (o no se revisa). La herramienta
+      compila la pieza y la dibuja en un Chromium: si dibujara su propia version del diseño, mostraria una
+      carta que no es la que sale al aire y no serviria de nada. Por eso se le exige que compile
+      `lib/gol-tarjeta.ts` y que llame a `dibujarGolTarjeta`.
+    */
+    assert.match(herramienta, /"lib\/gol-tarjeta\.ts"/);
+    assert.match(herramienta, /dibujarGolTarjeta\(lienzo, gol, ancho, alto, 0\.5, dibujarEscudo\);/);
+    assert.match(herramienta, /const canvas = document\.getElementById\("video"\);/);
+    // Y tiene que poder mostrar el caso del hat trick y el del numero que no esta en el plantel.
+    assert.match(herramienta, /--hat-trick/);
+    assert.match(herramienta, /--sin-numeros/);
+  });
+
+  it("sin numeros la carta no inventa un OVR: se dibuja sin el disco y sin las barras", () => {
+    // El caso real: el que transmite canta un gol de un numero que no esta cargado. Hay numero y escudo,
+    // pero no hay goles ni tarjetas, asi que un OVR seria un dato que nadie calculo.
+    assert.match(tarjeta, /const conNumeros = gol\.ovr > 0;/);
+    assert.match(tarjeta, /if \(conNumeros\) \{/);
+    assert.match(tarjeta, /const barras = conNumeros \? \(gol\.stats \?\? \[\]\)\.slice\(0, 6\) : \[\];/);
+    // El estado por defecto del que canta sin plantel: sin numeros.
+    assert.match(componente, /ovr: numeros\?\.ovr \?\? 0,/);
+    assert.match(componente, /stats: numeros\?\.stats \?\? \[\],/);
+  });
+});

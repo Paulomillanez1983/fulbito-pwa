@@ -561,14 +561,14 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     // filtra. El puesto se sumo despues -la base ya lo tenia y la placa del gol lo necesitaba-, sin leer
     // una columna de mas.
     assert.match(lib, /from\("team_members"\)/);
-    assert.match(lib, /select\("team_id,display_name,alias,jersey_number,role,position,photo_url,avatar_url,card_photo_url"\)/);
+    assert.match(lib, /select\(\s*"team_id,display_name,alias,jersey_number,role,position,photo_url,avatar_url,card_photo_url,goals,yellow_cards,red_cards"\s*\)/);
     assert.doesNotMatch(lib, /from\("team_members"\)[\s\S]{0,120}select\("\*"\)/);
     assert.match(lib, /\.neq\("role", "coach"\)/);
     assert.match(lib, /\.limit\(120\)/);
     // Y la cara sale con la MISMA regla que usa el resto de la app, no con una lista nueva de campos.
     // Relativo y con extension: este archivo tambien lo importan las pruebas con node, que no entiende
     // el alias `@/` ni resuelve un import sin extension.
-    assert.match(lib, /import \{ playerAvatarImage \} from "\.\/player-media\.ts";/);
+    assert.match(lib, /import \{ playerAvatarImage, playerCardImage \} from "\.\/player-media\.ts";/);
     assert.match(lib, /photoUrl: playerAvatarImage\(member\)/);
     assert.match(read("lib/player-media.ts"), /export function playerAvatarImage\(player\?: ConFoto \| null\)/);
     // Se cargan en los DOS caminos del partido: el de torneo y el del amistoso.
@@ -871,97 +871,126 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.equal(overlayJugadorPorNumero([], 9), null);
   });
 
-  it("el gol se canta con la foto y el nombre del jugador que se elige", () => {
-    const banner = componente.slice(
-      componente.indexOf("function dibujarGolTarjeta("),
-      componente.indexOf("function relojDe(")
-    );
-    assert.ok(banner.length > 0, "no se encontro el banner del gol");
-
+  it("el gol se canta como la carta del jugador: la foto, el OVR y las seis barras", () => {
     /*
-     * LA CARA DEL JUGADOR ADENTRO DEL BANNER.
- 
-     * Es lo que pidio el canal: como en una transmision de futbol, va la foto del que hizo el gol. La
-     * foto es la que ese jugador tiene cargada en su equipo (`photoUrl`, la cara, no la carta entera) y
-     * se dibuja recortada en circulo, con el anillo dorado del canal y el numero en su escarapela.
-     */
-    assert.match(componente, /function dibujarRetrato\(/);
-    assert.match(banner, /dibujarRetrato\(lienzo, gol\.foto, caraX, caraY, fotoRadio\)/);
-    assert.match(banner, /const conRetrato = Boolean\(gol\.foto\?\.complete && \(gol\.foto\?\.naturalWidth \?\? 0\) > 0\)/);
-    /*
-      EL ESCUDO DEL CLUB Y LA CARA DEL JUGADOR, ADENTRO DE LA TARJETA.
+      LA TARJETA DEL GOL, EN LA CARTA QUE PIDIO EL CANAL.
 
-      El escudo lo pidio el canal ("tiene que aparecer tambien el logo del club") y va arriba a la derecha; la
-      cara del jugador va en el medallon de la tarjeta, con el anillo dorado. La tarjeta es la ficha del
-      jugador -la misma que la persona tiene en la app-, en el margen izquierdo de la pantalla.
+      Antes el gol salia como una tarjeta chica: el chip, el escudo, la cara en un circulo, el nombre y el
+      puesto. El dueno del canal paso la carta que queria -la misma que la persona tiene en la pantalla de
+      Equipo, con la foto grande, el nombre, el dorsal, el OVR en un disco dorado y las seis barras- y esta
+      prueba custodia esa carta.
+
+      LO QUE CAMBIO DE LUGAR, Y POR QUE. El dibujo ya no vive en `phone-broadcast.tsx`: se mudo a
+      `lib/gol-tarjeta.ts`, que es una pieza aparte, con el mismo criterio que las placas del sorteo. La
+      razon es concreta: asi la carta se puede DIBUJAR Y MIRAR sin salir al aire (`node
+      mirar-tarjeta-del-gol.mjs` escribe una foto de la carta). Antes, para revisar el diseño habia que
+      filmar un partido y meter un gol. En la pantalla del telefono queda una linea que delega, y esta
+      prueba la exige: si alguien vuelve a dibujar la tarjeta ahi adentro, se entera.
+
+      Y LOS NUMEROS NO SE CALCULAN NI ACA NI ALLA. El OVR, las seis barras y el rasgo los trae
+      `lib/player-card-data`, la MISMA funcion que usa la carta que se comparte desde Equipo. Si se
+      calcularan en dos lados, el OVR del aire y el de la app podrian decir cosas distintas para el mismo
+      jugador, y el que lo vea no sabria cual creer.
     */
-    assert.match(banner, /const escudoLado = tarjetaAncho \* 0\.17;/);
-    assert.match(banner, /const fotoRadio = tarjetaAncho \* 0\.215;/);
-    assert.match(banner, /dibujarEscudo\(/);
-    assert.match(banner, /escudoLado \/ 2/);
-    assert.match(componente, /escudo: escudosRef\.current\[lado === "casa" \? "casa" : "fuera"\],/);
-    // Sin foto van las iniciales, con la misma regla que el resto de la app: nunca queda un hueco.
-    assert.match(banner, /getPlayerInitials\(\{ display_name: nombrePropio \|\| club \}\)/);
-    // El numero y el puesto, en la linea de abajo: los datos que se acaban de cargar.
-    assert.match(banner, /gol\.numero === null \? "" : `N° \$\{gol\.numero\}`/);
-    assert.match(banner, /lienzo\.fillText\(titular, caraX, y \+ tarjetaAlto \* 0\.755, tarjetaAncho \* 0\.84\);/);
+    const tarjeta = read("lib/gol-tarjeta.ts");
+    const piezaDeDatos = read("lib/player-card-data.ts");
+
+    // 1) La pantalla delega: no dibuja la tarjeta por su cuenta.
+    assert.match(componente, /function dibujarGolTarjeta\(/);
+    assert.match(componente, /dibujarTarjetaDelGol\(lienzo, gol, ancho, alto, avance, dibujarEscudo\);/);
+    assert.match(componente, /import \{ dibujarGolTarjeta as dibujarTarjetaDelGol, type GolEnPantalla \} from "@\/lib\/gol-tarjeta";/);
+    assert.match(tarjeta, /export function dibujarGolTarjeta\(/);
+    // El tipo es uno solo: el que arma el gol y el que lo dibuja no pueden separarse.
+    assert.match(tarjeta, /export type GolEnPantalla = \{/);
+    assert.match(componente, /const golRef = useRef<\(GolEnPantalla & \{ inicio: number \}\) \| null>\(null\);/);
+
+    // 2) Los numeros salen de la pieza compartida con la carta de la app.
+    assert.match(componente, /import \{ playerCardNumbers \} from "@\/lib\/player-card-data";/);
+    assert.match(componente, /const numeros = jugador\s*\?\s*playerCardNumbers\(/);
+    assert.match(piezaDeDatos, /export function playerCardNumbers\(player: JugadorParaLaCarta, team\?: EquipoParaLaCarta\)/);
+
+    // 3) La carta tiene TODAS las piezas de la referencia.
+    // El borde iridiscente, con los cuatro colores de la carta de la app.
+    assert.match(tarjeta, /const IRIS = \["#f0c14b", "#7ce0c0", "#7aa8ff", "#e07cf0"\];/);
+    assert.match(tarjeta, /lienzo.strokeStyle = hatTrick \? "rgba\(255, 213, 86, \.95\)" : holo;/);
+    // La foto, de lado a lado arriba, en modo cubrir (nunca estirada).
+    assert.match(tarjeta, /const altoFoto = tarjetaAlto \* 0\.54;/);
+    assert.match(tarjeta, /const escala = Math\.max\(tarjetaAncho \/ anchoImagen, altoFoto \/ altoImagen\);/);
+    // El escudo del club, arriba a la derecha: el mismo dibujo que usa el cartel.
+    assert.match(tarjeta, /const escudoRadio = tarjetaAncho \* 0\.085;/);
+    assert.match(tarjeta, /dibujarEscudo\(/);
+    // El OVR, en el disco dorado montado sobre el borde de la foto.
+    assert.match(tarjeta, /const discoY = y \+ altoFoto;/);
+    assert.match(tarjeta, /disco.addColorStop\(0, "#f9dc8b"\);/);
+    assert.match(tarjeta, /lienzo.fillText\("OVR", discoX, discoY \+ discoRadio \* 0\.45\);/);
+    // El nombre, el dorsal en dorado, el nombre completo, el puesto y el rasgo.
+    assert.match(tarjeta, /const nombreGrande = \(gol\.alias\.trim\(\) \|\| gol\.nombre\.trim\(\) \|\| gol\.equipo\.trim\(\) \|\| "GOL"\)\.toUpperCase\(\);/);
+    assert.match(tarjeta, /const nombreChico = gol\.nombre\.trim\(\) === nombreGrande \? "" : gol\.nombre\.trim\(\);/);
+    assert.match(tarjeta, /lienzo.fillText\(lineaPuesto,/);
+    assert.match(tarjeta, /lienzo.fillText\(gol\.rasgo\.toUpperCase\(\)/);
+    // Las SEIS barras, con su etiqueta, su valor y el relleno proporcional.
+    assert.match(tarjeta, /const barras = conNumeros \? \(gol\.stats \?\? \[\]\)\.slice\(0, 6\) : \[\];/);
+    assert.match(tarjeta, /const parte = Math\.max\(38, Math\.min\(99, linea\.value\)\) \/ 99;/);
+    // El chip, que es lo que dice que paso en un golpe de vista.
+    assert.match(tarjeta, /const chipTexto = hatTrick \? "HAT TRICK" : "GOL";/);
+    // Y el sello del canal, abajo.
+    assert.match(tarjeta, /lienzo.fillText\("FULBITO", x \+ tarjetaAncho \/ 2,/);
+
+    // 4) Sin plantel no se inventa un OVR: la carta sale sin el disco y sin las barras.
+    assert.match(tarjeta, /const conNumeros = gol\.ovr > 0;/);
+    // Sin foto no queda un hueco: van las iniciales, con la misma regla que el resto de la app.
+    assert.match(tarjeta, /getPlayerInitials\(\{ display_name: nombreGrande \}\)/);
+
     /*
-      Y EL CLUB NO SE REPITE NUNCA.
+      DONDE VA Y CUANTO MIDE: LA ZONA SEGURA NO CAMBIO.
 
-      Es lo que hacia que la tarjeta se viera tosca: cuando el jugador no tenia nombre cargado, el club salia
-      DOS VECES -una como titulo y otra en la linea de abajo-. Ahora el club vive solo en la barra del costado
-      y en el escudo; el titulo es el jugador, o el club si no hay jugador, y la linea de abajo es el puesto
-      con el numero.
+      Sigue en el margen izquierdo, apoyada arriba de la franja del 90% del alto, que es donde el
+      reproductor dibuja su barra de progreso y sus controles: se vio en un vivo real que ahi abajo se
+      perdia el texto. Lo que crecio es el TAMAÑO -adentro ahora entra una carta entera, con las seis
+      barras-, y entra deslizando desde el borde izquierdo.
     */
-    assert.match(banner, /const titular = nombrePropio \|\| club \|\| "GOL";/);
-    assert.doesNotMatch(banner, /gol\.equipo\.toUpperCase\(\),/);
+    assert.match(tarjeta, /const margen = Math\.round\(ancho \* 0\.03\);/);
+    assert.match(tarjeta, /const tarjetaAncho = Math\.round\(Math\.min\(ancho \* 0\.28, corto \* 0\.6\)\);/);
+    assert.match(tarjeta, /const x = margen - \(1 - entra\) \* tarjetaAncho \* 0\.6;/);
+    assert.match(tarjeta, /const y = Math\.round\(alto \* 0\.9 - tarjetaAlto\);/);
 
-    // La foto viaja en el gol y se pide por NUESTRA direccion, como los escudos: una imagen de otro
-    // dominio marca el canvas y el navegador prohibiria transmitir. Es lo mismo que ya se hacia con los
-    // escudos y con los logos de las tiendas.
-    assert.match(componente, /foto: jugador\?\.photoUrl \? cargarRetrato\(jugador\.photoUrl\) : null/);
+    /*
+      LA FOTO ES LA DE LA CARTA, Y SE PIDE POR NUESTRA DIRECCION.
+
+      La cara recortada se ve bien en un circulo chico -el cartel la sigue usando-, pero en una carta
+      vertical manda la foto de cuerpo entero (`cardPhotoUrl`, el mismo criterio que la carta de la app).
+      Y se pide por `/api/live/escudo`: una imagen de otro dominio marca el canvas y el navegador
+      prohibiria transmitirlo.
+    */
+    assert.match(componente, /const fotoDeLaCarta = jugador\?\.cardPhotoUrl \|\| jugador\?\.photoUrl \|\| "";/);
+    assert.match(componente, /foto: fotoDeLaCarta \? cargarRetrato\(fotoDeLaCarta\) : null/);
     assert.match(componente, /imagen\.src = `\/api\/live\/escudo\?url=\$\{encodeURIComponent\(url\)\}`;/);
     // Nunca se espera a la foto para cantar el gol: si tarda, entran las iniciales.
     assert.match(componente, /Nunca se espera a la foto para cantar el gol/);
+    // Y el retrato circular sigue existiendo para las otras placas (jugador del partido, placa final).
+    assert.match(componente, /function dibujarRetrato\(/);
 
-    // Y en el panel de la pantalla, el jugador se elige por su cara (no por un numero a ciegas).
+    // El jugador se elige por su cara en el panel del telefono, no por un numero a ciegas.
     assert.match(componente, /className="enviar__autor-cara"/);
     assert.match(read("app/transmitir/[id]/enviar.css"), /\.enviar__autor-cara \{/);
 
     /*
-      DONDE VA Y CUANTO MIDE: ARRIBA DE LA FRANJA DE ABAJO.
- 
-      Se vio en el vivo real: pegado al borde inferior, el banner quedaba justo debajo de la barra de
-      progreso y de los controles del reproductor (YouTube y Kick los dibujan en los ultimos pixeles) y
-      ahi se perdia el nombre. Ahora el centro va en el 80% del alto, y el banner se achico un poco.
-    */
-    /*
-      DONDE VA LA TARJETA: EN EL MARGEN IZQUIERDO.
-
-      Antes el gol salia como una franja al medio, abajo. El dueno del canal lo cambio: la card del jugador va
-      pegada al margen izquierdo, apoyada arriba de la franja de abajo (donde el reproductor dibuja su barra de
-      progreso, que si no la tapa), y entra deslizando desde el borde.
-    */
-    assert.match(banner, /const tarjetaAncho = Math\.round\(Math\.min\(ancho \* 0\.205, corto \* 0\.36\)\);/);
-    assert.match(banner, /const x = margen - \(1 - entra\) \* tarjetaAncho \* 0\.6;/);
-    assert.match(banner, /const y = Math\.round\(alto \* 0\.9 - tarjetaAlto\);/);
-    assert.match(banner, /const margen = Math\.round\(ancho \* 0\.03\);/);
-
-    /*
       LA CARA SE PIDE ANTES DEL GOL, NO CUANDO PASA.
- 
+
       El plantel se conoce desde antes (viaja en la grafica), asi que en cuanto se sale al aire se dejan
-      pedidas las caras de los primeros jugadores de cada equipo: cuando alguien mete un gol, su foto ya
+      pedidas las fotos de los primeros jugadores de cada equipo: cuando alguien mete un gol, su foto ya
       esta cargada y aparece al instante. El techo son 12 por lado: un plantel entero de 30 por lado son
-      60 imagenes peleandole ancho de banda al video que sube el mismo telefono.
- 
-      Y si igual no llega a tiempo, el banner NO espera: sale con las iniciales y la foto entra cuando
+      60 imagenes peleandole ancho de banda al video que sube el mismo telefono. Ahora se piden las DOS
+      fotos de cada uno: la de la carta para la tarjeta del gol y la cara para el cartel.
+
+      Y si igual no llega a tiempo, la tarjeta NO espera: sale con las iniciales y la foto entra cuando
       llega. Nunca se frena el gol por una foto.
     */
     assert.match(componente, /const retratosRef = useRef<Map<string, HTMLImageElement>>\(new Map\(\)\);/);
     assert.match(componente, /function precargarRetratos\(partido: LiveOverlaySnapshot\) \{/);
     assert.match(componente, /\(equipo\.players \?\? \[\]\)\.slice\(0, 12\)/);
     assert.match(componente, /if \(jugador\.photoUrl\) cargarRetrato\(jugador\.photoUrl\);/);
+    assert.match(componente, /if \(jugador\.cardPhotoUrl\) cargarRetrato\(jugador\.cardPhotoUrl\);/);
     // Se piden al salir al aire y en cada relevo: alguien puede cargar una foto en el medio del partido.
     assert.match(componente, /precargarRetratos\(partidoRef\.current\);/);
     assert.match(componente, /precargarRetratos\(datos\);/);
@@ -969,8 +998,7 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.match(componente, /const ya = retratosRef\.current\.get\(url\);/);
 
     // Si no se eligio a nadie, sale el nombre del equipo: un gol no se pierde nunca.
-    assert.match(banner, /const titular = nombrePropio \|\| club \|\| "GOL";/);
-    assert.match(banner, /const nombrePropio = gol\.nombre\.trim\(\);/);
+    assert.match(tarjeta, /gol\.equipo\.trim\(\) \|\| "GOL"/);
     assert.match(componente, /nombre: jugador\?\.name \?\? ""/);
     assert.ok(overlayGolDurationMs >= 5000 && overlayGolDurationMs <= 12000, `el banner tiene que quedarse lo justo para leerlo (hoy ${overlayGolDurationMs}ms)`);
     assert.match(componente, /avance = \(desde - gol\.inicio\) \/ overlayGolDurationMs/);
@@ -1024,7 +1052,6 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     assert.match(css, /\.enviar__final \{ grid-area: final; \}/);
     assert.match(css, /\.enviar__desfasaje \{ grid-area: aviso; \}/);
   });
-
   it("el festejo: diez minutos más después del resultado, y el jugador del partido en pantalla", () => {
     const componente = read("components/phone-broadcast.tsx");
     const css = read("app/transmitir/[id]/enviar.css");
@@ -1498,7 +1525,7 @@ describe("la placa del gol dice el puesto, y se pinta dorada en el hat trick", (
     const componente = read("components/phone-broadcast.tsx");
 
     // Se lee de la base (que ya la tenia) y viaja en el tipo.
-    assert.match(overlay, /\.select\("team_id,display_name,alias,jersey_number,role,position,photo_url,avatar_url,card_photo_url"\)/);
+    assert.match(overlay, /\.select\(\s*"team_id,display_name,alias,jersey_number,role,position,photo_url,avatar_url,card_photo_url,goals,yellow_cards,red_cards"\s*\)/);
     assert.match(overlay, /position: string \| null;/);
     assert.match(overlay, /position: string;/);
     assert.match(overlay, /position: playerPositionCode\(member\)/);
@@ -1513,7 +1540,7 @@ describe("la placa del gol dice el puesto, y se pinta dorada en el hat trick", (
 
     // Y la placa lo muestra: en la etiqueta, donde el ancho se acomoda solo.
     assert.match(componente, /puesto: jugador\?\.position \?\? ""/);
-    assert.match(componente, /gol\.puesto\.trim\(\),/);
+    assert.match(read("lib/gol-tarjeta.ts"), /const lineaPuesto = \[gol\.puesto\.trim\(\),/);
   });
 
   it("el hat trick se cuenta y se pinta entero de dorado", () => {
@@ -1521,15 +1548,14 @@ describe("la placa del gol dice el puesto, y se pinta dorada en el hat trick", (
 
     // Se cuenta en el telefono, sobre los goles del partido que ya estan guardados con su autor.
     assert.match(componente, /delJugador: jugador \? previos \+ 1 : 0/);
-    assert.match(componente, /const hatTrick = gol\.delJugador >= 3;/);
+    assert.match(read("lib/gol-tarjeta.ts"), /const hatTrick = gol\.delJugador >= 3;/);
     // La etiqueta cambia: deja de decir de que club es -eso ya lo dice el escudo- y dice lo que paso.
     assert.match(componente, /const titulo = entrando \? Math\.max\(0, \(fase - 0\.62\) \/ 0\.38\) : Math\.max\(0, 1 - fase \/ 0\.4\);/);
-    assert.match(componente, /const etiqueta = hatTrick \? "HAT TRICK" : "GOL";/);
+    assert.match(read("lib/gol-tarjeta.ts"), /const chipTexto = hatTrick \? "HAT TRICK" : "GOL";/);
     // Y la tarjeta, entera: fondo dorado y el borde un poco mas marcado.
-    assert.match(componente, /fondo\.addColorStop\(0, "rgba\(58, 41, 8, \.95\)"\);/);
-    assert.match(componente, /fondo\.addColorStop\(0, "rgba\(12, 17, 26, \.94\)"\);/);
-    assert.match(componente, /lienzo\.lineWidth = Math\.max\(1, tarjetaAncho \* \(hatTrick \? 0\.018 : 0\.011\)\);/);
-    assert.match(componente, /lienzo\.strokeStyle = hatTrick \? "rgba\(255, 213, 86, \.95\)" : "rgba\(241, 199, 91, \.5\)";/);
+    assert.match(read("lib/gol-tarjeta.ts"), /fondo\.addColorStop\(0, "#16202e"\);/);
+    assert.match(read("lib/gol-tarjeta.ts"), /lienzo\.strokeStyle = hatTrick \? "rgba\(255, 213, 86, \.95\)" : holo;/);
+    // El borde dorado del hat trick ya quedo pedido arriba, sobre la pieza que lo dibuja.
   });
 
   it("el conteo depende de un orden: se canta ANTES de firmar el gol", () => {

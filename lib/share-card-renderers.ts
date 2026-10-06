@@ -1,6 +1,13 @@
 import { storedImageFrameTransform, type StoredImageFrameShape } from "@/lib/image-frame";
 import type { ArenaMatch, ArenaPlayer, ArenaTeam, ArenaTournament, FieldMode, FriendlyMatch } from "@/lib/types";
 import { playerPositionCode } from "@/lib/player-position";
+/*
+ * Los numeros de la carta (OVR, las seis barras y el rasgo) se mudaron a `lib/player-card-data`, porque
+ * ahora los necesitan DOS pantallas: esta carta que se comparte desde Equipo y la tarjeta del gol de la
+ * transmision en vivo. Vivir en un solo lugar es lo unico que garantiza que el OVR del aire y el de la
+ * app no puedan decir cosas distintas.
+ */
+import { getPlayerRating, playerGameStats, playerTraitTitle } from "@/lib/player-card-data";
 
 export type ShareFormationSlot = { x: number; y: number; label: string };
 export type ShareFormationPreset = { id: string; name: string; shape: string; slots: ShareFormationSlot[] };
@@ -60,14 +67,6 @@ function getPlayerInitials(player?: ArenaPlayer | null) {
     .toUpperCase() || "FA";
 }
 
-function getPlayerRating(player: ArenaPlayer, team?: ArenaTeam) {
-  const position = (player.position ?? "").toLowerCase();
-  const positionBoost = position.includes("arquero") ? 5 : position.includes("delantero") ? 4 : position.includes("volante") ? 3 : 2;
-  const cardPenalty = (player.yellow_cards ?? 0) + (player.red_cards ?? 0) * 4;
-  const base = 67 + positionBoost + Math.min(player.goals * 4, 20) + Math.min(team?.played ?? 0, 10) - cardPenalty;
-  return Math.max(48, Math.min(99, base));
-}
-
 function getPlayerStatus(player: ArenaPlayer) {
   if ((player.red_cards ?? 0) > 0) return "Suspendido";
   return "Disponible";
@@ -77,32 +76,6 @@ function getPlayerStatus(player: ArenaPlayer) {
  * El puesto se traduce en `lib/player-position`: un solo lugar, porque ahora lo necesitan los dos, la ficha
  * del jugador de la app (aca) y la placa del gol de la transmision. Antes vivia aca adentro, privado.
  */
-
-function playerGameStats(player: ArenaPlayer, team?: ArenaTeam) {
-  const rating = getPlayerRating(player, team);
-  const played = team?.played ?? 0;
-  const goals = player.goals ?? 0;
-  const cards = (player.yellow_cards ?? 0) + (player.red_cards ?? 0) * 2;
-  const position = playerPositionCode(player);
-  return [
-    { label: "VEL", value: Math.max(42, Math.min(99, rating - 4 + Math.min(played, 8))) },
-    { label: "GOL", value: Math.max(38, Math.min(99, 58 + Math.min(goals * 7, 35))) },
-    { label: "PAS", value: Math.max(44, Math.min(96, rating - 2 + (position === "MED" ? 6 : 0))) },
-    { label: "REG", value: Math.max(45, Math.min(97, rating + (position === "DEL" ? 3 : 0))) },
-    { label: "DEF", value: Math.max(35, Math.min(96, rating - 14 + (position === "DEF" || position === "ARQ" ? 14 : 0))) },
-    { label: "FIS", value: Math.max(45, Math.min(97, rating - cards * 3 + Math.min(played, 6))) }
-  ];
-}
-
-function playerTraitTitle(player: ArenaPlayer, team?: ArenaTeam) {
-  const position = playerPositionCode(player);
-  const rating = getPlayerRating(player, team);
-  if (position === "ARQ") return rating >= 72 ? "La Muralla" : "Reflejos";
-  if (position === "DEF") return rating >= 72 ? "El Patron" : "Marca Firme";
-  if (position === "MED") return rating >= 72 ? "Motor" : "Salida Clara";
-  if (position === "DEL") return rating >= 72 ? "El Tanque" : "Pura Red";
-  return rating >= 72 ? "Clave Del Equipo" : "Jugador De Club";
-}
 
 function shareFileName(value: string) {
   const slug = slugify(value || "jugador");
