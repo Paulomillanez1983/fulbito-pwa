@@ -96,6 +96,15 @@ function statusLabel(status: FriendlyMatch["status"], hasAwayTeam: boolean) {
 }
 
 function scoreLabel(match: FriendlyMatch) {
+  /*
+    UN PARTIDO TERMINADO SE LEE CON LOS DOS LADOS, SIEMPRE.
+
+    Medido en el telefono el 06/10/2026: el amistoso BN15 vs CRK estaba 3 - 0 y quedaba terminado, pero
+    este cartel decia "VS" porque en la base el lado del visitante quedo vacio (`away_score` en null) y
+    "VS" era la respuesta para "todavia no hay marcador". Las otras dos pantallas del mismo partido ya
+    decian 3 - 0. Si el partido termino, un lado sin numero es un cero, no una duda.
+  */
+  if (match.status === "final") return `${match.home_score ?? 0} - ${match.away_score ?? 0}`;
   return match.home_score !== null && match.away_score !== null ? `${match.home_score} - ${match.away_score}` : "VS";
 }
 

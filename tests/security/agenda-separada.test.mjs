@@ -106,4 +106,28 @@ describe("la agenda separa los partidos de torneo de los amistosos", () => {
     // Y la pantalla se lo pasa de verdad: es lo que hace que el amistoso transmitido se vea distinto.
     assert.match(pantalla, /liveEvent=\{liveEventByMatch\.get\(match\.id\)\}\s*\n\s*match=\{match\}\s*\n\s*onOpen=\{\(\) => openFriendlyMatch\(match\)\}/);
   });
+
+  it("un amistoso terminado se lee con los dos lados en las TRES pantallas que lo muestran", () => {
+    /*
+      MEDIDO EN EL TELEFONO EL 06/10/2026. El amistoso BN15 vs CRK estaba 3 - 0 y terminado, y en la base
+      el lado del visitante quedo vacio (`away_score` en null). Ese dato faltante se dibujaba de tres
+      maneras distintas en el MISMO partido: la tarjeta de Partidos decia "3 - null", el cartel de
+      "Resultado final" del detalle decia "VS", y el marcador ya decia 3 - 0. Un partido terminado se lee
+      con los dos lados, siempre: si un lado no tiene numero, es un cero, no una duda.
+    */
+    const detalle = read("components/friendly-match-detail.tsx");
+    assert.match(
+      detalle,
+      /if \(match\.status === "final"\) return `\$\{match\.home_score \?\? 0\} - \$\{match\.away_score \?\? 0\}`;/
+    );
+    assert.match(detalle, /<strong>\{scoreLabel\(match\)\}<\/strong>/);
+    // Las dos tarjetas de la lista: la del amistoso y la del partido de torneo.
+    assert.equal(
+      [...tarjetas.matchAll(/\{isFinal \? `\$\{match\.home_score \?\? 0\} - \$\{match\.away_score \?\? 0\}`/g)].length,
+      2,
+      "las dos tarjetas de Partidos tienen que caer al cero"
+    );
+    // Y el panel del amistoso en la pantalla Partidos.
+    assert.match(pantalla, /<b className="friendly-score">\{hydratedMatch\.home_score \?\? 0\} - \{hydratedMatch\.away_score \?\? 0\}<\/b>/);
+  });
 });
