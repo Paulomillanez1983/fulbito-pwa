@@ -54,6 +54,7 @@ import { VenuesScreen } from "@/components/venues-screen";
 import { ProfessorsScreen } from "@/components/professors-screen";
 import { StoresScreen } from "@/components/stores-screen";
 import { hasAllowedAdminAccess } from "@/lib/admin-access";
+import { useProximoPartido } from "@/lib/use-ahora";
 import { buildPositionInviteHref, useTeamPlayerInviteHref } from "@/lib/use-team-player-invite";
 import { cupTierCatalog, formatLabels, type CupTier } from "@/lib/cup-tier-catalog";
 import { buildSimulatedDrawTeams, findDrawDestination, resolveDrawDurationSeconds, resolveDrawRoundLabel, type DrawReveal } from "@/components/draw-bolillero";
@@ -3978,8 +3979,12 @@ export function ArenaExperience({
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
-  const nextMatch = useMemo(() => data.matches.find((match) => match.status !== "final") ?? data.matches[0], [data.matches]);
-  const selectedMatch = data.matches.find((match) => match.id === selectedMatchId) ?? nextMatch;
+  // Que partido viene, POR FECHA (antes era el primero del arreglo, sin mirar la fecha: la agenda
+  // mostraba un partido del 29 de septiembre el 6 de octubre). Ver lib/use-ahora.ts.
+  const nextMatch = useProximoPartido(data.matches);
+  // El panel de detalle siempre necesita un partido: la agenda calla, la seleccion no.
+  const matchPorDefecto = nextMatch ?? data.matches[0] ?? null;
+  const selectedMatch = data.matches.find((match) => match.id === selectedMatchId) ?? matchPorDefecto;
   const liveEventByMatch = useMemo(() => {
     return data.liveEvents.reduce<Map<string, LiveStreamEvent>>((map, event) => {
       if (!event.match_id) return map;

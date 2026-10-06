@@ -1,11 +1,13 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, Share2, Trophy } from "lucide-react";
 import type { ArenaTeam } from "@/lib/types";
 import { storedImageFrameCssVars, storedImageFrameShape } from "@/lib/image-frame";
 import { conTransicionDeVista, latidoAlTocar } from "@/lib/view-transition";
+import { estadoVisibleDe, estadoSinFecha, proximosPartidos, etiquetaDeEstado } from "@/lib/estado-de-partido";
+import { useAhora } from "@/lib/use-ahora";
 
 /*
   Estos dos helpers son copias de los que viven en `components/arena-experience.tsx`, donde estan
@@ -146,15 +148,21 @@ function Escudo({ team }: { team?: ArenaTeam | null }) {
 }
 
 /** Un partido, con su marcador y donde se juega. El estado se deduce igual que en el portal. */
-function estadoDe(partido: PartidoDeFecha) {
-  if (partido.status === "final") return "final";
-  return partido.home_score !== null && partido.away_score !== null ? "en-juego" : "programado";
+function estadoDe(partido: PartidoDeFecha, ahora: number | null) {
+  // Sin la hora a mano -primer dibujado- se usa solo el estado guardado, para que el HTML del servidor
+  // y el del navegador coincidan y no se rompa la hidratacion. Ver `lib/estado-de-partido.ts`.
+  return ahora === null ? estadoSinFecha(partido) : estadoVisibleDe(partido, ahora);
 }
 
-function PartidoDeLaFecha({ partido }: { partido: PartidoDeFecha }) {
-  const estado = estadoDe(partido);
+function PartidoDeLaFecha({ partido, ahora }: { partido: PartidoDeFecha; ahora: number | null }) {
+  const estado = estadoDe(partido, ahora);
   const marcador =
-    estado === "programado" ? "VS" : `${partido.home_score ?? 0} - ${partido.away_score ?? 0}`;
+    estado === "programado"
+      ? "VS"
+      : estado === "final" || estado === "en-juego"
+        ? `${partido.home_score ?? 0} - ${partido.away_score ?? 0}`
+        : // No se jugo: no hay 0 a 0 que mostrar.
+          "S/R";
 
   return (
     <li className="tm-partido" data-estado={estado}>
@@ -166,7 +174,9 @@ function PartidoDeLaFecha({ partido }: { partido: PartidoDeFecha }) {
         <span className="tm-solo-lectores">
           {estado === "programado"
             ? `Programado para el ${formatDate(partido.scheduled_at)}`
-            : `Resultado ${partido.home_score ?? 0} a ${partido.away_score ?? 0}`}
+            : estado === "final" || estado === "en-juego"
+              ? `Resultado ${partido.home_score ?? 0} a ${partido.away_score ?? 0}`
+              : `${etiquetaDeEstado(estado)}: estaba para el ${formatDate(partido.scheduled_at)}`}
         </span>
       </span>
       <span className="tm-partido__equipo tm-partido__equipo--visita">
@@ -183,17 +193,28 @@ function PanelFechas<TFecha extends FechaResumen>({
   activa,
   onElegir,
   onCompartir,
-  equipos
+  equipos,
+  ahora
 }: {
   fechas: TFecha[];
   activa: TFecha;
   onElegir: (fecha: TFecha) => void;
   onCompartir: (fecha?: TFecha | null) => void;
   equipos: ArenaTeam[];
+  ahora: number | null;
 }) {
   const completos = activa.matches.filter((partido) => partido.status === "final").length;
   const completo = completos >= activa.matches.length && activa.matches.length > 0;
-  const proximos = activa.matches.filter((partido) => partido.status !== "final").slice(0, 4);
+  /*
+    "Proximos" tiene que ser proximos de verdad: antes se llevaba los cuatro primeros que no estuvieran
+    cerrados, asi que una fecha del mes pasado llena de partidos sin jugar ocupaba el lugar de lo que
+    si viene. Mientras no se sabe la hora (primer dibujado) se mantiene el criterio viejo, para que el
+    servidor y el navegador dibujen lo mismo.
+  */
+  const proximos =
+    ahora === null
+      ? activa.matches.filter((partido) => partido.status !== "final").slice(0, 4)
+      : proximosPartidos(activa.matches, 4, ahora);
   const jugados = activa.matches.filter((partido) => partido.status === "final").slice(0, 4);
   const aMostrar = proximos.length ? proximos : jugados;
   const libres = equipos.filter(
@@ -241,7 +262,7 @@ function PanelFechas<TFecha extends FechaResumen>({
       {aMostrar.length ? (
         <ol className="tm-partidos">
           {aMostrar.map((partido) => (
-            <PartidoDeLaFecha key={partido.id} partido={partido} />
+            <PartidoDeLaFecha key={partido.id} partido={partido} ahora={ahora} />
           ))}
         </ol>
       ) : (
@@ -453,6 +474,8 @@ export function LeagueBoard<TFecha extends FechaResumen>({
     tiene que cambiar.
   */
   const [claveElegida, setClaveElegida] = useState<string | null>(null);
+  // La hora del navegador, y solo despues de montar: el por que esta en `lib/use-ahora.ts`.
+  const ahora = useAhora();
   const activa = fechas.find((fecha) => fecha.key === claveElegida) ?? fechaActiva ?? fechas[0] ?? null;
   const mostrarClasificacion = !eliminacionDirecta && (torneoEsLiga || vista === "classification");
 
@@ -485,6 +508,7 @@ export function LeagueBoard<TFecha extends FechaResumen>({
       {torneoEsLiga && fechas.length && activa ? (
         <PanelFechas
           activa={activa}
+          ahora={ahora}
           equipos={ranking}
           fechas={fechas}
           onCompartir={onCompartirFecha}

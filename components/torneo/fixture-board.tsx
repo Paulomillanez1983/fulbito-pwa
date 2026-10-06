@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { ArenaMatch } from "@/lib/types";
+import { estadoVisibleDe, etiquetaDeEstado, type EstadoVisible } from "@/lib/estado-de-partido";
 
 /**
  * EL FIXTURE DEL TORNEO, AGRUPADO POR FECHA
@@ -66,7 +67,20 @@ type Props = {
   vivo?: ReactNode;
 };
 
-type EstadoPartido = "final" | "en-juego" | "programado";
+/*
+  El estado ya no se deduce aca: lo resuelve `lib/estado-de-partido.ts`, que ademas mira la fecha.
+  Antes eran tres estados y el tercero — "programado" — se usaba tambien para los partidos cuya fecha
+  ya habia pasado sin resultado: un partido del 29 de septiembre seguia diciendo "programado" el 6 de
+  octubre. Ahora ese caso es "sin-resultado", y los dos estados que el modelo ya declaraba y nadie
+  usaba — aplazado y suspendido — tambien se muestran.
+
+  ESTE ARCHIVO ES DE SERVIDOR, Y ESO IMPORTA. El estado depende de la hora actual, y el servidor y el
+  navegador tienen horas distintas: si este componente tambien se dibujara en el cliente, un partido
+  cerca del limite de los dos dias saldria "programado" de un lado y "sin resultado" del otro, y React
+  tiraria la hidratacion (el mismo error #418 que ya nos costo caro). Como el estado se calcula UNA vez,
+  en el servidor, el HTML sale ya correcto y nadie lo vuelve a calcular.
+*/
+type EstadoPartido = EstadoVisible;
 
 const formatoFecha = new Intl.DateTimeFormat("es-AR", {
   weekday: "short",
@@ -80,15 +94,16 @@ const formatoFecha = new Intl.DateTimeFormat("es-AR", {
 });
 
 function estadoDe(partido: PartidoDelPortal): EstadoPartido {
-  if (partido.status === "final") return "final";
-  const hayMarcador = partido.home_score !== null && partido.away_score !== null;
-  return hayMarcador ? "en-juego" : "programado";
+  return estadoVisibleDe(partido);
 }
 
 function marcadorDe(partido: PartidoDelPortal): string {
   const estado = estadoDe(partido);
   if (estado === "programado") return "vs";
-  return `${partido.home_score ?? 0} - ${partido.away_score ?? 0}`;
+  // Un partido que no se jugo no tiene 0 a 0: no hubo resultado que mostrar. Mostrar ceros seria
+  // inventar un empate.
+  if (estado === "final" || estado === "en-juego") return `${partido.home_score ?? 0} - ${partido.away_score ?? 0}`;
+  return "s/r";
 }
 
 function tituloDeRonda(partido: PartidoDelPortal): string {
@@ -192,6 +207,11 @@ export function FixtureBoard({ partidos, equipos, eventos, jugadores, etiquetas,
                   <span className="tv-equipo">
                     <strong>{local?.short_name || local?.name || "Local"}</strong>
                     {estado === "en-juego" ? <small>Jugando</small> : null}
+                    {/* Que el estado se VEA, no solo que se lea con un lector de pantalla: un partido
+                        que no se jugo tiene que distinguirse de uno que todavia no empezo. */}
+                    {estado === "sin-resultado" || estado === "aplazado" || estado === "suspendido" ? (
+                      <small>{etiquetaDeEstado(estado)}</small>
+                    ) : null}
                   </span>
 
                   <span className="tv-marcador">
@@ -199,7 +219,9 @@ export function FixtureBoard({ partidos, equipos, eventos, jugadores, etiquetas,
                     <span className="tv-solo-lectores">
                       {estado === "programado"
                         ? `Partido programado para el ${formatoFecha.format(new Date(partido.scheduled_at ?? Date.now()))}`
-                        : `Resultado: ${partido.home_score ?? 0} a ${partido.away_score ?? 0}`}
+                        : estado === "final" || estado === "en-juego"
+                          ? `Resultado: ${partido.home_score ?? 0} a ${partido.away_score ?? 0}`
+                          : `${etiquetaDeEstado(estado)}: estaba para el ${formatoFecha.format(new Date(partido.scheduled_at ?? Date.now()))}`}
                     </span>
                   </span>
 
