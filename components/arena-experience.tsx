@@ -5061,6 +5061,40 @@ export function ArenaExperience({
     const tarjetasDeTorneo = (lista: ArenaMatch[]) => lista.map((match) => (
       <MatchTile key={match.id} liveEvent={liveEventByMatch.get(match.id)} match={match} onOpen={() => { setSelectedFriendlyMatchId(""); openMatch(match); }} />
     ));
+    /*
+     * DOS CLASES DE PARTIDO, DOS ROTULOS.
+     *
+     * Lo pidio el dueño del canal al recorrer la pantalla de Partidos: "tendrias que diferenciar entre
+     * partidos de torneo y partidos amistosos... hacer una division". Las tarjetas ya decian su tipo, pero
+     * iban mezcladas en la misma pila y habia que leerlas una por una para saber cual era cual.
+     *
+     * El rotulo sale siempre que ese grupo tenga partidos -aunque sea el unico tipo de la lista-: es la
+     * unica forma de que la division se vea tambien cuando hay solo amistosos, que es el caso mas comun
+     * de "Anteriores". Con el grupo vacio no se dibuja nada.
+     */
+    /*
+     * Cada clase en su propia pila, con el rotulo al nivel de la seccion -hermano de la pila, no adentro-:
+     * `header.fixture-subhead` solo estila a los hijos directos, y `.match-stack` es una GRILLA (una
+     * columna en el telefono, tres en escritorio), asi que un rotulo adentro seria una celda mas.
+     */
+    const listaDePartidos = (amistosos: FriendlyMatch[], deTorneo: ArenaMatch[]) => (
+      <>
+        {deTorneo.length ? (
+          <header className="fixture-subhead">
+            <span>Partidos de torneo</span>
+            <strong>{deTorneo.length === 1 ? "1 partido" : `${deTorneo.length} partidos`}</strong>
+          </header>
+        ) : null}
+        <div className="match-stack">{tarjetasDeTorneo(deTorneo)}</div>
+        {amistosos.length ? (
+          <header className="fixture-subhead">
+            <span>Amistosos</span>
+            <strong>{amistosos.length === 1 ? "1 amistoso" : `${amistosos.length} amistosos`}</strong>
+          </header>
+        ) : null}
+        <div className="match-stack">{tarjetasAmistosas(amistosos)}</div>
+      </>
+    );
     const tournamentFixture = tournamentMatches.filter((match) => !personalTournamentMatches.some((ownMatch) => ownMatch.id === match.id));
     const liveFriendlyTarget = personalFriendlyMatches.find((match) => {
       const status = friendlyResolvedStatus(match);
@@ -5163,10 +5197,7 @@ export function ArenaExperience({
               <strong>{cuantosPorJugar ? `${cuantosPorJugar} por jugar` : cuantosAnteriores ? "Sin partidos por jugar" : "Sin partidos propios"}</strong>
             </header>
             {cuantosPorJugar ? (
-              <div className="match-stack">
-                {tarjetasAmistosas(friendlyPorJugar)}
-                {tarjetasDeTorneo(torneoPorJugar)}
-              </div>
+              listaDePartidos(friendlyPorJugar, torneoPorJugar)
             ) : (
               <EmptyState icon={<CalendarDays />} title="Todavia no tenes partidos por jugar">
                 Cuando tu equipo tenga amistosos o partidos de torneo, aparecen primero aca.
@@ -5178,10 +5209,7 @@ export function ArenaExperience({
                   <span>Anteriores</span>
                   <strong>{cuantosAnteriores === 1 ? "1 partido" : `${cuantosAnteriores} partidos`}</strong>
                 </header>
-                <div className="match-stack">
-                  {tarjetasAmistosas(friendlyAnteriores)}
-                  {tarjetasDeTorneo(torneoAnteriores)}
-                </div>
+                {listaDePartidos(friendlyAnteriores, torneoAnteriores)}
               </>
             ) : null}
           </section>
