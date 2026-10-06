@@ -24,7 +24,11 @@ import {
 } from "lucide-react";
 
 import { fulbitoKickChannelUrl } from "@/lib/live-channels";
-import { dibujarGolTarjeta as dibujarTarjetaDelGol, type GolEnPantalla } from "@/lib/gol-tarjeta";
+import {
+  dibujarGolDelEquipo,
+  dibujarGolTarjeta as dibujarTarjetaDelGol,
+  type GolEnPantalla
+} from "@/lib/gol-tarjeta";
 import { playerCardNumbers } from "@/lib/player-card-data";
 
 import { getPlayerInitials } from "@/lib/player-media";
@@ -1876,6 +1880,18 @@ export function PhoneBroadcast({
    * `inicio`, que es desde cuando se ve -y eso solo lo sabe el reloj del telefono-.
    */
   const golRef = useRef<(GolEnPantalla & { inicio: number }) | null>(null);
+
+  /*
+   * EL GOL DEL EQUIPO Y LA MARCA DE LA REPETICION: LA MISMA PILDORA.
+   *
+   * Es el escudo del clubito y la palabra GOL, y aparece en los dos momentos en que NO hay carta de
+   * jugador: cuando se canta el gol y todavia no se sabe quien lo hizo, y mientras corre la repeticion
+   * -que es lo que dice de quien fue el gol que se esta viendo de nuevo-.
+   *
+   * `ms` es lo que dura cada uno: los 9 segundos del gol, o lo que le queda a la repeticion. El avance que
+   * dibuja la pildora sale de ahi, asi que las dos duraciones viven en el mismo lugar.
+   */
+  const golDelEquipoRef = useRef<(GolEnPantalla & { inicio: number; ms: number }) | null>(null);
   /*
    * Las caras de los jugadores ya pedidas, para que el gol salga con la foto puesta.
    *
@@ -2742,6 +2758,20 @@ export function PhoneBroadcast({
             if (avance > 1) golRef.current = null;
             else dibujarGolTarjeta(lienzo, gol, ancho, alto, avance);
           }
+          /*
+           * LA PILDORA DEL EQUIPO, CUANDO NO HAY CARTA.
+           *
+           * La carta manda: si esta en pantalla, la pildora no se dibuja -las dos juntas serian un bulto-.
+           * Por eso se la ve en los dos momentos en que no hay carta: apenas se canta el gol, cuando
+           * todavia no se sabe quien lo hizo, y durante la repeticion, cuando la carta ya se fue. En la
+           * repeticion es la que dice de quien es el gol que se esta viendo de nuevo.
+           */
+          const golDelEquipo = golDelEquipoRef.current;
+          if (golDelEquipo && !golRef.current) {
+            const avancePildora = (desde - golDelEquipo.inicio) / golDelEquipo.ms;
+            if (avancePildora > 1) golDelEquipoRef.current = null;
+            else dibujarGolDelEquipo(lienzo, golDelEquipo, ancho, alto, avancePildora, dibujarEscudo);
+          }
         } else if (logo) {
           const avance = primeraVez ? (desde - 20000) / bumperDuraMs : enCiclo / bumperDuraMs;
           dibujarBumper(lienzo, logo, ancho, alto, avance);
@@ -3087,7 +3117,7 @@ export function PhoneBroadcast({
     // La foto de la CARTA (la de cuerpo entero) si la tiene: en una carta vertical manda esa, no la cara.
     const fotoDeLaCarta = jugador?.cardPhotoUrl || jugador?.photoUrl || "";
 
-    golRef.current = {
+    const enPantalla: GolEnPantalla = {
       nombre: jugador?.name ?? "",
       alias: jugador?.alias ?? "",
       numero: jugador?.number ?? null,
@@ -3104,9 +3134,29 @@ export function PhoneBroadcast({
       escudoIniciales: equipo.initials,
       ovr: numeros?.ovr ?? 0,
       rasgo: numeros?.rasgo ?? "",
-      stats: numeros?.stats ?? [],
-      inicio: Date.now() - inicioRef.current
+      stats: numeros?.stats ?? []
     };
+
+    /*
+     * CON AUTOR, CARTA. SIN AUTOR, EL ESCUDO Y LA PALABRA.
+     *
+     * Antes, cuando el gol se cantaba sin saber quien lo hizo -que es como se canta siempre, para que el gol
+     * no se pierda mientras se elige al autor-, salia la misma carta grande con el nombre del club en el
+     * lugar del jugador: una carta sin cara, sin OVR y sin numeros. El dueño del canal la vio transmitiendo
+     * y pidio sacarla: "solamente el escudo del equipo, que diga Gol". Eso es la pildora de
+     * `lib/gol-tarjeta`, y dura lo mismo que duraba la carta (9 segundos).
+     */
+    if (jugador) {
+      golRef.current = { ...enPantalla, inicio: Date.now() - inicioRef.current };
+      golDelEquipoRef.current = null;
+    } else {
+      golRef.current = null;
+      golDelEquipoRef.current = {
+        ...enPantalla,
+        inicio: Date.now() - inicioRef.current,
+        ms: overlayGolDurationMs
+      };
+    }
   }
 
   /**
@@ -3300,6 +3350,8 @@ export function PhoneBroadcast({
     pintarMarcador(siguiente.casa, siguiente.fuera);
     // El gol deshecho tampoco se canta: si no, el banner queda hablando de un gol que ya no esta.
     golRef.current = null;
+    // Ni queda su pildora en la repeticion: no se puede marcar un gol que se acaba de anular.
+    golDelEquipoRef.current = null;
 
     const guardado = await guardarGol(lado, -1);
     if (!guardado) {
@@ -3528,6 +3580,24 @@ export function PhoneBroadcast({
           fin: salidaMedio + medioChoque,
           video
         };
+
+      /*
+       * LA REPETICION LLEVA SU MARCA: EL ESCUDO Y LA PALABRA GOL.
+       *
+       * La repeticion graba la CAMARA LIMPIA y los graficos los dibuja esta pantalla en vivo por encima
+       * (ver el comentario de `arrancarGrabacion`): por eso la pildora puede quedar durante todo el video y
+       * decir de quien fue el gol que se esta viendo otra vez.
+       *
+       * Arranca cuando la carta del jugador se va -si hay carta-, para no pisarla: las dos juntas serian un
+       * bulto. Y termina con el video, porque `ms` es lo que le queda a la repeticion.
+       */
+      const finDelVideo = repeticionRef.current.fin;
+      const aparece = Math.max(ahora, golRef.current ? golRef.current.inicio + overlayGolDurationMs : ahora);
+      const equipoDelGol = golRef.current ?? golDelEquipoRef.current;
+      if (equipoDelGol && finDelVideo > aparece) {
+        golDelEquipoRef.current = { ...equipoDelGol, inicio: aparece, ms: finDelVideo - aparece };
+      }
+
       setRepetiendo(true);
       setDetalle("Repetición al aire.");
       void video.play().catch(() => {});

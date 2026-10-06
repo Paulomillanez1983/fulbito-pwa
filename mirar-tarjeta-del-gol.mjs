@@ -15,6 +15,7 @@
  *   node mirar-tarjeta-del-gol.mjs                       -> escribe carta-del-gol.png (gol normal)
  *   node mirar-tarjeta-del-gol.mjs --hat-trick           -> el mismo jugador, con tres goles
  *   node mirar-tarjeta-del-gol.mjs --sin-numeros         -> un numero que no esta en el plantel
+ *   node mirar-tarjeta-del-gol.mjs --equipo              -> el gol del equipo: escudo y palabra, sin carta
  *   node mirar-tarjeta-del-gol.mjs --salida=carta.png    -> donde guardar
  *   node mirar-tarjeta-del-gol.mjs --telefono            -> tambien una version a 375 px, como se ve en la app
  */
@@ -165,7 +166,7 @@ await pagina.setContent(`<!DOCTYPE html><html><body style="margin:0;background:#
 await pagina.addScriptTag({ content: codigo });
 
 const resultado = await pagina.evaluate(
-  async ({ jugador, foto, hatTrick, sinNumeros, ancho, alto }) => {
+  async ({ jugador, foto, hatTrick, sinNumeros, equipo, ancho, alto }) => {
     const canvas = document.getElementById("video");
     canvas.width = ancho;
     canvas.height = alto;
@@ -230,7 +231,12 @@ const resultado = await pagina.evaluate(
     };
 
     // `avance` a la mitad de su vida: la carta se ve entera, sin la entrada ni la salida.
-    dibujarGolTarjeta(lienzo, gol, ancho, alto, 0.5, dibujarEscudo);
+    if (equipo) {
+      // El gol del equipo: la pildora con el escudo y la palabra, sin carta.
+      dibujarGolDelEquipo(lienzo, gol, ancho, alto, 0.5, dibujarEscudo);
+    } else {
+      dibujarGolTarjeta(lienzo, gol, ancho, alto, 0.5, dibujarEscudo);
+    }
     return { ancho, alto };
   },
   {
@@ -238,6 +244,7 @@ const resultado = await pagina.evaluate(
     foto,
     hatTrick: conBandera("--hat-trick"),
     sinNumeros: conBandera("--sin-numeros"),
+    equipo: conBandera("--equipo"),
     ancho: 1280,
     alto: 720
   }

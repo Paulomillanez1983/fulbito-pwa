@@ -85,6 +85,78 @@ const BARRA_FONDO = "rgba(159, 180, 204, .2)";
 const IRIS = ["#f0c14b", "#7ce0c0", "#7aa8ff", "#e07cf0"];
 
 /**
+ * EL GOL DEL EQUIPO: EL ESCUDO Y LA PALABRA, NO UNA CARTA.
+ *
+ * QUE CAMBIO, Y POR QUE. Cuando se canta un gol todavia no se sabe quien lo hizo, y lo que salia al aire
+ * era la misma carta grande con el nombre del club en lugar del jugador: una carta sin cara, sin OVR y sin
+ * numeros. El dueño del canal la vio transmitiendo y pidio sacarla: "solamente el escudo del equipo, que
+ * diga Gol". Esto es eso: el escudo del clubito y la palabra GOL, en una pildora chica.
+ *
+ * TAMBIEN ES LA MARCA DE LA REPETICION. La repeticion graba la camara limpia y los graficos se dibujan
+ * encima en vivo, asi que este escudo con GOL tambien queda en pantalla mientras corre la repeticion: es
+ * lo que dice de quien fue el gol que se esta viendo de nuevo. Empieza cuando la carta del jugador se va
+ * -las dos cosas juntas serian un bulto- y termina cuando termina la repeticion.
+ *
+ * Va en el mismo lugar que la carta (margen izquierdo, apoyada arriba de la franja del 90%), para que el
+ * paso de una a otra no mueva nada de sitio.
+ */
+export function dibujarGolDelEquipo(
+  lienzo: CanvasRenderingContext2D,
+  gol: GolEnPantalla,
+  ancho: number,
+  alto: number,
+  avance: number,
+  dibujarEscudo: DibujarEscudo
+): void {
+  const entra = Math.min(1, avance / 0.12);
+  const sale = Math.min(1, (1 - avance) / 0.12);
+  const vida = Math.max(0, Math.min(entra, sale));
+  if (vida <= 0) return;
+
+  const corto = Math.min(ancho, alto);
+  const margen = Math.round(ancho * 0.03);
+  const altoPildora = Math.round(corto * 0.13);
+  const relleno = altoPildora * 0.3;
+  const escudoRadio = altoPildora * 0.33;
+  const texto = "GOL";
+
+  lienzo.save();
+  lienzo.globalAlpha = vida;
+  lienzo.font = `900 ${Math.round(altoPildora * 0.46)}px Inter, system-ui, sans-serif`;
+  lienzo.textAlign = "left";
+  lienzo.textBaseline = "middle";
+  const anchoTexto = lienzo.measureText(texto).width;
+  const anchoPildora = Math.round(relleno * 2 + escudoRadio * 2 + altoPildora * 0.34 + anchoTexto);
+  const x = Math.round(margen - (1 - entra) * anchoPildora * 0.6);
+  const y = Math.round(alto * 0.9 - altoPildora);
+
+  // El fondo oscuro es lo que la hace legible sobre cualquier imagen; el borde es el dorado del chip.
+  lienzo.beginPath();
+  lienzo.roundRect(x, y, anchoPildora, altoPildora, altoPildora / 2);
+  lienzo.fillStyle = "rgba(4, 7, 12, .78)";
+  lienzo.fill();
+  lienzo.lineWidth = Math.max(2, altoPildora * 0.05);
+  lienzo.strokeStyle = "rgba(241, 199, 91, .78)";
+  lienzo.stroke();
+
+  // El escudo del clubito, con el mismo dibujo que usa el resto de la pantalla (y sus iniciales si falta
+  // la imagen, que es el caso normal cuando se canta el gol sin haber elegido al autor).
+  dibujarEscudo(
+    lienzo,
+    gol.escudo,
+    gol.escudoIniciales,
+    gol.color,
+    x + relleno + escudoRadio,
+    y + altoPildora / 2,
+    escudoRadio
+  );
+
+  lienzo.fillStyle = DORADO;
+  lienzo.fillText(texto, x + relleno + escudoRadio * 2 + altoPildora * 0.34, y + altoPildora * 0.54);
+  lienzo.restore();
+}
+
+/**
  * Dibuja la tarjeta.
  *
  * `avance` va de 0 a 1 a lo largo de los 9 segundos que dura (lo maneja `phone-broadcast`): entra
@@ -107,12 +179,15 @@ export function dibujarGolTarjeta(
   const hatTrick = gol.delJugador >= 3;
   const margen = Math.round(ancho * 0.03);
   /*
-   * El tamaño: mas grande que antes, porque ahora adentro entra una carta entera. 0.28 del ancho y 0.60
-   * del alto son los topes que la dejan dentro de la zona segura: sigue viviendo en el margen izquierdo,
-   * apoyada arriba de la franja del 90% -donde el reproductor pone su barra de progreso- y sin subir
-   * hasta el cartel de arriba.
+   * El tamaño: mas grande que la tarjeta vieja, porque ahora adentro entra una carta entera; y un 20% mas
+   * chica que en la primera version que salio al aire -lo pidio el dueño del canal despues de verla
+   * transmitiendo, y el 80% es su medida-.
+   *
+   * 0.224 del ancho y 0.48 del alto son los topes que la dejan dentro de la zona segura: sigue viviendo en
+   * el margen izquierdo, apoyada arriba de la franja del 90% -donde el reproductor pone su barra de
+   * progreso- y sin subir hasta el cartel de arriba.
    */
-  const tarjetaAncho = Math.round(Math.min(ancho * 0.28, corto * 0.6));
+  const tarjetaAncho = Math.round(Math.min(ancho * 0.224, corto * 0.48));
   const tarjetaAlto = Math.round(tarjetaAncho * 1.4);
   const x = margen - (1 - entra) * tarjetaAncho * 0.6;
   const y = Math.round(alto * 0.9 - tarjetaAlto);

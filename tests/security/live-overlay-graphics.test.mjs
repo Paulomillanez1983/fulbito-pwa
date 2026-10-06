@@ -898,7 +898,7 @@ describe("la grafica del partido en la pantalla del telefono", () => {
     // 1) La pantalla delega: no dibuja la tarjeta por su cuenta.
     assert.match(componente, /function dibujarGolTarjeta\(/);
     assert.match(componente, /dibujarTarjetaDelGol\(lienzo, gol, ancho, alto, avance, dibujarEscudo\);/);
-    assert.match(componente, /import \{ dibujarGolTarjeta as dibujarTarjetaDelGol, type GolEnPantalla \} from "@\/lib\/gol-tarjeta";/);
+    assert.match(componente, /import \{\s*\n\s*dibujarGolDelEquipo,\s*\n\s*dibujarGolTarjeta as dibujarTarjetaDelGol,\s*\n\s*type GolEnPantalla\s*\n\} from "@\/lib\/gol-tarjeta";/);
     assert.match(tarjeta, /export function dibujarGolTarjeta\(/);
     // El tipo es uno solo: el que arma el gol y el que lo dibuja no pueden separarse.
     assert.match(tarjeta, /export type GolEnPantalla = \{/);
@@ -950,7 +950,9 @@ describe("la grafica del partido en la pantalla del telefono", () => {
       barras-, y entra deslizando desde el borde izquierdo.
     */
     assert.match(tarjeta, /const margen = Math\.round\(ancho \* 0\.03\);/);
-    assert.match(tarjeta, /const tarjetaAncho = Math\.round\(Math\.min\(ancho \* 0\.28, corto \* 0\.6\)\);/);
+    // El tamaño quedo en el 80% de la primera version que salio al aire: lo pidio el dueño del canal
+    // despues de verla transmitiendo (0,28 -> 0,224 del ancho; 0,6 -> 0,48 del alto).
+    assert.match(tarjeta, /const tarjetaAncho = Math\.round\(Math\.min\(ancho \* 0\.224, corto \* 0\.48\)\);/);
     assert.match(tarjeta, /const x = margen - \(1 - entra\) \* tarjetaAncho \* 0\.6;/);
     assert.match(tarjeta, /const y = Math\.round\(alto \* 0\.9 - tarjetaAlto\);/);
 

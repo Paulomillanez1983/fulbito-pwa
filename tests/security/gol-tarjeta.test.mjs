@@ -49,7 +49,7 @@ describe("la carta del gol", () => {
   const herramienta = read("mirar-tarjeta-del-gol.mjs");
 
   it("la pantalla del telefono delega el dibujo en la pieza de la carta", () => {
-    assert.match(componente, /import \{ dibujarGolTarjeta as dibujarTarjetaDelGol, type GolEnPantalla \} from "@\/lib\/gol-tarjeta";/);
+    assert.match(componente, /import \{\s*\n\s*dibujarGolDelEquipo,\s*\n\s*dibujarGolTarjeta as dibujarTarjetaDelGol,\s*\n\s*type GolEnPantalla\s*\n\} from "@\/lib\/gol-tarjeta";/);
     assert.match(componente, /dibujarTarjetaDelGol\(lienzo, gol, ancho, alto, avance, dibujarEscudo\);/);
     // Y no quedo una segunda copia del dibujo adentro del componente: la unica definicion esta en la pieza.
     assert.doesNotMatch(componente, /lienzo\.fillText\("FULBITO"/);
@@ -145,6 +145,56 @@ describe("la carta del gol", () => {
     assert.match(tarjeta, /const barras = conNumeros \? \(gol\.stats \?\? \[\]\)\.slice\(0, 6\) : \[\];/);
     // El estado por defecto del que canta sin plantel: sin numeros.
     assert.match(componente, /ovr: numeros\?\.ovr \?\? 0,/);
-    assert.match(componente, /stats: numeros\?\.stats \?\? \[\],/);
+    assert.match(componente, /stats: numeros\?\.stats \?\? \[\]/);
+  });
+
+  it("el gol del equipo es el escudo y la palabra, no una carta", () => {
+    /*
+      LO QUE PIDIO EL DUEÑO DEL CANAL. Cuando se canta un gol todavia no se sabe quien lo hizo, y salia la
+      misma carta grande con el nombre del club en el lugar del jugador: una carta sin cara, sin OVR y sin
+      numeros. Visto transmitiendo, la pidio sacar: "solamente el escudo del equipo, que diga Gol".
+
+      La pildora es eso: el escudo del clubito y la palabra GOL. Sin disco de OVR, sin nombre grande, sin las
+      seis barras y sin el sello: nada de la carta.
+    */
+    assert.match(tarjeta, /export function dibujarGolDelEquipo\(/);
+    assert.match(tarjeta, /const texto = "GOL";/);
+    assert.match(tarjeta, /lienzo\.fillText\(texto, x \+ relleno \+ escudoRadio \* 2 \+ altoPildora \* 0\.34/);
+    assert.match(tarjeta, /x \+ relleno \+ escudoRadio,\s*\n\s*y \+ altoPildora \/ 2,\s*\n\s*escudoRadio/);
+    // La pildora, no un rectangulo de carta: el radio es la mitad del alto.
+    assert.match(tarjeta, /lienzo\.roundRect\(x, y, anchoPildora, altoPildora, altoPildora \/ 2\);/);
+
+    // Y no dibuja nada de la carta.
+    const pildora = tarjeta.slice(tarjeta.indexOf("export function dibujarGolDelEquipo("), tarjeta.indexOf("export function dibujarGolTarjeta("));
+    for (const pieza of ["discoRadio", "OVR", "barras", "FULBITO", "nombreChico", "lineaPuesto", "rasgo"]) {
+      assert.ok(!pildora.includes(pieza), `la pildora del gol del equipo no puede dibujar ${pieza}`);
+    }
+  });
+
+  it("la carta manda: la pildora solo sale cuando no hay carta", () => {
+    // Dos graficos grandes en el mismo lugar serian un bulto. La regla es explicita en el dibujo.
+    assert.match(componente, /if \(golDelEquipo && !golRef\.current\) \{/);
+    // Sin autor se arma la pildora (y se apaga la carta); con autor, la carta (y se apaga la pildora).
+    assert.match(componente, /golRef\.current = \{ \.\.\.enPantalla, inicio: Date\.now\(\) - inicioRef\.current \};/);
+    assert.match(componente, /golDelEquipoRef\.current = null;/);
+    assert.match(componente, /golDelEquipoRef\.current = \{\s*\n\s*\.\.\.enPantalla,\s*\n\s*inicio: Date\.now\(\) - inicioRef\.current,\s*\n\s*ms: overlayGolDurationMs/);
+  });
+
+  it("la pildora tambien queda durante la repeticion: es la marca de la repeticion", () => {
+    /*
+      La repeticion graba la camara limpia y los graficos los dibuja la pantalla en vivo por encima, asi que
+      la pildora puede quedar durante todo el video. Es lo que dice de quien fue el gol que se esta viendo
+      de nuevo -lo que pidio el dueño del canal: "debe quedar en la repeticion"-.
+    */
+    assert.match(componente, /const finDelVideo = repeticionRef\.current\.fin;/);
+    assert.match(componente, /const aparece = Math\.max\(ahora, golRef\.current \? golRef\.current\.inicio \+ overlayGolDurationMs : ahora\);/);
+    assert.match(componente, /golDelEquipoRef\.current = \{ \.\.\.equipoDelGol, inicio: aparece, ms: finDelVideo - aparece \};/);
+    // Arranca cuando la carta se va, no antes: se calcula, no se adivina.
+    assert.match(componente, /const equipoDelGol = golRef\.current \?\? golDelEquipoRef\.current;/);
+    // Y se borra solo cuando termina su tiempo (el de la repeticion).
+    assert.match(componente, /const avancePildora = \(desde - golDelEquipo\.inicio\) \/ golDelEquipo\.ms;/);
+    assert.match(componente, /if \(avancePildora > 1\) golDelEquipoRef\.current = null;/);
+    // Deshacer un gol tambien borra su pildora: no se puede marcar un gol que se acaba de anular.
+    assert.match(componente, /golDelEquipoRef\.current = null;\s*\n\s*const guardado = await guardarGol\(lado, -1\);/);
   });
 });
