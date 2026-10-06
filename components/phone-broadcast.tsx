@@ -159,6 +159,15 @@ const repeticionAntesSegundos = 9;
 const repeticionDespuesSegundos = 4;
 /** Cuanto se guarda en memoria. */
 const repeticionGuardaMs = 30 * 1000;
+
+/**
+ * CUANTOS GOLES PUEDEN ESPERAR SU REPETICION A LA VEZ.
+ *
+ * Cada gol en espera se queda con sus 13 segundos de video en memoria (~4 MB), asi que la cola no puede
+ * crecer sin tope en un telefono que ademas esta transmitiendo. Seis son casi dos minutos de repeticiones
+ * encoladas: mas que eso ya es un partido que no se puede seguir.
+ */
+const repeticionesEnColaMaximas = 6;
 /*
  * Cada cuanto se cierra un tramo. Cada tramo es un archivo COMPLETO (ver `abrirTramo`).
  *
@@ -1830,7 +1839,35 @@ export function PhoneBroadcast({
    * atras y muchas veces los muestra a los dos juntos, asi que la falta no se notaba. Con la cola, cada
    * gol guarda SU momento y sale el suyo.
    */
-  const golesPendientesRef = useRef<number[]>([]);
+  /*
+   * LA COLA DE REPETICIONES: CADA GOL ESPERA SU TURNO CON SU CLIP YA APARTADO.
+   *
+   * POR QUE NO ALCANZABA CON GUARDAR LA HORA DEL GOL. El video se guarda en tramos de 5 segundos y el
+   * buffer solo conserva los ultimos 30 segundos (`repeticionGuardaMs`). La ventana de un gol es de 13
+   * segundos (9 antes, 4 despues), asi que un gol se puede repetir mientras pasen menos de 30 segundos
+   * desde que lo metieron. Y como cada repeticion ocupa la pantalla 18,7 segundos (13 s a 0,75x mas la
+   * cortina), la cola se drena MAS LENTO de lo que se llena cuando hay goles seguidos:
+   *
+   *     gol 1  -> sale a los 4 s                                    ok
+   *     gol 2  -> espera, sale a los ~23 s  -> su ventana ya no esta entera, pero el gol si   ok
+   *     gol 3  -> espera, sale a los ~42 s  -> su gol quedo a 42 s: EL BUFFER YA LO TIR0        SE PIERDE
+   *
+   * O sea: con tres goles en menos de un minuto, el tercero se quedaba sin repeticion -y con un mensaje que
+   * decia "todavia no hay jugada grabada", que ademas era mentira-. Con diez goles en un partido tranquilo
+   * nunca pasa; con un partido loco, si.
+   *
+   * LA SOLUCION: APARTAR EL CLIP CUANDO EXISTE ENTERO, NO CUANDO LE TOCA EL TURNO.
+   *
+   * Cuando un gol cumple sus 4 segundos, su ventana esta completa en el buffer. En ese momento se APARTAN
+   * los tramos de ese gol y se guardan CON EL, en la cola. Como los tramos son los mismos objetos
+   * inmutables que el buffer iba a descartar, apartarlos no copia ni un byte de video: solo mantiene vivo
+   * el pedazo. Asi la cola puede ser larga -diez goles seguidos- y cada uno reproduce su clip entero,
+   * porque el material ya esta reservado y nadie se lo lleva.
+   *
+   * Y si alguno se quedo sin material igual -porque el telefono se quedo sin cuadros un rato-, sale de la
+   * cola al instante con un aviso cierto, en lugar de frenar a los que vienen atras.
+   */
+  const golesPendientesRef = useRef<Array<{ gol: number; tramos: Array<{ t: number; dato: Blob }> | null }>>([]);
   const repeticionRef = useRef<{
     /** Cuando arranca la cortina de entrada. */
     golpe: number;
@@ -2623,18 +2660,41 @@ export function PhoneBroadcast({
           * Era una sola casilla y cada gol la pisaba, asi que un gol podia quedarse sin repeticion. Ahora
           * sale el mas viejo de la cola y los demas esperan su turno.
           */
-         const pendiente = golesPendientesRef.current[0];
-         if (pendiente !== undefined && ahora >= pendiente + repeticionDespuesSegundos * 1000 && !repeticion) {
-           golesPendientesRef.current.shift();
-           /*
-            * EL CIERRE TERMINA EN EL GOL MAS CUATRO SEGUNDOS, no en el momento en que la repeticion alcanza a
-            * salir. En el caso normal es exactamente lo mismo -sale apenas se cumple el plazo, asi que `ahora`
-            * ya es `gol + 4`-, pero cuando tiene que esperar a que termine otra, sin este tope la espera se
-            * sumaria al cierre: tres goles seguidos darian una repeticion de casi un minuto.
-            */
-           const hasta = Math.min(ahora, pendiente + repeticionDespuesSegundos * 1000);
-           void pasarRepeticion(pendiente - repeticionAntesSegundos * 1000, hasta);
-         }
+          const pendiente = golesPendientesRef.current[0];
+          if (pendiente) {
+            /*
+             * EL CIERRE TERMINA EN EL GOL MAS CUATRO SEGUNDOS, no en el momento en que la repeticion alcanza a
+             * salir. En el caso normal es exactamente lo mismo -sale apenas se cumple el plazo, asi que `ahora`
+             * ya es `gol + 4`-, pero cuando tiene que esperar a que termine otra, sin este tope la espera se
+             * sumaria al cierre: tres goles seguidos darian una repeticion de casi un minuto.
+             */
+            const vencido = pendiente.gol + repeticionDespuesSegundos * 1000;
+            const hasta = Math.min(ahora, vencido);
+
+            /*
+             * PRIMERO SE APARTA EL CLIP, DESPUES SE ESPERA EL TURNO.
+             *
+             * Apenas el gol cumple sus 4 segundos su ventana esta entera en el buffer, y ese es el momento de
+             * quedarsela: si se esperara a que le toque el turno -con otro gol repitiendose delante-, el
+             * buffer de 30 segundos ya la habria tirado. Ver el comentario de `golesPendientesRef`.
+             */
+            if (ahora >= vencido && !pendiente.tramos) {
+              pendiente.tramos = trozosRef.current.filter(
+                (trozo) => trozo.t >= pendiente.gol - repeticionAntesSegundos * 1000 && trozo.t <= hasta + repeticionTramoMs
+              );
+            }
+
+            if (pendiente.tramos && !repeticion) {
+              const tramos = pendiente.tramos;
+              golesPendientesRef.current.shift();
+              if (tramos.length < 2) {
+                // Sin material no hay repeticion posible: se dice la verdad y se sigue con el que viene.
+                setDetalle("Ese gol no se pudo repetir: el video de esos segundos ya no estaba.");
+              } else {
+                void pasarRepeticion(pendiente.gol - repeticionAntesSegundos * 1000, hasta, tramos);
+              }
+            }
+          }
         /*
          * MIENTRAS LA CORTINA ESTA PUESTA, LO QUE SALE AL CANAL ES LA REPETICION.
          *
@@ -3520,9 +3580,14 @@ export function PhoneBroadcast({
    * Se encadenan con `MediaSource`, que es lo que permite pegar tramos sin que se vea el corte. Si el telefono
    * no lo tiene, se pasan uno detras del otro: se ve un parpadeo en cada empalme, pero se ve.
    */
-  async function pasarRepeticion(desde: number, hasta: number) {
+  /**
+   * `tramosListos` viene cuando el clip ya fue apartado por la cola (ver `golesPendientesRef`): es el
+   * material de ESE gol, reservado cuando su ventana estaba entera. Si no viene, se busca en el buffer de
+   * ahora -que es lo que hace la repeticion a mano, la del boton-.
+   */
+  async function pasarRepeticion(desde: number, hasta: number, tramosListos?: Array<{ t: number; dato: Blob }>) {
     if (repeticionRef.current) return;
-    const tramos = trozosRef.current.filter((trozo) => trozo.t >= desde && trozo.t <= hasta + repeticionTramoMs);
+    const tramos = tramosListos ?? trozosRef.current.filter((trozo) => trozo.t >= desde && trozo.t <= hasta + repeticionTramoMs);
     if (tramos.length < 2) {
       setDetalle("Todavía no hay jugada grabada para repetir.");
       return;
@@ -3619,7 +3684,20 @@ export function PhoneBroadcast({
       Se guarda el momento de ESTE gol y se espera turno. Ningun gol pisa al anterior: cada uno tiene su
       repeticion, que es lo que pide el canal ("que la repeticion funcione para todos los goles").
     */
-    golesPendientesRef.current.push(Date.now());
+      /*
+       * SE ENCOLA CON LA HORA Y SIN CLIP: el clip se aparta solo cuando el gol cumple sus 4 segundos, que es
+       * cuando su ventana esta entera (ver el comentario de `golesPendientesRef`).
+       *
+       * Y LA COLA TIENE TOPE. Cada gol en espera se queda con sus tramos de video en memoria (13 segundos de
+       * grabacion, ~4 MB al bitrate de la repeticion), asi que una cola sin tope es memoria que crece sin
+       * control en el telefono que esta transmitiendo. Con seis alcanza de sobra -son casi dos minutos de
+       * repeticiones encoladas-; si aparece un septimo, se cae el mas viejo, que es el que menos importa.
+       */
+      if (golesPendientesRef.current.length >= repeticionesEnColaMaximas) {
+        golesPendientesRef.current.shift();
+        setDetalle("Se descartó la repetición más vieja: hay demasiados goles seguidos.");
+      }
+      golesPendientesRef.current.push({ gol: Date.now(), tramos: null });
     setDetalle("Gol anotado: la repetición sale en unos segundos.");
   }
 

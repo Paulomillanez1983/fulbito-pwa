@@ -197,4 +197,54 @@ describe("la carta del gol", () => {
     // Deshacer un gol tambien borra su pildora: no se puede marcar un gol que se acaba de anular.
     assert.match(componente, /golDelEquipoRef\.current = null;\s*\n\s*const guardado = await guardarGol\(lado, -1\);/);
   });
+
+  it("en el hat trick la carta gira y atras dice HAT TRICK", () => {
+    /*
+      Lo pidio el dueño del canal: con tres goles, la carta da vuelta, atras dice HAT TRICK y vuelve a la
+      carta del jugador, con un giro lento. El volteo se calcula en `volteoDeHatTrick` (probado en
+      `tests/logic/volteo-hat-trick.test.ts`) y acá se custodia que el dibujo sea el que corresponde: que el
+      angostamiento se aplique a la carta ENTERA -no a un pedazo-, que la cara cambie cuando no se nota, y
+      que la espalda diga lo que tiene que decir.
+    */
+    assert.match(tarjeta, /const volteo = hatTrick \? volteoDeHatTrick\(avance\) : \{ escalaX: 1, dorso: false \};/);
+    // El giro es de la carta entera: el angostamiento envuelve todo lo que se dibuja.
+    assert.match(tarjeta, /lienzo\.translate\(eje, 0\);\s*\n\s*lienzo\.scale\(Math\.max\(0\.02, volteo\.escalaX\), 1\);\s*\n\s*lienzo\.translate\(-eje, 0\);/);
+    // La espalda se dibuja sola y se sale: nunca las dos caras a la vez.
+    assert.match(tarjeta, /if \(volteo\.dorso\) \{\s*\n\s*dibujarElDorso\(/);
+    assert.match(tarjeta, /function dibujarElDorso\(/);
+    // Lo que dice la espalda: el grito, de quien es, cuantos goles lleva y el sello.
+    assert.match(tarjeta, /lienzo\.fillText\("HAT TRICK", x \+ tarjetaAncho \/ 2, y \+ tarjetaAlto \* 0\.46/);
+    assert.match(tarjeta, /const suelto = \[gol\.numero !== null \? `#\$\{gol\.numero\}` : "", `\$\{gol\.delJugador\} GOLES`\]/);
+    // Y el borde dorado entero, que es lo que hace reconocer la carta de lejos.
+    assert.match(tarjeta, /lienzo\.strokeStyle = "rgba\(255, 213, 86, \.95\)";\s*\n\s*lienzo\.lineWidth = borde \* 1\.5;/);
+    // El giro NO existe fuera del hat trick: un gol comun no gira.
+    assert.doesNotMatch(tarjeta, /volteoDeHatTrick\((?!avance)/);
+  });
+
+  it("el clip de cada gol se aparta cuando su ventana existe, para que la cola no lo pierda", () => {
+    /*
+      EL PROBLEMA, MEDIDO. El video se guarda en tramos de 5 segundos y el buffer conserva 30 segundos; la
+      ventana de un gol es de 13. Como cada repeticion ocupa la pantalla 18,7 segundos, la cola se drena mas
+      lento de lo que se llena: con tres goles seguidos, el tercero cumplia 42 segundos de espera, el buffer
+      ya habia tirado su video y se quedaba SIN repeticion (con un mensaje que ademas era falso).
+
+      LA SOLUCION. Apenas el gol cumple sus 4 segundos, su ventana esta entera en el buffer: ese es el
+      momento de apartarla y guardarla CON el gol en la cola. Como son los mismos objetos inmutables que el
+      buffer iba a descartar, apartarlos no copia video: solo mantiene vivo el pedazo. Asi la cola puede ser
+      larga y cada gol reproduce su clip entero.
+    */
+    // La cola ya no guarda una hora suelta: guarda el gol con su clip apartado.
+    assert.match(componente, /const golesPendientesRef = useRef<Array<\{ gol: number; tramos: Array<\{ t: number; dato: Blob \}> \| null \}>>\(\[\]\);/);
+    assert.match(componente, /if \(ahora >= vencido && !pendiente\.tramos\) \{/);
+    assert.match(componente, /pendiente\.tramos = trozosRef\.current\.filter\(/);
+    // Y la repeticion acepta el material ya apartado, en vez de buscarlo en el buffer de ese momento.
+    assert.match(componente, /async function pasarRepeticion\(desde: number, hasta: number, tramosListos\?: Array<\{ t: number; dato: Blob \}>\) \{/);
+    assert.match(componente, /const tramos = tramosListos \?\? trozosRef\.current\.filter\(/);
+    assert.match(componente, /void pasarRepeticion\(pendiente\.gol - repeticionAntesSegundos \* 1000, hasta, tramos\);/);
+    // Sin material sale de la cola al instante y dice la verdad: no frena a los que vienen atras.
+    assert.match(componente, /if \(tramos\.length < 2\) \{\s*\n\s*\/\/ Sin material no hay repeticion posible/);
+    // Y la cola tiene tope: cada gol en espera se queda con ~4 MB de video en memoria.
+    assert.match(componente, /const repeticionesEnColaMaximas = 6;/);
+    assert.match(componente, /if \(golesPendientesRef\.current\.length >= repeticionesEnColaMaximas\) \{/);
+  });
 });

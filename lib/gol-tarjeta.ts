@@ -1,5 +1,10 @@
-import { getPlayerInitials } from "@/lib/player-media";
-import type { PlayerStatLine } from "@/lib/player-card-data";
+/*
+ * Imports RELATIVOS a proposito, con la extension: esta pieza tiene que poder leerse con `node --test`
+ * (`npm run test:logic`, para probar el volteo del hat trick) sin que nadie resuelva los alias `@/...`.
+ * Es la misma razon que en `lib/player-card-data.ts`.
+ */
+import { getPlayerInitials } from "./player-media.ts";
+import type { PlayerStatLine } from "./player-card-data.ts";
 
 /**
  * LA TARJETA DEL GOL, EN EL VIDEO.
@@ -83,6 +88,52 @@ const ETIQUETA = "rgba(159, 180, 204, .92)";
 const BARRA_FONDO = "rgba(159, 180, 204, .2)";
 /** Los cuatro colores del borde iridiscente: son los mismos de la carta de la app. */
 const IRIS = ["#f0c14b", "#7ce0c0", "#7aa8ff", "#e07cf0"];
+
+/** Cuanto hay que angostar la carta (de 0 a 1) y si en este momento se le ve la espalda. */
+export type Volteo = { escalaX: number; dorso: boolean };
+
+/**
+ * EL VOLTEO DEL HAT TRICK: UN GIRO LENTO, LA ESPALDA QUE DICE HAT TRICK, Y VUELTA AL ORIGEN.
+ *
+ * Lo pidio el dueño del canal: cuando un jugador mete tres goles, la carta da vuelta, atras dice HAT TRICK,
+ * y vuelve a la carta del jugador. El efecto es lento a proposito -tiene que leerse, no ser un parpadeo- y
+ * se resuelve con un giro de 180 grados, una pausa con la espalda a la vista, y los otros 180 de vuelta.
+ *
+ * COMO SE DIBUJA UN GIRO EN UN CANVAS DE DOS DIMENSIONES. No hay 3D: se angosta la carta en el eje
+ * horizontal con el coseno del angulo -a 90 grados mide cero, o sea que esta de canto- y se cambia de cara
+ * justo en ese momento, cuando nadie puede notar el cambio. Es el mismo truco del carton girando.
+ *
+ * ES UNA FUNCION PURA Y POR ESO SE PRUEBA. Entra el avance (0 a 1 de la vida de la carta) y sale el
+ * angostamiento y la cara. Asi se puede verificar, sin navegador, que empieza y termina en la carta del
+ * jugador, que pasa por la espalda, y que la espalda se queda quieta el tiempo suficiente para leerla.
+ */
+export function volteoDeHatTrick(avance: number): Volteo {
+  // Los cuatro tiempos: el giro de ida, la espalda, y el giro de vuelta. Los tres tramos duran lo mismo
+  // (cada uno 0,18 de la vida = 1,6 s de los 9 s), y la espalda quieta es el del medio.
+  const IDA = 0.22;
+  const ESPALDA = 0.4;
+  const VUELTA = 0.58;
+  const FIN = 0.76;
+
+  if (avance <= IDA || avance >= FIN) return { escalaX: 1, dorso: false };
+
+  if (avance < ESPALDA) {
+    // La carta se va de canto: 0 a 180 grados. La espalda asoma en la segunda mitad del giro.
+    const parte = (avance - IDA) / (ESPALDA - IDA);
+    const angulo = parte * Math.PI;
+    return { escalaX: Math.abs(Math.cos(angulo)), dorso: angulo > Math.PI / 2 };
+  }
+
+  if (avance < VUELTA) {
+    // La espalda, de frente y quieta: es el momento en que se lee el HAT TRICK.
+    return { escalaX: 1, dorso: true };
+  }
+
+  // Y vuelve: 180 a 360 grados. La carta del jugador reaparece en la segunda mitad.
+  const parte = (avance - VUELTA) / (FIN - VUELTA);
+  const angulo = Math.PI + parte * Math.PI;
+  return { escalaX: Math.abs(Math.cos(angulo)), dorso: angulo < Math.PI * 1.5 };
+}
 
 /**
  * EL GOL DEL EQUIPO: EL ESCUDO Y LA PALABRA, NO UNA CARTA.
@@ -209,6 +260,29 @@ export function dibujarGolTarjeta(
 
   lienzo.save();
   lienzo.globalAlpha = vida;
+
+  /*
+   * EL VOLTEO DEL HAT TRICK, SI CORRESPONDE.
+   *
+   * El angostamiento se aplica a TODO lo que sigue -fondo, sombra, foto, textos y barras- alrededor del eje
+   * vertical de la carta: asi gira la carta entera y no un pedazo. Cuando le toca la espalda se dibuja la
+   * espalda y se sale, porque son las dos caras del mismo carton y nunca se ven juntas.
+   *
+   * El piso de 0,02 en el angostamiento es por el canvas, no por el diseño: con cero exacto, una escala
+   * degenerada puede hacer que el navegador saltee el dibujo entero justo en el cuadro del canto.
+   */
+  const volteo = hatTrick ? volteoDeHatTrick(avance) : { escalaX: 1, dorso: false };
+  const eje = x + tarjetaAncho / 2;
+  lienzo.save();
+  lienzo.translate(eje, 0);
+  lienzo.scale(Math.max(0.02, volteo.escalaX), 1);
+  lienzo.translate(-eje, 0);
+  if (volteo.dorso) {
+    dibujarElDorso(lienzo, gol, x, y, tarjetaAncho, tarjetaAlto, radio, relleno, borde, dibujarEscudo);
+    lienzo.restore();
+    lienzo.restore();
+    return;
+  }
 
   /* ---- La tarjeta: sombra, fondo y foto recortada por las esquinas ---- */
   lienzo.save();
@@ -454,4 +528,103 @@ export function dibujarGolTarjeta(
 
   lienzo.restore();
   lienzo.restore();
+  // El `restore` del volteo (el `save` que abre la transformada del giro).
+  lienzo.restore();
+}
+
+/**
+ * LA ESPALDA DE LA CARTA: DICE HAT TRICK.
+ *
+ * Es la otra cara del mismo carton, y se dibuja con las MISMAS medidas y el MISMO marco que la de adelante
+ * para que el giro no muestre dos cartas de distinto tamaño. Adentro va lo que hace falta para entender el
+ * momento sin haber visto el partido: el escudo del club, la palabra HAT TRICK bien grande, y de quien es
+ * -el nombre y cuantos goles lleva, que son tres o mas-.
+ *
+ * El borde va dorado entero, igual que el de adelante cuando es hat trick: la carta se reconoce de lejos
+ * sin necesidad de leerla.
+ */
+function dibujarElDorso(
+  lienzo: CanvasRenderingContext2D,
+  gol: GolEnPantalla,
+  x: number,
+  y: number,
+  tarjetaAncho: number,
+  tarjetaAlto: number,
+  radio: number,
+  relleno: number,
+  borde: number,
+  dibujarEscudo: DibujarEscudo
+): void {
+  // El mismo fondo, el mismo brillo diagonal y el mismo borde: es la misma carta, del otro lado.
+  lienzo.save();
+  lienzo.shadowColor = "rgba(0, 0, 0, .6)";
+  lienzo.shadowBlur = tarjetaAncho * 0.16;
+  lienzo.shadowOffsetY = tarjetaAncho * 0.035;
+  lienzo.beginPath();
+  lienzo.roundRect(x, y, tarjetaAncho, tarjetaAlto, radio);
+  const fondo = lienzo.createLinearGradient(x, y, x, y + tarjetaAlto);
+  fondo.addColorStop(0, "#1b2434");
+  fondo.addColorStop(0.5, "#101827");
+  fondo.addColorStop(1, "#080d15");
+  lienzo.fillStyle = fondo;
+  lienzo.fill();
+  lienzo.restore();
+
+  lienzo.save();
+  lienzo.beginPath();
+  lienzo.roundRect(x, y, tarjetaAncho, tarjetaAlto, radio);
+  lienzo.clip();
+
+  lienzo.globalCompositeOperation = "screen";
+  lienzo.globalAlpha = 0.16;
+  const brillo = lienzo.createLinearGradient(x, y + tarjetaAlto, x + tarjetaAncho, y);
+  brillo.addColorStop(0, "rgba(0, 0, 0, 0)");
+  brillo.addColorStop(0.5, "#f0c14b");
+  brillo.addColorStop(1, "rgba(0, 0, 0, 0)");
+  lienzo.fillStyle = brillo;
+  lienzo.fillRect(x, y, tarjetaAncho, tarjetaAlto);
+  lienzo.restore();
+
+  lienzo.save();
+  lienzo.beginPath();
+  lienzo.roundRect(x + borde / 2, y + borde / 2, tarjetaAncho - borde, tarjetaAlto - borde, radio);
+  lienzo.strokeStyle = "rgba(255, 213, 86, .95)";
+  lienzo.lineWidth = borde * 1.5;
+  lienzo.stroke();
+  lienzo.restore();
+
+  // El escudo, arriba y centrado: es el club que acaba de meter el gol.
+  const escudoRadio = tarjetaAncho * 0.13;
+  dibujarEscudo(lienzo, gol.escudo, gol.escudoIniciales, gol.color, x + tarjetaAncho / 2, y + tarjetaAlto * 0.2, escudoRadio);
+
+  lienzo.textAlign = "center";
+  lienzo.textBaseline = "alphabetic";
+
+  // HAT TRICK, bien grande y en dorado: es lo que hay que leer de un vistazo.
+  lienzo.fillStyle = DORADO;
+  lienzo.font = `900 ${Math.round(tarjetaAncho * 0.15)}px Inter, system-ui, sans-serif`;
+  lienzo.fillText("HAT TRICK", x + tarjetaAncho / 2, y + tarjetaAlto * 0.46, tarjetaAncho * 0.86);
+
+  // La linea que separa el grito de los datos.
+  lienzo.strokeStyle = "rgba(240, 193, 75, .5)";
+  lienzo.lineWidth = Math.max(1, tarjetaAncho * 0.006);
+  lienzo.beginPath();
+  lienzo.moveTo(x + tarjetaAncho * 0.18, y + tarjetaAlto * 0.53);
+  lienzo.lineTo(x + tarjetaAncho * 0.82, y + tarjetaAlto * 0.53);
+  lienzo.stroke();
+
+  // De quien es: el nombre grande, el numero y cuantos lleva.
+  const nombreGrande = (gol.alias.trim() || gol.nombre.trim() || gol.equipo.trim() || "GOL").toUpperCase();
+  lienzo.fillStyle = TINTA;
+  lienzo.font = `900 ${Math.round(tarjetaAncho * 0.105)}px Inter, system-ui, sans-serif`;
+  lienzo.fillText(nombreGrande, x + tarjetaAncho / 2, y + tarjetaAlto * 0.63, tarjetaAncho * 0.84);
+
+  const suelto = [gol.numero !== null ? `#${gol.numero}` : "", `${gol.delJugador} GOLES`].filter(Boolean).join(" · ");
+  lienzo.fillStyle = "rgba(240, 193, 75, .92)";
+  lienzo.font = `800 ${Math.round(tarjetaAncho * 0.055)}px Inter, system-ui, sans-serif`;
+  lienzo.fillText(suelto, x + tarjetaAncho / 2, y + tarjetaAlto * 0.7, tarjetaAncho * 0.84);
+
+  lienzo.fillStyle = "rgba(240, 193, 75, .82)";
+  lienzo.font = `800 ${Math.round(tarjetaAncho * 0.034)}px Inter, system-ui, sans-serif`;
+  lienzo.fillText("FULBITO", x + tarjetaAncho / 2, y + tarjetaAlto - relleno * 0.75);
 }

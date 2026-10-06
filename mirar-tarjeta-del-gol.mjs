@@ -16,6 +16,7 @@
  *   node mirar-tarjeta-del-gol.mjs --hat-trick           -> el mismo jugador, con tres goles
  *   node mirar-tarjeta-del-gol.mjs --sin-numeros         -> un numero que no esta en el plantel
  *   node mirar-tarjeta-del-gol.mjs --equipo              -> el gol del equipo: escudo y palabra, sin carta
+ *   node mirar-tarjeta-del-gol.mjs --volteo              -> la hoja del volteo del hat trick, cuadro por cuadro
  *   node mirar-tarjeta-del-gol.mjs --salida=carta.png    -> donde guardar
  *   node mirar-tarjeta-del-gol.mjs --telefono            -> tambien una version a 375 px, como se ve en la app
  */
@@ -152,11 +153,92 @@ const JUGADOR_DE_EJEMPLO = {
 
 const salida = valorDe("--salida", "carta-del-gol.png");
 const conTelefono = conBandera("--telefono");
+const conVolteo = conBandera("--volteo");
 
 const codigo = compilarLasPiezas();
 const foto = fotoDeEjemplo();
 
 const navegador = await chromium.launch();
+
+/*
+ * LA HOJA DEL VOLTEO: CUATRO CUADROS DEL GIRO DEL HAT TRICK.
+ *
+ * Un efecto que dura nueve segundos no se puede revisar en una foto: hay que ver la secuencia. Esta hoja
+ * dibuja cuatro momentos del giro -la carta yendose, la espalda asomando, la espalda entera y la carta
+ * volviendo- en cuatro cuadros, para poder mirarlos de un vistazo.
+ */
+if (conVolteo) {
+  const avances = [0.3, 0.42, 0.49, 0.7];
+  const hoja = await navegador.newPage({ viewport: { width: 1280, height: 720 } });
+  await hoja.setContent(
+    `<!DOCTYPE html><html><body style="margin:0;background:#04070c;display:grid;grid-template-columns:1fr 1fr">
+${avances.map((_, i) => `<canvas id="c${i}" width="640" height="360" style="width:640px;display:block"></canvas>`).join("\n")}
+</body></html>`
+  );
+  await hoja.addScriptTag({ content: codigo });
+  await hoja.evaluate(
+    async ({ jugador, foto, avances }) => {
+      let imagen = null;
+      if (foto) {
+        imagen = await new Promise((resolver) => {
+          const img = new Image();
+          img.onload = () => resolver(img);
+          img.onerror = () => resolver(null);
+          img.src = foto;
+        });
+      }
+      const dibujarEscudo = (ctx, escudo, iniciales, color, cx, cy, radio) => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, radio, 0, Math.PI * 2);
+        ctx.fillStyle = color || "#f1c75b";
+        ctx.fill();
+        ctx.fillStyle = "#04070c";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = `900 ${Math.round(radio * 0.95)}px Inter, system-ui, sans-serif`;
+        ctx.fillText(iniciales || "FA", cx, cy + 1);
+        ctx.restore();
+      };
+      const gol = {
+        nombre: jugador.nombreChico,
+        alias: jugador.nombreGrande,
+        numero: jugador.numero,
+        puesto: jugador.puesto,
+        puestoLargo: jugador.puestoLargo,
+        // Tres goles: es el caso del hat trick, que es el que gira.
+        delJugador: 3,
+        equipo: jugador.equipo,
+        color: jugador.color,
+        foto: imagen,
+        escudo: null,
+        escudoIniciales: jugador.inicialesEscudo,
+        ovr: jugador.ovr,
+        rasgo: jugador.rasgo,
+        stats: jugador.stats
+      };
+      avances.forEach((avance, indice) => {
+        const canvas = document.getElementById("c" + indice);
+        canvas.width = 1280;
+        canvas.height = 720;
+        const lienzo = canvas.getContext("2d");
+        // El mismo fondo verde, para ver la carta apoyada sobre algo.
+        const fondo = lienzo.createLinearGradient(0, 0, 0, 720);
+        fondo.addColorStop(0, "#1d3a24");
+        fondo.addColorStop(1, "#16281a");
+        lienzo.fillStyle = fondo;
+        lienzo.fillRect(0, 0, 1280, 720);
+        dibujarGolTarjeta(lienzo, gol, 1280, 720, avance, dibujarEscudo);
+      });
+    },
+    { jugador: JUGADOR_DE_EJEMPLO, foto, avances }
+  );
+  const salidaVolteo = valorDe("--salida", "carta-del-gol-volteo.png");
+  await hoja.screenshot({ path: join(RAIZ, salidaVolteo) });
+  console.log("la hoja del volteo (cuadros en " + avances.join(", ") + ") -> " + salidaVolteo);
+  await navegador.close();
+  process.exit(0);
+}
 const pagina = await navegador.newPage({ viewport: { width: 1280, height: 720 } });
 
 await pagina.setContent(`<!DOCTYPE html><html><body style="margin:0;background:#04070c">

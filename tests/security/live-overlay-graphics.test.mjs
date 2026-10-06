@@ -1671,12 +1671,15 @@ describe("la repeticion instantanea", () => {
       Lo pidio el canal: "que la repeticion funcione para todos los goles". Lo encontro la revision del
       2026-10-05, leyendo el codigo.
     */
-    assert.match(componente, /golesPendientesRef\.current\.push\(Date\.now\(\)\);/);
+    assert.match(componente, /golesPendientesRef\.current\.push\(\{ gol: Date\.now\(\), tramos: null \}\);/);
     assert.match(componente, /const pendiente = golesPendientesRef\.current\[0\];/);
     assert.match(componente, /golesPendientesRef\.current\.shift\(\);/);
     // La casilla vieja no puede volver: si vuelve, vuelve el gol sin repeticion.
     assert.doesNotMatch(componente, /golPendienteRef/);
-    assert.match(componente, /ahora >= pendiente \+ repeticionDespuesSegundos \* 1000 && !repeticion/);
+    // El plazo del gol se calcula UNA vez -`vencido`- y sirve para las dos cosas: apartar el
+    // clip cuando la ventana esta entera, y cerrar la ventana en el gol mas cuatro.
+    assert.match(componente, /const vencido = pendiente\.gol \+ repeticionDespuesSegundos \* 1000;/);
+    assert.match(componente, /if \(pendiente\.tramos && !repeticion\) \{/);
     /*
       Y EL CIERRE NO SE ESTIRA CON LA ESPERA.
 
@@ -1686,8 +1689,8 @@ describe("la repeticion instantanea", () => {
       lo mismo -sale apenas se cumple el plazo, asi que `ahora` ya es `gol + 4`-, por eso no cambia nada
       de lo que se ve hoy.
     */
-    assert.match(componente, /const hasta = Math\.min\(ahora, pendiente \+ repeticionDespuesSegundos \* 1000\);/);
-    assert.match(componente, /void pasarRepeticion\(pendiente - repeticionAntesSegundos \* 1000, hasta\);/);
+    assert.match(componente, /const hasta = Math\.min\(ahora, vencido\);/);
+    assert.match(componente, /void pasarRepeticion\(pendiente\.gol - repeticionAntesSegundos \* 1000, hasta, tramos\);/);
     // Y al cortar la grabacion la cola se vacia: un gol del partido anterior no puede salir en el que sigue.
     assert.match(componente, /golesPendientesRef\.current = \[\];/);
     // Y tambien se puede pasar a mano, para una jugada que no es gol.
