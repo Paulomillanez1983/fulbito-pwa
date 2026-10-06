@@ -1,4 +1,4 @@
-import type { LiveStreamMode, LiveStreamProvider, LiveStreamType } from "@/lib/types";
+import type { LiveStreamEvent, LiveStreamMode, LiveStreamProvider, LiveStreamType } from "@/lib/types";
 
 /**
  * ASENTAR EL PARTIDO QUE SE TRANSMITE, Y MARCARLO TERMINADO CUANDO SE CORTA.
@@ -326,4 +326,77 @@ export async function guardarReplay(
     );
     return null;
   }
+}
+
+/**
+ * QUE VIVO LE CORRESPONDE A CADA PARTIDO.
+ *
+ * EL PROBLEMA QUE CIERRA, MEDIDO EL 06/10/2026. El dueño del canal aviso que el vivo de un amistoso SI
+ * existia -estaba transmitiendo en Kick- y la pantalla de partidos decia que no: "Sin replay" en el bloque
+ * del replay y "Sin transmision" en el de Fulbito Live.
+ *
+ * POR QUE PASABA. Un vivo de amistoso se guarda con `match_id` VACIO y el id del amistoso en
+ * `friendly_match_id` (ver `construirFila` mas arriba): un amistoso no cuelga de un torneo, asi que no
+ * tiene partido de torneo al que apuntar. El mapa que usa la pantalla se armaba SOLO con `match_id`, con
+ * una primera linea que descartaba todo lo demas -`if (!event.match_id) return map`-, asi que el vivo del
+ * amistoso se caia ahi sin que nadie se enterara. El evento estaba; el que no lo encontraba era la app.
+ *
+ * LA REGLA, ENTONCES: la clave es el id del PARTIDO, y el partido de un vivo puede venir de un torneo
+ * (`match_id`) o de un amistoso (`friendly_match_id`). Cualquier lugar que busque el vivo de un partido
+ * tiene que mirar las dos columnas.
+ *
+ * ESTAS DOS FUNCIONES SON PURAS -entran filas, sale el mapa- y por eso se prueban con `node --test`, sin
+ * base y sin navegador: es la unica forma de que esta regla no se vuelva a perder. Ver
+ * `tests/logic/evento-del-partido.test.ts`.
+ */
+
+/**
+ * El vivo que le corresponde a un partido, entre los que haya.
+ *
+ * Si hay mas de uno -pasa cuando un partido se programo, se cayo y se volvio a hacer-, gana el que esta mas
+ * "vivo": primero el que esta saliendo al aire, despues el que se esta probando, el listo, el programado, y
+ * al final el terminado. Entre dos del mismo estado, gana el mas nuevo. Es la misma preferencia que ya
+ * tenia la pantalla.
+ */
+export function elegirEventoDelPartido(
+  eventos: LiveStreamEvent[],
+  partidoId?: string | null
+): LiveStreamEvent | null {
+  if (!partidoId) return null;
+  const orden: Record<LiveStreamEvent["lifecycle_status"], number> = {
+    live: 0,
+    testing: 1,
+    ready: 2,
+    scheduled: 3,
+    complete: 4,
+    cancelled: 8,
+    failed: 9
+  };
+  const delPartido = eventos.filter(
+    (evento) => evento.match_id === partidoId || evento.friendly_match_id === partidoId
+  );
+  return (
+    delPartido.sort(
+      (a, b) =>
+        (orden[a.lifecycle_status] ?? 9) - (orden[b.lifecycle_status] ?? 9) ||
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    )[0] ?? null
+  );
+}
+
+/** El mapa partido -> su vivo, con los dos caminos: partido de torneo (`match_id`) o amistoso (`friendly_match_id`). */
+export function eventosPorPartido(eventos: LiveStreamEvent[]): Map<string, LiveStreamEvent> {
+  const mapa = new Map<string, LiveStreamEvent>();
+  for (const evento of eventos) {
+    const partidoId = evento.match_id || evento.friendly_match_id;
+    // Una fila sin partido no es de nadie: no se puede mostrar en ningun lado.
+    if (!partidoId) continue;
+    const actual = mapa.get(partidoId);
+    if (!actual) {
+      mapa.set(partidoId, evento);
+      continue;
+    }
+    mapa.set(partidoId, elegirEventoDelPartido([actual, evento], partidoId) ?? actual);
+  }
+  return mapa;
 }

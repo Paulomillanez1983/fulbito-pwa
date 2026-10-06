@@ -82,6 +82,7 @@ import { getRosterRule } from "@/lib/roster";
 import { getPlayerInitials, playerAvatarImage, playerCardImage } from "@/lib/player-media";
 import { getKnockoutBracketSize, sePuedeSortearElCampo } from "@/lib/tournament-structure";
 import type { AccountEntitlement, AppRole, ArenaData, ArenaMatch, ArenaPlayer, ArenaTeam, ArenaTournament, ArenaTournamentDraw, ArenaTournamentTeam, ArenaVenue, BillingPlanCode, FieldMode, FriendlyMatch, LiveStreamEvent, LiveStreamMode, LiveStreamProvider, PaymentRequest } from "@/lib/types";
+import { eventosPorPartido } from "@/lib/live-evento";
 import { venueSurfaceSummary } from "@/lib/venue-options";
 import { canchasPorCercania, distanceKm, hasVenueCoordinates, venuePriceSummary, venueReservationWhatsappUrl, type VenueGeoPoint } from "@/lib/venues/public-venue";
 import { fulbitoKickChannelUrl, fulbitoYouTubeSubscribeUrl as fulbitoLiveChannelUrl, officialChannelsFrom, officialWatchUrl } from "@/lib/live-channels";
@@ -1606,21 +1607,16 @@ function subscriptionPlanLabel(planCode: AccountEntitlement["plan_code"] | Payme
 }
 
 
-function getLiveEventForMatch(events: LiveStreamEvent[], matchId?: string | null) {
-  if (!matchId) return null;
-  const rank: Record<LiveStreamEvent["lifecycle_status"], number> = {
-    live: 0,
-    testing: 1,
-    ready: 2,
-    scheduled: 3,
-    complete: 4,
-    cancelled: 8,
-    failed: 9
-  };
-  return events
-    .filter((event) => event.match_id === matchId)
-    .sort((a, b) => (rank[a.lifecycle_status] ?? 9) - (rank[b.lifecycle_status] ?? 9) || new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0] ?? null;
-}
+/*
+ * Elegir el vivo de un partido se mudo a `lib/live-evento.ts` (`elegirEventoDelPartido` y
+ * `eventosPorPartido`), y no es un capricho de organizacion: la version que vivia aca buscaba SOLO por
+ * `match_id`, y un vivo de AMISTOSO se guarda con `match_id` vacio y el id del amistoso en
+ * `friendly_match_id`. Resultado medido el 06/10/2026: el amistoso que se estaba transmitiendo en Kick
+ * mostraba "Sin replay" y "Sin transmision", porque esta pantalla nunca encontraba su evento.
+ *
+ * Al mudarse a la lib, la regla se puede probar sin base y sin navegador
+ * (`tests/logic/evento-del-partido.test.ts`), que es lo unico que impide que se vuelva a perder.
+ */
 
 function liveEventStatusLabel(event?: LiveStreamEvent | null) {
   if (!event) return "Sin transmision";
@@ -3885,18 +3881,8 @@ export function ArenaExperience({
     muestra ninguno, y asi el primer dibujado es igual en el servidor y en el navegador.
   */
   const selectedMatch = data.matches.find((match) => match.id === selectedMatchId) ?? nextMatch;
-  const liveEventByMatch = useMemo(() => {
-    return data.liveEvents.reduce<Map<string, LiveStreamEvent>>((map, event) => {
-      if (!event.match_id) return map;
-      const current = map.get(event.match_id);
-      if (!current) {
-        map.set(event.match_id, event);
-        return map;
-      }
-      map.set(event.match_id, getLiveEventForMatch([current, event], event.match_id) ?? current);
-      return map;
-    }, new Map());
-  }, [data.liveEvents]);
+  // Las dos columnas: el partido de un torneo (`match_id`) y el de un amistoso (`friendly_match_id`).
+  const liveEventByMatch = useMemo(() => eventosPorPartido(data.liveEvents), [data.liveEvents]);
   const selectedMatchLiveEvent = selectedMatch ? liveEventByMatch.get(selectedMatch.id) ?? null : null;
   const selectedMatchReplayClips = useMemo(() => {
     if (!selectedMatchLiveEvent) return [];
