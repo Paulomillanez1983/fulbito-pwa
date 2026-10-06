@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+const root = process.cwd();
+
+function read(path) {
+  return readFileSync(join(root, path), "utf8");
+}
+
+/*
+  LA PANTALLA DE PARTIDOS NO ENCABEZA CON UN PARTIDO QUE YA NO SE JUEGA.
+
+  EL CASO REAL (reporte del dueño, 06/10/2026): entrando a "Partidos", el bloque de arriba -el que esta
+  bajo el titulo AGENDA / PARTIDOS- mostraba "Seleccion Sub 13 - Colon VS Seleccion Sub 13 - del Sur,
+  mar 29 sep, 09:45". Ese dia era 6 de octubre. Ese partido nunca se jugo.
+
+  POR QUE PASABA: el partido abierto se elegia UNA sola vez, al crear el estado, con
+
+      data.matches.find((match) => match.status !== "final")?.id ?? data.matches[0]?.id
+
+  o sea "el primero del arreglo que no este cerrado" -que es el mas viejo-, sin mirar la fecha. Y cuando
+  no habia nada que mostrar, el respaldo era otra vez `data.matches[0]`: el mas viejo.
+
+  QUE PROTEGE ESTA PRUEBA
+    1. Que esa eleccion no vuelva: no hay respaldo "el primero del arreglo".
+    2. Que "Mi agenda" quede partida entre lo que viene y lo anterior, sin esconder lo anterior: el que
+       quedo sin resultado es justo el que alguien tiene que cargar.
+    3. Que las tarjetas vivan en su archivo. Eso es lo que hace que la pantalla grande baje de peso, y
+       el tope de 270.000 bytes lo vigilan ocho pruebas: sacarlas de ahi es el camino, no subirlo.
+*/
+describe("la pantalla de partidos no encabeza con un partido que ya no se juega", () => {
+  const experience = read("components/arena-experience.tsx");
+  const tarjetas = read("components/torneo/tarjetas-de-partido.tsx");
+  const css = read("app/globals.css");
+
+  it("el partido abierto no se elige por orden del arreglo", () => {
+    // El unico id que se acepta de entrada es el del enlace: lo demas depende de la hora.
+    assert.match(experience, /useState\(requestedMatchId\)/);
+    assert.doesNotMatch(experience, /matchPorDefecto/, "el respaldo 'el primero del arreglo' no puede volver");
+    assert.doesNotMatch(experience, /data\.matches\[0\]/, "elegir el primero del arreglo es lo que mostraba el 29 de septiembre");
+    // Y el partido que viene se calcula POR FECHA, despues de montar (lib/use-ahora.ts).
+    assert.match(experience, /const nextMatch = useProximoPartido\(data\.matches\);/);
+    assert.match(
+      experience,
+      /const selectedMatch = data\.matches\.find\(\(match\) => match\.id === selectedMatchId\) \?\? nextMatch;/,
+      "lo elegido manda; si no hay nada elegido, manda el que viene por fecha, y si no se sabe la hora todavia, ninguno"
+    );
+  });
+
+  it("Mi agenda no esconde los anteriores: los muestra abajo y etiquetados", () => {
+    assert.match(experience, /const friendlyAnteriores = personalFriendlyMatches\.filter\(\(match\) => !esPendiente\(match, hora\)\)/);
+    assert.match(experience, /const torneoAnteriores = personalTournamentMatches\.filter\(\(match\) => !esPendiente\(match, hora\)\)/);
+    assert.match(experience, /className="fixture-subhead"/);
+    assert.match(experience, /<span>Anteriores<\/span>/);
+    // El estado vacio de "lo que viene" sigue existiendo: sacarlo tiene que ser una decision, no un
+    // efecto de este cambio (lo vigila tambien inicio-sin-huecos).
+    assert.match(experience, /Todavia no tenes partidos por jugar/);
+    assert.match(css, /\.fixture-section > header\.fixture-subhead/);
+  });
+
+  it("sin hora a mano se puede partir igual, sin mirar la fecha", () => {
+    // El primer dibujado tiene que ser identico en el servidor y en el navegador (el error #418), asi que
+    // la particion usa el tiempo minimo posible hasta que se sepa la hora.
+    assert.match(experience, /const hora = ahora \?\? Number\.NEGATIVE_INFINITY;/);
+    assert.match(experience, /personalFriendlyMatches\.filter\(\(match\) => esPendiente\(match, hora\)\)/);
+  });
+
+  it("las tarjetas de partido viven en su archivo, y la pantalla las importa", () => {
+    assert.match(tarjetas, /export function MatchTile\(/);
+    assert.match(tarjetas, /export function FriendlyMatchTile\(/);
+    assert.match(experience, /import \{ FriendlyMatchTile, MatchTile \} from "@\/components\/torneo\/tarjetas-de-partido";/);
+    // La misma lista de tarjetas se dibuja una sola vez: el fixture del torneo y "Mi agenda" no tienen
+    // dos copias del mismo bloque, que es como se desincronizan dos listas.
+    assert.match(experience, /tarjetasDeTorneo\(tournamentFixture\)/);
+    assert.match(experience, /tarjetasAmistosas\(friendlyPorJugar\)/);
+    assert.ok(
+      statSync(join(root, "components/arena-experience.tsx")).size < 270000,
+      "la pantalla no puede pasar el tope de 270.000 bytes"
+    );
+  });
+});

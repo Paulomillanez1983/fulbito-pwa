@@ -28524,6 +28524,17 @@ button.hero-mode-card:active {
     rgba(4, 8, 16, .66);
 }
 
+/* El grupo de abajo de "Mi agenda": los que ya no se van a jugar. Pesa menos que el titulo de arriba a
+   proposito -es la segunda mitad de lo mismo, no otro bloque-, pero se lee. */
+.fixture-section > header.fixture-subhead {
+  border-color: rgba(255,255,255,.06);
+  background: rgba(4, 8, 16, .38);
+}
+
+.fixture-section > header.fixture-subhead span {
+  color: rgba(255,255,255,.46);
+}
+
 .matches-live-gateway {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

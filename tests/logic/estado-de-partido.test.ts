@@ -182,3 +182,37 @@ test("cada estado tiene su etiqueta, y ninguna es 'Programado' por descarte", ()
   assert.equal(etiquetaDeEstado("aplazado"), "Aplazado");
   assert.equal(etiquetaDeEstado("suspendido"), "Suspendido");
 });
+
+test("un partido cae en UNA de las dos listas: lo que viene, o lo anterior — nunca en las dos ni en ninguna", () => {
+  /*
+    "Mi agenda" se parte en dos con esta misma regla: arriba lo que falta jugar, abajo lo que ya no se
+    va a jugar. Si un partido pudiera caer en las dos listas se veria dos veces; si no cayera en ninguna,
+    desapareceria de la pantalla. Las dos cosas son peores que el problema original.
+  */
+  const partidos = [
+    partido({ scheduled_at: "2026-09-29T09:45:00.000-03:00" }), //    vencido, sin resultado
+    partido({ scheduled_at: "2026-10-08T10:00:00.000-03:00" }), //    todavia no se jugo
+    partido({ scheduled_at: "2026-08-01T10:00:00.000-03:00", status: "final", home_score: 2, away_score: 1 }),
+    partido({ scheduled_at: "2026-09-29T09:45:00.000-03:00", status: "postponed" }),
+    partido({ scheduled_at: null }) //                                 del fixture, sin programar
+  ];
+
+  const porJugar = partidos.filter((p) => esPendiente(p, AHORA));
+  const anteriores = partidos.filter((p) => !esPendiente(p, AHORA));
+
+  assert.equal(porJugar.length + anteriores.length, partidos.length, "ninguno se pierde por el camino");
+  assert.equal(porJugar.filter((p) => anteriores.includes(p)).length, 0, "ninguno se muestra dos veces");
+  assert.deepEqual(
+    anteriores.map((p) => p.status),
+    ["scheduled", "final", "postponed"],
+    "abajo queda el vencido sin resultado -el caso del dueño-, ademas del jugado y el aplazado"
+  );
+
+  /* El primer dibujado usa `Number.NEGATIVE_INFINITY` (ver el comentario en la pantalla): la fecha
+     todavia no se puede mirar, asi que solo quedan afuera los que tienen una decision tomada. */
+  assert.deepEqual(
+    partidos.filter((p) => !esPendiente(p, Number.NEGATIVE_INFINITY)).map((p) => p.status),
+    ["final", "postponed"],
+    "sin hora a mano, 'anteriores' es lo que ya esta cerrado -no lo que paso de fecha-"
+  );
+});

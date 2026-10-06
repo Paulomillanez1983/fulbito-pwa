@@ -1,4 +1,4 @@
-import type { LiveStreamMode, LiveStreamType } from "@/lib/types";
+import type { LiveStreamMode, LiveStreamProvider, LiveStreamType } from "@/lib/types";
 
 /**
  * ASENTAR EL PARTIDO QUE SE TRANSMITE, Y MARCARLO TERMINADO CUANDO SE CORTA.
@@ -183,5 +183,131 @@ export async function marcarEventoTerminado(
       error instanceof Error ? error.message : error
     );
     return false;
+  }
+}
+
+/** El replay se guarda como link externo: el video vive en YouTube o en Kick, no en Fulbito. */
+export const MODO_DEL_REPLAY: LiveStreamMode = "external_link";
+
+/** Y queda TERMINADO de una: es un vivo que ya se jugo, no uno por empezar. */
+export const ESTADO_DEL_REPLAY = "complete" as const;
+
+export type DatosDelReplay = {
+  provider: LiveStreamProvider;
+  /** El enlace tal como quedo normalizado: es el que se abre para ver el partido. */
+  watchUrl: string;
+  /** El reproductor embebible, cuando el proveedor lo da (hoy solo YouTube). */
+  embedUrl: string | null;
+};
+
+export type EntradaDelReplay = {
+  partidoId: string;
+  torneoId: string;
+  /** Cuando el partido es un amistoso (no tiene torneo). */
+  amistosoId?: string;
+  usuarioId: string;
+  titulo: string;
+  info: DatosDelReplay;
+  ahora?: string;
+};
+
+/**
+ * LO QUE SE ESCRIBE AL CARGAR UN REPLAY, sin las columnas que dicen DE QUE PARTIDO es.
+ *
+ * POR QUE ESTA SEPARADO DE LA FILA. Las columnas de identidad -`tournament_id`, `match_id`,
+ * `friendly_match_id`, `created_by_user_id`- se escriben SOLO al crear la fila. Al completar una fila
+ * que ya existia no se tocan: si se tocaran, subir el replay de un partido podria mudarlo de torneo o
+ * de amistoso, y el partido que se ve en el menu dejaria de ser el que se transmitio.
+ */
+export function camposDelReplay(info: DatosDelReplay, ahora: string) {
+  return {
+    mode: MODO_DEL_REPLAY,
+    stream_type: TIPO_DEL_VIVO,
+    stream_provider: info.provider,
+    watch_url: info.watchUrl,
+    embed_url: info.embedUrl,
+    youtube_watch_url: info.provider === "youtube" ? info.watchUrl : null,
+    youtube_embed_url: info.provider === "youtube" ? info.embedUrl : null,
+    lifecycle_status: ESTADO_DEL_REPLAY,
+    actual_ended_at: ahora,
+    updated_at: ahora
+  };
+}
+
+/**
+ * La fila COMPLETA del replay, para cuando hay que crearla.
+ *
+ * Devuelve `null` cuando no hay ni torneo ni amistoso: ahi no hay a que atar el replay, y devolver la
+ * fila igual seria pedir un rechazo seguro (el mismo criterio que `filaDelEvento`).
+ */
+export function filaDelReplay(entrada: EntradaDelReplay) {
+  if (!entrada.torneoId && !entrada.amistosoId) return null;
+  const ahora = entrada.ahora ?? new Date().toISOString();
+  return {
+    tournament_id: entrada.torneoId || null,
+    match_id: entrada.amistosoId ? null : entrada.partidoId,
+    friendly_match_id: entrada.amistosoId ?? null,
+    created_by_user_id: entrada.usuarioId,
+    title: entrada.titulo,
+    ...camposDelReplay(entrada.info, ahora)
+  };
+}
+
+/**
+ * GUARDAR EL REPLAY: completa la transmision de ese partido, o la crea si nunca quedo asentada.
+ *
+ * EL PROBLEMA QUE CIERRA. Medido el 06/10/2026: `live_stream_events` estaba en CERO filas, y el
+ * organizador no tenia ninguna forma de cargar el video de un partido que YA se jugo. El panel del
+ * replay decia "El organizador carga el video cuando queda listo" y el formulario se cortaba en
+ * `if (!event) return`: sin fila previa, no habia donde pegar el enlace. Es decir: el texto prometia
+ * algo que la pantalla no dejaba hacer.
+ *
+ * POR QUE NO SE CREA SIEMPRE UNA FILA NUEVA. La aplicacion tiene una regla escrita -"un vivo por
+ * partido"-, y el menu elige QUE fila mostrar por estado: una fila `live` le gana a una `complete`
+ * (`getLiveEventForMatch`). Si el replay se creara aparte, quedarian dos filas para el mismo partido,
+ * la vieja se seguiria mostrando, y el replay no apareceria nunca. Por eso, si el partido ya tiene
+ * fila, se la completa; y si no tiene ninguna, se la crea.
+ *
+ * VA CON LA CLAVE DE SERVICIO, por la misma razon que el resto de este archivo: el permiso ya se midio
+ * en la ruta (`canCreateLiveStream`) y esto es el asiento, no la puerta. Si falla, queda en los logs.
+ */
+export async function guardarReplay(
+  cliente: ClienteDeEventos,
+  entrada: EntradaDelReplay
+): Promise<{ id: string; creada: boolean } | null> {
+  const ahora = entrada.ahora ?? new Date().toISOString();
+  const fila = filaDelReplay(entrada);
+  if (!fila) return null;
+
+  const columna = entrada.amistosoId ? "friendly_match_id" : "match_id";
+  try {
+    const { data: filas } = await cliente
+      .from("live_stream_events")
+      .select("id")
+      .eq(columna, entrada.partidoId)
+      .order("created_at", { ascending: false })
+      .limit(1);
+    const existente = Array.isArray(filas) ? filas[0] : null;
+
+    if (existente?.id) {
+      const { error } = await cliente
+        .from("live_stream_events")
+        .update(camposDelReplay(entrada.info, ahora))
+        .eq("id", existente.id);
+      if (error) throw error;
+      return { id: String(existente.id), creada: false };
+    }
+
+    const { data, error } = await cliente.from("live_stream_events").insert(fila).select("id").single();
+    if (error) throw error;
+    const id = (data as { id?: string } | null)?.id;
+    return id ? { id: String(id), creada: true } : null;
+  } catch (error) {
+    console.error(
+      "Fulbito Live: no se pudo guardar el replay",
+      entrada.partidoId,
+      error instanceof Error ? error.message : error
+    );
+    return null;
   }
 }

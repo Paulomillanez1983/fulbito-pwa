@@ -386,7 +386,16 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
         const createdByUser = match.created_by === user.id || match.accepted_by === user.id;
         return belongsToTeam || createdByUser || match.status === "open";
       });
-      liveEvents = rawLiveEvents.filter((event) => relatedTournamentIds.has(event.tournament_id));
+      /*
+        EL VIVO DE UN AMISTOSO TAMBIEN ES DE QUIEN LO JUGO.
+
+        Un amistoso no cuelga de un torneo: su fila se ata por `friendly_match_id`. Filtrando solo por
+        torneo, el vivo de un amistoso quedaba guardado y a la vez invisible -y con el, su replay-, asi
+        que la pantalla seguia diciendo que no habia nada que ver.
+      */
+      liveEvents = rawLiveEvents.filter((event) => event.tournament_id
+        ? relatedTournamentIds.has(event.tournament_id)
+        : Boolean(event.friendly_match_id && friendlyMatchRows.some((match) => match.id === event.friendly_match_id)));
       replayClips = rawReplayClips.filter((clip) => liveEvents.some((event) => event.id === clip.live_stream_event_id));
       tournamentTeamRows = tournamentTeamRows.filter((row) => relatedTournamentIds.has(row.tournament_id));
       tournamentPosts = tournamentPosts.filter((row) => relatedTournamentIds.has(row.tournament_id));

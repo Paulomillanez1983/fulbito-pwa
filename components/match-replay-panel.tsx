@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { ExternalLink, LoaderCircle, Plus, RadioTower, ShieldCheck, Video } from "lucide-react";
@@ -46,6 +47,16 @@ export function MatchReplayPanel({ canManageLive, clips, event, match }: MatchRe
   const [localClips, setLocalClips] = useState(clips);
   const [savingClip, setSavingClip] = useState(false);
   const [clipMessage, setClipMessage] = useState("");
+  /*
+    CARGAR EL REPLAY A MANO (lo que pidio el dueño el 06/10/2026).
+    Antes, cuando el partido no tenia ninguna transmision asentada, este panel no dejaba hacer nada: el
+    texto prometia "el organizador carga el video cuando queda listo" y no habia donde pegarlo. Estos
+    tres estados son ese lugar, y solo existen para quien administra el partido.
+  */
+  const [replayUrl, setReplayUrl] = useState("");
+  const [savingReplay, setSavingReplay] = useState(false);
+  const [replayMessage, setReplayMessage] = useState("");
+  const router = useRouter();
   const status = replayStatus(event);
   const provider = getLiveEventProvider(event);
   const videoUrl = getLiveEventWatchUrl(event) || getLiveEventEmbedUrl(event);
@@ -86,6 +97,39 @@ export function MatchReplayPanel({ canManageLive, clips, event, match }: MatchRe
     }
   }
 
+  /**
+   * GUARDAR EL ENLACE DEL VIVO QUE YA SE JUGO.
+   *
+   * La escritura la decide el servidor (`/api/live/replay`): aca solo se manda el partido y el enlace.
+   * Cuando vuelve bien, se piden los datos otra vez con `router.refresh()` -que no recarga la pagina- y
+   * el reproductor aparece solo, porque el evento ya viene con la fila terminada y su enlace.
+   */
+  async function submitReplay(formEvent: FormEvent<HTMLFormElement>) {
+    formEvent.preventDefault();
+    setSavingReplay(true);
+    setReplayMessage("");
+    try {
+      const response = await fetch("/api/live/replay", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ matchId: match.id, watchUrl: replayUrl })
+      });
+      const result = await response.json() as { error?: string; label?: string; creada?: boolean };
+      if (!response.ok) throw new Error(result.error || "No se pudo guardar el replay.");
+      setReplayUrl("");
+      setReplayMessage(
+        result.creada
+          ? `Replay guardado (${result.label ?? "enlace"}). Ya queda en este partido.`
+          : `Replay actualizado (${result.label ?? "enlace"}).`
+      );
+      router.refresh();
+    } catch (error) {
+      setReplayMessage(error instanceof Error ? error.message : "No se pudo guardar el replay.");
+    } finally {
+      setSavingReplay(false);
+    }
+  }
+
   return (
     <section className={`match-replay-panel match-replay-panel--${status.tone}`} aria-label="Replay del partido">
       <header>
@@ -116,17 +160,40 @@ export function MatchReplayPanel({ canManageLive, clips, event, match }: MatchRe
           watchUrl={videoUrl}
         />
       ) : (
-        <div className="match-replay-empty">
-          <Video size={20} />
-          <div>
-            <strong>{status.tone === "invalid" ? "El enlace no esta disponible" : "Todavia no hay replay cargado"}</strong>
-            <span>
-              {canManageLive
-                ? "Cuando el partido termine, carga el link de YouTube o Kick desde Fulbito Live y va a aparecer aca."
-                : "El organizador carga el video cuando queda listo. Mientras tanto podes ver fixture y resultado."}
-            </span>
+        <>
+          <div className="match-replay-empty">
+            <Video size={20} />
+            <div>
+              <strong>{status.tone === "invalid" ? "El enlace no esta disponible" : "Todavia no hay replay cargado"}</strong>
+              <span>
+                {canManageLive
+                  ? "Pega abajo el enlace del vivo que ya se jugo y queda guardado en este partido."
+                  : "El organizador carga el video cuando queda listo. Mientras tanto podes ver fixture y resultado."}
+              </span>
+            </div>
           </div>
-        </div>
+          {/* Solo para quien administra el partido: es el unico que puede cargar el replay. */}
+          {canManageLive ? (
+            <form className="replay-clip-form" onSubmit={submitReplay}>
+              <div>
+                <input
+                  aria-label="Enlace del vivo que ya se jugo"
+                  name="watchUrl"
+                  onChange={(input) => setReplayUrl(input.target.value)}
+                  placeholder="https://www.youtube.com/watch?v=... o https://kick.com/..."
+                  required
+                  type="url"
+                  value={replayUrl}
+                />
+              </div>
+              <button disabled={savingReplay} type="submit">
+                {savingReplay ? <LoaderCircle className="button-spinner" size={15} /> : <Video size={15} />}
+                Guardar replay
+              </button>
+              {replayMessage ? <span role="status">{replayMessage}</span> : null}
+            </form>
+          ) : null}
+        </>
       )}
 
       {event && canManageLive ? (

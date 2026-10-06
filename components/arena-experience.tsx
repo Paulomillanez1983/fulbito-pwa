@@ -55,8 +55,9 @@ import { ProfessorsScreen } from "@/components/professors-screen";
 import { StoresScreen } from "@/components/stores-screen";
 import { hasAllowedAdminAccess } from "@/lib/admin-access";
 import { useAhora, useProximoPartido } from "@/lib/use-ahora";
-import { estadoVisibleDe, esPendiente } from "@/lib/estado-de-partido";
+import { esPendiente } from "@/lib/estado-de-partido";
 import { TeamCrest, formatDate, matchRoundLabel, matchRoundNumber, teamBadgeImage } from "@/components/torneo/piezas-partido";
+import { FriendlyMatchTile, MatchTile } from "@/components/torneo/tarjetas-de-partido";
 import { buildPositionInviteHref, useTeamPlayerInviteHref } from "@/lib/use-team-player-invite";
 import { cupTierCatalog, formatLabels, type CupTier } from "@/lib/cup-tier-catalog";
 import { buildSimulatedDrawTeams, findDrawDestination, resolveDrawDurationSeconds, resolveDrawRoundLabel, type DrawReveal } from "@/components/draw-bolillero";
@@ -1604,84 +1605,6 @@ function subscriptionPlanLabel(planCode: AccountEntitlement["plan_code"] | Payme
   return "Sponsor";
 }
 
-
-function FriendlyMatchTile({
-  match,
-  onOpen
-}: {
-  match: FriendlyMatch;
-  onOpen: () => void;
-}) {
-  const status = friendlyResolvedStatus(match);
-  const isFinal = status === "final";
-  const isOpen = status === "open";
-  return (
-    <article className="match-tile match-tile--friendly">
-      <button className="match-tile__main" onClick={onOpen} type="button">
-        <div className="match-tile__meta">
-          <span className="match-tile__kind match-tile__kind--friendly">Amistoso</span>
-          <b>{isOpen ? "Esperando rival" : isFinal ? "Final" : "Confirmado"}</b>
-        </div>
-        <div className="match-tile__teams">
-          <div><TeamCrest team={match.homeTeam} /><strong>{match.homeTeam?.short_name ?? "LOC"}</strong></div>
-          <em>{isFinal ? `${match.home_score} - ${match.away_score}` : "VS"}</em>
-          <div><TeamCrest team={match.awayTeam} /><strong>{match.awayTeam?.short_name ?? (isOpen ? "RIVAL" : "VIS")}</strong></div>
-        </div>
-        <footer>
-          <span>{match.venue?.name ?? "Cancha a confirmar"}</span>
-          <span>{formatDate(match.scheduled_at)}</span>
-        </footer>
-      </button>
-      <div className="match-tile__actions">
-        <a href={friendlyShareHref(match)} rel="noreferrer" target="_blank">
-          <Share2 size={14} />
-          {isOpen ? "Compartir invitacion" : isFinal ? "Compartir resultado" : "Compartir partido"}
-        </a>
-      </div>
-    </article>
-  );
-}
-function MatchTile({
-  match,
-  liveEvent,
-  featured = false,
-  onOpen
-}: {
-  match: ArenaMatch;
-  liveEvent?: LiveStreamEvent | null;
-  featured?: boolean;
-  onOpen: () => void;
-}) {
-  const isFinal = match.status === "final";
-  const isLive = liveEvent?.lifecycle_status === "live" || liveEvent?.lifecycle_status === "testing";
-  const hasReplay = liveEvent?.lifecycle_status === "complete" && Boolean(getLiveEventWatchUrl(liveEvent));
-  const isScheduledLive = liveEvent?.lifecycle_status === "scheduled" || liveEvent?.lifecycle_status === "ready";
-  // La fecha decide si TODAVIA SE VA A JUGAR: ver `lib/estado-de-partido.ts`.
-  const ahora = useAhora();
-  const sinResultado = ahora !== null && estadoVisibleDe(match, ahora) === "sin-resultado";
-  const statusLabel = isLive ? "En vivo" : hasReplay ? "Replay" : isFinal ? "Final" : isScheduledLive ? "Programado" : sinResultado ? "Sin resultado" : "Por jugar";
-  const statusClass = isLive ? "is-live" : hasReplay ? "has-replay" : isScheduledLive ? "is-scheduled" : sinResultado ? "is-overdue" : "";
-  return (
-    <button className={featured ? "match-tile match-tile--featured match-tile--tournament match-tile--button" : "match-tile match-tile--tournament match-tile--button"} onClick={onOpen} type="button">
-      <div className="match-tile__meta">
-        <span className="match-tile__kind-wrap">
-          <span className="match-tile__kind match-tile__kind--tournament">Torneo</span>
-          <small className="match-tile__round">{matchRoundLabel(match)}</small>
-        </span>
-        <b className={statusClass}>{statusLabel}</b>
-      </div>
-      <div className="match-tile__teams">
-        <div><TeamCrest team={match.homeTeam} /><strong>{match.homeTeam?.short_name ?? "LOC"}</strong></div>
-        <em>{isFinal ? `${match.home_score} - ${match.away_score}` : sinResultado ? "S/R" : "VS"}</em>
-        <div><TeamCrest team={match.awayTeam} /><strong>{match.awayTeam?.short_name ?? "VIS"}</strong></div>
-      </div>
-      <footer>
-        <span>{match.venue?.name ?? "Cancha a confirmar"}</span>
-        <span>{formatDate(match.scheduled_at)}</span>
-      </footer>
-    </button>
-  );
-}
 
 function getLiveEventForMatch(events: LiveStreamEvent[], matchId?: string | null) {
   if (!matchId) return null;
@@ -3551,7 +3474,9 @@ export function ArenaExperience({
   const [selectedTeamId, setSelectedTeamId] = useState(inferredTeam?.id ?? "");
   const [selectedVenueId, setSelectedVenueId] = useState("");
   const [venuePreviewId, setVenuePreviewId] = useState("");
-  const [selectedMatchId, setSelectedMatchId] = useState(requestedMatchId || data.matches.find((match) => match.status !== "final")?.id || data.matches[0]?.id || "");
+  // Solo el partido que PIDIO el enlace. El "que viene" no se puede elegir aca: se calcula despues de
+  // montar, porque depende de la hora (ver el comentario de `selectedMatch`).
+  const [selectedMatchId, setSelectedMatchId] = useState(requestedMatchId);
   const [selectedFriendlyMatchId, setSelectedFriendlyMatchId] = useState(requestedFriendlyMatchId);
   const [selectedSlotIndex, setSelectedSlotIndex] = useState(formationPresets[data.activeTournament?.field_mode ?? "7v7"][0].slots.length - 1);
   const [formationSlotOrder, setFormationSlotOrder] = useState<string[]>([]);
@@ -3945,11 +3870,21 @@ export function ArenaExperience({
   // Que partido viene, POR FECHA (antes era el primero del arreglo, sin mirar la fecha: la agenda
   // mostraba un partido del 29 de septiembre el 6 de octubre). Ver lib/use-ahora.ts.
   const nextMatch = useProximoPartido(data.matches);
-  // El panel de detalle siempre necesita un partido: la agenda calla, la seleccion no.
-  const matchPorDefecto = nextMatch ?? data.matches[0] ?? null;
   // La hora, despues de montar: ver `lib/use-ahora.ts`.
   const ahora = useAhora();
-  const selectedMatch = data.matches.find((match) => match.id === selectedMatchId) ?? matchPorDefecto;
+  /*
+    EL PARTIDO QUE ENCABEZA LA PANTALLA.
+
+    Manda lo que eligio la persona: si toco una tarjeta, o si el enlace traia un partido, se muestra ESE
+    -aunque ya haya pasado, porque lo pidio a proposito-. Si no eligio nada, se muestra el que viene por
+    fecha.
+
+    El respaldo es `null`, y NO el primero del arreglo (`matches[0]`): mientras no se sepa la hora no se
+    puede decir cual viene, y el primero del arreglo es el mas viejo. Eso era justo lo que dejaba al
+    partido del 29 de septiembre encabezando "Partidos" el 6 de octubre. Antes de saber la hora no se
+    muestra ninguno, y asi el primer dibujado es igual en el servidor y en el navegador.
+  */
+  const selectedMatch = data.matches.find((match) => match.id === selectedMatchId) ?? nextMatch;
   const liveEventByMatch = useMemo(() => {
     return data.liveEvents.reduce<Map<string, LiveStreamEvent>>((map, event) => {
       if (!event.match_id) return map;
@@ -4239,7 +4174,9 @@ export function ArenaExperience({
     setFriendlyFocus(false);
     setTournamentFocus(false);
     modeFocusRef.current = null;
-    setSelectedMatchId(data.matches.find((item) => item.status !== "final")?.id ?? data.matches[0]?.id ?? "");
+    // Abrir un amistoso cierra el partido de torneo que estuviera abierto: se vacia la seleccion, no se
+    // elige otro (elegir "el primero que no sea final" es lo que mostraba uno viejo).
+    setSelectedMatchId("");
     setSelectedFriendlyMatchId(match.id);
     activeRef.current = "matches";
     setActive("matches");
@@ -5105,12 +5042,39 @@ export function ArenaExperience({
   }
 
   function renderMatches() {
-    // Mi agenda muestra SOLO lo que falta jugar: antes encabezaba un partido del 29 de septiembre.
-    const friendlyPorJugar = ahora === null ? personalFriendlyMatches : personalFriendlyMatches.filter((match) => esPendiente(match, ahora));
-    const torneoPorJugar = ahora === null ? personalTournamentMatches : personalTournamentMatches.filter((match) => esPendiente(match, ahora));
+    /*
+      MI AGENDA, PARTIDA EN DOS: arriba lo que falta jugar, abajo lo que ya no se va a jugar.
+
+      Antes iba todo junto y encabezaba un partido del 29 de septiembre que nunca se jugo: en un bloque
+      que dice "lo que viene", ese partido mentia. Esconderlo tampoco servia -el partido existe, y el que
+      quedo sin resultado es justo el que alguien tiene que cargar-, asi que se muestra, pero abajo y con
+      su etiqueta.
+
+      SIN HORA TODAVIA (primer dibujado) la fecha no se puede mirar: ver `lib/estado-de-partido.ts`. Se
+      usa el tiempo mas chico posible, que deja afuera solo a los ya cerrados -final, aplazado,
+      suspendido-. Es lo unico que puede dar igual en el servidor y en el navegador.
+    */
+    const hora = ahora ?? Number.NEGATIVE_INFINITY;
+    const friendlyPorJugar = personalFriendlyMatches.filter((match) => esPendiente(match, hora));
+    const torneoPorJugar = personalTournamentMatches.filter((match) => esPendiente(match, hora));
+    const friendlyAnteriores = personalFriendlyMatches.filter((match) => !esPendiente(match, hora));
+    const torneoAnteriores = personalTournamentMatches.filter((match) => !esPendiente(match, hora));
     const cuantosPorJugar = friendlyPorJugar.length + torneoPorJugar.length;
-    // Los que ya pasaron se ven abajo, en el fixture, etiquetados "Sin resultado".
-    const cuantosAnteriores = personalFriendlyMatches.length + personalTournamentMatches.length - cuantosPorJugar;
+    const cuantosAnteriores = friendlyAnteriores.length + torneoAnteriores.length;
+    // Las dos listas se dibujan igual en los dos lugares donde van, para no tener dos copias del mismo
+    // bloque de tarjetas: lo unico que cambia es QUE lista se le pasa.
+    const tarjetasAmistosas = (lista: FriendlyMatch[]) => lista.map((match) => (
+      <FriendlyMatchTile
+        key={`friendly-${match.id}`}
+        match={match}
+        onOpen={() => openFriendlyMatch(match)}
+        shareHref={friendlyShareHref(match)}
+        status={friendlyResolvedStatus(match)}
+      />
+    ));
+    const tarjetasDeTorneo = (lista: ArenaMatch[]) => lista.map((match) => (
+      <MatchTile key={match.id} liveEvent={liveEventByMatch.get(match.id)} match={match} onOpen={() => { setSelectedFriendlyMatchId(""); openMatch(match); }} />
+    ));
     const tournamentFixture = tournamentMatches.filter((match) => !personalTournamentMatches.some((ownMatch) => ownMatch.id === match.id));
     const liveFriendlyTarget = personalFriendlyMatches.find((match) => {
       const status = friendlyResolvedStatus(match);
@@ -5214,20 +5178,26 @@ export function ArenaExperience({
             </header>
             {cuantosPorJugar ? (
               <div className="match-stack">
-                {friendlyPorJugar.map((match) => (
-                  <FriendlyMatchTile
-                    key={`friendly-${match.id}`}
-                    match={match}
-                    onOpen={() => openFriendlyMatch(match)}
-                  />
-                ))}
-                {torneoPorJugar.map((match) => <MatchTile key={match.id} liveEvent={liveEventByMatch.get(match.id)} match={match} onOpen={() => { setSelectedFriendlyMatchId(""); openMatch(match); }} />)}
+                {tarjetasAmistosas(friendlyPorJugar)}
+                {tarjetasDeTorneo(torneoPorJugar)}
               </div>
             ) : (
               <EmptyState icon={<CalendarDays />} title="Todavia no tenes partidos por jugar">
                 Cuando tu equipo tenga amistosos o partidos de torneo, aparecen primero aca.
               </EmptyState>
             )}
+            {cuantosAnteriores ? (
+              <>
+                <header className="fixture-subhead">
+                  <span>Anteriores</span>
+                  <strong>{cuantosAnteriores === 1 ? "1 partido" : `${cuantosAnteriores} partidos`}</strong>
+                </header>
+                <div className="match-stack">
+                  {tarjetasAmistosas(friendlyAnteriores)}
+                  {tarjetasDeTorneo(torneoAnteriores)}
+                </div>
+              </>
+            ) : null}
           </section>
 
         <section className="fixture-section">
@@ -5240,7 +5210,7 @@ export function ArenaExperience({
               Abrí un torneo desde el Menu de torneos y aca vas a ver SUS partidos, no los de todos.
             </EmptyState>
           ) : tournamentFixture.length ? (
-            <div className="match-stack">{tournamentFixture.map((match) => <MatchTile key={match.id} liveEvent={liveEventByMatch.get(match.id)} match={match} onOpen={() => { setSelectedFriendlyMatchId(""); openMatch(match); }} />)}</div>
+            <div className="match-stack">{tarjetasDeTorneo(tournamentFixture)}</div>
           ) : (
             <EmptyState icon={<Trophy />} title="Sin fixture adicional">
               Los partidos de torneo que no sean tuyos aparecen aca cuando la copa tenga calendario.
