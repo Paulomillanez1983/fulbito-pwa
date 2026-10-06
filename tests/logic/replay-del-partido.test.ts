@@ -103,3 +103,34 @@ test("al COMPLETAR un replay no se reescribe de que partido es", () => {
   assert.equal(campos.lifecycle_status, "complete");
   assert.equal(campos.watch_url, YOUTUBE.watchUrl);
 });
+
+test("una columna uuid NUNCA queda en cadena vacia: el caso que dejo la tabla en cero", () => {
+  /*
+    LA FORMA REAL DE LA LLAMADA. Ni la ruta del vivo ni la del replay omiten el campo: lo mandan en
+    cadena vacia cuando el partido es de torneo (`amistosoId = ""`). Y `"" ?? null` sigue siendo `""`,
+    que para Postgres no es "vacio" sino un uuid invalido:
+
+        22P02 invalid input syntax for type uuid: ""
+
+    Medido en los logs del deploy el 06/10/2026, cargando un replay. La fila entera se rechaza, el
+    catch lo registra en silencio, y el partido queda sin evento -y sin replay- aunque la app haya
+    transmitido. Por eso esta prueba usa la cadena vacia y no la omite.
+  */
+  const fila = filaDelReplay({
+    partidoId: "partido-1",
+    torneoId: "torneo-1",
+    amistosoId: "",
+    usuarioId: "user-1",
+    titulo: "Clausura · Fecha 5",
+    info: YOUTUBE
+  });
+
+  assert.ok(fila, "con torneo tiene que devolver fila");
+  assert.equal(fila.friendly_match_id, null, "sin amistoso, la columna va en null de verdad");
+  assert.equal(fila.match_id, "partido-1");
+  assert.deepEqual(
+    Object.entries(fila).filter(([, valor]) => valor === ""),
+    [],
+    "una cadena vacia en cualquier columna uuid hace fallar el insert entero"
+  );
+});

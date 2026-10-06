@@ -113,6 +113,30 @@ describe("asentar el partido del vivo", () => {
     assert.equal(filaDelEvento({ ...entrada, torneoId: "", amistosoId: "" }), null);
   });
 
+  it("una columna uuid NUNCA queda en cadena vacia: la base rechaza \"\" con 22P02", () => {
+    /*
+      MEDIDO EN PRODUCCION EL 06/10/2026, en los logs del deploy, cargando un replay:
+
+          22P02 invalid input syntax for type uuid: ""
+
+      Un partido de TORNEO igual llega con `amistosoId` en cadena vacia -es como lo arma la ruta del
+      vivo-. Con `?? null` la columna quedaba en `""`, que para la base NO es "vacio": es un uuid
+      invalido, y rechaza la fila COMPLETA. El asiento se hacia, la base lo tiraba, y el catch de la
+      funcion lo registraba en los logs sin que nadie lo mirara. Eso es lo que explica la tabla en CERO
+      filas del 05/10, con la app transmitiendo todos los dias.
+
+      Por eso la prueba usa la cadena vacia a proposito, y no la omite: es la forma real de la llamada.
+    */
+    const fila = filaDelEvento({ ...entrada, amistosoId: "" });
+    assert.equal(fila.friendly_match_id, null, "sin amistoso, la columna va vacia de verdad (null)");
+    assert.equal(fila.match_id, "partido-1", "y el partido de torneo sigue atado a SU partido");
+    assert.deepEqual(
+      Object.entries(fila).filter(([, valor]) => valor === ""),
+      [],
+      "una cadena vacia en cualquier columna uuid hace fallar el insert entero"
+    );
+  });
+
   it("si la base falla, NO se rompe la transmision (devuelve null, no explota)", async () => {
     /*
       ESTA ES LA PRUEBA QUE MAS IMPORTA. Esto corre en el camino por el que el telefono ya esta

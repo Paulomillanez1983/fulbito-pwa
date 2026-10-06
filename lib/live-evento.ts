@@ -70,10 +70,24 @@ export const TIPO_DEL_VIVO: LiveStreamType = "match";
 export function filaDelEvento(entrada: EntradaDelEvento) {
   if (!entrada.torneoId && !entrada.amistosoId) return null;
   const ahora = entrada.ahora ?? new Date().toISOString();
+  /*
+    `|| null` Y NO `?? null`, Y NO ES UN DETALLE.
+
+    Un partido de TORNEO igual trae `amistosoId` en cadena vacia, porque asi lo arma la ruta del vivo
+    (`let amistosoId = ""` y se completa solo si el id resulta ser un amistoso). Y `"" ?? null` sigue
+    siendo `""`, que no es "vacio" para la base: es un uuid invalido. El insert entero se cae con
+
+        22P02 invalid input syntax for type uuid: ""
+
+    Medido en los logs del deploy el 06/10/2026, cargando un replay. Y es la misma linea que explica lo
+    que se habia medido el 05/10: la tabla en CERO filas aunque la app transmite todos los dias. El
+    asiento se hacia, la base lo rechazaba, y el catch de mas abajo se lo tragaba en silencio -que es
+    justo lo que ese catch tiene que hacer, pero por eso nadie lo vio-.
+  */
   return {
     tournament_id: entrada.torneoId || null,
     match_id: entrada.amistosoId ? null : entrada.partidoId,
-    friendly_match_id: entrada.amistosoId ?? null,
+    friendly_match_id: entrada.amistosoId || null,
     created_by_user_id: entrada.usuarioId,
     mode: MODO_DEL_VIVO,
     stream_type: TIPO_DEL_VIVO,
@@ -246,7 +260,9 @@ export function filaDelReplay(entrada: EntradaDelReplay) {
   return {
     tournament_id: entrada.torneoId || null,
     match_id: entrada.amistosoId ? null : entrada.partidoId,
-    friendly_match_id: entrada.amistosoId ?? null,
+    // `|| null` y no `?? null`: un partido de torneo llega con `amistosoId` en cadena vacia, y la base
+    // rechaza `""` en una columna uuid con 22P02. Ver el comentario largo en `filaDelEvento`.
+    friendly_match_id: entrada.amistosoId || null,
     created_by_user_id: entrada.usuarioId,
     title: entrada.titulo,
     ...camposDelReplay(entrada.info, ahora)
