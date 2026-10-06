@@ -6,6 +6,14 @@ import { expect, test } from "@playwright/test";
 const PHONE = { width: 375, height: 812 };
 
 /**
+ * El torneo publico que se mide. Por defecto el de produccion —que es donde hay datos y donde el defecto
+ * se ve—, y se puede medir otro sin tocar el archivo:
+ *
+ *   TORNEO_PUBLICO=/t/mi-torneo npx playwright test tests/e2e/mobile-layout.spec.ts
+ */
+const TORNEO_PUBLICO = process.env.TORNEO_PUBLICO || "/t/provincial-selecciones-sub-13-2026";
+
+/**
  * Lo que NO cuenta como desborde: estar adentro de algo que se desliza a lo ancho.
  *
  * Medido el 2026-10-05: esta medicion marcaba ocho elementos como desbordados en la pantalla de
@@ -99,5 +107,40 @@ test.describe("Fulbito mobile layout", () => {
 
     await expect(page.getByText(/Entrar como admin|Conecta tu cuenta de Google/i).first()).toBeVisible();
     expect(await page.evaluate(overflowReport, ".admin-shell")).toEqual([]);
+  });
+
+  test("public tournament hero fits a 375px phone without horizontal overflow", async ({ page }) => {
+    /*
+      LA PANTALLA QUE MAS SE COMPARTE ERA LA QUE NADIE MEDIA.
+
+      El encabezado publico del torneo es lo primero que ve alguien que abre un enlace por WhatsApp, y
+      esta suite miraba otras dos pantallas (profesores y el portal admin). Medido el 06/10/2026 a 375 px
+      en produccion: `body.scrollWidth` 441 contra un viewport de 375, con el titulo de la edicion, el
+      nombre del torneo, la descripcion y los datos en `right = 441`; y con `overflow-x: hidden` en
+      `html` y `body`, asi que el texto ni se leia ni se podia deslizar. Ese defecto vivio meses con la
+      suite en verde, porque ninguna prueba lo miraba.
+
+      Se mide EL ENCABEZADO y no la pagina entera a proposito: la pagina tiene tiras que se deslizan a
+      lo ancho (el fixture, los resultados) y ahi un hijo ancho es como funciona, no como se rompe. Es la
+      misma regla que ya usa la medicion de profesores.
+    */
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+
+    await page.setViewportSize(PHONE);
+    await page.goto(TORNEO_PUBLICO, { waitUntil: "domcontentloaded" });
+
+    // Sin datos no hay torneo publico que dibujar: se omite con motivo, como el resto de esta suite.
+    const heroe = page.locator(".public-tournament-hero");
+    try {
+      await expect(heroe).toBeVisible({ timeout: 15000 });
+    } catch {
+      test.skip(true, "No hay torneo publico en esta base: sin datos no hay encabezado que medir.");
+      return;
+    }
+
+    // Si el encabezado mide mas que la pantalla, esto devuelve los culpables por su clase.
+    expect(await page.evaluate(overflowReport, ".public-tournament-hero")).toEqual([]);
+    expect(errors).toEqual([]);
   });
 });

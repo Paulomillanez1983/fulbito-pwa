@@ -502,6 +502,32 @@
   min-width: 0;
 }
 
+/*
+  Y ESTE ES EL TRAMO QUE FALTABA: EL ANCHO LO MANDA LA CAJA, NO LA COLUMNA.
+
+  La regla de arriba ya estaba puesta y el texto seguia cortandose. Medido el 2026-10-06 en produccion,
+  a 375 px, la cuenta cierra y dice DONDE estaba el defecto:
+
+      .public-tournament-hero          caja 355   columna 313    <- bien
+      .public-tournament-hero__copy    caja 313   columna 410    <- aca esta el defecto
+      span / h1 / p / __facts          los cuatro a 410, con right = 441
+
+  `min-width: 0` se aplica a los HIJOS, y el que crecia era la COLUMNA: al no declarar
+  `grid-template-columns`, la grilla del bloque de texto se arma con UNA sola columna `auto`, que toma
+  el ancho maximo de su contenido. Y el que estiraba esa columna es la pildora de la edicion
+  (`width: max-content`), que a 12,16 px mide 410. Los hijos, obedientes, median lo mismo que la columna.
+
+  Con `minmax(0, 1fr)` la columna se queda en la caja (313) y los cuatro bajan con ella. La pildora
+  envuelve en dos lineas en vez de cortarse, porque ya tiene `max-width: 100%`.
+
+  No se cambia ninguna medida del diseño: en escritorio esto es una columna `1fr` dentro de otra grilla,
+  que es exactamente lo que ya se veia. Es la unica linea que hacia falta para que el titulo, la
+  descripcion y los datos del torneo entren en la pantalla del telefono.
+*/
+.public-tournament-hero__copy {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* Racha: las ultimas cinco. Cada punto es un resultado, con su color. */
 .tv-forma {
   display: inline-flex;

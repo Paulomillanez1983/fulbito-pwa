@@ -10,10 +10,16 @@ import { InvitacionPendienteAviso } from "@/components/invitacion-pendiente-avis
 import { destinoDeLaPantalla, destinoParaElLogin } from "@/lib/destino-actual";
 import {
   guardarInvitacionPendiente,
+  leerInvitacionPendiente,
   olvidarInvitacionPendiente,
   type Almacen,
   type ContextoDeInvitacion
 } from "@/lib/invitacion-pendiente";
+import {
+  haySesionDeclarada,
+  varianteDelArranque,
+  type VarianteDeArranque
+} from "@/lib/arranque-honesto";
 import { sanitizeInternalNext } from "@/lib/safe-next";
 import type { AppRole, ArenaData } from "@/lib/types";
 
@@ -202,6 +208,37 @@ export function ArenaExperienceLoader(props: ArenaExperienceLoaderProps) {
 }
 
 function ArenaLoadingShell() {
+  /*
+    ARRANCA NEUTRO, Y ESO ES UNA DECISION, NO UN OLVIDO.
+
+    El estado inicial no afirma nada sobre el usuario, asi que el HTML que se sirve —lo unico que lee un
+    buscador, el previsualizador de WhatsApp, o un telefono recien instalado— no puede decirle a alguien
+    que su sesion esta activa. La variante cambia recien despues de montar, cuando ya se pueden leer las
+    dos senales.
+
+    Medido el 2026-10-06: antes le afirmaba al invitado, en el HTML servido de `/?join=...` (que es por
+    donde entra cada invitado a un plantel), que su sesion seguia activa. El porque largo esta en
+    `lib/arranque-honesto.ts` y en `DEFECTOS-VERIFICADOS-2026-10-06.md`.
+
+    No hay parpadeo ni salto de hidratacion: el primer dibujado del navegador es identico al del
+    servidor, y el cambio ocurre despues.
+  */
+  const [variante, setVariante] = useState<VarianteDeArranque>(() =>
+    varianteDelArranque({ haySesion: false, invitacionPendiente: null })
+  );
+
+  useEffect(() => {
+    let invitacionPendiente: ContextoDeInvitacion | null = null;
+    try {
+      invitacionPendiente = leerInvitacionPendiente(window.localStorage as unknown as Almacen);
+    } catch {
+      /* Sin acceso al almacen se sigue con la variante neutra: no poder leer no puede romper el arranque. */
+    }
+    setVariante(
+      varianteDelArranque({ haySesion: haySesionDeclarada(document.cookie), invitacionPendiente })
+    );
+  }, []);
+
   return (
     <div className="game-app-shell arena-boot-shell arena-loading-shell" aria-busy="true">
       <header className="game-topbar">
@@ -209,7 +246,7 @@ function ArenaLoadingShell() {
           <img alt="" className="game-brand__logo" height={48} src="/assets/icon.svg" width={48} />
           <span>
             <strong>Fulbito Arena</strong>
-            <small>Restaurando sesion</small>
+            <small>{variante.ceja}</small>
           </span>
         </div>
       </header>
@@ -217,8 +254,8 @@ function ArenaLoadingShell() {
         <section className="console-hero-panel console-hero-panel--2026">
           <img alt="" className="hero-mark" height={396} src="/assets/icon.svg" width={396} />
           <span>Fulbito Arena</span>
-          <h1>Volviendo a tu jugada.</h1>
-          <p>Estamos recuperando la pantalla donde estabas. Tu sesion sigue activa.</p>
+          <h1>{variante.titulo}</h1>
+          <p>{variante.detalle}</p>
           <div className="arena-loading-shell__status">
             <BootLoadingIndicator label="Cargando app" />
           </div>
