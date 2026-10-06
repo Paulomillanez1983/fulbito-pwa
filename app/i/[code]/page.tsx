@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import { after } from "next/server";
+
 import { InviteLandingRedirect } from "@/components/invite-landing-redirect";
+import { calentarVistaPrevia, paginaDeInvitacion } from "@/lib/calentar-vista-previa";
 import { getInvitePreview } from "@/lib/invite-preview";
 import { siteUrl } from "@/lib/site";
 
@@ -56,6 +59,15 @@ export async function generateMetadata({ params }: InvitePageProps): Promise<Met
 export default async function InvitePage({ params }: InvitePageProps) {
   const { code } = await params;
   const preview = await getInvitePreview(code);
+
+  /*
+    DEJAR LA PLACA LISTA PARA CUANDO SE COMPARTA (el porque largo esta en la pagina del amistoso).
+
+    Aca importa mas todavia: este enlace es el que se manda a los grupos, y la primera vez que alguien
+    pide su placa cuesta 2,0 a 2,3 segundos contra 80 a 235 milisegundos de las siguientes. Va en
+    `after()` para que no le sume nada a la pantalla.
+  */
+  after(() => calentarVistaPrevia(paginaDeInvitacion(code)));
 
   return (
     <main className="invite-landing">

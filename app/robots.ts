@@ -22,9 +22,48 @@ import { siteUrl } from "@/lib/site";
  *     autorizacion. Que un buscador los rastree no aporta nada y expone direcciones que no son
  *     publicas.
  */
+/**
+ * LOS RASTREADORES QUE SOLO MIRAN PARA ARMAR LA VISTA PREVIA.
+ *
+ * POR QUE ESTA LISTA, Y POR QUE ESTO NO ES LO MISMO QUE ABRIR EL SITIO A LOS BUSCADORES.
+ *
+ * Medido el 06/10/2026 con el Depurador de Meta, sobre los enlaces reales de produccion:
+ *
+ *   https://fulbitoarena.com.ar/f/bn15-muwt5snp-4i3g ....... 403, sin og:image, tarjeta EN BLANCO
+ *   https://fulbitoarena.com.ar/i/64eca9f8...  ............. 403, sin og:image, tarjeta EN BLANCO
+ *   https://fulbitoarena.com.ar/e/los-cracks-del-fuchibol .. 200, imagen visible
+ *
+ * Y el propio reporte de Meta decia el motivo: "This response code could be due to a robots.txt block.
+ * Please allowlist facebookexternalhit on your sites robots.txt config".
+ *
+ * Es exactamente lo que pasaba: `Disallow: /i/` y `Disallow: /f/` en la regla de `*` -que se puso para
+ * que un buscador no indexe enlaces con token- tambien dejaba afuera al rastreador que arma la vista
+ * previa. WhatsApp, Instagram y Facebook usan el MISMO (`facebookexternalhit`). Resultado: el enlace se
+ * compartia y no mostraba nada, sin ningun error visible en la app.
+ *
+ * LO QUE SI SIGUE CERRADO: los buscadores. En `robots.txt`, cuando un rastreador coincide con un grupo
+ * mas especifico, usa ESE grupo y ninguno mas. `Googlebot` y compania no estan en esta lista, asi que
+ * siguen con la regla de `*`: `/i/` y `/f/` continuan sin indexarse. No se abre nada para ellos.
+ */
+const RASTREADORES_DE_VISTA_PREVIA = [
+  "facebookexternalhit", // WhatsApp, Instagram y Facebook: mismo rastreador
+  "WhatsApp",
+  "Twitterbot",
+  "LinkedInBot",
+  "TelegramBot",
+  "Discordbot",
+  "Slackbot"
+];
+
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
+      {
+        userAgent: RASTREADORES_DE_VISTA_PREVIA,
+        allow: ["/i/", "/f/"],
+        // Ni siquiera estos tienen por que entrar a lo que no se comparte.
+        disallow: ["/admin", "/admin/", "/api/"]
+      },
       {
         userAgent: "*",
         allow: "/",

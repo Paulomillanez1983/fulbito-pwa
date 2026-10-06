@@ -1,5 +1,6 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, after, type NextRequest } from "next/server";
 import { isAllowedAdminEmail } from "@/lib/admin-access";
+import { calentarVistaPrevia, paginaDeInvitacion } from "@/lib/calentar-vista-previa";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 type InviteKind = "tournament_team" | "team_player";
@@ -143,7 +144,12 @@ export async function POST(request: NextRequest) {
     if (row.max_uses !== null && row.use_count >= row.max_uses) return false;
     return true;
   });
-  if (reusable) return NextResponse.json({ invite: reusable, reused: true });
+  if (reusable) {
+    // El enlace ya existia, pero su placa puede estar fria -una publicacion vacia la copia del CDN-.
+    // Este es el momento en que alguien la va a compartir otra vez: se calienta y no cuesta nada.
+    if (reusable.code) after(() => calentarVistaPrevia(paginaDeInvitacion(String(reusable.code))));
+    return NextResponse.json({ invite: reusable, reused: true });
+  }
 
   const { data: invite, error } = await supabase
     .from("invite_links")
@@ -160,6 +166,16 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+  /*
+    EL ENLACE RECIEN HECHO YA QUEDA LISTO PARA COMPARTIR. La placa se pide ahora, cuando todavia nadie
+    la esta esperando, para que el rastreador de WhatsApp la encuentre en la copia del CDN en vez de
+    pagar el primer dibujo: medido, 2,0-2,3 s contra 80-235 ms. Va en `after()` para no sumarle ni un
+    milisegundo a la respuesta que espera el organizador.
+  */
+  const codigo = (invite as { code?: string } | null)?.code;
+  if (codigo) after(() => calentarVistaPrevia(paginaDeInvitacion(String(codigo))));
+
   return NextResponse.json({ invite, reused: false });
 }
 
