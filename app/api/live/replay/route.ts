@@ -1,10 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { canCreateLiveStream, liveStreamInfoFromWatchUrl, normalizeLiveWatchUrl } from "@/lib/live";
+import { liveStreamInfoFromWatchUrl, normalizeLiveWatchUrl } from "@/lib/live";
 import { guardarReplay } from "@/lib/live-evento";
 import { loadLiveOverlaySnapshot } from "@/lib/live-overlay";
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase/server";
 import { streamProviderLabel } from "@/lib/streaming";
+import { getTournamentAccess } from "@/lib/tournament-access";
 
 /**
  * CARGAR EL REPLAY DE UN PARTIDO QUE YA SE JUGO.
@@ -20,17 +22,82 @@ import { streamProviderLabel } from "@/lib/streaming";
  *      cuando queda listo" sin darle donde. Esta ruta es ese donde.
  *
  * QUE HACE: recibe el partido y el enlace del vivo que ya se jugo, y deja la fila del evento TERMINADA,
- * con su enlace guardado. Con eso el menu de partidos muestra "Replay" y el panel abre el video. No
- * crea transmisiones en ningun canal ni toca el vivo que este al aire: es un dato cargado a mano, para
- * un partido que ya termino.
- *
- * LA PUERTA ES LA MISMA que la del vivo de ese partido (`canCreateLiveStream`): sin sesion y sin
- * permiso sobre ese partido, no se guarda nada. Cargar un replay es administrar ese partido.
+ * con su enlace guardado. Con eso el menu de partidos muestra "Replay" y el panel abre el video. No crea
+ * transmisiones en ningun canal ni toca el vivo que este al aire: es un dato cargado a mano, para un
+ * partido que ya termino.
  *
  * EL ENLACE SE ACEPTA CON LA MISMA REGLA QUE EL RESTO DE LA APP (`liveStreamInfoFromWatchUrl`): un
  * http(s) valido, con YouTube y Kick reconocidos -que son los que la app sabe incrustar- y cualquier
  * otra red publica guardada como "otra red", para abrirla afuera.
  */
+
+/** Administrar el equipo: dueño, capitan o entrenador. Es la misma regla que usa el marcador. */
+async function administraEquipo(supabase: SupabaseClient, teamId: string | null, userId: string) {
+  if (!teamId) return false;
+  const { data: team } = await supabase.from("teams").select("id,owner_id").eq("id", teamId).maybeSingle();
+  if (team?.owner_id === userId) return true;
+  const { data: membership } = await supabase
+    .from("team_members")
+    .select("id")
+    .eq("team_id", teamId)
+    .eq("profile_id", userId)
+    .in("role", ["captain", "coach"])
+    .limit(1)
+    .maybeSingle();
+  return Boolean(membership);
+}
+
+/**
+ * ¿PUEDE ESTA PERSONA CARGAR EL REPLAY DE ESTE PARTIDO?
+ *
+ * POR QUE NO SE USA `canCreateLiveStream`, que es la puerta del vivo. Esa puerta mide si alguien puede
+ * SALIR AL AIRE ahora: si Fulbito Live esta activo, si el torneo lo tiene habilitado, si acepta links
+ * externos y cuantos vivos le quedan en el dia. Cargar el video de un partido que YA TERMINO no es salir
+ * al aire, y con esa puerta el organizador quedaba afuera de su propio partido: medido en produccion el
+ * 06/10/2026, el boton "Guardar replay" devolvia 403 en un torneo que el dueño organiza.
+ *
+ * Se usa entonces la misma regla que el resto de las acciones sobre un partido: la del marcador en vivo
+ * (`app/api/live/score`) y la que la base ya permite editar (`app_private.can_manage_match`). Esa es la
+ * razon de que el permiso de aca y el de la fila no se contradigan.
+ *
+ *   - Partido de torneo: `getTournamentAccess(...).canOperate` — organizador, admin, dueño de la cancha
+ *     o personal activo del torneo (owner, admin, referee, scorekeeper).
+ *   - Amistoso: quien lo creo, un admin, o los dos equipos que lo juegan.
+ */
+async function puedeCargarElReplay({
+  supabase,
+  userId,
+  torneoId,
+  amistosoId
+}: {
+  supabase: SupabaseClient;
+  userId: string;
+  torneoId: string;
+  amistosoId: string;
+}) {
+  if (torneoId) {
+    const access = await getTournamentAccess({ supabase, tournamentId: torneoId, userId });
+    return access.canOperate;
+  }
+
+  const { data: amistoso } = await supabase
+    .from("friendly_matches")
+    .select("created_by,home_team_id,away_team_id")
+    .eq("id", amistosoId)
+    .maybeSingle();
+  if (!amistoso) return false;
+
+  const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", userId);
+  if ((roles ?? []).some((row: { role: string }) => row.role === "admin")) return true;
+  if (amistoso.created_by === userId) return true;
+
+  const [casa, visita] = await Promise.all([
+    administraEquipo(supabase, amistoso.home_team_id, userId),
+    administraEquipo(supabase, amistoso.away_team_id, userId)
+  ]);
+  return casa || visita;
+}
+
 export async function POST(request: NextRequest) {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return NextResponse.json({ error: "Fulbito no esta configurado." }, { status: 500 });
@@ -72,16 +139,12 @@ export async function POST(request: NextRequest) {
   }
   if (!torneoId && !amistosoId) return NextResponse.json({ error: "No se encontro ese partido." }, { status: 404 });
 
-  const permiso = await canCreateLiveStream({
-    matchId: partidoId,
-    mode: "external_link",
-    streamType: "match",
-    supabase,
-    tournamentId: torneoId,
-    userId: auth.user.id
-  });
-  if (!permiso.allowed) {
-    return NextResponse.json({ allowed: false, reason: permiso.reason }, { status: 403 });
+  const permitido = await puedeCargarElReplay({ supabase, userId: auth.user.id, torneoId, amistosoId });
+  if (!permitido) {
+    return NextResponse.json(
+      { error: "Solo quien administra ese partido puede cargar el replay." },
+      { status: 403 }
+    );
   }
 
   // El titulo sale de lo que ya sabe la grafica del partido: la competencia y la fecha. Nada inventado.

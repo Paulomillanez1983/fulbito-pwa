@@ -41,10 +41,28 @@ describe("el replay de un partido que ya se jugo se puede cargar a mano", () => 
     assert.match(panel, /router\.refresh\(\)/);
   });
 
-  it("la ruta pide sesion y permiso sobre ese partido, y no inventa transmisiones", () => {
+  it("la ruta autoriza por GESTION del partido, y no por el cupo de transmisiones", () => {
+    /*
+      MEDIDO EN PRODUCCION EL 06/10/2026, con la primera version de esta ruta: el boton "Guardar replay"
+      devolvia 403 en un torneo que el dueño organiza. La puerta que usaba era la del vivo
+      (`canCreateLiveStream`), que mide si alguien puede SALIR AL AIRE: vivo habilitado en el torneo,
+      links externos permitidos, y cupo de transmisiones del dia. Cargar el video de un partido que ya
+      se jugo no es salir al aire. Ahora la regla es la misma que la del marcador en vivo y la que la
+      base ya permite editar (`app_private.can_manage_match`): quien administra el partido.
+    */
+    assert.match(ruta, /getTournamentAccess\(/);
+    assert.match(ruta, /access\.canOperate/);
+    // De `lib/live` solo entran el enlace y su proveedor: la puerta del vivo no se importa (el nombre
+    // aparece en el comentario que explica por que NO se usa, asi que se mira la llamada, no la palabra).
+    assert.match(ruta, /import \{ liveStreamInfoFromWatchUrl, normalizeLiveWatchUrl \} from "@\/lib\/live";/);
+    assert.doesNotMatch(ruta, /canCreateLiveStream\(\{/);
+    // Y la pantalla decide lo mismo antes de mostrar el formulario (organizador, admin o cancha): el
+    // panel recibe `canManageLive` ya resuelto desde la pantalla del partido.
+    assert.match(read("components/arena-experience.tsx"), /canManageLive=\{canManageSelectedMatchLive\}/);
+  });
+
+  it("la ruta pide sesion y no inventa transmisiones", () => {
     assert.match(ruta, /supabase\.auth\.getUser\(\)/);
-    assert.match(ruta, /canCreateLiveStream\(/);
-    assert.match(ruta, /mode: "external_link"/);
     assert.match(ruta, /guardarReplay\(/);
     // No crea ni cierra nada en ningun canal: es un dato cargado a mano, de un partido ya terminado.
     assert.doesNotMatch(ruta, /crearTransmision|cerrarTransmision/);
