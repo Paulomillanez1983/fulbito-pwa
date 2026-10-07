@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import Link from "next/link";
 import { ChevronRight, Share2, Trophy } from "lucide-react";
 import type { ArenaTeam } from "@/lib/types";
 import { storedImageFrameCssVars, storedImageFrameShape } from "@/lib/image-frame";
@@ -493,15 +492,23 @@ export function LeagueBoard<TFecha extends FechaResumen>({
         Va arriba del titulo porque es la salida de este torneo hacia los demas: en el orden en que
         se lee la pantalla -de donde puedo ir, que estoy viendo, que dicen los numeros- es lo
         primero que hace falta si el torneo que aparece no es el que uno queria.
+
+        Y ES UN `<a>`, NO UN `<Link>` DE NEXT. Esto es el arreglo del 07/10/2026: el dueño reporto que
+        este boton "no funciona". Era exactamente eso. `<Link>` navega en el cliente, sin recargar, asi que
+        la pantalla que ya estaba montada recibia un cambio de direccion y no volvia a dibujarse: el panel
+        -que por la nota de arriba TIENE que ser el dibujo inicial- no se abria nunca. Con un `<a>` el
+        navegador pide la direccion de nuevo y el panel entra como dibujo inicial, que es como fue pensado.
+
+        De paso, el rotulo paso de "Menu de torneos" a "Mis torneos", que es como lo nombro el dueño.
       */}
-      <Link className="tm-menu-torneos" href="/app?tab=home&foco=torneos">
+      <a className="tm-menu-torneos" href="/app?tab=home&foco=torneos">
         <Trophy aria-hidden="true" size={18} />
         <span className="tm-menu-torneos__texto">
-          <strong>Menú de torneos</strong>
+          <strong>Mis torneos</strong>
           <small>Todos tus torneos, la organización y los pagos</small>
         </span>
         <ChevronRight aria-hidden="true" size={16} />
-      </Link>
+      </a>
 
       {cabecera}
 

@@ -72,7 +72,20 @@ describe("la vista unica de torneos", () => {
       Va como ENLACE con su direccion, no como un cambio de pestaña a mano: eso ultimo dejaba el
       panel cortado cuando se abria despues de cambiar de pestaña.
     */
-    assert.match(board, /<Link className="tm-menu-torneos" href="\/app\?tab=home&foco=torneos">/);
+    /*
+      TIENE QUE SER UN `<a>` Y NO UN `<Link>` DE NEXT. Esto es el arreglo del 07/10/2026.
+
+      El dueño reporto que este boton "no funciona". La causa: el panel del menu de torneos se abre desde
+      `useState(initialFocus === "torneos")` en `arena-experience.tsx`, un inicializador que corre UNA sola
+      vez, cuando la pantalla se monta. Un `<Link>` navega en el cliente sin recargar, asi que la direccion
+      cambiaba, el prop `initialFocus` llegaba nuevo... y el estado, ya inicializado, lo ignoraba: el panel
+      no se abria nunca. Con un `<a>` el navegador pide la direccion de nuevo, la pantalla se monta otra vez
+      y el panel entra como dibujo inicial, que es como fue pensado desde `6afacf1`.
+
+      Lo que esta guarda cuida sigue siendo lo mismo: que el boton exista, que este arriba del contenido y
+      que apunte a la direccion correcta. Solo cambio la etiqueta que lo dibuja.
+    */
+    assert.match(board, /<a className="tm-menu-torneos" href="\/app\?tab=home&foco=torneos">/);
     // Arriba del titulo: es la salida hacia los demas torneos.
     const cuerpo = board.slice(board.indexOf('<div className="tm-torneo">'));
     assert.ok(cuerpo.indexOf("tm-menu-torneos") < cuerpo.indexOf("{cabecera}"));
