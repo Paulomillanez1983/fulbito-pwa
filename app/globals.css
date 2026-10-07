@@ -43126,3 +43126,129 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   width: 100%;
   min-width: 0;
 }
+
+/*
+  EL SORTEO CUANDO YA SE HIZO (components/torneo/sorteos-realizados.tsx).
+
+  Reemplaza a la maquina del bolillero -tres tarjetas de pasos, llaves, escenario- por una linea, el show y
+  los sorteos anteriores. Pedido del dueño: "si el sorteo se hizo y no hay ningun sorteo pendiente,
+  ocultamos. Lo unico que dejamos es 'ver el show del sorteo'".
+
+  Toma la forma de las otras tarjetas del inicio -borde suave, fondo apenas por encima del fondo-, para que
+  el bloque siga perteneciendo a la misma pantalla y no parezca un aviso pegado encima.
+*/
+.sorteo-hecho {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.sorteo-hecho header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.sorteo-hecho header > svg {
+  flex: none;
+  color: #f1c75b;
+}
+
+.sorteo-hecho header div {
+  display: grid;
+  gap: 2px;
+}
+
+.sorteo-hecho header span {
+  color: var(--muted);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.sorteo-hecho__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sorteo-hecho__show,
+.sorteo-hecho__selector a {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #f1c75b;
+  color: #14161c;
+  font-weight: 700;
+  font-size: 0.86rem;
+  text-decoration: none;
+}
+
+.sorteo-hecho__aca,
+.sorteo-hecho__anteriores {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.sorteo-hecho__selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.sorteo-hecho__selector label {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 220px;
+}
+
+.sorteo-hecho__selector label span {
+  color: var(--muted);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.sorteo-hecho__selector select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.25);
+  color: inherit;
+  font-size: 0.86rem;
+}
+
+.sorteo-hecho__sin-video {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.sorteo-hecho__nota {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.sorteo-hecho__nota a {
+  color: inherit;
+  text-decoration: underline;
+}

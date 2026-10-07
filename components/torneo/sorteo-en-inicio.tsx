@@ -1,5 +1,7 @@
 "use client";
 
+import { SorteosRealizados } from "@/components/torneo/sorteos-realizados";
+
 /*
  * DrawLiveTeaser, mudada de components/arena-experience.tsx para bajar el peso de esa pantalla
  * (tope de 270.000 bytes). Se movio VERBATIM, sin retocar una linea: los imports de abajo son los que
@@ -534,7 +536,34 @@ export function DrawLiveTeaser({
           sorteo. El fixture se arma por calendario.
         </p>
       ) : null}
-      {canManage && panel.amerita ? (
+      {/*
+        CAMBIO DEL 07/10/2026, pedido por el dueño: "si el sorteo se hizo y no hay ningun sorteo pendiente,
+        ocultamos. Lo unico que dejamos es 'ver el show del sorteo' y un boton 'ver sorteos realizados'."
+
+        Antes esta rama pedia solo `canManage && panel.amerita`, asi que con el sorteo hecho seguia montada
+        la maquina ENTERA -las tres tarjetas de pasos, las llaves, el escenario del bolillero-: el estado de
+        un trabajo en curso, en una pantalla donde ya no hay trabajo, porque el torneo ya sabe donde juega
+        cada equipo. Eso es lo que ocupaba media pantalla del inicio.
+
+        Con `!savedDraw` la maquina queda solo para cuando hay algo que hacer. El show NO se pierde: el
+        bloque de abajo (`SorteosRealizados`) deja volver a reproducirlo y volver a los anteriores, y el
+        enlace al video del canal sigue estando.
+      */}
+      {/*
+        CON EL SORTEO HECHO, ESTE ES TODO EL BLOQUE: el torneo, el show y los sorteos anteriores. Lo demas
+        -pasos, llaves, bolillero- era el estado de un trabajo en curso.
+      */}
+      {savedDraw ? (
+        <SorteosRealizados
+          canales={canalesSorteo.map((channel) => ({ label: channel.label, watchUrl: channel.watchUrl }))}
+          draws={data.tournamentDraws}
+          nombreDelTorneo={(torneoId) => data.tournaments.find((fila) => fila.id === torneoId)?.name ?? "Torneo"}
+          onReproducirAca={canManage ? reproducirElSorteoGuardado : undefined}
+          torneoDelPanel={activeDrawTournament.name}
+        />
+      ) : null}
+
+      {canManage && panel.amerita && !savedDraw ? (
         <DrawBroadcast
           canal={canalAire}
           cuadroRef={cuadroSorteoRef}
