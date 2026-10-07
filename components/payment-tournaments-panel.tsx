@@ -1,5 +1,7 @@
 "use client";
 
+import { filtrosConContenido, ordenarPorFecha, resumenDeTorneos } from "@/lib/panel-de-torneos";
+
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -130,6 +132,12 @@ export function MyTournamentsPanel({
   const managedTeamIds = new Set([...ownedTeamIds, ...playerTeamIds]);
   const allActiveEntitlements = data.entitlements.filter(isEntitlementActive);
   const tournamentEntitlements = allActiveEntitlements.filter((entitlement) => entitlement.plan_code === "tournament_pro" && entitlement.target_id);
+  /*
+    POR FECHA, LO MAS NUEVO PRIMERO. Pedido por el dueño junto con los arreglos de esta pantalla
+    ("ordenados por fecha"). El orden se aplica aca, sobre la lista de torneos, y no sobre las filas ya
+    armadas: `map` y `filter` conservan el orden, asi que ordenando una vez la lista de origen la pantalla
+    entera queda en fecha sin repetir el criterio en dos lugares.
+  */
   const tournamentRows = data.tournaments
     .map((tournament) => {
       const tournamentTeamRows = data.tournamentTeams.filter((row) => row.tournament_id === tournament.id);
@@ -225,7 +233,13 @@ export function MyTournamentsPanel({
         <Trophy size={18} />
         <div>
           <strong>{hubMode ? "Tus torneos" : "Mis torneos"}</strong>
-          <span>{counts.participant} participando / {counts.organizer} organizando / {counts.pending} pagos pendientes.</span>
+          {/*
+            LA LINEA YA NO REPITE LOS NUMEROS. Medido en el telefono el 07/10/2026: el 8 aparecia TRES veces
+            en media pantalla -"8 organizando" aca, y "Todos 8" / "Organizo 8" en los filtros de abajo-.
+            Los conteos viven en los filtros, que son lo que se toca; aca solo se habla cuando la cuenta
+            esta vacia, que es el unico caso en que hace falta una frase. Ver `lib/panel-de-torneos.ts`.
+          */}
+          {resumenDeTorneos(counts) ? <span>{resumenDeTorneos(counts)}</span> : null}
         </div>
         <ChevronDown size={18} />
       </button>
@@ -233,15 +247,22 @@ export function MyTournamentsPanel({
         <div className="my-tournaments-list">
           {hubMode ? (
             <div className="tournament-hub-filters" aria-label="Filtrar torneos">
-              {([
-                ["all", "Todos", counts.all],
-                ["participant", "Participo", counts.participant],
-                ["organizer", "Organizo", counts.organizer],
-                ["pending", "Pendientes", counts.pending]
-              ] as Array<[TournamentHubFilter, string, number]>).map(([value, label, count]) => (
-                <button className={filter === value ? "is-active" : ""} disabled={!count} key={value} onClick={() => setFilter(value)} type="button">
+              {/*
+                LOS FILTROS EN CERO NO SE MUESTRAN. Antes se dibujaban apagados -"Participo 0", "Pendientes
+                0"- y ocupaban la mitad de la barra sin llevar a ninguna fila: un filtro que no filtra nada es
+                una puerta cerrada con un cartel. "Todos" queda siempre, porque es la vista por defecto.
+              */}
+              {filtrosConContenido(
+                ([
+                  ["all", "Todos", counts.all],
+                  ["participant", "Participo", counts.participant],
+                  ["organizer", "Organizo", counts.organizer],
+                  ["pending", "Pendientes", counts.pending]
+                ] as Array<[TournamentHubFilter, string, number]>).map(([value, label, cuantos]) => ({ cuantos, id: value, label }))
+              ).map(({ id, label, cuantos }) => (
+                <button className={filter === id ? "is-active" : ""} key={id} onClick={() => setFilter(id)} type="button">
                   <span>{label}</span>
-                  <b>{count}</b>
+                  <b>{cuantos}</b>
                 </button>
               ))}
             </div>

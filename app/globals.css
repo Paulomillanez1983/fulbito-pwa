@@ -42769,8 +42769,18 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
 /*
   Los mismos filtros que en Canchas, para que las barras de filtro se comporten
   igual en toda la app y no haya que subir a buscar el orden despues de bajar.
+
+  OJO: `.tournament-hub-filters` YA NO ES `sticky`. Medido en el telefono el 07/10/2026, en la pantalla
+  "Panel de torneos": la barra quedaba flotando ENCIMA de la lista y las filas pasaban por debajo, a medio
+  tapar -"Seleccion Sub 15 - Colon" se leia cortada al medio por los recuadros de Todos/Participo/Organizo/
+  Pendientes-. Esa es la sensacion de que la pantalla esta rota.
+
+  La idea original era buena -no tener que subir a buscar el orden despues de bajar-, pero se paga con el
+  contenido deslizandose por debajo de un bloque fijo, y en esta pantalla el precio es mas alto que el
+  beneficio: la lista es larga y se lee de corrido. La barra viaja con el scroll y la lista queda limpia.
+
+  `.squad-section-tabs` sigue `sticky`: ahi las pestañas son pocas y cortas, y no tapan nada.
 */
-.tournament-hub-filters,
 .squad-section-tabs {
   position: sticky;
   top: 0;
@@ -43269,4 +43279,22 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
 .sorteo-hecho__nota a {
   color: inherit;
   text-decoration: underline;
+}
+
+/*
+  LA SALIDA DEL MODO TORNEO (components/arena-experience.tsx).
+
+  El boton decia "Inicio" y se leia como "iniciar torneo": pegado al rotulo "Modo torneo", parecia la accion
+  de arrancar la copa. Es lo contrario -es la salida-. Ahora dice "Volver" con la flecha hacia atras, y la
+  flecha va alineada con la palabra: un icono suelto al lado de un texto desalineado se ve roto.
+*/
+.mode-focus-panel__salir {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.mode-focus-panel__salir > svg {
+  flex: none;
 }

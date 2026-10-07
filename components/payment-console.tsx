@@ -252,11 +252,24 @@ export function PaymentConsole({
 
   return (
     <section className={`console-panel payment-console ${embeddedVenueRegistration ? "payment-console--embedded-venue" : ""}`} id="pro">
-      <div className="payment-console__head">
-        <span>{paymentHeadKicker}</span>
-        <h2>{paymentHeadTitle}</h2>
-        <p>{paymentHeadCopy}</p>
-      </div>
+      {/*
+        UN SOLO ENCABEZADO. Medido en el telefono el 07/10/2026: en el modo torneo se veian DOS bloques
+        titulados "TORNEOS" uno debajo del otro, cada uno con su parrafo -"Modo torneo / Torneos / Revisa
+        torneos donde participa tu equipo..." arriba, y "Panel de torneos / Torneos / Primero ves los
+        torneos..." aca-. El usuario leia la misma presentacion dos veces antes de la primera fila, y esa
+        era la mitad del "no se entiende nada".
+
+        La tarjeta de modo que esta arriba ya introduce la pantalla y ademas trae la salida ("Volver"), asi
+        que cuando se esta MIRANDO el panel este encabezado se calla. Cuando se esta CREANDO un torneo si
+        habla: ahi el titulo y la copia son del formulario, no de la pantalla, y hacen falta.
+      */}
+      {tournamentHubMode && !showNewTournament ? null : (
+        <div className="payment-console__head">
+          <span>{paymentHeadKicker}</span>
+          <h2>{paymentHeadTitle}</h2>
+          <p>{paymentHeadCopy}</p>
+        </div>
+      )}
 
       <ActiveBenefitsPanel autoOpenKey={benefitsOpenSignal} data={paymentData} entitlements={userActiveEntitlements} showEmpty={mixedPlanScope} />
 

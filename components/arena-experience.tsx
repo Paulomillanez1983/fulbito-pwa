@@ -9,6 +9,7 @@ import {
   BadgeCheck,
   CalendarDays,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Copy,
   Download,
@@ -4309,7 +4310,16 @@ export function ArenaExperience({
               <h2>Torneos</h2>
               <p>Revisa torneos donde participa tu equipo, ligas que organizas y pagos pendientes. Crear un torneo nuevo es una accion separada.</p>
             </div>
-            <button onClick={closeModeFocus} type="button">Inicio</button>
+            {/*
+              DECIA "INICIO" Y SE LEIA COMO "INICIAR TORNEO". Medido en el telefono el 07/10/2026: pegado al
+              rotulo "Modo torneo", el boton parecia la accion de arrancar el torneo -el dueño lo llamo "el
+              boton Inicio torneo"-. Es lo contrario: es la salida. Se dibuja como se lee una salida: la
+              flecha hacia atras y la palabra "Volver".
+            */}
+            <button className="mode-focus-panel__salir" onClick={closeModeFocus} type="button">
+              <ChevronLeft aria-hidden="true" size={16} />
+              Volver
+            </button>
           </section>
         ) : null}
 
