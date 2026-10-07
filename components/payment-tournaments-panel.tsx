@@ -272,12 +272,24 @@ export function MyTournamentsPanel({
               <div className="my-tournament-card__main">
                 <span className={`my-tournament-relation my-tournament-relation--${relation}`}>{relation === "organizer" ? "Organizo" : relation === "participant" ? "Participo" : "Relacionado"}</span>
                 <strong>{tournament.name}</strong>
-                <span>{tournament.field_mode} / {tournamentStatusLabel(tournament.status)} / {tournament.max_teams ?? "sin limite"} equipos max.</span>
-                <small>{tournament.starts_on ? `Inicio ${formatBenefitDate(tournament.starts_on)}` : "Fecha a confirmar"}{matchCount ? ` / ${matchCount} partidos cargados` : " / Fixture pendiente"}</small>
+                {/*
+                  DOS RENGLONES DE DATOS SE VUELVEN UNO. Medido en el telefono el 07/10/2026: cada tarjeta
+                  pedia cuatro lineas de lectura antes de llegar a la accion -"11v11 / En juego / 16 equipos
+                  max." y despues "Inicio 28 sep / 31 partidos cargados"-, y eso multiplicado por ocho
+                  torneos es lo que el dueño llamo "estan todos juntos, no se entiende nada".
+
+                  Se fue "equipos max.": la linea de abajo ya dice "16 equipos" con su icono. Y se fue
+                  "Fixture pendiente", que era un cero disfrazado de dato -decir que falta algo no informa
+                  cuando todavia no empezo-. Queda lo que se lee de un vistazo: formato, estado y cuando
+                  arranca.
+                */}
+                <span>{tournament.field_mode} / {tournamentStatusLabel(tournament.status)} / {tournament.starts_on ? `Inicio ${formatBenefitDate(tournament.starts_on)}` : "Fecha a confirmar"}{matchCount ? ` / ${matchCount} partidos` : ""}</span>
               </div>
               <div className="my-tournament-stats">
                 <small><Users size={14} />{teamCount} equipos</small>
-                <small><CalendarDays size={14} />{playerCount} jugadores</small>
+                {/* Un cero no es un dato: "0 jugadores" ocupaba el mismo lugar que un numero que importa, y
+                    se repetia en las ocho tarjetas. Se muestra el dia que haya jugadores. */}
+                {playerCount > 0 ? <small><CalendarDays size={14} />{playerCount} jugadores</small> : null}
                 <b className={hasCommercialAccess ? "is-active" : pendingRequest ? "is-pending" : ""}>
                   {entitlement
                     ? `Pro ${daysLeft(entitlement.expires_at)}`
