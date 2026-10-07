@@ -27757,6 +27757,106 @@ button.hero-mode-card:active {
   color: #fff4cf;
 }
 
+/*
+  LA ZONA DELICADA DE UN TORNEO: ARCHIVAR Y ELIMINAR.
+
+  Va al final de la tarjeta abierta, despues de los datos y de las acciones que se usan todos los dias. Lo
+  que no se deshace es lo ultimo que alguien viene a hacer: ponerlo arriba es ofrecer el error.
+
+  EL ROJO SE USA UNA SOLA VEZ EN TODA LA APP, y es aca. Si el rojo tambien estuviera en los botones de todos
+  los dias, dejaria de avisar -y el aviso es lo unico que tiene para decir-. Por eso el boton apagado vuelve
+  al gris en vez de quedar en rojo desteñido: apagado tiene que verse apagado, no peligroso.
+
+  El alto es 44px, que es la medida de un dedo, y el motivo del bloqueo va debajo del boton y no adentro:
+  un texto largo dentro de un boton apagado se lee como un error de la app.
+*/
+.zona-delicada {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 10px;
+  border-top: 1px dashed rgba(255,255,255,.14);
+  padding-top: 12px;
+}
+
+.zona-delicada__titulo {
+  margin: 0;
+  color: var(--muted);
+  font-size: .64rem;
+  font-weight: 950;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+.zona-delicada__fila {
+  display: grid;
+  gap: 6px;
+}
+
+.zona-delicada__accion {
+  min-height: 44px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 12px;
+  padding: 0 13px;
+  background: rgba(255,255,255,.05);
+  color: var(--ink);
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 950;
+  cursor: pointer;
+  transition: border-color .14s ease, background-color .14s ease;
+}
+
+.zona-delicada__accion:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+
+.zona-delicada__accion--archivar {
+  border-color: rgba(241,199,91,.4);
+  background: rgba(241,199,91,.14);
+  color: #fff0c8;
+}
+
+.zona-delicada__accion--borrar {
+  border-color: rgba(255,86,86,.42);
+  background: rgba(255,86,86,.12);
+  color: #ffd9d9;
+}
+
+.zona-delicada__accion--borrar:disabled {
+  border-color: rgba(255,255,255,.13);
+  background: rgba(255,255,255,.035);
+  color: var(--muted);
+  opacity: 1;
+}
+
+.zona-delicada__accion--cancelar {
+  color: var(--muted);
+}
+
+.zona-delicada__nota {
+  color: var(--muted);
+  font-size: .74rem;
+  line-height: 1.35;
+}
+
+.zona-delicada__aviso {
+  margin: 0;
+  border-left: 3px solid rgba(241,199,91,.6);
+  padding: 6px 9px;
+  background: rgba(241,199,91,.09);
+  color: #fff0c8;
+  font-size: .8rem;
+}
+
+@media (min-width: 620px) {
+  .zona-delicada__fila {
+    grid-template-columns: minmax(0, 210px) minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+  }
+}
+
 .my-tournaments-empty-state {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;

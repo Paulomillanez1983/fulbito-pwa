@@ -125,6 +125,16 @@ type Props<TFecha extends FechaResumen> = {
   mensajeCompartir?: string;
   /** Cuantos puestos clasifican, si el formato lo define. Cero significa que no se resalta ninguno. */
   clasifican?: number;
+  /**
+   * Cuantos torneos tiene vinculados el usuario, para el boton de "Mis torneos".
+   *
+   * EL NUMERO ES LA SEÑAL, no un adorno. El dueno reporto el 07/10/2026 que "el boton de mis torneos pasa
+   * desapercibido", y una etiqueta sola no dice a donde lleva: "Mis torneos" puede ser uno o pueden ser ocho.
+   * Con la cuenta adelante, el boton dice QUE HAY ADENTRO antes de tocarlo -es el "information scent" de
+   * siempre: cuanto mas concreto el destino, mas se toca-. Si llega `undefined`, el chip no se dibuja: este
+   * componente tambien se usa donde la cuenta no se conoce, y ahi no se inventa un cero.
+   */
+  cuantosTorneos?: number;
 };
 
 /** El escudo del equipo, con el mismo markup y las mismas clases compartidas de siempre. */
@@ -457,7 +467,8 @@ export function LeagueBoard<TFecha extends FechaResumen>({
   onCompartirGrupo,
   onAbrirEquipo,
   mensajeCompartir,
-  clasifican = 0
+  clasifican = 0,
+  cuantosTorneos
 }: Props<TFecha>) {
   /*
     La fecha elegida vive aca adentro, y no en el padre, a proposito.
@@ -505,8 +516,12 @@ export function LeagueBoard<TFecha extends FechaResumen>({
         <Trophy aria-hidden="true" size={18} />
         <span className="tm-menu-torneos__texto">
           <strong>Mis torneos</strong>
-          <small>Todos tus torneos, la organización y los pagos</small>
+          <small>Ver todos, con la organización y los pagos</small>
         </span>
+        {/* La cuenta adelante: dice que hay adentro antes de tocarlo. Ver la nota del prop. */}
+        {cuantosTorneos ? (
+          <b className="tm-menu-torneos__cuantos">{cuantosTorneos === 1 ? "1 torneo" : `${cuantosTorneos} torneos`}</b>
+        ) : null}
         <ChevronRight aria-hidden="true" size={16} />
       </a>
 

@@ -745,38 +745,70 @@
 
   Es un enlace de verdad, con su direccion, no un boton que cambia de pestaña por atras.
 */
+/*
+  LA ENTRADA AL MENU DE TORNEOS: LA ACCION DE ESTA PANTALLA.
+
+  El dueno lo reporto el 07/10/2026: "el boton de mis torneos pasa desapercibido y necesitamos siempre que
+  la ui sea proactiva". Antes era una fila callada -y la nota que estaba aca decia que era a proposito-:
+  fondo apenas tintado en oro, titulo en blanco y nada que dijera "tocate". Medido en el telefono, se leia
+  como un encabezado de seccion y no como una puerta.
+
+  QUE CAMBIA, Y CON QUE TECNICA
+
+   1. RELLENO EN ORO Y TEXTO OSCURO. Es el unico elemento lleno de la pantalla. Invertir el contraste
+      -en vez de sumar brillo sobre fondo oscuro- hace que el ojo lo tome primero sin leer una palabra,
+      y es la misma senal que ya usa la barra de abajo para decir "estas aca": el oro es accion.
+   2. LA CUENTA ADELANTE ("8 torneos"). Es olor a informacion: una etiqueta sola no dice a donde lleva;
+      un numero concreto, si. Se toca mas lo que se sabe que hay adentro.
+   3. LA FLECHA EN SU PROPIA PASTILLA. Una flecha suelta es decoracion; adentro de un circulo es un boton.
+      Es lo que dice "esto se aprieta" cuando el resto ya se leyo.
+   4. 64px DE ALTO. Por encima de los 44-48px que pide un dedo, para que el error de toque en la calle no
+      caiga en la pantalla de al lado.
+
+  Sin sombra de color y sin animacion de entrada: la pantalla ya tiene su movimiento, y sumar otro la vuelve
+  ruidosa. El unico movimiento es el hundido del toque, que es la confirmacion.
+*/
 .tm-menu-torneos {
   display: flex;
   align-items: center;
   gap: 12px;
   inline-size: 100%;
-  min-block-size: 60px;
-  padding: 10px 14px;
-  border: 1px solid var(--tm-borde-suave);
+  min-block-size: 64px;
+  padding: 11px 14px;
+  border: 1px solid oklch(0.72 0.14 88);
   border-radius: var(--tm-radio);
-  background: color-mix(in oklch, var(--tm-superficie) 90%, var(--tm-oro));
-  color: var(--tm-texto);
+  background: linear-gradient(135deg, oklch(0.89 0.13 92), oklch(0.79 0.15 76));
+  color: oklch(0.22 0.05 80);
   font: inherit;
   text-align: start;
   text-decoration: none;
   cursor: pointer;
-  transition: border-color 180ms ease, background-color 180ms ease;
+  transition: filter 180ms ease, transform 180ms ease;
 }
 
 .tm-menu-torneos:hover,
 .tm-menu-torneos:focus-visible {
-  border-color: var(--tm-oro);
-  background: color-mix(in oklch, var(--tm-superficie) 80%, var(--tm-oro));
+  filter: brightness(1.06);
+}
+
+.tm-menu-torneos:active {
+  transform: scale(0.985);
 }
 
 .tm-menu-torneos > svg:first-child {
   flex: 0 0 auto;
-  color: var(--tm-oro);
+  color: oklch(0.28 0.07 76);
 }
 
+/* La flecha, con su pastilla: es la parte que dice "se aprieta". */
 .tm-menu-torneos > svg:last-child {
   flex: 0 0 auto;
-  color: var(--tm-texto-tenue);
+  block-size: 26px;
+  inline-size: 26px;
+  padding: 5px;
+  border-radius: 999px;
+  background: oklch(0.26 0.05 80 / 0.16);
+  color: oklch(0.24 0.05 80);
 }
 
 .tm-menu-torneos__texto {
@@ -787,25 +819,37 @@
 }
 
 .tm-menu-torneos__texto strong {
-  font-size: 0.95rem;
-  font-weight: 650;
+  font-size: 1.02rem;
+  font-weight: 850;
+  letter-spacing: -0.01em;
 }
 
 .tm-menu-torneos__texto small {
-  color: var(--tm-texto-tenue);
+  color: oklch(0.3 0.05 80 / 0.8);
   font-size: 0.78rem;
-  /* En el telefono el texto de apoyo baja a una linea antes que empujar la flecha. */
   text-wrap: pretty;
 }
 
-/* En una pantalla angosta el apoyo es lo primero que sobra: el titulo solo alcanza. */
+/* La cuenta: pastilla oscura sobre el oro, para que el numero no compita con el titulo. */
+.tm-menu-torneos__cuantos {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 4px 9px;
+  background: oklch(0.24 0.05 80 / 0.14);
+  color: oklch(0.22 0.05 80);
+  font-size: 0.72rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+/* En una pantalla angosta el apoyo es lo primero que sobra: quedan el titulo, la cuenta y la flecha. */
 @container menu-torneo (max-width: 400px) {
   .tm-menu-torneos__texto small {
     display: none;
   }
 
   .tm-menu-torneos {
-    min-block-size: 52px;
+    min-block-size: 58px;
   }
 }
 

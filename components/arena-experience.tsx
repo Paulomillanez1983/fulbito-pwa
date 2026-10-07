@@ -4670,6 +4670,7 @@ export function ArenaExperience({
             />
           )
         }
+        cuantosTorneos={data.tournaments.length}
         fechaActiva={currentTournamentRound}
         fechas={tournamentRoundSummaries}
         grupos={groups}

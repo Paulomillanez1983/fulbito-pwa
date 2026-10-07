@@ -118,9 +118,22 @@ export function torneoTerminado(torneo: { ends_on?: string | null }, ahora: numb
  * El orden de cada mitad se respeta -quien llama ya los ordeno-, asi que esta funcion no reordena nada:
  * solo decide quien va primero.
  */
-export function partirPorVigencia<T extends { ends_on?: string | null }>(torneos: T[], ahora: number) {
+export function partirPorVigencia<T>(torneos: T[], ahora: number, cierreDe?: (torneo: T) => string | null | undefined) {
+  /*
+    DE DONDE SALE LA FECHA DE CIERRE.
+
+    Por defecto se lee `ends_on`. Pero el parametro existe porque la pantalla NO guarda el torneo pelado: guarda
+    una fila con los datos ya calculados alrededor (`{ tournament, entitlement, teamCount, ... }`) y la fecha vive
+    adentro, en `fila.tournament.ends_on`.
+
+    Con la restriccion vieja -`T extends { ends_on?: ... }`- TypeScript no aceptaba esas filas, y al no poder
+    inferir T se quedaba con la forma minima de la restriccion: `{ ends_on?: string | null }[]`. El resultado
+    compilaba pero las propiedades de la fila desaparecian para el resto de la pantalla, y el typecheck lo
+    reportaba lejos de aca -"Property 'isOrganizer' does not exist"-.
+  */
+  const leerCierre = cierreDe ?? ((torneo: T) => (torneo as { ends_on?: string | null }).ends_on);
   const vivos: T[] = [];
   const terminados: T[] = [];
-  for (const torneo of torneos) (torneoTerminado(torneo, ahora) ? terminados : vivos).push(torneo);
+  for (const torneo of torneos) (torneoTerminado({ ends_on: leerCierre(torneo) }, ahora) ? terminados : vivos).push(torneo);
   return { terminados, vivos };
 }

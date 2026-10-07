@@ -152,3 +152,34 @@ test("un torneo sin fecha de cierre se queda entre los vivos", () => {
   );
   assert.deepEqual(terminados, []);
 });
+
+/*
+  LA FECHA DE CIERRE DENTRO DE LA FILA.
+
+  La pantalla no le pasa a `partirPorVigencia` el torneo pelado: le pasa la fila que ya armo, con el torneo
+  adentro. Si el lector de la fecha no existiera, TypeScript no aceptaria esas filas y -al no poder inferir el
+  tipo- se quedaria con la forma minima de la restriccion: la funcion devolveria `{ ends_on }[]` y las
+  propiedades de la fila desaparecerian para el resto de la pantalla.
+
+  Ese defecto ya paso y se encontro lejos de aca, en el typecheck: "Property 'isOrganizer' does not exist".
+  Esta prueba fija las dos cosas: que el lector se use, y que T siga siendo la fila entera.
+*/
+test("la fecha de cierre se puede leer de adentro de la fila, sin perder el tipo de la fila", () => {
+  const filas = [
+    { id: "fila-viva", tournament: { ends_on: new Date(2026, 9, 20).toISOString() } },
+    { id: "fila-vencida", tournament: { ends_on: new Date(2026, 8, 1).toISOString() } }
+  ];
+
+  const { terminados, vivos } = partirPorVigencia(filas, DESPUES, (fila) => fila.tournament.ends_on);
+
+  assert.deepEqual(
+    vivos.map((fila) => fila.id),
+    ["fila-viva"]
+  );
+  assert.deepEqual(
+    terminados.map((fila) => fila.id),
+    ["fila-vencida"]
+  );
+  // Y la fila entera sigue estando: es lo que se pierde cuando T se ensancha.
+  assert.equal(typeof vivos[0].tournament.ends_on, "string");
+});

@@ -1,6 +1,7 @@
 "use client";
 
-import { filtrosConContenido, ordenarPorFecha, resumenDeTorneos } from "@/lib/panel-de-torneos";
+import { filtrosConContenido, partirPorVigencia, resumenDeTorneos } from "@/lib/panel-de-torneos";
+import { useAhora } from "@/lib/use-ahora";
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
@@ -10,6 +11,7 @@ import { getRosterRule } from "@/lib/roster";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import type { ArenaData, ArenaTeam, ArenaTournament } from "@/lib/types";
 import { TournamentInviteLink, WeekdayPicker, daysLeft, formatBenefitDate, isEntitlementActive, shortTime } from "@/components/payment-plan-form-utils";
+import { ZonaDelicadaDelTorneo } from "@/components/torneo/zona-delicada-del-torneo";
 
 function TournamentScheduleForm({ tournament, canEdit }: { tournament: ArenaTournament; canEdit: boolean }) {
   const [open, setOpen] = useState(false);
@@ -182,13 +184,29 @@ export function MyTournamentsPanel({
       const rightTime = right.tournament.starts_on ? new Date(right.tournament.starts_on).getTime() : 0;
       return rightTime - leftTime;
     });
+
+  /*
+    LOS TORNEOS VENCIDOS SE HUNDEN: NI SE BORRAN NI SE ARCHIVAN SOLOS.
+
+    El dueno delego la decision ("o se borran automaticamente o se archivan o lo que corresponda... o lo que
+    consideres mejor") y la decision esta escrita en `lib/panel-de-torneos.ts`. Aca solo se aplica, y DESPUES
+    del orden por fecha: asi cada mitad conserva el orden que ya tenia y hundir no desordena.
+
+    Antes de montar no se sabe la hora -`useAhora` devuelve null, ver el por que en ese archivo-, y entonces
+    no se toca nada: el primer dibujado tiene que ser igual en el servidor y en el navegador.
+  */
+  const ahora = useAhora();
+  // La fecha de cierre vive adentro del torneo de la fila: de ahi el tercer parametro. El por que, en la
+  // funcion.
+  const vigencia = ahora === null ? null : partirPorVigencia(tournamentRows, ahora, (fila) => fila.tournament.ends_on);
+  const torneosEnOrden = vigencia ? [...vigencia.vivos, ...vigencia.terminados] : tournamentRows;
   const counts = {
     all: tournamentRows.length,
     participant: tournamentRows.filter((row) => row.isParticipant).length,
     organizer: tournamentRows.filter((row) => row.isOrganizer).length,
     pending: tournamentRows.filter((row) => row.pendingRequest).length
   };
-  const visibleRows = tournamentRows.filter((row) => {
+  const visibleRows = torneosEnOrden.filter((row) => {
     if (filter === "participant") return row.isParticipant;
     if (filter === "organizer") return row.isOrganizer;
     if (filter === "pending") return Boolean(row.pendingRequest);
@@ -349,6 +367,21 @@ export function MyTournamentsPanel({
                 {userTeams[0] && onOpenTeam ? <button onClick={() => onOpenTeam(userTeams[0].team.id)} type="button">Ver mi equipo</button> : null}
               </div>
               <TournamentScheduleForm canEdit={data.user?.id === tournament.organizer_id} tournament={tournament} />
+              {/*
+                LO QUE NO SE DESHACE VA AL FINAL. Es la ultima pieza de la lista del 07/10/2026: adentro de la
+                tarjeta abierta, despues de los datos y de las acciones de todos los dias. Archivar y eliminar
+                son lo ultimo que alguien viene a hacer; ponerlo arriba es ofrecer el error.
+
+                Los numeros que recibe son LOS MISMOS que mira el servidor para decidir si deja borrar
+                (`teamCount` son las filas de `tournament_teams` y `matchCount` los partidos de ese torneo).
+              */}
+              <ZonaDelicadaDelTorneo
+                equiposAnotados={teamCount}
+                esOrganizador={isOrganizer}
+                onCambio={() => router.refresh()}
+                partidosCargados={matchCount}
+                tournament={tournament}
+              />
               </details>
             </article>
           )) : (
