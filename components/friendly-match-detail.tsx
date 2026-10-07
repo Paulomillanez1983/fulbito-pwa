@@ -617,9 +617,12 @@ export function FriendlyMatchDetail({
   return (
     <section className="friendly-match-detail-console" aria-label="Detalle del amistoso">
       <header className="friendly-match-detail-console__head">
+        {/* Vuelve a la lista de Partidos, asi que dice a donde vuelve. Decia "Agenda" -el nombre del bloque
+            del inicio-, y desde el 07/10/2026 el dueño marco esa repeticion: "la parte de agenda se repite
+            mucho". El icono sigue siendo el de la agenda: es la misma lista de partidos. */}
         <button className="friendly-match-detail-console__back" onClick={onBack} type="button">
           <CalendarDays size={16} />
-          Agenda
+          Partidos
         </button>
         <div>
           <span>{fieldModeCompactLabel(match.field_mode)} / {statusLabel(match.status, hasRival)}</span>

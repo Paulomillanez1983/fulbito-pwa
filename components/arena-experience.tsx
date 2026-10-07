@@ -966,10 +966,18 @@ function PlayerCardModal({
   );
 }
 
-function ScreenHeader({ eyebrow, title, children, compact = false }: { eyebrow: string; title: string; children?: ReactNode; compact?: boolean }) {
+/*
+  El `eyebrow` es OPCIONAL desde el 07/10/2026.
+
+  En Partidos decia "Calendario completo" arriba del titulo "Partidos", y el dueño lo marco: "donde se ve que
+  dice calendario completo partidos, despues tiene agenda. La parte de agenda se repite mucho". Eran tres
+  nombres para la misma pantalla. Donde el rotulo informa -"Tu club" sobre "Crea tu equipo"- se sigue
+  pasando; donde solo repite el titulo, no se pasa.
+*/
+function ScreenHeader({ eyebrow, title, children, compact = false }: { eyebrow?: string; title: string; children?: ReactNode; compact?: boolean }) {
   return (
     <div className={`screen-header ${compact ? "screen-header--compact" : ""}`}>
-      <span>{eyebrow}</span>
+      {eyebrow ? <span>{eyebrow}</span> : null}
       <h1>{title}</h1>
       {children ? <p>{children}</p> : null}
     </div>
@@ -3270,6 +3278,19 @@ export function ArenaExperience({
     muestra ninguno, y asi el primer dibujado es igual en el servidor y en el navegador.
   */
   const selectedMatch = data.matches.find((match) => match.id === selectedMatchId) ?? nextMatch;
+  /*
+    LO QUE LA PERSONA ABRIO, SEPARADO DE LO QUE LA PANTALLA SUGIERE.
+
+    `selectedMatch` esta bien para el titular: si no elegiste nada, te muestra el que viene por fecha. Pero
+    esa misma variable decidia si se dibujaba LA FICHA COMPLETA del partido, y ahi el respaldo hacia dano:
+    como `nextMatch` casi siempre existe, la pantalla entraba SIEMPRE con un partido entero abierto encima
+    -marcador, transmision, operacion- antes de que la persona tocara nada. El dueño lo reporto el
+    07/10/2026: "es un formulario gigante, una pantalla muy grande".
+
+    El respaldo no sobra: sobra usarlo para esto. El titular sigue saliendo de `selectedMatch`; la ficha
+    solo se abre si hay un id elegido de verdad -un toque en una tarjeta, o un enlace con `?match=`-.
+  */
+  const matchAbierto = data.matches.find((match) => match.id === selectedMatchId) ?? null;
   // Las dos columnas: el partido de un torneo (`match_id`) y el de un amistoso (`friendly_match_id`).
   const liveEventByMatch = useMemo(() => eventosPorPartido(data.liveEvents), [data.liveEvents]);
   const selectedMatchLiveEvent = selectedMatch ? liveEventByMatch.get(selectedMatch.id) ?? null : null;
@@ -4510,21 +4531,25 @@ export function ArenaExperience({
 
           El dueño lo reporto el 07/10/2026: "en el menu partidos veo que dice agenda y esta desactualizada y
           estariamos duplicando a lo que ya tenemos en la pantalla de inicio". Tenia razon en el rotulo: el
-          encabezado decia "Agenda", que es el nombre del bloque del inicio, asi que las dos pantallas parecian
-          la misma cosa dos veces. Esta pantalla es el CALENDARIO COMPLETO: lo que el inicio no puede mostrar
-          -que son solo el mas cercano y uno anterior-.
-        */}
-        <ScreenHeader eyebrow="Calendario completo" title="Partidos">
+           encabezado decia "Agenda", que es el nombre del bloque del inicio, asi que las dos pantallas parecian
+           la misma cosa dos veces.
+
+           El 07/10/2026 el dueño volvio sobre lo mismo: "donde se ve que dice calendario completo partidos,
+           despues tiene agenda. La parte de agenda se repite mucho". Quedaba un tercer nombre -el `eyebrow`
+           "Calendario completo" arriba del titulo, y el boton de volver del amistoso, que decia "Agenda"-.
+           Ahora la pantalla se llama de una sola manera en los tres lugares.
+         */}
+        <ScreenHeader title="Partidos">
           Todo lo que jugás, lo que ya se jugó y el fixture completo de la copa.
         </ScreenHeader>
-        {!selectedFriendlyMatch && !selectedMatch && liveFriendlyTarget ? (
+        {!selectedFriendlyMatch && !matchAbierto && liveFriendlyTarget ? (
           <MatchesLiveGateway
             awayLabel={liveFriendlyTarget.awayTeam?.short_name ?? "Rival"}
             homeLabel={liveFriendlyTarget.homeTeam?.short_name ?? "Local"}
             kind="Amistoso"
             onOpen={() => openFriendlyMatch(liveFriendlyTarget)}
           />
-        ) : !selectedFriendlyMatch && !selectedMatch && liveTournamentTarget ? (
+        ) : !selectedFriendlyMatch && !matchAbierto && liveTournamentTarget ? (
           <MatchesLiveGateway
             awayLabel={liveTournamentTarget.awayTeam?.short_name ?? "Visitante"}
             homeLabel={liveTournamentTarget.homeTeam?.short_name ?? "Local"}
@@ -4547,8 +4572,10 @@ export function ArenaExperience({
             teamFormations={data.teamFormations}
             userId={data.user?.id}
           />
-        ) : selectedMatch ? (
+        ) : matchAbierto ? (
           <>
+            {/* La ficha se dibuja porque hay un partido ABIERTO, no porque la pantalla tenga uno sugerido.
+                Adentro sigue mandando `selectedMatch`, que cuando esto es cierto es el mismo partido. */}
             <section className="match-detail-console">
               <div className="match-detail-console__stage">
                 <button onClick={() => selectedMatch.homeTeam && openTeam(selectedMatch.homeTeam.id)} type="button">
