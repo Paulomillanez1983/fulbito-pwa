@@ -957,10 +957,32 @@ export function FriendlyMatchDetail({
         </div>
       ) : null}
 
-      <section className="friendly-match-lineups">
-        <LineupSummary formation={homeFormation} players={homePlayers} team={match.homeTeam} />
-        <LineupSummary formation={awayFormation} players={awayPlayers} team={match.awayTeam} />
-      </section>
+      {/*
+        LOS PLANTELES, DETRAS DE UN TOQUE.
+
+        MEDIDO EN EL TELEFONO EL 07/10/2026: este bloque ocupaba 269 px de los 3.403 del detalle. Con los
+        planteles completos -la tarjeta lista hasta 8 jugadores por lado- pasa de 450. El dueño lo marco
+        como una de las cosas "que estan de mas" de la pantalla.
+
+        NO SE SACA, SE PLIEGA. "Formaciones" es una funcion del producto, y el plantel del RIVAL no esta en
+        ningun otro lado: la pestana Equipo muestra el tuyo. Borrarlo perderia ese dato. Plegado, cerrado
+        cuesta un renglon y sigue estando a un toque.
+
+        ES EL MISMO PATRON QUE YA USA LA APP: la pestana Equipo pliega el plantel con un `<details>` y un
+        `<summary>` que dice "Ver plantel" (`.team-roster-admin`). No se invento nada nuevo.
+
+        Y SI NO HAY JUGADORES, NO SE DIBUJA: antes mostraba dos tarjetas vacias diciendo "Sin jugadores
+        cargados para mostrar", que es gastar pantalla para no decir nada.
+      */}
+      {homePlayers.length || awayPlayers.length ? (
+        <details className="friendly-match-planteles">
+          <summary>Ver los planteles</summary>
+          <section className="friendly-match-lineups">
+            <LineupSummary formation={homeFormation} players={homePlayers} team={match.homeTeam} />
+            <LineupSummary formation={awayFormation} players={awayPlayers} team={match.awayTeam} />
+          </section>
+        </details>
+      ) : null}
     </section>
   );
 }

@@ -34809,6 +34809,57 @@ button.hero-mode-card:active {
   gap: 10px;
 }
 
+/*
+  EL BLOQUE DE PLANTELES DEL AMISTOSO, PLEGADO (ver `components/friendly-match-detail.tsx`).
+
+  Cerrado cuesta un renglon; abierto muestra las dos tarjetas de plantel como siempre. El envoltorio es un
+  `<details>` -el mismo patron que `.team-roster-admin` en la pestana Equipo-, asi que no hace falta estado
+  de React ni un manejo aparte: el navegador se encarga.
+*/
+.friendly-match-planteles {
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 16px;
+  background: rgba(9, 15, 26, .6);
+  overflow: hidden;
+}
+
+.friendly-match-planteles > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px;
+  color: #ffe47a;
+  font-size: .78rem;
+  font-weight: 1000;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  list-style: none;
+}
+
+.friendly-match-planteles > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* La flecha dice en que estado esta sin depender del triangulito del navegador, que cambia en cada uno. */
+.friendly-match-planteles > summary::after {
+  content: "▾";
+  font-size: .9rem;
+  transition: transform .18s;
+}
+
+.friendly-match-planteles[open] > summary::after {
+  transform: rotate(180deg);
+}
+
+.friendly-match-planteles[open] > summary {
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+
+.friendly-match-planteles > .friendly-match-lineups {
+  padding: 12px;
+}
+
 .friendly-match-detail-console__meta {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
