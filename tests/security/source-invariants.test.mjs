@@ -1394,10 +1394,26 @@ describe("el formulario del vivo dice lo que hace", () => {
     */
     const formulario = sinComentarios(read("components/live-create-form.tsx"));
 
-    // El selector de proveedor ya no esta envuelto en la condicion del modo.
-    assert.doesNotMatch(formulario, /\{mode === "external_link" \? \(\s*<div className="live-provider-switch"/);
-    assert.match(formulario, /<div className="live-provider-switch"/);
-    // Y cada combinacion trae su explicacion, incluido el canal oficial.
+    /*
+      EL PROVEEDOR YA NO SE ELIGE EN UN SELECTOR APARTE (07/10/2026).
+
+      Aquella correccion arreglo que se pidiera Kick y saliera YouTube, pero dejo TRES capas de botones: la
+      pregunta, el modo -"Fulbito TV (canal oficial)" / "Ya lo estoy transmitiendo"- y el proveedor -YouTube /
+      Kick / Otra red-. Cinco botones para una sola decision. El dueno lo corto: "no hace falta poner link del
+      live, no hace falta nada. Presionando, salia directamente la transmision en nuestro canal".
+
+      Ahora la eleccion es UNA: los dos botones de canal, y cada uno fija el modo oficial Y el proveedor en el
+      mismo toque. Por eso no pueden quedar desincronizados -que era el bug que esta prueba cuidaba- y por eso
+      el selector suelto no puede volver.
+    */
+    assert.doesNotMatch(formulario, /className="live-provider-switch"/);
+    assert.doesNotMatch(formulario, /className="live-mode-switch"/);
+    assert.match(formulario, /className="live-channel-switch"/);
+    assert.match(formulario, /onChangeProvider\("youtube"\)/);
+    assert.match(formulario, /onChangeProvider\("kick"\)/);
+    // El campo del link existe solo para el que transmite por otro lado: el camino oficial no pide nada.
+    assert.match(formulario, /\{mode === "external_link" \? \(/);
+    // Y cada combinacion sigue trayendo su explicacion, incluido el canal oficial.
     assert.match(formulario, /notaDeLaEleccion/);
     assert.match(formulario, /¿Por dónde sale el video\?/);
 

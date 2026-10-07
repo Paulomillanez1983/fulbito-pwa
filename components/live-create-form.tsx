@@ -4,7 +4,7 @@ import { LoaderCircle, RadioTower } from "lucide-react";
 import type { FormEvent, ReactNode } from "react";
 
 import { fulbitoKickChannelUrl } from "@/lib/live-channels";
-import { streamProviderLabel } from "@/lib/streaming";
+import { KickLogo, YouTubeLogo } from "@/components/torneo/canales-de-fulbito";
 import type { LiveStreamMode, LiveStreamProvider } from "@/lib/types";
 
 type LiveCreateMode = Extract<LiveStreamMode, "external_link" | "official_auto">;
@@ -50,41 +50,67 @@ export function LiveCreateForm(props: {
 
   return (
     <form className="live-create-form" onSubmit={onSubmit}>
-      {/* Camino directo. Antes, para transmitir por el canal de Fulbito habia que adivinar
-          que primero se elige "Canal oficial" en un selector, tildar una casilla y recien
-          despues reservar. Este boton deja el canal oficial elegido y explica que sigue. */}
+      {/*
+        LOS DOS BOTONES, Y NINGUN LINK QUE PEGAR.
+
+        El dueno lo pidio asi el 07/10/2026: "no hace falta poner link del live, no hace falta nada.
+        Presionando, salia directamente la transmision en nuestro canal". Antes habia una pregunta
+        -"¿Por donde sale el video?"- con CINCO botones debajo: canal oficial, "ya lo estoy
+        transmitiendo", YouTube, Kick y Otra red. Elegir "YouTube" ahi NO queria decir salir por nuestro
+        canal de YouTube: queria decir "voy a pegar mi propio link de YouTube". Confundir esas dos cosas
+        era el error, y terminaba pidiendo un link que no hacia falta.
+
+        Ahora YouTube y Kick son lo que la persona espera: SALIR POR NUESTRO CANAL, en YouTube o en Kick,
+        sin pegar nada. El video sale por el puente, y al reservar llega la direccion y la clave.
+
+        El que si transmite por otro lado -su propio canal, TikTok, Facebook- tiene su boton aparte, y
+        recien ahi aparece el campo del link. Deja de ser el camino principal sin dejar de existir.
+      */}
+      <p className="live-choice-question">¿Por dónde sale el video?</p>
+      <div className="live-channel-switch">
+        <button
+          className={mode === "official_auto" && provider === "youtube" ? "is-active" : ""}
+          onClick={() => {
+            onChangeMode("official_auto");
+            onChangeProvider("youtube");
+          }}
+          type="button"
+        >
+          <span className="live-channel-switch__logo" aria-hidden="true">
+            <YouTubeLogo size={22} />
+          </span>
+          <span className="live-channel-switch__texto">
+            <strong>YouTube</strong>
+            <small>Sale por el canal de Fulbito</small>
+          </span>
+        </button>
+        <button
+          className={mode === "official_auto" && provider === "kick" ? "is-active" : ""}
+          onClick={() => {
+            onChangeMode("official_auto");
+            onChangeProvider("kick");
+          }}
+          type="button"
+        >
+          <span className="live-channel-switch__logo" aria-hidden="true">
+            <KickLogo size={22} />
+          </span>
+          <span className="live-channel-switch__texto">
+            <strong>Kick</strong>
+            <small>Sale por el canal de Fulbito</small>
+          </span>
+        </button>
+      </div>
       <button
-        className={`live-fast-path${mode === "official_auto" ? " is-active" : ""}`}
-        onClick={() => onChangeMode("official_auto")}
+        className={`live-other-channel${mode === "external_link" ? " is-active" : ""}`}
+        onClick={() => {
+          onChangeMode("external_link");
+          onChangeProvider("external");
+        }}
         type="button"
       >
-        <RadioTower size={16} />
-        <span>
-          <strong>Transmitir en Fulbito TV</strong>
-          <small>Sale por el canal de Fulbito, desde cualquier lado. Sin cargar links.</small>
-        </span>
+        Transmito por otro canal y pego el link
       </button>
-      {/* UNA SOLA ELECCION, Y EXPLICADA.
-          Antes habia dos preguntas encimadas y la segunda solo se mostraba en un modo, asi que en
-          "Canal oficial" el proveedor elegido no cambiaba nada: se pedia Kick y salia YouTube igual.
-          Ahora el proveedor se elige siempre y cada combinacion se explica sola. */}
-      <p className="live-choice-question">¿Por dónde sale el video?</p>
-      <div className="live-mode-switch">
-        <button className={mode === "official_auto" ? "is-active" : ""} onClick={() => onChangeMode("official_auto")} type="button">Fulbito TV (canal oficial)</button>
-        <button className={mode === "external_link" ? "is-active" : ""} onClick={() => onChangeMode("external_link")} type="button">Ya lo estoy transmitiendo</button>
-      </div>
-      <div className="live-provider-switch" aria-label="Proveedor de transmision">
-        {(["youtube", "kick", "external"] as LiveStreamProvider[]).map((item) => (
-          <button
-            className={provider === item ? "is-active" : ""}
-            key={item}
-            onClick={() => onChangeProvider(item)}
-            type="button"
-          >
-            {streamProviderLabel(item)}
-          </button>
-        ))}
-      </div>
       <p className="live-provider-note">{notaDeLaEleccion}</p>
       <input name="title" placeholder="Titulo del vivo" defaultValue={defaultTitle} />
       {mode === "external_link" ? (

@@ -7153,6 +7153,86 @@ body::after {
   color: #caffbf;
 }
 
+/* LOS DOS CANALES COMO BOTONES, Y NINGUN LINK QUE PEGAR (07/10/2026).
+
+   El dueno lo pidio asi: "no hace falta poner link del live... presionando, salia directamente la
+   transmision en nuestro canal". Cada boton lleva el logo de la plataforma y una linea que dice por donde
+   sale: el logo se reconoce antes de leer -el color y la forma se procesan primero-, y la linea de abajo
+   saca la unica duda que quedaba, que era si habia que pegar algo.
+
+   El boton de "otro canal" va aparte y con linea punteada: el que transmite por su propio lado lo
+   encuentra, y no compite con las dos acciones que hacen el 99% de los casos. */
+.live-channel-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.live-channel-switch button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 62px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 13px;
+  padding: 0 12px;
+  background: rgba(255,255,255,.04);
+  color: var(--ink);
+  cursor: pointer;
+  text-align: start;
+  transition: border-color .14s ease, box-shadow .14s ease;
+}
+
+.live-channel-switch__logo {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 11px;
+  background: rgba(3,8,14,.55);
+}
+
+.live-channel-switch__texto {
+  display: grid;
+  gap: 1px;
+  min-inline-size: 0;
+}
+
+.live-channel-switch__texto strong {
+  font-size: .95rem;
+  font-weight: 950;
+  line-height: 1.1;
+}
+
+.live-channel-switch__texto small {
+  color: var(--muted);
+  font-size: .7rem;
+  line-height: 1.25;
+}
+
+.live-channel-switch button.is-active {
+  border-color: rgba(52,201,255,.42);
+  box-shadow: 0 0 22px rgba(52,201,255,.16);
+}
+
+.live-other-channel {
+  inline-size: 100%;
+  min-height: 38px;
+  border: 1px dashed rgba(255,255,255,.16);
+  border-radius: 11px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: .78rem;
+  font-weight: 850;
+}
+
+.live-other-channel.is-active {
+  border-style: solid;
+  border-color: rgba(52,201,255,.34);
+  color: var(--ink);
+}
 .live-choice-question {
   margin: 0;
   color: var(--muted);
