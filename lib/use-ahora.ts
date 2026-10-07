@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { agendaDelInicio, type AgendaDelInicio } from "@/lib/agenda-del-inicio";
 import { proximoPartido, type PartidoConEstado } from "@/lib/estado-de-partido";
 
 /**
@@ -47,4 +48,22 @@ export function useAhora(): number | null {
 export function useProximoPartido<T extends PartidoConEstado>(partidos: T[]): T | null {
   const ahora = useAhora();
   return useMemo(() => (ahora === null ? null : proximoPartido(partidos, ahora)), [partidos, ahora]);
+}
+
+/**
+ * LA TIRA DE LA AGENDA DEL INICIO: el partido de atras y los que vienen, juntos y en orden.
+ *
+ * Mismas dos cosas que el de arriba, por la misma razon -la hora solo despues de montar, y el orden por
+ * fecha-, pero esta incluye los amistosos, que viven en otra lista que los partidos de torneo.
+ * Ver `lib/agenda-del-inicio.ts` para la regla del corte.
+ *
+ * Hasta que se sabe la hora devuelve las dos listas vacias: el primer dibujado tiene que ser identico en
+ * el servidor y en el navegador, o React descarta el HTML entero (el error #418 de la nota de arriba).
+ */
+export function useAgendaDelInicio<T extends PartidoConEstado>(partidos: T[]): AgendaDelInicio<T> {
+  const ahora = useAhora();
+  return useMemo(
+    () => (ahora === null ? { anteriores: [], proximos: [] } : agendaDelInicio(partidos, ahora)),
+    [partidos, ahora]
+  );
 }

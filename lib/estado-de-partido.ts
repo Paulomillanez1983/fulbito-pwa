@@ -137,7 +137,7 @@ export function etiquetaDeEstado(estado: EstadoVisible): string {
 }
 
 /** La fecha en milisegundos. Un partido sin fecha va al final del orden, no al principio. */
-function fechaDe(partido: PartidoConEstado) {
+export function fechaDelPartido(partido: PartidoConEstado) {
   return partido.scheduled_at ? new Date(partido.scheduled_at).getTime() : Number.POSITIVE_INFINITY;
 }
 
@@ -152,7 +152,9 @@ function fechaDe(partido: PartidoConEstado) {
  * (`nextMatch ? ... : null`), y el panel de detalle necesita su propio respaldo.
  */
 export function proximoPartido<T extends PartidoConEstado>(partidos: T[], ahora = Date.now()): T | null {
-  const pendientes = partidos.filter((partido) => esPendiente(partido, ahora)).sort((a, b) => fechaDe(a) - fechaDe(b));
+  const pendientes = partidos
+    .filter((partido) => esPendiente(partido, ahora))
+    .sort((a, b) => fechaDelPartido(a) - fechaDelPartido(b));
   return pendientes[0] ?? null;
 }
 
@@ -160,6 +162,6 @@ export function proximoPartido<T extends PartidoConEstado>(partidos: T[], ahora 
 export function proximosPartidos<T extends PartidoConEstado>(partidos: T[], cuantos: number, ahora = Date.now()): T[] {
   return partidos
     .filter((partido) => esPendiente(partido, ahora))
-    .sort((a, b) => fechaDe(a) - fechaDe(b))
+    .sort((a, b) => fechaDelPartido(a) - fechaDelPartido(b))
     .slice(0, cuantos);
 }

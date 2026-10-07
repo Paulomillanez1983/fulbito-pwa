@@ -856,16 +856,23 @@ describe("tienda: entrada desde el inicio", () => {
     assert.match(loader, /onStartGoogleLogin\?\.\("\/app\?start=stores&tab=stores", "player"\)/);
   });
 
-  it("se llega a la seccion desde adentro de la app, no solo desde la portada", () => {
-    // El inicio de la app y la portada previa al login son DOS pantallas distintas.
-    // Esta prueba existe porque una version anterior dejo la tarjeta solo en la
-    // portada: estando logueado, la seccion no se podia alcanzar desde ningun lado.
-    //
-    // Se probo mover la entrada a un boton fijo en la barra de arriba para liberar el lugar que la
-    // tarjeta ocupa en el inicio. No se pudo: con la marca mas los cuatro accesos que ya hay, la
-    // fila se parte en dos lineas en un telefono de 384 px, medido en el dispositivo. Asi que la
-    // entrada sigue siendo la tarjeta, y la prueba sigue cuidando lo mismo: que se llegue.
-    assert.match(arena, /<ModeCardGrid entries=\{\[\{ key: "stores", onClick: \(\) => setActiveTab\("stores"\) \}\]\} \/>/);
+  it("se llega a la seccion desde adentro de la app, sin tarjeta en el cuerpo", () => {
+    /*
+      El inicio de la app y la portada previa al login son DOS pantallas distintas. Esta prueba existe
+      porque una version anterior dejo la tarjeta solo en la portada: estando logueado, la seccion no se
+      podia alcanzar desde ningun lado.
+
+      CAMBIO DEL 07/10/2026, pedido por el dueño: "donde dice tiendas, compra y vendé, lo saquemos porque
+      ya lo tenemos al boton en la barra superior". La tarjeta habia sido necesaria mientras la barra no
+      tenia su boton; el intento de moverla habia fallado por meter un cuarto hijo en un grid de TRES
+      columnas -la fila se partia en dos lineas en un telefono de 384 px, medido en el dispositivo-, y ese
+      problema ya esta resuelto. Queda UNA entrada, la de la barra de arriba, que vive en el menu del
+      usuario y por eso esta en todas las pantallas de adentro.
+
+      Lo que la prueba cuida no cambio: que se llegue desde adentro.
+    */
+    assert.doesNotMatch(arena, /<ModeCardGrid/, "la tarjeta del inicio salio el 07/10/2026");
+    assert.match(read("components/user-menu.tsx"), /<TopbarStoreAccess/, "el boton de la barra es la entrada");
   });
 
   it("la barra de abajo marca Inicio mientras se esta adentro", () => {

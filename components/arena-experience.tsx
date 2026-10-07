@@ -54,7 +54,9 @@ import { VenuesScreen } from "@/components/venues-screen";
 import { ProfessorsScreen } from "@/components/professors-screen";
 import { StoresScreen } from "@/components/stores-screen";
 import { hasAllowedAdminAccess } from "@/lib/admin-access";
-import { useAhora, useProximoPartido } from "@/lib/use-ahora";
+import { useAgendaDelInicio, useAhora, useProximoPartido } from "@/lib/use-ahora";
+import { posicionInicialDeLaAgenda } from "@/lib/agenda-del-inicio";
+import { AgendaDelInicio, type ItemDeAgenda } from "@/components/torneo/agenda-del-inicio";
 import { esPendiente } from "@/lib/estado-de-partido";
 import { TeamCrest, formatDate, matchRoundLabel, matchRoundNumber, teamBadgeImage } from "@/components/torneo/piezas-partido";
 import { FriendlyMatchTile, ListaDePartidos, MatchTile } from "@/components/torneo/tarjetas-de-partido";
@@ -64,7 +66,6 @@ import { buildSimulatedDrawTeams, findDrawDestination, resolveDrawDurationSecond
 import { cantarLaBolilla } from "@/lib/relato";
 import { reproducirSorteo, reproducirSorteoGuardado } from "@/lib/sorteo-en-vivo";
 import { DrawMachineCanvas } from "@/components/draw-machine-canvas";
-import { ModeCardGrid } from "@/components/mode-card-grid";
 import { LeagueBoard } from "@/components/torneo/league-board";
 import { CuadroDeLlavesBoard } from "@/components/torneo/cuadro-de-llaves-board";
 import { conTransicionDeVista, latidoAlTocar } from "@/lib/view-transition";
@@ -1562,10 +1563,13 @@ function DrawLiveTeaser({
 function LiveChannelStrip() {
   const { followed, markFollowed } = useYouTubeFollowState();
   return (
-    <section className="live-channel-strip live-channel-strip--broadcast" aria-label="Canales oficiales de Fulbito Live">
+    <section className="live-channel-strip live-channel-strip--broadcast" aria-label="Seguinos en nuestros canales oficiales">
+      {/* "Seguinos", pedido por el dueño el 07/10/2026. El texto va ADENTRO del rotulo: la tira es una
+          grilla de dos columnas -una por canal- y un hijo de mas se lleva una celda. */}
       <span className="live-channel-strip__kicker">
         <RadioTower size={14} />
-        Canales oficiales
+        Seguinos
+        <small className="live-channel-strip__hint">Mira tus partidos en nuestros canales oficiales.</small>
       </span>
       <a className="live-channel-panel live-channel-panel--youtube" href={fulbitoLiveChannelUrl} onClick={markFollowed} rel="noreferrer" target="_blank">
         <span className="live-channel-panel__watermark" aria-hidden="true">
@@ -3989,6 +3993,23 @@ export function ArenaExperience({
         return leftTime - rightTime;
       });
   }, [data.friendlyMatches, personalTeamIds]);
+  // La tira de la agenda: torneo y amistoso en UNA lista, porque el dueño pidio que un amistoso de hoy
+  // encabece por delante de un torneo del sabado. El corte y el orden los decide
+  // `lib/agenda-del-inicio.ts`, que es puro y se prueba sin navegador.
+  const itemsDeLaAgendaBase = useMemo<ItemDeAgenda[]>(
+    () => [
+      ...personalTournamentMatches.map((match) => ({ ...match, clase: "torneo" as const })),
+      ...personalFriendlyMatches.map((match) => ({
+        ...match,
+        clase: "amistoso" as const,
+        shareHref: friendlyShareHref(match),
+        status: friendlyResolvedStatus(match)
+      }))
+    ],
+    [personalTournamentMatches, personalFriendlyMatches]
+  );
+  const agenda = useAgendaDelInicio(itemsDeLaAgendaBase);
+  const itemsDeLaAgenda = useMemo(() => [...agenda.anteriores, ...agenda.proximos], [agenda]);
   const ownedTeamIdSet = useMemo(() => new Set(ownedTeams.map((team) => team.id)), [ownedTeams]);
   const arenaTeamById = useMemo(() => new Map(data.teams.map((team) => [team.id, team])), [data.teams]);
   const arenaVenueById = useMemo(() => new Map(data.venues.map((venue) => [venue.id, venue])), [data.venues]);
@@ -4827,12 +4848,20 @@ export function ArenaExperience({
           vacio". Un bloque cuyo contenido es "todavia no" no informa, ocupa: empuja hacia abajo lo
           que si contesta. Ahora aparece cuando hay partido, que es cuando sirve.
 
-          Y no se pierde nada: los caminos para crear estan en el bloque de abajo, que es
-          justamente el que da las tres formas de empezar.
+           Y no se pierde nada: los caminos para crear estan en el bloque de abajo, que es
+           justamente el que da las tres formas de empezar.
+
+           Desde el 07/10/2026 es una TIRA QUE SE DESLIZA -pedida por el dueño-, y el dibujo vive en
+           `components/torneo/agenda-del-inicio.tsx` para no engordar esta pantalla.
         */}
-        {!inviteMode && data.user && !showModeFocus && nextMatch ? (
+        {!inviteMode && data.user && !showModeFocus && itemsDeLaAgenda.length ? (
           <HomeSection hint="Lo que viene" title="Tu agenda">
-            <MatchTile liveEvent={liveEventByMatch.get(nextMatch.id)} match={nextMatch} featured onOpen={() => openMatch(nextMatch)} />
+            <AgendaDelInicio
+              items={itemsDeLaAgenda}
+              liveEventDe={(matchId) => liveEventByMatch.get(matchId)}
+              onOpen={(item) => (item.clase === "torneo" ? openMatch(item) : openFriendlyMatch(item))}
+              posicionInicial={posicionInicialDeLaAgenda(agenda)}
+            />
           </HomeSection>
         ) : null}
 
@@ -4891,7 +4920,7 @@ export function ArenaExperience({
             <section className="mini-grid">
               <MiniStat icon={<Trophy />} label={data.activeTournament ? formatLabels[data.activeTournament.format] : "Formato"} onClick={() => setActiveTab("league")} value={data.activeTournament?.name ?? "Torneo"} />
               <MiniStat icon={<Users />} label="Mis equipos" onClick={openPersonalSquad} value={squadTeams.length} />
-              <MiniStat icon={<CalendarDays />} label="Partidos" onClick={() => setActiveTab("matches")} value={data.matches.length} />
+              {/* El atajo a Partidos salio el 07/10/2026: la barra de abajo ya lo tiene. */}
               <MiniStat icon={<Trophy />} label="Mis torneos" onClick={openMyTournaments} value={data.tournaments.length} />
             </section>
           </HomeSection>
@@ -4918,13 +4947,7 @@ export function ArenaExperience({
 
         {!inviteMode && data.user && !showModeFocus ? <LiveChannelStrip /> : null}
 
-        {/* La tarjeta de Tiendas salio de "Que queres hacer?" -donde ocupaba el mejor lugar- y
-            baja hasta aca, arriba del sorteo, como unico acceso a la tienda dentro del inicio. El
-            boton de la barra de arriba ya la alcanza desde cualquier pantalla, asi que este
-            renglon es el camino de quien baja hasta aca buscandola. */}
-        {!inviteMode && !showModeFocus ? (
-          <ModeCardGrid entries={[{ key: "stores", onClick: () => setActiveTab("stores") }]} />
-        ) : null}
+        {/* La tarjeta de Tiendas salio del inicio el 07/10/2026: el boton de la barra de arriba alcanza. */}
 
         {!inviteMode && data.user && !showModeFocus ? (
           <DrawLiveTeaser

@@ -42963,3 +42963,95 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
 .friendly-empty.friendly-club-cta {
   display: grid;
 }
+
+/*
+  LA TIRA DE "TU AGENDA" (components/torneo/agenda-del-inicio.tsx).
+
+  Se desliza con el dedo y se ancla: cada partido queda centrado en su lugar en vez de quedar a mitad de
+  camino entre dos. El indicador de que hay mas son los puntitos de abajo, asi que la barra de scroll
+  horizontal no se muestra.
+
+  SIN SEPARACION ENTRE LUGARES, A PROPOSITO. Cada lugar mide el 100% del ancho de la tira, y el puntito
+  activo se calcula dividiendo el desplazamiento por ese ancho. Con una separacion de por medio, la cuenta
+  se iria corriendo un poco en cada deslizada y el puntito terminaria mintiendo. La separacion visual la da
+  el borde de la propia tarjeta.
+*/
+.agenda-strip {
+  display: grid;
+  gap: 12px;
+}
+
+.agenda-strip__tira {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  gap: 0;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.agenda-strip__tira::-webkit-scrollbar {
+  display: none;
+}
+
+.agenda-strip__lugar {
+  min-width: 0;
+  scroll-snap-align: center;
+}
+
+.agenda-strip__puntos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.agenda-strip__punto {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  cursor: pointer;
+  transition: width 0.18s ease, background 0.18s ease;
+}
+
+.agenda-strip__punto.is-activo {
+  width: 22px;
+  background: #f1c75b;
+}
+
+.agenda-strip__cuenta {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+  LA SEGUNDA LINEA DEL ROTULO DE CANALES ("Seguinos" / "Mira tus partidos en nuestros canales oficiales").
+
+  El rotulo esta posicionado arriba de los dos paneles, centrado, y es `inline-flex`. Al agregarle una
+  linea hay que dejarlo envolver y darle el ancho completo a la segunda linea, o el texto se estira hacia
+  el costado y se sale del centro.
+
+  Va adentro del rotulo -y no como hermano- porque la tira de canales es una grilla de DOS columnas, una
+  por canal: un hijo de mas se lleva una celda y corre los paneles a la fila de abajo.
+*/
+.live-channel-strip__kicker {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.live-channel-strip__hint {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.25;
+  text-align: center;
+}

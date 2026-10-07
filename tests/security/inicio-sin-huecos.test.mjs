@@ -21,8 +21,15 @@ describe("el inicio no muestra huecos", () => {
   const css = read("app/globals.css");
 
   it("la agenda solo existe cuando hay partido", () => {
-    // El bloque entero queda detras de `nextMatch`, no solo su contenido.
-    assert.match(experience, /!showModeFocus && nextMatch \? \(\s*<HomeSection hint="Lo que viene" title="Tu agenda">/);
+    /*
+      El bloque entero queda detras de la tira, no solo su contenido. El 07/10/2026 el dueño pidio que
+      la agenda fuera una tira que se desliza -el partido que viene adelante, un anterior para volver,
+      puntitos abajo- asi que la condicion dejo de ser `nextMatch`: ahora es la lista armada por
+      `lib/agenda-del-inicio.ts`, que puede traer solo el anterior cuando no queda nada por jugar.
+      Lo que esta prueba protege sigue siendo lo mismo: que la agenda no sea un bloque vacio.
+    */
+    assert.match(experience, /!showModeFocus && itemsDeLaAgenda\.length \? \(\s*<HomeSection hint="Lo que viene" title="Tu agenda">\s*<AgendaDelInicio/);
+    assert.match(experience, /posicionInicial=\{posicionInicialDeLaAgenda\(agenda\)\}/);
     // Y el estado vacio que ocupaba el primer lugar ya no esta.
     assert.doesNotMatch(experience, /Tu calendario empieza vacio/);
   });
@@ -47,20 +54,20 @@ describe("el inicio no muestra huecos", () => {
     assert.match(experience, /<StartGuidePanel/);
   });
 
-  it("la tienda se alcanza desde la tarjeta del inicio y desde la barra", () => {
+  it("la tienda se alcanza desde el boton de la barra, y ya no hay tarjeta en el cuerpo", () => {
     /*
-      La tarjeta del inicio existe porque, estando adentro de la app, la seccion no se alcanzaba
-      desde ningun lado. Despues se probo moverla a un boton en la barra de arriba y no se pudo,
-      pero la razon que se anoto era la equivocada: el intento metia un cuarto hijo en un grid de
-      TRES columnas, asi que la barra se abria en DOS filas -medido con la hoja real a 384 px:
-      122 px de alto contra 72, con la marca y los accesos superpuestos 130 px-. No era el ancho,
-      y por eso esconder el nombre de la app no arreglaba nada.
+      CAMBIO DEL 07/10/2026, pedido por el dueño: "donde dice tiendas, compra y vendé, lo saquemos porque
+      ya lo tenemos al botón en la barra superior". La tarjeta del inicio habia sido NECESARIA mientras la
+      barra no tenia su boton -estando adentro de la app, la seccion no se alcanzaba desde ningun lado-.
+      El intento de moverla habia fallado por una razon que no era el ancho: metia un cuarto hijo en un
+      grid de TRES columnas, y la barra se abria en dos filas (122 px de alto contra 72, con la marca y
+      los accesos superpuestos 130 px). Ese problema ya esta resuelto -el boton vive adentro del grupo de
+      accesos-, asi que el segundo camino repetia en el cuerpo lo que ya estaba a un toque arriba.
 
-      Ahora la barra tiene su boton -adentro del grupo de accesos, que es donde el grid sigue
-      teniendo tres hijos- y la tarjeta se queda: es el segundo camino, el que encuentra quien no
-      esta buscando la tienda. Perder los dos dejaria la seccion inalcanzable desde adentro.
+      Lo que esta prueba tiene que cuidar ahora es que QUEDE UNO: si los dos desaparecen, Tiendas no se
+      alcanza desde adentro de la app.
     */
-    assert.match(experience, /<ModeCardGrid entries=\{\[\{ key: "stores", onClick: \(\) => setActiveTab\("stores"\) \}\]\} \/>/);
+    assert.doesNotMatch(experience, /<ModeCardGrid/, "la tarjeta de tiendas salio del inicio");
     assert.match(read("components/topbar-store-access.tsx"), /className="game-topbar__acceso"/);
     assert.match(css, /\.game-topbar__acceso \{/);
   });
