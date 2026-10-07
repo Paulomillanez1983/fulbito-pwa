@@ -4454,251 +4454,105 @@ body::after {
   text-decoration: none;
 }
 
-.live-channel-strip {
+/* -- Seguinos: los dos canales, con el logo como boton ------------------------------------
+   Pedido del dueno, 07/10/2026: "en vez del boton largo separado por una diagonal dorada podemos
+   buscar el logo de YouTube y la K de Kick y plasmarlos en la app para que al tocarlos se suscriban
+   directamente".
+
+   Antes: dos paneles grandes cortados por una diagonal dorada, y adentro de cada uno un cartel largo.
+   Tres cosas pidiendo el mismo toque. Ahora el logo ES el boton: se reconoce antes de leer, y el texto
+   quedo debajo, chico, para confirmar a donde lleva. Un recuadro, una accion.
+
+   Los colores son los de cada plataforma -rojo YouTube, verde Kick-: el color se procesa antes que el
+   texto, asi que el recuadro se elige sin leer. Y el enlace lleva "?sub_confirmation=1": abre el canal
+   con el dialogo de suscripcion ya desplegado, que es lo mas cerca que se puede estar de suscribir con
+   un toque (no existe API para suscribir a alguien desde una app, y con razon). */
+.seguinos__logos {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
-.live-channel-strip--broadcast {
-  position: relative;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0;
-  min-height: 190px;
-  overflow: hidden;
-  border: 1px solid rgba(255,255,255,.14);
-  border-radius: 22px;
-  background:
-    linear-gradient(120deg, rgba(255,0,51,.16), transparent 45%),
-    linear-gradient(300deg, rgba(83,252,24,.18), transparent 44%),
-    rgba(2, 7, 12, .94);
-  box-shadow: 0 22px 52px rgba(0,0,0,.32), inset 0 0 0 1px rgba(255,255,255,.05);
-}
-
-.live-channel-strip--broadcast::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(132deg, transparent 0 48%, rgba(255,222,101,.82) 49%, rgba(255,120,28,.64) 50%, transparent 51%),
-    radial-gradient(circle at 18% 18%, rgba(255,255,255,.12), transparent 26%),
-    radial-gradient(circle at 85% 72%, rgba(83,252,24,.18), transparent 34%);
-  pointer-events: none;
-}
-
-.live-channel-strip__kicker {
-  position: absolute;
-  left: 50%;
-  top: 12px;
-  z-index: 3;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: calc(100% - 28px);
-  transform: translateX(-50%);
-  border: 1px solid rgba(255,255,255,.18);
-  border-radius: 999px;
-  padding: 6px 10px;
-  background: rgba(3, 8, 14, .66);
-  color: #f9fbff;
-  font-size: .72rem;
-  font-weight: 1000;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.live-channel-card {
-  min-height: 100%;
-}
-
-.live-channel-card--kick {
-  border-color: rgba(83, 255, 0, .3);
-  background:
-    radial-gradient(circle at 0 0, rgba(83, 255, 0, .2), transparent 32%),
-    radial-gradient(circle at 100% 100%, rgba(85,246,255,.09), transparent 34%),
-    linear-gradient(180deg, rgba(18, 30, 22, .9), rgba(5, 10, 8, .92));
-}
-
-.live-channel-panel {
-  position: relative;
-  z-index: 1;
-  isolation: isolate;
+.seguinos__logo {
   display: grid;
+  justify-items: center;
   align-content: center;
-  gap: 8px;
-  min-width: 0;
-  min-height: 190px;
-  padding: 40px 24px 18px;
+  gap: 9px;
+  min-height: 118px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 20px;
+  padding: 14px 10px;
   color: #fff;
-  overflow: hidden;
+  text-align: center;
   text-decoration: none;
+  transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease;
 }
 
-.live-channel-panel--youtube {
-  padding-right: 19%;
+.seguinos__logo:active {
+  transform: scale(.97);
+}
+
+.seguinos__logo--youtube {
+  border-color: rgba(255,49,49,.44);
   background:
-    radial-gradient(circle at 12% 18%, rgba(255,255,255,.18), transparent 22%),
-    linear-gradient(145deg, rgba(255,0,51,.38), rgba(65, 0, 13, .72));
-  clip-path: polygon(0 0, 100% 0, 82% 100%, 0 100%);
+    radial-gradient(circle at 50% 0, rgba(255,49,49,.34), transparent 62%),
+    linear-gradient(180deg, rgba(28,10,14,.92), rgba(8,4,6,.94));
+  box-shadow: 0 16px 34px rgba(255,0,51,.16);
 }
 
-.live-channel-panel--kick {
-  justify-items: end;
-  margin-left: -18%;
-  padding-left: 25%;
-  text-align: right;
+.seguinos__logo--kick {
+  border-color: rgba(83,252,24,.36);
   background:
-    radial-gradient(circle at 82% 18%, rgba(83,252,24,.22), transparent 24%),
-    linear-gradient(145deg, rgba(15, 111, 24, .82), rgba(0, 38, 8, .78));
-  clip-path: polygon(18% 0, 100% 0, 100% 100%, 0 100%);
+    radial-gradient(circle at 50% 0, rgba(83,252,24,.26), transparent 62%),
+    linear-gradient(180deg, rgba(9,22,11,.92), rgba(4,8,5,.94));
+  box-shadow: 0 16px 34px rgba(83,252,24,.14);
 }
 
-.live-channel-panel__icon {
-  position: relative;
-  z-index: 2;
+.seguinos__mark {
   display: grid;
   place-items: center;
-  width: 64px;
-  height: 64px;
-  border: 1px solid rgba(255,255,255,.16);
-  border-radius: 18px;
-  background: rgba(255,255,255,.09);
-  box-shadow: 0 14px 32px rgba(0,0,0,.26);
+  width: 62px;
+  height: 62px;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 19px;
+  background: rgba(2,7,12,.5);
 }
 
-.live-channel-panel__watermark {
-  position: absolute;
-  z-index: 0;
+.seguinos__copy {
   display: grid;
-  place-items: center;
-  opacity: .13;
-  filter: saturate(1.15) blur(.1px) drop-shadow(0 18px 40px rgba(0,0,0,.35));
-  pointer-events: none;
-}
-
-.live-channel-panel--youtube .live-channel-panel__watermark {
-  left: 12px;
-  bottom: -20px;
-  transform: rotate(-8deg) scale(1.38);
-}
-
-.live-channel-panel--kick .live-channel-panel__watermark {
-  right: 12px;
-  bottom: -18px;
-  transform: rotate(7deg) scale(1.32);
-}
-
-.live-channel-panel strong,
-.live-channel-panel small,
-.live-channel-panel b {
-  position: relative;
-  z-index: 2;
-  display: block;
+  gap: 3px;
   min-width: 0;
 }
 
-.live-channel-panel strong {
-  max-width: 12ch;
-  font-size: 1.72rem;
-  line-height: 1;
+.seguinos__copy strong {
+  font-size: 1rem;
+  font-weight: 1000;
+  letter-spacing: -.01em;
+  line-height: 1.05;
   text-wrap: balance;
 }
 
-.live-channel-panel small {
-  color: rgba(255,255,255,.76);
-  font-size: .98rem;
+.seguinos__copy small {
+  color: rgba(255,255,255,.68);
+  font-size: .7rem;
   font-weight: 850;
 }
 
-.live-channel-panel b {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  width: max-content;
-  max-width: 100%;
-  min-height: 38px;
-  border: 1px solid rgba(255,255,255,.18);
-  border-radius: 999px;
-  padding: 0 12px;
-  background: rgba(255,255,255,.12);
-  color: #fff8ec;
-  font-size: .84rem;
-  font-weight: 1000;
-  white-space: nowrap;
-}
-
-.live-channel-panel--youtube b {
-  background: rgba(255,0,51,.34);
-}
-
-.live-channel-panel--kick b {
-  background: rgba(83,252,24,.2);
-}
-
 @media (max-width: 760px) {
-  .live-channel-strip--broadcast {
-    min-height: 158px;
+  .seguinos__logo {
+    min-height: 108px;
     border-radius: 18px;
+    padding: 12px 8px;
   }
 
-  .live-channel-strip__kicker {
-    top: 8px;
-    padding: 5px 8px;
-    font-size: .58rem;
+  .seguinos__mark {
+    width: 56px;
+    height: 56px;
+    border-radius: 17px;
   }
 
-  .live-channel-panel {
-    min-height: 158px;
-    gap: 5px;
-    padding: 32px 12px 12px;
-  }
-
-  .live-channel-panel--youtube {
-    padding-right: 16%;
-  }
-
-  .live-channel-panel--kick {
-    margin-left: -16%;
-    padding-left: 20%;
-  }
-
-  .live-channel-panel__icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 13px;
-  }
-
-  .live-channel-panel__watermark {
-    opacity: .16;
-  }
-
-  .live-channel-panel--youtube .live-channel-panel__watermark {
-    left: -2px;
-    bottom: -12px;
-    transform: rotate(-8deg) scale(1.05);
-  }
-
-  .live-channel-panel--kick .live-channel-panel__watermark {
-    right: -4px;
-    bottom: -12px;
-    transform: rotate(7deg) scale(1.02);
-  }
-
-  .live-channel-panel strong {
-    max-width: 10ch;
-    font-size: 1.02rem;
-    overflow-wrap: anywhere;
-  }
-
-  .live-channel-panel small {
-    font-size: .72rem;
-  }
-
-  .live-channel-panel b {
-    min-height: 31px;
-    padding: 0 8px;
-    font-size: .66rem;
+  .seguinos__copy strong {
+    font-size: .94rem;
   }
 }
 

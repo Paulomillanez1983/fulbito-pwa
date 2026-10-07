@@ -91,10 +91,7 @@ import { canchasPorCercania, distanceKm, hasVenueCoordinates, venuePriceSummary,
 import { fulbitoKickChannelUrl, fulbitoYouTubeSubscribeUrl as fulbitoLiveChannelUrl, officialChannelsFrom, officialWatchUrl } from "@/lib/live-channels";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { PlayerCardFlip } from "@/components/player-card-flip";
-import { KickLogo } from "@/components/torneo/canales-de-fulbito";
-import { YouTubeLogo } from "@/components/torneo/canales-de-fulbito";
-import { youtubeFollowStorageKey } from "@/components/torneo/canales-de-fulbito";
-import { useYouTubeFollowState } from "@/components/torneo/canales-de-fulbito";
+import { SeguinosEnFulbito } from "@/components/torneo/seguinos-en-fulbito";
 import { teamBadgeCardImage } from "@/lib/torneo-etiquetas";
 import { tournamentNameMaxLength } from "@/lib/torneo-etiquetas";
 import { compactTournamentName } from "@/lib/torneo-etiquetas";
@@ -1017,53 +1014,13 @@ function HomeSection({ children, hint, title }: { children: ReactNode; hint?: st
 }
 
 
+/*
+ * La tira de canales se mudo a `components/torneo/seguinos-en-fulbito.tsx`: los dos canales con el
+ * logo como boton. Aca queda el nombre viejo llamando al componente nuevo, para no tocar el punto de
+ * llamada de la pantalla.
+ */
 function LiveChannelStrip() {
-  const { followed, markFollowed } = useYouTubeFollowState();
-  return (
-    <section className="live-channel-strip live-channel-strip--broadcast" aria-label="Seguinos en nuestros canales oficiales">
-      {/* "Seguinos", pedido por el dueño el 07/10/2026. La FRASE va ABAJO y no adentro del rotulo: la tira es una
-          grilla de dos columnas -una por canal- y un hijo de mas se lleva una celda. */}
-      <span className="live-channel-strip__kicker">
-        <RadioTower size={14} />
-        Seguinos
-      </span>
-      <a className="live-channel-panel live-channel-panel--youtube" href={fulbitoLiveChannelUrl} onClick={markFollowed} rel="noreferrer" target="_blank">
-        <span className="live-channel-panel__watermark" aria-hidden="true">
-          <YouTubeLogo size={118} />
-        </span>
-        <span className="live-channel-panel__icon" aria-hidden="true">
-          <YouTubeLogo size={34} />
-        </span>
-        <strong>Fulbito TV</strong>
-        <small>YouTube</small>
-        <b>
-          {followed ? "Canal abierto" : "Suscribirse"}
-          <ExternalLink size={15} />
-        </b>
-      </a>
-      <a className="live-channel-panel live-channel-panel--kick" href={fulbitoKickChannelUrl} rel="noreferrer" target="_blank">
-        <span className="live-channel-panel__watermark" aria-hidden="true">
-          <KickLogo size={104} />
-        </span>
-        <span className="live-channel-panel__icon" aria-hidden="true">
-          <KickLogo size={34} />
-        </span>
-        <strong>FulbitoLatam</strong>
-        <small>Kick</small>
-        <b>
-          Ver canal
-          <ExternalLink size={15} />
-        </b>
-      </a>
-      {/*
-        LA FRASE VA ABAJO, COMO UNA LINEA PROPIA. La primera version la metio adentro del rotulo, y el
-        rotulo flota ENCIMA de los dos paneles: medido en el telefono el 07/10/2026, la frase se superponia
-        con "Fulbito TV / Suscribite" y "FulbitoLatam / Ver canal". El rotulo flotante sirve para nombrar la
-        tira en dos palabras; una frase entera no entra ahi sin tapar lo que esta abajo.
-      */}
-      <p className="live-channel-strip__hint">Mira tus partidos en nuestros canales oficiales.</p>
-    </section>
-  );
+  return <SeguinosEnFulbito />;
 }
 
 function subscriptionPlanLabel(planCode: AccountEntitlement["plan_code"] | PaymentRequest["plan_code"]) {
