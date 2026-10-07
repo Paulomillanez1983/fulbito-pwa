@@ -686,6 +686,34 @@ export function FriendlyMatchDetail({
             <small>{broadcastCopy}</small>
           </div>
         </header>
+        {/*
+          LOS BOTONES DE CANAL SOLO CUANDO LA VENTANA ESTA ABIERTA.
+
+          MEDIDO EN EL TELEFONO EL 07/10/2026, recorriendo el detalle completo del amistoso BN15 vs CRK:
+          este bloque ocupaba unos 350 px dibujando DOS BOTONES GRANDES APAGADOS -YouTube y Kick, con el
+          icono de "abrir afuera"- para un partido cuya ventana ya habia cerrado. Dos botones que no se
+          pueden tocar ocupando media pantalla es la parte mas cara de los 3.296 px que mide el detalle,
+          y es justo lo que el dueño describio como "un formulario gigante".
+
+          NO SE PIERDE NINGUNA RAMA, Y SE PUEDE DEMOSTRAR. Las cuatro ramas de cada boton son:
+
+            canManageBroadcastWindow && canOperateBroadcast && streamSafetyReady -> boton activo
+            canManageBroadcastWindow && !(...)                                   -> boton esperando la
+                                                                                    declaracion de seguridad
+            !canManageBroadcastWindow && broadcastEnabled                        -> ENLACE para VER el vivo
+            !canManageBroadcastWindow && !broadcastEnabled                       -> boton apagado
+
+          `canManageBroadcastWindow` es `canManage && broadcastEnabled`, asi que las DOS PRIMERAS ramas ya
+          exigen `broadcastEnabled`, y la TERCERA tambien lo exige por su cuenta. La unica rama alcanzable
+          con la ventana cerrada es la CUARTA: el boton apagado, que no hace nada. Por eso el porton sobre
+          `broadcastEnabled` apaga exactamente esa y ninguna otra -el que transmite sigue viendo sus
+          botones, y el que mira sigue teniendo su enlace para ver el vivo-.
+
+          Y LO QUE DECIA EL BOTON APAGADO YA ESTA DICHO ARRIBA: el encabezado del panel muestra el estado
+          ("Ventana cerrada" o "Empieza a las...") y explica cuando se habilita. Sacarlo no quita
+          informacion: quita el dibujo de un control que no existe.
+        */}
+        {broadcastEnabled ? (
         <div className="friendly-broadcast-actions friendly-broadcast-actions--split" aria-label={canOperateBroadcast ? "Acciones para transmitir el amistoso" : "Canales para ver el amistoso"}>
           {/*
             Los dos botones van al mismo lugar: la pantalla que transmite desde el telefono. Y los dos
@@ -792,6 +820,7 @@ export function FriendlyMatchDetail({
             </button>
           )}
           </div>
+        ) : null}
           {/*
             Aca vivia el camino de OBS/Streamlabs: la direccion, la clave, la grafica y los botones para
             copiarlas. El dueno del canal lo saco de la vista porque eran demasiadas cosas juntas (boton de
