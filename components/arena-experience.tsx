@@ -97,6 +97,8 @@ import { teamBadgeCardImage } from "@/lib/torneo-etiquetas";
 import { tournamentNameMaxLength } from "@/lib/torneo-etiquetas";
 import { compactTournamentName } from "@/lib/torneo-etiquetas";
 import { DrawLiveTeaser } from "@/components/torneo/sorteo-en-inicio";
+import { playableRoles } from "@/components/torneo/rol-activo";
+import { RoleConsole } from "@/components/torneo/rol-activo";
 
 // El orden y las etiquetas siguen la maqueta: Torneos (en plural), despues
 // Canchas y recien despues Equipo.
@@ -153,7 +155,6 @@ function isTabId(value: unknown): value is TabId {
     && (tabs.some((tab) => tab.id === value) || standaloneTabIds.includes(value as TabId));
 }
 
-const playableRoles: AppRole[] = ["player", "captain", "venue_owner", "organizer", "professor"];
 
 
 
@@ -1146,84 +1147,6 @@ function TeamCarousel({
 
 /* `LeagueRoundPanel` se mudo a components/torneo/league-board.tsx (ver la nota de arriba). */
 
-function RoleConsole({
-  user,
-  roles,
-  activeRole,
-  message,
-  team,
-  onChangeRole,
-  onAddRole
-}: {
-  user: ArenaData["user"];
-  roles: AppRole[];
-  activeRole: AppRole;
-  message: string;
-  team?: ArenaTeam | null;
-  onChangeRole: (role: AppRole) => void;
-  onAddRole: (role: AppRole) => void;
-}) {
-  const info = roleCatalog[activeRole];
-  const [open, setOpen] = useState(false);
-  return (
-    <section className={`role-console ${open ? "is-open" : ""}`}>
-      <button className="role-console__toggle" onClick={() => setOpen((current) => !current)} type="button">
-        <ShieldCheck size={20} />
-        <div>
-          <span>Rol activo</span>
-          <strong>{info.label}</strong>
-          <small>{team ? `Equipo rapido: ${team.name}` : "Una cuenta puede tener varios roles"}</small>
-        </div>
-        <ChevronDown size={18} />
-      </button>
-      {open ? (
-        <>
-          <div className="role-guide">
-            <article>
-              <span>1</span>
-              <strong>Cuenta unica</strong>
-              <small>{user?.name ?? "Google"} puede organizar, jugar y gestionar club sin otro login.</small>
-            </article>
-            <article>
-              <span>2</span>
-              <strong>Club y jugador</strong>
-              <small>{team ? `${team.name} queda como acceso rapido.` : "Desde Equipo podes crear club y despues cargar tu ficha."}</small>
-            </article>
-            <article>
-              <span>3</span>
-              <strong>Acciones</strong>
-              <small>El rol activo solo ordena botones; no limita lo que puede hacer tu cuenta.</small>
-            </article>
-          </div>
-          <div className="role-console__roles" aria-label="Roles activos">
-            {playableRoles.map((role) => {
-              const owned = roles.includes(role);
-              return (
-                <button
-                  className={activeRole === role ? "is-active" : owned ? "is-owned" : ""}
-                  key={role}
-                  onClick={() => (owned ? onChangeRole(role) : onAddRole(role))}
-                  type="button"
-                >
-                  {owned ? <ShieldCheck size={15} /> : <Plus size={15} />}
-                  <span>{roleCatalog[role].label}</span>
-                </button>
-              );
-            })}
-          </div>
-          <article className="selected-role-card selected-role-card--game">
-            <ShieldCheck size={20} />
-            <div>
-              <strong>{info.label}: {info.headline}</strong>
-              <span>{info.actions.slice(0, 3).join(" / ")}</span>
-            </div>
-          </article>
-        </>
-      ) : null}
-      {message ? <p className="console-message">{message}</p> : null}
-    </section>
-  );
-}
 
 function FriendlyFormationPreview({
   active = false,

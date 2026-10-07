@@ -33,7 +33,13 @@ describe("self-service role boundaries", () => {
 
   it("keeps login and active-role UI limited to public roles", () => {
     const loginRoles = extractRoleArray(read("components/login-panel.tsx"), "loginRoles");
-    const playableRoles = extractRoleArray(read("components/arena-experience.tsx"), "playableRoles");
+    /*
+      La lista se mudo a su propio archivo el 07/10/2026, junto con el bloque del rol. Lo que esta guarda
+      cuida no cambio: que lo que se OFRECE en la UI sean solo los roles publicos, nunca `admin` ni
+      `referee`. Y quedo mas fuerte que antes, porque desde el mismo cambio la UI ya no ofrece elegir rol:
+      el rol se deduce (`lib/rol-predeterminado.ts`), asi que no hay boton que pueda ofrecer de mas.
+    */
+    const playableRoles = extractRoleArray(read("components/torneo/rol-activo.tsx"), "playableRoles");
     assert.deepEqual(loginRoles, publicRoles);
     assert.deepEqual(playableRoles, publicRoles);
   });

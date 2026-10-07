@@ -54,3 +54,34 @@ Traducido a una regla de trabajo:
 Las piezas grandes que todavia viven adentro de la pantalla grande -el panel del sorteo y el bloque del rol
 activo- se mudan a sus propios archivos. Ademas de bajar el peso, es lo que hace falta para trabajar encima
 de ellas: el sorteo cuando ya se hizo y el rol predeterminado.
+
+## Regla permanente, 07/10/2026
+
+> "Necesito que, ahora, todo lo que vas a crear o mejorar para no superar los margenes, siempre crees
+> archivos aparte y los exportes en nuestra arena, ¿ok? Necesito que estos sean mis pedidos a las unchecks
+> de todos los pedidos que te hago, y que vas a estar dando cuando ya los realices y los hayas probado y
+> que funcionen."
+
+Esto NO es una regla de una tarea: vale para **todo pedido, de aca en adelante**. Son tres cosas:
+
+1. **Archivo aparte, siempre.** Toda pieza nueva o mejora entra en su propio archivo y se exporta a
+   `arena-experience.tsx` (o a la pantalla que corresponda). El tope no es una excusa para recortar una
+   idea: la idea se muda a donde entra, y la pantalla grande sigue bajando de peso.
+2. **Reporte por pedido.** Cada pedido se contesta diciendo si quedo hecho, y **con que prueba** quedo
+   verificado. "Hecho" quiere decir: typecheck limpio, las suites completas en verde, y mirado en el
+   telefono. Lo que no este probado y andando, no se declara hecho.
+3. **Los dos scripts son el camino.** `scripts/extraer-pieza.mjs` mide -limites reales, peso y que
+   simbolos del archivo grande usa la pieza- y `scripts/mudar-pieza.mjs` muda verbatim, calculando solo los
+   imports que la pieza se lleva. Se niega a escribir si la pieza depende de algo que todavia vive adentro,
+   que es como se formaria un circulo de imports.
+
+### Estado de la mudanza
+
+| Pieza | Archivo | Estado |
+| --- | --- | --- |
+| Panel del sorteo (`DrawLiveTeaser`, 507 lineas) | `components/torneo/sorteo-en-inicio.tsx` | mudada, desplegada y verificada en el telefono |
+| Logos y hook de seguimiento | `components/torneo/canales-de-fulbito.tsx` | mudada y desplegada |
+| Etiquetas de torneo y equipo | `lib/torneo-etiquetas.ts` | mudada y desplegada |
+| Bloque del rol activo | `components/torneo/rol-activo.tsx` | en curso |
+
+`arena-experience.tsx`: 271.025 bytes en el peor momento -> **241.230** (margen 28.770 contra el tope).
