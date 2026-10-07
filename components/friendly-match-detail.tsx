@@ -204,6 +204,21 @@ export function FriendlyMatchDetail({
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
   const [streamSafetyPending, setStreamSafetyPending] = useState(false);
+  /*
+    CORREGIR UN RESULTADO YA PUBLICADO (07/10/2026).
+
+    El dueño lo marco dos veces: "no se pueden cambiar los resultados, entonces me parece que esta al
+    pedido". Tenia razon, y la causa era una sola palabra de mas: `finalEnabled` exigia `!isFinal`, o sea
+    que APENAS el partido pasaba a final, la app inhabilitaba el mismo formulario que lo habia guardado.
+    Quedaba publicado un resultado y no habia forma de arreglarlo: habia que borrar el amistoso entero.
+
+    Esto NO contradice que el marcador en vivo no se edite. Son dos cosas distintas: el marcador en vivo es
+    el REGISTRO de lo que paso durante la transmision -alimenta el overlay y los clips-, y un registro no se
+    reescribe. El RESULTADO es un dato del partido, y un amistoso no tiene arbitro: lo cargan los capitanes,
+    y si se equivocan tienen que poder arreglarlo. Por eso `liveEnabled` SIGUE exigiendo `!isFinal` y
+    `finalEnabled` ya no.
+  */
+  const [corrigiendo, setCorrigiendo] = useState(false);
   // Eliminar el amistoso pide confirmacion (dos toques): no se borra un partido por un roce.
   const [confirmarBorrado, setConfirmarBorrado] = useState(false);
   /*
@@ -273,7 +288,13 @@ export function FriendlyMatchDetail({
   const broadcastExpired = hasSchedule && now > broadcastEndsAtMs;
   const broadcastEnabled = hasRival && hasSchedule && now >= broadcastStartsAtMs && now <= broadcastEndsAtMs;
   const liveEnabled = hasRival && !isFinal && broadcastEnabled;
-  const finalEnabled = hasRival && !isFinal && resultEnabled(match, now);
+  /*
+    `finalEnabled` ya NO exige `!isFinal`, a proposito: es lo que permite corregir un resultado ya
+    publicado. `resultEnabled` -que el partido tenga horario y que ese horario ya haya pasado- es el freno
+    correcto, porque es exactamente cuando el resultado se puede cargar... o corregir.
+    `liveEnabled` SI sigue exigiendolo: al marcador en vivo de un partido cerrado no se lo toca.
+  */
+  const finalEnabled = hasRival && resultEnabled(match, now);
   const canManage = Boolean(
     userId &&
     (
@@ -399,8 +420,33 @@ export function FriendlyMatchDetail({
       const payload = intent === "final"
         ? { home_score: homeScore, away_score: awayScore, status: "final", result_locked_at: new Date().toISOString() }
         : { home_score: homeScore, away_score: awayScore, status: "result_pending", result_locked_at: null };
-      const { error } = await supabase.from("friendly_matches").update(payload).eq("id", match.id);
+      /*
+        `.select("id")` NO ES DECORACION: ES LA DIFERENCIA ENTRE GUARDAR Y CREER QUE GUARDASTE.
+
+        Se auditaron las politicas de `friendly_matches` en Supabase el 07/10/2026. La unica politica de
+        UPDATE deja escribir SOLO si sos admin, el creador del amistoso, o el dueno de alguno de los dos
+        equipos. Y -esto es lo que importa- para cualquier otro usuario autenticado **la escritura afecta
+        CERO filas y PostgREST devuelve exito, no un error**.
+
+        Sin `.select()` no habia forma de distinguir "guarde" de "no me dejaron guardar": `error` venia
+        null en los dos casos, la pantalla decia "Resultado final guardado" y recargaba. El resultado
+        quedaba igual y la app afirmaba lo contrario. Es peor que un error, porque el error se ve.
+
+        Con `.select("id")` la fila actualizada vuelve en `data`, y si vuelve vacia sabemos que no se
+        escribio nada. Ahi si se le puede decir a la persona la verdad: quien tiene permiso para cargarlo.
+      */
+      const { data: guardadas, error } = await supabase
+        .from("friendly_matches")
+        .update(payload)
+        .eq("id", match.id)
+        .select("id");
       if (error) throw error;
+      if (!guardadas || guardadas.length === 0) {
+        /* No se recarga: si se recargara, la pantalla volveria con el marcador viejo y la persona creeria
+           que el problema es de la pantalla. Se queda con el formulario abierto y el motivo a la vista. */
+        setMessage("No se guardo. Solo puede cargar el resultado quien organiza el amistoso o es dueno de uno de los equipos.");
+        return;
+      }
       setMessage(intent === "final" ? "Resultado final guardado." : "Marcador en vivo actualizado.");
       window.setTimeout(() => window.location.reload(), intent === "final" ? 750 : 450);
     } catch (error) {
@@ -933,12 +979,19 @@ export function FriendlyMatchDetail({
         title={`${match.homeTeam?.short_name ?? "Local"} vs ${match.awayTeam?.short_name ?? "Visitante"}`}
       />
 
-      {canManage && hasRival && !isFinal ? (
+      {/* `|| corrigiendo` es lo que abre este mismo formulario para arreglar un resultado ya publicado: se
+          reusa el que ya existe, no se agrega otro -dos formularios para el mismo dato es como se
+          desincronizan dos pantallas-. */}
+      {canManage && hasRival && (!isFinal || corrigiendo) ? (
         <form className="friendly-live-score-form" onSubmit={saveScore}>
           <header>
-            <span>Operar partido</span>
-            <strong>Marcador en vivo y resultado final</strong>
-            <small>Durante el partido actualizas goles. Cuando termina, guardas el final y queda bloqueado.</small>
+            <span>{isFinal ? "Corregir el resultado" : "Operar partido"}</span>
+            <strong>{isFinal ? "Resultado final" : "Marcador en vivo y resultado final"}</strong>
+            <small>
+              {isFinal
+                ? "Cambia el marcador y volvelo a guardar: la tabla y las fichas se actualizan solas."
+                : "Durante el partido actualizas goles. Cuando termina, guardas el final y queda bloqueado."}
+            </small>
           </header>
           <label>
             <span>{match.homeTeam?.short_name ?? "LOC"}</span>
@@ -948,13 +1001,26 @@ export function FriendlyMatchDetail({
             <span>{match.awayTeam?.short_name ?? "VIS"}</span>
             <input defaultValue={match.away_score ?? 0} inputMode="numeric" min={0} name="awayScore" type="number" />
           </label>
-          <button disabled={pending || !liveEnabled} name="intent" type="submit" value="live">
-            {pending ? "Guardando" : "Actualizar en vivo"}
-          </button>
+          {/*
+            "Actualizar en vivo" NO se dibuja con el partido cerrado: el marcador en vivo es el REGISTRO de
+            lo que paso durante la transmision -alimenta el overlay y los clips-, y un registro no se
+            reescribe. Lo que si se puede es corregir el RESULTADO, que es otro dato. Dejarlo dibujado y
+            apagado seria el mismo boton muerto que se saco del control del marcador.
+          */}
+          {isFinal ? null : (
+            <button disabled={pending || !liveEnabled} name="intent" type="submit" value="live">
+              {pending ? "Guardando" : "Actualizar en vivo"}
+            </button>
+          )}
           <button disabled={pending || !finalEnabled} name="intent" type="submit" value="final">
-            Guardar resultado final
+            {isFinal ? "Guardar la correccion" : "Guardar resultado final"}
           </button>
-          {!liveEnabled || !finalEnabled ? <p>{liveEnabled ? blockedFinalCopy : blockedLiveCopy}</p> : null}
+          {isFinal ? (
+            <button disabled={pending} onClick={() => setCorrigiendo(false)} type="button">
+              Cancelar
+            </button>
+          ) : null}
+          {!isFinal && (!liveEnabled || !finalEnabled) ? <p>{liveEnabled ? blockedFinalCopy : blockedLiveCopy}</p> : null}
         </form>
       ) : isFinal ? (
         <section className="friendly-final-result-card">
@@ -964,6 +1030,11 @@ export function FriendlyMatchDetail({
             <strong>{scoreLabel(match)}</strong>
             <small>El resultado ya quedo publicado para compartir.</small>
           </div>
+          {canManage && finalEnabled ? (
+            <button className="friendly-final-result-card__corregir" onClick={() => setCorrigiendo(true)} type="button">
+              Corregir resultado
+            </button>
+          ) : null}
         </section>
       ) : null}
 
