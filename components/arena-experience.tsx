@@ -55,7 +55,7 @@ import { VenuesScreen } from "@/components/venues-screen";
 import { ProfessorsScreen } from "@/components/professors-screen";
 import { StoresScreen } from "@/components/stores-screen";
 import { hasAllowedAdminAccess } from "@/lib/admin-access";
-import { useAgendaDelInicio, useAhora, useProximoPartido } from "@/lib/use-ahora";
+import { useAgendaDelInicio, useAhora } from "@/lib/use-ahora";
 import { posicionInicialDeLaAgenda } from "@/lib/agenda-del-inicio";
 import { rolPredeterminado } from "@/lib/rol-predeterminado";
 import { AgendaDelInicio, type ItemDeAgenda } from "@/components/torneo/agenda-del-inicio";
@@ -3230,7 +3230,20 @@ export function ArenaExperience({
 
   // Que partido viene, POR FECHA (antes era el primero del arreglo, sin mirar la fecha: la agenda
   // mostraba un partido del 29 de septiembre el 6 de octubre). Ver lib/use-ahora.ts.
-  const nextMatch = useProximoPartido(data.matches);
+  /*
+    EL "PROXIMO" SALE DE LA MISMA REGLA QUE EL INICIO, NO DE OTRA.
+
+    El dueño lo reporto el 07/10/2026: en Partidos, el partido destacado era uno del LUNES 05/10 -dos dias
+    atras- y el boton decia "Compartir proximo partido". Mentia. `proximoPartido` devuelve el primer partido
+    que no esta cerrado en orden de fecha, y un partido que quedo sin resultado NO esta cerrado para siempre
+    -y tiene que seguir asi, porque es justo el que alguien tiene que cargar-. El error no era el partido: era
+    encabezar con el un bloque que dice "proximo".
+
+    `agendaDelInicio` es la regla que ya usa el inicio para elegir el mas cercano DE HOY EN ADELANTE. Se usa la
+    misma para que las dos pantallas no puedan decir cosas distintas del mismo partido.
+  */
+  const proximosDelCalendario = useAgendaDelInicio(data.matches);
+  const nextMatch = proximosDelCalendario.proximos[0] ?? null;
   // La hora, despues de montar: ver `lib/use-ahora.ts`.
   const ahora = useAhora();
   /*
@@ -4293,21 +4306,6 @@ export function ArenaExperience({
           </section>
         ) : null}
 
-        {data.user && !inviteMode && !showModeFocus ? (
-          <HomeSection hint="Tus equipos, tus partidos y tus torneos" title="Lo tuyo">
-            <section className="mini-grid">
-              {/* "Torneo en curso" y no el formato del torneo: el dueño lo pidio el 07/10/2026 -"donde dice
-                  copa eliminatoria podemos dejarlo como un boton que diga torneo en curso, que es el torneo
-                  mas cercano al cual esta participando"-. El formato es un dato del torneo, no el nombre de
-                  lo que la cuenta esta jugando.
-
-                  "Mis equipos" y "Mis torneos" salieron de aca: van a sus propios menus -Equipo y Torneos-,
-                  que es donde el contenido vive, y repetirlos en el inicio gastaba dos de los tres lugares. */}
-              <MiniStat icon={<Trophy />} label="Torneo en curso" onClick={() => setActiveTab("league")} value={data.activeTournament?.name ?? "Sin torneo activo"} />
-            </section>
-          </HomeSection>
-        ) : null}
-
         {!inviteMode && data.user && showFriendlyFocus ? (
           <FriendlyPanel
             data={data}
@@ -4437,7 +4435,10 @@ export function ArenaExperience({
 
   function renderMatches() {
     /*
-      MI AGENDA, PARTIDA EN DOS: arriba lo que falta jugar, abajo lo que ya no se va a jugar.
+      POR JUGAR Y ANTERIORES, PARTIDA EN DOS: arriba lo que falta jugar, abajo lo que ya no se va a jugar.
+
+      El encabezado se llamaba "Mi agenda" y ahora dice "Por jugar": "Agenda" es el nombre del bloque del
+      inicio, y repetirlo aca hacia que las dos pantallas parecieran la misma cosa dos veces.
 
       Antes iba todo junto y encabezaba un partido del 29 de septiembre que nunca se jugo: en un bloque
       que dice "lo que viene", ese partido mentia. Esconderlo tampoco servia -el partido existe, y el que
@@ -4493,8 +4494,17 @@ export function ArenaExperience({
       ?? personalTournamentMatches[0];
     return (
       <>
-        <ScreenHeader eyebrow="Agenda" title="Partidos">
-          Tu fixture personal separa amistosos, partidos propios de torneo y el calendario general de la copa.
+        {/*
+          LA PANTALLA SE LLAMA POR LO QUE TIENE, NO POR LO QUE TIENE EL INICIO.
+
+          El dueño lo reporto el 07/10/2026: "en el menu partidos veo que dice agenda y esta desactualizada y
+          estariamos duplicando a lo que ya tenemos en la pantalla de inicio". Tenia razon en el rotulo: el
+          encabezado decia "Agenda", que es el nombre del bloque del inicio, asi que las dos pantallas parecian
+          la misma cosa dos veces. Esta pantalla es el CALENDARIO COMPLETO: lo que el inicio no puede mostrar
+          -que son solo el mas cercano y uno anterior-.
+        */}
+        <ScreenHeader eyebrow="Calendario completo" title="Partidos">
+          Todo lo que jugás, lo que ya se jugó y el fixture completo de la copa.
         </ScreenHeader>
         {!selectedFriendlyMatch && !selectedMatch && liveFriendlyTarget ? (
           <MatchesLiveGateway
@@ -4580,8 +4590,10 @@ export function ArenaExperience({
 
         <section className="fixture-section fixture-section--personal">
           <header>
-            <span>Mi agenda</span>
-              <strong>{cuantosPorJugar ? `${cuantosPorJugar} por jugar` : cuantosAnteriores ? "Sin partidos por jugar" : "Sin partidos propios"}</strong>
+            {/* "Por jugar" y no "Mi agenda": el nombre del inicio no se repite aca. Y "tuyos", porque el
+                fixture de abajo son los partidos de todos -ver el estado vacio-. */}
+            <span>Por jugar</span>
+              <strong>{cuantosPorJugar ? `${cuantosPorJugar} por jugar` : cuantosAnteriores ? "Sin partidos tuyos por jugar" : "Sin partidos propios"}</strong>
             </header>
             {cuantosPorJugar ? (
                             <ListaDePartidos
@@ -4591,8 +4603,17 @@ export function ArenaExperience({
                 tarjetaDeTorneo={tarjetaDeTorneo}
               />
             ) : (
-              <EmptyState icon={<CalendarDays />} title="Todavia no tenes partidos por jugar">
-                Cuando tu equipo tenga amistosos o partidos de torneo, aparecen primero aca.
+              /*
+                EL ESTADO VACIO DECIA LO CONTRARIO QUE LA PANTALLA.
+
+                El dueño lo vio el 07/10/2026 en una captura: "Sin partidos por jugar" arriba y, en la misma
+                pantalla, siete tarjetas marcadas "POR JUGAR" del fixture. No era un error de datos: son dos
+                listas distintas -los partidos de TU equipo, y el fixture de la copa, que es de todos-. El
+                texto no lo aclaraba, asi que la pantalla parecia contradecirse sola.
+              */
+              <EmptyState icon={<CalendarDays />} title="Todavia no tenes partidos tuyos por jugar">
+                Los amistosos y los partidos de torneo de tu equipo aparecen aca. El fixture de la copa, con los
+                partidos de todos, esta abajo.
               </EmptyState>
             )}
             {cuantosAnteriores ? (

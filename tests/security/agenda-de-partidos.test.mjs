@@ -40,8 +40,23 @@ describe("la pantalla de partidos no encabeza con un partido que ya no se juega"
     assert.match(experience, /useState\(requestedMatchId\)/);
     assert.doesNotMatch(experience, /matchPorDefecto/, "el respaldo 'el primero del arreglo' no puede volver");
     assert.doesNotMatch(experience, /data\.matches\[0\]/, "elegir el primero del arreglo es lo que mostraba el 29 de septiembre");
-    // Y el partido que viene se calcula POR FECHA, despues de montar (lib/use-ahora.ts).
-    assert.match(experience, /const nextMatch = useProximoPartido\(data\.matches\);/);
+    /*
+      Y el partido que viene se calcula POR FECHA, despues de montar, y con el MISMO corte que el inicio.
+
+      CAMBIO DEL 07/10/2026, reporte del dueño: "en el menu partidos veo que dice agenda y esta
+      desactualizada". Entrando a la pestaña sin elegir nada, el bloque de arriba era un partido del LUNES
+      05/10 -dos dias atras- con el boton "Compartir proximo partido". `useProximoPartido` no alcanzaba:
+      filtra por "pendiente" y ordena por fecha, pero NO mira si la fecha ya paso -y un partido que quedo sin
+      resultado sigue pendiente para siempre, que es lo correcto, porque es justo el que alguien tiene que
+      cargar-. Encabezar con el un bloque que dice "proximo" era el error, no el partido.
+    */
+    assert.doesNotMatch(experience, /useProximoPartido/, "el 'proximo' que encabezaba con el 05/10 no puede volver");
+    assert.match(experience, /const proximosDelCalendario = useAgendaDelInicio\(data\.matches\);/);
+    assert.match(
+      experience,
+      /const nextMatch = proximosDelCalendario\.proximos\[0\] \?\? null;/,
+      "el que viene sale de la misma regla que el inicio: el mas cercano DE HOY EN ADELANTE"
+    );
     assert.match(
       experience,
       /const selectedMatch = data\.matches\.find\(\(match\) => match\.id === selectedMatchId\) \?\? nextMatch;/,
@@ -56,7 +71,9 @@ describe("la pantalla de partidos no encabeza con un partido que ya no se juega"
     assert.match(experience, /<span>Anteriores<\/span>/);
     // El estado vacio de "lo que viene" sigue existiendo: sacarlo tiene que ser una decision, no un
     // efecto de este cambio (lo vigila tambien inicio-sin-huecos).
-    assert.match(experience, /Todavia no tenes partidos por jugar/);
+    // "tuyos" desde el 07/10/2026: el estado vacio decia lo mismo que la pantalla del fixture que tiene
+    // abajo, y esas son dos listas distintas -el fixture es de todos-. Ver `inicio-sin-huecos`.
+    assert.match(experience, /Todavia no tenes partidos tuyos por jugar/);
     assert.match(css, /\.fixture-section > header\.fixture-subhead/);
   });
 

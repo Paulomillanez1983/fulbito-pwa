@@ -38,12 +38,16 @@ describe("el inicio no muestra huecos", () => {
     // Esto era del inicio, no de todos: hay pantallas donde el vacio tambien informa, y ahi se
     // queda. Si alguna se saca, tiene que ser una decision, no un efecto de este cambio.
     /*
-      El texto cambio el 06/10/2026, y el motivo manda: "Mi agenda" ahora dice "partidos por jugar"
-      porque ademas se la filtro para que muestre SOLO lo que falta jugar. Antes encabezaba un partido
-      del 29 de septiembre que nunca se jugo. Lo que esta prueba protege sigue siendo lo mismo: que el
-      estado vacio EXISTA, y que sacarlo sea una decision y no un descuido.
+      El texto cambio dos veces, y el motivo manda. El 06/10/2026 porque se filtro la lista para que muestre
+      SOLO lo que falta jugar -antes encabezaba un partido del 29 de septiembre que nunca se jugo-. El
+      07/10/2026 se le agrego "tuyos", porque el estado vacio se contradecia con la pantalla: decia "sin
+      partidos por jugar" arriba y abajo estaban las siete tarjetas "POR JUGAR" del fixture de la copa. No
+      eran los mismos partidos -el fixture es de todos, este bloque es de tu equipo- y el texto no lo decia.
+
+      Lo que esta prueba protege sigue siendo lo mismo: que el estado vacio EXISTA, y que sacarlo sea una
+      decision y no un descuido.
     */
-    assert.match(experience, /Todavia no tenes partidos por jugar/);
+    assert.match(experience, /Todavia no tenes partidos tuyos por jugar/);
     assert.match(experience, /Sin fixture adicional/);
   });
 

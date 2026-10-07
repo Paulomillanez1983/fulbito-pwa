@@ -29,7 +29,16 @@ describe("inicio: la pantalla esta organizada en secciones", () => {
     // con el calendario vacio, un bloque que dice "todavia no" ocupaba el primer lugar y empujaba
     // hacia abajo lo que si contesta.
     assert.match(arena, /<HomeSection hint="Lo que viene" title="Tu agenda">/);
-    assert.match(arena, /<HomeSection hint="Tus equipos, tus partidos y tus torneos" title="Lo tuyo">/);
+    /*
+      "LO TUYO" SALIO DEL INICIO EL 07/10/2026. Pedido del dueño: "la parte de lo tuyo si ya tenemos el
+      acceso al mismo lugar en la barra inferior lo sacamos de la ui y dejamos en la barra inferior".
+      Tenia razon: su unico dato -"Torneo en curso"- llevaba a la pestaña Torneos, que esta a un toque en la
+      barra de abajo. Repetir en el cuerpo un destino que ya esta a la vista gasta el primer scroll.
+
+      Lo que reemplaza a esa guarda: el bloque no esta, y la barra -que es donde ese destino vive- sigue.
+    */
+    assert.doesNotMatch(arena, /title="Lo tuyo"/, "lo tuyo salio del inicio: su destino esta en la barra de abajo");
+    assert.match(arena, /<GameTabbar/, "la barra inferior es donde vive ese destino: no puede desaparecer");
     assert.match(arena, /title="¿Qué querés hacer\?">/);
     assert.match(css, /\.home-section__head h3 \{/);
   });
