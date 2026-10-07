@@ -43298,3 +43298,49 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
 .mode-focus-panel__salir > svg {
   flex: none;
 }
+
+/*
+  LA TARJETA DE TORNEO, AHORA CERRADA (components/payment-tournaments-panel.tsx).
+
+  Lo que pidio el dueño, 07/10/2026: "cada torneo aparezca con un boton tipo card, y cada vez que apretas
+  sobre el se despliega algo ordenado y entendible". Con ocho torneos abiertos a la vez la pantalla no tiene
+  donde mirar: todo pesa lo mismo y nada guia el ojo.
+
+  SE HIZO CON `<details>`/`<summary>` NATIVO, y no con estado de React, por tres razones:
+    1. Una sola tarjeta abierta por vez sale del atributo `name`, que el navegador ya sabe agrupar.
+    2. Abre y cierra aunque el JavaScript tarde, y con el teclado tambien: no hay estado que se desincronice.
+    3. No hay una linea de codigo que se pueda olvidar de cerrar la anterior.
+
+  El triangulito que trae el navegador se saca y se reemplaza por una flecha propia, que gira: el triangulo
+  por defecto delata que es un formulario viejo y no dice "esto se abre".
+*/
+.my-tournament-card__main {
+  cursor: pointer;
+  list-style: none;
+}
+
+.my-tournament-card__main::-webkit-details-marker,
+.my-tournament-card__main::marker {
+  display: none;
+  content: "";
+}
+
+/*
+  La flecha: dos bordes girados 45 grados. Sin icono, para que no dependa de que el componente tenga el
+  import correcto, y con `flex: none` para que el texto largo de un nombre no la aplaste.
+*/
+.my-tournament-card__acordeon > .my-tournament-card__main::after {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-left: auto;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 0.18s ease;
+  content: "";
+}
+
+.my-tournament-card__acordeon[open] > .my-tournament-card__main::after {
+  transform: rotate(-135deg);
+}

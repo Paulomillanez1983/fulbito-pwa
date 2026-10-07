@@ -269,7 +269,7 @@ export function MyTournamentsPanel({
           ) : null}
           {visibleRows.length ? visibleRows.map(({ tournament, entitlement, includedByVenuePro, includedByProfessorPro, adminGranted, hasCommercialAccess, pendingRequest, teamCount, playerCount, enrolledTeams, userTeams, rosterRule, matchCount, relation, isOrganizer }) => (
             <article className={`my-tournament-card my-tournament-card--${relation}`} key={tournament.id}>
-              <div className="my-tournament-card__main">
+              <details className="my-tournament-card__acordeon" name="torneo-abierto"><summary className="my-tournament-card__main">
                 <span className={`my-tournament-relation my-tournament-relation--${relation}`}>{relation === "organizer" ? "Organizo" : relation === "participant" ? "Participo" : "Relacionado"}</span>
                 <strong>{tournament.name}</strong>
                 {/*
@@ -284,7 +284,7 @@ export function MyTournamentsPanel({
                   arranca.
                 */}
                 <span>{tournament.field_mode} / {tournamentStatusLabel(tournament.status)} / {tournament.starts_on ? `Inicio ${formatBenefitDate(tournament.starts_on)}` : "Fecha a confirmar"}{matchCount ? ` / ${matchCount} partidos` : ""}</span>
-              </div>
+              </summary>
               <div className="my-tournament-stats">
                 <small><Users size={14} />{teamCount} equipos</small>
                 {/* Un cero no es un dato: "0 jugadores" ocupaba el mismo lugar que un numero que importa, y
@@ -338,6 +338,7 @@ export function MyTournamentsPanel({
                 {userTeams[0] && onOpenTeam ? <button onClick={() => onOpenTeam(userTeams[0].team.id)} type="button">Ver mi equipo</button> : null}
               </div>
               <TournamentScheduleForm canEdit={data.user?.id === tournament.organizer_id} tournament={tournament} />
+              </details>
             </article>
           )) : (
             <div className="my-tournaments-empty-state my-tournaments-empty-state--filter">
