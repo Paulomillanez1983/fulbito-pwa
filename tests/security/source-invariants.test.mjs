@@ -785,9 +785,19 @@ describe("component maintainability boundaries", () => {
     // El canal oficial es el que administra la cuenta que transmite.
     assert.match(read("lib/live-channels.ts"), /https:\/\/www\.youtube\.com\/@fulbitolatam/);
     assert.match(panel, /\/assets\/fulbito-live-channel-logo\.jpg/);
-    assert.match(arena, /dynamic\(\(\) => import\("@\/components\/match-replay-panel"\)/);
-    assert.doesNotMatch(arena, /from "@\/components\/match-replay-panel"/);
-    assert.match(arena, /<MatchReplayPanel/);
+    /*
+      EL TORNEO DEJO DE TENER SU PROPIO PANEL DE REPLAY (07/10/2026).
+
+      El dueno lo marco sobre una captura: "esto para mi esta mal y duplicado". En el detalle del partido de
+      torneo estaban montados su panel de replay -"Guardar replay"- y el panel del vivo -"Guardar link en
+      vivo", con el campo "Link del vivo o del replay"- uno debajo del otro, pidiendo EL MISMO dato del MISMO
+      partido.
+
+      La guarda ahora es al reves, y es mas fuerte que la de antes: ni montado ni cargado en diferido. Si
+      alguien reintroduce la duplicacion, esto se pone en rojo.
+    */
+    assert.doesNotMatch(arena, /<MatchReplayPanel/);
+    assert.doesNotMatch(arena, /match-replay-panel/);
     assert.match(obs, /\/assets\/fulbito-2026-official-ball\.webp/);
     assert.match(obs, /\/assets\/fulbito-live-channel-logo\.jpg/);
     assert.match(obs, /export const dynamic = "force-dynamic"/);

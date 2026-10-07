@@ -197,10 +197,14 @@ const AdminRealtimeNotifications = dynamic(() => import("@/components/admin-real
   loading: () => null
 });
 
-const MatchReplayPanel = dynamic(() => import("@/components/match-replay-panel").then((mod) => mod.MatchReplayPanel), {
-  ssr: false,
-  loading: () => null
-});
+/*
+  ACA SE CARGABA EL PANEL DE REPLAY EN DIFERIDO, PARA EL PARTIDO DE TORNEO.
+
+  Salio el 07/10/2026 junto con su panel, por el reporte del dueno sobre una captura: "esto para mi esta
+  mal y duplicado". El torneo tenia su panel de replay y el vivo tenia el suyo, montados uno debajo del
+  otro, y los dos pidiendo el link del mismo partido. El componente sigue en el proyecto, pero ya nadie lo
+  monta: el vivo y su replay son el mismo video y se declaran en un solo lugar.
+*/
 const ArenaAdBoards = dynamic(() => import("@/components/sponsor-experience").then((mod) => mod.ArenaAdBoards), {
   ssr: false,
   loading: () => null
@@ -4583,7 +4587,22 @@ export function ArenaExperience({
               scheduledAt={selectedMatch.scheduled_at}
               status={selectedMatch.status}
             />
-            <MatchReplayPanel canManageLive={canManageSelectedMatchLive} clips={selectedMatchReplayClips} event={selectedMatchLiveEvent} match={selectedMatch} />
+            {/*
+              ACA HABIA DOS PANELES PIDIENDO LO MISMO, PEGADOS.
+
+              El dueno lo marco el 07/10/2026 sobre una captura: "esto para mi esta mal y duplicado". Tenia
+              razon. `MatchReplayPanel` pedia "pega el link del video del vivo que se jugo" con su boton
+              "Guardar replay"; justo debajo, `LiveMatchPanel` pedia "Link del vivo o del replay en YouTube"
+              con su boton "Guardar link en vivo". Dos formularios, dos campos y dos botones para escribir
+              EL MISMO dato del MISMO partido.
+
+              Queda uno. El vivo y su replay son el mismo video, en el mismo partido: se declara una vez,
+              donde se transmite.
+
+              Lo que todavia falta -y es el proximo paso- es lo que el amistoso YA tiene: las dos acciones
+              (YouTube y Kick) como botones, sin pedir ningun link (ver `friendly-match-detail.tsx`, la
+              funcion `irATransmitir`).
+            */}
             <LiveMatchPanel canManageLive={canManageSelectedMatchLive} data={data} initialEvent={selectedMatchLiveEvent} match={selectedMatch} />
           </>
         ) : null}
