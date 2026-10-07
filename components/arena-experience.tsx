@@ -61,6 +61,7 @@ import { rolPredeterminado } from "@/lib/rol-predeterminado";
 import { AgendaDelInicio, type ItemDeAgenda } from "@/components/torneo/agenda-del-inicio";
 import { esPendiente } from "@/lib/estado-de-partido";
 import { TeamCrest, formatDate, matchRoundLabel, matchRoundNumber, teamBadgeImage } from "@/components/torneo/piezas-partido";
+import { FixturePorFecha } from "@/components/torneo/fixture-por-fecha";
 import { FriendlyMatchTile, ListaDePartidos, MatchTile } from "@/components/torneo/tarjetas-de-partido";
 import { buildPositionInviteHref, useTeamPlayerInviteHref } from "@/lib/use-team-player-invite";
 import { cupTierCatalog, formatLabels, type CupTier } from "@/lib/cup-tier-catalog";
@@ -2493,14 +2494,23 @@ function CompetitionBracket({
   );
 }
 
+/*
+  `action` es OPCIONAL desde el 07/10/2026, y el boton va FUERA del `<p>`.
+
+  Un estado vacio que solo explica deja a la persona sin salida: el dueño lo marco con el caso de
+  Partidos, donde decia "Sin partidos tuyos por jugar" y el fixture con los partidos de todos estaba mas
+  abajo, sin nada que llevara hasta el. Va aparte del texto porque es la accion, no la explicacion.
+*/
 function EmptyState({
   icon,
   title,
-  children
+  children,
+  action
 }: {
   icon: ReactNode;
   title: string;
   children: ReactNode;
+  action?: ReactNode;
 }) {
   return (
     <section className="empty-arena-state">
@@ -2508,6 +2518,7 @@ function EmptyState({
       <div>
         <strong>{title}</strong>
         <p>{children}</p>
+        {action ? <div className="empty-arena-state__accion">{action}</div> : null}
       </div>
     </section>
   );
@@ -4509,7 +4520,12 @@ export function ArenaExperience({
     const tarjetaDeTorneo = (match: ArenaMatch) => (
       <MatchTile key={match.id} liveEvent={liveEventByMatch.get(match.id)} match={match} onOpen={() => { setSelectedFriendlyMatchId(""); openMatch(match); }} />
     );
-    const tarjetasDeTorneo = (lista: ArenaMatch[]) => lista.map((match) => tarjetaDeTorneo(match));
+    /*
+     * Aca vivia `tarjetasDeTorneo`, que era `lista.map(tarjetaDeTorneo)`. Se fue el 07/10/2026 junto con
+     * el `.match-stack` del fixture: ahora el fixture lo dibuja `FixturePorFecha`, que agrupa por fecha
+     * y arma una linea por partido. `tarjetaDeTorneo` queda igual, que es la que usan las listas de
+     * "Por jugar" y "Anteriores".
+     */
     /*
      * La lista rotulada -partidos de torneo arriba, amistosos abajo, cada uno con su cuenta- vive en
      * `components/torneo/tarjetas-de-partido.tsx` (`ListaDePartidos`), por el tope de peso de este
@@ -4664,9 +4680,23 @@ export function ArenaExperience({
                 listas distintas -los partidos de TU equipo, y el fixture de la copa, que es de todos-. El
                 texto no lo aclaraba, asi que la pantalla parecia contradecirse sola.
               */
-              <EmptyState icon={<CalendarDays />} title="Todavia no tenes partidos tuyos por jugar">
-                Los amistosos y los partidos de torneo de tu equipo aparecen aca. El fixture de la copa, con los
-                partidos de todos, esta abajo.
+              <EmptyState
+                icon={<CalendarDays />}
+                title="Todavia no tenes partidos tuyos por jugar"
+                action={
+                  <button
+                    className="empty-arena-state__ver-fixture"
+                    onClick={() => document.getElementById("fixture-de-la-copa")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                    type="button"
+                  >
+                    Ver el fixture de la copa ↓
+                  </button>
+                }
+              >
+                Los amistosos y los partidos de torneo de tu equipo aparecen aca. El fixture de la copa
+                {tournamentFixture.length
+                  ? ` -${tournamentFixture.length === 1 ? " 1 partido" : ` ${tournamentFixture.length} partidos`}, los de todos- esta abajo.`
+                  : ", con los partidos de todos, esta abajo."}
               </EmptyState>
             )}
             {cuantosAnteriores ? (
@@ -4685,7 +4715,9 @@ export function ArenaExperience({
             ) : null}
           </section>
 
-        <section className="fixture-section">
+        {/* El `id` es el destino del boton del estado vacio de arriba: cuando tu equipo no juega, la
+            unica salida util es este fixture, y tiene que poder alcanzarse de un toque. */}
+        <section className="fixture-section" id="fixture-de-la-copa">
           <header>
             <span>{data.activeTournament ? "Fixture del torneo" : "Partidos"}</span>
             <strong>{data.activeTournament?.name ?? "Elegí un torneo"}</strong>
@@ -4695,7 +4727,12 @@ export function ArenaExperience({
               Abrí un torneo desde el Menu de torneos y aca vas a ver SUS partidos, no los de todos.
             </EmptyState>
           ) : tournamentFixture.length ? (
-            <div className="match-stack">{tarjetasDeTorneo(tournamentFixture)}</div>
+            /*
+              El fixture va agrupado por fecha, y cada partido en una linea: la fecha y la ronda suben al
+              encabezado del grupo y dejan de repetirse siete veces. Antes esto era un `.match-stack` con
+              la tarjeta completa de cada partido, y medía 1.228 px. Ver `fixture-por-fecha`.
+            */
+            <FixturePorFecha partidos={tournamentFixture} liveEventByMatch={liveEventByMatch} onOpen={openMatch} />
           ) : (
             <EmptyState icon={<Trophy />} title="Sin fixture adicional">
               Los partidos de torneo que no sean tuyos aparecen aca cuando la copa tenga calendario.

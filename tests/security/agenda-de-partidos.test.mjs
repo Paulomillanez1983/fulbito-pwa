@@ -88,9 +88,30 @@ describe("la pantalla de partidos no encabeza con un partido que ya no se juega"
     assert.match(tarjetas, /export function MatchTile\(/);
     assert.match(tarjetas, /export function FriendlyMatchTile\(/);
     assert.match(experience, /import \{ FriendlyMatchTile, ListaDePartidos, MatchTile \} from "@\/components\/torneo\/tarjetas-de-partido";/);
-    // La misma lista de tarjetas se dibuja una sola vez: el fixture del torneo y "Mi agenda" no tienen
-    // dos copias del mismo bloque, que es como se desincronizan dos listas.
-    assert.match(experience, /tarjetasDeTorneo\(tournamentFixture\)/);
+    /*
+     * CAMBIO DEL 07/10/2026, reporte del dueño: "despues tenes el fixture del torneo, un partido bajo el
+     * otro. Eso tenemos que mejorarlo". Medido en el telefono, ese bloque media 1.228 px -mas que la ficha
+     * entera de un partido- porque cada partido repetia su fecha y su ronda, que son las mismas para todos
+     * los de la fecha.
+     *
+     * Ahora el fixture lo dibuja `FixturePorFecha`: agrupa por fecha y arma una linea por partido, con la
+     * fecha y la ronda subidas al encabezado del grupo. Las listas de "Por jugar" y "Anteriores" siguen
+     * usando `MatchTile`, que ahi si tiene sentido: son pocos partidos, de fechas distintas, y de cada uno
+     * importa la cancha y la fecha.
+     *
+     * O sea que ahora hay dos dibujos A PROPOSITO, para dos cosas distintas. Lo que esta prueba cuidaba
+     * -que no haya dos copias del MISMO bloque, que es como se desincronizan dos listas- se mantiene, y
+     * ademas ahora se cumple donde mas importa: las REGLAS -que es una fecha, que dice el estado de un
+     * partido, como se escribe el marcador- viven en UN solo lugar, `lib/fixture-por-fecha.ts`, y tanto las
+     * lineas del fixture como las tarjetas las comparten. La precedencia del estado la fija
+     * `tests/logic/fixture-por-fecha.test.ts`; la de las tarjetas, `agenda-separada.test.mjs`.
+     */
+    assert.match(experience, /<FixturePorFecha partidos=\{tournamentFixture\}/, "el fixture tiene que dibujarse agrupado por fecha");
+    assert.doesNotMatch(
+      experience,
+      /tarjetasDeTorneo\(tournamentFixture\)/,
+      "el fixture ya no se apila con la tarjeta completa: eran 1.228 px, el bloque mas grande de la pantalla"
+    );
     /*
      * La parte de "lo que falta jugar" ahora se dibuja con un ayudante propio que ADEMAS rotula las dos
      * clases de partido -los de torneo y los amistosos, cada uno con su subtitulo-: ver
@@ -98,6 +119,7 @@ describe("la pantalla de partidos no encabeza con un partido que ya no se juega"
      * funcion dibuja cada lista, y no hay dos copias del mismo bloque.
      */
     assert.match(experience, /amistosos=\{friendlyPorJugar\}/);
+    assert.match(experience, /tarjetaDeTorneo=\{tarjetaDeTorneo\}/, "las listas personales siguen usando la tarjeta completa");
     assert.ok(
       statSync(join(root, "components/arena-experience.tsx")).size < 270000,
       "la pantalla no puede pasar el tope de 270.000 bytes"

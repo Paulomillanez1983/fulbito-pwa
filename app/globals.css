@@ -1635,6 +1635,158 @@ th {
   font-weight: 1000;
 }
 
+/*
+  EL FIXTURE EN LINEAS (ver `components/torneo/fixture-por-fecha.tsx`).
+
+  Cada fila es UNA linea porque la fecha y la ronda subieron al encabezado del grupo: lo que queda es
+  la hora, los dos equipos, el estado y el marcador. Las tarjetas completas de `.match-tile` no se
+  tocan: siguen usandose en "Por jugar" y "Anteriores", donde la cancha y la fecha si hacen falta.
+*/
+.fixture-fechas {
+  display: grid;
+  gap: 20px;
+}
+
+.fixture-fecha__titulo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid rgba(255,255,255,.09);
+}
+
+.fixture-fecha__titulo span {
+  color: var(--gold);
+  font-size: .78rem;
+  font-weight: 800;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+
+.fixture-fecha__titulo strong {
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 500;
+}
+
+.fixture-fecha__lineas {
+  display: grid;
+  gap: 6px;
+}
+
+.fila-fixture {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 10px;
+  background: rgba(10,15,26,.62);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fila-fixture:focus-visible,
+.fila-fixture:hover {
+  border-color: rgba(241,199,91,.45);
+}
+
+.fila-fixture__hora {
+  color: var(--muted);
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fila-fixture__equipos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 52px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fila-fixture__lado {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.fila-fixture__lado strong {
+  overflow: hidden;
+  font-size: .86rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fila-fixture__lado--visita {
+  justify-content: flex-end;
+}
+
+/* El escudo, chico: en una linea tiene que acompanar al nombre, no competir con el. */
+.fila-fixture__lado .team-crest {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+}
+
+.fila-fixture__lado .team-crest b {
+  font-size: .5rem;
+}
+
+.fila-fixture__equipos em {
+  display: grid;
+  place-items: center;
+  min-height: 26px;
+  border: 1px solid rgba(241,199,91,.38);
+  border-radius: 8px;
+  background: rgba(0,0,0,.28);
+  color: var(--gold);
+  font-size: .82rem;
+  font-style: normal;
+  font-weight: 1000;
+}
+
+.fila-fixture__estado {
+  padding: 4px 8px;
+  border: 1px solid rgba(66,230,140,.3);
+  border-radius: 999px;
+  color: #baffd9;
+  font-size: .64rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.fila-fixture__estado.is-live {
+  border-color: rgba(255,100,117,.5);
+  background: rgba(255,100,117,.14);
+  color: #ffb3bc;
+}
+
+.fila-fixture__estado.has-replay {
+  border-color: rgba(52,201,255,.42);
+  background: rgba(52,201,255,.12);
+  color: #bfe9ff;
+}
+
+.fila-fixture__estado.is-scheduled {
+  border-color: rgba(241,199,91,.42);
+  background: rgba(241,199,91,.12);
+  color: var(--gold);
+}
+
+.fila-fixture__estado.is-overdue {
+  border-color: rgba(255,100,117,.4);
+  background: rgba(255,100,117,.1);
+  color: #ffc9d0;
+}
+
 .role-strip,
 .session-console,
 .team-row,
@@ -38765,6 +38917,33 @@ button.hero-mode-card:active {
   border-radius: 999px;
   background: rgba(255, 107, 181, .12);
   color: #ff8ec5;
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/*
+  LA SALIDA DE UN ESTADO VACIO (ver `EmptyState` en `components/arena-experience.tsx`).
+
+  El boton de arriba es rosa porque significa "algo fallo, reintenta". Este es dorado porque NO fallo
+  nada: el estado vacio no es un error, solo hay que ir a otro lado -el fixture de la copa, en el caso
+  de Partidos-. Dos significados distintos no pueden verse igual.
+
+  El selector lleva dos clases para ganarle al `.empty-arena-state button` de arriba, que es mas
+  especifico que una sola clase.
+*/
+.empty-arena-state__accion {
+  margin-top: 10px;
+}
+
+.empty-arena-state .empty-arena-state__ver-fixture {
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid rgba(241, 199, 91, .45);
+  border-radius: 999px;
+  background: rgba(241, 199, 91, .12);
+  color: var(--gold);
   font: inherit;
   font-size: .78rem;
   font-weight: 800;

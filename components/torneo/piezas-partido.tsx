@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 
 import { storedImageFrameCssVars, storedImageFrameShape } from "@/lib/image-frame";
-import type { ArenaMatch, ArenaTeam } from "@/lib/types";
+import type { ArenaTeam } from "@/lib/types";
 
 /**
  * LAS PIEZAS CHICAS QUE COMPARTEN LAS TARJETAS DE PARTIDO.
@@ -31,30 +31,19 @@ export function teamBadgeImage(team?: ArenaTeam | null) {
   return team?.badge_icon_url || team?.badge_url || team?.badge_card_url || "";
 }
 
-export function formatDate(value: string | null) {
-  if (!value) return "A confirmar";
-  const source = new Date(value);
-  const argentinaTime = new Date(source.getTime() - 3 * 60 * 60 * 1000);
-  const days = ["dom", "lun", "mar", "mie", "jue", "vie", "sab"];
-  const months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-  const day = days[argentinaTime.getUTCDay()];
-  const date = String(argentinaTime.getUTCDate()).padStart(2, "0");
-  const month = months[argentinaTime.getUTCMonth()];
-  const hour = String(argentinaTime.getUTCHours()).padStart(2, "0");
-  const minute = String(argentinaTime.getUTCMinutes()).padStart(2, "0");
-  return `${day}, ${date} ${month}, ${hour}:${minute}`;
-}
+/*
+  LA FECHA Y LA RONDA SE MUDARON A `lib/fixture-por-fecha.ts` EL 07/10/2026, Y SE REEXPORTAN DESDE ACA.
 
-export function matchRoundNumber(match: Pick<ArenaMatch, "round_name" | "match_order">) {
-  const roundMatch = String(match.round_name || "").match(/fecha\s+(\d+)/i);
-  if (roundMatch) return Number(roundMatch[1]);
-  return null;
-}
+  POR QUE SE MUDARON: agrupar el fixture es una CUENTA -que partidos van juntos, en que orden, y que
+  dice cada uno-, no un dibujo. Las cuentas se prueban sin navegador, y las pruebas de `logic` cargan
+  archivos `.ts`: no pueden cargar un `.tsx` porque tienen JSX adentro. Estas tres son puras y sin JSX,
+  asi que su lugar es del lado de la logica, al lado de `estado-de-partido` y `agenda-del-inicio`.
 
-export function matchRoundLabel(match: Pick<ArenaMatch, "round_name" | "match_order">) {
-  const round = matchRoundNumber(match);
-  return round ? `Fecha ${round}` : match.round_name || "Fecha";
-}
+  POR QUE SE REEXPORTAN: `tarjetas-de-partido`, la pantalla y las placas ya las piden a este archivo.
+  Reexportarlas deja a todos funcionando sin cambiar una linea, y deja UNA sola copia de cada regla:
+  si se copiaran, la fecha del fixture y la de las tarjetas podrian empezar a decir cosas distintas.
+*/
+export { fechaDelPartidoTexto as formatDate, matchRoundLabel, matchRoundNumber } from "@/lib/fixture-por-fecha";
 
 export function TeamCrest({ team, size = "normal" }: { team?: ArenaTeam | null; size?: "normal" | "large" }) {
   const badgeUrl = teamBadgeImage(team);
