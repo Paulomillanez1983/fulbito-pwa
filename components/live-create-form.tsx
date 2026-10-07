@@ -115,14 +115,26 @@ export function LiveCreateForm(props: {
       */}
       <p className="live-provider-note">{notaDeLaEleccion}</p>
       <input name="title" placeholder="Titulo del vivo" defaultValue={defaultTitle} />
-      <div className="live-create-form__grid">
-        <input name="sponsorName" placeholder="Sponsor opcional" />
-        <select name="visibility" defaultValue="public">
-          <option value="public">Publico</option>
-          <option value="unlisted">No listado</option>
-          <option value="private">Privado</option>
-        </select>
-      </div>
+      {/*
+        ACA ESTABAN EL SPONSOR Y LA VISIBILIDAD (PUBLICO / NO LISTADO / PRIVADO). SE FUERON LOS DOS.
+
+        El dueno lo definio el 07/10/2026: "todos los partidos se van a transmitir de forma publica... saquemos
+        esa parte: publico-privado. El sponsor, nosotros ponemos sponsor. Asi que no, tampoco damos opcion a
+        exponer".
+
+        Y el motivo no es de diseno, es de fondo: las transmisiones de torneo salen por NUESTRO canal -el de
+        YouTube o el de Kick-, asi que son publicas por definicion. Una transmision en nuestro canal no puede
+        ser privada. Ofrecer la opcion era prometer algo que el canal no puede cumplir, y dejaba al que filma
+        creyendo que habia elegido no exponerse.
+
+        Quien filma sigue siendo el responsable de la filmacion: eso se declara aparte, en la seguridad, y
+        queda registrado.
+
+        El sponsor lo pone Fulbito. No se le pide al organizador ni se expone el de nadie.
+
+        El servidor no los necesita: la visibilidad se deriva de la declaracion de seguridad
+        (`decideStreamSafety`) y el sponsor vacio queda en null.
+      */}
       {safetyFields}
       <textarea name="description" placeholder="Notas internas o descripcion corta" rows={2} />
       <button disabled={busy} type="submit">
