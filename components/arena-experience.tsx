@@ -4308,7 +4308,14 @@ export function ArenaExperience({
             <div>
               <span>Modo torneo</span>
               <h2>Torneos</h2>
-              <p>Revisa torneos donde participa tu equipo, ligas que organizas y pagos pendientes. Crear un torneo nuevo es una accion separada.</p>
+              {/*
+              UNA LINEA, NO CINCO. La copia original -"Revisa torneos donde participa tu equipo, ligas que
+              organizas y pagos pendientes. Crear un torneo nuevo es una accion separada."- gastaba media
+              pantalla antes de la primera fila, y explicaba DOS veces lo mismo: una aca y otra en el
+              encabezado que estaba mas abajo (ese ya se callo). El dueño lo dijo sin vueltas: "yo no lo
+              entiendo... la experiencia es horrible, no se entiende nada". Una frase dice lo que hay.
+            */}
+            <p>Los que organizas, los que jugas, y lo que falta pagar.</p>
             </div>
             {/*
               DECIA "INICIO" Y SE LEIA COMO "INICIAR TORNEO". Medido en el telefono el 07/10/2026: pegado al
