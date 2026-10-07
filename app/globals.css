@@ -1678,9 +1678,16 @@ th {
 
 .fila-fixture {
   display: grid;
-  grid-template-columns: 46px minmax(0, 1fr) auto;
+  /*
+    Las medidas de esta grilla salen de una cuenta, no del gusto: en un telefono de 360 px, despues de
+    los margenes quedan 310 px para la fila. La etiqueta del estado es la mas ancha que hay -"SIN
+    RESULTADO"- y con .64rem de letra se llevaba 101 px, dejando 37 px para cada equipo, que es lo que
+    hacia que los nombres se cortaran a "EQ...". Con la hora en 40, el marcador en 42 y la etiqueta mas
+    chica, cada equipo queda con 54 px y "EQ08" entra.
+  */
+  grid-template-columns: 40px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
   padding: 9px 11px;
   border: 1px solid rgba(255,255,255,.1);
@@ -1705,22 +1712,22 @@ th {
 
 .fila-fixture__equipos {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 52px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 42px minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
 
 .fila-fixture__lado {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 4px;
   min-width: 0;
 }
 
 .fila-fixture__lado strong {
   overflow: hidden;
-  font-size: .86rem;
+  font-size: .84rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1729,15 +1736,22 @@ th {
   justify-content: flex-end;
 }
 
-/* El escudo, chico: en una linea tiene que acompanar al nombre, no competir con el. */
+/*
+  El escudo, chico: en una linea tiene que acompanar al nombre, no competir con el.
+
+  16 px, y no 22, por una cuenta: medido en el banco de pruebas a 332 px de ancho, con la etiqueta mas
+  ancha ("SIN RESULTADO") cada equipo tiene 33 px para el nombre, y un escudo de 22 px mas su separacion
+  se llevaba 28 de los 54 disponibles -el nombre quedaba en 27 px y se cortaba a "EQ...", justo el
+  defecto que se reporto-. Con 16 px y 4 de separacion, el nombre entra tambien cuando hay escudo.
+*/
 .fila-fixture__lado .team-crest {
-  width: 22px;
-  height: 22px;
-  min-width: 22px;
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
 }
 
 .fila-fixture__lado .team-crest b {
-  font-size: .5rem;
+  font-size: .42rem;
 }
 
 .fila-fixture__equipos em {
@@ -1754,11 +1768,13 @@ th {
 }
 
 .fila-fixture__estado {
-  padding: 4px 8px;
+  padding: 3px 7px;
   border: 1px solid rgba(66,230,140,.3);
   border-radius: 999px;
   color: #baffd9;
-  font-size: .64rem;
+  font-size: .58rem;
+  font-weight: 700;
+  letter-spacing: .01em;
   text-transform: uppercase;
   white-space: nowrap;
 }

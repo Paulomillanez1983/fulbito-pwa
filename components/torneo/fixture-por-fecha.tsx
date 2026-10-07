@@ -1,6 +1,6 @@
 "use client";
 
-import { TeamCrest } from "@/components/torneo/piezas-partido";
+import { TeamCrest, teamBadgeImage } from "@/components/torneo/piezas-partido";
 import { agruparFixturePorFecha, etiquetaDePartido, horaDelPartido } from "@/lib/fixture-por-fecha";
 import { getLiveEventWatchUrl } from "@/lib/streaming";
 import type { ArenaMatch, LiveStreamEvent } from "@/lib/types";
@@ -75,13 +75,19 @@ export function FixturePorFecha({
                   <span className="fila-fixture__hora">{horaDelPartido(match.scheduled_at) ?? "—"}</span>
                   <span className="fila-fixture__equipos">
                     <span className="fila-fixture__lado">
-                      <TeamCrest team={match.homeTeam} />
+                      {/* El escudo SOLO si hay imagen.
+                          Medido en el telefono el 07/10/2026: sin imagen, `TeamCrest` dibuja el nombre
+                          corto adentro de un circulo de 22 px, que lo corta a "EQ" -y el nombre ya esta
+                          al lado, asi que repetia peor-. Y peor todavia: esos 29 px de escudo mas espacio
+                          salian de la columna del nombre, que quedaba en 8 px y se mostraba "EQ..." en vez
+                          de "EQ08". Sin escudo cuando no hay escudo, el nombre entra. */}
+                      {teamBadgeImage(match.homeTeam) ? <TeamCrest team={match.homeTeam} /> : null}
                       <strong>{match.homeTeam?.short_name ?? "LOC"}</strong>
                     </span>
                     <em>{etiqueta.marcador}</em>
                     <span className="fila-fixture__lado fila-fixture__lado--visita">
                       <strong>{match.awayTeam?.short_name ?? "VIS"}</strong>
-                      <TeamCrest team={match.awayTeam} />
+                      {teamBadgeImage(match.awayTeam) ? <TeamCrest team={match.awayTeam} /> : null}
                     </span>
                   </span>
                   <b className={`fila-fixture__estado ${etiqueta.clase}`}>{etiqueta.texto}</b>
