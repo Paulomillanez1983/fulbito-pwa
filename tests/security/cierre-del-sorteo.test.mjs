@@ -265,7 +265,10 @@ describe("el cierre del sorteo en el aire", () => {
      * Ahora la animacion es una sola, en `lib/sorteo-en-vivo`, y la usan los dos caminos. Lo que se
      * fija aca es que el oficial la use de verdad.
      */
-    const pantalla = leer("components/arena-experience.tsx");
+    // El panel del sorteo se mudo a su propio archivo el 07/10/2026, para bajar el peso de la pantalla grande.
+// La pantalla lo importa y lo dibuja, asi que la fuente del sorteo es la pantalla MAS el panel: las guardas
+// de "esto NO debe estar" quedan mas estrictas, porque ahora revisan los dos archivos.
+const pantalla = `${leer("components/arena-experience.tsx")}\n${leer("components/torneo/sorteo-en-inicio.tsx")}`;
     const reproductor = leer("lib/sorteo-en-vivo.ts");
 
     // El camino oficial reproduce el sorteo guardado, y el relato lo pide y lo ESPERA el show.

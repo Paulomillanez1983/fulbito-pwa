@@ -46,7 +46,11 @@ describe("el sorteo sale al aire por el puente, con su propio grafico", () => {
   const puente = read("app/api/live/puente/whip/route.ts");
   const panel = read("components/draw-broadcast.tsx");
 const maquina = read("components/draw-machine-canvas.tsx");
-const arena = read("components/arena-experience.tsx");
+// El panel del sorteo se mudo a su propio archivo el 07/10/2026, para bajar el peso de la pantalla grande
+// (estaba a 10 bytes del tope de 270.000). La pantalla lo importa y lo dibuja, asi que el sorteo sigue
+// estando en la app: la fuente del sorteo es la pantalla MAS el panel. Las guardas de "esto NO debe estar"
+// quedan mas estrictas, no mas laxas, porque ahora revisan los dos archivos.
+const arena = `${read("components/arena-experience.tsx")}\n${read("components/torneo/sorteo-en-inicio.tsx")}`;
 // El relator vive aparte desde que el ritmo del sorteo paso a depender de el: ver `lib/relato.ts`.
 const relato = read("lib/relato.ts");
 const reproductor = read("lib/sorteo-en-vivo.ts");

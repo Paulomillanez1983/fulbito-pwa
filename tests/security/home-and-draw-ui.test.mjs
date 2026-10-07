@@ -10,7 +10,15 @@ function read(path) {
 }
 
 describe("inicio: la pantalla esta organizada en secciones", () => {
-  const arena = read("components/arena-experience.tsx");
+  /*
+    El panel del sorteo vive en su PROPIO archivo desde el 07/10/2026: se mudo para bajar el peso de la
+    pantalla grande, que estaba a 10 bytes del tope de 270.000. "El sorteo esta en la app" sigue siendo
+    cierto -la pantalla lo importa y lo dibuja-, asi que la fuente del sorteo es la pantalla MAS el panel.
+
+    Concatenar NO debilita las guardas de "esto NO debe estar": las vuelve mas estrictas, porque ahora
+    revisan los dos archivos donde ese texto podria haberse colado.
+  */
+  const arena = `${read("components/arena-experience.tsx")}\n${read("components/torneo/sorteo-en-inicio.tsx")}`;
   const css = read("app/globals.css");
 
   it("cada bloque de la home tiene titulo", () => {
@@ -36,7 +44,15 @@ describe("inicio: la pantalla esta organizada en secciones", () => {
 });
 
 describe("sorteo: el panel explica en que estado esta y que falta", () => {
-  const arena = read("components/arena-experience.tsx");
+  /*
+    El panel del sorteo vive en su PROPIO archivo desde el 07/10/2026: se mudo para bajar el peso de la
+    pantalla grande, que estaba a 10 bytes del tope de 270.000. "El sorteo esta en la app" sigue siendo
+    cierto -la pantalla lo importa y lo dibuja-, asi que la fuente del sorteo es la pantalla MAS el panel.
+
+    Concatenar NO debilita las guardas de "esto NO debe estar": las vuelve mas estrictas, porque ahora
+    revisan los dos archivos donde ese texto podria haberse colado.
+  */
+  const arena = `${read("components/arena-experience.tsx")}\n${read("components/torneo/sorteo-en-inicio.tsx")}`;
   const css = read("app/globals.css");
   const bolillero = read("components/draw-bolillero.tsx");
   const panel = read("components/draw-broadcast.tsx");
@@ -224,7 +240,15 @@ describe("sorteo: hay UN SOLO boton de sorteo en toda la aplicacion", () => {
   });
 
   it("el aire cuenta el sorteo ya hecho, y el panel no se apaga por tener sorteo", () => {
-    const arena = read("components/arena-experience.tsx");
+    /*
+    El panel del sorteo vive en su PROPIO archivo desde el 07/10/2026: se mudo para bajar el peso de la
+    pantalla grande, que estaba a 10 bytes del tope de 270.000. "El sorteo esta en la app" sigue siendo
+    cierto -la pantalla lo importa y lo dibuja-, asi que la fuente del sorteo es la pantalla MAS el panel.
+
+    Concatenar NO debilita las guardas de "esto NO debe estar": las vuelve mas estrictas, porque ahora
+    revisan los dos archivos donde ese texto podria haberse colado.
+  */
+  const arena = `${read("components/arena-experience.tsx")}\n${read("components/torneo/sorteo-en-inicio.tsx")}`;
     // El handler que reproduce el show sobre el sorteo guardado: las bolillas salen igual, sin tocar
     // la base ni volver a sortear (eso lo cuida el 409 de la ruta).
     assert.match(arena, /function reproducirElSorteoGuardado\(\)/);
