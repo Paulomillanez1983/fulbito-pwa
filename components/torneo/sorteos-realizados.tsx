@@ -35,14 +35,11 @@ import type { ArenaTournamentDraw } from "@/lib/types";
  * deshabilitada y con el motivo escrito, en vez de un enlace roto.
  */
 export function SorteosRealizados({
-  canales,
   draws,
   nombreDelTorneo,
   onReproducirAca,
   torneoDelPanel
 }: {
-  /** Los canales donde sale el show. Se ofrecen al pie, para el que quiere ver el proximo en vivo. */
-  canales: Array<{ label: string; watchUrl: string }>;
   draws: ArenaTournamentDraw[];
   nombreDelTorneo: (torneoId: string) => string;
   /** Reproducir el show aca adentro. Lo pasa el panel del sorteo, que es el que sabe montarlo. */
@@ -120,25 +117,6 @@ export function SorteosRealizados({
         </div>
       ) : null}
 
-      {canales.length ? (
-        <p className="sorteo-hecho__nota">
-          El show completo queda en{" "}
-          {/*
-            La coma va FUERA del enlace y no adentro. Metida adentro, cada enlace arrastraba su propia coma y
-            al envolver la linea quedaba una coma al principio del renglon -medido en el telefono el
-            07/10/2026-. Afuera, el que envuelve es el texto y los enlaces quedan limpios.
-          */}
-          {canales.map((canal, indice) => (
-            <span key={canal.watchUrl}>
-              <a href={canal.watchUrl} rel="noreferrer" target="_blank">
-                {canal.label}
-              </a>
-              {indice < canales.length - 1 ? ", " : ""}
-            </span>
-          ))}
-          : no ocupa lugar en la app.
-        </p>
-      ) : null}
     </section>
   );
 }

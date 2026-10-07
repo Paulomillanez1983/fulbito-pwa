@@ -354,7 +354,6 @@ export function DrawLiveTeaser({
     return (
       <section className="draw-live-teaser is-done">
         <SorteosRealizados
-          canales={canalesSorteo.map((channel) => ({ label: channel.label, watchUrl: channel.watchUrl }))}
           draws={data.tournamentDraws}
           nombreDelTorneo={(torneoId) => data.tournaments.find((fila) => fila.id === torneoId)?.name ?? "Torneo"}
           onReproducirAca={canManage ? reproducirElSorteoGuardado : undefined}
