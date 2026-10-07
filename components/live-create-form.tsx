@@ -3,7 +3,6 @@
 import { LoaderCircle, RadioTower } from "lucide-react";
 import type { FormEvent, ReactNode } from "react";
 
-import { fulbitoKickChannelUrl } from "@/lib/live-channels";
 import { KickLogo, YouTubeLogo } from "@/components/torneo/canales-de-fulbito";
 import type { LiveStreamMode, LiveStreamProvider } from "@/lib/types";
 
@@ -101,24 +100,21 @@ export function LiveCreateForm(props: {
           </span>
         </button>
       </div>
-      <button
-        className={`live-other-channel${mode === "external_link" ? " is-active" : ""}`}
-        onClick={() => {
-          onChangeMode("external_link");
-          onChangeProvider("external");
-        }}
-        type="button"
-      >
-        Transmito por otro canal y pego el link
-      </button>
+      {/*
+        ACA ESTABAN EL BOTON DEL LINK Y SU CAMPO. EL DUENO LOS SACO CON UNA PREGUNTA.
+
+        "El boton dorado 'Transmito por otro canal y pego el link': ¿para que esta?" Y despues: "¿por que es
+        asi si el amistoso no lo pide?". La respuesta es que era un resto. Cuando nacio este panel, pegar el
+        link era la UNICA forma de transmitir -el puente llego despues-, asi que todo el formulario se armo
+        alrededor del link. Cuando el puente paso a ser el camino normal, el link quedo como una puerta de al
+        lado que ya nadie necesitaba, puesta en el lugar mas visible y ofreciendo el error.
+
+        El amistoso nunca lo tuvo: se elige YouTube o Kick y sale. El torneo ahora hace lo mismo.
+
+        De aquel camino solo queda la linea de abajo, que dice por donde sale el video.
+      */}
       <p className="live-provider-note">{notaDeLaEleccion}</p>
       <input name="title" placeholder="Titulo del vivo" defaultValue={defaultTitle} />
-      {mode === "external_link" ? (
-        <input
-          name="watchUrl"
-          placeholder={provider === "kick" ? `Link de tu canal de Kick, ejemplo ${fulbitoKickChannelUrl}` : provider === "youtube" ? "Link del vivo o del replay en YouTube" : "Link publico del vivo"}
-        />
-      ) : null}
       <div className="live-create-form__grid">
         <input name="sponsorName" placeholder="Sponsor opcional" />
         <select name="visibility" defaultValue="public">

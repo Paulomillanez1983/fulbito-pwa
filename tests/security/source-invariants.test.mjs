@@ -1411,8 +1411,20 @@ describe("el formulario del vivo dice lo que hace", () => {
     assert.match(formulario, /className="live-channel-switch"/);
     assert.match(formulario, /onChangeProvider\("youtube"\)/);
     assert.match(formulario, /onChangeProvider\("kick"\)/);
-    // El campo del link existe solo para el que transmite por otro lado: el camino oficial no pide nada.
-    assert.match(formulario, /\{mode === "external_link" \? \(/);
+    /*
+      EL CAMINO DEL LINK YA NO ESTA (07/10/2026).
+
+      El dueno lo saco con una pregunta: "el boton dorado 'Transmito por otro canal y pego el link': ¿para que
+      esta?" y despues "¿por que es asi si el amistoso no lo pide?". Era un resto de cuando pegar el link era
+      la UNICA forma de transmitir: el puente llego despues, y el formulario habia quedado armado alrededor
+      del link.
+
+      La guarda ahora exige que no vuelva: ni el boton, ni el campo, ni la rama que lo mostraba. Es lo que el
+      amistoso nunca tuvo.
+    */
+    assert.doesNotMatch(formulario, /live-other-channel/);
+    assert.doesNotMatch(formulario, /name="watchUrl"/);
+    assert.doesNotMatch(formulario, /mode === "external_link"/);
     // Y cada combinacion sigue trayendo su explicacion, incluido el canal oficial.
     assert.match(formulario, /notaDeLaEleccion/);
     assert.match(formulario, /¿Por dónde sale el video\?/);

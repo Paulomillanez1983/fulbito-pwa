@@ -2591,7 +2591,14 @@ function LiveMatchPanel({
   match: ArenaMatch;
 }) {
   const [liveEvent, setLiveEvent] = useState<LiveStreamEvent | null>(initialEvent ?? null);
-  const [mode, setMode] = useState<Extract<LiveStreamMode, "external_link" | "official_auto">>("external_link");
+  /*
+    EL PANEL ABRE POR EL CAMINO DIRECTO, NO POR EL DEL LINK.
+
+    Estaba en "external_link", que era el unico camino cuando nacio el panel: pegar el link del vivo. Con el
+    puente de por medio el camino normal es el directo -igual que en el amistoso-, asi que abrir en el modo
+    del link hacia que lo primero que se viera fuera un campo de texto pidiendo algo.
+  */
+  const [mode, setMode] = useState<Extract<LiveStreamMode, "external_link" | "official_auto">>("official_auto");
   const [provider, setProvider] = useState<LiveStreamProvider>("youtube");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
