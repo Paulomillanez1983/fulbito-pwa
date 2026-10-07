@@ -283,7 +283,18 @@ export function MyTournamentsPanel({
                   cuando todavia no empezo-. Queda lo que se lee de un vistazo: formato, estado y cuando
                   arranca.
                 */}
-                <span>{tournament.field_mode} / {tournamentStatusLabel(tournament.status)} / {tournament.starts_on ? `Inicio ${formatBenefitDate(tournament.starts_on)}` : "Fecha a confirmar"}{matchCount ? ` / ${matchCount} partidos` : ""}</span>
+                {/*
+                  EL COLOR ES LA SEÑAL, NO EL TEXTO (tecnica de marketing visual).
+
+                  Con ocho torneos, leer el estado de cada uno es leer ocho frases. El color es un atributo
+                  PRE-ATENTIVO: el ojo lo procesa antes de leer, asi que en un barrido se ve cual esta en
+                  juego, cual archivado y cual sin publicar sin leer una sola palabra. El texto sigue
+                  estando -hay quien no distingue colores-, pero deja de ser lo unico que lo dice.
+
+                  Verde = pasa ahora. Ambar = todavia no arranco o esta sin publicar. Gris = archivado, no
+                  espera nada de nadie. La misma escala que usa el resto de la app.
+                */}
+                <span>{tournament.field_mode} / <b className={`my-tournament-card__estado is-${tournament.status === "archived" ? "archivado" : tournament.status === "draft" ? "sin-publicar" : "en-juego"}`}>{tournamentStatusLabel(tournament.status)}</b> / {tournament.starts_on ? `Inicio ${formatBenefitDate(tournament.starts_on)}` : "Fecha a confirmar"}{matchCount ? ` / ${matchCount} partidos` : ""}</span>
               </summary>
               <div className="my-tournament-stats">
                 <small><Users size={14} />{teamCount} equipos</small>

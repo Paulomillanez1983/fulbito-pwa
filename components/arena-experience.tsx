@@ -1021,12 +1021,11 @@ function LiveChannelStrip() {
   const { followed, markFollowed } = useYouTubeFollowState();
   return (
     <section className="live-channel-strip live-channel-strip--broadcast" aria-label="Seguinos en nuestros canales oficiales">
-      {/* "Seguinos", pedido por el dueño el 07/10/2026. El texto va ADENTRO del rotulo: la tira es una
+      {/* "Seguinos", pedido por el dueño el 07/10/2026. La FRASE va ABAJO y no adentro del rotulo: la tira es una
           grilla de dos columnas -una por canal- y un hijo de mas se lleva una celda. */}
       <span className="live-channel-strip__kicker">
         <RadioTower size={14} />
         Seguinos
-        <small className="live-channel-strip__hint">Mira tus partidos en nuestros canales oficiales.</small>
       </span>
       <a className="live-channel-panel live-channel-panel--youtube" href={fulbitoLiveChannelUrl} onClick={markFollowed} rel="noreferrer" target="_blank">
         <span className="live-channel-panel__watermark" aria-hidden="true">
@@ -1056,6 +1055,13 @@ function LiveChannelStrip() {
           <ExternalLink size={15} />
         </b>
       </a>
+      {/*
+        LA FRASE VA ABAJO, COMO UNA LINEA PROPIA. La primera version la metio adentro del rotulo, y el
+        rotulo flota ENCIMA de los dos paneles: medido en el telefono el 07/10/2026, la frase se superponia
+        con "Fulbito TV / Suscribite" y "FulbitoLatam / Ver canal". El rotulo flotante sirve para nombrar la
+        tira en dos palabras; una frase entera no entra ahi sin tapar lo que esta abajo.
+      */}
+      <p className="live-channel-strip__hint">Mira tus partidos en nuestros canales oficiales.</p>
     </section>
   );
 }

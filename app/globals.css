@@ -43057,11 +43057,19 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   justify-content: center;
 }
 
+/*
+  LA FRASE ES UNA FILA PROPIA DE LA GRILLA, no un hijo del rotulo.
+
+  El rotulo esta posicionado arriba de los dos paneles; meterle una frase adentro hacia que el texto se
+  superpusiera con "Fulbito TV / Suscribite" y "FulbitoLatam / Ver canal" -medido en el telefono el
+  07/10/2026-. Como hijo del contenedor, en cambio, la tira es una grilla de dos columnas y `grid-column:
+  1 / -1` la hace ocupar el ancho entero en su propia fila, debajo de los canales.
+*/
 .live-channel-strip__hint {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
   color: var(--muted);
   font-size: 0.78rem;
-  font-weight: 400;
   line-height: 1.25;
   text-align: center;
 }
@@ -43343,4 +43351,51 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
 
 .my-tournament-card__acordeon[open] > .my-tournament-card__main::after {
   transform: rotate(-135deg);
+}
+
+/*
+  EL ESTADO DEL TORNEO, EN COLOR (components/payment-tournaments-panel.tsx).
+
+  Tecnica de marketing visual: EL COLOR COMO ATRIBUTO PRE-ATENTIVO. El ojo procesa el color antes de leer, y
+  eso permite clasificar ocho tarjetas de un barrido sin leer ocho frases. El texto no se va -hay quien no
+  distingue colores, y el estado tiene que estar dicho igual-, pero deja de ser lo unico que lo dice.
+
+  La escala es la misma que usa el resto de la app: verde lo que pasa ahora, ambar lo que todavia no
+  arranco, gris lo que ya no espera nada de nadie.
+*/
+.my-tournament-card__estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* El punto que refuerza el color: un icono minimo, del mismo tono, para que la senal no dependa solo del
+   fondo -que en pantallas al sol se lava-. */
+.my-tournament-card__estado::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+  content: "";
+}
+
+.my-tournament-card__estado.is-en-juego {
+  background: rgba(74, 222, 128, 0.14);
+  color: #6ee7a0;
+}
+
+.my-tournament-card__estado.is-sin-publicar {
+  background: rgba(241, 199, 91, 0.14);
+  color: #f1c75b;
+}
+
+.my-tournament-card__estado.is-archivado {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
 }
