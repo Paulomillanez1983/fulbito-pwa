@@ -56,6 +56,7 @@ import { StoresScreen } from "@/components/stores-screen";
 import { hasAllowedAdminAccess } from "@/lib/admin-access";
 import { useAgendaDelInicio, useAhora, useProximoPartido } from "@/lib/use-ahora";
 import { posicionInicialDeLaAgenda } from "@/lib/agenda-del-inicio";
+import { rolPredeterminado } from "@/lib/rol-predeterminado";
 import { AgendaDelInicio, type ItemDeAgenda } from "@/components/torneo/agenda-del-inicio";
 import { esPendiente } from "@/lib/estado-de-partido";
 import { TeamCrest, formatDate, matchRoundLabel, matchRoundNumber, teamBadgeImage } from "@/components/torneo/piezas-partido";
@@ -2827,16 +2828,34 @@ export function ArenaExperience({
     if (playerInviteMode) roles.push("player");
     return uniqueRoles(roles);
   }, [data.tournaments, data.user, data.venues, inviteMode, memberTeam, ownedTeam, playerInviteMode]);
+  /*
+    EL ROL, EN UNA SOLA FUENTE.
+
+    Antes la precedencia se escribia ACA -organizador, despues capitan, despues jugador, y la cancha al
+    final-, y el bloque del rol resolvia por su lado. Dos verdades para lo mismo: el cartel y los botones
+    podian no coincidir.
+
+    Ahora la pantalla junta las senales que conoce -lo que la cuenta SOSTIENE, no lo que prefiere- y la
+    precedencia la aplica `lib/rol-predeterminado.ts`, que es funcion pura y tiene su prueba. El orden
+    tambien cambio y es el que pidio el dueño: el ESPACIO va primero -"si yo cree el equipo y soy una
+    cancha, el rol deberia ahi cambiar a cancha"-, asi que una cancha que ademas organiza es una cancha.
+  */
+  const rolDeducido = useMemo(() => {
+    const roles: AppRole[] = [];
+    if (data.user && data.tournaments.some((tournament) => tournament.organizer_id === data.user?.id)) roles.push("organizer");
+    if (ownedTeam) roles.push("captain");
+    if (memberTeam) roles.push("player");
+    if (data.user && data.venues.some((venue) => venue.owner_id === data.user?.id)) roles.push("venue_owner");
+    for (const rol of inferredAccountRoles) if (!roles.includes(rol)) roles.push(rol);
+    return rolPredeterminado({ roles });
+  }, [data.tournaments, data.user, data.venues, inferredAccountRoles, memberTeam, ownedTeam]);
+
   const preferredInitialRole = useMemo<AppRole>(() => {
     if (!data.user) return "player";
     if (playerInviteMode) return "player";
     if (inviteMode) return "captain";
-    if (data.tournaments.some((tournament) => tournament.organizer_id === data.user?.id)) return "organizer";
-    if (ownedTeam) return "captain";
-    if (memberTeam) return "player";
-    if (data.venues.some((venue) => venue.owner_id === data.user?.id)) return "venue_owner";
-    return inferredAccountRoles[0] ?? "player";
-  }, [data.tournaments, data.user, data.venues, inferredAccountRoles, inviteMode, memberTeam, ownedTeam, playerInviteMode]);
+    return rolDeducido.rol;
+  }, [data.user, inviteMode, playerInviteMode, rolDeducido]);
 
   // `router.refresh()` vuelve a pedir los datos al servidor SIN recargar la pagina: se conserva
   // la seccion abierta y la posicion de scroll. Con window.location.reload() el usuario volvia
@@ -4297,10 +4316,14 @@ export function ArenaExperience({
         {data.user && !inviteMode && !showModeFocus ? (
           <HomeSection hint="Tus equipos, tus partidos y tus torneos" title="Lo tuyo">
             <section className="mini-grid">
-              <MiniStat icon={<Trophy />} label={data.activeTournament ? formatLabels[data.activeTournament.format] : "Formato"} onClick={() => setActiveTab("league")} value={data.activeTournament?.name ?? "Torneo"} />
-              <MiniStat icon={<Users />} label="Mis equipos" onClick={openPersonalSquad} value={squadTeams.length} />
-              {/* El atajo a Partidos salio el 07/10/2026: la barra de abajo ya lo tiene. */}
-              <MiniStat icon={<Trophy />} label="Mis torneos" onClick={openMyTournaments} value={data.tournaments.length} />
+              {/* "Torneo en curso" y no el formato del torneo: el dueño lo pidio el 07/10/2026 -"donde dice
+                  copa eliminatoria podemos dejarlo como un boton que diga torneo en curso, que es el torneo
+                  mas cercano al cual esta participando"-. El formato es un dato del torneo, no el nombre de
+                  lo que la cuenta esta jugando.
+
+                  "Mis equipos" y "Mis torneos" salieron de aca: van a sus propios menus -Equipo y Torneos-,
+                  que es donde el contenido vive, y repetirlos en el inicio gastaba dos de los tres lugares. */}
+              <MiniStat icon={<Trophy />} label="Torneo en curso" onClick={() => setActiveTab("league")} value={data.activeTournament?.name ?? "Sin torneo activo"} />
             </section>
           </HomeSection>
         ) : null}
@@ -4368,6 +4391,8 @@ export function ArenaExperience({
             <RoleConsole
               activeRole={activeRole}
               message={roleMessage}
+              motivo={rolDeducido.motivo}
+              rol={activeRole}
               team={myTeam}
               onAddRole={addRole}
               onChangeRole={setActiveRole}

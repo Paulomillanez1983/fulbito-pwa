@@ -43100,3 +43100,29 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   font-size: 0.82rem;
   line-height: 1.35;
 }
+
+/*
+  AMISTOSO Y TORNEOS, UNO AL LADO DEL OTRO (components/start-guide-panel.tsx).
+
+  El dueño lo pidio el 07/10/2026 mirando la version celular: "tienes un boton arriba que dice amistoso y
+  abajo tenemos un boton que dice torneos. Quiero que hagas una visual de ambos botones, preferiblemente que
+  este uno al lado del otro, no uno arriba y otro abajo."
+
+  Los dos botones ya estaban en la misma seccion y con el mismo peso; lo unico que los ponia en columna era
+  la direccion del contenedor. Con dos columnas de una fraccion cada una, los dos entran a lo ancho y siguen
+  pesando igual en la pantalla: ninguno queda como el camino principal del otro.
+
+  `minmax(0, 1fr)` y no `1fr` a secas: un hijo con texto largo -"8 torneos vinculados"- ensancha su columna
+  mas alla de la mitad cuando el minimo es automatico, y los dos botones dejarian de verse simetricos.
+*/
+.start-quick-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: stretch;
+}
+
+.start-quick-switch__button {
+  width: 100%;
+  min-width: 0;
+}

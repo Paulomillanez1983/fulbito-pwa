@@ -1,10 +1,10 @@
-"use client";
+﻿"use client";
 
 import { ChevronDown, Info, ShieldCheck, Sparkles } from "lucide-react";
 import { useState } from "react";
 
 import { roleCatalog } from "@/lib/demo";
-import { ACLARACION_DEL_ROL, POR_QUE_EL_ROL, TITULO_DEL_ROL, rolPredeterminado } from "@/lib/rol-predeterminado";
+import { ACLARACION_DEL_ROL, POR_QUE_EL_ROL, TITULO_DEL_ROL, rolPredeterminado, type MotivoDelRol } from "@/lib/rol-predeterminado";
 import type { AccountEntitlement, AppRole, ArenaData, ArenaMatch, ArenaPlayer, ArenaTeam, ArenaTournament, ArenaTournamentDraw, ArenaTournamentTeam, ArenaVenue, BillingPlanCode, FieldMode, FriendlyMatch, LiveStreamEvent, LiveStreamMode, LiveStreamProvider, PaymentRequest } from "@/lib/types";
 
 /**
@@ -13,18 +13,18 @@ import type { AccountEntitlement, AppRole, ArenaData, ArenaMatch, ArenaPlayer, A
  * LO QUE HABIA Y POR QUE SE FUE
  *
  * El bloque abria con tres tarjetas numeradas -"cuenta unica", "club y jugador", "acciones"- y despues una
- * fila de botones para elegir entre cinco roles, con un "+" para agregarse los que faltaban. El dueño lo
+ * fila de botones para elegir entre cinco roles, con un "+" para agregarse los que faltaban. El dueÃ±o lo
  * corto con una frase, el 07/10/2026: "un boton que dice rol activo: Organizador... Equipo rapido, Barrio
  * Norte Sur 15. Eso NUNCA LO ENTENDI."
  *
  * Tenia razon en no entenderlo: la pantalla pedia elegir algo que no es una eleccion. Si la cuenta creo el
- * torneo, organiza; si es dueña del equipo, es capitan; si solo juega, juega. Preguntarlo permitia que el
+ * torneo, organiza; si es dueÃ±a del equipo, es capitan; si solo juega, juega. Preguntarlo permitia que el
  * rol contradijera a la realidad.
  *
  * AHORA
  *
  * El rol se DEDUCE -`lib/rol-predeterminado.ts`, una funcion pura con su prueba- y el bloque contesta la
- * unica pregunta que el dueño necesitaba: POR QUE le toca ese. Un rol sin explicacion es un cartel que
+ * unica pregunta que el dueÃ±o necesitaba: POR QUE le toca ese. Un rol sin explicacion es un cartel que
  * aparece solo, y ese fue el problema original.
  *
  * LOS PROPS DE CAMBIO QUEDAN ACEPTADOS PERO YA NO SE USAN
@@ -36,11 +36,24 @@ import type { AccountEntitlement, AppRole, ArenaData, ArenaMatch, ArenaPlayer, A
 export const playableRoles: AppRole[] = ["player", "captain", "venue_owner", "organizer", "professor"];
 
 export function RoleConsole({
+  motivo: motivoDeLaPantalla,
+  rol: rolDeLaPantalla,
   roles,
   message,
   team
 }: {
   user?: ArenaData["user"];
+  /**
+   * El rol que muestra la pantalla, y la razon. Son LA MISMA DEDUCCION que usa el resto de la pantalla
+   * (`rolDeducido` en `arena-experience.tsx`), y por eso llegan por props: si el cartel dedujera por su
+   * cuenta, el cartel y los botones podrian decir cosas distintas, que es el defecto que este cambio viene
+   * a cerrar.
+   *
+   * Siguen siendo opcionales para que el bloque pueda usarse solo -ahumado en una prueba, por ejemplo-, y
+   * en ese caso deduce de `roles`.
+   */
+  rol?: AppRole;
+  motivo?: MotivoDelRol;
   roles: AppRole[];
   activeRole?: AppRole;
   message: string;
@@ -50,7 +63,9 @@ export function RoleConsole({
 }) {
   const [open, setOpen] = useState(false);
   const deducido = rolPredeterminado({ roles });
-  const info = roleCatalog[deducido.rol];
+  const rol = rolDeLaPantalla ?? deducido.rol;
+  const motivo = motivoDeLaPantalla ?? deducido.motivo;
+  const info = roleCatalog[rol];
 
   return (
     <section className={`role-console ${open ? "is-open" : ""}`}>
@@ -71,7 +86,7 @@ export function RoleConsole({
               <strong>
                 {info.label}: {info.headline}
               </strong>
-              <span>{POR_QUE_EL_ROL[deducido.motivo]}</span>
+              <span>{POR_QUE_EL_ROL[motivo]}</span>
             </div>
           </article>
           <article className="role-console__asignado">
