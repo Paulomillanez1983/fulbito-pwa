@@ -43123,8 +43123,26 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
 }
 
 .start-quick-switch__button {
+  /* El boton es una grilla de tres columnas -icono, texto, flecha-. A media pantalla hay que apretarla, o
+     el texto se queda sin lugar y se corta. */
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 10px;
   width: 100%;
   min-width: 0;
+}
+
+/*
+  EL TEXTO ENVUELVE EN VEZ DE CORTARSE. Medido en el telefono el 07/10/2026: con los dos botones al lado del
+  otro, el texto chico quedaba en "Crear o ver am..." y "8 torneos vinc...". Cortar con puntos suspensivos
+  es lo correcto para una linea de una lista, y lo incorrecto aca: estos dos botones son la unica bajada de
+  cada modo, y a medio decir no se entienden. Envuelven en dos lineas y el boton crece lo que haga falta.
+*/
+.start-quick-switch__button small {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  line-height: 1.25;
 }
 
 /*
