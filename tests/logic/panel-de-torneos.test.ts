@@ -1,9 +1,9 @@
-/**
+﻿/**
  * LA PANTALLA DE TORNEOS: UN NUMERO EN UN LUGAR, LOS CEROS ESCONDIDOS, Y POR FECHA.
  *
  * POR QUE ESTA PRUEBA
  *
- * El dueño, 07/10/2026: "la experiencia de usuario es terrible, horrible, malisima, enkilombada y no se
+ * El dueÃ±o, 07/10/2026: "la experiencia de usuario es terrible, horrible, malisima, enkilombada y no se
  * entiende nada". Medido en su telefono, el 8 de sus torneos aparecia TRES veces en media pantalla -"8
  * organizando" en el encabezado, "Todos 8" y "Organizo 8" en los filtros- y habia dos ceros ocupando lugar
  * para no informar nada. Y pidio, junto con los arreglos: "ordenados por fecha".
@@ -11,7 +11,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { filtrosConContenido, ordenarPorFecha, resumenDeTorneos } from "../../lib/panel-de-torneos.ts";
+import { filtrosConContenido, ordenarPorFecha, partirPorVigencia, resumenDeTorneos, torneoTerminado } from "../../lib/panel-de-torneos.ts";
 
 const FILTROS = [
   { id: "all" as const, label: "Todos", cuantos: 8 },
@@ -95,4 +95,60 @@ test("ordenar no toca la lista original", () => {
     original.map((torneo) => torneo.id),
     ["a", "b"]
   );
+});
+
+/*
+  LOS TORNEOS VENCIDOS.
+
+  El dueÃ±o, 07/10/2026: "los torneos vencidos o se borran automaticamente o se archivan o lo que corresponda
+  en base a la estructura de la app o lo que consideres mejor". La decision fue que se HUNDAN: nada se borra,
+  nada se archiva solo, y lo que termino deja de ocupar el lugar de lo que esta pasando.
+*/
+
+const CIERRE = new Date(2026, 9, 1, 20, 0).getTime(); // 1 de octubre, 20:00, en hora local
+const DESPUES = new Date(2026, 9, 7, 12, 0).getTime(); // una semana mas tarde
+const EL_MISMO_DIA = new Date(2026, 9, 1, 22, 0).getTime(); // dos horas despues del cierre
+
+test("un torneo sin fecha de cierre no se considera vencido", () => {
+  // Sin fecha no hay nada que afirmar: hundirlo seria inventar un dato que la base no tiene.
+  assert.equal(torneoTerminado({ ends_on: null }, DESPUES), false);
+  assert.equal(torneoTerminado({}, DESPUES), false);
+});
+
+test("el dia del cierre todavia no esta vencido", () => {
+  // La final se juega a la tarde. Hundir el torneo dos horas despues del cierre lo saca de la vista
+  // mientras todavia se esta jugando.
+  const cierreISO = new Date(CIERRE).toISOString();
+  assert.equal(torneoTerminado({ ends_on: cierreISO }, EL_MISMO_DIA), false);
+  assert.equal(torneoTerminado({ ends_on: cierreISO }, DESPUES), true);
+});
+
+test("los vencidos quedan despues de los vivos, y cada mitad conserva su orden", () => {
+  const torneos = [
+    { ends_on: new Date(2026, 9, 20).toISOString(), id: "vivo-lejano" },
+    { ends_on: new Date(2026, 8, 1).toISOString(), id: "vencido-viejo" },
+    { ends_on: new Date(2026, 9, 10).toISOString(), id: "vivo-cercano" }
+  ];
+  const { terminados, vivos } = partirPorVigencia(torneos, DESPUES);
+
+  assert.deepEqual(
+    vivos.map((torneo) => torneo.id),
+    ["vivo-lejano", "vivo-cercano"],
+    "la mitad viva conserva el orden con el que llego"
+  );
+  assert.deepEqual(
+    terminados.map((torneo) => torneo.id),
+    ["vencido-viejo"]
+  );
+});
+
+test("un torneo sin fecha de cierre se queda entre los vivos", () => {
+  // Es el caso del torneo recien creado, al que todavia no se le puso fecha: esconderlo seria castigar al
+  // que esta a medio armar.
+  const { terminados, vivos } = partirPorVigencia([{ ends_on: null, id: "sin-fecha" }], DESPUES);
+  assert.deepEqual(
+    vivos.map((torneo) => torneo.id),
+    ["sin-fecha"]
+  );
+  assert.deepEqual(terminados, []);
 });

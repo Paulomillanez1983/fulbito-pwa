@@ -78,3 +78,49 @@ export function ordenarPorFecha<T extends { created_at?: string | null }>(torneo
   });
 }
 
+
+/**
+ * LOS TORNEOS VENCIDOS: SE HUNDEN. NO SE BORRAN NI SE ARCHIVAN SOLOS.
+ *
+ * El dueño lo pidio asi, 07/10/2026: "los torneos vencidos o se borran automaticamente o se archivan o lo
+ * que corresponda en base a la estructura de la app o lo que consideres mejor". Delego la decision.
+ *
+ * LA DECISION: NI BORRAR NI ARCHIVAR EN AUTOMATICO. QUE BAJEN.
+ *
+ * 1. BORRAR EN AUTOMATICO ES LO PEOR DE LAS TRES. Un torneo vencido tiene la temporada entera adentro: 31
+ *    partidos, tablas, estadisticas. Que eso desaparezca porque paso una fecha es destruir historia sin que
+ *    nadie lo pida, y el dueño ya sabe lo que cuesta -hoy tiene 31 partidos cargados en un torneo-.
+ * 2. ARCHIVAR EN AUTOMATICO ESCONDE ALGO QUE TODAVIA NO ESTA LISTO. En esta app un torneo puede terminar con
+ *    partidos sin cargar, y el organizador tiene que poder entrar a completarlos. Archivarlo por fecha le
+ *    saca de la vista justo lo que le falta cerrar.
+ * 3. HUNDIRLO ORDENA SIN DECIDIR NADA POR NADIE. El torneo sigue entero y sigue entrando; lo unico que deja
+ *    es de ocupar el lugar de lo que si esta pasando. La lista se lee de arriba, que es lo que pidio.
+ *
+ * Y NO HAY ESCRITURA: ni cron, ni proceso en segundo plano, ni una fecha que se actualice sola. La posicion
+ * se calcula cada vez que se dibuja, a partir de `ends_on` y de la hora. Menos cosas que puedan quedar mal,
+ * y ninguna que pueda borrar algo mientras nadie mira.
+ */
+
+/** La gracia despues del cierre. Un torneo que termina hoy no esta "vencido" hasta manana: la final se juega
+ *  a la tarde, y nadie quiere verla hundida mientras se juega. */
+export const DIAS_DE_GRACIA_AL_CERRAR = 1;
+
+/** Si el torneo ya termino, con su fecha de cierre y la hora a la vista. */
+export function torneoTerminado(torneo: { ends_on?: string | null }, ahora: number) {
+  const cierre = new Date(String(torneo.ends_on ?? "")).getTime();
+  if (!Number.isFinite(cierre)) return false;
+  return ahora > cierre + DIAS_DE_GRACIA_AL_CERRAR * 24 * 60 * 60 * 1000;
+}
+
+/**
+ * Los torneos partidos en dos: los que estan vivos y los que ya terminaron.
+ *
+ * El orden de cada mitad se respeta -quien llama ya los ordeno-, asi que esta funcion no reordena nada:
+ * solo decide quien va primero.
+ */
+export function partirPorVigencia<T extends { ends_on?: string | null }>(torneos: T[], ahora: number) {
+  const vivos: T[] = [];
+  const terminados: T[] = [];
+  for (const torneo of torneos) (torneoTerminado(torneo, ahora) ? terminados : vivos).push(torneo);
+  return { terminados, vivos };
+}

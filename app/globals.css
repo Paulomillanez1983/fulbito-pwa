@@ -43399,3 +43399,22 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   background: rgba(255, 255, 255, 0.08);
   color: var(--muted);
 }
+
+/*
+  LA FRASE DE LOS CANALES, VISIBLE (components/arena-experience.tsx).
+
+  El defecto de superposicion se habia arreglado moviendo la frase a una fila propia de la grilla, pero la
+  frase seguia sin verse: medido en el telefono el 07/10/2026, entre los dos paneles de canal y el bloque de
+  abajo quedaba un hueco vacio donde tenia que estar el texto.
+
+  La causa es la altura de la tira. Con un alto fijo, la fila nueva de la grilla no tiene de donde sacar
+  espacio y el texto queda recortado contra el borde. Se declaran las DOS filas explicitamente -los canales
+  se reparten la primera, la frase se queda con el alto que necesita en la segunda- y la tira pasa a crecer
+  sola, con el alto minimo como piso y no como techo.
+*/
+.live-channel-strip--broadcast {
+  height: auto;
+  min-height: 190px;
+  grid-template-rows: 1fr auto;
+  padding-bottom: 12px;
+}
