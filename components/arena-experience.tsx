@@ -89,6 +89,13 @@ import { canchasPorCercania, distanceKm, hasVenueCoordinates, venuePriceSummary,
 import { fulbitoKickChannelUrl, fulbitoYouTubeSubscribeUrl as fulbitoLiveChannelUrl, officialChannelsFrom, officialWatchUrl } from "@/lib/live-channels";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { PlayerCardFlip } from "@/components/player-card-flip";
+import { KickLogo } from "@/components/torneo/canales-de-fulbito";
+import { YouTubeLogo } from "@/components/torneo/canales-de-fulbito";
+import { youtubeFollowStorageKey } from "@/components/torneo/canales-de-fulbito";
+import { useYouTubeFollowState } from "@/components/torneo/canales-de-fulbito";
+import { teamBadgeCardImage } from "@/lib/torneo-etiquetas";
+import { tournamentNameMaxLength } from "@/lib/torneo-etiquetas";
+import { compactTournamentName } from "@/lib/torneo-etiquetas";
 
 // El orden y las etiquetas siguen la maqueta: Torneos (en plural), despues
 // Canchas y recien despues Equipo.
@@ -147,13 +154,7 @@ function isTabId(value: unknown): value is TabId {
 
 const playableRoles: AppRole[] = ["player", "captain", "venue_owner", "organizer", "professor"];
 
-const tournamentNameMaxLength = 34;
 
-function compactTournamentName(name?: string | null, maxLength = tournamentNameMaxLength) {
-  const cleanName = String(name || "").replace(/\s+/g, " ").trim();
-  if (!cleanName) return "Torneo";
-  return cleanName.length > maxLength ? `${cleanName.slice(0, Math.max(1, maxLength - 1)).trimEnd()}...` : cleanName;
-}
 
 function uniqueRoles(roles: AppRole[]) {
   return Array.from(new Set(roles));
@@ -171,47 +172,9 @@ function sameRoles(left: AppRole[], right: AppRole[]) {
  * auspiciantes. Una direccion vieja en uno de esos lugares no es un detalle cosmetico: es a
  * donde entra la gente para mirar y suscribirse, o sea la monetizacion de las transmisiones.
  */
-const youtubeFollowStorageKey = "fulbito-youtube-followed";
 
-function useYouTubeFollowState() {
-  const [followed, setFollowed] = useState(false);
 
-  useEffect(() => {
-    setFollowed(window.localStorage.getItem(youtubeFollowStorageKey) === "1");
 
-    function syncFollowState() {
-      setFollowed(window.localStorage.getItem(youtubeFollowStorageKey) === "1");
-    }
-
-    window.addEventListener("fulbito:youtube-followed", syncFollowState);
-    return () => window.removeEventListener("fulbito:youtube-followed", syncFollowState);
-  }, []);
-
-  function markFollowed() {
-    window.localStorage.setItem(youtubeFollowStorageKey, "1");
-    setFollowed(true);
-    window.dispatchEvent(new Event("fulbito:youtube-followed"));
-  }
-
-  return { followed, markFollowed };
-}
-
-function YouTubeLogo({ size = 22 }: { size?: number }) {
-  return (
-    <svg aria-hidden="true" className="youtube-logo" height={size} viewBox="0 0 28 20" width={Math.round(size * 1.4)}>
-      <path d="M27.4 3.1A3.5 3.5 0 0 0 25 .6C22.8 0 14 0 14 0S5.2 0 3 .6A3.5 3.5 0 0 0 .6 3.1 36.5 36.5 0 0 0 0 10a36.5 36.5 0 0 0 .6 6.9A3.5 3.5 0 0 0 3 19.4c2.2.6 11 .6 11 .6s8.8 0 11-.6a3.5 3.5 0 0 0 2.4-2.5A36.5 36.5 0 0 0 28 10a36.5 36.5 0 0 0-.6-6.9Z" fill="#ff0033" />
-      <path d="M11.2 14.3V5.7L18.5 10l-7.3 4.3Z" fill="#fff" />
-    </svg>
-  );
-}
-
-function KickLogo({ size = 22 }: { size?: number }) {
-  return (
-    <span aria-hidden="true" className="kick-logo" style={{ "--kick-logo-size": `${size}px` } as CSSProperties}>
-      K
-    </span>
-  );
-}
 
 const positionLabels: Record<string, string> = {
   ARQ: "Arquero",
@@ -490,9 +453,6 @@ function friendlyResultEnabled(match: FriendlyMatch, now = Date.now()) {
   return Boolean(match.scheduled_at && new Date(match.scheduled_at).getTime() <= now);
 }
 
-function teamBadgeCardImage(team?: ArenaTeam | null) {
-  return team?.badge_card_url || team?.badge_icon_url || team?.badge_url || "";
-}
 
 function combineDateTime(date: FormDataEntryValue | null, time: FormDataEntryValue | null) {
   const day = String(date || "");

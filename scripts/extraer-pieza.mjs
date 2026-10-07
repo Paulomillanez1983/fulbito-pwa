@@ -67,27 +67,30 @@ function declaraciones(lineas) {
  *    aparece el primer punto y coma que cierra el nivel cero.
  */
 function finDeLaPieza(lineas, inicio) {
-  const primera = lineas[inicio - 1];
+  const primera = lineas[inicio - 1].trim();
 
-  if (/^(?:export\s+)?(?:type|interface)\b/.test(primera)) {
-    for (let indice = inicio; indice < lineas.length; indice += 1) {
-      const linea = lineas[indice];
-      if (/[;{]$|^\}/.test(linea.trim()) && linea.trim() !== "{") return indice;
-      if (DECLARACION.test(linea)) return indice;
-    }
+  /*
+    OJO CON EL INDICE. `inicio` es un numero de linea (base 1) y `lineas[i]` es base 0, asi que la primera
+    linea DESPUES de la declaracion es `lineas[inicio]`. Devolver `indice` sin sumarle uno fue el error que
+    dejo llaves huerfanas la primera vez que se uso esto: el corte terminaba una linea antes de tiempo, el
+    cierre quedaba en el archivo viejo y el bloque mudado llegaba sin cerrar.
+  */
+
+  // Una sola linea: una constante corta, o un tipo de una linea, terminan en su propio punto y coma.
+  if (primera.endsWith(";") && /^(?:export\s+)?(?:const|let|var|type|interface)\b/.test(primera)) {
+    return inicio;
   }
 
-  if (/\{\s*$/.test(primera) || /=\s*\(/.test(primera) || /\bfunction\b/.test(primera)) {
-    for (let indice = inicio; indice < lineas.length; indice += 1) {
-      if (lineas[indice] === "}") return indice;
-    }
+  // Un bloque con llaves cierra en la primera `}` de la COLUMNA CERO: adentro de la pieza todo va indentado.
+  for (let indice = inicio; indice < lineas.length; indice += 1) {
+    if (lineas[indice] === "}") return indice + 1;
   }
 
-  // Una sola linea -una constante corta, un tipo de una linea-: termina ahi mismo.
-  for (let indice = inicio - 1; indice < lineas.length; indice += 1) {
-    if (lineas[indice].includes(";")) return indice + 1;
-    if (indice > inicio - 1 && DECLARACION.test(lineas[indice])) return indice;
+  // Una flecha que devuelve JSX -un logo- cierra con `);` en la columna cero.
+  for (let indice = inicio; indice < lineas.length; indice += 1) {
+    if (lineas[indice] === ");") return indice + 1;
   }
+
   return inicio;
 }
 
