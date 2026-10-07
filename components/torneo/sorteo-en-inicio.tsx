@@ -335,6 +335,35 @@ export function DrawLiveTeaser({
     });
   }
 
+  /*
+    CON EL SORTEO HECHO, ESTE PANEL ES UNA LINEA, EL SHOW Y LOS SORTEOS ANTERIORES.
+
+    LO QUE PIDIO EL DUEÑO, 07/10/2026: "si el sorteo se hizo y no hay ningun sorteo pendiente, ocultamos. Lo
+    unico que dejamos es 'ver el show del sorteo'" y un boton para los sorteos anteriores.
+
+    POR QUE UN RETORNO TEMPRANO Y NO UNA COMPUERTA MAS ADENTRO
+    El bloque grande NO es una tarjeta entre otras: es TODA la seccion -el encabezado, los tres pasos, el
+    escenario del bolillero, el resultado guardado y la lista de llaves-. Envolverlo por dentro pedia tocar
+    cada pedazo y dejaba la puerta abierta a que uno se olvidara. Saliendo antes, el caso "hecho" no llega
+    nunca a dibujar la maquina, y el caso "falta sortear" sigue intacto, linea por linea, como estaba.
+
+    `!cierreEnPantalla` se respeta: ese es el momento en que el show esta cerrando EN PANTALLA, y ahi la
+    maquina tiene algo que mostrar aunque el sorteo ya este hecho.
+  */
+  if (drawCompleted && !cierreEnPantalla) {
+    return (
+      <section className="draw-live-teaser is-done">
+        <SorteosRealizados
+          canales={canalesSorteo.map((channel) => ({ label: channel.label, watchUrl: channel.watchUrl }))}
+          draws={data.tournamentDraws}
+          nombreDelTorneo={(torneoId) => data.tournaments.find((fila) => fila.id === torneoId)?.name ?? "Torneo"}
+          onReproducirAca={canManage ? reproducirElSorteoGuardado : undefined}
+          torneoDelPanel={activeDrawTournament.name}
+        />
+      </section>
+    );
+  }
+
   return (
     <section className={`draw-live-teaser ${demoRunning ? "is-running" : ""}`}>
       {/* El encabezado dice que es esto y en que estado esta, en palabras de la app: "Fulbito
@@ -537,33 +566,10 @@ export function DrawLiveTeaser({
         </p>
       ) : null}
       {/*
-        CAMBIO DEL 07/10/2026, pedido por el dueño: "si el sorteo se hizo y no hay ningun sorteo pendiente,
-        ocultamos. Lo unico que dejamos es 'ver el show del sorteo' y un boton 'ver sorteos realizados'."
-
-        Antes esta rama pedia solo `canManage && panel.amerita`, asi que con el sorteo hecho seguia montada
-        la maquina ENTERA -las tres tarjetas de pasos, las llaves, el escenario del bolillero-: el estado de
-        un trabajo en curso, en una pantalla donde ya no hay trabajo, porque el torneo ya sabe donde juega
-        cada equipo. Eso es lo que ocupaba media pantalla del inicio.
-
-        Con `!savedDraw` la maquina queda solo para cuando hay algo que hacer. El show NO se pierde: el
-        bloque de abajo (`SorteosRealizados`) deja volver a reproducirlo y volver a los anteriores, y el
-        enlace al video del canal sigue estando.
+        CONTROLES DEL AIRE. Solo cuando hay algo que hacer: el caso "el sorteo ya esta hecho" sale antes, por
+        el retorno temprano de arriba, asi que aca no hace falta mirar `savedDraw`.
       */}
-      {/*
-        CON EL SORTEO HECHO, ESTE ES TODO EL BLOQUE: el torneo, el show y los sorteos anteriores. Lo demas
-        -pasos, llaves, bolillero- era el estado de un trabajo en curso.
-      */}
-      {savedDraw ? (
-        <SorteosRealizados
-          canales={canalesSorteo.map((channel) => ({ label: channel.label, watchUrl: channel.watchUrl }))}
-          draws={data.tournamentDraws}
-          nombreDelTorneo={(torneoId) => data.tournaments.find((fila) => fila.id === torneoId)?.name ?? "Torneo"}
-          onReproducirAca={canManage ? reproducirElSorteoGuardado : undefined}
-          torneoDelPanel={activeDrawTournament.name}
-        />
-      ) : null}
-
-      {canManage && panel.amerita && !savedDraw ? (
+      {canManage && panel.amerita ? (
         <DrawBroadcast
           canal={canalAire}
           cuadroRef={cuadroSorteoRef}
