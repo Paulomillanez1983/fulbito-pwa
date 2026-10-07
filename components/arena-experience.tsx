@@ -3998,7 +3998,9 @@ export function ArenaExperience({
   // `lib/agenda-del-inicio.ts`, que es puro y se prueba sin navegador.
   const itemsDeLaAgendaBase = useMemo<ItemDeAgenda[]>(
     () => [
-      ...personalTournamentMatches.map((match) => ({ ...match, clase: "torneo" as const })),
+      // `data.matches` -el torneo entero- y no `personalTournamentMatches`: el dueño pidio que la agenda
+      // siga siendo "como actualmente tenemos", que es lo que ya mostraba, y agregarle los amistosos.
+      ...data.matches.map((match) => ({ ...match, clase: "torneo" as const })),
       ...personalFriendlyMatches.map((match) => ({
         ...match,
         clase: "amistoso" as const,
@@ -4006,7 +4008,7 @@ export function ArenaExperience({
         status: friendlyResolvedStatus(match)
       }))
     ],
-    [personalTournamentMatches, personalFriendlyMatches]
+    [data.matches, personalFriendlyMatches]
   );
   const agenda = useAgendaDelInicio(itemsDeLaAgendaBase);
   const itemsDeLaAgenda = useMemo(() => [...agenda.anteriores, ...agenda.proximos], [agenda]);
