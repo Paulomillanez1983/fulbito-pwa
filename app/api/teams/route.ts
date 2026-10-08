@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { readCategoria } from "@/lib/team-category-input";
+import { readJsonObject } from "@/lib/request-json";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 function slugify(value: string) {
@@ -9,6 +10,12 @@ function slugify(value: string) {
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
+}
+
+/* El color del club se guarda como un hex. Se valida antes de escribir: un texto suelto como color de
+   fondo se ve roto en la app, la carta y la placa de vista previa. */
+function colorValido(value: string) {
+  return /^#[0-9a-f]{3}$|^#[0-9a-f]{6}$/i.test(value);
 }
 
 /** Si el nombre no deja tres letras utiles, la sigla cae en un valor que igual se lee. */
@@ -128,4 +135,121 @@ export async function POST(request: NextRequest) {
     },
     { status: 201 }
   );
+}
+
+/*
+ * EDITAR UN EQUIPO (nombre, sigla, barrio y color).
+ *
+ * POR QUE ESTE ENDPOINT Y NO UN UPDATE SUELTO DESDE EL NAVEGADOR
+ *
+ * Porque el update desde el navegador no puede distinguir un guardado real de un rechazo de RLS: con RLS,
+ * un update que no pasa la politica afecta CERO filas y NO da error. Un endpoint que mire solo `error`
+ * devolveria "listo" sin haber escrito nada. Por eso abajo la escritura se hace con `.select(...)` y se
+ * comprueba que vuelva la fila: si no vuelve, no se guardo, y se dice.
+ *
+ * EL SLUG NO SE TOCA. Es la direccion publica del equipo (`/e/<slug>`) y la de sus placas de vista previa.
+ * Cambiarle el nombre al club no puede romper los enlaces que ya se compartieron por WhatsApp.
+ */
+export async function PATCH(request: NextRequest) {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return NextResponse.json({ error: "Supabase no esta configurado." }, { status: 500 });
+
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user) return NextResponse.json({ error: "Entra con Google para editar tu equipo." }, { status: 401 });
+
+  const { body, response } = await readJsonObject(request);
+  if (!body) return response;
+
+  const teamId = String(body.teamId ?? "").trim();
+  if (!teamId) return NextResponse.json({ error: "Falta el equipo a editar." }, { status: 400 });
+
+  const name = String(body.name ?? "").trim();
+  if (!name) return NextResponse.json({ error: "El equipo necesita nombre." }, { status: 400 });
+
+  const { data: equipo, error: equipoError } = await supabase
+    .from("teams")
+    .select("id,owner_id")
+    .eq("id", teamId)
+    .maybeSingle();
+  if (equipoError) return NextResponse.json({ error: equipoError.message }, { status: 400 });
+  if (!equipo) return NextResponse.json({ error: "Ese equipo no existe." }, { status: 404 });
+  if (equipo.owner_id !== auth.user.id) {
+    return NextResponse.json({ error: "Solo el dueno del equipo puede editarlo." }, { status: 403 });
+  }
+
+  /* La sigla es de hasta cuatro letras; si no viene, se vuelve a derivar del nombre. */
+  const shortName = String(body.shortName ?? "").trim().slice(0, 4) || siglaDe(name);
+  const neighborhood = String(body.neighborhood ?? "").trim();
+  const primaryColor = String(body.primaryColor ?? "").trim();
+
+  const cambios: {
+    name: string;
+    short_name: string;
+    neighborhood: string | null;
+    primary_color?: string;
+  } = {
+    name,
+    short_name: shortName,
+    neighborhood: neighborhood || null
+  };
+  /* Si el color no es un hex valido, se deja el que estaba: no se pisa con basura. */
+  if (colorValido(primaryColor)) cambios.primary_color = primaryColor;
+
+  const { data: actualizado, error: updateError } = await supabase
+    .from("teams")
+    .update(cambios)
+    .eq("id", teamId)
+    .select("id,name,short_name,neighborhood,primary_color")
+    .maybeSingle();
+  if (updateError) return NextResponse.json({ error: updateError.message }, { status: 400 });
+  if (!actualizado) return NextResponse.json({ error: "No se pudo guardar el equipo." }, { status: 403 });
+
+  return NextResponse.json({ ok: true, team: actualizado });
+}
+
+/*
+ * BORRAR UN EQUIPO.
+ *
+ * Es la accion mas destructiva de la app: por las claves foraneas en cascada se lleva el plantel, las
+ * inscripciones a torneos, el cuerpo tecnico, la formacion y los amistosos que el equipo organizo. La
+ * pantalla lo dice antes de confirmar, y la base lo permite solo al dueno del equipo o a un admin
+ * (migracion 20261009120000_borrar_equipo_y_quitar_jugador.sql).
+ *
+ * Igual que en el alta y en la edicion, el `.select("id")` despues del `delete` es lo que separa un borrado
+ * real de un rechazo de RLS silencioso: si vuelve vacio, no se borro nada y se dice, en vez de mentir.
+ */
+export async function DELETE(request: NextRequest) {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return NextResponse.json({ error: "Supabase no esta configurado." }, { status: 500 });
+
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user) return NextResponse.json({ error: "Entra con Google para borrar tu equipo." }, { status: 401 });
+
+  const { body, response } = await readJsonObject(request);
+  if (!body) return response;
+
+  const teamId = String(body.teamId ?? "").trim();
+  if (!teamId) return NextResponse.json({ error: "Falta el equipo a borrar." }, { status: 400 });
+
+  const { data: equipo, error: equipoError } = await supabase
+    .from("teams")
+    .select("id,owner_id")
+    .eq("id", teamId)
+    .maybeSingle();
+  if (equipoError) return NextResponse.json({ error: equipoError.message }, { status: 400 });
+  if (!equipo) return NextResponse.json({ error: "Ese equipo no existe." }, { status: 404 });
+  if (equipo.owner_id !== auth.user.id) {
+    return NextResponse.json({ error: "Solo el dueno del equipo puede borrarlo." }, { status: 403 });
+  }
+
+  const { data: borrado, error: deleteError } = await supabase
+    .from("teams")
+    .delete()
+    .eq("id", teamId)
+    .select("id")
+    .maybeSingle();
+  if (deleteError) return NextResponse.json({ error: deleteError.message }, { status: 400 });
+  if (!borrado) return NextResponse.json({ error: "No se pudo borrar el equipo." }, { status: 403 });
+
+  return NextResponse.json({ ok: true, teamId: borrado.id });
 }

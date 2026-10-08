@@ -1831,3 +1831,215 @@ describe("el formulario del vivo dice lo que hace", () => {
     assert.match(ruta, /Vercel RECHAZA EL DEPLOY ENTERO/);
   });
 });
+
+/*
+ * EL ESTADO DE UNA INSCRIPCION: LO QUE ESCRIBE EL CODIGO TIENE QUE ESTAR PERMITIDO EN LA BASE.
+ *
+ * El 08/10/2026, revisando el lado de Supabase para la aceptacion de invitaciones paso a paso, aparecio que
+ * `tournament_teams.status` era texto libre: cualquier valor entraba sin que nada lo frenara. La migracion
+ * `20261008200000_desinscribir_un_equipo_y_status_valido.sql` le puso un CHECK con la lista corta.
+ *
+ * Una lista corta en la base y una lista larga en el codigo es una bomba de tiempo: el dia que alguien
+ * escriba un estado nuevo, la inscripcion FALLA EN PRODUCCION con un error que no se entiende en el momento
+ * -alguien apretando "inscribir", un 500, y nada que diga por que-. Esta prueba hace que eso falle ACA, antes
+ * de desplegar: compara las dos listas.
+ *
+ * Y de paso fija lo otro que se arreglo en la misma migracion: que se pueda DESINSCRIBIR un equipo. Sin la
+ * politica de DELETE la base ignora la orden en silencio -no da error, no borra, y la fila sigue ahi-, que es
+ * el mismo defecto que ya habia aparecido con los amistosos. Con la aceptacion paso a paso ese silencio deja
+ * de ser tolerable: el equipo se elige de una lista y el error se comete sin querer.
+ */
+describe("el estado de la inscripcion: la base y el codigo dicen lo mismo", () => {
+  const archivo = readdirSync(join(root, "supabase", "migrations"))
+    .filter((nombre) => nombre.includes("desinscribir_un_equipo_y_status_valido"))
+    .sort()
+    .pop();
+
+  it("existe la migracion que valida el estado y permite desinscribir", () => {
+    assert.ok(archivo, "no esta la migracion que valida tournament_teams.status");
+  });
+
+  it("todo estado que escribe el codigo esta permitido por el CHECK", () => {
+    const migracion = read(join("supabase", "migrations", archivo));
+    const permitidos = (migracion.match(/check \(status in \(([^)]+)\)\)/) ?? [])[1];
+    assert.ok(permitidos, "la migracion no declara la lista de estados permitidos");
+    const lista = [...permitidos.matchAll(/'([a-z_]+)'/g)].map(([, valor]) => valor);
+    assert.ok(lista.includes("approved"), "el CHECK no permite 'approved', que es lo que escribe la app");
+
+    /*
+     * Se miran SOLO los objetos de inscripcion: los que llevan `team_id` y `status` juntos. Buscar
+     * `status: "..."` en todo el archivo juntaria estados de otras tablas -pagos, solicitudes, revisiones- y
+     * la prueba fallaria por cosas que no tienen nada que ver con la inscripcion.
+     */
+    const escribenInscripciones = ["app/api/tournament-teams/route.ts", "app/api/teams/route.ts"];
+    const escritos = [];
+    for (const ruta of escribenInscripciones) {
+      for (const coincidencia of read(ruta).matchAll(/team_id:[^}]*?status:\s*"([a-z_]+)"/g)) {
+        escritos.push({ ruta, estado: coincidencia[1] });
+      }
+    }
+    assert.ok(escritos.length > 0, "no se encontro ninguna inscripcion escrita por el codigo: la prueba quedo ciega");
+    const noPermitidos = escritos.filter(({ estado }) => !lista.includes(estado));
+    assert.deepEqual(
+      noPermitidos,
+      [],
+      `el codigo escribe estados que la base va a rechazar (agregalos al CHECK de la migracion): ${JSON.stringify(noPermitidos)}`
+    );
+  });
+
+  it("la migracion se puede correr dos veces y la politica de borrado es la correcta", () => {
+    /*
+     * SE LE PREGUNTA AL SQL, NO A LOS COMENTARIOS.
+     *
+     * La migracion explica en sus propios comentarios el error que esta prueba vigila -que `tournaments` no
+     * tiene `created_by`-, asi que preguntarle al archivo entero da un falso positivo: la prueba pasaria por
+     * el comentario que describe el problema, aunque el SQL volviera a tenerlo. Se sacan los comentarios y se
+     * pregunta solo por las sentencias.
+     */
+    const sql = read(join("supabase", "migrations", archivo))
+      .split("\n")
+      .filter((linea) => !linea.trim().startsWith("--"))
+      .join("\n");
+
+    assert.match(
+      sql,
+      /drop constraint if exists tournament_teams_status_valido/,
+      "la migracion no quita el CHECK antes de crearlo: la segunda corrida fallaria"
+    );
+    assert.match(
+      sql,
+      /drop policy if exists "quien inscribe puede desinscribir su equipo"/,
+      "la migracion no quita la politica antes de crearla: la segunda corrida fallaria"
+    );
+    assert.match(
+      sql,
+      /create policy "quien inscribe puede desinscribir su equipo"\s*\non public\.tournament_teams for delete\s*\nusing \(/,
+      "no hay politica de DELETE sobre tournament_teams: la base seguiria ignorando la desinscripcion en silencio"
+    );
+    assert.match(sql, /app_private\.owns_team\(team_id\)/, "la politica de borrado no deja desinscribir al dueño del equipo");
+    assert.match(
+      sql,
+      /app_private\.can_manage_tournament\(tournament_id\)/,
+      "la politica de borrado no deja desinscribir a quien maneja el torneo"
+    );
+    assert.doesNotMatch(
+      sql,
+      /created_by/,
+      "la politica volvio a escribir el creador a mano: `tournaments` no tiene `created_by`, es `organizer_id` (la base la rechaza entera)"
+    );
+  });
+});
+
+/*
+ * BORRAR UN EQUIPO Y QUITAR A UN JUGADOR DEL PLANTEL: LA BASE Y EL BOTON MIRAN LO MISMO.
+ *
+ * El 09/10/2026 el dueño pidio lo unico que faltaba del ciclo de un equipo: poder EDITARLO y BORRARLO, y
+ * poder sacar a un jugador del plantel. Hasta entonces, `teams` no tenia NINGUNA politica de DELETE.
+ *
+ * ESTO NO SE NOTA COMO UN ERROR, Y ES LO PELIGROSO. Sin la politica, Postgres ignora el borrado EN
+ * SILENCIO: no da error, no borra, y la fila sigue ahi. El boton parece andar y no pasa nada. Es el mismo
+ * defecto que ya aparecio con los amistosos (20261002120000) y con la desinscripcion de un torneo
+ * (20261008200000). Por eso lo que se fija aca no es "hay un boton": es que la base PERMITA la baja, que
+ * la politica use los ayudantes de siempre -no condiciones escritas a mano- y que se pueda correr dos veces.
+ *
+ * `team_members` ya tenia una politica de DELETE, pero solo para el dueno del equipo
+ * (20260616093000). La migracion nueva la reemplaza por una que suma al cuerpo tecnico y al propio jugador.
+ * Y de paso queda custodiado el error que ya se cometio una vez: `public.tournaments` NO tiene
+ * `created_by` -el creador es `organizer_id`- y escribir `created_by` a mano hizo que la base rechazara
+ * UNA MIGRACION ENTERA. Aca se pregunta por el SQL SIN comentarios, porque el comentario de la migracion
+ * nombra el error que vigila y daria un falso positivo (ver la prueba hermana de `tournament_teams`).
+ */
+describe("borrar un equipo y quitar a un jugador: la base lo permite y el boton dice lo mismo", () => {
+  const archivo = readdirSync(join(root, "supabase", "migrations"))
+    .filter((nombre) => nombre.includes("borrar_equipo_y_quitar_jugador"))
+    .sort()
+    .pop();
+
+  /* Se le pregunta al SQL, no a los comentarios. */
+  const sql = archivo
+    ? read(join("supabase", "migrations", archivo))
+        .split("\n")
+        .filter((linea) => !linea.trim().startsWith("--"))
+        .join("\n")
+    : "";
+
+  it("existe la migracion que habilita borrar el equipo y quitar al jugador", () => {
+    assert.ok(archivo, "no esta la migracion que habilita borrar un equipo y quitar a un jugador");
+  });
+
+  it("la base deja BORRAR un equipo, y solo a quien manda en el equipo", () => {
+    assert.match(
+      sql,
+      /create policy "quien manda en el equipo puede borrarlo"\s*\non public\.teams for delete\s*\nusing \(/,
+      "no hay politica de DELETE sobre teams: la base seguiria ignorando el borrado en silencio"
+    );
+    assert.match(sql, /app_private\.owns_team\(id\)/, "la politica no deja borrar al dueno del equipo");
+    assert.match(sql, /app_private\.has_role\('admin'\)/, "la politica no deja borrar al admin");
+  });
+
+  it("la base deja QUITAR a un jugador, y usa quien dirige el equipo", () => {
+    assert.match(
+      sql,
+      /create policy "quien maneja el equipo puede quitar a un jugador"\s*\non public\.team_members for delete\s*\nusing \(/,
+      "no hay politica de DELETE sobre team_members: quitar a un jugador no haria nada"
+    );
+    assert.match(sql, /app_private\.puede_dirigir\(team_id\)/, "la baja no usa quien dirige el equipo");
+    /* Y el propio jugador tiene que poder bajarse solo, si la ficha es suya. */
+    assert.match(sql, /profile_id = auth\.uid\(\)/, "un jugador no puede bajarse su propia ficha");
+  });
+
+  it("la migracion se puede correr dos veces", () => {
+    assert.match(
+      sql,
+      /drop policy if exists "quien manda en el equipo puede borrarlo" on public\.teams/,
+      "la migracion no quita la politica de teams antes de crearla: la segunda corrida fallaria"
+    );
+    assert.match(
+      sql,
+      /drop policy if exists "quien maneja el equipo puede quitar a un jugador" on public\.team_members/,
+      "la migracion no quita la politica de team_members antes de crearla: la segunda corrida fallaria"
+    );
+    assert.match(
+      sql,
+      /drop policy if exists "team owners can delete members" on public\.team_members/,
+      "quedo la politica vieja de team_members: dos reglas de borrado diciendo lo mismo"
+    );
+  });
+
+  it("no vuelve a escribir el creador de un torneo a mano", () => {
+    assert.doesNotMatch(
+      sql,
+      /created_by/,
+      "la migracion escribio el creador a mano: `tournaments` no tiene `created_by`, es `organizer_id` (la base la rechaza entera)"
+    );
+  });
+});
+
+describe("borrar y editar un equipo: el boton existe y no se cree lo que no paso", () => {
+  it("la pieza vive en su propio archivo y la pantalla grande solo la monta", () => {
+    const arena = read("components/arena-experience.tsx");
+    assert.match(arena, /from "@\/components\/equipo-borrar-y-editar"/);
+    assert.match(arena, /<EquipoBorrarYEditar data=\{data\} team=\{selectedTeam\} \/>/);
+  });
+
+  it("la pieza edita y borra por las rutas que comprueban el dueno", () => {
+    const pieza = read("components/equipo-borrar-y-editar.tsx");
+    assert.match(pieza, /\/api\/teams/);
+    assert.match(pieza, /method: "PATCH"/);
+    assert.match(pieza, /method: "DELETE"/);
+    /* La baja dice QUE SE LLEVA PUESTO, con los numeros reales de la pantalla. */
+    assert.match(pieza, /El plantel:/);
+    assert.match(pieza, /Las inscripciones a torneos:/);
+    assert.match(pieza, /Los amistosos que organizaste:/);
+  });
+
+  it("las rutas distinguen un rechazo de RLS de un guardado real", () => {
+    const ruta = read("app/api/teams/route.ts");
+    assert.match(ruta, /export async function PATCH\(request: NextRequest\)/);
+    assert.match(ruta, /export async function DELETE\(request: NextRequest\)/);
+    /* Un update/delete que no pasa la politica afecta CERO filas y NO da error: la unica forma de
+       distinguirlo es pedir la fila de vuelta con `select` y mirar que haya vuelto. */
+    assert.match(ruta, /\.delete\(\)\s*\n\s*\.eq\("id", teamId\)\s*\n\s*\.select\("id"\)/);
+    assert.match(ruta, /\.update\(cambios\)\s*\n\s*\.eq\("id", teamId\)\s*\n\s*\.select\(/);
+  });
+});

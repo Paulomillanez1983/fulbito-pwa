@@ -45799,3 +45799,71 @@ button.start-quick-switch__button {
   font-size: .8rem;
   font-weight: 800;
 }
+
+/* ---------------------------------------------------------------------------
+   components/equipo-borrar-y-editar.tsx
+   Editar y BORRAR un equipo. Vive en la pantalla "Equipo", dentro del panel de
+   edicion del club (squadPanel === "edit"), debajo del editor de escudo.
+   La baja se pinta en rojo: es la unica accion de la pantalla que no se deshace.
+   --------------------------------------------------------------------------- */
+.equipo-borrar-editar {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.equipo-identidad__campo {
+  display: grid;
+  gap: 6px;
+}
+
+.equipo-identidad__campo > span {
+  color: #8fa2b8;
+  font-size: .74rem;
+  font-weight: 900;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.equipo-identidad__color input[type="color"] {
+  width: 100%;
+  height: 42px;
+  padding: 4px;
+  border: 1px solid rgba(96, 214, 255, .22);
+  border-radius: 12px;
+  background: rgba(1, 8, 16, .44);
+}
+
+.equipo-baja {
+  border-color: rgba(255, 107, 107, .34);
+}
+
+.equipo-baja__abrir,
+.equipo-baja__confirmar {
+  border-color: rgba(255, 107, 107, .5);
+  background: linear-gradient(135deg, rgba(120, 20, 28, .85), rgba(60, 8, 14, .85));
+  color: #ffd9d9;
+}
+
+.equipo-baja__lista {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0;
+  padding-left: 18px;
+  color: #cdd9e6;
+  font-size: .88rem;
+  line-height: 1.4;
+}
+
+.equipo-baja__nota {
+  margin: 0;
+  color: #9fb0c4;
+  font-size: .82rem;
+}
+
+.equipo-baja__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}

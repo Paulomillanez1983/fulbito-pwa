@@ -42,6 +42,7 @@ import { FriendlyMatchDetail } from "@/components/friendly-match-detail";
 import { PublicInteractiveDemo } from "@/components/public-interactive-demo";
 import { PitchMiniCard } from "@/components/pitch-mini-card";
 import { SquadBenchRail } from "@/components/squad-bench-rail";
+import { EquipoBorrarYEditar } from "@/components/equipo-borrar-y-editar";
 import { StartGuidePanel } from "@/components/start-guide-panel";
 import { UserMenu } from "@/components/user-menu";
 import { GameTabbar, GameTopbar } from "@/components/game-navigation";
@@ -2313,7 +2314,8 @@ function TeamFormationManager({
                   /* Baja en dos pasos: quitar a alguien del plantel no puede depender de un roce.
                      Antes el boton borraba en el primer toque y sin deshacer. */
                   <div className="team-roster-admin__confirm">
-                    <span>Quitar a {player.alias || player.display_name} del plantel?</span>
+                    {/* La baja es del PLANTEL, no de la persona: la cuenta y su historial quedan. */}
+                    <span>Quitar a {player.alias || player.display_name} del plantel de {team.name}? La persona sigue existiendo en Fulbito: solo sale de este equipo.</span>
                     <button
                       className="team-roster-admin__delete"
                       disabled={deletingId === player.id}
@@ -5198,6 +5200,9 @@ export function ArenaExperience({
               Volver a la cancha
             </button>
             <ArenaActions data={data} mode="squad" selectedTeamId={selectedTeam?.id} teamEditorOnly />
+            {/* Editar el nombre/color y BORRAR el equipo. Es una pieza aparte (tope de peso) y solo la
+                ve el dueño del equipo, que es quien puede hacerlo en la base. */}
+            <EquipoBorrarYEditar data={data} team={selectedTeam} />
           </section>
         ) : null}
         {squadPanel === "edit" && data.user && isTeamManager ? <PaymentConsole data={data} planCodes={["team_pro"]} /> : null}
