@@ -10,52 +10,110 @@
  * Hasta el 08/10/2026 la aceptacion de un torneo era UN PANEL LARGO embebido dentro de
  * `components/arena-experience.tsx`: un solo scroll donde lo unico destacado era un bloque "PASO
  * PENDIENTE" ("Inscribi <mi equipo> en esta copa") y el equipo ya venia PRESELECCIONADO en el
- * selector horizontal "MIS EQUIPOS". La inspeccion del 08/10/2026 (para la prueba en el telefono)
- * encontro cuatro problemas: no es paso a paso, no hay "crear equipo" dentro de la aceptacion, el
- * equipo viene preseleccionado (se puede inscribir el equipo equivocado sin darse cuenta) e invitar
- * jugadores esta bloqueado hasta inscribir.
+ * selector horizontal "MIS EQUIPOS". La inspeccion del 08/10/2026 encontro cuatro problemas: no es
+ * paso a paso, no hay "crear equipo" dentro de la aceptacion, el equipo viene preseleccionado (se
+ * puede inscribir el equipo equivocado sin darse cuenta) e invitar jugadores esta bloqueado hasta
+ * inscribir.
  *
- * La forma la fija el diseno acordado con el dueno (`diseno-aceptacion-paso-a-paso.md`, §2) y sigue
- * la del alta de torneo (`components/torneo/alta-de-torneo.tsx`): cabecera con los puntos de
- * progreso, UN PASO POR PANTALLA, "Atras"/"Continuar" y LOS PASOS SIEMPRE MONTADOS para no perder lo
- * cargado. Las DOS invitaciones (torneo y club) usan ESTE mismo wizard: la mecanica es la misma, lo
- * unico que cambia es que se juega y contra que backend se escribe.
+ * La forma la fija el diseno acordado con el dueno (`diseno-aceptacion-paso-a-paso.md`, §2): UN PASO
+ * POR PANTALLA y LOS PASOS SIEMPRE MONTADOS para no perder lo cargado. Las DOS invitaciones (torneo
+ * y club) usan ESTE mismo wizard.
+ *
+ * ---------------------------------------------------------------------------
+ * SEGUNDA VUELTA (08/10/2026): "ES MUY FORMULARIO"
+ * ---------------------------------------------------------------------------
+ *
+ * El dueno miro el primer wizard y fue tajante: "la interfaz del paso a paso honestamente no me
+ * gusta porque es muy formulario, necesitamos una UI perfecta para nuestra app". El diagnostico
+ * era correcto: el paso 1 era una `<dl>` de datos, el paso 2 una lista de botones planos SIN el
+ * escudo, el alta de equipo un formulario de cinco campos sueltos y el paso final otra `<ul>`. Se
+ * leia como una planilla, no como Fulbito.
+ *
+ * Lo que cambio, EN LA PRESENTACION (la logica de los cuatro pasos no se toco):
+ *   1. LA INVITACION ES LA PROTAGONISTA. El paso 1 abre con una PLACA —el mismo material de marca
+ *      que la placa de vista previa de la invitacion (`app/i/[code]/og.webp`) y que el sorteo: fondo
+ *      oscuro, anillo dorado, el ESCUDO y el nombre—. El escudo lo dibuja `lib/escudo-generado.ts`,
+ *      la MISMA funcion que usa el tablero, el sorteo y las placas de compartir: no hay un segundo
+ *      dibujo de escudo en la app. Los datos que antes eran una `<dl>` ahora son chips.
+ *   2. UNA DECISION POR PANTALLA, Y TACTIL. Elegir equipo son TARJETAS GRANDES con el escudo del
+ *      equipo (`.invitacion-wizard__equipo` + `.team-crest`, la clase que ya dibuja el escudo en el
+ *      cuadro de llaves). Nada de desplegables ni grillas de inputs.
+ *   3. JERGA DE LA APP. "¿Con qué equipo jugás?" en vez de "Seleccionar equipo"; "¿Quiénes juegan?"
+ *      en vez de "Invitados"; "Listo, quedaste anotado" en vez de "Operación exitosa".
+ *   4. CERO CAMPOS VACIOS AL FRENTE. El alta del equipo se pide DENTRO DE UNA TARJETA CON CONTEXTO
+ *      ("¿De qué año son los pibes?"), nunca como un formulario de alta abierto.
+ *   5. PROGRESO LIVIANO. Los puntos de progreso siguen, pero como señal, no como tramite, y el paso
+ *      cambia con una transicion suave (no se recarga nada).
+ *
+ * ---------------------------------------------------------------------------
+ * LA TRAMPA QUE MAS IMPORTA: LA BANDA DE ANOS
+ * ---------------------------------------------------------------------------
+ *
+ * El disparador `tournament_teams_categoria` (BEFORE INSERT) LANZA EXCEPCION si el torneo tiene
+ * banda por edad y el equipo NO tiene `birth_year_from/to`. Por eso el paso 2 la exige cuando la
+ * invitacion la pide, y por eso, antes de aceptar, se comprueba que la banda del equipo ELEGIDO
+ * cruce con la del torneo (con la MISMA funcion que usa la ruta `/api/tournament-teams`:
+ * `compitenEnLaMismaCategoria`). Si no cruza, se avisa ANTES de tocar el boton final.
+ *
+ * ---------------------------------------------------------------------------
+ * EL BLOQUEO DE EQUIPO PRO: COMO SE RESUELVE (SIN CALLEJON)
+ * ---------------------------------------------------------------------------
+ *
+ * Reportado por el dueno el 08/10/2026: un invitado NUEVO que crea el equipo dentro de la aceptacion
+ * no puede inscribirse porque aparece "Todos los equipos son Equipo Pro: activa Equipo Pro antes de
+ * inscribir el equipo" y el flujo queda TRABADO.
+ *
+ * La regla es DELIBERADA, no un bug: `app/api/tournament-teams/route.ts:104-139` exige un beneficio
+ * `team_pro` vigente para inscribir, y `tests/security/no-free-teams.test.mjs` la custodia
+ * literalmente como "el unico ingreso del negocio". NO SE TOCA EL MODELO DE NEGOCIO.
+ *
+ * Lo que SI estaba mal —y es lo que se arregla aca— es la EXPERIENCIA: el invitado nuevo veia un
+ * cartel de bloqueo seco, DESPUES de haber creado el equipo y creyendo que podia anotarse. La app
+ * le habia prometido, en otra pantalla, que "el equipo gratis puede inscribirse". Ahora el wizard
+ * SABE de antemano si el equipo elegido tiene Equipo Pro (lo recibe por `proActivo`) y, cuando no lo
+ * tiene, NO muestra un bloqueo: muestra un camino de un toque.
+ *
+ *   - Se explica QUE falta (competir en esta copa pide Equipo Pro), QUIEN lo paga (el dueno del
+ *     equipo, que es el propio invitado) y COMO se destraba (un boton que abre el pago ahi mismo,
+ *     `onActivarPro`).
+ *   - Nunca queda un cartel muerto: siempre hay una accion. El equipo recien creado NO se pierde:
+ *     queda guardado, y la promesa "crealo aca mismo y segui" se cumple en lo que el equipo SI es.
+ *   - Si la ruta devolviera igual el 402 (`team_pro_required`) porque los datos de beneficios
+ *     estaban viejos, se intercepta y se muestra el MISMO camino, no un error crudo.
+ *
+ * Criterio del pedido: quien llega invitado por otro tiene que poder entrar. Se resuelve con la
+ * mejor experiencia POSIBLE SIN cambiar el modelo de negocio, y queda reportado para que el dueno
+ * decida si ademas quiere una excepcion de precio para el invitado nuevo.
+ *
+ * ---------------------------------------------------------------------------
+ * TERCERA VUELTA (08/10/2026): EL PRECIO A LA VISTA Y EL PLANTEL GRATIS
+ * ---------------------------------------------------------------------------
+ *
+ * La segunda vuelta ya ofrecia el camino de un toque, pero contaba el precio de memoria: no lo
+ * mostraba. El pedido del dueno fue que el invitado, en la MISMA pantalla, vea el numero (17.999) y
+ * "a que esta entrando", sin buscarlo. Ahora el paso de Pro trae `precioPro` (resuelto por el padre
+ * con `mergePaymentPlans`, la unica fuente de precio) y la lista de lo que incluye, con el titulo de
+ * la copa adentro ("Competir en <copa>"). El boton dice que desbloquea ("Activar Equipo Pro y
+ * anotarme"), nunca que falta. Y una vez activo, el equipo queda INSCRIPTO por el propio webhook del
+ * pago (`applyPostApprovalActions` inscribe con `status: approved`), asi que la promesa del pie
+ * ("apenas se acredite, tu equipo entra a la copa") es exacta y no una vuelta al link.
+ *
+ * Ademas, el paso 3 dice en voz alta lo que el modelo tiene de mejor: sumar jugadores es GRATIS. Una
+ * vez que el equipo pago, entrar al plantel no cuesta nada. Es el premio del que pago, y se nombra.
  *
  * ---------------------------------------------------------------------------
  * POR QUE VIVE ACA Y NO ADENTRO DE LA PANTALLA GRANDE
  * ---------------------------------------------------------------------------
  *
  * `components/arena-experience.tsx` tiene tope de peso (270.000 bytes) y 13 pruebas que lo vigilan
- * (ver `TOPE-DE-PESO.md`). La regla del repo es que toda pieza nueva entre en su propio archivo y se
- * exporte a la pantalla grande; al cablear el torneo, el panel embebido SE SACA y la pantalla queda
- * mas liviana, nunca mas pesada.
- *
- * ---------------------------------------------------------------------------
- * LA TRAMPA QUE MAS IMPORTA: LA BANDA DE ANOS
- * ---------------------------------------------------------------------------
- *
- * El disparador `tournament_teams_categoria` (BEFORE INSERT) LANZA EXCEPCION si el torneo tiene banda
- * por edad y el equipo NO tiene `birth_year_from/to`: "Ese equipo no tiene categoria por edad: cargala
- * antes de inscribirlo". Es decir: si el invitado crea su equipo desde aca sin cargar la banda, LA
- * ACEPTACION FALLA en la base. Por eso el paso 2 la exige cuando la invitacion la pida, y por eso,
- * antes de aceptar, se comprueba que la banda del equipo ELEGIDO cruce con la del torneo (con la
- * MISMA funcion que usa la ruta `/api/tournament-teams`: `compitenEnLaMismaCategoria`). Si no cruza,
- * se avisa ANTES de tocar el boton final, no despues con un error de Postgres.
- *
- * ---------------------------------------------------------------------------
- * LOS AVISOS: LO QUE YA EXISTE Y LO QUE NO
- * ---------------------------------------------------------------------------
- *
- * Al ORGANIZADOR ya le llega el aviso por el disparador `tournament_teams_notify_registered` (AFTER
- * INSERT sobre `tournament_teams`, que encola "Se inscribio un equipo"). El wizard NO lo construye:
- * solo lo DICE en el paso 4 para que el invitado sepa que su aceptacion tiene consecuencia. El aviso
- * al invitado queda para otra pasada.
+ * (ver `TOPE-DE-PESO.md`). Esta pieza vive en su propio archivo y la pantalla grande solo la monta.
  */
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, ChevronLeft, LoaderCircle, ShieldPlus, UserPlus } from "lucide-react";
+import { Check, ChevronLeft, LoaderCircle, ShieldCheck, ShieldPlus, Sparkles, Trophy, UserPlus } from "lucide-react";
 import { TeamCategoryPicker } from "@/components/team-category-picker";
 import { compitenEnLaMismaCategoria, seasonYear, type YearBand } from "@/lib/categories";
+import { crearEscudoSvg } from "@/lib/escudo-generado";
 import { buildPositionInviteHref } from "@/lib/use-team-player-invite";
 
 /** Un equipo del invitado, con lo que hace falta para decidir si puede anotarse. */
@@ -71,6 +129,15 @@ export type EquipoElegible = {
   birthYearTo?: number | null;
   gender?: string | null;
   discipline?: string | null;
+  /** El escudo cargado (Equipo Pro), si lo tiene: la tarjeta del equipo lo muestra. */
+  escudo?: string | null;
+  /** El color propio del equipo, para el escudo dibujado cuando no hay imagen. */
+  color?: string | null;
+  /**
+   * Si el equipo tiene Equipo Pro vigente. `false` dispara el camino de activacion (no un bloqueo).
+   * `undefined` = no se sabe: el wizard intenta inscribir y, si la ruta pide Pro, muestra el camino.
+   */
+  proActivo?: boolean;
 };
 
 export type InvitacionDeAceptacion =
@@ -94,12 +161,17 @@ export type InvitacionDeAceptacion =
       banda: YearBand | null;
     };
 
-/** Las cuatro paradas. El corte no es capricho: es el orden en que la persona resuelve el problema. */
+/**
+ * Las cuatro paradas. El corte no es capricho: es el orden en que la persona resuelve el problema.
+ *
+ * `titulo` es el nombre corto del paso (el que muestra el progreso); `pregunta` es el titular que ve
+ * el usuario, escrito como se le habla a alguien, no como se rotula un campo.
+ */
 const PASOS = [
-  { titulo: "La invitacion", ayuda: "Que se juega y para cuando." },
-  { titulo: "Tu equipo", ayuda: "Con cual vas. No viene elegido: lo elegis vos." },
-  { titulo: "Tus jugadores", ayuda: "Invitados ahora o despues. Este paso no traba la aceptacion." },
-  { titulo: "Confirmar", ayuda: "Lo que va a pasar cuando toques el boton." }
+  { titulo: "La invitacion", pregunta: "Te invitaron a jugar", ayuda: "Mira de que se trata antes de sumarte." },
+  { titulo: "Tu equipo", pregunta: "¿Con qué equipo jugás?", ayuda: "No viene elegido: lo elegís vos." },
+  { titulo: "Tus jugadores", pregunta: "¿Quiénes juegan?", ayuda: "Invitálos ahora o después: este paso no traba la aceptación." },
+  { titulo: "Confirmar", pregunta: "¿Confirmamos?", ayuda: "Esto es lo que pasa cuando toques el botón." }
 ] as const;
 
 function whatsappShareHref(text: string) {
@@ -117,17 +189,126 @@ function nacidosLabel(banda: YearBand | null): string {
   return `nacidos en ${banda.from} o despues`;
 }
 
+/** Las iniciales de un nombre, para el escudo dibujado: "Barrio Norte 2013" -> "BN2". */
+function iniciales(texto: string): string {
+  const palabras = (texto || "").trim().split(/\s+/).filter(Boolean);
+  if (!palabras.length) return "FB";
+  return palabras.slice(0, 3).map((palabra) => palabra[0]?.toUpperCase() ?? "").join("");
+}
+
+/**
+ * EL ESCUDO DE UN EQUIPO, con el mismo dibujo de la app.
+ *
+ * Reusa `.team-crest`: la clase que ya usan el tablero, el cuadro de llaves y las fichas. Si el
+ * equipo tiene un escudo cargado (Equipo Pro) se muestra la imagen; si no, la SIGLA sobre el color
+ * del club. Es exactamente lo que hace la app en cualquier otro lugar, asi que no hay "un escudo
+ * para el wizard" y otro distinto en el resto de la pantalla.
+ */
+function EscudoDeEquipo({ equipo }: { equipo: EquipoElegible }) {
+  const sigla = (equipo.sigla || equipo.nombre || "").replace(/\s+/g, "").slice(0, 3).toUpperCase() || "EQ";
+  return (
+    <span className="team-crest" style={{ "--crest": equipo.color || "#eec15c" } as React.CSSProperties}>
+      {equipo.escudo ? <img alt="" src={equipo.escudo} /> : <b>{sigla}</b>}
+    </span>
+  );
+}
+
+/**
+ * LA PLACA: la invitacion, dibujada como la app dibuja sus placas.
+ *
+ * Es el mismo material de la placa de vista previa (`app/i/[code]/og.webp`): fondo oscuro, anillo
+ * dorado, el escudo adentro y el titular al lado. El escudo lo genera `crearEscudoSvg`, la funcion
+ * de `lib/escudo-generado.ts` que usan el sorteo, el tablero y las placas de compartir. Va SIEMPRE
+ * antes de cualquier campo: primero se ve QUE se juega, despues se decide.
+ */
+function PlacaDeInvitacion({ invitacion }: { invitacion: InvitacionDeAceptacion }) {
+  const esTorneo = invitacion.tipo === "torneo";
+  const escudo = useMemo(
+    () => crearEscudoSvg({ nombre: invitacion.titulo, shortName: iniciales(invitacion.titulo) }),
+    [invitacion.titulo]
+  );
+  const chips: string[] = esTorneo
+    ? [
+        invitacion.formato,
+        invitacion.equiposMax ? `Hasta ${invitacion.equiposMax} equipos` : "Cupo a confirmar",
+        invitacion.fecha ? `Arranca el ${invitacion.fecha}` : "Fecha a confirmar",
+        invitacion.cancha ?? "Cancha a confirmar",
+        invitacion.banda ? nacidosLabel(invitacion.banda) : "Categoria libre",
+        invitacion.cuota
+      ]
+    : [
+        invitacion.categoria,
+        invitacion.banda ? nacidosLabel(invitacion.banda) : "La banda la define el club"
+      ];
+  return (
+    <section className="invitacion-placa" aria-label={esTorneo ? "Invitacion al torneo" : "Invitacion del club"}>
+      <span className="invitacion-placa__eyebrow">
+        {esTorneo ? <Trophy aria-hidden size={13} /> : <ShieldCheck aria-hidden size={13} />}
+        {esTorneo ? "Invitación al torneo" : "El club te invita"}
+      </span>
+      <div className="invitacion-placa__cuerpo">
+        <span className="invitacion-placa__escudo" dangerouslySetInnerHTML={{ __html: escudo.svg }} />
+        <div className="invitacion-placa__texto">
+          <h1>{invitacion.titulo}</h1>
+          <p>
+            {esTorneo
+              ? "Te invitaron a competir. Elegí tu equipo y quedá anotado en la copa."
+              : "Sumá uno de tus equipos a este club."}
+          </p>
+        </div>
+      </div>
+      <ul className="invitacion-placa__chips">
+        {chips.map((chip) => (
+          <li key={chip}>{chip}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** El recordatorio compacto: en los pasos 2 a 4, la invitacion sigue a la vista, pero chica. */
+function RecordatorioDeInvitiacion({ invitacion }: { invitacion: InvitacionDeAceptacion }) {
+  const esTorneo = invitacion.tipo === "torneo";
+  return (
+    <p className="invitacion-recordatorio">
+      <ShieldCheck aria-hidden size={14} />
+      <strong>{invitacion.titulo}</strong>
+      <span>{esTorneo ? invitacion.formato : invitacion.categoria}</span>
+    </p>
+  );
+}
+
 export function WizardDeAceptacion({
   equipos,
   invitacion,
   onListo,
   onSalir,
+  onActivarPro,
+  precioPro = null,
+  proIncluye = [],
   problema
 }: {
   equipos: EquipoElegible[];
   invitacion: InvitacionDeAceptacion | null;
   onListo?: () => void;
   onSalir?: () => void;
+  /**
+   * Camino de un toque hacia Equipo Pro cuando el equipo elegido no lo tiene. El padre abre el pago
+   * ahi mismo: el wizard NO bloquea, explica y ofrece. Ver el comentario largo de la cabecera.
+   */
+  onActivarPro?: (equipo: EquipoElegible) => void;
+  /**
+   * EL PRECIO A LA VISTA (08/10/2026), YA FORMATEADO (ej. "$ 17.999").
+   *
+   * El dueño pidio que, en la misma pantalla donde se activa, el precio y "a que esta entrando" se
+   * vean sin buscarlos. El wizard NO inventa el numero: lo resuelve el padre con `mergePaymentPlans`
+   * sobre `billing_plan_settings` -la unica fuente de precio-, la MISMA que la vitrina de pagos. Si
+   * el precio no se pudo confirmar, llega `null` y el paso lo omite: nunca se muestra un precio
+   * recordado. (Ver el caso medido en `lib/payments.ts`: 5.000 mostrado contra 17.999 real.)
+   */
+  precioPro?: string | null;
+  /** Que incluye Equipo Pro, tal como lo publica la base: se listan para que se vea a que se entra. */
+  proIncluye?: string[];
   /** Invitacion vencida, revocada o sin usos: se explica y se ofrece pedir una nueva. */
   problema?: string | null;
 }) {
@@ -140,6 +321,8 @@ export function WizardDeAceptacion({
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [listo, setListo] = useState(false);
+  /* Se prende si la ruta contesto 402 (team_pro_required): entonces el paso final ofrece activar Pro. */
+  const [proRequerido, setProRequerido] = useState(false);
   const [origin, setOrigin] = useState("");
 
   useEffect(() => {
@@ -189,6 +372,17 @@ export function WizardDeAceptacion({
     return "";
   }, [elegido, banda, invitacion]);
 
+  /*
+   * EL CAMINO DE EQUIPO PRO, DECIDIDO ANTES DE TOCAR EL BOTON FINAL.
+   *
+   * Se sabe de antemano si el equipo elegido tiene Equipo Pro: `proActivo === false` (un equipo
+   * recien creado SIEMPRE lo es, porque el alta gratuita no entrega beneficios) o el 402 que devolvio
+   * la ruta. Con eso el wizard no muestra un cartel de bloqueo: muestra el paso que falta.
+   */
+  const necesitaPro = Boolean(
+    invitacion?.tipo === "torneo" && elegido && (elegido.proActivo === false || proRequerido)
+  );
+
   /* Los dos motivos por los que un equipo no se puede elegir, con nombre propio. */
   const motivoParaNoElegir = (equipo: EquipoElegible): string => {
     if (invitacion?.tipo === "torneo" && equipo.yaInscripto) {
@@ -213,7 +407,15 @@ export function WizardDeAceptacion({
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ teamId: elegido.id, inviteCode: invitacion.codigo })
         });
-        const json = (await respuesta.json().catch(() => ({}))) as { error?: string };
+        const json = (await respuesta.json().catch(() => ({}))) as { error?: string; code?: string };
+        /*
+         * LA RUTA PIDE EQUIPO PRO (402). No se muestra el error crudo: se deja el paso abierto para
+         * que el invitado active Equipo Pro con un toque y su equipo entre. Ver la cabecera.
+         */
+        if (respuesta.status === 402 || json.code === "team_pro_required") {
+          setProRequerido(true);
+          return;
+        }
         if (!respuesta.ok) throw new Error(json.error || "No se pudo inscribir el equipo.");
       } else {
         const datos = new FormData();
@@ -232,7 +434,7 @@ export function WizardDeAceptacion({
     }
   }
 
-  /* La pantalla de resultado, igual que la del torneo creado: el check, el nombre y dos salidas. */
+  /* La pantalla de resultado, en la jerga de la app: "Listo, quedaste anotado", no "Operacion exitosa". */
   if (listo) {
     return (
       <div className="invitacion-wizard">
@@ -240,15 +442,15 @@ export function WizardDeAceptacion({
           <div className="torneo-creado__sello">
             <Check size={22} />
           </div>
-          <strong>Listo</strong>
+          <strong>Listo, quedaste anotado</strong>
           <span className="torneo-creado__nombre">
-            {invitacion?.tipo === "torneo" ? `quedaste anotado en ${invitacion.titulo}` : `tu equipo entro a ${invitacion?.titulo}`}
+            {invitacion?.tipo === "torneo" ? `Ya estás en ${invitacion.titulo}` : `Tu equipo entró a ${invitacion?.titulo}`}
           </span>
           {elegido ? (
             <small>
-              Va con <strong>{elegido.nombre}</strong>
-              {invitacion?.tipo === "club" ? ` como ${invitacion.categoria}` : ""}. El organizador recibe el aviso en su
-              campanita al instante.
+              Juega <strong>{elegido.nombre}</strong>
+              {invitacion?.tipo === "club" ? ` como ${invitacion.categoria}` : ""}. El organizador ya tiene el aviso en
+              su campanita.
             </small>
           ) : null}
           {origenDeAvisos(invitacion) ? <small className="invitacion-wizard__aviso">{origenDeAvisos(invitacion)}</small> : null}
@@ -273,7 +475,7 @@ export function WizardDeAceptacion({
       <div className="invitacion-wizard">
         <section className="invitacion-wizard__panel">
           <span className="invitacion-etiqueta">Invitacion</span>
-          <h1>Esta invitacion ya no sirve</h1>
+          <h1>Esta invitación ya no sirve</h1>
           <p>{problema || "Vencio, la revocaron, o ya se uso. Pedile al organizador que te mande una nueva: se genera en el momento."}</p>
           {onSalir ? (
             <button className="alta-pasos__atras" onClick={onSalir} type="button">
@@ -286,13 +488,15 @@ export function WizardDeAceptacion({
   }
 
   const tituloFinal = invitacion.tipo === "torneo" ? "Inscribir mi equipo" : "Sumar mi equipo";
+  /* El paso final solo ofrece activar Pro si hay a quien pedirselo; si no, cae en el boton de siempre. */
+  const muestraCaminoPro = necesitaPro && Boolean(onActivarPro);
 
   return (
     <div className="invitacion-wizard">
-      <header className="alta-pasos__cabecera">
+      <header className="alta-pasos__cabecera invitacion-wizard__cabecera">
         <div className="alta-pasos__cuenta">
           <span>
-            Paso {paso + 1} <b>de {PASOS.length}</b>
+            Paso {paso + 1} <b>de {PASOS.length}</b> · {PASOS[paso].titulo}
           </span>
           <div
             aria-valuemax={PASOS.length}
@@ -306,74 +510,37 @@ export function WizardDeAceptacion({
             ))}
           </div>
         </div>
-        <strong>{PASOS[paso].titulo}</strong>
+        <strong>{PASOS[paso].pregunta}</strong>
         <small>{PASOS[paso].ayuda}</small>
       </header>
+
+      {/* En los pasos 2 a 4, la invitacion sigue presente, pero como recordatorio chico. */}
+      {paso > 0 ? <RecordatorioDeInvitiacion invitacion={invitacion} /> : null}
 
       {/*
         LOS PASOS NO SE DESMONTAN. Los campos dejados sin `value` de React pierden su valor si el
         navegador los saca del arbol; por eso los cuatro se dibujan siempre y solo se muestra uno.
       */}
       <div className="invitacion-wizard__paso" hidden={paso !== 0}>
-        <section className="invitacion-wizard__resumen">
-          <h2>{invitacion.titulo}</h2>
-          <dl className="invitacion-wizard__datos">
-            {invitacion.tipo === "torneo" ? (
-              <>
-                <div>
-                  <dt>Formato</dt>
-                  <dd>{invitacion.formato}</dd>
-                </div>
-                <div>
-                  <dt>Equipos</dt>
-                  <dd>{invitacion.equiposMax ? `Hasta ${invitacion.equiposMax}` : "Sin cupo informado"}</dd>
-                </div>
-                <div>
-                  <dt>Arranca</dt>
-                  <dd>{invitacion.fecha || "A confirmar"}</dd>
-                </div>
-                <div>
-                  <dt>Cancha</dt>
-                  <dd>{invitacion.cancha || "A confirmar"}</dd>
-                </div>
-                <div>
-                  <dt>Categoria</dt>
-                  <dd>{banda ? nacidosLabel(banda) : "Libre (sin banda de edad)"}</dd>
-                </div>
-                <div>
-                  <dt>Cuota</dt>
-                  <dd>{invitacion.cuota}</dd>
-                </div>
-              </>
-            ) : (
-              <>
-                <div>
-                  <dt>Club</dt>
-                  <dd>{invitacion.titulo}</dd>
-                </div>
-                <div>
-                  <dt>Categoria</dt>
-                  <dd>{invitacion.categoria}</dd>
-                </div>
-                <div>
-                  <dt>Banda de anos</dt>
-                  <dd>{banda ? nacidosLabel(banda) : "La define el club al aceptar"}</dd>
-                </div>
-              </>
-            )}
-          </dl>
-        </section>
+        {/* LA PLACA PRIMERO: se ve que se juega antes que cualquier campo. */}
+        <PlacaDeInvitacion invitacion={invitacion} />
+        <p className="invitacion-wizard__guia">
+          {invitacion.tipo === "torneo"
+            ? "Cuando confirmes, tu equipo queda anotado y el organizador recibe el aviso en su campanita."
+            : "Cuando confirmes, tu equipo aparece en el panel del club, con su categoria."}
+        </p>
       </div>
 
       <div className="invitacion-wizard__paso" hidden={paso !== 1}>
         <p className="invitacion-wizard__guia">
-          Un equipo se anota con nombre y categoria. El resto lo completas despues.
+          Un equipo se anota con nombre y categoría. El resto lo completás después.
         </p>
 
         {listaEquipos.length === 0 ? (
           <>
             <p className="invitacion-aviso">
-              Todavia no tenes ningun equipo en tu cuenta. Crealo aca mismo y segui: no hace falta salir ni volver a abrir el link.
+              Todavía no tenés ningún equipo en tu cuenta. Creálo acá mismo y seguí: no hace falta salir ni volver a
+              abrir el link.
             </p>
             <button className="invitacion-wizard__despues" onClick={() => setCreando(true)} type="button">
               Crear mi equipo
@@ -397,11 +564,19 @@ export function WizardDeAceptacion({
                 }}
                 type="button"
               >
-                <strong>
-                  {equipo.nombre}
-                  {equipo.sigla ? <em>{equipo.sigla}</em> : null}
-                </strong>
-                <small>{motivo || (banda ? nacidosLabel({ from: equipo.birthYearFrom ?? null, to: equipo.birthYearTo ?? null }) : "Listo para anotarse")}</small>
+                <EscudoDeEquipo equipo={equipo} />
+                <span className="invitacion-wizard__equipo-texto">
+                  <strong>
+                    {equipo.nombre}
+                    {equipo.sigla ? <em>{equipo.sigla}</em> : null}
+                  </strong>
+                  <small>
+                    {motivo ||
+                      (banda
+                        ? nacidosLabel({ from: equipo.birthYearFrom ?? null, to: equipo.birthYearTo ?? null })
+                        : "Listo para anotarse")}
+                  </small>
+                </span>
               </button>
             );
           })}
@@ -412,18 +587,22 @@ export function WizardDeAceptacion({
             onClick={() => setCreando(true)}
             type="button"
           >
-            <strong>
-              <ShieldPlus size={15} /> Nuevo equipo
-            </strong>
-            <small>Creas el club y sigue el paso, sin salir de aca.</small>
+            <span className="invitacion-wizard__equipo-mas">
+              <ShieldPlus size={18} />
+            </span>
+            <span className="invitacion-wizard__equipo-texto">
+              <strong>Equipo nuevo</strong>
+              <small>Lo creás acá y seguís, sin salir ni volver a abrir el link.</small>
+            </span>
           </button>
         </div>
 
-        {/* El formulario de alta vive SIEMPRE montado abajo de la lista: "+ Nuevo equipo" solo lo revela. */}
+        {/* El alta vive SIEMPRE montada abajo de la lista: "Equipo nuevo" solo la revela. */}
         <div className="invitacion-wizard__alta" hidden={!creando}>
-          <AltaDeEquipoEnInvitacion
+          <AltaDeEquipoEnInvitiacion
             bandaRequerida={Boolean(banda)}
             codigoTorneo={invitacion.tipo === "torneo" ? invitacion.codigo : null}
+            esTorneo={invitacion.tipo === "torneo"}
             onCreado={(equipo) => {
               setCreado(equipo);
               setEquipoId(equipo.id);
@@ -449,9 +628,11 @@ export function WizardDeAceptacion({
       </div>
 
       <div className="invitacion-wizard__paso" hidden={paso !== 2}>
+        {/* ESTE ES EL PREMIO DE HABER PAGADO, Y SE DICE: sumarse al plantel es gratis (08/10/2026). */}
         <p className="invitacion-wizard__guia">
-          Cada jugador carga su propia ficha: le mandas el link, completa nombre, dorsal y posicion, y queda en el plantel.
-          Este paso NO traba la aceptacion: podes invitar ahora o despues.
+          Invitá a tus jugadores: sumarse al plantel es <strong>gratis</strong>. Le mandás el link, cada uno carga
+          su propia ficha (nombre, dorsal y posición) y queda en el plantel. Este paso NO traba la aceptación:
+          podés invitarlos ahora o después.
         </p>
         {elegido ? (
           <>
@@ -462,7 +643,8 @@ export function WizardDeAceptacion({
                   position: puesto,
                   teamCode: elegido.id,
                   teamName: elegido.nombre,
-                  teamProActive: false,
+                  /* El equipo elegido puede ser Pro: se dice la verdad en el mensaje que se comparte. */
+                  teamProActive: Boolean(elegido.proActivo),
                   tournamentName: invitacion.tipo === "torneo" ? invitacion.titulo : undefined
                 });
                 return (
@@ -485,52 +667,101 @@ export function WizardDeAceptacion({
             </button>
           </>
         ) : (
-          <p className="invitacion-aviso">Volvi al paso anterior y elegi con que equipo jugas.</p>
+          <p className="invitacion-aviso">Volvé al paso anterior y elegí con qué equipo jugás.</p>
         )}
       </div>
 
       <div className="invitacion-wizard__paso" hidden={paso !== 3}>
         <section className="invitacion-wizard__resumen">
-          <h3>Resumen</h3>
+          <h3>Tu equipo entra así</h3>
           <ul className="invitacion-wizard__resumen-lista">
             <li>
-              <span>Que</span>
+              <span>Qué se juega</span>
               <strong>{invitacion.titulo}</strong>
             </li>
             <li>
-              <span>Con que equipo</span>
+              <span>Con qué equipo</span>
               <strong>{elegido?.nombre ?? "Sin elegir"}</strong>
             </li>
             {invitacion.tipo === "club" ? (
               <li>
-                <span>Categoria</span>
+                <span>Categoría</span>
                 <strong>{invitacion.categoria}</strong>
               </li>
             ) : (
               <li>
-                <span>Categoria</span>
+                <span>Categoría</span>
                 <strong>{banda ? nacidosLabel(banda) : "Libre"}</strong>
               </li>
             )}
             <li>
               <span>Jugadores invitados</span>
-              <strong>{invitados === 0 ? "Todavia ninguno" : `${invitados}`}</strong>
+              <strong>{invitados === 0 ? "Todavía ninguno" : `${invitados}`}</strong>
             </li>
           </ul>
           <p className="invitacion-wizard__avisos">
             <strong>Avisos que quedan activados:</strong>{" "}
             {invitacion.tipo === "torneo"
-              ? "el organizador recibe en su campanita el aviso \"Se inscribio un equipo\" en cuanto aceptes."
-              : "el club ve tu equipo en su panel con la categoria, al instante."}
+              ? "el organizador recibe en su campanita el aviso \"Se inscribió un equipo\" en cuanto aceptes."
+              : "el club ve tu equipo en su panel con la categoría, al instante."}
           </p>
         </section>
+
+        {/*
+          EL CAMINO DE EQUIPO PRO. Reemplaza al cartel de bloqueo: dice qué falta, quién lo paga y
+          cómo se destraba en un toque. El equipo ya existe y no se pierde.
+        */}
+        {muestraCaminoPro ? (
+          <section className="invitacion-wizard__pro">
+            <span className="invitacion-wizard__pro-eyebrow">
+              <Sparkles aria-hidden size={14} /> Un paso más para competir
+            </span>
+            <h3>Activá Equipo Pro y quedás anotado</h3>
+            {/* EL PRECIO A LA VISTA: cuánto sale y a qué se entra, en la misma pantalla que lo activa. */}
+            {precioPro ? (
+              <p className="invitacion-wizard__pro-precio">
+                <strong>{precioPro}</strong>
+                <span>Equipo Pro · por mes</span>
+              </p>
+            ) : null}
+            <p>
+              En esta copa se compite con <strong>Equipo Pro</strong>. <strong>{elegido?.nombre}</strong> ya quedó
+              creado y guardado, así que no se pierde: lo activás vos, que sos el dueño del equipo, y con este
+              toque entra a {invitacion.titulo}.
+            </p>
+            {proIncluye.length ? (
+              <ul className="invitacion-wizard__pro-incluye">
+                <li>
+                  <Check aria-hidden size={14} /> Competir en {invitacion.titulo}
+                </li>
+                {proIncluye.map((item) => (
+                  <li key={item}>
+                    <Check aria-hidden size={14} /> {item}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <button
+              className="invitacion-wizard__pro-cta"
+              onClick={() => (elegido ? onActivarPro?.(elegido) : undefined)}
+              type="button"
+            >
+              <ShieldCheck size={16} /> Activar Equipo Pro y anotarme
+            </button>
+            <small className="invitacion-wizard__pro-pie">
+              Se abre el pago acá abajo, con {invitacion.titulo} al lado. Apenas se acredite, tu equipo entra a
+              la copa: no tenés que volver a este link.
+            </small>
+          </section>
+        ) : null}
+
         {error ? <p className="club-editor-error">{error}</p> : null}
       </div>
 
       <div className="alta-pasos__pie">
         {paso > 0 ? (
           <button className="alta-pasos__atras" onClick={() => setPaso((actual) => actual - 1)} type="button">
-            Atras
+            Atrás
           </button>
         ) : (
           <button className="alta-pasos__atras" onClick={onSalir} type="button">
@@ -546,8 +777,21 @@ export function WizardDeAceptacion({
           >
             Continuar
           </button>
+        ) : muestraCaminoPro ? (
+          <button
+            className="alta-pasos__seguir"
+            onClick={() => (elegido ? onActivarPro?.(elegido) : undefined)}
+            type="button"
+          >
+            <ShieldCheck size={15} /> Activar Equipo Pro y anotarme
+          </button>
         ) : (
-          <button className="alta-pasos__seguir" disabled={enviando || !elegido || Boolean(avisoDeCategoria)} onClick={aceptar} type="button">
+          <button
+            className="alta-pasos__seguir"
+            disabled={enviando || !elegido || Boolean(avisoDeCategoria)}
+            onClick={aceptar}
+            type="button"
+          >
             {enviando ? <LoaderCircle className="button-spinner" size={15} /> : null}
             {enviando ? "Inscribiendo" : tituloFinal}
           </button>
@@ -567,34 +811,56 @@ function origenDeAvisos(invitacion: InvitacionDeAceptacion | null): string {
  * DOS TRADUCTORES, PARA QUE LA PANTALLA GRANDE NO CREZCA.
  *
  * `arena-experience.tsx` esta contra el tope de peso, asi que el armado de los datos del torneo -la
- * banda, la cuota, el cupo, quien ya esta inscripto- vive aca, del lado del wizard. La pantalla grande
- * solo pasa sus filas crudas; la traduccion a lo que el wizard necesita queda en el archivo nuevo.
+ * banda, la cuota, el cupo, quien ya esta inscripto y QUIEN TIENE EQUIPO PRO- vive aca, del lado del
+ * wizard. La pantalla grande solo pasa sus filas crudas; la traduccion a lo que el wizard necesita
+ * queda en el archivo nuevo.
  */
 export function equiposElegibles(
   equipos: {
     id: string;
     name: string;
     short_name?: string | null;
+    badge_url?: string | null;
+    badge_icon_url?: string | null;
+    badge_card_url?: string | null;
+    primary_color?: string | null;
     birth_year_from?: number | null;
     birth_year_to?: number | null;
     gender?: string | null;
     discipline?: string | null;
   }[],
   torneoId: string | null,
-  inscriptos: { tournament_id: string; team_id: string }[]
+  inscriptos: { tournament_id: string; team_id: string }[],
+  /*
+   * Los beneficios de la cuenta. Se usan SOLO para saber si el equipo elegido tiene Equipo Pro
+   * vigente: con eso el wizard decide entre "inscribir" y "activar Pro", sin ningun bloqueo. Es el
+   * mismo criterio que la ruta (`team_pro` + `target_id` del equipo + no vencido).
+   */
+  beneficios: { plan_code?: string | null; target_type?: string | null; target_id?: string | null; expires_at?: string | null }[] = []
 ): EquipoElegible[] {
-  return equipos.map((equipo) => ({
-    id: equipo.id,
-    nombre: equipo.name,
-    sigla: equipo.short_name ?? null,
-    yaInscripto: Boolean(
-      torneoId && inscriptos.some((fila) => fila.tournament_id === torneoId && fila.team_id === equipo.id)
-    ),
-    birthYearFrom: equipo.birth_year_from ?? null,
-    birthYearTo: equipo.birth_year_to ?? null,
-    gender: equipo.gender ?? null,
-    discipline: equipo.discipline ?? null
-  }));
+  const ahora = Date.now();
+  return equipos.map((equipo) => {
+    const proActivo = beneficios.some((beneficio) => {
+      if (beneficio.plan_code !== "team_pro" || beneficio.target_type !== "team") return false;
+      if (beneficio.target_id !== equipo.id) return false;
+      return !beneficio.expires_at || new Date(beneficio.expires_at).getTime() > ahora;
+    });
+    return {
+      id: equipo.id,
+      nombre: equipo.name,
+      sigla: equipo.short_name ?? null,
+      yaInscripto: Boolean(
+        torneoId && inscriptos.some((fila) => fila.tournament_id === torneoId && fila.team_id === equipo.id)
+      ),
+      birthYearFrom: equipo.birth_year_from ?? null,
+      birthYearTo: equipo.birth_year_to ?? null,
+      gender: equipo.gender ?? null,
+      discipline: equipo.discipline ?? null,
+      escudo: equipo.badge_icon_url || equipo.badge_url || equipo.badge_card_url || null,
+      color: equipo.primary_color ?? null,
+      proActivo
+    };
+  });
 }
 
 export function invitacionDeTorneo(
@@ -643,14 +909,25 @@ export function invitacionDeTorneo(
  * `tournament_teams_categoria` rechaza la inscripcion. `TeamCategoryPicker` es la pieza compartida que
  * ya resuelve club + categoria + banda (la misma que usa el alta de la pantalla Equipo), asi que no
  * hay dos ideas de que es una categoria: se reusa.
+ *
+ * ---------------------------------------------------------------------------
+ * SEGUNDA VUELTA: NO PARECER UN FORMULARIO DE ALTA
+ * ---------------------------------------------------------------------------
+ *
+ * Antes eran cinco campos sueltos en fila. Ahora se piden DENTRO DE UNA TARJETA CON CONTEXTO: la
+ * primera pregunta es "¿Cómo se llama el equipo?", la identidad (sigla y color) va junta y marcada
+ * como opcional, y la categoria se pregunta con su propia frase ("¿De qué año son los pibes?"). Se
+ * piden los datos MINIMOS: nombre y, si la copa es por banda, la categoria.
  */
-function AltaDeEquipoEnInvitacion({
+function AltaDeEquipoEnInvitiacion({
   bandaRequerida,
   codigoTorneo,
+  esTorneo,
   onCreado
 }: {
   bandaRequerida: boolean;
   codigoTorneo: string | null;
+  esTorneo: boolean;
   onCreado: (equipo: EquipoElegible) => void;
 }) {
   const [creando, setCreando] = useState(false);
@@ -670,10 +947,10 @@ function AltaDeEquipoEnInvitacion({
      * explica que falta, en vez de dejar que explote despues.
      */
     if (bandaRequerida && !String(formData.get("organizationId") || "").trim()) {
-      return setError("Este torneo es por categoria: elegi de que club es el equipo y su banda de anos antes de crearlo.");
+      return setError("Esta copa es por categoría: elegí de qué club es el equipo y su banda de años antes de crearlo.");
     }
     if (bandaRequerida && !String(formData.get("birthYearFrom") || "").trim() && !String(formData.get("birthYearTo") || "").trim()) {
-      return setError("Elegi la categoria del equipo: el torneo es por banda de anos.");
+      return setError("Elegí la categoría del equipo: la copa es por banda de años.");
     }
     setCreando(true);
     try {
@@ -684,7 +961,12 @@ function AltaDeEquipoEnInvitacion({
         team?: { id: string; name: string; short_name?: string };
       };
       if (!respuesta.ok || !json.team) throw new Error(json.error || "No se pudo crear el equipo.");
-      onCreado({ id: json.team.id, nombre: json.team.name, sigla: json.team.short_name ?? null });
+      /*
+       * UN EQUIPO RECIEN CREADO NO TIENE EQUIPO PRO: el alta gratuita no entrega beneficios (lo
+       * custodia `tests/security/no-free-teams.test.mjs`). Por eso el wizard lo sabe de antemano y, si
+       * el torneo pide Pro, muestra el camino de activacion en vez de dejar que la ruta lo rechace.
+       */
+      onCreado({ id: json.team.id, nombre: json.team.name, sigla: json.team.short_name ?? null, proActivo: false });
     } catch (fallo) {
       setError(fallo instanceof Error ? fallo.message : "No se pudo crear el equipo.");
     } finally {
@@ -693,19 +975,49 @@ function AltaDeEquipoEnInvitacion({
   }
 
   return (
-    <form className="action-card" onSubmit={alta}>
-      <ShieldPlus />
-      <h3>Nuevo equipo</h3>
-      <p>El equipo se crea gratis y sin pagar. El escudo y las fotos son de Equipo Pro, y se suman despues.</p>
-      <input name="teamName" placeholder="Nombre del club" required />
-      <input maxLength={4} name="shortName" placeholder="Sigla" />
-      <input name="neighborhood" placeholder="Barrio" />
-      <input defaultValue="#eec15c" name="primaryColor" type="color" />
-      {/* La categoria: club + banda de anos. Es la que el torneo necesita para aceptar la inscripcion. */}
-      <TeamCategoryPicker />
+    <form className="invitacion-alta" onSubmit={alta}>
+      <span className="invitacion-alta__eyebrow">
+        <ShieldPlus aria-hidden size={14} /> Equipo nuevo
+      </span>
+      <label className="invitacion-alta__campo">
+        <span>¿Cómo se llama el equipo?</span>
+        <input autoComplete="off" name="teamName" placeholder="Barrio Norte 2013" required />
+      </label>
+      <div className="invitacion-alta__fila">
+        <label className="invitacion-alta__campo">
+          <span>Sigla (opcional)</span>
+          <input autoComplete="off" maxLength={4} name="shortName" placeholder="BN13" />
+        </label>
+        <label className="invitacion-alta__campo invitacion-alta__campo--color">
+          <span>Color</span>
+          <input defaultValue="#eec15c" name="primaryColor" type="color" />
+        </label>
+      </div>
+      <label className="invitacion-alta__campo">
+        <span>Barrio (opcional)</span>
+        <input autoComplete="off" name="neighborhood" placeholder="Tu barrio" />
+      </label>
+
+      <div className="invitacion-alta__categoria">
+        <h4>{bandaRequerida ? "¿De qué año son los pibes?" : "¿Juega en un club?"}</h4>
+        {bandaRequerida ? (
+          <p className="invitacion-alta__pista">
+            Esta copa es por banda de años: sin elegir la categoría, la inscripción no entra.
+          </p>
+        ) : null}
+        {/* La categoria: club + banda de anos. Es la que el torneo necesita para aceptar la inscripcion. */}
+        <TeamCategoryPicker />
+      </div>
+
+      <p className="invitacion-alta__pista">
+        El equipo se crea gratis, sin pagar.
+        {esTorneo
+          ? " Competir en la copa es de Equipo Pro: si tu equipo no lo tiene, al final te mostramos cómo activarlo en un toque."
+          : " El escudo y las fotos se suman después."}
+      </p>
       {error ? <p className="club-editor-error">{error}</p> : null}
       <button disabled={creando} type="submit">
-        {creando ? "Creando equipo" : "Crear equipo y seguir"}
+        {creando ? "Creando equipo" : "Crear equipo y jugar"}
       </button>
     </form>
   );

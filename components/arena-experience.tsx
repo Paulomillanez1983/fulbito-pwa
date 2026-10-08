@@ -45,6 +45,7 @@ import { SquadBenchRail } from "@/components/squad-bench-rail";
 import { EquipoBorrarYEditar } from "@/components/equipo-borrar-y-editar";
 /* La aceptacion de una invitacion de torneo es un wizard propio, en su archivo (tope de peso). */
 import { WizardDeAceptacion, equiposElegibles, invitacionDeTorneo } from "@/components/invitacion/wizard-de-aceptacion";
+import { formatPaymentMoney, mergePaymentPlans } from "@/lib/payments";
 import { StartGuidePanel } from "@/components/start-guide-panel";
 import { UserMenu } from "@/components/user-menu";
 import { GameTabbar, GameTopbar } from "@/components/game-navigation";
@@ -2886,6 +2887,25 @@ export function ArenaExperience({
   initialFocus?: string;
 }) {
   const inviteMode = Boolean(joinCode || inviteCode || inviteTeamCode);
+  /*
+   * EL PAGO DE EQUIPO PRO DENTRO DE LA ACEPTACION.
+   *
+   * Cuando un invitado nuevo crea su equipo desde el wizard, el equipo NO es Equipo Pro, y competir
+   * lo exige (`/api/tournament-teams`). En vez de bloquear con un cartel, el wizard ofrece activarlo
+   * en un toque y llama aca: se monta el plan team_pro debajo del wizard. Ver el comentario largo de
+   * `components/invitacion/wizard-de-aceptacion.tsx`.
+   */
+  const [proParaEquipo, setProParaEquipo] = useState<{ id: string; nombre: string } | null>(null);
+  /*
+   * EL PRECIO DE EQUIPO PRO, DE LA UNICA FUENTE (08/10/2026). El wizard lo muestra en el mismo paso
+   * donde se activa, en vez de mandarlo a buscar a otra pantalla. Sale de `mergePaymentPlans` sobre
+   * `billing_plan_settings`, la misma que arma la vitrina de pagos: si el precio no se pudo confirmar,
+   * no hay plan y el paso no muestra numero (nunca un precio recordado).
+   */
+  const planEquipoPro = useMemo(
+    () => mergePaymentPlans(data.billingPlans, data.billingPromotions).find((plan) => plan.code === "team_pro") ?? null,
+    [data.billingPlans, data.billingPromotions]
+  );
   const ownedTeams = useMemo(
     () => data.user ? data.teams.filter((team) => team.owner_id === data.user?.id) : [],
     [data.teams, data.user]
@@ -4954,12 +4974,34 @@ export function ArenaExperience({
       return (
         <div className="squad-screen-flow">
           <WizardDeAceptacion
-            equipos={equiposElegibles(ownedTeams, torneo?.id ?? null, data.tournamentTeams)}
+            equipos={equiposElegibles(ownedTeams, torneo?.id ?? null, data.tournamentTeams, data.entitlements)}
             invitacion={torneo ? invitacionDeTorneo(torneo, cancha, inviteCode) : null}
+            /* El precio a la vista y lo que incluye, para que el paso de Pro diga a que se entra. */
+            precioPro={planEquipoPro ? formatPaymentMoney(planEquipoPro.amount) : null}
+            proIncluye={planEquipoPro?.features ?? []}
+            onActivarPro={(equipo) => {
+              /*
+               * EL CAMINO DE EQUIPO PRO, EN UN TOQUE. El wizard no bloquea: cuando el equipo elegido
+               * no tiene Equipo Pro, ofrece activarlo. Aca se abre el pago del plan team_pro ahi
+               * mismo, con el nombre del equipo ya puesto, y se baja la vista hasta la tarjeta.
+               */
+              setProParaEquipo({ id: equipo.id, nombre: equipo.nombre });
+              window.setTimeout(() => {
+                window.dispatchEvent(
+                  new CustomEvent("fulbito:open-payment-plan", { detail: { planCode: "team_pro", teamName: equipo.nombre } })
+                );
+                document.getElementById("invitacion-pro-pago")?.scrollIntoView({ block: "start", behavior: "smooth" });
+              }, 80);
+            }}
             onListo={() => router.refresh()}
             onSalir={() => setActiveTab("home")}
             problema={torneo ? null : "La invitacion no existe, vencio o fue revocada. Pedile una nueva al organizador."}
           />
+          {proParaEquipo ? (
+            <section className="invitacion-wizard__pago" id="invitacion-pro-pago">
+              <PaymentConsole data={data} planCodes={["team_pro"]} />
+            </section>
+          ) : null}
         </div>
       );
     }

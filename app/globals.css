@@ -46035,3 +46035,407 @@ button.start-quick-switch__button {
   border-color: rgba(255, 138, 128, 0.55);
   background: rgba(255, 138, 128, 0.12);
 }
+
+/* =====================================================================
+   components/invitacion/wizard-de-aceptacion.tsx — REDISENO (08/10/2026)
+   Segunda vuelta del wizard de aceptacion: "no me gusta, es muy formulario".
+   Se suman la PLACA (la invitacion como protagonista), el recordatorio
+   compacto, las tarjetas de equipo CON escudo, el alta dentro de una tarjeta
+   con contexto y el CAMINO DE EQUIPO PRO (sin cartel de bloqueo). Reusa
+   `.alta-pasos*`, `.team-crest`, `.torneo-creado` y `.invitacion-aviso`.
+   ===================================================================== */
+
+/* Progreso liviano: el paso se lee como señal, sin gritar "tramite" en mayusculas. */
+.invitacion-wizard__cabecera .alta-pasos__cuenta > span {
+  color: #a9b8cb;
+  font-size: .74rem;
+  font-weight: 800;
+  letter-spacing: .01em;
+  text-transform: none;
+}
+
+.invitacion-wizard__cabecera > strong {
+  font-size: 1.32rem;
+}
+
+/* Transicion suave entre pasos: no se recarga nada, solo entra la pantalla siguiente. */
+.invitacion-wizard__paso:not([hidden]) {
+  animation: invitacion-entra .24s ease;
+}
+
+@keyframes invitacion-entra {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------------------------------------------------------------------
+   LA PLACA: la invitacion, dibujada como la app dibuja sus placas.
+   --------------------------------------------------------------------- */
+.invitacion-placa {
+  background:
+    radial-gradient(120% 120% at 12% 0%, rgba(238,193,92,.16), transparent 58%),
+    linear-gradient(160deg, #06100e, #0a1320 72%);
+  border: 1px solid rgba(238,193,92,.32);
+  border-radius: 20px;
+  display: grid;
+  gap: 14px;
+  padding: 18px 16px;
+  position: relative;
+  overflow: hidden;
+}
+
+.invitacion-placa__eyebrow {
+  align-items: center;
+  color: #eec15c;
+  display: inline-flex;
+  font-size: .72rem;
+  font-weight: 900;
+  gap: 6px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.invitacion-placa__cuerpo {
+  align-items: center;
+  display: flex;
+  gap: 14px;
+}
+
+/* El anillo dorado con el escudo adentro: el mismo lenguaje de la placa de vista previa. */
+.invitacion-placa__escudo {
+  background: rgba(2, 8, 12, .64);
+  border: 2px solid rgba(238,193,92,.88);
+  border-radius: 999px;
+  box-shadow: 0 14px 34px rgba(0,0,0,.4);
+  display: grid;
+  flex: 0 0 auto;
+  height: 76px;
+  place-items: center;
+  width: 76px;
+  overflow: hidden;
+}
+
+.invitacion-placa__escudo svg {
+  display: block;
+  height: 60px;
+  width: auto;
+}
+
+.invitacion-placa__texto h1 {
+  font-size: 1.3rem;
+  font-weight: 1000;
+  line-height: 1.15;
+  margin: 0;
+  color: #fff8ec;
+}
+
+.invitacion-placa__texto p {
+  color: #a9b8cb;
+  font-size: .9rem;
+  line-height: 1.4;
+  margin: 6px 0 0;
+}
+
+.invitacion-placa__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.invitacion-placa__chips li {
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 999px;
+  color: #dce8f5;
+  font-size: .78rem;
+  padding: 5px 11px;
+}
+
+/* El recordatorio compacto en los pasos 2 a 4. */
+.invitacion-recordatorio {
+  align-items: center;
+  color: #9fb0c4;
+  display: flex;
+  font-size: .82rem;
+  gap: 7px;
+  margin: 0;
+}
+
+.invitacion-recordatorio strong { color: #e8f0f8; }
+.invitacion-recordatorio > svg { color: #eec15c; flex: 0 0 auto; }
+
+/* ---------------------------------------------------------------------
+   LAS TARJETAS DE EQUIPO: grandes, tactiles y con el escudo.
+   --------------------------------------------------------------------- */
+.invitacion-wizard__equipo {
+  align-items: center;
+  flex-direction: row;
+  gap: 12px;
+  padding: 12px;
+  transition: transform .16s ease, border-color .16s ease, background .16s ease;
+}
+
+.invitacion-wizard__equipo:active { transform: translateY(2px); }
+
+.invitacion-wizard__equipo .team-crest {
+  flex: 0 0 auto;
+  height: 46px;
+  width: 42px;
+}
+
+.invitacion-wizard__equipo-texto {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  text-align: left;
+  width: 100%;
+}
+
+.invitacion-wizard__equipo-texto strong {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.invitacion-wizard__equipo-texto small {
+  color: var(--fulbito-muted, #9aa4b2);
+  font-size: .82rem;
+  line-height: 1.3;
+}
+
+.invitacion-wizard__equipo.is-elegido {
+  background: linear-gradient(135deg, rgba(241,199,91,.16), rgba(52,201,255,.06));
+}
+
+/* La tarjeta de "Equipo nuevo": mismo tamaño, con un sello dorado en vez de escudo. */
+.invitacion-wizard__equipo-mas {
+  align-items: center;
+  background: rgba(238,193,92,.14);
+  border: 1px solid rgba(238,193,92,.4);
+  border-radius: 999px;
+  color: #eec15c;
+  display: grid;
+  flex: 0 0 auto;
+  height: 42px;
+  place-items: center;
+  width: 42px;
+}
+
+.invitacion-wizard__equipo--nuevo .invitacion-wizard__equipo-texto strong { color: #eec15c; }
+
+/* ---------------------------------------------------------------------
+   EL ALTA DENTRO DE UNA TARJETA CON CONTEXTO (no un formulario de alta).
+   --------------------------------------------------------------------- */
+.invitacion-alta {
+  background: rgba(255,255,255,.03);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 18px;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.invitacion-alta__eyebrow {
+  align-items: center;
+  color: #eec15c;
+  display: inline-flex;
+  font-size: .72rem;
+  font-weight: 900;
+  gap: 6px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.invitacion-alta__campo {
+  display: grid;
+  gap: 6px;
+}
+
+.invitacion-alta__campo > span {
+  color: #cbd7e6;
+  font-size: .86rem;
+  font-weight: 800;
+}
+
+.invitacion-alta__campo input {
+  background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 11px;
+  color: inherit;
+  font: inherit;
+  min-height: 44px;
+  padding: 0 12px;
+}
+
+.invitacion-alta__fila {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) 96px;
+}
+
+.invitacion-alta__campo--color input[type="color"] {
+  height: 44px;
+  padding: 4px;
+}
+
+.invitacion-alta__categoria {
+  background: rgba(52,201,255,.06);
+  border: 1px solid rgba(52,201,255,.2);
+  border-radius: 14px;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+}
+
+.invitacion-alta__categoria h4 {
+  font-size: 1rem;
+  margin: 0;
+  color: #fff8ec;
+}
+
+.invitacion-alta__pista {
+  color: #8fa2b8;
+  font-size: .8rem;
+  line-height: 1.35;
+  margin: 0;
+}
+
+.invitacion-alta > button {
+  background: linear-gradient(135deg, #ffe786, #b8741b);
+  border: 1px solid rgba(241,199,91,.34);
+  border-radius: 11px;
+  color: #06070b;
+  cursor: pointer;
+  font-weight: 1000;
+  min-height: 46px;
+}
+
+.invitacion-alta > button:disabled { cursor: default; opacity: .55; }
+
+/* ---------------------------------------------------------------------
+   EL CAMINO DE EQUIPO PRO: reemplaza al cartel de bloqueo.
+   --------------------------------------------------------------------- */
+.invitacion-wizard__pro {
+  background:
+    radial-gradient(120% 120% at 10% 0%, rgba(238,193,92,.2), transparent 60%),
+    linear-gradient(160deg, #10131c, #0a1320);
+  border: 1px solid rgba(238,193,92,.44);
+  border-radius: 18px;
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+}
+
+.invitacion-wizard__pro-eyebrow {
+  align-items: center;
+  color: #eec15c;
+  display: inline-flex;
+  font-size: .72rem;
+  font-weight: 900;
+  gap: 6px;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+.invitacion-wizard__pro h3 {
+  color: #fff8ec;
+  font-size: 1.14rem;
+  margin: 0;
+}
+
+.invitacion-wizard__pro p {
+  color: #cfd9e6;
+  font-size: .92rem;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.invitacion-wizard__pro-cta {
+  align-items: center;
+  background: linear-gradient(135deg, #ffe786, #b8741b);
+  border: 1px solid rgba(241,199,91,.34);
+  border-radius: 11px;
+  color: #06070b;
+  cursor: pointer;
+  display: inline-flex;
+  font-weight: 1000;
+  gap: 8px;
+  justify-content: center;
+  min-height: 48px;
+}
+
+.invitacion-wizard__pro-pie {
+  color: #96a7ba;
+  font-size: .78rem;
+  line-height: 1.35;
+}
+
+/* EL PRECIO A LA VISTA (08/10/2026): el numero grande, con la etiqueta de que es. */
+.invitacion-wizard__pro-precio {
+  align-items: baseline;
+  display: flex;
+  gap: 8px;
+  margin: 2px 0 0;
+}
+
+.invitacion-wizard__pro-precio strong {
+  color: #ffe786;
+  font-size: 1.5rem;
+  font-weight: 1000;
+  letter-spacing: -.01em;
+}
+
+.invitacion-wizard__pro-precio span {
+  color: #9fb0c4;
+  font-size: .84rem;
+  font-weight: 800;
+}
+
+/* QUE INCLUYE: lo que se desbloquea, con el titulo de la copa como primer item. */
+.invitacion-wizard__pro-incluye {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.invitacion-wizard__pro-incluye li {
+  align-items: flex-start;
+  color: #dce8f5;
+  display: flex;
+  font-size: .88rem;
+  gap: 8px;
+  line-height: 1.35;
+}
+
+.invitacion-wizard__pro-incluye li > svg {
+  color: #eec15c;
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+/* La etiqueta chica de la pantalla de "invitacion caida": estaba sin estilo. */
+.invitacion-etiqueta {
+  color: #eec15c;
+  display: inline-block;
+  font-size: .72rem;
+  font-weight: 900;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+/* El pago de team_pro que abre `onActivarPro`, montado debajo del wizard. */
+.invitacion-wizard__pago {
+  margin-top: 14px;
+  scroll-margin-top: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .invitacion-wizard__paso:not([hidden]) { animation: none; }
+  .invitacion-wizard__equipo { transition: none; }
+  .invitacion-wizard__equipo:active { transform: none; }
+}

@@ -265,7 +265,8 @@ export function PaymentConsole({
         : "Completa los datos de la copa y adjunta el comprobante. Si sos Cancha PRO, podes usar el beneficio incluido sin transferir por el torneo."
       : "Primero ves los torneos donde participa tu equipo y los que organizas. El pago aparece solo si elegis crear un torneo nuevo."
     : teamOnly
-      ? "El equipo gratis puede inscribirse con nombre, sigla y plantel. Equipo Pro habilita escudo, fotos de jugadores, cartas estilo juego y estadisticas premium."
+      /* 08/10/2026: competir es de Equipo Pro; el equipo gratis no se inscribe solo (ver wizard). */
+      ? "El equipo gratis se crea, carga su plantel y juega amistosos. Competir en un torneo y las imagenes del plantel son de Equipo Pro."
       : venueOnly
         ? embeddedVenueRegistration
           ? "Cancha PRO suma foto/logo, precios por formato, horarios, promo y validacion de Fulbito."

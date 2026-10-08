@@ -152,3 +152,84 @@ describe("el wizard no engorda la pantalla que esta contra el tope", () => {
     );
   });
 });
+
+
+/*
+ * ---------------------------------------------------------------------------
+ * ENTREGABLE 3: EL BLOQUEO DE EQUIPO PRO, RESUELTO SIN CALLEJON (08/10/2026)
+ * ---------------------------------------------------------------------------
+ *
+ * La regla "competir exige Equipo Pro vigente" es DELIBERADA (`/api/tournament-teams/route.ts:104-139`,
+ * custodiada por `no-free-teams.test.mjs`): NO se toca. Lo que estaba roto era la EXPERIENCIA: un
+ * invitado nuevo creaba su equipo y se topaba con el cartel "Todos los equipos son Equipo Pro". Estas
+ * pruebas exigen que el wizard CONOZCA el estado Pro y ofrezca activarlo en un toque, en vez de
+ * mostrar el bloqueo, y que la copia que prometia "el equipo gratis puede inscribirse" ya no exista.
+ */
+describe("el bloqueo de Equipo Pro: el wizard ofrece el camino en un toque, no un cartel", () => {
+  it("el wizard sabe si el equipo elegido tiene Equipo Pro", () => {
+    assert.match(wizardSin, /proActivo/, "el wizard no recibe el estado de Equipo Pro del equipo");
+    assert.match(wizardSin, /necesitaPro/, "el wizard no decide el camino de Pro con lo que sabe");
+    assert.match(
+      wizardSin,
+      /proActivo: false/,
+      "el equipo recien creado no se marca sin Equipo Pro: el invitado nuevo volveria a chocar con el bloqueo"
+    );
+  });
+
+  it("ofrece activar Equipo Pro en un toque, en vez de bloquear", () => {
+    assert.match(wizardSin, /onActivarPro/, "el wizard no tiene el camino de un toque hacia Equipo Pro");
+    assert.match(wizardSin, /Equipo Pro/, "el wizard no explica que competir pide Equipo Pro");
+    assert.doesNotMatch(
+      wizardSin,
+      /Todos los equipos son Equipo Pro/,
+      "el wizard muestra el cartel de bloqueo crudo: tiene que ofrecer activarlo, no frenar al invitado"
+    );
+  });
+
+  it("intercepta el 402 de la ruta por si los beneficios estaban viejos", () => {
+    assert.match(wizardSin, /team_pro_required/, "el 402 de la ruta no se intercepta: llegaria un error crudo");
+  });
+
+  it("la pantalla grande monta el pago de team_pro debajo del wizard", () => {
+    assert.match(
+      arenaSin,
+      /equiposElegibles\(ownedTeams,\s*torneo\?\.id \?\? null,\s*data\.tournamentTeams,\s*data\.entitlements\)/,
+      "arena-experience no le pasa los beneficios al wizard: el wizard no puede saber quien tiene Pro"
+    );
+    assert.match(arenaSin, /proParaEquipo/, "arena-experience no abre el pago cuando el wizard lo pide");
+    assert.match(arenaSin, /invitacion-pro-pago/, "no hay punto de destino para bajar la vista hasta el pago");
+  });
+
+  it("la copia que prometia inscribir gratis ya no esta", () => {
+    const paymentConsole = leer("components/payment-console.tsx");
+    assert.doesNotMatch(
+      paymentConsole,
+      /puede inscribirse con nombre, sigla y plantel/,
+      "volvio la promesa falsa: decia que el equipo gratis puede inscribirse, y la ruta exige Equipo Pro"
+    );
+    assert.match(paymentConsole, /son de Equipo Pro/, "la copia no dice que competir y las imagenes son de Equipo Pro");
+  });
+});
+
+/*
+ * ---------------------------------------------------------------------------
+ * ENTREGABLE 4: LA UI DEJA DE PARECER UN FORMULARIO (08/10/2026)
+ * ---------------------------------------------------------------------------
+ *
+ * "La interfaz del paso a paso honestamente no me gusta porque es muy formulario." Lo que se pide es
+ * que la invitacion sea la protagonista (la placa, con el escudo que ya usa la app), las decisiones
+ * tactiles y la jerga de la app. Estas pruebas fijan esas piezas para que no se pierdan en un refactor.
+ */
+describe("la aceptacion se ve como Fulbito, no como una planilla", () => {
+  it("usa el escudo de la app (crearEscudoSvg) y las tarjetas con escudo", () => {
+    assert.match(wizardSin, /crearEscudoSvg/, "la placa no reusa el dibujante de escudo de la app");
+    assert.match(wizardSin, /team-crest/, "las tarjetas de equipo no muestran el escudo");
+    assert.match(wizardSin, /PlacaDeInvitacion/, "no hay placa protagonista");
+  });
+
+  it("habla en jerga de la app, no de formulario", () => {
+    assert.match(wizard, /Con qu\u00e9 equipo jug\u00e1s/, "no pregunta 'Con que equipo jugas'");
+    assert.match(wizard, /Qui\u00e9nes juegan/, "no pregunta 'Quienes juegan'");
+    assert.match(wizard, /Listo, quedaste anotado/, "el resultado no dice 'Listo, quedaste anotado'");
+  });
+});

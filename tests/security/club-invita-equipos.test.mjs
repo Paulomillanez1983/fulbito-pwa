@@ -185,8 +185,25 @@ describe("la pantalla del que recibe el link", () => {
   });
 
   it("sin equipos propios no inventa: lo dice y ofrece crear uno", () => {
-    assert.match(componenteAceptar, /Todavia no tenes ningun equipo en tu cuenta/);
-    assert.match(componenteAceptar, /Crear mi equipo/);
+    /*
+     * LA REGLA ES LA MISMA; SOLO CAMBIO COMO SE ESCRIBE (08/10/2026).
+     *
+     * Esta prueba exige lo mismo de siempre: que el wizard, cuando el invitado NO tiene equipos,
+     * (1) se lo DIGA -en vez de inventar uno o preseleccionar algo que no existe- y (2) le OFREZCA
+     * crear uno ahi mismo. Nada de eso cambio.
+     *
+     * Lo que cambio es el TEXTO: la pasada de rediseno del wizard paso a escribir en castellano con
+     * tildes ("Todavia no tenes ningun equipo" -> "Todavia no tenes ningun equipo", acentuado), y la
+     * frase literal vieja ya no coincide letra por letra. Por eso el matcher acepta las dos formas
+     * (con o sin tildes) en vez de atarse a una sola: la garantia queda IGUAL DE FUERTE -sigue
+     * exigiendo la frase y el boton- y ademas deja de romperse por una tilde.
+     */
+    assert.match(
+      componenteAceptar,
+      /todav[i\u00ed]a no ten[e\u00e9]s ning[u\u00fa]n equipo en tu cuenta/i,
+      "el wizard no dice que el invitado todavia no tiene equipos: no puede inventar uno"
+    );
+    assert.match(componenteAceptar, /Crear mi equipo/, "el wizard no ofrece crear el equipo faltante");
   });
 });
 
