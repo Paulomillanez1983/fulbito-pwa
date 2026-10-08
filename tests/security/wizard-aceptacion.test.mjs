@@ -27,6 +27,7 @@ const accionesSin = sinComentarios(acciones);
 const clubAceptar = leer("components/club-invite-accept.tsx");
 const clubAceptarSin = sinComentarios(clubAceptar);
 const paginaClub = leer("app/c/[code]/page.tsx");
+const globals = leer("app/globals.css");
 
 /*
  * ---------------------------------------------------------------------------
@@ -113,7 +114,22 @@ describe("el wizard de aceptacion: cuatro pasos, sin preseleccion y con la banda
 
   it("invitar jugadores no bloquea la aceptacion", () => {
     assert.match(wizardSin, /buildPositionInviteHref\(/, "el paso 3 no arma el link de WhatsApp");
-    assert.match(wizardSin, /los invito despues|Los invito despues/i, "el paso 3 no ofrece dejarlo para despues");
+    /*
+     * LA REGLA ES LA MISMA; EL MATCHER DEJA DE ATARSE A LA TILDE (08/10/2026).
+     *
+     * Lo que se exige no cambio: el paso 3 tiene que ofrecer dejar la invitacion de jugadores para despues
+     * -el orgullo del modelo es que invitar al plantel NO traba la aceptacion-. Lo unico que cambio es que
+     * la etiqueta ahora se escribe como se escribe en la app ("Los invito despues", con acento), porque el
+     * boton dejo de ser un secundario suelto y es el UNICO boton principal de esa pantalla.
+     *
+     * El matcher acepta la forma con y sin tilde, igual que el de `club-invita-equipos.test.mjs`: la
+     * garantia sigue siendo la misma frase y la misma promesa, y deja de romperse por una letra.
+     */
+    assert.match(
+      wizardSin,
+      /los invito despu[e\u00e9]s/i,
+      "el paso 3 no ofrece dejarlo para despues: si no, invitar jugadores pareceria obligatorio"
+    );
   });
 
   it("escribe por las puertas que ya existen, no por unas nuevas", () => {
@@ -231,5 +247,91 @@ describe("la aceptacion se ve como Fulbito, no como una planilla", () => {
     assert.match(wizard, /Con qu\u00e9 equipo jug\u00e1s/, "no pregunta 'Con que equipo jugas'");
     assert.match(wizard, /Qui\u00e9nes juegan/, "no pregunta 'Quienes juegan'");
     assert.match(wizard, /Listo, quedaste anotado/, "el resultado no dice 'Listo, quedaste anotado'");
+  });
+});
+
+/*
+ * ---------------------------------------------------------------------------
+ * EL 4/10: LA CAUSA RAIZ ERA UN `hidden` QUE NO OCULTABA NADA
+ * ---------------------------------------------------------------------------
+ *
+ * El dueno miro la pantalla y dijo "con mucho texto que el usuario tiene que estar leyendo un monton, no se
+ * entiende nada". No era texto de mas: eran LOS CUATRO PASOS A LA VEZ. El wizard los monta todos -lo pide la
+ * suite de arriba, y esta bien: los campos sin `value` de React pierden lo escrito si se desmontan- y los
+ * muestra de a uno con `hidden`. Pero `hidden` del navegador es una regla de ORIGEN usuario, y cualquier
+ * `display` de autor le gana SIN IMPORTAR la especificidad. Y el archivo tiene, mas arriba:
+ *
+ *     .invitacion-wizard__paso { display: grid; }
+ *
+ * Con eso, los cuatro pasos quedaban visibles apilados: la placa del paso 1 arriba de la cabecera del paso 2,
+ * el resumen del paso 4 con "Sin elegir" y "Todavia ninguno" en la misma pantalla donde todavia se elige, las
+ * tres acciones juntas y el boton principal al final del scroll, debajo de la barra de pestañas.
+ *
+ * Esta prueba custodia el arreglo y el presupuesto del rediseno, para que no vuelvan ni el apilado ni el
+ * muro de texto.
+ */
+describe("la aceptacion se ve de a UNA pantalla, no las cuatro apiladas", () => {
+  it("el CSS le gana al `display: grid` del contenedor: el paso oculto NO se dibuja", () => {
+    /*
+     * Se exige la regla de autor explicita. Sin ella el `hidden` del markup es decorativo y vuelve el
+     * apilado que el dueno rechazo, con la placa repetida y el resumen vacio a la vista.
+     */
+    assert.match(
+      globals,
+      /\.invitacion-wizard__paso\[hidden\][\s\S]{0,40}\{\s*display:\s*none/,
+      "falta `.invitacion-wizard__paso[hidden] { display: none }`: con `display: grid` del contenedor, los cuatro pasos se dibujan apilados"
+    );
+  });
+
+  it("el wizard sigue montando los cuatro pasos (no se desmontan) y los oculta con `hidden`", () => {
+    for (const indice of [0, 1, 2, 3]) {
+      assert.match(
+        wizardSin,
+        new RegExp(`hidden=\\{paso !== ${indice}\\}`),
+        `el paso ${indice} no se oculta con hidden: o se desmonta (y pierde lo cargado) o se ve siempre`
+      );
+    }
+  });
+
+  it("el cartel de la invitacion aparece UNA sola vez, en el paso 1", () => {
+    const usos = (wizardSin.match(/<PlacaDeInvitacion/g) ?? []).length;
+    assert.equal(
+      usos,
+      1,
+      "la placa se dibuja mas de una vez: era el cartel entero (con sus seis chips) repetido en cada paso"
+    );
+    /* Y en los pasos 2 a 4 la invitacion se recuerda en UNA linea. */
+    assert.match(wizardSin, /<RecordatorioDeInvitacion/, "la invitacion desaparece del todo en los pasos 2 a 4");
+  });
+
+  it("no hay botones deshabilitados: el motivo va en la linea del boton", () => {
+    assert.doesNotMatch(
+      wizardSin,
+      /alta-pasos__seguir[^>]*disabled|disabled[^>]*alta-pasos__seguir/,
+      "volvio el boton principal gris/deshabilitado: si no se puede seguir, se explica junto al boton"
+    );
+    assert.match(
+      wizardSin,
+      /invitacion-wizard__bloqueo/,
+      "no hay donde escribir el motivo cuando el paso no se puede cerrar"
+    );
+  });
+
+  it("se fue el texto condicional del camino normal y el resumen con campos vacios", () => {
+    assert.doesNotMatch(wizardSin, /Volv[eé] al paso anterior/, "volvio el mensaje filtrado en el camino normal");
+    assert.doesNotMatch(
+      wizardSin,
+      /"Sin elegir"|Todav[ií]a ninguno/,
+      "volvio el resumen con campos vacios: no se resume lo que todavia no se eligio"
+    );
+  });
+
+  it("el estado vacio invita con UN boton grande, no diagnostica", () => {
+    assert.match(wizardSin, /invitacion-wizard__vacio/, "volvio el estado vacio sin una accion grande");
+    assert.doesNotMatch(
+      wizardSin,
+      /no hace falta salir ni volver a abrir el link/,
+      "volvio el parrafo que se lee como error en el estado vacio"
+    );
   });
 });

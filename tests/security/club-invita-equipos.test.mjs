@@ -192,18 +192,30 @@ describe("la pantalla del que recibe el link", () => {
      * (1) se lo DIGA -en vez de inventar uno o preseleccionar algo que no existe- y (2) le OFREZCA
      * crear uno ahi mismo. Nada de eso cambio.
      *
-     * Lo que cambio es el TEXTO: la pasada de rediseno del wizard paso a escribir en castellano con
-     * tildes ("Todavia no tenes ningun equipo" -> "Todavia no tenes ningun equipo", acentuado), y la
-     * frase literal vieja ya no coincide letra por letra. Por eso el matcher acepta las dos formas
-     * (con o sin tildes) en vez de atarse a una sola: la garantia queda IGUAL DE FUERTE -sigue
-     * exigiendo la frase y el boton- y ademas deja de romperse por una tilde.
-     */
+     * Lo que cambio es el TEXTO, y esta vez cambio a proposito (08/10/2026, tercera vuelta del wizard).
+   *
+   * El dueno RECHAZO la pantalla anterior y nombro, entre las cosas a eliminar, exactamente el recuadro
+   * que decia "Todavia no tenes ningun equipo en tu cuenta. Crealo aca mismo y segui: no hace falta salir
+   * ni volver a abrir el link": un parrafo de tres frases que se lee como un error, puesto en la misma
+   * pantalla donde el usuario tiene que elegir, al lado de otras dos acciones ("Crear mi equipo" y "Equipo
+   * nuevo") y con el boton principal escondido debajo de la barra de pestañas.
+   *
+   * La REGLA no se debilito, se escribio mejor: el wizard (1) NO INVENTA un equipo ni preselecciona uno que
+   * no existe -sigue exigiendo que la lista venga del dueno de la cuenta- y (2) dice en una linea que no hay
+   * equipo, con UNA sola accion grande que lo crea ("Crea tu equipo y entra"). Lo que se fue es el parrafo y
+   * las acciones que competian, no la verdad ni el camino de salida. El matcher sigue aceptando la tilde
+   * (con o sin acento) para no romperse por una letra.
+   */
     assert.match(
       componenteAceptar,
-      /todav[i\u00ed]a no ten[e\u00e9]s ning[u\u00fa]n equipo en tu cuenta/i,
+      /todav[i\u00ed]a no ten[e\u00e9]s equipo ac[áa]/i,
       "el wizard no dice que el invitado todavia no tiene equipos: no puede inventar uno"
     );
-    assert.match(componenteAceptar, /Crear mi equipo/, "el wizard no ofrece crear el equipo faltante");
+    assert.match(
+      componenteAceptar,
+      /Cre[áa] tu equipo/,
+      "el wizard no ofrece crear el equipo faltante: sin esa salida, el invitado nuevo no tiene como entrar"
+    );
   });
 });
 

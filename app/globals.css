@@ -46439,3 +46439,145 @@ button.start-quick-switch__button {
   .invitacion-wizard__equipo { transition: none; }
   .invitacion-wizard__equipo:active { transform: none; }
 }
+
+/* =====================================================================
+   components/invitacion/wizard-de-aceptacion.tsx — EL DUEÑO PIDIO 10/10
+   El "paso por pantalla" no estaba pasando: la causa esta abajo, y es un
+   choque de especificidad entre el atributo `hidden` del navegador y una
+   regla de autor. Ademas van las piezas del rediseno: el estado vacio que
+   invita, la tarjeta de equipo que no se puede elegir (sin boton gris), el
+   aviso de una linea, el motivo en la linea del boton y el alta visual.
+   ===================================================================== */
+
+/*
+ * ── LA CAUSA RAIZ: `hidden` NO OCULTABA NADA ─────────────────────────────────────────────
+ *
+ * El wizard dibuja los cuatro pasos SIEMPRE montados y muestra uno solo con `hidden` (`hidden={paso
+ * !== 0}`). Eso es correcto: los campos de un formulario sin `value` de React pierden lo escrito si el
+ * navegador los saca del arbol.
+ *
+ * El problema es que `hidden` NO gana por si solo. El navegador lo estiliza con una regla de ORIGEN
+ * usuario (`[hidden] { display: none }`), y CUALQUIER regla de autor con `display` la pisa, sin
+ * importar la especificidad: el origen manda antes que la especificidad. Y dos bloques mas arriba de
+ * este archivo hay:
+ *
+ *     .invitacion-wizard__panel,
+ *     .invitacion-wizard__paso { display: grid; gap: 12px; }
+ *
+ * Resultado medido en las capturas del 08/10/2026: LOS CUATRO PASOS SE VEIAN A LA VEZ, apilados. La
+ * cabecera decia "Paso 2 de 4" y arriba de todo seguia la PLACA del paso 1; mas abajo, el parrafo del
+ * paso 3, el resumen del paso 4 con "Sin elegir" y "Todavia ninguno", y las tres acciones juntas
+ * ("Crear mi equipo", "Equipo nuevo" y "Continuar"). De ahi venia el "no se entiende nada": no era
+ * texto de mas, era TODA la pantalla al mismo tiempo. El boton principal caia al final del scroll,
+ * detras de la barra de pestañas.
+ *
+ * Se arregla con una regla de autor explicita, que es lo unico que puede ganarle a un `display` de
+ * autor. Va sin `!important` a proposito: alcanza con que exista, y asi queda claro que el `hidden` del
+ * markup es el que manda.
+ */
+.invitacion-wizard__paso[hidden],
+.invitacion-wizard__panel[hidden] {
+  display: none;
+}
+
+/* ── EL ESTADO VACIO INVITA: un boton grande y una linea ─────────────────────────────────── */
+.invitacion-wizard__vacio {
+  align-items: center;
+  background: linear-gradient(135deg, #ffe786, #b8741b);
+  border: 1px solid rgba(241,199,91,.34);
+  border-radius: 14px;
+  color: #06070b;
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 1.02rem;
+  font-weight: 1000;
+  gap: 10px;
+  justify-content: center;
+  min-height: 58px;
+  padding: 0 18px;
+  width: 100%;
+}
+
+.invitacion-wizard__vacio:active { transform: translateY(2px); }
+
+/* ── LA TARJETA QUE NO SE PUEDE ELEGIR: con su motivo, nunca un boton gris ───────────────── */
+.invitacion-wizard__equipo--bloqueado {
+  border-style: dashed;
+  cursor: default;
+  opacity: .72;
+}
+
+.invitacion-wizard__equipo--bloqueado em {
+  color: #ffb4a8;
+  font-size: .8rem;
+  font-weight: 700;
+}
+
+/* ── EL AVISO DE UN CASO RARO: una linea, no un recuadro que se lee como error ───────────── */
+.invitacion-wizard__aviso-linea {
+  color: #f0d9a0;
+  font-size: .86rem;
+  line-height: 1.35;
+  margin: 0;
+}
+
+/* ── EL MOTIVO, EN LA MISMA LINEA DEL BOTON: no hay botones deshabilitados ───────────────── */
+.invitacion-wizard__bloqueo {
+  color: #ffd977;
+  font-size: .84rem;
+  font-weight: 800;
+  grid-column: 1 / -1;
+}
+
+.alta-pasos__pie--aviso { grid-template-rows: auto auto; }
+
+/* ── EL ALTA QUE NO PARECE UN FORMULARIO: escudo vivo, nombre y color tocable ────────────── */
+.invitacion-alta__identidad {
+  align-items: center;
+  display: flex;
+  gap: 14px;
+}
+
+.invitacion-alta__identidad .invitacion-alta__campo { flex: 1; min-width: 0; }
+
+.invitacion-alta__escudo {
+  display: grid;
+  flex: 0 0 auto;
+  height: 58px;
+  place-items: center;
+  width: 58px;
+}
+
+.invitacion-alta__escudo b { font-size: 1rem; }
+
+.invitacion-alta__colores {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.invitacion-alta__colores > span {
+  color: #cbd7e6;
+  font-size: .86rem;
+  font-weight: 800;
+}
+
+.invitacion-alta__color {
+  background: var(--swatch);
+  border: 2px solid rgba(255,255,255,.22);
+  border-radius: 999px;
+  cursor: pointer;
+  height: 34px;
+  padding: 0;
+  width: 34px;
+}
+
+.invitacion-alta__color.is-elegido {
+  border-color: #fff8ec;
+  box-shadow: 0 0 0 3px rgba(238,193,92,.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .invitacion-wizard__vacio:active { transform: none; }
+}
