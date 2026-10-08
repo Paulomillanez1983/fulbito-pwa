@@ -581,8 +581,27 @@ function TournamentProForm({
   const selectedTeamCountOption = teamCountOptions.find((option) => option.value === selectedMaxTeams) ?? teamCountOptions[0];
   const leagueTeamCountSelected = tournamentFormat === "league";
 
+  /**
+   * EL CONTADOR QUE HACE FALTA PARA QUE MARCAR UN DIA SE NOTE.
+   *
+   * Medido en el telefono el 08/10/2026, con el bundle nuevo: con la fecha de inicio puesta y UN SOLO dia
+   * marcado -Miercoles-, el boton seguia apagado y el aviso seguia diciendo "falta los dias". El DOM decia
+   * que el dia estaba marcado; la pantalla, que no.
+   *
+   * La causa no era la regla -que ya estaba bien- sino QUE NADIE PIDIO REDIBUJAR. Los dias dejaron de ser
+   * `required`, asi que marcar uno no cambia el resultado de `checkValidity()`: `setFormReady(true)` con el
+   * valor que ya tenia, y React corta el redibujado cuando el estado no cambia. `faltantesParaCrear` lee el
+   * formulario en cada render, pero ese render no ocurria.
+   *
+   * Un contador que sube en cada tecla y en cada casilla es lo que garantiza que el recalculo pase: no es
+   * un adorno, es la unica senal que cambia siempre. Y no se toca el valor
+   * -`useState` con el setter solo- porque lo unico que se necesita es el redibujado.
+   */
+  const [, setRevisionDeDatos] = useState(0);
+
   function refreshFormReady() {
     setFormReady(Boolean(formRef.current?.checkValidity()));
+    setRevisionDeDatos((actual) => actual + 1);
   }
 
   useEffect(() => {

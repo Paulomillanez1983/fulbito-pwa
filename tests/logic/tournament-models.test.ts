@@ -715,6 +715,21 @@ test("un profesor con el beneficio vigente crea torneos sin pagar, de punta a pu
     formularios.includes("const listoParaCrear = faltantes.length === 0"),
     "no hay una sola pregunta que habilite crear: los dos botones pueden volver a mirar cosas distintas"
   );
+  /*
+   * Y EL REDIBUJADO, QUE FUE EL SEGUNDO DEFECTO DEL MISMO DIA.
+   *
+   * Medido en el telefono con el bundle nuevo: con la fecha puesta y UN SOLO dia marcado, el boton seguia
+   * apagado y el aviso seguia diciendo "falta los dias" -el DOM decia que estaba marcado y la pantalla que
+   * no-. La causa: los dias dejaron de ser `required`, asi que marcar uno NO cambia `checkValidity()`;
+   * `setFormReady` se llamaba con el valor que ya tenia y React corta el redibujado cuando el estado no
+   * cambia, asi que `faltantesParaCrear` no volvia a correr.
+   *
+   * Si alguien limpia ese contador por parecer innecesario -nadie lee su valor-, esto falla.
+   */
+  assert.ok(
+    formularios.includes("setRevisionDeDatos((actual) => actual + 1)"),
+    "nadie fuerza el recalculo al marcar un dia: el boton queda apagado con el dia marcado"
+  );
   assert.ok(
     formularios.includes("disabled={!listoParaCrear || (manualPayment && !proofReady) || sent}"),
     "el camino pago dejo de usar la misma regla: se podria crear un torneo sin dia"
