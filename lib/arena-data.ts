@@ -6,6 +6,7 @@ import { attachFriendlyRelations, attachMatchRelations, demoArenaData } from "@/
   Ahora sale del motor unico, igual que las otras tres.
 */
 import { esEscudoGenerado } from "@/lib/escudo-generado";
+import { planesQueLaCuentaYaUso } from "@/lib/payments";
 import { computeStandings } from "@/lib/standings";
 import { getSupabaseEnv } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -514,6 +515,23 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
       jugador.team_id && equiposConPro.has(jugador.team_id) ? jugador : ocultarMedios(jugador)
     );
 
+    /*
+      ── El candado del 50% del primer mes ──────────────────────────────────────────────────────
+
+      La promo de primer mes (Equipo Pro) es UNA VEZ POR CUENTA y NO renovable: una cuenta que ya uso el
+      plan no la vuelve a ver. La poda vive ACA, en el armado de los datos, por el mismo motivo que el
+      filtro de vencimiento de Equipo Pro: un solo lugar decide y todas las pantallas que leen
+      `billingPromotions` respetan lo mismo. El candado que MANDA es del servidor (la tabla
+      `billing_promotion_redemptions` y el disparador de la migracion); esto es el lado visible, para no
+      ofrecer un precio que la base va a rechazar.
+
+      Se lee con `planesQueLaCuentaYaUso`, que mira beneficios y solicitudes aprobadas. Antes de aplicar
+      la migracion, `first_month_only` es `undefined`: la condicion no poda nada y todo sigue igual.
+    */
+    const planesYaUsados = planesQueLaCuentaYaUso(entitlements, paymentRequests);
+    const promocionesParaLaCuenta = ((billingPromotionsResult.data ?? []) as BillingPromotion[])
+      .filter((promo) => promo.first_month_only !== true || !planesYaUsados.has(promo.plan_code));
+
     return {
       source: "supabase",
       configured: true,
@@ -542,7 +560,7 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
       legalAcceptances: (legalAcceptancesResult.data ?? []) as LegalAcceptance[],
       entitlements,
       billingPlans: (billingPlansResult.data ?? []) as BillingPlanSetting[],
-      billingPromotions: (billingPromotionsResult.data ?? []) as BillingPromotion[],
+      billingPromotions: promocionesParaLaCuenta,
       userNotifications: (userNotificationsResult.data ?? []) as UserNotification[],
       adCampaigns: (adCampaignsResult.data ?? []) as AdCampaign[],
       liveChannels: (liveChannelsResult.data ?? []) as LiveStreamChannel[],

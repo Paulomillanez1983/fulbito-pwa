@@ -4978,6 +4978,9 @@ export function ArenaExperience({
             invitacion={torneo ? invitacionDeTorneo(torneo, cancha, inviteCode) : null}
             /* El precio a la vista y lo que incluye, para que el paso de Pro diga a que se entra. */
             precioPro={planEquipoPro ? formatPaymentMoney(planEquipoPro.amount) : null}
+            /* El ancla del precio y el % del primer mes: el paso de Pro muestra el 17.999 tachado al lado. */
+            precioProAntes={planEquipoPro?.regularAmount ? formatPaymentMoney(planEquipoPro.regularAmount) : null}
+            promoPrimerMes={planEquipoPro?.promotion?.firstMonthOnly ? planEquipoPro.promotion.discountValue : null}
             proIncluye={planEquipoPro?.features ?? []}
             /*
              * SI LA CUENTA YA TIENE EQUIPO PRO (08/10/2026). Se resuelve con las dos fuentes de la cuenta

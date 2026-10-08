@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createMercadoPagoPreference, mercadoPagoAccessToken, mercadoPagoEnabledForUser, mercadoPagoFriendlyError, mercadoPagoPayerEmail } from "@/lib/mercadopago";
-import { mergePaymentPlans, resolveMercadoPagoMetadata } from "@/lib/payments";
+import { mergePaymentPlans, planesQueLaCuentaYaUso, resolveMercadoPagoMetadata } from "@/lib/payments";
 import { readJsonObject } from "@/lib/request-json";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { BillingPlanCode, BillingPlanSetting, BillingPromotion, PaymentRequest } from "@/lib/types";
@@ -62,7 +62,28 @@ export async function POST(request: NextRequest) {
   ]);
   if (settingsResult.error) return NextResponse.json({ error: settingsResult.error.message }, { status: 400 });
   if (promotionsResult.error) return NextResponse.json({ error: promotionsResult.error.message }, { status: 400 });
-  const plans = mergePaymentPlans((settingsResult.data ?? []) as BillingPlanSetting[], (promotionsResult.data ?? []) as BillingPromotion[]);
+  /*
+    LA MISMA CUENTA VE EL MISMO PRECIO QUE EL SERVIDOR LE COBRA (08/10/2026).
+
+    La promo de primer mes es UNA VEZ POR CUENTA: si esta cuenta ya uso el plan, no se le aplica. El cliente
+    ya dejo de ofrecerla (`planesQueLaCuentaYaUso`, en `lib/payments.ts`); si el servidor la aplicara igual,
+    el importe que manda la pantalla -el precio liso- no coincidiria con el que el servidor calcula -el 50%-
+    y el cobro se caeria con "El importe no coincide con el precio vigente del plan". Se resuelve con las DOS
+    huellas de la cuenta: beneficios (vigentes o vencidos) y pagos aprobados.
+  */
+  const [entitlementsResult, approvedPaymentsResult] = await Promise.all([
+    supabase.from("account_entitlements").select("plan_code").eq("owner_id", auth.user.id),
+    supabase.from("payment_requests").select("plan_code").eq("requester_id", auth.user.id).eq("status", "approved")
+  ]);
+  const planesYaUsados = planesQueLaCuentaYaUso(
+    (entitlementsResult.data ?? []) as Array<{ plan_code: BillingPlanCode }>,
+    (approvedPaymentsResult.data ?? []) as Array<{ plan_code: BillingPlanCode; status: string }>
+  );
+  const plans = mergePaymentPlans(
+    (settingsResult.data ?? []) as BillingPlanSetting[],
+    (promotionsResult.data ?? []) as BillingPromotion[],
+    { planesYaUsados }
+  );
   const plan = plans.find((item) => item.code === planCode);
   if (!plan) return NextResponse.json({ error: "El plan no esta activo." }, { status: 400 });
   const metadata = resolveMercadoPagoMetadata(plan, clientMetadata);

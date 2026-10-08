@@ -643,7 +643,18 @@ export async function createPaymentRequest({
       proof_path: proof.proofPath,
       proof_filename: proof.proofFilename,
       payer_note: payerNote,
-      metadata
+      /*
+        EL ID DE LA PROMO VIAJA EN EL METADATA, TAMBIEN POR TRANSFERENCIA.
+        Antes solo se dejaba escrito en la nota (`Promo ...`), que es texto para que lea una persona. Pero el
+        disparador `validate_payment_request_promotion` (ver la migracion) decide si la promo se puede aplicar
+        LEYENDO `metadata->>'promotion_id'`: sin ese dato, la transferencia se grababa sin validar el candado
+        de primer mes. Con esto, la misma puerta que exige el checkout de Mercado Pago cuida tambien la
+        transferencia. Lo que mando el llamador manda: `...metadata` va despues.
+      */
+      metadata: {
+        ...(plan.promotion ? { promotion_id: plan.promotion.id, promotion_badge: plan.promotion.badge } : {}),
+        ...metadata
+      }
     })
     .select()
     .single();

@@ -711,6 +711,15 @@ export type BillingPromotion = {
   discount_type: "percent" | "fixed";
   discount_value: number;
   applies_to_renewals: boolean;
+  /**
+   * El descuento es SOLO del primer mes de una cuenta nueva: una vez por cuenta, no renovable, no acumulable.
+   *
+   * Lo agrego la migracion `20261009..._descuento_primer_mes_equipo_pro.sql` junto con la tabla
+   * `billing_promotion_redemptions`, que es la que lo hace cumplir de verdad (una fila por cuenta y promo).
+   * Es opcional en el tipo porque las filas viejas y las promos de otro tipo (la de fundadores, por ejemplo)
+   * NO lo tienen: `undefined` se lee como `false`, que es el comportamiento actual.
+   */
+  first_month_only?: boolean;
   max_redemptions: number | null;
   free_months: number;
   renewal_discount_percent: number | null;

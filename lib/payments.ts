@@ -30,6 +30,12 @@ export type PaymentPlan = {
     description: string | null;
     discountType: BillingPromotion["discount_type"];
     discountValue: number;
+    /**
+     * El descuento es del PRIMER MES y una sola vez por cuenta. La tarjeta lo dice con esas palabras
+     * ("50% el primer mes") porque es lo que lo distingue de la promo de fundadores (que es 3 meses
+     * gratis y despues un % de renovacion): sin este dato, las dos se verian iguales.
+     */
+    firstMonthOnly: boolean;
     endsAt: string | null;
     appliesToRenewals: boolean;
     maxRedemptions: number | null;
@@ -128,9 +134,23 @@ function promotedAmount(baseAmount: number, promotion: BillingPromotion) {
   return Math.max(0, Math.round(baseAmount - Math.max(0, promotion.discount_value)));
 }
 
-function attachPromotion(plan: PaymentPlan, promotions: BillingPromotion[]) {
+/**
+ * La promo de PRIMER MES se cae para una cuenta que ya uso ese plan.
+ *
+ * Es el lado visible del candado del dueno: "el 50% es una sola vez por cuenta, no renovable, y nada de dar
+ * de baja y volver a entrar para que se reactive". El servidor lo hace cumplir con la tabla
+ * `billing_promotion_redemptions` (ver la migracion); aca solo se evita OFRECER un precio que la cuenta ya
+ * no tiene derecho a pagar. Sin esta poda, un equipo que ya pago veria "50% el primer mes" y la base le
+ * rechazaria el cobro al confirmar: peor que no mostrar la promo.
+ */
+function esPromoDePrimerMesAgotada(promotion: BillingPromotion, planCode: BillingPlanCode, yaUsados: Set<BillingPlanCode>) {
+  return promotion.first_month_only === true && yaUsados.has(planCode);
+}
+
+function attachPromotion(plan: PaymentPlan, promotions: BillingPromotion[], yaUsados: Set<BillingPlanCode>) {
   const promotion = promotions
     .filter((item) => item.plan_code === plan.code && isPromotionActive(item))
+    .filter((item) => !esPromoDePrimerMesAgotada(item, plan.code, yaUsados))
     .map((item) => ({ promotion: item, amount: promotedAmount(plan.amount, item) }))
     .sort((left, right) => left.amount - right.amount || new Date(left.promotion.created_at).getTime() - new Date(right.promotion.created_at).getTime())[0];
 
@@ -147,6 +167,7 @@ function attachPromotion(plan: PaymentPlan, promotions: BillingPromotion[]) {
       description: promotion.promotion.description,
       discountType: promotion.promotion.discount_type,
       discountValue: promotion.promotion.discount_value,
+      firstMonthOnly: promotion.promotion.first_month_only === true,
       endsAt: promotion.promotion.ends_at,
       appliesToRenewals: promotion.promotion.applies_to_renewals,
       maxRedemptions: promotion.promotion.max_redemptions,
@@ -170,8 +191,9 @@ const activationRequiredPlanCodes: BillingPlanCode[] = ["professor_pro"];
 export function mergePaymentPlans(
   settings: BillingPlanSetting[] = [],
   promotions: BillingPromotion[] = [],
-  options: { includeUnlaunchedPlans?: boolean; allowUnconfirmedPrices?: boolean } = {}
+  options: { includeUnlaunchedPlans?: boolean; allowUnconfirmedPrices?: boolean; planesYaUsados?: Iterable<BillingPlanCode> } = {}
 ) {
+  const yaUsados = new Set<BillingPlanCode>(options.planesYaUsados ?? []);
   const byCode = new Map(settings.map((setting) => [setting.plan_code, setting]));
   return paymentPlans
     .map((plan) => {
@@ -208,8 +230,35 @@ export function mergePaymentPlans(
         amountConfirmed: true
       };
     })
-    .map((plan) => plan ? attachPromotion(plan, promotions) : null)
+    .map((plan) => plan ? attachPromotion(plan, promotions, yaUsados) : null)
     .filter((plan): plan is PaymentPlan => Boolean(plan));
+}
+
+/**
+ * QUE PLANES YA USO ESTA CUENTA, para que la promo de primer mes no se le vuelva a ofrecer.
+ *
+ * Mira las DOS huellas que la app ya tiene cargadas en `ArenaData`, sin consultar nada nuevo:
+ *   1. Cualquier fila de `account_entitlements` -vigente o vencida-. La vencida tambien cuenta: el candado
+ *      del dueno es "nada de dar de baja y volver a entrar para que se reactive".
+ *   2. Cualquier `payment_request` aprobada del plan, por si el beneficio todavia no se materializo.
+ *
+ * No decide el permiso de comprar (eso es del servidor); solo decide a quien se le OFRECE el descuento.
+ */
+export function planesQueLaCuentaYaUso(
+  entitlements: Array<{ plan_code?: BillingPlanCode | null }> = [],
+  solicitudes: Array<{ plan_code?: BillingPlanCode | null; status?: string | null }> = []
+): Set<BillingPlanCode> {
+  const usados = new Set<BillingPlanCode>();
+  for (const item of entitlements) if (item.plan_code) usados.add(item.plan_code);
+  for (const solicitud of solicitudes) {
+    if (solicitud.plan_code && solicitud.status === "approved") usados.add(solicitud.plan_code);
+  }
+  return usados;
+}
+
+/** La etiqueta exacta del descuento de primer mes, para que la pantalla no la escriba a mano. */
+export function etiquetaDePrimerMes(discountValue: number) {
+  return `${Math.round(discountValue)}% el primer mes`;
 }
 
 /**

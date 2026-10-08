@@ -3,7 +3,7 @@
 import { forwardRef, type ReactNode } from "react";
 import { BadgeCheck, CheckCircle2, ChevronDown, Clock3, ShieldCheck, Sparkles } from "lucide-react";
 import { MercadoPagoBrandMark } from "@/components/mercadopago-payment-ui";
-import { formatPaymentMoney, type PaymentPlan } from "@/lib/payments";
+import { etiquetaDePrimerMes, formatPaymentMoney, type PaymentPlan } from "@/lib/payments";
 import type { PaymentRequest } from "@/lib/types";
 
 type PlanStatusTone = "idle" | "pending" | "active";
@@ -119,7 +119,18 @@ export const PaymentPlanCardShell = forwardRef<HTMLElement, PaymentPlanCardShell
             </>
           ) : (
             <>
+              {/*
+                EL ANCLA DEL PRECIO NO SE SUELTA (el dueno lo puso con estas palabras).
+                El precio liso (17.999) se muestra TACHADO y el descuento va al lado con su nombre exacto,
+                "50% el primer mes". Sin el precio liso a la vista, el 17.999 se cae y el segundo mes te lo
+                discuten: el descuento se lee como si fuera el precio normal. El numero sale del precio real
+                que ya trae el plan (`regularAmount`, la base configurada en el panel) y de la promo: nada de
+                precios escritos a mano. Ver la migracion `descuento_primer_mes_equipo_pro`.
+              */}
               {plan.regularAmount ? <del>{formatPaymentMoney(plan.regularAmount)}</del> : null}
+              {plan.promotion?.firstMonthOnly ? (
+                <em className="payment-plan-card__promo">{etiquetaDePrimerMes(plan.promotion.discountValue)}</em>
+              ) : null}
               {formatPaymentMoney(plan.amount)}
               <small>/ mes</small>
               {/*

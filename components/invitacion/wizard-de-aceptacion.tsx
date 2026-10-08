@@ -131,6 +131,7 @@ import { Check, ChevronLeft, LoaderCircle, ShieldCheck, ShieldPlus, Sparkles, Tr
 import { TeamCategoryPicker } from "@/components/team-category-picker";
 import { compitenEnLaMismaCategoria, seasonYear, type YearBand } from "@/lib/categories";
 import { crearEscudoSvg } from "@/lib/escudo-generado";
+import { etiquetaDePrimerMes } from "@/lib/payments";
 import { buildPositionInviteHref } from "@/lib/use-team-player-invite";
 
 /** Un equipo del invitado, con lo que hace falta para decidir si puede anotarse. */
@@ -319,6 +320,8 @@ export function WizardDeAceptacion({
   onSalir,
   onActivarPro,
   precioPro = null,
+  precioProAntes = null,
+  promoPrimerMes = null,
   proIncluye = [],
   problema,
   /*
@@ -345,6 +348,14 @@ export function WizardDeAceptacion({
    * paso lo omite: nunca se muestra un precio recordado.
    */
   precioPro?: string | null;
+  /**
+   * EL ANCLA DEL PRECIO, para el paso de Pro: el precio liso TACHADO (ej. "$ 17.999") cuando la promo de
+   * primer mes esta vigente. Sin el, el precio con descuento se lee como si fuera el normal y el segundo mes
+   * se discute. El padre lo saca de `regularAmount` del plan (la base configurada), nunca a mano.
+   */
+  precioProAntes?: string | null;
+  /** El % del descuento de primer mes (ej. 50). Se muestra con la etiqueta "50% el primer mes". */
+  promoPrimerMes?: number | null;
   /** Que incluye Equipo Pro, tal como lo publica la base: se listan para que se vea a que se entra. */
   proIncluye?: string[];
   /** Invitacion vencida, revocada o sin usos: se explica y se ofrece pedir una nueva. */
@@ -647,6 +658,9 @@ export function WizardDeAceptacion({
             <h3>{proEnCuenta ? "Equipo Pro ya figura activado en tu cuenta" : "Activá Equipo Pro para competir"}</h3>
             {precioPro ? (
               <p className="invitacion-wizard__pro-precio">
+                {/* El precio liso tachado y el descuento al lado: el ancla del precio no se suelta. */}
+                {precioProAntes ? <del>{precioProAntes}</del> : null}
+                {promoPrimerMes ? <em className="invitacion-wizard__pro-promo">{etiquetaDePrimerMes(promoPrimerMes)}</em> : null}
                 <strong>{precioPro}</strong>
                 <span>Equipo Pro · por mes</span>
               </p>
