@@ -270,6 +270,78 @@ describe("microinteracciones de la barra, en las dos hojas", () => {
     assert.match(bloque, /\.start-quick-switch__button svg \{/, "falta el movimiento de la flecha");
   });
 
+  it("el boton de Amistoso deja elegir, y sin equipo ofrece crear el equipo", () => {
+    /*
+      EL PEDIDO, CON SUS PALABRAS: "el boton de amistoso, cuando se presiona, debe aparecerle: 'Nuevo
+      amistoso' y 'Mis amistosos'... y si no tiene equipo, tiene que parecerle como le parece
+      actualmente. Crea tu equipo y procede a la creacion del equipo".
+
+      Antes la tarjeta era un enlace a un solo destino: entraba al panel sin decir cual de las dos cosas
+      queria, y aterrizaba en un formulario sin haber elegido eso.
+    */
+    const panel = read("components/start-guide-panel.tsx");
+    const escenario = read("components/arena-experience.tsx");
+    const bloque = bloqueDeMicro(globals, "MICROINTERACCIONES");
+
+    assert.match(panel, /aria-expanded=\{menuAmistoso\}/, "la tarjeta tiene que anunciar si el desplegable esta abierto");
+    assert.match(panel, /aria-controls="amistoso-opciones"/, "y tiene que apuntar a lo que abre");
+    assert.match(panel, /<strong>Nuevo amistoso<\/strong>/, "falta la opcion de crear un amistoso");
+    assert.match(panel, /<strong>Mis amistosos<\/strong>/, "falta la opcion de ver los mios");
+    assert.match(panel, /<strong>Creá tu equipo<\/strong>/, "sin equipo propio tiene que ofrecer crearlo");
+    /* El equipo se crea en UNA sola pantalla: la opcion usa la accion que ya existe, no un alta nueva. */
+    assert.match(panel, /onCreateTeam\(\)/, "la opcion tiene que usar el alta de equipo que ya existe");
+    assert.doesNotMatch(panel, /createInlineTeam/, "no puede volver un segundo formulario de alta");
+    /* Cada eleccion abre lo suyo: crear abre el formulario, ver lleva a la lista. */
+    assert.match(panel, /onCreateFriendly\("nuevo"\)/, "elegir 'Nuevo amistoso' tiene que pedir el formulario");
+    assert.match(panel, /onCreateFriendly\("mios"\)/, "elegir 'Mis amistosos' tiene que pedir la lista");
+    assert.match(escenario, /if \(vista === "nuevo"\) setCreateOpen\(true\);/, "el panel tiene que abrir el formulario cuando le piden 'nuevo'");
+    assert.match(escenario, /getElementById\("mis-amistosos"\)\?\.scrollIntoView/, "y llevar a la lista cuando le piden 'mios'");
+
+    /*
+      EL CONTEO NO PUEDE CONTAR DOS VECES. Se parte por "soy local" y no por "es mio": un amistoso donde
+      mi equipo es VISITANTE cae en las dos partes si se mezclan los cortes, y el globo mostraria uno de
+      mas. El mismo corte usa el panel, para que el globo y adentro no se contradigan.
+    */
+    assert.match(panel, /const pendientesAmistosos = publicadosAbiertos \+ recibidosAbiertos;/, "el conteo tiene que partir por quien es local");
+    assert.doesNotMatch(panel, /openFriendlyCount \+ recibidosAbiertos/, "ese conteo sumaba dos veces los partidos de visitante");
+    assert.match(panel, /pendientesAmistosos > 99 \? "99\+"/, "el globo de pendientes tambien corta en 99+");
+    assert.match(escenario, /const pendientesAmistosos = ownOpenFriendlies\.length \+ incomingOpenFriendlies\.length;/, "el panel tiene que usar el mismo corte que el globo");
+
+    /* La cabecera que el dueño pidio ver, con su ancla para aterrizar. */
+    assert.match(escenario, /Amistosos pendientes: \$\{pendientesAmistosos\}/, "falta el cartel de amistosos pendientes");
+    assert.match(escenario, /id="mis-amistosos"/, "falta el ancla donde aterriza 'Mis amistosos'");
+
+    /* Y el CSS del desplegable, con sus lugares fijos. */
+    assert.match(bloque, /\.start-quick-switch__menu-text \{ grid-column: 2;/, "el texto de cada opcion necesita su propia clase");
+    assert.doesNotMatch(bloque, /\.start-quick-switch__menu-item > span \{/, "`> span` alcanza al icono Y al texto a la vez: el dibujo terminaria encima del titulo");
+    assert.match(bloque, /button\.start-quick-switch__button \{[\s\S]{0,200}font: inherit;/, "un `button` no hereda la tipografia solo");
+  });
+
+  it("los canales ya no le pelean el primer plano a Amistoso y Torneos", () => {
+    /*
+      Eran dos recuadros de 108 px de alto con el logo de 56: un tercio de la pantalla para una accion
+      secundaria, compitiendo con los dos botones que SI son la decision principal del inicio.
+
+      Las guias dicen lo contrario: Material 3 resuelve esto con listas -lider a la izquierda, etiqueta,
+      accion compacta al final- y Apple pide "una o dos acciones prominentes por pantalla", con la
+      jerarquia marcada por el estilo y no por el tamaño. Y el minimo tactil no se negocia: 48 dp en
+      Material, 44 pt en Apple; la fila nueva mide 62 px.
+    */
+    const bloque = bloqueDeMicro(globals, "MICROINTERACCIONES");
+    const compacto = bloque.slice(bloque.indexOf(".seguinos .seguinos__logos .seguinos__logo {"));
+    assert.match(compacto, /min-height: 84px;/, "el recuadro del canal tiene que bajar a 84 px");
+    assert.match(compacto, /grid-template-columns: minmax\(0, 1fr\);/, "una sola columna: el logo arriba y la palabra abajo");
+    const marca = compacto.slice(compacto.indexOf(".seguinos .seguinos__logos .seguinos__mark {"));
+    assert.match(marca, /width: 46px;/, "el logo tiene que quedar en 46 px");
+    /* El dibujo adentro de la moneda NO puede ser mas grande que la moneda: es el error que ya se
+       cometio una vez -el SVG de 38 en una caja de 36- y tapaba el texto de al lado. */
+    assert.match(marca, /overflow: hidden;/, "la moneda tiene que recortar: un desborde no puede tapar el texto vecino");
+    const dibujo = compacto.slice(compacto.indexOf(".seguinos .seguinos__logos .seguinos__mark svg {"));
+    assert.match(dibujo, /width: 34px;/, "el dibujo tiene que ser mas chico que su moneda");
+    /* Y la pieza tiene que seguir diciendo que hace: achicar no puede costar la palabra. */
+    assert.match(read("components/torneo/seguinos-en-fulbito.tsx"), /<strong>Suscribirse<\/strong>/, "el canal tiene que decir que pasa si lo tocas");
+  });
+
   it("los dos canales dicen que hacen, y el estado no se cuenta con un cartel encima del boton", () => {
     /*
       EL DEFECTO, EN LAS PALABRAS DEL DUEÑO: "uno dice 'ya lo abrimos', y el otro dice 'no, no, no'.
@@ -290,8 +362,15 @@ describe("microinteracciones de la barra, en las dos hojas", () => {
     const sinComentarios = (texto) => texto.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
     const seguinos = sinComentarios(read("components/torneo/seguinos-en-fulbito.tsx"));
     assert.doesNotMatch(seguinos, /ya lo abrimos/, "el cartel que no se entendia no puede volver");
-    assert.match(seguinos, /<strong>Suscribite<\/strong>\s*\n\s*<small>YouTube<\/small>/, "YouTube tiene que decir la accion y despues la plataforma");
-    assert.match(seguinos, /<strong>Seguí el canal<\/strong>\s*\n\s*<small>Kick<\/small>/, "Kick tiene que decir lo mismo, en el mismo orden: si no, los dos recuadros se leen distinto");
+    /*
+      LOS DOS DICEN LO MISMO, CON LA MISMA PALABRA. Es lo que los convierte en un par: con dos textos
+      distintos habia que leer los dos para saber si hacian lo mismo; con la misma palabra, alcanza con
+      uno. Y el texto de la plataforma se fue porque el LOGO ya la dice: repetirla en letras al lado de
+      un triangulo rojo es decir dos veces lo mismo en el lugar donde el ojo ya leyo.
+    */
+    const palabras = seguinos.match(/<strong>([^<]+)<\/strong>/g) || [];
+    assert.deepEqual(palabras, ["<strong>Suscribirse</strong>", "<strong>Suscribirse</strong>"], "los dos canales tienen que decir la misma palabra, y una sola");
+    assert.doesNotMatch(seguinos, /<small>(YouTube|Kick)<\/small>/, "el nombre de la plataforma no se repite debajo del logo");
     assert.match(seguinos, /is-visto/, "el estado de 'ya lo abri' tiene que seguir existiendo, como anillo");
     assert.match(read("app/globals.css"), /\.seguinos__logos \.seguinos__logo\.is-visto \{/, "el anillo tiene que estar dibujado en la hoja");
   });

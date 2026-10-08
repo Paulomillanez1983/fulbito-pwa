@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { ArrowRight, BadgeCheck, Flag, GraduationCap, LoaderCircle, MapPinned, Shield, Trophy, UserCheck } from "lucide-react";
+import { ArrowRight, BadgeCheck, ChevronDown, Flag, GraduationCap, ListChecks, LoaderCircle, MapPinned, Plus, Shield, Trophy, UserCheck } from "lucide-react";
 import { venueFounderPromoCopy } from "@/lib/venue-promotions";
 import type { ArenaData, ArenaTeam } from "@/lib/types";
 
@@ -16,7 +16,12 @@ type StartGuidePanelProps = {
   myTeam?: ArenaTeam | null;
   hasCreatedTournament: boolean;
   onCreateTournament: () => void;
-  onCreateFriendly: () => void;
+  /* El modo amistoso tiene DOS entradas -crear uno nuevo o ver los mios-, y el boton las ofrece:
+     por eso la accion recibe cual de las dos se eligio. Ver el comentario largo en el desplegable. */
+  onCreateFriendly: (vista?: "nuevo" | "mios") => void;
+  /* Sin equipo propio no hay amistoso: esta accion lleva al alta del equipo, que vive en una sola
+     pantalla (la pestana Equipo), y es la misma que usa el panel de amistosos. */
+  onCreateTeam: () => void;
   onOpenTeam: (teamId: string) => void;
   onOpenVenues: () => void;
   onOpenProfessors?: () => void;
@@ -31,6 +36,7 @@ export function StartGuidePanel({
   hasCreatedTournament,
   onCreateTournament,
   onCreateFriendly,
+  onCreateTeam,
   onOpenTeam,
   onOpenVenues,
   onOpenProfessors,
@@ -53,6 +59,37 @@ export function StartGuidePanel({
   const confirmedFriendlyCount = ownFriendlyMatches.filter((match) => match.status === "accepted" || match.status === "scheduled" || match.status === "result_pending").length;
   const openFriendlyCount = ownFriendlyMatches.filter((match) => match.status === "open").length;
   const ownedFriendlyCount = ownFriendlyMatches.length;
+  /*
+   * AMISTOSOS PENDIENTES: LOS QUE ESPERAN A ALGUIEN.
+   *
+   * Son dos cosas distintas y las dos son "pendiente" para quien mira la pantalla:
+   *   - los que publique yo y todavia no tienen rival (`status: "open"`, mios);
+   *   - los que publico otro y yo puedo aceptar (abiertos que NO son mios).
+   *
+   * Se cuentan juntos porque desde el lado del usuario son la misma pregunta: "que amistoso me falta
+   * cerrar?". Un numero que contara solo la mitad obligaria a entrar a averiguar la otra.
+   */
+  const publicadosAbiertos = signedIn
+    ? data.friendlyMatches.filter((match) => match.status === "open" && ownedTeamIds.has(match.home_team_id)).length
+    : 0;
+  const recibidosAbiertos = signedIn
+    ? data.friendlyMatches.filter((match) => match.status === "open" && !ownedTeamIds.has(match.home_team_id)).length
+    : 0;
+  /*
+   * SE PARTE POR "SOY LOCAL" Y NO POR "ES MIO", Y ESO EVITA CONTAR DOS VECES.
+   *
+   * `ownFriendlyMatches` incluye los partidos donde mi equipo es local O visitante. Si el conteo
+   * arrancara de ahi y despues sumara "los abiertos que no son mios", un amistoso donde mi equipo es
+   * VISITANTE quedaria contado en las dos partes y el globo mostraria uno de mas. Partiendo por quien
+   * es local, cada partido cae en una sola parte.
+   *
+   * Ademas asi los dos numeros coinciden con los que muestra el panel de amistosos -`ownOpenFriendlies`
+   * e `incomingOpenFriendlies` usan exactamente el mismo corte-, que es lo que evita el clasico "el
+   * globo dice 3 y adentro hay 2".
+   */
+  const pendientesAmistosos = publicadosAbiertos + recibidosAbiertos;
+  /* Sin equipo propio no se puede crear un amistoso: la primera accion del desplegable cambia. */
+  const tieneEquipo = Boolean(ownedTeam);
   const userTeam = memberTeam ?? ownedTeam ?? null;
   const userTeamMatchCount = userTeam
     ? data.matches.filter((match) => match.home_team_id === userTeam.id || match.away_team_id === userTeam.id).length
@@ -111,6 +148,19 @@ export function StartGuidePanel({
     ]
   };
   const [pressedMode, setPressedMode] = useState<PressedMode | null>(null);
+  /*
+   * EL DESPLEGABLE DEL AMISTOSO.
+   *
+   * Pedido del dueño, 08/10/2026: "el boton de amistoso, cuando se presiona, debe aparecerle: 'Nuevo
+   * amistoso' y 'Mis amistosos'". Antes el boton era un enlace directo al panel de amistosos: entraba
+   * a un solo destino sin decir cual, y el usuario aterrizaba en un formulario sin haber elegido eso.
+   *
+   * Es un desplegable EN LINEA y no una ventana emergente por dos motivos: el panel al que llevan las
+   * dos opciones ya vive en la misma pantalla -una capa encima seria un rodeo para volver al mismo
+   * lugar-, y ademas mantiene a la vista los dos modos, Amistoso y Torneos, que son la decision
+   * principal. Tocarlo no rompe el flujo: lo ordena.
+   */
+  const [menuAmistoso, setMenuAmistoso] = useState(false);
   const routeNavigationRef = useRef(0);
   const venuePromo = venueFounderPromoCopy(data);
 
@@ -143,25 +193,95 @@ export function StartGuidePanel({
   if (signedIn) {
     return (
       <section className="start-quick-switch" aria-label="Elegir modo">
-        <a
+        <button
           aria-busy={pressedMode === "friendly"}
-          className={`start-quick-switch__button start-quick-switch__button--friendly ${pressedMode === "friendly" ? "is-loading" : ""}`}
-          href="/app?start=friendly#friendly"
-          onClick={(event) => {
-            event.preventDefault();
-            openModeRoute("friendly", "/app?start=friendly#friendly");
-          }}
-          onPointerUp={(event) => {
-            if (event.pointerType !== "touch") return;
-            event.preventDefault();
-            openModeRoute("friendly", "/app?start=friendly#friendly");
-          }}
+          aria-controls="amistoso-opciones"
+          aria-expanded={menuAmistoso}
+          className={`start-quick-switch__button start-quick-switch__button--friendly ${menuAmistoso ? "is-open" : ""} ${pressedMode === "friendly" ? "is-loading" : ""}`}
+          onClick={() => setMenuAmistoso((abierto) => !abierto)}
+          type="button"
         >
           <span><Flag size={20} /></span>
           <strong>Amistoso</strong>
-          <small>{confirmedFriendlyCount ? `${confirmedFriendlyCount} confirmado${confirmedFriendlyCount === 1 ? "" : "s"}` : openFriendlyCount ? `${openFriendlyCount} invitacion${openFriendlyCount === 1 ? "" : "es"} pendiente${openFriendlyCount === 1 ? "" : "s"}` : "Crear o ver amistosos"}</small>
-          {pressedMode === "friendly" ? <LoaderCircle className="button-spinner" size={16} /> : <ArrowRight size={16} />}
-        </a>
+          <small>{pendientesAmistosos ? `${pendientesAmistosos} amistoso${pendientesAmistosos === 1 ? "" : "s"} pendiente${pendientesAmistosos === 1 ? "" : "s"}` : confirmedFriendlyCount ? `${confirmedFriendlyCount} confirmado${confirmedFriendlyCount === 1 ? "" : "s"}` : "Nuevo amistoso o ver los mios"}</small>
+          {pressedMode === "friendly" ? <LoaderCircle className="button-spinner" size={16} /> : <ChevronDown className={menuAmistoso ? "is-open" : ""} size={16} />}
+        </button>
+        {menuAmistoso ? (
+          <div aria-label="Opciones de amistoso" className="start-quick-switch__menu" id="amistoso-opciones" role="group">
+            {/*
+              SIN EQUIPO PROPIO, LA PRIMERA OPCION ES CREARLO.
+
+              El dueño lo pidio asi: "si no tiene equipo, tiene que parecerle como le parece
+              actualmente. Crea tu equipo y procede a la creacion del equipo". El panel de amistosos ya
+              tenia esa puerta -"Primero necesitas un equipo" con un boton "Crear equipo"-, y esta
+              opcion lleva al MISMO lugar: el alta vive en una sola pantalla -la pestaña Equipo- y no
+              se duplica acá. Va primera porque es el paso que desbloquea a los otros dos: sin equipo
+              no hay a quien desafiar.
+            */}
+            {!tieneEquipo ? (
+              <button
+                className="start-quick-switch__menu-item start-quick-switch__menu-item--club"
+                onClick={() => {
+                  setMenuAmistoso(false);
+                  onCreateTeam();
+                }}
+                type="button"
+              >
+                <span className="start-quick-switch__menu-icon"><Shield size={16} /></span>
+                <span className="start-quick-switch__menu-text">
+                  <strong>Creá tu equipo</strong>
+                  <small>El amistoso se crea desde un club propio. Es gratis y queda listo al instante.</small>
+                </span>
+                <ArrowRight size={15} />
+              </button>
+            ) : null}
+            <a
+              className="start-quick-switch__menu-item start-quick-switch__menu-item--nuevo"
+              href="/app?start=friendly#friendly"
+              onClick={(event) => {
+                event.preventDefault();
+                setMenuAmistoso(false);
+                onCreateFriendly("nuevo");
+              }}
+            >
+              <span className="start-quick-switch__menu-icon"><Plus size={16} /></span>
+              <span className="start-quick-switch__menu-text">
+                <strong>Nuevo amistoso</strong>
+                <small>Elegís equipo, fecha y cancha. Invitás al rival por WhatsApp.</small>
+              </span>
+              <ArrowRight size={15} />
+            </a>
+            <a
+              className="start-quick-switch__menu-item start-quick-switch__menu-item--mios"
+              href="/app?start=friendly#friendly"
+              onClick={(event) => {
+                event.preventDefault();
+                setMenuAmistoso(false);
+                onCreateFriendly("mios");
+              }}
+            >
+              <span className="start-quick-switch__menu-icon"><ListChecks size={16} /></span>
+              <span className="start-quick-switch__menu-text">
+                <strong>Mis amistosos</strong>
+                {/*
+                  EL CONTADOR ES LO QUE EL DUEÑO PIDIO: "si tienen amistosos pendientes, cuando
+                  presionen el 'Mio amistoso', le va a aparecer 'Amistosos pendientes', mas alla de que
+                  actualmente esta en la agenda". El numero va en el globo y la frase lo explica: un
+                  globo solo obliga a adivinar de que cuenta.
+                */}
+                <small>
+                  {pendientesAmistosos
+                    ? `${pendientesAmistosos} amistoso${pendientesAmistosos === 1 ? "" : "s"} pendiente${pendientesAmistosos === 1 ? "" : "s"} de respuesta`
+                    : "Confirmados, pendientes y jugados."}
+                </small>
+              </span>
+              {pendientesAmistosos ? (
+                <b className="start-quick-switch__badge">{pendientesAmistosos > 99 ? "99+" : pendientesAmistosos}</b>
+              ) : null}
+              <ArrowRight size={15} />
+            </a>
+          </div>
+        ) : null}
         <a
           aria-busy={pressedMode === "tournament"}
           className={`start-quick-switch__button start-quick-switch__button--tournament ${pressedMode === "tournament" ? "is-loading" : ""}`}
@@ -289,3 +409,4 @@ export function StartGuidePanel({
     </section>
   );
 }
+

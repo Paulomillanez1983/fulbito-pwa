@@ -1289,6 +1289,15 @@ function FriendlyPanel({
     return leftTime - rightTime;
   });
   const finishedOwnFriendlies = friendlyFeed.filter((match) => friendlyResolvedStatus(match) === "final" && ownMatch(match));
+  /*
+   * LOS PENDIENTES SON LOS ABIERTOS, DE LOS DOS LADOS.
+   *
+   * `ownOpenFriendlies` son los que publique yo y esperan rival; `incomingOpenFriendlies` son los que
+   * publico otro y yo puedo aceptar. Los dos son "pendiente" para quien mira. El mismo numero viaja al
+   * globo del boton Amistoso -ver `start-guide-panel.tsx`-, y esta calculado con el mismo corte para
+   * que el globo y el panel no se contradigan.
+   */
+  const pendientesAmistosos = ownOpenFriendlies.length + incomingOpenFriendlies.length;
   const featuredFriendly = focusedFriendly ?? activeOwnFriendlies[0] ?? latestOwnOpenFriendly ?? incomingOpenFriendlies[0] ?? null;
   const featuredHomeIsMine = featuredFriendly ? ownedTeamIds.has(featuredFriendly.home_team_id) : false;
   const hydratedFeaturedFriendly = featuredFriendly ? hydrateFriendlyMatch(featuredFriendly) : null;
@@ -1316,11 +1325,28 @@ function FriendlyPanel({
   }, [expandedFormationTeamId, stageAwayTeam?.id, stageHomeTeam?.id]);
 
   useEffect(() => {
-    function openRequested() {
+    function openRequested(event: Event) {
+      const vista = (event as CustomEvent<"nuevo" | "mios" | undefined>).detail;
       setOpen(true);
+      /*
+       * EL DESPLEGABLE DEL BOTON AMISTOSO ELIGE QUE SE ABRE.
+       *
+       * "Nuevo amistoso" abre el formulario de alta; "Mis amistosos" lleva a la lista. Antes las dos
+       * cosas caian en el mismo lugar -el panel abierto con el formulario cerrado- y el usuario tenia
+       * que buscar a mano lo que ya habia elegido en el boton.
+       *
+       * Los tiempos no son adorno: pedir el desplazamiento en el mismo cuadro en que se abre el panel
+       * hace que el navegador calcule la posicion ANTES de que el contenido nuevo tenga altura, y el
+       * desplazamiento queda corto. Se le da al panel el cuadro que necesita para dibujarse.
+       */
+      if (vista === "nuevo") setCreateOpen(true);
       window.setTimeout(() => {
+        if (vista === "mios") {
+          document.getElementById("mis-amistosos")?.scrollIntoView({ block: "start", behavior: "smooth" });
+          return;
+        }
         document.getElementById("friendly")?.scrollIntoView({ block: "center", behavior: "smooth" });
-      }, 40);
+      }, vista === "mios" ? 140 : 40);
     }
 
     window.addEventListener("fulbito:open-friendly", openRequested);
@@ -1678,6 +1704,26 @@ function FriendlyPanel({
               ) : null}
             </>
           ) : null}
+
+          {/*
+            "MIS AMISTOSOS", ANTES DE LAS TRES LISTAS.
+
+            Es lo primero que se ve al elegir "Mis amistosos" en el desplegable del boton, y es el
+            pedido del dueño con sus palabras: "si tienen amistosos pendientes, cuando presionen el
+            'Mio amistoso', le va a aparecer 'Amistosos pendientes'".
+
+            Va acá y no adentro de una lista porque las listas son TRES -las que publique, las
+            recibidas y los partidos jugados-: una lista que hoy esté vacía no puede esconder el aviso.
+            El aviso cuenta las tres juntas, que es la pregunta real del usuario.
+          */}
+          <div className="friendly-my-head" id="mis-amistosos">
+            <strong>Mis amistosos</strong>
+            <span>
+              {pendientesAmistosos
+                ? `Amistosos pendientes: ${pendientesAmistosos}`
+                : "No tenes amistosos pendientes."}
+            </span>
+          </div>
 
           {ownOpenFriendlies.length ? (
             <section className="friendly-list friendly-list--pending">
@@ -4075,7 +4121,12 @@ export function ArenaExperience({
     }, 80);
   }
 
-  function openFriendlyStarter() {
+  /*
+   * `vista` dice CUAL de las dos entradas eligio el usuario en el desplegable del boton Amistoso:
+   * "nuevo" abre el formulario de alta y "mios" lleva a la lista. El panel es quien sabe abrir una u
+   * otra, asi que se lo dice el evento, con el detalle, en vez de duplicar acá su estado interno.
+   */
+  function openFriendlyStarter(vista: "nuevo" | "mios" = "nuevo") {
     setLoginNextTarget("/app?start=friendly#friendly");
     if (!data.user) {
       void startGoogleLogin("/app?start=friendly#friendly", "captain", "friendly");
@@ -4088,7 +4139,7 @@ export function ArenaExperience({
     pushModeState("friendly");
     if (!venueLocationAsked) requestVenueLocation();
     window.setTimeout(() => {
-      window.dispatchEvent(new Event("fulbito:open-friendly"));
+      window.dispatchEvent(new CustomEvent("fulbito:open-friendly", { detail: vista }));
       document.getElementById("friendly")?.scrollIntoView({ block: "center", behavior: "smooth" });
     }, 80);
   }
@@ -4292,6 +4343,7 @@ export function ArenaExperience({
             myTeam={myTeam}
             onCreateTournament={openTournamentStarter}
             onCreateFriendly={openFriendlyStarter}
+            onCreateTeam={openPersonalSquad}
             onOpenTeam={openTeam}
             onOpenVenues={() => {
               if (!data.user) {

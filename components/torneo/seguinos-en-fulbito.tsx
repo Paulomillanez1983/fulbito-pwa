@@ -47,20 +47,34 @@ export function SeguinosEnFulbito() {
       </header>
       <div className="seguinos__logos">
         {/*
-          LOS DOS RECUADROS DICEN LO MISMO, DE LA MISMA MANERA: una accion arriba y la plataforma
-          abajo. "Suscribite / YouTube" y "Seguí el canal / Kick".
+          SOLO EL LOGO, Y ABAJO UNA SOLA PALABRA: "Suscribirse".
 
-          EL DEFECTO QUE ESTO ARREGLA, contado por el dueño el 07/10/2026 sobre su propio telefono:
-          "uno dice 'ya lo abrimos', y el otro dice 'no, no, no'. O sea, no comprendo lo que dicen".
-          Los recuadros tenian UN texto fijo cada uno y, ademas, YouTube cambiaba el suyo despues de
-          tocarlo -"✓ ya lo abrimos"-: quedaban dos formas distintas de contar lo mismo, y la que
-          cambiaba no decia que hacia el boton. Ahora el texto del boton NUNCA cambia -dice siempre lo
-          que va a pasar si lo tocas-, y el estado de "ya estuve" se cuenta con un anillo, no con
-          palabras encima de un boton.
+          Pedido del dueño, 08/10/2026: "lo que tiene que ser es el boton: solamente el logo de YouTube
+          y el logo de Kick, y de abajo que diga 'suscribirse'".
 
-          Lo que sigue siendo cierto y no se promete de mas: la app NO puede verificar una
-          suscripcion -no existe API para suscribir a otro-, asi que el estado no dice "ya estas
-          suscripto" ni nada que la app no pueda saber. Solo marca que abriste el canal.
+          POR QUE ES MEJOR QUE LO QUE HABIA, y no solo porque lo pidio: la plataforma ya la dice el
+          LOGO -un triangulo rojo y una K verde no necesitan que nadie escriba "YouTube" y "Kick"
+          debajo-, asi que el texto de la plataforma era repetir lo que ya estaba dicho, en el lugar
+          donde el ojo ya habia leido. Y quitar esa linea es lo que permite que los dos digan
+          EXACTAMENTE lo mismo: una sola palabra, igual en los dos, que es lo que los hace leerse como
+          un par y no como dos cosas distintas.
+
+          LA HISTORIA QUE ESTO CIERRA. El 07/10/2026 el dueño dijo, mirando su telefono: "uno dice 'ya
+          lo abrimos', y el otro dice 'no, no, no'. O sea, no comprendo lo que dicen". Los recuadros
+          tenian un texto fijo cada uno y YouTube ademas cambiaba el suyo despues de tocarlo, asi que
+          quedaban dos formas distintas de contar lo mismo. Despues se probo con la accion arriba y la
+          plataforma abajo, y el dueño volvio a pedir menos: solo el logo y una palabra. Menos texto,
+          menos formas de leerse distinto.
+
+          EL ESTADO DE "YA ESTUVE" SIGUE, COMO ANILLO. No se cuenta con palabras encima del boton
+          -que era justamente lo que confundia-, sino con un anillo que no ocupa lugar ni cambia el
+          texto. Y sigue sin prometer de mas: la app NO puede verificar una suscripcion -no existe API
+          para suscribir a otro-, asi que el anillo marca que abriste el canal, no que estas suscripto.
+
+          NOTA PARA QUIEN LEA EL CODIGO: en YouTube la accion se llama "suscribirse" y en Kick
+          "seguir". Se unifico en "Suscribirse" por pedido explicito del dueño: una sola palabra para
+          los dos es lo que hace que se lean como un par. Si algun dia se quiere el termino propio de
+          cada plataforma, es cambiar este texto y nada mas.
         */}
         <a
           className={`seguinos__logo seguinos__logo--youtube${followed ? " is-visto" : ""}`}
@@ -74,8 +88,7 @@ export function SeguinosEnFulbito() {
             <YouTubeLogo size={38} />
           </span>
           <span className="seguinos__copy">
-            <strong>Suscribite</strong>
-            <small>YouTube</small>
+            <strong>Suscribirse</strong>
           </span>
         </a>
         <a
@@ -89,8 +102,7 @@ export function SeguinosEnFulbito() {
             <KickLogo size={40} />
           </span>
           <span className="seguinos__copy">
-            <strong>Seguí el canal</strong>
-            <small>Kick</small>
+            <strong>Suscribirse</strong>
           </span>
         </a>
       </div>

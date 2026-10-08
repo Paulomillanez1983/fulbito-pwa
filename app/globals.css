@@ -44632,6 +44632,335 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
    encendidas para quien pidio quietud. Las animaciones no se mencionan porque acá no hay
    ninguna: todo lo nuevo es `transform` y `transition`.
 */
+/* ============================================================================
+   EL DESPLEGABLE DEL BOTON AMISTOSO
+   ============================================================================
+
+   Pedido del dueño, 08/10/2026: "el boton de amistoso, cuando se presiona, debe
+   aparecerle: 'Nuevo amistoso' y 'Mis amistosos'".
+
+   POR QUE UN DESPLEGABLE Y NO UNA VENTANA. Las dos opciones llevan al MISMO panel,
+   que ya vive en esta pantalla. Una capa encima seria un rodeo para volver al mismo
+   lugar, y ademas taparia los dos modos -Amistoso y Torneos-, que son la decision
+   principal del inicio. El desplegable ordena sin sacar de contexto.
+
+   Y POR QUE NO SE TOCA EL BOTON DE TORNEOS: el pedido es sobre amistosos. Torneos
+   tiene un solo destino y no necesita elegir nada.
+
+   Es la idea de "divulgacion progresiva" de las guias -mostrar primero lo principal y
+   el detalle recien cuando se pide-, y respeta el minimo tactil: cada opcion mide 58 px
+   de alto, muy por encima de los 44 pt de Apple y los 48 dp de Material.
+*/
+/*
+  El boton dejo de ser un enlace y ahora es un `button` -abre y cierra-, asi que necesita lo que un
+  boton NO hereda solo: la tipografia. Y `appearance: none` para que Android no le agregue su propio
+  recuadro nativo encima del que ya tiene el diseño. Ancho completo para que ocupe su celda del grid.
+*/
+button.start-quick-switch__button {
+  width: 100%;
+  appearance: none;
+  font: inherit;
+}
+
+.start-quick-switch__menu {
+  /* Abarca las dos columnas: las opciones se leen a lo ancho y no apretadas en media tarjeta. */
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 8px;
+}
+
+.start-quick-switch__menu-item {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  border: 1px solid rgba(255, 255, 255, .13);
+  border-radius: 14px;
+  padding: 9px 12px;
+  background: rgba(4, 8, 16, .72);
+  color: #f2f7ff;
+  cursor: pointer;
+  text-align: left;
+  text-decoration: none;
+  touch-action: manipulation;
+  transition: transform 220ms cubic-bezier(.22, 1, .36, 1);
+}
+
+/*
+   Los lugares se fijan a mano para que la flecha quede SIEMPRE en la misma columna: la opcion con
+   globo de pendientes tiene un hijo mas, y sin esto la flecha de esa fila se correria.
+
+   Y VA POR CLASE Y NO POR `> span`, QUE ES LA TRAMPA QUE CASI SE ME PASA: cada opcion tiene DOS
+   `<span>` -el icono y el texto-, asi que `.start-quick-switch__menu-item > span` alcanzaba a los dos,
+   le ganaba a la regla del icono por especificidad, y el icono terminaba en la columna del texto: el
+   dibujo encima del titulo. Con una clase propia cada uno sabe donde va.
+*/
+.start-quick-switch__menu-icon { grid-column: 1; }
+.start-quick-switch__menu-text { grid-column: 2; min-width: 0; }
+.start-quick-switch__badge { grid-column: 3; }
+.start-quick-switch__menu-item > svg { grid-column: 4; }
+
+.start-quick-switch__menu-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  color: #7df7ff;
+  background: rgba(120, 246, 255, .1);
+}
+
+.start-quick-switch__menu-item--club .start-quick-switch__menu-icon {
+  color: #cbb6ff;
+  background: rgba(160, 130, 255, .12);
+}
+
+.start-quick-switch__menu-item--mios .start-quick-switch__menu-icon {
+  color: var(--gold, #f1c75b);
+  background: rgba(241, 199, 91, .12);
+}
+
+.start-quick-switch__menu-item strong {
+  display: block;
+  font-size: .92rem;
+  line-height: 1.15;
+}
+
+.start-quick-switch__menu-item small {
+  display: block;
+  margin-top: 2px;
+  color: rgba(226, 236, 250, .68);
+  font-size: .72rem;
+  line-height: 1.3;
+}
+
+/*
+  EL GLOBO DE PENDIENTES. Numera con ancho fijo -"1" y "9" miden lo mismo, asi el globo no baila al
+  cambiar la cifra- y corta en 99+ como el de los avisos, para no estirarse nunca.
+*/
+.start-quick-switch__badge {
+  min-width: 22px;
+  padding: 2px 6px;
+  border: 1px solid rgba(241, 199, 91, .5);
+  border-radius: 999px;
+  background: rgba(241, 199, 91, .18);
+  color: var(--gold, #f1c75b);
+  font-size: .7rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.start-quick-switch__menu-item:active {
+  transform: scale(.98);
+  transition-duration: 60ms;
+}
+
+/* La flecha del boton se da vuelta cuando el desplegable esta abierto: dice "esto se cierra". */
+.start-quick-switch__button svg.is-open {
+  transform: rotate(180deg);
+}
+
+/*
+   LA CABECERA DE "MIS AMISTOSOS" (components/arena-experience.tsx).
+
+   Es lo primero que se ve al elegir esa opcion, y es el pedido del dueño con sus palabras: "si tienen
+   amistosos pendientes, cuando presionen el 'Mio amistoso', le va a aparecer 'Amistosos pendientes'".
+   Va dorada porque es un aviso que pide accion, y el dorado es el color con el que la app ya dice
+   "esto te esta esperando".
+*/
+.friendly-my-head {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid rgba(241, 199, 91, .3);
+  border-radius: 14px;
+  background: rgba(241, 199, 91, .07);
+}
+
+.friendly-my-head strong {
+  color: #ffe9ae;
+  font-size: .95rem;
+}
+
+.friendly-my-head span {
+  color: rgba(232, 240, 252, .74);
+  font-size: .76rem;
+}
+
+/* ============================================================================
+   LOS DOS CANALES: EL LOGO ES EL BOTON, Y ABAJO UNA SOLA PALABRA
+   ============================================================================
+
+   Pedido del dueño, 08/10/2026: "lo que tiene que ser es el boton: solamente el logo
+   de YouTube y el logo de Kick, y de abajo que diga 'suscribirse'".
+
+   COMO SE LLEGO ACA, porque el camino explica las decisiones. Primero eran dos recuadros
+   de 108 px con cuatro lineas de texto -accion, plataforma y un estado que cambiaba solo
+   en uno-, y el dueño dijo dos cosas seguidas: que eran muy grandes, y que no entendia
+   lo que decian. Se probo con la accion arriba y la plataforma abajo, y volvio a pedir
+   menos. Esta es la version con menos: el logo -que YA dice de que plataforma es, un
+   triangulo rojo no necesita que nadie escriba "YouTube" al lado- y una sola palabra,
+   igual en los dos.
+
+   POR QUE UNA SOLA PALABRA IGUAL EN LOS DOS. Es lo que los convierte en un par. Con dos
+   textos distintos -"Suscribite" y "Seguí el canal"- habia que leer los dos para saber si
+   hacian lo mismo; con la misma palabra, alcanza con leer uno. Y el texto de la plataforma
+   se fue porque era el logo repetido en letras, en el lugar donde el ojo ya habia leido.
+
+   LAS MEDIDAS, y por que estas. Cada recuadro mide 84 px de alto contra los 108 de antes:
+   un 22% menos, y sobre todo mucho menos que decir. El logo pasa a 46 px, que lo deja como
+   protagonista sin volver al tamaño que el dueño rechazo. El area tactil es toda la
+   tarjeta -84 por unos 176 px-, muy por encima del minimo de 44 pt de Apple y 48 dp de
+   Material.
+
+   La razon de fondo la da Apple en Buttons: "una o dos acciones prominentes por pantalla",
+   con la jerarquia marcada por el estilo y no por el tamaño
+   (developer.apple.com/design/human-interface-guidelines/buttons). Dos recuadros enormes
+   le peleaban el primer plano a Amistoso y Torneos, que son la decision principal del
+   inicio. Los canales son secundarios y ahora se ven como tales.
+*/
+.seguinos .seguinos__logos .seguinos__logo {
+  /* Una sola columna, centrada: el logo arriba y la palabra abajo. */
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  min-height: 84px;
+  padding: 8px;
+  border-radius: 16px;
+  text-align: center;
+}
+
+/*
+  EL DIBUJO DEL LOGO SE ACHICA CON LA CAJA, Y SI NO SE DESBORDA.
+
+  Defecto encontrado mirando una captura, no razonando: el logo de YouTube se dibuja con un SVG de
+  38 px -el tamaño se lo pasa el componente, `size={38}`-, y cuando la moneda midio 36 el dibujo quedo
+  MAS GRANDE QUE SU CAJA: se salia por el costado y tapaba el texto, que se leia "uscribite" en vez de
+  "Suscribite". Ahora la moneda mide 46 y el dibujo 34, con la misma proporcion de siempre. Y ademas
+  lleva `overflow: hidden`: si alguien cambia un tamaño en el futuro, el error se va a notar DENTRO de
+  la moneda en vez de tapar lo que esta al lado. Un desborde que rompe la lectura ajena es la peor
+  clase de error de tamaños.
+*/
+.seguinos .seguinos__logos .seguinos__mark svg {
+  width: 34px;
+  height: 34px;
+}
+
+.seguinos .seguinos__logos .seguinos__mark {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .2),
+    0 6px 14px rgba(0, 0, 0, .38);
+}
+
+.seguinos .seguinos__logos .seguinos__logo--youtube .seguinos__mark {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .2),
+    0 6px 14px rgba(0, 0, 0, .38),
+    0 0 14px rgba(255, 49, 49, .26);
+}
+
+.seguinos .seguinos__logos .seguinos__logo--kick .seguinos__mark {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .2),
+    0 6px 14px rgba(0, 0, 0, .38),
+    0 0 14px rgba(83, 252, 24, .24);
+}
+
+/* El color de cada canal entra por ARRIBA, que es donde ahora esta el logo. */
+.seguinos .seguinos__logos .seguinos__logo--youtube {
+  background:
+    radial-gradient(circle at 50% 0, rgba(255, 49, 49, .28), transparent 62%),
+    linear-gradient(180deg, rgba(28, 10, 14, .92), rgba(8, 4, 6, .94));
+  box-shadow: 0 8px 18px rgba(255, 0, 51, .12);
+}
+
+.seguinos .seguinos__logos .seguinos__logo--kick {
+  background:
+    radial-gradient(circle at 50% 0, rgba(83, 252, 24, .22), transparent 62%),
+    linear-gradient(180deg, rgba(9, 22, 11, .92), rgba(4, 8, 5, .94));
+  box-shadow: 0 8px 18px rgba(83, 252, 24, .1);
+}
+
+/* La palabra, sola y con peso: es lo unico que hay que leer. */
+.seguinos .seguinos__logos .seguinos__copy strong {
+  font-size: .84rem;
+  font-weight: 900;
+  text-wrap: nowrap;
+}
+
+/*
+  EL DIBUJO DEL LOGO SE ACHICA CON LA CAJA, Y SI NO SE DESBORDA.
+
+  Defecto encontrado mirando la captura, no razonando: el logo de YouTube se dibuja con un SVG de 38 px
+  -su tamaño lo pasa el componente, `size={38}`-, y al achicar la moneda a 36 el dibujo quedaba MAS
+  GRANDE QUE SU CAJA: se salia por el costado y tapaba el texto, que se leia "uscribite" en vez de
+  "Suscribite". El de Kick, de 40 px, tambien se salia un poco.
+
+  Se escala el dibujo a 26 px -la misma proporcion que tenia antes, 56 de caja con 40 de logo- y ademas
+  se le pone `overflow: hidden` a la moneda. Las dos cosas: la primera lo deja bien, la segunda hace que
+  si alguien cambia un tamaño en el futuro el error se note DENTRO de la moneda en vez de tapar el texto
+  que esta al lado. Un desborde que rompe la lectura ajena es la peor clase de error de tamaños.
+*/
+.seguinos .seguinos__logos .seguinos__mark svg {
+  width: 26px;
+  height: 26px;
+}
+
+.seguinos .seguinos__logos .seguinos__mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  overflow: hidden;
+  /* El resplandor baja con el tamaño: 20 px de halo alrededor de un logo de 36 se come la tarjeta. */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .2),
+    0 6px 14px rgba(0, 0, 0, .38);
+}
+
+.seguinos .seguinos__logos .seguinos__logo--youtube .seguinos__mark {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .2),
+    0 6px 14px rgba(0, 0, 0, .38),
+    0 0 12px rgba(255, 49, 49, .24);
+}
+
+.seguinos .seguinos__logos .seguinos__logo--kick .seguinos__mark {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .2),
+    0 6px 14px rgba(0, 0, 0, .38),
+    0 0 12px rgba(83, 252, 24, .22);
+}
+
+/* El color de cada canal entra por el COSTADO del logo, que es donde ahora esta el ojo. */
+.seguinos .seguinos__logos .seguinos__logo--youtube {
+  background:
+    radial-gradient(circle at 0 50%, rgba(255, 49, 49, .28), transparent 58%),
+    linear-gradient(180deg, rgba(28, 10, 14, .92), rgba(8, 4, 6, .94));
+  box-shadow: 0 8px 18px rgba(255, 0, 51, .12);
+}
+
+.seguinos .seguinos__logos .seguinos__logo--kick {
+  background:
+    radial-gradient(circle at 0 50%, rgba(83, 252, 24, .22), transparent 58%),
+    linear-gradient(180deg, rgba(9, 22, 11, .92), rgba(4, 8, 5, .94));
+  box-shadow: 0 8px 18px rgba(83, 252, 24, .1);
+}
+
+.seguinos .seguinos__logos .seguinos__copy strong {
+  font-size: .88rem;
+  text-wrap: nowrap;
+}
+
+.seguinos .seguinos__logos .seguinos__copy small {
+  font-size: .68rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .game-topbar .game-topbar__acceso,
   .game-topbar .top-support-button,
@@ -44640,7 +44969,9 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   .game-topbar .top-support-button svg,
   .game-topbar .top-notification-button svg,
   .game-topbar .admin-realtime--topbar .admin-realtime__button,
-  .game-topbar .admin-realtime--topbar .admin-realtime__button svg {
+  .game-topbar .admin-realtime--topbar .admin-realtime__button svg,
+  .start-quick-switch__menu-item,
+  .start-quick-switch__button svg.is-open {
     transform: none !important;
     transition: none !important;
   }
