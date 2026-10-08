@@ -45398,3 +45398,250 @@ button.start-quick-switch__button {
     animation: none !important;
   }
 }
+
+/*
+ * EL ALTA DE UN TORNEO, PASO A PASO.
+ *
+ * El 08/10/2026 el dueño contó doce carteles antes del primer campo del alta. Su pedido: "como cuando
+ * hacemos una verificacion bancaria, que te pide el nombre y te lo da paso a paso". Estas reglas son esa
+ * forma: un paso por vez, con su cuenta de pasos, y un pie de dos botones que no cambia de lugar.
+ *
+ * Las piezas viven en `components/torneo/alta-de-torneo.tsx`.
+ */
+
+.alta-pasos {
+  display: grid;
+  gap: 14px;
+}
+
+.alta-pasos__cabecera {
+  display: grid;
+  gap: 2px;
+}
+
+.alta-pasos__cuenta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.alta-pasos__cuenta > span {
+  color: var(--gold);
+  font-size: .72rem;
+  font-weight: 950;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.alta-pasos__cuenta > span b {
+  color: #fff8ec;
+}
+
+/* El progreso es informacion, no adorno: por eso es color y no movimiento, y sobrevive al modo reducido. */
+.alta-pasos__barra {
+  display: flex;
+  flex: 1;
+  gap: 5px;
+  max-width: 150px;
+}
+
+.alta-pasos__barra i {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.14);
+  transition: background .22s ease;
+}
+
+.alta-pasos__barra i.is-hecho {
+  background: linear-gradient(90deg, #ffe786, #b8741b);
+}
+
+.alta-pasos__cabecera > strong {
+  color: #fff8ec;
+  font-size: 1.2rem;
+  font-weight: 1000;
+  line-height: 1.2;
+}
+
+.alta-pasos__cabecera > small {
+  color: #9fb0c4;
+  font-size: .82rem;
+  line-height: 1.35;
+}
+
+/*
+ * LOS PASOS NO SE DESMONTAN, SE ESCONDEN.
+ *
+ * Los campos de este formulario no tienen `value` de React: si el navegador los saca del arbol pierden lo
+ * escrito. Con `display: none` siguen en el formulario, siguen viajando en el envio y no se ven. Es la
+ * unica forma de que un formulario por pasos no pierda lo que el usuario ya completo.
+ */
+.alta-paso { display: none; }
+.alta-paso.is-activo { display: grid; gap: 12px; }
+
+.alta-paso__pista {
+  color: #8fa2b8;
+  font-size: .78rem;
+}
+
+.alta-pasos__opciones {
+  display: grid;
+  gap: 9px;
+}
+
+.alta-pasos__opcion {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 13px;
+  padding: 12px;
+  background: rgba(255,255,255,.035);
+  color: #dce8f5;
+  cursor: pointer;
+  text-align: left;
+  transition: transform .16s ease, border-color .16s ease, background .16s ease;
+}
+
+.alta-pasos__opcion:active { transform: translateY(2px); }
+
+.alta-pasos__opcion.is-elegida {
+  border-color: rgba(241,199,91,.55);
+  background: linear-gradient(135deg, rgba(241,199,91,.16), rgba(52,201,255,.06));
+}
+
+.alta-pasos__marca {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 999px;
+  color: #06070b;
+}
+
+.alta-pasos__opcion.is-elegida .alta-pasos__marca {
+  border-color: transparent;
+  background: linear-gradient(135deg, #ffe786, #b8741b);
+}
+
+.alta-pasos__texto b {
+  display: block;
+  color: #fff8ec;
+  font-size: 1rem;
+  font-weight: 1000;
+}
+
+.alta-pasos__texto small {
+  display: block;
+  margin-top: 2px;
+  color: #9fb0c4;
+  font-size: .79rem;
+  line-height: 1.35;
+}
+
+.alta-pasos__pie {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 9px;
+  align-items: center;
+}
+
+.alta-pasos__pie--solo-atras { grid-template-columns: minmax(0, 1fr); }
+
+.alta-pasos__atras {
+  min-height: 44px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 11px;
+  padding: 0 16px;
+  background: rgba(255,255,255,.05);
+  color: #dce8f5;
+  cursor: pointer;
+  font-weight: 950;
+}
+
+/*
+ * El boton de crear: el MISMO lenguaje que el resto de la aplicacion -el degradado dorado, el radio de 11
+ * y el alto de 44 que ya usa `.creator-form > button`-. Antes aca habia un boton que se desliza con una
+ * canchita y una pelota: una pieza de la pantalla de pago, donde deslizar tiene sentido porque detras hay
+ * una transferencia. En un alta, deslizar es un gesto que hay que aprender.
+ */
+.alta-pasos__seguir {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  border: 1px solid rgba(241,199,91,.34);
+  border-radius: 11px;
+  background: linear-gradient(135deg, #ffe786, #b8741b);
+  color: #06070b;
+  cursor: pointer;
+  font-weight: 1000;
+}
+
+.alta-pasos__seguir:disabled {
+  cursor: default;
+  opacity: .5;
+}
+
+/*
+ * "TORNEO CREADO": el unico momento en que el usuario quiere hacer algo con lo que acaba de crear.
+ *
+ * Verde, y no dorado, porque no es una accion a tomar sino un resultado: el torneo ya existe. Adentro va el
+ * enlace de invitacion -la misma pieza que usa la tarjeta del torneo en "Mis torneos"-.
+ */
+.torneo-creado {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  border: 1px solid rgba(66,230,140,.32);
+  border-radius: 15px;
+  padding: 20px 16px;
+  background: linear-gradient(160deg, rgba(66,230,140,.12), rgba(52,201,255,.05));
+  text-align: center;
+}
+
+.torneo-creado__sello {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #8ff0bb, #1f9d63);
+  color: #04160d;
+}
+
+.torneo-creado > strong {
+  color: #eafff3;
+  font-size: 1.28rem;
+  font-weight: 1000;
+}
+
+.torneo-creado__nombre {
+  color: #fff8ec;
+  font-size: 1.02rem;
+  font-weight: 950;
+}
+
+.torneo-creado > small {
+  color: #a9c6b5;
+  font-size: .83rem;
+  line-height: 1.4;
+}
+
+.torneo-creado .whatsapp-invite-stack,
+.torneo-creado .alta-pasos__seguir {
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alta-pasos__barra i,
+  .alta-pasos__opcion { transition: none; }
+
+  .alta-pasos__opcion:active { transform: none; }
+}

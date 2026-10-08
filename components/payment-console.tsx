@@ -288,8 +288,9 @@ export function PaymentConsole({
   function abrirAltaDeTorneo() {
     setShowNewTournament(true);
     window.setTimeout(() => {
-      const tarjeta = document.querySelector(".payment-plan-card--tournament-pro");
-      (tarjeta ?? document.getElementById("pro"))?.scrollIntoView({ block: "start", behavior: "smooth" });
+      /* El alta es ahora un asistente `.alta-pasos`; la tarjeta queda como respaldo. */
+      const alta = document.querySelector(".alta-pasos, .payment-plan-card--tournament-pro");
+      (alta ?? document.getElementById("pro"))?.scrollIntoView({ block: "start", behavior: "smooth" });
     }, 60);
   }
 

@@ -529,6 +529,103 @@ test("un profesor con el beneficio vigente crea torneos sin pagar, de punta a pu
     /"fulbito:create-tournament"/,
     "la consola vuelve a depender de un aviso que puede llegar antes de que exista"
   );
+
+  /*
+   * 10. EL ALTA ES UN ASISTENTE DE CUATRO PASOS, Y NO UNA LISTA LARGA.
+   *
+   * El dueño mando los doce carteles que se leian antes del primer campo -"camino a la copa", "torneo
+   * pro", "fixture avanzado", "para organizador", "activar copa", "fixture", "bono", "bonificado incluido
+   * en tu beneficio", "disponible", "abrilo para completar el alta", "no se cobra"- y pidio que funcione
+   * "como cuando hacemos una verificacion bancaria, que te pide el nombre y te lo da paso a paso".
+   *
+   * Se comprueba la ESTRUCTURA, que es lo que puede volver atras: los cuatro pasos declarados, el estado
+   * del paso, y que cada grupo de campos viva adentro de un paso. Un paso que se pierde no da error, da
+   * una pantalla mas larga -que es exactamente el defecto que se arreglo-.
+   */
+  const asistente = leer(join("components", "torneo", "alta-de-torneo.tsx"));
+  const pasosDeclarados = (formularios.match(/titulo: "(Ponele el nombre|Subi la imagen de la copa|Como queres que se juegue|Equipos, cancha y fechas)"/g) ?? []).length;
+  assert.strictEqual(pasosDeclarados, 4, `el alta no declara sus cuatro pasos (encontrados: ${pasosDeclarados})`);
+  assert.ok(
+    formularios.includes("const [paso, setPaso] = useState(0)"),
+    "el alta volvio a mostrar todos los campos de una: se perdio el paso actual"
+  );
+  assert.ok(
+    formularios.includes("const esUltimoPaso = paso === PASOS_DEL_ALTA.length - 1"),
+    "el alta no sabe cual es el ultimo paso: el boton que crea quedaria en el medio"
+  );
+  /*
+   * Y LOS PASOS NO SE DESMONTAN. Los campos no tienen `value` de React: si el navegador los saca del
+   * arbol, se pierde lo que el usuario escribio. Esconder es guardar; desmontar es perder.
+   */
+  assert.doesNotMatch(
+    formularios,
+    /paso === 0 \? \(\s*<input[^]*?name="tournamentName"[^]*?\) : null/,
+    "el paso del nombre se desmonta: lo que el usuario escribio se pierde al avanzar"
+  );
+  assert.ok(
+    formularios.includes('paso === 0 ? "alta-paso is-activo" : "alta-paso"'),
+    "el paso del nombre no se esconde por CSS: o se ve siempre, o se desmonta"
+  );
+  for (const grupo of ["tournamentFormat", "maxTeams", "fieldMode", "startsOn", "scheduleNotes"]) {
+    const dentroDeUnPaso = new RegExp(`name="${grupo}"`).test(formularios);
+    assert.ok(dentroDeUnPaso, `el campo ${grupo} desaparecio del alta`);
+  }
+
+  /*
+   * 11. SE VA EL BOTON CON LA CANCHITA Y LA PELOTA.
+   *
+   * Pedido textual: "una canchita con una pelota, sacalo; necesitamos un boton convencional, un boton como
+   * los que tenemos en toda la aplicacion para crear el torneo". Ese boton era `SlideSubmitButton`, que
+   * hay que deslizar: pieza de la pantalla de pago, no de un alta.
+   *
+   * El boton de Mercado Pago SI se conserva, y por eso la prueba mira lo que importa: en el camino sin
+   * pago -el de quien tiene el beneficio, que es el que el dueño ve- el boton que crea es el convencional.
+   */
+  assert.ok(asistente.includes("alta-pasos__seguir"), "el alta no tiene el boton convencional de la aplicacion");
+  assert.ok(
+    /esUltimo=\{esUltimoPaso && !requiresPayment\}/.test(formularios),
+    "el boton convencional no es el que crea el torneo cuando no hay nada que pagar"
+  );
+  assert.ok(
+    /requiresPayment && manualPayment && formReady && !proofReady/.test(formularios),
+    "se perdio el aviso de adjuntar el comprobante del camino pago"
+  );
+
+  /*
+   * 12. Y AL CREAR, "TORNEO CREADO" CON LA INVITACION, SIN RECARGA AUTOMATICA.
+   *
+   * Pedido textual: "cuando el torneo se crea, que diga 'Torneo creado' y que automaticamente, desde ahi,
+   * pueda enviar la invitacion a equipos. Una vez que envies, eso despues desaparece porque ya quedaria en
+   * la parte de mis torneos".
+   *
+   * La recarga automatica es el defecto que esto cierra: recargaba la pantalla sola a los 900 ms, y el
+   * usuario nunca veia que su torneo existia ni llegaba al enlace de invitacion -que es lo que quiere hacer
+   * justo despues de crear-. Si alguien la vuelve a poner, esto falla.
+   */
+  assert.ok(formularios.includes("setTorneoCreado(result.tournament)"), "al crear el torneo no se muestra el paso siguiente");
+  assert.doesNotMatch(
+    formularios,
+    /setTimeout\(\(\) => window\.location\.reload\(\), 900\)/,
+    "volvio la recarga automatica: el usuario no llega a ver que su torneo existe ni a invitar equipos"
+  );
+  assert.ok(asistente.includes("Torneo creado"), "no hay pantalla de torneo creado");
+  assert.ok(asistente.includes("TournamentInviteLink"), "el paso siguiente no ofrece invitar equipos");
+  assert.ok(
+    asistente.includes("Listo, ir a mis torneos"),
+    "no hay forma de cerrar el paso de creado y volver a la lista donde el torneo vive"
+  );
+  /*
+   * Y EL TORNEO DEL ADMINISTRADOR NO CAE EN EL MENSAJE DEL COMPROBANTE.
+   *
+   * La distincion tiene que salir de `requiresPayment` -¿ya esta activo o espera un pago?-, no de la lista
+   * de origenes. Con la lista, un origen nuevo -como el `admin_grant` que se agrego el 08/10/2026- no entra
+   * en ninguna rama y le termina pidiendo un comprobante al administrador por un torneo que su propia
+   * cuenta bonifico.
+   */
+  assert.ok(
+    /if \(!result\.requiresPayment && result\.tournament\)/.test(formularios),
+    "el alta volvio a decidir por la lista de origenes: un origen nuevo cae en el aviso equivocado"
+  );
   assert.doesNotMatch(
     consola,
     /tournament-create-gate/,

@@ -13,6 +13,12 @@ import { formatPaymentMoney } from "@/lib/payments";
  * -que es exactamente lo que produjo el defecto que reporto el dueño-.
  */
 import { hasAllowedAdminAccess } from "@/lib/admin-access";
+/*
+ * El alta paso a paso vive en `components/torneo/alta-de-torneo.tsx`: la cabecera con el paso, las
+ * opciones de juego, el pie con los botones y la pantalla de "torneo creado" con la invitacion. Este
+ * archivo ya es largo de por si y esas cuatro piezas se leen solas.
+ */
+import { OpcionesDeJuego, PasosDelAlta, PieDePasos, TorneoCreado } from "@/components/torneo/alta-de-torneo";
 import { bonificaCrearTorneo } from "@/lib/tournament-bonus";
 import { disciplineLabel } from "@/lib/professors";
 import type { PaymentPlan } from "@/lib/payments";
@@ -364,6 +370,26 @@ function TeamProForm({
   );
 }
 
+/** Lo que la API devuelve del torneo recien creado: lo justo para nombrarlo y armar el enlace de invitacion. */
+type TorneoNuevo = Pick<ArenaTournament, "id" | "name" | "slug">;
+
+/*
+ * LOS CUATRO PASOS, Y POR QUE ESTAN EN ESTE ORDEN.
+ *
+ * 1. El nombre es lo unico obligatorio y es lo que va en la invitacion.
+ * 2. La imagen es opcional: el que no tiene foto tiene que poder seguir. Va segundo y no ultimo porque
+ *    es lo que la app le va a pedir para mostrar la copa, y es mas facil resolverlo con el nombre fresco.
+ * 3. Como se juega es la decision que cambia TODO lo de despues: el modelo define que cantidades de
+ *    equipos existen y cuantas fechas tiene la liga. Por eso va antes de equipos y fechas, y no despues.
+ * 4. Equipos, cancha y fechas: lo que se ajusta una vez elegido el modelo, y el boton que crea.
+ */
+const PASOS_DEL_ALTA = [
+  { titulo: "Ponele el nombre", ayuda: "Es el nombre que van a ver los equipos en la invitacion." },
+  { titulo: "Subi la imagen de la copa", ayuda: "Si no tenes una ahora, segui: despues la podes cambiar." },
+  { titulo: "Como queres que se juegue", ayuda: "Elegi el modelo. De aca salen los equipos y las fechas." },
+  { titulo: "Equipos, cancha y fechas", ayuda: "Lo ultimo. Despues ya podes invitar a los equipos." }
+] as const;
+
 function TournamentProForm({
   plan,
   data,
@@ -379,6 +405,26 @@ function TournamentProForm({
   const [message, setMessage] = useState(pendingRequestMessage(existingRequest));
   const [proofReady, setProofReady] = useState(false);
   const [sent, setSent] = useState(isRequestPending(existingRequest));
+  /*
+   * EL ALTA GUIADA: CUATRO PASOS, UNO POR VEZ.
+   *
+   * `paso` es 0-based. Los cuatro pasos se dibujan SIEMPRE y se muestra uno -el CSS apaga los otros-, y
+   * eso no es un detalle de implementacion: los campos de este formulario no tienen `value` de React, asi
+   * que si el navegador los saca del arbol pierden lo escrito. Esconder es guardar; desmontar es perder.
+   * El porque de los cuatro pasos, y de que este en este orden, esta en
+   * `components/torneo/alta-de-torneo.tsx`.
+   */
+  const [paso, setPaso] = useState(0);
+  /* El nombre se lee en el paso 1 y se muestra en el paso final: ver `nombreDelTorneo`. */
+  const [nombreDelTorneo, setNombreDelTorneo] = useState("");
+  /*
+   * EL TORNEO QUE ACABA DE NACER, PARA PODER INVITAR SIN SALIR DE ACA.
+   *
+   * Antes, cuando el alta no pedia pago, la app recargaba la pantalla sola a los 900 ms: el usuario nunca
+   * veia que su torneo existia ni llegaba al enlace de invitacion, que es justamente lo que quiere hacer
+   * despues de crear. Recargar sola es robarle el unico momento en que quiere usar lo que creo.
+   */
+  const [torneoCreado, setTorneoCreado] = useState<TorneoNuevo | null>(null);
   /*
    * EL ORGANIZADOR ELIGE UN MODELO CON NOMBRE, NO UN FORMATO TECNICO.
    *
@@ -664,10 +710,12 @@ function TournamentProForm({
         })
       });
       const result = (await response.json()) as {
-        tournament?: Pick<ArenaTournament, "id" | "name" | "slug">;
+        tournament?: TorneoNuevo;
         requiresPayment?: boolean;
         includedByVenuePro?: boolean;
         includedByProfessorPro?: boolean;
+        /* El servidor sella `admin_grant` cuando quien crea es el administrador: ver `lib/tournament-bonus.ts`. */
+        bonificadoPorAdmin?: boolean;
         error?: string;
       };
       if (!response.ok || !result.tournament) throw new Error(result.error || "No se pudo crear el torneo.");
@@ -702,12 +750,23 @@ function TournamentProForm({
       formElement.reset();
       setProofReady(false);
       setSent(true);
-      if (result.includedByVenuePro) {
-        setMessage("Torneo incluido por Cancha PRO creado. Ya podes invitar equipos por WhatsApp.");
-        window.setTimeout(() => window.location.reload(), 900);
-      } else if (result.includedByProfessorPro) {
-        setMessage("Torneo bonificado por Professor PRO creado. Ya podes invitar equipos por WhatsApp.");
-        window.setTimeout(() => window.location.reload(), 900);
+      /*
+       * EL TORNEO ACTIVO SE MUESTRA CON SU INVITACION; EL QUE ESPERA COMPROBANTE, CON SU AVISO.
+       *
+       * La distincion NO se hace por origen -`includedByVenuePro` / `includedByProfessorPro`- sino por
+       * `requiresPayment`, que es la pregunta que de verdad importa: ¿este torneo ya esta activo o espera
+       * que alguien revise un pago? Con la lista de origenes, el torneo del ADMINISTRADOR -que ahora se
+       * sella `admin_grant`- no entraba en ninguna rama y caia en el mensaje de "Fulbito revisa el
+       * comprobante": le estaba pidiendo un comprobante por un torneo que su propia cuenta bonifico. Un
+       * origen nuevo no puede volver a romper este texto.
+       *
+       * Y SE VA EL RECARGO AUTOMATICO. Antes, a los 900 ms la app recargaba la pantalla sola: el usuario
+       * no alcanzaba a ver que su torneo existia ni llegaba al enlace de invitacion -que es lo que quiere
+       * hacer justo despues de crear-. La pantalla de "Torneo creado" se queda hasta que el usuario la
+       * cierre, que es cuando el torneo pasa a vivir en "Mis torneos", que es donde tiene que estar.
+       */
+      if (!result.requiresPayment && result.tournament) {
+        setTorneoCreado(result.tournament);
       } else {
         setMessage("Torneo creado. Fulbito revisa el comprobante. Cuando quede aprobado se habilita la invitacion por WhatsApp.");
       }
@@ -722,20 +781,73 @@ function TournamentProForm({
     }
   }
 
+  const esUltimoPaso = paso === PASOS_DEL_ALTA.length - 1;
+
   return (
-    <form className="creator-form" onChange={refreshFormReady} onInput={refreshFormReady} onSubmit={submit} ref={formRef}>
-      <input maxLength={42} name="tournamentName" placeholder="Nombre del torneo" required />
-      <TournamentCoverFrameField disabled={pending || sent} />
+    <form className="creator-form alta-pasos" onChange={refreshFormReady} onInput={refreshFormReady} onSubmit={submit} ref={formRef}>
       {/*
-        * UN PROFESOR CON EL BENEFICIO VIGENTE NO ELIGE: YA ESTA BONIFICADO.
+        * EL TORNEO YA EXISTE: SE MUESTRA ESO, Y LA INVITACION.
         *
-        * Si tuviera el boton de pagar al lado, tendria que esquivar un precio que no le corresponde
-        * para llegar a algo que ya tiene, y si se equivoca paga sin querer por lo que su beneficio le
-        * promete incluido. Cuando no hay una cancha PRO de por medio no hay nada que elegir: no se
-        * muestra ningun selector, solo el aviso.
-        *
-        * El boton de pagar aparece unicamente cuando no existe otro camino.
-        */}
+        * A partir de aca el formulario no tiene nada que hacer -el torneo esta creado y activo-, y el
+        * trabajo que sigue es invitar equipos. Por eso la pantalla cambia entera y no se limita a un
+        * cartelito abajo del boton, que es lo que habia antes y competia con doce campos llenos.
+      */}
+      {torneoCreado ? (
+        <TorneoCreado
+          bonificado={!requiresPayment}
+          nombre={torneoCreado.name}
+          onCerrar={() => window.location.reload()}
+          tournament={torneoCreado}
+        />
+      ) : (
+        <>
+          <PasosDelAlta paso={paso} pasos={PASOS_DEL_ALTA} />
+
+          {/* PASO 1: EL NOMBRE. Es lo unico obligatorio y es lo que va en la invitacion. */}
+          <div className={paso === 0 ? "alta-paso is-activo" : "alta-paso"}>
+            <input
+              autoComplete="off"
+              maxLength={42}
+              name="tournamentName"
+              onChange={(event) => setNombreDelTorneo(event.currentTarget.value)}
+              placeholder="Torneo de los sabados"
+              required
+              value={nombreDelTorneo}
+            />
+            <small className="alta-paso__pista">Podés cambiarlo después. Cuenta también para la invitación.</small>
+          </div>
+
+          {/* PASO 2: LA IMAGEN. Opcional: el que no tiene foto tiene que poder seguir. */}
+          <div className={paso === 1 ? "alta-paso is-activo" : "alta-paso"}>
+            <TournamentCoverFrameField disabled={pending || sent} />
+          </div>
+
+          {/* PASO 3: COMO SE JUEGA. El modelo define los equipos y las fechas, asi que va antes que los dos. */}
+          <div className={paso === 2 ? "alta-paso is-activo" : "alta-paso"}>
+            <OpcionesDeJuego
+              deshabilitado={pending || sent}
+              modelos={modelosDeTorneo}
+              onElegir={(id) => {
+                const modelo = getModeloPorId(id) ?? modelosDeTorneo[0];
+                setSelectedModelId(id);
+                setSelectedMaxTeams(tamanoInicial(modelo));
+              }}
+              seleccionado={selectedModelId}
+            />
+          </div>
+
+          <div className={paso === 3 ? "alta-paso is-activo" : "alta-paso"}>
+            <input name="tournamentFormat" readOnly type="hidden" value={tournamentFormat} />
+            {/*
+              * UN PROFESOR CON EL BENEFICIO VIGENTE NO ELIGE: YA ESTA BONIFICADO.
+              *
+              * Si tuviera el boton de pagar al lado, tendria que esquivar un precio que no le corresponde
+              * para llegar a algo que ya tiene, y si se equivoca paga sin querer por lo que su beneficio le
+              * promete incluido. Cuando no hay una cancha PRO de por medio no hay nada que elegir: no se
+              * muestra ningun selector, solo el aviso.
+              *
+              * El boton de pagar aparece unicamente cuando no existe otro camino.
+              */}
       {bonificadoPorProfesor && !activeVenueProVenues.length ? (
         <>
           {activeProfessorProfiles.length > 1 ? (
@@ -939,10 +1051,59 @@ function TournamentProForm({
               : "Este torneo queda activo sin transferencia porque lo incluye tu beneficio (Profesor o institucion). Los equipos no entran en este beneficio: si un equipo quiere escudo y fotos, activa Equipo PRO."}
         </small>
       ) : null}
-      <SubmitButton disabled={!formReady || (requiresPayment && manualPayment && !proofReady) || sent} disabledLabel={!formReady ? "Completa los datos" : "Adjunta comprobante"} idle={requiresPayment ? paymentMethod === "mercadopago_checkout" ? billingPeriod === "annual" ? "Pagar anual con Mercado Pago" : "Pagar con Mercado Pago" : billingPeriod === "annual" ? "Crear torneo anual" : "Crear torneo" : motivoDelBeneficio === "admin" ? "Crear torneo" : motivoDelBeneficio ? "Crear torneo bonificado" : "Crear torneo"} mercadoPago={requiresPayment && paymentMethod === "mercadopago_checkout"} pending={pending} sent={sent} />
-      {!formReady && !sent ? <small>Completa los campos obligatorios para habilitar la pelota.</small> : null}
-      {formReady && requiresPayment && manualPayment && !proofReady && !sent ? <small>Adjunta el comprobante para crear la copa.</small> : null}
-      {message ? <small>{message}</small> : null}
+            {/*
+              * EL BOTON DE VERDAD, EN LUGAR DE LA CANCHITA CON LA PELOTA.
+              *
+              * El dueño lo pidio con estas palabras: "una canchita con una pelota, sacalo; necesitamos un
+              * boton convencional, un boton como los que tenemos en toda la aplicacion". Ese boton era
+              * `SlideSubmitButton`, que hay que DESLIZAR para confirmar: una pieza de la pantalla de pago,
+              * donde deslizar tiene sentido porque detras hay una transferencia que no se puede deshacer
+              * de un toque. En un alta, deslizar es un gesto que hay que aprender para algo que en el
+              * resto de la aplicacion se hace tocando.
+              *
+              * El boton de Mercado Pago se conserva: ahi deslizar no es lo que se pide, es una marca, y
+              * solo aparece cuando hay algo que pagar -que no es el caso de quien tiene el beneficio-.
+              */}
+            {requiresPayment && manualPayment && formReady && !proofReady && !sent ? <small>Adjunta el comprobante para crear la copa.</small> : null}
+            {message ? <small>{message}</small> : null}
+          </div>
+
+          {/*
+            * UN PIE SOLO PARA LOS CUATRO PASOS.
+            *
+            * "Atras" y adelante son el MISMO control en los cuatro pasos: en el ultimo, el boton de
+            * adelante ES el que crea el torneo (`esUltimo` lo vuelve un `submit`). Tener dos pies
+            * distintos -uno para navegar y otro para crear- era lo que hacia que el ultimo paso tuviera
+            * dos botones compitiendo, que es de donde salia la mitad del ruido.
+            *
+            * CUANDO HAY ALGO QUE PAGAR, EL ULTIMO PASO CONSERVA SU BOTON DE PAGO: Mercado Pago con su
+            * marca, o el comprobante. Esa pantalla no se toca -ya funciona y ya se cobra por ella-, y en
+            * ese caso el pie solo ofrece "Atras".
+            */}
+          {esUltimoPaso && requiresPayment ? (
+            <SubmitButton
+              disabled={!formReady || (manualPayment && !proofReady) || sent}
+              disabledLabel={!formReady ? "Completa los datos" : "Adjunta comprobante"}
+              idle={paymentMethod === "mercadopago_checkout"
+                ? billingPeriod === "annual" ? "Pagar anual con Mercado Pago" : "Pagar con Mercado Pago"
+                : billingPeriod === "annual" ? "Crear torneo anual" : "Crear torneo"}
+              mercadoPago={paymentMethod === "mercadopago_checkout"}
+              pending={pending}
+              sent={sent}
+            />
+          ) : null}
+          <PieDePasos
+            deshabilitado={sent}
+            esUltimo={esUltimoPaso && !requiresPayment}
+            onSeguir={() => setPaso((actual) => Math.min(actual + 1, PASOS_DEL_ALTA.length - 1))}
+            onVolver={paso === 0 ? undefined : () => setPaso((actual) => Math.max(actual - 1, 0))}
+            pendiente={pending}
+            puedeSeguir={paso === 0 ? nombreDelTorneo.trim().length > 1 : true}
+            sinAdelante={esUltimoPaso && requiresPayment}
+            textoFinal="Crear torneo"
+          />
+        </>
+      )}
     </form>
   );
 }
@@ -1854,7 +2015,8 @@ export function CreatorPaymentCard({
   onCancelled,
   embeddedVenueRegistration = false,
   bonified = false,
-  openByDefault = false
+  openByDefault = false,
+  soloElAlta = false
 }: {
   plan: PaymentPlan;
   data: ArenaData;
@@ -1863,6 +2025,8 @@ export function CreatorPaymentCard({
   onCancelled: (request: PaymentRequest) => void;
   embeddedVenueRegistration?: boolean;
   bonified?: boolean;
+  /** El alta paso a paso: se dibuja el formulario sin la tarjeta del plan. Ver el comentario del final. */
+  soloElAlta?: boolean;
   /**
    * La tarjeta nace con el formulario a la vista.
    *
@@ -1910,6 +2074,38 @@ export function CreatorPaymentCard({
     return () => window.removeEventListener("fulbito:open-payment-plan", openRequested);
   }, [plan.code]);
 
+  /*
+   * CUANDO EL ALTA ES UN ASISTENTE, LA TARJETA DEL PLAN NO VA.
+   *
+   * El 08/10/2026 el dueño listo todo lo que se leia en esa pantalla antes del primer campo: "camino a la
+   * copa", "torneo pro", "fixture avanzado", "para organizador", "activar copa", "fixture", "bono",
+   * "bonificado incluido en tu beneficio", "disponible", "abrilo para completar el alta", "no se cobra".
+   * Seis de esos textos son de esta tarjeta, y la causa es que el alta vivia ADENTRO de ella.
+   *
+   * La tarjeta del plan es la pieza que VENDE el plan -precio, estado, a quien le sirve, que activa-, y
+   * todo eso acompana al formulario aunque el usuario ya haya decidido: llega a esta pantalla porque toco
+   * "Crear nuevo torneo", no porque este comparando precios. El asistente de cuatro pasos se explica solo
+   * -cada paso dice que hay que hacer-, asi que la vitrina se aparta mientras se crea.
+   *
+   * NO SE PIERDE NADA: el unico dato de esta tarjeta que el asistente necesita -si el torneo esta
+   * bonificado- se dice UNA vez, en el ultimo paso, en la misma frase que explica por que no se cobra.
+   */
+  const formulario = (
+    <>
+      <CheckoutPendingReset request={existingRequest} onCancelled={onCancelled} />
+      <PaymentPlanFormRouter
+        data={data}
+        embeddedVenueRegistration={embeddedVenueRegistration}
+        existingRequest={existingRequest}
+        onCreated={onCreated}
+        plan={plan}
+        presetTeamName={presetTeamName}
+      />
+    </>
+  );
+
+  if (soloElAlta) return formulario;
+
   return (
     <PaymentPlanCardShell
       bonified={bonified}
@@ -1920,15 +2116,7 @@ export function CreatorPaymentCard({
       plan={plan}
       ref={cardRef}
     >
-      <CheckoutPendingReset request={existingRequest} onCancelled={onCancelled} />
-      <PaymentPlanFormRouter
-        data={data}
-        embeddedVenueRegistration={embeddedVenueRegistration}
-        existingRequest={existingRequest}
-        onCreated={onCreated}
-        plan={plan}
-        presetTeamName={presetTeamName}
-      />
+      {formulario}
     </PaymentPlanCardShell>
   );
 }

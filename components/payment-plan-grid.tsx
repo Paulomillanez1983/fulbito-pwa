@@ -55,6 +55,12 @@ export function PaymentPlanGrid({
           onCreated={onCreated}
           /* Toco "Crear nuevo torneo": lo que sigue es el formulario, no un encabezado que tocar. */
           openByDefault={openByDefault && plan.code === "tournament_pro"}
+          /*
+            Y cuando el usuario acaba de pedir crear, el torneo se crea con el ASISTENTE: cuatro pasos, sin
+            la tarjeta del plan. Ver `soloElAlta` en `payment-plan-forms.tsx`. En la vitrina normal -sin
+            intencion de crear- la tarjeta se muestra como siempre.
+          */
+          soloElAlta={openByDefault && plan.code === "tournament_pro"}
           plan={plan}
         />
       ))}
