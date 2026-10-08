@@ -30,6 +30,8 @@ export function PaymentConsole({
   planCodes,
   embeddedVenueRegistration = false,
   tournamentHub = false,
+  abrirCreando = false,
+  onAltaDeTorneoAbierta,
   onOpenLeague,
   onOpenMatches,
   onOpenTeam
@@ -38,6 +40,9 @@ export function PaymentConsole({
   planCodes?: PaymentPlan["code"][];
   embeddedVenueRegistration?: boolean;
   tournamentHub?: boolean;
+  /** Se pidio crear un torneo desde afuera de esta pantalla: ver el efecto mas abajo. */
+  abrirCreando?: boolean;
+  onAltaDeTorneoAbierta?: () => void;
   onOpenLeague?: () => void;
   onOpenMatches?: () => void;
   onOpenTeam?: (teamId: string) => void;
@@ -191,7 +196,7 @@ export function PaymentConsole({
     () => analizarBeneficiosDeTorneo(data.entitlements, isEntitlementActive),
     [data.entitlements]
   );
-  /* El dueño no tiene beneficios en la base: su caso se suma aparte. Ver `lib/tournament-bonus.ts`. */
+  /* El dueño no tiene beneficios en la base: se suma aparte. Ver `lib/tournament-bonus.ts`. */
   const esAdmin = hasAllowedAdminAccess(data.user?.roles ?? [], data.user?.email);
   const puedeCrearSinPagar = esAdmin || veredictoDeTorneo.puedeCrearSinPagar;
   const hasActiveTournamentPro =
@@ -278,12 +283,8 @@ export function PaymentConsole({
     setRequests((current) => current.map((item) => item.id === request.id ? request : item));
   }
 
-  /*
-   * UN TOQUE, NO TRES: EL FORMULARIO SE ABRE SOLO, ARRIBA DE TODO.
-   *
-   * Se baja a la TARJETA, no a `#pro` -entre los dos estan los beneficios-, con una espera corta: la
-   * tarjeta se monta recien cuando `showNewTournament` pasa a verdadero.
-   */
+  /* UN TOQUE, NO TRES: el formulario se abre solo. Se baja a la TARJETA y no a `#pro` -entre los dos
+     estan los beneficios- con una espera corta: se monta cuando `showNewTournament` es verdadero. */
   function abrirAltaDeTorneo() {
     setShowNewTournament(true);
     window.setTimeout(() => {
@@ -292,19 +293,22 @@ export function PaymentConsole({
     }, 60);
   }
 
-  /* "Crear un torneo" en la hoja vive fuera de esta pantalla: entra por el mismo camino. */
+  /*
+   * "CREAR UN TORNEO" EN LA HOJA ENTRA POR ACA. Con un evento y un retardo NO alcanzaba: medido el
+   * 08/10/2026, el panel abria y el formulario no, porque el aviso salia antes de que esta consola
+   * estuviera montada. Un temporizador no arregla una carrera, la esconde. El pedido viaja como DATO.
+   */
   useEffect(() => {
-    window.addEventListener("fulbito:create-tournament", abrirAltaDeTorneo);
-    return () => window.removeEventListener("fulbito:create-tournament", abrirAltaDeTorneo);
+    if (!abrirCreando) return;
+    abrirAltaDeTorneo();
+    onAltaDeTorneoAbierta?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [abrirCreando]);
 
   /*
-   * EL ALTA VA ARRIBA Y LA LISTA SE APARTA MIENTRAS SE CREA.
-   *
-   * Medido el 08/10/2026: el formulario abria, pero 1.694 px mas abajo, porque la lista de torneos
-   * entera quedaba entre el encabezado y la planilla. El usuario tocaba "Crear nuevo torneo" y veia la
-   * lista. No era el desplazamiento: era el orden.
+   * EL ALTA VA ARRIBA Y LA LISTA SE APARTA MIENTRAS SE CREA. Medido el 08/10/2026: el formulario abria,
+   * pero 1.694 px mas abajo, porque la lista entera quedaba entre el encabezado y la planilla. El usuario
+   * tocaba "Crear nuevo torneo" y veia la lista. No era el desplazamiento: era el orden.
    */
   const altaDeTorneoPrimero = tournamentHubMode && showNewTournament;
   const bloqueDePlanes = visiblePlansForRender.length ? (
@@ -330,15 +334,10 @@ export function PaymentConsole({
   return (
     <section className={`console-panel payment-console ${embeddedVenueRegistration ? "payment-console--embedded-venue" : ""}`} id="pro">
       {/*
-        UN SOLO ENCABEZADO. Medido en el telefono el 07/10/2026: en el modo torneo se veian DOS bloques
-        titulados "TORNEOS" uno debajo del otro, cada uno con su parrafo -"Modo torneo / Torneos / Revisa
-        torneos donde participa tu equipo..." arriba, y "Panel de torneos / Torneos / Primero ves los
-        torneos..." aca-. El usuario leia la misma presentacion dos veces antes de la primera fila, y esa
-        era la mitad del "no se entiende nada".
-
-        La tarjeta de modo que esta arriba ya introduce la pantalla y ademas trae la salida ("Volver"), asi
-        que cuando se esta MIRANDO el panel este encabezado se calla. Cuando se esta CREANDO un torneo si
-        habla: ahi el titulo y la copia son del formulario, no de la pantalla, y hacen falta.
+        UN SOLO ENCABEZADO. Medido el 07/10/2026: en el modo torneo se veian DOS bloques titulados
+        "TORNEOS" uno debajo del otro, con dos parrafos de presentacion, antes de la primera fila. La
+        tarjeta de modo de arriba ya introduce la pantalla y trae la salida ("Volver"), asi que MIRANDO el
+        panel este encabezado se calla. CREANDO si habla: ahi el titulo y la copia son del formulario.
       */}
       {tournamentHubMode && !showNewTournament ? null : (
         <div className="payment-console__head">
@@ -350,7 +349,7 @@ export function PaymentConsole({
 
       <ActiveBenefitsPanel autoOpenKey={benefitsOpenSignal} data={paymentData} entitlements={userActiveEntitlements} showEmpty={mixedPlanScope} />
 
-      {/* La salida del alta: el cartel borrado tenia "Cancelar". */}
+      {/* Lo unico util que tenia el cartel borrado: su "Cancelar". */}
       {altaDeTorneoPrimero ? (
         <button className="create-another-tournament" onClick={() => setShowNewTournament(false)} type="button">
           <ChevronLeft size={17} /> Volver a mis torneos

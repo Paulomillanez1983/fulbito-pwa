@@ -498,6 +498,37 @@ test("un profesor con el beneficio vigente crea torneos sin pagar, de punta a pu
     consola.includes("Volver a mis torneos"),
     "el usuario entra a crear y no tiene como volver a la lista"
   );
+
+  /*
+   * 9. Y EL PEDIDO DE LA HOJA VIAJA COMO DATO, NO COMO AVISO CON RETARDO.
+   *
+   * Medido en el telefono el 08/10/2026 con el bundle recien bajado: con un evento disparado a los 80 ms
+   * el panel abria y el formulario NO, porque el aviso salia antes de que la consola estuviera montada
+   * escuchando. Y no era casualidad: es una carrera, y una carrera con temporizador se pierde el dia que
+   * la maquina esta lenta -justo el dia en que el usuario esta mirando-. Con el pedido como prop, el dato
+   * ya esta puesto cuando la consola aparece y no hay nada que pueda llegar tarde.
+   *
+   * Si alguien vuelve a resolverlo con un evento entre estas dos pantallas, esto falla.
+   */
+  const arena = leer(join("components", "arena-experience.tsx"));
+  assert.ok(
+    arena.includes("altaDeTorneoPendiente") && arena.includes("abrirCreando={altaDeTorneoPendiente}"),
+    "el pedido de crear un torneo dejo de viajar como dato hasta la consola"
+  );
+  assert.ok(
+    consola.includes("abrirCreando") && consola.includes("if (!abrirCreando) return;"),
+    "la consola no responde al pedido que llega de afuera"
+  );
+  assert.doesNotMatch(
+    arena,
+    /dispatchEvent\(new Event\("fulbito:create-tournament"\)\)/,
+    "volvio el aviso con retardo: la carrera que dejaba el panel abierto y el formulario sin abrir"
+  );
+  assert.doesNotMatch(
+    consola,
+    /"fulbito:create-tournament"/,
+    "la consola vuelve a depender de un aviso que puede llegar antes de que exista"
+  );
   assert.doesNotMatch(
     consola,
     /tournament-create-gate/,

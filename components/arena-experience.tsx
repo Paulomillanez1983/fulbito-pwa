@@ -3012,6 +3012,14 @@ export function ArenaExperience({
   /* El menu de torneos puede venir abierto desde la direccion: es el unico camino que no deja el
      panel cortado. Ver `initialFocus`. */
   const [tournamentFocus, setTournamentFocus] = useState(initialFocus === "torneos");
+  /*
+   * "Crear un torneo" abre EL FORMULARIO, y esto es el pedido viajando.
+   *
+   * Lo pide el boton de la hoja de Torneos y lo cumple `payment-console.tsx`, que es quien tiene el
+   * formulario y vive en otra rama del arbol. Se pasa como DATO y no como evento con retardo, porque un
+   * evento sale antes de que el otro lado exista: ver el comentario de `openTournamentStarter`.
+   */
+  const [altaDeTorneoPendiente, setAltaDeTorneoPendiente] = useState(false);
   const [quickSubscriptionPlan, setQuickSubscriptionPlan] = useState<BillingPlanCode | null>(null);
   const [benefitsOverviewOpen, setBenefitsOverviewOpen] = useState(false);
   const [benefitsOverviewFocusKey, setBenefitsOverviewFocusKey] = useState(0);
@@ -4185,15 +4193,13 @@ export function ArenaExperience({
      * usuario ya declaro su intencion: hacerle atravesar la lista y despues una tarjeta intermedia para
      * llegar al formulario es pedirle tres veces lo mismo.
      *
-     * Se avisa con un evento porque la consola de pagos -que es quien tiene el formulario- se monta en
-     * otra rama: `setTournamentFocus(true)` la monta en este mismo render, y el aviso sale despues, con
-     * el margen que necesita para existir. La escucha esta en `payment-console.tsx`, junto al boton
-     * "Crear nuevo torneo" de la lista, para que los dos caminos entren por la misma puerta y no puedan
-     * comportarse distinto.
+     * El pedido viaja como DATO -`altaDeTorneoPendiente`- y no como evento con retardo. Medido en el
+     * telefono el 08/10/2026 con el bundle recien bajado: con el evento, la pestana del panel abria pero
+     * el formulario no, porque el aviso salia antes de que la consola -que tiene el formulario y se
+     * monta en otra rama- estuviera escuchando. Un temporizador no arregla una carrera, la esconde hasta
+     * que la maquina esta lenta. El dato, en cambio, ya esta puesto cuando la consola aparece.
      */
-    window.setTimeout(() => {
-      window.dispatchEvent(new Event("fulbito:create-tournament"));
-    }, 80);
+    setAltaDeTorneoPendiente(true);
   }
 
   /*
@@ -4591,7 +4597,9 @@ export function ArenaExperience({
         ) : null}
         {!inviteMode && showTournamentFocus ? (
           <PaymentConsole
+            abrirCreando={altaDeTorneoPendiente}
             data={data}
+            onAltaDeTorneoAbierta={() => setAltaDeTorneoPendiente(false)}
             onOpenLeague={() => setActiveTab("league")}
             onOpenMatches={() => setActiveTab("matches")}
             onOpenTeam={openTeam}
