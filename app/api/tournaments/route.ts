@@ -1,4 +1,6 @@
-﻿import { NextResponse, type NextRequest } from "next/server";
+﻿import { after } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+import { calentarVistaPrevia, paginaDeTorneo } from "@/lib/calentar-vista-previa";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { MODELOS_DE_TORNEO, tamanosValidos } from "@/lib/tournament-models";
 import { ordenDelSorteo } from "@/lib/draw-panel";
@@ -412,6 +414,23 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+  /*
+   * LA PLACA DE ESTE TORNEO SE DIBUJA AHORA, QUE NADIE LA ESTA ESPERANDO.
+   *
+   * Reportado por el dueño con la invitacion: "que se envia tarda en cargarse la imagen; entonces
+   * tendriamos que precalentarla o crearla en nuestra aplicacion y enviarla ya lista". El diagnostico es
+   * correcto y la causa es que la placa de 1200x630 -que `next/og` compone y rasteriza- se generaba en el
+   * momento en que alguien la miraba: el que recibe el enlace paga la espera, en el peor momento posible,
+   * mirando una vista previa a medio cargar.
+   *
+   * El momento barato es ESTE: el torneo acaba de nacer, el organizador esta mirando la pantalla de
+   * "Torneo creado" y todavia no compartio nada. `after()` corre despues de responder -el alta no espera-
+   * y `calentarVistaPrevia` no lanza nunca y tiene su propio tope de tiempo, asi que si el calentado falla
+   * no se lleva puesto el alta. Es la misma puerta que ya usan la invitacion y el amistoso.
+   */
+  after(() => calentarVistaPrevia(paginaDeTorneo(String(tournament.slug))));
+
   return NextResponse.json({
     tournament,
     requiresPayment: commercialMode === "paid_tournament_pro",

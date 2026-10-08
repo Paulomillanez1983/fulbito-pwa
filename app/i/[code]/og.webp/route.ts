@@ -147,14 +147,30 @@ async function renderOgPng(preview: InvitePreview, background: Buffer, badge: Bu
           transformOrigin: "left bottom"
         }
       }),
+      /*
+       * EL ESCUDO, ENTERO. ACA ESTABA EL DEFECTO DE "EL LOGO NO QUEDA BIEN".
+       *
+       * Reportado por el dueño el 08/10/2026 con la captura de la invitacion de WhatsApp: en la placa del
+       * torneo el escudo salia RECORTADO -se leia "VILLA...TURNU" y "TOR...ROL" en vez del nombre de la
+       * liga alrededor del anillo-.
+       *
+       * La causa: `objectFit: "cover"` en una caja ACHATADA -438x286 dentro de 464x312-. `cover` llena la
+       * caja y TIRA LO QUE SOBRA, y un escudo de futbol es REDONDO con el texto en el anillo: lo que sobra
+       * es justamente el anillo. Arriba y abajo del anillo no hay nada que recortar, hay el nombre.
+       *
+       * El camino de la invitacion al plantel -el mismo archivo, la misma placa- ya lo hacia bien con
+       * `contain` y una caja CUADRADA. La placa del torneo era la unica que recortaba, asi que ahora usa la
+       * misma receta: caja cuadrada con marco circular y `contain`. El escudo entra completo o no entra,
+       * pero nunca a medias: para un escudo, "un poco recortado" es un escudo con el nombre mal escrito.
+       */
       h("div", {
         style: {
           position: "absolute",
           left: isTeamInvite ? 54 : 62,
-          top: isTeamInvite ? 84 : 114,
-          width: isTeamInvite ? 380 : 464,
-          height: isTeamInvite ? 380 : 312,
-          borderRadius: isTeamInvite ? 190 : 42,
+          top: isTeamInvite ? 84 : 88,
+          width: isTeamInvite ? 380 : 372,
+          height: isTeamInvite ? 380 : 372,
+          borderRadius: isTeamInvite ? 190 : 186,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -166,10 +182,10 @@ async function renderOgPng(preview: InvitePreview, background: Buffer, badge: Bu
         h("img", {
           src: badgeUri,
           style: {
-            width: isTeamInvite ? 332 : 438,
-            height: isTeamInvite ? 332 : 286,
-            objectFit: isTeamInvite ? "contain" : "cover",
-            borderRadius: isTeamInvite ? 166 : 34
+            width: isTeamInvite ? 332 : 324,
+            height: isTeamInvite ? 332 : 324,
+            objectFit: "contain",
+            borderRadius: isTeamInvite ? 166 : 162
           }
         })
       ),

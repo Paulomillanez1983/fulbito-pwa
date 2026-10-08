@@ -84,3 +84,24 @@ export function paginaDeAmistoso(code: string) {
 export function paginaDeInvitacion(code: string) {
   return `${siteUrl}/i/${encodeURIComponent(code)}`;
 }
+
+/**
+ * LA PAGINA PUBLICA DEL TORNEO, PARA CALENTAR SU PLACA.
+ *
+ * POR QUE SE SUMA ESTA, SI YA SE CALIENTA LA INVITACION. Porque el organizador puede compartir DOS
+ * enlaces distintos, y hasta el 08/10/2026 solo uno estaba tibio: el de la invitacion -se calienta al
+ * crear el token, en `/api/invite-links`-. El de la pagina del torneo, que es el que sale del boton
+ * "compartir" y el que queda pegado en el grupo del club, se generaba ENTERO en el momento en que alguien
+ * lo abria o lo pegaba en WhatsApp.
+ *
+ * El dueño lo reporto con la invitacion: "que se envia tarda en cargarse la imagen; entonces tendriamos
+ * que precalentarla o crearla en nuestra aplicacion y enviarla ya lista". Dibujar una placa de 1200x630
+ * con `next/og` es la parte cara -se compone el HTML y se rasteriza-, y hacerlo en el momento en que
+ * alguien mira la vista previa es hacerle pagar la cuenta al que recibe.
+ *
+ * El momento correcto para pagarla es cuando el torneo NACE: ahi el organizador todavia esta mirando la
+ * pantalla de "Torneo creado" y no compartio nada. Ver `app/api/tournaments/route.ts`.
+ */
+export function paginaDeTorneo(slug: string) {
+  return `${siteUrl}/t/${encodeURIComponent(slug)}`;
+}

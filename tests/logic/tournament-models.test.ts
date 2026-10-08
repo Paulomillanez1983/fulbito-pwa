@@ -689,7 +689,10 @@ test("un profesor con el beneficio vigente crea torneos sin pagar, de punta a pu
   assert.doesNotMatch(formularios, /name="endsOn" required/, "la fecha de finalizacion volvio a ser obligatoria: tiene que ir corriendo");
   assert.match(formularios, /name="playableStartTime" required type="time"/, "el horario de inicio dejo de ser obligatorio");
   assert.match(formularios, /name="playableEndTime" required type="time"/, "el horario de fin dejo de ser obligatorio");
-  assert.ok(formularios.includes("<WeekdayPicker requerido />"), "los dias dejaron de participar de la validacion");
+  assert.ok(
+    formularios.includes("<WeekdayPicker requerido unSoloDia={unSoloDia} />"),
+    "los dias dejaron de participar de la validacion, o de responder al modelo elegido"
+  );
   /*
    * Y ACA VA LA GARANTIA QUE IMPORTA, PORQUE ESTE DEFECTO FUE PROPIO Y GRAVE.
    *
@@ -729,6 +732,74 @@ test("un profesor con el beneficio vigente crea torneos sin pagar, de punta a pu
   assert.ok(
     formularios.includes("setRevisionDeDatos((actual) => actual + 1)"),
     "nadie fuerza el recalculo al marcar un dia: el boton queda apagado con el dia marcado"
+  );
+
+  /*
+   * 16. UNA COPA DE UN DIA SE JUEGA UN DIA, Y ESO LO DECIDE EL MODELO.
+   *
+   * Pedido del dueño: "suponte que es un torneo que es en un solo dia, un torneo rapido: no puede haber
+   * seleccion de varios dias, solamente tiene que poder seleccionar un solo dia".
+   *
+   * Lo que se fija: la pregunta la contesta `consecuenciaDelModelo` -que ya sabe cuantas jornadas dura cada
+   * modelo porque lo calcula de su formato-, NO una lista de formatos escrita en la pantalla. Si alguien
+   * vuelve a hardcodear "copa de un dia = knockout", el dia que se agregue otro modelo de una jornada esto
+   * falla.
+   */
+  assert.ok(
+    formularios.includes("consecuenciaDelModelo(modeloElegido, tamanoInicial(modeloElegido)).fechas === 1"),
+    "la regla del torneo de un dia no sale del modelo: quedo escrita a mano en la pantalla"
+  );
+  assert.ok(
+    formularios.includes("<WeekdayPicker requerido unSoloDia={unSoloDia} />"),
+    "el selector de dias no sabe que hay torneos de un solo dia"
+  );
+  assert.ok(
+    utilidades.includes("if (!unSoloDia) return"),
+    "el selector de dias no limita a uno cuando el torneo es de un dia"
+  );
+  /* Y la fecha de fin no se pregunta: una copa de un dia termina el dia que empieza. Se sigue enviando,
+     porque `ends_on` tiene que viajar. */
+  assert.ok(
+    formularios.includes('fin.value !== inicio.value) fin.value = inicio.value'),
+    "la fecha de fin dejo de seguir a la de inicio en un torneo de un dia"
+  );
+  assert.ok(
+    formularios.includes('{unSoloDia ? (\n          <>\n            <input name="endsOn" type="hidden" />'),
+    "un torneo de un dia volvio a preguntar cuando termina, o dejo de enviar la fecha de cierre"
+  );
+
+  /*
+   * 17. LA PLACA DEL ENLACE SE DIBUJA CUANDO EL TORNEO NACE, NO CUANDO ALGUIEN LA MIRA.
+   *
+   * Reportado por el dueño: "que se envia tarda en cargarse la imagen; entonces tendriamos que
+   * precalentarla o crearla en nuestra aplicacion y enviarla ya lista". Dibujar una placa de 1200x630 con
+   * `next/og` es la parte cara, y se pagaba en el peor momento: el que recibe el enlace miraba una vista
+   * previa a medio cargar.
+   */
+  assert.match(
+    api,
+    /after\(\(\) => calentarVistaPrevia\(paginaDeTorneo\(String\(tournament\.slug\)\)\)\)/,
+    "el torneo recien creado no precalienta su placa: el que recibe el enlace paga la espera"
+  );
+
+  /*
+   * 18. EL ESCUDO DE LA INVITACION, ENTERO.
+   *
+   * Reportado con la captura de la invitacion de WhatsApp: el escudo salia RECORTADO -se leia
+   * "VILLA...TURNU" en vez del nombre alrededor del anillo-. La causa era `objectFit: "cover"` en una caja
+   * ACHATADA: `cover` llena y tira lo que sobra, y en un escudo redondo lo que sobra es justamente el
+   * anillo, que es donde esta escrito el nombre. La rama del plantel ya lo hacia bien con `contain` y una
+   * caja cuadrada; la del torneo era la unica que recortaba.
+   */
+  const placaInvitacion = leer(join("app", "i", "[code]", "og.webp", "route.ts"));
+  assert.doesNotMatch(
+    placaInvitacion,
+    /objectFit: isTeamInvite \? "contain" : "cover"/,
+    "el escudo del torneo volvio a recortarse en la placa de la invitacion"
+  );
+  assert.ok(
+    placaInvitacion.includes('objectFit: "contain"'),
+    "el escudo se sigue estirando para llenar la caja en vez de entrar entero"
   );
   assert.ok(
     formularios.includes("disabled={!listoParaCrear || (manualPayment && !proofReady) || sent}"),

@@ -72,7 +72,7 @@ import {
   formatPromoDate,
   type PaymentMethod
 } from "@/components/payment-plan-form-utils";
-import { tamanoInicial } from "@/lib/tournament-models";
+import { consecuenciaDelModelo, tamanoInicial } from "@/lib/tournament-models";
 
 function TeamProForm({
   plan,
@@ -599,9 +599,39 @@ function TournamentProForm({
    */
   const [, setRevisionDeDatos] = useState(0);
 
+  /*
+   * UN TORNEO DE UN DIA SE COMPORTA COMO UN TORNEO DE UN DIA.
+   *
+   * Pedido del dueño el 08/10/2026: "suponte que es un torneo que es en un solo dia, un torneo rapido: no
+   * puede haber seleccion de varios dias, solamente tiene que poder seleccionar un solo dia".
+   *
+   * QUIEN DECIDE ES EL MODELO, NO LA PANTALLA. La pregunta no se contesta con una lista de formatos
+   * escrita dos veces: se le pregunta a `consecuenciaDelModelo`, que ya sabe cuantas jornadas dura cada
+   * modelo porque lo calcula de su formato. `fechas === 1` es la eliminacion directa -la "Copa de un dia",
+   * la que se juega y termina el mismo sabado-. El dia que se agregue otro modelo de una jornada, esto lo
+   * toma solo.
+   *
+   * Y con eso caen TRES cosas de una, sin que nadie las apague a mano: el selector pasa a un solo dia, la
+   * fecha de fin deja de preguntarse -una copa de un dia termina el dia que empieza-, y la nota de agenda
+   * deja de tener sentido pedir "varios sabados".
+   */
+  const modeloElegido = modelosDeTorneo.find((modelo) => modelo.id === selectedModelId) ?? modelosDeTorneo[0];
+  const unSoloDia = consecuenciaDelModelo(modeloElegido, tamanoInicial(modeloElegido)).fechas === 1;
+
   function refreshFormReady() {
     setFormReady(Boolean(formRef.current?.checkValidity()));
     setRevisionDeDatos((actual) => actual + 1);
+    /*
+     * Y LA FECHA DE FIN SIGUE A LA DE INICIO. No se esconde solamente: se completa. Una copa de un dia
+     * nace con `ends_on` igual a `starts_on`, que es lo que el torneo de verdad hace -empieza y termina el
+     * mismo dia-, y evita que el organizador tenga que escribir dos veces el mismo dato. Si el campo no
+     * esta en el DOM -porque no se dibuja- el `namedItem` lo ignora y no pasa nada.
+     */
+    if (unSoloDia) {
+      const inicio = formRef.current?.elements.namedItem("startsOn") as HTMLInputElement | null;
+      const fin = formRef.current?.elements.namedItem("endsOn") as HTMLInputElement | null;
+      if (inicio && fin && fin.value !== inicio.value) fin.value = inicio.value;
+    }
   }
 
   useEffect(() => {
@@ -1054,17 +1084,31 @@ function TournamentProForm({
           <span>Empieza</span>
           <input name="startsOn" required type="date" />
         </label>
-        <label>
-          <span>Finaliza</span>
-          <input name="endsOn" type="date" />
-        </label>
+        {/*
+          UNA COPA DE UN DIA NO PREGUNTA CUANDO TERMINA: TERMINA ESE DIA.
+          Se sigue dibujando el campo -oculto- porque el valor tiene que viajar igual en el formulario:
+          `refreshFormReady` lo mantiene igual a la fecha de inicio. Esconder el campo sin mas dejaria
+          `ends_on` vacio y el torneo sin fecha de cierre.
+        */}
+        {unSoloDia ? (
+          <>
+            <input name="endsOn" type="hidden" />
+            <p className="creator-inline__nota">Termina el mismo dia</p>
+          </>
+        ) : (
+          <label>
+            <span>Finaliza</span>
+            <input name="endsOn" type="date" />
+          </label>
+        )}
       </div>
       {/*
         `requerido` NO pone `required` en las casillas -eso exigiria las siete, que fue el defecto-: le dice
         al alta que este grupo participa de la validacion. La regla "al menos un dia" la aplica
-        `faltantesParaCrear`, que es la que apaga el boton y explica que falta.
+        `faltantesParaCrear`, que es la que apaga el boton y explica que falta. Y `unSoloDia` lo vuelve un
+        boton de radio, porque una copa de un dia se juega un dia.
       */}
-      <WeekdayPicker requerido />
+      <WeekdayPicker requerido unSoloDia={unSoloDia} />
       <div className="creator-inline">
         <label>
           <span>Desde</span>

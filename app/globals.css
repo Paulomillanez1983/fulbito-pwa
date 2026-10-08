@@ -45768,3 +45768,34 @@ button.start-quick-switch__button {
   color: #8fa2b8;
   font-size: .76rem;
 }
+
+/*
+ * UNA COPA DE UN DIA: EL CONTROL TIENE QUE PARECER DE UNA SOLA ELECCION.
+ *
+ * Pedido del dueño el 08/10/2026: "suponte que es un torneo que es en un solo dia, un torneo rapido: no
+ * puede haber seleccion de varios dias, solamente tiene que poder seleccionar un solo dia".
+ *
+ * El comportamiento ya es el de un boton de radio -elegir un dia suelta el anterior-, pero eso solo se
+ * descubre probando. El redondeo total de cada dia lo dice antes de tocar: las casillas cuadradas de un
+ * grupo se leen como "varias", y las pildoras de un grupo se leen como "una".
+ */
+.weekday-picker.is-un-solo-dia label {
+  border-radius: 999px;
+}
+
+.weekday-picker.is-un-solo-dia input:checked + span {
+  font-weight: 950;
+}
+
+/*
+ * "Termina el mismo dia": ocupa el lugar de la etiqueta "Finaliza" cuando la fecha de fin no se pregunta,
+ * asi la fila no queda a medio ancho y se entiende que la decision ya esta tomada.
+ */
+.creator-inline__nota {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  color: #8fa2b8;
+  font-size: .8rem;
+  font-weight: 800;
+}

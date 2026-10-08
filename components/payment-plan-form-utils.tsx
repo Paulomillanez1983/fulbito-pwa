@@ -739,10 +739,49 @@ export function ProofField({
  *
  * Los dias se siguen marcando de a uno, y el que organiza los cambia cuando quiere: eso no se toca.
  */
-export function WeekdayPicker({ defaultValues = [6], disabled = false, requerido = false }: { defaultValues?: number[]; disabled?: boolean; requerido?: boolean }) {
+export function WeekdayPicker({
+  defaultValues = [6],
+  disabled = false,
+  requerido = false,
+  unSoloDia = false
+}: {
+  defaultValues?: number[];
+  disabled?: boolean;
+  requerido?: boolean;
+  /**
+   * Una copa de un dia se juega UN dia, y el control tiene que impedirlo, no pedirlo por favor.
+   *
+   * Pedido del dueño el 08/10/2026: "suponte que es un torneo que es en un solo dia, un torneo rapido: no
+   * puede haber seleccion de varios dias, solamente tiene que poder seleccionar un solo dia".
+   *
+   * Y tiene razon por una razon de producto, no de validacion: si el modelo dice que se juega en una
+   * jornada, marcar tres dias no es "una eleccion que despues se corrige", es una contradiccion que la
+   * agenda del torneo no puede resolver. Se comporta como un boton de radio -elegir un dia suelta el
+   * anterior-, que es la unica forma de que la pantalla diga la verdad todo el tiempo.
+   */
+  unSoloDia?: boolean;
+}) {
+  /*
+   * El `onChange` vive en el `fieldset` y no en cada casilla: React propaga los eventos de los hijos, asi
+   * que una sola funcion cubre los siete y no hay que pasar un manejador siete veces. Solo actua cuando la
+   * casilla que cambio quedo MARCADA -desmarcar una no tiene que marcar otra-.
+   */
+  function alCambiar(event: React.ChangeEvent<HTMLFieldSetElement>) {
+    if (!unSoloDia) return;
+    const casilla = event.target as unknown as HTMLInputElement;
+    if (!casilla.checked) return;
+    for (const otra of event.currentTarget.querySelectorAll<HTMLInputElement>('input[name="playableWeekdays"]')) {
+      if (otra !== casilla) otra.checked = false;
+    }
+  }
+
   return (
-    <fieldset className="weekday-picker" data-requerido={requerido ? "1" : undefined}>
-      <legend>Dias del torneo</legend>
+    <fieldset
+      className={unSoloDia ? "weekday-picker is-un-solo-dia" : "weekday-picker"}
+      data-requerido={requerido ? "1" : undefined}
+      onChange={alCambiar}
+    >
+      <legend>{unSoloDia ? "El dia del torneo" : "Dias del torneo"}</legend>
       <div>
         {weekdayOptions.map((day) => (
           <label key={day.value}>
@@ -751,7 +790,11 @@ export function WeekdayPicker({ defaultValues = [6], disabled = false, requerido
           </label>
         ))}
       </div>
-      {requerido ? <small className="weekday-picker__ayuda">Elegi los dias que se juega. Alcanza con uno.</small> : null}
+      {unSoloDia ? (
+        <small className="weekday-picker__ayuda">Es una copa de un dia: elegi uno. Si cambias de dia, se mueve.</small>
+      ) : requerido ? (
+        <small className="weekday-picker__ayuda">Elegi los dias que se juega. Alcanza con uno.</small>
+      ) : null}
     </fieldset>
   );
 }
