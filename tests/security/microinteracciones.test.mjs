@@ -115,6 +115,34 @@ describe("microinteracciones de la barra, en las dos hojas", () => {
     }
   });
 
+  it("las transiciones que animan `transform` usan DOS clases, porque con una sola pierden la cascada", () => {
+    /*
+      ESTA PRUEBA SALE DE UN DEFECTO REAL, ENCONTRADO MIDIENDO Y NO LEYENDO.
+
+      El 07/10/2026, con `getComputedStyle` en el telefono, la transicion de `.seguinos__logo` no estaba
+      aplicada: el elemento quedaba con `background-color, border-color, color, opacity`, sin `transform`.
+      El toque se saltaba de golpe en vez de animarse, y una captura no lo muestra: los dos estados se ven
+      iguales, lo que cambia es como se llega de uno al otro.
+
+      La causa no estaba en este archivo. En otra hoja -cargada despues- hay una regla general para todo lo
+      clickeable, `[role="button"], a[class], button`, con `transition` de cuatro propiedades. `a[class]`
+      pesa (0,1,1) y `.seguinos__logo` pesa (0,1,0): gana la general.
+
+      Por eso las reglas que tienen que animar el `transform` llevan DOS clases -(0,2,0)-, que le ganan a
+      cualquier regla general de una clase o de una clase con atributo, sin depender del orden de las
+      hojas. Si alguien las baja a una sola clase, esto se pone en rojo.
+    */
+    const bloque = bloqueDeMicro(globals, "MICROINTERACCIONES");
+    assert.match(bloque, /\.seguinos__logos \.seguinos__logo \{/, "la transicion del canal necesita dos clases");
+    assert.match(bloque, /\.start-quick-switch \.start-quick-switch__button,/, "la del boton de que hacer tambien");
+    assert.match(bloque, /\.start-mode-grid \.start-mode-card \{/, "y la de las tarjetas de modo");
+    assert.doesNotMatch(
+      bloque,
+      /^\.seguinos__logo \{/m,
+      "una sola clase pierde contra la regla general de otra hoja, y el transform deja de animarse sin que nada avise"
+    );
+  });
+
   it("los botones de Inicio que se pidieron quedaron con su respuesta al toque", () => {
     const bloque = bloqueDeMicro(globals, "MICROINTERACCIONES");
     assert.match(bloque, /\.seguinos__logo:active/, "falta el toque de YouTube y Kick");

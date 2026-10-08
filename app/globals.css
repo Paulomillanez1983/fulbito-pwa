@@ -43894,7 +43894,26 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
    2. LOS DOS CANALES: YOUTUBE Y KICK
    --------------------------------------------------------------------------- */
 
-.seguinos__logo {
+/*
+  DOS CLASES EN EL SELECTOR, Y NO ES DECORACION: ES LO QUE HACE QUE GANE.
+
+  Medido en el telefono el 07/10/2026, con `getComputedStyle`: la transicion de aca NO se estaba
+  aplicando. El elemento quedaba con `background-color, border-color, color, opacity` -o sea, sin
+  `transform`- y el toque se saltaba de golpe en vez de animarse.
+
+  La causa no estaba en este archivo. En OTRA hoja -una que se carga despues- hay una regla general para
+  todo lo clickeable:
+
+      [role="button"], a[class], button { transition: background-color .18s, border-color .18s, ... }
+
+  `a[class]` pesa (0,1,1) -una clase y un atributo- y `.seguinos__logo` pesa (0,1,0). Con el mismo
+  elemento y la misma prioridad de origen, gana la que mas pesa, y despues gana la que viene despues. Esa
+  regla no es peor: es general a proposito. Pero para animar el `transform` hay que pasarle por arriba.
+
+  `.seguinos__logos .seguinos__logo` pesa (0,2,0) y le gana sin depender del orden de las hojas. Es la
+  unica forma de que esto no se vuelva a romper por agregar un archivo CSS en otro lugar.
+*/
+.seguinos__logos .seguinos__logo {
   transform: translateZ(0);
   transition:
     transform 220ms cubic-bezier(.22, 1, .36, 1),
@@ -43945,8 +43964,12 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   que hace que un rectangulo se lea como una tecla y no como un papel pintado.
   Son `box-shadow` ESTATICOS: no se animan, asi que no cuestan nada por cuadro.
 */
-.start-quick-switch__button,
-.start-mode-card {
+/*
+  Dos clases por el mismo motivo que en `.seguinos__logo`: hay una regla general para todo lo clickeable
+  en otra hoja que se carga despues, y le gana a una sola clase. Ver la explicacion larga arriba.
+*/
+.start-quick-switch .start-quick-switch__button,
+.start-mode-grid .start-mode-card {
   transform: translateZ(0);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, .12),
