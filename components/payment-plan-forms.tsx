@@ -12,6 +12,7 @@ import { formatPaymentMoney } from "@/lib/payments";
  * `lib/tournament-bonus.ts` para que esta pantalla y el panel de pagos NO puedan separarse otra vez
  * -que es exactamente lo que produjo el defecto que reporto el dueño-.
  */
+import { hasAllowedAdminAccess } from "@/lib/admin-access";
 import { bonificaCrearTorneo } from "@/lib/tournament-bonus";
 import { disciplineLabel } from "@/lib/professors";
 import type { PaymentPlan } from "@/lib/payments";
@@ -483,11 +484,38 @@ function TournamentProForm({
    * escrita dos veces: esta pantalla y el panel de pagos se separaron, las dos miraban solo al profesor,
    * y un organizador bonificado por su cancha termino viendo el precio al lado de "Beneficiado".
    */
+  /*
+   * Y EL ADMINISTRADOR TAMPOCO, QUE ES EL CASO QUE REPORTÓ EL DUEÑO CON SU PROPIA CUENTA.
+   *
+   * La cuenta con la que se prueba la app es la del dueño y administrador. Esa cuenta no tiene cancha
+   * PRO ni ficha de profe, asi que el formulario solo veia "sin beneficios" y le mostraba la MODALIDAD
+   * DE PAGO con el precio: la app le estaba cobrando al dueño por usar su propio producto.
+   *
+   * Se usa la MISMA regla que las pantallas de admin -`hasAllowedAdminAccess`: fila de rol `admin` Y
+   * correo autorizado-, no una lista nueva. El servidor hace la misma pregunta con
+   * `esAdministradorPrincipal` antes de escribir el torneo, y esa parte es la que de verdad importa:
+   * esconder el precio aca y mandar igual `paid_tournament_pro` dejaria el torneo marcado como impago.
+   */
+  const esAdmin = hasAllowedAdminAccess(data.user?.roles ?? [], data.user?.email);
   const bonificado = bonificaCrearTorneo({
+    esAdmin,
     tieneCanchaPro: activeVenueProVenues.length > 0,
     tieneInstitucionPro: activeProfessorProfiles.length > 0
   });
   const requiresPayment = commercialMode === "paid_tournament_pro" && !bonificado;
+  /*
+   * CUAL DE LOS BENEFICIADOS LO CUBRE, EN EL MISMO ORDEN EN QUE SE FIJA EL MODO COMERCIAL unos renglones
+   * mas abajo -institucion antes que cancha-, para que el texto de la pantalla y el origen que viaja al
+   * servidor no puedan contar dos historias distintas. `admin` queda para quien no tiene ningun otro
+   * beneficio: es el dueño, y tambien sera la escuela, la federacion o el club al que se le otorgue.
+   */
+  const motivoDelBeneficio: "admin" | "cancha" | "institucion" | null = activeProfessorProfiles.length > 0
+    ? "institucion"
+    : activeVenueProVenues.length > 0
+      ? "cancha"
+      : bonificado
+        ? "admin"
+        : null;
   // El modo se fija igual, porque es lo que viaja a la API como origen comercial del torneo.
   useEffect(() => {
     /*
@@ -893,12 +921,25 @@ function TournamentProForm({
           {manualPayment ? <InlinePaymentAccount amount={selectedBillingPlan.amount} periodLabel={billingPeriod === "annual" ? "12 meses" : "mes"} /> : null}
           {manualPayment ? <ProofField disabled={pending || sent} onReady={setProofReady} ready={proofReady} sent={sent} /> : null}
         </>
-      ) : bonificado ? (
-        <small>Este torneo queda activo sin transferencia porque lo bonifica tu beneficio de profesor. El beneficio no cubre equipos: si un equipo quiere escudo y fotos, activa Equipo PRO.</small>
-      ) : (
-        <small>Este torneo queda activo sin transferencia porque lo incluye tu Cancha PRO. El beneficio no cubre equipos: si la cancha crea su propio equipo, debe activar Equipo PRO.</small>
-      )}
-      <SubmitButton disabled={!formReady || (requiresPayment && manualPayment && !proofReady) || sent} disabledLabel={!formReady ? "Completa los datos" : "Adjunta comprobante"} idle={requiresPayment ? paymentMethod === "mercadopago_checkout" ? billingPeriod === "annual" ? "Pagar anual con Mercado Pago" : "Pagar con Mercado Pago" : billingPeriod === "annual" ? "Crear torneo anual" : "Crear torneo" : bonificadoPorProfesor ? "Crear torneo bonificado" : "Crear torneo incluido"} mercadoPago={requiresPayment && paymentMethod === "mercadopago_checkout"} pending={pending} sent={sent} />
+      ) : motivoDelBeneficio ? (
+        /*
+         * UNA SOLA FRASE POR MOTIVO, Y NINGUNA HABLA DE LO QUE NO PASA.
+         *
+         * Antes eran dos y estaban cruzadas: la rama de "bonificado" hablaba del profesor y la otra de la
+         * cancha. Con el administrador -que no es ninguna de las dos- no habia donde ponerlo. Ahora el
+         * texto sale del MISMO motivo que fija el modo comercial, asi que no puede volver a decir el
+         * beneficio equivocado. El cierre sobre los equipos se mantiene entero en los tres casos: es la
+         * aclaracion que evita que un club crea que su Equipo PRO tambien le cubre la copa.
+         */
+        <small>
+          {motivoDelBeneficio === "admin"
+            ? "Este torneo queda activo sin transferencia porque esta cuenta es la del administrador de Fulbito. Los equipos no entran en este beneficio: si un equipo quiere escudo y fotos, activa Equipo PRO."
+            : motivoDelBeneficio === "cancha"
+              ? "Este torneo queda activo sin transferencia porque lo incluye tu Cancha PRO. Los equipos no entran en este beneficio: si la cancha crea su propio equipo, debe activar Equipo PRO."
+              : "Este torneo queda activo sin transferencia porque lo incluye tu beneficio (Profesor o institucion). Los equipos no entran en este beneficio: si un equipo quiere escudo y fotos, activa Equipo PRO."}
+        </small>
+      ) : null}
+      <SubmitButton disabled={!formReady || (requiresPayment && manualPayment && !proofReady) || sent} disabledLabel={!formReady ? "Completa los datos" : "Adjunta comprobante"} idle={requiresPayment ? paymentMethod === "mercadopago_checkout" ? billingPeriod === "annual" ? "Pagar anual con Mercado Pago" : "Pagar con Mercado Pago" : billingPeriod === "annual" ? "Crear torneo anual" : "Crear torneo" : motivoDelBeneficio === "admin" ? "Crear torneo" : motivoDelBeneficio ? "Crear torneo bonificado" : "Crear torneo"} mercadoPago={requiresPayment && paymentMethod === "mercadopago_checkout"} pending={pending} sent={sent} />
       {!formReady && !sent ? <small>Completa los campos obligatorios para habilitar la pelota.</small> : null}
       {formReady && requiresPayment && manualPayment && !proofReady && !sent ? <small>Adjunta el comprobante para crear la copa.</small> : null}
       {message ? <small>{message}</small> : null}
@@ -1812,7 +1853,8 @@ export function CreatorPaymentCard({
   onCreated,
   onCancelled,
   embeddedVenueRegistration = false,
-  bonified = false
+  bonified = false,
+  openByDefault = false
 }: {
   plan: PaymentPlan;
   data: ArenaData;
@@ -1821,9 +1863,24 @@ export function CreatorPaymentCard({
   onCancelled: (request: PaymentRequest) => void;
   embeddedVenueRegistration?: boolean;
   bonified?: boolean;
+  /**
+   * La tarjeta nace con el formulario a la vista.
+   *
+   * Existe por un motivo concreto: al tocar "Crear nuevo torneo" el usuario ya pidio crear, y la
+   * tarjeta le mostraba un resumen -"Bonificado / incluido en tu beneficio"- que habia que tocar para
+   * que apareciera el formulario de adentro. Este prop es lo que elimina ese paso de mas.
+   *
+   * Es un valor INICIAL, no un candado: una vez abierta, `onToggle` la puede cerrar y no vuelve a
+   * abrirse sola, porque el efecto solo responde a un cambio del prop.
+   */
+  openByDefault?: boolean;
 }) {
-  const [open, setOpen] = useState(embeddedVenueRegistration && plan.code === "featured_venue");
+  const [open, setOpen] = useState(embeddedVenueRegistration && plan.code === "featured_venue" || openByDefault);
   const cardRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (openByDefault) setOpen(true);
+  }, [openByDefault]);
 
   /* El nombre ya escrito en el alta, que viaja en el evento para no pedirlo dos veces. */
   const [presetTeamName, setPresetTeamName] = useState("");

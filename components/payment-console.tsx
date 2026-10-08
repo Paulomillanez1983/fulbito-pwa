@@ -10,6 +10,7 @@ import { analizarBeneficiosDeTorneo } from "@/lib/tournament-bonus";
 
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, PlusCircle } from "lucide-react";
+import { hasAllowedAdminAccess } from "@/lib/admin-access";
 import { mergePaymentPlans } from "@/lib/payments";
 import type { PaymentPlan } from "@/lib/payments";
 import type { ArenaData, ArenaVenue, PaymentRequest } from "@/lib/types";
@@ -190,9 +191,15 @@ export function PaymentConsole({
     () => analizarBeneficiosDeTorneo(data.entitlements, isEntitlementActive),
     [data.entitlements]
   );
+  /*
+   * El dueño no tiene beneficios en la base, asi que su caso no sale de `veredictoDeTorneo` y se suma
+   * aparte. La regla de quien es administrador esta explicada en `lib/tournament-bonus.ts`.
+   */
+  const esAdmin = hasAllowedAdminAccess(data.user?.roles ?? [], data.user?.email);
+  const puedeCrearSinPagar = esAdmin || veredictoDeTorneo.puedeCrearSinPagar;
   const hasActiveTournamentPro =
     userActiveEntitlements.some((entitlement) => entitlement.plan_code === "tournament_pro") ||
-    veredictoDeTorneo.puedeCrearSinPagar;
+    puedeCrearSinPagar;
   const ownedTeams = useMemo(() => data.teams.filter((team) => ownedTeamIds.has(team.id)), [data.teams, ownedTeamIds]);
   const ownedVenueIds = useMemo(() => {
     if (!data.user) return new Set<string>();
@@ -244,12 +251,14 @@ export function PaymentConsole({
     ? showNewTournament ? "Crear torneo" : "Panel de torneos"
     : teamOnly ? "Equipo Pro" : venueOnly ? "Cancha Pro" : tournamentOnly ? "Crear torneo Pro" : planCodes?.length ? "Beneficios disponibles" : "Crear torneo Pro";
   const paymentHeadTitle = tournamentHubMode
-    ? showNewTournament ? hasActiveProfessorPro ? "Nuevo torneo bonificado" : "Nuevo torneo Pro" : "Torneos"
+    ? showNewTournament ? puedeCrearSinPagar ? "Nuevo torneo bonificado" : "Nuevo torneo Pro" : "Torneos"
     : teamOnly ? "Activa identidad premium" : venueOnly ? embeddedVenueRegistration ? "Activa la sede Pro" : "Destaca tu cancha" : tournamentOnly ? "Crea tu torneo barrial" : planCodes?.length ? "Activa lo que todavia no tenes" : "Crea tu torneo barrial";
   const paymentHeadCopy = tournamentHubMode
     ? showNewTournament
-      ? hasActiveProfessorPro
-        ? "Completa los datos de la copa. Tu beneficio de profesor esta vigente, asi que este torneo queda bonificado: no se cobra ni se pide comprobante."
+      ? puedeCrearSinPagar
+        ? esAdmin
+          ? "Completa los datos de la copa. Esta cuenta administra Fulbito, asi que el torneo queda bonificado: no se cobra ni se pide comprobante."
+          : "Completa los datos de la copa. Tu beneficio esta vigente, asi que este torneo queda bonificado: no se cobra ni se pide comprobante."
         : "Completa los datos de la copa y adjunta el comprobante. Si sos Cancha PRO, podes usar el beneficio incluido sin transferir por el torneo."
       : "Primero ves los torneos donde participa tu equipo y los que organizas. El pago aparece solo si elegis crear un torneo nuevo."
     : teamOnly
@@ -271,6 +280,26 @@ export function PaymentConsole({
   function onCancelled(request: PaymentRequest) {
     setRequests((current) => current.map((item) => item.id === request.id ? request : item));
   }
+
+  /*
+   * UN TOQUE, NO TRES: EL FORMULARIO SE ABRE SOLO.
+   *
+   * El desplazamiento espera un instante porque la tarjeta se monta recien cuando `showNewTournament`
+   * pasa a verdadero: sin esa espera se desplazaria hacia una seccion todavia vacia.
+   */
+  function abrirAltaDeTorneo() {
+    setShowNewTournament(true);
+    window.setTimeout(() => {
+      document.getElementById("pro")?.scrollIntoView({ block: "start", behavior: "smooth" });
+    }, 40);
+  }
+
+  /* "Crear un torneo" en la hoja de Torneos vive fuera de esta pantalla: entra por el mismo camino. */
+  useEffect(() => {
+    window.addEventListener("fulbito:create-tournament", abrirAltaDeTorneo);
+    return () => window.removeEventListener("fulbito:create-tournament", abrirAltaDeTorneo);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (!data.user) return null;
 
@@ -302,12 +331,7 @@ export function PaymentConsole({
           data={paymentData}
           defaultOpen={tournamentHubMode}
           hubMode={tournamentHubMode}
-          onCreateTournament={() => {
-            setShowNewTournament(true);
-            window.setTimeout(() => {
-              document.getElementById("pro")?.scrollIntoView({ block: "center", behavior: "smooth" });
-            }, 40);
-          }}
+          onCreateTournament={abrirAltaDeTorneo}
           onOpenLeague={onOpenLeague}
           onOpenMatches={onOpenMatches}
           onOpenTeam={onOpenTeam}
@@ -321,30 +345,22 @@ export function PaymentConsole({
         </button>
       ) : null}
 
-      {tournamentHubMode && showNewTournament ? (
-        <div className="tournament-create-gate">
-          <div>
-            <span>Nuevo torneo</span>
-            <strong>Crear torneo nuevo</strong>
-            <small>Este flujo es solo para organizar otra copa. Si solo participas con tu equipo, no tenes que pagar torneo.</small>
-          </div>
-          <button onClick={() => setShowNewTournament(false)} type="button">Cancelar</button>
-        </div>
-      ) : null}
+      {/* ACA ESTABA LA PANTALLA DE MAS: una tarjeta intermedia entre el boton y el formulario. */}
 
       {visiblePlansForRender.length ? (
         <div className="payment-plan-grid creator-grid">
           {visiblePlansForRender.map((plan) => (
             <CreatorPaymentCard
-              /* La tarjeta "BENEFICIADO" sale de la MISMA decisión que el permiso: si no puede haber dos
-         respuestas distintas, no se calcula dos veces. */
-      bonified={veredictoDeTorneo.puedeCrearSinPagar && plan.code === "tournament_pro"}
+              /* El cartel "BENEFICIADO" sale de la MISMA decision que el permiso: una sola bandera. */
+              bonified={puedeCrearSinPagar && plan.code === "tournament_pro"}
               data={paymentData}
               embeddedVenueRegistration={embeddedVenueRegistration}
               existingRequest={pendingRequestByPlan[plan.code]}
               key={plan.code}
               onCancelled={onCancelled}
               onCreated={onCreated}
+              /* Toco "Crear nuevo torneo": lo que sigue es el formulario, no un encabezado que tocar. */
+              openByDefault={showNewTournament && plan.code === "tournament_pro"}
               plan={plan}
             />
           ))}

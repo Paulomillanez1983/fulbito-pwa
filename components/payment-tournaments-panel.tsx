@@ -1,6 +1,13 @@
 "use client";
 
 import { filtrosConContenido, partirPorVigencia, resumenDeTorneos } from "@/lib/panel-de-torneos";
+/*
+ * La puerta unica del beneficio de torneos. Este panel la consulta en vez de repetir las tres
+ * comparaciones de `commercial_origin` que tenia adentro: fueron justamente esas dos copias separadas
+ * -la de aca y la del formulario de alta- las que hicieron que un organizador bonificado viera el
+ * cartel "BENEFICIADO" y el precio de $29.999 en la misma pantalla.
+ */
+import { esTorneoBonificado } from "@/lib/tournament-bonus";
 import { useAhora } from "@/lib/use-ahora";
 
 import { useEffect, useState } from "react";
@@ -145,15 +152,28 @@ export function MyTournamentsPanel({
       const tournamentTeamRows = data.tournamentTeams.filter((row) => row.tournament_id === tournament.id);
       const userTournamentTeamRows = tournamentTeamRows.filter((row) => managedTeamIds.has(row.team_id));
       const entitlement = tournamentEntitlements.find((item) => item.target_id === tournament.id);
-      const includedByVenuePro = tournament.commercial_origin === "venue_pro_included" && tournament.commercial_status === "active";
+      /*
+       * UNA SOLA LECTURA DEL ORIGEN, LA DE `lib/tournament-bonus.ts`.
+       *
+       * Aca estaban escritas las tres comparaciones sueltas -`venue_pro_included`, `professor_pro_included`
+       * y `admin_grant`, cada una con su `commercial_status === "active"`-, y eran las MISMAS tres que el
+       * formulario de alta ignoraba: por eso el panel decia "BENEFICIADO" sobre un torneo mientras el
+       * formulario, en la misma pantalla, pedia el pago de $29.999. El dueño lo reporto con una captura.
+       *
+       * Ahora la pregunta "¿este torneo quedo bonificado?" tiene un solo dueño, y este panel pregunta en
+       * vez de repetir. Si mañana se agrega un cuarto origen, se agrega en un archivo y este panel ya lo
+       * reconoce: lo unico que hay que tocar aca es la etiqueta que lo nombra, que es texto, no regla.
+       */
+      const origenBonificado = esTorneoBonificado(tournament);
+      const includedByVenuePro = origenBonificado && tournament.commercial_origin === "venue_pro_included";
       // El torneo bonificado por un profesor tambien cuenta como incluido. Si no se reconoce aca, el
       // panel lo trata como torneo sin pagar y le muestra al profe un aviso de pago pendiente por un
       // torneo que la base ya dio por activo.
-      const includedByProfessorPro = tournament.commercial_origin === "professor_pro_included" && tournament.commercial_status === "active";
-      const adminGranted = tournament.commercial_origin === "admin_grant" && tournament.commercial_status === "active";
+      const includedByProfessorPro = origenBonificado && tournament.commercial_origin === "professor_pro_included";
+      const adminGranted = origenBonificado && tournament.commercial_origin === "admin_grant";
       const isOrganizer = tournament.organizer_id === userId;
       const isParticipant = userTournamentTeamRows.length > 0;
-      const hasCommercialAccess = Boolean(entitlement) || includedByVenuePro || includedByProfessorPro || adminGranted;
+      const hasCommercialAccess = Boolean(entitlement) || origenBonificado;
       const pendingRequest = data.paymentRequests.find((request) =>
         request.target_type === "tournament" &&
         request.target_id === tournament.id &&
@@ -173,7 +193,7 @@ export function MyTournamentsPanel({
       const playerCount = enrolledTeams.reduce((total, row) => total + row.playerCount, 0);
       const matchCount = data.matches.filter((match) => match.tournament_id === tournament.id).length;
       const relation: "organizer" | "participant" | "related" = isOrganizer ? "organizer" : isParticipant ? "participant" : "related";
-      return { tournament, entitlement, includedByVenuePro, includedByProfessorPro, adminGranted, hasCommercialAccess, pendingRequest, teamCount, playerCount, enrolledTeams, userTeams, rosterRule, matchCount, relation, isOrganizer, isParticipant };
+      return { tournament, entitlement, includedByVenuePro, includedByProfessorPro, adminGranted, origenBonificado, hasCommercialAccess, pendingRequest, teamCount, playerCount, enrolledTeams, userTeams, rosterRule, matchCount, relation, isOrganizer, isParticipant };
     })
     .filter((row) => row.isOrganizer || row.isParticipant || !hubMode)
     .sort((left, right) => {
@@ -285,7 +305,7 @@ export function MyTournamentsPanel({
               ))}
             </div>
           ) : null}
-          {visibleRows.length ? visibleRows.map(({ tournament, entitlement, includedByVenuePro, includedByProfessorPro, adminGranted, hasCommercialAccess, pendingRequest, teamCount, playerCount, enrolledTeams, userTeams, rosterRule, matchCount, relation, isOrganizer }) => (
+          {visibleRows.length ? visibleRows.map(({ tournament, entitlement, includedByVenuePro, includedByProfessorPro, adminGranted, origenBonificado, hasCommercialAccess, pendingRequest, teamCount, playerCount, enrolledTeams, userTeams, rosterRule, matchCount, relation, isOrganizer }) => (
             <article className={`my-tournament-card my-tournament-card--${relation}`} key={tournament.id}>
               <details className="my-tournament-card__acordeon" name="torneo-abierto"><summary className="my-tournament-card__main">
                 <span className={`my-tournament-relation my-tournament-relation--${relation}`}>{relation === "organizer" ? "Organizo" : relation === "participant" ? "Participo" : "Relacionado"}</span>
@@ -326,9 +346,18 @@ export function MyTournamentsPanel({
                       ? "Incluido Cancha PRO"
                       : includedByProfessorPro
                         ? "Bonificado Profesor"
-                        : adminGranted
-                          ? "Activado por admin"
-                        : pendingRequest
+                         : adminGranted
+                           ? "Activado por admin"
+                           /*
+                             Y si es bonificado por un origen que este texto todavia no nombra, igual se
+                             dice "Beneficio": el permiso ya esta reconocido -sale de la puerta unica-, asi
+                             que lo unico que puede faltar es la etiqueta. Antes de mostrarle a un
+                             organizador "Sin Pro activo" sobre un torneo que la base ya dio por activo, se
+                             dice lo que se sabe.
+                           */
+                           : origenBonificado
+                             ? "Beneficio"
+                         : pendingRequest
                           ? "Pago en revision"
                           : isOrganizer
                             ? "Sin Pro activo"

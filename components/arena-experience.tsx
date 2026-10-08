@@ -1211,6 +1211,12 @@ function FriendlyPanel({
   const focusedFriendly = focusCode ? data.friendlyMatches.find((match) => match.invite_code === focusCode) : null;
   const [open, setOpen] = useState(Boolean(focusedFriendly));
   const [createOpen, setCreateOpen] = useState(false);
+  /*
+   * POR DONDE ENTRO EL USUARIO AL PANEL DE AMISTOSOS: "nuevo", "mios", o null si entro de la forma de
+   * siempre -sin elegir en el desplegable-. Decide cual de las dos mitades del panel se dibuja, para que
+   * "Nuevo amistoso" muestre el alta y "Mis amistosos" muestre las listas, nunca las dos juntas.
+   */
+  const [vistaAmistoso, setVistaAmistoso] = useState<"nuevo" | "mios" | null>(null);
   const [expandedFormationTeamId, setExpandedFormationTeamId] = useState<string | null>(null);
   const [selectedTeamId, setSelectedTeamId] = useState(ownedTeam?.id ?? ownedTeams[0]?.id ?? "");
   const [fieldMode, setFieldMode] = useState<FieldMode>(focusedFriendly?.field_mode ?? "5v5");
@@ -1298,6 +1304,15 @@ function FriendlyPanel({
    * que el globo y el panel no se contradigan.
    */
   const pendientesAmistosos = ownOpenFriendlies.length + incomingOpenFriendlies.length;
+  /*
+   * LAS DOS MITADES DEL PANEL, SEGUN POR DONDE SE ENTRO.
+   *
+   * Se derivan de `vistaAmistoso` y no se guardan aparte: guardar tres cosas que dicen lo mismo -para
+   * que entre, si el formulario esta abierto, y cual mitad se dibuja- es la forma segura de que un dia
+   * se contradigan. Aca hay una sola variable y dos lecturas.
+   */
+  const soloAltaDeAmistoso = vistaAmistoso === "nuevo";
+  const soloListaDeAmistosos = vistaAmistoso === "mios";
   const featuredFriendly = focusedFriendly ?? activeOwnFriendlies[0] ?? latestOwnOpenFriendly ?? incomingOpenFriendlies[0] ?? null;
   const featuredHomeIsMine = featuredFriendly ? ownedTeamIds.has(featuredFriendly.home_team_id) : false;
   const hydratedFeaturedFriendly = featuredFriendly ? hydrateFriendlyMatch(featuredFriendly) : null;
@@ -1353,6 +1368,23 @@ function FriendlyPanel({
         mostraba "crear". Un solo renglon decide las dos cosas, asi no pueden quedar desincronizadas.
       */
       setCreateOpen(vista === "nuevo");
+      /*
+       * Y CADA OPCION MUESTRA UNA COSA SOLA, QUE ES LO QUE FALTABA.
+       *
+       * Cerrar el formulario no alcanzaba: la pantalla seguia mostrando las dos mitades juntas -el
+       * formulario de alta arriba y las tres listas abajo-, asi que el que eligio "Mis amistosos" veia
+       * igual el alta, y el que eligio "Nuevo amistoso" tenia que atravesar las listas para llegar al
+       * formulario. El dueño lo pidio con estas palabras: "no que aparezcan las dos cosas como
+       * actualmente esta".
+       *
+       * Esta variable es la que decide cual de las dos mitades se dibuja. Vive junto a `createOpen`
+       * porque son la misma decision vista desde dos lados -una dice si el formulario esta desplegado,
+       * la otra para que entro el usuario-, y se escriben en el mismo renglon para que no puedan
+       * contradecirse. `null` es el estado de siempre, con las dos mitades a la vista.
+       */
+      /* `undefined` es el aviso sin detalle -lo mandan los caminos que solo quieren abrir el panel-, y
+         significa "de la forma de siempre": las dos mitades a la vista. */
+      setVistaAmistoso(vista ?? null);
       window.setTimeout(() => {
         if (vista === "mios") {
           document.getElementById("mis-amistosos")?.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -1647,10 +1679,21 @@ function FriendlyPanel({
               </div>
               <button onClick={onCreateTeam} type="button">Crear equipo</button>
             </article>
-          ) : ownedTeams.length ? (
+          ) : ownedTeams.length && !soloListaDeAmistosos ? (
             <>
               <div className="friendly-create-strip">
-                <button onClick={() => setCreateOpen((current) => !current)} type="button">
+                {/*
+                  Cerrar el formulario devuelve las dos mitades. Si el usuario entro por "Nuevo amistoso"
+                  y se arrepiente, el boton que dice "Cerrar nuevo amistoso" tiene que devolverle el panel
+                  entero -con sus listas- y no dejarlo mirando una mitad vacia sin salida.
+                */}
+                <button
+                  onClick={() => {
+                    setCreateOpen((current) => !current);
+                    setVistaAmistoso(null);
+                  }}
+                  type="button"
+                >
                   {createOpen ? <X size={16} /> : <Plus size={16} />}
                   {createOpen ? "Cerrar nuevo amistoso" : "Crear amistoso nuevo"}
                 </button>
@@ -1733,16 +1776,18 @@ function FriendlyPanel({
             recibidas y los partidos jugados-: una lista que hoy esté vacía no puede esconder el aviso.
             El aviso cuenta las tres juntas, que es la pregunta real del usuario.
           */}
-          <div className="friendly-my-head" id="mis-amistosos">
-            <strong>Mis amistosos</strong>
-            <span>
-              {pendientesAmistosos
-                ? `Amistosos pendientes: ${pendientesAmistosos}`
-                : "No tenes amistosos pendientes."}
-            </span>
-          </div>
+          {!soloAltaDeAmistoso ? (
+            <div className="friendly-my-head" id="mis-amistosos">
+              <strong>Mis amistosos</strong>
+              <span>
+                {pendientesAmistosos
+                  ? `Amistosos pendientes: ${pendientesAmistosos}`
+                  : "No tenes amistosos pendientes."}
+              </span>
+            </div>
+          ) : null}
 
-          {ownOpenFriendlies.length ? (
+          {!soloAltaDeAmistoso && ownOpenFriendlies.length ? (
             <section className="friendly-list friendly-list--pending">
               <header className="friendly-section-title">
                 <span>Invitaciones enviadas</span>
@@ -1766,7 +1811,7 @@ function FriendlyPanel({
             </section>
           ) : null}
 
-          {incomingOpenFriendlies.length ? (
+          {!soloAltaDeAmistoso && incomingOpenFriendlies.length ? (
             <section className="friendly-list friendly-list--incoming">
               <header className="friendly-section-title">
                 <span>Desafios recibidos</span>
@@ -1792,7 +1837,7 @@ function FriendlyPanel({
             </section>
           ) : null}
 
-          {visibleFriendlies.length ? (
+          {!soloAltaDeAmistoso && visibleFriendlies.length ? (
             <section className="friendly-list friendly-list--matches">
               <header className="friendly-section-title">
                 <span>Partidos</span>
@@ -4132,9 +4177,22 @@ export function ArenaExperience({
     setTournamentFocus(true);
     modeFocusRef.current = "tournament";
     pushModeState("tournament");
+    /*
+     * "CREAR UN TORNEO" ABRE EL FORMULARIO, NO LA LISTA.
+     *
+     * Antes esta funcion hacia lo mismo que "Mis torneos": abria el panel con los torneos y dejaba al
+     * usuario a un toque de distancia del alta. Pero el boton que lleva aca dice CREAR, asi que el
+     * usuario ya declaro su intencion: hacerle atravesar la lista y despues una tarjeta intermedia para
+     * llegar al formulario es pedirle tres veces lo mismo.
+     *
+     * Se avisa con un evento porque la consola de pagos -que es quien tiene el formulario- se monta en
+     * otra rama: `setTournamentFocus(true)` la monta en este mismo render, y el aviso sale despues, con
+     * el margen que necesita para existir. La escucha esta en `payment-console.tsx`, junto al boton
+     * "Crear nuevo torneo" de la lista, para que los dos caminos entren por la misma puerta y no puedan
+     * comportarse distinto.
+     */
     window.setTimeout(() => {
-      window.dispatchEvent(new Event("fulbito:open-my-tournaments"));
-      document.getElementById("my-tournaments")?.scrollIntoView({ block: "center", behavior: "smooth" });
+      window.dispatchEvent(new Event("fulbito:create-tournament"));
     }, 80);
   }
 

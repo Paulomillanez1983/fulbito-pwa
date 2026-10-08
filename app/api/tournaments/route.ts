@@ -2,6 +2,7 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { MODELOS_DE_TORNEO, tamanosValidos } from "@/lib/tournament-models";
 import { ordenDelSorteo } from "@/lib/draw-panel";
+import { esAdministradorPrincipal } from "@/lib/admin-server";
 import { readCategoria } from "@/lib/team-category-input";
 import type { FieldMode, TournamentFormat } from "@/lib/types";
 
@@ -222,11 +223,12 @@ export async function POST(request: NextRequest) {
    */
   const organizationId = String(body.organizationId || "").trim() || null;
 
-  let commercialMode = body.commercialMode === "venue_pro_included"
-    ? "venue_pro_included"
-    : body.commercialMode === "professor_pro_included"
-      ? "professor_pro_included"
-      : "paid_tournament_pro";
+  let commercialMode: "paid_tournament_pro" | "venue_pro_included" | "professor_pro_included" | "admin_grant" =
+    body.commercialMode === "venue_pro_included"
+      ? "venue_pro_included"
+      : body.commercialMode === "professor_pro_included"
+        ? "professor_pro_included"
+        : "paid_tournament_pro";
   const venueId = String(body.venueId || "").trim() || null;
   let professorId = String(body.professorId || "").trim() || null;
 
@@ -244,6 +246,37 @@ export async function POST(request: NextRequest) {
       professorId = organizationId;
     }
   }
+
+  /*
+   * EL ADMINISTRADOR NO SE PAGA A SI MISMO, Y ESTO SE DECIDE ACA.
+   *
+   * El dueño lo reporto con su propia cuenta: entraba a crear un torneo y le aparecia la "MODALIDAD DE
+   * PAGO" con el precio. La app le estaba cobrando al dueño por usar su propio producto.
+   *
+   * POR QUE LA DECISION VIVE EN EL SERVIDOR Y NO SOLO EN LA PANTALLA. La pantalla puede ocultar el
+   * precio -y lo hace-, pero el origen comercial es lo que queda ESCRITO en el torneo, y es lo que el
+   * panel lee despues para decir "Bonificado" o "Sin Pro activo". Si la pantalla esconde el precio y el
+   * origen llega igual como `paid_tournament_pro`, el insert le pone `commercial_status =
+   * 'pending_payment'` y el torneo nace marcado como impago: el dueño no paga, pero su torneo queda
+   * figurando como que debe. Esconder el precio sin cambiar el origen no arregla el defecto, lo muda a
+   * la base de datos, donde ya no se ve.
+   *
+   * Y POR QUE NO ALCANZA CON CREERLE AL CLIENTE. `commercialMode` lo manda el navegador, asi que no
+   * puede ser la fuente de verdad de quien paga. Quien es administrador se resuelve aca, contra la fila
+   * de rol y el correo autorizado -`esAdministradorPrincipal`, la misma regla que usan las pantallas de
+   * admin-. Si algun dia cambia quien es administrador, cambia en un solo lugar.
+   *
+   * VA ULTIMO A PROPOSITO, Y SOLO PISA EL MODO "PAGO". Si el cliente declaro una cancha PRO, o si la
+   * institucion del torneo tiene su plan, ese modo ya quedo fijado arriba y se respeta: nombra el
+   * beneficio REAL que cubre la copa, y el torneo tiene que quedar atribuido a el -con su
+   * `commercial_source_venue_id` o su profesor-. `admin_grant` es el camino de quien no tiene otro: el
+   * dueño, y las escuelas, federaciones y clubes a los que se les otorga el beneficio en vez de
+   * venderles un plan.
+   */
+  if (commercialMode === "paid_tournament_pro" && await esAdministradorPrincipal(supabase, auth.user.id, auth.user.email)) {
+    commercialMode = "admin_grant";
+  }
+
   if (commercialMode === "venue_pro_included" && !venueId) {
     return NextResponse.json({ error: "Elegi la cancha PRO que incluye este torneo." }, { status: 400 });
   }
@@ -357,7 +390,9 @@ export async function POST(request: NextRequest) {
       ? `Torneo incluido por Cancha PRO${venueName ? `: ${venueName}` : ""}.`
       : commercialMode === "professor_pro_included"
         ? `Torneo incluido por Professor PRO${professorName ? `: ${professorName}` : ""}.`
-        : "Pendiente de comprobante Torneo PRO."
+        : commercialMode === "admin_grant"
+          ? "Torneo bonificado por la administracion de Fulbito: no se cobra el alta."
+          : "Pendiente de comprobante Torneo PRO."
   };
 
   /* La institucion y su categoria entran SOLO cuando hay institucion (ver arriba). */
@@ -381,6 +416,13 @@ export async function POST(request: NextRequest) {
     tournament,
     requiresPayment: commercialMode === "paid_tournament_pro",
     includedByVenuePro: commercialMode === "venue_pro_included",
-    includedByProfessorPro: commercialMode === "professor_pro_included"
+    includedByProfessorPro: commercialMode === "professor_pro_included",
+    /*
+     * Las mismas tres banderas del panel, mas esta. `esTorneoBonificado` de `lib/tournament-bonus.ts` ya
+     * sabe leer los tres origenes de una sola vez, asi que el cliente no depende de estas banderas: se
+     * devuelven para que la respuesta diga con palabras propias por que no se cobro, y para poder
+     * depurar un alta mirando lo que el servidor contesto.
+     */
+    bonificadoPorAdmin: commercialMode === "admin_grant"
   });
 }

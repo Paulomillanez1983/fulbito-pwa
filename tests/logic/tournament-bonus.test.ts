@@ -13,6 +13,8 @@ import { describe, it } from "node:test";
 import {
   analizarBeneficiosDeTorneo,
   bonificaCrearTorneo,
+  esRolQueNoPaga,
+  esTorneoBonificado,
   requierePagoParaTorneo,
   type BeneficioParaTorneo
 } from "../../lib/tournament-bonus.ts";
@@ -80,6 +82,38 @@ describe("quien puede crear un torneo sin pagar", () => {
     const veredicto = analizarBeneficiosDeTorneo(clubConCategorias, vigente);
     assert.equal(veredicto.puedeCrearSinPagar, true);
     assert.equal(veredicto.motivo, "professor", "el motivo es la institucion, no los equipos");
+  });
+
+  it("un torneo con admin_grant queda bonificado: es la via de una escuela, un club o una federacion", () => {
+    /*
+      Al dueño no se le vende un plan: se le OTORGA el beneficio. Ese es el origen `admin_grant`, y era
+      el que faltaba: el hub lo reconocia -por eso su pantalla decia "NUEVO TORNEO BENEFICIADO"- y el
+      formulario no, -por eso mostraba la modalidad de pago en la misma pantalla-. Las dos cosas juntas
+      eran la contradiccion que reporto.
+    */
+    assert.equal(esTorneoBonificado({ commercial_origin: "admin_grant", commercial_status: "active" }), true);
+    assert.equal(esTorneoBonificado({ commercial_origin: "venue_pro_included", commercial_status: "active" }), true);
+    assert.equal(esTorneoBonificado({ commercial_origin: "professor_pro_included", commercial_status: "active" }), true);
+  });
+
+  it("un torneo pago, uno vencido o uno sin origen NO quedan bonificados", () => {
+    assert.equal(esTorneoBonificado({ commercial_origin: "paid_tournament_pro", commercial_status: "active" }), false);
+    assert.equal(esTorneoBonificado({ commercial_origin: "admin_grant", commercial_status: "expired" }), false, "el beneficio tiene que seguir activo");
+    assert.equal(esTorneoBonificado({}), false);
+  });
+
+  it("el dueño y el administrador no se pagan a si mismos", () => {
+    /* Decidido sobre un hecho: la cuenta con la que se prueba la app es la del dueño, que es el
+       administrador. Cobrarle por crear su propio torneo no es un caso borde. */
+    assert.equal(esRolQueNoPaga("admin"), true);
+    assert.equal(esRolQueNoPaga("owner"), true);
+    assert.equal(esRolQueNoPaga("captain"), false);
+    assert.equal(esRolQueNoPaga(null), false);
+    assert.equal(
+      bonificaCrearTorneo({ esAdmin: true, tieneCanchaPro: false, tieneInstitucionPro: false }),
+      true,
+      "el dueño no paga por crear su propio torneo, aunque no tenga ningun plan"
+    );
   });
 
   it("la via corta -la que usa el formulario- decide igual que la via larga", () => {

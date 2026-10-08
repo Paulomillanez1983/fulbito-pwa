@@ -137,16 +137,86 @@ export function requierePagoParaTorneo<T extends BeneficioParaTorneo>(
  * solo lugar.
  */
 export function bonificaCrearTorneo({
+  esAdmin = false,
   tieneCanchaPro,
   tieneInstitucionPro
 }: {
+  /** El dueño y el administrador no se pagan a si mismos. Ver `esRolQueNoPaga`. */
+  esAdmin?: boolean;
   tieneCanchaPro: boolean;
   tieneInstitucionPro: boolean;
 }): boolean {
   /* Ojo: `tieneEquipoPro` NO es un parametro, y esa ausencia es la regla. Si alguna vez alguien
      necesitara pasar el estado de un equipo, esto no es el lugar: un equipo no bonifica. */
+  if (esAdmin) return true;
   return tieneCanchaPro || tieneInstitucionPro;
 }
+
+/*
+ * LOS TRES ORIGENES QUE LA APP YA SABE RECONOCER, NOMBRADOS EN UN SOLO LUGAR.
+ *
+ * Esto NO es una lista nueva: es la que `payment-tournaments-panel.tsx` ya usaba -cada torneo trae su
+ * `commercial_origin` y con eso el hub le pone el cartel "Beneficio"-. Estaba escrita alla adentro, en
+ * tres comparaciones sueltas, y por eso el formulario de alta no la veia: el hub decia "BENEFICIADO" y
+ * el formulario mostraba el precio de $29.999 en la misma pantalla. Esa contradiccion la reporto el
+ * dueño con una captura.
+ *
+ *   - `venue_pro_included`      -> lo incluye una cancha PRO.
+ *   - `professor_pro_included`  -> lo incluye un profesor, y tambien una escuela, un club o una
+ *                                  federacion, que hoy viven en la misma tabla.
+ *   - `admin_grant`             -> lo OTORGO un administrador a mano. Esta es la via de una escuela,
+ *                                  una federacion o un club: no se les vende un plan, se les da el
+ *                                  beneficio. Sin esta, el caso mas importante de la lista daba "paga".
+ */
+export const ORIGENES_BONIFICADOS = new Set(["venue_pro_included", "professor_pro_included", "admin_grant"]);
+
+/**
+ * ¿Este torneo quedo bonificado? Se lee del ORIGEN con el que se creo, y solo cuenta si sigue activo.
+ *
+ * Es la MISMA pregunta que se hace el hub para poner el cartel -de hecho ahora el hub deberia llamar a
+ * esta funcion en vez de repetir las tres comparaciones-, para que el cartel y el precio no puedan
+ * decir cosas distintas nunca mas.
+ */
+export function esTorneoBonificado(torneo: {
+  commercial_origin?: string | null;
+  commercial_status?: string | null;
+}): boolean {
+  if (torneo.commercial_status !== "active") return false;
+  return ORIGENES_BONIFICADOS.has(torneo.commercial_origin ?? "");
+}
+
+/*
+ * EL DUEÑO Y EL ADMINISTRADOR NO SE PAGAN A SI MISMOS.
+ *
+ * Decidido el 08/10/2026 sobre un hecho, no sobre una suposicion: la cuenta que el dueño usa para
+ * probar es la suya, y es la del administrador de la aplicacion. Que a esa cuenta le apareciera una
+ * "MODALIDAD DE PAGO" con precio para crear su propio torneo no era un caso borde: era la app
+ * cobrandole al dueño por usar su producto. Se resuelve en la misma puerta que los beneficios, para
+ * que valga en todas las pantallas y no haya que acordarse en cada una.
+ */
+export function esRolQueNoPaga(rol?: string | null): boolean {
+  return rol === "admin" || rol === "owner" || rol === "founder";
+}
+
+/*
+ * DE DONDE SALE EL HECHO DE SER ADMINISTRADOR, Y POR QUE NO SE CALCULA ACA.
+ *
+ * Esta funcion es PURA y no puede saber quien administra: eso vive en la fila de rol `admin` de la base
+ * y en la lista de correos autorizados. El hecho llega resuelto por parametro -`esAdmin` en
+ * `bonificaCrearTorneo`- y quien lo resuelve es `hasAllowedAdminAccess` de `lib/admin-access.ts`, la
+ * MISMA regla que usan las pantallas de administracion. No hay una segunda lista de administradores: si
+ * la hubiera, un dia una diria que si y la otra que no, y el que cobra es el que dice que no.
+ *
+ * Y EL SERVIDOR PREGUNTA LO MISMO ANTES DE ESCRIBIR EL TORNEO, con `esAdministradorPrincipal` de
+ * `lib/admin-server.ts`. Esa parte no es una repeticion: es la que importa. Ocultar el precio en el
+ * formulario sin cambiarlo en el servidor deja el torneo con `commercial_status = 'pending_payment'`
+ * -porque el origen que llega sigue siendo `paid_tournament_pro`-, o sea el defecto no se arregla, se
+ * muda a la base de datos, donde ya no hay captura que lo muestre.
+ *
+ * Los tres lados -formulario, consola y servidor- tienen que dar la misma respuesta. Por eso el caso del
+ * dueño se agrega a esta puerta y no se resuelve por separado en cada pantalla: el 08/10/2026 el dueño
+ * lo reporto con su propia cuenta y la frase "actualmente me sigue pareciendo pagar".
+ */
 
 /** Los cinco beneficiados, con el nombre que usa el dueño. Sirve para pantallas y para pruebas. */
 export const BENEFICIADOS_DE_TORNEO = [

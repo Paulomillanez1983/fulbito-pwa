@@ -273,8 +273,26 @@ test("un profesor con el beneficio vigente crea torneos sin pagar, de punta a pu
    */
   assert.match(
     consola,
-    /bonified=\{veredictoDeTorneo\.puedeCrearSinPagar && plan\.code === "tournament_pro"\}/,
+    /bonified=\{puedeCrearSinPagar && plan\.code === "tournament_pro"\}/,
     "la consola le sigue mostrando el precio del Torneo Pro a un profesor con el beneficio vigente"
+  );
+  /*
+   * Y EL DUEÑO, QUE ES EL CASO QUE QUEDABA AFUERA.
+   *
+   * Su cuenta administra la aplicacion y no tiene ninguna cancha PRO ni ninguna ficha de profe, asi que
+   * `veredictoDeTorneo` -que mira beneficios de la base- no lo reconocia: entraba a crear un torneo y
+   * seguia viendo el precio. Su frase, con la captura de su cuenta: "actualmente me sigue pareciendo
+   * pagar". La bandera paso a llamarse `puedeCrearSinPagar` y a incluir al administrador; el nombre
+   * anterior -`hasActiveProfessorPro`- ya no describia lo que decia.
+   *
+   * Lo que esta prueba cuida no cambio, y por eso se actualiza en vez de borrarse: el cartel sale de LA
+   * MISMA decision que el permiso -hay una sola bandera-, y el precio no puede aparecer sobre un torneo
+   * que la app considera bonificado.
+   */
+  assert.match(
+    consola,
+    /const puedeCrearSinPagar = esAdmin \|\| veredictoDeTorneo\.puedeCrearSinPagar;/,
+    "el administrador volvio a quedar afuera de la decision: su cuenta no tiene beneficios en la base"
   );
   assert.match(
     consola,
@@ -359,6 +377,86 @@ test("un profesor con el beneficio vigente crea torneos sin pagar, de punta a pu
   assert.ok(
     panel.includes("includedByProfessorPro"),
     "el panel de torneos no reconoce el torneo bonificado y lo trata como impago"
+  );
+
+  /*
+   * 5. EL ADMINISTRADOR QUEDA BONIFICADO EN LA BASE, NO SOLO EN LA PANTALLA.
+   *
+   * Esta es la parte que no se ve y por eso es la que mas facil se rompe. Ocultar el precio en el
+   * formulario es la mitad del arreglo: si el origen comercial llega igual como `paid_tournament_pro`,
+   * el insert le pone `commercial_status = 'pending_payment'` y el torneo del dueño nace figurando como
+   * impago. El defecto no se arregla, se muda a la base de datos, donde ya no hay captura que lo
+   * muestre.
+   *
+   * Y la decision tiene que salir de la identidad del que pide, no de lo que manda el navegador:
+   * `commercialMode` viaja en el cuerpo de la peticion y cualquiera puede escribirlo.
+   */
+  assert.ok(
+    api.includes("esAdministradorPrincipal"),
+    "la API no reconoce al administrador: su torneo nace pendiente de pago aunque la pantalla diga bonificado"
+  );
+  assert.ok(
+    api.includes('commercialMode = "admin_grant"'),
+    "el torneo del administrador no queda marcado como beneficio (admin_grant) en la base"
+  );
+  assert.ok(
+    api.includes("bonificadoPorAdmin"),
+    "la respuesta del alta no dice por que no se cobro: no se puede depurar un torneo sin abrir la base"
+  );
+
+  /*
+   * 6. EL PANEL PREGUNTA POR EL ORIGEN, NO LO VUELVE A DECIDIR.
+   *
+   * Las tres comparaciones de `commercial_origin` con su `commercial_status === "active"` eran las
+   * mismas que el formulario de alta no miraba: de ahi salio el "BENEFICIADO" junto al precio del
+   * 08/10/2026. Si alguien las vuelve a escribir aca, la puerta unica deja de ser unica y el defecto
+   * puede volver por el mismo camino.
+   */
+  assert.ok(
+    panel.includes("esTorneoBonificado(tournament)"),
+    "el panel volvio a decidir por su cuenta si un torneo esta bonificado"
+  );
+  /*
+   * La comprobacion se hace sobre el CODIGO y no sobre el archivo entero: el comentario de arriba cita
+   * el `commercial_status === "active"` que se saco de aca, y una prueba que prohibe nombrar el defecto
+   * termina prohibiendo explicarlo. Lo que no puede volver es la comparacion escrita como regla.
+   */
+  assert.doesNotMatch(
+    panel,
+    /const (includedByVenuePro|includedByProfessorPro|adminGranted) = tournament\.commercial_origin/,
+    "el panel volvio a escribir las tres comparaciones del origen en vez de preguntarle a la puerta unica"
+  );
+  assert.ok(
+    panel.includes("const hasCommercialAccess = Boolean(entitlement) || origenBonificado;"),
+    "el permiso del panel no sale de la puerta unica"
+  );
+
+  /*
+   * 7. CREAR UN TORNEO ENTRA DIRECTO AL FORMULARIO.
+   *
+   * El pedido del dueño, con sus palabras: "ese doble paso esta de mas. Tiene que entrar directamente al
+   * formulario". Habia tres toques para llegar a escribir el nombre de la copa -"Crear nuevo torneo",
+   * despues una tarjeta intermedia con su propio "Cancelar", y despues tocar la tarjeta colapsada que
+   * decia "Bonificado / incluido en tu beneficio"-. Ahora el boton abre el formulario y la tarjeta nace
+   * abierta, y el cartel intermedio no existe mas.
+   */
+  assert.match(
+    consola,
+    /onCreateTournament=\{abrirAltaDeTorneo\}/,
+    "el boton \"Crear nuevo torneo\" no abre el formulario: volvio el paso de mas"
+  );
+  assert.ok(
+    consola.includes('openByDefault={showNewTournament && plan.code === "tournament_pro"}'),
+    "la tarjeta de creacion vuelve a nacer colapsada: hay que tocarla para ver el formulario"
+  );
+  assert.doesNotMatch(
+    consola,
+    /tournament-create-gate/,
+    "volvio la pantalla intermedia entre el boton de crear y el formulario"
+  );
+  assert.ok(
+    formularios.includes("openByDefault"),
+    "la tarjeta de creacion no sabe nacer abierta"
   );
 });
 
