@@ -426,6 +426,15 @@ function TournamentProForm({
    */
   const [torneoCreado, setTorneoCreado] = useState<TorneoNuevo | null>(null);
   /*
+   * QUE PASO CON LA PORTADA, DICHO CON NUMEROS REALES.
+   *
+   * Sale de la propia subida (`uploadTournamentCover` devuelve su `aviso`) y se muestra junto al torneo
+   * recien creado. Dos casos, los dos con una respuesta: entro -y se ve su peso final en WebP, que es el
+   * trabajo que hicimos nosotros y hasta ahora el usuario no veia-, o no entro -y se dice por que, aclarando
+   * que el torneo existe igual-. Lo que no puede haber es silencio.
+   */
+  const [avisoDePortada, setAvisoDePortada] = useState<string | null>(null);
+  /*
    * EL ORGANIZADOR ELIGE UN MODELO CON NOMBRE, NO UN FORMATO TECNICO.
    *
    * El formato deja de ser estado propio: sale del modelo elegido. Asi no pueden quedar
@@ -736,6 +745,11 @@ function TournamentProForm({
       }
       const tournamentMedia = await uploadTournamentCover(data.user.id, form.get("tournamentCoverFile"), readImageFrameOptions(form, "tournamentCoverFile", { shape: "none" }));
       uploadedTournamentMediaPath = tournamentMedia?.path ?? null;
+      /*
+       * La portada ya no puede cortar el alta -es opcional desde el paso 2-, y ahora tampoco desaparece sin
+       * decir nada: su resultado viaja hasta la pantalla del torneo creado.
+       */
+      const avisoDeEstaPortada = tournamentMedia?.aviso ?? null;
       const response = await fetch("/api/tournaments", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -816,8 +830,17 @@ function TournamentProForm({
        */
       if (!result.requiresPayment && result.tournament) {
         setTorneoCreado(result.tournament);
+        setAvisoDePortada(avisoDeEstaPortada);
       } else {
-        setMessage("Torneo creado. Fulbito revisa el comprobante. Cuando quede aprobado se habilita la invitacion por WhatsApp.");
+        // El camino con pago lleva su propio aviso de portada: si se subio y se midio, tambien se dice aca.
+        setMessage(
+          [
+            "Torneo creado. Fulbito revisa el comprobante. Cuando quede aprobado se habilita la invitacion por WhatsApp.",
+            avisoDeEstaPortada
+          ]
+            .filter(Boolean)
+            .join(" ")
+        );
       }
     } catch (error) {
       if (uploadedTournamentMediaPath && !tournamentCreated) {
@@ -893,6 +916,7 @@ function TournamentProForm({
       */}
       {torneoCreado ? (
         <TorneoCreado
+          avisoDePortada={avisoDePortada}
           bonificado={!requiresPayment}
           nombre={torneoCreado.name}
           onCerrar={() => window.location.reload()}

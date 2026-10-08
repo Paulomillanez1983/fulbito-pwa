@@ -645,8 +645,19 @@ test("un profesor con el beneficio vigente crea torneos sin pagar, de punta a pu
    * tienda-, el optimizador fallaba, la excepcion subia hasta el envio y el envio se cortaba completo.
    * Un torneo que no se creaba por una portada que el paso 2 invita a saltear.
    *
-   * Lo que esta prueba fija es la REGLA, no el arreglo de hoy: un dato OPCIONAL no puede bloquear a uno
-   * obligatorio. Si alguien vuelve a lanzar una excepcion desde la portada, esto falla.
+   * Y EL MISMO DEFECTO VOLVIO POR LA OTRA PUERTA, con la segunda captura del mismo dia:
+   *
+   *   "El telefono no nos dejo abrir ese archivo (275565.webp, 219 KB). Proba eligiendo la foto de nuevo..."
+   *
+   * El arreglo anterior cubria que el FORMATO no se pudiera decodificar, pero no que el telefono no dejara
+   * LEER el archivo -el permiso de `content://` que el sistema le presta al selector mientras dura la
+   * pantalla, y que se vence-. Esa lectura estaba fuera del `try`, asi que su excepcion salia igual hasta
+   * el envio: el torneo se caia por una portada, otra vez, y el aviso aparecia recien despues de llenar los
+   * cuatro pasos.
+   *
+   * Lo que esta prueba fija es la REGLA, no el arreglo de hoy: de la portada NO PUEDE SALIR UNA EXCEPCION.
+   * Ni por un formato que el navegador no lee, ni por una foto que el telefono ya no deja abrir, ni porque
+   * el espacio de portadas falle. "Sin portada" es un resultado valido y se dice; una excepcion no lo es.
    */
   const utilidades = leer(join("components", "payment-plan-form-utils.tsx"));
   const subidas = leer(join("lib", "photo-upload.ts"));
@@ -664,14 +675,35 @@ test("un profesor con el beneficio vigente crea torneos sin pagar, de punta a pu
     cuerpoDeLaPortada.includes("prepararImagenParaSubir"),
     "la portada del torneo volvio a mandar el archivo crudo al optimizador: un HEIC de Android corta el alta entera"
   );
-  assert.ok(
-    cuerpoDeLaPortada.includes("if (!optimized) return null"),
-    "la portada vuelve a romper cuando no se puede leer: una imagen opcional no puede frenar el torneo"
-  );
+  /*
+   * Y AHORA LA GARANTIA ES MAS FUERTE QUE ANTES, PORQUE ANTES NO ALCANZABA.
+   *
+   * La version vieja de esta prueba solo miraba que no hubiera un `throw new Error` escrito a mano adentro
+   * de la portada, y eso dejo pasar la excepcion que si importaba: la que subia desde la LECTURA del archivo
+   * del telefono, unas lineas mas abajo. Preguntar por el texto de un error no es preguntar por el
+   * comportamiento: aca se pregunta por la forma de la funcion.
+   */
   assert.doesNotMatch(
     cuerpoDeLaPortada,
-    /throw new Error/,
+    /throw /,
     "la portada volvio a lanzar una excepcion: el torneo se cae por una imagen que es opcional"
+  );
+  assert.ok(
+    cuerpoDeLaPortada.includes("aviso"),
+    "la portada deja de contar que paso: elegir una foto y que despues no este, sin una palabra, se lee como \"no funciona\""
+  );
+
+  /*
+   * LA PUERTA TIENE QUE CUMPLIR SU PROMESA EN EL PRIMER PASO, QUE ES DONDE FALLA DE VERDAD.
+   *
+   * La lectura de los bytes del archivo del telefono estaba fuera del `try`: la funcion prometia `null` y
+   * devolvia una excepcion. Ese `catch` es lo que convierte la promesa en un hecho, y la portada del torneo
+   * entra por aca.
+   */
+  assert.match(
+    subidas,
+    /try \{\s*origen = await prepararFotoParaSubir\(file\);\s*\} catch \{\s*return null;/,
+    "la lectura del archivo del telefono quedo fuera del try: una foto que el telefono no deja abrir vuelve a cortar el alta"
   );
 
   /*

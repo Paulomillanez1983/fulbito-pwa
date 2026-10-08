@@ -7,6 +7,7 @@ import { AdminListControls, matchesAdminQuery, useAdminPager } from "@/component
 import { AdminVenueCard, AdminVenueRequestCard, AdminVenuesDashboard, frameForVenueDerivative } from "@/components/admin-venues-panel-parts";
 import type { AdminProfile, AdminVenue, VenueFilter } from "@/lib/admin-venues";
 import { isActiveVenueEntitlement } from "@/lib/admin-venues";
+import { prepararFotoParaSubir } from "@/lib/heic";
 import { optimizeImageForUpload, readImageFrameOptions, type ImageFrameOptions } from "@/lib/image-optimizer";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import type { AccountEntitlement, PaymentMessage, PaymentRequest } from "@/lib/types";
@@ -105,7 +106,10 @@ export function AdminVenuesPanel({
     frameOptions: ImageFrameOptions | null | undefined,
     suffix: string
   ) {
-    const optimized = await optimizeImageForUpload(fileValue, preset, frameOptions);
+    // La foto que sube el admin es la misma foto del telefono que sube el dueño, asi que pasa por el mismo
+    // puente HEIC. Sin esto, el `accept="image/*"` del campo -que ya no filtra las fotos antes de elegirlas-
+    // dejaria entrar un archivo que el decodificador no puede abrir.
+    const optimized = await optimizeImageForUpload(await prepararFotoParaSubir(fileValue), preset, frameOptions);
     const supabase = createSupabaseBrowserClient();
     const path = `${adminId}/${venue.id}-${Date.now().toString(36)}-${suffix}.webp`;
     const { error } = await supabase.storage.from("venue-photos").upload(path, optimized, {

@@ -14,6 +14,7 @@ import type { ImageFrameDraft } from "@/components/image-frame-controls";
 import { sponsorSoundOptions } from "@/lib/ad-sounds";
 import { esAcreditacionAMano } from "@/lib/admin-grant";
 import { esActivacionPendiente, esPagoDeMercadoPago, saludDePagos } from "@/lib/health/conditions";
+import { prepararFotoParaSubir } from "@/lib/heic";
 import { storedImageFrameCssVars, storedImageFrameShape } from "@/lib/image-frame";
 import { optimizeImageForUpload, readImageFrameOptions, type ImageFrameOptions } from "@/lib/image-optimizer";
 import { formatPaymentMoney, mergePaymentPlans, paymentStatusMeta } from "@/lib/payments";
@@ -759,7 +760,8 @@ function AdminAdLogoFrameField({ currentUrl }: { currentUrl?: string | null }) {
       <label className="admin-ad-logo-field">
         <Upload size={16} />
         <span>{filename || (currentUrl ? "Reemplazar logo WebP" : "Logo del sponsor")}</span>
-        <input accept="image/png,image/jpeg,image/webp" name="logoFile" onChange={onFileChange} type="file" />
+        {/* `image/*`: la lista de formatos es un filtro del selector del telefono y esconde las HEIC antes de que lleguen a la app. */}
+        <input accept="image/*" name="logoFile" onChange={onFileChange} type="file" />
         <FrameHiddenInputs frame={frame} name="logoFile" />
       </label>
       {preview || currentUrl ? (
@@ -913,7 +915,9 @@ export function AdminAdCampaignPanel({
   async function uploadLogo(fileValue: FormDataEntryValue | null, frameOptions?: ImageFrameOptions | null) {
     if (!(fileValue instanceof File) || fileValue.size === 0) return null;
     const supabase = createSupabaseBrowserClient();
-    const optimized = await optimizeImageForUpload(fileValue, "ad_logo", frameOptions);
+    // El logo del sponsor suele ser una foto de la galeria del telefono: pasa por el puente HEIC antes del
+  // optimizador. Sin esto, el `accept="image/*"` de arriba abriria la puerta a un archivo que no se decodifica.
+  const optimized = await optimizeImageForUpload(await prepararFotoParaSubir(fileValue), "ad_logo", frameOptions);
     const extension = "webp";
     const path = `${adminId}/${Date.now().toString(36)}-${crypto.randomUUID()}.${extension}`;
     const { error } = await supabase.storage.from("ad-assets").upload(path, optimized, {

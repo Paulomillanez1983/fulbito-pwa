@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { Banknote, CheckCircle2, ChevronDown, Clipboard, CreditCard, ShieldCheck, Upload } from "lucide-react";
 import { FrameHiddenInputs, ImageFrameTuner, defaultImageFrame, framePreviewStyle } from "@/components/image-frame-controls";
@@ -9,7 +9,8 @@ import { MercadoPagoBrandMark } from "@/components/mercadopago-payment-ui";
 import { hasAllowedAdminAccess, isAllowedAdminEmail } from "@/lib/admin-access";
 import { optimizeImageForUpload, readImageFrameOptions, type ImageFrameOptions, type UploadImagePreset } from "@/lib/image-optimizer";
 import { formatPaymentMoney, paymentAccount } from "@/lib/payments";
-import { prepararImagenParaSubir } from "@/lib/photo-upload";
+import { prepararFotoParaSubir } from "@/lib/heic";
+import { describirArchivo, prepararImagenParaSubir } from "@/lib/photo-upload";
 import type { PaymentPlan, PaymentTargetType } from "@/lib/payments";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { MODELOS_DE_TORNEO } from "@/lib/tournament-models";
@@ -244,7 +245,15 @@ export function FlagCountrySelect({
 
 async function optimizeProofFile(file: File) {
   if (file.type === "application/pdf" || !file.type.startsWith("image/")) return file;
-  return optimizeImageForUpload(file, "payment_proof");
+  /*
+   * EL COMPROBANTE TAMBIEN ES UNA FOTO DEL TELEFONO, Y AHORA TAMBIEN ES ELEGIBLE.
+   *
+   * Este campo filtraba igual que la portada del torneo -lista de tres formatos-, asi que una HEIC no se
+   * podia ni elegir. Al abrirlo con `image/*`, que es lo correcto, esta ruta EMPIEZA a recibir HEIC: sin el
+   * puente, el comprobante fallaba con "The source image cannot be decoded" -el mismo defecto de siempre,
+   * mudado de campo-. Abrir el selector y no arreglar la subida no arregla nada: son la misma cosa.
+   */
+  return optimizeImageForUpload(await prepararFotoParaSubir(file), "payment_proof");
 }
 
 async function uploadProof(userId: string, fileValue: FormDataEntryValue | null) {
@@ -284,7 +293,12 @@ export async function uploadVenueDerivative(
 ) {
   if (!(fileValue instanceof File) || fileValue.size === 0) return null;
   const supabase = createSupabaseBrowserClient();
-  const optimized = await optimizeImageForUpload(fileValue, preset, frameOptions);
+  /*
+   * LA FOTO DE LA CANCHA PASA POR EL MISMO PUENTE, y no por repetir codigo: es la misma foto del telefono.
+   * Sin esto, abrir el selector a `image/*` dejaba la cancha sin poder subirse, porque el HEIC llegaba
+   * crudo al decodificador. La conversion va en el punto por el que entra el archivo.
+   */
+  const optimized = await optimizeImageForUpload(await prepararFotoParaSubir(fileValue), preset, frameOptions);
   const extension = optimized.type === "image/webp" ? "webp" : optimized.name.split(".").pop()?.toLowerCase() || "jpg";
   const path = `${userId}/${venueId}-${Date.now().toString(36)}-${crypto.randomUUID()}-${suffix}.${extension}`;
   const { error } = await supabase.storage.from("venue-photos").upload(path, optimized, {
@@ -325,8 +339,24 @@ export async function uploadVenueMediaSet(userId: string, venueId: string, fileV
  * archivo ilegible no puede frenar el alta: el torneo se crea sin portada, que es exactamente lo que pasa
  * cuando el usuario no sube ninguna. Un dato opcional nunca puede bloquear a uno obligatorio -y si el
  * archivo se puede leer, se sube igual que siempre.
+ *
+ * Y TAMPOCO HAY SILENCIO, QUE ES LO QUE FALTABA. El resultado vuelve con `aviso`: la frase que se le
+ * muestra al usuario. Si la portada entro, dice su peso REAL en WebP, porque el trabajo lo hacemos
+ * nosotros y mostrarlo es parte del producto. Si no entro, dice por que y aclara que el torneo se creo
+ * igual -elegir una foto y que despues no este, sin una palabra, es el silencio que habia que sacar-.
+ *
+ * NADA DE ACA PUEDE TIRAR UNA EXCEPCION. Es la leccion del 08/10/2026 escrita como garantia: una portada
+ * opcional no puede cortar el alta, ni por el formato de la foto ni porque el espacio de portadas falle.
+ * Con `path: null` el torneo se crea sin portada, que es el mismo resultado que no haber elegido ninguna.
  */
-export async function uploadTournamentCover(userId: string, fileValue: FormDataEntryValue | null, frameOptions?: ImageFrameOptions | null) {
+export type PortadaDelTorneo = {
+  path: string | null;
+  url: string | null;
+  /** Que paso con la portada, dicho con numeros reales: es lo que se le muestra al usuario. */
+  aviso: string | null;
+};
+
+export async function uploadTournamentCover(userId: string, fileValue: FormDataEntryValue | null, frameOptions?: ImageFrameOptions | null): Promise<PortadaDelTorneo | null> {
   if (!(fileValue instanceof File) || fileValue.size === 0) return null;
   const supabase = createSupabaseBrowserClient();
   const optimized = await prepararImagenParaSubir({
@@ -336,7 +366,13 @@ export async function uploadTournamentCover(userId: string, fileValue: FormDataE
     preset: "tournament_cover",
     size: { height: 720, width: 1280 }
   });
-  if (!optimized) return null;
+  if (!optimized) {
+    return {
+      path: null,
+      url: null,
+      aviso: `No pudimos leer la imagen (${describirArchivo(fileValue)}), asi que el torneo quedo creado sin portada. Podes agregarla despues desde su invitacion.`
+    };
+  }
   const extension = optimized.type === "image/webp" ? "webp" : optimized.name.split(".").pop()?.toLowerCase() || "jpg";
   const path = `${userId}/${Date.now().toString(36)}-${crypto.randomUUID()}-invite.${extension}`;
   const { error } = await supabase.storage.from("tournament-media").upload(path, optimized, {
@@ -344,10 +380,18 @@ export async function uploadTournamentCover(userId: string, fileValue: FormDataE
     contentType: optimized.type || undefined,
     upsert: false
   });
-  if (error) throw error;
+  if (error) {
+    return {
+      path: null,
+      url: null,
+      aviso: `El torneo quedo creado sin portada: el espacio de portadas no acepto la subida (${error.message.slice(0, 80)}).`
+    };
+  }
+  const formato = optimized.type === "image/webp" ? "WebP" : optimized.type || "imagen";
   return {
     path,
-    url: supabase.storage.from("tournament-media").getPublicUrl(path).data.publicUrl
+    url: supabase.storage.from("tournament-media").getPublicUrl(path).data.publicUrl,
+    aviso: `Portada lista: ${Math.round(optimized.size / 1024)} KB en ${formato}.`
   };
 }
 
@@ -375,9 +419,10 @@ export function VenueCoverFrameField({ currentUrl }: { currentUrl?: string | nul
         <Upload size={17} />
         <span>
           <strong>Foto o logo de la cancha</strong>
-          <small>{filename || "JPG, PNG o WebP. Fulbito lo convierte a WebP liviano."}</small>
+          <small>{filename || "JPG, PNG, WebP o HEIC. Fulbito la convierte a WebP liviano."}</small>
         </span>
-        <input accept="image/png,image/jpeg,image/webp" name="coverFile" onChange={onFileChange} type="file" />
+        {/* `image/*` y no una lista de formatos: el filtro del selector escondia las HEIC del telefono antes de que la foto llegara a la app. */}
+        <input accept="image/*" name="coverFile" onChange={onFileChange} type="file" />
         <FrameHiddenInputs frame={frame} name="coverFile" />
       </label>
       {preview || currentUrl ? (
@@ -392,22 +437,94 @@ export function VenueCoverFrameField({ currentUrl }: { currentUrl?: string | nul
   );
 }
 
+/**
+ * LA PORTADA DEL TORNEO, Y EL SELECTOR QUE NO ELIGE POR VOS.
+ *
+ * DOS DEFECTOS DISTINTOS, Y LOS DOS SEGUIAN VIVOS.
+ *
+ * 1) EL SELECTOR ESCONDIA LAS FOTOS. El `accept` tenia una lista de tres formatos
+ *    (`image/png,image/jpeg,image/webp`), y eso no es una validacion de la app: es un filtro del selector
+ *    de archivos del telefono, que actua ANTES de que la foto llegue. Una foto HEIC -las que saca la
+ *    camara del S23 FE, el telefono del dueño- aparece escondida o en gris y no se puede elegir, por mas
+ *    que `lib/heic.ts` tenga el convertidor escrito y probado. El camino estaba construido y el selector
+ *    frenaba la foto antes de entrar. La comparacion que lo confirma: los campos del profesor y de la
+ *    tienda ya usan `image/*`, y esos nunca fallaron.
+ *    `image/*` es lo correcto y no una puerta abierta: quien decide que formatos sabe leer la app es la
+ *    app, que convierte lo que no entiende. El selector no tiene por que adivinar por nosotros.
+ *
+ * 2) UNA FOTO QUE NO SE PODIA LEER CORTA EL ALTA ENTERA. Es lo que se vio en pantalla el 08/10/2026 con
+ *    la captura del formulario:
+ *
+ *      "El telefono no nos dejo abrir ese archivo (275565.webp, 219 KB). Proba eligiendo la foto de nuevo..."
+ *
+ *    En Android el archivo vive detras de una direccion `content://` que el sistema le presta al navegador
+ *    mientras dura el selector, y ese permiso se vence. El aviso aparecia recien al final, despues de
+ *    llenar los cuatro pasos, y el torneo no se creaba.
+ *
+ * DE DONDE SALEN LAS DOS COSAS: la foto se prepara ACA, al elegirla, igual que la foto de un jugador.
+ * Tres consecuencias, todas visibles para el usuario:
+ *   - La previa se ve de verdad. Un HEIC no lo puede dibujar el navegador, asi que sin convertir, la
+ *     persona elegia su foto y veia un cuadro roto: "no funciona".
+ *   - El archivo ya convertido reemplaza al del telefono EN EL PROPIO input, asi que lo que se sube
+ *     despues sale de memoria y no depende de un permiso que se vence.
+ *   - Si el telefono no puede abrir la foto, se dice EN EL MOMENTO, con el nombre y el peso reales, y se
+ *     aclara que el torneo se puede crear igual: la portada es opcional desde el paso 2.
+ */
 export function TournamentCoverFrameField({ disabled }: { disabled?: boolean }) {
   const [preview, setPreview] = useState<string | null>(null);
-  const [filename, setFilename] = useState("");
+  const [estado, setEstado] = useState("");
   const [frame, setFrame] = useState<ImageFrameDraft>(() => defaultImageFrame("wide"));
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => () => {
     if (preview) URL.revokeObjectURL(preview);
   }, [preview]);
 
-  function onFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    setFilename(file?.name ?? "");
+  function nuevaPrevia(src: string | null) {
     setPreview((current) => {
       if (current) URL.revokeObjectURL(current);
-      return file ? URL.createObjectURL(file) : null;
+      return src;
     });
+  }
+
+  /** El input se queda con el archivo que de verdad se va a subir, no con el del telefono. */
+  function setInputFile(file: File) {
+    if (!inputRef.current) return;
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    inputRef.current.files = transfer.files;
+  }
+
+  async function onFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) {
+      setEstado("");
+      nuevaPrevia(null);
+      return;
+    }
+
+    setEstado("Preparando la imagen...");
+    try {
+      const listo = await prepararFotoParaSubir(file);
+      if (listo !== file) setInputFile(listo);
+      setEstado(
+        listo !== file
+          ? `Listo: la foto quedo en WebP (${Math.round(file.size / 1024)} KB a ${Math.round(listo.size / 1024)} KB). Al crear se ajusta a la invitacion.`
+          : `Listo: ${describirArchivo(listo)}. Al crear la pasamos a WebP liviano.`
+      );
+      nuevaPrevia(URL.createObjectURL(listo));
+    } catch {
+      /*
+       * ACA ES DONDE SE GANA LA DIFERENCIA. La misma foto que antes fallaba al final -con el formulario ya
+       * lleno y el torneo sin crear- ahora avisa al elegirla. Y se vacia el input a proposito: sin archivo,
+       * el envio no vuelve a intentar leerlo, asi que el torneo se crea sin portada en vez de cortarse.
+       */
+      setEstado(
+        `Tu telefono no nos dejo abrir la foto (${describirArchivo(file)}). Elegi otra, o crea el torneo sin portada: se puede agregar despues.`
+      );
+      nuevaPrevia(null);
+      if (inputRef.current) inputRef.current.value = "";
+    }
   }
 
   return (
@@ -416,9 +533,9 @@ export function TournamentCoverFrameField({ disabled }: { disabled?: boolean }) 
         <Upload size={17} />
         <span>
           <strong>Imagen para invitacion</strong>
-          <small>{filename || "Escudo, club o foto del torneo. Se guarda como WebP liviano."}</small>
+          <small>{estado || "Escudo, club o foto del torneo. Acepta las HEIC del telefono: se guarda como WebP liviano."}</small>
         </span>
-        <input accept="image/png,image/jpeg,image/webp" disabled={disabled} name="tournamentCoverFile" onChange={onFileChange} type="file" />
+        <input accept="image/*" disabled={disabled} name="tournamentCoverFile" onChange={onFileChange} ref={inputRef} type="file" />
         <FrameHiddenInputs frame={frame} name="tournamentCoverFile" />
       </label>
       {preview ? (
@@ -708,7 +825,7 @@ export function ProofField({
       <Upload size={17} />
       <span>{sent ? "Comprobante enviado" : ready ? "Comprobante adjunto" : "Adjuntar comprobante"}</span>
       <input
-        accept="image/png,image/jpeg,image/webp,application/pdf"
+        accept="image/*,application/pdf"
         disabled={disabled || sent}
         name="proofFile"
         onChange={(event) => {

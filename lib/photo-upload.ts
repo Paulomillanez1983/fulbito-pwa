@@ -72,7 +72,26 @@ export async function prepararImagenParaSubir({
   /** El tamano del canvas del plan B, en pixeles. */
   size: PhotoSize;
 }): Promise<File | null> {
-  const origen = await prepararFotoParaSubir(file);
+  /*
+   * LA LECTURA DEL ARCHIVO DEL TELEFONO TAMBIEN VA PROTEGIDA, Y ESA ERA LA FISURA.
+   *
+   * Esta funcion promete `null` en vez de romper -es la puerta de los datos OPCIONALES-, pero la lectura de
+   * los bytes estaba ANTES del `try`, asi que era el unico paso que podia tirar la excepcion hacia afuera.
+   * Y la tira de verdad: en Android el archivo vive detras de una direccion `content://` que el sistema le
+   * presta al navegador mientras dura el selector. Si ese permiso se vence, `arrayBuffer()` falla y sale el
+   * cartel que reporto el dueño el 08/10/2026 con la captura del formulario:
+   *
+   *     "El telefono no nos dejo abrir ese archivo (275565.webp, 219 KB)"
+   *
+   * La promesa estaba escrita, el `catch` que la cumplia no. Y como la portada del torneo entra por aca, un
+   * dato OPCIONAL volvia a cortar un alta OBLIGATORIA -el mismo defecto del 08/10/2026, por la otra puerta-.
+   */
+  let origen: File;
+  try {
+    origen = await prepararFotoParaSubir(file);
+  } catch {
+    return null;
+  }
   try {
     return await optimizeImageForUpload(origen, preset, frameOptions);
   } catch {

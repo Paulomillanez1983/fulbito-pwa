@@ -11,7 +11,7 @@ import { prepararFotoParaSubir } from "@/lib/heic";
 import { storedImageFrameTransform } from "@/lib/image-frame";
 import { optimizeImageForUpload, readImageFrameOptions, type ImageFrameOptions, type UploadImagePreset } from "@/lib/image-optimizer";
 import { formatPaymentMoney, mergePaymentPlans, paymentAccount } from "@/lib/payments";
-import { convertPhotoWithCanvas } from "@/lib/photo-upload";
+import { convertPhotoWithCanvas, describirArchivo } from "@/lib/photo-upload";
 import { createPersonCutout, precalentarCutout } from "@/lib/photo-cutout";
 import { getRosterRule } from "@/lib/roster";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
@@ -475,6 +475,15 @@ function VenueGalleryField({
   previews: string[];
   onPreviewsChange: (previews: string[]) => void;
 }) {
+  /*
+   * UN RECUADRO POR FOTO, Y UN LUGAR PARA DECIR QUE PASO CON CADA UNA.
+   *
+   * Antes, elegir una foto que el telefono no dejaba abrir no producia ninguna senal: el recuadro quedaba
+   * como estaba y la persona creia que la habia cargado. El aviso va en la etiqueta del propio recuadro,
+   * que es donde esta mirando, y se limpia solo cuando esa foto se reemplaza por una que si se pudo leer.
+   */
+  const [avisos, setAvisos] = useState<string[]>(["", "", ""]);
+
   return (
     <div className="venue-photo-slots" role="group" aria-label="Fotos de la cancha">
       {[0, 1, 2].map((indice) => {
@@ -482,21 +491,57 @@ function VenueGalleryField({
         const etiqueta = indice === 0 ? "Portada" : `Foto ${indice + 1}`;
         return (
           <label className={`venue-photo-slot ${preview ? "is-filled" : ""}`} key={indice}>
+            {/*
+              `image/*` y no una lista de formatos: con la lista, la foto HEIC del telefono no se podia NI
+              ELEGIR -el selector del sistema la esconde-, por mas que la subida sepa convertirla.
+            */}
             <input
-              accept="image/png,image/jpeg,image/webp"
+              accept="image/*"
               aria-label={etiqueta}
               name="venueGalleryFiles"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
+              onChange={async (event) => {
+                const input = event.currentTarget;
+                const file = input.files?.[0];
                 if (!file) return;
                 const siguientes = [...previews];
-                siguientes[indice] = URL.createObjectURL(file);
+                try {
+                  /*
+                    La previa NO puede ser el archivo del telefono: un HEIC no lo dibuja el navegador y el
+                    recuadro saldria roto. Se convierte aca, al elegir, y el archivo ya convertido reemplaza
+                    al original dentro del propio input, asi que la subida tampoco depende de un permiso que
+                    se vence.
+                  */
+                  const listo = await prepararFotoParaSubir(file);
+                  if (listo !== file) {
+                    const transfer = new DataTransfer();
+                    transfer.items.add(listo);
+                    input.files = transfer.files;
+                  }
+                  if (siguientes[indice]) URL.revokeObjectURL(siguientes[indice]);
+                  siguientes[indice] = URL.createObjectURL(listo);
+                  setAvisos((actuales) => actuales.map((aviso, posicion) => (posicion === indice ? "" : aviso)));
+                } catch {
+                  /*
+                    El aviso va en la MISMA etiqueta del recuadro, que es donde el usuario esta mirando, y el
+                    input queda vacio: sin archivo, la subida no vuelve a intentar leer lo que no se puede leer.
+                  */
+                  input.value = "";
+                  if (siguientes[indice]) {
+                    URL.revokeObjectURL(siguientes[indice]);
+                    siguientes[indice] = "";
+                  }
+                  setAvisos((actuales) =>
+                    actuales.map((aviso, posicion) =>
+                      posicion === indice ? `No pudimos abrir esta foto (${describirArchivo(file)}). Elegi otra.` : aviso
+                    )
+                  );
+                }
                 onPreviewsChange(siguientes);
               }}
               type="file"
             />
             {preview ? <img alt="" src={preview} /> : <Camera size={20} />}
-            <small>{preview ? etiqueta : indice === 0 ? "Sumá la portada" : "Sumá otra foto"}</small>
+            <small>{avisos[indice] || (preview ? etiqueta : indice === 0 ? "Sumá la portada" : "Sumá otra foto")}</small>
           </label>
         );
       })}
@@ -516,7 +561,7 @@ function ProofUploadField({
       <Upload size={17} />
       <span>{ready ? "Comprobante adjunto" : "Adjuntar comprobante"}</span>
       <input
-        accept="image/png,image/jpeg,image/webp,application/pdf"
+        accept="image/*,application/pdf"
         name="venueProofFile"
         onChange={(event) => onReady(Boolean(event.target.files?.[0]))}
         type="file"
@@ -646,7 +691,12 @@ function VenueModePreview({
 
 async function optimizeProofFile(file: File) {
   if (file.type === "application/pdf" || !file.type.startsWith("image/")) return file;
-  return optimizeImageForUpload(file, "payment_proof");
+  /*
+   * El comprobante es la foto de una transferencia, y esa foto sale del mismo telefono que todo lo demas:
+   * pasa por el puente HEIC como las otras. `prepararFotoParaSubir` es idempotente, asi que si el archivo
+   * ya viene convertido no se hace ningun trabajo de mas.
+   */
+  return optimizeImageForUpload(await prepararFotoParaSubir(file), "payment_proof");
 }
 
 function VenueLocationPicker() {
@@ -1922,7 +1972,8 @@ export function ArenaActions({
             <h3>{teamEditorOnly ? "Subir nuevo escudo" : "Escudo premium"}</h3>
             <p>{selectedOwnedTeam.name} tiene Equipo Pro activo. Elegi la imagen, ajusta forma, zoom y posicion. Limite: 3 cambios por mes.</p>
             <input name="teamId" type="hidden" value={selectedOwnedTeam.id} />
-            <MediaField accept="image/png,image/jpeg,image/webp,image/avif" currentSrc={selectedBadgeUrl} helper="PNG, JPG o AVIF. Hasta 5 MB." initialFrame={selectedOwnedTeam.badge_frame} label="Escudo del equipo" name="badgeFile" variant="crest" />
+            {/* La lista de formatos en el `accept` escondia las HEIC del telefono: la app las sabe leer y convertir, el selector no tiene por que filtrarlas. */}
+            <MediaField accept="image/*" currentSrc={selectedBadgeUrl} helper="JPG, PNG, WebP, HEIC o AVIF. Hasta 5 MB." initialFrame={selectedOwnedTeam.badge_frame} label="Escudo del equipo" name="badgeFile" variant="crest" />
             <input name="primaryColor" type="color" defaultValue={selectedOwnedTeam.primary_color || "#eec15c"} />
             <SubmitButton idle="Actualizar escudo" pending="Guardando escudo" />
           </form>
@@ -2123,9 +2174,9 @@ export function ArenaActions({
           {hasTeamProAccess(playerTeamId) ? (
             <>
               <PlayerPhotoGuide />
-              <MediaField
-                accept="image/png,image/jpeg,image/webp"
-                currentSrc={selfPlayerMode ? ownManagedPlayer?.photo_url || ownManagedPlayer?.card_photo_url || ownManagedPlayer?.avatar_url || null : null}
+            <MediaField
+              accept="image/*"
+              currentSrc={selfPlayerMode ? ownManagedPlayer?.photo_url || ownManagedPlayer?.card_photo_url || ownManagedPlayer?.avatar_url || null : null}
                 helper={selfPlayerMode && ownManagedPlayer ? "Toca editar foto actual para reencuadrarla, ampliar o centrar el rostro. Tambien podes subir una nueva." : "Foto vertical o de medio cuerpo, con buena luz y el rostro visible."}
                 initialFrame={selfPlayerMode ? ownManagedPlayer?.photo_frame : null}
                 label={selfPlayerMode && ownManagedPlayer ? "Foto actual de mi ficha" : "Foto para carta premium"}

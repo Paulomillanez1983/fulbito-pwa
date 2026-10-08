@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.cwd();
@@ -178,5 +178,95 @@ describe("la foto que el decodificador moderno no abre, se lee igual", () => {
 
     // El recorte automatico y la conversion siguen intactos: la foto sale WebP como siempre.
     assert.match(optimizador, /canvas\.toBlob\(resolve, "image\/webp", Number\(quality\.toFixed\(2\)\)\);/);
+  });
+});
+
+/*
+ * EL SELECTOR NO ELIGE POR NOSOTROS, Y NINGUNA RUTA SE OLVIDA DEL PUENTE.
+ *
+ * DOS DEFECTOS QUE SE REFUERZAN ENTRE SI, y por eso van en la misma prueba.
+ *
+ * 1) Un `accept` con lista de formatos NO es una validacion: es un filtro del selector de archivos del
+ *    sistema, y actua ANTES de que la foto llegue a la app. Con `image/png,image/jpeg,image/webp`, la foto
+ *    HEIC -la que saca la camara del S23 FE del dueño- aparece escondida o en gris y no se puede elegir. La
+ *    portada del torneo era la unica que filtraba, y por eso era la unica que fallaba: los campos del
+ *    profesor y de la tienda ya usaban `image/*`, y nunca dieron problema.
+ *
+ * 2) Y abrir el selector SIN arreglar la subida no arregla nada: son la misma cosa. Cada vez que se saca un
+ *    filtro, la ruta que atiende ese campo EMPIEZA a recibir HEIC -y ahora de verdad le llegan-, asi que si
+ *    no pasa por el puente la foto se rompe en el decodificador con "The source image cannot be decoded".
+ *    Por eso la segunda prueba no mira un archivo: recorre todo el codigo.
+ */
+
+/** Carpetas que no son codigo de la app: la copia de auditoria, las dependencias y las propias pruebas. */
+const IGNORADAS = new Set(["node_modules", ".next", ".git", "vendor", "audit", "tests", "public", "assets"]);
+
+function archivosDeCodigo(dir = "") {
+  const salida = [];
+  for (const entrada of readdirSync(join(root, dir), { withFileTypes: true })) {
+    if (IGNORADAS.has(entrada.name)) continue;
+    const relativo = dir ? `${dir}/${entrada.name}` : entrada.name;
+    if (entrada.isDirectory()) salida.push(...archivosDeCodigo(relativo));
+    else if (/\.(ts|tsx)$/.test(entrada.name)) salida.push(relativo);
+  }
+  return salida;
+}
+
+describe("el selector de fotos no elige por vos", () => {
+  it("ningun campo de imagen filtra por lista de formatos", () => {
+    /*
+     * LA LISTA EXPLICITA ES EL DEFECTO, no un detalle de estilo.
+     *
+     * Quien decide que formatos sabe leer la app es la app, que los convierte a WebP antes de guardarlos.
+     * El selector del sistema no tiene por que adivinar por nosotros, y cuando adivina, esconde la foto del
+     * telefono -que es justo la que la persona quiere subir-. La unica lista que se acepta es `image/*`, y
+     * `application/pdf` donde el campo tambien recibe un comprobante.
+     */
+    const infractores = [];
+    for (const archivo of archivosDeCodigo()) {
+      for (const coincidencia of read(archivo).matchAll(/accept="([^"]*)"/g)) {
+        const valor = coincidencia[1];
+        if (valor === "image/*" || valor === "image/*,application/pdf") continue;
+        infractores.push(`${archivo}: accept="${valor}"`);
+      }
+    }
+    assert.deepEqual(
+      infractores,
+      [],
+      `el selector vuelve a esconder las fotos del telefono antes de que lleguen a la app:\n${infractores.join("\n")}`
+    );
+  });
+});
+
+describe("ninguna ruta manda la foto del telefono cruda al decodificador", () => {
+  it("toda llamada al optimizador sale de un archivo que conoce el puente", () => {
+    /*
+     * ESTA ES LA PRUEBA QUE HABRIA ATRAPADO LOS CINCO CAMINOS QUE FALTABAN.
+     *
+     * El puente estaba escrito tres veces -jugador, tienda, portada- y cinco rutas lo seguian sin tener:
+     * el logo de un auspiciante, la foto de una cancha desde el panel del admin, la misma desde el alta del
+     * dueño y los dos comprobantes de pago. Ninguna se veia rara por separado; todas hacian lo mismo que
+     * hacia la portada del torneo antes del 08/10/2026 -mandar el archivo crudo-, y ninguna tenia una
+     * prueba que la mirara.
+     *
+     * La regla es una sola y no depende de la memoria de nadie: si un archivo llama al optimizador, ese
+     * archivo tiene que pasar por `prepararFotoParaSubir`. La excepcion es el propio optimizador -que es
+     * quien la define- y `lib/heic.ts`, que es el puente.
+     */
+    const EXENTOS = new Set(["lib/image-optimizer.ts", "lib/heic.ts"]);
+    const sinPuente = [];
+    for (const archivo of archivosDeCodigo()) {
+      if (EXENTOS.has(archivo)) continue;
+      const fuente = read(archivo);
+      // Se busca la LLAMADA, no el import: un archivo puede importarla y no usarla.
+      if (!/(?<!function )optimizeImageForUpload\(/.test(fuente)) continue;
+      if (fuente.includes("prepararFotoParaSubir")) continue;
+      sinPuente.push(archivo);
+    }
+    assert.deepEqual(
+      sinPuente,
+      [],
+      `estos archivos mandan la foto del telefono directo al decodificador -un HEIC de Android la rompe-:\n${sinPuente.join("\n")}`
+    );
   });
 });

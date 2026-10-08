@@ -42,7 +42,8 @@ export function AdminVenuePhotoFrameField({ currentUrl }: { currentUrl?: string 
       <label className="admin-ad-logo-field admin-venue-photo-field">
         <Upload size={16} />
         <span>{filename || (currentUrl ? "Reemplazar foto WebP" : "Cargar foto Pro")}</span>
-        <input accept="image/png,image/jpeg,image/webp" name="coverFile" onChange={onFileChange} type="file" />
+        {/* `image/*`: la lista de formatos es un filtro del selector del telefono y esconde las HEIC antes de que lleguen a la app. */}
+        <input accept="image/*" name="coverFile" onChange={onFileChange} type="file" />
         <FrameHiddenInputs frame={frame} name="coverFile" />
       </label>
       {preview || currentUrl ? (

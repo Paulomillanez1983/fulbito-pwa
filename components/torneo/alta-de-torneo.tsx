@@ -308,11 +308,13 @@ export function PieDePasos({
  * vive: en la lista.
  */
 export function TorneoCreado({
+  avisoDePortada,
   bonificado,
   nombre,
   onCerrar,
   tournament
 }: {
+  avisoDePortada?: string | null;
   bonificado: boolean;
   nombre: string;
   onCerrar: () => void;
@@ -330,6 +332,16 @@ export function TorneoCreado({
           ? "Ya esta activo: lo cubre tu beneficio, no hay nada que pagar. Ahora invita a los equipos."
           : "Ya esta activo. Ahora invita a los equipos: cuando entren, aparecen en la lista del torneo."}
       </small>
+      {/*
+        LO QUE PASO CON LA PORTADA, CON EL NUMERO A LA VISTA.
+
+        Convertir y aligerar la foto lo hace la app, y hasta ahora el usuario no veia nada: elegia una foto de
+        4 MB y no habia ninguna senal de que hubiera pasado algo. Este renglon es esa senal, con el peso REAL
+        del archivo que quedo guardado -medido, no estimado-. Y si la portada no entro, dice por que y aclara
+        que el torneo existe igual: lo unico que no se permite es el silencio, porque elegir una foto y que
+        despues no este -sin una palabra- se lee como "no funciona".
+      */}
+      {avisoDePortada ? <small className="torneo-creado__portada">{avisoDePortada}</small> : null}
       <TournamentInviteLink tournament={tournament as ArenaTournament} />
       <button className="alta-pasos__seguir" onClick={onCerrar} type="button">
         Listo, ir a mis torneos
