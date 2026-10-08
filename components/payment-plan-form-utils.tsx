@@ -722,35 +722,36 @@ export function ProofField({
 }
 
 /**
- * LOS DIAS EN QUE SE JUEGA.
+ * LOS DIAS EN QUE SE JUEGA: LOS ELIGE EL ORGANIZADOR, Y ALCANZA CON UNO.
  *
- * `required` exige QUE HAYA AL MENOS UNO, y se apoya en la regla de HTML para los grupos de casillas: si
- * una casilla del mismo nombre es obligatoria, el navegador pide que haya al menos una marcada. Es
- * exactamente la regla que hace falta aca -no "marque las siete", sino "diga cuando se juega"-, y viene
- * con su propio aviso nativo, sin escribir validacion a mano.
+ * ACA HUBO UN DEFECTO GRAVE, Y FUE PROPIO. El 08/10/2026, al hacer obligatorios la fecha de inicio y el
+ * horario, le puse `required` a CADA casilla de dia creyendo aplicar la regla de HTML para grupos. Esa
+ * regla es la de los botones de radio, NO la de las casillas: en una casilla, `required` significa "ESTA
+ * casilla tiene que estar marcada", asi que con siete casillas obligatorias el navegador exigio las SIETE.
  *
- * El 08/10/2026 el dueño pidio que la fecha de inicio y el horario fueran obligatorios. Un horario sin
- * dias no es un horario: es una hora suelta que no dice cuando se juega.
+ * El resultado fue exactamente lo que reporto el dueño: "no me da la opcion de que el boton cree el torneo
+ * si no marco de lunes a domingo, y el usuario deberia elegir que dia se va a realizar el torneo". Un
+ * torneo de los sabados era imposible de crear.
+ *
+ * La regla correcta es la que el dijo: el usuario elige QUE dias. Y la exige la aplicacion, no el
+ * navegador, porque "al menos un dia" no es una regla que HTML sepa expresar en un grupo de casillas.
+ * Quien la aplica es el alta -ver `faltantesParaCrear`-, que apaga el boton de crear y dice que falta.
+ *
+ * Los dias se siguen marcando de a uno, y el que organiza los cambia cuando quiere: eso no se toca.
  */
-export function WeekdayPicker({ defaultValues = [6], disabled = false, required = false }: { defaultValues?: number[]; disabled?: boolean; required?: boolean }) {
+export function WeekdayPicker({ defaultValues = [6], disabled = false, requerido = false }: { defaultValues?: number[]; disabled?: boolean; requerido?: boolean }) {
   return (
-    <fieldset className="weekday-picker">
+    <fieldset className="weekday-picker" data-requerido={requerido ? "1" : undefined}>
       <legend>Dias del torneo</legend>
       <div>
         {weekdayOptions.map((day) => (
           <label key={day.value}>
-            <input
-              defaultChecked={defaultValues.includes(day.value)}
-              disabled={disabled}
-              name="playableWeekdays"
-              required={required}
-              type="checkbox"
-              value={day.value}
-            />
+            <input defaultChecked={defaultValues.includes(day.value)} disabled={disabled} name="playableWeekdays" type="checkbox" value={day.value} />
             <span>{day.label}</span>
           </label>
         ))}
       </div>
+      {requerido ? <small className="weekday-picker__ayuda">Elegi los dias que se juega. Alcanza con uno.</small> : null}
     </fieldset>
   );
 }

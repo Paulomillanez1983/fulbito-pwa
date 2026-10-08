@@ -803,12 +803,35 @@ function TournamentProForm({
     if (!nombre?.value.trim()) faltan.push("el nombre");
     const inicio = form.elements.namedItem("startsOn") as HTMLInputElement | null;
     if (!inicio?.value) faltan.push("la fecha de inicio");
+    /*
+     * "AL MENOS UN DIA", Y LA PREGUNTA ES `:checked` -no `:required`-.
+     *
+     * El error que esto arregla: al hacer obligatorios la fecha y el horario le puse `required` a cada
+     * casilla de dia, y `required` en una casilla significa "ESTA tiene que estar marcada" -la regla de
+     * "alcanza una del grupo" es la de los botones de radio, no la de las casillas-. Con siete casillas
+     * obligatorias, el navegador exigio las siete y el torneo no se podia crear: el dueño lo reporto como
+     * "no me da la opcion de que el boton cree el torneo si no marco de lunes a domingo".
+     *
+     * La regla correcta es la que el pidio -el usuario ELIGE que dias-, y HTML no la sabe expresar en un
+     * grupo de casillas, asi que la pregunta la hace la aplicacion: hay al menos una marcada.
+     */
     if (!form.querySelector('input[name="playableWeekdays"]:checked')) faltan.push("los dias");
     const desde = form.elements.namedItem("playableStartTime") as HTMLInputElement | null;
     const hasta = form.elements.namedItem("playableEndTime") as HTMLInputElement | null;
     if (!desde?.value || !hasta?.value) faltan.push("el horario");
     return faltan;
   }
+
+  /**
+   * LA UNICA PREGUNTA QUE HABILITA CREAR: ¿ESTA TODO LO QUE HACE FALTA?
+   *
+   * Se calcula una vez y la usan los dos botones que pueden crear -el del camino sin pago y el del camino
+   * pago con comprobante-. Antes cada uno miraba cosas distintas: `formReady` venia de `checkValidity()`,
+   * que ya NO ve los dias -dejaron de ser `required`-, asi que el camino pago habria dejado crear un
+   * torneo sin dia. Dos puertas, una sola regla.
+   */
+  const faltantes = esUltimoPaso ? faltantesParaCrear() : [];
+  const listoParaCrear = faltantes.length === 0;
 
   return (
     <form className="creator-form alta-pasos" onChange={refreshFormReady} onInput={refreshFormReady} onSubmit={submit} ref={formRef}>
@@ -891,7 +914,7 @@ function TournamentProForm({
           ) : (
             <input name="professorProId" type="hidden" value={activeProfessorProfiles[0]?.id} />
           )}
-          <p className="venue-pro-included-note">Tu beneficio de profesor incluye este torneo: no se cobra ni se pide comprobante.</p>
+          <p className="venue-pro-included-note">Tu beneficio cubre el alta de este torneo.</p>
         </>
       ) : activeVenueProVenues.length || activeProfessorProfiles.length ? (
         <>
@@ -926,7 +949,7 @@ function TournamentProForm({
             </select>
           ) : null}
           {commercialMode === "professor_pro_included" ? (
-            <p className="venue-pro-included-note">Tu beneficio de profesor incluye este torneo: no se cobra ni se pide comprobante.</p>
+            <p className="venue-pro-included-note">Tu beneficio cubre el alta de este torneo.</p>
           ) : null}
         </>
       ) : null}
@@ -1017,7 +1040,12 @@ function TournamentProForm({
           <input name="endsOn" type="date" />
         </label>
       </div>
-      <WeekdayPicker required />
+      {/*
+        `requerido` NO pone `required` en las casillas -eso exigiria las siete, que fue el defecto-: le dice
+        al alta que este grupo participa de la validacion. La regla "al menos un dia" la aplica
+        `faltantesParaCrear`, que es la que apaga el boton y explica que falta.
+      */}
+      <WeekdayPicker requerido />
       <div className="creator-inline">
         <label>
           <span>Desde</span>
@@ -1065,21 +1093,25 @@ function TournamentProForm({
         </>
       ) : motivoDelBeneficio ? (
         /*
-         * UNA SOLA FRASE POR MOTIVO, Y NINGUNA HABLA DE LO QUE NO PASA.
+         * SE BONIFICA LA CREACION, NO EL TORNEO, Y EL TEXTO TIENE QUE DECIR ESO.
          *
-         * Antes eran dos y estaban cruzadas: la rama de "bonificado" hablaba del profesor y la otra de la
-         * cancha. Con el administrador -que no es ninguna de las dos- no habia donde ponerlo. Ahora el
-         * texto sale del MISMO motivo que fija el modo comercial, asi que no puede volver a decir el
-         * beneficio equivocado. El cierre sobre los equipos se mantiene entero en los tres casos: es la
-         * aclaracion que evita que un club crea que su Equipo PRO tambien le cubre la copa.
+         * Lo que pedia antes era: "Este torneo queda activo sin transferencia porque esta cuenta es la del
+         * administrador de Fulbito. Los equipos no entran en este beneficio: si un equipo quiere escudo y
+         * fotos, activa Equipo PRO." El dueño lo leyo y lo corrigio: "la parte que dice que el torneo esta
+         * activo sin transferencia no deberia estar; a lo sumo deberia decir 'torneo bonificado' o
+         * 'creacion del torneo bonificado', porque la CREACION del torneo es bonificada, no todo el torneo".
+         *
+         * Tenia razon y la correccion es de fondo, no de estilo. Lo que el beneficio cubre es EL ALTA -el
+         * precio de organizar-, no la vida del torneo: adentro de la copa hay cosas que el beneficio no
+         * toca -las identidades premium de los equipos, por ejemplo-, y prometer "el torneo" entero hace
+         * que despues el organizador se sienta estafado cuando encuentre una que si se paga.
+         *
+         * UN RENGLON, Y HABLA DE LO QUE PASA. Nada de transferencias -que son el mecanismo interno del
+         * cobro y al organizador no le dicen nada-, y nada de explicar lo que NO cubre: eso es una nota de
+         * venta de Equipo PRO, y su lugar no es el alta de un torneo. Que la creacion no se cobre se dice
+         * una vez, corto, y se sigue.
          */
-        <small>
-          {motivoDelBeneficio === "admin"
-            ? "Este torneo queda activo sin transferencia porque esta cuenta es la del administrador de Fulbito. Los equipos no entran en este beneficio: si un equipo quiere escudo y fotos, activa Equipo PRO."
-            : motivoDelBeneficio === "cancha"
-              ? "Este torneo queda activo sin transferencia porque lo incluye tu Cancha PRO. Los equipos no entran en este beneficio: si la cancha crea su propio equipo, debe activar Equipo PRO."
-              : "Este torneo queda activo sin transferencia porque lo incluye tu beneficio (Profesor o institucion). Los equipos no entran en este beneficio: si un equipo quiere escudo y fotos, activa Equipo PRO."}
-        </small>
+        <p className="alta-bonificada">Creacion del torneo bonificada</p>
       ) : null}
             {/*
               * EL BOTON DE VERDAD, EN LUGAR DE LA CANCHITA CON LA PELOTA.
@@ -1101,9 +1133,9 @@ function TournamentProForm({
               y se edita-. Con esto, el usuario que llega al ultimo paso y no puede crear sabe exactamente
               cual de los tres datos le falta, sin adivinar ni leer un mensaje del navegador.
             */}
-            {esUltimoPaso && !sent && !formReady && !message ? (
+            {esUltimoPaso && !sent && !listoParaCrear && !message ? (
               <small className="alta-paso__pista">
-                Para crear el torneo falta {faltantesParaCrear().join(", ") || "completar los datos"}.
+                Para crear el torneo falta {faltantes.join(", ")}.
               </small>
             ) : null}
             {message ? <small>{message}</small> : null}
@@ -1123,8 +1155,9 @@ function TournamentProForm({
             */}
           {esUltimoPaso && requiresPayment ? (
             <SubmitButton
-              disabled={!formReady || (manualPayment && !proofReady) || sent}
-              disabledLabel={!formReady ? "Completa los datos" : "Adjunta comprobante"}
+              /* La misma pregunta que el otro camino, mas el comprobante. Una regla, dos botones. */
+              disabled={!listoParaCrear || (manualPayment && !proofReady) || sent}
+              disabledLabel={!listoParaCrear ? "Completa los datos" : "Adjunta comprobante"}
               idle={paymentMethod === "mercadopago_checkout"
                 ? billingPeriod === "annual" ? "Pagar anual con Mercado Pago" : "Pagar con Mercado Pago"
                 : billingPeriod === "annual" ? "Crear torneo anual" : "Crear torneo"}
@@ -1139,7 +1172,13 @@ function TournamentProForm({
             onSeguir={() => setPaso((actual) => Math.min(actual + 1, PASOS_DEL_ALTA.length - 1))}
             onVolver={paso === 0 ? undefined : () => setPaso((actual) => Math.max(actual - 1, 0))}
             pendiente={pending}
-            puedeSeguir={paso === 0 ? nombreDelTorneo.trim().length > 1 : true}
+            /*
+             * En el paso 1 alcanza con el nombre; en los del medio se puede pasar siempre -el modelo ya
+             * viene elegido-; y en el ultimo, el boton se apaga hasta que no falte nada. Apagado Y
+             * explicado: el renglon de arriba dice el nombre de cada dato que falta, y el paso 1 no se
+             * puede saltear, asi que llegar aca sin nombre no es un caso posible.
+             */
+            puedeSeguir={paso === 0 ? nombreDelTorneo.trim().length > 1 : esUltimoPaso ? listoParaCrear : true}
             sinAdelante={esUltimoPaso && requiresPayment}
             textoFinal="Crear torneo"
           />

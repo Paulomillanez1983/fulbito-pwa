@@ -45729,3 +45729,42 @@ button.start-quick-switch__button {
   font-size: .78rem;
   font-weight: 900;
 }
+
+/*
+ * "CREACION DEL TORNEO BONIFICADA": UNA ETIQUETA, NO UN PARRAFO.
+ *
+ * Lo que habia era un parrafo de dos renglones que decia "este torneo queda activo sin transferencia" y
+ * despues explicaba lo que el beneficio NO cubre. El dueño lo corrigio por dos motivos, y los dos son
+ * buenos: la palabra "transferencia" no le dice nada al organizador -es el mecanismo interno del cobro-, y
+ * "el torneo queda activo" promete de mas, porque lo que el beneficio cubre es EL ALTA, no la vida entera
+ * del torneo. Verde de confirmacion, una linea, y se sigue.
+ */
+.alta-bonificada {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 2px 0 0;
+  border: 1px solid rgba(66,230,140,.34);
+  border-radius: 999px;
+  padding: 7px 13px;
+  background: rgba(66,230,140,.11);
+  color: #d8ffe8;
+  font-size: .82rem;
+  font-weight: 950;
+}
+
+.alta-bonificada::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #6ee7a0;
+}
+
+/* La ayuda de los dias: "alcanza con uno" es la regla, y hay que decirla. */
+.weekday-picker__ayuda {
+  display: block;
+  margin-top: 7px;
+  color: #8fa2b8;
+  font-size: .76rem;
+}

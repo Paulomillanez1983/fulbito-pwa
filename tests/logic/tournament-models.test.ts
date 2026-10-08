@@ -689,10 +689,82 @@ test("un profesor con el beneficio vigente crea torneos sin pagar, de punta a pu
   assert.doesNotMatch(formularios, /name="endsOn" required/, "la fecha de finalizacion volvio a ser obligatoria: tiene que ir corriendo");
   assert.match(formularios, /name="playableStartTime" required type="time"/, "el horario de inicio dejo de ser obligatorio");
   assert.match(formularios, /name="playableEndTime" required type="time"/, "el horario de fin dejo de ser obligatorio");
-  assert.ok(formularios.includes("<WeekdayPicker required />"), "los dias dejaron de ser obligatorios: un horario sin dias no dice cuando se juega");
+  assert.ok(formularios.includes("<WeekdayPicker requerido />"), "los dias dejaron de participar de la validacion");
+  /*
+   * Y ACA VA LA GARANTIA QUE IMPORTA, PORQUE ESTE DEFECTO FUE PROPIO Y GRAVE.
+   *
+   * Al hacer obligatorios la fecha de inicio y el horario le puse `required` a CADA casilla de dia. La
+   * regla de "alcanza con una del grupo" es la de los botones de RADIO; en una casilla, `required`
+   * significa "ESTA tiene que estar marcada". Con siete casillas obligatorias, el navegador exigio las
+   * siete, y el dueño quedo sin poder crear un torneo de los sabados: "no me da la opcion de que el boton
+   * cree el torneo si no marco de lunes a domingo".
+   *
+   * Lo que se fija ahora: las casillas NO llevan `required`, y la regla "al menos un dia" la aplica la
+   * aplicacion con `:checked`, que es la unica forma de expresar "elegi los dias que quieras, pero alguno".
+   */
+  assert.doesNotMatch(
+    utilidades,
+    /name="playableWeekdays"[\s\S]{0,220}?required/,
+    "las casillas de dia volvieron a ser obligatorias una por una: el navegador va a exigir las siete"
+  );
   assert.ok(
-    utilidades.includes("required={required}"),
-    "el selector de dias no puede exigir al menos uno"
+    formularios.includes('input[name="playableWeekdays"]:checked'),
+    "la regla \"al menos un dia\" no la aplica la aplicacion: un torneo sin dias no se puede agendar"
+  );
+  assert.ok(
+    formularios.includes("const listoParaCrear = faltantes.length === 0"),
+    "no hay una sola pregunta que habilite crear: los dos botones pueden volver a mirar cosas distintas"
+  );
+  assert.ok(
+    formularios.includes("disabled={!listoParaCrear || (manualPayment && !proofReady) || sent}"),
+    "el camino pago dejo de usar la misma regla: se podria crear un torneo sin dia"
+  );
+
+  /*
+   * 15. LO QUE SE BONIFICA ES EL ALTA, NO EL TORNEO.
+   *
+   * Lo que decia la pantalla: "Este torneo queda activo sin transferencia porque esta cuenta es la del
+   * administrador de Fulbito. Los equipos no entran en este beneficio: si un equipo quiere escudo y fotos,
+   * activa Equipo PRO."
+   *
+   * El dueño lo corrigio, y la correccion es de fondo: "la parte que dice que el torneo esta activo sin
+   * transferencia no deberia estar; a lo sumo deberia decir 'creacion del torneo bonificado', porque la
+   * CREACION del torneo es bonificada, no todo el torneo". Prometer "el torneo" entero hace que despues el
+   * organizador se sienta estafado cuando encuentre algo que si se paga -las identidades premium de los
+   * equipos, por ejemplo-. Y "transferencia" es el mecanismo interno del cobro: al organizador no le dice
+   * nada.
+   */
+  assert.ok(
+    formularios.includes("Creacion del torneo bonificada"),
+    "la pantalla no dice que lo bonificado es el alta"
+  );
+  /*
+   * LAS FRASES PROHIBIDAS SE BUSCAN EN EL CODIGO, NO EN EL ARCHIVO.
+   *
+   * El defecto que estas pruebas cierran se explica en un comentario que lo CITA -si no, en seis meses
+   * nadie sabe por que esa frase no puede volver-. Buscarla en el archivo entero hace que la prueba se
+   * caiga por el comentario que documenta el arreglo, y entonces alguien borra el comentario para que
+   * pase: el guardia termina castigando la memoria en vez del defecto. Se limpian los comentarios y se
+   * mira lo que de verdad se dibuja.
+   */
+  const soloCodigo = (fuente: string) => fuente.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const codigoDelAlta = soloCodigo(formularios);
+  assert.doesNotMatch(
+    codigoDelAlta,
+    /queda activo sin transferencia/,
+    "volvio la frase que promete el torneo entero y le habla de transferencias al organizador"
+  );
+  assert.doesNotMatch(
+    codigoDelAlta,
+    /Los equipos no entran en este beneficio/,
+    "volvio la nota de venta de Equipo PRO al alta de un torneo"
+  );
+  /* El texto que VE el usuario, no los mensajes de error del selector de cancha -que si pueden decir
+     "elegi la cancha PRO que incluye este torneo", porque ahi "incluye" habla del plan de la cancha-. */
+  assert.doesNotMatch(
+    codigoDelAlta,
+    /venue-pro-included-note">[^<]*incluye este torneo/,
+    "volvio el texto que promete el torneo entero en vez de la creacion"
   );
   /* Y cuando falta algo, se dice QUE falta, en vez de dejar un boton que no responde. */
   assert.ok(
