@@ -206,6 +206,25 @@ export function StartGuidePanel({
           <small>{pendientesAmistosos ? `${pendientesAmistosos} amistoso${pendientesAmistosos === 1 ? "" : "s"} pendiente${pendientesAmistosos === 1 ? "" : "s"}` : confirmedFriendlyCount ? `${confirmedFriendlyCount} confirmado${confirmedFriendlyCount === 1 ? "" : "s"}` : "Nuevo amistoso o ver los mios"}</small>
           {pressedMode === "friendly" ? <LoaderCircle className="button-spinner" size={16} /> : <ChevronDown className={menuAmistoso ? "is-open" : ""} size={16} />}
         </button>
+        <a
+          aria-busy={pressedMode === "tournament"}
+          className={`start-quick-switch__button start-quick-switch__button--tournament ${pressedMode === "tournament" ? "is-loading" : ""}`}
+          href="/app?start=tournament#pro"
+          onClick={(event) => {
+            event.preventDefault();
+            openModeRoute("tournament", "/app?start=tournament#pro");
+          }}
+          onPointerUp={(event) => {
+            if (event.pointerType !== "touch") return;
+            event.preventDefault();
+            openModeRoute("tournament", "/app?start=tournament#pro");
+          }}
+        >
+          <span><Trophy size={20} /></span>
+          <strong>Torneos</strong>
+          <small>{relatedTournamentCount ? `${relatedTournamentCount} torneo${relatedTournamentCount === 1 ? "" : "s"} vinculado${relatedTournamentCount === 1 ? "" : "s"}` : pendingTournamentPayments ? `${pendingTournamentPayments} pago en revision` : "Ver o crear torneo"}</small>
+          {pressedMode === "tournament" ? <LoaderCircle className="button-spinner" size={16} /> : <ArrowRight size={16} />}
+        </a>
         {menuAmistoso ? (
           <div aria-label="Opciones de amistoso" className="start-quick-switch__menu" id="amistoso-opciones" role="group">
             {/*
@@ -282,25 +301,6 @@ export function StartGuidePanel({
             </a>
           </div>
         ) : null}
-        <a
-          aria-busy={pressedMode === "tournament"}
-          className={`start-quick-switch__button start-quick-switch__button--tournament ${pressedMode === "tournament" ? "is-loading" : ""}`}
-          href="/app?start=tournament#pro"
-          onClick={(event) => {
-            event.preventDefault();
-            openModeRoute("tournament", "/app?start=tournament#pro");
-          }}
-          onPointerUp={(event) => {
-            if (event.pointerType !== "touch") return;
-            event.preventDefault();
-            openModeRoute("tournament", "/app?start=tournament#pro");
-          }}
-        >
-          <span><Trophy size={20} /></span>
-          <strong>Torneos</strong>
-          <small>{relatedTournamentCount ? `${relatedTournamentCount} torneo${relatedTournamentCount === 1 ? "" : "s"} vinculado${relatedTournamentCount === 1 ? "" : "s"}` : pendingTournamentPayments ? `${pendingTournamentPayments} pago en revision` : "Ver o crear torneo"}</small>
-          {pressedMode === "tournament" ? <LoaderCircle className="button-spinner" size={16} /> : <ArrowRight size={16} />}
-        </a>
       </section>
     );
   }

@@ -294,6 +294,18 @@ describe("microinteracciones de la barra, en las dos hojas", () => {
     /* Cada eleccion abre lo suyo: crear abre el formulario, ver lleva a la lista. */
     assert.match(panel, /onCreateFriendly\("nuevo"\)/, "elegir 'Nuevo amistoso' tiene que pedir el formulario");
     assert.match(panel, /onCreateFriendly\("mios"\)/, "elegir 'Mis amistosos' tiene que pedir la lista");
+    /*
+      Y EL DESPLEGABLE VA DESPUES DE LAS DOS TARJETAS, NO ENTRE ELLAS.
+
+      Ocupa una fila entera -el texto de cada opcion necesita el ancho completo para leerse en dos
+      lineas y no en cinco-. Si en el marcado quedara entre Amistoso y Torneos, el navegador lo pondria
+      abajo y EMPUJARIA A TORNEOS: los dos modos, que se leen juntos porque son la decision principal,
+      quedarian separados por el menu. Esto ya paso una vez y se vio en el render.
+    */
+    assert.ok(
+      panel.indexOf("start-quick-switch__button--tournament") < panel.indexOf("start-quick-switch__menu"),
+      "el desplegable tiene que ir despues de las dos tarjetas, no entre ellas"
+    );
     assert.match(escenario, /if \(vista === "nuevo"\) setCreateOpen\(true\);/, "el panel tiene que abrir el formulario cuando le piden 'nuevo'");
     assert.match(escenario, /getElementById\("mis-amistosos"\)\?\.scrollIntoView/, "y llevar a la lista cuando le piden 'mios'");
 
