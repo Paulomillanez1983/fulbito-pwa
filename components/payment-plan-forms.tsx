@@ -73,13 +73,15 @@ import {
   type PaymentMethod
 } from "@/components/payment-plan-form-utils";
 import { consecuenciaDelModelo, tamanoInicial } from "@/lib/tournament-models";
+import { borrarArchivos } from "@/lib/almacenamiento";
 
 function TeamProForm({
   plan,
   data,
   existingRequest,
   onCreated,
-  presetTeamName = ""
+  presetTeamName = "",
+  equipoFijo = null
 }: {
   plan: PaymentPlan;
   data: ArenaData;
@@ -87,6 +89,20 @@ function TeamProForm({
   onCreated: (request: PaymentRequest, message?: PaymentMessage) => void;
   /** El nombre que el usuario ya escribio en el alta gratuita, para no pedirlo dos veces. */
   presetTeamName?: string;
+  /**
+   * EL EQUIPO YA ELEGIDO, Y EL PAGO SIN CAMPOS DEL EQUIPO (08/10/2026).
+   *
+   * Cuando el cobro se abre desde la aceptacion de una invitacion, el equipo YA lo eligio el usuario en
+   * su paso del wizard (ver `components/invitacion/wizard-de-aceptacion.tsx`). Este formulario no puede
+   * volver a preguntar el nombre, la sigla ni el barrio: pedir dos veces lo mismo es exactamente lo que el
+   * dueno describio como "como que lo vas enganando".
+   *
+   * Con `equipoFijo` el formulario se queda SOLO con el cobro -metodo, alias o Mercado Pago, comprobante-
+   * y el equipo destinatario viaja resuelto. El derecho que se compra queda atado a ese equipo
+   * (`account_entitlements` con `target_type = team` y `target_id`), asi que no hace falta ningun campo
+   * mas para que el equipo nazca Pro.
+   */
+  equipoFijo?: { id: string; nombre: string } | null;
 }) {
   const ownedTeams = data.user ? data.teams.filter((team) => team.owner_id === data.user?.id) : [];
   const availableOwnedTeams = ownedTeams.filter((team) => {
@@ -116,12 +132,27 @@ function TeamProForm({
   const [message, setMessage] = useState(pendingRequestMessage(existingRequest));
   const [proofReady, setProofReady] = useState(false);
   const [sent, setSent] = useState(isRequestPending(existingRequest));
-  const [billingPeriod, setBillingPeriod] = useState<"monthly" | "annual">("monthly");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("manual");
+  /*
+   * SOLO MENSUAL, Y POR ESO EL PERIODO ES UNA CONSTANTE (08/10/2026).
+   *
+   * El dueno saco el anual del producto con estas palabras: "La suscripcion anual la vamos a sacar
+   * momentaneamente. Solamente va a ser mensual, porque asi la hacemos anual, perdimos plata por el tema
+   * de la inflacion". Esta pantalla tenia el selector Mensual/Anual con "12 meses, pagas 11. Ahorras
+   * $ 17.999" y ademas el precio anual de $ 197.989 en la tarjeta del plan. Se fueron los dos.
+   *
+   * No se toca la BASE ni `billing_plan_settings`: ahi solo vive el valor MENSUAL (`amount`, "Valores
+   * mensuales" en el panel admin) y el precio anual nunca estuvo guardado, se calculaba aca con
+   * `annualPaymentPlan` (11 x el mensual). Por eso sacarlo de la vista no rompe ninguna configuracion:
+   * no hay ningun dato anual que quede huerfano. La funcion `annualPaymentPlan` se queda en `lib` porque
+   * los otros planes todavia no se mudaron a mensual (ver el informe de este cambio).
+   */
+  const billingPeriod = "monthly" as const;
+  /* El pago arranca SIN metodo elegido: es lo que hace que exista el paso "¿Como queres pagar?". */
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("");
   const formRef = useRef<HTMLFormElement | null>(null);
   const [formReady, setFormReady] = useState(false);
   const submitLockedRef = useRef(false);
-  const selectedBillingPlan = billingPeriod === "annual" ? annualPaymentPlan(plan) : plan;
+  const selectedBillingPlan = plan;
   const manualPayment = paymentMethod === "manual";
 
   function refreshFormReady() {
@@ -146,6 +177,8 @@ function TeamProForm({
       setPaymentMethod("manual");
       return setMessage("Mercado Pago estara disponible proximamente. Por ahora adjunta el comprobante de transferencia.");
     }
+    /* SIN METODO ELEGIDO NO HAY COBRO: el camino de pago es un paso, no un valor por defecto. */
+    if (!paymentMethod) return setMessage("Elegí cómo querés pagar.");
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
     submitLockedRef.current = true;
@@ -155,12 +188,13 @@ function TeamProForm({
     let paymentFlowStarted = false;
     try {
       if (paymentMethod === "mercadopago_checkout") {
-        let checkoutTeamId = String(form.get("teamId") || "");
-        let checkoutTeamName = availableOwnedTeams.find((team) => team.id === checkoutTeamId)?.name ?? "";
+        /* El equipo ya elegido gana sobre cualquier campo del formulario: ver `equipoFijo`. */
+        let checkoutTeamId = equipoFijo?.id ?? String(form.get("teamId") || "");
+        let checkoutTeamName = equipoFijo?.nombre ?? availableOwnedTeams.find((team) => team.id === checkoutTeamId)?.name ?? "";
         let fulfillmentDraft: Record<string, unknown> | null = null;
         const noteParts: string[] = [];
 
-        if (mode === "new" || !checkoutTeamId) {
+        if (!equipoFijo && (mode === "new" || !checkoutTeamId)) {
           const teamName = String(form.get("teamName") || "").trim();
           if (!teamName) throw new Error("El equipo necesita nombre.");
           const normalizedName = slugify(teamName);
@@ -182,18 +216,16 @@ function TeamProForm({
         }
 
         if (!checkoutTeamName) throw new Error("Elegi o carga el equipo para activar Equipo Pro.");
-        const billingNote = billingPeriod === "annual"
-          ? `Pago anual: 12 meses de Equipo Pro pagando 11 (${formatPaymentMoney(selectedBillingPlan.amount)})`
-          : `Pago mensual: ${formatPaymentMoney(selectedBillingPlan.amount)}`;
+        const billingNote = `Pago mensual: ${formatPaymentMoney(selectedBillingPlan.amount)}`;
         noteParts.push(String(form.get("payerNote") || "").trim() || `Equipo: ${checkoutTeamName}${data.activeTournament ? ` / Copa: ${data.activeTournament.name}` : ""}`);
         noteParts.push(billingNote);
         const metadata = {
           billing_period: billingPeriod,
           billing_model: "one_time",
-          coverage_months: billingPeriod === "annual" ? 12 : 0,
-          paid_months: billingPeriod === "annual" ? 11 : 1,
+          coverage_months: 0,
+          paid_months: 1,
           monthly_amount: plan.amount,
-          annual_savings: billingPeriod === "annual" ? plan.amount : 0,
+          annual_savings: 0,
           payment_method: paymentMethod,
           auto_debit_requested: false,
           created_team_during_checkout: false,
@@ -206,7 +238,7 @@ function TeamProForm({
           plan: selectedBillingPlan,
           targetType: "team",
           targetId: checkoutTeamId || null,
-          title: `Equipo Pro${billingPeriod === "annual" ? " anual" : ""} - ${checkoutTeamName}`,
+          title: `Equipo Pro - ${checkoutTeamName}`,
           note: noteParts.filter(Boolean).join(" / "),
           metadata
         });
@@ -217,10 +249,11 @@ function TeamProForm({
       }
 
       const supabase = createSupabaseBrowserClient();
-      let teamId = String(form.get("teamId") || "");
-      let teamName = availableOwnedTeams.find((team) => team.id === teamId)?.name ?? "";
+      /* El equipo ya elegido en el wizard gana sobre los campos del formulario: ver `equipoFijo`. */
+      let teamId = equipoFijo?.id ?? String(form.get("teamId") || "");
+      let teamName = equipoFijo?.nombre ?? availableOwnedTeams.find((team) => team.id === teamId)?.name ?? "";
 
-      if (mode === "new" || !teamId) {
+      if (!equipoFijo && (mode === "new" || !teamId)) {
         teamName = String(form.get("teamName") || "").trim();
         if (!teamName) throw new Error("El equipo necesita nombre.");
         const shortName = String(form.get("shortName") || teamName.slice(0, 3)).trim().slice(0, 4).toUpperCase();
@@ -249,7 +282,20 @@ function TeamProForm({
         }
       }
 
-      if (data.activeTournament?.id) {
+      /*
+       * LA INSCRIPCION ESPERA LA APROBACION CUANDO EL PAGO VINO DEL WIZARD (08/10/2026).
+       *
+       * Aca se inscribia el equipo con la sesion del usuario, y la politica de `tournament_teams` deja
+       * insertar al DUENO del equipo: la fila entraba ANTES de que el pago estuviera aprobado. Ese era el
+       * agujero por el que un equipo podia competir sin Equipo Pro vigente, que es justo la regla que
+       * custodia `/api/tournament-teams` (lineas 104-139) y `no-free-teams.test.mjs`.
+       *
+       * Con `equipoFijo` -el cobro que abre el wizard de aceptacion, donde el equipo ya se eligio- la
+       * inscripcion NO la escribe esta pantalla: viaja en `mercadopago_post_approval_team_enrollment` y la
+       * escribe `applyPostApprovalActions` cuando el pago se aprueba, que es el momento en que el derecho
+       * existe de verdad. No se pierde nada: la solicitud queda atada al equipo y a la copa.
+       */
+      if (!equipoFijo && data.activeTournament?.id) {
         const { error: enrollError } = await supabase
           .from("tournament_teams")
           .upsert(
@@ -260,19 +306,18 @@ function TeamProForm({
         if (createdTeamId) createdTournamentEnrollmentId = data.activeTournament.id;
       }
 
-      const billingNote = billingPeriod === "annual"
-        ? `Pago anual: 12 meses de Equipo Pro pagando 11 (${formatPaymentMoney(selectedBillingPlan.amount)})`
-        : `Pago mensual: ${formatPaymentMoney(selectedBillingPlan.amount)}`;
+      const billingNote = `Pago mensual: ${formatPaymentMoney(selectedBillingPlan.amount)}`;
       const note = [String(form.get("payerNote") || "").trim() || `Equipo: ${teamName}${data.activeTournament ? ` / Copa: ${data.activeTournament.name}` : ""}`, billingNote].filter(Boolean).join(" / ");
       const metadata = {
         billing_period: billingPeriod,
-        coverage_months: billingPeriod === "annual" ? 12 : 0,
-        paid_months: billingPeriod === "annual" ? 11 : 1,
+        coverage_months: 0,
+        paid_months: 1,
         monthly_amount: plan.amount,
-        annual_savings: billingPeriod === "annual" ? plan.amount : 0,
+        annual_savings: 0,
         payment_method: paymentMethod,
         created_team_during_checkout: Boolean(createdTeamId),
-        reused_existing_team: !createdTeamId && Boolean(teamId)
+        reused_existing_team: !createdTeamId && Boolean(teamId),
+        mercadopago_post_approval_team_enrollment: equipoFijo && data.activeTournament?.id ? { tournamentId: data.activeTournament.id } : null
       };
       paymentFlowStarted = true;
       const created = await createPaymentRequest({
@@ -280,7 +325,7 @@ function TeamProForm({
         plan: selectedBillingPlan,
         targetType: "team",
         targetId: teamId,
-        title: `Equipo Pro${billingPeriod === "annual" ? " anual" : ""} - ${teamName}`,
+        title: `Equipo Pro - ${teamName}`,
         note,
         proofFile: form.get("proofFile"),
         metadata
@@ -314,42 +359,36 @@ function TeamProForm({
 
   return (
     <form className="creator-form" onChange={refreshFormReady} onInput={refreshFormReady} onSubmit={submit} ref={formRef}>
-      {availableOwnedTeams.length ? (
-        <div className="creator-toggle">
-          <button className={mode === "existing" ? "is-active" : ""} onClick={() => setMode("existing")} type="button">Elegir equipo</button>
-          <button className={mode === "new" ? "is-active" : ""} onClick={() => setMode("new")} type="button">Crear equipo</button>
-        </div>
-      ) : null}
-      {mode === "existing" && availableOwnedTeams.length ? (
-        <select name="teamId" defaultValue={availableOwnedTeams[0]?.id}>
-          {availableOwnedTeams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
-        </select>
+      {/*
+        LOS CAMPOS DEL EQUIPO SON DE OTRO PASO (08/10/2026).
+        Con `equipoFijo` -el cobro que abre la aceptacion de una invitacion- aca no se pregunta nada del
+        equipo: ni el modo, ni el nombre, ni la sigla, ni el barrio. El equipo ya lo eligio el usuario en su
+        paso del wizard, y pedirlo de nuevo es lo que el dueno describio como enganar al usuario.
+      */}
+      {equipoFijo ? (
+        <p className="creator-form__destino">Activando <strong>{equipoFijo.nombre}</strong></p>
       ) : (
         <>
-          <input name="teamName" onInput={(event) => setTeamName(event.currentTarget.value)} placeholder="Nombre del equipo" required value={teamName} />
-          <input name="shortName" maxLength={4} placeholder="Sigla" />
-          <input name="neighborhood" placeholder="Barrio" />
+          {availableOwnedTeams.length ? (
+            <div className="creator-toggle">
+              <button className={mode === "existing" ? "is-active" : ""} onClick={() => setMode("existing")} type="button">Elegir equipo</button>
+              <button className={mode === "new" ? "is-active" : ""} onClick={() => setMode("new")} type="button">Crear equipo</button>
+            </div>
+          ) : null}
+          {mode === "existing" && availableOwnedTeams.length ? (
+            <select name="teamId" defaultValue={availableOwnedTeams[0]?.id}>
+              {availableOwnedTeams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
+            </select>
+          ) : (
+            <>
+              <input name="teamName" onInput={(event) => setTeamName(event.currentTarget.value)} placeholder="Nombre del equipo" required value={teamName} />
+              <input name="shortName" maxLength={4} placeholder="Sigla" />
+              <input name="neighborhood" placeholder="Barrio" />
+            </>
+          )}
         </>
       )}
       <input name="payerNote" placeholder="Nota: alias desde donde pagaste" />
-      <section className="venue-billing-choice" aria-label="Modalidad de pago Equipo Pro">
-        <header>
-          <strong>Modalidad de pago</strong>
-          <span>El mensual sale del panel admin. El anual bonifica 1 mes.</span>
-        </header>
-        <div>
-          <button className={billingPeriod === "monthly" ? "is-active" : ""} onClick={() => setBillingPeriod("monthly")} type="button">
-            <span>Mensual</span>
-            <strong>{formatPaymentMoney(plan.amount)}</strong>
-            <small>Renovacion cada 30 dias</small>
-          </button>
-          <button className={billingPeriod === "annual" ? "is-active" : ""} onClick={() => setBillingPeriod("annual")} type="button">
-            <span>Anual</span>
-            <strong>{formatPaymentMoney(annualPaymentPlan(plan).amount)}</strong>
-            <small>12 meses, pagas 11. Ahorras {formatPaymentMoney(plan.amount)}</small>
-          </button>
-        </div>
-      </section>
       <PaymentMethodChoice
         amount={selectedBillingPlan.amount}
         billingPeriod={billingPeriod}
@@ -360,9 +399,9 @@ function TeamProForm({
         user={data.user}
         value={paymentMethod}
       />
-      {manualPayment ? <InlinePaymentAccount amount={selectedBillingPlan.amount} periodLabel={billingPeriod === "annual" ? "12 meses" : "mes"} /> : null}
+      {manualPayment ? <InlinePaymentAccount amount={selectedBillingPlan.amount} periodLabel="mes" /> : null}
       {manualPayment ? <ProofField disabled={pending || sent} onReady={setProofReady} ready={proofReady} sent={sent} /> : null}
-      <SubmitButton disabled={!formReady || (manualPayment && !proofReady) || sent} disabledLabel={!formReady ? "Completa los datos" : "Adjunta comprobante"} idle={paymentMethod === "mercadopago_checkout" ? billingPeriod === "annual" ? "Pagar anual con Mercado Pago" : "Pagar con Mercado Pago" : billingPeriod === "annual" ? "Crear equipo anual" : "Crear equipo"} mercadoPago={paymentMethod === "mercadopago_checkout"} pending={pending} sent={sent} />
+      <SubmitButton disabled={!paymentMethod || !formReady || (manualPayment && !proofReady) || sent} disabledLabel={!paymentMethod ? "Elegí cómo pagar" : !formReady ? "Completa los datos" : "Adjunta comprobante"} idle={paymentMethod === "mercadopago_checkout" ? "Pagar con Mercado Pago" : "Transferir y activar Equipo Pro"} mercadoPago={paymentMethod === "mercadopago_checkout"} pending={pending} sent={sent} />
       {!formReady && !sent ? <small>Completa los campos obligatorios para habilitar la pelota.</small> : null}
       {formReady && manualPayment && !proofReady && !sent ? <small>El boton se habilita cuando adjuntas el comprobante.</small> : null}
       {message ? <small>{message}</small> : null}
@@ -844,7 +883,8 @@ function TournamentProForm({
       }
     } catch (error) {
       if (uploadedTournamentMediaPath && !tournamentCreated) {
-        await createSupabaseBrowserClient().storage.from("tournament-media").remove([uploadedTournamentMediaPath]).catch(() => null);
+        /* La baja de la portada tambien pasa por la puerta unica: ver `lib/almacenamiento.ts`. */
+        await borrarArchivos(createSupabaseBrowserClient(), "tournament-media", [uploadedTournamentMediaPath]).catch(() => null);
       }
       submitLockedRef.current = false;
       setMessage(error instanceof Error ? error.message : "No se pudo crear el torneo.");
@@ -2157,7 +2197,8 @@ function PaymentPlanFormRouter({
   existingRequest,
   onCreated,
   plan,
-  presetTeamName = ""
+  presetTeamName = "",
+  equipoFijo = null
 }: {
   plan: PaymentPlan;
   data: ArenaData;
@@ -2165,8 +2206,10 @@ function PaymentPlanFormRouter({
   onCreated: (request: PaymentRequest, message?: PaymentMessage) => void;
   embeddedVenueRegistration?: boolean;
   presetTeamName?: string;
+  /** El equipo ya elegido en el wizard de aceptacion: el cobro no vuelve a preguntarlo. */
+  equipoFijo?: { id: string; nombre: string } | null;
 }) {
-  if (plan.code === "team_pro") return <TeamProForm data={data} existingRequest={existingRequest} onCreated={onCreated} plan={plan} presetTeamName={presetTeamName} />;
+  if (plan.code === "team_pro") return <TeamProForm data={data} equipoFijo={equipoFijo} existingRequest={existingRequest} onCreated={onCreated} plan={plan} presetTeamName={presetTeamName} />;
   if (plan.code === "tournament_pro") return <TournamentProForm data={data} existingRequest={existingRequest} onCreated={onCreated} plan={plan} />;
   if (plan.code === "sponsor") return <SponsorForm data={data} existingRequest={existingRequest} onCreated={onCreated} plan={plan} />;
   if (plan.code === "featured_venue") return <FeaturedVenueForm data={data} embeddedVenueRegistration={embeddedVenueRegistration} existingRequest={existingRequest} onCreated={onCreated} plan={plan} />;
@@ -2215,6 +2258,15 @@ export function CreatorPaymentCard({
 
   /* El nombre ya escrito en el alta, que viaja en el evento para no pedirlo dos veces. */
   const [presetTeamName, setPresetTeamName] = useState("");
+  /*
+   * EL EQUIPO QUE VIAJA EN EL PEDIDO DE PAGO (08/10/2026).
+   *
+   * El wizard de aceptacion abre este cobro DESPUES de que el usuario eligio con que equipo juega, y lo
+   * avisa en el mismo evento que ya usaba para el nombre (`fulbito:open-payment-plan`). Con el id el
+   * formulario de Equipo Pro se queda solo con el cobro: no hay campos del equipo en la pantalla de pago,
+   * que es lo que pidio el dueno ("los campos van en su propio paso").
+   */
+  const [equipoFijo, setEquipoFijo] = useState<{ id: string; nombre: string } | null>(null);
 
   useEffect(() => {
     if (embeddedVenueRegistration && plan.code === "featured_venue") setOpen(true);
@@ -2230,8 +2282,19 @@ export function CreatorPaymentCard({
       const teamName = typeof detail === "string" ? "" : detail?.teamName ?? "";
       if (requestedPlan !== plan.code) return;
       if (teamName) setPresetTeamName(teamName);
+      /* Equipo Pro con equipo ya elegido: el id viaja en el mismo pedido y el cobro no pregunta nada mas. */
+      /*
+       * CON EL ID, NO SOLO CON EL NOMBRE (08/10/2026).
+       *
+       * El equipo fijo solo sirve si viaja su `id`: ese id es el `target_id` del derecho de Equipo Pro
+       * (`account_entitlements`), y sin el la solicitud de pago queda atada a `null` -el equipo nunca se
+       * vuelve Pro y la anotacion se cae-. Por eso la condicion exige `targetId`: si el aviso llega sin id
+       * (un camino viejo), esta pantalla NO se queda con un equipo a medias: vuelve a preguntar el equipo
+       * como siempre, que es seguro.
+       */
+      if (plan.code === "team_pro" && teamName && targetId) setEquipoFijo({ id: targetId, nombre: teamName });
       setOpen(true);
-      if (targetId) {
+      if (targetId && plan.code === "featured_venue") {
         window.setTimeout(() => window.dispatchEvent(new CustomEvent("fulbito:focus-featured-venue", { detail: targetId })), 90);
       }
       window.setTimeout(() => cardRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
@@ -2263,6 +2326,7 @@ export function CreatorPaymentCard({
       <PaymentPlanFormRouter
         data={data}
         embeddedVenueRegistration={embeddedVenueRegistration}
+        equipoFijo={equipoFijo}
         existingRequest={existingRequest}
         onCreated={onCreated}
         plan={plan}

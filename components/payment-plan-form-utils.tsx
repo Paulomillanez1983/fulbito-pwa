@@ -11,6 +11,7 @@ import { optimizeImageForUpload, readImageFrameOptions, type ImageFrameOptions, 
 import { formatPaymentMoney, paymentAccount } from "@/lib/payments";
 import { prepararFotoParaSubir } from "@/lib/heic";
 import { describirArchivo, prepararImagenParaSubir } from "@/lib/photo-upload";
+import { subirArchivo, urlPublica } from "@/lib/almacenamiento";
 import type { PaymentPlan, PaymentTargetType } from "@/lib/payments";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { MODELOS_DE_TORNEO } from "@/lib/tournament-models";
@@ -27,7 +28,19 @@ export const tournamentFormatOptions: Array<{ value: TournamentFormat; label: st
 // Mercado Pago queda integrado, pero no se habilita al publico hasta cerrar pruebas productivas.
 const mercadoPagoPublicCheckoutEnabled = process.env.NEXT_PUBLIC_ENABLE_MERCADOPAGO === "ready";
 const mercadoPagoInternalCheckoutEnabled = process.env.NEXT_PUBLIC_MERCADOPAGO_INTERNAL_TEST === "ready";
-export type PaymentMethod = "manual" | "mercadopago_checkout";
+/*
+ * LA ELECCION ES UN ESTADO PROPIO, Y ESO ES EL PEDIDO (08/10/2026).
+ *
+ * El tipo tenia dos valores y los formularios arrancaban en "manual": la transferencia venia elegida
+ * sola y Mercado Pago aparecia AL LADO, en la misma pantalla. El dueno pidio lo contrario con estas
+ * palabras: "El pago es unicamente por Mercado Pago o transferencia, pero no tienen que estar los dos.
+ * Tenemos que darle dos caminos para elegir, como un paso a paso".
+ *
+ * Por eso el tipo suma el estado VACIO: "" es "todavia no eligio", y es lo que hace que exista una
+ * pantalla de eleccion de verdad en vez de un valor por defecto que nadie decidio. Los formularios que
+ * todavia no se mudaron a esa pantalla siguen arrancando en "manual" y no cambian ninguna logica.
+ */
+export type PaymentMethod = "" | "manual" | "mercadopago_checkout";
 const mercadoPagoCheckoutStorageKey = "fulbito:mercadopago:checkout";
 
 export function canUseMercadoPagoCheckout(_billingPeriod: "monthly" | "annual", user?: ArenaData["user"]) {
@@ -375,7 +388,21 @@ export async function uploadTournamentCover(userId: string, fileValue: FormDataE
   }
   const extension = optimized.type === "image/webp" ? "webp" : optimized.name.split(".").pop()?.toLowerCase() || "jpg";
   const path = `${userId}/${Date.now().toString(36)}-${crypto.randomUUID()}-invite.${extension}`;
-  const { error } = await supabase.storage.from("tournament-media").upload(path, optimized, {
+  /*
+   * LA PORTADA SALE POR LA PUERTA UNICA (08/10/2026).
+   *
+   * Esta es la PRIMERA migracion al adaptador `lib/almacenamiento.ts`, y se eligio este bucket por dos
+   * motivos: `tournament-media` es el que mas pesa (portadas de 1280x720) y el unico bucket de portadas
+   * es PUBLICO de lectura, asi que mover sus lecturas a R2 no cambia nada de privacidad.
+   *
+   * Con R2 SIN configurar, `subirArchivo` hace exactamente la llamada de antes (mismo cacheControl de un
+   * anio, mismo contentType, mismo upsert), asi que este cambio NO se nota hasta que el dueño cargue las
+   * credenciales. Ver `lib/almacenamiento.ts`.
+   */
+  const { error } = await subirArchivo(supabase, {
+    bucket: "tournament-media",
+    camino: path,
+    archivo: optimized,
     cacheControl: "31536000",
     contentType: optimized.type || undefined,
     upsert: false
@@ -390,7 +417,7 @@ export async function uploadTournamentCover(userId: string, fileValue: FormDataE
   const formato = optimized.type === "image/webp" ? "WebP" : optimized.type || "imagen";
   return {
     path,
-    url: supabase.storage.from("tournament-media").getPublicUrl(path).data.publicUrl,
+    url: urlPublica(supabase, "tournament-media", path),
     aviso: `Portada lista: ${Math.round(optimized.size / 1024)} KB en ${formato}.`
   };
 }
@@ -735,55 +762,89 @@ export function PaymentMethodChoice({
   if (amount <= 0) return null;
   const canUseMercadoPago = canUseMercadoPagoCheckout(billingPeriod, user);
   const internalLabMode = canUseMercadoPago && !mercadoPagoPublicCheckoutEnabled;
+  /*
+   * LOS DOS ESTADOS DE ESTA PANTALLA.
+   *
+   *   `eligiendo`      -> todavia no eligio: es el PASO "¿Como queres pagar?", con las DOS TARJETAS
+   *                       GRANDES y nada mas. Ninguna viene marcada: elegir es del usuario.
+   *   `porMercadoPago` -> ya eligio: se muestra SOLO ese camino. La transferencia no aparece al lado.
+   *
+   * Con los dos metodos juntos -lo que habia hasta hoy- la persona tenia que decidir, completar el alta y
+   * pagar mirando la misma pantalla, sin saber que estaba eligiendo.
+   */
+  const eligiendo = value === "";
+  const porMercadoPago = value === "mercadopago_checkout" && canUseMercadoPago;
+  const porTransferencia = !eligiendo && !porMercadoPago;
+
   return (
-    <section className="payment-method-choice" aria-label="Metodo de pago">
+    <section className={`payment-method-choice ${eligiendo ? "payment-method-choice--paso" : ""}`.trim()} aria-label="Metodo de pago">
       <header>
         <div>
-          <strong>Como queres pagar</strong>
-          <span>{canUseMercadoPago ? internalLabMode ? "Modo prueba interno: solo tu usuario puede abrir Mercado Pago." : "Elegi pago automatico o transferencia con comprobante." : "Por ahora el alta se confirma con transferencia. Mercado Pago queda preparado para activar mas adelante."}</span>
+          <strong>{eligiendo ? "¿Cómo querés pagar?" : porMercadoPago ? "Pagás con Mercado Pago" : "Pagás por transferencia"}</strong>
+          <span>
+            {eligiendo
+              ? canUseMercadoPago
+                ? internalLabMode ? "Modo prueba interno: solo tu usuario puede abrir Mercado Pago." : "Elegí uno de los dos caminos."
+                : "Por ahora el alta se confirma con transferencia. Mercado Pago queda preparado para activar mas adelante."
+              : porMercadoPago
+                ? "Pago seguro: te llevamos a Mercado Pago y el beneficio se activa cuando se aprueba."
+                : "Transferís, subís el comprobante y queda a revisión de Fulbito."}
+          </span>
         </div>
         <b>{formatPaymentMoney(amount)}</b>
       </header>
-      <div>
-        <button className={value === "manual" ? "is-active" : ""} disabled={disabled} onClick={() => onChange("manual")} type="button">
-          <Banknote size={18} />
-          <span>
-            <b>Transferencia</b>
-            <small>Copias alias o CVU, subis comprobante y Fulbito lo revisa.</small>
-          </span>
-        </button>
-        <button
-          aria-disabled={!canUseMercadoPago}
-          className={`${value === "mercadopago_checkout" && canUseMercadoPago ? "is-active" : ""} ${!canUseMercadoPago ? "is-coming-soon" : ""}`.trim()}
-          disabled={disabled || !canUseMercadoPago}
-          onClick={() => {
-            if (!canUseMercadoPago) return;
-            onChange("mercadopago_checkout");
-          }}
-          title={canUseMercadoPago ? "Pago unico con cuenta Mercado Pago" : "Mercado Pago proximamente"}
-          type="button"
-        >
-          <CreditCard size={18} />
-          <span>
-            <MercadoPagoBrandMark />
-            <small>{canUseMercadoPago ? internalLabMode ? "Prueba interna" : "Pagas online y el beneficio se activa al aprobar." : "Proximamente"}</small>
-          </span>
-        </button>
-      </div>
-      {value === "mercadopago_checkout" && canUseMercadoPago ? (
-        <div className="mercado-pago-payment-brief">
-          <ShieldCheck size={18} />
-          <span>
-            <strong>Pago seguro con Mercado Pago</strong>
-            <small>Te llevamos a Mercado Pago. Cuando el pago queda aprobado, volves a Fulbito y el beneficio se activa automaticamente.</small>
-            <ol>
-              <li>Confirmas el beneficio aca.</li>
-              <li>Pagas en Mercado Pago.</li>
-              <li>Fulbito actualiza tus beneficios.</li>
-            </ol>
-          </span>
+      {eligiendo ? (
+        <div className="payment-method-choice__caminos">
+          <button disabled={disabled} onClick={() => onChange("manual")} type="button">
+            <Banknote size={22} />
+            <span>
+              <b>Transferencia</b>
+              <small>Copiás alias o CVU, subís el comprobante y Fulbito lo revisa.</small>
+            </span>
+          </button>
+          <button
+            aria-disabled={!canUseMercadoPago}
+            className={!canUseMercadoPago ? "is-coming-soon" : ""}
+            disabled={disabled || !canUseMercadoPago}
+            onClick={() => {
+              if (!canUseMercadoPago) return;
+              onChange("mercadopago_checkout");
+            }}
+            title={canUseMercadoPago ? "Pago unico con cuenta Mercado Pago" : "Mercado Pago proximamente"}
+            type="button"
+          >
+            <CreditCard size={22} />
+            <span>
+              <MercadoPagoBrandMark />
+              <small>{canUseMercadoPago ? internalLabMode ? "Prueba interna" : "Pagás online y el beneficio se activa al aprobar." : "Proximamente"}</small>
+            </span>
+          </button>
         </div>
-      ) : null}
+      ) : (
+        <>
+          {porTransferencia ? null : (
+            <div className="mercado-pago-payment-brief">
+              <ShieldCheck size={18} />
+              <span>
+                <strong>Pago seguro con Mercado Pago</strong>
+                <small>Te llevamos a Mercado Pago. Cuando el pago queda aprobado, volves a Fulbito y el beneficio se activa automaticamente.</small>
+                <ol>
+                  <li>Confirmas el beneficio aca.</li>
+                  <li>Pagas en Mercado Pago.</li>
+                  <li>Fulbito actualiza tus beneficios.</li>
+                </ol>
+              </span>
+            </div>
+          )}
+          {/* La salida discreta: cambiar de camino no puede costar volver a empezar. Sin Mercado Pago
+              disponible no se ofrece, porque no habria a que cambiar. */}
+          {canUseMercadoPago ? (
+            <button className="payment-method-choice__cambiar" disabled={disabled} onClick={() => onChange(porMercadoPago ? "manual" : "mercadopago_checkout")} type="button">
+              {porMercadoPago ? "Prefiero transferir" : "Prefiero pagar online"}
+            </button>
+          ) : null}
+        </>
+      )}
     </section>
   );
 }
@@ -804,6 +865,12 @@ export function InlinePaymentAccount({ amount, periodLabel = "mes" }: { amount: 
   return (
     <div className="inline-payment-account">
       <span>{amount > 0 ? `Transferi ${formatPaymentMoney(amount)} por ${periodLabel} y adjunta el comprobante` : "Promo bonificada: no tenes que transferir para esta alta. Fulbito solo valida la cancha."}</span>
+      {/*
+        EL AVISO HONESTO DE LA TRANSFERENCIA (08/10/2026).
+        Lo pidio el dueno para el camino manual: "el aviso honesto de que queda a revision". El camino de
+        Mercado Pago se activa solo al aprobarse; este no, y decirlo evita que alguien crea que ya entro.
+      */}
+      {amount > 0 ? <small className="inline-payment-account__revision">Queda a revisión de Fulbito: el beneficio se activa cuando aprobamos el comprobante.</small> : null}
       <button onClick={() => copyValue(paymentAccount.alias, "Alias")} type="button">
         <span>Alias</span>
         <b>{paymentAccount.alias}</b>

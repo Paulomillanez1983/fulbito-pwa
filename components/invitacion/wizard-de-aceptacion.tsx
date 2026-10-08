@@ -48,6 +48,49 @@
  *      pibes?".
  *
  * ---------------------------------------------------------------------------
+ * CUARTA VUELTA (08/10/2026): EL PAGO VA PRIMERO Y NO HAY PANTALLA DE CONFIRMACION
+ * ---------------------------------------------------------------------------
+ *
+ * Las palabras del dueno, que son el pedido entero: "Tienes para crear primero el equipo, pero nunca es el
+ * pro, y no es lo que buscamos. Si los equipos pagan, que desde un principio paguen: lo invito, el usuario
+ * tiene que pagar la creacion del equipo Pro y punto, porque si no se arma un quilombo, es como que lo vas
+ * enganando y al final tiene que pagar."
+ *
+ * Y sobre la pantalla final: "3 pasos de decision y una pantalla de cierre, en vez de 4 pasos con
+ * confirmacion aparte. El paso '¿Confirmamos?' se elimina: el boton del paso 3 hace la accion."
+ *
+ * EL ORDEN NUEVO (y el que hay que cuidar):
+ *
+ *   1. La invitacion ("Te invitaron a jugar" -> "Quiero jugar").
+ *   2. Activar Equipo Pro: el precio, los beneficios y el boton que desbloquea. Va ANTES de pedir el
+ *      nombre del equipo: el precio no se descubre al final del tramite.
+ *   3. Tu equipo: elegir uno existente (un toque) o crearlo (nombre + escudo/color). El boton de ESTE paso
+ *      hace la accion -cobra y anota-, y no hay ninguna pantalla de "confirmar" despues.
+ *   4. El cierre: "Listo, quedaste anotado" y, ya con el equipo adentro, "Invita a tus jugadores (gratis)".
+ *
+ * LO QUE SE ELIMINO, Y CON QUE SE REEMPLAZO:
+ *
+ *   - El paso "¿Confirmamos?" con su resumen tipo ticket. El resumen se mostraba sobre campos todavia
+ *     vacios ("Sin elegir", "Todavia ninguno") y despues de haber pagado. Ahora el boton del paso 3 hace
+ *     la accion y el unico resumen que queda es el de la pantalla de cierre, con datos que ya existen.
+ *   - El paso de invitar jugadores como paso propio. No se pierde: se muda al CIERRE, que es donde tiene
+ *     sentido ("ya estas anotado, ahora trae a los tuyos"), y sigue siendo gratis y opcional.
+ *   - Los campos del equipo dentro de la pantalla de pago. El cobro de Equipo Pro recibe el equipo ya
+ *     elegido (`equipoFijo` en `components/payment-plan-forms.tsx`) y solo muestra el cobro.
+ *
+ * POR QUE PAGAR ANTES NO PUEDE PERDER NADA (el dato que hace esto seguro):
+ *
+ * El beneficio que desbloquea competir es una fila de `account_entitlements` -una tabla de la CUENTA- con
+ * `plan_code = 'team_pro'` y `target_type = 'team'`: se guarda contra el equipo elegido, y el equipo se
+ * elige en el paso siguiente. Entonces el flujo cierra el circulo en el mismo acto: el boton del paso 3
+ * crea o elige el equipo y recien ahi nace la solicitud de pago, atada a ESE equipo
+ * (`target_id` + `mercadopago_post_approval_team_enrollment` con la copa). Si la persona abandona despues de
+ * pagar, vuelve con el mismo link -o desde "Mi equipo"- y el equipo YA esta creado y atado al pago: la
+ * aprobacion activa el beneficio y la anotacion sin pedir un peso mas. Ver el informe del cambio, punto (b),
+ * para el detalle de los dos caminos (Mercado Pago y transferencia) y para el unico caso que depende de
+ * Fulbito y no del usuario (una transferencia hecha y no declarada).
+ *
+ * ---------------------------------------------------------------------------
  * LA TRAMPA QUE MAS IMPORTA: LA BANDA DE ANOS
  * ---------------------------------------------------------------------------
  *
@@ -144,10 +187,20 @@ export type InvitacionDeAceptacion =
  */
 const PASOS = [
   { titulo: "La invitacion", pregunta: "Te invitaron a jugar" },
+  { titulo: "Equipo Pro", pregunta: "Activá Equipo Pro" },
   { titulo: "Tu equipo", pregunta: "¿Con qué equipo jugás?" },
-  { titulo: "Tus jugadores", pregunta: "¿Quiénes juegan?" },
-  { titulo: "Confirmar", pregunta: "¿Confirmamos?" }
+  { titulo: "Anotado", pregunta: "Listo, quedaste anotado" }
 ] as const;
+
+/*
+ * EL CLUB NO COBRA, Y EL PASO 2 NO PUEDE MENTIR.
+ *
+ * El paso de Equipo Pro existe porque competir en una copa cuesta. La invitacion de un CLUB es otra cosa:
+ * sumar el equipo al club no se cobra. Asi que en ese caso el paso 2 se muestra con su propio rotulo y su
+ * propia copia ("Sin costo"), en vez de hablar de un pago que no existe. Son cuatro pantallas siempre -una
+ * por paso, montadas y ocultas con `hidden`-, para no cambiar la mecanica que ya esta probada.
+ */
+const ROTULO_SIN_COSTO = "Sin costo";
 
 function nacidosLabel(banda: YearBand | null): string {
   if (!banda) return "sin banda de edad";
@@ -267,7 +320,15 @@ export function WizardDeAceptacion({
   onActivarPro,
   precioPro = null,
   proIncluye = [],
-  problema
+  problema,
+  /*
+   * EL DESTRUCTURE QUE FALTABA (08/10/2026). El tipo ya declaraba `proEnCuenta` y el cuerpo ya lo leia en
+   * tres lugares (el titular del paso 2, su pie y la etiqueta del boton), pero la prop no se sacaba del
+   * objeto: el archivo no compilaba (`Cannot find name 'proEnCuenta'`). Se cierra con el valor por defecto
+   * `false`, que es el estado honesto -"no se sabe de una cuenta que pago"-, identico al de la pantalla
+   * antes de que existiera este dato.
+   */
+  proEnCuenta = false
 }: {
   equipos: EquipoElegible[];
   invitacion: InvitacionDeAceptacion | null;
@@ -288,6 +349,15 @@ export function WizardDeAceptacion({
   proIncluye?: string[];
   /** Invitacion vencida, revocada o sin usos: se explica y se ofrece pedir una nueva. */
   problema?: string | null;
+  /**
+   * SI LA CUENTA YA PAGO EQUIPO PRO ALGUNA VEZ.
+   *
+   * Lo resuelve el padre (`proEnLaCuenta`, en este mismo archivo) mirando los beneficios y las solicitudes
+   * de la CUENTA. Existe para el caso de la persona que empezo el flujo, pago y se fue: al volver, el paso
+   * 2 no puede volver a pedirle plata. Con esto el paso dice la verdad ("Equipo Pro ya figura activado en
+   * tu cuenta") y la deja seguir directo a elegir su equipo.
+   */
+  proEnCuenta?: boolean;
 }) {
   const [paso, setPaso] = useState(0);
   /* SIN PRESELECCION, Y ES A PROPOSITO: elegir por el usuario es como se inscribe el equipo equivocado. */
@@ -300,6 +370,15 @@ export function WizardDeAceptacion({
   const [listo, setListo] = useState(false);
   /* Se prende si la ruta contesto 402 (team_pro_required): entonces el paso final ofrece activar Pro. */
   const [proRequerido, setProRequerido] = useState(false);
+  /*
+   * EL PAGO YA QUEDO HECHO Y ESTA EN CAMINO.
+   *
+   * Lo avisa `payment-console.tsx` con el evento `fulbito:payment-request-created` cuando la solicitud de
+   * Equipo Pro se crea de verdad (transferencia enviada o Mercado Pago abierto). Es lo que permite cerrar el
+   * wizard con la verdad: "ya esta en camino" y no un "quedaste anotado" que todavia no paso. Se escucha en
+   * vez de recibirlo por props porque la consola de pago vive en otra rama del arbol y ya publica ese dato.
+   */
+  const [pagoEnCurso, setPagoEnCurso] = useState(false);
   const [origin, setOrigin] = useState("");
   /*
    * POR QUE NO HAY BOTONES DESHABILITADOS. Un boton gris no explica nada: el usuario toca, no pasa nada, y
@@ -311,6 +390,26 @@ export function WizardDeAceptacion({
   useEffect(() => {
     /* El `origin` para los enlaces de WhatsApp se lee recien al montar: no hay en el servidor. */
     setOrigin(window.location.origin);
+  }, []);
+
+  /*
+   * EL PAGO AVISA, Y EL WIZARD CIERRA HABLANDO DE LO QUE PASO.
+   *
+   * `payment-console.tsx` publica cada solicitud que crea (`fulbito:payment-request-created`), sin saber
+   * quien lo escucha. Se filtran las de Equipo Pro y nada mas: asi el cierre distingue "ya quedaste
+   * anotado" (el equipo ya era Pro) de "el pago esta en camino" (transferencia enviada o Mercado Pago
+   * abierto), en vez de prometer lo mismo en los dos casos.
+   */
+  useEffect(() => {
+    function pagoCreado(event: Event) {
+      const { plan_code: planCode } = (event as CustomEvent<{ plan_code?: string }>).detail ?? {};
+      if (planCode !== "team_pro") return;
+      setPagoEnCurso(true);
+      setListo(false);
+      setPaso(3);
+    }
+    window.addEventListener("fulbito:payment-request-created", pagoCreado);
+    return () => window.removeEventListener("fulbito:payment-request-created", pagoCreado);
   }, []);
 
   const listaEquipos = useMemo(() => (creado ? [...equipos, creado] : equipos), [equipos, creado]);
@@ -407,6 +506,9 @@ export function WizardDeAceptacion({
         if (!respuesta.ok) throw new Error(json.error || "No se pudo sumar el equipo.");
       }
       setListo(true);
+      setPagoEnCurso(false);
+      /* LA ACCION DEL PASO 3 CIERRA EL WIZARD: no hay ninguna pantalla de confirmacion despues. */
+      setPaso(3);
       onListo?.();
     } catch (fallo) {
       setError(fallo instanceof Error ? fallo.message : "No se pudo aceptar la invitacion.");
@@ -415,40 +517,10 @@ export function WizardDeAceptacion({
     }
   }
 
-  /* La pantalla de resultado, en la jerga de la app: "Listo, quedaste anotado", no "Operacion exitosa". */
-  if (listo) {
-    return (
-      <div className="invitacion-wizard">
-        <div className="torneo-creado">
-          <div className="torneo-creado__sello">
-            <Check size={22} />
-          </div>
-          <strong>Listo, quedaste anotado</strong>
-          <span className="torneo-creado__nombre">
-            {invitacion?.tipo === "torneo" ? `Ya estás en ${invitacion.titulo}` : `Tu equipo entró a ${invitacion?.titulo}`}
-          </span>
-          {elegido ? (
-            <small>
-              Juega <strong>{elegido.nombre}</strong>
-              {invitacion?.tipo === "club" ? ` como ${invitacion.categoria}` : ""}. El organizador ya tiene el aviso.
-            </small>
-          ) : null}
-          <div className="invitacion-wizard__acciones">
-            <a className="alta-pasos__seguir" href="/app?tab=league">
-              Ir a mis torneos
-            </a>
-            {onSalir ? (
-              <button className="alta-pasos__atras" onClick={onSalir} type="button">
-                Cerrar
-              </button>
-            ) : null}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  /* Invitacion caida: se dice claro y se ofrece pedir una nueva. */
+  /*
+   * Invitacion caida: se dice claro y se ofrece pedir una nueva.
+   * Este SI es un `return` temprano, y esta bien: sin invitacion no hay flujo que recorrer.
+   */
   if (problema || !invitacion) {
     return (
       <div className="invitacion-wizard">
@@ -469,10 +541,20 @@ export function WizardDeAceptacion({
     );
   }
 
-  const tituloFinal = invitacion.tipo === "torneo" ? "Inscribir mi equipo" : "Sumar mi equipo";
-  /* El paso final solo ofrece activar Pro si hay a quien pedirselo; si no, cae en el boton de siempre. */
+  /* El paso de Pro solo ofrece activarlo si hay a quien pedirselo; si no, cae en la accion de siempre. */
   const muestraCaminoPro = necesitaPro && Boolean(onActivarPro);
   const sinEquipos = listaEquipos.length === 0;
+  /* El club no cobra: su paso 2 no habla de dinero. */
+  const esTorneo = invitacion.tipo === "torneo";
+  /*
+   * EL BOTON DEL PASO 3 DICE LO QUE HACE. Y lo hace: anota el equipo, o lo cobra primero y lo anota.
+   * No hay un "Continuar" que despues pida confirmar: esa pantalla se elimino el 08/10/2026.
+   */
+  const tituloFinal = !esTorneo
+    ? "Sumar mi equipo"
+    : muestraCaminoPro
+      ? "Activar Equipo Pro y anotarme"
+      : "Inscribir mi equipo";
 
   /*
    * EL UNICO BOTON PRINCIPAL DE CADA PANTALLA. Vive en el pie, siempre en el mismo lugar, y su etiqueta dice
@@ -483,18 +565,33 @@ export function WizardDeAceptacion({
       return { etiqueta: "Quiero jugar", onClick: () => setPaso(1) };
     }
     if (paso === 1) {
+      /*
+       * EL PASO DEL PAGO, Y SU BOTON "QUE DESBLOQUEA".
+       *
+       * Dice lo que habilita, no lo que falta, y lleva al paso donde se elige el equipo. El cobro pasa
+       * ahi, en el mismo acto en que el equipo existe: es lo que hace que pagar antes no deje nada suelto
+       * (ver el comentario largo del encabezado).
+       */
       return {
-        etiqueta: "Seguir",
+        etiqueta: proEnCuenta ? "Seguir" : esTorneo ? "Activar Equipo Pro" : "Seguir",
         onClick: () => {
-          if (!elegido) return setBloqueo("Elegí un equipo para seguir.");
-          if (avisoDeCategoria) return setBloqueo(avisoDeCategoria);
           setBloqueo("");
           setPaso(2);
         }
       };
     }
     if (paso === 2) {
-      return { etiqueta: "Los invito después", onClick: () => setPaso(3) };
+      return {
+        etiqueta: tituloFinal,
+        onClick: () => {
+          if (!elegido) return setBloqueo("Elegí un equipo para inscribir.");
+          if (avisoDeCategoria) return setBloqueo(avisoDeCategoria);
+          setBloqueo("");
+          /* Sin Equipo Pro no se puede competir: en vez del cartel de bloqueo, el camino del pago. */
+          if (muestraCaminoPro && elegido) return onActivarPro?.(elegido);
+          void aceptar();
+        }
+      };
     }
     return null;
   })();
@@ -504,7 +601,7 @@ export function WizardDeAceptacion({
       <header className="alta-pasos__cabecera invitacion-wizard__cabecera">
         <div className="alta-pasos__cuenta">
           <span>
-            Paso {paso + 1} <b>de {PASOS.length}</b> · {PASOS[paso].titulo}
+            Paso {paso + 1} <b>de {PASOS.length}</b> · {paso === 1 && !esTorneo ? ROTULO_SIN_COSTO : PASOS[paso].titulo}
           </span>
           <div
             aria-valuemax={PASOS.length}
@@ -518,11 +615,13 @@ export function WizardDeAceptacion({
             ))}
           </div>
         </div>
-        <strong>{PASOS[paso].pregunta}</strong>
+        <strong>{paso === 1 && !esTorneo ? "Nada que pagar" : PASOS[paso].pregunta}</strong>
       </header>
 
       {/* En los pasos 2 a 4, la invitacion sigue presente, pero en UNA linea. */}
       {paso > 0 ? <RecordatorioDeInvitacion invitacion={invitacion} /> : null}
+      {/* En el paso del cierre, el error de la ultima accion (si hubo) va arriba de todo. */}
+      {paso === 3 && error ? <p className="club-editor-error">{error}</p> : null}
 
       {/*
         LOS PASOS NO SE DESMONTAN. Los campos dejados sin `value` de React pierden su valor si el navegador
@@ -533,7 +632,55 @@ export function WizardDeAceptacion({
         <PlacaDeInvitacion invitacion={invitacion} />
       </div>
 
+      {/*
+        PASO 2: EQUIPO PRO, ANTES DEL NOMBRE DEL EQUIPO (08/10/2026).
+        El precio y los beneficios van aca, cuando todavia no se pidio nada del equipo: el precio no se
+        descubre al final del tramite. El boton que desbloquea vive en el pie, como en todos los pasos, y
+        lleva al paso del equipo.
+      */}
       <div className="invitacion-wizard__paso" hidden={paso !== 1}>
+        {esTorneo ? (
+          <section className="invitacion-wizard__pro">
+            <span className="invitacion-wizard__pro-eyebrow">
+              <Sparkles aria-hidden size={14} /> Equipo Pro
+            </span>
+            <h3>{proEnCuenta ? "Equipo Pro ya figura activado en tu cuenta" : "Activá Equipo Pro para competir"}</h3>
+            {precioPro ? (
+              <p className="invitacion-wizard__pro-precio">
+                <strong>{precioPro}</strong>
+                <span>Equipo Pro · por mes</span>
+              </p>
+            ) : null}
+            {proIncluye.length ? (
+              <ul className="invitacion-wizard__pro-incluye">
+                <li>
+                  <Check aria-hidden size={14} /> Competir en {invitacion.titulo}
+                </li>
+                {proIncluye.map((item) => (
+                  <li key={item}>
+                    <Check aria-hidden size={14} /> {item}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <small className="invitacion-wizard__pro-pie">
+              {proEnCuenta
+                ? "Ya está pago en tu cuenta: seguí y elegí con qué equipo jugás."
+                : "Solo mensual. Después elegís con qué equipo jugás y ahí queda activado."}
+            </small>
+          </section>
+        ) : (
+          <>
+            <p className="invitacion-wizard__guia">
+              Este club no cobra: sumar tu equipo es <strong>gratis</strong>.
+            </p>
+            <small className="invitacion-wizard__pro-pie">Seguí y elegí con qué equipo jugás.</small>
+          </>
+        )}
+      </div>
+
+      {/* PASO 3: TU EQUIPO. El boton de este paso hace la accion: cobra (si falta) y anota. */}
+      <div className="invitacion-wizard__paso" hidden={paso !== 2}>
         {sinEquipos && !creando ? (
           /* EL ESTADO VACIO INVITA: un boton grande y una linea. Nada de diagnosticos ni de recuadros. */
           <>
@@ -627,143 +774,158 @@ export function WizardDeAceptacion({
           </p>
         ) : null}
         {avisoDeCategoria ? <p className="invitacion-wizard__aviso-linea">{avisoDeCategoria}</p> : null}
-      </div>
-
-      <div className="invitacion-wizard__paso" hidden={paso !== 2}>
-        {/* ESTE ES EL PREMIO DE HABER PAGADO, Y SE DICE EN UNA LINEA: sumarse al plantel es gratis. */}
-        <p className="invitacion-wizard__guia">
-          Sumar jugadores es <strong>gratis</strong>.
-        </p>
-        <div className="invitacion-wizard__invitaciones">
-          {["Arquero", "Defensa", "Volante", "Delantero"].map((puesto) => {
-            const href = buildPositionInviteHref({
-              origin,
-              position: puesto,
-              teamCode: elegido?.id ?? "",
-              teamName: elegido?.nombre ?? "",
-              /* El equipo elegido puede ser Pro: se dice la verdad en el mensaje que se comparte. */
-              teamProActive: Boolean(elegido?.proActivo),
-              tournamentName: invitacion.tipo === "torneo" ? invitacion.titulo : undefined
-            });
-            return (
-              <a
-                className="invitacion-wizard__invitar"
-                href={href || undefined}
-                key={puesto}
-                onClick={() => setInvitados((cuenta) => cuenta + 1)}
-                rel="noreferrer"
-                target="_blank"
-              >
-                <UserPlus size={15} />
-                Invitar un {puesto.toLowerCase()}
-              </a>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="invitacion-wizard__paso" hidden={paso !== 3}>
-        {/* EL RESUMEN ES UN TICKET Y VA SOLO ACA: lo que queda anotado. Nunca con campos vacios. */}
-        <section className="invitacion-wizard__resumen">
-          <h3>Tu equipo entra así</h3>
-          <ul className="invitacion-wizard__resumen-lista">
-            <li>
-              <span>Qué se juega</span>
-              <strong>{invitacion.titulo}</strong>
-            </li>
-            <li>
-              <span>Con qué equipo</span>
-              <strong>{elegido?.nombre ?? ""}</strong>
-            </li>
-            <li>
-              <span>Categoría</span>
-              <strong>
-                {invitacion.tipo === "club" ? invitacion.categoria : banda ? nacidosLabel(banda) : "Libre"}
-              </strong>
-            </li>
-            {invitados > 0 ? (
-              <li>
-                <span>Invitados</span>
-                <strong>{invitados}</strong>
-              </li>
-            ) : null}
-          </ul>
-        </section>
-
-        {/*
-          EL CAMINO DE EQUIPO PRO. No es un cartel de bloqueo: dice QUE se desbloquea, con el precio a la
-          vista. El boton vive en el pie, junto al resto: una pantalla, un boton principal.
-        */}
-        {muestraCaminoPro ? (
-          <section className="invitacion-wizard__pro">
-            <span className="invitacion-wizard__pro-eyebrow">
-              <Sparkles aria-hidden size={14} /> Un paso más para competir
-            </span>
-            <h3>Activá Equipo Pro y quedás anotado</h3>
-            {precioPro ? (
-              <p className="invitacion-wizard__pro-precio">
-                <strong>{precioPro}</strong>
-                <span>Equipo Pro · por mes</span>
-              </p>
-            ) : null}
-            {proIncluye.length ? (
-              <ul className="invitacion-wizard__pro-incluye">
-                <li>
-                  <Check aria-hidden size={14} /> Competir en {invitacion.titulo}
-                </li>
-                {proIncluye.map((item) => (
-                  <li key={item}>
-                    <Check aria-hidden size={14} /> {item}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            <small className="invitacion-wizard__pro-pie">
-              Apenas se acredite, tu equipo entra a la copa.
-            </small>
-          </section>
-        ) : null}
-
         {error ? <p className="club-editor-error">{error}</p> : null}
       </div>
 
-      <div className={`alta-pasos__pie ${bloqueo ? "alta-pasos__pie--aviso" : ""}`}>
-        {paso > 0 ? (
-          <button
-            className="alta-pasos__atras"
-            onClick={() => {
-              setBloqueo("");
-              setPaso((actual) => actual - 1);
-            }}
-            type="button"
-          >
-            Volver
-          </button>
-        ) : (
-          <button className="alta-pasos__atras" onClick={onSalir} type="button">
-            <ChevronLeft size={15} /> Volver
-          </button>
-        )}
-        {principal ? (
-          <button className="alta-pasos__seguir" onClick={principal.onClick} type="button">
-            {principal.etiqueta}
-          </button>
-        ) : muestraCaminoPro ? (
-          <button
-            className="alta-pasos__seguir"
-            onClick={() => (elegido ? onActivarPro?.(elegido) : undefined)}
-            type="button"
-          >
-            <ShieldCheck size={15} /> Activar Equipo Pro y anotarme
-          </button>
-        ) : (
-          <button className="alta-pasos__seguir" onClick={aceptar} type="button">
-            {enviando ? <LoaderCircle className="button-spinner" size={15} /> : null}
-            {enviando ? "Inscribiendo" : tituloFinal}
-          </button>
-        )}
-        {bloqueo ? <small className="invitacion-wizard__bloqueo">{bloqueo}</small> : null}
+      {/*
+        PASO 4: EL CIERRE, Y EL CIERRE ES LO ULTIMO QUE PASA (08/10/2026).
+        Ya con el equipo adentro -anotado o en camino- el unico trabajo que queda es traer a los jugadores,
+        y es gratis. Por eso invitar al plantel vive ACA y no en un paso propio de decision: era una tarea
+        mas pidiendo un paso antes de terminar, cuando es lo primero que se quiere hacer al terminar.
+        La pantalla dice la verdad de lo que paso: "Listo, quedaste anotado" solo si el equipo YA entro
+        (Equipo Pro vigente), y "Tu pago quedo en camino" cuando la transferencia quedo a revision o
+        Mercado Pago todavia no aprobo.
+      */}
+      <div className="invitacion-wizard__paso" hidden={paso !== 3}>
+        <div className="torneo-creado">
+          <div className="torneo-creado__sello">
+            <Check size={22} />
+          </div>
+          {listo ? (
+            <>
+              <strong>Listo, quedaste anotado</strong>
+              <span className="torneo-creado__nombre">
+                {esTorneo ? `Ya estás en ${invitacion.titulo}` : `Tu equipo entró a ${invitacion.titulo}`}
+              </span>
+            </>
+          ) : (
+            <>
+              <strong>{pagoEnCurso ? "Tu pago quedó en camino" : "Falta la última confirmación"}</strong>
+              <span className="torneo-creado__nombre">
+                {esTorneo
+                  ? `Apenas se acredite el pago, ${elegido?.nombre ?? "tu equipo"} entra a ${invitacion.titulo}.`
+                  : "El club confirma la suma del equipo en cuanto la vea."}
+              </span>
+            </>
+          )}
+          {elegido ? (
+            <small>
+              Juega <strong>{elegido.nombre}</strong>
+              {invitacion.tipo === "club" ? ` como ${invitacion.categoria}` : ""}. El organizador ya tiene el aviso.
+            </small>
+          ) : null}
+        </div>
+
+        {/* EL RESUMEN ES UN TICKET Y VA SOLO ACA: lo que queda anotado. Nunca con campos vacios. */}
+        {elegido ? (
+          <section className="invitacion-wizard__resumen">
+            <h3>Tu equipo entra así</h3>
+            <ul className="invitacion-wizard__resumen-lista">
+              <li>
+                <span>Qué se juega</span>
+                <strong>{invitacion.titulo}</strong>
+              </li>
+              <li>
+                <span>Con qué equipo</span>
+                <strong>{elegido.nombre}</strong>
+              </li>
+              <li>
+                <span>Categoría</span>
+                <strong>
+                  {invitacion.tipo === "club" ? invitacion.categoria : banda ? nacidosLabel(banda) : "Libre"}
+                </strong>
+              </li>
+              {invitados > 0 ? (
+                <li>
+                  <span>Invitados</span>
+                  <strong>{invitados}</strong>
+                </li>
+              ) : null}
+            </ul>
+          </section>
+        ) : null}
+
+        {/* EL PLANTEL SE INVITA DESDE EL CIERRE, Y ES GRATIS. El link por puesto es el mismo de siempre. */}
+        <section className="invitacion-wizard__cierre">
+          <h3>¿Quiénes juegan?</h3>
+          <p className="invitacion-wizard__guia">
+            Invitá a tus jugadores (<strong>gratis</strong>): cada uno carga su ficha desde el link.
+          </p>
+          <div className="invitacion-wizard__invitaciones">
+            {["Arquero", "Defensa", "Volante", "Delantero"].map((puesto) => {
+              const href = buildPositionInviteHref({
+                origin,
+                position: puesto,
+                teamCode: elegido?.id ?? "",
+                teamName: elegido?.nombre ?? "",
+                /* El equipo elegido puede ser Pro: se dice la verdad en el mensaje que se comparte. */
+                teamProActive: Boolean(elegido?.proActivo),
+                tournamentName: invitacion.tipo === "torneo" ? invitacion.titulo : undefined
+              });
+              return (
+                <a
+                  className="invitacion-wizard__invitar"
+                  href={href || undefined}
+                  key={puesto}
+                  onClick={() => setInvitados((cuenta) => cuenta + 1)}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  <UserPlus size={15} />
+                  Invitar un {puesto.toLowerCase()}
+                </a>
+              );
+            })}
+          </div>
+          <div className="invitacion-wizard__acciones">
+            <a className="alta-pasos__seguir" href="/app?tab=league">
+              Ir a mis torneos
+            </a>
+            {onSalir ? (
+              <button className="alta-pasos__atras" onClick={onSalir} type="button">
+                Los invito después
+              </button>
+            ) : null}
+          </div>
+        </section>
       </div>
+
+      {/* AQUI VIVIA EL PASO "¿Confirmamos?" (resumen ticket + camino de Equipo Pro). Se elimino el
+          08/10/2026: el resumen sobre campos vacios se fue, el camino de Pro se mudo al paso 2 y la accion
+          la hace el boton del paso 3. El resumen y el cierre viven ahora en el paso 4. */}
+
+      {/*
+        UN SOLO BOTON PRINCIPAL POR PANTALLA, Y EL CIERRE NO TIENE PIE.
+        En el paso 4 las acciones son las del propio cierre -ir a mis torneos o dejarlo para despues-, asi
+        que el pie de "Volver/Seguir" no se dibuja: un "Seguir" despues de terminar no lleva a ningun lado.
+      */}
+      {paso < 3 ? (
+        <div className={`alta-pasos__pie ${bloqueo ? "alta-pasos__pie--aviso" : ""}`}>
+          {paso > 0 ? (
+            <button
+              className="alta-pasos__atras"
+              onClick={() => {
+                setBloqueo("");
+                setPaso((actual) => actual - 1);
+              }}
+              type="button"
+            >
+              Volver
+            </button>
+          ) : (
+            <button className="alta-pasos__atras" onClick={onSalir} type="button">
+              <ChevronLeft size={15} /> Volver
+            </button>
+          )}
+          {principal ? (
+            <button className="alta-pasos__seguir" onClick={principal.onClick} type="button">
+              {enviando ? <LoaderCircle className="button-spinner" size={15} /> : null}
+              {enviando ? "Inscribiendo" : principal.etiqueta}
+            </button>
+          ) : null}
+          {bloqueo ? <small className="invitacion-wizard__bloqueo">{bloqueo}</small> : null}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -1002,5 +1164,52 @@ function AltaDeEquipoEnInvitiacion({
         {creando ? "Creando equipo" : "Crear equipo y jugar"}
       </button>
     </form>
+  );
+}
+
+/*
+ * "EQUIPO PRO YA FIGURA EN TU CUENTA" (08/10/2026).
+ *
+ * El paso 2 se muestra ANTES de pedir nada del equipo, asi que hay un caso que no puede faltar: la persona
+ * que empezo el flujo, pago y se fue. Al volver -con el mismo link o desde Mi equipo- el paso no puede
+ * volver a pedirle plata, porque el derecho de competir NO es del equipo que todavia no eligio: es una fila
+ * de `account_entitlements` de la CUENTA (`plan_code = 'team_pro'`), que ademas queda atada al equipo cuando
+ * se crea.
+ *
+ * Esta funcion responde una sola pregunta -"la cuenta ya tiene Equipo Pro pagado o en camino?"- con dos
+ * fuentes, las dos de la cuenta:
+ *
+ *   1. Un beneficio `team_pro` vigente (sin vencimiento o sin pasar la fecha). Es el caso del que pago y ya
+ *      tiene su equipo.
+ *   2. Una solicitud de Equipo Pro EN CURSO (`pending_review` = transferencia subida, o `checkout_pending`
+ *      = Mercado Pago abierto). Es el caso del que pago hace un minuto y su equipo todavia no existe: la
+ *      plata ya esta declarada y el paso no puede pedirla de nuevo.
+ *
+ * NO decide el permiso de inscribir: eso lo sigue decidiendo la ruta `/api/tournament-teams` con el beneficio
+ * del equipo. Aca solo se evita volver a cobrar, que es lo que el dueno pidio con "lo invito, el usuario
+ * tiene que pagar la creacion del equipo Pro y punto".
+ */
+export function proEnLaCuenta(
+  beneficios: {
+    plan_code?: string | null;
+    target_type?: string | null;
+    target_id?: string | null;
+    expires_at?: string | null;
+    owner_id?: string | null;
+  }[] = [],
+  solicitudes: { plan_code?: string | null; status?: string | null }[] = [],
+  userId?: string | null
+): boolean {
+  const ahora = Date.now();
+  const vigente = beneficios.some((beneficio) => {
+    if (beneficio.plan_code !== "team_pro" || beneficio.target_type !== "team") return false;
+    if (userId && beneficio.owner_id !== userId) return false;
+    return !beneficio.expires_at || new Date(beneficio.expires_at).getTime() > ahora;
+  });
+  if (vigente) return true;
+  return solicitudes.some(
+    (solicitud) =>
+      solicitud.plan_code === "team_pro" &&
+      (solicitud.status === "pending_review" || solicitud.status === "checkout_pending")
   );
 }

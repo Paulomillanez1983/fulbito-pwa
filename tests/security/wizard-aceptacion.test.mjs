@@ -77,10 +77,35 @@ describe("crear otro equipo esta disponible siempre, no solo en el estado vacio"
  */
 describe("el wizard de aceptacion: cuatro pasos, sin preseleccion y con la banda de anos", () => {
   it("son cuatro pasos, en el orden acordado", () => {
+    /*
+     * EL ORDEN CAMBIO EL 08/10/2026, Y EL TOPE NO SE MOVIO: SIGUEN SIENDO CUATRO PASOS.
+     *
+     * La pasada anterior fijo los cuatro titulos viejos -"La invitacion", "Tu equipo", "Tus jugadores",
+     * "Confirmar"-. El dueno cambio el flujo con estas palabras: el pago va PRIMERO ("lo invito, el usuario
+     * tiene que pagar la creacion del equipo Pro y punto"), una decision por pantalla, y la pantalla de
+     * "Confirmar" se elimina porque el boton del paso del equipo hace la accion. Titulos nuevos:
+     *
+     *   1. "La invitacion"   -> igual que antes.
+     *   2. "Equipo Pro"      -> el precio y los beneficios, ANTES de pedir el nombre del equipo.
+     *   3. "Tu equipo"       -> elegir o crear el equipo; su boton cobra y anota (no hay "Confirmar").
+     *   4. "Anotado"         -> el cierre, con la invitacion al plantel.
+     *
+     * La GARANTIA no se debilita: siguen siendo CUATRO pasos, con estos titulos, Y EN ESTE ORDEN (se compara
+     * el indice de cada uno, no solo su presencia). Lo unico que cambio es la lista de titulos, que es
+     * justamente lo que el pedido mueve.
+     */
     assert.match(wizard, /const PASOS = \[/, "el wizard no declara sus pasos");
-    for (const titulo of ["La invitacion", "Tu equipo", "Tus jugadores", "Confirmar"]) {
+    const titulosEsperados = ["La invitacion", "Equipo Pro", "Tu equipo", "Anotado"];
+    for (const titulo of titulosEsperados) {
       assert.ok(wizard.includes(`titulo: "${titulo}"`), `falta el paso "${titulo}"`);
     }
+    const indices = titulosEsperados.map((titulo) => wizard.indexOf(`titulo: "${titulo}"`));
+    const ordenados = [...indices].sort((izquierda, derecha) => izquierda - derecha);
+    assert.deepEqual(
+      indices,
+      ordenados,
+      "los cuatro pasos no estan en el orden acordado: el pago va antes de elegir el equipo y el cierre al final"
+    );
   });
 
   it("no preselecciona el equipo: obliga a mirar lo que se inscribe", () => {

@@ -122,7 +122,15 @@ export const PaymentPlanCardShell = forwardRef<HTMLElement, PaymentPlanCardShell
               {plan.regularAmount ? <del>{formatPaymentMoney(plan.regularAmount)}</del> : null}
               {formatPaymentMoney(plan.amount)}
               <small>/ mes</small>
-              {plan.amount > 0 ? <small className="payment-plan-card__annual">Anual: 12 meses pagando 11</small> : null}
+              {/*
+                LA LINEA DEL ANUAL SE FUE DE EQUIPO PRO (08/10/2026).
+                "La suscripcion anual la vamos a sacar momentaneamente. Solamente va a ser mensual": con el
+                anual fuera de la venta, la tarjeta no puede seguir anunciando "Anual: 12 meses pagando 11",
+                porque es una oferta que ya no existe. Se apaga SOLO para Equipo Pro: es el plan del flujo de
+                aceptacion que el dueno miro, y el unico cuyos numeros dio ($ 197.989 y "Ahorras $ 17.999").
+                Los otros planes conservan su anual y su linea, para no tocar precios que no se pidieron.
+              */}
+              {plan.amount > 0 && plan.code !== "team_pro" ? <small className="payment-plan-card__annual">Anual: 12 meses pagando 11</small> : null}
             </>
           )}
         </span>

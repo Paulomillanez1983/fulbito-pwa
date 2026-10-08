@@ -44,7 +44,7 @@ import { PitchMiniCard } from "@/components/pitch-mini-card";
 import { SquadBenchRail } from "@/components/squad-bench-rail";
 import { EquipoBorrarYEditar } from "@/components/equipo-borrar-y-editar";
 /* La aceptacion de una invitacion de torneo es un wizard propio, en su archivo (tope de peso). */
-import { WizardDeAceptacion, equiposElegibles, invitacionDeTorneo } from "@/components/invitacion/wizard-de-aceptacion";
+import { WizardDeAceptacion, equiposElegibles, invitacionDeTorneo, proEnLaCuenta } from "@/components/invitacion/wizard-de-aceptacion";
 import { formatPaymentMoney, mergePaymentPlans } from "@/lib/payments";
 import { StartGuidePanel } from "@/components/start-guide-panel";
 import { UserMenu } from "@/components/user-menu";
@@ -4979,6 +4979,13 @@ export function ArenaExperience({
             /* El precio a la vista y lo que incluye, para que el paso de Pro diga a que se entra. */
             precioPro={planEquipoPro ? formatPaymentMoney(planEquipoPro.amount) : null}
             proIncluye={planEquipoPro?.features ?? []}
+            /*
+             * SI LA CUENTA YA TIENE EQUIPO PRO (08/10/2026). Se resuelve con las dos fuentes de la cuenta
+             * -beneficios vigentes y solicitudes en curso-, la MISMA logica que documenta `proEnLaCuenta`.
+             * Es lo que evita que alguien que ya pago -y todavia no creo su equipo- vuelva a ver el paso
+             * de pago: el derecho de competir es de la cuenta, no del equipo que esta por elegir.
+             */
+            proEnCuenta={proEnLaCuenta(data.entitlements, data.paymentRequests, data.user?.id)}
             onActivarPro={(equipo) => {
               /*
                * EL CAMINO DE EQUIPO PRO, EN UN TOQUE. El wizard no bloquea: cuando el equipo elegido
@@ -4988,7 +4995,9 @@ export function ArenaExperience({
               setProParaEquipo({ id: equipo.id, nombre: equipo.nombre });
               window.setTimeout(() => {
                 window.dispatchEvent(
-                  new CustomEvent("fulbito:open-payment-plan", { detail: { planCode: "team_pro", teamName: equipo.nombre } })
+                  /* `targetId` viaja con el nombre: es el `target_id` del derecho de Equipo Pro, sin el la
+                     solicitud queda atada a null y el equipo no se vuelve Pro. Ver el wizard y el informe. */
+                  new CustomEvent("fulbito:open-payment-plan", { detail: { planCode: "team_pro", targetId: equipo.id, teamName: equipo.nombre } })
                 );
                 document.getElementById("invitacion-pro-pago")?.scrollIntoView({ block: "start", behavior: "smooth" });
               }, 80);
