@@ -261,9 +261,25 @@ test("un profesor con el beneficio vigente crea torneos sin pagar, de punta a pu
 
   // 1. La consola tiene que reconocer el beneficio, no solo el plan pago.
   assert.ok(consola.includes("hasActiveProfessorPro"), "la consola no reconoce el beneficio de profesor");
-  assert.ok(
-    consola.includes('bonified={hasActiveProfessorPro && plan.code === "tournament_pro"}'),
+  /*
+   * LA TARJETA "BENEFICIADO" TIENE QUE SALIR DE LA MISMA DECISION QUE EL PERMISO.
+   *
+   * Antes se calculaba aparte, y por eso el 08/10/2026 el dueño vio juntas la tarjeta que decia
+   * "Beneficiado" y la "MODALIDAD DE PAGO" con el precio: el permiso y el cartel se resolvían en dos
+   * lados distintos. Ahora los dos salen de `veredictoDeTorneo` -la puerta unica de
+   * `lib/tournament-bonus.ts`-, así no puede apagarse el precio por un lado y encenderse el cartel por
+   * el otro. La garantía que esta prueba cuidaba se mantiene entera: un profe con el beneficio vigente
+   * no ve el precio.
+   */
+  assert.match(
+    consola,
+    /bonified=\{veredictoDeTorneo\.puedeCrearSinPagar && plan\.code === "tournament_pro"\}/,
     "la consola le sigue mostrando el precio del Torneo Pro a un profesor con el beneficio vigente"
+  );
+  assert.match(
+    consola,
+    /analizarBeneficiosDeTorneo\(data\.entitlements, isEntitlementActive\)/,
+    "la decision tiene que salir de la puerta unica y sobre los beneficios CRUDOS"
   );
 
   /*
@@ -288,8 +304,24 @@ test("un profesor con el beneficio vigente crea torneos sin pagar, de punta a pu
   // 1.c Un profesor NO paga, ni siquiera en el instante previo a que lleguen sus perfiles. Sin esto,
   //     el primer render mostraria el precio mientras la consulta esta en vuelo.
   assert.ok(
-    formularios.includes('const requiresPayment = commercialMode === "paid_tournament_pro" && !bonificadoPorProfesor;'),
+    formularios.includes('const requiresPayment = commercialMode === "paid_tournament_pro" && !bonificado;'),
     "un profesor pagaria durante el instante en que sus perfiles todavia no llegaron"
+  );
+
+  /*
+   * Y `bonificado` tiene que salir del BENEFICIO calculado en el acto, no de un estado que llega tarde.
+   *
+   * La garantia que esta prueba cuidaba -"un profesor no paga ni en el primer render"- se mantiene:
+   * `tieneInstitucionPro` se resuelve contra `activeProfessorProfiles`, que ya esta disponible. Lo unico
+   * que cambio el 08/10/2026 es DONDE se decide: se movio a `lib/tournament-bonus.ts` porque tenerla
+   * escrita dos veces -en el formulario y en la consola- fue exactamente lo que dejo a una cancha
+   * bonificada viendo el precio. Ahora el formulario consulta la puerta unica y esta prueba comprueba
+   * que la siga consultando.
+   */
+  assert.match(
+    formularios,
+    /const bonificado = bonificaCrearTorneo\(\{[\s\S]{0,220}?tieneInstitucionPro: activeProfessorProfiles\.length > 0/,
+    "el beneficio tiene que salir de los perfiles del profesor en el acto, y por la puerta unica"
   );
 
   // 2. El formulario tiene que ofrecer el modo bonificado Y poder elegir el perfil que lo respalda.

@@ -7,6 +7,12 @@ import { SubmitButton } from "@/components/mercadopago-payment-ui";
 import { PaymentPlanCardShell } from "@/components/payment-plan-card-shell";
 import { readImageFrameOptions } from "@/lib/image-optimizer";
 import { formatPaymentMoney } from "@/lib/payments";
+/*
+ * La puerta unica del beneficio de torneos: quien puede crear sin pagar y quien no. Vive en
+ * `lib/tournament-bonus.ts` para que esta pantalla y el panel de pagos NO puedan separarse otra vez
+ * -que es exactamente lo que produjo el defecto que reporto el dueño-.
+ */
+import { bonificaCrearTorneo } from "@/lib/tournament-bonus";
 import { disciplineLabel } from "@/lib/professors";
 import type { PaymentPlan } from "@/lib/payments";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
@@ -451,11 +457,50 @@ function TournamentProForm({
    * ni siquiera en el primer render ni si la consulta tarda.
    */
   const bonificadoPorProfesor = activeProfessorProfiles.length > 0;
-  const requiresPayment = commercialMode === "paid_tournament_pro" && !bonificadoPorProfesor;
+  /*
+   * Y TAMBIEN BONIFICA UNA CANCHA PRO, QUE ES EL CASO QUE FALTABA.
+   *
+   * Defecto reportado por el dueño el 08/10/2026 con su captura: en el mismo formulario aparecian la
+   * tarjeta "Beneficiado - Queda habilitado en tu beneficio" Y la "MODALIDAD DE PAGO" con el precio, y
+   * el pago. Su frase: "si el usuario tiene bonificado la creacion de nuevo torneo, no tiene por que
+   * aparecer la modalidad de pago".
+   *
+   * LA CAUSA, exacta: `requiresPayment` derivaba el beneficio SOLO de `bonificadoPorProfesor`. Una
+   * cancha PRO tambien incluye crear torneos -existe el origen comercial `venue_pro_included` y
+   * `activeVenueProVenues` mas arriba lo detecta-, pero nadie lo sumaba a la condicion. Entonces
+   * `commercialMode` arrancaba en "paid_tournament_pro", `requiresPayment` daba verdadero, y al
+   * organizador bonificado por cancha le aparecia el precio de algo que ya tenia.
+   *
+   * Es el mismo error que ya se habia corregido para el profesor, y por el mismo motivo: el permiso
+   * hay que derivarlo del BENEFICIO y no del estado del formulario, porque el estado arranca en "pago"
+   * y siempre llega tarde.
+   */
+  /*
+   * LA REGLA VIVE EN `lib/tournament-bonus.ts`, Y ACA SOLO SE LA CONSULTA.
+   *
+   * Ese archivo es el unico lugar donde esta escrito quien bonifica -escuela, federacion, cancha,
+   * profes y clubes- y quien no -los equipos-. El defecto que vio el dueño nacio justamente de tenerla
+   * escrita dos veces: esta pantalla y el panel de pagos se separaron, las dos miraban solo al profesor,
+   * y un organizador bonificado por su cancha termino viendo el precio al lado de "Beneficiado".
+   */
+  const bonificado = bonificaCrearTorneo({
+    tieneCanchaPro: activeVenueProVenues.length > 0,
+    tieneInstitucionPro: activeProfessorProfiles.length > 0
+  });
+  const requiresPayment = commercialMode === "paid_tournament_pro" && !bonificado;
   // El modo se fija igual, porque es lo que viaja a la API como origen comercial del torneo.
   useEffect(() => {
-    if (activeProfessorProfiles.length) setCommercialMode("professor_pro_included");
-  }, [activeProfessorProfiles.length]);
+    /*
+     * El modo se fija desde el BENEFICIO, y el profesor tiene prioridad sobre la cancha: si alguien
+     * tiene las dos cosas, el torneo queda atribuido a su perfil de profesor. Cualquiera de los dos
+     * apaga el cobro.
+     */
+    if (activeProfessorProfiles.length) {
+      setCommercialMode("professor_pro_included");
+      return;
+    }
+    if (activeVenueProVenues.length) setCommercialMode("venue_pro_included");
+  }, [activeProfessorProfiles.length, activeVenueProVenues.length]);
   const selectedBillingPlan = billingPeriod === "annual" ? annualPaymentPlan(plan) : plan;
   const manualPayment = paymentMethod === "manual";
   const teamCountOptions = useMemo(() => getCantidadesDeModelo(selectedModelId), [selectedModelId]);
@@ -848,7 +893,7 @@ function TournamentProForm({
           {manualPayment ? <InlinePaymentAccount amount={selectedBillingPlan.amount} periodLabel={billingPeriod === "annual" ? "12 meses" : "mes"} /> : null}
           {manualPayment ? <ProofField disabled={pending || sent} onReady={setProofReady} ready={proofReady} sent={sent} /> : null}
         </>
-      ) : bonificadoPorProfesor ? (
+      ) : bonificado ? (
         <small>Este torneo queda activo sin transferencia porque lo bonifica tu beneficio de profesor. El beneficio no cubre equipos: si un equipo quiere escudo y fotos, activa Equipo PRO.</small>
       ) : (
         <small>Este torneo queda activo sin transferencia porque lo incluye tu Cancha PRO. El beneficio no cubre equipos: si la cancha crea su propio equipo, debe activar Equipo PRO.</small>

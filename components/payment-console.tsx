@@ -1,5 +1,13 @@
 "use client";
 
+/*
+ * La puerta unica del beneficio de torneos: quien puede crear sin pagar -escuela, federacion, cancha,
+ * profes y clubes- y quien no -los equipos-. Vive en `lib/` para que esta pantalla y el formulario de
+ * alta NO puedan separarse otra vez: separarse fue exactamente lo que dejo a un organizador bonificado
+ * viendo el precio.
+ */
+import { analizarBeneficiosDeTorneo } from "@/lib/tournament-bonus";
+
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, PlusCircle } from "lucide-react";
 import { mergePaymentPlans } from "@/lib/payments";
@@ -166,9 +174,25 @@ export function PaymentConsole({
       isEntitlementActive(entitlement)
     );
   }, [data.entitlements, data.user]);
+  /*
+   * Y LA CANCHA TAMBIEN, POR LA PUERTA UNICA.
+   *
+   * Acá se sumaba solo el profesor. El mismo defecto apareció del otro lado -en el formulario de
+   * alta-, y el dueño lo reportó con una captura donde se veían juntas la tarjeta "Beneficiado" y la
+   * "MODALIDAD DE PAGO" con el precio. En vez de escribir la regla una tercera vez, se consulta la
+   * función compartida, con los beneficios CRUDOS por la razón que está explicada arriba: el filtro
+   * por `planCodes` descarta el plan antes de que se lo pueda evaluar.
+   *
+   * Y los EQUIPOS no entran: `team_pro` no participa de esta decisión en ningún lado. Un club con
+   * U13, U14, U15 y U16 se beneficia una vez, no una por categoría.
+   */
+  const veredictoDeTorneo = useMemo(
+    () => analizarBeneficiosDeTorneo(data.entitlements, isEntitlementActive),
+    [data.entitlements]
+  );
   const hasActiveTournamentPro =
     userActiveEntitlements.some((entitlement) => entitlement.plan_code === "tournament_pro") ||
-    hasActiveProfessorPro;
+    veredictoDeTorneo.puedeCrearSinPagar;
   const ownedTeams = useMemo(() => data.teams.filter((team) => ownedTeamIds.has(team.id)), [data.teams, ownedTeamIds]);
   const ownedVenueIds = useMemo(() => {
     if (!data.user) return new Set<string>();
@@ -312,7 +336,9 @@ export function PaymentConsole({
         <div className="payment-plan-grid creator-grid">
           {visiblePlansForRender.map((plan) => (
             <CreatorPaymentCard
-              bonified={hasActiveProfessorPro && plan.code === "tournament_pro"}
+              /* La tarjeta "BENEFICIADO" sale de la MISMA decisión que el permiso: si no puede haber dos
+         respuestas distintas, no se calcula dos veces. */
+      bonified={veredictoDeTorneo.puedeCrearSinPagar && plan.code === "tournament_pro"}
               data={paymentData}
               embeddedVenueRegistration={embeddedVenueRegistration}
               existingRequest={pendingRequestByPlan[plan.code]}
