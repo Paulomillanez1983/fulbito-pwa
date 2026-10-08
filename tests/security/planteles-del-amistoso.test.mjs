@@ -55,7 +55,10 @@ describe("los planteles del amistoso estan plegados, no borrados", () => {
   });
 
   it("estan dentro de un <details> con su <summary>, que es lo que los pliega", () => {
-    assert.match(detalle, /<details className="friendly-match-planteles">/, "falta el envoltorio plegable");
+    /* La etiqueta ahora lleva ademas `hidden={pestana !== "ficha"}` -el 07/10/2026 el detalle se repartio
+       en tres pestañas y este bloque quedo en "Ficha"-, asi que se busca sin cerrar el `>`: lo que esta
+       prueba cuida es que el envoltorio plegable EXISTA, no que no tenga atributos. */
+    assert.match(detalle, /<details className="friendly-match-planteles"/, "falta el envoltorio plegable");
     assert.match(detalle, /<summary>Ver los planteles<\/summary>/, "falta el renglon que se ve cuando esta cerrado");
   });
 

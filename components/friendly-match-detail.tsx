@@ -219,6 +219,30 @@ export function FriendlyMatchDetail({
     `finalEnabled` ya no.
   */
   const [corrigiendo, setCorrigiendo] = useState(false);
+  /*
+    LAS TRES PESTAÑAS DEL DETALLE (07/10/2026).
+
+    MEDIDO EN EL TELEFONO: el detalle del amistoso media 3.296 px = 4,4 pantallas, en DIEZ bloques
+    apilados y todos abiertos a la vez. El dueño lo describio como "un formulario gigante". El problema no
+    era ningun bloque en particular: era que estaban todos al mismo nivel, sin jerarquia.
+
+    Las tres pestañas son tres PREGUNTAS, no tres montones:
+
+      Marcador   ->  "como va y quien lo carga"   (el control en vivo y el resultado)
+      Vivo       ->  "se puede ver"               (la transmision y el replay)
+      Ficha      ->  "de que partido hablamos"    (cuando, donde, planteles, compartir, borrar)
+
+    EL ARRANQUE ES FIJO EN "marcador" A PROPOSITO. El replay se carga del lado del cliente, asi que si la
+    pestaña inicial dependiera de si hay replay, el primer dibujado del servidor y el del navegador serian
+    distintos y React tiraria el error de hidratacion #418. La pestaña inicial no puede depender de nada
+    que se sepa recien en el navegador.
+
+    NINGUN BLOQUE SE DESMONTA. Los tres paneles se dibujan SIEMPRE y se esconde el que no toca con el
+    atributo `hidden`. Es la diferencia entre "no lo ves hasta que toques" y "no esta": si se dibujara solo
+    el panel activo, una pestaña mal elegida dejaria una funcion inalcanzable, que es justo lo que el dueño
+    pidio no hacer. Con `hidden` todo sigue en la pantalla, y ademas una prueba puede exigirlo.
+  */
+  const [pestana, setPestana] = useState<"marcador" | "vivo" | "ficha">("marcador");
   // Eliminar el amistoso pide confirmacion (dos toques): no se borra un partido por un roce.
   const [confirmarBorrado, setConfirmarBorrado] = useState(false);
   /*
@@ -691,6 +715,21 @@ export function FriendlyMatchDetail({
         </button>
       </div>
 
+      {/* La cabeza y el tablero NO van en ninguna pestaña: son la identidad del partido -quienes juegan y
+          como va-, y tienen que verse siempre, en cualquier seccion en la que estes. */}
+      <div className="friendly-detail-tabs" aria-label="Secciones del amistoso" role="tablist">
+        <button aria-selected={pestana === "marcador"} onClick={() => setPestana("marcador")} role="tab" type="button">
+          Marcador
+        </button>
+        <button aria-selected={pestana === "vivo"} onClick={() => setPestana("vivo")} role="tab" type="button">
+          Vivo y replay
+        </button>
+        <button aria-selected={pestana === "ficha"} onClick={() => setPestana("ficha")} role="tab" type="button">
+          Ficha
+        </button>
+      </div>
+
+      <div hidden={pestana !== "marcador"}>
       <LiveScoreControl
         awayLabel={match.awayTeam?.short_name ?? "Visitante"}
         awayScore={match.away_score}
@@ -703,14 +742,15 @@ export function FriendlyMatchDetail({
         scheduledAt={match.scheduled_at}
         status={match.status}
       />
+      </div>
 
-      <div className="friendly-match-detail-console__meta">
+      <div className="friendly-match-detail-console__meta" hidden={pestana !== "ficha"}>
         <article><CalendarDays size={16} /><span>Horario</span><strong>{formatDate(match.scheduled_at)}</strong></article>
         <article><MapPinned size={16} /><span>Cancha</span><strong>{match.venue?.name ?? "A confirmar"}</strong></article>
         <article><RadioTower size={16} /><span>Vivo</span><strong>{broadcastStatus}</strong></article>
       </div>
 
-      <div className="friendly-match-detail-console__actions">
+      <div className="friendly-match-detail-console__actions" hidden={pestana !== "ficha"}>
         <a href={shareHref(match)} rel="noreferrer" target="_blank">
           <Share2 size={16} />
           Compartir partido
@@ -723,7 +763,7 @@ export function FriendlyMatchDetail({
         ) : null}
       </div>
 
-      <section className={`friendly-broadcast-panel ${broadcastEnabled ? "is-live-ready" : "is-locked"}`} aria-label="Transmision del amistoso">
+      <section className={`friendly-broadcast-panel ${broadcastEnabled ? "is-live-ready" : "is-locked"}`} aria-label="Transmision del amistoso" hidden={pestana !== "vivo"}>
         <header>
           <RadioTower size={17} />
           <div>
@@ -973,17 +1013,19 @@ export function FriendlyMatchDetail({
         unico formulario vivia en la pantalla de un partido de torneo-, asi que el vivo de un amistoso
         quedaba sin video para siempre. Ver `components/friendly-replay.tsx`.
       */}
+      <div hidden={pestana !== "vivo"}>
       <FriendlyReplay
         canManage={canManage}
         matchId={match.id}
         title={`${match.homeTeam?.short_name ?? "Local"} vs ${match.awayTeam?.short_name ?? "Visitante"}`}
       />
+      </div>
 
       {/* `|| corrigiendo` es lo que abre este mismo formulario para arreglar un resultado ya publicado: se
           reusa el que ya existe, no se agrega otro -dos formularios para el mismo dato es como se
           desincronizan dos pantallas-. */}
       {canManage && hasRival && (!isFinal || corrigiendo) ? (
-        <form className="friendly-live-score-form" onSubmit={saveScore}>
+        <form className="friendly-live-score-form" hidden={pestana !== "marcador"} onSubmit={saveScore}>
           <header>
             <span>{isFinal ? "Corregir el resultado" : "Operar partido"}</span>
             <strong>{isFinal ? "Resultado final" : "Marcador en vivo y resultado final"}</strong>
@@ -1023,7 +1065,7 @@ export function FriendlyMatchDetail({
           {!isFinal && (!liveEnabled || !finalEnabled) ? <p>{liveEnabled ? blockedFinalCopy : blockedLiveCopy}</p> : null}
         </form>
       ) : isFinal ? (
-        <section className="friendly-final-result-card">
+        <section className="friendly-final-result-card" hidden={pestana !== "marcador"}>
           <BadgeCheck size={18} />
           <div>
             <span>Resultado final</span>
@@ -1045,7 +1087,7 @@ export function FriendlyMatchDetail({
         Pide dos toques y, mientras esta armado, avisa en rojo que va a borrar.
       */}
       {canManage ? (
-        <div className="friendly-match-delete">
+        <div className="friendly-match-delete" hidden={pestana !== "ficha"}>
           <button
             className={confirmarBorrado ? "is-confirmando" : undefined}
             disabled={pending}
@@ -1075,7 +1117,7 @@ export function FriendlyMatchDetail({
         cargados para mostrar", que es gastar pantalla para no decir nada.
       */}
       {homePlayers.length || awayPlayers.length ? (
-        <details className="friendly-match-planteles">
+        <details className="friendly-match-planteles" hidden={pestana !== "ficha"}>
           <summary>Ver los planteles</summary>
           <section className="friendly-match-lineups">
             <LineupSummary formation={homeFormation} players={homePlayers} team={match.homeTeam} />

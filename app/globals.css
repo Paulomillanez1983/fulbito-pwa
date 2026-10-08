@@ -34804,6 +34804,57 @@ button.hero-mode-card:active {
 
 .friendly-match-detail-console__meta,
 .friendly-match-detail-console__actions,
+/*
+  LAS TRES PESTAÑAS DEL DETALLE DEL AMISTOSO (ver `components/friendly-match-detail.tsx`).
+
+  El detalle media 3.296 px = 4,4 pantallas, con diez bloques apilados y todos abiertos a la vez. Las
+  pestañas les dan jerarquia: la cabeza y el tablero quedan siempre a la vista -son la identidad del
+  partido-, y el resto se reparte en tres preguntas: Marcador, Vivo y replay, Ficha.
+*/
+.friendly-detail-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  margin: 12px 0 4px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .04);
+}
+
+.friendly-detail-tabs button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.friendly-detail-tabs button[aria-selected="true"] {
+  background: var(--gold);
+  color: #1b1204;
+}
+
+/*
+  ESTA REGLA ES LA QUE HACE FUNCIONAR EL `hidden`, Y NO ES DECORATIVA.
+
+  El atributo `hidden` del navegador aplica `display: none`, pero CUALQUIER regla con `display` escrita en
+  la clase le gana -y estas clases la tienen: `__meta` es `display: grid`, `__actions` es `display: flex`-.
+  Sin esta regla, los tres paneles se dibujarian apilados igual que antes y el `hidden` no haria
+  absolutamente nada: el cambio pareceria no tener efecto y el bug seria invisible en el codigo.
+
+  El `!important` es intencional y es el unico del bloque: es la forma de que el atributo le pueda ganar a
+  la clase. El selector lleva dos clases para acotarlo al detalle del amistoso y no tocar ningun otro
+  `hidden` de la aplicacion.
+*/
+.friendly-match-detail-console [hidden] {
+  display: none !important;
+}
+
 .friendly-match-lineups {
   display: grid;
   gap: 10px;
