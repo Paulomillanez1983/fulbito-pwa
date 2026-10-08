@@ -507,8 +507,18 @@ export function TournamentCoverFrameField({ disabled }: { disabled?: boolean }) 
     try {
       const listo = await prepararFotoParaSubir(file);
       if (listo !== file) setInputFile(listo);
+      /*
+       * "SE CONVIRTIO" NO ES LO MISMO QUE "ES OTRO OBJETO", Y ESO SE VIO EN EL TELEFONO.
+       *
+       * `prepararFotoParaSubir` SIEMPRE devuelve un archivo nuevo -lee los bytes en memoria-, asi que
+       * `listo !== file` es verdad incluso para una JPG que no se convirtio a nada. Con esa pregunta, una
+       * foto de 16 MB mostraba "la foto quedo en WebP (16286 KB a 16286 KB)": el mismo peso, y encima
+       * diciendo un formato que no era. La pregunta correcta es por el FORMATO: si el archivo que vuelve es
+       * WebP y el que entro no lo era, entonces si hubo conversion.
+       */
+      const convertida = listo.type === "image/webp" && file.type !== "image/webp";
       setEstado(
-        listo !== file
+        convertida
           ? `Listo: la foto quedo en WebP (${Math.round(file.size / 1024)} KB a ${Math.round(listo.size / 1024)} KB). Al crear se ajusta a la invitacion.`
           : `Listo: ${describirArchivo(listo)}. Al crear la pasamos a WebP liviano.`
       );

@@ -270,3 +270,32 @@ describe("ninguna ruta manda la foto del telefono cruda al decodificador", () =>
     );
   });
 });
+
+/*
+ * LO QUE LA APP CUENTA TIENE QUE SER CIERTO, PORQUE ES SU PARTE DEL TRABAJO.
+ *
+ * El aviso de la portada del torneo decia "la foto quedo en WebP (16286 KB a 16286 KB)". Se descubrio en
+ * el TELEFONO, eligiendo una foto de verdad: era una JPG de 16 MB que no se habia convertido a nada.
+ *
+ * La causa: `prepararFotoParaSubir` SIEMPRE devuelve un archivo nuevo -lee los bytes en memoria para no
+ * depender del permiso del selector-, asi que preguntar `listo !== file` es preguntar "¿es otro objeto?",
+ * y eso es verdad hasta para una JPG. La pregunta correcta es por el FORMATO de salida.
+ *
+ * Un mensaje que dice un peso y un formato que no son no es un detalle cosmetico: es la unica prueba que
+ * el usuario tiene de que el trabajo se hizo.
+ */
+describe("el aviso de la portada dice la verdad sobre el formato", () => {
+  it("no dice 'quedo en WebP' cuando no se convirtio nada", () => {
+    const utilidades = read("components/payment-plan-form-utils.tsx");
+    assert.match(
+      utilidades,
+      /const convertida = listo\.type === "image\/webp" && file\.type !== "image\/webp";/,
+      "el aviso volvio a preguntar por la identidad del objeto en vez del formato: le dice WebP a una JPG"
+    );
+    assert.doesNotMatch(
+      utilidades,
+      /listo !== file\s*\n\s*\? `Listo: la foto quedo en WebP/,
+      "el aviso de conversion volvio a colgar de `listo !== file`, que es verdad siempre"
+    );
+  });
+});
