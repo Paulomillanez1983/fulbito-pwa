@@ -2,7 +2,7 @@
 
 import { prepararFotoParaSubir } from "@/lib/heic";
 import { optimizeImageForUpload } from "@/lib/image-optimizer";
-import type { UploadImagePreset } from "@/lib/image-optimizer";
+import type { ImageFrameOptions, UploadImagePreset } from "@/lib/image-optimizer";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 /**
@@ -27,6 +27,64 @@ type PhotoSize = { height: number; width: number };
  * devuelve null es porque el formato es ilegible de verdad (HEIC en Android) y ahi no hay nada
  * que se pueda hacer desde el telefono.
  */
+/**
+ * DE CUALQUIER FOTO, UN ARCHIVO QUE EL OPTIMIZADOR PUEDA LEER.
+ *
+ * POR QUE EXISTE ESTA FUNCION, Y POR QUE ES LA TERCERA VEZ QUE SE ESCRIBE ESTA IDEA.
+ *
+ * El S23 FE del dueño guarda las fotos en HEIC, y Chrome no decodifica ese formato -ni con `<img>` ni con
+ * `createImageBitmap`-. Eso se descubrio con la foto de los jugadores y se arreglo, y el mismo arreglo se
+ * volvio a escribir para la tienda. Pero la PORTADA DE UN TORNEO quedo sin el: su subida iba directo al
+ * optimizador, asi que una foto del telefono lo hacia fallar y el usuario leia el error crudo del
+ * navegador, en ingles, adentro del formulario de creacion:
+ *
+ *     "The source image cannot be decoded."
+ *
+ * Y como ese error salia del envio, NO SE CREABA EL TORNEO. El 08/10/2026 el dueño lo reporto con la
+ * captura exacta: "Quiero crear un torneo y no me deja crearlo". Con la portada marcada como opcional en
+ * el propio paso 2 -"Si no tenes una ahora, segui"-.
+ *
+ * Son tres pasos, y el orden importa:
+ *
+ *   1. HEIC a WebP, porque nada mas lo puede leer. Para cualquier otro formato el archivo vuelve intacto.
+ *   2. El optimizador de siempre.
+ *   3. Plan B: dibujar en un canvas y exportar a mano. Rescata fotos enormes, que dejan sin memoria a
+ *      `createImageBitmap`, y archivos con metadatos raros.
+ *
+ * DEVUELVE `null` EN VEZ DE ROMPER, Y ESA ES LA DECISION IMPORTANTE.
+ *
+ * Quien decide si un archivo ilegible es un problema es quien llama, no esta funcion: la foto de un
+ * jugador es obligatoria -sin foto no hay carta, asi que ahi corresponde avisar y frenar-, y la portada de
+ * un torneo es opcional -"pedila si se puede, segui si no"-. Una funcion que lanza obliga a los dos a
+ * frenar, y de ahi salio el defecto. Devolviendo `null`, cada llamador dice que hacer.
+ */
+export async function prepararImagenParaSubir({
+  fallbackName,
+  file,
+  frameOptions,
+  preset,
+  size
+}: {
+  fallbackName: string;
+  file: File;
+  frameOptions?: ImageFrameOptions | null;
+  preset: UploadImagePreset;
+  /** El tamano del canvas del plan B, en pixeles. */
+  size: PhotoSize;
+}): Promise<File | null> {
+  const origen = await prepararFotoParaSubir(file);
+  try {
+    return await optimizeImageForUpload(origen, preset, frameOptions);
+  } catch {
+    return convertPhotoWithCanvas({ background: "#0b1019", fallbackName, file: origen, size });
+  }
+}
+
+/** Nombre, peso y tipo de un archivo: lo que hace falta para diagnosticar una foto ilegible sin adivinar. */
+export function describirArchivo(file: File): string {
+  return `${file.name || "sin nombre"}, ${Math.round(file.size / 1024)} KB${file.type ? `, ${file.type}` : ""}`;
+}
+
 export async function convertPhotoWithCanvas({
   background,
   fallbackName,

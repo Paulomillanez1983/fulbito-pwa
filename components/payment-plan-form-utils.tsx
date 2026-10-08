@@ -9,6 +9,7 @@ import { MercadoPagoBrandMark } from "@/components/mercadopago-payment-ui";
 import { hasAllowedAdminAccess, isAllowedAdminEmail } from "@/lib/admin-access";
 import { optimizeImageForUpload, readImageFrameOptions, type ImageFrameOptions, type UploadImagePreset } from "@/lib/image-optimizer";
 import { formatPaymentMoney, paymentAccount } from "@/lib/payments";
+import { prepararImagenParaSubir } from "@/lib/photo-upload";
 import type { PaymentPlan, PaymentTargetType } from "@/lib/payments";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { MODELOS_DE_TORNEO } from "@/lib/tournament-models";
@@ -304,10 +305,38 @@ export async function uploadVenueMediaSet(userId: string, venueId: string, fileV
   return { logoUrl, markerUrl, cardUrl, heroUrl, frame: frameOptions ?? null };
 }
 
+/**
+ * LA PORTADA DEL TORNEO: SE PIDE SI SE PUEDE, Y SI NO SE SIGUE.
+ *
+ * ESTE ERA EL DEFECTO QUE IMPEDIA CREAR UN TORNEO, reportado por el dueño el 08/10/2026 con la captura
+ * del formulario: en el paso 4, arriba de "Crear torneo", se leia "The source image cannot be decoded".
+ *
+ * Esa frase es el error crudo del navegador, en ingles, y llegaba asi: su telefono guarda las fotos en
+ * HEIC, Chrome no sabe leer HEIC, y esta funcion mandaba el archivo DIRECTO al optimizador. El optimizador
+ * fallaba, la excepcion subia hasta el envio del formulario, y el envio se cortaba ENTERO. Resultado: un
+ * torneo que no se creaba por una portada que el propio paso 2 invita a saltear -"Si no tenes una ahora,
+ * segui: despues la podes cambiar"-.
+ *
+ * La subida de la foto de un jugador y la de la tienda ya tenian el blindaje -HEIC a WebP y un plan B por
+ * canvas-; esta ruta se habia quedado sin el. Ahora la conversion sale de la puerta unica
+ * -`prepararImagenParaSubir`-, y la diferencia esta en QUE HACE CUANDO NO PUEDE: devuelve `null`.
+ *
+ * POR QUE `null` Y NO UNA EXCEPCION, QUE ES LA PARTE QUE IMPORTA. La portada es OPCIONAL, asi que un
+ * archivo ilegible no puede frenar el alta: el torneo se crea sin portada, que es exactamente lo que pasa
+ * cuando el usuario no sube ninguna. Un dato opcional nunca puede bloquear a uno obligatorio -y si el
+ * archivo se puede leer, se sube igual que siempre.
+ */
 export async function uploadTournamentCover(userId: string, fileValue: FormDataEntryValue | null, frameOptions?: ImageFrameOptions | null) {
   if (!(fileValue instanceof File) || fileValue.size === 0) return null;
   const supabase = createSupabaseBrowserClient();
-  const optimized = await optimizeImageForUpload(fileValue, "tournament_cover", frameForDerivative(frameOptions, "none"));
+  const optimized = await prepararImagenParaSubir({
+    fallbackName: "portada",
+    file: fileValue,
+    frameOptions: frameForDerivative(frameOptions, "none"),
+    preset: "tournament_cover",
+    size: { height: 720, width: 1280 }
+  });
+  if (!optimized) return null;
   const extension = optimized.type === "image/webp" ? "webp" : optimized.name.split(".").pop()?.toLowerCase() || "jpg";
   const path = `${userId}/${Date.now().toString(36)}-${crypto.randomUUID()}-invite.${extension}`;
   const { error } = await supabase.storage.from("tournament-media").upload(path, optimized, {
@@ -692,14 +721,32 @@ export function ProofField({
   );
 }
 
-export function WeekdayPicker({ defaultValues = [6], disabled = false }: { defaultValues?: number[]; disabled?: boolean }) {
+/**
+ * LOS DIAS EN QUE SE JUEGA.
+ *
+ * `required` exige QUE HAYA AL MENOS UNO, y se apoya en la regla de HTML para los grupos de casillas: si
+ * una casilla del mismo nombre es obligatoria, el navegador pide que haya al menos una marcada. Es
+ * exactamente la regla que hace falta aca -no "marque las siete", sino "diga cuando se juega"-, y viene
+ * con su propio aviso nativo, sin escribir validacion a mano.
+ *
+ * El 08/10/2026 el dueño pidio que la fecha de inicio y el horario fueran obligatorios. Un horario sin
+ * dias no es un horario: es una hora suelta que no dice cuando se juega.
+ */
+export function WeekdayPicker({ defaultValues = [6], disabled = false, required = false }: { defaultValues?: number[]; disabled?: boolean; required?: boolean }) {
   return (
     <fieldset className="weekday-picker">
       <legend>Dias del torneo</legend>
       <div>
         {weekdayOptions.map((day) => (
           <label key={day.value}>
-            <input defaultChecked={defaultValues.includes(day.value)} disabled={disabled} name="playableWeekdays" type="checkbox" value={day.value} />
+            <input
+              defaultChecked={defaultValues.includes(day.value)}
+              disabled={disabled}
+              name="playableWeekdays"
+              required={required}
+              type="checkbox"
+              value={day.value}
+            />
             <span>{day.label}</span>
           </label>
         ))}

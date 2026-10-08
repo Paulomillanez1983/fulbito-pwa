@@ -203,6 +203,103 @@ export function tamanoInicial(modelo: ModeloDeTorneo): number {
   return conOcho ?? modelo.tamanos[modelo.tamanos.length - 1];
 }
 
+/**
+ * QUE LE PASA AL QUE ORGANIZA SI ELIGE ESTE MODELO, EN NUMEROS.
+ *
+ * POR QUE EXISTE, Y POR QUE NO ALCANZABA CON `paraQuien`.
+ *
+ * Hasta el 08/10/2026 la pantalla del alta mostraba, en cada opcion, el campo `paraQuien` de arriba:
+ * "Un colegio o un profe que junta a varios cursos o colegios", "Un barrio o un grupo de colegios que se
+ * conocen todos". El dueño lo miro y dijo lo que era: "es muy generica". Y tenia razon por una razon
+ * concreta: ESA FRASE NO AYUDA A ELEGIR, PORQUE EL USUARIO NO SE RECONOCE EN UNA CATEGORIA.
+ *
+ * Nadie piensa "soy un barrio o un grupo de colegios". Lo que alguien sabe es lo que QUIERE: jugar un
+ * domingo y volver a casa con un campeon, o jugar todos los sabados hasta noviembre. Y eso no lo dice
+ * quien juega: lo dice CUANTO DURA Y QUE PASA CUANDO PERDES.
+ *
+ * De ahi sale esta funcion: traduce el modelo a las tres cosas que un organizador si puede comparar
+ * -cuantas fechas, cuantos partidos, y que le pasa al que pierde- y les da una forma, para que se puedan
+ * DIBUJAR. La forma es la parte que hace que no haya que leer: una llave, unas zonas y una tabla se
+ * distinguen de un vistazo, y cuatro renglones de texto iguales no.
+ *
+ * Es que el patron de las herramientas que resuelven esto bien -los generadores de torneos, y las guias
+ * de formato de Toornament-: no describen al publico, muestran la forma de la competencia y lo que
+ * produce. Un organizador elige "8 equipos, 7 partidos, se juega en un dia"; con eso decide.
+ *
+ * LOS NUMEROS SON CALCULABLES, NO ESTIMADOS: son los del formato puro. Eliminacion directa de N equipos
+ * son N-1 partidos; una rueda de todos contra todos son N-1 fechas y N(N-1)/2 partidos. La copa con
+ * zonas tiene dos fases y por eso NO se promete un numero total de fechas: se dice la fase de zonas, que
+ * es la unica que se puede afirmar sin inventar como quedan armadas las llaves.
+ */
+export type ConsecuenciaDelModelo = {
+  /** La forma, para dibujarla: llave, zonas o tabla. */
+  forma: "eliminacion" | "zonas" | "tabla";
+  /** La linea que se muestra, ya armada. */
+  resumen: string;
+  /** Cuantas fechas, cuando el formato lo permite afirmar. `null` en la copa con zonas, que tiene dos fases. */
+  fechas: number | null;
+};
+
+export function consecuenciaDelModelo(modelo: ModeloDeTorneo, equipos: number): ConsecuenciaDelModelo {
+  if (modelo.formato === "knockout") {
+    /*
+     * Eliminacion directa: N equipos, N-1 partidos, y la cantidad de rondas que hace falta para que
+     * quede uno. Todo en una jornada, que es lo que la define. El que pierde, no juega mas.
+     */
+    const partidos = Math.max(equipos - 1, 0);
+    return {
+      forma: "eliminacion",
+      fechas: 1,
+      resumen: `1 jornada · ${partidos} partidos · el que pierde queda afuera`
+    };
+  }
+  if (modelo.formato === "world_cup") {
+    /*
+     * Dos fases. Se afirma lo que se sabe de la primera -zonas de 4, todos contra todos- y se dice que
+     * despues viene la eliminacion, sin inventar cuantos clasifican: eso depende del motor y de la
+     * cantidad de zonas.
+     */
+    const zonas = Math.max(Math.floor(equipos / 4), 2);
+    const fechasDeZonas = 3;
+    const partidosDeZonas = zonas * 6;
+    return {
+      forma: "zonas",
+      fechas: null,
+      resumen: `${zonas} zonas de 4 · ${fechasDeZonas} fechas · ${partidosDeZonas} partidos · y despues, eliminacion directa`
+    };
+  }
+  const fechas = Math.max(equipos - 1, 0);
+  const partidos = (equipos * (equipos - 1)) / 2;
+  return {
+    forma: "tabla",
+    fechas,
+    resumen: `${fechas} fechas · ${partidos} partidos · todos contra todos`
+  };
+}
+
+/**
+ * COMO SE LLAMA ESA COMPETENCIA EN EL FUTBOL DE VERDAD.
+ *
+ * `espejoDe` trae la aclaracion entre parentesis -"Copa Argentina (formato de eliminacion directa)"- y en
+ * la pantalla la aclaracion sobra: el nombre alcanza, y es el nombre lo que da confianza, porque el
+ * organizador ya sabe que es la Copa Argentina. Se corta en el primer parentesis.
+ */
+export function espejoEnCorto(modelo: ModeloDeTorneo): string {
+  return modelo.espejoDe.split("(")[0].trim();
+}
+
+/**
+ * LA PRIMERA FRASE DE `descripcion`: que pasa, sin el detalle.
+ *
+ * Las descripciones estan escritas en dos frases -que pasa, y el detalle que lo explica-, y en una lista
+ * de cuatro opciones la segunda se lee de corrido y hace que las cuatro parezcan el mismo parrafo. La
+ * primera frase es la que decide.
+ */
+export function quePasaEnCorto(modelo: ModeloDeTorneo): string {
+  const corte = modelo.descripcion.split(". ");
+  return `${corte[0].replace(/\.$/, "")}.`;
+}
+
 /** El modelo mas chico que acepta este formato con esta cantidad de equipos, o `null`. */
 export function modeloParaFormato(formato: TournamentFormat, equipos: number): ModeloDeTorneo | null {
   return (

@@ -493,10 +493,16 @@ test("un profesor con el beneficio vigente crea torneos sin pagar, de punta a pu
     consola.includes("showTournamentTools && !altaDeTorneoPrimero"),
     "la lista sigue dibujandose mientras se crea: tapa el formulario"
   );
-  /* Y una salida visible, que es lo unico util que tenia el cartel intermedio borrado. */
+  /* Y una salida visible, que es lo unico util que tenia el cartel intermedio borrado. La cabecera del
+     alta se mudo a `components/torneo/alta-de-torneo.tsx`, asi que ahi se lee. */
+  const asistenteDeAlta = leer(join("components", "torneo", "alta-de-torneo.tsx"));
   assert.ok(
-    consola.includes("Volver a mis torneos"),
+    asistenteDeAlta.includes("Volver a mis torneos"),
     "el usuario entra a crear y no tiene como volver a la lista"
+  );
+  assert.ok(
+    consola.includes("<CabeceraDelAlta") && consola.includes("altaDeTorneoPrimero ? ("),
+    "el alta no usa su cabecera: o no hay salida, o volvio el encabezado grande"
   );
 
   /*
@@ -625,6 +631,73 @@ test("un profesor con el beneficio vigente crea torneos sin pagar, de punta a pu
   assert.ok(
     /if \(!result\.requiresPayment && result\.tournament\)/.test(formularios),
     "el alta volvio a decidir por la lista de origenes: un origen nuevo cae en el aviso equivocado"
+  );
+
+  /*
+   * 13. UNA PORTADA QUE NO SE PUEDE LEER NO PUEDE IMPEDIR CREAR EL TORNEO.
+   *
+   * EL DEFECTO, REPORTADO POR EL DUEÑO EL 08/10/2026 CON LA CAPTURA DEL FORMULARIO: "Quiero crear un
+   * torneo y no me deja crearlo". En el paso 4, arriba de "Crear torneo", se leia el error crudo del
+   * navegador en ingles: "The source image cannot be decoded".
+   *
+   * La cadena entera: su telefono guarda las fotos en HEIC, Chrome no lee HEIC, esta subida mandaba el
+   * archivo DIRECTO al optimizador -sin la conversion que ya tenian la foto del jugador y la de la
+   * tienda-, el optimizador fallaba, la excepcion subia hasta el envio y el envio se cortaba completo.
+   * Un torneo que no se creaba por una portada que el paso 2 invita a saltear.
+   *
+   * Lo que esta prueba fija es la REGLA, no el arreglo de hoy: un dato OPCIONAL no puede bloquear a uno
+   * obligatorio. Si alguien vuelve a lanzar una excepcion desde la portada, esto falla.
+   */
+  const utilidades = leer(join("components", "payment-plan-form-utils.tsx"));
+  const subidas = leer(join("lib", "photo-upload.ts"));
+  assert.ok(
+    subidas.includes("export async function prepararImagenParaSubir"),
+    "no existe la puerta unica de conversion de fotos: cada ruta vuelve a resolver el HEIC por su cuenta"
+  );
+  assert.ok(
+    /Promise<File \| null>/.test(subidas),
+    "la conversion vuelve a romper en vez de devolver null: quien llama no puede decidir"
+  );
+  const portada = utilidades.slice(utilidades.indexOf("export async function uploadTournamentCover"));
+  const cuerpoDeLaPortada = portada.slice(0, portada.indexOf("\n}"));
+  assert.ok(
+    cuerpoDeLaPortada.includes("prepararImagenParaSubir"),
+    "la portada del torneo volvio a mandar el archivo crudo al optimizador: un HEIC de Android corta el alta entera"
+  );
+  assert.ok(
+    cuerpoDeLaPortada.includes("if (!optimized) return null"),
+    "la portada vuelve a romper cuando no se puede leer: una imagen opcional no puede frenar el torneo"
+  );
+  assert.doesNotMatch(
+    cuerpoDeLaPortada,
+    /throw new Error/,
+    "la portada volvio a lanzar una excepcion: el torneo se cae por una imagen que es opcional"
+  );
+
+  /*
+   * 14. LA FECHA DE INICIO Y EL HORARIO SON OBLIGATORIOS; LA DE FIN NO.
+   *
+   * Pedido del dueño: "deberian ser obligatorios todos los datos: fecha de inicio, horario. La fecha de
+   * finalizacion no, ir corriendo. Se puede editar antes de comenzar el torneo".
+   *
+   * Un torneo sin dia de arranque o sin horario no se puede programar; el final es una consecuencia
+   * -termina cuando se juega el ultimo partido-, y exigirlo obliga a inventar una fecha. Y "los dias" es
+   * parte del horario: una hora sin decir que dias no dice cuando se juega.
+   */
+  assert.match(formularios, /name="startsOn" required type="date"/, "la fecha de inicio dejo de ser obligatoria");
+  assert.match(formularios, /name="endsOn" type="date"/, "la fecha de finalizacion paso a ser obligatoria, o desaparecio");
+  assert.doesNotMatch(formularios, /name="endsOn" required/, "la fecha de finalizacion volvio a ser obligatoria: tiene que ir corriendo");
+  assert.match(formularios, /name="playableStartTime" required type="time"/, "el horario de inicio dejo de ser obligatorio");
+  assert.match(formularios, /name="playableEndTime" required type="time"/, "el horario de fin dejo de ser obligatorio");
+  assert.ok(formularios.includes("<WeekdayPicker required />"), "los dias dejaron de ser obligatorios: un horario sin dias no dice cuando se juega");
+  assert.ok(
+    utilidades.includes("required={required}"),
+    "el selector de dias no puede exigir al menos uno"
+  );
+  /* Y cuando falta algo, se dice QUE falta, en vez de dejar un boton que no responde. */
+  assert.ok(
+    formularios.includes("faltantesParaCrear()"),
+    "no se explica que dato falta para poder crear el torneo"
   );
   assert.doesNotMatch(
     consola,

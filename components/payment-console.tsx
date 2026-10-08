@@ -9,13 +9,14 @@
 import { analizarBeneficiosDeTorneo } from "@/lib/tournament-bonus";
 
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, ChevronLeft, PlusCircle } from "lucide-react";
+import { CheckCircle2, PlusCircle } from "lucide-react";
 import { hasAllowedAdminAccess } from "@/lib/admin-access";
 import { mergePaymentPlans } from "@/lib/payments";
 import type { PaymentPlan } from "@/lib/payments";
 import type { ArenaData, ArenaVenue, PaymentRequest } from "@/lib/types";
 
 import { PaymentPlanGrid } from "@/components/payment-plan-grid";
+import { CabeceraDelAlta } from "@/components/torneo/alta-de-torneo";
 import {
   ActiveBenefitsPanel,
   cancelRememberedMercadoPagoCheckout,
@@ -294,11 +295,9 @@ export function PaymentConsole({
     }, 60);
   }
 
-  /*
-   * "CREAR UN TORNEO" EN LA HOJA ENTRA POR ACA. Con un evento y un retardo NO alcanzaba: medido el
-   * 08/10/2026, el panel abria y el formulario no, porque el aviso salia antes de que esta consola
-   * estuviera montada. Un temporizador no arregla una carrera, la esconde. El pedido viaja como DATO.
-   */
+  /* "Crear un torneo" en la hoja entra por aca. Con un evento y un retardo NO alcanzaba: medido el
+     08/10/2026, el panel abria y el formulario no, porque el aviso salia antes de que esta consola
+     estuviera montada. Un temporizador no arregla una carrera, la esconde: el pedido viaja como DATO. */
   useEffect(() => {
     if (!abrirCreando) return;
     abrirAltaDeTorneo();
@@ -340,7 +339,10 @@ export function PaymentConsole({
         tarjeta de modo de arriba ya introduce la pantalla y trae la salida ("Volver"), asi que MIRANDO el
         panel este encabezado se calla. CREANDO si habla: ahi el titulo y la copia son del formulario.
       */}
-      {tournamentHubMode && !showNewTournament ? null : (
+      {/* Creando, el encabezado es el paso: ver `CabeceraDelAlta`. */}
+      {altaDeTorneoPrimero ? (
+        <CabeceraDelAlta onVolver={() => setShowNewTournament(false)} />
+      ) : tournamentHubMode && !showNewTournament ? null : (
         <div className="payment-console__head">
           <span>{paymentHeadKicker}</span>
           <h2>{paymentHeadTitle}</h2>
@@ -349,13 +351,6 @@ export function PaymentConsole({
       )}
 
       <ActiveBenefitsPanel autoOpenKey={benefitsOpenSignal} data={paymentData} entitlements={userActiveEntitlements} showEmpty={mixedPlanScope} />
-
-      {/* Lo unico util que tenia el cartel borrado: su "Cancelar". */}
-      {altaDeTorneoPrimero ? (
-        <button className="create-another-tournament" onClick={() => setShowNewTournament(false)} type="button">
-          <ChevronLeft size={17} /> Volver a mis torneos
-        </button>
-      ) : null}
 
       {altaDeTorneoPrimero ? bloqueDePlanes : null}
 

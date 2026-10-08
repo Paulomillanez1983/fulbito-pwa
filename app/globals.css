@@ -45492,11 +45492,20 @@ button.start-quick-switch__button {
   gap: 9px;
 }
 
+/*
+ * DOS COLUMNAS: LA FORMA Y EL TEXTO. No hay circulo de radio.
+ *
+ * El 08/10/2026 estas opciones eran un circulito, un nombre y dos lineas de descripcion sobre quien juega
+ * -"Un colegio o un profe que junta a varios cursos"-: el dueño lo miro y dijo "es muy generica". Nadie se
+ * reconoce en una categoria, asi que ahora la opcion muestra LA FORMA de la competencia dibujada y sus
+ * numeros, y el circulito se fue: la forma es el indicador -se prende en dorado-, y era el cuarto
+ * elemento el que hacia que las cuatro parecieran un formulario.
+ */
 .alta-pasos__opcion {
   display: grid;
-  grid-template-columns: 26px minmax(0, 1fr);
-  gap: 10px;
-  align-items: start;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
   border: 1px solid rgba(255,255,255,.1);
   border-radius: 13px;
   padding: 12px;
@@ -45514,19 +45523,42 @@ button.start-quick-switch__button {
   background: linear-gradient(135deg, rgba(241,199,91,.16), rgba(52,201,255,.06));
 }
 
-.alta-pasos__marca {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border: 1px solid rgba(255,255,255,.18);
-  border-radius: 999px;
-  color: #06070b;
+/*
+ * El dibujo: solo contorno mientras no se elige, para que no compita con el texto. Al elegirlo se enciende
+ * -el trazo pasa a dorado y las cajas quedan rellenas-, que es toda la senal de seleccion que hace falta.
+ */
+.alta-pasos__forma {
+  width: 46px;
+  height: 34px;
+  overflow: visible;
 }
 
-.alta-pasos__opcion.is-elegida .alta-pasos__marca {
-  border-color: transparent;
-  background: linear-gradient(135deg, #ffe786, #b8741b);
+.alta-pasos__forma rect {
+  fill: rgba(255,255,255,.06);
+  stroke: #7d90a6;
+  stroke-width: 1.4;
+}
+
+.alta-pasos__forma path {
+  fill: none;
+  stroke: #7d90a6;
+  stroke-width: 1.4;
+}
+
+.alta-pasos__forma .is-premio {
+  fill: rgba(241,199,91,.22);
+}
+
+.alta-pasos__opcion.is-elegida .alta-pasos__forma rect {
+  fill: rgba(241,199,91,.2);
+  stroke: #ffd977;
+}
+
+.alta-pasos__opcion.is-elegida .alta-pasos__forma path { stroke: #ffd977; }
+
+.alta-pasos__opcion.is-elegida .alta-pasos__forma .is-premio {
+  fill: #ffd977;
+  stroke: #ffe786;
 }
 
 .alta-pasos__texto b {
@@ -45536,12 +45568,27 @@ button.start-quick-switch__button {
   font-weight: 1000;
 }
 
+/*
+ * LOS NUMEROS SON LA DECISION: "1 jornada, 7 partidos, el que pierde queda afuera" se compara; "para
+ * colegios" se lee. Van con numeros tabulares para que las cuatro opciones se puedan leer en columna.
+ */
+.alta-pasos__numeros {
+  display: block;
+  margin-top: 3px;
+  color: #cfe0f0;
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
 .alta-pasos__texto small {
   display: block;
-  margin-top: 2px;
-  color: #9fb0c4;
-  font-size: .79rem;
-  line-height: 1.35;
+  margin-top: 4px;
+  color: #8fa2b8;
+  font-size: .74rem;
+  letter-spacing: .01em;
+  line-height: 1.3;
 }
 
 .alta-pasos__pie {
@@ -45644,4 +45691,41 @@ button.start-quick-switch__button {
   .alta-pasos__opcion { transition: none; }
 
   .alta-pasos__opcion:active { transform: none; }
+}
+
+/*
+ * LA CABECERA DEL ALTA: UNA LINEA Y LA SALIDA.
+ *
+ * Medido el 08/10/2026 sobre la captura del paso 3: arriba del "PASO 3 DE 4" habia una chapa, un titular
+ * de dos lineas, un parrafo de dos renglones y un boton de ancho completo. Casi media pantalla de marco
+ * antes de la decision que el usuario habia ido a tomar. Aca queda lo que no se repite en ningun otro
+ * lado: que se esta creando, y como se vuelve.
+ */
+.payment-console__head--alta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.payment-console__head--alta > span {
+  color: var(--gold);
+  font-size: .74rem;
+  font-weight: 950;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.payment-console__head--alta > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 999px;
+  padding: 6px 12px 6px 8px;
+  background: rgba(255,255,255,.05);
+  color: #cfe0f0;
+  cursor: pointer;
+  font-size: .78rem;
+  font-weight: 900;
 }

@@ -783,6 +783,33 @@ function TournamentProForm({
 
   const esUltimoPaso = paso === PASOS_DEL_ALTA.length - 1;
 
+  /**
+   * QUE FALTA PARA PODER CREAR, DICHO CON NOMBRE Y APELLIDO.
+   *
+   * Cuando la fecha de inicio y el horario pasaron a ser obligatorios, el boton "Crear torneo" podia
+   * quedar apagado sin explicar nada -o, si se dejaba encendido, el navegador marcaba el primer campo
+   * invalido y el usuario tenia que adivinar cual-. Ninguna de las dos es una respuesta: el usuario sabe
+   * que quiere crear el torneo, lo que no sabe es que le falta UN dato, y cual.
+   *
+   * Se lee del formulario y no del estado de React a proposito: los campos de esta pantalla no son
+   * controlados -los valores viven en el DOM-, asi que preguntarle al DOM es preguntarle a la unica
+   * fuente que tiene la verdad.
+   */
+  function faltantesParaCrear(): string[] {
+    const form = formRef.current;
+    if (!form) return [];
+    const faltan: string[] = [];
+    const nombre = form.elements.namedItem("tournamentName") as HTMLInputElement | null;
+    if (!nombre?.value.trim()) faltan.push("el nombre");
+    const inicio = form.elements.namedItem("startsOn") as HTMLInputElement | null;
+    if (!inicio?.value) faltan.push("la fecha de inicio");
+    if (!form.querySelector('input[name="playableWeekdays"]:checked')) faltan.push("los dias");
+    const desde = form.elements.namedItem("playableStartTime") as HTMLInputElement | null;
+    const hasta = form.elements.namedItem("playableEndTime") as HTMLInputElement | null;
+    if (!desde?.value || !hasta?.value) faltan.push("el horario");
+    return faltan;
+  }
+
   return (
     <form className="creator-form alta-pasos" onChange={refreshFormReady} onInput={refreshFormReady} onSubmit={submit} ref={formRef}>
       {/*
@@ -826,6 +853,13 @@ function TournamentProForm({
           <div className={paso === 2 ? "alta-paso is-activo" : "alta-paso"}>
             <OpcionesDeJuego
               deshabilitado={pending || sent}
+              /*
+                Los numeros de cada opcion salen del tamano con el que ARRANCA ese modelo -el ancla de 8
+                que define `tamanoInicial`-, y no del tamano que el usuario ya eligio: en este paso todavia
+                no eligio, y comparar cuatro modelos con tamaños distintos seria comparar peras con
+                manzanas. Es el "con cuantos equipos viene" de cada uno, que es lo que se esta eligiendo.
+              */
+              equiposSugeridos={tamanoInicial}
               modelos={modelosDeTorneo}
               onElegir={(id) => {
                 const modelo = getModeloPorId(id) ?? modelosDeTorneo[0];
@@ -896,30 +930,15 @@ function TournamentProForm({
           ) : null}
         </>
       ) : null}
-      <div className="team-count-picker tournament-format-picker">
-        <span>Como queres que se juegue</span>
-        <input name="tournamentFormat" readOnly type="hidden" value={tournamentFormat} />
-        <div className="team-count-picker__grid">
-          {modelosDeTorneo.map((modelo) => (
-            <button
-              aria-pressed={selectedModelId === modelo.id}
-              className={selectedModelId === modelo.id ? "is-active" : ""}
-              data-format={modelo.formato}
-              disabled={pending || sent}
-              key={modelo.id}
-              onClick={() => {
-                setSelectedModelId(modelo.id);
-                setSelectedMaxTeams(tamanoInicial(modelo));
-              }}
-              title={modelo.descripcion}
-              type="button"
-            >
-              <b>{modelo.nombre}</b>
-              <small>{modelo.paraQuien}</small>
-            </button>
-          ))}
-        </div>
-      </div>
+      {/*
+        ACA ESTABA EL SELECTOR DE MODELO, Y SE FUE: su lugar es el PASO 3.
+
+        Este bloque elegia el modelo con cuatro botones de nombre y `paraQuien` -"Un colegio o un profe que
+        junta a varios cursos o colegios"-, y era tambien el que el dueño miro para decir "es muy
+        generica". Ahora el modelo se elige en el paso 3, con su forma dibujada y sus numeros, y el valor
+        viaja en el mismo campo oculto `tournamentFormat`. Dejar los dos era pedir la misma decision dos
+        veces en la misma pantalla, en dos idiomas distintos.
+      */}
       <div className={leagueTeamCountSelected ? "team-count-picker league-team-count-picker" : "team-count-picker"}>
         <span>Cantidad de equipos</span>
         {leagueTeamCountSelected ? (
@@ -977,25 +996,36 @@ function TournamentProForm({
           ))}
         </div>
       </div>
+      {/*
+        LO QUE ES OBLIGATORIO, Y LO QUE NO.
+        Pedido del dueño el 08/10/2026: "deberian ser obligatorios todos los datos: fecha de inicio,
+        horario. La fecha de finalizacion no, ir corriendo. Se puede editar antes de comenzar el torneo."
+
+        Un torneo sin dia de arranque o sin horario no se puede agendar ni programar, y de ahi para
+        adelante la app no tiene con que armarlo; en cambio el final es una consecuencia -termina cuando se
+        juega el ultimo partido-, y ponerlo obligatorio obliga a inventar una fecha que despues hay que
+        corregir. Por eso `required` va en la fecha de inicio y en el horario, y NO en "Finaliza": ese
+        campo queda, editable, para cuando el organizador ya sabe hasta cuando va.
+      */}
       <div className="creator-inline">
         <label>
           <span>Empieza</span>
-          <input name="startsOn" type="date" />
+          <input name="startsOn" required type="date" />
         </label>
         <label>
           <span>Finaliza</span>
           <input name="endsOn" type="date" />
         </label>
       </div>
-      <WeekdayPicker />
+      <WeekdayPicker required />
       <div className="creator-inline">
         <label>
           <span>Desde</span>
-          <input defaultValue="18:00" name="playableStartTime" type="time" />
+          <input defaultValue="18:00" name="playableStartTime" required type="time" />
         </label>
         <label>
           <span>Hasta</span>
-          <input defaultValue="23:00" name="playableEndTime" type="time" />
+          <input defaultValue="23:00" name="playableEndTime" required type="time" />
         </label>
       </div>
       <input name="scheduleNotes" placeholder="Nota de agenda: solo sabados, lluvia, feriados, sede" />
@@ -1065,6 +1095,17 @@ function TournamentProForm({
               * solo aparece cuando hay algo que pagar -que no es el caso de quien tiene el beneficio-.
               */}
             {requiresPayment && manualPayment && formReady && !proofReady && !sent ? <small>Adjunta el comprobante para crear la copa.</small> : null}
+            {/*
+              SE DICE QUE FALTA, EN VEZ DE DEJAR UN BOTON QUE NO RESPONDE.
+              Los obligatorios son la fecha de inicio, los dias y el horario -el final no, que va corriendo
+              y se edita-. Con esto, el usuario que llega al ultimo paso y no puede crear sabe exactamente
+              cual de los tres datos le falta, sin adivinar ni leer un mensaje del navegador.
+            */}
+            {esUltimoPaso && !sent && !formReady && !message ? (
+              <small className="alta-paso__pista">
+                Para crear el torneo falta {faltantesParaCrear().join(", ") || "completar los datos"}.
+              </small>
+            ) : null}
             {message ? <small>{message}</small> : null}
           </div>
 
