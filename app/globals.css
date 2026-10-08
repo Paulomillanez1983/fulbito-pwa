@@ -28139,44 +28139,12 @@ button.hero-mode-card:active {
   grid-template-columns: auto minmax(0, 1fr);
 }
 
-.tournament-create-gate {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  border: 1px solid rgba(241,199,91,.28);
-  border-radius: 13px;
-  padding: 12px;
-  background: linear-gradient(135deg, rgba(241,199,91,.13), rgba(52,201,255,.055));
-}
-
-.tournament-create-gate span,
-.tournament-create-gate strong {
-  display: block;
-}
-
-.tournament-create-gate span {
-  color: var(--gold);
-  font-size: .72rem;
-  font-weight: 950;
-  text-transform: uppercase;
-}
-
-.tournament-create-gate strong {
-  color: #fff8ec;
-  font-size: .98rem;
-}
-
-.tournament-create-gate button {
-  min-height: 42px;
-  border: 1px solid rgba(255,255,255,.14);
-  border-radius: 11px;
-  padding: 0 12px;
-  background: rgba(255,255,255,.06);
-  color: #dce8f5;
-  font-weight: 950;
-  cursor: pointer;
-}
+/*
+ * ACA VIVIA `.tournament-create-gate`: el estilo del cartel intermedio que habia entre el boton de
+ * crear y el formulario. Se fue con su regla -"ese doble paso esta de mas"-, y el CSS se va con ella.
+ * Dejar una regla sin nadie que la use no es inofensivo: la proxima persona que lea el archivo cree
+ * que esa pantalla existe, y el proximo que busque "que carteles hay en esta pantalla" la encuentra.
+ */
 
 @media (max-width: 680px) {
   .tournament-hub-filters {
@@ -28192,14 +28160,12 @@ button.hero-mode-card:active {
   }
 
   .my-tournament-actions,
-  .tournament-create-gate,
   .my-tournaments-empty-state {
     grid-template-columns: 1fr;
   }
 
   .my-tournament-actions button,
-  .my-tournaments-empty-state button,
-  .tournament-create-gate button {
+  .my-tournaments-empty-state button {
     width: 100%;
   }
 }
