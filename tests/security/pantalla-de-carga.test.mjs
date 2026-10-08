@@ -67,7 +67,34 @@ describe("la pantalla de carga", () => {
   });
 
   it("quien pidio menos movimiento no recibe movimiento", () => {
-    const reducido = css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce)"));
+    /*
+      SE BUSCA EL BLOQUE POR SU CONTENIDO, NO POR SU POSICION.
+
+      Antes esto era `css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce)"))`: tomaba el
+      ULTIMO bloque del archivo, dando por hecho que el de la pantalla de carga lo era. El 07/10/2026 se
+      agrego un bloque nuevo de movimiento reducido para las microinteracciones de la barra y los botones,
+      y ese quedo ultimo -correctamente, porque el orden de los bloques `@media` no significa nada en
+      CSS-. La prueba se puso en rojo por su propia suposicion, no porque la pantalla de carga hubiera
+      dejado de respetar el movimiento reducido: sus reglas estaban intactas, un poco mas arriba.
+
+      Lo que la prueba quiere cuidar es QUE LA PANTALLA DE CARGA no se mueva, no que sea la ultima en
+      decirlo. Asi que ahora se busca el bloque que habla de `.fa-carga`.
+    */
+    /*
+      Y SE BUSCA POR LO QUE DICE, NO POR DONDE ESTA.
+
+      El criterio es el CONTENIDO: el bloque que apaga la animacion de la pantalla de carga es el que
+      tiene sus tres reglas juntas. Da igual en que lugar del archivo este, cuantos bloques haya antes o
+      despues, y cuantos se agreguen en el futuro. La posicion en CSS no significa nada, asi que apoyarse
+      en ella era medir algo que no importa.
+    */
+    const bloques = css.split("@media (prefers-reduced-motion: reduce) {");
+    const reducido =
+      bloques.find(
+        (parte) =>
+          /\.fa-carga \{/.test(parte) && /\.fa-carga__barra i \{/.test(parte) && /::after \{\s*display: none;/.test(parte)
+      ) ?? "";
+    assert.ok(reducido, "no encontre el bloque que apaga el movimiento de la pantalla de carga");
     assert.match(reducido, /\.fa-carga \{[\s\S]{0,80}opacity: 1;\s*animation: none;/);
     assert.match(reducido, /\.fa-carga__barra i \{[\s\S]{0,80}animation: none;/);
     assert.match(reducido, /::after \{\s*display: none;/);

@@ -1106,3 +1106,87 @@ button.hero-mode-card:active {
 .public-legal-footer a:focus-visible {
   text-decoration: underline;
 }
+
+/* ============================================================================
+   MICROINTERACCIONES DE LA BARRA — 07/10/2026
+   ============================================================================
+
+   LO MISMO QUE EN `globals.css`, y va en las dos hojas a proposito.
+
+   La barra de abajo esta escrita DOS veces: en `globals.css` -la app andando- y
+   aca -el arranque rapido y la home sin sesion-. Ya paso antes con otra regla de
+   esta misma barra: la de Profes existia solo en una hoja, y en la home la
+   pestaña salia gris. Si los micromovimientos estuvieran solo en una, la barra
+   se sentiria distinta segun por donde hayas entrado, sin que nada avise.
+
+   Las tres reglas de costo -solo `transform` y `opacity`, duraciones cortas, y
+   nada que cambie de lugar- estan explicadas en `globals.css`, donde vive el
+   bloque completo.
+   ============================================================================ */
+
+.game-tabbar button,
+.game-tabbar a {
+  position: relative;
+  transform: translateZ(0);
+  transition:
+    transform 220ms cubic-bezier(.22, 1, .36, 1),
+    background-color 180ms linear,
+    border-color 180ms linear,
+    color 180ms linear;
+}
+
+.game-tabbar button:active,
+.game-tabbar a:active {
+  transform: scale(.93);
+  transition-duration: 60ms;
+}
+
+.game-tabbar button svg,
+.game-tabbar a svg {
+  transition: transform 220ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.game-tabbar .is-active svg {
+  transform: translateY(-1px) scale(1.08);
+}
+
+.game-tabbar button::after,
+.game-tabbar a::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  width: 16px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--critical-gold, #ffd76d);
+  transform: translateX(-50%) scaleX(0);
+  transition: transform 220ms cubic-bezier(.22, 1, .36, 1);
+  pointer-events: none;
+}
+
+.game-tabbar .is-active::after {
+  transform: translateX(-50%) scaleX(1);
+}
+
+.game-tabbar button:focus-visible,
+.game-tabbar a:focus-visible {
+  outline: 2px solid var(--critical-gold, #ffd76d);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-tabbar button,
+  .game-tabbar a,
+  .game-tabbar button svg,
+  .game-tabbar a svg,
+  .game-tabbar button::after,
+  .game-tabbar a::after {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .game-tabbar .is-active::after {
+    transform: translateX(-50%) !important;
+  }
+}

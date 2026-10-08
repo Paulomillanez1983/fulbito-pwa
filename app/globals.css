@@ -43774,3 +43774,258 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   grid-template-rows: 1fr auto;
   padding-bottom: 12px;
 }
+
+/* ============================================================================
+   MICROINTERACCIONES — 07/10/2026
+   ============================================================================
+
+   Pedido del dueño: "en la barra inferior se quiere una tecnica nueva:
+   microinteracciones, o micromovimientos, para que tengamos una UX, una
+   performance increible, precisisima".
+
+   ============================================================================
+   LAS TRES REGLAS QUE HACEN QUE ESTO SEA BARATO Y NO CARO
+   ============================================================================
+
+   1. SOLO `transform` y `opacity`. Son las dos unicas propiedades que el
+      navegador puede animar en la placa de video, sin volver a calcular donde
+      va cada cosa. Animar `height`, `margin`, `top` o `box-shadow` obliga al
+      navegador a RECALCULAR LA PAGINA ENTERA en cada cuadro, y en un telefono
+      de gama media eso se siente: se pierden cuadros justo cuando el dedo esta
+      tocando, que es cuando mas se nota.
+
+   2. DURACIONES CORTAS Y UNA SOLA CURVA. Un toque tiene que responder en menos
+      de 100 ms o se siente pegajoso; una entrada puede tomar 220 ms. La curva
+      `cubic-bezier(.22,1,.36,1)` arranca rapido y frena suave: es la que hace
+      que un movimiento chico se sienta "caro" en vez de mecanico.
+
+   3. LA FORMA NO CAMBIA. Ningun micromovimiento mueve nada de lugar. Si un
+      boton crece y empuja a los de al lado, el dedo queda apuntando a otro
+      boton -y eso, en una barra de navegacion, es un error de uso, no un
+      detalle estetico.
+
+   ============================================================================
+   Y RESPETA A QUIEN NO QUIERE MOVIMIENTO
+   ============================================================================
+   El bloque final apaga todas las transformaciones para quien tenga activado
+   "reducir movimiento" en el sistema. No es un detalle de cortesia: hay gente
+   a la que el movimiento le da mareo, y el sistema ya tiene una forma de
+   avisarlo. Los colores si siguen cambiando, porque eso no mueve nada y es lo
+   que sigue indicando donde estas parado.
+   ============================================================================ */
+
+/* ---------------------------------------------------------------------------
+   1. LA BARRA DE ABAJO
+   --------------------------------------------------------------------------- */
+
+/*
+  `position: relative` es para que el indicador de la pestaña activa pueda
+  apoyarse en la propia pestaña. `transform: translateZ(0)` promueve la pestaña a
+  su propia capa: sin eso, el navegador tiene que repintar la barra entera cada
+  vez que una pestaña se mueve, y la barra es `position: fixed` -o sea que un
+  repintado ahi arrastra toda la pantalla de atras-.
+*/
+.game-tabbar button,
+.game-tabbar a {
+  position: relative;
+  transform: translateZ(0);
+  transition:
+    transform 220ms cubic-bezier(.22, 1, .36, 1),
+    background-color 180ms linear,
+    border-color 180ms linear,
+    color 180ms linear;
+}
+
+/*
+  EL TOQUE. La pestaña se hunde apenas y vuelve. 60 ms de bajada contra 220 de
+  subida: la bajada tiene que ser instantanea -es la respuesta al dedo-, la
+  subida puede tomarse su tiempo -es la vuelta a la calma-.
+*/
+.game-tabbar button:active,
+.game-tabbar a:active {
+  transform: scale(.93);
+  transition-duration: 60ms;
+}
+
+/* El icono de la pestaña activa sube un pixel y crece un 8%. Nada mas. */
+.game-tabbar button svg,
+.game-tabbar a svg {
+  transition: transform 220ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.game-tabbar .is-active svg {
+  transform: translateY(-1px) scale(1.08);
+}
+
+/*
+  EL INDICADOR DE DONDE ESTAS: una barrita dorada arriba de la pestaña activa.
+
+  Aparece con `scaleX` desde el centro, que se anima en la placa de video. Antes
+  la unica señal de "estas aca" era el color del fondo, que se lee peor de reojo
+  -y en un telefono, con el dedo tapando el boton, es la mitad de la pista-.
+*/
+.game-tabbar button::after,
+.game-tabbar a::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  width: 16px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--gold);
+  transform: translateX(-50%) scaleX(0);
+  transition: transform 220ms cubic-bezier(.22, 1, .36, 1);
+  pointer-events: none;
+}
+
+.game-tabbar .is-active::after {
+  transform: translateX(-50%) scaleX(1);
+}
+
+/* Quien navega con teclado o con lector de pantalla tambien tiene que ver donde esta. */
+.game-tabbar button:focus-visible,
+.game-tabbar a:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------------
+   2. LOS DOS CANALES: YOUTUBE Y KICK
+   --------------------------------------------------------------------------- */
+
+.seguinos__logo {
+  transform: translateZ(0);
+  transition:
+    transform 220ms cubic-bezier(.22, 1, .36, 1),
+    border-color 180ms linear,
+    background-color 180ms linear;
+}
+
+/* El recuadro entero responde. */
+.seguinos__logo:active {
+  transform: scale(.97);
+  transition-duration: 70ms;
+}
+
+/*
+  El logo crece y el recuadro se ilumina con el color de SU canal.
+
+  El color sale de la clase que ya existe (`--youtube` / `--kick`), asi que cada
+  uno se ilumina con lo suyo: es la misma señal que usa el resto de la app para
+  decir "de que canal estamos hablando", y no hay que leer nada para saberlo.
+*/
+.seguinos__logo .seguinos__mark {
+  transition: transform 220ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.seguinos__logo:hover .seguinos__mark,
+.seguinos__logo:focus-visible .seguinos__mark {
+  transform: scale(1.06);
+}
+
+.seguinos__logo--youtube:hover,
+.seguinos__logo--youtube:focus-visible {
+  border-color: rgba(255, 0, 51, .55);
+  background-color: rgba(255, 0, 51, .1);
+}
+
+.seguinos__logo--kick:hover,
+.seguinos__logo--kick:focus-visible {
+  border-color: rgba(83, 252, 24, .55);
+  background-color: rgba(83, 252, 24, .1);
+}
+
+/* ---------------------------------------------------------------------------
+   3. LOS BOTONES DE "QUE QUERES HACER"
+   --------------------------------------------------------------------------- */
+
+/*
+  EL BOTON COMO TECLA. Se le agrega una luz arriba y una sombra abajo, que es lo
+  que hace que un rectangulo se lea como una tecla y no como un papel pintado.
+  Son `box-shadow` ESTATICOS: no se animan, asi que no cuestan nada por cuadro.
+*/
+.start-quick-switch__button,
+.start-mode-card {
+  transform: translateZ(0);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .12),
+    0 6px 18px rgba(0, 0, 0, .34);
+  /*
+    `box-shadow` NO va en la lista de transiciones, aunque el cambio de sombra
+    sea parte del efecto. Una sombra no se puede animar en la placa de video:
+    cada cuadro obliga a repintar el area. Cambia de golpe -en 60 ms no se nota
+    la diferencia- y asi el unico trabajo por cuadro sigue siendo `transform`.
+    Es la regla de arriba, cumplida tambien aca.
+  */
+  transition:
+    transform 220ms cubic-bezier(.22, 1, .36, 1),
+    border-color 180ms linear;
+}
+
+/*
+  AL TOCAR, LA TECLA SE HUNDE DE VERDAD: se achica un 2% y la luz de arriba se
+  apaga. Es el gesto que hace que el dedo sienta que el boton entro, sin que
+  nada se mueva de lugar.
+*/
+.start-quick-switch__button:active,
+.start-mode-card:active {
+  transform: scale(.98);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, .45),
+    0 2px 6px rgba(0, 0, 0, .3);
+  transition-duration: 60ms;
+}
+
+/* La flecha se corre un poco a la derecha: dice "esto te lleva a algun lado". */
+.start-quick-switch__button svg {
+  transition: transform 220ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.start-quick-switch__button:hover svg,
+.start-quick-switch__button:focus-visible svg {
+  transform: translateX(3px);
+}
+
+/* Y el icono de cada modo respira un poco cuando lo apuntas. */
+.start-mode-card__icon {
+  transition: transform 220ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.start-mode-card:hover .start-mode-card__icon,
+.start-mode-card:focus-visible .start-mode-card__icon {
+  transform: translateY(-2px) scale(1.06);
+}
+
+/* ---------------------------------------------------------------------------
+   4. QUIEN PIDIO QUE NO HAYA MOVIMIENTO
+   --------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  /*
+    Se apagan TODAS las transformaciones de arriba, no se acortan. Un movimiento
+    breve sigue siendo movimiento, y a quien le molesta le molesta igual. Lo que
+    queda es el cambio de color, que no mueve nada y alcanza para saber donde
+    estas parado y que tocaste.
+  */
+  .game-tabbar button,
+  .game-tabbar a,
+  .game-tabbar button svg,
+  .game-tabbar a svg,
+  .game-tabbar button::after,
+  .game-tabbar a::after,
+  .seguinos__logo,
+  .seguinos__logo .seguinos__mark,
+  .start-quick-switch__button,
+  .start-quick-switch__button svg,
+  .start-mode-card,
+  .start-mode-card__icon {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  /* El indicador de la pestaña activa tiene que seguir VIENDOSE aunque no se anime. */
+  .game-tabbar .is-active::after {
+    transform: translateX(-50%) !important;
+  }
+}
