@@ -295,18 +295,34 @@ describe("microinteracciones de la barra, en las dos hojas", () => {
     assert.match(panel, /onCreateFriendly\("nuevo"\)/, "elegir 'Nuevo amistoso' tiene que pedir el formulario");
     assert.match(panel, /onCreateFriendly\("mios"\)/, "elegir 'Mis amistosos' tiene que pedir la lista");
     /*
-      Y EL DESPLEGABLE VA DESPUES DE LAS DOS TARJETAS, NO ENTRE ELLAS.
+      Y LAS DOS TARJETAS SIGUEN SIENDO DOS, UNA AL LADO DE LA OTRA.
 
-      Ocupa una fila entera -el texto de cada opcion necesita el ancho completo para leerse en dos
-      lineas y no en cinco-. Si en el marcado quedara entre Amistoso y Torneos, el navegador lo pondria
-      abajo y EMPUJARIA A TORNEOS: los dos modos, que se leen juntos porque son la decision principal,
-      quedarian separados por el menu. Esto ya paso una vez y se vio en el render.
+      Con la hoja, elegir Amistoso ya no reacomoda el par: la hoja flota encima y no toca el grid. Esta
+      comprobacion queda para que el par no se separe de otra forma -por ejemplo metiendo un tercer
+      hermano entre las dos tarjetas-, que fue exactamente el sintoma que se vio en el render anterior.
     */
-    assert.ok(
-      panel.indexOf("start-quick-switch__button--tournament") < panel.indexOf("start-quick-switch__menu"),
-      "el desplegable tiene que ir despues de las dos tarjetas, no entre ellas"
+    const entreLasDos = panel.slice(
+      panel.indexOf("start-quick-switch__button--friendly"),
+      panel.indexOf("start-quick-switch__button--tournament")
     );
-    assert.match(escenario, /if \(vista === "nuevo"\) setCreateOpen\(true\);/, "el panel tiene que abrir el formulario cuando le piden 'nuevo'");
+    assert.doesNotMatch(entreLasDos, /<div|<section/, "no puede haber nada entre las dos tarjetas: el par se lee junto");
+    /*
+      CADA OPCION TIENE QUE LLEVAR A LO QUE DICE, Y ESO ES UNA SOLA LINEA.
+
+      El dueño lo pidio como correccion: "si presionas en 'Mis Amistosos', no te tiene que llevar a
+      crear un nuevo amistoso, sino a los amistosos que ya estan o a los que estuvieron". Las dos
+      opciones abrian lo mismo porque "mios" no cerraba el formulario: si venia abierto de antes,
+      quedaba abierto. Con una sola linea que decide las dos -abrir solo si es "nuevo"- no pueden
+      quedar desincronizadas.
+    */
+    assert.match(
+      escenario,
+      /setCreateOpen\(vista === "nuevo"\);/,
+      "el formulario se tiene que abrir SOLO para 'Nuevo amistoso': 'Mis amistosos' tiene que llevarte a la lista, no a crear"
+    );
+    assert.doesNotMatch(escenario, /if \(vista === "nuevo"\) setCreateOpen\(true\);/, "esa forma no cerraba el formulario cuando se entraba por 'Mis amistosos'");
+    assert.match(escenario, /querySelector\("\.friendly-form"\)/, "'Nuevo amistoso' tiene que bajar hasta el formulario de alta");
+
     assert.match(escenario, /getElementById\("mis-amistosos"\)\?\.scrollIntoView/, "y llevar a la lista cuando le piden 'mios'");
 
     /*
@@ -324,9 +340,38 @@ describe("microinteracciones de la barra, en las dos hojas", () => {
     assert.match(escenario, /id="mis-amistosos"/, "falta el ancla donde aterriza 'Mis amistosos'");
 
     /* Y el CSS del desplegable, con sus lugares fijos. */
-    assert.match(bloque, /\.start-quick-switch__menu-text \{ grid-column: 2;/, "el texto de cada opcion necesita su propia clase");
-    assert.doesNotMatch(bloque, /\.start-quick-switch__menu-item > span \{/, "`> span` alcanza al icono Y al texto a la vez: el dibujo terminaria encima del titulo");
+    assert.match(bloque, /\.amistoso-hoja__texto \{ grid-column: 2;/, "el texto de cada opcion necesita su propia clase");
+    /*
+      Y LA OPCION TIENE QUE PARECER UN BOTON, NO UN CAMPO DE FORMULARIO.
+
+      Palabras del dueño: "no estan buenos, por asi decirlo, porque son tipo formulario". Lo que los
+      hacia parecer un formulario era el borde fino alrededor y el icono chico en un cuadradito plano.
+      Se fija que no vuelva el borde y que el icono sea una moneda de 44 px: si alguien lo devuelve a la
+      forma de campo, esta prueba lo dice con el motivo.
+    */
+    const opcion = bloque.slice(bloque.indexOf(".amistoso-hoja__opcion {"), bloque.indexOf(".amistoso-hoja__icono {"));
+    assert.match(opcion, /border: 0;/, "la opcion no puede volver a tener el borde de un campo de formulario");
+    assert.match(opcion, /min-height: 70px;/, "la fila necesita alto de boton, no de campo");
+    assert.match(bloque, /\.amistoso-hoja__icono \{[\s\S]{0,220}width: 44px;/, "el icono tiene que ser una moneda grande");
+    assert.match(bloque, /\.amistoso-hoja__texto strong \{[\s\S]{0,120}font-size: 1rem;/, "el titulo tiene que mandar sobre la bajada");
+    assert.doesNotMatch(bloque, /\.amistoso-hoja__opcion > span \{/, "`> span` alcanzaria al icono Y al texto a la vez: el dibujo terminaria encima del titulo");
     assert.match(bloque, /button\.start-quick-switch__button \{[\s\S]{0,200}font: inherit;/, "un `button` no hereda la tipografia solo");
+
+    /*
+      Y LO MAS IMPORTANTE DE TODO: LA HOJA NO PUEDE RESERVAR LUGAR EN EL FLUJO.
+
+      Es el defecto que el dueño reporto con sus palabras: "presionas en amistoso y se despliegan dos
+      formularios abajo, que esta mal. El boton de torneo se corre abajo, o sea, desconfigura todo".
+      Un desplegable en linea empuja todo lo que viene abajo; una hoja `fixed` no mueve nada. Esta
+      prueba existe para que nadie vuelva a la version que corria la pantalla.
+    */
+    assert.match(bloque, /\.amistoso-hoja \{[\s\S]{0,140}position: fixed;/, "las opciones tienen que FLOTAR: si reservan lugar, empujan la pantalla y mueven el boton de Torneos");
+    assert.match(panel, /createPortal\(/, "la hoja se dibuja fuera de la seccion, para que no la recorte ningun antepasado con overflow o transform");
+    assert.doesNotMatch(panel, /start-quick-switch__menu/, "el desplegable en linea no puede volver: es lo que desconfiguraba la pantalla");
+    /* Y se tiene que poder cerrar de todas las formas que alguien va a intentar. */
+    assert.match(panel, /evento\.key === "Escape"/, "Escape tiene que cerrar la hoja");
+    assert.match(panel, /className="amistoso-hoja__fondo"/, "el fondo tiene que cerrar al tocarlo");
+    assert.match(panel, /amistoso-hoja__cancelar/, "y tiene que haber un boton Cancelar");
   });
 
   it("los canales ya no le pelean el primer plano a Amistoso y Torneos", () => {

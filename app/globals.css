@@ -44662,24 +44662,144 @@ button.start-quick-switch__button {
   font: inherit;
 }
 
-.start-quick-switch__menu {
-  /* Abarca las dos columnas: las opciones se leen a lo ancho y no apretadas en media tarjeta. */
-  grid-column: 1 / -1;
+/*
+  LA HOJA DE OPCIONES DEL AMISTOSO: FLOTA ENCIMA, NO EMPUJA NADA.
+
+  Reemplaza al desplegable en linea. El motivo, con las palabras del dueño: "presionas en amistoso y se
+  despliegan dos formularios abajo, que esta mal. El boton de torneo se corre abajo, o sea, desconfigura
+  todo. Lo que necesitamos es inteligencia y proactividad en los botones".
+
+  EL ERROR ERA DE CRITERIO, NO DE DETALLE: un desplegable en linea RESERVA LUGAR EN EL FLUJO, asi que al
+  abrirlo se corre todo lo que viene abajo -la agenda, los canales, la barra- y el boton de Torneos se
+  mueve justo cuando el usuario esta eligiendo entre los dos modos. Abrir una opcion no puede reacomodar
+  la pantalla que estabas mirando. Con `position: fixed` no reserva lugar: nada de arriba se mueve ni un
+  pixel, y Torneos se queda donde estaba.
+
+  POR QUE UNA HOJA Y NO UNA VENTANA CENTRADA: en un telefono el pulgar llega comodo al borde de abajo, y
+  la hoja deja ver el fondo, asi se entiende de donde salio y adonde se vuelve.
+
+  VA CON `z-index` 90 PARA QUEDAR POR ENCIMA DE LA BARRA DE ABAJO, que es fija y vive en 60.
+*/
+.amistoso-hoja {
+  position: fixed;
+  inset: 0;
+  /*
+    POR ENCIMA DE LA BARRA DE ABAJO, Y ESTO SE CORRIGIO MIRANDO, NO RAZONANDO.
+
+    Primero quedo en 90, el mismo valor que usa la barra de abajo. En un empate de `z-index` gana el
+    que va DESPUES en el marcado, y la barra va despues: en el render se veia la barra pintada ENCIMA
+    de la hoja, tapando el boton Cancelar. Con 150 la hoja queda arriba de la barra y por debajo de las
+    capas de 1000 -avisos del sistema-, que si tienen que poder tapar todo.
+  */
+  z-index: 150;
+  display: grid;
+  align-content: end;
+}
+
+/* El fondo oscurecido ES el boton de cerrar: ademas de tapar, cierra al tocarlo. */
+.amistoso-hoja__fondo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: rgba(2, 5, 10, .66);
+  cursor: pointer;
+  animation: amistoso-fondo 200ms ease-out both;
+}
+
+.amistoso-hoja__panel {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  /* El relleno de abajo suma la franja de gestos del telefono, para que el ultimo boton no quede
+     debajo de la barra del sistema. */
+  padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 22px 22px 0 0;
+  background: linear-gradient(180deg, rgba(12, 18, 30, .98), rgba(5, 8, 14, .99));
+  box-shadow: 0 -20px 50px rgba(0, 0, 0, .6);
+  animation: amistoso-panel 280ms cubic-bezier(.22, 1, .36, 1) both;
+}
+
+/* La manija: el gesto de "esto se puede bajar", antes de que nadie lo intente. */
+.amistoso-hoja__panel::before {
+  content: "";
+  justify-self: center;
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .22);
+}
+
+.amistoso-hoja__cabecera {
+  display: grid;
+  gap: 2px;
+}
+
+.amistoso-hoja__cabecera strong {
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #f4f8ff;
+}
+
+.amistoso-hoja__cabecera span {
+  color: rgba(226, 236, 250, .68);
+  font-size: .78rem;
+}
+
+.amistoso-hoja__opciones {
   display: grid;
   gap: 8px;
 }
 
-.start-quick-switch__menu-item {
+/*
+  CADA OPCION ES UNA FILA, Y NO UN FORMULARIO.
+
+  El dueño describio lo anterior como "dos formularios abajo". La diferencia es cuanto texto hay: una
+  fila se lee de un vistazo -icono, titulo, una linea corta, flecha-. Las bajadas largas hacian que cada
+  opcion pareciera un bloque para completar.
+
+  Los lugares se fijan a mano para que la flecha quede SIEMPRE en la misma columna: la opcion con globo
+  de pendientes tiene un hijo mas, y sin esto la flecha de esa fila se correria.
+
+  Y VA POR CLASE Y NO POR `> span`: cada opcion tiene DOS `<span>` -el icono y el texto-, asi que
+  `.amistoso-hoja__opcion > span` alcanzaria a los dos y el dibujo terminaria encima del titulo. Esa
+  trampa ya casi se cometio una vez con el desplegable en linea.
+*/
+/*
+  LA OPCION ES UN BOTON, NO UN CAMPO DE FORMULARIO.
+
+  Pedido del dueño: "ese boton tienes que hacer un upgrade visual porque no estan buenos, por asi
+  decirlo, porque son tipo formulario y necesitamos que sean mejores".
+
+  QUE ERA LO QUE LOS HACIA PARECER UN FORMULARIO, mirando el render anterior: el borde de 1 px
+  alrededor, la fila baja y apretada, el icono chico metido en un cuadradito plano y el titulo del
+  mismo tamaño que la bajada. Eso es la forma de un campo para completar, no la de un boton.
+
+  QUE LOS CONVIERTE EN BOTONES: se va el borde y en su lugar hay una superficie con luz arriba y una
+  sombra abajo -el mismo relieve que las teclas del inicio, o sea que ademas quedan de la misma
+  familia-; el icono pasa a una moneda grande de 44 px con el color del modo y su resplandor; el titulo
+  crece y se separa de la bajada; y la fila gana alto. El color de cada moneda sigue diciendo de que es
+  cada opcion -celeste crear, dorado ver los mios, violeta el equipo-, que es la regla de las guias:
+  marcar la jerarquia con el color y no con el tamaño.
+*/
+.amistoso-hoja__opcion {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) auto auto;
+  grid-template-columns: 44px minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 10px;
-  min-height: 58px;
-  border: 1px solid rgba(255, 255, 255, .13);
-  border-radius: 14px;
-  padding: 9px 12px;
-  background: rgba(4, 8, 16, .72);
-  color: #f2f7ff;
+  gap: 12px;
+  min-height: 70px;
+  /* Sin borde: la superficie y el relieve hacen el trabajo. Un borde fino alrededor es la forma de un
+     campo de formulario, y era la mitad del problema. */
+  border: 0;
+  border-radius: 16px;
+  padding: 12px 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .028));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .12),
+    0 8px 20px rgba(0, 0, 0, .3);
+  color: #f3f8ff;
   cursor: pointer;
   text-align: left;
   text-decoration: none;
@@ -44687,78 +44807,270 @@ button.start-quick-switch__button {
   transition: transform 220ms cubic-bezier(.22, 1, .36, 1);
 }
 
-/*
-   Los lugares se fijan a mano para que la flecha quede SIEMPRE en la misma columna: la opcion con
-   globo de pendientes tiene un hijo mas, y sin esto la flecha de esa fila se correria.
+.amistoso-hoja__icono { grid-column: 1; }
+.amistoso-hoja__texto { grid-column: 2; min-width: 0; }
+.amistoso-hoja__globo { grid-column: 3; }
+.amistoso-hoja__opcion > svg { grid-column: 4; }
 
-   Y VA POR CLASE Y NO POR `> span`, QUE ES LA TRAMPA QUE CASI SE ME PASA: cada opcion tiene DOS
-   `<span>` -el icono y el texto-, asi que `.start-quick-switch__menu-item > span` alcanzaba a los dos,
-   le ganaba a la regla del icono por especificidad, y el icono terminaba en la columna del texto: el
-   dibujo encima del titulo. Con una clase propia cada uno sabe donde va.
-*/
-.start-quick-switch__menu-icon { grid-column: 1; }
-.start-quick-switch__menu-text { grid-column: 2; min-width: 0; }
-.start-quick-switch__badge { grid-column: 3; }
-.start-quick-switch__menu-item > svg { grid-column: 4; }
-
-.start-quick-switch__menu-icon {
+/* La moneda del icono: mas grande, con su color y su resplandor. */
+.amistoso-hoja__icono {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
   color: #7df7ff;
-  background: rgba(120, 246, 255, .1);
+  background: linear-gradient(180deg, rgba(120, 246, 255, .2), rgba(120, 246, 255, .07));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .26),
+    0 0 16px rgba(120, 246, 255, .18);
 }
 
-.start-quick-switch__menu-item--club .start-quick-switch__menu-icon {
+.amistoso-hoja__opcion--club .amistoso-hoja__icono {
   color: #cbb6ff;
-  background: rgba(160, 130, 255, .12);
+  background: linear-gradient(180deg, rgba(160, 130, 255, .22), rgba(160, 130, 255, .08));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .26),
+    0 0 16px rgba(160, 130, 255, .2);
 }
 
-.start-quick-switch__menu-item--mios .start-quick-switch__menu-icon {
+.amistoso-hoja__opcion--mios .amistoso-hoja__icono {
   color: var(--gold, #f1c75b);
-  background: rgba(241, 199, 91, .12);
+  background: linear-gradient(180deg, rgba(241, 199, 91, .24), rgba(241, 199, 91, .08));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .26),
+    0 0 16px rgba(241, 199, 91, .2);
 }
 
-.start-quick-switch__menu-item strong {
+/* El titulo manda: mas grande, mas pesado y con aire debajo. La bajada solo acompana. */
+.amistoso-hoja__texto strong {
   display: block;
-  font-size: .92rem;
+  font-size: 1rem;
+  font-weight: 900;
   line-height: 1.15;
+  letter-spacing: .005em;
 }
 
-.start-quick-switch__menu-item small {
+.amistoso-hoja__texto small {
   display: block;
-  margin-top: 2px;
-  color: rgba(226, 236, 250, .68);
-  font-size: .72rem;
-  line-height: 1.3;
+  margin-top: 3px;
+  color: rgba(226, 236, 250, .62);
+  font-size: .73rem;
+  font-weight: 600;
+  line-height: 1.25;
 }
 
-/*
-  EL GLOBO DE PENDIENTES. Numera con ancho fijo -"1" y "9" miden lo mismo, asi el globo no baila al
-  cambiar la cifra- y corta en 99+ como el de los avisos, para no estirarse nunca.
-*/
-.start-quick-switch__badge {
+/* Numera con ancho fijo -"1" y "9" miden lo mismo, asi el globo no baila- y corta en 99+. */
+.amistoso-hoja__globo {
   min-width: 22px;
   padding: 2px 6px;
   border: 1px solid rgba(241, 199, 91, .5);
   border-radius: 999px;
   background: rgba(241, 199, 91, .18);
   color: var(--gold, #f1c75b);
-  font-size: .7rem;
+  font-size: .72rem;
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
 
-.start-quick-switch__menu-item:active {
+.amistoso-hoja__opcion:active {
   transform: scale(.98);
   transition-duration: 60ms;
 }
 
-/* La flecha del boton se da vuelta cuando el desplegable esta abierto: dice "esto se cierra". */
-.start-quick-switch__button svg.is-open {
-  transform: rotate(180deg);
+.amistoso-hoja__cancelar {
+  min-height: 46px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 14px;
+  background: transparent;
+  color: rgba(232, 240, 252, .8);
+  cursor: pointer;
+  font: inherit;
+  font-size: .86rem;
+  font-weight: 700;
+}
+
+@keyframes amistoso-fondo {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes amistoso-panel {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+/* ============================================================================
+   LOS DOS BOTONES DE ARRIBA: CENTRADOS, MAS GRANDES Y MAS BRILLANTES
+   ============================================================================
+
+   Pedido del dueño, en sus palabras: "que los botones de Amistoso y Torneo tambien tengan una bright
+   visual"; "que en cada boton, la palabra 'Amistoso' y 'Torneo' esten escritas mas grandes,
+   centradas en el boton"; "que tenga que estar centrado ese icono"; y para Torneos "lo mismo".
+
+   QUE CAMBIA Y POR QUE.
+
+   1. DE FILA A COLUMNA CENTRADA. Antes era icono a la izquierda, texto en el medio y flecha a la
+      derecha: la forma de un item de lista, pensada para leer un dato. Estos dos botones no se leen,
+      se ELIGEN, y una eleccion entre dos se lee mejor en el medio del boton. La moneda sube, la
+      palabra baja, las dos en el mismo eje.
+
+   2. LA PALABRA MANDA. Pasa a 1,34 rem con peso 900 y en mayusculas. Es el nombre de lo que vas a
+      hacer: tiene que poder leerse de reojo y a un metro.
+
+   3. LA FLECHA SALE DEL EJE. Se muda a la esquina -es una ayuda, no parte del titulo-, asi el centro
+      queda libre para la moneda y la palabra. Lo mismo el globo de pendientes, que va a la otra
+      esquina para no pelearse con la flecha.
+
+   4. MAS BRILLO. Sube la fuerza del color de cada modo -del 30% al 42%-, el aro se marca mas y la
+      moneda gana luz y resplandor. La jerarquia la marca el color, no el tamaño, que es la regla de
+      las guias; lo que se hizo fue darle al color la intensidad que le faltaba.
+
+   Y LA BAJADA SE APAGA: el dueño dijo que las descripciones "no son necesarias". Se apaga desde la
+   hoja -`display: none`- y no se borro del componente, porque ahi vive el conteo de pendientes: lo que
+   se usa de esa linea es el NUMERO, que ahora va en el globo.
+*/
+.start-quick-switch button.start-quick-switch__button {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  justify-items: center;
+  align-content: center;
+  gap: 9px;
+  min-height: 112px;
+  padding: 14px 12px;
+  text-align: center;
+}
+
+.start-quick-switch button.start-quick-switch__button > span {
+  grid-column: 1;
+  grid-row: 1;
+  /* La moneda del icono: mas grande, con luz arriba y resplandor abajo. */
+  width: 52px;
+  height: 52px;
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .24), rgba(255, 255, 255, .04));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .4),
+    0 8px 18px rgba(0, 0, 0, .42);
+}
+
+.start-quick-switch button.start-quick-switch__button > strong {
+  grid-column: 1;
+  grid-row: 2;
+  overflow: visible;
+  text-overflow: clip;
+  font-size: 1.34rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: .015em;
+  text-transform: uppercase;
+}
+
+.start-quick-switch button.start-quick-switch__button > svg {
+  position: absolute;
+  top: 9px;
+  right: 11px;
+}
+
+/* La bajada no se usa mas. Ver el comentario del bloque. */
+.start-quick-switch button.start-quick-switch__button > small {
+  display: none;
+}
+
+/* El globo de pendientes, en la esquina opuesta a la flecha. */
+.start-quick-switch button.start-quick-switch__button > .start-quick-switch__globo {
+  position: absolute;
+  top: 9px;
+  left: 11px;
+  min-width: 22px;
+  padding: 2px 6px;
+  border: 1px solid rgba(241, 199, 91, .5);
+  border-radius: 999px;
+  background: rgba(241, 199, 91, .2);
+  color: var(--gold, #f1c75b);
+  font-size: .72rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* Mas color, mas aro, mas luz: el brillo que se pidio. */
+.start-quick-switch button.start-quick-switch__button--friendly {
+  border-color: rgba(49, 224, 180, .6);
+  background:
+    radial-gradient(125% 130% at 50% 0%, rgba(49, 224, 180, .42), transparent 62%),
+    linear-gradient(180deg, rgba(8, 34, 31, .98), rgba(3, 10, 14, .99));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .14),
+    0 10px 26px rgba(0, 0, 0, .4),
+    0 0 22px rgba(49, 224, 180, .18);
+}
+
+.start-quick-switch button.start-quick-switch__button--tournament {
+  border-color: rgba(241, 199, 91, .64);
+  background:
+    radial-gradient(125% 130% at 50% 0%, rgba(241, 199, 91, .44), transparent 62%),
+    linear-gradient(180deg, rgba(38, 28, 8, .98), rgba(5, 9, 14, .99));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .14),
+    0 10px 26px rgba(0, 0, 0, .4),
+    0 0 22px rgba(241, 199, 91, .2);
+}
+
+/* La moneda de cada modo, con su color. */
+.start-quick-switch button.start-quick-switch__button--friendly > span {
+  color: #4ff0c4;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .4),
+    0 8px 18px rgba(0, 0, 0, .42),
+    0 0 20px rgba(49, 224, 180, .34);
+}
+
+.start-quick-switch button.start-quick-switch__button--tournament > span {
+  color: #ffe089;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .4),
+    0 8px 18px rgba(0, 0, 0, .42),
+    0 0 20px rgba(241, 199, 91, .36);
+}
+
+/* ============================================================================
+   LOS CANALES: EL LOGO ES EL BOTON, LA PALABRA VA POR DEBAJO Y AFUERA
+   ============================================================================
+
+   Pedido del dueño: "el logo de YouTube tiene que ser el boton. 'Suscribirse' no tiene que estar
+   dentro del boton, y al igual que el Kick, la palabra 'suscribirse' debe estar por debajo del boton".
+
+   Antes el enlace abarcaba el logo Y la palabra, asi que la palabra tambien era tocable. Ahora el
+   enlace es solo el logo -lo que se toca es lo que se ve- y la palabra queda debajo como etiqueta.
+   La caja que los agrupa es la que ocupa la celda de la grilla, con sus dos columnas intactas.
+*/
+.seguinos .seguinos__logos .seguinos__canal {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 7px;
+}
+
+/* El logo suelto, sin nada adentro mas que el dibujo: es el boton. */
+.seguinos .seguinos__logos .seguinos__canal .seguinos__logo {
+  display: grid;
+  place-items: center;
+  justify-items: center;
+  align-content: center;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* La palabra, afuera del enlace. */
+.seguinos .seguinos__logos .seguinos__canal .seguinos__copy strong {
+  font-size: .84rem;
+  font-weight: 900;
+  text-wrap: nowrap;
 }
 
 /*
@@ -44970,9 +45282,19 @@ button.start-quick-switch__button {
   .game-topbar .top-notification-button svg,
   .game-topbar .admin-realtime--topbar .admin-realtime__button,
   .game-topbar .admin-realtime--topbar .admin-realtime__button svg,
-  .start-quick-switch__menu-item,
-  .start-quick-switch__button svg.is-open {
+  .amistoso-hoja__opcion {
     transform: none !important;
     transition: none !important;
+  }
+
+  /*
+    Y LA HOJA NO SE DESLIZA NI APARECE DE GOLPE: se queda quieta.
+
+    Lo que entra deslizandose y el fondo que aparece son `@keyframes`, y esos no los apaga
+    `transition: none`. Sin esta linea, quien pidio no ver movimiento seguiria viendo la hoja subir.
+  */
+  .amistoso-hoja__panel,
+  .amistoso-hoja__fondo {
+    animation: none !important;
   }
 }

@@ -76,35 +76,50 @@ export function SeguinosEnFulbito() {
           los dos es lo que hace que se lean como un par. Si algun dia se quiere el termino propio de
           cada plataforma, es cambiar este texto y nada mas.
         */}
-        <a
-          className={`seguinos__logo seguinos__logo--youtube${followed ? " is-visto" : ""}`}
-          href={fulbitoYouTubeSubscribeUrl}
-          onClick={markFollowed}
-          rel="noreferrer"
-          target="_blank"
-          aria-label="Suscribite al canal de Fulbito en YouTube"
-        >
-          <span className="seguinos__mark">
-            <YouTubeLogo size={38} />
-          </span>
+        {/*
+          EL LOGO ES EL BOTON, Y LA PALABRA VA POR DEBAJO Y AFUERA.
+
+          Pedido del dueño: "el logo de YouTube tiene que ser el boton. 'Suscribirse' no tiene que
+          estar dentro del boton... la palabra 'suscribirse' debe estar por debajo del boton".
+
+          Antes el enlace abarcaba las dos cosas, asi que la palabra tambien era tocable y el boton
+          medía lo que mide la tarjeta entera. Ahora el enlace es SOLO el logo -lo que se toca es lo
+          que se ve- y la palabra queda debajo como etiqueta, fuera del area que dispara la accion.
+          Es lo que hace que se lea "este logo es un boton" en vez de "esta tarjeta tiene texto".
+        */}
+        <div className={`seguinos__canal seguinos__canal--youtube${followed ? " is-visto" : ""}`}>
+          <a
+            className="seguinos__logo seguinos__logo--youtube"
+            href={fulbitoYouTubeSubscribeUrl}
+            onClick={markFollowed}
+            rel="noreferrer"
+            target="_blank"
+            aria-label="Suscribite al canal de Fulbito en YouTube"
+          >
+            <span className="seguinos__mark">
+              <YouTubeLogo size={38} />
+            </span>
+          </a>
           <span className="seguinos__copy">
             <strong>Suscribirse</strong>
           </span>
-        </a>
-        <a
-          className="seguinos__logo seguinos__logo--kick"
-          href={fulbitoKickChannelUrl}
-          rel="noreferrer"
-          target="_blank"
-          aria-label="Seguí el canal de Fulbito en Kick"
-        >
-          <span className="seguinos__mark">
-            <KickLogo size={40} />
-          </span>
+        </div>
+        <div className="seguinos__canal seguinos__canal--kick">
+          <a
+            className="seguinos__logo seguinos__logo--kick"
+            href={fulbitoKickChannelUrl}
+            rel="noreferrer"
+            target="_blank"
+            aria-label="Seguí el canal de Fulbito en Kick"
+          >
+            <span className="seguinos__mark">
+              <KickLogo size={40} />
+            </span>
+          </a>
           <span className="seguinos__copy">
             <strong>Suscribirse</strong>
           </span>
-        </a>
+        </div>
       </div>
     </section>
   );

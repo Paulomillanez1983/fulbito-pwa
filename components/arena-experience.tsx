@@ -1339,13 +1339,30 @@ function FriendlyPanel({
        * hace que el navegador calcule la posicion ANTES de que el contenido nuevo tenga altura, y el
        * desplazamiento queda corto. Se le da al panel el cuadro que necesita para dibujarse.
        */
-      if (vista === "nuevo") setCreateOpen(true);
+      /*
+        LAS DOS OPCIONES LLEVAN A COSAS DISTINTAS, Y ESO SE DECIDE ACA.
+
+        "Nuevo amistoso" ABRE EL FORMULARIO DE ALTA. "Mis amistosos" NO: va a la lista de los que ya
+        estan o estuvieron. El dueño lo pidio como una correccion -"si presionas en 'Mis Amistosos', no
+        te tiene que llevar a crear un nuevo amistoso, sino a los amistosos que ya estan o a los que
+        estuvieron"- y tenia razon: las dos opciones abrian lo mismo.
+
+        Y PARA ESO HAY QUE CERRARLO EXPLICITAMENTE, no alcanza con no abrirlo. Si el usuario habia
+        abierto el formulario antes, `createOpen` quedaba en verdadero y al entrar por "Mis amistosos"
+        lo primero que veia era el formulario de alta: la opcion decia "mis amistosos" y la pantalla
+        mostraba "crear". Un solo renglon decide las dos cosas, asi no pueden quedar desincronizadas.
+      */
+      setCreateOpen(vista === "nuevo");
       window.setTimeout(() => {
         if (vista === "mios") {
           document.getElementById("mis-amistosos")?.scrollIntoView({ block: "start", behavior: "smooth" });
           return;
         }
-        document.getElementById("friendly")?.scrollIntoView({ block: "center", behavior: "smooth" });
+        /* El alta vive dentro del panel: se baja hasta el formulario, no hasta el panel entero. */
+        (document.querySelector(".friendly-form") ?? document.getElementById("friendly"))?.scrollIntoView({
+          block: "center",
+          behavior: "smooth"
+        });
       }, vista === "mios" ? 140 : 40);
     }
 

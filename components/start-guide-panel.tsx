@@ -2,7 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+/* La hoja de opciones se dibuja en el `body`, no adentro de la seccion: ver el comentario largo del
+   portal. Adentro la recortaria cualquier antepasado con `overflow: hidden` o con `transform`. */
+import { createPortal } from "react-dom";
 import { ArrowRight, BadgeCheck, ChevronDown, Flag, GraduationCap, ListChecks, LoaderCircle, MapPinned, Plus, Shield, Trophy, UserCheck } from "lucide-react";
+/* Los iconos del inicio -pelota y trofeo- salen del mismo archivo que usa el resto de la app: dibujar
+   una pelota nueva solo para este boton seria sumar una tercera forma de decir lo mismo. */
+import { IconSoccerBall, IconTrophyCup } from "@/components/mode-card-icons";
 import { venueFounderPromoCopy } from "@/lib/venue-promotions";
 import type { ArenaData, ArenaTeam } from "@/lib/types";
 
@@ -162,6 +168,22 @@ export function StartGuidePanel({
    */
   const [menuAmistoso, setMenuAmistoso] = useState(false);
   const routeNavigationRef = useRef(0);
+
+  /*
+   * ESCAPE CIERRA LA HOJA.
+   *
+   * No es un detalle de escritorio: en un telefono con teclado fisico o en un navegador de escritorio
+   * -la app tambien se abre ahi- Escape es la primera tecla que alguien prueba para salir de algo que
+   * le tapa la pantalla. Sin esto, la unica salida seria tocar el fondo o el boton Cancelar.
+   */
+  useEffect(() => {
+    if (!menuAmistoso) return;
+    function alTeclear(evento: KeyboardEvent) {
+      if (evento.key === "Escape") setMenuAmistoso(false);
+    }
+    window.addEventListener("keydown", alTeclear);
+    return () => window.removeEventListener("keydown", alTeclear);
+  }, [menuAmistoso]);
   const venuePromo = venueFounderPromoCopy(data);
 
   useEffect(() => {
@@ -193,18 +215,40 @@ export function StartGuidePanel({
   if (signedIn) {
     return (
       <section className="start-quick-switch" aria-label="Elegir modo">
+        {/*
+          LA TARJETA ABRE LA HOJA. No cambia de tamaño ni se da vuelta la flecha: la flecha hacia abajo
+          ya dice "esto abre algo", y marcar el estado abierto en la tarjeta no aporta cuando la hoja
+          esta tapando media pantalla.
+        */}
         <button
           aria-busy={pressedMode === "friendly"}
           aria-controls="amistoso-opciones"
           aria-expanded={menuAmistoso}
-          className={`start-quick-switch__button start-quick-switch__button--friendly ${menuAmistoso ? "is-open" : ""} ${pressedMode === "friendly" ? "is-loading" : ""}`}
-          onClick={() => setMenuAmistoso((abierto) => !abierto)}
+          aria-haspopup="dialog"
+          className={`start-quick-switch__button start-quick-switch__button--friendly ${pressedMode === "friendly" ? "is-loading" : ""}`}
+          onClick={() => setMenuAmistoso(true)}
           type="button"
         >
-          <span><Flag size={20} /></span>
+          {/*
+            LA PELOTA, NO LA BANDERA.
+
+            Pedido del dueño: "que en el boton de Amistoso se incluya un icono de futbol, no un icono
+            de amistoso... el que tiene que ser como una bandera de guerra. No, no, necesitamos algo
+            referido al futbol". Tenia razon: la bandera es el icono de "rendirse" o de "marcar un
+            campo", no de jugar. Se usa la pelota que la app ya dibuja en las tarjetas grandes del
+            inicio -`IconSoccerBall`, el mismo archivo de iconos que el resto-, asi que ademas queda de
+            la misma familia que lo que ya existe.
+
+            Y LA BAJADA SE VA. El dueño: "la parte de la descripcion que dice 'nuevo', 'amistoso' y
+            'ver los mios' no son necesarias". En su lugar queda solo el numero de pendientes, que si
+            es un dato y no una explicacion: se lee de un vistazo y no hay que leerlo.
+          */}
+          <span><IconSoccerBall size={26} /></span>
           <strong>Amistoso</strong>
-          <small>{pendientesAmistosos ? `${pendientesAmistosos} amistoso${pendientesAmistosos === 1 ? "" : "s"} pendiente${pendientesAmistosos === 1 ? "" : "s"}` : confirmedFriendlyCount ? `${confirmedFriendlyCount} confirmado${confirmedFriendlyCount === 1 ? "" : "s"}` : "Nuevo amistoso o ver los mios"}</small>
-          {pressedMode === "friendly" ? <LoaderCircle className="button-spinner" size={16} /> : <ChevronDown className={menuAmistoso ? "is-open" : ""} size={16} />}
+          {pendientesAmistosos ? (
+            <b className="start-quick-switch__globo">{pendientesAmistosos > 99 ? "99+" : pendientesAmistosos}</b>
+          ) : null}
+          {pressedMode === "friendly" ? <LoaderCircle className="button-spinner" size={16} /> : <ChevronDown size={16} />}
         </button>
         <a
           aria-busy={pressedMode === "tournament"}
@@ -220,87 +264,144 @@ export function StartGuidePanel({
             openModeRoute("tournament", "/app?start=tournament#pro");
           }}
         >
-          <span><Trophy size={20} /></span>
+          {/* Misma familia que la pelota: es el trofeo que la app ya dibuja en las tarjetas grandes. */}
+          <span><IconTrophyCup size={26} /></span>
           <strong>Torneos</strong>
           <small>{relatedTournamentCount ? `${relatedTournamentCount} torneo${relatedTournamentCount === 1 ? "" : "s"} vinculado${relatedTournamentCount === 1 ? "" : "s"}` : pendingTournamentPayments ? `${pendingTournamentPayments} pago en revision` : "Ver o crear torneo"}</small>
           {pressedMode === "tournament" ? <LoaderCircle className="button-spinner" size={16} /> : <ArrowRight size={16} />}
         </a>
-        {menuAmistoso ? (
-          <div aria-label="Opciones de amistoso" className="start-quick-switch__menu" id="amistoso-opciones" role="group">
-            {/*
-              SIN EQUIPO PROPIO, LA PRIMERA OPCION ES CREARLO.
+        {/*
+          LAS OPCIONES DEL AMISTOSO FLOTAN ENCIMA, NO EMPUJAN LA PANTALLA.
 
-              El dueño lo pidio asi: "si no tiene equipo, tiene que parecerle como le parece
-              actualmente. Crea tu equipo y procede a la creacion del equipo". El panel de amistosos ya
-              tenia esa puerta -"Primero necesitas un equipo" con un boton "Crear equipo"-, y esta
-              opcion lleva al MISMO lugar: el alta vive en una sola pantalla -la pestaña Equipo- y no
-              se duplica acá. Va primera porque es el paso que desbloquea a los otros dos: sin equipo
-              no hay a quien desafiar.
-            */}
-            {!tieneEquipo ? (
-              <button
-                className="start-quick-switch__menu-item start-quick-switch__menu-item--club"
-                onClick={() => {
-                  setMenuAmistoso(false);
-                  onCreateTeam();
-                }}
-                type="button"
-              >
-                <span className="start-quick-switch__menu-icon"><Shield size={16} /></span>
-                <span className="start-quick-switch__menu-text">
-                  <strong>Creá tu equipo</strong>
-                  <small>El amistoso se crea desde un club propio. Es gratis y queda listo al instante.</small>
-                </span>
-                <ArrowRight size={15} />
-              </button>
-            ) : null}
-            <a
-              className="start-quick-switch__menu-item start-quick-switch__menu-item--nuevo"
-              href="/app?start=friendly#friendly"
-              onClick={(event) => {
-                event.preventDefault();
-                setMenuAmistoso(false);
-                onCreateFriendly("nuevo");
-              }}
-            >
-              <span className="start-quick-switch__menu-icon"><Plus size={16} /></span>
-              <span className="start-quick-switch__menu-text">
-                <strong>Nuevo amistoso</strong>
-                <small>Elegís equipo, fecha y cancha. Invitás al rival por WhatsApp.</small>
-              </span>
-              <ArrowRight size={15} />
-            </a>
-            <a
-              className="start-quick-switch__menu-item start-quick-switch__menu-item--mios"
-              href="/app?start=friendly#friendly"
-              onClick={(event) => {
-                event.preventDefault();
-                setMenuAmistoso(false);
-                onCreateFriendly("mios");
-              }}
-            >
-              <span className="start-quick-switch__menu-icon"><ListChecks size={16} /></span>
-              <span className="start-quick-switch__menu-text">
-                <strong>Mis amistosos</strong>
-                {/*
-                  EL CONTADOR ES LO QUE EL DUEÑO PIDIO: "si tienen amistosos pendientes, cuando
-                  presionen el 'Mio amistoso', le va a aparecer 'Amistosos pendientes', mas alla de que
-                  actualmente esta en la agenda". El numero va en el globo y la frase lo explica: un
-                  globo solo obliga a adivinar de que cuenta.
-                */}
-                <small>
-                  {pendientesAmistosos
-                    ? `${pendientesAmistosos} amistoso${pendientesAmistosos === 1 ? "" : "s"} pendiente${pendientesAmistosos === 1 ? "" : "s"} de respuesta`
-                    : "Confirmados, pendientes y jugados."}
-                </small>
-              </span>
-              {pendientesAmistosos ? (
-                <b className="start-quick-switch__badge">{pendientesAmistosos > 99 ? "99+" : pendientesAmistosos}</b>
-              ) : null}
-              <ArrowRight size={15} />
-            </a>
-          </div>
-        ) : null}
+          POR QUE SE REHIZO, con las palabras del dueño: "presionas en amistoso y se despliegan dos
+          formularios abajo, que está mal. El botón de torneo se corre abajo, o sea, desconfigura todo.
+          Lo que necesitamos es inteligencia y proactividad en los botones".
+
+          Tenia razon y el error era de criterio, no de detalle: un desplegable EN LINEA empuja todo lo
+          que viene abajo. Al abrirlo, la agenda, los canales y la barra se corrian, y el boton de Torneos
+          -que es la otra mitad de la misma decision- se movia de lugar justo cuando el usuario estaba
+          eligiendo. Abrir una opcion no puede reacomodar la pantalla que estabas mirando.
+
+          Ahora es una HOJA INFERIOR: entra por abajo, tapa con un fondo oscurecido y NO reserva lugar en
+          el flujo. Nada de arriba se mueve ni un pixel, y Torneos se queda donde estaba.
+
+          POR QUE UNA HOJA Y NO UNA VENTANA CENTRADA: en un telefono el pulgar llega comodo al borde de
+          abajo, y la hoja deja ver el fondo -se entiende de donde salio y adonde se vuelve-. Es el
+          patron que usan las apps grandes para elegir entre pocas opciones.
+
+          SE DIBUJA CON UN PORTAL AL `body` Y NO ADENTRO DE LA SECCION. Es a proposito: adentro, la hoja
+          quedaria atrapada por cualquier antepasado con `overflow: hidden` o con `transform` -de los que
+          hay varios en esta pantalla- y apareceria recortada o mal posicionada. En el `body` no depende
+          de nadie.
+
+          Y SE CIERRA DE TODAS LAS MANERAS QUE ALGUIEN VA A INTENTAR: tocando el fondo, con la tecla
+          Escape, con el boton Cancelar, y al elegir una opcion. Un panel que solo se cierra de una forma
+          se convierte en una trampa.
+        */}
+        {menuAmistoso
+          ? createPortal(
+              <div className="amistoso-hoja">
+                <button
+                  aria-label="Cerrar opciones de amistoso"
+                  className="amistoso-hoja__fondo"
+                  onClick={() => setMenuAmistoso(false)}
+                  type="button"
+                />
+                <div
+                  aria-labelledby="amistoso-hoja-titulo"
+                  aria-modal="true"
+                  className="amistoso-hoja__panel"
+                  id="amistoso-opciones"
+                  role="dialog"
+                >
+                  <header className="amistoso-hoja__cabecera">
+                    <strong id="amistoso-hoja-titulo">Amistoso</strong>
+                    <span>
+                      {pendientesAmistosos
+                        ? `Tenés ${pendientesAmistosos} amistoso${pendientesAmistosos === 1 ? "" : "s"} esperando respuesta.`
+                        : "Elegí por dónde empezar."}
+                    </span>
+                  </header>
+                  <div className="amistoso-hoja__opciones">
+                    {/*
+                      SIN EQUIPO PROPIO, LA PRIMERA OPCION ES CREARLO.
+
+                      El dueño lo pidio asi: "si no tiene equipo, tiene que parecerle como le parece
+                      actualmente. Crea tu equipo y procede a la creacion del equipo". El panel de
+                      amistosos ya tenia esa puerta -"Primero necesitas un equipo" con un boton "Crear
+                      equipo"-, y esta opcion lleva al MISMO lugar: el alta vive en una sola pantalla -la
+                      pestaña Equipo- y no se duplica acá. Va primera porque es el paso que desbloquea a
+                      las otras dos: sin equipo no hay a quien desafiar.
+                    */}
+                    {!tieneEquipo ? (
+                      <button
+                        className="amistoso-hoja__opcion amistoso-hoja__opcion--club"
+                        onClick={() => {
+                          setMenuAmistoso(false);
+                          onCreateTeam();
+                        }}
+                        type="button"
+                      >
+                        <span className="amistoso-hoja__icono"><Shield size={18} /></span>
+                        <span className="amistoso-hoja__texto">
+                          <strong>Creá tu equipo</strong>
+                          <small>Para desafiar necesitás un club propio.</small>
+                        </span>
+                        <ArrowRight size={16} />
+                      </button>
+                    ) : null}
+                    <a
+                      className="amistoso-hoja__opcion amistoso-hoja__opcion--nuevo"
+                      href="/app?start=friendly#friendly"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        setMenuAmistoso(false);
+                        onCreateFriendly("nuevo");
+                      }}
+                    >
+                      <span className="amistoso-hoja__icono"><Plus size={18} /></span>
+                      <span className="amistoso-hoja__texto">
+                        <strong>Nuevo amistoso</strong>
+                        <small>Elegís rival, fecha y cancha.</small>
+                      </span>
+                      <ArrowRight size={16} />
+                    </a>
+                    <a
+                      className="amistoso-hoja__opcion amistoso-hoja__opcion--mios"
+                      href="/app?start=friendly#friendly"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        setMenuAmistoso(false);
+                        onCreateFriendly("mios");
+                      }}
+                    >
+                      <span className="amistoso-hoja__icono"><ListChecks size={18} /></span>
+                      <span className="amistoso-hoja__texto">
+                        <strong>Mis amistosos</strong>
+                        <small>
+                          {pendientesAmistosos
+                            ? `${pendientesAmistosos} pendiente${pendientesAmistosos === 1 ? "" : "s"} de respuesta`
+                            : "Confirmados, pendientes y jugados."}
+                        </small>
+                      </span>
+                      {pendientesAmistosos ? (
+                        <b className="amistoso-hoja__globo">{pendientesAmistosos > 99 ? "99+" : pendientesAmistosos}</b>
+                      ) : null}
+                      <ArrowRight size={16} />
+                    </a>
+                  </div>
+                  <button
+                    className="amistoso-hoja__cancelar"
+                    onClick={() => setMenuAmistoso(false)}
+                    type="button"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </div>,
+              document.body
+            )
+          : null}
       </section>
     );
   }
