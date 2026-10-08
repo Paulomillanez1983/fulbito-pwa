@@ -9,13 +9,13 @@
 import { analizarBeneficiosDeTorneo } from "@/lib/tournament-bonus";
 
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, PlusCircle } from "lucide-react";
+import { CheckCircle2, ChevronLeft, PlusCircle } from "lucide-react";
 import { hasAllowedAdminAccess } from "@/lib/admin-access";
 import { mergePaymentPlans } from "@/lib/payments";
 import type { PaymentPlan } from "@/lib/payments";
 import type { ArenaData, ArenaVenue, PaymentRequest } from "@/lib/types";
 
-import { CreatorPaymentCard } from "@/components/payment-plan-forms";
+import { PaymentPlanGrid } from "@/components/payment-plan-grid";
 import {
   ActiveBenefitsPanel,
   cancelRememberedMercadoPagoCheckout,
@@ -191,10 +191,7 @@ export function PaymentConsole({
     () => analizarBeneficiosDeTorneo(data.entitlements, isEntitlementActive),
     [data.entitlements]
   );
-  /*
-   * El dueño no tiene beneficios en la base, asi que su caso no sale de `veredictoDeTorneo` y se suma
-   * aparte. La regla de quien es administrador esta explicada en `lib/tournament-bonus.ts`.
-   */
+  /* El dueño no tiene beneficios en la base: su caso se suma aparte. Ver `lib/tournament-bonus.ts`. */
   const esAdmin = hasAllowedAdminAccess(data.user?.roles ?? [], data.user?.email);
   const puedeCrearSinPagar = esAdmin || veredictoDeTorneo.puedeCrearSinPagar;
   const hasActiveTournamentPro =
@@ -282,24 +279,51 @@ export function PaymentConsole({
   }
 
   /*
-   * UN TOQUE, NO TRES: EL FORMULARIO SE ABRE SOLO.
+   * UN TOQUE, NO TRES: EL FORMULARIO SE ABRE SOLO, ARRIBA DE TODO.
    *
-   * El desplazamiento espera un instante porque la tarjeta se monta recien cuando `showNewTournament`
-   * pasa a verdadero: sin esa espera se desplazaria hacia una seccion todavia vacia.
+   * Se baja a la TARJETA, no a `#pro` -entre los dos estan los beneficios-, con una espera corta: la
+   * tarjeta se monta recien cuando `showNewTournament` pasa a verdadero.
    */
   function abrirAltaDeTorneo() {
     setShowNewTournament(true);
     window.setTimeout(() => {
-      document.getElementById("pro")?.scrollIntoView({ block: "start", behavior: "smooth" });
-    }, 40);
+      const tarjeta = document.querySelector(".payment-plan-card--tournament-pro");
+      (tarjeta ?? document.getElementById("pro"))?.scrollIntoView({ block: "start", behavior: "smooth" });
+    }, 60);
   }
 
-  /* "Crear un torneo" en la hoja de Torneos vive fuera de esta pantalla: entra por el mismo camino. */
+  /* "Crear un torneo" en la hoja vive fuera de esta pantalla: entra por el mismo camino. */
   useEffect(() => {
     window.addEventListener("fulbito:create-tournament", abrirAltaDeTorneo);
     return () => window.removeEventListener("fulbito:create-tournament", abrirAltaDeTorneo);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /*
+   * EL ALTA VA ARRIBA Y LA LISTA SE APARTA MIENTRAS SE CREA.
+   *
+   * Medido el 08/10/2026: el formulario abria, pero 1.694 px mas abajo, porque la lista de torneos
+   * entera quedaba entre el encabezado y la planilla. El usuario tocaba "Crear nuevo torneo" y veia la
+   * lista. No era el desplazamiento: era el orden.
+   */
+  const altaDeTorneoPrimero = tournamentHubMode && showNewTournament;
+  const bloqueDePlanes = visiblePlansForRender.length ? (
+    <PaymentPlanGrid
+      bonificado={puedeCrearSinPagar}
+      data={paymentData}
+      embeddedVenueRegistration={embeddedVenueRegistration}
+      onCancelled={onCancelled}
+      onCreated={onCreated}
+      openByDefault={showNewTournament}
+      pendingRequestByPlan={pendingRequestByPlan}
+      planes={visiblePlansForRender}
+    />
+  ) : !tournamentHubMode || showNewTournament ? (
+    <div className="pro-active-banner pro-active-banner--quiet">
+      <CheckCircle2 size={20} />
+      <span>No hay pagos pendientes para esta pantalla. Tus beneficios activos quedan visibles arriba.</span>
+    </div>
+  ) : null;
 
   if (!data.user) return null;
 
@@ -326,7 +350,16 @@ export function PaymentConsole({
 
       <ActiveBenefitsPanel autoOpenKey={benefitsOpenSignal} data={paymentData} entitlements={userActiveEntitlements} showEmpty={mixedPlanScope} />
 
-      {showTournamentTools ? (
+      {/* La salida del alta: el cartel borrado tenia "Cancelar". */}
+      {altaDeTorneoPrimero ? (
+        <button className="create-another-tournament" onClick={() => setShowNewTournament(false)} type="button">
+          <ChevronLeft size={17} /> Volver a mis torneos
+        </button>
+      ) : null}
+
+      {altaDeTorneoPrimero ? bloqueDePlanes : null}
+
+      {showTournamentTools && !altaDeTorneoPrimero ? (
         <MyTournamentsPanel
           data={paymentData}
           defaultOpen={tournamentHubMode}
@@ -345,32 +378,7 @@ export function PaymentConsole({
         </button>
       ) : null}
 
-      {/* ACA ESTABA LA PANTALLA DE MAS: una tarjeta intermedia entre el boton y el formulario. */}
-
-      {visiblePlansForRender.length ? (
-        <div className="payment-plan-grid creator-grid">
-          {visiblePlansForRender.map((plan) => (
-            <CreatorPaymentCard
-              /* El cartel "BENEFICIADO" sale de la MISMA decision que el permiso: una sola bandera. */
-              bonified={puedeCrearSinPagar && plan.code === "tournament_pro"}
-              data={paymentData}
-              embeddedVenueRegistration={embeddedVenueRegistration}
-              existingRequest={pendingRequestByPlan[plan.code]}
-              key={plan.code}
-              onCancelled={onCancelled}
-              onCreated={onCreated}
-              /* Toco "Crear nuevo torneo": lo que sigue es el formulario, no un encabezado que tocar. */
-              openByDefault={showNewTournament && plan.code === "tournament_pro"}
-              plan={plan}
-            />
-          ))}
-        </div>
-      ) : !tournamentHubMode || showNewTournament ? (
-        <div className="pro-active-banner pro-active-banner--quiet">
-          <CheckCircle2 size={20} />
-          <span>No hay pagos pendientes para esta pantalla. Tus beneficios activos quedan visibles arriba.</span>
-        </div>
-      ) : null}
+      {altaDeTorneoPrimero ? null : bloqueDePlanes}
     </section>
   );
 }

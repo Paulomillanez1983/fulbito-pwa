@@ -271,10 +271,21 @@ test("un profesor con el beneficio vigente crea torneos sin pagar, de punta a pu
    * el otro. La garantía que esta prueba cuidaba se mantiene entera: un profe con el beneficio vigente
    * no ve el precio.
    */
+  /*
+   * La tarjeta se dibuja en `payment-plan-grid.tsx` desde el 08/10/2026 -la consola tiene un tope de
+   * tamano y el alta necesito lugar-, asi que la marca se lee ahi. La garantia no se mueve: la bandera
+   * que decide el cartel es la MISMA que decide el permiso.
+   */
+  const grilla = leer(join("components", "payment-plan-grid.tsx"));
+  assert.match(
+    grilla,
+    /bonified=\{bonificado && plan\.code === "tournament_pro"\}/,
+    "le sigue apareciendo el precio del Torneo Pro a un profesor con el beneficio vigente"
+  );
   assert.match(
     consola,
-    /bonified=\{puedeCrearSinPagar && plan\.code === "tournament_pro"\}/,
-    "la consola le sigue mostrando el precio del Torneo Pro a un profesor con el beneficio vigente"
+    /bonificado=\{puedeCrearSinPagar\}/,
+    "la grilla recibe una bandera que no es la del permiso: el cartel y el precio pueden desincronizarse"
   );
   /*
    * Y EL DUEÑO, QUE ES EL CASO QUE QUEDABA AFUERA.
@@ -446,8 +457,46 @@ test("un profesor con el beneficio vigente crea torneos sin pagar, de punta a pu
     "el boton \"Crear nuevo torneo\" no abre el formulario: volvio el paso de mas"
   );
   assert.ok(
-    consola.includes('openByDefault={showNewTournament && plan.code === "tournament_pro"}'),
+    grilla.includes('openByDefault={openByDefault && plan.code === "tournament_pro"}'),
     "la tarjeta de creacion vuelve a nacer colapsada: hay que tocarla para ver el formulario"
+  );
+  assert.ok(
+    consola.includes("openByDefault={showNewTournament}"),
+    "la grilla no sabe que el usuario acaba de pedir crear: la tarjeta nace cerrada"
+  );
+
+  /*
+   * 8. Y EL ALTA TIENE QUE IR ARRIBA DE LA LISTA, QUE ES EL DEFECTO QUE QUEDABA.
+   *
+   * Esta es la correccion del 08/10/2026, despues de publicar el resto: en el telefono el formulario
+   * abria bien, pero 1.694 px mas abajo, porque entre el encabezado y la planilla estaba la lista de
+   * torneos entera. El usuario tocaba "Crear nuevo torneo" y lo que veia era la lista: "me lleva a
+   * donde estan los torneos". Desplazar no alcanzaba -la lista seguia estando antes-, asi que lo que
+   * esta prueba fija es EL ORDEN, comparando posiciones en el archivo y no solo presencias: una prueba
+   * de "existe" no distingue el arreglo del defecto.
+   */
+  const dondeVaElAlta = consola.indexOf("{altaDeTorneoPrimero ? bloqueDePlanes : null}");
+  const dondeVaLaLista = consola.indexOf("<MyTournamentsPanel");
+  const dondeVaLaListaDeAbajo = consola.indexOf("{altaDeTorneoPrimero ? null : bloqueDePlanes}");
+  assert.ok(dondeVaElAlta > -1, "el alta ya no se dibuja primero cuando el usuario pide crear");
+  assert.ok(dondeVaLaLista > -1, "no se pudo leer donde se dibuja la lista de torneos");
+  assert.ok(
+    dondeVaElAlta < dondeVaLaLista,
+    "la lista de torneos volvio a quedar ARRIBA del formulario: se toca Crear nuevo torneo y se ve la lista"
+  );
+  assert.ok(
+    dondeVaLaListaDeAbajo > dondeVaLaLista,
+    "el alta no tiene su posicion de siempre para cuando NO se esta creando"
+  );
+  /* Y la lista tiene que APARTARSE mientras se crea, no quedar arriba tapando el formulario. */
+  assert.ok(
+    consola.includes("showTournamentTools && !altaDeTorneoPrimero"),
+    "la lista sigue dibujandose mientras se crea: tapa el formulario"
+  );
+  /* Y una salida visible, que es lo unico util que tenia el cartel intermedio borrado. */
+  assert.ok(
+    consola.includes("Volver a mis torneos"),
+    "el usuario entra a crear y no tiene como volver a la lista"
   );
   assert.doesNotMatch(
     consola,

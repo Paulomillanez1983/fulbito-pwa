@@ -210,9 +210,22 @@ describe("component maintainability boundaries", () => {
 
   it("keeps payment plan forms outside the payment console orchestrator", () => {
     const console = read("components/payment-console.tsx");
+    const grid = read("components/payment-plan-grid.tsx");
     const forms = read("components/payment-plan-forms.tsx");
-    assert.match(console, /from "@\/components\/payment-plan-forms"/);
-    assert.match(console, /<CreatorPaymentCard/);
+    /*
+     * LA TARJETA YA NO LA DIBUJA LA CONSOLA, Y ESO APRIETA ESTA GARANTIA EN VEZ DE AFLOJARLA.
+     *
+     * El 08/10/2026 el alta necesito lugar para una decision nueva -que el formulario vaya arriba de la
+     * lista- y el tope de tamano de la consola no lo permitia. La grilla se mudo a
+     * `payment-plan-grid.tsx`, asi que las dos marcas de "la tarjeta se dibuja" se mudan con ella.
+     * Lo que la prueba cuidaba sigue igual de firme: el encabezado de la seccion y el panel de
+     * beneficios viven en la consola, y las implementaciones de los formularios no viven en ninguno de
+     * los dos.
+     */
+    assert.match(console, /from "@\/components\/payment-plan-grid"/);
+    assert.match(console, /<PaymentPlanGrid/);
+    assert.match(grid, /from "@\/components\/payment-plan-forms"/);
+    assert.match(grid, /<CreatorPaymentCard/);
     assert.match(console, /<ActiveBenefitsPanel/);
     assert.doesNotMatch(console, /function TeamProForm/);
     assert.doesNotMatch(console, /function TournamentProForm/);
