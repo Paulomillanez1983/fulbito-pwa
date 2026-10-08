@@ -268,7 +268,44 @@ export function UserMenu({
    * vencimiento) se marca con un PUNTO al costado: se ve que hay algo sin mentir sobre cuanto.
    */
   const totalNotificationCount = userNotificationCount;
+  /*
+   * EL GLOBO DE AVISOS NUNCA PASA DE TRES CARACTERES.
+   *
+   * Pedido del dueño, 08/10/2026: "que notificaciones este preparada para cuando tenga mas de 100
+   * notificaciones". El globo se dibujaba con el numero crudo, y con tres cifras el problema no es
+   * que no entre: el globo tiene `min-width` y crece solo, pero crece hacia la IZQUIERDA -esta anclado
+   * con `right: -4px` encima de la campana-, asi que un "128" se estira sobre la campana y el control
+   * de al lado. Un globo que tapa el icono que esta senalando deja de servir.
+   *
+   * Se corta con "99+", que es lo que hace todo el mundo (Gmail, Instagram) y por la misma razon: a
+   * partir de cierto numero el numero exacto no cambia lo que la persona va a hacer -va a abrir la
+   * lista igual-, asi que lo unico que la cifra larga aporta es ruido y ancho.
+   *
+   * Y el numero exacto NO se pierde: viaja en el `aria-label`, asi que quien use lector de pantalla
+   * escucha la cantidad real. Recortar lo que se ve no puede recortar lo que se dice.
+   */
+  const notificationsLabel = totalNotificationCount > 99 ? "99+" : String(totalNotificationCount);
   const hayOtraAtencion = approvedCount + pendingCount + renewalNotices.length > 0;
+  /*
+   * UN SOLO INDICADOR A LA VEZ, Y EL NUMERO TIENE PRIORIDAD.
+   *
+   * Defecto medido en el telefono real, 08/10/2026. El dueño lo describio asi: "notificaciones no se
+   * ve bien porque tiene como un punto que no deja que se vea bien el num". Con `getBoundingClientRect`
+   * el punto mide 8x8 y cae en 266..274; el globo del numero mide 19x19 y va de 263 a 282. O sea: EL
+   * PUNTO QUEDA ENTERO ADENTRO DEL GLOBO, y como va despues en el marcado, se pinta ENCIMA y le come
+   * parte de la cifra.
+   *
+   * La causa es que los dos indicadores viven en la MISMA esquina -el globo se apoya sobre la esquina
+   * de arriba a la derecha de la campana para que se lea como parte del icono, y el punto estaba
+   * clavado a 4 px de esa misma esquina-. No es un problema de tamano: es que hay dos señales en un
+   * lugar donde entra una.
+   *
+   * Se resuelve con la regla que usan las guias: una insignia muestra un PUNTO o un NUMERO, nunca los
+   * dos. Y la prioridad la tiene el numero, que dice mas: si hay avisos sin leer, el globo ya esta
+   * pidiendo que abras; el punto -que significa "hay algo MAS que pide atencion: un comprobante, un
+   * vencimiento"- aparece cuando el globo no esta, que es cuando de verdad hace falta que avise.
+   */
+  const mostrarPunto = hayOtraAtencion && totalNotificationCount === 0;
   const ownsVenue = useMemo(() => Boolean(user && venues.some((venue) => venue.owner_id === user.id)), [user, venues]);
 
   useEffect(() => {
@@ -548,8 +585,18 @@ export function UserMenu({
         type="button"
       >
         <BellRing size={17} />
-        {totalNotificationCount > 0 ? <span>{totalNotificationCount}</span> : null}
-        {hayOtraAtencion ? <i aria-hidden="true" className="top-notification-dot" /> : null}
+        {totalNotificationCount > 0 ? (
+          <span
+            aria-label={
+              totalNotificationCount > 99
+                ? `Más de 99 avisos sin leer: ${totalNotificationCount} en total`
+                : `${totalNotificationCount} avisos sin leer`
+            }
+          >
+            {notificationsLabel}
+          </span>
+        ) : null}
+        {mostrarPunto ? <i aria-hidden="true" className="top-notification-dot" /> : null}
       </button>
       <button
         aria-expanded={open}

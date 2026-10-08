@@ -85,4 +85,100 @@ describe("la barra de arriba entra en un telefono", () => {
     assert.doesNotMatch(menu, /MyStoreButton/);
     assert.doesNotMatch(nav, /MyStoreButton/);
   });
+
+  it("el globo de avisos se corta en 99+, y el numero real no se pierde", () => {
+    /*
+      Pedido del dueño, 08/10/2026: "que notificaciones este preparada para cuando tenga mas de 100
+      notificaciones".
+
+      El globo esta anclado con `right: -4px` ARRIBA de la campana, asi que crece hacia la izquierda:
+      con tres cifras se estira sobre la campana y el control vecino. Con "99+" nunca pasa de tres
+      caracteres, y el numero exacto sigue viajando en el `aria-label`, porque recortar lo que se ve
+      no puede recortar lo que se dice.
+    */
+    assert.match(menu, /totalNotificationCount > 99 \? "99\+" : String\(totalNotificationCount\)/, "el numero visible tiene que cortarse en 99+");
+    const bloqueGlobo = menu.slice(menu.indexOf("aria-label={"), menu.indexOf("aria-label={") + 400);
+    assert.match(bloqueGlobo, /Más de 99 avisos sin leer/, "el aria-label tiene que decir la cantidad real cuando se corta el visible");
+    /* Y la hoja le tiene que dar lugar a los tres caracteres. */
+    assert.match(css, /\.game-topbar \.top-notification-button > span \{[\s\S]{0,220}font-variant-numeric: tabular-nums/, "el globo tiene que numerar con ancho fijo para no bailar entre cifras");
+    assert.match(css, /\.game-topbar \.top-notification-button > span \{[\s\S]{0,160}min-width: 2[0-9]px/, "el globo necesita ancho minimo para tres caracteres");
+  });
+
+  it("la pildora de estado dice la verdad: verde si esta en vivo, ambar si son datos de ejemplo", () => {
+    /*
+      El defecto: el `small` de la marca era verde SIEMPRE por hoja de estilo, asi que decir "Demo"
+      se veia igual de sano que decir "Online". El color contradecia el texto -un aviso de estado que
+      siempre dice "todo bien" no avisa nada-.
+
+      Y el dueño pregunto si esa palabra cumple una funcion. Si: `sourceLabel` vale "Online" cuando los
+      datos salen de Supabase y "Demo" cuando son de ejemplo. Si cumple, asi que no se saca: se arregla.
+    */
+    assert.match(nav, /const enVivo = sourceLabel === "Online";/, "el estado tiene que leerse del origen de los datos, no suponerse");
+    assert.match(nav, /<small className=\{enVivo \? "is-online" : "is-demo"\}>/, "el estado tiene que llegar al CSS como clase");
+    assert.match(css, /\.game-brand small\.is-online \{[\s\S]{0,200}color: var\(--green/, "el estado en vivo va en verde");
+    assert.match(css, /\.game-brand small\.is-demo \{[\s\S]{0,200}color: var\(--gold/, "el estado de ejemplo va en ambar, no en verde");
+    /* Y el punto de estado toma el color de la pildora, sin repetir el valor. */
+    assert.match(css, /\.game-brand small\.is-online::before,[\s\S]{0,120}\.game-brand small\.is-demo::before \{[\s\S]{0,240}background: currentColor;/, "el punto tiene que heredar el color del estado");
+    /* No se toca `display`: la palabra se muestra y se esconde por bloques de ancho, y una regla de
+       acá que lo fijara ganaria por orden y la mostraria donde el diseño la esconde. */
+    const bloquePildora = css.slice(css.indexOf(".game-brand small.is-online,"), css.indexOf(".game-brand small.is-demo {"));
+    assert.doesNotMatch(bloquePildora, /display:/, "la pildora no puede fijar su display: eso reviviria la palabra donde el diseño la esconde");
+  });
+
+  it("el globo y el punto de la campana nunca se pisan: uno u otro, no los dos", () => {
+    /*
+      DEFECTO MEDIDO EN EL TELEFONO, 08/10/2026. Palabras del dueño: "notificaciones no se ve bien
+      porque tiene como un punto que no deja que se vea bien el num".
+
+      Las cuentas, con `getBoundingClientRect`: el punto mide 8x8 y cae en 266..274; el globo del
+      numero mide 19x19 y va de 263 a 282. EL PUNTO QUEDA ENTERO ADENTRO DEL GLOBO y, como va despues
+      en el marcado, se pinta encima y le come parte de la cifra.
+
+      La causa es que los dos indicadores viven en la MISMA esquina: el globo se apoya sobre la esquina
+      de arriba a la derecha de la campana para leerse como parte del icono, y el punto estaba clavado
+      a 4 px de esa misma esquina. No es un problema de tamaño: es que hay dos señales donde entra una.
+
+      Se fija la regla de las guias: una insignia muestra punto O numero, nunca los dos, y el numero
+      tiene prioridad porque dice mas. El punto -"hay algo mas que pide atencion: un comprobante, un
+      vencimiento"- aparece cuando el globo no esta.
+    */
+    assert.match(menu, /const mostrarPunto = hayOtraAtencion && totalNotificationCount === 0;/, "el punto tiene que quedar para cuando NO hay numero");
+    assert.match(menu, /\{mostrarPunto \? <i aria-hidden="true" className="top-notification-dot" \/> : null\}/, "el punto se tiene que dibujar con la condicion nueva");
+    assert.doesNotMatch(menu, /\{hayOtraAtencion \? <i aria-hidden="true" className="top-notification-dot"/, "el punto no puede volver a dibujarse junto al numero");
+  });
+
+  it("los iconos de los accesos son mas grandes, mas firmes y con su propio resplandor", () => {
+    /*
+      Pedido del dueño, 08/10/2026: "busca un upgrade de innovacion de iconos: tienda, soporte,
+      notificaciones, etc". Medido: el control mide 40x40 y el icono se dibujaba a 17 px, el 42%.
+
+      Se fija el tamaño nuevo, el trazo mas grueso y el resplandor, y se fija TAMBIEN que los
+      resplandores de color que ya existian sobrevivan: una regla propia sobre `box-shadow` en estos
+      controles los borraria -`:hover` pesa lo mismo que una clase-, y "prolijidad" no puede costar
+      informacion.
+    */
+    const bloqueIconos = css.slice(css.indexOf(".game-topbar .game-topbar__acceso svg,"));
+    assert.match(bloqueIconos, /width: 20px;/, "el icono tiene que pasar de 17 a 20 px");
+    assert.match(bloqueIconos, /stroke-width: 2\.1;/, "el trazo tiene que engrosarse: a 17 px con trazo fino se ve empastado");
+    assert.match(bloqueIconos, /filter: drop-shadow\(0 0 4px currentColor\);/, "el resplandor tiene que salir del color de cada control, sin colores nuevos que mantener");
+    /* Los tres resplandores de color que ya estaban, con la luz nueva sumada. */
+    assert.match(bloqueIconos, /\.game-topbar \.game-topbar__acceso:hover,[\s\S]{0,200}0 0 24px rgba\(255, 107, 181, \.22\)/, "se perdio el resplandor magenta de Tiendas");
+    assert.match(bloqueIconos, /\.game-topbar \.top-support-button:hover,[\s\S]{0,200}0 0 24px rgba\(52, 201, 255, \.2\)/, "se perdio el resplandor celeste de Soporte");
+    assert.match(bloqueIconos, /\.game-topbar \.top-notification-button\.is-approved \{[\s\S]{0,200}0 0 26px rgba\(66, 230, 140, \.2\)/, "se perdio el resplandor verde del comprobante aprobado");
+    /* Y se apagan para quien pidio quietud: estas reglas viven DESPUES del bloque general. */
+    assert.match(bloqueIconos, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]{0,900}\.game-topbar \.top-notification-button,[\s\S]{0,400}transform: none !important;/, "los controles nuevos tienen que apagarse con movimiento reducido");
+  });
+
+  it("el logo de la marca crece adentro de su moneda, sin mover la barra", () => {
+    /*
+      El dueño pregunto si el logo esta bien o hay que agrandarlo. Medido en el telefono: la moneda
+      mide 54x54 y el dibujo quedaba en 44 px, porque se llevaba 4 px de relleno y 1 de borde por lado.
+      La caja NO crece -mide lo que el alto de la barra permite, y agrandarla correria los cinco
+      accesos-, asi que se le saca relleno y el dibujo pasa a 48 px.
+    */
+    const bloqueLogo = css.slice(css.indexOf(".game-topbar .game-brand img {"), css.indexOf(".game-brand small.is-online,"));
+    assert.match(bloqueLogo, /padding: 2px;/, "el relleno de la moneda tiene que bajar para que el dibujo crezca");
+    assert.doesNotMatch(bloqueLogo, /width:\s*\d/, "la caja del logo no puede cambiar de ancho: correria los accesos de la barra");
+    assert.doesNotMatch(bloqueLogo, /height:\s*\d/, "la caja del logo no puede cambiar de alto: empujaria el alto de la barra");
+  });
 });

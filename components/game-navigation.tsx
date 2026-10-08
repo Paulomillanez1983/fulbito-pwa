@@ -32,13 +32,26 @@ type GameTabbarProps<T extends string> = {
 };
 
 export function GameTopbar({ adminNotifications, onHome, sourceLabel, userMenu }: GameTopbarProps) {
+  /*
+   * DE DONDE VIENEN LOS DATOS, DICHO CON COLOR Y NO SOLO CON LA PALABRA.
+   *
+   * `sourceLabel` vale "Online" cuando los datos salen de Supabase y "Demo" cuando son de ejemplo
+   * (lo decide `arena-experience.tsx`). O sea: SI CUMPLE UNA FUNCION -avisa si lo que se ve es real-,
+   * asi que no se saca.
+   *
+   * Lo que estaba mal es el color: el `small` era verde SIEMPRE por hoja de estilo, asi que decir
+   * "Demo" se veia igual de verde -y de sano- que decir "Online". El color contradecia el texto. Ahora
+   * el estado viaja en una clase y el verde queda solo para lo que de verdad esta en vivo; el modo de
+   * ejemplo se pinta en ambar, que es el color con el que el resto de la app ya dice "ojo con esto".
+   */
+  const enVivo = sourceLabel === "Online";
   return (
     <header className="game-topbar">
       <button className="game-brand" onClick={onHome} type="button">
         <img alt="" className="game-brand__logo" height={48} src="/assets/icon.svg" width={48} />
         <span>
           <strong>Fulbito Arena</strong>
-          <small>{sourceLabel}</small>
+          <small className={enVivo ? "is-online" : "is-demo"}>{sourceLabel}</small>
         </span>
       </button>
       {userMenu}

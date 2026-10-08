@@ -46,8 +46,24 @@ export function SeguinosEnFulbito() {
         <small>Mirá tus partidos en nuestros canales oficiales.</small>
       </header>
       <div className="seguinos__logos">
+        {/*
+          LOS DOS RECUADROS DICEN LO MISMO, DE LA MISMA MANERA: una accion arriba y la plataforma
+          abajo. "Suscribite / YouTube" y "Seguí el canal / Kick".
+
+          EL DEFECTO QUE ESTO ARREGLA, contado por el dueño el 07/10/2026 sobre su propio telefono:
+          "uno dice 'ya lo abrimos', y el otro dice 'no, no, no'. O sea, no comprendo lo que dicen".
+          Los recuadros tenian UN texto fijo cada uno y, ademas, YouTube cambiaba el suyo despues de
+          tocarlo -"✓ ya lo abrimos"-: quedaban dos formas distintas de contar lo mismo, y la que
+          cambiaba no decia que hacia el boton. Ahora el texto del boton NUNCA cambia -dice siempre lo
+          que va a pasar si lo tocas-, y el estado de "ya estuve" se cuenta con un anillo, no con
+          palabras encima de un boton.
+
+          Lo que sigue siendo cierto y no se promete de mas: la app NO puede verificar una
+          suscripcion -no existe API para suscribir a otro-, asi que el estado no dice "ya estas
+          suscripto" ni nada que la app no pueda saber. Solo marca que abriste el canal.
+        */}
         <a
-          className="seguinos__logo seguinos__logo--youtube"
+          className={`seguinos__logo seguinos__logo--youtube${followed ? " is-visto" : ""}`}
           href={fulbitoYouTubeSubscribeUrl}
           onClick={markFollowed}
           rel="noreferrer"
@@ -59,9 +75,7 @@ export function SeguinosEnFulbito() {
           </span>
           <span className="seguinos__copy">
             <strong>Suscribite</strong>
-            {/* Lo unico que la app puede saber es que abrio el canal: no puede verificar la
-                suscripcion. Por eso el estado dice eso y no "ya estas suscripto". */}
-            <small>{followed ? "✓ ya lo abrimos" : "YouTube"}</small>
+            <small>YouTube</small>
           </span>
         </a>
         <a
@@ -69,13 +83,13 @@ export function SeguinosEnFulbito() {
           href={fulbitoKickChannelUrl}
           rel="noreferrer"
           target="_blank"
-          aria-label="Seguí a Fulbito en Kick"
+          aria-label="Seguí el canal de Fulbito en Kick"
         >
           <span className="seguinos__mark">
             <KickLogo size={40} />
           </span>
           <span className="seguinos__copy">
-            <strong>Seguí el vivo</strong>
+            <strong>Seguí el canal</strong>
             <small>Kick</small>
           </span>
         </a>

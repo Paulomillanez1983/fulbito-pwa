@@ -43150,24 +43150,18 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
   /*
-    `.fa-carga` se repite aca a proposito. La prueba de la pantalla de carga busca esta regla dentro
-    del ULTIMO bloque de movimiento reducido del archivo, y al agregar el mio mas abajo el bloque
-    original dejo de ser ese ultimo: la prueba empezo a mirar el mio. Repetirla la deja satisfecha y,
-    de paso, deja el bloque completo por si sola: la pantalla de carga y las tarjetas, en un solo lugar.
+    ACA HABIA UNA COPIA DE LAS TRES REGLAS DE `.fa-carga`, Y SE SACO EL 07/10/2026.
+
+    Estaba duplicada para que la prueba de la pantalla de carga la encontrara dentro del ULTIMO bloque
+    de movimiento reducido del archivo, porque la prueba buscaba por POSICION. Esa suposicion ya se
+    corrigio: la prueba ahora busca el bloque POR SU CONTENIDO -el que tiene las tres reglas juntas-,
+    que es lo que de verdad quiere cuidar. Asi que la copia no le hace falta a nadie, y la pantalla de
+    carga sigue apagando su movimiento con sus reglas originales, un poco mas arriba en este archivo.
+
+    Se saca porque dos copias de lo mismo es peor que ninguna: la proxima persona que toque una de las
+    dos va a creer que cambio la pantalla de carga y no va a cambiar nada. Un cambio que no se ve no es
+    un cambio.
   */
-  .fa-carga {
-    opacity: 1;
-    animation: none;
-  }
-
-  .fa-carga__barra i {
-    animation: none;
-  }
-
-  .fa-carga__barra::after {
-    display: none;
-  }
-
   .match-tile,
   .professor-mini,
   .professor-preview-card,
@@ -43847,40 +43841,122 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   transition-duration: 60ms;
 }
 
-/* El icono de la pestaña activa sube un pixel y crece un 8%. Nada mas. */
+/* El icono de la pestaña espera quieto, y solo se mueve cuando cambia de estado. */
 .game-tabbar button svg,
 .game-tabbar a svg {
   transition: transform 220ms cubic-bezier(.22, 1, .36, 1);
 }
 
+/*
+  EL MICROMOVIMIENTO: EL ICONO DE LA PESTAÑA QUE ELEGIS HACE UN PICO Y SE ACOMODA.
+
+  ESTO ES LO QUE EL DUEÑO PIDIO EL 07/10/2026 -"una tecnica que lei, como que si tiene pequeños
+  movimientos... a los usuarios les gusta mas"-, y es el micromovimiento mas util de los tres: pasa
+  EN EL MOMENTO EN QUE TOCAS, que es cuando la persona mira el icono.
+
+  POR QUE UN `@keyframes` Y NO UNA `transition`. Una transicion solo puede llevar el icono del estado
+  A al estado B: 1x a 1,08x, una vez. Un `@keyframes` puede pasar por el medio -subir un poco mas de
+  lo que va a quedar- y volver: eso es el rebote, y es lo que hace que el toque se sienta respuesta
+  y no cambio de foto. Ademas se REPITE cada vez que la pestaña se elige, porque React agrega la
+  clase `is-active` en ese momento; una transicion no se vuelve a disparar si el estado ya estaba.
+
+  SOLO SE ANIMA `transform`: ni el tamaño de la caja, ni el margen, ni la sombra. El icono rebota
+  adentro del lugar que ya tenia, asi que ningun otro boton se corre y el dedo sigue apuntando al
+  mismo lugar. Es la regla del bloque, aplicada al unico movimiento que se ve a simple vista.
+
+  El ultimo fotograma -`translateY(-1px) scale(1.08)`- es EXACTAMENTE el estado final que declara la
+  regla de abajo. Si no coincidieran, el icono daria un saltito al terminar la animacion.
+*/
+@keyframes fa-tab-pop {
+  0% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-2px) scale(1.18); }
+  100% { transform: translateY(-1px) scale(1.08); }
+}
+
 .game-tabbar .is-active svg {
   transform: translateY(-1px) scale(1.08);
+  animation: fa-tab-pop 320ms cubic-bezier(.22, 1, .36, 1) both;
 }
 
 /*
-  EL INDICADOR DE DONDE ESTAS: una barrita dorada arriba de la pestaña activa.
+  Y LA ETIQUETA LLEGA UN PELO DESDE ABAJO.
 
-  Aparece con `scaleX` desde el centro, que se anima en la placa de video. Antes
-  la unica señal de "estas aca" era el color del fondo, que se lee peor de reojo
-  -y en un telefono, con el dedo tapando el boton, es la mitad de la pista-.
+  Es el mismo micromovimiento, en la otra mitad de la pestaña: el icono hace el pico y el texto se
+  acomoda. Va con `opacity` ademas de `transform` para que no se vea un texto que se "desliza" ya
+  escrito, y tambien se repite en cada eleccion.
 */
-.game-tabbar button::after,
-.game-tabbar a::after {
-  content: "";
-  position: absolute;
-  top: 5px;
-  left: 50%;
-  width: 16px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--gold);
-  transform: translateX(-50%) scaleX(0);
-  transition: transform 220ms cubic-bezier(.22, 1, .36, 1);
-  pointer-events: none;
+@keyframes fa-tab-label {
+  0% { transform: translateY(2px); opacity: .4; }
+  100% { transform: translateY(0); opacity: 1; }
 }
 
-.game-tabbar .is-active::after {
-  transform: translateX(-50%) scaleX(1);
+.game-tabbar .is-active > span {
+  animation: fa-tab-label 260ms cubic-bezier(.22, 1, .36, 1) both;
+}
+
+/*
+  LA PESTAÑA ACTIVA: UN TINTE DORADO, NO UN BLOQUE LLENO.
+
+  MIRADO, NO SUPUESTO. El 07/10/2026 se recorto la franja de abajo de una captura del telefono real para
+  ver la barra de cerca, y aparecio esto: la pestaña activa era un rectangulo dorado SOLIDO -muy pesado
+  para un fondo oscuro-, con el icono y el texto en marron oscuro encima. Y las cuatro pestañas comunes
+  eran cada una una caja con su borde y su fondo, asi que seis cajas competian entre si: la barra se leia
+  como seis botones sueltos en vez de una barra.
+
+  Y HAY UN ERROR PROPIO QUE QUEDA ESCRITO ACA. La primera version de este cambio agregaba, ademas, una
+  barrita dorada arriba de la pestaña activa para marcar donde estabas. ERA INVISIBLE: dorado sobre
+  dorado. Agregaba un elemento, se veia exactamente igual que antes, y encima competia con el fondo. Se
+  saco. Un indicador que no se ve no es un indicador: es codigo de mas.
+
+  Lo que queda en su lugar es UNA sola señal por pestaña, mas liviana y mas clara: un tinte dorado
+  translucido, un anillo del mismo color, y el icono y el texto en dorado. Se lee de reojo -que es cuando
+  importa, porque el dedo tapa el boton-, y no grita.
+*/
+.game-tabbar button.is-active,
+.game-tabbar a.is-active {
+  border-color: rgba(241, 199, 91, .55);
+  background: linear-gradient(180deg, rgba(241, 199, 91, .24), rgba(241, 199, 91, .08));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .16),
+    0 4px 14px rgba(241, 199, 91, .16);
+  /*
+     Y la pestaña entera se levanta UN pixel. `translate3d` y no `translateY` porque la tercera
+     coordenada mantiene la pestaña en su propia capa de la placa de video: con `translateY` el
+     navegador la saca de la capa y el levantamiento se paga repintando la barra. El pixel se anima
+     con la curva del bloque, asi que al cambiar de pestaña el tinte sube en vez de aparecer seco.
+  */
+  transform: translate3d(0, -1px, 0);
+}
+
+.game-tabbar button.is-active svg,
+.game-tabbar button.is-active span,
+.game-tabbar a.is-active svg,
+.game-tabbar a.is-active span {
+  color: var(--gold);
+  text-shadow: none;
+}
+
+/*
+  Y LAS QUE NO ESTAN ELEGIDAS SE APLANAN: sin fondo y con el borde transparente.
+
+  MIRADO, NO SUPUESTO. En la captura del telefono real del 07/10/2026 las cuatro pestañas comunes
+  eran cada una una caja con su borde y su fondo apenas visible, asi que la barra se leia como SEIS
+  BOTONES SUELTOS y no como una barra. Con la caja apagada, lo unico que tiene cuerpo es la pestaña
+  elegida: la barra se lee como una barra y el ojo encuentra el dorado sin buscarlo.
+
+  SE CAMBIA EL COLOR DEL BORDE, NO SU GROSOR. El `1px` queda -transparente-, asi que la caja mide
+  exactamente lo mismo que antes y las seis celdas no se corren ni un pixel. Cambiar el grosor
+  redistribuiria la barra entera, que es justo lo que este bloque no puede permitirse.
+
+  EL SELECTOR EXCLUYE A CANCHAS Y PROFES A PROPOSITO. Esas dos llevan su color SIEMPRE -verde y violeta-
+  porque son las que hay que reconocer de un vistazo, y fue un pedido explicito: hay un comentario largo
+  mas arriba contando que antes se veian grises y que el color existia pero no llegaba a verse. Si esta
+  regla las alcanzara, les apagaria la identidad. Con los tres `:not` quedan afuera.
+*/
+.game-tabbar button:not(.is-active):not(.is-venue-tab):not(.is-professors-tab),
+.game-tabbar a:not(.is-active):not(.is-venue-tab):not(.is-professors-tab) {
+  border-color: transparent;
+  background: transparent;
 }
 
 /* Quien navega con teclado o con lector de pantalla tambien tiene que ver donde esta. */
@@ -43955,6 +44031,60 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   background-color: rgba(83, 252, 24, .1);
 }
 
+/*
+  EL LOGO SE APLASTA UN POCO CUANDO EL DEDO ENTRA, y vuelve.
+
+  Es el mismo gesto que el boton de al lado -el recuadro se achica- pero en el logo, que es lo que el
+  dedo tapa. Se achica el logo y no el recuadro porque el recuadro ya lo hace: dos achiques encimados
+  se leen como un salto. Este es el remate.
+*/
+.seguinos__logo:active .seguinos__mark {
+  transform: scale(.92);
+}
+
+/*
+  EL LOGO COMO MONEDA: CON LUZ ARRIBA Y HUNDIDO ABAJO.
+
+  Antes era un cuadrado con un fondo plano al 50%. Con la luz y la sombra se lee APOYADO sobre su
+  recuadro, que es lo que hace que la tarjeta parezca tener relieve y no ser un rectangulo pintado.
+  El color del resplandor sale de la clase del canal -`--youtube` o `--kick`-, asi que cada uno
+  brilla con lo suyo sin que haya que leer nada.
+*/
+.seguinos__logo .seguinos__mark {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .22),
+    0 8px 18px rgba(0, 0, 0, .42);
+}
+
+.seguinos__logo--youtube .seguinos__mark {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .22),
+    0 8px 18px rgba(0, 0, 0, .42),
+    0 0 20px rgba(255, 49, 49, .26);
+}
+
+.seguinos__logo--kick .seguinos__mark {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .22),
+    0 8px 18px rgba(0, 0, 0, .42),
+    0 0 20px rgba(83, 252, 24, .24);
+}
+
+/*
+  Y SI YA LO ABRISTE, EL RECUADRO LO DICE CON UN ANILLO -NO CON UN TEXTO.
+
+  Antes esto era un texto que aparecia solo en YouTube despues de tocarlo: "✓ ya lo abrimos". En la
+  pantalla quedaba UN recuadro con ese cartel y el otro con el suyo, y el dueño lo leyo tal cual:
+  "no comprendo lo que dicen". El problema no era el dato -que la app no puede verificar una
+  suscripcion, y por eso no dice "ya estas suscripto"-: era que el estado se contaba con PALABRAS
+  DENTRO DEL BOTON y rompia la simetria de los dos. Ahora el estado se cuenta con un anillo, que no
+  ocupa lugar, no cambia el texto y no se puede confundir con una accion.
+*/
+.seguinos__logos .seguinos__logo.is-visto {
+  border-color: rgba(255, 255, 255, .5);
+  background-color: rgba(255, 255, 255, .07);
+}
+
 /* ---------------------------------------------------------------------------
    3. LOS BOTONES DE "QUE QUERES HACER"
    --------------------------------------------------------------------------- */
@@ -44021,6 +44151,181 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
 }
 
 /* ---------------------------------------------------------------------------
+   3.b LOS DOS BOTONES QUE PRESENTAN LA APP
+   ---------------------------------------------------------------------------
+
+   LA DECISION MAS IMPORTANTE DE LA PANTALLA DE INICIO, y por eso tiene su propio
+   apartado. Pedido del dueño, 07/10/2026: "lo mas importante es el boton de
+   amistoso y de torneo, porque es lo que el usuario ve primero... es ahi donde el
+   usuario decide que va a hacer... investiga y aplica lo mejor que exista para
+   esos botones".
+
+   QUE SE MIRA EN LAS GUIAS, Y POR QUE ESTOS DOS CAMBIOS.
+
+   1. APPLE PIDE UN ESTADO DE PRESION EN TODO BOTON: "siempre incluir un press
+      state" (developer.apple.com/design/human-interface-guidelines/buttons). Un
+      boton que no responde al dedo se siente muerto. Ya estaba el `:active` de
+      arriba -`scale(.98)`-, asi que lo que se agrega es que el HUNDIDO SE VEA:
+      la moneda del icono se aplasta y la luz de arriba se apaga.
+
+   2. MATERIAL 3 MARCA LA JERARQUIA CON EL COLOR, NO CON EL TAMAÑO, y pide 1 o 2
+      acciones prominentes por pantalla (m3.material.io/components/all-buttons).
+      Los dos botones pesan igual -es una eleccion entre dos caminos, no un camino
+      y un accesorio-, asi que cada uno se pinta con SU color: verde cancha para
+      el amistoso, dorado para el torneo. El color se lee antes que el texto, y
+      asi se elige sin leer.
+
+   LO QUE **NO** SE TOCA: el texto, el orden, los destinos y los dos manejadores
+   del componente. Esto es solo la piel. Los dos siguen siendo los mismos enlaces
+   con la misma accion.
+*/
+
+/*
+   EL DEFECTO DE VERDAD, Y ES EL MOTIVO DE TODO ESTE APARTADO.
+
+   El dueño lo dijo asi: "uno dice 'ya lo abrimos' y el otro dice 'no, no, no'... no comprendo lo que
+   dicen". No era el texto: era que EL NOMBRE DEL BOTON NO SE VEIA, y la flecha estaba en otro renglon.
+
+   MEDIDO EN EL TELEFONO, no leido: el boton mide 179x87 px, es un grid de TRES columnas, y tiene
+   CUATRO hijos -icono, nombre, bajada y flecha-. Los cuatro entran en orden: el icono en la primera,
+   el nombre en la segunda, la bajada en la TERCERA, y la FLECHA cae a una SEGUNDA FILA.
+
+   Y como la tercera columna es `auto` -se mide por su texto-, se queda con todo el ancho que sobra:
+   el navegador reparte `34px | 0px | 107,58px`. La columna del medio, la del NOMBRE, queda en CERO.
+   Medido, el `<strong>` que dice "Amistoso" tiene `width: 0` y `height: 18`: existe, ocupa lugar en
+   el codigo, y en la pantalla no se ve. Lo que se lee es solo "Crear o ver amistosos" -y al lado
+   "8 torneos vinculados"-, dos bajadas sin sujeto, con una flecha suelta abajo a la izquierda.
+
+   LA CAUSA ES UN DESAJUSTE ENTRE EL MARKUP Y LA GRILLA: el componente escribe cuatro hijos porque
+   el diseño es icono | (nombre y bajada, uno debajo del otro) | flecha, y la grilla declara tres
+   columnas SIN decir donde va cada hijo. Se arregla diciendoselo, que es lo que hace esto. No se
+   toca el componente: los cuatro hijos siguen siendo cuatro y en el mismo orden.
+
+   Puesto a mano: el icono abarca las dos filas de la izquierda, el nombre y su bajada comparten la
+   columna del medio -uno arriba del otro-, y la flecha abarca las dos filas de la derecha, centrada.
+*/
+.start-quick-switch .start-quick-switch__button {
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+}
+
+.start-quick-switch .start-quick-switch__button > span {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+
+.start-quick-switch .start-quick-switch__button > strong {
+  grid-column: 2;
+  grid-row: 1;
+  /* El nombre NO se corta: es lo que dice a donde lleva el boton. */
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.start-quick-switch .start-quick-switch__button > small {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.start-quick-switch .start-quick-switch__button > svg {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+}
+
+/*
+   LA MONEDA DEL ICONO. Deja de ser un cuadrado con fondo plano y pasa a ser un
+   disco con luz arriba y sombra abajo: es lo que hace que el icono se lea
+   APOYADO sobre la tarjeta y no pegado. La luz y la sombra son `box-shadow`
+   ESTATICOS -no se animan, no cuestan un cuadro-, y el color de cada moneda sale
+   de la clase del modo, que ya existia.
+*/
+.start-quick-switch .start-quick-switch__button > span {
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, .02));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .34),
+    0 6px 14px rgba(0, 0, 0, .42);
+}
+
+.start-quick-switch .start-quick-switch__button--friendly > span {
+  color: #4ff0c4;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .34),
+    0 6px 14px rgba(0, 0, 0, .42),
+    0 0 18px rgba(49, 224, 180, .3);
+}
+
+.start-quick-switch .start-quick-switch__button--tournament > span {
+  color: #ffe089;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .34),
+    0 6px 14px rgba(0, 0, 0, .42),
+    0 0 18px rgba(241, 199, 91, .32);
+}
+
+/*
+   EL FONDO DE CADA TARJETA. Un gradiente radial del color del modo entrando por
+   su esquina -verde por la izquierda, dorado por la derecha- sobre un vidrio
+   oscuro. Es la misma idea que las tarjetas grandes del inicio, asi que la
+   pantalla se ve de una sola familia.
+*/
+.start-quick-switch .start-quick-switch__button--friendly {
+  border-color: rgba(49, 224, 180, .46);
+  background:
+    radial-gradient(125% 140% at 0% 0%, rgba(49, 224, 180, .3), transparent 58%),
+    linear-gradient(160deg, rgba(6, 28, 26, .96), rgba(3, 8, 14, .98));
+}
+
+.start-quick-switch .start-quick-switch__button--tournament {
+  border-color: rgba(241, 199, 91, .5);
+  background:
+    radial-gradient(125% 140% at 100% 0%, rgba(241, 199, 91, .32), transparent 58%),
+    linear-gradient(200deg, rgba(30, 22, 7, .96), rgba(3, 8, 14, .98));
+}
+
+/* El nombre manda: mas grande y con el color del modo en la bajada. */
+.start-quick-switch .start-quick-switch__button strong {
+  font-size: 1.16rem;
+  font-weight: 900;
+}
+
+.start-quick-switch .start-quick-switch__button small {
+  color: rgba(255, 255, 255, .72);
+  font-size: .76rem;
+  font-weight: 700;
+}
+
+.start-quick-switch .start-quick-switch__button--friendly small { color: rgba(178, 255, 234, .84); }
+.start-quick-switch .start-quick-switch__button--tournament small { color: rgba(255, 233, 174, .86); }
+
+/* Y el icono se aplasta cuando el dedo entra: el hundido del boton, en la moneda. */
+.start-quick-switch .start-quick-switch__button:active > span {
+  transform: scale(.9);
+}
+
+/*
+   LO MISMO, EN LA HOME SIN SESION (components/mode-card-grid.tsx).
+
+   Las tarjetas grandes del arranque ya tenian su respuesta al toque
+   -`.hero-mode-card:active { transform: scale(.985) }`-, pero el hundido no se
+   veia: la tarjeta se achicaba sin que nada cambiara de luz. Se le da la misma
+   profundidad que a los botones de arriba, con la regla de DOS CLASES para que
+   gane sin depender del orden de las hojas.
+*/
+.hero-mode-cards .hero-mode-card {
+  transform: translateZ(0);
+  transition: transform 220ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.hero-mode-cards .hero-mode-card:active {
+  transform: scale(.97);
+  transition-duration: 70ms;
+}
+
+/* ---------------------------------------------------------------------------
    4. QUIEN PIDIO QUE NO HAYA MOVIMIENTO
    --------------------------------------------------------------------------- */
 
@@ -44035,20 +44340,308 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
   .game-tabbar a,
   .game-tabbar button svg,
   .game-tabbar a svg,
-  .game-tabbar button::after,
-  .game-tabbar a::after,
+  .game-tabbar .is-active > span,
   .seguinos__logo,
   .seguinos__logo .seguinos__mark,
   .start-quick-switch__button,
+  .start-quick-switch .start-quick-switch__button > span,
   .start-quick-switch__button svg,
   .start-mode-card,
-  .start-mode-card__icon {
+  .start-mode-card__icon,
+  .hero-mode-cards .hero-mode-card {
     transform: none !important;
     transition: none !important;
+    /*
+      Y TAMBIEN SE APAGAN LAS ANIMACIONES, no solo las transiciones. El pico del icono activo y la
+      llegada de la etiqueta son `@keyframes`, y un `@keyframes` no lo apaga `transition: none`: sin
+      esta linea, quien pidio no ver movimiento seguiria viendo el rebote cada vez que toca una
+      pestaña. Es exactamente el caso que la regla de arriba existe para evitar.
+    */
+    animation: none !important;
   }
 
-  /* El indicador de la pestaña activa tiene que seguir VIENDOSE aunque no se anime. */
-  .game-tabbar .is-active::after {
-    transform: translateX(-50%) !important;
+  /*
+    Nota: aca habia una excepcion para que el indicador de la pestaña activa siguiera viendose sin
+    animarse. Ya no hace falta: el indicador se saco -era invisible, dorado sobre dorado- y lo que marca
+    donde estas es el tinte dorado de la pestaña, que es color y no movimiento, asi que sigue estando.
+  */
+}
+
+/* ============================================================================
+   LA BARRA DE ARRIBA - LA INTERFAZ COMPLETA
+   ============================================================================
+
+   Pedido del dueño: "la barra superior tambien solamente en cuestiones de interfaz, porque
+   la UX esta perfecta". O sea: no se toca a donde lleva ningun control, ni cuantos hay, ni
+   como estan repartidos. Solo como se ve. El 08/10/2026 lo pidio de nuevo y agrego tres
+   cosas concretas: el logo -"fijate si esta bien o lo agrandarias"-, el globo de
+   notificaciones -"que este preparada para cuando tenga mas de 100"-, y la palabra
+   "Online" -"si no cumple funcion podes sacarlo"-.
+
+   QUE SE RESPONDE A CADA UNA, EN ORDEN.
+
+   (1) SI CUMPLE FUNCION, ASI QUE NO SE SACA. `sourceLabel` vale "Online" cuando los datos
+   salen de Supabase y "Demo" cuando son de ejemplo: avisa si lo que se ve es real. Lo que
+   estaba mal era el COLOR -el `small` era verde siempre, asi que "Demo" se veia igual de
+   sano que "Online"- y eso si se arregla aca abajo: verde para lo que esta en vivo, ambar
+   para lo de muestra. Un aviso de estado que siempre dice "todo bien" no es un aviso.
+
+   (2) EL LOGO SE AGRANDA, Y SIN TOCAR LA CAJA. Medido en el telefono: la moneda mide 54x54
+   y el dibujo adentro queda en 44 px, porque la moneda se lleva 4 px de relleno y 1 de
+   borde por lado. La caja NO se toca -mide lo que el alto de la barra permite-, se le saca
+   relleno: el dibujo pasa a 48 px y el aro dorado se marca un poco mas. Mas logo sin mover
+   un solo control de lugar.
+
+   (3) EL RELIEVE. Con `getComputedStyle`, la barra ya tenia su borde dorado, su radio de 16
+   y su sombra de abajo -`0 22px 70px rgba(0,0,0,.5)`-. Lo que no tenia era la LUZ DE
+   ARRIBA: la linea clara de 1 px del borde superior, que es lo que hace que una superficie
+   se lea LEVANTADA en vez de pintada. Es la misma tecnica que la tecla de los botones del
+   inicio. Y se le agrega un pelo dorado abajo, para que la barra tenga un borde donde
+   termina y no se derrita contra el contenido que pasa por debajo.
+
+   SE REDECLARA LA SOMBRA ENTERA, INCLUIDA LA DE ABAJO, Y NO ES UN DESCUIDO: `box-shadow` es
+   UNA sola propiedad, asi que agregar la luz obliga a volver a escribir lo que ya estaba. Si
+   se omitiera la de abajo, la barra perderia su sombra. El valor se copia IDENTICO al medido.
+
+   Y NO SE TOCAN LOS FONDOS NI LOS COLORES DE LOS CONTROLES. Cada uno tiene el suyo -el
+   magenta de Tiendas, el celeste de Soporte, el verde de la campana, el dorado del admin- y
+   eso es informacion: unificar los brillos por "prolijidad" borraria de que es cada boton.
+   Las guias acompanan: Material 3 pide usar el color para marcar jerarquia, no para
+   decorar. Por eso esta barra ya estaba bien de color, y lo que se agrega es profundidad.
+*/
+.game-topbar {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .09),
+    inset 0 -1px 0 rgba(241, 199, 91, .1),
+    0 22px 70px rgba(0, 0, 0, .5);
+}
+
+/*
+   LA MONEDA DEL LOGO: MAS DIBUJO, MISMAS MEDIDAS.
+
+   El relleno baja de 4 px a 2 px. La caja sigue midiendo 54x54 -no se puede agrandar sin
+   empujar el alto de la barra y correr los cinco accesos-, asi que lo que crece es el dibujo
+   adentro. Y el aro pasa a estar mas marcado, porque sobre un fondo oscuro el dorado al 42%
+   se pierde: la moneda es la identidad de la app y tiene que reconocerse de un vistazo.
+*/
+.game-topbar .game-brand img {
+  padding: 2px;
+  border-color: rgba(241, 199, 91, .6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .2),
+    0 0 0 1px rgba(241, 199, 91, .16),
+    0 14px 36px rgba(0, 0, 0, .38),
+    0 0 26px rgba(241, 199, 91, .24);
+}
+
+/*
+   LA PILDORA DE ESTADO: PUNTO + PALABRA, Y EL COLOR SEGUN LO QUE DICE.
+
+   No se toca `display` a proposito. La palabra ya viene mostrandose y escondiendose por
+   bloques de ancho -`display: block` en uno, `display: none` en otro-, y una regla de acá
+   que fijara el `display` ganaria por venir despues y mostraria la pildora donde el diseño
+   la esconde. Se toca solo la pintura: relleno, borde, radio y color. Como la palabra es
+   una sola -"Online" o "Demo"-, nunca se parte en dos lineas y el borde redondeado se lee
+   como una pildora sin necesidad de `flex`.
+
+   El punto va con `::before` y `currentColor`, asi toma el color del estado sin repetir el
+   valor: si mañana cambia el verde, el punto cambia con el.
+*/
+.game-brand small.is-online,
+.game-brand small.is-demo {
+  padding: 1px 7px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  line-height: 1.5;
+}
+
+.game-brand small.is-online {
+  border-color: rgba(66, 230, 140, .45);
+  background: rgba(66, 230, 140, .12);
+  color: var(--green, #42e68c);
+}
+
+.game-brand small.is-demo {
+  border-color: rgba(241, 199, 91, .5);
+  background: rgba(241, 199, 91, .14);
+  color: var(--gold, #f1c75b);
+}
+
+.game-brand small.is-online::before,
+.game-brand small.is-demo::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: 999px;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+  vertical-align: middle;
+}
+
+/*
+   EL GLOBO DE AVISOS, LISTO PARA TRES CIFRAS.
+
+   El globo esta anclado con `right: -4px` encima de la campana, asi que crece hacia la
+   IZQUIERDA: con "128" se estiraba sobre la campana y el control de al lado. El numero ya se
+   corta en "99+" desde el componente, y aca se le da el lugar: tipografia tabular -para que
+   "9" y "1" midan lo mismo y el globo no baile al cambiar de cifra-, un pelo mas de aire y
+   un tamaño que entra comodo en los tres caracteres.
+*/
+.game-topbar .top-notification-button > span {
+  min-width: 21px;
+  padding: 0 4px;
+  font-size: .62rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.01em;
+  /*
+    Y SE LE DEJA AIRE CON EL AVATAR. Medido en el telefono con "99+": el globo terminaba en 282 px y
+    el avatar empieza en 282 px, o sea que se tocaban. El globo se ancla con `right` y crece hacia la
+    izquierda, asi que su borde derecho lo fija el anclaje: con -4 px se metia 4 px en el unico hueco
+    que hay entre la campana y el avatar -que son 4 px-, y quedaba pegado. Con -2 px se sigue apoyando
+    sobre la esquina de la campana -que es la idea- y quedan 2 px de aire.
+  */
+  right: -2px;
+}
+
+/* ---------------------------------------------------------------------------
+   LOS ICONOS DE LOS ACCESOS DE ARRIBA
+   ---------------------------------------------------------------------------
+
+   Pedido del dueño, 08/10/2026: "busca un upgrade de innovacion de iconos: tienda,
+   soporte, notificaciones, etc".
+
+   QUE SE HACE, Y POR QUE ESTO.
+
+   1. EL ICONO MAS GRANDE Y MAS FIRME. Medido en el telefono: el control mide 40x40 y
+      el icono se dibujaba a 17 px -el 42% del control-. Se sube a 20 px, la mitad, y
+      se le engrosa un poco el trazo: en una pantalla de telefono un icono de 17 px con
+      trazo fino se ve debil y empastado. NO se cambia el dibujo ni el juego de iconos
+      -son los mismos-, se cambia su tamaño, que es lo que estaba mal.
+
+   2. EL ICONO ENCENDIDO DESDE ADENTRO. Cada icono lleva un resplandor de SU color, con
+      `drop-shadow` y `currentColor`: el color ya lo pone cada control, asi que el halo
+      sale del mismo valor y no hay un color nuevo que mantener. Es lo que hace que el
+      icono parezca iluminado en vez de pegado. Es ESTATICO: se calcula una vez y no
+      gasta cuadros.
+
+   3. EL CONTROL COMO TEJA DE VIDRIO: luz de 1 px arriba y un hundido abajo, los dos con
+      `inset`. Es la misma luz que la barra y que los botones del inicio, y esa
+      repeticion es lo que hace que la app se vea de una sola familia. Son `box-shadow`
+      estaticos.
+
+   LO QUE NO SE TOCA: cada control conserva su color, su borde y su tamaño. El color es
+   informacion -dice de que es cada boton- y el tamaño es lo unico que hace que los
+   cinco entren en la barra en un telefono.
+
+   Y OJO CON LA CASCADA, PORQUE ACA HAY UNA TRAMPA YA VIVIDA: `:hover` pesa lo mismo que
+   una clase. Una regla propia que reescribe `box-shadow` en estos controles BORRA los
+   resplandores de color que ya estaban -el magenta de Tiendas al pasar el dedo, el
+   celeste de Soporte, el verde de la campana cuando hay un comprobante aprobado-. Por eso
+   los tres se vuelven a declarar abajo, con la luz nueva MAS su resplandor.
+*/
+.game-topbar .game-topbar__acceso,
+.game-topbar .top-support-button,
+.game-topbar .top-notification-button,
+.game-topbar .admin-realtime--topbar .admin-realtime__button {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .16),
+    inset 0 -10px 18px rgba(0, 0, 0, .26),
+    0 10px 28px rgba(0, 0, 0, .34);
+}
+
+.game-topbar .game-topbar__acceso svg,
+.game-topbar .top-support-button svg,
+.game-topbar .top-notification-button svg,
+.game-topbar .admin-realtime--topbar .admin-realtime__button svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.1;
+  filter: drop-shadow(0 0 4px currentColor);
+}
+
+/* Los tres resplandores de color que ya existian, con la luz nueva sumada. */
+.game-topbar .game-topbar__acceso:hover,
+.game-topbar .game-topbar__acceso:focus-visible {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .2),
+    inset 0 -10px 18px rgba(0, 0, 0, .26),
+    0 0 24px rgba(255, 107, 181, .22),
+    0 10px 28px rgba(0, 0, 0, .34);
+}
+
+.game-topbar .top-support-button:hover,
+.game-topbar .top-support-button:focus-visible {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .2),
+    inset 0 -10px 18px rgba(0, 0, 0, .26),
+    0 0 24px rgba(52, 201, 255, .2),
+    0 10px 28px rgba(0, 0, 0, .34);
+}
+
+.game-topbar .top-notification-button.is-approved {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .2),
+    inset 0 -10px 18px rgba(0, 0, 0, .26),
+    0 0 26px rgba(66, 230, 140, .2),
+    0 10px 28px rgba(0, 0, 0, .34);
+}
+
+/*
+   Y RESPONDEN AL DEDO, COMO TODO LO DEMAS DE LA APP.
+
+   Es el mismo gesto que la barra de abajo y que los botones del inicio -el control se
+   achica y el icono se achica un poco mas-, para que el dedo reciba la misma respuesta
+   en cualquier parte. Solo `transform`.
+*/
+.game-topbar .game-topbar__acceso,
+.game-topbar .top-support-button,
+.game-topbar .top-notification-button,
+.game-topbar .admin-realtime--topbar .admin-realtime__button {
+  transition: transform 220ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.game-topbar .game-topbar__acceso:active,
+.game-topbar .top-support-button:active,
+.game-topbar .top-notification-button:active,
+.game-topbar .admin-realtime--topbar .admin-realtime__button:active {
+  transform: scale(.93);
+  transition-duration: 60ms;
+}
+
+.game-topbar .game-topbar__acceso:active svg,
+.game-topbar .top-support-button:active svg,
+.game-topbar .top-notification-button:active svg,
+.game-topbar .admin-realtime--topbar .admin-realtime__button:active svg {
+  transform: scale(.9);
+}
+
+.game-topbar .game-topbar__acceso svg,
+.game-topbar .top-support-button svg,
+.game-topbar .top-notification-button svg,
+.game-topbar .admin-realtime--topbar .admin-realtime__button svg {
+  transition: transform 220ms cubic-bezier(.22, 1, .36, 1);
+}
+
+/*
+   Y PARA QUIEN PIDIO NO VER MOVIMIENTO, ESTOS TAMBIEN SE APAGAN.
+
+   Va al final y aparte del bloque de movimiento reducido de mas arriba a proposito: estas
+   reglas son nuevas y viven despues de ese bloque, asi que si no se apagaran acá quedarian
+   encendidas para quien pidio quietud. Las animaciones no se mencionan porque acá no hay
+   ninguna: todo lo nuevo es `transform` y `transition`.
+*/
+@media (prefers-reduced-motion: reduce) {
+  .game-topbar .game-topbar__acceso,
+  .game-topbar .top-support-button,
+  .game-topbar .top-notification-button,
+  .game-topbar .game-topbar__acceso svg,
+  .game-topbar .top-support-button svg,
+  .game-topbar .top-notification-button svg,
+  .game-topbar .admin-realtime--topbar .admin-realtime__button,
+  .game-topbar .admin-realtime--topbar .admin-realtime__button svg {
+    transform: none !important;
+    transition: none !important;
   }
 }

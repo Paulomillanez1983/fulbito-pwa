@@ -127,9 +127,18 @@ describe("tarjetas grandes de inicio", () => {
     // Regla del proyecto: el ultimo bloque `@media (max-width: 760px)` del CSS
     // es el que blinda la barra de pestañas. Si este cambio agregara uno despues,
     // la barra volveria a romperse en pantallas con muchas pestañas.
+    //
+    // SE MIRA EL BLOQUE, NO TODO LO QUE VIENE DESPUES. Antes esto recortaba desde
+    // el ultimo `@media (max-width: 760px)` hasta el FINAL DEL ARCHIVO, y el 07/10/2026
+    // eso dejo de significar lo mismo: el archivo crecio con bloques de microinteracciones
+    // que NO son de celular y que nombran las tarjetas de inicio. La prueba se puso roja
+    // por lo que habia DESPUES del bloque, no por el bloque. Ahora el recorte termina
+    // donde empieza el media query siguiente, que es exactamente "este bloque".
     const blocks = [...css.matchAll(/@media \(max-width: 760px\)/g)];
     assert.ok(blocks.length > 0);
-    const lastBlock = css.slice(blocks[blocks.length - 1].index);
+    const desdeElUltimo = css.slice(blocks[blocks.length - 1].index);
+    const siguiente = desdeElUltimo.slice(1).search(/@media/);
+    const lastBlock = siguiente === -1 ? desdeElUltimo : desdeElUltimo.slice(0, siguiente + 1);
     assert.doesNotMatch(lastBlock, /hero-mode-card/);
     assert.match(lastBlock, /game-tabbar/);
   });

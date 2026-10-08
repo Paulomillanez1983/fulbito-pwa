@@ -1146,27 +1146,60 @@ button.hero-mode-card:active {
   transition: transform 220ms cubic-bezier(.22, 1, .36, 1);
 }
 
+/* EL PICO DEL ICONO ACTIVO. La explicacion larga esta en `globals.css`: es el micromovimiento que el
+   dueño pidio -"pequeños movimientos"-, pasa justo cuando tocas la pestaña, y solo anima `transform`. */
+@keyframes fa-tab-pop {
+  0% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-2px) scale(1.18); }
+  100% { transform: translateY(-1px) scale(1.08); }
+}
+
 .game-tabbar .is-active svg {
   transform: translateY(-1px) scale(1.08);
+  animation: fa-tab-pop 320ms cubic-bezier(.22, 1, .36, 1) both;
 }
 
-.game-tabbar button::after,
-.game-tabbar a::after {
-  content: "";
-  position: absolute;
-  top: 5px;
-  left: 50%;
-  width: 16px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--critical-gold, #ffd76d);
-  transform: translateX(-50%) scaleX(0);
-  transition: transform 220ms cubic-bezier(.22, 1, .36, 1);
-  pointer-events: none;
+/* Y la etiqueta llega un pelo desde abajo, para que la pestaña entera se sienta elegida. */
+@keyframes fa-tab-label {
+  0% { transform: translateY(2px); opacity: .4; }
+  100% { transform: translateY(0); opacity: 1; }
 }
 
-.game-tabbar .is-active::after {
-  transform: translateX(-50%) scaleX(1);
+.game-tabbar .is-active > span {
+  animation: fa-tab-label 260ms cubic-bezier(.22, 1, .36, 1) both;
+}
+
+/*
+  LA PESTAÑA ACTIVA COMO TINTE, NO COMO BLOQUE LLENO. La explicacion larga esta en `globals.css`.
+
+  Aca vivia tambien la barrita dorada de arriba, que era INVISIBLE -dorado sobre dorado- y se saco. Un
+  indicador que no se ve no es un indicador: es codigo de mas.
+*/
+.game-tabbar button.is-active,
+.game-tabbar a.is-active {
+  border-color: rgba(241, 199, 91, .55);
+  background: linear-gradient(180deg, rgba(241, 199, 91, .24), rgba(241, 199, 91, .08));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .16),
+    0 4px 14px rgba(241, 199, 91, .16);
+  /* La pestaña elegida se levanta un pixel, en su propia capa (`translate3d`). Ver `globals.css`. */
+  transform: translate3d(0, -1px, 0);
+}
+
+.game-tabbar button.is-active svg,
+.game-tabbar button.is-active span,
+.game-tabbar a.is-active svg,
+.game-tabbar a.is-active span {
+  color: var(--critical-gold, #ffd76d);
+  text-shadow: none;
+}
+
+/* Las comunes se APLANAN; Canchas y Profes quedan afuera para conservar su color. Se cambia el color del
+   borde y no su grosor, para que las seis celdas midan exactamente lo mismo. Ver `globals.css`. */
+.game-tabbar button:not(.is-active):not(.is-venue-tab):not(.is-professors-tab),
+.game-tabbar a:not(.is-active):not(.is-venue-tab):not(.is-professors-tab) {
+  border-color: transparent;
+  background: transparent;
 }
 
 .game-tabbar button:focus-visible,
@@ -1180,13 +1213,20 @@ button.hero-mode-card:active {
   .game-tabbar a,
   .game-tabbar button svg,
   .game-tabbar a svg,
-  .game-tabbar button::after,
-  .game-tabbar a::after {
+  .game-tabbar .is-active > span {
     transform: none !important;
     transition: none !important;
+    /* Tambien las animaciones: el pico del icono y la llegada de la etiqueta son `@keyframes`, y esos
+       no los apaga `transition: none`. Ver `globals.css`. */
+    animation: none !important;
   }
+}
 
-  .game-tabbar .is-active::after {
-    transform: translateX(-50%) !important;
-  }
+/* LA BARRA DE ARRIBA, CON LA LUZ DE ARRIBA. La explicacion larga esta en `globals.css`: es lo unico que
+   le faltaba a una barra que ya tenia su borde, su radio y su sombra. Aca la sombra de abajo es la de
+   esta hoja -la home sin sesion-, asi que se copia esa y no la de la app. */
+.game-topbar {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .09),
+    0 16px 48px rgba(0, 0, 0, .34);
 }
