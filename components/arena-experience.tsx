@@ -4532,14 +4532,40 @@ export function ArenaExperience({
      * archivo: es una pieza de lista, como las tarjetas, no la pantalla.
      */
     const tournamentFixture = tournamentMatches.filter((match) => !personalTournamentMatches.some((ownMatch) => ownMatch.id === match.id));
+    /*
+      EL BLOQUE COMPACTO NO PROMOCIONA UN PARTIDO QUE YA TERMINO.
+
+      El dueño lo vio en su celular el 07/10/2026 y lo describio asi: "es como que se repite tambien un
+      poco mas de lo mismo, porque arriba tienes Full Live, pero despues, cuando presionas el amistoso,
+      tambien lo tienes en vivo y replay".
+
+      Tenia razon, y la causa era el ULTIMO RECURSO de estas dos cadenas:
+
+          ?? personalFriendlyMatches[0]
+          ?? personalTournamentMatches[0]
+
+      Ese `[0]` agarra CUALQUIER partido cuando no hay uno pendiente, incluido uno terminado. Asi, un
+      amistoso finalizado aparecia DOS veces en la misma pantalla: promocionado arriba como si fuera a
+      transmitirse, y listado abajo en "Anteriores" con su REPLAY. Encima el bloque de arriba miente un
+      poco, porque su subtitulo dice "Amistoso - YouTube o Kick, sin subir video a Fulbito", que es una
+      invitacion a transmitir algo que ya se jugo.
+
+      LO QUE EL BLOQUE COMPACTO HACE, Y POR ESO SOLO APARECE CON LO PENDIENTE: es un acceso directo a lo
+      que hay que atender AHORA -un amistoso por jugar, un partido al que le falta el resultado, un vivo
+      por abrir-. Un partido terminado no necesita atencion de nadie: su lugar es la lista de abajo, que
+      ademas ya tiene su replay y su boton de compartir.
+
+      SIN ULTIMO RECURSO, SI NO HAY NADA QUE ATENDER, EL BLOQUE NO SE DIBUJA. Y esto es la regla "un dato
+      se dice una vez": el mismo partido no puede estar promocionado arriba y listado abajo al mismo
+      tiempo. Los dos primeros `find` quedan igual: siguen promocionando lo pendiente, que es su trabajo.
+    */
     const liveFriendlyTarget = personalFriendlyMatches.find((match) => {
       const status = friendlyResolvedStatus(match);
       return status === "accepted" || status === "scheduled" || status === "result_pending";
     })
       ?? personalFriendlyMatches.find((match) => friendlyResolvedStatus(match) !== "final")
-      ?? personalFriendlyMatches[0];
-    const liveTournamentTarget = personalTournamentMatches.find((match) => match.status !== "final")
-      ?? personalTournamentMatches[0];
+      ?? null;
+    const liveTournamentTarget = personalTournamentMatches.find((match) => match.status !== "final") ?? null;
     return (
       <>
         {/*
@@ -4662,7 +4688,16 @@ export function ArenaExperience({
             {/* "Por jugar" y no "Mi agenda": el nombre del inicio no se repite aca. Y "tuyos", porque el
                 fixture de abajo son los partidos de todos -ver el estado vacio-. */}
             <span>Por jugar</span>
-              <strong>{cuantosPorJugar ? `${cuantosPorJugar} por jugar` : cuantosAnteriores ? "Sin partidos tuyos por jugar" : "Sin partidos propios"}</strong>
+              {/*
+                La cuenta va SOLO cuando hay algo que contar.
+
+                Antes, sin partidos por jugar, este renglon decia "Sin partidos tuyos por jugar" y abajo el
+                estado vacio repetia "Todavia no tenes partidos tuyos por jugar": el mismo mensaje dos veces,
+                uno arriba del otro, en una pantalla que el dueño ya habia marcado como muy cargada. El
+                estado vacio es el que explica y ademas ofrece la salida -"Ver el fixture de la copa"-, asi
+                que el mensaje se queda ahi, que es su lugar.
+              */}
+              <strong>{cuantosPorJugar ? `${cuantosPorJugar} por jugar` : ""}</strong>
             </header>
             {cuantosPorJugar ? (
                             <ListaDePartidos
