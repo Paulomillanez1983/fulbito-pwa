@@ -10,7 +10,16 @@ const migracion = leer("supabase/migrations/20260929190000_club_invita_equipos.s
 const rutaInvitar = leer("app/api/clubes/invitar-equipo/route.ts");
 const rutaSumar = leer("app/api/clubes/sumar-equipo/route.ts");
 const paginaInvitacion = leer("app/c/[code]/page.tsx");
-const componenteAceptar = leer("components/club-invite-accept.tsx");
+/*
+ * LA PANTALLA DEL QUE RECIBE EL LINK ES EL WIZARD COMPARTIDO (08/10/2026).
+ *
+ * La logica de la aceptacion se mudo a `components/invitacion/wizard-de-aceptacion.tsx`: desde el
+ * diseno paso a paso, las DOS invitaciones (club y torneo) usan la misma pieza, y `club-invite-accept.tsx`
+ * quedo de adaptador. Lo que esta prueba cuida no cambio de fondo -que se avise si el equipo ya esta en
+ * otro club y que no se invente un equipo que no existe-, asi que el archivo que se mira es el que ahora
+ * contiene esa logica.
+ */
+const componenteAceptar = leer("components/invitacion/wizard-de-aceptacion.tsx");
 const componenteInvitar = leer("components/club-invite-team.tsx");
 const panelClub = leer("components/club-panel.tsx");
 const paginaClub = leer("app/club/page.tsx");

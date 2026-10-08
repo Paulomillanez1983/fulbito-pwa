@@ -178,6 +178,19 @@ export type ArenaTournament = {
   edition_label?: string | null;
   category_label?: string | null;
   division_label?: string | null;
+  /*
+   * LA CATEGORIA DEL TORNEO POR EDAD.
+   *
+   * `getArenaData` lee esta tabla con `select("*")`, asi que estas columnas YA venian en el dato: lo que
+   * faltaba era el tipo. Se declararon el 08/10/2026, cuando el wizard de aceptacion tuvo que pedir la
+   * banda del equipo cuando el torneo la exige (el disparador `tournament_teams_categoria` rechaza la
+   * inscripcion si el torneo tiene banda y el equipo no).
+   */
+  birth_year_from?: number | null;
+  birth_year_to?: number | null;
+  gender?: string | null;
+  discipline?: string | null;
+  allow_one_year_exception?: boolean | null;
   public_summary?: string | null;
   contact_name?: string | null;
   contact_phone?: string | null;

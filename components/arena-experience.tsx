@@ -43,6 +43,8 @@ import { PublicInteractiveDemo } from "@/components/public-interactive-demo";
 import { PitchMiniCard } from "@/components/pitch-mini-card";
 import { SquadBenchRail } from "@/components/squad-bench-rail";
 import { EquipoBorrarYEditar } from "@/components/equipo-borrar-y-editar";
+/* La aceptacion de una invitacion de torneo es un wizard propio, en su archivo (tope de peso). */
+import { WizardDeAceptacion, equiposElegibles, invitacionDeTorneo } from "@/components/invitacion/wizard-de-aceptacion";
 import { StartGuidePanel } from "@/components/start-guide-panel";
 import { UserMenu } from "@/components/user-menu";
 import { GameTabbar, GameTopbar } from "@/components/game-navigation";
@@ -2984,8 +2986,6 @@ export function ArenaExperience({
   const [formationSaveState, setFormationSaveState] = useState("");
   const [teamShareMessage, setTeamShareMessage] = useState("");
   const [fixtureShareMessage, setFixtureShareMessage] = useState("");
-  const [teamEnrollMessage, setTeamEnrollMessage] = useState("");
-  const [pendingTeamEnroll, setPendingTeamEnroll] = useState(false);
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
   const [playerCardModalId, setPlayerCardModalId] = useState<string | null>(null);
   const [squadPanel, setSquadPanel] = useState<SquadPanel>("field");
@@ -3584,13 +3584,6 @@ export function ArenaExperience({
     data.user &&
     selectedTeam?.owner_id === data.user.id
   );
-  const selectedTeamNeedsTournamentEnrollment = Boolean(
-    inviteMode &&
-    isTeamManager &&
-    selectedTeam &&
-    data.activeTournament &&
-    !selectedTeamEnrolledInActiveTournament
-  );
   const formationSlotPlayers = useMemo(
     () => buildFormationSlotPlayers(selectedPlayers, formationSlotOrder, currentFormation.slots.length),
     [currentFormation.slots.length, formationSlotOrder, selectedPlayers]
@@ -3601,7 +3594,14 @@ export function ArenaExperience({
   }, [formationSlotPlayers, selectedPlayers]);
   const selectedFormationSlotPlayer = formationSlotPlayers[selectedSlotIndex] ?? null;
   const selectedTeamPlayerInviteHref = useTeamPlayerInviteHref({
-    blocked: selectedTeamNeedsTournamentEnrollment,
+    /*
+     * EL LINK DEL PLANTEL YA NO ESPERA LA INSCRIPCION.
+     *
+     * Antes se bloqueaba en la invitacion ("Primero inscribi el equipo") y no quedaba claro como
+     * desbloquearlo. Ahora el plantel es el PASO 3 del wizard y no traba la aceptacion, asi que el link
+     * esta disponible desde el arranque: lo que se pidio es invitar jugadores, no frenarlos.
+     */
+    blocked: false,
     origin,
     teamId: selectedTeam?.id ?? "",
     teamName: selectedTeam?.name ?? "",
@@ -3612,34 +3612,7 @@ export function ArenaExperience({
     tournamentName: data.activeTournament?.name ?? "",
     tournamentSlug: data.activeTournament?.slug ?? ""
   });
-  const inviteUnavailableReason = selectedTeamNeedsTournamentEnrollment
-    ? "Primero inscribi el equipo"
-    : "Preparando enlace";
-  const enrollSelectedTeamInTournament = useCallback(async () => {
-    if (!selectedTeam || !data.activeTournament) return;
-    setTeamEnrollMessage("");
-    setPendingTeamEnroll(true);
-    try {
-      const response = await fetch("/api/tournament-teams", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          tournamentId: data.activeTournament.id,
-          teamId: selectedTeam.id,
-          inviteCode: inviteCode || null
-        })
-      });
-      const result = (await response.json()) as { error?: string };
-      if (!response.ok) throw new Error(result.error || "No se pudo inscribir el equipo.");
-      setTeamEnrollMessage(`${selectedTeam.name} quedo inscripto. Actualizando...`);
-      window.setTimeout(() => window.location.reload(), 900);
-    } catch (error) {
-      setTeamEnrollMessage(error instanceof Error ? error.message : "No se pudo inscribir el equipo.");
-      window.setTimeout(() => setTeamEnrollMessage(""), 3200);
-    } finally {
-      setPendingTeamEnroll(false);
-    }
-  }, [data.activeTournament, inviteCode, selectedTeam]);
+  const inviteUnavailableReason = "Preparando enlace";
   const shareTeamLineup = useCallback(async () => {
     if (!selectedTeam) return;
     setTeamShareMessage("Armando la imagen de la plantilla...");
@@ -4970,6 +4943,27 @@ export function ArenaExperience({
   }
 
   function renderSquad() {
+    /*
+     * Con un link de invitacion de torneo y sesion, la pantalla de Equipo ES el wizard: cuatro pasos, uno
+     * por pestaña, el equipo sin preseleccionar y "Nuevo equipo" a mano. El invitado vino a aceptar, no a
+     * recorrer el panel del club.
+     */
+    if (inviteMode && inviteCode && data.user) {
+      const torneo = data.activeTournament;
+      const cancha = torneo?.venue_id ? data.venues.find((venue) => venue.id === torneo.venue_id)?.name ?? null : null;
+      return (
+        <div className="squad-screen-flow">
+          <WizardDeAceptacion
+            equipos={equiposElegibles(ownedTeams, torneo?.id ?? null, data.tournamentTeams)}
+            invitacion={torneo ? invitacionDeTorneo(torneo, cancha, inviteCode) : null}
+            onListo={() => router.refresh()}
+            onSalir={() => setActiveTab("home")}
+            problema={torneo ? null : "La invitacion no existe, vencio o fue revocada. Pedile una nueva al organizador."}
+          />
+        </div>
+      );
+    }
+
     const slotDraft = {
       label: `${selectedSlot.label} ${selectedSlotIndex + 1}`,
       jersey: selectedSlotIndex + 1,
@@ -5084,20 +5078,6 @@ export function ArenaExperience({
             ? `${rosterRule.label}: hasta ${rosterRule.maxPlayers} jugadores (${rosterRule.starters} titulares + ${rosterRule.substitutes} suplentes).`
             : `${selectedTeam.name}: toca un puesto para ver su carta, y los suplentes de abajo para hacer cambios.`}
         </ScreenHeader>
-        {selectedTeamNeedsTournamentEnrollment ? (
-          <section className="player-invite-panel player-invite-panel--locked">
-            <div>
-              <span>Paso pendiente</span>
-              <strong>Inscribi {selectedTeam.name} en esta copa</strong>
-              <p>El link de jugadores se habilita despues de asociar el club a {data.activeTournament?.name}. Asi cada ficha cae en el torneo correcto.</p>
-            </div>
-            <button disabled={pendingTeamEnroll} onClick={enrollSelectedTeamInTournament} type="button">
-              {pendingTeamEnroll ? <LoaderCircle className="button-spinner" size={16} /> : <ShieldCheck size={16} />}
-              {pendingTeamEnroll ? "Inscribiendo" : "Inscribir equipo"}
-            </button>
-            {teamEnrollMessage ? <p className="player-invite-panel__message">{teamEnrollMessage}</p> : null}
-          </section>
-        ) : null}
         {/* La ficha propia va donde tiene sentido (cancha) y en el alta por invitacion. */}
         {data.user && (playerInviteMode || selectedTeam.owner_id === data.user.id || ownSelectedTeamPlayer) ? (
           <PlayerSelfJoinPanel data={data} players={selectedPlayers} rosterRule={rosterRule} team={selectedTeam} />
@@ -5189,6 +5169,11 @@ export function ArenaExperience({
             team={selectedTeam}
             teamProActive={selectedTeamProActive}
           />
+        </details>
+        {/* Crear otro equipo, siempre: el alta vivia solo en el estado vacio (y escondida en "Editar"). */}
+        <details className="squad-more">
+          <summary>Crear otro equipo</summary>
+          <ArenaActions data={data} mode="squad" soloAltaDeEquipo />
         </details>
         {selectedTeamIsPersonal && squadTeams.length > 1 ? (
           <TeamCarousel onSelect={setSelectedTeamId} selectedTeamId={selectedTeam.id} teams={squadTeams} />

@@ -158,11 +158,19 @@ export default async function ClubInvitePage({ params }: { params: Promise<{ cod
 
   const { data: filas } = await supabase
     .from("teams")
-    .select("id,name,organization_id")
+    .select("id,name,organization_id,birth_year_from,birth_year_to,gender,discipline")
     .eq("owner_id", user.id)
     .order("name", { ascending: true });
 
-  const misEquipos = (filas ?? []) as { id: string; name: string; organization_id: string | null }[];
+  const misEquipos = (filas ?? []) as {
+    id: string;
+    name: string;
+    organization_id: string | null;
+    birth_year_from: number | null;
+    birth_year_to: number | null;
+    gender: string | null;
+    discipline: string | null;
+  }[];
   const idsClubes = [...new Set(misEquipos.map((equipo) => equipo.organization_id).filter(Boolean))] as string[];
 
   const nombreDeClub = new Map<string, string>();
@@ -175,12 +183,26 @@ export default async function ClubInvitePage({ params }: { params: Promise<{ cod
     id: equipo.id,
     name: equipo.name,
     /* Si el club no se puede leer (ficha sin verificar), igual se avisa que esta en alguno. */
-    clubActual: equipo.organization_id ? nombreDeClub.get(equipo.organization_id) ?? "otro club" : null
+    clubActual: equipo.organization_id ? nombreDeClub.get(equipo.organization_id) ?? "otro club" : null,
+    birthYearFrom: equipo.birth_year_from,
+    birthYearTo: equipo.birth_year_to,
+    gender: equipo.gender,
+    discipline: equipo.discipline
   }));
+
+  /*
+   * La banda que el club ofrece, para que el wizard la muestre y sepa si la invitacion es por categoria.
+   * Viene de `resolve_club_invite`, que ya la devuelve: no hay otra consulta.
+   */
+  const bandaDelClub =
+    invitacion.birth_year_from === null && invitacion.birth_year_to === null
+      ? null
+      : { from: invitacion.birth_year_from, to: invitacion.birth_year_to };
 
   return (
     <main className="invitacion-shell">
       <ClubInviteAccept
+        banda={bandaDelClub}
         categoria={categoria}
         clubNombre={invitacion.club_name}
         clubSlug={invitacion.club_slug}

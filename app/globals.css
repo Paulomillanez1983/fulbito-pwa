@@ -45867,3 +45867,171 @@ button.start-quick-switch__button {
   gap: 10px;
   margin-top: 4px;
 }
+
+/* =====================================================================
+   components/invitacion/wizard-de-aceptacion.tsx (08/10/2026)
+   El wizard de aceptacion de una invitacion (torneo y club). Reusa las
+   clases del alta de torneo (.alta-pasos__*) para la cabecera y el pie;
+   aca van solo las piezas propias: la lista de equipos sin preseleccionar,
+   el alta embebida y el resumen del paso final.
+   ===================================================================== */
+.invitacion-wizard {
+  display: grid;
+  gap: 14px;
+  padding: 4px 0 24px;
+}
+
+.invitacion-wizard__panel,
+.invitacion-wizard__paso {
+  display: grid;
+  gap: 12px;
+}
+
+.invitacion-wizard__guia {
+  margin: 0;
+  color: var(--fulbito-muted, #9aa4b2);
+  font-size: 0.92rem;
+}
+
+.invitacion-wizard__equipos {
+  display: grid;
+  gap: 10px;
+}
+
+.invitacion-wizard__equipo {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  text-align: left;
+}
+
+.invitacion-wizard__equipo strong {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.invitacion-wizard__equipo em {
+  color: var(--fulbito-muted, #9aa4b2);
+  font-style: normal;
+  font-weight: 600;
+  margin-left: auto;
+}
+
+.invitacion-wizard__equipo small {
+  color: var(--fulbito-muted, #9aa4b2);
+  font-size: 0.82rem;
+}
+
+.invitacion-wizard__equipo.is-elegido {
+  border-color: #eec15c;
+  box-shadow: inset 0 0 0 1px #eec15c;
+}
+
+.invitacion-wizard__equipo:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.invitacion-wizard__equipo--nuevo strong {
+  color: #eec15c;
+}
+
+.invitacion-wizard__alta {
+  margin-top: 6px;
+}
+
+.invitacion-wizard__elegido {
+  font-size: 0.92rem;
+  margin: 0;
+}
+
+.invitacion-wizard__resumen {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+}
+
+.invitacion-wizard__resumen h2,
+.invitacion-wizard__resumen h3 {
+  margin: 0;
+}
+
+.invitacion-wizard__datos,
+.invitacion-wizard__resumen-lista {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.invitacion-wizard__datos > div,
+.invitacion-wizard__resumen-lista > li {
+  align-items: baseline;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.invitacion-wizard__datos dt,
+.invitacion-wizard__resumen-lista span {
+  color: var(--fulbito-muted, #9aa4b2);
+  font-size: 0.85rem;
+}
+
+.invitacion-wizard__datos dd,
+.invitacion-wizard__resumen-lista strong {
+  margin: 0;
+  text-align: right;
+}
+
+.invitacion-wizard__avisos {
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.invitacion-wizard__invitaciones {
+  display: grid;
+  gap: 8px;
+}
+
+.invitacion-wizard__invitar,
+.invitacion-wizard__despues {
+  align-items: center;
+  display: inline-flex;
+  gap: 8px;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.invitacion-wizard__acciones {
+  display: grid;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.invitacion-aviso {
+  background: rgba(238, 193, 92, 0.12);
+  border: 1px solid rgba(238, 193, 92, 0.35);
+  border-radius: 12px;
+  font-size: 0.9rem;
+  margin: 0;
+  padding: 10px 12px;
+}
+
+.invitacion-aviso--fuerte {
+  border-color: rgba(255, 138, 128, 0.55);
+  background: rgba(255, 138, 128, 0.12);
+}

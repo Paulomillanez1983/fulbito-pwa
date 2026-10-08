@@ -870,12 +870,24 @@ export function ArenaActions({
   mode = "all",
   selectedTeamId,
   slotDraft,
+  soloAltaDeEquipo = false,
   teamEditorOnly = false
 }: {
   data: ArenaData;
   mode?: ActionMode;
   selectedTeamId?: string;
   slotDraft?: SlotDraft;
+  /*
+   * SOLO EL ALTA DE EQUIPO, Y NADA MAS.
+   *
+   * El formulario de "Crear equipo" vivia unicamente en el estado VACIO de la pantalla Equipo (y en el
+   * panel de edicion, escondido detras de "Editar"). Alguien con equipos no tenia forma de crear otro
+   * desde la interfaz. El 08/10/2026 se agrego un acceso siempre visible ("Crear otro equipo") que
+   * monta esta consola en este modo: dibuja el alta y NADA de lo demas -ni el selector de equipos, ni
+   * el escudo, ni el formulario de jugadores-, para no repetir en pantalla lo que ya esta arriba.
+   * Es el mismo formulario de siempre: no hay dos ideas de que es crear un equipo.
+   */
+  soloAltaDeEquipo?: boolean;
   teamEditorOnly?: boolean;
 }) {
   const [message, setMessage] = useState("");
@@ -883,7 +895,7 @@ export function ArenaActions({
   const [pageInviteCode, setPageInviteCode] = useState("");
   const [teamInviteHrefById, setTeamInviteHrefById] = useState<Record<string, string>>({});
   const [pendingEnrollId, setPendingEnrollId] = useState("");
-  const showTeam = mode === "all" || mode === "squad";
+  const showTeam = (mode === "all" || mode === "squad") && !soloAltaDeEquipo;
   const resultMatches = data.matches.filter((match) => match.home_team_id && match.away_team_id && match.status !== "final");
   const hasMatches = resultMatches.length > 0;
   const showVenue = mode === "all" || mode === "venue";
@@ -908,7 +920,7 @@ export function ArenaActions({
   const defaultPlayerPosition = slotDraft?.position ?? ownManagedPlayer?.position ?? "";
   const defaultPlayerRole = ownManagedPlayer?.role === "captain" ? "captain" : "player";
   const rosterFull = Boolean(playerTeamId && managedTeamPlayers.length >= rosterRule.maxPlayers);
-  const showPlayer = !teamEditorOnly && Boolean(managedTeam) && (mode === "all" || mode === "squad" || mode === "slot" || selfPlayerMode);
+  const showPlayer = !teamEditorOnly && !soloAltaDeEquipo && Boolean(managedTeam) && (mode === "all" || mode === "squad" || mode === "slot" || selfPlayerMode);
 
   /*
     Cuantos cambios de foto le quedan este mes. Mostrarlo ANTES evita el mal momento de descubrir el
@@ -1948,9 +1960,9 @@ export function ArenaActions({
           </article>
         ) : null}
 
-        {showTeam && !teamEditorOnly ? <form action={createTeam} className={selectedOwnedTeam ? "action-card action-card--secondary" : "action-card"}>
+        {(showTeam || soloAltaDeEquipo) && !teamEditorOnly ? <form action={createTeam} className={selectedOwnedTeam ? "action-card action-card--secondary" : "action-card"}>
           <ShieldPlus />
-          <h3>{selectedOwnedTeam ? "Crear otro equipo" : "Crear equipo"}</h3>
+          <h3>{selectedOwnedTeam || soloAltaDeEquipo ? "Crear otro equipo" : "Crear equipo"}</h3>
           <p>{data.activeTournament ? `Se crea ahora. Para inscribirlo en ${data.activeTournament.name} hace falta Equipo Pro. ` : ""}El equipo se crea al instante y sin pagar, con nombre, sigla y barrio. Competir en un torneo y las fotos son de Equipo Pro.</p>
           <input name="teamName" placeholder="Nombre del club" required />
           <input name="shortName" maxLength={4} placeholder="Sigla" />
@@ -2256,7 +2268,7 @@ export function ArenaActions({
           </div>
           {actionContent}
         </>
-      ) : mode === "slot" || mode === "venue" || mode === "self-player" || teamEditorOnly ? (
+      ) : mode === "slot" || mode === "venue" || mode === "self-player" || teamEditorOnly || soloAltaDeEquipo ? (
         actionContent
       ) : (
         <details className="action-drawer">

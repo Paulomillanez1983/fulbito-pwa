@@ -27,10 +27,24 @@
  */
 
 import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { LoaderCircle, ShieldPlus, Trash2 } from "lucide-react";
 import type { ArenaData, ArenaTeam } from "@/lib/types";
 
 export function EquipoBorrarYEditar({ data, team }: { data: ArenaData; team: ArenaTeam }) {
+  /*
+   * LA LISTA TIENE QUE REFLEJAR EL BORRADO SIN QUE EL USUARIO RECARGUE A MANO.
+   *
+   * El 08/10/2026, en la prueba del telefono, el equipo se borro en la base y la pantalla SIGUIO
+   * MOSTRANDOLO: hubo que recargar para ver la verdad. La causa no era la base -que estaba bien- sino
+   * el mecanismo de refresco: se usaba `window.location.reload()`. En una app INSTALADA en el celular
+   * esa recarga la contesta el service worker con la copia que ya tenia, asi que la pantalla vuelve a
+   * dibujar los datos viejos. El mismo archivo hermano de esta pantalla (el borrado de un jugador, en
+   * `arena-experience.tsx`) ya usa `router.refresh()` por el mismo motivo: vuelve a pedir los datos al
+   * servidor SIN recargar la pagina, conserva la seccion abierta y la posicion de scroll, y no pasa por
+   * la copia del service worker. Es el mecanismo que el repo ya eligio; aca se usa el mismo.
+   */
+  const router = useRouter();
   const [guardando, setGuardando] = useState(false);
   const [guardarMessage, setGuardarMessage] = useState("");
   const [confirmandoBaja, setConfirmandoBaja] = useState(false);
@@ -73,8 +87,9 @@ export function EquipoBorrarYEditar({ data, team }: { data: ArenaData; team: Are
       });
       const json = (await respuesta.json().catch(() => ({}))) as { error?: string };
       if (!respuesta.ok) throw new Error(json.error || "No se pudo guardar el equipo.");
-      /* Se recarga para ver el nombre y el color de verdad en toda la app, calculados por el servidor. */
-      window.location.reload();
+      /* Se vuelve a pedir el dato al servidor: el nombre y el color se ven de verdad, sin recargar a mano. */
+      setGuardando(false);
+      router.refresh();
     } catch (fallo) {
       setGuardarMessage(fallo instanceof Error ? fallo.message : "No se pudo guardar el equipo.");
       setGuardando(false);
@@ -92,8 +107,13 @@ export function EquipoBorrarYEditar({ data, team }: { data: ArenaData; team: Are
       });
       const json = (await respuesta.json().catch(() => ({}))) as { error?: string };
       if (!respuesta.ok) throw new Error(json.error || "No se pudo borrar el equipo.");
-      /* El equipo ya no existe: se recarga y la pantalla cae en "no hay equipo propio". */
-      window.location.reload();
+      /*
+       * El equipo ya no existe: se vuelve a pedir la lista y DESAPARECE de la pantalla. Si era el
+       * equipo elegido, el paso siguiente cae solo en "no hay equipo propio". Nada de `reload()`: en el
+       * telefono lo contesta la copia del service worker y la pantalla miente.
+       */
+      setBorrando(false);
+      router.refresh();
     } catch (fallo) {
       setBajaMessage(fallo instanceof Error ? fallo.message : "No se pudo borrar el equipo.");
       setBorrando(false);
