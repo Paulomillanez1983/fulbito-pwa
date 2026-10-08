@@ -45073,6 +45073,140 @@ button.start-quick-switch__button {
   text-wrap: nowrap;
 }
 
+/* ============================================================================
+   LAS OPCIONES DE LA HOJA: BOTONES CON RELIEVE, NO CAMPOS
+   ============================================================================
+
+   Pedido del dueño, despues de ver la primera version: "lo que tenes que hacer un upgrade son los
+   botones que se despliegan cuando presionas el boton de amistoso... el boton que dice 'Nuevo amistoso'
+   y el boton que dice 'Mis amistosos', porque parecen un formulario".
+
+   Lo que todavia los hacia parecer un formulario: eran PLANOS. Una superficie plana con una linea
+   arriba se lee como una fila de lista. Un boton se lee como boton cuando TIENE CUERPO: una cara con
+   luz, un canto abajo que le da espesor, y al tocarlo se hunde de verdad -baja y el canto se acorta-.
+   Eso es lo que se agrega, y es la misma idea que las teclas del inicio, un poco mas marcada para que
+   se note dentro de una hoja.
+
+   Son mas altos -76 px- porque un boton que se toca con el pulgar y se hunde necesita mas cuerpo que
+   una fila de lista, y el icono sube a 20 px para acompanar.
+*/
+.amistoso-hoja__opciones .amistoso-hoja__opcion {
+  min-height: 76px;
+  border: 0;
+  border-radius: 18px;
+  padding: 12px 15px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .05));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .22),
+    0 5px 0 rgba(0, 0, 0, .46),
+    0 12px 24px rgba(0, 0, 0, .4);
+  /* SOLO `transform`. `box-shadow` NO se anima: es una propiedad que obliga a repintar, y el bloque de
+     microinteracciones la prohibe en las transiciones justamente por eso. */
+  transition: transform 160ms cubic-bezier(.22, 1, .36, 1);
+}
+
+/* El hundido: baja hasta su canto y el canto se acorta. Es la sensacion de apretar una tecla. */
+.amistoso-hoja__opciones .amistoso-hoja__opcion:active {
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .18),
+    0 1px 0 rgba(0, 0, 0, .46),
+    0 6px 12px rgba(0, 0, 0, .36);
+}
+
+/* ============================================================================
+   LOS CANALES: BOTONES SUELTOS CON EL LOGO, DEL TAMAÑO DE LOS DE LA BARRA
+   ============================================================================
+
+   Pedido del dueño: "yo quiero el logo original solo de YouTube y de Kick como boton... en vez de hacer
+   una card con el logo dentro de esa card, necesitamos un boton tipo 3D que tenga una muy buena visual
+   y que diga solamente 'Seguinos', como lo dice actualmente... debes dejarlo del mismo tamaño que los
+   botones de la barra inferior".
+
+   TRES COSAS CAMBIAN.
+
+   1. SE VA LA TARJETA. Ya no hay recuadro con el logo adentro: el boton ES el logo. La caja que los
+      agrupaba queda solo como reparto de la grilla, sin fondo, sin borde y sin sombra.
+
+   2. BOTON 3D. Cara con luz arriba, canto abajo que le da espesor y el color de cada plataforma
+      encendido alrededor. Al tocarlo baja y el canto se acorta, como el de la hoja.
+
+   3. EL TAMAÑO ES EL DE LA BARRA DE ABAJO, Y LA PALABRA NO SE REPITE. El dueño pidio que midan como los
+      botones de la barra -que miden 40 px de alto y unos 55 de ancho- y que "diga solamente Seguinos".
+      Como la seccion ya se llama "Seguinos" en su encabezado, el boton NO lleva texto: repetirlo dos
+      veces al lado de dos logos hablados por si mismos seria la tercera vez que se dice lo mismo. Dos
+      botones cuadrados de 56 px, con el hueco de la barra debajo.
+*/
+.seguinos .seguinos__logos {
+  /* Dos botones, no dos tarjetas: mas aire y centrados. */
+  gap: 22px;
+}
+
+.seguinos .seguinos__logos .seguinos__canal {
+  gap: 0;
+}
+
+/* La caja deja de ser tarjeta: no aporta nada visible, solo reparte. */
+.seguinos .seguinos__logos .seguinos__canal .seguinos__logo {
+  width: 56px;
+  height: 56px;
+  min-height: 0;
+  border: 0;
+  border-radius: 18px;
+  padding: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .17), rgba(255, 255, 255, .05));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .32),
+    0 6px 0 rgba(0, 0, 0, .5),
+    0 14px 26px rgba(0, 0, 0, .44);
+  transition: transform 160ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.seguinos .seguinos__logos .seguinos__canal--youtube .seguinos__logo {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .32),
+    0 6px 0 rgba(60, 0, 8, .6),
+    0 14px 26px rgba(0, 0, 0, .44),
+    0 0 24px rgba(255, 49, 49, .3);
+}
+
+.seguinos .seguinos__logos .seguinos__canal--kick .seguinos__logo {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .32),
+    0 6px 0 rgba(4, 32, 6, .6),
+    0 14px 26px rgba(0, 0, 0, .44),
+    0 0 24px rgba(83, 252, 24, .26);
+}
+
+/* El hundido del boton. */
+.seguinos .seguinos__logos .seguinos__canal .seguinos__logo:active {
+  transform: translateY(4px);
+}
+
+/* Y el dibujo ocupa el boton: es el boton. */
+.seguinos .seguinos__logos .seguinos__canal .seguinos__mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+.seguinos .seguinos__logos .seguinos__canal .seguinos__mark svg {
+  width: 30px;
+  height: 30px;
+}
+
+/*
+   LA PALABRA NO SE REPITE DENTRO DEL BOTON.
+
+   El dueño: "que diga solamente 'Seguinos', como lo dice actualmente". La seccion ya se llama asi en su
+   encabezado, y el logo ya dice de que plataforma es: el boton no necesita texto. Se oculta con
+   `display: none` en vez de borrarlo del componente porque ahi vive la clase del estado "ya lo abri"
+   -`is-visto`-, que se sigue dibujando como anillo.
+*/
+.seguinos .seguinos__logos .seguinos__canal .seguinos__copy {
+  display: none;
+}
+
 /*
    LA CABECERA DE "MIS AMISTOSOS" (components/arena-experience.tsx).
 

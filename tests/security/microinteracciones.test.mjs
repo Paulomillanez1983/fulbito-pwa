@@ -369,7 +369,7 @@ describe("microinteracciones de la barra, en las dos hojas", () => {
     assert.match(panel, /createPortal\(/, "la hoja se dibuja fuera de la seccion, para que no la recorte ningun antepasado con overflow o transform");
     assert.doesNotMatch(panel, /start-quick-switch__menu/, "el desplegable en linea no puede volver: es lo que desconfiguraba la pantalla");
     /* Y se tiene que poder cerrar de todas las formas que alguien va a intentar. */
-    assert.match(panel, /evento\.key === "Escape"/, "Escape tiene que cerrar la hoja");
+    assert.match(panel, /evento\.key !== "Escape"/, "Escape tiene que cerrar la hoja (el mismo manejador sirve a las dos)");
     assert.match(panel, /className="amistoso-hoja__fondo"/, "el fondo tiene que cerrar al tocarlo");
     assert.match(panel, /amistoso-hoja__cancelar/, "y tiene que haber un boton Cancelar");
   });

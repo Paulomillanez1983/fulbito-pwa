@@ -5,6 +5,55 @@ import type { ReactNode } from "react";
 /* La hoja de opciones se dibuja en el `body`, no adentro de la seccion: ver el comentario largo del
    portal. Adentro la recortaria cualquier antepasado con `overflow: hidden` o con `transform`. */
 import { createPortal } from "react-dom";
+
+/*
+ * LA HOJA DE OPCIONES, COMPARTIDA POR AMISTOSO Y TORNEOS.
+ *
+ * Pedido del dueño: "la misma UX, la misma experiencia de uso que hiciste en amistosos, lo tenes que
+ * aplicar en torneos". La unica forma de que sea LA MISMA y no una parecida es que sea la misma pieza
+ * de codigo: si cada modo tuviera su copia, a la primera correccion se arreglaria una sola y las dos
+ * pantallas empezarian a separarse. Por eso el marco -fondo, panel, cabecera, boton de cerrar- vive
+ * aca, y cada modo solo aporta su titulo y sus opciones.
+ *
+ * Se dibuja con un portal al `body` para que no la recorte ningun antepasado con `overflow` o
+ * `transform`, y se cierra de las cuatro formas que alguien va a intentar: el fondo, la tecla Escape
+ * -eso lo maneja quien la usa-, Cancelar y al elegir una opcion.
+ */
+function HojaDeOpciones({
+  abierta,
+  idPanel,
+  idTitulo,
+  titulo,
+  subtitulo,
+  onCerrar,
+  children
+}: {
+  abierta: boolean;
+  idPanel: string;
+  idTitulo: string;
+  titulo: string;
+  subtitulo: string;
+  onCerrar: () => void;
+  children: ReactNode;
+}) {
+  if (!abierta) return null;
+  return createPortal(
+    <div className="amistoso-hoja">
+      <button aria-label="Cerrar" className="amistoso-hoja__fondo" onClick={onCerrar} type="button" />
+      <div aria-labelledby={idTitulo} aria-modal="true" className="amistoso-hoja__panel" id={idPanel} role="dialog">
+        <header className="amistoso-hoja__cabecera">
+          <strong id={idTitulo}>{titulo}</strong>
+          <span>{subtitulo}</span>
+        </header>
+        <div className="amistoso-hoja__opciones">{children}</div>
+        <button className="amistoso-hoja__cancelar" onClick={onCerrar} type="button">
+          Cancelar
+        </button>
+      </div>
+    </div>,
+    document.body
+  );
+}
 import { ArrowRight, BadgeCheck, ChevronDown, Flag, GraduationCap, ListChecks, LoaderCircle, MapPinned, Plus, Shield, Trophy, UserCheck } from "lucide-react";
 /* Los iconos del inicio -pelota y trofeo- salen del mismo archivo que usa el resto de la app: dibujar
    una pelota nueva solo para este boton seria sumar una tercera forma de decir lo mismo. */
@@ -167,6 +216,8 @@ export function StartGuidePanel({
    * principal. Tocarlo no rompe el flujo: lo ordena.
    */
   const [menuAmistoso, setMenuAmistoso] = useState(false);
+  /* Torneos abre la MISMA hoja, con sus opciones. Ver el comentario del componente `HojaDeOpciones`. */
+  const [menuTorneo, setMenuTorneo] = useState(false);
   const routeNavigationRef = useRef(0);
 
   /*
@@ -177,13 +228,16 @@ export function StartGuidePanel({
    * le tapa la pantalla. Sin esto, la unica salida seria tocar el fondo o el boton Cancelar.
    */
   useEffect(() => {
-    if (!menuAmistoso) return;
+    if (!menuAmistoso && !menuTorneo) return;
     function alTeclear(evento: KeyboardEvent) {
-      if (evento.key === "Escape") setMenuAmistoso(false);
+      if (evento.key !== "Escape") return;
+      /* Las dos hojas comparten el cierre: solo puede haber una abierta a la vez. */
+      setMenuAmistoso(false);
+      setMenuTorneo(false);
     }
     window.addEventListener("keydown", alTeclear);
     return () => window.removeEventListener("keydown", alTeclear);
-  }, [menuAmistoso]);
+  }, [menuAmistoso, menuTorneo]);
   const venuePromo = venueFounderPromoCopy(data);
 
   useEffect(() => {
@@ -250,158 +304,172 @@ export function StartGuidePanel({
           ) : null}
           {pressedMode === "friendly" ? <LoaderCircle className="button-spinner" size={16} /> : <ChevronDown size={16} />}
         </button>
-        <a
+        {/* El par: las dos tarjetas dicen lo mismo y hacen lo mismo -abrir su hoja-. Ver el comentario. */}
+        <button
           aria-busy={pressedMode === "tournament"}
+          aria-controls="torneo-opciones"
+          aria-expanded={menuTorneo}
+          aria-haspopup="dialog"
           className={`start-quick-switch__button start-quick-switch__button--tournament ${pressedMode === "tournament" ? "is-loading" : ""}`}
-          href="/app?start=tournament#pro"
-          onClick={(event) => {
-            event.preventDefault();
-            openModeRoute("tournament", "/app?start=tournament#pro");
-          }}
-          onPointerUp={(event) => {
-            if (event.pointerType !== "touch") return;
-            event.preventDefault();
-            openModeRoute("tournament", "/app?start=tournament#pro");
-          }}
+          onClick={() => setMenuTorneo(true)}
+          type="button"
         >
           {/* Misma familia que la pelota: es el trofeo que la app ya dibuja en las tarjetas grandes. */}
           <span><IconTrophyCup size={26} /></span>
           <strong>Torneos</strong>
-          <small>{relatedTournamentCount ? `${relatedTournamentCount} torneo${relatedTournamentCount === 1 ? "" : "s"} vinculado${relatedTournamentCount === 1 ? "" : "s"}` : pendingTournamentPayments ? `${pendingTournamentPayments} pago en revision` : "Ver o crear torneo"}</small>
-          {pressedMode === "tournament" ? <LoaderCircle className="button-spinner" size={16} /> : <ArrowRight size={16} />}
-        </a>
+          {relatedTournamentCount ? (
+            <b className="start-quick-switch__globo">{relatedTournamentCount > 99 ? "99+" : relatedTournamentCount}</b>
+          ) : null}
+          {pressedMode === "tournament" ? <LoaderCircle className="button-spinner" size={16} /> : <ChevronDown size={16} />}
+        </button>
         {/*
           LAS OPCIONES DEL AMISTOSO FLOTAN ENCIMA, NO EMPUJAN LA PANTALLA.
 
-          POR QUE SE REHIZO, con las palabras del dueño: "presionas en amistoso y se despliegan dos
-          formularios abajo, que está mal. El botón de torneo se corre abajo, o sea, desconfigura todo.
-          Lo que necesitamos es inteligencia y proactividad en los botones".
+          Palabras del dueño: "presionas en amistoso y se despliegan dos formularios abajo, que esta mal.
+          El boton de torneo se corre abajo, o sea, desconfigura todo... Lo que necesitamos es inteligencia
+          y proactividad en los botones".
 
-          Tenia razon y el error era de criterio, no de detalle: un desplegable EN LINEA empuja todo lo
-          que viene abajo. Al abrirlo, la agenda, los canales y la barra se corrian, y el boton de Torneos
-          -que es la otra mitad de la misma decision- se movia de lugar justo cuando el usuario estaba
-          eligiendo. Abrir una opcion no puede reacomodar la pantalla que estabas mirando.
-
-          Ahora es una HOJA INFERIOR: entra por abajo, tapa con un fondo oscurecido y NO reserva lugar en
-          el flujo. Nada de arriba se mueve ni un pixel, y Torneos se queda donde estaba.
-
-          POR QUE UNA HOJA Y NO UNA VENTANA CENTRADA: en un telefono el pulgar llega comodo al borde de
-          abajo, y la hoja deja ver el fondo -se entiende de donde salio y adonde se vuelve-. Es el
-          patron que usan las apps grandes para elegir entre pocas opciones.
-
-          SE DIBUJA CON UN PORTAL AL `body` Y NO ADENTRO DE LA SECCION. Es a proposito: adentro, la hoja
-          quedaria atrapada por cualquier antepasado con `overflow: hidden` o con `transform` -de los que
-          hay varios en esta pantalla- y apareceria recortada o mal posicionada. En el `body` no depende
-          de nadie.
-
-          Y SE CIERRA DE TODAS LAS MANERAS QUE ALGUIEN VA A INTENTAR: tocando el fondo, con la tecla
-          Escape, con el boton Cancelar, y al elegir una opcion. Un panel que solo se cierra de una forma
-          se convierte en una trampa.
+          Un desplegable EN LINEA reserva lugar en el flujo: al abrirlo se corre todo lo que viene abajo y
+          el otro boton se mueve justo cuando el usuario esta eligiendo. Abrir una opcion no puede
+          reacomodar la pantalla que estabas mirando. Ahora es una hoja que flota y no reserva nada.
         */}
-        {menuAmistoso
-          ? createPortal(
-              <div className="amistoso-hoja">
-                <button
-                  aria-label="Cerrar opciones de amistoso"
-                  className="amistoso-hoja__fondo"
-                  onClick={() => setMenuAmistoso(false)}
-                  type="button"
-                />
-                <div
-                  aria-labelledby="amistoso-hoja-titulo"
-                  aria-modal="true"
-                  className="amistoso-hoja__panel"
-                  id="amistoso-opciones"
-                  role="dialog"
-                >
-                  <header className="amistoso-hoja__cabecera">
-                    <strong id="amistoso-hoja-titulo">Amistoso</strong>
-                    <span>
-                      {pendientesAmistosos
-                        ? `Tenés ${pendientesAmistosos} amistoso${pendientesAmistosos === 1 ? "" : "s"} esperando respuesta.`
-                        : "Elegí por dónde empezar."}
-                    </span>
-                  </header>
-                  <div className="amistoso-hoja__opciones">
-                    {/*
-                      SIN EQUIPO PROPIO, LA PRIMERA OPCION ES CREARLO.
+        <HojaDeOpciones
+          abierta={menuAmistoso}
+          idPanel="amistoso-opciones"
+          idTitulo="amistoso-hoja-titulo"
+          onCerrar={() => setMenuAmistoso(false)}
+          subtitulo={
+            pendientesAmistosos
+              ? `Tenés ${pendientesAmistosos} amistoso${pendientesAmistosos === 1 ? "" : "s"} esperando respuesta.`
+              : "Elegí por dónde empezar."
+          }
+          titulo="Amistoso"
+        >
+          {/*
+            SIN EQUIPO PROPIO, LA PRIMERA OPCION ES CREARLO.
 
-                      El dueño lo pidio asi: "si no tiene equipo, tiene que parecerle como le parece
-                      actualmente. Crea tu equipo y procede a la creacion del equipo". El panel de
-                      amistosos ya tenia esa puerta -"Primero necesitas un equipo" con un boton "Crear
-                      equipo"-, y esta opcion lleva al MISMO lugar: el alta vive en una sola pantalla -la
-                      pestaña Equipo- y no se duplica acá. Va primera porque es el paso que desbloquea a
-                      las otras dos: sin equipo no hay a quien desafiar.
-                    */}
-                    {!tieneEquipo ? (
-                      <button
-                        className="amistoso-hoja__opcion amistoso-hoja__opcion--club"
-                        onClick={() => {
-                          setMenuAmistoso(false);
-                          onCreateTeam();
-                        }}
-                        type="button"
-                      >
-                        <span className="amistoso-hoja__icono"><Shield size={18} /></span>
-                        <span className="amistoso-hoja__texto">
-                          <strong>Creá tu equipo</strong>
-                          <small>Para desafiar necesitás un club propio.</small>
-                        </span>
-                        <ArrowRight size={16} />
-                      </button>
-                    ) : null}
-                    <a
-                      className="amistoso-hoja__opcion amistoso-hoja__opcion--nuevo"
-                      href="/app?start=friendly#friendly"
-                      onClick={(event) => {
-                        event.preventDefault();
-                        setMenuAmistoso(false);
-                        onCreateFriendly("nuevo");
-                      }}
-                    >
-                      <span className="amistoso-hoja__icono"><Plus size={18} /></span>
-                      <span className="amistoso-hoja__texto">
-                        <strong>Nuevo amistoso</strong>
-                        <small>Elegís rival, fecha y cancha.</small>
-                      </span>
-                      <ArrowRight size={16} />
-                    </a>
-                    <a
-                      className="amistoso-hoja__opcion amistoso-hoja__opcion--mios"
-                      href="/app?start=friendly#friendly"
-                      onClick={(event) => {
-                        event.preventDefault();
-                        setMenuAmistoso(false);
-                        onCreateFriendly("mios");
-                      }}
-                    >
-                      <span className="amistoso-hoja__icono"><ListChecks size={18} /></span>
-                      <span className="amistoso-hoja__texto">
-                        <strong>Mis amistosos</strong>
-                        <small>
-                          {pendientesAmistosos
-                            ? `${pendientesAmistosos} pendiente${pendientesAmistosos === 1 ? "" : "s"} de respuesta`
-                            : "Confirmados, pendientes y jugados."}
-                        </small>
-                      </span>
-                      {pendientesAmistosos ? (
-                        <b className="amistoso-hoja__globo">{pendientesAmistosos > 99 ? "99+" : pendientesAmistosos}</b>
-                      ) : null}
-                      <ArrowRight size={16} />
-                    </a>
-                  </div>
-                  <button
-                    className="amistoso-hoja__cancelar"
-                    onClick={() => setMenuAmistoso(false)}
-                    type="button"
-                  >
-                    Cancelar
-                  </button>
-                </div>
-              </div>,
-              document.body
-            )
-          : null}
+            El dueño lo pidio asi: "si no tiene equipo, tiene que parecerle como le parece actualmente.
+            Crea tu equipo y procede a la creacion del equipo". El panel de amistosos ya tenia esa puerta
+            -"Primero necesitas un equipo" con un boton "Crear equipo"-, y esta opcion lleva al MISMO
+            lugar: el alta vive en una sola pantalla -la pestaña Equipo- y no se duplica acá. Va primera
+            porque es el paso que desbloquea a las otras dos.
+          */}
+          {!tieneEquipo ? (
+            <button
+              className="amistoso-hoja__opcion amistoso-hoja__opcion--club"
+              onClick={() => {
+                setMenuAmistoso(false);
+                onCreateTeam();
+              }}
+              type="button"
+            >
+              <span className="amistoso-hoja__icono"><Shield size={20} /></span>
+              <span className="amistoso-hoja__texto">
+                <strong>Creá tu equipo</strong>
+                <small>Para desafiar necesitás un club propio.</small>
+              </span>
+              <ArrowRight size={16} />
+            </button>
+          ) : null}
+          <a
+            className="amistoso-hoja__opcion amistoso-hoja__opcion--nuevo"
+            href="/app?start=friendly#friendly"
+            onClick={(event) => {
+              event.preventDefault();
+              setMenuAmistoso(false);
+              onCreateFriendly("nuevo");
+            }}
+          >
+            <span className="amistoso-hoja__icono"><Plus size={20} /></span>
+            <span className="amistoso-hoja__texto">
+              <strong>Nuevo amistoso</strong>
+              <small>Elegís rival, fecha y cancha.</small>
+            </span>
+            <ArrowRight size={16} />
+          </a>
+          <a
+            className="amistoso-hoja__opcion amistoso-hoja__opcion--mios"
+            href="/app?start=friendly#friendly"
+            onClick={(event) => {
+              event.preventDefault();
+              setMenuAmistoso(false);
+              onCreateFriendly("mios");
+            }}
+          >
+            <span className="amistoso-hoja__icono"><ListChecks size={20} /></span>
+            <span className="amistoso-hoja__texto">
+              <strong>Mis amistosos</strong>
+              <small>
+                {pendientesAmistosos
+                  ? `${pendientesAmistosos} pendiente${pendientesAmistosos === 1 ? "" : "s"} de respuesta`
+                  : "Confirmados, pendientes y jugados."}
+              </small>
+            </span>
+            {pendientesAmistosos ? (
+              <b className="amistoso-hoja__globo">{pendientesAmistosos > 99 ? "99+" : pendientesAmistosos}</b>
+            ) : null}
+            <ArrowRight size={16} />
+          </a>
+        </HojaDeOpciones>
+
+        {/*
+          Y TORNEOS USA LA MISMA HOJA, CON SUS OPCIONES.
+
+          Pedido del dueño: "la misma UX, la misma experiencia de uso que hiciste en amistosos, lo tenes
+          que aplicar en torneos". Es literalmente la misma pieza -`HojaDeOpciones`-, asi que si mañana se
+          corrige algo de la hoja, se corrige en las dos a la vez. Antes Torneos era un enlace a un solo
+          destino: no dejaba elegir entre mirar los torneos que ya tenes y crear uno nuevo.
+        */}
+        <HojaDeOpciones
+          abierta={menuTorneo}
+          idPanel="torneo-opciones"
+          idTitulo="torneo-hoja-titulo"
+          onCerrar={() => setMenuTorneo(false)}
+          subtitulo={
+            relatedTournamentCount
+              ? `Tenés ${relatedTournamentCount} torneo${relatedTournamentCount === 1 ? "" : "s"} vinculado${relatedTournamentCount === 1 ? "" : "s"}.`
+              : "Elegí por dónde empezar."
+          }
+          titulo="Torneos"
+        >
+          <button
+            className="amistoso-hoja__opcion amistoso-hoja__opcion--mios"
+            onClick={() => {
+              setMenuTorneo(false);
+              openModeRoute("tournament", "/app?start=tournament#pro");
+            }}
+            type="button"
+          >
+            <span className="amistoso-hoja__icono"><IconTrophyCup size={20} /></span>
+            <span className="amistoso-hoja__texto">
+              <strong>Mis torneos</strong>
+              <small>
+                {relatedTournamentCount
+                  ? `${relatedTournamentCount} vinculado${relatedTournamentCount === 1 ? "" : "s"}`
+                  : "Fixture, tabla y cuadro de llaves."}
+              </small>
+            </span>
+            {relatedTournamentCount ? (
+              <b className="amistoso-hoja__globo">{relatedTournamentCount > 99 ? "99+" : relatedTournamentCount}</b>
+            ) : null}
+            <ArrowRight size={16} />
+          </button>
+          <button
+            className="amistoso-hoja__opcion amistoso-hoja__opcion--nuevo"
+            onClick={() => {
+              setMenuTorneo(false);
+              onCreateTournament();
+            }}
+            type="button"
+          >
+            <span className="amistoso-hoja__icono"><Plus size={20} /></span>
+            <span className="amistoso-hoja__texto">
+              <strong>Crear un torneo</strong>
+              <small>Fechas, equipos y eliminatorias.</small>
+            </span>
+            <ArrowRight size={16} />
+          </button>
+        </HojaDeOpciones>
       </section>
     );
   }
