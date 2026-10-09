@@ -47119,17 +47119,29 @@ button.start-quick-switch__button {
 .invitacion-wizard {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
+  /*
+   * EL ESPACIO DEL PIE, RESERVADO (10/10/2026).
+   *
+   * El pie es `sticky`: se pega al fondo de la pantalla para que el boton principal se vea sin scrollear.
+   * Pero un pie pegado NO reserva su propio alto, asi que sin esto el ultimo contenido quedaba por debajo.
+   * Se reserva aca, con la MISMA holgura de la barra de abajo (`--fulbito-mobile-nav-clearance`, la que ya
+   * usa `.payment-console`), para que ningun contenido quede tapado por el pie.
+   */
+  padding-bottom: calc(var(--fulbito-mobile-nav-clearance, 0px) + 68px);
 }
 
 .invitacion-wizard > .alta-pasos__pie {
   position: sticky;
   bottom: calc(var(--fulbito-mobile-nav-clearance, 0px) + 4px);
   z-index: 6;
-  margin-top: -6px;
-  padding: 12px 0 6px;
-  /* El degradado tapa lo que pasa por debajo sin cortar la pantalla de un tajo. */
-  background: linear-gradient(180deg, rgba(4, 8, 14, 0) 0%, rgba(4, 8, 14, .86) 44%, rgba(4, 8, 14, .96) 100%);
+  padding: 8px 0 4px;
+  /*
+   * FONDO OPACO, NO UN DEGRADADO (10/10/2026). Con el degradado, el pie se leia como una capa flotante
+   * sobre la tarjeta; con el fondo solido -el mismo tono oscuro del fondo de la app- el pie se lee como una
+   * barra anclada al fondo de la pantalla.
+   */
+  background: #04070c;
 }
 
 /* El pie avisado (`--aviso`) reserva una fila mas para el motivo. La regla `grid-template-rows` ya existe
@@ -47194,22 +47206,22 @@ button.start-quick-switch__button {
    de cada pieza para que el afiche entre comodo junto al boton pegado.
    --------------------------------------------------------------------- */
 .invitacion-placa {
-  gap: 12px;
-  padding: 15px 14px;
+  gap: 9px;
+  padding: 11px 12px;
 }
 
 .invitacion-placa__logo {
-  border-radius: 20px;
-  height: 90px;
-  width: 90px;
+  border-radius: 18px;
+  height: 68px;
+  width: 68px;
 }
 
 .invitacion-placa__logo .invitacion-placa__escudo svg {
-  height: 72px;
+  height: 54px;
 }
 
 .invitacion-placa__titulo {
-  font-size: 1.5rem;
+  font-size: 1.28rem;
 }
 
 .invitacion-placa__chips {
@@ -47217,19 +47229,38 @@ button.start-quick-switch__button {
 }
 
 .invitacion-placa__chips li {
-  font-size: .74rem;
-  padding: 4px 10px;
+  font-size: .72rem;
+  padding: 3px 9px;
 }
 
+/* El bloque del precio -el honesto- entra completo arriba del pie: es lo primero que se cuida. */
 .invitacion-placa__entrada {
-  gap: 8px;
-  padding: 13px 12px;
+  gap: 4px;
+  margin-top: 0;
+  padding: 9px 11px;
+}
+
+.invitacion-placa__entrada-eyebrow {
+  font-size: .7rem;
+}
+
+.invitacion-placa__precio-antes del {
+  font-size: .9rem;
+}
+
+.invitacion-placa__precio-antes em {
+  font-size: .68rem;
+  padding: 2px 8px;
 }
 
 .invitacion-placa__precio-final strong {
-  font-size: 1.85rem;
+  font-size: 1.6rem;
+}
+
+.invitacion-placa__precio-final span {
+  font-size: .78rem;
 }
 
 .invitacion-placa__vende {
-  font-size: .86rem;
+  font-size: .82rem;
 }
