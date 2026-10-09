@@ -19,7 +19,7 @@ import {
   Sparkles
 } from "lucide-react";
 import { formatPaymentMoney, mergePaymentPlans, paymentStatusMeta } from "@/lib/payments";
-import type { AccountEntitlement, ArenaVenue, BillingPlanSetting, BillingPromotion, FieldMode, PaymentRequest } from "@/lib/types";
+import type { AccountEntitlement, ArenaVenue, BillingPlanCode, BillingPlanSetting, BillingPromotion, FieldMode, PaymentRequest } from "@/lib/types";
 import {
   composeInternationalPhone,
   normalizeVenueSurfaces,
@@ -45,6 +45,13 @@ type OwnerVenuesDashboardProps = {
   entitlements: AccountEntitlement[];
   billingPlans: BillingPlanSetting[];
   billingPromotions: BillingPromotion[];
+  /**
+   * Los planes que ESTA cuenta ya uso, para que no se le vuelva a ofrecer la promo de primer mes
+   * (09/10/2026). Lo calcula la pagina con `planesQueLaCuentaYaUso` sobre los beneficios y las
+   * solicitudes de la cuenta; aca solo se pasa a `mergePaymentPlans`. Sin esto, el precio con
+   * descuento se mostraba igual aunque el servidor ya no lo fuera a aplicar.
+   */
+  planesYaUsados?: BillingPlanCode[];
 };
 
 type OwnerSection = "resumen" | "perfil" | "precios" | "pro";
@@ -224,7 +231,8 @@ export function OwnerVenuesDashboard({
   requests,
   entitlements,
   billingPlans,
-  billingPromotions
+  billingPromotions,
+  planesYaUsados
 }: OwnerVenuesDashboardProps) {
   const [localVenues, setLocalVenues] = useState(venues);
   const [selectedVenueId, setSelectedVenueId] = useState(venues[0]?.id ?? "");
@@ -232,7 +240,11 @@ export function OwnerVenuesDashboard({
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<SaveNotice | null>(null);
   const selectedVenue = localVenues.find((venue) => venue.id === selectedVenueId) ?? localVenues[0] ?? null;
-  const plan = useMemo(() => mergePaymentPlans(billingPlans, billingPromotions).find((item) => item.code === "featured_venue"), [billingPlans, billingPromotions]);
+  /* El precio de Cancha Pro para ESTA cuenta: se pasa `planesYaUsados` para no ofrecer una promo ya usada. */
+  const plan = useMemo(
+    () => mergePaymentPlans(billingPlans, billingPromotions, { planesYaUsados }).find((item) => item.code === "featured_venue"),
+    [billingPlans, billingPromotions, planesYaUsados]
+  );
   const venueStats = useMemo(() => {
     const healths = localVenues.map((venue) => getVenueHealth(venue, entitlements, requests));
     const score = healths.length ? Math.round(healths.reduce((total, health) => total + health.score, 0) / healths.length) : 0;

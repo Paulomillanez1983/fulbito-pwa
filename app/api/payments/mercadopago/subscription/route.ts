@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createMercadoPagoPreapprovalPlan, mercadoPagoAccessToken, mercadoPagoEnabledForUser, mercadoPagoFriendlyError } from "@/lib/mercadopago";
-import { mergePaymentPlans } from "@/lib/payments";
+import { mergePaymentPlans, planesQueLaCuentaYaUso } from "@/lib/payments";
 import { readJsonObject } from "@/lib/request-json";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { BillingPlanCode, BillingPlanSetting, BillingPromotion, PaymentRequest } from "@/lib/types";
@@ -64,7 +64,29 @@ export async function POST(request: NextRequest) {
   ]);
   if (settingsResult.error) return NextResponse.json({ error: settingsResult.error.message }, { status: 400 });
   if (promotionsResult.error) return NextResponse.json({ error: promotionsResult.error.message }, { status: 400 });
-  const plans = mergePaymentPlans((settingsResult.data ?? []) as BillingPlanSetting[], (promotionsResult.data ?? []) as BillingPromotion[]);
+  /*
+    LA MISMA CUENTA VE EL MISMO PRECIO QUE EL SERVIDOR LE COBRA (09/10/2026).
+
+    La promo de primer mes es UNA VEZ POR CUENTA: si esta cuenta ya uso el plan, no se le vuelve a
+    aplicar. La ruta de pago unico (`preference/route.ts`) ya lo resuelve asi; esta -la suscripcion
+    mensual- no lo hacia, y por eso podia aceptar el importe CON descuento de una cuenta que ya lo
+    habia usado (`amount !== plan.amount` comparaba contra el precio ya rebajado). Se reusa la MISMA
+    consulta y la MISMA funcion que la ruta de pago unico: beneficios de la cuenta (vigentes o vencidos)
+    y solicitudes aprobadas. No hay una segunda forma de calcular lo mismo.
+  */
+  const [entitlementsResult, approvedPaymentsResult] = await Promise.all([
+    supabase.from("account_entitlements").select("plan_code").eq("owner_id", auth.user.id),
+    supabase.from("payment_requests").select("plan_code").eq("requester_id", auth.user.id).eq("status", "approved")
+  ]);
+  const planesYaUsados = planesQueLaCuentaYaUso(
+    (entitlementsResult.data ?? []) as Array<{ plan_code: BillingPlanCode }>,
+    (approvedPaymentsResult.data ?? []) as Array<{ plan_code: BillingPlanCode; status: string }>
+  );
+  const plans = mergePaymentPlans(
+    (settingsResult.data ?? []) as BillingPlanSetting[],
+    (promotionsResult.data ?? []) as BillingPromotion[],
+    { planesYaUsados }
+  );
   const plan = plans.find((item) => item.code === planCode);
   if (!plan) return NextResponse.json({ error: "El plan no esta activo." }, { status: 400 });
   if (amount !== plan.amount) return NextResponse.json({ error: "El importe no coincide con el precio mensual vigente." }, { status: 400 });

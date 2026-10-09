@@ -1,8 +1,9 @@
 import { LoginPanel } from "@/components/login-panel";
 import { OwnerVenuesDashboard } from "@/components/venues-owner/owner-venues-dashboard";
+import { planesQueLaCuentaYaUso } from "@/lib/payments";
 import { getSupabaseEnv } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import type { AccountEntitlement, ArenaVenue, BillingPlanSetting, BillingPromotion, PaymentRequest } from "@/lib/types";
+import type { AccountEntitlement, ArenaVenue, BillingPlanCode, BillingPlanSetting, BillingPromotion, PaymentRequest } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -75,11 +76,26 @@ export default async function MyVenuesPage() {
       .limit(80)
   ]);
 
+  /*
+    EL CANDADO DEL PRIMER MES, EN LA PANTALLA DEL DUEÑO DE CANCHA (09/10/2026).
+
+    Esta pagina NO pasa por `getArenaData` -carga sus propias filas-, asi que no heredaba la poda que
+    ese modulo hace para la cuenta. Sin esto, el dashboard podia dibujar "Activar por $ X" con una promo
+    de primer mes que la cuenta ya uso, y el servidor se la rechazaria. Se reusa la MISMA funcion que el
+    armado de datos (`planesQueLaCuentaYaUso`, en `lib/payments.ts`) sobre lo que YA se cargo: los
+    beneficios y las solicitudes de esta cuenta. No hay una consulta nueva ni una segunda cuenta.
+  */
+  const planesYaUsados = planesQueLaCuentaYaUso(
+    (entitlementsResult.data ?? []) as Array<{ plan_code: BillingPlanCode | null }>,
+    (requestsResult.data ?? []) as Array<{ plan_code: BillingPlanCode | null; status?: string | null }>
+  );
+
   return (
     <OwnerVenuesDashboard
       billingPlans={(planSettingsResult.data ?? []) as BillingPlanSetting[]}
       billingPromotions={(promotionsResult.data ?? []) as BillingPromotion[]}
       entitlements={(entitlementsResult.data ?? []) as AccountEntitlement[]}
+      planesYaUsados={[...planesYaUsados]}
       requests={(requestsResult.data ?? []) as PaymentRequest[]}
       user={{
         avatarUrl: typeof user.user_metadata?.avatar_url === "string" ? user.user_metadata.avatar_url : null,
