@@ -17,6 +17,17 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 type PhotoSize = { height: number; width: number };
 
 /**
+ * LO QUE UN CAMPO DE FOTO LE TIENE QUE PEDIR AL SELECTOR DEL TELEFONO.
+ *
+ * La regla del proyecto es no filtrar por lista de formatos: quien decide que sabe leer la app es la app
+ * -que convierte a WebP antes de subir- y el selector del sistema, cuando adivina, esconde justo la foto
+ * del telefono. Se centraliza aca para que el valor viva en un solo lugar, y porque un `image` seguido de
+ * barra y asterisco escrito a mano en un componente rompe el limpiador de comentarios de las pruebas de
+ * texto (esa secuencia parece el inicio de un comentario). Se consume como `accept={ACEPTA_IMAGENES}`.
+ */
+export const ACEPTA_IMAGENES = "image/*";
+
+/**
  * Plan B cuando el optimizador no puede con la imagen.
  *
  * Dibuja la foto en un canvas del tamano del recuadro y la exporta en WebP. Rescata los casos

@@ -46581,3 +46581,164 @@ button.start-quick-switch__button {
 @media (prefers-reduced-motion: reduce) {
   .invitacion-wizard__vacio:active { transform: none; }
 }
+
+/* =====================================================================
+   components/invitacion/wizard-de-aceptacion.tsx — REDISENO 09/10/2026
+   La placa como afiche (logo real en grande + gancho), el precio del
+   paso de Equipo Pro en un bloque de dos lineas legible, y la foto del
+   equipo dentro del alta. Ver el encabezado del wizard, quinta vuelta.
+   ===================================================================== */
+
+/* La placa pasa de ficha a afiche: todo centrado y con el logo arriba. */
+.invitacion-placa {
+  justify-items: center;
+  text-align: center;
+}
+
+.invitacion-placa__logo {
+  border: 2px solid rgba(238,193,92,.88);
+  border-radius: 24px;
+  background: rgba(2, 8, 12, .64);
+  box-shadow: 0 18px 40px rgba(0,0,0,.45);
+  display: grid;
+  height: 104px;
+  place-items: center;
+  overflow: hidden;
+  width: 104px;
+}
+
+.invitacion-placa__logo img {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+/* El escudo generado que se usa cuando el torneo no tiene logo cargado. */
+.invitacion-placa__logo .invitacion-placa__escudo {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  height: 100%;
+  width: 100%;
+}
+
+.invitacion-placa__logo .invitacion-placa__escudo svg {
+  height: 84px;
+  width: auto;
+}
+
+.invitacion-placa__titulo {
+  color: #fff8ec;
+  font-size: 1.72rem;
+  font-weight: 1000;
+  line-height: 1.1;
+  margin: 0;
+}
+
+.invitacion-placa__gancho {
+  color: #cfe0f0;
+  font-size: .95rem;
+  font-weight: 900;
+  margin: 0;
+}
+
+/* El gancho que vende (la copa bonificada): verde de "esto gana", no un chip mas. */
+.invitacion-placa__gancho.is-bonificado {
+  background: rgba(66,230,140,.12);
+  border: 1px solid rgba(66,230,140,.34);
+  border-radius: 999px;
+  color: #d8ffe8;
+  padding: 7px 14px;
+}
+
+.invitacion-placa__vende {
+  color: #a9b8cb;
+  font-size: .9rem;
+  margin: 0;
+}
+
+.invitacion-placa__chips {
+  justify-content: center;
+}
+
+/* ---------------------------------------------------------------------
+   EL PRECIO: un bloque de dos lineas, no una fila de cuatro columnas.
+   Arriba el precio liso tachado con su etiqueta de descuento; abajo el
+   precio final, grande. Los dos numeros llegan calculados por props.
+   --------------------------------------------------------------------- */
+.invitacion-wizard__precio {
+  display: grid;
+  gap: 2px;
+  margin: 6px 0 2px;
+}
+
+.invitacion-wizard__precio-antes {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+}
+
+.invitacion-wizard__precio-antes del {
+  color: #9fb0c4;
+  font-size: 1rem;
+  font-weight: 800;
+  text-decoration: line-through;
+}
+
+.invitacion-wizard__precio-antes em {
+  background: rgba(66,230,140,.14);
+  border: 1px solid rgba(66,230,140,.34);
+  border-radius: 999px;
+  color: #8ff0bb;
+  font-size: .76rem;
+  font-style: normal;
+  font-weight: 900;
+  padding: 3px 10px;
+}
+
+.invitacion-wizard__precio-final {
+  align-items: baseline;
+  display: flex;
+  gap: 8px;
+  margin: 0;
+}
+
+.invitacion-wizard__precio-final strong {
+  color: #ffe786;
+  font-size: 1.9rem;
+  font-weight: 1000;
+  letter-spacing: -.01em;
+}
+
+.invitacion-wizard__precio-final span {
+  color: #9fb0c4;
+  font-size: .84rem;
+  font-weight: 800;
+}
+
+/* ---------------------------------------------------------------------
+   LA FOTO DEL EQUIPO EN EL ALTA: el escudo vivo es el boton de subir.
+   --------------------------------------------------------------------- */
+.invitacion-alta__foto {
+  cursor: pointer;
+  display: grid;
+  flex: 0 0 auto;
+  gap: 4px;
+  justify-items: center;
+}
+
+.invitacion-alta__foto-input {
+  display: none;
+}
+
+.invitacion-alta__foto small {
+  color: #8fa2b8;
+  font-size: .62rem;
+  font-weight: 900;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}

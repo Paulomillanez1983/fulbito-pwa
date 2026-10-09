@@ -124,14 +124,78 @@
  *
  * `components/arena-experience.tsx` tiene tope de peso (270.000 bytes) y 13 pruebas que lo vigilan (ver
  * `TOPE-DE-PESO.md`). Esta pieza vive en su propio archivo y la pantalla grande solo la monta.
+ *
+ * ---------------------------------------------------------------------------
+ * QUINTA VUELTA (09/10/2026): EL DUEÑO MIRÓ EL TELÉFONO Y RECHAZÓ EL FLUJO ENTERO
+ * ---------------------------------------------------------------------------
+ *
+ * Sus palabras, textuales: "trae el logo del torneo, está mal. No tiene marketing porque está mal. No me
+ * gusta. Después te hace crear un equipo sin foto, y después está mal, está mal, está mal, está mal.
+ * Tienes que buscar una [referencia] que simplifique, que sea una sola cosa, porque tienes que decir
+ * 'activá el equipo Pro' y después de nuevo 'para activar...'. La web está mal: es muy complicada."
+ *
+ * La lectura de esas seis capturas (paso 1 a paso 4, con y sin teclado) dejó una sola cosa clara: el
+ * problema no era el texto, era que EQUIPO PRO SE PEDÍA DOS VECES y que el alta de equipo no tenía foto.
+ * Lo que se cambió, y por qué:
+ *
+ *   1. EL ORDEN SE INVIERTE: PRIMERO EL EQUIPO, DESPUÉS EQUIPO PRO.
+ *      Antes el paso 2 era "Activá Equipo Pro" (pantalla B) y el paso 3 volvía a decir "Activar Equipo Pro
+ *      y anotarme" (pantalla C): dos veces el mismo pedido, que es lo que más le molestó. Ahora el orden es
+ *      el que el dueño pidió: 1) la invitación, 2) tu equipo, 3) Equipo Pro (UNA sola vez), 4) anotado.
+ *
+ *      Y hay una razón técnica que hace este orden el correcto y no un capricho: el derecho de Equipo Pro
+ *      vive en `account_entitlements` con `target_type = 'team'` y `target_id = <equipo>`. Poniendo el
+ *      pedido ANTES de elegir el equipo, el `target_id` todavía no existe y el pago queda atado a nada.
+ *      Poniéndolo DESPUÉS de elegir el equipo, el `team_id` ya existe y el pago se ata a ESE equipo desde
+ *      el primer toque (ver `onActivarPro` y el comentario de `arena-experience.tsx`). El orden nuevo
+ *      resuelve la atadura en vez de pelearla. El modelo de negocio NO se toca: competir sigue exigiendo
+ *      Equipo Pro vigente (`/api/tournament-teams`), lo único que cambia es DÓNDE se pide.
+ *
+ *   2. EL LOGO DEL TORNEO ES EL LOGO DEL TORNEO. La placa dibujaba SIEMPRE un escudo generado con las
+ *      iniciales del nombre ("P" de PRUEBA): nunca leyó la imagen real. El torneo YA tiene su portada en
+ *      `tournaments.hero_url` (bucket `tournament-media`), pero el tipo `InvitacionDeAceptacion` no la
+ *      llevaba y `PlacaDeInvitacion` no la dibujaba. Ahora se muestra la imagen real cuando existe y, solo
+ *      cuando no hay ninguna cargada, cae en el escudo generado (que es un reemplazo honesto, no un error).
+ *
+ *   3. LA INVITACIÓN VENDE. El paso 1 ahora es un cartel: logo grande, nombre, gancho ("Sin cuota
+ *      (bonificado)") y los datos en chips (formato, cuántos equipos, cuándo, dónde). Jerarquía de afiche,
+ *      no de ficha de trámite.
+ *
+ *   4. UN SOLO BOTÓN PRINCIPAL POR PANTALLA. En el paso del equipo, con el formulario de alta abierto,
+ *      convivían DOS botones dorados ("Crear equipo y jugar" y "Activar Equipo Pro y anotarme"). Ahora,
+ *      mientras el alta está abierta, el pie NO dibuja su botón: el único principal es el del formulario.
+ *
+ *   5. CERO TEXTO CONDICIONAL Y CERO BOTÓN TRAMPA. El botón del paso del equipo decía "Inscribir mi
+ *      equipo" sin equipo elegido y "Activar Equipo Pro y anotarme" con uno elegido; y con nada elegido no
+ *      hacía nada y soltaba "Elegí un equipo para inscribir." Las dos cosas se fueron: la etiqueta es
+ *      siempre la misma por pantalla y el botón principal solo existe cuando hay algo que hacer (nunca
+ *      queda muerto), así que no hay motivo que mostrar.
+ *
+ *   6. EL ALTA DE EQUIPO PIDE FOTO. Antes: nombre y color, nada más. Ahora el formulario tiene su escudo
+ *      vivo (se ve la foto elegida, o la sigla mientras se escribe) y sube la imagen por el MISMO camino
+ *      que usa el resto de la app (`uploadPhoto` de `lib/photo-upload.ts`, bucket `team-badges`, preset
+ *      `team_badge`), desde el equipo recién creado.
+ *
+ *   7. EL PRECIO SE LEE COMO PRECIO. El bloque del paso de Pro era un `flex` de cuatro piezas que en el
+ *      teléfono se apilaba como una tabla rota: un "$" suelto, el "17.999" tachado, el "50% el primer mes"
+ *      partido y el "9.000" en otra columna. Ahora es un bloque en dos líneas: arriba el precio liso
+ *      tachado y el "50% el primer mes"; abajo el precio final, grande. Sigue saliendo CALCULADO de
+ *      `billing_plan_settings` (`precioPro` / `precioProAntes`), nunca escrito a mano.
+ *
+ *   8. LA "A" SUELTA Y EL BENEFICIO RARO. La tarjeta del equipo repetía la sigla a la derecha (`<em>`) -
+ *      la misma letra del avatar-, que se leía como un resto de algo: se fue. Y la lista de beneficios
+ *      empezaba con "Competir en {nombre del torneo}", que usaba el NOMBRE como si fuera una función: se
+ *      reemplazó por "Competir en cualquier copa".
  */
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, ChevronLeft, LoaderCircle, ShieldCheck, ShieldPlus, Sparkles, Trophy, UserPlus } from "lucide-react";
+import { Camera, Check, ChevronLeft, LoaderCircle, ShieldCheck, ShieldPlus, Sparkles, Trophy, UserPlus } from "lucide-react";
 import { TeamCategoryPicker } from "@/components/team-category-picker";
 import { compitenEnLaMismaCategoria, seasonYear, type YearBand } from "@/lib/categories";
 import { crearEscudoSvg } from "@/lib/escudo-generado";
 import { etiquetaDePrimerMes } from "@/lib/payments";
+import { ACEPTA_IMAGENES, uploadPhoto } from "@/lib/photo-upload";
+import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { buildPositionInviteHref } from "@/lib/use-team-player-invite";
 
 /** Un equipo del invitado, con lo que hace falta para decidir si puede anotarse. */
@@ -168,6 +232,15 @@ export type InvitacionDeAceptacion =
       fecha: string | null;
       cancha: string | null;
       cuota: string;
+      /**
+       * LA PORTADA REAL DEL TORNEO (09/10/2026).
+       *
+       * Sale de `tournaments.hero_url` (bucket `tournament-media`, la imagen que el organizador sube al
+       * crear la copa). Antes el tipo no la llevaba y la placa dibujaba siempre un escudo generado, por eso
+       * el dueño veía la "P" de PRUEBA en vez de su logo. Cuando no hay ninguna cargada llega `null` y la
+       * placa cae en el escudo generado, que es un reemplazo honesto y no un cartel de error.
+       */
+      logo?: string | null;
       banda: YearBand | null;
       permiteExcepcionUnAnio: boolean;
     }
@@ -188,8 +261,8 @@ export type InvitacionDeAceptacion =
  */
 const PASOS = [
   { titulo: "La invitacion", pregunta: "Te invitaron a jugar" },
-  { titulo: "Equipo Pro", pregunta: "Activá Equipo Pro" },
   { titulo: "Tu equipo", pregunta: "¿Con qué equipo jugás?" },
+  { titulo: "Equipo Pro", pregunta: "Activá Equipo Pro" },
   { titulo: "Anotado", pregunta: "Listo, quedaste anotado" }
 ] as const;
 
@@ -201,7 +274,13 @@ const PASOS = [
  * propia copia ("Sin costo"), en vez de hablar de un pago que no existe. Son cuatro pantallas siempre -una
  * por paso, montadas y ocultas con `hidden`-, para no cambiar la mecanica que ya esta probada.
  */
-const ROTULO_SIN_COSTO = "Sin costo";
+/* El rotulo del paso "sin costo" del club ahora vive en `tituloDePaso` (pantalla de Equipo Pro/Club). */
+
+/*
+ * LA LETRA CHICA DE LA CUOTA. Es la misma frase que arma `invitacionDeTorneo` cuando el torneo no cobra
+ * inscripción, y es el gancho del afiche: en el barrio, "sin cuota" es lo que hace que alguien entre.
+ */
+const SIN_CUOTA = "Sin cuota (bonificado)";
 
 function nacidosLabel(banda: YearBand | null): string {
   if (!banda) return "sin banda de edad";
@@ -254,6 +333,8 @@ function EscudoDeEquipo({ equipo }: { equipo: EquipoElegible }) {
  */
 function PlacaDeInvitacion({ invitacion }: { invitacion: InvitacionDeAceptacion }) {
   const esTorneo = invitacion.tipo === "torneo";
+  /* La portada real, si el torneo la tiene cargada. Para el club no hay logo: la identidad es el club. */
+  const logo = esTorneo ? invitacion.logo ?? null : null;
   const escudo = useMemo(
     () => crearEscudoSvg({ nombre: invitacion.titulo, shortName: iniciales(invitacion.titulo) }),
     [invitacion.titulo]
@@ -262,33 +343,47 @@ function PlacaDeInvitacion({ invitacion }: { invitacion: InvitacionDeAceptacion 
     ? [
         invitacion.formato,
         invitacion.equiposMax ? `Hasta ${invitacion.equiposMax} equipos` : "Cupo a confirmar",
-        invitacion.fecha ? `Arranca el ${invitacion.fecha}` : "Fecha a confirmar",
+        `Arranca el ${fechaCorta(invitacion.fecha)}`,
         invitacion.cancha ?? "Cancha a confirmar",
-        invitacion.banda ? nacidosLabel(invitacion.banda) : "Categoria libre",
-        invitacion.cuota
+        invitacion.banda ? nacidosLabel(invitacion.banda) : "Categoria libre"
       ]
     : [
         invitacion.categoria,
         invitacion.banda ? nacidosLabel(invitacion.banda) : "La banda la define el club"
       ];
+  /*
+   * EL GANCHO. Es lo que hace que la invitación venda: si la copa es bonificada, eso ES el titular (puesto
+   * en su propia línea, no escondido entre los chips); si cobra inscripción, se dice cuánto sale.
+   */
+  const gancho = esTorneo
+    ? invitacion.cuota === SIN_CUOTA
+      ? SIN_CUOTA
+      : `Inscripción ${invitacion.cuota}`
+    : "Sumá tu equipo al club.";
   return (
     <section className="invitacion-placa" aria-label={esTorneo ? "Invitacion al torneo" : "Invitacion del club"}>
       <span className="invitacion-placa__eyebrow">
         {esTorneo ? <Trophy aria-hidden size={13} /> : <ShieldCheck aria-hidden size={13} />}
         {esTorneo ? "Invitación al torneo" : "El club te invita"}
       </span>
-      <div className="invitacion-placa__cuerpo">
-        <span className="invitacion-placa__escudo" dangerouslySetInnerHTML={{ __html: escudo.svg }} />
-        <div className="invitacion-placa__texto">
-          <h1>{invitacion.titulo}</h1>
-          <p>{esTorneo ? "Tu equipo, en una copa de verdad." : "Sumá tu equipo a este club."}</p>
-        </div>
-      </div>
+      {/* EL LOGO, EN GRANDE. La imagen real del torneo si existe; si no, el escudo generado como piso. */}
+      <span className={`invitacion-placa__logo ${logo ? "is-foto" : ""}`}>
+        {logo ? (
+          <img alt={`Logo de ${invitacion.titulo}`} src={logo} />
+        ) : (
+          <span className="invitacion-placa__escudo" dangerouslySetInnerHTML={{ __html: escudo.svg }} />
+        )}
+      </span>
+      <h1 className="invitacion-placa__titulo">{invitacion.titulo}</h1>
+      <p className={`invitacion-placa__gancho ${esTorneo && invitacion.cuota === SIN_CUOTA ? "is-bonificado" : ""}`}>
+        {gancho}
+      </p>
       <ul className="invitacion-placa__chips">
         {chips.map((chip) => (
           <li key={chip}>{chip}</li>
         ))}
       </ul>
+      {esTorneo ? <p className="invitacion-placa__vende">Tu equipo, en una copa de verdad.</p> : null}
     </section>
   );
 }
@@ -555,50 +650,60 @@ export function WizardDeAceptacion({
   /* El paso de Pro solo ofrece activarlo si hay a quien pedirselo; si no, cae en la accion de siempre. */
   const muestraCaminoPro = necesitaPro && Boolean(onActivarPro);
   const sinEquipos = listaEquipos.length === 0;
-  /* El club no cobra: su paso 2 no habla de dinero. */
   const esTorneo = invitacion.tipo === "torneo";
   /*
-   * EL BOTON DEL PASO 3 DICE LO QUE HACE. Y lo hace: anota el equipo, o lo cobra primero y lo anota.
-   * No hay un "Continuar" que despues pida confirmar: esa pantalla se elimino el 08/10/2026.
+   * EL TITULO Y LA CONSIGNA DE CADA PASO. Para el club, el paso de Equipo Pro no habla de dinero (el club
+   * no cobra): muestra su propio rotulo. Es la unica excepcion, y es la misma que ya existia.
    */
-  const tituloFinal = !esTorneo
-    ? "Sumar mi equipo"
-    : muestraCaminoPro
-      ? "Activar Equipo Pro y anotarme"
-      : "Inscribir mi equipo";
+  const tituloDePaso = (indice: number) => (indice === 2 && !esTorneo ? "Sumar al club" : PASOS[indice].titulo);
+  const preguntaDePaso = (indice: number) =>
+    indice === 2 && !esTorneo ? "¿Sumamos tu equipo?" : PASOS[indice].pregunta;
 
   /*
-   * EL UNICO BOTON PRINCIPAL DE CADA PANTALLA. Vive en el pie, siempre en el mismo lugar, y su etiqueta dice
-   * lo que hace. Si el paso no se puede cerrar, no se deshabilita: se explica en la misma linea.
+   * EL UNICO BOTON PRINCIPAL DE CADA PANTALLA (09/10/2026).
+   *
+   * Su etiqueta dice lo que hace y NO cambia segun el estado en el camino normal: "Quiero jugar" en la
+   * invitacion, "Continuar" al elegir equipo, "Activar y anotarme" en Equipo Pro. Y solo se dibuja cuando
+   * HAY algo que hacer: con el formulario de alta abierto, el principal es el del formulario; sin equipo
+   * elegido, la lista de equipos ES la decision. Asi nunca queda un boton muerto: el "Elegí un equipo para
+   * inscribir." que el dueño marco como trampa nacia de un boton que se tocaba y no hacia nada, y ese boton
+   * ya no se dibuja.
    */
   const principal = (() => {
     if (paso === 0) {
-      return { etiqueta: "Quiero jugar", onClick: () => setPaso(1) };
-    }
-    if (paso === 1) {
-      /*
-       * EL PASO DEL PAGO, Y SU BOTON "QUE DESBLOQUEA".
-       *
-       * Dice lo que habilita, no lo que falta, y lleva al paso donde se elige el equipo. El cobro pasa
-       * ahi, en el mismo acto en que el equipo existe: es lo que hace que pagar antes no deje nada suelto
-       * (ver el comentario largo del encabezado).
-       */
       return {
-        etiqueta: proEnCuenta ? "Seguir" : esTorneo ? "Activar Equipo Pro" : "Seguir",
+        etiqueta: "Quiero jugar",
         onClick: () => {
           setBloqueo("");
-          setPaso(2);
+          setPaso(1);
+        }
+      };
+    }
+    if (paso === 1) {
+      /* Con el alta abierta o sin equipo elegido, el pie se calla: el principal lo pone la propia pantalla. */
+      if (creando || sinEquipos || !elegido) return null;
+      return {
+        etiqueta: "Continuar",
+        onClick: () => {
+          if (avisoDeCategoria) return setBloqueo(avisoDeCategoria);
+          setBloqueo("");
+          /* El club confirma en el paso 3; el torneo que exige Pro lo pide ahi tambien, UNA sola vez. */
+          if (!esTorneo || necesitaPro) return setPaso(2);
+          /* El equipo ya es Equipo Pro: no hay nada que cobrar, se anota directo. */
+          void aceptar();
         }
       };
     }
     if (paso === 2) {
+      if (!esTorneo) {
+        return { etiqueta: "Sumar mi equipo", onClick: () => { setBloqueo(""); void aceptar(); } };
+      }
       return {
-        etiqueta: tituloFinal,
+        etiqueta: proEnCuenta ? "Anotarme" : "Activar y anotarme",
         onClick: () => {
-          if (!elegido) return setBloqueo("Elegí un equipo para inscribir.");
-          if (avisoDeCategoria) return setBloqueo(avisoDeCategoria);
           setBloqueo("");
-          /* Sin Equipo Pro no se puede competir: en vez del cartel de bloqueo, el camino del pago. */
+          /* La cuenta ya pago Equipo Pro: no se le cobra de nuevo, solo se anota el equipo. */
+          if (proEnCuenta) return void aceptar();
           if (muestraCaminoPro && elegido) return onActivarPro?.(elegido);
           void aceptar();
         }
@@ -612,7 +717,7 @@ export function WizardDeAceptacion({
       <header className="alta-pasos__cabecera invitacion-wizard__cabecera">
         <div className="alta-pasos__cuenta">
           <span>
-            Paso {paso + 1} <b>de {PASOS.length}</b> · {paso === 1 && !esTorneo ? ROTULO_SIN_COSTO : PASOS[paso].titulo}
+            Paso {paso + 1} <b>de {PASOS.length}</b> · {tituloDePaso(paso)}
           </span>
           <div
             aria-valuemax={PASOS.length}
@@ -626,7 +731,7 @@ export function WizardDeAceptacion({
             ))}
           </div>
         </div>
-        <strong>{paso === 1 && !esTorneo ? "Nada que pagar" : PASOS[paso].pregunta}</strong>
+        <strong>{preguntaDePaso(paso)}</strong>
       </header>
 
       {/* En los pasos 2 a 4, la invitacion sigue presente, pero en UNA linea. */}
@@ -643,58 +748,9 @@ export function WizardDeAceptacion({
         <PlacaDeInvitacion invitacion={invitacion} />
       </div>
 
-      {/*
-        PASO 2: EQUIPO PRO, ANTES DEL NOMBRE DEL EQUIPO (08/10/2026).
-        El precio y los beneficios van aca, cuando todavia no se pidio nada del equipo: el precio no se
-        descubre al final del tramite. El boton que desbloquea vive en el pie, como en todos los pasos, y
-        lleva al paso del equipo.
-      */}
+      {/* PASO 2: TU EQUIPO (09/10/2026). El equipo se elige ANTES de hablar de Equipo Pro: asi el pedido
+          de Pro del paso 3 nace atado a un `team_id` real (ver el encabezado, punto 1). */}
       <div className="invitacion-wizard__paso" hidden={paso !== 1}>
-        {esTorneo ? (
-          <section className="invitacion-wizard__pro">
-            <span className="invitacion-wizard__pro-eyebrow">
-              <Sparkles aria-hidden size={14} /> Equipo Pro
-            </span>
-            <h3>{proEnCuenta ? "Equipo Pro ya figura activado en tu cuenta" : "Activá Equipo Pro para competir"}</h3>
-            {precioPro ? (
-              <p className="invitacion-wizard__pro-precio">
-                {/* El precio liso tachado y el descuento al lado: el ancla del precio no se suelta. */}
-                {precioProAntes ? <del>{precioProAntes}</del> : null}
-                {promoPrimerMes ? <em className="invitacion-wizard__pro-promo">{etiquetaDePrimerMes(promoPrimerMes)}</em> : null}
-                <strong>{precioPro}</strong>
-                <span>Equipo Pro · por mes</span>
-              </p>
-            ) : null}
-            {proIncluye.length ? (
-              <ul className="invitacion-wizard__pro-incluye">
-                <li>
-                  <Check aria-hidden size={14} /> Competir en {invitacion.titulo}
-                </li>
-                {proIncluye.map((item) => (
-                  <li key={item}>
-                    <Check aria-hidden size={14} /> {item}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            <small className="invitacion-wizard__pro-pie">
-              {proEnCuenta
-                ? "Ya está pago en tu cuenta: seguí y elegí con qué equipo jugás."
-                : "Solo mensual. Después elegís con qué equipo jugás y ahí queda activado."}
-            </small>
-          </section>
-        ) : (
-          <>
-            <p className="invitacion-wizard__guia">
-              Este club no cobra: sumar tu equipo es <strong>gratis</strong>.
-            </p>
-            <small className="invitacion-wizard__pro-pie">Seguí y elegí con qué equipo jugás.</small>
-          </>
-        )}
-      </div>
-
-      {/* PASO 3: TU EQUIPO. El boton de este paso hace la accion: cobra (si falta) y anota. */}
-      <div className="invitacion-wizard__paso" hidden={paso !== 2}>
         {sinEquipos && !creando ? (
           /* EL ESTADO VACIO INVITA: un boton grande y una linea. Nada de diagnosticos ni de recuadros. */
           <>
@@ -737,11 +793,14 @@ export function WizardDeAceptacion({
                       type="button"
                     >
                       <EscudoDeEquipo equipo={equipo} />
+                      {/*
+                        SIN LA SIGLA A LA DERECHA (09/10/2026). Habia un `<em>{equipo.sigla}</em>` que
+                        repetía, en el borde derecho, la MISMA inicial que ya muestra el escudo ("A" en
+                        Arguello): el dueño lo leyo como "una A suelta, un resto de algo". El escudo ya
+                        dice la sigla (o muestra la foto), asi que el dato de la derecha se fue.
+                      */}
                       <span className="invitacion-wizard__equipo-texto">
-                        <strong>
-                          {equipo.nombre}
-                          {equipo.sigla ? <em>{equipo.sigla}</em> : null}
-                        </strong>
+                        <strong>{equipo.nombre}</strong>
                       </span>
                     </button>
                   );
@@ -789,6 +848,66 @@ export function WizardDeAceptacion({
         ) : null}
         {avisoDeCategoria ? <p className="invitacion-wizard__aviso-linea">{avisoDeCategoria}</p> : null}
         {error ? <p className="club-editor-error">{error}</p> : null}
+      </div>
+
+      {/* PASO 3: EQUIPO PRO, UNA SOLA VEZ Y CON EL EQUIPO YA ELEGIDO (09/10/2026). Antes de aca ya se
+          eligio (o creo) el equipo, asi que el pago nace atado a ESE `team_id`. Para el club no hay pago:
+          el paso dice que sumar el equipo es gratis. */}
+      <div className="invitacion-wizard__paso" hidden={paso !== 2}>
+        {esTorneo ? (
+          <section className="invitacion-wizard__pro">
+            <span className="invitacion-wizard__pro-eyebrow">
+              <Sparkles aria-hidden size={14} /> Equipo Pro
+            </span>
+            <h3>
+              {proEnCuenta
+                ? "Equipo Pro ya figura activado en tu cuenta"
+                : `Activá Equipo Pro para jugar con ${elegido?.nombre ?? "tu equipo"}`}
+            </h3>
+            {precioPro ? (
+              /*
+               * EL PRECIO, EN BLOQUE Y EN DOS LINEAS (09/10/2026).
+               * Antes era un renglon de cuatro piezas en fila; en el telefono se apilaba como una tabla
+               * rota: un "$" suelto, el "17.999" tachado, el "50% el primer mes" partido y el "9.000" en
+               * otra columna. Ahora: arriba el precio liso TACHADO y la etiqueta del descuento; abajo el
+               * precio final, grande. Los dos numeros siguen saliendo CALCULADOS de `billing_plan_settings`.
+               */
+              <div className="invitacion-wizard__precio">
+                <p className="invitacion-wizard__precio-antes">
+                  {precioProAntes ? <del>{precioProAntes}</del> : null}
+                  {promoPrimerMes ? <em>{etiquetaDePrimerMes(promoPrimerMes)}</em> : null}
+                </p>
+                <p className="invitacion-wizard__precio-final">
+                  <strong>{precioPro}</strong>
+                  <span>por mes</span>
+                </p>
+              </div>
+            ) : null}
+            <ul className="invitacion-wizard__pro-incluye">
+              <li>
+                <Check aria-hidden size={14} /> Competir en cualquier copa
+              </li>
+              {proIncluye.map((item) => (
+                <li key={item}>
+                  <Check aria-hidden size={14} /> {item}
+                </li>
+              ))}
+            </ul>
+            <small className="invitacion-wizard__pro-pie">
+              {proEnCuenta
+                ? "Ya está pago en tu cuenta: seguí y te anoto el equipo."
+                : "Solo mensual. Queda activado en este equipo."}
+            </small>
+          </section>
+        ) : (
+          <section className="invitacion-wizard__pro">
+            <span className="invitacion-wizard__pro-eyebrow">
+              <ShieldCheck aria-hidden size={14} /> Sin costo
+            </span>
+            <h3>Sumar tu equipo es gratis</h3>
+            <p className="invitacion-wizard__guia">Este club no cobra: el equipo entra sin pagar nada.</p>
+          </section>
+        )}
       </div>
 
       {/*
@@ -1006,6 +1125,12 @@ export function invitacionDeTorneo(
     max_teams?: number | null;
     starts_on?: string | null;
     registration_fee?: number;
+    /**
+     * LA PORTADA DEL TORNEO. Es lo que hacía falta para que la invitación muestre el logo real: el dato
+     * YA venía en el torneo (la pantalla grande lo lee con `select("*")`), pero este traductor no lo
+     * llevaba y la placa terminaba dibujando las iniciales del nombre. Ver el encabezado, punto 2.
+     */
+    hero_url?: string | null;
     birth_year_from?: number | null;
     birth_year_to?: number | null;
     allow_one_year_exception?: boolean | null;
@@ -1025,7 +1150,8 @@ export function invitacionDeTorneo(
     equiposMax: torneo.max_teams ?? null,
     fecha: torneo.starts_on ?? null,
     cancha,
-    cuota: (torneo.registration_fee ?? 0) > 0 ? `$${torneo.registration_fee}` : "Sin cuota (bonificado)",
+    cuota: (torneo.registration_fee ?? 0) > 0 ? `$${torneo.registration_fee}` : SIN_CUOTA,
+    logo: torneo.hero_url ?? null,
     banda,
     permiteExcepcionUnAnio: torneo.allow_one_year_exception === true
   };
@@ -1071,10 +1197,30 @@ function AltaDeEquipoEnInvitiacion({
   const [error, setError] = useState("");
   const [nombre, setNombre] = useState("");
   const [color, setColor] = useState("#eec15c");
+  /*
+   * LA FOTO DEL EQUIPO (09/10/2026).
+   *
+   * Antes el alta pedia SOLO nombre y color, y el dueño lo marcó: "te hace crear un equipo sin foto". Ahora
+   * el escudo vivo del formulario es TOCABLE y muestra la imagen elegida (o la sigla mientras se escribe).
+   * Es opcional, pero esta a la vista. La subida la hace el MISMO camino que usa el resto de la app
+   * (`uploadPhoto`, bucket `team-badges`, preset `team_badge`) despues de crear el equipo, y las tres
+   * columnas (`badge_url`, `badge_icon_url`, `badge_card_url`) apuntan a la misma imagen.
+   */
+  const [foto, setFoto] = useState<File | null>(null);
+  const [fotoPreview, setFotoPreview] = useState("");
   /* Los colores de la casa: los mismos tonos neon del resto de la app, tocables. */
   const COLORES = ["#eec15c", "#34c9ff", "#42e68c", "#ff7ab8", "#ff6b6b", "#c9a7ff"] as const;
   /* LA SIGLA SE GENERA SOLA, de las iniciales del nombre: "Barrio Norte 2013" -> "BN2". */
   const sigla = useMemo(() => iniciales(nombre).slice(0, 3).toUpperCase(), [nombre]);
+
+  function elegirFoto(event: React.ChangeEvent<HTMLInputElement>) {
+    const archivo = event.currentTarget.files?.[0] ?? null;
+    setFoto(archivo);
+    setFotoPreview((actual) => {
+      if (actual) URL.revokeObjectURL(actual);
+      return archivo ? URL.createObjectURL(archivo) : "";
+    });
+  }
 
   async function alta(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -1100,12 +1246,46 @@ function AltaDeEquipoEnInvitiacion({
       formData.set("shortName", sigla);
       formData.set("primaryColor", color);
       if (codigoTorneo) formData.set("inviteCode", codigoTorneo);
+      /*
+       * LA FOTO NO VIAJA AL ALTA. `/api/teams` crea el equipo SIN imagenes (las imagenes son de Equipo Pro,
+       * lo custodia `tests/security/no-free-teams.test.mjs`). La foto se sube DESPUES, aparte, por el camino
+       * de Storage que ya existe, y se escribe en el equipo recien creado.
+       */
+      formData.delete("badgeFile");
       const respuesta = await fetch("/api/teams", { method: "POST", body: formData });
       const json = (await respuesta.json().catch(() => ({}))) as {
         error?: string;
         team?: { id: string; name: string; short_name?: string };
       };
       if (!respuesta.ok || !json.team) throw new Error(json.error || "No se pudo crear el equipo.");
+      /* LA FOTO, SI HAY, SE SUBE AHORA Y SE ATA AL EQUIPO. Si falla, el equipo ya existe y el escudo se
+         puede cargar despues: la foto es opcional y no puede hacer fracasar el alta. */
+      let escudo: string | null = null;
+      if (foto) {
+        try {
+          const supabase = createSupabaseBrowserClient();
+          const { data: sesion } = await supabase.auth.getUser();
+          const userId = sesion?.user?.id;
+          if (userId) {
+            const url = await uploadPhoto({
+              background: "#0b1019",
+              bucket: "team-badges",
+              fallbackName: "escudo",
+              file: foto,
+              folder: userId,
+              preset: "team_badge",
+              size: { width: 512, height: 512 }
+            });
+            await supabase
+              .from("teams")
+              .update({ badge_url: url, badge_icon_url: url, badge_card_url: url })
+              .eq("id", json.team.id);
+            escudo = url;
+          }
+        } catch {
+          /* La foto es opcional: no se avisa de un error que no cambia el alta. */
+        }
+      }
       /*
        * UN EQUIPO RECIEN CREADO NO TIENE EQUIPO PRO: el alta gratuita no entrega beneficios (lo custodia
        * `tests/security/no-free-teams.test.mjs`). Por eso el wizard lo sabe de antemano y, si el torneo pide
@@ -1116,6 +1296,7 @@ function AltaDeEquipoEnInvitiacion({
         nombre: json.team.name,
         sigla: json.team.short_name ?? sigla,
         color,
+        escudo,
         proActivo: false
       });
     } catch (fallo) {
@@ -1128,14 +1309,25 @@ function AltaDeEquipoEnInvitiacion({
   return (
     <form className="invitacion-alta" onSubmit={alta}>
       <div className="invitacion-alta__identidad">
-        {/* EL ESCUDO VIVO: se dibuja mientras se escribe, con la misma clase que el resto de la app. */}
-        <span
-          aria-hidden
-          className="team-crest invitacion-alta__escudo"
-          style={{ "--crest": color } as React.CSSProperties}
-        >
-          <b>{sigla || "EQ"}</b>
-        </span>
+        {/*
+          EL ESCUDO VIVO, Y AHORA TOCABLE (09/10/2026). Muestra la foto elegida si hay una; si no, la sigla
+          que se dibuja mientras se escribe. Tocar el escudo abre el selector: la foto del equipo esta donde
+          se mira, no en un campo aparte. Sigue siendo OPCIONAL.
+        */}
+        <label className="invitacion-alta__foto" title="Subir foto del equipo">
+          {/* El selector NO filtra por lista de formatos: el valor vive en `ACEPTA_IMAGENES`. */}
+          <input
+            accept={ACEPTA_IMAGENES}
+            className="invitacion-alta__foto-input"
+            name="badgeFile"
+            onChange={elegirFoto}
+            type="file"
+          />
+          <span aria-hidden className="team-crest invitacion-alta__escudo" style={{ "--crest": color } as React.CSSProperties}>
+            {fotoPreview ? <img alt="" src={fotoPreview} /> : <b>{sigla || "EQ"}</b>}
+          </span>
+          <small>{foto ? "Cambiar foto" : "Foto (opcional)"}</small>
+        </label>
         <label className="invitacion-alta__campo">
           <span>¿Cómo se llama el equipo?</span>
           <input

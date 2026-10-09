@@ -78,24 +78,27 @@ describe("crear otro equipo esta disponible siempre, no solo en el estado vacio"
 describe("el wizard de aceptacion: cuatro pasos, sin preseleccion y con la banda de anos", () => {
   it("son cuatro pasos, en el orden acordado", () => {
     /*
-     * EL ORDEN CAMBIO EL 08/10/2026, Y EL TOPE NO SE MOVIO: SIGUEN SIENDO CUATRO PASOS.
+     * EL ORDEN SE INVIERTE EL 09/10/2026, Y SIGUEN SIENDO CUATRO PASOS.
      *
-     * La pasada anterior fijo los cuatro titulos viejos -"La invitacion", "Tu equipo", "Tus jugadores",
-     * "Confirmar"-. El dueno cambio el flujo con estas palabras: el pago va PRIMERO ("lo invito, el usuario
-     * tiene que pagar la creacion del equipo Pro y punto"), una decision por pantalla, y la pantalla de
-     * "Confirmar" se elimina porque el boton del paso del equipo hace la accion. Titulos nuevos:
+     * El 08/10/2026 este test fijo el orden con el pago PRIMERO. El 09/10/2026 el dueno miro el telefono y
+     * lo rechazo: "tienes que decir 'activa el equipo Pro' y despues de nuevo 'para activar...'". El pedido
+     * se repetía dos veces y esa era la queja principal.
      *
-     *   1. "La invitacion"   -> igual que antes.
-     *   2. "Equipo Pro"      -> el precio y los beneficios, ANTES de pedir el nombre del equipo.
-     *   3. "Tu equipo"       -> elegir o crear el equipo; su boton cobra y anota (no hay "Confirmar").
+     * El orden nuevo pone PRIMERO el equipo y DESPUES Equipo Pro. No es solo estetica: el derecho de Equipo
+     * Pro vive en `account_entitlements` con `target_type = 'team'` y `target_id = <equipo>`. Si el pedido
+     * va antes de elegir el equipo, el `target_id` todavia no existe y el pago queda atado a nada. Con el
+     * equipo elegido primero, el pago nace atado a ESE `team_id`.
+     *
+     *   1. "La invitacion"   -> la placa, ahora como afiche (logo real + gancho).
+     *   2. "Tu equipo"       -> elegir o crear el equipo (con FOTO). NO se habla de Equipo Pro.
+     *   3. "Equipo Pro"      -> el precio y lo que desbloquea, UNA sola vez, con el equipo ya elegido.
      *   4. "Anotado"         -> el cierre, con la invitacion al plantel.
      *
      * La GARANTIA no se debilita: siguen siendo CUATRO pasos, con estos titulos, Y EN ESTE ORDEN (se compara
-     * el indice de cada uno, no solo su presencia). Lo unico que cambio es la lista de titulos, que es
-     * justamente lo que el pedido mueve.
+     * el indice de cada uno, no solo su presencia). Lo que cambio es la lista, que es lo que el pedido mueve.
      */
     assert.match(wizard, /const PASOS = \[/, "el wizard no declara sus pasos");
-    const titulosEsperados = ["La invitacion", "Equipo Pro", "Tu equipo", "Anotado"];
+    const titulosEsperados = ["La invitacion", "Tu equipo", "Equipo Pro", "Anotado"];
     for (const titulo of titulosEsperados) {
       assert.ok(wizard.includes(`titulo: "${titulo}"`), `falta el paso "${titulo}"`);
     }
@@ -104,7 +107,7 @@ describe("el wizard de aceptacion: cuatro pasos, sin preseleccion y con la banda
     assert.deepEqual(
       indices,
       ordenados,
-      "los cuatro pasos no estan en el orden acordado: el pago va antes de elegir el equipo y el cierre al final"
+      "los cuatro pasos no estan en el orden acordado: el equipo va antes de Equipo Pro y el cierre al final"
     );
   });
 
@@ -358,5 +361,104 @@ describe("la aceptacion se ve de a UNA pantalla, no las cuatro apiladas", () => 
       /no hace falta salir ni volver a abrir el link/,
       "volvio el parrafo que se lee como error en el estado vacio"
     );
+  });
+});
+/*
+ * ---------------------------------------------------------------------------
+ * QUINTA VUELTA (09/10/2026): EQUIPO PRO UNA SOLA VEZ, UN SOLO BOTON Y LA FOTO
+ * ---------------------------------------------------------------------------
+ *
+ * El dueño miro el flujo en el telefono y lo rechazo. Lo que estas pruebas fijan es exactamente lo que
+ * pidio, y cada una cuida una regla nueva que el rediseno NO puede volver a perder:
+ *
+ *   1. Equipo Pro pedido UNA vez: el equipo se elige ANTES y el paso del equipo no menciona Pro.
+ *   2. Un solo boton principal: con el alta de equipo abierta, el pie no dibuja el suyo.
+ *   3. Cero texto condicional: el boton no cambia de etiqueta segun lo elegido.
+ *   4. El boton nunca queda muerto: se fue el "Elegi un equipo para inscribir.".
+ *   5. El logo real del torneo cuando existe, con el escudo generado de reemplazo.
+ *   6. El precio legible como descuento (tachado + etiqueta + final, en bloque).
+ *   7. La foto del equipo en el alta, por el camino de subida que ya existe.
+ */
+describe("quinta vuelta: Equipo Pro una sola vez, un solo boton y la foto del equipo", () => {
+  it("el equipo se elige ANTES de Equipo Pro, y Pro vive SOLO en el paso 2", () => {
+    const indiceEquipo = wizard.indexOf(`titulo: "Tu equipo"`);
+    const indicePro = wizard.indexOf(`titulo: "Equipo Pro"`);
+    assert.ok(
+      indiceEquipo > -1 && indicePro > -1 && indiceEquipo < indicePro,
+      "Equipo Pro volvio a pedirse antes de elegir el equipo"
+    );
+    /* La pantalla de Pro tiene que vivir en el paso 2 (indice 2 de base cero): una sola pantalla. */
+    assert.match(
+      wizardSin,
+      /hidden=\{paso !== 2\}[\s\S]{0,1400}invitacion-wizard__pro/,
+      "la pantalla de Equipo Pro no vive en el paso 2: se pediria en mas de un lugar"
+    );
+  });
+
+  it("el paso del equipo NO menciona Equipo Pro: se pide UNA sola vez", () => {
+    const pasoEquipo = wizardSin.slice(
+      wizardSin.indexOf("hidden={paso !== 1}"),
+      wizardSin.indexOf("hidden={paso !== 2}")
+    );
+    assert.ok(pasoEquipo.length > 0, "no se pudo aislar el paso del equipo");
+    assert.doesNotMatch(pasoEquipo, /Equipo Pro/, "el paso del equipo volvio a mencionar Equipo Pro: se pide dos veces");
+  });
+
+  it("un solo boton principal por pantalla: con el alta abierta, el pie se calla", () => {
+    assert.match(
+      wizardSin,
+      /if \(creando \|\| sinEquipos \|\| !elegido\) return null;/,
+      "el pie dibuja un segundo boton dorado (con el alta abierta o sin equipo elegido): dos botones principales en la misma pantalla"
+    );
+  });
+
+  it("cero texto condicional: no existe el boton que cambia de etiqueta", () => {
+    assert.doesNotMatch(wizardSin, /tituloFinal/, "volvio el boton cuyo texto depende de lo elegido");
+    assert.doesNotMatch(wizardSin, /Inscribir mi equipo/, "volvio el texto condicional 'Inscribir mi equipo'");
+    assert.match(wizardSin, /etiqueta: "Continuar"/, "el paso del equipo no tiene su boton 'Continuar'");
+    assert.match(
+      wizardSin,
+      /etiqueta: proEnCuenta \? "Anotarme" : "Activar y anotarme"/,
+      "el paso de Equipo Pro no tiene su boton 'Activar y anotarme'"
+    );
+  });
+
+  it("el boton principal nunca queda muerto: se fue el 'Elegi un equipo' del boton", () => {
+    assert.doesNotMatch(wizardSin, /Eleg[i\u00ed] un equipo para inscribir/, "volvio el boton trampa que no hacia nada");
+  });
+
+  it("muestra el logo real del torneo cuando existe, con el escudo generado de reemplazo", () => {
+    assert.match(wizardSin, /logo\?: string \| null/, "el tipo de la invitacion no lleva el logo del torneo");
+    assert.match(wizardSin, /logo: torneo\.hero_url/, "el traductor no lee la portada del torneo (hero_url)");
+    assert.match(wizardSin, /invitacion-placa__logo/, "la placa no dibuja el logo en grande");
+    assert.match(wizardSin, /crearEscudoSvg/, "no hay reemplazo generado cuando el torneo no tiene logo cargado");
+  });
+
+  it("el precio se lee como descuento: tachado + etiqueta + final, en bloque", () => {
+    assert.match(wizardSin, /invitacion-wizard__precio-antes/);
+    assert.match(wizardSin, /invitacion-wizard__precio-final/);
+    assert.match(wizardSin, /<del>\{precioProAntes\}<\/del>/);
+    assert.match(wizardSin, /etiquetaDePrimerMes\(promoPrimerMes\)/);
+    assert.match(wizardSin, /<strong>\{precioPro\}<\/strong>/);
+  });
+
+  it("el beneficio no usa el nombre del torneo como si fuera una funcion", () => {
+    assert.doesNotMatch(
+      wizardSin,
+      /Competir en \{invitacion\.titulo\}/,
+      "el beneficio sigue diciendo 'Competir en <nombre del torneo>'"
+    );
+    assert.match(wizardSin, /Competir en cualquier copa/);
+  });
+
+  it("la tarjeta del equipo NO repite la sigla a la derecha", () => {
+    assert.doesNotMatch(wizardSin, /\{equipo\.sigla \? <em>/, "volvio la sigla suelta a la derecha de la tarjeta");
+  });
+
+  it("el alta de equipo pide FOTO, por el camino de subida que ya existe", () => {
+    assert.match(wizardSin, /uploadPhoto\(/, "el alta no sube la foto por el camino compartido de la app");
+    assert.match(wizardSin, /bucket: "team-badges"/, "la foto del equipo no va al bucket de escudos");
+    assert.match(wizardSin, /preset: "team_badge"/, "la foto no usa el preset de escudo");
+    assert.match(wizardSin, /invitacion-alta__foto-input/, "no hay campo de foto visible en el alta");
   });
 });
