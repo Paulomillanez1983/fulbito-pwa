@@ -757,7 +757,24 @@ export function WizardDeAceptacion({
   };
 
   async function aceptar() {
-    if (!invitacion || !elegido) return;
+    /*
+     * NUNCA UN BOTON MUERTO (10/10/2026).
+     *
+     * Esto era `if (!invitacion || !elegido) return;`: se tocaba el boton y no pasaba ABSOLUTAMENTE
+     * NADA -ni un cartel, ni un cambio de pantalla, ni un pedido en la red-. Es el boton trampa que el
+     * dueno denuncio con estas palabras: "Cuando presiono en 'Anotarme', no ocurre nada." Un boton que
+     * no puede hacer su trabajo tiene que llevar al paso donde si se puede, o decir por que no.
+     */
+    if (!invitacion) {
+      setError("No pudimos leer la invitación. Volvé a abrir el enlace.");
+      return;
+    }
+    if (!elegido) {
+      /* Sin equipo no hay nada que anotar: se vuelve a la pantalla donde se elige, en vez de callarse. */
+      setBloqueo("Elegí un equipo para anotarlo.");
+      setPaso(1);
+      return;
+    }
     setEnviando(true);
     setError("");
     setBloqueo("");
@@ -1784,6 +1801,26 @@ function AltaDeEquipoEnInvitiacion({
  * NO decide el permiso de inscribir: eso lo sigue decidiendo la ruta `/api/tournament-teams` con el beneficio
  * del equipo. Aca solo se evita volver a cobrar, que es lo que el dueno pidio con "lo invito, el usuario
  * tiene que pagar la creacion del equipo Pro y punto".
+ *
+ * UN CHECKOUT ABIERTO NO ES UN PAGO (10/10/2026). Esto estaba mal y dejo al dueno sin poder pagar.
+ * Palabras suyas: "Cuando presiono en 'Anotarme', no ocurre nada."
+ *
+ * Que pasaba: la segunda mitad miraba las solicitudes y daba por pago cualquier `checkout_pending`. Pero
+ * `checkout_pending` es exactamente lo contrario: **Mercado Pago abierto y nada cobrado**. Con el pedido
+ * de las 14:25 en ese estado (verificado en la base: `checkout_pending`, sin pago aprobado, y la cuenta
+ * sin ningun derecho), la pantalla decia "Equipo Pro ya figura activado en tu cuenta", ESCONDIA los dos
+ * botones de pago y dejaba un solo "Anotarme". Y "Anotarme" no puede anotar a nadie, porque el equipo
+ * tampoco tiene Pro: asi que se tocaba y no pasaba nada. El usuario quedaba encerrado: sin forma de pagar
+ * y con un boton que no hacia nada.
+ *
+ * Ahora `checkout_pending` NO cuenta como pago: si abriste Mercado Pago y no pagaste, la pantalla te
+ * vuelve a ofrecer pagar, que es lo unico que puede hacer. Lo que si cuenta es una transferencia ya
+ * subida y en revision (`pending_review`), porque ahi la plata esta declarada y hay un comprobante en
+ * camino: volver a cobrarle a esa persona seria cobrarle dos veces.
+ *
+ * Y las dos mitades filtran por `userId` cuando lo tienen: un derecho o un pago de OTRA cuenta no puede
+ * marcar a esta. (Hoy los datos ya llegan filtrados desde `lib/arena-data.ts`, pero la funcion no puede
+ * depender de eso: si manana alguien la llama con la lista completa, tiene que seguir siendo correcta.)
  */
 export function proEnLaCuenta(
   beneficios: {
@@ -1793,7 +1830,7 @@ export function proEnLaCuenta(
     expires_at?: string | null;
     owner_id?: string | null;
   }[] = [],
-  solicitudes: { plan_code?: string | null; status?: string | null }[] = [],
+  solicitudes: { plan_code?: string | null; status?: string | null; requester_id?: string | null }[] = [],
   userId?: string | null
 ): boolean {
   const ahora = Date.now();
@@ -1806,6 +1843,7 @@ export function proEnLaCuenta(
   return solicitudes.some(
     (solicitud) =>
       solicitud.plan_code === "team_pro" &&
-      (solicitud.status === "pending_review" || solicitud.status === "checkout_pending")
+      solicitud.status === "pending_review" &&
+      (!userId || solicitud.requester_id === userId)
   );
 }
