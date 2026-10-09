@@ -51,10 +51,22 @@ export const metadata: Metadata = {
   }
 };
 
+/*
+  viewportFit: "cover" - LA APP PINTA DE BORDE A BORDE (10/10/2026).
+
+  El dueño lo reportó así: "arriba de la barra inferior tiene como un margen negro" y "queda muy arriba".
+  No era el CSS: era este objeto. SIN `viewportFit: "cover"`, el navegador le RESERVA franjas al sistema
+  (la barra de estado arriba y la de gestos abajo) y la app NO puede pintar ahí: eso es la banda negra de
+  los bordes. Es el mismo motivo por el que `env(safe-area-inset-*)` valía 0 -el navegador no reporta un
+  recorte que él ya está reservando-, así que las compensaciones que YA usan esas variables no hacían nada.
+  Con `cover` el viewport es la pantalla entera, la app pinta detrás de las dos barras y los insets pasan a
+  tener su valor real, que es lo que aprovechan las reglas de `app/globals.css` con `max(...)`.
+*/
 export const viewport: Viewport = {
   themeColor: "#05070d",
   width: "device-width",
-  initialScale: 1
+  initialScale: 1,
+  viewportFit: "cover"
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {

@@ -207,7 +207,7 @@
  *      El camino del equipo EXISTENTE no se toco: elegir equipo -> Equipo Pro una sola vez si le falta.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Banknote, Camera, Check, ChevronLeft, LoaderCircle, ShieldCheck, ShieldPlus, Sparkles, Trophy, UserPlus } from "lucide-react";
 /*
  * LA MARCA DE MERCADO PAGO ES LA DE MERCADO PAGO (10/10/2026).
@@ -782,6 +782,57 @@ export function WizardDeAceptacion({
     window.addEventListener("fulbito:payment-request-created", pagoCreado);
     return () => window.removeEventListener("fulbito:payment-request-created", pagoCreado);
   }, []);
+
+  /*
+   * ---------------------------------------------------------------------------
+   * EL BOTON ATRAS DEL TELEFONO VUELVE UN PASO, IGUAL QUE NUESTRO "Volver" (10/10/2026)
+   * ---------------------------------------------------------------------------
+   *
+   * Palabras del dueno: "puedes utilizar el sistema de cada celular del usuario para que el boton de volver
+   * atras del celular tambien vuelva atras, y no solamente en nuestro boton de volver atras".
+   *
+   * El wizard navega por ESTADO (`paso`), no por historial: por eso el atras del sistema salia de la app en
+   * vez de volver un paso. El camino es el MISMO criterio que ya usa la pantalla grande
+   * (`components/arena-experience.tsx`, su listener de `popstate` en las claves `fulbitoTab`/`fulbitoMode`):
+   * un `history.pushState` por paso y un listener de `popstate` que retrocede. El paso viaja en el mismo
+   * objeto de historial, bajo una clave propia (`fulbitoWizardStep`), para no pisar las claves de la app.
+   */
+  const pasoEnHistorialRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    /*
+     * Si el estado ya coincide con la entrada actual del historial, no se empuja: ese cambio vino de
+     * `popstate` (el atras del sistema o nuestro "Volver") y empujar de nuevo sumaria entradas.
+     */
+    if (pasoEnHistorialRef.current === paso) return;
+    window.history.pushState(
+      { ...(window.history.state ?? {}), fulbitoWizardStep: paso },
+      "",
+      window.location.href
+    );
+    pasoEnHistorialRef.current = paso;
+  }, [paso]);
+
+  useEffect(() => {
+    function handlePopState(event: PopStateEvent) {
+      const pasoDelHistorial = event.state?.fulbitoWizardStep;
+      if (typeof pasoDelHistorial === "number") {
+        setBloqueo("");
+        pasoEnHistorialRef.current = pasoDelHistorial;
+        setPaso(pasoDelHistorial);
+        return;
+      }
+      /*
+       * Se retrocedio MAS ATRAS que el primer paso: el asistente sale como el "Volver" del paso 1, que es
+       * `onSalir`. Si el wizard se monto sin `onSalir` -la invitacion de club no lo pasa-, se deja que el
+       * navegador siga su curso.
+       */
+      if (onSalir) onSalir();
+    }
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [onSalir]);
 
   const listaEquipos = useMemo(() => (creado ? [...equipos, creado] : equipos), [equipos, creado]);
   const elegido = listaEquipos.find((equipo) => equipo.id === equipoId) ?? null;
@@ -1658,7 +1709,11 @@ export function WizardDeAceptacion({
               className="alta-pasos__atras"
               onClick={() => {
                 setBloqueo("");
-                setPaso((actual) => actual - 1);
+                /*
+                 * El "Volver" de la pantalla es EL MISMO atras del sistema: se le pide al historial y el
+                 * listener de `popstate` de arriba baja el paso. Asi los dos caminos no pueden separarse.
+                 */
+                window.history.back();
               }}
               type="button"
             >

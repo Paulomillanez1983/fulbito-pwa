@@ -33827,7 +33827,12 @@ button.hero-mode-card:active {
     height: 100dvh;
     min-height: 100dvh;
     overflow: hidden;
-    padding: 10px 0 calc(var(--fulbito-mobile-nav-clearance) + 12px) !important;
+    /* 10/10/2026: arriba va el inset de la barra de estado (no una franja muerta). El `max(10px, ...)`
+       deja el relleno de siempre cuando no hay recorte (Android sin notch, escritorio) y lo agranda
+       justo lo necesario para que el contenido no quede debajo de la barra de estado. Antes esto era
+       `10px` fijo: con `viewportFit: "cover"` el inset ahora tiene valor, asi que hay que respetarlo.
+       El patron `max(...)` es el MISMO que ya usan los otros paneles de esta hoja. */
+    padding: max(10px, env(safe-area-inset-top)) 0 calc(var(--fulbito-mobile-nav-clearance) + 12px) !important;
   }
 
   .game-topbar {
@@ -47133,8 +47138,14 @@ button.start-quick-switch__button {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-height: calc(100vh - var(--invitacion-alto-arriba, 128px) - var(--fulbito-mobile-nav-clearance, 0px));
-  max-height: calc(100dvh - var(--invitacion-alto-arriba, 128px) - var(--fulbito-mobile-nav-clearance, 0px));
+  /*
+   * 10/10/2026: se resta tambien el inset de la barra de estado. Con `viewportFit: "cover"` (ver
+   * `app/layout.tsx`) el alto de arriba crece justo ese inset, asi que si no se descontara el wizard
+   * quedaria mas alto que el espacio real y su pie se iria debajo de la barra de pestañas. `env()` vale 0
+   * donde no hay recorte, asi que sin `cover` la cuenta es exactamente la de antes.
+   */
+  max-height: calc(100vh - var(--invitacion-alto-arriba, 128px) - env(safe-area-inset-top) - var(--fulbito-mobile-nav-clearance, 0px));
+  max-height: calc(100dvh - var(--invitacion-alto-arriba, 128px) - env(safe-area-inset-top) - var(--fulbito-mobile-nav-clearance, 0px));
   min-height: 0;
 }
 
