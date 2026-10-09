@@ -44,7 +44,7 @@ import { PitchMiniCard } from "@/components/pitch-mini-card";
 import { SquadBenchRail } from "@/components/squad-bench-rail";
 import { EquipoBorrarYEditar } from "@/components/equipo-borrar-y-editar";
 /* La aceptacion de una invitacion de torneo es un wizard propio, en su archivo (tope de peso). */
-import { WizardDeAceptacion, equiposElegibles, invitacionDeTorneo, proEnLaCuenta } from "@/components/invitacion/wizard-de-aceptacion";
+import { WizardDeAceptacion, equiposElegibles, invitacionDeTorneo, pagoPendienteEquipoPro, proEnLaCuenta } from "@/components/invitacion/wizard-de-aceptacion";
 /* El armado del checkout de Mercado Pago y la disponibilidad del pago viven en el util compartido (10/10/2026). */
 import { canUseMercadoPagoCheckout, iniciarCheckoutEquipoPro } from "@/components/payment-plan-form-utils";
 import { formatPaymentMoney, mergePaymentPlans, planesQueLaCuentaYaUso } from "@/lib/payments";
@@ -5021,6 +5021,16 @@ export function ArenaExperience({
              * de pago: el derecho de competir es de la cuenta, no del equipo que esta por elegir.
              */
             proEnCuenta={proEnLaCuenta(data.entitlements, data.paymentRequests, data.user?.id)}
+            /*
+             * EL PAGO QUE YA ESTABA PENDIENTE (10/10/2026). El dueno quedo encerrado con un intento viejo
+             * sin forma de terminarlo ni de sacarlo del medio, y el paso solo mostraba una linea pasiva. Con
+             * esta solicitud -la de Equipo Pro que quedo en `checkout_pending` o `pending_review`- el paso
+             * ofrece las dos salidas: continuar el pago o cancelarlo. Se resuelve con los datos que ya estan
+             * (`data.paymentRequests`), con la misma funcion que documenta `proEnLaCuenta`: nada nuevo.
+             */
+            pagoPendiente={pagoPendienteEquipoPro(data.paymentRequests, data.user?.id)}
+            /* Al cancelar, se refresca con el mecanismo que ya usa el proyecto: la pantalla queda como nueva. */
+            onPagoCancelado={() => router.refresh()}
             /* Si Mercado Pago no esta disponible, el boton lo dice en una linea en vez de quedar muerto (10/10/2026). */
             mercadoPagoDisponible={canUseMercadoPagoCheckout("monthly", data.user)}
             onActivarPro={async (equipo, metodo) => {

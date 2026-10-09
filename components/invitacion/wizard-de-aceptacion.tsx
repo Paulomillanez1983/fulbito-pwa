@@ -218,12 +218,26 @@ import { Banknote, Camera, Check, ChevronLeft, LoaderCircle, ShieldCheck, Shield
  */
 import { MercadoPagoBrandMark } from "@/components/mercadopago-payment-ui";
 import { TeamCategoryPicker } from "@/components/team-category-picker";
+/*
+ * LA CANCELACION Y LOS DATOS DE LA TRANSFERENCIA SE REUSAN, NO SE REESCRIBEN (10/10/2026).
+ *
+ * El paso de Equipo Pro tiene que dejar SALIR del pago pendiente. Las dos piezas que ya existian para eso
+ * viven en `payment-plan-form-utils.tsx` -el mismo archivo que usa la consola de pago-, asi que se importan
+ * en vez de escribir una segunda version:
+ *   - `cancelRememberedMercadoPagoCheckout` es la UNICA funcion que llama a la ruta
+ *     `POST /api/payments/mercadopago/cancel-checkout`. No se escribe otra llamada a esa ruta.
+ *   - `InlinePaymentAccount` dibuja el alias y el CVU: es el bloque que ya muestra "los datos para transferir"
+ *     en el resto de la app.
+ *   - `formatBenefitDate` es el formateador de fecha que ya usa la app.
+ */
+import { cancelRememberedMercadoPagoCheckout, formatBenefitDate, InlinePaymentAccount } from "@/components/payment-plan-form-utils";
 import { compitenEnLaMismaCategoria, seasonYear, type YearBand } from "@/lib/categories";
 import { crearEscudoSvg } from "@/lib/escudo-generado";
 import { prepararFotoParaSubir } from "@/lib/heic";
-import { etiquetaDePrimerMes } from "@/lib/payments";
+import { etiquetaDePrimerMes, formatPaymentMoney } from "@/lib/payments";
 import { ACEPTA_IMAGENES, uploadPhoto } from "@/lib/photo-upload";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import type { PaymentRequest } from "@/lib/types";
 import { buildPositionInviteHref } from "@/lib/use-team-player-invite";
 
 /** Un equipo del invitado, con lo que hace falta para decidir si puede anotarse. */
@@ -563,7 +577,9 @@ export function WizardDeAceptacion({
    * `false`, que es el estado honesto -"no se sabe de una cuenta que pago"-, identico al de la pantalla
    * antes de que existiera este dato.
    */
-  proEnCuenta = false
+  proEnCuenta = false,
+  pagoPendiente = null,
+  onPagoCancelado
 }: {
   equipos: EquipoElegible[];
   invitacion: InvitacionDeAceptacion | null;
@@ -639,6 +655,25 @@ export function WizardDeAceptacion({
    * tu cuenta") y la deja seguir directo a elegir su equipo.
    */
   proEnCuenta?: boolean;
+  /**
+   * LA SOLICITUD DE EQUIPO PRO QUE YA ESTA PENDIENTE (10/10/2026).
+   *
+   * El dueño quedo encerrado con un pago viejo sin forma de terminarlo ni de sacarlo del medio: el paso de
+   * Equipo Pro mostraba la linea "Ya tenes un pago pendiente para este plan" y NADA mas. Con esta prop el
+   * paso sabe QUE pago es -metodo, importe y fecha- y puede ofrecer las dos salidas: continuarlo o cancelarlo.
+   *
+   * Es la solicitud de la CUENTA (`team_pro`), en `checkout_pending` o `pending_review`. La resuelve el padre
+   * con `pagoPendienteEquipoPro` -en este mismo archivo-, sobre los datos que ya tiene: no se pide nada nuevo.
+   */
+  pagoPendiente?: PaymentRequest | null;
+  /**
+   * EL PAGO PENDIENTE SE RESOLVIO (10/10/2026).
+   *
+   * Se avisa al padre cuando la cancelacion volvio bien, para que refresque con EL MECANISMO QUE YA USA EL
+   * PROYECTO (`router.refresh()`): asi el pago pendiente desaparece del servidor, la promo vuelve a estar
+   * disponible -eso ya lo hace la base- y el paso vuelve a ofrecer los botones de pago de siempre.
+   */
+  onPagoCancelado?: () => void;
 }) {
   const [paso, setPaso] = useState(0);
   /* SIN PRESELECCION, Y ES A PROPOSITO: elegir por el usuario es como se inscribe el equipo equivocado. */
@@ -667,6 +702,22 @@ export function WizardDeAceptacion({
    * boton (`invitacion-wizard__bloqueo`). El paso no cambia y el boton sigue vivo.
    */
   const [bloqueo, setBloqueo] = useState("");
+  /*
+   * EL PAGO PENDIENTE TIENE SUS PROPIAS SALIDAS (10/10/2026). Ver el comentario largo de
+   * `continuarPago` / `cancelarPago`. Son estados chicos y locales a proposito:
+   *   - `confirmandoCancelar`: la confirmacion de UNA sola pregunta antes de cancelar (borrar un pago no se
+   *     deshace, asi que se pregunta). Reemplaza a los dos botones por la pregunta y su si/no.
+   *   - `cancelandoPago`: evita el doble toque mientras la ruta responde. NO se usa `disabled` -el wizard no
+   *     tiene botones grises-: la guarda vive en el handler y la etiqueta cambia a "Cancelando".
+   *   - `verDatosTransferencia`: con la transferencia en revision, "Continuar el pago" muestra el alias y el
+   *     CVU (para terminar la transferencia si falto) sin cobrar de nuevo.
+   *   - `pagoResuelto`: el pago se fue; la pantalla vuelve a ofrecer los botones de pago ANTES de que llegue
+   *     el refresco del servidor, para que no quede un instante muerta.
+   */
+  const [confirmandoCancelar, setConfirmandoCancelar] = useState(false);
+  const [cancelandoPago, setCancelandoPago] = useState(false);
+  const [verDatosTransferencia, setVerDatosTransferencia] = useState(false);
+  const [pagoResuelto, setPagoResuelto] = useState(false);
 
   useEffect(() => {
     /* El `origin` para los enlaces de WhatsApp se lee recien al montar: no hay en el servidor. */
@@ -744,6 +795,17 @@ export function WizardDeAceptacion({
   const necesitaPro = Boolean(
     invitacion?.tipo === "torneo" && elegido && (elegido.proActivo === false || proRequerido)
   );
+
+  /*
+   * EL PAGO PENDIENTE, EN PANTALLA (10/10/2026).
+   *
+   * `pagoPendiente` llega del padre (la solicitud `team_pro` en `checkout_pending` o `pending_review`). Una
+   * vez que el usuario lo cancela, `pagoResuelto` la tapa: el bloque desaparece y vuelven los botones de pago
+   * de siempre, sin esperar al refresco del servidor. El refresco llega igual (`onPagoCancelado`) y confirma
+   * el estado real.
+   */
+  const pendientePago = pagoResuelto ? null : pagoPendiente;
+  const mostrarPagoPendiente = Boolean(pendientePago);
 
   /* Los dos motivos por los que un equipo no se puede elegir, con nombre propio. */
   const motivoParaNoElegir = (equipo: EquipoElegible): string => {
@@ -893,6 +955,82 @@ export function WizardDeAceptacion({
       setBloqueo(fallo instanceof Error ? fallo.message : "No se pudo iniciar el pago. Proba de nuevo.");
     }
   };
+
+  /*
+   * ---------------------------------------------------------------------------
+   * EL PAGO PENDIENTE: CONTINUAR O CANCELAR, NUNCA UN MURO (10/10/2026)
+   * ---------------------------------------------------------------------------
+   *
+   * El dueño lo pidio asi: "Fijate que dice que hay un pago pendiente. Si es asi, demosle la UX para que
+   * tenga la opcion de continuar con el pago o que quede cancelado, para no tener este problema." El
+   * problema era concreto: un intento viejo (`checkout_pending`) sin forma de terminarlo ni de sacarlo del
+   * medio, con una linea pasiva como toda respuesta.
+   *
+   * CONTINUAR (el principal). Depende de en que estado quedo el pago:
+   *   - `checkout_pending` (Mercado Pago abierto y sin pagar): se REABRE el mismo checkout con su
+   *     `checkout_url`. No se crea una preferencia nueva a proposito: la ruta del alta responde 409 si ya hay
+   *     un pago pendiente, que es exactamente el muro que este cambio saca.
+   *   - `pending_review` (transferencia con comprobante subido): muestra los datos para transferir y dice que
+   *     el comprobante esta en revision. NO se cobra de nuevo: la plata ya esta declarada.
+   *
+   * CANCELAR (el secundario, con UNA sola pregunta). Llama a la ruta de cancelacion que YA existe
+   * (`cancelRememberedMercadoPagoCheckout` -> `POST /api/payments/mercadopago/cancel-checkout`). Al volver
+   * bien, el pago pendiente se va, la promo vuelve a estar disponible -lo hace la base- y la pantalla vuelve
+   * a ofrecer los botones de pago.
+   */
+  const continuarPago = () => {
+    if (!pendientePago) return;
+    setBloqueo("");
+    /* TRANSFERENCIA EN REVISION: no hay nada que cobrar; se muestran los datos de la transferencia. */
+    if (pendientePago.status === "pending_review") {
+      setVerDatosTransferencia(true);
+      return;
+    }
+    /* MERCADO PAGO ABIERTO: se reabre SU checkout. Sin direccion, se cae en el camino de siempre. */
+    const checkoutUrl = pendientePago.checkout_url;
+    if (checkoutUrl) {
+      window.location.href = checkoutUrl;
+      return;
+    }
+    void irAPagar("mercadopago");
+  };
+
+  const cancelarPago = async () => {
+    if (!pendientePago || cancelandoPago) return;
+    setCancelandoPago(true);
+    setBloqueo("");
+    try {
+      const resultado = await cancelRememberedMercadoPagoCheckout(pendientePago.id);
+      if (resultado.cancelled) {
+        /* Se fue: la pantalla queda como nueva SIN esperar al servidor, y el refresco lo confirma. */
+        setPagoResuelto(true);
+        setVerDatosTransferencia(false);
+        onPagoCancelado?.();
+        return;
+      }
+      /*
+       * El pago ya no estaba pendiente (lo aprobo Mercado Pago, lo cancelo el cron, o no existe): la pantalla
+       * esta vieja. Se dice en UNA linea y se refresca, en vez de dejar la pantalla muerta.
+       */
+      const yaNoEsta =
+        resultado.reason === "not_found" ||
+        resultado.reason === "not_pending" ||
+        resultado.reason === "provider_already_approved";
+      if (yaNoEsta) {
+        setPagoResuelto(true);
+        onPagoCancelado?.();
+        setBloqueo(resultado.error || "Ese pago ya no estaba pendiente. Actualizamos la pantalla.");
+      } else {
+        setBloqueo(resultado.error || "No pudimos cancelar el pago. Proba de nuevo.");
+      }
+    } catch (fallo) {
+      setBloqueo(fallo instanceof Error ? fallo.message : "No pudimos cancelar el pago. Proba de nuevo.");
+    } finally {
+      setCancelandoPago(false);
+      setConfirmandoCancelar(false);
+    }
+  };
+
   /*
    * EL TITULO Y LA CONSIGNA DE CADA PASO. Para el club, el paso de Equipo Pro no habla de dinero (el club
    * no cobra): muestra su propio rotulo. Es la unica excepcion, y es la misma que ya existia.
@@ -945,6 +1083,11 @@ export function WizardDeAceptacion({
       if (!esTorneo) {
         return { etiqueta: "Sumar mi equipo", onClick: () => { setBloqueo(""); void aceptar(); } };
       }
+      /* CON UN PAGO PENDIENTE, EL PIE SE CALLA: la decision vive en el cuerpo -"Continuar el pago" o
+         "Cancelar el pago"-, y un segundo boton principal en la misma pantalla es justo lo que hay que
+         evitar. Vale tambien para la transferencia en revision, que `proEnCuenta` da por paga: ahi el cuerpo
+         ofrece las dos salidas y el pie no dibuja un "Anotarme" que competiria con ellas. */
+      if (mostrarPagoPendiente) return null;
       /* La cuenta ya pago Equipo Pro: no se cobra de nuevo, y no hay camino que elegir. */
       if (proEnCuenta) {
         return { etiqueta: "Anotarme", onClick: () => { setBloqueo(""); void aceptar(); } };
@@ -1130,6 +1273,45 @@ export function WizardDeAceptacion({
             <span className="invitacion-wizard__pro-eyebrow">
               <Sparkles aria-hidden size={14} /> Equipo Pro
             </span>
+            {mostrarPagoPendiente && pendientePago ? (
+              /*
+               * HAY UN PAGO PENDIENTE: SE DICE QUE ES Y SE OFRECEN LAS DOS SALIDAS (10/10/2026).
+               * Antes esta pantalla mostraba la linea "Ya tenes un pago pendiente para este plan" y nada
+               * mas: el usuario no podia terminarlo ni sacarlo del medio. Ahora: UNA linea con el metodo, el
+               * importe y la fecha, y DOS botones -"Continuar el pago" (el principal) y "Cancelar el pago"
+               * (el secundario, con una sola pregunta)-. Ver `continuarPago` / `cancelarPago`.
+               */
+              <>
+                <h3>Tenés un pago pendiente de Equipo Pro</h3>
+                <p className="invitacion-wizard__aviso-linea">{resumenDelPagoPendiente(pendientePago)}</p>
+                {pendientePago.status === "pending_review" && verDatosTransferencia ? (
+                  <InlinePaymentAccount amount={pendientePago.amount} />
+                ) : null}
+                {confirmandoCancelar ? (
+                  <>
+                    <p className="invitacion-wizard__bloqueo">¿Cancelar el pago pendiente?</p>
+                    <div className="invitacion-wizard__pago-botones">
+                      <button className="alta-pasos__seguir" onClick={() => { void cancelarPago(); }} type="button">
+                        {cancelandoPago ? "Cancelando" : "Sí, cancelar el pago"}
+                      </button>
+                      <button className="invitacion-wizard__pago-alt" onClick={() => setConfirmandoCancelar(false)} type="button">
+                        Volver
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="invitacion-wizard__pago-botones">
+                    <button className="alta-pasos__seguir" onClick={continuarPago} type="button">
+                      Continuar el pago
+                    </button>
+                    <button className="invitacion-wizard__pago-alt" onClick={() => setConfirmandoCancelar(true)} type="button">
+                      Cancelar el pago
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
             <h3>
               {proEnCuenta
                 ? "Equipo Pro ya figura activado en tu cuenta"
@@ -1198,18 +1380,20 @@ export function WizardDeAceptacion({
                 <button className="alta-pasos__seguir" onClick={() => { void irAPagar("mercadopago"); }} type="button">
                   <MercadoPagoBrandMark />
                 </button>
-                <button className="invitacion-wizard__pago-alt" onClick={() => { void irAPagar("transferencia"); }} type="button">
-                  <Banknote aria-hidden size={16} />
-                  Transferencia
-                </button>
-              </div>
-            ) : null}
-          </section>
-        ) : (
-          <section className="invitacion-wizard__pro">
-            <span className="invitacion-wizard__pro-eyebrow">
-              <ShieldCheck aria-hidden size={14} /> Sin costo
-            </span>
+                 <button className="invitacion-wizard__pago-alt" onClick={() => { void irAPagar("transferencia"); }} type="button">
+                   <Banknote aria-hidden size={16} />
+                   Transferencia
+                 </button>
+               </div>
+             ) : null}
+              </>
+            )}
+           </section>
+         ) : (
+           <section className="invitacion-wizard__pro">
+             <span className="invitacion-wizard__pro-eyebrow">
+               <ShieldCheck aria-hidden size={14} /> Sin costo
+             </span>
             <h3>Sumar tu equipo es gratis</h3>
             <p className="invitacion-wizard__guia">Este club no cobra: el equipo entra sin pagar nada.</p>
           </section>
@@ -1846,4 +2030,52 @@ export function proEnLaCuenta(
       solicitud.status === "pending_review" &&
       (!userId || solicitud.requester_id === userId)
   );
+}
+
+/*
+ * EL PAGO PENDIENTE DE EQUIPO PRO (10/10/2026).
+ *
+ * Es la solicitud de la CUENTA que quedo a medio camino: `checkout_pending` (Mercado Pago abierto y sin
+ * pagar) o `pending_review` (transferencia con comprobante subido). El paso de Equipo Pro la usa para decir
+ * QUE es y ofrecer las dos salidas -continuar o cancelar- en vez de la linea pasiva que dejo al dueno
+ * encerrado.
+ *
+ * Misma precaucion que `proEnLaCuenta`: se filtra por `userId` cuando se lo tiene, para que un pago de OTRA
+ * cuenta no marque a esta. Si hay mas de una, manda la MAS RECIENTE (la que el usuario acaba de iniciar).
+ *
+ * NO decide nada de permisos ni de precios: eso lo siguen resolviendo la ruta `/api/tournament-teams` y la
+ * base. Aca solo se elige QUE pago pendiente mostrar.
+ */
+export function pagoPendienteEquipoPro(
+  solicitudes: PaymentRequest[] = [],
+  userId?: string | null
+): PaymentRequest | null {
+  const pendientes = solicitudes.filter(
+    (solicitud) =>
+      solicitud.plan_code === "team_pro" &&
+      (solicitud.status === "checkout_pending" || solicitud.status === "pending_review") &&
+      (!userId || solicitud.requester_id === userId)
+  );
+  if (pendientes.length === 0) return null;
+  return [...pendientes].sort((izquierda, derecha) => {
+    const izquierdaFecha = new Date(izquierda.updated_at || izquierda.created_at || 0).getTime();
+    const derechaFecha = new Date(derecha.updated_at || derecha.created_at || 0).getTime();
+    return derechaFecha - izquierdaFecha;
+  })[0];
+}
+
+/*
+ * QUE ES EL PAGO PENDIENTE, EN UNA LINEA (10/10/2026).
+ *
+ * Metodo + importe + desde cuando, sin parrafo: es el presupuesto de este rediseno (maximo ~10 palabras de
+ * explicacion por pantalla). Para la transferencia en revision se aclara que el comprobante esta en revision,
+ * que es la unica cosa que el usuario necesita saber para no transferir de nuevo.
+ */
+function resumenDelPagoPendiente(request: PaymentRequest) {
+  const importe = formatPaymentMoney(request.amount);
+  const fecha = formatBenefitDate(request.created_at ?? null);
+  if (request.status === "pending_review") {
+    return `Transferencia · ${importe} · enviada el ${fecha} · comprobante en revisión`;
+  }
+  return `Mercado Pago · ${importe} · iniciado el ${fecha}`;
 }
