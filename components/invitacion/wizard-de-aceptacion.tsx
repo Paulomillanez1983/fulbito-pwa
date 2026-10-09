@@ -494,10 +494,13 @@ function PlacaDeInvitacion({
           </span>
           {precioPro ? (
             <div className="invitacion-placa__precio">
-              <p className="invitacion-placa__precio-antes">
-                {precioProAntes ? <del>{precioProAntes}</del> : null}
-                {promoPrimerMes ? <em>{etiquetaDePrimerMes(promoPrimerMes)}</em> : null}
-              </p>
+              {/* Sin descuento no se dibuja el renglon del tachado: no queda un `<p>` vacio (10/10/2026). */}
+              {precioProAntes || promoPrimerMes ? (
+                <p className="invitacion-placa__precio-antes">
+                  {precioProAntes ? <del>{precioProAntes}</del> : null}
+                  {promoPrimerMes ? <em>{etiquetaDePrimerMes(promoPrimerMes)}</em> : null}
+                </p>
+              ) : null}
               <p className="invitacion-placa__precio-final">
                 <strong>{precioPro}</strong>
                 <span>por mes</span>
@@ -549,6 +552,7 @@ export function WizardDeAceptacion({
   precioPro = null,
   precioProAntes = null,
   promoPrimerMes = null,
+  primerMesYaUsado = false,
   proIncluye = [],
   mercadoPagoDisponible = true,
   problema,
@@ -599,6 +603,18 @@ export function WizardDeAceptacion({
   precioProAntes?: string | null;
   /** El % del descuento de primer mes (ej. 50). Se muestra con la etiqueta "50% el primer mes". */
   promoPrimerMes?: number | null;
+  /**
+   * LA CUENTA YA USO EL DESCUENTO DEL PRIMER MES (10/10/2026).
+   *
+   * Es el defecto que reporto el dueno: la promo de primer mes de Equipo Pro es UNA VEZ POR CUENTA, asi que
+   * en el segundo equipo ya NO corresponde el 50% -corresponde el precio liso-, pero el wizard la seguia
+   * mostrando y el servidor rechazaba el cobro. Lo resuelve el padre con `planesQueLaCuentaYaUso` (los
+   * mismos planes ya usados que podan la promo) y lo pasa como dato.
+   *
+   * Existe para que el paso de Equipo Pro pueda decir POR QUE el precio es liso, en UNA linea, cuando el
+   * descuento ya se gasto en la cuenta y no queda ningun tachado que mostrar.
+   */
+  primerMesYaUsado?: boolean;
   /** Que incluye Equipo Pro, tal como lo publica la base: se listan para que se vea a que se entra. */
   proIncluye?: string[];
   /**
@@ -1109,17 +1125,31 @@ export function WizardDeAceptacion({
                * rota: un "$" suelto, el "17.999" tachado, el "50% el primer mes" partido y el "9.000" en
                * otra columna. Ahora: arriba el precio liso TACHADO y la etiqueta del descuento; abajo el
                * precio final, grande. Los dos numeros siguen saliendo CALCULADOS de `billing_plan_settings`.
+               *
+               * SIN DESCUENTO NO QUEDA HUECO (10/10/2026). Cuando la promo se cae -porque ESTA cuenta ya la
+               * uso-, el renglon del tachado y su etiqueta NO se dibujan: antes quedaba un `<p>` vacio que
+               * se leia como un resto de algo. El precio final sigue saliendo del numero ya calculado.
                */
               <div className="invitacion-wizard__precio">
-                <p className="invitacion-wizard__precio-antes">
-                  {precioProAntes ? <del>{precioProAntes}</del> : null}
-                  {promoPrimerMes ? <em>{etiquetaDePrimerMes(promoPrimerMes)}</em> : null}
-                </p>
+                {precioProAntes || promoPrimerMes ? (
+                  <p className="invitacion-wizard__precio-antes">
+                    {precioProAntes ? <del>{precioProAntes}</del> : null}
+                    {promoPrimerMes ? <em>{etiquetaDePrimerMes(promoPrimerMes)}</em> : null}
+                  </p>
+                ) : null}
                 <p className="invitacion-wizard__precio-final">
                   <strong>{precioPro}</strong>
                   <span>por mes</span>
                 </p>
               </div>
+            ) : null}
+            {/*
+             * UNA LINEA QUE EXPLICA POR QUE EL PRECIO ES LISO (10/10/2026). Regla del proyecto: maximo
+             * ~10 palabras de explicacion por pantalla. Sin parrafo y sin dramatizar: el 50% del primer mes
+             * ya se uso en la cuenta, asi que ahora va el precio normal.
+             */}
+            {primerMesYaUsado ? (
+              <p className="invitacion-wizard__aviso-linea">Ya usaste el descuento del primer mes: va el precio normal.</p>
             ) : null}
             <ul className="invitacion-wizard__pro-incluye">
               <li>
@@ -1707,10 +1737,13 @@ function AltaDeEquipoEnInvitiacion({
           </span>
           {precioPro ? (
             <div className="invitacion-alta__precio">
-              <p className="invitacion-alta__precio-antes">
-                {precioProAntes ? <del>{precioProAntes}</del> : null}
-                {promoPrimerMes ? <em>{etiquetaDePrimerMes(promoPrimerMes)}</em> : null}
-              </p>
+               {/* Sin descuento no se dibuja el renglon del tachado: no queda un `<p>` vacio (10/10/2026). */}
+               {precioProAntes || promoPrimerMes ? (
+                 <p className="invitacion-alta__precio-antes">
+                   {precioProAntes ? <del>{precioProAntes}</del> : null}
+                   {promoPrimerMes ? <em>{etiquetaDePrimerMes(promoPrimerMes)}</em> : null}
+                 </p>
+               ) : null}
               <p className="invitacion-alta__precio-final">
                 <strong>{precioPro}</strong>
                 <span>el primer mes</span>

@@ -535,3 +535,52 @@ describe("dos botones de pago en el paso de Equipo Pro, sin la pantalla intermed
     assert.ok(usos >= 4, `los otros flujos perdieron el selector de metodo (usos: ${usos})`);
   });
 });
+
+/*
+ * ---------------------------------------------------------------------------
+ * LA PROMO DE PRIMER MES, UNA VEZ POR CUENTA (10/10/2026)
+ * ---------------------------------------------------------------------------
+ *
+ * El defecto, con las palabras del dueno: "Verifica por que la primera vez que lo hice si funciono y
+ * despues cree otro equipo y no funciono. Fijate la experiencia del usuario."
+ *
+ * La promo de primer mes de Equipo Pro es UNA VEZ POR CUENTA. El servidor la poda con
+ * `planesQueLaCuentaYaUso` sobre los beneficios y los pagos aprobados de la cuenta, y la consola de pago ya
+ * lo hacia igual. El wizard, en cambio, recibia la promo siempre que existiera, sin mirar la cuenta:
+ * mostraba el 50% en el segundo equipo, mandaba un importe que no coincidia con el del servidor y el alta
+ * del pago rebotaba. El usuario quedaba sin poder pagar NADA, ni con descuento ni sin el.
+ *
+ * Estas pruebas fijan el arreglo: el wizard se poda con la MISMA funcion que el resto -no con una segunda
+ * forma de calcularlo- y el paso de Equipo Pro explica, en UNA linea, por que el precio es liso.
+ */
+describe("la promo de primer mes no se le vuelve a ofrecer a una cuenta que ya la uso", () => {
+  it("el plan de Equipo Pro se poda con el mismo calculo que la consola y el servidor", () => {
+    assert.match(
+      arenaSin,
+      /planesYaUsados = useMemo\([\s\S]{0,140}planesQueLaCuentaYaUso\(data\.entitlements, data\.paymentRequests\)/,
+      "arena-experience no calcula los planes ya usados con la funcion compartida `planesQueLaCuentaYaUso`"
+    );
+    assert.match(
+      arenaSin,
+      /mergePaymentPlans\(data\.billingPlans, data\.billingPromotions, \{ planesYaUsados \}\)/,
+      "el plan de Equipo Pro no se poda con los planes ya usados: el wizard vuelve a ofrecer el 50% de una promo ya usada"
+    );
+  });
+
+  it("el paso de Equipo Pro sabe explicar por que el precio es liso", () => {
+    assert.match(wizardSin, /primerMesYaUsado/, "el wizard no recibe si la cuenta ya uso el descuento de primer mes");
+    assert.match(
+      wizardSin,
+      /Ya usaste el descuento del primer mes: va el precio normal\./,
+      "falta la linea que explica, en el lenguaje de la app, por que el precio es liso"
+    );
+  });
+
+  it("sin descuento no queda un renglon vacio: el tachado y la etiqueta no se dibujan", () => {
+    assert.match(
+      wizardSin,
+      /\{precioProAntes \|\| promoPrimerMes \? \(/,
+      "el bloque del precio se dibuja igual sin descuento: quedaria un `<p>` vacio como resto de algo"
+    );
+  });
+});

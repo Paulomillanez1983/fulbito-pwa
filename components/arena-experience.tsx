@@ -47,7 +47,7 @@ import { EquipoBorrarYEditar } from "@/components/equipo-borrar-y-editar";
 import { WizardDeAceptacion, equiposElegibles, invitacionDeTorneo, proEnLaCuenta } from "@/components/invitacion/wizard-de-aceptacion";
 /* El armado del checkout de Mercado Pago y la disponibilidad del pago viven en el util compartido (10/10/2026). */
 import { canUseMercadoPagoCheckout, iniciarCheckoutEquipoPro } from "@/components/payment-plan-form-utils";
-import { formatPaymentMoney, mergePaymentPlans } from "@/lib/payments";
+import { formatPaymentMoney, mergePaymentPlans, planesQueLaCuentaYaUso } from "@/lib/payments";
 import { StartGuidePanel } from "@/components/start-guide-panel";
 import { UserMenu } from "@/components/user-menu";
 import { GameTabbar, GameTopbar } from "@/components/game-navigation";
@@ -2899,14 +2899,37 @@ export function ArenaExperience({
    */
   const [proParaEquipo, setProParaEquipo] = useState<{ id: string; nombre: string } | null>(null);
   /*
+   * QUE PLANES YA USO ESTA CUENTA (10/10/2026). Es el defecto que reporto el dueno, textual: "Verifica por
+   * que la primera vez que lo hice si funciono y despues cree otro equipo y no funciono".
+   *
+   * La promo de primer mes de Equipo Pro es UNA VEZ POR CUENTA. Cuando la cuenta ya la uso, el servidor NO
+   * la aplica; si el wizard la siguiera mostrando, el importe que manda la pantalla no coincidiria con el
+   * que el servidor calcula y el cobro rebotaria con "El importe no coincide con el precio vigente del
+   * plan": el usuario quedaba sin poder pagar NADA, ni con descuento ni sin el.
+   *
+   * Se reusa EXACTAMENTE el mismo calculo que la consola de pago y el servidor (`planesQueLaCuentaYaUso`,
+   * en `lib/payments.ts`) sobre datos que YA vienen cargados -los beneficios y las solicitudes de la
+   * cuenta-, sin consultar nada nuevo. Es el mismo camino que `owner-venues-dashboard.tsx` usa para Cancha
+   * Pro: un solo lugar decide a quien le toca la promo, y todas las pantallas que leen `billingPromotions`
+   * respetan lo mismo.
+   */
+  const planesYaUsados = useMemo(
+    () => planesQueLaCuentaYaUso(data.entitlements, data.paymentRequests),
+    [data.entitlements, data.paymentRequests]
+  );
+  /*
    * EL PRECIO DE EQUIPO PRO, DE LA UNICA FUENTE (08/10/2026). El wizard lo muestra en el mismo paso
    * donde se activa, en vez de mandarlo a buscar a otra pantalla. Sale de `mergePaymentPlans` sobre
    * `billing_plan_settings`, la misma que arma la vitrina de pagos: si el precio no se pudo confirmar,
    * no hay plan y el paso no muestra numero (nunca un precio recordado).
+   *
+   * `planesYaUsados` poda la promo de primer mes de ESTA cuenta: si ya la uso, el plan queda con el precio
+   * liso -el numero que YA viene calculado, no escrito a mano- y el paso de Equipo Pro deja de ofrecer un
+   * 50% que la base va a rechazar.
    */
   const planEquipoPro = useMemo(
-    () => mergePaymentPlans(data.billingPlans, data.billingPromotions).find((plan) => plan.code === "team_pro") ?? null,
-    [data.billingPlans, data.billingPromotions]
+    () => mergePaymentPlans(data.billingPlans, data.billingPromotions, { planesYaUsados }).find((plan) => plan.code === "team_pro") ?? null,
+    [data.billingPlans, data.billingPromotions, planesYaUsados]
   );
   const ownedTeams = useMemo(
     () => data.user ? data.teams.filter((team) => team.owner_id === data.user?.id) : [],
@@ -4980,9 +5003,16 @@ export function ArenaExperience({
             invitacion={torneo ? invitacionDeTorneo(torneo, cancha, inviteCode) : null}
             /* El precio a la vista y lo que incluye, para que el paso de Pro diga a que se entra. */
             precioPro={planEquipoPro ? formatPaymentMoney(planEquipoPro.amount) : null}
-            /* El ancla del precio y el % del primer mes: el paso de Pro muestra el 17.999 tachado al lado. */
+            /*
+             * EL ANCLA DEL PRECIO Y EL % DEL PRIMER MES (10/10/2026). Salen del plan YA PODADO con
+             * `planesYaUsados`: si esta cuenta ya uso el 50%, no hay promo que adjuntar y los dos llegan en
+             * null -el paso muestra el precio liso y explica por que en una linea-. Antes se le pasaba la
+             * promo siempre que la promo existiera, sin mirar si ESTA cuenta la habia usado: era la causa.
+             */
             precioProAntes={planEquipoPro?.regularAmount ? formatPaymentMoney(planEquipoPro.regularAmount) : null}
             promoPrimerMes={planEquipoPro?.promotion?.firstMonthOnly ? planEquipoPro.promotion.discountValue : null}
+            /* La cuenta ya uso el descuento de primer mes: el paso de Equipo Pro lo dice en una linea. */
+            primerMesYaUsado={planesYaUsados.has("team_pro")}
             proIncluye={planEquipoPro?.features ?? []}
             /*
              * SI LA CUENTA YA TIENE EQUIPO PRO (08/10/2026). Se resuelve con las dos fuentes de la cuenta
