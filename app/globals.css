@@ -47128,9 +47128,9 @@ button.start-quick-switch__button {
  *
  * EL ALTO: `100dvh` menos lo de arriba (la barra superior y los rellenos, en `--invitacion-alto-arriba`) y
  * menos la holgura de la barra de pestanas (`--fulbito-mobile-nav-clearance`, la que ya usa
- * `.payment-console`). Va con `max-height` y no con `height`: en la pantalla de un telefono, cuando el
- * contenido es mas alto, se comporta igual que un alto fijo (se capa y scrollea adentro), y en una pantalla
- * ancha, donde el contenido es corto, no estira el pie al fondo dejando un hueco. `100vh` primero como
+ * `.payment-console`). Va con `height` y NO con `max-height` (ver el detalle y el defecto que causo en la
+ * regla de abajo): con `max-height` el wizard se encogia hasta su contenido cuando este era corto y dejaba
+ * la banda muerta antes del pie. `100vh` primero como
  * respaldo para navegadores sin `dvh`, y SIN agregar un bloque de celular: la prueba 13 vigila que la
  * ultima media query de celular del archivo siga siendo el blindaje de la barra de pestanas.
  */
@@ -47144,9 +47144,22 @@ button.start-quick-switch__button {
    * quedaria mas alto que el espacio real y su pie se iria debajo de la barra de pestañas. `env()` vale 0
    * donde no hay recorte, asi que sin `cover` la cuenta es exactamente la de antes.
    */
-  max-height: calc(100vh - var(--invitacion-alto-arriba, 128px) - env(safe-area-inset-top) - var(--fulbito-mobile-nav-clearance, 0px));
-  max-height: calc(100dvh - var(--invitacion-alto-arriba, 128px) - env(safe-area-inset-top) - var(--fulbito-mobile-nav-clearance, 0px));
-  min-height: 0;
+   /*
+    * ES ALTO, NO ALTO MAXIMO (10/10/2026).
+    *
+    * Esto era `max-height` y esa sola palabra causaba la banda negra que el dueno marco en el telefono:
+    * "arriba de la barra inferior tiene como un margen negro... queda muy arriba". Con `max-height`, si el
+    * contenido del paso mide MENOS que el tope, el wizard se ENCOGE hasta su contenido y el pie queda pegado
+    * al contenido en vez de al fondo: todo el espacio que sobra queda como banda muerta.
+    * Con `height`, el wizard OCUPA el espacio disponible, el contenido se lleva el sobrante y el pie se apoya
+    * arriba de la barra de pestanas, que es donde tiene que estar.
+    *
+    * `100vh` primero como respaldo para navegadores sin `dvh`, y SIN agregar un bloque de celular: la prueba 13
+    * vigila que la ultima media query de celular del archivo siga siendo el blindaje de la barra de pestanas.
+    */
+   height: calc(100vh - var(--invitacion-alto-arriba, 128px) - env(safe-area-inset-top) - var(--fulbito-mobile-nav-clearance, 0px));
+   height: calc(100dvh - var(--invitacion-alto-arriba, 128px) - env(safe-area-inset-top) - var(--fulbito-mobile-nav-clearance, 0px));
+   min-height: 0;
 }
 
 /* La cabecera y el pie NO ceden alto: el que cede -y scrollea- es el contenido. */
