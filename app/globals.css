@@ -46921,3 +46921,67 @@ button.start-quick-switch__button {
   font-size: .76rem;
   line-height: 1.35;
 }
+
+/* =====================================================================
+   components/mercadopago-payment-ui.tsx + components/payment-plan-forms.tsx
+   EL PAGO, MAS SIMPLE Y CON EL BOTON A LA VISTA - PEDIDO DEL DUEÑO, 09/10/2026
+   ---------------------------------------------------------------------
+   Palabras del dueño: "Esa parte de Mercado Pago, transferencia, es muy
+   enlombada. Tiene un boton que ya dijimos que vamos a sacar: el boton con la
+   cancha y la pelota. Es muy denso todo, tiene mucha explicacion. Tiene que ser
+   mas simple."
+
+   Tres cosas, y las tres son de esta hoja:
+     1. El boton principal es un boton COMUN (`.payment-submit`), no el deslizable
+        con la cancha y la pelota. Mismo lenguaje que el resto de la app: el
+        degradado dorado, el radio de 11 y el alto que ya usan `.creator-form >
+        button` y `.alta-pasos__seguir`.
+     2. El boton NO puede quedar detras de la barra de navegacion. La consola de
+        pago reserva la holgura de la barra en su propio borde inferior, asi que
+        el ultimo boton -el que el usuario tiene que tocar- se ve entero y se
+        puede tocar cuando el scroll llega al final.
+     3. El deslizable ya no lo usa nadie: su CSS se deja como esta porque sacarlo
+        no aporta nada y no molesta a ninguna otra pantalla.
+   ===================================================================== */
+
+.payment-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid rgba(241, 199, 91, .34);
+  border-radius: 11px;
+  background: linear-gradient(135deg, #ffe786, #b8741b);
+  color: #06070b;
+  cursor: pointer;
+  font-weight: 1000;
+}
+
+.payment-submit:disabled {
+  cursor: wait;
+  opacity: .62;
+}
+
+/*
+ * LA CONSOLA DE PAGO RESERVA LA BARRA.
+ *
+ * Es el ultimo bloque de la pantalla -Equipo Pro dentro de la aceptacion de una invitacion, y tambien el
+ * alta de cancha-, y su borde inferior tiene que dejar libre la barra de pestañas para que el boton
+ * principal no quede debajo. Declarandolo aca, la holgura viaja con la pieza: no depende de donde termine
+ * el scroll ni de que pantalla la monte.
+ *
+ * SIN MEDIA QUERY DE CELULAR, A PROPOSITO. `--fulbito-mobile-nav-clearance` solo existe en ancho de
+ * telefono -se declara dentro de una media query de celular mas arriba-, y con el respaldo `0px` la regla
+ * deja la holgura grande solo donde la barra existe. Y, sobre todo, no agrega una media query de celular al
+ * final de la hoja: ahi vive el blindaje de la barra de pestañas, y la ultima media query de celular de
+ * este archivo tiene que seguir siendo esa.
+ */
+.payment-console {
+  padding-bottom: calc(var(--fulbito-mobile-nav-clearance, 0px) + 18px);
+}
+
+.payment-console .payment-plan-card__body {
+  padding-bottom: 14px;
+}

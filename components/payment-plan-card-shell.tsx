@@ -79,6 +79,26 @@ export const PaymentPlanCardShell = forwardRef<HTMLElement, PaymentPlanCardShell
 ) {
   const status = paymentPlanStatus(existingRequest);
   const codeClass = plan.code.replaceAll("_", "-");
+  /*
+   * LA FRANJA DE CONFIANZA YA NO DICE LO OBVIO (09/10/2026).
+   *
+   * Tenia dos pildoras fijas: "Abrilo para completar el alta" y "Mercado Pago disponible al pagar online".
+   * El dueño miro la pantalla y pidio sacar el texto de mas ("es muy enlombada... tiene mucha explicacion.
+   * Tiene que ser mas simple"):
+   *
+   *   - "Abrilo para completar el alta" es una instruccion que el propio boton ya da -y encima nombra el
+   *     "alta", que no es lo que el usuario vino a hacer aca-. Se va en el estado "Disponible", que es el
+   *     unico caso en que aparecia.
+   *   - "Mercado Pago ... disponible al pagar online" REPITE "Mercado Pago", que ya esta en la tarjeta del
+   *     metodo de pago: hoy el usuario lee la misma marca dos veces en una pantalla.
+   *
+   * Queda SOLO lo que informa algo que el usuario no puede deducir: el estado cuando hay un pago en curso o
+   * ya aprobado, el cartel de bonificado, y el alta guiada de cancha. Si no hay nada que decir, la franja no
+   * se dibuja: una linea vacia no es informacion.
+   */
+  const mostrarEstado = status.tone !== "idle";
+  const mostrarBonificado = bonified || plan.amount <= 0;
+  const hayFranjaDeConfianza = mostrarEstado || mostrarBonificado || (embeddedVenueRegistration && plan.code === "featured_venue");
 
   return (
     <article className={`payment-plan-card payment-plan-card--${codeClass} creator-card ${open ? "is-open" : ""}`} ref={ref}>
@@ -151,13 +171,15 @@ export const PaymentPlanCardShell = forwardRef<HTMLElement, PaymentPlanCardShell
         </span>
         <ChevronDown className="payment-plan-card__chevron" size={20} />
       </button>
-      <div className="payment-plan-card__trust">
-        <span><ShieldCheck size={14} />{status.helper}</span>
-        {bonified
-          ? <span><ShieldCheck size={14} />Bonificado: no se cobra ni se pide comprobante</span>
-          : plan.amount > 0 ? <span><MercadoPagoBrandMark /> disponible al pagar online</span> : <span>Beneficio bonificado con validacion de Fulbito</span>}
-        {embeddedVenueRegistration && plan.code === "featured_venue" ? <span>Alta de cancha guiada</span> : null}
-      </div>
+      {hayFranjaDeConfianza ? (
+        <div className="payment-plan-card__trust">
+          {mostrarEstado ? <span><ShieldCheck size={14} />{status.helper}</span> : null}
+          {bonified
+            ? <span><ShieldCheck size={14} />Bonificado: no se cobra ni se pide comprobante</span>
+            : plan.amount > 0 ? null : <span>Beneficio bonificado con validacion de Fulbito</span>}
+          {embeddedVenueRegistration && plan.code === "featured_venue" ? <span>Alta de cancha guiada</span> : null}
+        </div>
+      ) : null}
       {open ? (
         <div className="payment-plan-card__body">
           {children}

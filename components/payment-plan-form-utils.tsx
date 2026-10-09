@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
-import { Banknote, CheckCircle2, ChevronDown, Clipboard, CreditCard, ShieldCheck, Upload } from "lucide-react";
+import { Banknote, CheckCircle2, ChevronDown, Clipboard, CreditCard, Upload } from "lucide-react";
 import { FrameHiddenInputs, ImageFrameTuner, defaultImageFrame, framePreviewStyle } from "@/components/image-frame-controls";
 import type { ImageFrameDraft } from "@/components/image-frame-controls";
 import { MercadoPagoBrandMark } from "@/components/mercadopago-payment-ui";
@@ -772,35 +772,31 @@ export function PaymentMethodChoice({
 }) {
   if (amount <= 0) return null;
   const canUseMercadoPago = canUseMercadoPagoCheckout(billingPeriod, user);
-  const internalLabMode = canUseMercadoPago && !mercadoPagoPublicCheckoutEnabled;
   /*
-   * LOS DOS ESTADOS DE ESTA PANTALLA.
+   * LA ELECCION DEL METODO ES UNA SOLA DECISION, Y DESPUES SE VE UNO SOLO (09/10/2026).
    *
-   *   `eligiendo`      -> todavia no eligio: es el PASO "¿Como queres pagar?", con las DOS TARJETAS
-   *                       GRANDES y nada mas. Ninguna viene marcada: elegir es del usuario.
-   *   `porMercadoPago` -> ya eligio: se muestra SOLO ese camino. La transferencia no aparece al lado.
+   * El dueño lo pidio textual: "Si el usuario dice 'Mercado Pago', que se vea solamente lo de Mercado Pago.
+   * Si elige 'transferencia', que se vea solamente lo de transferencia, no que se vea todo el tiempo". Y
+   * ademas: "es muy enlombada... tiene mucha explicacion. Tiene que ser mas simple".
    *
-   * Con los dos metodos juntos -lo que habia hasta hoy- la persona tenia que decidir, completar el alta y
-   * pagar mirando la misma pantalla, sin saber que estaba eligiendo.
+   *   eligiendo        -> todavia no eligio: las DOS TARJETAS, y nada mas. Ninguna viene marcada: elegir es
+   *                       del usuario. Se fueron el subtitulo "Elegí uno de los dos caminos" y los parrafos
+   *                       que explicaban cada camino: el nombre de la tarjeta YA es la explicacion.
+   *   porMercadoPago   -> ya eligio: se muestra SOLO ese camino, sin el bloque explicativo que tenia.
+   *   porTransferencia -> ya eligio: se muestra SOLO la transferencia. El alias, el CVU y el comprobante los
+   *                       dibuja el formulario que use esta pieza (ver `InlinePaymentAccount`).
+   *
+   * La salida discreta ("Prefiero...") se conserva: cambiar de camino no puede costar volver a empezar, y
+   * ahora es la unica forma de volver a la otra opcion, porque la otra no se muestra al lado.
    */
   const eligiendo = value === "";
   const porMercadoPago = value === "mercadopago_checkout" && canUseMercadoPago;
-  const porTransferencia = !eligiendo && !porMercadoPago;
 
   return (
     <section className={`payment-method-choice ${eligiendo ? "payment-method-choice--paso" : ""}`.trim()} aria-label="Metodo de pago">
       <header>
         <div>
           <strong>{eligiendo ? "¿Cómo querés pagar?" : porMercadoPago ? "Pagás con Mercado Pago" : "Pagás por transferencia"}</strong>
-          <span>
-            {eligiendo
-              ? canUseMercadoPago
-                ? internalLabMode ? "Modo prueba interno: solo tu usuario puede abrir Mercado Pago." : "Elegí uno de los dos caminos."
-                : "Por ahora el alta se confirma con transferencia. Mercado Pago queda preparado para activar mas adelante."
-              : porMercadoPago
-                ? "Pago seguro: te llevamos a Mercado Pago y el beneficio se activa cuando se aprueba."
-                : "Transferís, subís el comprobante y queda a revisión de Fulbito."}
-          </span>
         </div>
         <b>{formatPaymentMoney(amount)}</b>
       </header>
@@ -810,7 +806,6 @@ export function PaymentMethodChoice({
             <Banknote size={22} />
             <span>
               <b>Transferencia</b>
-              <small>Copiás alias o CVU, subís el comprobante y Fulbito lo revisa.</small>
             </span>
           </button>
           <button
@@ -827,35 +822,18 @@ export function PaymentMethodChoice({
             <CreditCard size={22} />
             <span>
               <MercadoPagoBrandMark />
-              <small>{canUseMercadoPago ? internalLabMode ? "Prueba interna" : "Pagás online y el beneficio se activa al aprobar." : "Proximamente"}</small>
             </span>
           </button>
         </div>
-      ) : (
-        <>
-          {porTransferencia ? null : (
-            <div className="mercado-pago-payment-brief">
-              <ShieldCheck size={18} />
-              <span>
-                <strong>Pago seguro con Mercado Pago</strong>
-                <small>Te llevamos a Mercado Pago. Cuando el pago queda aprobado, volves a Fulbito y el beneficio se activa automaticamente.</small>
-                <ol>
-                  <li>Confirmas el beneficio aca.</li>
-                  <li>Pagas en Mercado Pago.</li>
-                  <li>Fulbito actualiza tus beneficios.</li>
-                </ol>
-              </span>
-            </div>
-          )}
-          {/* La salida discreta: cambiar de camino no puede costar volver a empezar. Sin Mercado Pago
-              disponible no se ofrece, porque no habria a que cambiar. */}
-          {canUseMercadoPago ? (
-            <button className="payment-method-choice__cambiar" disabled={disabled} onClick={() => onChange(porMercadoPago ? "manual" : "mercadopago_checkout")} type="button">
-              {porMercadoPago ? "Prefiero transferir" : "Prefiero pagar online"}
-            </button>
-          ) : null}
-        </>
-      )}
+      ) : canUseMercadoPago ? (
+        /*
+         * La salida discreta: cambiar de camino no puede costar volver a empezar. Sin Mercado Pago
+         * disponible no se ofrece, porque no habria a que cambiar: el otro camino ya se ve solo.
+         */
+        <button className="payment-method-choice__cambiar" disabled={disabled} onClick={() => onChange(porMercadoPago ? "manual" : "mercadopago_checkout")} type="button">
+          {porMercadoPago ? "Prefiero transferir" : "Prefiero pagar online"}
+        </button>
+      ) : null}
     </section>
   );
 }

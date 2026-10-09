@@ -179,6 +179,14 @@ function TeamProForm({
     }
     /* SIN METODO ELEGIDO NO HAY COBRO: el camino de pago es un paso, no un valor por defecto. */
     if (!paymentMethod) return setMessage("Elegí cómo querés pagar.");
+    /*
+     * EL COMPROBANTE ES DEL CAMINO MANUAL, Y SI FALTA, EL BOTON AVISA (09/10/2026).
+     *
+     * Antes el boton principal quedaba GRIS con la razon adentro ("Adjunta comprobante"), porque `disabled`
+     * lo apagaba. Ahora el boton se ve y se toca -guia, no queda muerto-, asi que la misma regla del
+     * formulario se aplica en el envio: sin comprobante no se manda, y se dice por que en una linea.
+     */
+    if (manualPayment && !proofReady) return setMessage("Adjuntá el comprobante para enviar.");
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
     submitLockedRef.current = true;
@@ -388,7 +396,6 @@ function TeamProForm({
           )}
         </>
       )}
-      <input name="payerNote" placeholder="Nota: alias desde donde pagaste" />
       <PaymentMethodChoice
         amount={selectedBillingPlan.amount}
         billingPeriod={billingPeriod}
@@ -399,11 +406,33 @@ function TeamProForm({
         user={data.user}
         value={paymentMethod}
       />
-      {manualPayment ? <InlinePaymentAccount amount={selectedBillingPlan.amount} periodLabel="mes" /> : null}
-      {manualPayment ? <ProofField disabled={pending || sent} onReady={setProofReady} ready={proofReady} sent={sent} /> : null}
-      <SubmitButton disabled={!paymentMethod || !formReady || (manualPayment && !proofReady) || sent} disabledLabel={!paymentMethod ? "Elegí cómo pagar" : !formReady ? "Completa los datos" : "Adjunta comprobante"} idle={paymentMethod === "mercadopago_checkout" ? "Pagar con Mercado Pago" : "Transferir y activar Equipo Pro"} mercadoPago={paymentMethod === "mercadopago_checkout"} pending={pending} sent={sent} />
-      {!formReady && !sent ? <small>Completa los campos obligatorios para habilitar la pelota.</small> : null}
-      {formReady && manualPayment && !proofReady && !sent ? <small>El boton se habilita cuando adjuntas el comprobante.</small> : null}
+      {/* LA NOTA ES DE LA TRANSFERENCIA, Y SOLO APARECE AHI (09/10/2026).
+          El campo "Nota: alias desde donde pagaste" pide el alias con el que se hizo la transferencia.
+          Estaba ARRIBA de la eleccion del metodo, asi que aparecia ANTES de que el usuario eligiera nada y
+          seguia ahi en el camino de Mercado Pago, donde no hay alias que anotar. Con la eleccion como paso,
+          la nota viaja con su camino: se dibuja solo con transferencia elegida. */}
+      {manualPayment ? (
+        <>
+          <input name="payerNote" placeholder="Nota: alias desde donde pagaste" />
+          <InlinePaymentAccount amount={selectedBillingPlan.amount} periodLabel="mes" />
+          <ProofField disabled={pending || sent} onReady={setProofReady} ready={proofReady} sent={sent} />
+        </>
+      ) : null}
+      {/* SIN METODO ELEGIDO NO HAY BOTON PRINCIPAL (09/10/2026).
+          Antes habia un boton SIEMPRE y, con la eleccion pendiente, quedaba gris y decia "Elegí cómo pagar":
+          un boton muerto con la instruccion adentro. Como elegir el metodo ES la accion de esta pantalla
+          -una decision, no un formulario-, el boton no se dibuja hasta que hay camino elegido; recien ahi
+          aparece, con la etiqueta de la accion y sin rotar. Ver `SubmitButton`. */}
+      {paymentMethod ? (
+        <SubmitButton
+          idle={paymentMethod === "mercadopago_checkout" ? "Pagar con Mercado Pago" : "Transferir y activar Equipo Pro"}
+          mercadoPago={paymentMethod === "mercadopago_checkout"}
+          pending={pending}
+          sent={sent}
+        />
+      ) : null}
+      {paymentMethod && !sent && !formReady ? <small>Completá los datos que faltan.</small> : null}
+      {paymentMethod && manualPayment && formReady && !proofReady && !sent ? <small>Adjuntá el comprobante para enviar.</small> : null}
       {message ? <small>{message}</small> : null}
     </form>
   );
@@ -1186,7 +1215,6 @@ function TournamentProForm({
       <input name="scheduleNotes" placeholder="Nota de agenda: solo sabados, lluvia, feriados, sede" />
       {requiresPayment ? (
         <>
-          <input name="payerNote" placeholder="Alias o comentario de la transferencia" />
           <section className="venue-billing-choice" aria-label="Modalidad de pago Torneo Pro">
             <header>
               <strong>Modalidad de pago</strong>
@@ -1215,8 +1243,14 @@ function TournamentProForm({
             user={data.user}
             value={paymentMethod}
           />
-          {manualPayment ? <InlinePaymentAccount amount={selectedBillingPlan.amount} periodLabel={billingPeriod === "annual" ? "12 meses" : "mes"} /> : null}
-          {manualPayment ? <ProofField disabled={pending || sent} onReady={setProofReady} ready={proofReady} sent={sent} /> : null}
+          {/* La nota describe la transferencia: se dibuja solo con ese camino elegido (09/10/2026). */}
+          {manualPayment ? (
+            <>
+              <input name="payerNote" placeholder="Alias o comentario de la transferencia" />
+              <InlinePaymentAccount amount={selectedBillingPlan.amount} periodLabel={billingPeriod === "annual" ? "12 meses" : "mes"} />
+              <ProofField disabled={pending || sent} onReady={setProofReady} ready={proofReady} sent={sent} />
+            </>
+          ) : null}
         </>
       ) : motivoDelBeneficio ? (
         /*
@@ -1284,7 +1318,6 @@ function TournamentProForm({
             <SubmitButton
               /* La misma pregunta que el otro camino, mas el comprobante. Una regla, dos botones. */
               disabled={!listoParaCrear || (manualPayment && !proofReady) || sent}
-              disabledLabel={!listoParaCrear ? "Completa los datos" : "Adjunta comprobante"}
               idle={paymentMethod === "mercadopago_checkout"
                 ? billingPeriod === "annual" ? "Pagar anual con Mercado Pago" : "Pagar con Mercado Pago"
                 : billingPeriod === "annual" ? "Crear torneo anual" : "Crear torneo"}
@@ -1905,7 +1938,7 @@ function FeaturedVenueForm({
       />
       {manualPayment ? <InlinePaymentAccount amount={selectedBillingPlan.amount} periodLabel={billingPeriod === "annual" && selectedBillingPlan.amount > 0 ? "12 meses" : "mes"} /> : null}
       {proofRequired && manualPayment ? <ProofField disabled={pending || sent} onReady={setProofReady} ready={proofReady} sent={sent} /> : null}
-      <SubmitButton disabled={!formReady || (proofRequired && manualPayment && !proofReady) || sent} disabledLabel={!formReady ? "Completa los datos" : "Adjunta comprobante"} idle={selectedBillingPlan.amount === 0 ? "Solicitar bonificacion Cancha Pro" : paymentMethod === "mercadopago_checkout" ? billingPeriod === "annual" ? "Pagar anual con Mercado Pago" : "Pagar con Mercado Pago" : billingPeriod === "annual" ? "Enviar Cancha Pro anual" : "Crear cancha destacada"} mercadoPago={selectedBillingPlan.amount > 0 && paymentMethod === "mercadopago_checkout"} pending={pending} sent={sent} />
+      <SubmitButton disabled={!formReady || (proofRequired && manualPayment && !proofReady) || sent} idle={selectedBillingPlan.amount === 0 ? "Solicitar bonificacion Cancha Pro" : paymentMethod === "mercadopago_checkout" ? billingPeriod === "annual" ? "Pagar anual con Mercado Pago" : "Pagar con Mercado Pago" : billingPeriod === "annual" ? "Enviar Cancha Pro anual" : "Crear cancha destacada"} mercadoPago={selectedBillingPlan.amount > 0 && paymentMethod === "mercadopago_checkout"} pending={pending} sent={sent} />
       {!formReady && !sent ? <small>Completa nombre, domicilio, WhatsApp y Google Maps si la promo lo pide.</small> : null}
       {formReady && proofRequired && manualPayment && !proofReady && !sent ? <small>El boton se habilita cuando adjuntas el comprobante.</small> : null}
       {message ? <small>{message}</small> : null}
