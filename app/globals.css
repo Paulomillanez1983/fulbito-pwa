@@ -47157,8 +47157,20 @@ button.start-quick-switch__button {
     * `100vh` primero como respaldo para navegadores sin `dvh`, y SIN agregar un bloque de celular: la prueba 13
     * vigila que la ultima media query de celular del archivo siga siendo el blindaje de la barra de pestanas.
     */
-   height: calc(100vh - var(--invitacion-alto-arriba, 128px) - env(safe-area-inset-top) - var(--fulbito-mobile-nav-clearance, 0px));
-   height: calc(100dvh - var(--invitacion-alto-arriba, 128px) - env(safe-area-inset-top) - var(--fulbito-mobile-nav-clearance, 0px));
+   /*
+    * LA CUENTA DEL ALTO, MEDIDA EN EL TELEFONO (10/10/2026).
+    *
+    * Lo que se resta son dos cosas: lo que hay ARRIBA del wizard (el relleno del shell mas la barra superior) y
+    * la holgura de la barra de pestanas. Y nada mas.
+    *
+    * Antes se restaba ADEMAS `env(safe-area-inset-top)` y el numero de arriba estaba calibrado de antes de
+    * `viewportFit: "cover"`: se descontaba dos veces el mismo inset. Medido en el telefono, eso dejaba al pie
+    * unos 74 px de CSS por encima de la barra, o sea la banda negra que el dueno marco. El relleno del shell ya
+    * usa `max(10px, env(safe-area-inset-top))` (ver `.game-app-shell`), asi que el inset de arriba YA esta
+    * contemplado ahi: restarlo otra vez aca era contarlo dos veces.
+    */
+   height: calc(100vh - var(--invitacion-alto-arriba, 74px) - var(--fulbito-mobile-nav-clearance, 0px));
+   height: calc(100dvh - var(--invitacion-alto-arriba, 74px) - var(--fulbito-mobile-nav-clearance, 0px));
    min-height: 0;
 }
 
