@@ -416,11 +416,27 @@ describe("quinta vuelta: Equipo Pro una sola vez, un solo boton y la foto del eq
     assert.doesNotMatch(wizardSin, /tituloFinal/, "volvio el boton cuyo texto depende de lo elegido");
     assert.doesNotMatch(wizardSin, /Inscribir mi equipo/, "volvio el texto condicional 'Inscribir mi equipo'");
     assert.match(wizardSin, /etiqueta: "Continuar"/, "el paso del equipo no tiene su boton 'Continuar'");
+    /*
+     * DOS BOTONES DE PAGO, NO UNO QUE ROTA (09/10/2026).
+     *
+     * La regla no cambio de fondo -nada de una etiqueta que dependa de lo elegido en el camino normal-;
+     * cambio la forma de cumplirla. El boton unico del paso de Equipo Pro ("Activar y anotarme") se fue:
+     * en su lugar hay DOS botones con etiqueta FIJA -"Mercado Pago" (el principal, dorado) y
+     * "Transferencia" (el secundario, visible)-, y cada uno llama a `irAPagar` con SU metodo. Lo unico
+     * condicional que queda es el "Anotarme" del caso en que la cuenta YA pago Equipo Pro, donde no hay
+     * nada que elegir. La garantia se REFUERZA: antes se exigia una forma de escribir; ahora se exige que
+     * existan los dos caminos con su etiqueta, y que cada uno dispare el suyo.
+     */
     assert.match(
       wizardSin,
-      /etiqueta: proEnCuenta \? "Anotarme" : "Activar y anotarme"/,
-      "el paso de Equipo Pro no tiene su boton 'Activar y anotarme'"
+      /etiqueta: "Anotarme"/,
+      "el paso de Equipo Pro no tiene su boton 'Anotarme' para la cuenta que ya pago Equipo Pro"
     );
+    assert.doesNotMatch(wizardSin, /Activar y anotarme/, "volvio el boton unico del paso de Equipo Pro");
+    assert.match(wizardSin, /Mercado Pago\s*<\/button>/, "el paso de Equipo Pro no ofrece el boton 'Mercado Pago'");
+    assert.match(wizardSin, /Transferencia\s*<\/button>/, "el paso de Equipo Pro no ofrece el boton 'Transferencia'");
+    assert.match(wizardSin, /irAPagar\("mercadopago"\)/, "el boton 'Mercado Pago' no lleva directo al checkout");
+    assert.match(wizardSin, /irAPagar\("transferencia"\)/, "el boton 'Transferencia' no abre los datos de transferencia");
   });
 
   it("el boton principal nunca queda muerto: se fue el 'Elegi un equipo' del boton", () => {
@@ -460,5 +476,53 @@ describe("quinta vuelta: Equipo Pro una sola vez, un solo boton y la foto del eq
     assert.match(wizardSin, /bucket: "team-badges"/, "la foto del equipo no va al bucket de escudos");
     assert.match(wizardSin, /preset: "team_badge"/, "la foto no usa el preset de escudo");
     assert.match(wizardSin, /invitacion-alta__foto-input/, "no hay campo de foto visible en el alta");
+  });
+});
+
+/*
+ * ---------------------------------------------------------------------------
+ * SEPTIMA VUELTA (09/10/2026): DOS BOTONES DE PAGO, SIN PANTALLA INTERMEDIA
+ * ---------------------------------------------------------------------------
+ *
+ * El dueño lo pidio textual: "Esa es la parte que te digo que esta mal: 'Activar y anotarme'. Tendre que
+ * tener dos botones: Mercado Pago y Transferencia. Mercado Pago directamente lleva a hacer el pago en
+ * Mercado Pago, y Transferencia te da los datos a transferir."
+ *
+ * Hasta hoy el paso de Equipo Pro tenia UN boton que abria una pantalla intermedia con las dos tarjetas y
+ * el titulo "¿Como queres pagar?". Lo que estas pruebas fijan es el flujo nuevo, y el limite de lo que NO
+ * se puede romper:
+ *
+ *   1. El wizard no vuelve a mostrar el selector de metodo ni la pantalla "¿Como queres pagar?".
+ *   2. El cobro de la invitacion (`equipoFijo`) recibe el metodo y NO dibuja el selector.
+ *   3. Mercado Pago se inicia en UN toque (el formulario se envia solo, una sola vez).
+ *   4. El selector SIGUE existiendo para los otros flujos: la consola de pago, Torneo Pro, Sponsor,
+ *      Cancha Pro y Profesor Pro no se rompieron.
+ */
+describe("dos botones de pago en el paso de Equipo Pro, sin la pantalla intermedia", () => {
+  const forms = leer("components/payment-plan-forms.tsx");
+  const formsSin = sinComentarios(forms);
+
+  it("el wizard no tiene el selector de metodo ni la pantalla intermedia", () => {
+    assert.doesNotMatch(wizardSin, /PaymentMethodChoice/, "volvio el selector de metodo al wizard de aceptacion");
+    assert.doesNotMatch(wizardSin, /quer[e\u00e9]s pagar/i, "volvio la pantalla intermedia '¿Como queres pagar?'");
+  });
+
+  it("el cobro de la invitacion recibe el metodo y NO dibuja el selector", () => {
+    assert.match(formsSin, /metodoFijo/, "el cobro de la invitacion no recibe el metodo elegido en el wizard");
+    assert.match(
+      formsSin,
+      /equipoFijo \? null : \(/,
+      "el selector de metodo se sigue dibujando en el camino de la invitacion"
+    );
+  });
+
+  it("Mercado Pago arranca solo, en un toque", () => {
+    assert.match(formsSin, /requestSubmit\(\)/, "el boton 'Mercado Pago' no inicia el checkout en un solo toque");
+    assert.match(formsSin, /autoCheckoutRef\.current/, "no hay guardia de arranque unico para el checkout");
+  });
+
+  it("el selector de metodo se conserva para los otros flujos", () => {
+    const usos = (formsSin.match(/<PaymentMethodChoice/g) ?? []).length;
+    assert.ok(usos >= 4, `los otros flujos perdieron el selector de metodo (usos: ${usos})`);
   });
 });

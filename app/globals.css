@@ -46985,3 +46985,46 @@ button.start-quick-switch__button {
 .payment-console .payment-plan-card__body {
   padding-bottom: 14px;
 }
+
+/* =====================================================================
+   components/invitacion/wizard-de-aceptacion.tsx — LOS DOS BOTONES DE PAGO
+   (09/10/2026)
+
+   El dueño pidio que el paso de Equipo Pro tenga DOS botones -"Mercado Pago" y
+   "Transferencia"- y que cada uno lleve derecho a su camino, sin la pantalla
+   intermedia que mostraba los dos juntos. El principal es Mercado Pago (el
+   dorado de siempre, `.alta-pasos__seguir`); Transferencia es el secundario y
+   tiene que verse claramente como la otra opcion, no como un link escondido.
+
+   Van en dos columnas de una linea: en el telefono quedan anchos y tocables, y
+   el secundario conserva el borde y el fondo suave de los otros secundarios de
+   la app. SIN MEDIA QUERY A PROPOSITO: la ultima media query de celular de este
+   archivo tiene que seguir siendo el blindaje de la barra de pestañas.
+   ===================================================================== */
+.invitacion-wizard__pago-botones {
+  display: grid;
+  gap: 9px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  margin-top: 10px;
+}
+
+.invitacion-wizard__pago-botones > button {
+  width: 100%;
+}
+
+.invitacion-wizard__pago-alt {
+  align-items: center;
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(255, 255, 255, .2);
+  border-radius: 11px;
+  color: #dce8f5;
+  cursor: pointer;
+  display: inline-flex;
+  font-weight: 950;
+  gap: 7px;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 16px;
+}
+
+.invitacion-wizard__pago-alt:active { transform: translateY(2px); }

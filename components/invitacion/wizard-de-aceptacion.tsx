@@ -208,7 +208,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import { Camera, Check, ChevronLeft, LoaderCircle, ShieldCheck, ShieldPlus, Sparkles, Trophy, UserPlus } from "lucide-react";
+import { Banknote, Camera, Check, ChevronLeft, CreditCard, LoaderCircle, ShieldCheck, ShieldPlus, Sparkles, Trophy, UserPlus } from "lucide-react";
 import { TeamCategoryPicker } from "@/components/team-category-picker";
 import { compitenEnLaMismaCategoria, seasonYear, type YearBand } from "@/lib/categories";
 import { crearEscudoSvg } from "@/lib/escudo-generado";
@@ -240,6 +240,15 @@ export type EquipoElegible = {
    */
   proActivo?: boolean;
 };
+
+/**
+ * LOS DOS CAMINOS DE PAGO DEL WIZARD (09/10/2026).
+ *
+ * El dueño pidio DOS botones -"Mercado Pago" y "Transferencia"- y que cada uno lleve derecho a su camino,
+ * sin la pantalla intermedia que mostraba los dos juntos. Este tipo es lo que viaja del boton que se toca
+ * hasta el cobro que se abre, para que no haya forma de abrir el camino equivocado.
+ */
+export type MetodoDePago = "mercadopago" | "transferencia";
 
 export type InvitacionDeAceptacion =
   | {
@@ -549,8 +558,23 @@ export function WizardDeAceptacion({
   /**
    * Camino de un toque hacia Equipo Pro cuando el equipo elegido no lo tiene. El padre abre el pago ahi
    * mismo: el wizard NO bloquea, explica y ofrece.
+   *
+   * ---------------------------------------------------------------------------
+   * EL SEGUNDO ARGUMENTO ES EL METODO (09/10/2026): DOS BOTONES, NO UN SELECTOR
+   * ---------------------------------------------------------------------------
+   *
+   * El dueño pidio textual: "Tendre que tener dos botones: Mercado Pago y Transferencia. Mercado Pago
+   * directamente lleva a hacer el pago en Mercado Pago, y Transferencia te da los datos a transferir."
+   *
+   * Antes el wizard tenia UN boton ("Activar y anotarme") y el metodo se elegia en una pantalla
+   * intermedia que mostraba los DOS caminos a la vez ("¿Como queres pagar?"). Esa pantalla se elimina de
+   * ESTE flujo: el metodo viaja como argumento y el padre abre el cobro ya resuelto en ese camino. El
+   * selector sigue existiendo para los otros flujos (ver `PaymentMethodChoice` en `payment-plan-forms.tsx`).
+   *
+   * `"mercadopago"` = crea la preferencia y redirige al checkout en el mismo toque.
+   * `"transferencia"` = muestra solo los datos de la transferencia (alias/CVU + comprobante).
    */
-  onActivarPro?: (equipo: EquipoElegible) => void;
+  onActivarPro?: (equipo: EquipoElegible, metodo: MetodoDePago) => void;
   /**
    * EL PRECIO A LA VISTA, YA FORMATEADO (ej. "$ 17.999"). El padre lo resuelve con `mergePaymentPlans`
    * sobre `billing_plan_settings` -la unica fuente de precio-. Si no se pudo confirmar, llega `null` y el
@@ -765,6 +789,35 @@ export function WizardDeAceptacion({
   const muestraCaminoPro = necesitaPro && Boolean(onActivarPro);
   const sinEquipos = listaEquipos.length === 0;
   const esTorneo = invitacion.tipo === "torneo";
+
+  /*
+   * ---------------------------------------------------------------------------
+   * LOS DOS CAMINOS DE PAGO, DERECHO Y SIN PANTALLA INTERMEDIA (09/10/2026)
+   * ---------------------------------------------------------------------------
+   *
+   * Palabras del dueño, textuales: "Esa es la parte que te digo que esta mal: 'Activar y anotarme'.
+   * Tendre que tener dos botones: Mercado Pago y Transferencia. Mercado Pago directamente lleva a hacer el
+   * pago en Mercado Pago, y Transferencia te da los datos a transferir."
+   *
+   * Hasta hoy el paso de Equipo Pro tenia UN boton ("Activar y anotarme") que abria una pantalla
+   * intermedia con las dos tarjetas y el titulo "¿Como queres pagar?". Esa pantalla se elimina de ESTE
+   * flujo: ahora la decision se ve apenas se mira -dos botones, uno dorado y uno secundario- y cada uno
+   * lleva derecho a su camino.
+   *
+   * QUIEN ABRE EL COBRO ES EL PADRE (`onActivarPro`), no este wizard: el metodo viaja como argumento y el
+   * padre monta el mismo `PaymentConsole` de siempre, ya resuelto en ese camino. La integracion de Mercado
+   * Pago NO se toca: sigue creando la preferencia por `createMercadoPagoCheckoutRequest` y redirigiendo al
+   * checkout; lo unico que cambia es que se llega en UN toque.
+   *
+   * `muestraCaminoPro` sigue siendo la guarda: sin camino de pago disponible, el boton cae en la accion de
+   * siempre (`aceptar()`), que es el comportamiento viejo y seguro.
+   */
+  const irAPagar = (metodo: MetodoDePago) => {
+    if (!elegido) return;
+    setBloqueo("");
+    if (!muestraCaminoPro) return void aceptar();
+    onActivarPro?.(elegido, metodo);
+  };
   /*
    * EL TITULO Y LA CONSIGNA DE CADA PASO. Para el club, el paso de Equipo Pro no habla de dinero (el club
    * no cobra): muestra su propio rotulo. Es la unica excepcion, y es la misma que ya existia.
@@ -774,14 +827,19 @@ export function WizardDeAceptacion({
     indice === 2 && !esTorneo ? "¿Sumamos tu equipo?" : PASOS[indice].pregunta;
 
   /*
-   * EL UNICO BOTON PRINCIPAL DE CADA PANTALLA (09/10/2026).
+   * EL BOTON PRINCIPAL DE CADA PANTALLA, Y LOS DOS DEL PAGO (09/10/2026).
    *
    * Su etiqueta dice lo que hace y NO cambia segun el estado en el camino normal: "Quiero jugar" en la
-   * invitacion, "Continuar" al elegir equipo, "Activar y anotarme" en Equipo Pro. Y solo se dibuja cuando
-   * HAY algo que hacer: con el formulario de alta abierto, el principal es el del formulario; sin equipo
-   * elegido, la lista de equipos ES la decision. Asi nunca queda un boton muerto: el "Elegí un equipo para
-   * inscribir." que el dueño marco como trampa nacia de un boton que se tocaba y no hacia nada, y ese boton
-   * ya no se dibuja.
+   * invitacion, "Continuar" al elegir equipo. Y solo se dibuja cuando HAY algo que hacer: con el formulario
+   * de alta abierto, el principal es el del formulario; sin equipo elegido, la lista de equipos ES la
+   * decision. Asi nunca queda un boton muerto: el "Elegí un equipo para inscribir." que el dueño marco como
+   * trampa nacia de un boton que se tocaba y no hacia nada, y ese boton ya no se dibuja.
+   *
+   * EN EQUIPO PRO EL PIE SE CALLA, Y HABLA EL CUERPO. El paso del pago ya no tiene UN boton aca: tiene DOS
+   * en la propia pantalla -"Mercado Pago" (el principal, dorado) y "Transferencia" (el secundario)-, cada
+   * uno con su etiqueta fija. Ver `irAPagar` y el bloque de `invitacion-wizard__pago-botones`. El unico
+   * caso en que el pie sigue dibujando un boton de pago es la cuenta que YA pago Equipo Pro: ahi no hay
+   * nada que elegir, solo anotar el equipo ("Anotarme").
    */
   const principal = (() => {
     if (paso === 0) {
@@ -812,16 +870,13 @@ export function WizardDeAceptacion({
       if (!esTorneo) {
         return { etiqueta: "Sumar mi equipo", onClick: () => { setBloqueo(""); void aceptar(); } };
       }
-      return {
-        etiqueta: proEnCuenta ? "Anotarme" : "Activar y anotarme",
-        onClick: () => {
-          setBloqueo("");
-          /* La cuenta ya pago Equipo Pro: no se le cobra de nuevo, solo se anota el equipo. */
-          if (proEnCuenta) return void aceptar();
-          if (muestraCaminoPro && elegido) return onActivarPro?.(elegido);
-          void aceptar();
-        }
-      };
+      /* La cuenta ya pago Equipo Pro: no se cobra de nuevo, y no hay camino que elegir. */
+      if (proEnCuenta) {
+        return { etiqueta: "Anotarme", onClick: () => { setBloqueo(""); void aceptar(); } };
+      }
+      /* Con Equipo Pro pendiente, el pie se calla a proposito: la decision vive en el cuerpo, con los DOS
+         botones de pago. Dos botones principales en la misma pantalla era justo lo que habia que sacar. */
+      return null;
     }
     return null;
   })();
@@ -965,11 +1020,15 @@ export function WizardDeAceptacion({
                   setError("");
                   setBloqueo("");
                   /*
-                   * DE UN SOLO PASO A EQUIPO PRO. El boton del alta dice lo que hace: crea el equipo y abre el
-                   * pago del plan `team_pro` atado a ESE `team_id` (lo resuelve `onActivarPro` del padre). No
-                   * hay un paso intermedio de "convertir a Pro" ni un segundo pedido de Pro despues.
+                   * EL ALTA LLEVA AL PASO DE EQUIPO PRO, DONDE SE ELIGE EL METODO (09/10/2026).
+                   *
+                   * Antes este callback abria el pago en el mismo toque -el boton del alta prometia "Crear
+                   * equipo Pro y jugar"- y el metodo se elegia en la pantalla intermedia. Con los DOS
+                   * botones de pago ("Mercado Pago" y "Transferencia"), la eleccion del metodo vive en el
+                   * paso de Equipo Pro, asi que el alta lleva a ESE paso: el equipo ya quedo elegido -y el
+                   * pago nace atado a su `target_id`- y el usuario decide como paga, una sola vez.
                    */
-                  if (activarPro && onActivarPro) onActivarPro(equipo);
+                  if (activarPro) setPaso(2);
                 }}
               />
             </div>
@@ -1035,6 +1094,26 @@ export function WizardDeAceptacion({
                 ? "Ya está pago en tu cuenta: seguí y te anoto el equipo."
                 : "Solo mensual. Queda activado en este equipo."}
             </small>
+            {/*
+              LOS DOS BOTONES DE PAGO (09/10/2026). Ver el pedido del dueño en `irAPagar`.
+              - "Mercado Pago" es el PRINCIPAL (dorado, la misma pieza que el resto de la app): un toque y
+                se crea la preferencia y se redirige al checkout, sin pantalla intermedia.
+              - "Transferencia" es el SECUNDARIO, visible y claro (no un link escondido): abre SOLO los
+                datos para transferir y el campo del comprobante.
+              Con la cuenta que ya pago Pro no se dibujan: no hay nada que elegir.
+            */}
+            {!proEnCuenta ? (
+              <div className="invitacion-wizard__pago-botones">
+                <button className="alta-pasos__seguir" onClick={() => irAPagar("mercadopago")} type="button">
+                  <CreditCard aria-hidden size={16} />
+                  Mercado Pago
+                </button>
+                <button className="invitacion-wizard__pago-alt" onClick={() => irAPagar("transferencia")} type="button">
+                  <Banknote aria-hidden size={16} />
+                  Transferencia
+                </button>
+              </div>
+            ) : null}
           </section>
         ) : (
           <section className="invitacion-wizard__pro">

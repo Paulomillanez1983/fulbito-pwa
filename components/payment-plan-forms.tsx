@@ -81,7 +81,8 @@ function TeamProForm({
   existingRequest,
   onCreated,
   presetTeamName = "",
-  equipoFijo = null
+  equipoFijo = null,
+  metodoFijo = null
 }: {
   plan: PaymentPlan;
   data: ArenaData;
@@ -103,6 +104,20 @@ function TeamProForm({
    * mas para que el equipo nazca Pro.
    */
   equipoFijo?: { id: string; nombre: string } | null;
+  /**
+   * EL METODO QUE EL USUARIO YA ELIGIO EN EL WIZARD (09/10/2026).
+   *
+   * El wizard de aceptacion paso de UN boton con pantalla intermedia de metodo a DOS botones ("Mercado
+   * Pago" y "Transferencia"): el metodo viaja con el pedido de pago y llega hasta aca. Con `metodoFijo`
+   * el formulario NO dibuja el selector (`PaymentMethodChoice`) y va derecho al camino elegido:
+   *
+   *   "mercadopago"    -> inicia el checkout solo, una vez que el equipo fijo llego (un toque en el
+   *                       wizard crea la preferencia y redirige).
+   *   "transferencia"  -> muestra SOLO los datos para transferir (alias/CVU) y el campo del comprobante.
+   *   null             -> no viene del wizard (consola de pago, otros planes): comportamiento de siempre,
+   *                       con selector. Esto es lo que mantiene vivos los otros flujos.
+   */
+  metodoFijo?: "mercadopago" | "transferencia" | null;
 }) {
   const ownedTeams = data.user ? data.teams.filter((team) => team.owner_id === data.user?.id) : [];
   const availableOwnedTeams = ownedTeams.filter((team) => {
@@ -147,8 +162,14 @@ function TeamProForm({
    * los otros planes todavia no se mudaron a mensual (ver el informe de este cambio).
    */
   const billingPeriod = "monthly" as const;
-  /* El pago arranca SIN metodo elegido: es lo que hace que exista el paso "¿Como queres pagar?". */
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("");
+  /*
+   * El pago arranca SIN metodo elegido: es lo que hace que exista el paso "¿Como queres pagar?".
+   * EXCEPCION (09/10/2026): cuando el metodo ya vino del wizard (`metodoFijo`), el pago arranca derecho
+   * en ese camino, porque el selector NO existe en el flujo de la invitacion.
+   */
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
+    metodoFijo === "mercadopago" ? "mercadopago_checkout" : metodoFijo === "transferencia" ? "manual" : ""
+  );
   const formRef = useRef<HTMLFormElement | null>(null);
   const [formReady, setFormReady] = useState(false);
   const submitLockedRef = useRef(false);
@@ -159,9 +180,46 @@ function TeamProForm({
     setFormReady(Boolean(formRef.current?.checkValidity()));
   }
 
+  /*
+   * EL METODO QUE ELIGIO EL WIZARD MANDA, TAMBIEN SI EL FORMULARIO YA ESTABA MONTADO.
+   *
+   * El usuario puede tocar "Mercado Pago" y despues "Transferencia" (o al reves) sin recargar: el evento
+   * que trae el metodo vuelve a entrar por aca y el camino cambia. Va ANTES del efecto que fuerza
+   * transferencia cuando Mercado Pago no esta disponible, para que ese guardia siga ganando.
+   */
+  useEffect(() => {
+    if (!metodoFijo) return;
+    setPaymentMethod(metodoFijo === "mercadopago" ? "mercadopago_checkout" : "manual");
+  }, [metodoFijo]);
+
   useEffect(() => {
     if (!canUseMercadoPagoCheckout(billingPeriod, data.user) && paymentMethod !== "manual") setPaymentMethod("manual");
   }, [billingPeriod, paymentMethod]);
+
+  /*
+   * ---------------------------------------------------------------------------
+   * MERCADO PAGO, EN UN SOLO TOQUE (09/10/2026)
+   * ---------------------------------------------------------------------------
+   *
+   * El dueño lo pidio textual: "Mercado Pago directamente lleva a hacer el pago en Mercado Pago". Con los
+   * dos botones del wizard, el usuario toca "Mercado Pago" y NO tiene que tocar nada mas: cuando el pago
+   * llega resuelto a ese camino (`metodoFijo === "mercadopago"`) y el equipo fijo ya esta (`equipoFijo`,
+   * que llega en el evento del wizard), este efecto dispara el MISMO envio del formulario que dispararia
+   * el boton. Adentro del `submit` sigue todo igual: crea la preferencia por `createMercadoPagoCheckoutRequest`,
+   * recuerda el checkout y redirige. No se duplica una linea de la integracion.
+   *
+   * SE DISPARA UNA SOLA VEZ (`autoCheckoutRef`) y solo cuando no hay ya un envio en vuelo ni uno enviado:
+   * es el mismo guardia de doble envio, aplicado al arranque automatico.
+   */
+  const autoCheckoutRef = useRef(false);
+  useEffect(() => {
+    if (!equipoFijo || autoCheckoutRef.current) return;
+    if (paymentMethod !== "mercadopago_checkout") return;
+    if (pending || sent) return;
+    if (!formRef.current) return;
+    autoCheckoutRef.current = true;
+    formRef.current.requestSubmit();
+  }, [equipoFijo, paymentMethod, pending, sent]);
 
   useEffect(() => {
     const timer = window.setTimeout(refreshFormReady, 0);
@@ -396,16 +454,25 @@ function TeamProForm({
           )}
         </>
       )}
-      <PaymentMethodChoice
-        amount={selectedBillingPlan.amount}
-        billingPeriod={billingPeriod}
-        disabled={pending || sent}
-        onChange={(method) => {
-          setPaymentMethod(method);
-        }}
-        user={data.user}
-        value={paymentMethod}
-      />
+      {/*
+        EL SELECTOR DE METODO NO VA EN LA INVITACION (09/10/2026).
+        Cuando el cobro viene del wizard (`equipoFijo`), el metodo YA lo eligio el usuario con los DOS
+        botones del paso de Equipo Pro. Dibujar aca "¿Como queres pagar?" seria volver a preguntar lo que
+        el dueño pidio sacar de este flujo. El selector se conserva para los OTROS flujos -la consola de
+        pago, Torneo Pro, Sponsor, Cancha Pro y Profesor Pro-, que lo siguen usando sin `equipoFijo`.
+      */}
+      {equipoFijo ? null : (
+        <PaymentMethodChoice
+          amount={selectedBillingPlan.amount}
+          billingPeriod={billingPeriod}
+          disabled={pending || sent}
+          onChange={(method) => {
+            setPaymentMethod(method);
+          }}
+          user={data.user}
+          value={paymentMethod}
+        />
+      )}
       {/* LA NOTA ES DE LA TRANSFERENCIA, Y SOLO APARECE AHI (09/10/2026).
           El campo "Nota: alias desde donde pagaste" pide el alias con el que se hizo la transferencia.
           Estaba ARRIBA de la eleccion del metodo, asi que aparecia ANTES de que el usuario eligiera nada y
@@ -2231,7 +2298,8 @@ function PaymentPlanFormRouter({
   onCreated,
   plan,
   presetTeamName = "",
-  equipoFijo = null
+  equipoFijo = null,
+  metodoFijo = null
 }: {
   plan: PaymentPlan;
   data: ArenaData;
@@ -2241,8 +2309,10 @@ function PaymentPlanFormRouter({
   presetTeamName?: string;
   /** El equipo ya elegido en el wizard de aceptacion: el cobro no vuelve a preguntarlo. */
   equipoFijo?: { id: string; nombre: string } | null;
+  /** El metodo ya elegido en el wizard ("Mercado Pago" o "Transferencia"): ver `TeamProForm`. */
+  metodoFijo?: "mercadopago" | "transferencia" | null;
 }) {
-  if (plan.code === "team_pro") return <TeamProForm data={data} equipoFijo={equipoFijo} existingRequest={existingRequest} onCreated={onCreated} plan={plan} presetTeamName={presetTeamName} />;
+  if (plan.code === "team_pro") return <TeamProForm data={data} equipoFijo={equipoFijo} existingRequest={existingRequest} metodoFijo={metodoFijo} onCreated={onCreated} plan={plan} presetTeamName={presetTeamName} />;
   if (plan.code === "tournament_pro") return <TournamentProForm data={data} existingRequest={existingRequest} onCreated={onCreated} plan={plan} />;
   if (plan.code === "sponsor") return <SponsorForm data={data} existingRequest={existingRequest} onCreated={onCreated} plan={plan} />;
   if (plan.code === "featured_venue") return <FeaturedVenueForm data={data} embeddedVenueRegistration={embeddedVenueRegistration} existingRequest={existingRequest} onCreated={onCreated} plan={plan} />;
@@ -2300,6 +2370,12 @@ export function CreatorPaymentCard({
    * que es lo que pidio el dueno ("los campos van en su propio paso").
    */
   const [equipoFijo, setEquipoFijo] = useState<{ id: string; nombre: string } | null>(null);
+  /*
+   * EL METODO QUE ELIGIO EL WIZARD (09/10/2026). Con los dos botones ("Mercado Pago" / "Transferencia")
+   * ya no hay pantalla intermedia: el metodo viaja en el MISMO evento `fulbito:open-payment-plan` que el
+   * equipo, y el formulario de Equipo Pro lo usa para ir derecho a ese camino (ver `TeamProForm`).
+   */
+  const [metodoFijo, setMetodoFijo] = useState<"mercadopago" | "transferencia" | null>(null);
 
   useEffect(() => {
     if (embeddedVenueRegistration && plan.code === "featured_venue") setOpen(true);
@@ -2308,11 +2384,14 @@ export function CreatorPaymentCard({
   useEffect(() => {
     function openRequested(event: Event) {
       const detail = (event as CustomEvent<
-        PaymentPlan["code"] | { planCode?: PaymentPlan["code"]; targetId?: string; teamName?: string }
+        | PaymentPlan["code"]
+        | { planCode?: PaymentPlan["code"]; targetId?: string; teamName?: string; metodo?: "mercadopago" | "transferencia" }
       >).detail;
       const requestedPlan = typeof detail === "string" ? detail : detail?.planCode;
       const targetId = typeof detail === "string" ? "" : detail?.targetId ?? "";
       const teamName = typeof detail === "string" ? "" : detail?.teamName ?? "";
+      /* El metodo que eligio el wizard: "mercadopago" o "transferencia". Sin el, el flujo viejo (selector). */
+      const metodo = typeof detail === "string" ? undefined : detail?.metodo;
       if (requestedPlan !== plan.code) return;
       if (teamName) setPresetTeamName(teamName);
       /* Equipo Pro con equipo ya elegido: el id viaja en el mismo pedido y el cobro no pregunta nada mas. */
@@ -2326,6 +2405,8 @@ export function CreatorPaymentCard({
        * como siempre, que es seguro.
        */
       if (plan.code === "team_pro" && teamName && targetId) setEquipoFijo({ id: targetId, nombre: teamName });
+      /* El boton que el usuario toco en el wizard: el cobro se abre derecho en ese camino, sin selector. */
+      if (plan.code === "team_pro" && metodo) setMetodoFijo(metodo);
       setOpen(true);
       if (targetId && plan.code === "featured_venue") {
         window.setTimeout(() => window.dispatchEvent(new CustomEvent("fulbito:focus-featured-venue", { detail: targetId })), 90);
@@ -2361,6 +2442,7 @@ export function CreatorPaymentCard({
         embeddedVenueRegistration={embeddedVenueRegistration}
         equipoFijo={equipoFijo}
         existingRequest={existingRequest}
+        metodoFijo={metodoFijo}
         onCreated={onCreated}
         plan={plan}
         presetTeamName={presetTeamName}

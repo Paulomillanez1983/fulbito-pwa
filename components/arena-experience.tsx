@@ -4989,18 +4989,22 @@ export function ArenaExperience({
              * de pago: el derecho de competir es de la cuenta, no del equipo que esta por elegir.
              */
             proEnCuenta={proEnLaCuenta(data.entitlements, data.paymentRequests, data.user?.id)}
-            onActivarPro={(equipo) => {
+            onActivarPro={(equipo, metodo) => {
               /*
                * EL CAMINO DE EQUIPO PRO, EN UN TOQUE. El wizard no bloquea: cuando el equipo elegido
                * no tiene Equipo Pro, ofrece activarlo. Aca se abre el pago del plan team_pro ahi
                * mismo, con el nombre del equipo ya puesto, y se baja la vista hasta la tarjeta.
+               *
+               * `metodo` (09/10/2026) es EL BOTON QUE SE TOCO en el wizard: "mercadopago" o
+               * "transferencia". Viaja en el mismo evento que el equipo para que el cobro se abra YA
+               * resuelto en ese camino, sin la pantalla intermedia que mostraba los dos juntos.
                */
               setProParaEquipo({ id: equipo.id, nombre: equipo.nombre });
               window.setTimeout(() => {
                 window.dispatchEvent(
                   /* `targetId` viaja con el nombre: es el `target_id` del derecho de Equipo Pro, sin el la
                      solicitud queda atada a null y el equipo no se vuelve Pro. Ver el wizard y el informe. */
-                  new CustomEvent("fulbito:open-payment-plan", { detail: { planCode: "team_pro", targetId: equipo.id, teamName: equipo.nombre } })
+                  new CustomEvent("fulbito:open-payment-plan", { detail: { planCode: "team_pro", targetId: equipo.id, teamName: equipo.nombre, metodo } })
                 );
                 document.getElementById("invitacion-pro-pago")?.scrollIntoView({ block: "start", behavior: "smooth" });
               }, 80);
