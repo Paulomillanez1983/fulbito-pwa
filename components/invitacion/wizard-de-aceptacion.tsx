@@ -186,6 +186,25 @@
  *      la misma letra del avatar-, que se leía como un resto de algo: se fue. Y la lista de beneficios
  *      empezaba con "Competir en {nombre del torneo}", que usaba el NOMBRE como si fuera una función: se
  *      reemplazó por "Competir en cualquier copa".
+ *
+ * ---------------------------------------------------------------------------
+ * SEXTA VUELTA (09/10/2026): EL AFICHE NO MIENTE, Y EL EQUIPO NUEVO TRAE EL PRO
+ * ---------------------------------------------------------------------------
+ *
+ * Otra vez el telefono, otra vez dos rechazos. Las dos cosas que el dueno marco, y lo que se hizo:
+ *
+ *   A. "Abajo dice 'sin cuota bonificada', y no es asi. Le estamos mintiendo al usuario." El paso 1 usaba
+ *      `SIN_CUOTA` ("Sin cuota (bonificado)") como gancho de TODA copa sin cuota de inscripcion, pero
+ *      competir exige Equipo Pro, que se paga. El afiche ahora distingue tres casos con la verdad: copa con
+ *      cuota -> la cuota; copa sin cuota y cuenta con Pro -> "Sin cuota"; copa sin cuota y cuenta sin Pro ->
+ *      un bloque "Para jugar: Equipo Pro" con el precio de lista tachado, "50% el primer mes" y el final.
+ *      Los numeros llegan por props desde `billing_plan_settings` (`mergePaymentPlans`), nunca a mano.
+ *
+ *   B. "Cuando presionas 'Equipo nuevo', te da una opcion para crear un equipo gratis y ya tiene que venir
+ *      con la propuesta del Pro." No hay equipos que compitan gratis, asi que el alta y la propuesta de Pro
+ *      son UN SOLO PASO: nombre + foto + color + precio, con un boton que dice lo que hace -"Crear equipo Pro
+ *      y jugar"- y que crea el equipo y abre el pago en el mismo toque. Sin paso intermedio de "convertir".
+ *      El camino del equipo EXISTENTE no se toco: elegir equipo -> Equipo Pro una sola vez si le falta.
  */
 
 import { useEffect, useMemo, useState } from "react";
@@ -277,10 +296,27 @@ const PASOS = [
 /* El rotulo del paso "sin costo" del club ahora vive en `tituloDePaso` (pantalla de Equipo Pro/Club). */
 
 /*
- * LA LETRA CHICA DE LA CUOTA. Es la misma frase que arma `invitacionDeTorneo` cuando el torneo no cobra
- * inscripción, y es el gancho del afiche: en el barrio, "sin cuota" es lo que hace que alguien entre.
+ * EL SENTINELA DE "ESTA COPA NO COBRA INSCRIPCION" (REESCRITO EL 09/10/2026).
+ *
+ * Antes este texto era "Sin cuota (bonificado)" y el dueno lo rechazo de plano: "Abajo dice 'sin cuota
+ * bonificada', y no es asi. Le estamos mintiendo al usuario". Tenia razon, y la causa esta medida: para
+ * competir HAY que tener Equipo Pro, y Equipo Pro SE PAGA -`app/api/tournament-teams/route.ts` exige
+ * `plan_code = 'team_pro'` y devuelve 402 `team_pro_required` si no lo tenes-. Llamar "bonificado" a lo que
+ * en realidad cuesta plata era mentirle a la persona justo en el cartel que la invita a entrar.
+ *
+ * Este mismo valor cumple DOS funciones, y conviene no confundirlas:
+ *
+ *   1. COMO MARCA. `invitacionDeTorneo` lo usa para decir "el torneo no cobra INSCRIPCION" (`registration_fee`
+ *      en cero) y la placa lo compara (`invitacion.cuota !== SIN_CUOTA`) para saber si la copa cobra o no.
+ *      Eso no cambia: sigue siendo el valor que marca "no hay cuota de inscripcion".
+ *   2. COMO TEXTO. Solo se muestra tal cual -"Sin cuota"- cuando la cuenta YA tiene Equipo Pro, que es el
+ *      unico caso en el que decir "sin cuota" es verdad. Cuando la cuenta NO lo tiene, la placa NO cae en
+ *      este texto: muestra el bloque con el precio real de Equipo Pro (ver `PlacaDeInvitacion`).
+ *
+ * El matiz es simetrico y hay que respetarlo en las dos direcciones: no se le puede decir "sin cuota" a
+ * quien todavia tiene que pagar Equipo Pro, pero tampoco se le puede mostrar un precio a quien ya lo pago.
  */
-const SIN_CUOTA = "Sin cuota (bonificado)";
+const SIN_CUOTA = "Sin cuota";
 
 function nacidosLabel(banda: YearBand | null): string {
   if (!banda) return "sin banda de edad";
@@ -324,14 +360,59 @@ function EscudoDeEquipo({ equipo }: { equipo: EquipoElegible }) {
 /**
  * LA PLACA: la invitacion, dibujada como la app dibuja sus placas. APARECE UNA SOLA VEZ, en el paso 1.
  *
- * Es el mismo material de la placa de vista previa (`app/i/[code]/og.webp`): fondo oscuro, anillo dorado, el
- * escudo adentro y el titular al lado. El escudo lo genera `crearEscudoSvg`, la funcion de
- * `lib/escudo-generado.ts` que usan el sorteo, el tablero y las placas de compartir.
+ * Es el mismo material de la placa de vista previa (`app/i/[code]/og.webp`): fondo oscuro, anillo dorado y el
+ * logo adentro. El escudo lo genera `crearEscudoSvg`, la funcion de `lib/escudo-generado.ts` que usan el
+ * sorteo, el tablero y las placas de compartir.
+ *
+ * ---------------------------------------------------------------------------
+ * SEXTA VUELTA (09/10/2026): EL AFICHE DEJA DE MENTIR SOBRE LO QUE CUESTA ENTRAR
+ * ---------------------------------------------------------------------------
+ *
+ * Palabras del dueno, que son el pedido entero: "Abajo dice 'sin cuota bonificada', y no es asi. Le estamos
+ * mintiendo al usuario, porque el valor no es 'sin cuota bonificada'... La UI de esa parte es horrible. No
+ * me gusta. Tenemos que tener una interfaz grandiosa."
+ *
+ * EL DEFECTO, medido: esta placa usaba `SIN_CUOTA` ("Sin cuota (bonificado)") como gancho SIEMPRE que el
+ * torneo no tuviera cuota de inscripcion. Pero entrar a competir NO es gratis: exige Equipo Pro vigente, y
+ * Equipo Pro se paga (la ruta `/api/tournament-teams` devuelve 402 si el equipo no lo tiene). El cartel que
+ * invitaba a entrar le decia "bonificado" a algo que cuesta plata.
+ *
+ * EL ARREGLO, con el matiz en las dos direcciones (que es la parte facil de romper):
+ *
+ *   1. COPA CON CUOTA DE INSCRIPCION (el torneo cobra `registration_fee`). Se dice esa cuota, como siempre:
+ *      "Inscripción $X". Ya estaba bien.
+ *   2. COPA SIN CUOTA Y LA CUENTA YA TIENE EQUIPO PRO (`proEnCuenta`). "Sin cuota" es VERDAD y se dice. Es
+ *      el caso del que pago y volvio, o de la cuenta bonificada: el derecho de competir ya esta cubierto, y
+ *      mostrarle un precio seria asustarlo con algo que ya tiene.
+ *   3. COPA SIN CUOTA Y LA CUENTA NO TIENE EQUIPO PRO. Aca es donde estaba la mentira. El afiche dice lo que
+ *      DE VERDAD cuesta entrar: un bloque "Para jugar: Equipo Pro" con el precio de lista TACHADO, la
+ *      etiqueta "50% el primer mes" y el precio final, grande. Nada de "bonificado".
+ *
+ * LOS NUMEROS NO SE ESCRIBEN A MANO. Llegan por props (`precioPro`, `precioProAntes`, `promoPrimerMes`), que
+ * el padre resuelve con `mergePaymentPlans` sobre `billing_plan_settings` -la unica fuente de precio-. El
+ * dia que el dueno cambie el precio en su panel, este afiche se acomoda solo. Si el precio no se pudo
+ * confirmar (`precioPro === null`), no se inventa: se dice "El precio se confirma al activarlo".
  *
  * La linea de abajo VENDE: dice lo que el usuario gana ("tu equipo, en una copa de verdad"), no lo que tiene
  * que hacer para anotarse.
  */
-function PlacaDeInvitacion({ invitacion }: { invitacion: InvitacionDeAceptacion }) {
+function PlacaDeInvitacion({
+  invitacion,
+  proEnCuenta,
+  precioPro,
+  precioProAntes,
+  promoPrimerMes
+}: {
+  invitacion: InvitacionDeAceptacion;
+  /* Si la CUENTA ya tiene Equipo Pro (vigente o en curso). Ver `proEnLaCuenta`. Solo lo usa el torneo. */
+  proEnCuenta: boolean;
+  /* El precio de Equipo Pro YA FORMATEADO (ej. "$ 9.000"), o `null` si no se pudo confirmar. */
+  precioPro: string | null;
+  /* El precio de lista TACHADO (ej. "$ 17.999") cuando hay promo de primer mes. */
+  precioProAntes: string | null;
+  /* El % de la promo de primer mes (ej. 50). Se muestra con `etiquetaDePrimerMes`. */
+  promoPrimerMes: number | null;
+}) {
   const esTorneo = invitacion.tipo === "torneo";
   /* La portada real, si el torneo la tiene cargada. Para el club no hay logo: la identidad es el club. */
   const logo = esTorneo ? invitacion.logo ?? null : null;
@@ -352,14 +433,14 @@ function PlacaDeInvitacion({ invitacion }: { invitacion: InvitacionDeAceptacion 
         invitacion.banda ? nacidosLabel(invitacion.banda) : "La banda la define el club"
       ];
   /*
-   * EL GANCHO. Es lo que hace que la invitación venda: si la copa es bonificada, eso ES el titular (puesto
-   * en su propia línea, no escondido entre los chips); si cobra inscripción, se dice cuánto sale.
+   * LAS TRES FORMAS DE ENTRAR, decididas con la verdad (09/10/2026). Ver el comentario largo de arriba.
+   *   - `tieneCuotaDeInscripcion`: el torneo cobra inscripcion. Se muestra esa cuota.
+   *   - `yaTienePro`: no hay cuota de inscripcion y la CUENTA ya cubre Equipo Pro. "Sin cuota" es verdad.
+   *   - `requiereEquipoPro`: no hay cuota y la cuenta NO tiene Pro. Se muestra el precio real de Equipo Pro.
    */
-  const gancho = esTorneo
-    ? invitacion.cuota === SIN_CUOTA
-      ? SIN_CUOTA
-      : `Inscripción ${invitacion.cuota}`
-    : "Sumá tu equipo al club.";
+  const tieneCuotaDeInscripcion = esTorneo && invitacion.cuota !== SIN_CUOTA;
+  const yaTienePro = esTorneo && !tieneCuotaDeInscripcion && proEnCuenta;
+  const requiereEquipoPro = esTorneo && !tieneCuotaDeInscripcion && !proEnCuenta;
   return (
     <section className="invitacion-placa" aria-label={esTorneo ? "Invitacion al torneo" : "Invitacion del club"}>
       <span className="invitacion-placa__eyebrow">
@@ -375,9 +456,42 @@ function PlacaDeInvitacion({ invitacion }: { invitacion: InvitacionDeAceptacion 
         )}
       </span>
       <h1 className="invitacion-placa__titulo">{invitacion.titulo}</h1>
-      <p className={`invitacion-placa__gancho ${esTorneo && invitacion.cuota === SIN_CUOTA ? "is-bonificado" : ""}`}>
-        {gancho}
-      </p>
+
+      {/* EL ENTRADA, SEGUN EL CASO. El club no cobra; el torneo se dice con la verdad. */}
+      {!esTorneo ? (
+        <p className="invitacion-placa__gancho">Sumá tu equipo al club.</p>
+      ) : tieneCuotaDeInscripcion ? (
+        <p className="invitacion-placa__gancho">Inscripción {invitacion.cuota}</p>
+      ) : yaTienePro ? (
+        <p className="invitacion-placa__gancho is-bonificado">Sin cuota</p>
+      ) : (
+        /*
+         * EL BLOQUE DE ENTRADA "GRANDIOSO" (09/10/2026). No es un cartelito: es una tarjeta dentro del afiche,
+         * con su eyebrow, el precio de lista tachado, la etiqueta de la promo y el precio final grande. Es lo
+         * que el dueno pidio con "la UI de esa parte es horrible... tenemos que tener una interfaz grandiosa".
+         */
+        <section className="invitacion-placa__entrada" aria-label="Cómo se entra a la copa">
+          <span className="invitacion-placa__entrada-eyebrow">
+            <Sparkles aria-hidden size={14} /> Para jugar: Equipo Pro
+          </span>
+          {precioPro ? (
+            <div className="invitacion-placa__precio">
+              <p className="invitacion-placa__precio-antes">
+                {precioProAntes ? <del>{precioProAntes}</del> : null}
+                {promoPrimerMes ? <em>{etiquetaDePrimerMes(promoPrimerMes)}</em> : null}
+              </p>
+              <p className="invitacion-placa__precio-final">
+                <strong>{precioPro}</strong>
+                <span>por mes</span>
+              </p>
+            </div>
+          ) : (
+            /* Sin precio confirmado NO se inventa un numero: se dice que se confirma al activar. */
+            <p className="invitacion-placa__entrada-nota">El precio se confirma al activarlo.</p>
+          )}
+        </section>
+      )}
+
       <ul className="invitacion-placa__chips">
         {chips.map((chip) => (
           <li key={chip}>{chip}</li>
@@ -745,7 +859,14 @@ export function WizardDeAceptacion({
       */}
       <div className="invitacion-wizard__paso" hidden={paso !== 0}>
         {/* LA PLACA PRIMERO, Y UNA SOLA VEZ: se ve que se juega antes que cualquier otra cosa. */}
-        <PlacaDeInvitacion invitacion={invitacion} />
+        {/* El precio y el estado de la cuenta viajan a la placa para que el afiche diga la verdad (09/10/2026). */}
+        <PlacaDeInvitacion
+          invitacion={invitacion}
+          precioPro={precioPro}
+          precioProAntes={precioProAntes}
+          proEnCuenta={proEnCuenta}
+          promoPrimerMes={promoPrimerMes}
+        />
       </div>
 
       {/* PASO 2: TU EQUIPO (09/10/2026). El equipo se elige ANTES de hablar de Equipo Pro: asi el pedido
@@ -824,15 +945,31 @@ export function WizardDeAceptacion({
 
             {/* El alta vive SIEMPRE montada: "+ Equipo nuevo" solo la revela. */}
             <div className="invitacion-wizard__alta" hidden={!creando}>
+              {/*
+                CON EQUIPO PRO INTEGRADO (09/10/2026). Ver el comentario largo de
+                `AltaDeEquipoEnInvitiacion`. No existen equipos gratis: si la copa exige Pro y la cuenta no lo
+                tiene, el alta trae la propuesta y su boton crea el equipo Y abre el pago. Para el club (que no
+                cobra) o para una cuenta que ya tiene Pro, el alta sigue siendo solo el alta.
+              */}
               <AltaDeEquipoEnInvitiacion
                 bandaRequerida={Boolean(banda)}
                 codigoTorneo={invitacion.tipo === "torneo" ? invitacion.codigo : null}
-                onCreado={(equipo) => {
+                conPro={esTorneo && !proEnCuenta}
+                precioPro={precioPro}
+                precioProAntes={precioProAntes}
+                promoPrimerMes={promoPrimerMes}
+                onCreado={(equipo, activarPro) => {
                   setCreado(equipo);
                   setEquipoId(equipo.id);
                   setCreando(false);
                   setError("");
                   setBloqueo("");
+                  /*
+                   * DE UN SOLO PASO A EQUIPO PRO. El boton del alta dice lo que hace: crea el equipo y abre el
+                   * pago del plan `team_pro` atado a ESE `team_id` (lo resuelve `onActivarPro` del padre). No
+                   * hay un paso intermedio de "convertir a Pro" ni un segundo pedido de Pro despues.
+                   */
+                  if (activarPro && onActivarPro) onActivarPro(equipo);
                 }}
               />
             </div>
@@ -1184,14 +1321,52 @@ export function invitacionDeTorneo(
  * `TeamCategoryPicker` -la misma pieza que el alta de la pantalla Equipo- para que no haya dos ideas de que
  * es una categoria.
  */
+/*
+ * ---------------------------------------------------------------------------
+ * SEXTA VUELTA (09/10/2026): EL ALTA Y LA PROPUESTA DE EQUIPO PRO SON UN SOLO PASO
+ * ---------------------------------------------------------------------------
+ *
+ * Palabras del dueno: "cuando presionas 'Equipo nuevo', te da una opcion para crear un equipo gratis y ya
+ * tiene que venir con la propuesta del Pro para simplificar todo. O, de primero, te lo hace crear como
+ * gratis, y en el siguiente paso te lo hace convertir en Pro, y no tiene sentido si no tenemos equipo
+ * gratis."
+ *
+ * La lectura es exacta: el camino viejo del alta era "crea el equipo" y recien en el paso siguiente -el paso
+ * de Equipo Pro- aparecia el pedido de pago. Dos pantallas para una sola decision, y un equipo recien creado
+ * marcado `proActivo: false` que todavia no puede competir. Como no hay equipos que compitan gratis, el
+ * unico camino honesto es MOSTRAR LA PROPUESTA EN EL MISMO LUGAR donde se elige nombre, foto y color.
+ *
+ * LO QUE HACE `conPro` (y por que NO siempre es true):
+ *   - `true` (copa de torneo y la cuenta no tiene Pro): el formulario suma el bloque del precio -lista
+ *     tachada + "50% el primer mes" + final- y su boton dice "Crear equipo Pro y jugar". Al crearlo, el
+ *     wizard abre el pago en el mismo toque (`onCreado(equipo, true)`), sin paso intermedio de "convertir".
+ *   - `false` (invitacion de CLUB, que no cobra, o cuenta que YA tiene Pro): el alta se queda como estaba,
+ *     "Crear equipo y jugar". No se le muestra un precio a quien no tiene que pagar.
+ *
+ * El equipo se sigue creando por `POST /api/teams`, que NO entrega beneficios ni imagenes (lo custodia
+ * `tests/security/no-free-teams.test.mjs`): lo que cambia es DONDE se pide el Pro, no el modelo de negocio.
+ */
 function AltaDeEquipoEnInvitiacion({
   bandaRequerida,
   codigoTorneo,
+  conPro,
+  precioPro,
+  precioProAntes,
+  promoPrimerMes,
   onCreado
 }: {
   bandaRequerida: boolean;
   codigoTorneo: string | null;
-  onCreado: (equipo: EquipoElegible) => void;
+  /* Si hay que ofrecer Equipo Pro en el mismo paso del alta (copa de torneo sin Pro en la cuenta). */
+  conPro: boolean;
+  /* El precio de Equipo Pro ya formateado, o `null` si no se pudo confirmar. Nunca se inventa un numero. */
+  precioPro: string | null;
+  /* El precio de lista tachado (ej. "$ 17.999") cuando hay promo de primer mes. */
+  precioProAntes: string | null;
+  /* El % de la promo de primer mes (ej. 50). */
+  promoPrimerMes: number | null;
+  /* `activarPro` en `true` pide abrir el pago al vuelo; el wizard decide que hacer con eso. */
+  onCreado: (equipo: EquipoElegible, activarPro: boolean) => void;
 }) {
   const [creando, setCreando] = useState(false);
   const [error, setError] = useState("");
@@ -1291,14 +1466,20 @@ function AltaDeEquipoEnInvitiacion({
        * `tests/security/no-free-teams.test.mjs`). Por eso el wizard lo sabe de antemano y, si el torneo pide
        * Pro, muestra el camino de activacion en vez de dejar que la ruta lo rechace.
        */
-      onCreado({
+      const equipoCreado: EquipoElegible = {
         id: json.team.id,
         nombre: json.team.name,
         sigla: json.team.short_name ?? sigla,
         color,
         escudo,
         proActivo: false
-      });
+      };
+      /*
+       * `conPro` viaja como SEGUNDO argumento: el wizard decide si ademas hay que abrir el pago en el mismo
+       * toque. Sin este dato, el alta volveria a ser "crea gratis y despues converti a Pro", que es el camino
+       * de dos pasos que el dueno rechazo (ver el comentario largo de arriba).
+       */
+      onCreado(equipoCreado, conPro);
     } catch (fallo) {
       setError(fallo instanceof Error ? fallo.message : "No se pudo crear el equipo.");
     } finally {
@@ -1364,10 +1545,36 @@ function AltaDeEquipoEnInvitiacion({
         </div>
       ) : null}
 
+      {/*
+        LA PROPUESTA DE EQUIPO PRO, EN EL MISMO PASO (09/10/2026). Ver el comentario largo de la funcion.
+        No es un cartelito: es una tarjeta con su eyebrow, el precio de lista tachado, la etiqueta de la promo
+        y el precio final grande. El boton de abajo dice lo que REALMENTE hace: "Crear equipo Pro y jugar".
+      */}
+      {conPro ? (
+        <section className="invitacion-alta__pro" aria-label="Equipo Pro">
+          <span className="invitacion-alta__pro-eyebrow">
+            <Sparkles aria-hidden size={14} /> Incluye Equipo Pro
+          </span>
+          {precioPro ? (
+            <div className="invitacion-alta__precio">
+              <p className="invitacion-alta__precio-antes">
+                {precioProAntes ? <del>{precioProAntes}</del> : null}
+                {promoPrimerMes ? <em>{etiquetaDePrimerMes(promoPrimerMes)}</em> : null}
+              </p>
+              <p className="invitacion-alta__precio-final">
+                <strong>{precioPro}</strong>
+                <span>el primer mes</span>
+              </p>
+            </div>
+          ) : null}
+          <small className="invitacion-alta__pro-pie">Se activa en este equipo al crearlo.</small>
+        </section>
+      ) : null}
+
       <p className="invitacion-alta__pista">La sigla, el barrio y el club los completás después.</p>
       {error ? <p className="club-editor-error">{error}</p> : null}
       <button disabled={creando} type="submit">
-        {creando ? "Creando equipo" : "Crear equipo y jugar"}
+        {creando ? "Creando equipo" : conPro ? "Crear equipo Pro y jugar" : "Crear equipo y jugar"}
       </button>
     </form>
   );

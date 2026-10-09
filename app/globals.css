@@ -46742,3 +46742,182 @@ button.start-quick-switch__button {
   letter-spacing: .04em;
   text-transform: uppercase;
 }
+
+/* =====================================================================
+   components/invitacion/wizard-de-aceptacion.tsx — SEXTA VUELTA 09/10/2026
+   Dos piezas nuevas, las dos pedidas por el dueno con el telefono en la mano:
+   (A) el afiche del paso 1 dice lo que DE VERDAD cuesta entrar -el bloque
+       de Equipo Pro con el precio-, en vez de la mentira "bonificado"; y
+   (B) el alta de equipo trae la propuesta de Pro en el mismo paso, con el
+       boton "Crear equipo Pro y jugar". Ver el encabezado del wizard.
+   ===================================================================== */
+
+/* ── (A) EL AFICHE: EL BLOQUE DE ENTRADA CUANDO LA COPA EXIGE EQUIPO PRO ───────────────────────
+   El dueno pidio una "interfaz grandiosa": no un cartelito. Esta es una tarjeta dentro del afiche, con su
+   eyebrow, el precio de lista tachado, la etiqueta de la promo y el precio final grande. */
+.invitacion-placa__entrada {
+  background:
+    radial-gradient(120% 130% at 50% 0%, rgba(238,193,92,.22), transparent 62%),
+    linear-gradient(160deg, rgba(16,19,28,.94), rgba(10,19,32,.94));
+  border: 1px solid rgba(238,193,92,.5);
+  border-radius: 18px;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  margin-top: 4px;
+  padding: 16px 14px;
+  text-align: center;
+  width: 100%;
+}
+
+.invitacion-placa__entrada-eyebrow {
+  align-items: center;
+  color: #eec15c;
+  display: inline-flex;
+  font-size: .74rem;
+  font-weight: 900;
+  gap: 6px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.invitacion-placa__precio {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+}
+
+.invitacion-placa__precio-antes {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin: 0;
+}
+
+.invitacion-placa__precio-antes del {
+  color: #9fb0c4;
+  font-size: 1rem;
+  font-weight: 800;
+  text-decoration: line-through;
+}
+
+.invitacion-placa__precio-antes em {
+  background: rgba(66,230,140,.14);
+  border: 1px solid rgba(66,230,140,.34);
+  border-radius: 999px;
+  color: #8ff0bb;
+  font-size: .76rem;
+  font-style: normal;
+  font-weight: 900;
+  padding: 3px 10px;
+}
+
+.invitacion-placa__precio-final {
+  align-items: baseline;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin: 0;
+}
+
+.invitacion-placa__precio-final strong {
+  color: #ffe786;
+  font-size: 2.1rem;
+  font-weight: 1000;
+  letter-spacing: -.01em;
+}
+
+.invitacion-placa__precio-final span {
+  color: #9fb0c4;
+  font-size: .84rem;
+  font-weight: 800;
+}
+
+/* Sin precio confirmado NO se inventa un numero: se dice que se confirma al activar. */
+.invitacion-placa__entrada-nota {
+  color: #cfd9e6;
+  font-size: .9rem;
+  margin: 0;
+}
+
+/* ── (B) EL ALTA: LA PROPUESTA DE EQUIPO PRO EN EL MISMO PASO ────────────────────────────────── */
+.invitacion-alta__pro {
+  background:
+    radial-gradient(120% 120% at 8% 0%, rgba(238,193,92,.18), transparent 60%),
+    linear-gradient(160deg, #10131c, #0a1320);
+  border: 1px solid rgba(238,193,92,.44);
+  border-radius: 14px;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+}
+
+.invitacion-alta__pro-eyebrow {
+  align-items: center;
+  color: #eec15c;
+  display: inline-flex;
+  font-size: .72rem;
+  font-weight: 900;
+  gap: 6px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.invitacion-alta__precio {
+  display: grid;
+  gap: 2px;
+}
+
+.invitacion-alta__precio-antes {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+}
+
+.invitacion-alta__precio-antes del {
+  color: #9fb0c4;
+  font-size: .98rem;
+  font-weight: 800;
+  text-decoration: line-through;
+}
+
+.invitacion-alta__precio-antes em {
+  background: rgba(66,230,140,.14);
+  border: 1px solid rgba(66,230,140,.34);
+  border-radius: 999px;
+  color: #8ff0bb;
+  font-size: .74rem;
+  font-style: normal;
+  font-weight: 900;
+  padding: 3px 10px;
+}
+
+.invitacion-alta__precio-final {
+  align-items: baseline;
+  display: flex;
+  gap: 8px;
+  margin: 0;
+}
+
+.invitacion-alta__precio-final strong {
+  color: #ffe786;
+  font-size: 1.6rem;
+  font-weight: 1000;
+  letter-spacing: -.01em;
+}
+
+.invitacion-alta__precio-final span {
+  color: #9fb0c4;
+  font-size: .82rem;
+  font-weight: 800;
+}
+
+.invitacion-alta__pro-pie {
+  color: #96a7ba;
+  font-size: .76rem;
+  line-height: 1.35;
+}
