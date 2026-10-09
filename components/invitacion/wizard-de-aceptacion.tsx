@@ -1206,6 +1206,20 @@ export function WizardDeAceptacion({
         <strong>{preguntaDePaso(paso)}</strong>
       </header>
 
+{/*
+        EL CONTENIDO, EN SU PROPIA REGION QUE SCROLLEA (10/10/2026).
+
+        La estructura del wizard es, y tiene que seguir siendo, esta: CABECERA (alto natural, no scrollea) ->
+        CONTENIDO (esta caja: `flex: 1 1 auto`, `min-height: 0`, `overflow-y: auto`) -> PIE (hermano normal en
+        la columna, SIN `position`). El pie NO flota: ocupa su lugar, asi que no puede tapar la tarjeta. Lo
+        que no entra -los chips y la frase final- scrollea ACA ADENTRO, por encima del pie.
+
+        El defecto que esto arregla, medido por el dueno en el telefono: con el pie `sticky`, un pie pegado
+        con contenido mas alto que la pantalla SIEMPRE tapa lo que tiene detras en el medio del scroll, y
+        tapaba el bloque del precio ($ 17.999 tachado + "50% el primer mes" + $ 9.000 por mes). El
+        `padding-bottom` solo evitaba que se tapara el FINAL, nunca el solapamiento del medio.
+      */}
+      <div className="invitacion-wizard__cuerpo">
       {/* En los pasos 2 a 4, la invitacion sigue presente, pero en UNA linea. */}
       {paso > 0 ? <RecordatorioDeInvitacion invitacion={invitacion} /> : null}
       {/* En el paso del cierre, el error de la ultima accion (si hubo) va arriba de todo. */}
@@ -1624,6 +1638,8 @@ export function WizardDeAceptacion({
             ) : null}
           </div>
         </section>
+      </div>
+
       </div>
 
       {/* AQUI VIVIA EL PASO "¿Confirmamos?" (resumen ticket + camino de Equipo Pro). Se elimino el

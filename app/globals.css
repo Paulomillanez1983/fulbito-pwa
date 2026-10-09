@@ -47109,45 +47109,57 @@ button.start-quick-switch__button {
    ===================================================================== */
 
 /*
- * EL PIE DEL WIZARD, PEGADO ABAJO.
+ * EL PIE NO FLOTA: CABECERA -> CONTENIDO (SCROLL) -> PIE (10/10/2026).
  *
- * El wizard deja de ser `display: grid` y pasa a ser una columna flex: en un contenedor flex, el bloque
- * contenedor de un hijo pegajoso es la caja de contenido del contenedor ENTERO, asi que el pie puede
- * quedarse pegado al borde inferior mientras lo de arriba scrollea. Con `grid`, el area del pie es su
- * propia fila -del alto justo del pie- y el `sticky` no tendria recorrido: de ahi el cambio de grid a flex.
+ * El defecto, medido por el dueno en el telefono: con el pie `sticky`, el bloque del precio quedaba TAPADO
+ * por el pie. La razon es ESTRUCTURAL y no se arregla con relleno: un pie pegado (o `absolute`) con
+ * contenido mas alto que la pantalla SIEMPRE tapa lo que tiene detras en el medio del scroll; el
+ * `padding-bottom` solo evita que se tape el FINAL del contenido, nunca el solapamiento del medio.
+ *
+ * El arreglo es la estructura, no un truco: el wizard es una columna flex con el alto de la pantalla
+ * disponible y TRES hijos en orden -cabecera (alto natural), contenido (esta caja, que scrollea SOLA) y pie
+ * (alto natural, hermano normal, SIN `position`)-. El pie ocupa su lugar y no puede tapar nada; lo que no
+ * entra scrollea ADENTRO del contenido, por encima del pie.
+ *
+ * EL ALTO: `100dvh` menos lo de arriba (la barra superior y los rellenos, en `--invitacion-alto-arriba`) y
+ * menos la holgura de la barra de pestanas (`--fulbito-mobile-nav-clearance`, la que ya usa
+ * `.payment-console`). Va con `max-height` y no con `height`: en la pantalla de un telefono, cuando el
+ * contenido es mas alto, se comporta igual que un alto fijo (se capa y scrollea adentro), y en una pantalla
+ * ancha, donde el contenido es corto, no estira el pie al fondo dejando un hueco. `100vh` primero como
+ * respaldo para navegadores sin `dvh`, y SIN agregar un bloque de celular: la prueba 13 vigila que la
+ * ultima media query de celular del archivo siga siendo el blindaje de la barra de pestanas.
  */
 .invitacion-wizard {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  /*
-   * EL ESPACIO DEL PIE, RESERVADO (10/10/2026).
-   *
-   * El pie es `sticky`: se pega al fondo de la pantalla para que el boton principal se vea sin scrollear.
-   * Pero un pie pegado NO reserva su propio alto, asi que sin esto el ultimo contenido quedaba por debajo.
-   * Se reserva aca, con la MISMA holgura de la barra de abajo (`--fulbito-mobile-nav-clearance`, la que ya
-   * usa `.payment-console`), para que ningun contenido quede tapado por el pie.
-   */
-  padding-bottom: calc(var(--fulbito-mobile-nav-clearance, 0px) + 68px);
+  gap: 10px;
+  max-height: calc(100vh - var(--invitacion-alto-arriba, 128px) - var(--fulbito-mobile-nav-clearance, 0px));
+  max-height: calc(100dvh - var(--invitacion-alto-arriba, 128px) - var(--fulbito-mobile-nav-clearance, 0px));
+  min-height: 0;
 }
 
+/* La cabecera y el pie NO ceden alto: el que cede -y scrollea- es el contenido. */
+.invitacion-wizard > .invitacion-wizard__cabecera,
 .invitacion-wizard > .alta-pasos__pie {
-  position: sticky;
-  bottom: calc(var(--fulbito-mobile-nav-clearance, 0px) + 4px);
-  z-index: 6;
-  padding: 8px 0 4px;
-  /*
-   * FONDO OPACO, NO UN DEGRADADO (10/10/2026). Con el degradado, el pie se leia como una capa flotante
-   * sobre la tarjeta; con el fondo solido -el mismo tono oscuro del fondo de la app- el pie se lee como una
-   * barra anclada al fondo de la pantalla.
-   */
-  background: #04070c;
+  flex: 0 0 auto;
 }
 
-/* El pie avisado (`--aviso`) reserva una fila mas para el motivo. La regla `grid-template-rows` ya existe
-   mas arriba; aca solo se deja el pie en su grilla de dos columnas cuando hay aviso. */
-.invitacion-wizard > .alta-pasos__pie.alta-pasos__pie--aviso {
-  grid-template-columns: auto minmax(0, 1fr);
+/*
+ * EL CONTENIDO: la unica region que scrollea. `min-height: 0` es lo que permite que un hijo flex con
+ * `overflow` se achique de verdad; sin el, el navegador respeta el alto del contenido y el scroll no aparece.
+ */
+.invitacion-wizard__cuerpo {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* El pie, hermano normal: SIN `sticky` y SIN `absolute`. Solo un poco de aire para separarlo del contenido. */
+.invitacion-wizard > .alta-pasos__pie {
+  padding: 4px 0 2px;
 }
 
 /* La linea honesta mientras se abre el checkout de Mercado Pago. Es el reemplazo del esqueleto generico. */
@@ -47206,22 +47218,22 @@ button.start-quick-switch__button {
    de cada pieza para que el afiche entre comodo junto al boton pegado.
    --------------------------------------------------------------------- */
 .invitacion-placa {
-  gap: 9px;
-  padding: 11px 12px;
+  gap: 7px;
+  padding: 9px 10px;
 }
 
 .invitacion-placa__logo {
-  border-radius: 18px;
-  height: 68px;
-  width: 68px;
+  border-radius: 16px;
+  height: 56px;
+  width: 56px;
 }
 
 .invitacion-placa__logo .invitacion-placa__escudo svg {
-  height: 54px;
+  height: 44px;
 }
 
 .invitacion-placa__titulo {
-  font-size: 1.28rem;
+  font-size: 1.2rem;
 }
 
 .invitacion-placa__chips {
@@ -47233,32 +47245,32 @@ button.start-quick-switch__button {
   padding: 3px 9px;
 }
 
-/* El bloque del precio -el honesto- entra completo arriba del pie: es lo primero que se cuida. */
+/* El bloque del precio -el honesto- entra COMPLETO arriba del pie: es lo primero que se cuida. */
 .invitacion-placa__entrada {
-  gap: 4px;
+  gap: 3px;
   margin-top: 0;
-  padding: 9px 11px;
+  padding: 8px 10px;
 }
 
 .invitacion-placa__entrada-eyebrow {
-  font-size: .7rem;
+  font-size: .66rem;
 }
 
 .invitacion-placa__precio-antes del {
-  font-size: .9rem;
+  font-size: .84rem;
 }
 
 .invitacion-placa__precio-antes em {
-  font-size: .68rem;
+  font-size: .64rem;
   padding: 2px 8px;
 }
 
 .invitacion-placa__precio-final strong {
-  font-size: 1.6rem;
+  font-size: 1.5rem;
 }
 
 .invitacion-placa__precio-final span {
-  font-size: .78rem;
+  font-size: .72rem;
 }
 
 .invitacion-placa__vende {
