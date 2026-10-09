@@ -16,7 +16,22 @@
  * del cache es la red que queda por detras: al activarse un service worker nuevo, esto borra todos los
  * caches que no se llamen como este, asi que la copia vieja de la portada se va sola.
  */
-const CACHE_NAME = "fulbito-arena-v36";
+/*
+ * v37 (10/10/2026): LA ENTRADA A LA INVITACION DEJO DE SERVIRSE GUARDADA.
+ *
+ * Que paso, y es la razon de subir esta version. El dueno reviso el flujo de la invitacion en el
+ * telefono y veia, una y otra vez, la version ANTERIOR de la pantalla: el boton de Mercado Pago
+ * seguia abriendo la consola vieja. El codigo ya estaba desplegado y las pruebas en verde: la
+ * pantalla no llegaba por el service worker. Con "lo guardado primero, la red en paralelo", la
+ * primera visita despues de cada despliegue dibuja el HTML anterior, y ese HTML pide los archivos
+ * anteriores. Es el mismo defecto que este archivo ya documenta para las pantallas de transmision,
+ * y que aca se arregla igual: la entrada a la invitacion va derecho a la red (ver el `fetch`).
+ *
+ * Subir el nombre es lo que este archivo pide cuando se toca la estrategia de guardado: al
+ * activarse el service worker nuevo, `limpiarCachesViejos` borra el cache anterior, asi que la
+ * copia vieja de la pantalla de la invitacion se va sola y no queda mezclada con la nueva.
+ */
+const CACHE_NAME = "fulbito-arena-v37";
 
 /*
  * LA PANTALLA QUE SE MUESTRA CUANDO NO SE PUEDE LLEGAR AL SERVIDOR.
@@ -278,6 +293,19 @@ self.addEventListener("fetch", (event) => {
         siempreNueva = PANTALLAS_SIEMPRE_NUEVAS.some(
           (ruta) => url.pathname === ruta || url.pathname.startsWith(`${ruta}/`)
         );
+        /*
+         * Y LA ENTRADA A LA INVITACION, PORQUE TERMINA EN UN PAGO (10/10/2026).
+         *
+         * Es la misma razon que las pantallas de transmision, con la plata de por medio: quien entra
+         * por una invitacion termina activando Equipo Pro, asi que una version vieja del codigo no
+         * es "un rato con la pantalla anterior", es pagar con las reglas viejas -y hoy, literalmente,
+         * un boton que abria la pantalla equivocada-. La entrada trae `?invite=` en la direccion, asi
+         * que se reconoce sin ambiguedad y no se toca ninguna otra navegacion de `/app`: el resto de
+         * la app sigue abriendo al instante con lo guardado, que es lo que este archivo quiso cuidar.
+         */
+        if (!siempreNueva && url.pathname === "/app" && url.searchParams.has("invite")) {
+          siempreNueva = true;
+        }
       } catch {
         siempreNueva = false;
       }

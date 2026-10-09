@@ -140,7 +140,10 @@ describe("la app instalada se actualiza sola (y la transmision, siempre)", () =>
     // (sin eso, la version vieja y la nueva comparten cache y quedan mezcladas).
     // v36: ademas deja atras la copia vieja de la portada, que era la que hacia volver el cartel de
     // actualizar (ver la prueba de la actualizacion que se aplica de verdad).
-    assert.match(sw, /const CACHE_NAME = "fulbito-arena-v36";/);
+    // v37 (10/10/2026): la entrada a la invitacion dejo de servirse guardada, porque una version
+    // vieja de esa pantalla significa pagar con las reglas viejas. Subir el nombre es lo que borra
+    // la copia anterior al activarse el service worker nuevo.
+    assert.match(sw, /const CACHE_NAME = "fulbito-arena-v37";/);
   });
 
   it("la version del codigo se ve en la pantalla y en el HTML", () => {
@@ -286,7 +289,7 @@ describe("la app instalada nunca queda sin abrir (el error de dominio)", () => {
 
   it("y un archivo que no se puede bajar tampoco deja la pantalla sin respuesta", () => {
     assert.match(sw, /\.catch\(\(\) => new Response\("", \{ status: 504, statusText: "Sin conexion" \}\)\);/);
-    assert.match(sw, /const CACHE_NAME = "fulbito-arena-v36";/);
+    assert.match(sw, /const CACHE_NAME = "fulbito-arena-v37";/);
   });
 });
 
