@@ -57,6 +57,7 @@ import {
   getLeagueRoundCount,
   getModeloPorId,
   getTournamentTeamCountOptions,
+  iniciarCheckoutEquipoPro,
   isEntitlementActive,
   isRequestPending,
   modelosDeTorneo,
@@ -258,7 +259,6 @@ function TeamProForm({
         let checkoutTeamId = equipoFijo?.id ?? String(form.get("teamId") || "");
         let checkoutTeamName = equipoFijo?.nombre ?? availableOwnedTeams.find((team) => team.id === checkoutTeamId)?.name ?? "";
         let fulfillmentDraft: Record<string, unknown> | null = null;
-        const noteParts: string[] = [];
 
         if (!equipoFijo && (mode === "new" || !checkoutTeamId)) {
           const teamName = String(form.get("teamName") || "").trim();
@@ -282,35 +282,24 @@ function TeamProForm({
         }
 
         if (!checkoutTeamName) throw new Error("Elegi o carga el equipo para activar Equipo Pro.");
-        const billingNote = `Pago mensual: ${formatPaymentMoney(selectedBillingPlan.amount)}`;
-        noteParts.push(String(form.get("payerNote") || "").trim() || `Equipo: ${checkoutTeamName}${data.activeTournament ? ` / Copa: ${data.activeTournament.name}` : ""}`);
-        noteParts.push(billingNote);
-        const metadata = {
-          billing_period: billingPeriod,
-          billing_model: "one_time",
-          coverage_months: 0,
-          paid_months: 1,
-          monthly_amount: plan.amount,
-          annual_savings: 0,
-          payment_method: paymentMethod,
-          auto_debit_requested: false,
-          created_team_during_checkout: false,
-          reused_existing_team: Boolean(checkoutTeamId),
-          mercadopago_fulfillment_draft: fulfillmentDraft,
-          mercadopago_post_approval_team_enrollment: !fulfillmentDraft && data.activeTournament?.id ? { tournamentId: data.activeTournament.id } : null
-        };
         paymentFlowStarted = true;
-        const created = await createMercadoPagoCheckoutRequest({
+        /*
+         * EL ARMADO DEL PAGO ES EL MISMO QUE EL BOTON DIRECTO DEL WIZARD (10/10/2026).
+         *
+         * Vive en `iniciarCheckoutEquipoPro`, una sola vez, para que el formulario y el boton del wizard no
+         * puedan separarse: crea la preferencia, recuerda el checkout y redirige. Antes esta rama armaba la
+         * nota y el metadata a mano; ahora se los pide a la funcion compartida con los MISMOS valores.
+         */
+        await iniciarCheckoutEquipoPro({
           plan: selectedBillingPlan,
-          targetType: "team",
           targetId: checkoutTeamId || null,
-          title: `Equipo Pro - ${checkoutTeamName}`,
-          note: noteParts.filter(Boolean).join(" / "),
-          metadata
+          teamName: checkoutTeamName,
+          payerNote: String(form.get("payerNote") || ""),
+          tournamentId: data.activeTournament?.id ?? null,
+          tournamentName: data.activeTournament?.name ?? null,
+          fulfillmentDraft,
+          onCreated
         });
-        onCreated(created.request);
-        rememberMercadoPagoCheckout(created.request.id);
-        window.location.href = created.checkoutUrl;
         return;
       }
 

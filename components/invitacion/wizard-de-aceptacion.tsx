@@ -212,6 +212,7 @@ import { Banknote, Camera, Check, ChevronLeft, CreditCard, LoaderCircle, ShieldC
 import { TeamCategoryPicker } from "@/components/team-category-picker";
 import { compitenEnLaMismaCategoria, seasonYear, type YearBand } from "@/lib/categories";
 import { crearEscudoSvg } from "@/lib/escudo-generado";
+import { prepararFotoParaSubir } from "@/lib/heic";
 import { etiquetaDePrimerMes } from "@/lib/payments";
 import { ACEPTA_IMAGENES, uploadPhoto } from "@/lib/photo-upload";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
@@ -541,6 +542,7 @@ export function WizardDeAceptacion({
   precioProAntes = null,
   promoPrimerMes = null,
   proIncluye = [],
+  mercadoPagoDisponible = true,
   problema,
   /*
    * EL DESTRUCTURE QUE FALTABA (08/10/2026). El tipo ya declaraba `proEnCuenta` y el cuerpo ya lo leia en
@@ -574,7 +576,7 @@ export function WizardDeAceptacion({
    * `"mercadopago"` = crea la preferencia y redirige al checkout en el mismo toque.
    * `"transferencia"` = muestra solo los datos de la transferencia (alias/CVU + comprobante).
    */
-  onActivarPro?: (equipo: EquipoElegible, metodo: MetodoDePago) => void;
+  onActivarPro?: (equipo: EquipoElegible, metodo: MetodoDePago) => void | Promise<void>;
   /**
    * EL PRECIO A LA VISTA, YA FORMATEADO (ej. "$ 17.999"). El padre lo resuelve con `mergePaymentPlans`
    * sobre `billing_plan_settings` -la unica fuente de precio-. Si no se pudo confirmar, llega `null` y el
@@ -591,6 +593,17 @@ export function WizardDeAceptacion({
   promoPrimerMes?: number | null;
   /** Que incluye Equipo Pro, tal como lo publica la base: se listan para que se vea a que se entra. */
   proIncluye?: string[];
+  /**
+   * SI MERCADO PAGO ESTA DISPONIBLE (10/10/2026).
+   *
+   * Lo resuelve el padre con `canUseMercadoPagoCheckout` (la misma puerta que usa el formulario de Equipo
+   * Pro), no el wizard. El boton "Mercado Pago" NO puede quedar muerto si el pago no esta habilitado: en
+   * vez de abrir un camino que no va a ningun lado, se dice en UNA linea junto al boton y se ofrece la
+   * transferencia, que siempre esta.
+   *
+   * Por defecto `true`: el flujo de club no cobra y no dibuja estos botones, asi que no lo necesita.
+   */
+  mercadoPagoDisponible?: boolean;
   /** Invitacion vencida, revocada o sin usos: se explica y se ofrece pedir una nueva. */
   problema?: string | null;
   /**
@@ -812,11 +825,32 @@ export function WizardDeAceptacion({
    * `muestraCaminoPro` sigue siendo la guarda: sin camino de pago disponible, el boton cae en la accion de
    * siempre (`aceptar()`), que es el comportamiento viejo y seguro.
    */
-  const irAPagar = (metodo: MetodoDePago) => {
+  const irAPagar = async (metodo: MetodoDePago) => {
     if (!elegido) return;
     setBloqueo("");
     if (!muestraCaminoPro) return void aceptar();
-    onActivarPro?.(elegido, metodo);
+    /*
+     * MERCADO PAGO NO DISPONIBLE: SE DICE EN UNA LINEA, NO SE QUEDA MUERTO (10/10/2026).
+     *
+     * El padre avisa si el pago esta habilitado (`mercadoPagoDisponible`). Si no lo esta, tocar "Mercado
+     * Pago" no puede abrir un camino que no existe ni dejar el boton sin responder: se escribe el motivo
+     * en la misma linea del boton (el mismo lugar donde el wizard ya explica por que no se puede seguir) y
+     * se ofrece la transferencia, que siempre funciona.
+     */
+    if (metodo === "mercadopago" && !mercadoPagoDisponible) {
+      setBloqueo("Mercado Pago no está disponible todavía. Elegí Transferencia.");
+      return;
+    }
+    /*
+     * EL ERROR DEL PAGO TAMBIEN SE DICE (10/10/2026). Con Mercado Pago, el padre crea la preferencia y
+     * redirige; si esa llamada falla, el motivo vuelve como promesa rechazada y se muestra en la misma
+     * linea. Sin esto, el boton parecia no hacer nada.
+     */
+    try {
+      await onActivarPro?.(elegido, metodo);
+    } catch (fallo) {
+      setBloqueo(fallo instanceof Error ? fallo.message : "No se pudo iniciar el pago. Proba de nuevo.");
+    }
   };
   /*
    * EL TITULO Y LA CONSIGNA DE CADA PASO. Para el club, el paso de Equipo Pro no habla de dinero (el club
@@ -1104,11 +1138,11 @@ export function WizardDeAceptacion({
             */}
             {!proEnCuenta ? (
               <div className="invitacion-wizard__pago-botones">
-                <button className="alta-pasos__seguir" onClick={() => irAPagar("mercadopago")} type="button">
+                <button className="alta-pasos__seguir" onClick={() => { void irAPagar("mercadopago"); }} type="button">
                   <CreditCard aria-hidden size={16} />
                   Mercado Pago
                 </button>
-                <button className="invitacion-wizard__pago-alt" onClick={() => irAPagar("transferencia")} type="button">
+                <button className="invitacion-wizard__pago-alt" onClick={() => { void irAPagar("transferencia"); }} type="button">
                   <Banknote aria-hidden size={16} />
                   Transferencia
                 </button>
@@ -1467,12 +1501,40 @@ function AltaDeEquipoEnInvitiacion({
   /* LA SIGLA SE GENERA SOLA, de las iniciales del nombre: "Barrio Norte 2013" -> "BN2". */
   const sigla = useMemo(() => iniciales(nombre).slice(0, 3).toUpperCase(), [nombre]);
 
-  function elegirFoto(event: React.ChangeEvent<HTMLInputElement>) {
+  /*
+   * LA FOTO SE PREPARA ACA, AL ELEGIRLA, COMO EN EL RESTO DE LA APP (10/10/2026).
+   *
+   * Este selector nacio como una copia propia del campo de foto de la app (`MediaField`, en
+   * `components/arena-actions.tsx`) sin reusar su comportamiento: mostraba la previa del archivo CRUDO, y
+   * un HEIC -lo que saca la camara del telefono- no lo puede dibujar el navegador, asi que la persona
+   * elegia su foto y veia un cuadro roto ("no funciona").
+   *
+   * Se alinea al comportamiento del campo de la app por la MISMA puerta compartida
+   * (`prepararFotoParaSubir`, la que ya usa `MediaField`): la foto se convierte al elegirla, la previa se
+   * ve de verdad y el archivo que se sube despues es el ya convertido -no depende de un permiso del
+   * telefono que se vence-. Si la conversion no se puede, se sigue con el archivo original: la foto es
+   * opcional y no puede hacer fracasar el alta.
+   */
+  async function elegirFoto(event: React.ChangeEvent<HTMLInputElement>) {
     const archivo = event.currentTarget.files?.[0] ?? null;
-    setFoto(archivo);
+    if (!archivo) {
+      setFoto(null);
+      setFotoPreview((actual) => {
+        if (actual) URL.revokeObjectURL(actual);
+        return "";
+      });
+      return;
+    }
+    let listo = archivo;
+    try {
+      listo = await prepararFotoParaSubir(archivo);
+    } catch {
+      listo = archivo;
+    }
+    setFoto(listo);
     setFotoPreview((actual) => {
       if (actual) URL.revokeObjectURL(actual);
-      return archivo ? URL.createObjectURL(archivo) : "";
+      return URL.createObjectURL(listo);
     });
   }
 
@@ -1580,7 +1642,7 @@ function AltaDeEquipoEnInvitiacion({
             accept={ACEPTA_IMAGENES}
             className="invitacion-alta__foto-input"
             name="badgeFile"
-            onChange={elegirFoto}
+            onChange={(event) => { void elegirFoto(event); }}
             type="file"
           />
           <span aria-hidden className="team-crest invitacion-alta__escudo" style={{ "--crest": color } as React.CSSProperties}>

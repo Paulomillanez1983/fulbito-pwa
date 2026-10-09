@@ -47028,3 +47028,27 @@ button.start-quick-switch__button {
 }
 
 .invitacion-wizard__pago-alt:active { transform: translateY(2px); }
+
+/* =====================================================================
+   (10/10/2026) EL PAGO DE LA INVITACION NO REPITE LO QUE YA SE DECIDIO.
+
+   Cuando el invitado toca "Transferencia", el cobro de Equipo Pro se abre
+   debajo del wizard con el equipo ya fijo. La consola de pago trae, arriba,
+   su encabezado ("Activa identidad premium") y la tarjeta de marca del plan:
+   en ESTE flujo el usuario ya eligio el plan y el metodo, asi que eso es
+   repetir una decision ya tomada. El dueno lo pidio textual: "si elige
+   transferencia, que se vea solamente lo de transferencia, no que se vea
+   todo el tiempo".
+
+   Se ocultan SOLO dentro de `.invitacion-wizard__pago` (el contenedor que
+   monta `arena-experience.tsx` en la invitacion). Las otras pantallas que
+   usan la consola -Torneo Pro, Sponsor, Cancha Pro y la consola del panel-
+   NO tienen ese contenedor y siguen con su encabezado y su tarjeta.
+
+   SIN MEDIA QUERY A PROPOSITO: la ultima media query de celular de este
+   archivo tiene que seguir siendo el blindaje de la barra de pestañas.
+   ===================================================================== */
+.invitacion-wizard__pago .payment-console__head,
+.invitacion-wizard__pago .payment-plan-card__summary {
+  display: none;
+}

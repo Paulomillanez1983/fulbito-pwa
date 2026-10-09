@@ -45,6 +45,8 @@ import { SquadBenchRail } from "@/components/squad-bench-rail";
 import { EquipoBorrarYEditar } from "@/components/equipo-borrar-y-editar";
 /* La aceptacion de una invitacion de torneo es un wizard propio, en su archivo (tope de peso). */
 import { WizardDeAceptacion, equiposElegibles, invitacionDeTorneo, proEnLaCuenta } from "@/components/invitacion/wizard-de-aceptacion";
+/* El armado del checkout de Mercado Pago y la disponibilidad del pago viven en el util compartido (10/10/2026). */
+import { canUseMercadoPagoCheckout, iniciarCheckoutEquipoPro } from "@/components/payment-plan-form-utils";
 import { formatPaymentMoney, mergePaymentPlans } from "@/lib/payments";
 import { StartGuidePanel } from "@/components/start-guide-panel";
 import { UserMenu } from "@/components/user-menu";
@@ -4989,21 +4991,43 @@ export function ArenaExperience({
              * de pago: el derecho de competir es de la cuenta, no del equipo que esta por elegir.
              */
             proEnCuenta={proEnLaCuenta(data.entitlements, data.paymentRequests, data.user?.id)}
-            onActivarPro={(equipo, metodo) => {
+            /* Si Mercado Pago no esta disponible, el boton lo dice en una linea en vez de quedar muerto (10/10/2026). */
+            mercadoPagoDisponible={canUseMercadoPagoCheckout("monthly", data.user)}
+            onActivarPro={async (equipo, metodo) => {
               /*
-               * EL CAMINO DE EQUIPO PRO, EN UN TOQUE. El wizard no bloquea: cuando el equipo elegido
-               * no tiene Equipo Pro, ofrece activarlo. Aca se abre el pago del plan team_pro ahi
-               * mismo, con el nombre del equipo ya puesto, y se baja la vista hasta la tarjeta.
+               * MERCADO PAGO LLEVA DIRECTO AL PAGO, SIN ABRIR LA CONSOLA (10/10/2026).
                *
-               * `metodo` (09/10/2026) es EL BOTON QUE SE TOCO en el wizard: "mercadopago" o
-               * "transferencia". Viaja en el mismo evento que el equipo para que el cobro se abra YA
-               * resuelto en ese camino, sin la pantalla intermedia que mostraba los dos juntos.
+               * Palabras del dueno, textuales: "cuando dice 'Mercado Pago', si presionan el logo lo tiene
+               * que llevar DIRECTAMENTE a Mercado Pago. No se tiene que desplegar 'activa la identidad
+               * premium' como lo hace ahora".
+               *
+               * Por eso, con el metodo "mercadopago" NO se monta la consola de pago (`setProParaEquipo` es
+               * lo que la dibuja, y con ella el encabezado "Activa identidad premium" y la tarjeta del
+               * plan). Se llama derecho a `iniciarCheckoutEquipoPro`: crea la preferencia con el MISMO
+               * armado que el submit del formulario, recuerda el checkout y redirige. La funcion devuelve
+               * la promesa para que el wizard pueda mostrar una linea si el pago no arranca (no queda muerto).
+               */
+              if (metodo === "mercadopago") {
+                if (!planEquipoPro) throw new Error("El precio de Equipo Pro no se pudo cargar. Proba de nuevo en un momento.");
+                return iniciarCheckoutEquipoPro({
+                  plan: planEquipoPro,
+                  targetId: equipo.id,
+                  teamName: equipo.nombre,
+                  tournamentId: data.activeTournament?.id ?? null,
+                  tournamentName: data.activeTournament?.name ?? null,
+                  /* El wizard ya escucha este evento: asi el cierre del wizard dice "tu pago quedo en camino". */
+                  onCreated: (request) => window.dispatchEvent(new CustomEvent("fulbito:payment-request-created", { detail: request }))
+                });
+              }
+              /*
+               * TRANSFERENCIA: el camino de siempre. La consola se abre y queda mostrando SOLO la
+               * transferencia (el encabezado y la tarjeta del plan se ocultan por CSS en este flujo; ver
+               * `app/globals.css`). `targetId` viaja con el nombre porque es el `target_id` del derecho de
+               * Equipo Pro: sin el, la solicitud queda atada a null y el equipo no se vuelve Pro.
                */
               setProParaEquipo({ id: equipo.id, nombre: equipo.nombre });
               window.setTimeout(() => {
                 window.dispatchEvent(
-                  /* `targetId` viaja con el nombre: es el `target_id` del derecho de Equipo Pro, sin el la
-                     solicitud queda atada a null y el equipo no se vuelve Pro. Ver el wizard y el informe. */
                   new CustomEvent("fulbito:open-payment-plan", { detail: { planCode: "team_pro", targetId: equipo.id, teamName: equipo.nombre, metodo } })
                 );
                 document.getElementById("invitacion-pro-pago")?.scrollIntoView({ block: "start", behavior: "smooth" });

@@ -719,6 +719,80 @@ export function rememberMercadoPagoCheckout(paymentRequestId: string) {
   }));
 }
 
+/*
+ * MERCADO PAGO DE EQUIPO PRO, EN UNA SOLA FUNCION (10/10/2026).
+ *
+ * El pedido del dueno es textual: "cuando dice 'Mercado Pago', si presionan el logo lo tiene que llevar
+ * DIRECTAMENTE a Mercado Pago. No se tiene que desplegar 'activa la identidad premium' como lo hace ahora".
+ *
+ * El boton del wizard y el submit del formulario de Equipo Pro tienen que armar EXACTAMENTE el mismo pago:
+ * mismas claves, mismo `target_id`, misma nota y mismo metadata. Escribirlo dos veces es abrir la puerta a
+ * que se separen -el defecto que este proyecto ya pago caro-, asi que el armado vive ACA, una sola vez, y lo
+ * llaman los dos: el formulario (`TeamProForm.submit`) y el boton directo del wizard (`onActivarPro`, en
+ * `arena-experience.tsx`).
+ *
+ * Que hace, en este orden:
+ *   1. Arma la nota y el metadata, IDENTICOS al camino `mercadopago_checkout` del formulario.
+ *   2. Crea la preferencia por `createMercadoPagoCheckoutRequest` (la funcion que ya usaba el submit).
+ *   3. Avisa al llamador con `onCreated` (el formulario actualiza su lista y publica el evento del wizard).
+ *   4. Recuerda el checkout (`rememberMercadoPagoCheckout`) para poder limpiarlo si el usuario vuelve sin pagar.
+ *   5. Redirige al checkout de Mercado Pago.
+ *
+ * NO abre la consola de pago: eso es justamente lo que el dueno pidio sacar de este camino.
+ */
+export async function iniciarCheckoutEquipoPro({
+  plan,
+  targetId,
+  teamName,
+  payerNote = "",
+  tournamentId = null,
+  tournamentName = null,
+  fulfillmentDraft = null,
+  onCreated
+}: {
+  plan: PaymentPlan;
+  targetId: string | null;
+  teamName: string;
+  payerNote?: string;
+  /** La copa activa, si hay: viaja en la nota y en las acciones post-aprobacion. */
+  tournamentId?: string | null;
+  tournamentName?: string | null;
+  /** El alta diferida del equipo, cuando el equipo todavia no existe (mismo valor que manda el formulario). */
+  fulfillmentDraft?: Record<string, unknown> | null;
+  onCreated?: (request: PaymentRequest) => void;
+}) {
+  const billingNote = `Pago mensual: ${formatPaymentMoney(plan.amount)}`;
+  const note = [
+    payerNote.trim() || `Equipo: ${teamName}${tournamentName ? ` / Copa: ${tournamentName}` : ""}`,
+    billingNote
+  ].filter(Boolean).join(" / ");
+  const metadata = {
+    billing_period: "monthly",
+    billing_model: "one_time",
+    coverage_months: 0,
+    paid_months: 1,
+    monthly_amount: plan.amount,
+    annual_savings: 0,
+    payment_method: "mercadopago_checkout",
+    auto_debit_requested: false,
+    created_team_during_checkout: false,
+    reused_existing_team: Boolean(targetId),
+    mercadopago_fulfillment_draft: fulfillmentDraft,
+    mercadopago_post_approval_team_enrollment: !fulfillmentDraft && tournamentId ? { tournamentId } : null
+  };
+  const created = await createMercadoPagoCheckoutRequest({
+    plan,
+    targetType: "team",
+    targetId,
+    title: `Equipo Pro - ${teamName}`,
+    note,
+    metadata
+  });
+  onCreated?.(created.request);
+  rememberMercadoPagoCheckout(created.request.id);
+  window.location.href = created.checkoutUrl;
+}
+
 export function readRememberedMercadoPagoCheckout() {
   const raw = window.sessionStorage.getItem(mercadoPagoCheckoutStorageKey);
   if (!raw) return null;
