@@ -47052,3 +47052,30 @@ button.start-quick-switch__button {
 .invitacion-wizard__pago .payment-plan-card__summary {
   display: none;
 }
+
+/*
+ * EL BOTON DE MERCADO PAGO LLEVA SU LOGO, NO UN ICONO DE TARJETA (10/10/2026).
+ *
+ * El dueno lo pidio asi: "el boton que dice Mercado Pago tiene que ser el boton original de Mercado
+ * Pago, o sea, el logo original, para que los usuarios sepan que es Mercado Pago". El logo es el
+ * mismo archivo que usa el resto de la app (`/brands/mercado-pago.svg`), servido por el componente
+ * `MercadoPagoBrandMark`: aca solo se lo acomoda dentro del boton dorado del wizard.
+ *
+ * El color del texto se hereda a proposito: el boton es dorado y el texto tiene que quedar del
+ * mismo tono oscuro que el resto del boton, no del color de la marca en fondo claro.
+ */
+.invitacion-wizard__pago-botones .mp-brandmark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.invitacion-wizard__pago-botones .mp-brandmark img {
+  width: auto;
+  height: 20px;
+}
+
+.invitacion-wizard__pago-botones .mp-brandmark span {
+  color: inherit;
+}

@@ -425,15 +425,24 @@ describe("quinta vuelta: Equipo Pro una sola vez, un solo boton y la foto del eq
      * "Transferencia" (el secundario, visible)-, y cada uno llama a `irAPagar` con SU metodo. Lo unico
      * condicional que queda es el "Anotarme" del caso en que la cuenta YA pago Equipo Pro, donde no hay
      * nada que elegir. La garantia se REFUERZA: antes se exigia una forma de escribir; ahora se exige que
-     * existan los dos caminos con su etiqueta, y que cada uno dispare el suyo.
-     */
+      * existan los dos caminos con su etiqueta, y que cada uno dispare el suyo.
+      *
+      * Y LA MARCA ES LA DE MERCADO PAGO (10/10/2026). El dueno pidio que el boton lleve el logo original
+      * "para que los usuarios sepan que es Mercado Pago". La regla no se afloja: antes se exigia el texto
+      * suelto dentro del boton; ahora se exige que el boton principal monte `MercadoPagoBrandMark`, que es
+      * el componente del logo oficial (`/brands/mercado-pago.svg`) que ya usa el resto de la app.
+      */
     assert.match(
       wizardSin,
       /etiqueta: "Anotarme"/,
       "el paso de Equipo Pro no tiene su boton 'Anotarme' para la cuenta que ya pago Equipo Pro"
     );
     assert.doesNotMatch(wizardSin, /Activar y anotarme/, "volvio el boton unico del paso de Equipo Pro");
-    assert.match(wizardSin, /Mercado Pago\s*<\/button>/, "el paso de Equipo Pro no ofrece el boton 'Mercado Pago'");
+    assert.match(
+      wizardSin,
+      /irAPagar\("mercadopago"\)[\s\S]{0,240}?MercadoPagoBrandMark/,
+      "el boton de Mercado Pago no lleva la marca oficial de Mercado Pago"
+    );
     assert.match(wizardSin, /Transferencia\s*<\/button>/, "el paso de Equipo Pro no ofrece el boton 'Transferencia'");
     assert.match(wizardSin, /irAPagar\("mercadopago"\)/, "el boton 'Mercado Pago' no lleva directo al checkout");
     assert.match(wizardSin, /irAPagar\("transferencia"\)/, "el boton 'Transferencia' no abre los datos de transferencia");

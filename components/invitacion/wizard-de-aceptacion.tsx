@@ -208,7 +208,15 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import { Banknote, Camera, Check, ChevronLeft, CreditCard, LoaderCircle, ShieldCheck, ShieldPlus, Sparkles, Trophy, UserPlus } from "lucide-react";
+import { Banknote, Camera, Check, ChevronLeft, LoaderCircle, ShieldCheck, ShieldPlus, Sparkles, Trophy, UserPlus } from "lucide-react";
+/*
+ * LA MARCA DE MERCADO PAGO ES LA DE MERCADO PAGO (10/10/2026).
+ * Palabras del dueno: "el boton que dice Mercado Pago tiene que ser el boton original de Mercado
+ * Pago, o sea, el logo original, para que los usuarios sepan que es Mercado Pago".
+ * Este componente es el que ya usa el resto de la app (`/brands/mercado-pago.svg`): se reusa, no se
+ * dibuja una marca nueva.
+ */
+import { MercadoPagoBrandMark } from "@/components/mercadopago-payment-ui";
 import { TeamCategoryPicker } from "@/components/team-category-picker";
 import { compitenEnLaMismaCategoria, seasonYear, type YearBand } from "@/lib/categories";
 import { crearEscudoSvg } from "@/lib/escudo-generado";
@@ -1138,9 +1146,10 @@ export function WizardDeAceptacion({
             */}
             {!proEnCuenta ? (
               <div className="invitacion-wizard__pago-botones">
+                {/* El logo de Mercado Pago, no un icono generico de tarjeta (10/10/2026): el usuario
+                    tiene que reconocer a quien le esta pagando de un vistazo. */}
                 <button className="alta-pasos__seguir" onClick={() => { void irAPagar("mercadopago"); }} type="button">
-                  <CreditCard aria-hidden size={16} />
-                  Mercado Pago
+                  <MercadoPagoBrandMark />
                 </button>
                 <button className="invitacion-wizard__pago-alt" onClick={() => { void irAPagar("transferencia"); }} type="button">
                   <Banknote aria-hidden size={16} />
