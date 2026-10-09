@@ -47079,3 +47079,157 @@ button.start-quick-switch__button {
 .invitacion-wizard__pago-botones .mp-brandmark span {
   color: inherit;
 }
+
+/* =====================================================================
+   components/invitacion/wizard-de-aceptacion.tsx — EL BOTON SIEMPRE A LA
+   VISTA Y LA UI DE LOS CUATRO PASOS (10/10/2026)
+
+   Pedidos del dueno, con su telefono adelante:
+   1. "El boton 'Quiero jugar' queda debajo del pliegue: hay que scrollear
+      para encontrarlo." El boton principal del paso 1 -y el de los pasos 2
+      y 3- tiene que verse SIN scrollear. Se resuelve compactando la placa y
+      dejando el pie del wizard PEGADO abajo, con la holgura que ya usa la
+      app (`--fulbito-mobile-nav-clearance`, la misma variable que reserva
+      `.payment-console`).
+   2. "Los equipos son filas peladas... no hay jerarquia": la fila del
+      equipo ahora lleva su categoria y la tilde del elegido, y "+ Equipo
+      nuevo" se lee como accion (borde punteado), no como otro equipo.
+   3. El paso de Equipo Pro tiene que leerse como una decision de plata: el
+      numero grande, el descuento legible y los dos botones de pago
+      separados de la lista de beneficios.
+
+   TODO REUSA LO QUE LA APP YA TIENE: la holgura de la barra, los estilos
+   del precio (`invitacion-wizard__precio*`), los botones del alta
+   (`.alta-pasos__seguir` / `.invitacion-wizard__pago-alt`) y el escudo
+   (`.team-crest`). No se inventa un sistema de diseno nuevo.
+
+   SIN MEDIA QUERY DE CELULAR A PROPOSITO: la ultima media query de 760px
+   de este archivo tiene que seguir siendo el blindaje de la barra de
+   pestanas (lo custodia `tests/security/source-invariants.test.mjs`).
+   ===================================================================== */
+
+/*
+ * EL PIE DEL WIZARD, PEGADO ABAJO.
+ *
+ * El wizard deja de ser `display: grid` y pasa a ser una columna flex: en un contenedor flex, el bloque
+ * contenedor de un hijo pegajoso es la caja de contenido del contenedor ENTERO, asi que el pie puede
+ * quedarse pegado al borde inferior mientras lo de arriba scrollea. Con `grid`, el area del pie es su
+ * propia fila -del alto justo del pie- y el `sticky` no tendria recorrido: de ahi el cambio de grid a flex.
+ */
+.invitacion-wizard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.invitacion-wizard > .alta-pasos__pie {
+  position: sticky;
+  bottom: calc(var(--fulbito-mobile-nav-clearance, 0px) + 4px);
+  z-index: 6;
+  margin-top: -6px;
+  padding: 12px 0 6px;
+  /* El degradado tapa lo que pasa por debajo sin cortar la pantalla de un tajo. */
+  background: linear-gradient(180deg, rgba(4, 8, 14, 0) 0%, rgba(4, 8, 14, .86) 44%, rgba(4, 8, 14, .96) 100%);
+}
+
+/* El pie avisado (`--aviso`) reserva una fila mas para el motivo. La regla `grid-template-rows` ya existe
+   mas arriba; aca solo se deja el pie en su grilla de dos columnas cuando hay aviso. */
+.invitacion-wizard > .alta-pasos__pie.alta-pasos__pie--aviso {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+/* La linea honesta mientras se abre el checkout de Mercado Pago. Es el reemplazo del esqueleto generico. */
+.invitacion-wizard__pago-espera {
+  align-items: center;
+  color: #ffd977;
+  display: flex;
+  font-size: .86rem;
+  font-weight: 800;
+  gap: 8px;
+  line-height: 1.35;
+  margin: 2px 0 0;
+}
+
+/* La tilde del equipo elegido: el borde dorado ya lo marca, la tilde lo confirma. */
+.invitacion-wizard__equipo-tilde {
+  align-items: center;
+  color: #ffd977;
+  display: inline-flex;
+  flex: 0 0 auto;
+  justify-content: center;
+}
+
+/* "+ Equipo nuevo" es una ACCION, no otro equipo: borde punteado y fondo dorado suave. */
+.invitacion-wizard__equipo--nuevo {
+  background: linear-gradient(135deg, rgba(238, 193, 92, .1), rgba(238, 193, 92, .02));
+  border-color: rgba(238, 193, 92, .5);
+  border-style: dashed;
+}
+
+/* ---------------------------------------------------------------------
+   PASO 3: LA PLATA COMO PLATA. El precio es el numero grande y el bloque
+   se separa de los beneficios con una linea, para que los dos botones de
+   pago se lean como la decision que son y no como el final de una lista.
+   --------------------------------------------------------------------- */
+.invitacion-wizard__precio {
+  background: linear-gradient(160deg, rgba(238, 193, 92, .1), rgba(52, 201, 255, .03));
+  border: 1px solid rgba(238, 193, 92, .28);
+  border-radius: 14px;
+  gap: 4px;
+  padding: 12px 14px;
+}
+
+.invitacion-wizard__precio-final strong {
+  font-size: 2.05rem;
+}
+
+.invitacion-wizard__pago-botones {
+  border-top: 1px solid rgba(238, 193, 92, .22);
+  padding-top: 12px;
+}
+
+/* ---------------------------------------------------------------------
+   PASO 1: LA PLACA MAS COMPACTA. No se recorta contenido -el logo, el
+   precio, los chips y la linea que vende siguen todos-: se ajusta el alto
+   de cada pieza para que el afiche entre comodo junto al boton pegado.
+   --------------------------------------------------------------------- */
+.invitacion-placa {
+  gap: 12px;
+  padding: 15px 14px;
+}
+
+.invitacion-placa__logo {
+  border-radius: 20px;
+  height: 90px;
+  width: 90px;
+}
+
+.invitacion-placa__logo .invitacion-placa__escudo svg {
+  height: 72px;
+}
+
+.invitacion-placa__titulo {
+  font-size: 1.5rem;
+}
+
+.invitacion-placa__chips {
+  gap: 6px;
+}
+
+.invitacion-placa__chips li {
+  font-size: .74rem;
+  padding: 4px 10px;
+}
+
+.invitacion-placa__entrada {
+  gap: 8px;
+  padding: 13px 12px;
+}
+
+.invitacion-placa__precio-final strong {
+  font-size: 1.85rem;
+}
+
+.invitacion-placa__vende {
+  font-size: .86rem;
+}

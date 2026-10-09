@@ -230,7 +230,7 @@ import { TeamCategoryPicker } from "@/components/team-category-picker";
  *     en el resto de la app.
  *   - `formatBenefitDate` es el formateador de fecha que ya usa la app.
  */
-import { cancelRememberedMercadoPagoCheckout, formatBenefitDate, InlinePaymentAccount } from "@/components/payment-plan-form-utils";
+import { abrirCheckoutDePago, cancelRememberedMercadoPagoCheckout, formatBenefitDate, InlinePaymentAccount } from "@/components/payment-plan-form-utils";
 import { compitenEnLaMismaCategoria, seasonYear, type YearBand } from "@/lib/categories";
 import { crearEscudoSvg } from "@/lib/escudo-generado";
 import { prepararFotoParaSubir } from "@/lib/heic";
@@ -357,6 +357,23 @@ function nacidosLabel(banda: YearBand | null): string {
   }
   if (banda.to !== null) return `nacidos hasta ${banda.to}`;
   return `nacidos en ${banda.from} o despues`;
+}
+
+/*
+ * LA CATEGORIA DE UN EQUIPO, EN UNA LINEA (10/10/2026).
+ *
+ * Palabras del dueno sobre el paso 2: "los equipos son filas peladas con una inicial en un escudito y el
+ * '+ Equipo nuevo' es otra fila igual. No hay jerarquia ni nada que invite." Una fila con el escudo, el
+ * nombre y NADA mas deja al usuario sin un dato que lo ayude a reconocer su equipo. El dato que ya existe y
+ * que no se mostraba es la banda de edad del equipo ("nacidos en 2013"): sale de la MISMA funcion que usa
+ * el resto del wizard (`nacidosLabel`), no de un texto nuevo.
+ *
+ * Si el equipo no tiene banda cargada, devuelve cadena vacia y la fila NO dibuja la linea: no se inventa una
+ * categoria ni se escribe "sin categoria" a modo de relleno.
+ */
+function categoriaDelEquipo(equipo: EquipoElegible): string {
+  if (equipo.birthYearFrom == null && equipo.birthYearTo == null) return "";
+  return nacidosLabel({ from: equipo.birthYearFrom ?? null, to: equipo.birthYearTo ?? null });
 }
 
 /** `2026-10-09` -> `9/10`. La fecha de la copa, en el formato en que se dice en el barrio. */
@@ -718,6 +735,21 @@ export function WizardDeAceptacion({
   const [cancelandoPago, setCancelandoPago] = useState(false);
   const [verDatosTransferencia, setVerDatosTransferencia] = useState(false);
   const [pagoResuelto, setPagoResuelto] = useState(false);
+  /*
+   * EL CHECKOUT SE ESTA ABRIENDO (10/10/2026).
+   *
+   * Es la linea honesta que reemplaza al esqueleto generico. El dueno describio asi el defecto, con las
+   * capturas cronometradas de su telefono: "cuando inicia el pago, antes de ir a Mercado Pago hace algo
+   * raro: entra como en notificaciones y despues va a Mercado Pago." Ese "algo raro" era la app
+   * desmontandose por una navegacion completa (`window.location.href`): el lanzador de Android, el
+   * esqueleto de carga y recien despues el checkout.
+   *
+   * El arreglo es doble: el checkout se abre en otra pestana (`abrirCheckoutDePago`, ver
+   * `payment-plan-form-utils.tsx`) para que la app no se desmonte, y mientras la preferencia se crea y la
+   * pestana se abre, la pantalla dice -en UNA linea y en el lenguaje de la app- que el usuario esta yendo a
+   * pagar. Sin este estado, entre el toque y el checkout la pantalla queda congelada sin decir nada.
+   */
+  const [abriendoPago, setAbriendoPago] = useState(false);
 
   useEffect(() => {
     /* El `origin` para los enlaces de WhatsApp se lee recien al montar: no hay en el servidor. */
@@ -738,6 +770,13 @@ export function WizardDeAceptacion({
       if (planCode !== "team_pro") return;
       setPagoEnCurso(true);
       setListo(false);
+      /*
+       * LA ESPERA DEL CHECKOUT NO PUEDE QUEDAR PEGADA (10/10/2026). Con el pago ya creado -Mercado Pago
+       * abierto o transferencia declarada- la linea "Te estamos llevando a Mercado Pago..." ya no
+       * corresponde: se apaga. Asi el estado de espera es EXCLUSIVO del momento en que el checkout se esta
+       * abriendo y nunca queda un cartel de espera que no espera nada.
+       */
+      setAbriendoPago(false);
       setPaso(3);
     }
     window.addEventListener("fulbito:payment-request-created", pagoCreado);
@@ -806,6 +845,27 @@ export function WizardDeAceptacion({
    */
   const pendientePago = pagoResuelto ? null : pagoPendiente;
   const mostrarPagoPendiente = Boolean(pendientePago);
+
+  /*
+   * DE QUE EQUIPO ES EL PAGO PENDIENTE (10/10/2026).
+   *
+   * Palabras del dueno: la tarjeta de un pago pendiente decia "Mercado Pago · $ 9.000 · iniciado el
+   * 09-oct-2026", sin decir DE QUE EQUIPO era, asi que "Continuar el pago" no dejaba claro que se estaba
+   * continuando. La solicitud ya trae el dato: `target_id` es el id del equipo del derecho de Equipo Pro.
+   *
+   * El nombre se busca en la MISMA lista que el usuario esta viendo (`listaEquipos`): si el equipo esta
+   * ahi, se usa su nombre; si no -un equipo que no es de esta cuenta, o que todavia no se cargo-, se cae al
+   * nombre que la propia solicitud guardo en su titulo ("Equipo Pro - <equipo>"). Si tampoco se puede, no
+   * se inventa: la linea queda sin equipo y el usuario igual ve el importe y el metodo.
+   */
+  const equipoDelPagoPendiente = useMemo(() => {
+    const objetivo = pendientePago?.target_id ?? null;
+    if (!objetivo) return null;
+    const enLaLista = listaEquipos.find((equipo) => equipo.id === objetivo)?.nombre?.trim();
+    if (enLaLista) return enLaLista;
+    const delTitulo = (pendientePago?.title ?? "").replace(/^Equipo Pro\s*[-·]\s*/i, "").trim();
+    return delTitulo || null;
+  }, [pendientePago, listaEquipos]);
 
   /* Los dos motivos por los que un equipo no se puede elegir, con nombre propio. */
   const motivoParaNoElegir = (equipo: EquipoElegible): string => {
@@ -948,10 +1008,18 @@ export function WizardDeAceptacion({
      * EL ERROR DEL PAGO TAMBIEN SE DICE (10/10/2026). Con Mercado Pago, el padre crea la preferencia y
      * redirige; si esa llamada falla, el motivo vuelve como promesa rechazada y se muestra en la misma
      * linea. Sin esto, el boton parecia no hacer nada.
+     *
+     * MIENTRAS ARRANCA, LA PANTALLA LO DICE (10/10/2026). Con Mercado Pago hay una espera real -crear la
+     * preferencia- antes de que el checkout se abra. En esa espera se prende `abriendoPago` para mostrar la
+     * linea "Te estamos llevando a Mercado Pago...", en vez de dejar la pantalla congelada. La transferencia
+     * no la usa: su consola se abre en el acto, debajo del wizard.
      */
+    /* El estado de espera es EXCLUSIVO de Mercado Pago: con transferencia se apaga (10/10/2026). */
+    setAbriendoPago(metodo === "mercadopago");
     try {
       await onActivarPro?.(elegido, metodo);
     } catch (fallo) {
+      setAbriendoPago(false);
       setBloqueo(fallo instanceof Error ? fallo.message : "No se pudo iniciar el pago. Proba de nuevo.");
     }
   };
@@ -983,13 +1051,30 @@ export function WizardDeAceptacion({
     setBloqueo("");
     /* TRANSFERENCIA EN REVISION: no hay nada que cobrar; se muestran los datos de la transferencia. */
     if (pendientePago.status === "pending_review") {
+      setAbriendoPago(false);
       setVerDatosTransferencia(true);
       return;
     }
-    /* MERCADO PAGO ABIERTO: se reabre SU checkout. Sin direccion, se cae en el camino de siempre. */
+    /*
+     * MERCADO PAGO ABIERTO: SE REABRE SU CHECKOUT SIN DESMONTAR LA APP (10/10/2026).
+     *
+     * ESTE ERA EL DEFECTO, exacto. La linea decia `window.location.href = checkoutUrl;`: una navegacion
+     * COMPLETA. Al reabrir un pago pendiente, la app se desmontaba, el telefono volvia al lanzador de
+     * Android, se veia el esqueleto generico de carga -las filas de bloques grises que el dueno leyo como
+     * "notificaciones"- y recien despues cargaba Mercado Pago. Su frase: "cuando inicia el pago, antes de ir
+     * a Mercado Pago hace algo raro: entra como en notificaciones y despues va a Mercado Pago."
+     *
+     * Ahora el checkout se abre en OTRA pestana por `abrirCheckoutDePago` (la misma pieza que ya usaban las
+     * consolas de administracion), asi la app no se desmonta ni aparece el esqueleto. Y como aca la
+     * `checkout_url` YA EXISTE, la apertura ocurre en el mismo gesto del toque: no hay `await` en el medio,
+     * asi que el bloqueador de popups no la frena.
+     *
+     * Sin direccion, se cae en el camino de siempre (crear la preferencia de nuevo).
+     */
     const checkoutUrl = pendientePago.checkout_url;
     if (checkoutUrl) {
-      window.location.href = checkoutUrl;
+      setAbriendoPago(true);
+      abrirCheckoutDePago(checkoutUrl);
       return;
     }
     void irAPagar("mercadopago");
@@ -1195,7 +1280,15 @@ export function WizardDeAceptacion({
                       */}
                       <span className="invitacion-wizard__equipo-texto">
                         <strong>{equipo.nombre}</strong>
+                        {/* La categoria del equipo, cuando existe: le da jerarquia a la fila (10/10/2026). */}
+                        {categoriaDelEquipo(equipo) ? <small>{categoriaDelEquipo(equipo)}</small> : null}
                       </span>
+                      {/* La tilde del equipo elegido: el borde dorado ya lo marca, la tilde lo confirma. */}
+                      {seleccionado ? (
+                        <span aria-hidden className="invitacion-wizard__equipo-tilde">
+                          <Check size={16} />
+                        </span>
+                      ) : null}
                     </button>
                   );
                 })}
@@ -1283,7 +1376,13 @@ export function WizardDeAceptacion({
                */
               <>
                 <h3>Tenés un pago pendiente de Equipo Pro</h3>
-                <p className="invitacion-wizard__aviso-linea">{resumenDelPagoPendiente(pendientePago)}</p>
+                {/*
+                 * CON DE QUE EQUIPO ES (10/10/2026). El dueno pidio que la tarjeta dijera de que equipo era
+                 * el pago, para que "Continuar el pago" no dejara dudas de que se estaba continuando. El
+                 * equipo sale del `target_id` de la solicitud (`equipoDelPagoPendiente`) y viaja en la misma
+                 * linea del resumen. Si no se pudo resolver, la linea sale como antes.
+                 */}
+                <p className="invitacion-wizard__aviso-linea">{resumenDelPagoPendiente(pendientePago, equipoDelPagoPendiente)}</p>
                 {pendientePago.status === "pending_review" && verDatosTransferencia ? (
                   <InlinePaymentAccount amount={pendientePago.amount} />
                 ) : null}
@@ -1386,10 +1485,24 @@ export function WizardDeAceptacion({
                  </button>
                </div>
              ) : null}
-              </>
-            )}
-           </section>
-         ) : (
+               </>
+             )}
+            {/*
+              TE ESTAMOS LLEVANDO A MERCADO PAGO (10/10/2026). El dueno describio el defecto con estas
+              palabras: "cuando inicia el pago, antes de ir a Mercado Pago hace algo raro: entra como en
+              notificaciones y despues va a Mercado Pago." Ese "algo raro" era el esqueleto generico de carga,
+              que aparece cuando la app se desmonta por una navegacion completa. Ahora el checkout se abre en
+              otra pestana y la app NO se desmonta; mientras la preferencia se arma, esta linea dice en el
+              lenguaje de la app que el usuario esta yendo a pagar, en vez de dejar la pantalla congelada.
+              Es UNA linea y solo existe mientras se abre (`abriendoPago`).
+            */}
+            {abriendoPago ? (
+              <p className="invitacion-wizard__pago-espera" role="status">
+                <LoaderCircle aria-hidden className="button-spinner" size={14} /> Te estamos llevando a Mercado Pago…
+              </p>
+            ) : null}
+            </section>
+          ) : (
            <section className="invitacion-wizard__pro">
              <span className="invitacion-wizard__pro-eyebrow">
                <ShieldCheck aria-hidden size={14} /> Sin costo
@@ -2071,11 +2184,18 @@ export function pagoPendienteEquipoPro(
  * explicacion por pantalla). Para la transferencia en revision se aclara que el comprobante esta en revision,
  * que es la unica cosa que el usuario necesita saber para no transferir de nuevo.
  */
-function resumenDelPagoPendiente(request: PaymentRequest) {
+function resumenDelPagoPendiente(request: PaymentRequest, equipo: string | null) {
   const importe = formatPaymentMoney(request.amount);
   const fecha = formatBenefitDate(request.created_at ?? null);
+  /*
+   * DE QUE EQUIPO ES, EN LA MISMA LINEA (10/10/2026). El dueno pidio que "Continuar el pago" no dejara
+   * dudas de que se estaba continuando. El equipo -resuelto por `equipoDelPagoPendiente` sobre el
+   * `target_id`- va entre el importe y la fecha. Si no se pudo resolver, la linea sale como antes: no se
+   * inventa un nombre.
+   */
+  const deQuien = equipo ? ` · ${equipo}` : "";
   if (request.status === "pending_review") {
-    return `Transferencia · ${importe} · enviada el ${fecha} · comprobante en revisión`;
+    return `Transferencia · ${importe}${deQuien} · enviada el ${fecha} · comprobante en revisión`;
   }
-  return `Mercado Pago · ${importe} · iniciado el ${fecha}`;
+  return `Mercado Pago · ${importe}${deQuien} · iniciado el ${fecha}`;
 }

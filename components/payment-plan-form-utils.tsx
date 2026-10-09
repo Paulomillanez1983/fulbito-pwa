@@ -720,6 +720,41 @@ export function rememberMercadoPagoCheckout(paymentRequestId: string) {
 }
 
 /*
+ * EL CHECKOUT DE MERCADO PAGO SE ABRE SIN DESMONTAR LA APP (10/10/2026).
+ *
+ * Palabras del dueno, con las capturas cronometradas de su telefono en la mano: "cuando inicia el pago,
+ * antes de ir a Mercado Pago hace algo raro: entra como en notificaciones y despues va a Mercado Pago." La
+ * secuencia medida es exacta: a los 2 segundos la app se cierra y aparece el inicio de Android (el lanzador),
+ * a los 5 se ve el esqueleto de carga generico de la app -las filas de bloques grises que el lee como
+ * "notificaciones"- y recien a los 10 segundos carga mercadopago.com.ar/checkout.
+ *
+ * La causa era una SOLA linea: `window.location.href = <checkout>`. Asignar `location.href` es una
+ * navegacion COMPLETA del documento: la app se desmonta entera, el navegador vuelve al lanzador, pide de
+ * nuevo el documento y, mientras lo arma, muestra el esqueleto generico. No era un problema de Mercado Pago:
+ * era la app desmontandose y volviendo a montarse en el medio.
+ *
+ * El arreglo REUSA lo que las consolas de administracion ya hacen bien -`admin-payments-panel.tsx:2174` y
+ * `admin-venues-panel.tsx:203` abren el checkout con `window.open(url, "_blank", "noopener,noreferrer")`-:
+ * el checkout se abre en OTRA pestana, la app no se desmonta y no aparece ningun esqueleto.
+ *
+ * SI EL NAVEGADOR LO BLOQUEA, NUNCA SE DEJA AL USUARIO SIN PAGAR. `window.open` puede devolver `null`
+ * -bloqueador de popups, o un `await` previo que saca la llamada del gesto del usuario-: en ese caso se cae
+ * a la navegacion directa de siempre, que es exactamente el comportamiento anterior. En el mejor caso se
+ * arregla el defecto; en el peor no hay ninguna regresion.
+ *
+ * El abridor vive aca porque es el modulo que ya comparten el formulario y el boton del wizard: una sola
+ * forma de abrir el checkout, para que no se separen.
+ */
+export function abrirCheckoutDePago(url: string): void {
+  const ventana =
+    typeof window !== "undefined" && typeof window.open === "function"
+      ? window.open(url, "_blank", "noopener,noreferrer")
+      : null;
+  if (ventana) return;
+  window.location.href = url;
+}
+
+/*
  * MERCADO PAGO DE EQUIPO PRO, EN UNA SOLA FUNCION (10/10/2026).
  *
  * El pedido del dueno es textual: "cuando dice 'Mercado Pago', si presionan el logo lo tiene que llevar
@@ -790,7 +825,14 @@ export async function iniciarCheckoutEquipoPro({
   });
   onCreated?.(created.request);
   rememberMercadoPagoCheckout(created.request.id);
-  window.location.href = created.checkoutUrl;
+  /*
+   * SE ABRE, NO SE NAVEGA (10/10/2026). Antes esto era `window.location.href = created.checkoutUrl;`: una
+   * navegacion completa que desmontaba la app, mostraba el esqueleto generico y salia a Mercado Pago desde
+   * el lanzador de Android. Ahora el checkout se abre en otra pestana por `abrirCheckoutDePago`, con la
+   * navegacion directa como red de seguridad si el navegador bloquea la apertura. Ver el comentario de la
+   * funcion. El armado del pago (preferencia, nota, metadata, `target_id`) NO cambia.
+   */
+  abrirCheckoutDePago(created.checkoutUrl);
 }
 
 export function readRememberedMercadoPagoCheckout() {
