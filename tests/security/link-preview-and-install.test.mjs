@@ -143,7 +143,37 @@ describe("la app instalada se actualiza sola (y la transmision, siempre)", () =>
     // v37 (10/10/2026): la entrada a la invitacion dejo de servirse guardada, porque una version
     // vieja de esa pantalla significa pagar con las reglas viejas. Subir el nombre es lo que borra
     // la copia anterior al activarse el service worker nuevo.
-    assert.match(sw, /const CACHE_NAME = "fulbito-arena-v37";/);
+    // v38 (10/10/2026): las NAVEGACIONES dejaron de servirse guardadas primero y ahora van a la red
+    // primero, con un tope de tiempo y lo guardado como respaldo. Subir el nombre borra la copia vieja
+    // de cada pantalla al activarse el service worker nuevo, que es lo que impide que quede mezclada.
+    assert.match(sw, /const CACHE_NAME = "fulbito-arena-v38";/);
+  });
+
+  it("las navegaciones van a la red primero, con tope de tiempo y lo guardado como respaldo", () => {
+    /*
+      EL CASO QUE LO PROVOCO: "a algunos usuarios les llega la actualizacion y a otros no".
+
+      Con "lo guardado primero, y la red en paralelo", la primera visita despues de cada despliegue
+      dibujaba el HTML ANTERIOR (y ese HTML pide sus propios archivos), asi que la version nueva recien
+      aparecia en la visita siguiente. Ahora la navegacion va derecho a la red: la copia que contesta el
+      servidor es la que se muestra. Lo guardado queda solo como respaldo, para cuando la red no contesta
+      o tarda mas que el tope -que es lo que evita que abrir la app quede colgado-.
+
+      Los archivos con hash de Next (`/_next/static/...`) NO cambian de estrategia: siguen saliendo de lo
+      guardado, porque cambian de nombre en cada version y un archivo viejo no puede tapar a uno nuevo.
+    */
+    // El tope de tiempo existe y se usa en el camino de navegacion.
+    assert.match(sw, /const ESPERA_MAXIMA_NAVEGACION_MS = \d+;/);
+    assert.match(sw, /function conTope\(promesa, ms\)/);
+    assert.match(sw, /await conTope\(deLaRed, ESPERA_MAXIMA_NAVEGACION_MS\)/);
+    // La red se pide primero y lo guardado es el respaldo (no al reves).
+    const navegacion = sw.slice(sw.indexOf('if (request.mode === "navigate")'), sw.indexOf("// Todo lo que no es un archivo nuestro"));
+    assert.match(navegacion, /const deLaRed = fetch\(request\)/);
+    assert.match(navegacion, /const guardada = await cache\.match\(request\);/);
+    // Y el respaldo guardado se devuelve cuando la red no contesta a tiempo.
+    assert.match(navegacion, /catch \{\s*\n\s*return guardada;\s*\n\s*\}/);
+    // Los archivos con hash de Next siguen reconociendose para servirse de lo guardado.
+    assert.match(sw, /url\.pathname\.startsWith\("\/_next\/static\/"\)/);
   });
 
   it("la version del codigo se ve en la pantalla y en el HTML", () => {
@@ -289,7 +319,8 @@ describe("la app instalada nunca queda sin abrir (el error de dominio)", () => {
 
   it("y un archivo que no se puede bajar tampoco deja la pantalla sin respuesta", () => {
     assert.match(sw, /\.catch\(\(\) => new Response\("", \{ status: 504, statusText: "Sin conexion" \}\)\);/);
-    assert.match(sw, /const CACHE_NAME = "fulbito-arena-v37";/);
+    // v38 (10/10/2026): sube el nombre del cache al cambiar la estrategia de navegacion (red primero).
+    assert.match(sw, /const CACHE_NAME = "fulbito-arena-v38";/);
   });
 });
 

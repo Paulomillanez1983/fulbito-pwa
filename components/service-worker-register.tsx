@@ -18,7 +18,10 @@ import { useEffect } from "react";
  *  1. Pide una actualizacion en cada apertura (`reg.update()`), sin esperar al navegador.
  *  2. La vuelve a pedir cuando la app vuelve al frente, que es como se usa en el celular.
  *  3. Cuando el service worker nuevo toma el control, recarga la pantalla UNA vez, para que la
- *     version nueva se vea sin que la persona tenga que hacer nada.
+ *     version nueva se vea sin que la persona tenga que hacer nada. PERO no recarga en medio de un
+ *     flujo critico (un pago o la creacion de un equipo) ni mientras hay una transmision al aire:
+ *     ahi la version nueva se ofrece con el cartel de "hay una version nueva", no con una recarga
+ *     forzada, porque recargar un pago a la mitad es peor que el problema que resuelve (10/10/2026).
  *  4. Si no hay nada nuevo, no pasa nada: no hay recargas ni parpadeos de mas.
  *
  * La recarga se hace una sola vez y solo si YA habia un service worker controlando. Sin esa
@@ -33,8 +36,46 @@ export function ServiceWorkerRegister() {
     const yaHabiaControlador = Boolean(navigator.serviceWorker.controller);
     let recargando = false;
 
+    /**
+     * HAY UN FLUJO EN CURSO QUE UNA RECARGA CORTARIA (10/10/2026).
+     *
+     * La adopcion del service worker nuevo recarga la pantalla UNA vez, para que la version nueva se vea
+     * sin que la persona haga nada (ver arriba). Eso esta bien en general, pero NO en medio de un flujo:
+     * si alguien esta por pagar (la entrada a la invitacion, el plan de Equipo Pro, el checkout de
+     * Mercado Pago) o creando un equipo, recargarle la pantalla a mitad de camino es peor que el problema
+     * que resuelve -podria perder el paso donde iba-. Y si esta transmitiendo en vivo, recargar corta el
+     * vivo: el camarografo no tiene ninguna senal de que dejo de estar al aire (ver la prueba del aviso
+     * que no corta la transmision).
+     *
+     * Los indicadores son los que YA existen en la app, no inventados: el vivo se reconoce por
+     * `.enviar.is-vivo` (el mismo que usa el cartel de "hay una version nueva", ver
+     * `components/app-update-alert.tsx` y `components/phone-broadcast.tsx`), el asistente de la
+     * invitacion por `.invitacion-wizard` (su contenedor real, ver
+     * `components/invitacion/wizard-de-aceptacion.tsx`) y la consola de pago —donde viven el plan de
+     * Equipo Pro, el de torneo, el de cancha y el de profesor— por `.payment-console`
+     * (`components/payment-console.tsx`). La consola faltaba: sin ella, recargar la pantalla arriba de un
+     * plan a medio elegir era exactamente el caso que este comentario decia evitar.
+     *
+     * Cuando hay un flujo en curso NO se recarga. Igual la persona se entera de la version nueva: el
+     * cartel del layout ya la esta avisando y le ofrece aplicarla con un toque cuando pueda. Y la version
+     * nueva ya quedo lista, asi que la proxima navegacion tambien la trae.
+     */
+    const hayUnFlujoEnCurso = () => {
+      try {
+        return Boolean(
+          document.querySelector(".enviar.is-vivo") ||
+            document.querySelector(".invitacion-wizard") ||
+            document.querySelector(".payment-console")
+        );
+      } catch {
+        return false;
+      }
+    };
+
     const alCambiarElControlador = () => {
       if (!yaHabiaControlador || recargando) return;
+      // No se corta un pago ni un equipo a medio crear: eso lo resuelve el cartel, no una recarga forzada.
+      if (hayUnFlujoEnCurso()) return;
       recargando = true;
       window.location.reload();
     };

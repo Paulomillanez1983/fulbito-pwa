@@ -31,7 +31,41 @@
  * activarse el service worker nuevo, `limpiarCachesViejos` borra el cache anterior, asi que la
  * copia vieja de la pantalla de la invitacion se va sola y no queda mezclada con la nueva.
  */
-const CACHE_NAME = "fulbito-arena-v37";
+/*
+ * v38 (10/10/2026): LAS NAVEGACIONES DEJARON DE SER "LO GUARDADO PRIMERO".
+ *
+ * Que paso, y es la razon de subir esta version. El dueno lo dijo asi: "los ultimos cambios no les
+ * llegan a todos; algunos usuarios tienen las actualizaciones y otros no". La causa estaba aca, en un
+ * solo criterio: para una navegacion se servia PRIMERO la copia guardada y la red se pedia en paralelo
+ * "para la proxima" (ver mas abajo el comentario viejo). Con eso, el telefono dibujaba el HTML ANTERIOR
+ * al instante y -como cada HTML pide los archivos con el nombre que le corresponde- la persona veia una
+ * version que ya no era la del servidor. La nueva recien aparecia en la visita siguiente; quien no
+ * volvia a entrar quedaba clavado en la vieja, o peor, en una mezcla de HTML viejo con algun archivo
+ * nuevo. De ahi que unos tuvieran la version nueva y otros la vieja.
+ *
+ * Ahora la navegacion -el HTML- va PRIMERO A LA RED, con un tope de tiempo corto
+ * (ver `ESPERA_MAXIMA_NAVEGACION_MS`): lo que contesta el servidor es lo que se muestra, y solo si la
+ * red no contesta o tarda se usa lo guardado. Los ARCHIVOS con hash de Next (`/_next/static/...`) siguen
+ * saliendo de lo guardado a proposito: cambian de nombre en cada version, asi que un archivo viejo no le
+ * puede "ganar" a uno nuevo -el HTML nuevo pide el suyo, y ese esta en la red-.
+ *
+ * Subir el nombre es lo que este archivo pide cuando se toca la estrategia: al activarse el service
+ * worker nuevo, `limpiarCachesViejos` borra el cache anterior, asi que las copias viejas de las pantallas
+ * se van solas y no queda nada mezclado.
+ */
+const CACHE_NAME = "fulbito-arena-v38";
+
+/*
+ * CUANTO SE ESPERA A LA RED ANTES DE USAR LO GUARDADO EN UNA NAVEGACION (10/10/2026).
+ *
+ * Es un TOPE, no un objetivo: existe para que abrir la app nunca se quede colgado esperando a un
+ * servidor que no contesta. Se elige POR ENCIMA del tiempo medido del HTML de /app -3,3 s en caliente y
+ * hasta 6,7 s en la primera apertura del dia, segun el comentario del manejador de abajo-, para que lo
+ * normal sea que gane la red. Con un tope mas corto que el render del servidor, el respaldo guardado le
+ * ganaria a la version nueva y volveriamos justo al problema que esto arregla. Es "corto" en el sentido
+ * que importa: acota la espera -una peticion colgada puede tardar 30 o 60 segundos-, no la hace instantanea.
+ */
+const ESPERA_MAXIMA_NAVEGACION_MS = 7000;
 
 /*
  * LA PANTALLA QUE SE MUESTRA CUANDO NO SE PUEDE LLEGAR AL SERVIDOR.
@@ -206,6 +240,10 @@ function shouldCache(request, response) {
     request.destination === "script" ||
     request.destination === "image" ||
     request.destination === "font" ||
+    // Los archivos con hash de Next (`/_next/static/...`) entran por destino (script/style/imagen/font),
+    // pero se dejan anotados tambien por ruta: son inmutables (el nombre cambia en cada version), asi que
+    // guardarlos para siempre es seguro y no pueden tapar a un archivo nuevo.
+    url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/assets/")
   );
 }
@@ -244,24 +282,52 @@ function esNuestro(request) {
     request.destination === "script" ||
     request.destination === "image" ||
     request.destination === "font" ||
+    // Igual que en `shouldCache`: los archivos con hash de Next se reconocen tambien por ruta.
+    url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/assets/")
   );
+}
+
+/**
+ * LA PROMESA, O EL AVISO DE QUE SE PASO EL TIEMPO (10/10/2026).
+ *
+ * Sirve para que una navegacion no se quede colgada esperando a un servidor que no contesta: si la red
+ * tarda mas que el tope, esto rechaza y quien llama usa el respaldo guardado. La peticion NO se cancela
+ * -no hay `AbortController` aca a proposito-: si el servidor contesta despues, lo nuevo se guarda igual
+ * para la proxima (ver `deLaRed` en el manejador de navegaciones).
+ */
+function conTope(promesa, ms) {
+  return Promise.race([
+    promesa,
+    new Promise((_, rechazar) => {
+      setTimeout(() => rechazar(new Error("tiempo de espera agotado")), ms);
+    })
+  ]);
 }
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
 
-  // LAS PANTALLAS: LO GUARDADO PRIMERO, Y LA RED EN PARALELO.
-  //
-  // Antes esto era red primero. Medido en un telefono real con la sesion abierta, el HTML de /app
-  // tarda 3,3 segundos (y hasta 6,7 en la primera apertura del dia) porque el servidor tiene que
-  // resolver la sesion y traer los datos del club antes de mandar una sola letra. Con red primero, el
-  // usuario miraba una pantalla vacia todo ese rato aunque la pantalla ya estuviera guardada aca.
-  //
-  // Ahora la pantalla guardada se dibuja al instante y la version nueva se pide en paralelo y queda
-  // guardada para la proxima. Si todavia no hay nada guardado (primera visita), se espera la red
-  // como antes. El costo es que la primera pantalla puede mostrar datos de la ultima visita por unos
-  // segundos: en un telefono, abrir al instante y refrescar despues es mejor que esperar en blanco.
+  /*
+   * LAS PANTALLAS (LAS NAVEGACIONES): LA RED PRIMERO, CON UN TOPE DE TIEMPO CORTO (v38, 10/10/2026).
+   *
+   * Esto ANTES era "lo guardado primero, y la red en paralelo": la pantalla guardada se dibujaba al
+   * instante y la version nueva se pedia de fondo "para la proxima". Se eligio asi porque, medido en un
+   * telefono real con la sesion abierta, el HTML de /app tarda 3,3 segundos (y hasta 6,7 la primera
+   * apertura del dia) porque el servidor resuelve la sesion y trae los datos del club antes de mandar
+   * una sola letra; con red primero, el usuario miraba una pantalla vacia todo ese rato.
+   *
+   * EL PROBLEMA QUE ESO TRAIA, y que el dueno reporto como "no le llega a todos": el HTML guardado es
+   * el ANTERIOR, y pide los archivos (con hash) de SU momento. Resultado: en la primera visita despues
+   * de cada despliegue se veia la version vieja -o una mezcla de HTML viejo con algun archivo nuevo-, y
+   * la nueva recien en la siguiente. El que no volvia a entrar, quedaba en la vieja para siempre.
+   *
+   * AHORA: se pide el HTML a la red y se muestra lo que contesta -asi la navegacion SIEMPRE trae la
+   * version nueva-; si la red no contesta o tarda mas que `ESPERA_MAXIMA_NAVEGACION_MS`, recien ahi se
+   * usa lo guardado. El tope existe para que abrir la app nunca se quede colgado. Los archivos con hash
+   * de Next (`/_next/static/...`) NO cambian de estrategia: siguen saliendo de lo guardado (ver mas
+   * abajo), porque cambian de nombre en cada version y un archivo viejo no puede tapar a uno nuevo.
+   */
   if (request.mode === "navigate") {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
@@ -284,8 +350,10 @@ self.addEventListener("fetch", (event) => {
       };
 
       /*
-       * Las pantallas de transmision van derecho a la red. Es la unica excepcion a "lo guardado primero",
-       * y esta explicada arriba: aca una version vieja significa salir al aire con la grafica vieja.
+       * Las pantallas de transmision -y la entrada a la invitacion- van derecho a la red, SIN TOPE DE
+       * TIEMPO. Esta explicado arriba: aca una version vieja significa salir al aire con la grafica vieja
+       * o pagar con las reglas viejas, asi que se espera a la red todo lo que haga falta y solo si falla
+       * se usa lo ultimo guardado. Es mas estricto que el resto de las navegaciones a proposito.
        */
       let siempreNueva = false;
       try {
@@ -300,8 +368,9 @@ self.addEventListener("fetch", (event) => {
          * por una invitacion termina activando Equipo Pro, asi que una version vieja del codigo no
          * es "un rato con la pantalla anterior", es pagar con las reglas viejas -y hoy, literalmente,
          * un boton que abria la pantalla equivocada-. La entrada trae `?invite=` en la direccion, asi
-         * que se reconoce sin ambiguedad y no se toca ninguna otra navegacion de `/app`: el resto de
-         * la app sigue abriendo al instante con lo guardado, que es lo que este archivo quiso cuidar.
+         * que se reconoce sin ambiguedad. A partir de v38 el resto de las navegaciones tambien va a la
+         * red primero, pero ESTA es mas estricta: no tiene tope de tiempo, porque aca fallar con una
+         * version vieja es pagar con las reglas viejas.
          */
         if (!siempreNueva && url.pathname === "/app" && url.searchParams.has("invite")) {
           siempreNueva = true;
@@ -319,25 +388,44 @@ self.addEventListener("fetch", (event) => {
         return fresca || (await cache.match(request)) || (await sinRed());
       }
 
+      /*
+       * EL RESTO DE LAS NAVEGACIONES: LA RED PRIMERO (10/10/2026).
+       *
+       * Es lo que hace que TODOS reciban la version nueva sin depender de entrar dos veces. La copia que
+       * contesta el servidor es la que se dibuja, y ademas queda guardada para el caso de que despues no
+       * haya red. Lo guardado es solo el respaldo.
+       */
       const guardada = await cache.match(request);
+
+      /*
+       * LA RED CORRE IGUAL, AUNQUE SE CONTESTE CON LO GUARDADO.
+       *
+       * Si el tope de tiempo se cumple, se le devuelve a la persona lo guardado para que la app no quede
+       * colgada; pero la peticion NO se cancela: cuando el servidor contesta (aunque sea tarde) la
+       * pantalla nueva se guarda para la proxima. Y recien si se guardo bien se limpian los caches viejos.
+       */
       const deLaRed = fetch(request)
         .then((respuesta) => {
-          if (respuesta && respuesta.ok) {
-            cache.put(request, respuesta.clone()).catch(() => undefined);
-            // Si la pantalla se guardo bien, ahora si se puede limpiar lo viejo (ver `limpiarCachesViejos`).
-            event.waitUntil(limpiarCachesViejos());
-          }
+          if (respuesta && respuesta.ok) cache.put(request, respuesta.clone()).catch(() => undefined);
           return respuesta;
         })
         .catch(() => null);
+      event.waitUntil(deLaRed.then(() => limpiarCachesViejos()).catch(() => false));
 
-      if (guardada) {
-        event.waitUntil(deLaRed);
-        return guardada;
+      // Sin nada guardado no hay a que volver: se espera a la red (es el respaldo lo que falta, no la red).
+      if (!guardada) {
+        const fresca = await deLaRed;
+        return fresca || (await sinRed());
       }
 
-      const fresca = await deLaRed;
-      return fresca || (await sinRed());
+      // Con algo guardado, la red manda si contesta dentro del tope; si no, se usa lo guardado.
+      try {
+        const fresca = await conTope(deLaRed, ESPERA_MAXIMA_NAVEGACION_MS);
+        if (fresca && fresca.ok) return fresca;
+        return guardada;
+      } catch {
+        return guardada;
+      }
     })());
     return;
   }
