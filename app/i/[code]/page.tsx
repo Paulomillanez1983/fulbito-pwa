@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { after } from "next/server";
 
-import { InviteLandingRedirect } from "@/components/invite-landing-redirect";
+import { InviteLandingRedirect, hrefDeInvitacion } from "@/components/invite-landing-redirect";
 import { calentarVistaPrevia, paginaDeInvitacion } from "@/lib/calentar-vista-previa";
 import { getInvitePreview } from "@/lib/invite-preview";
 import { siteUrl } from "@/lib/site";
@@ -72,9 +72,19 @@ export default async function InvitePage({ params }: InvitePageProps) {
   return (
     <main className="invite-landing">
       <section className="invite-landing__hero">
-        <div className="invite-landing__media">
+        {/*
+          LA PLACA TAMBIEN SE TOCA (10/10/2026). La imagen trae adentro un boton dibujado que dice "Abrir
+          Invitacion"; es parte de la ilustracion y no se puede apretar. Quien la tocaba -y es lo primero
+          que aparece, tambien en el mensaje de WhatsApp- se quedaba esperando: parecia que la invitacion
+          no funcionaba. Ahora la placa entera lleva al mismo lugar que el boton de abajo.
+        */}
+        <a
+          aria-label="Entrar a la invitacion"
+          className="invite-landing__media"
+          href={hrefDeInvitacion(preview.code)}
+        >
           <img alt="" src={preview.ogImageUrl} />
-        </div>
+        </a>
         <div className="invite-landing__copy">
           <span>{preview.brandLabel}</span>
           <h1>{preview.title}</h1>

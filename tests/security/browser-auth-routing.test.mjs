@@ -36,37 +36,61 @@ describe("in-app browser detection", () => {
     {
       name: "detects Facebook Android WebView",
       ua: "Mozilla/5.0 (Linux; Android 14; SM-S711B) AppleWebKit/537.36 Version/4.0 Chrome/125 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/480.0.0.0]",
-      expected: { isFacebook: true, isInstagram: false, isInAppBrowser: true, isAndroid: true, isIOS: false }
+      expected: { isFacebook: true, isInstagram: false, isWhatsapp: false, isAndroidWebView: false, isInAppBrowser: true, isAndroid: true, isIOS: false }
     },
     {
       name: "detects Facebook iOS WebView",
       ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 [FBIOS;FBAV/480.0.0.0]",
-      expected: { isFacebook: true, isInstagram: false, isInAppBrowser: true, isAndroid: false, isIOS: true }
+      expected: { isFacebook: true, isInstagram: false, isWhatsapp: false, isAndroidWebView: false, isInAppBrowser: true, isAndroid: false, isIOS: true }
     },
     {
       name: "detects Instagram Android WebView",
       ua: "Mozilla/5.0 (Linux; Android 14; SM-S711B) AppleWebKit/537.36 Chrome/125 Mobile Safari/537.36 Instagram 340.0.0.0 Android",
-      expected: { isFacebook: false, isInstagram: true, isInAppBrowser: true, isAndroid: true, isIOS: false }
+      expected: { isFacebook: false, isInstagram: true, isWhatsapp: false, isAndroidWebView: false, isInAppBrowser: true, isAndroid: true, isIOS: false }
     },
     {
       name: "detects Instagram iOS WebView",
       ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Instagram 340.0.0.0",
-      expected: { isFacebook: false, isInstagram: true, isInAppBrowser: true, isAndroid: false, isIOS: true }
+      expected: { isFacebook: false, isInstagram: true, isWhatsapp: false, isAndroidWebView: false, isInAppBrowser: true, isAndroid: false, isIOS: true }
     },
     {
       name: "does not flag Chrome Android",
       ua: "Mozilla/5.0 (Linux; Android 14; SM-S711B) AppleWebKit/537.36 Chrome/125.0.0.0 Mobile Safari/537.36",
-      expected: { isFacebook: false, isInstagram: false, isInAppBrowser: false, isAndroid: true, isIOS: false }
+      expected: { isFacebook: false, isInstagram: false, isWhatsapp: false, isAndroidWebView: false, isInAppBrowser: false, isAndroid: true, isIOS: false }
     },
     {
       name: "does not flag Safari iOS",
       ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Version/17.5 Mobile/15E148 Safari/604.1",
-      expected: { isFacebook: false, isInstagram: false, isInAppBrowser: false, isAndroid: false, isIOS: true }
+      expected: { isFacebook: false, isInstagram: false, isWhatsapp: false, isAndroidWebView: false, isInAppBrowser: false, isAndroid: false, isIOS: true }
     },
     {
       name: "does not flag desktop browsers",
       ua: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/125.0.0.0 Safari/537.36",
-      expected: { isFacebook: false, isInstagram: false, isInAppBrowser: false, isAndroid: false, isIOS: false }
+      expected: { isFacebook: false, isInstagram: false, isWhatsapp: false, isAndroidWebView: false, isInAppBrowser: false, isAndroid: false, isIOS: false }
+    },
+    /*
+      WHATSAPP ES POR DONDE ENTRA LA INVITACION. El club manda el enlace al grupo de WhatsApp y el mensaje
+      lo comparte la propia app, asi que este es el navegador que mas importa: si no se detecta, el
+      invitado queda adentro del WebView de WhatsApp, sin sesion, y Google le rechaza el ingreso.
+    */
+    {
+      name: "detects WhatsApp Android in-app browser (identificador propio)",
+      ua: "Mozilla/5.0 (Linux; Android 14; SM-S711B) AppleWebKit/537.36 Version/4.0 Chrome/125 Mobile Safari/537.36 WhatsApp/2.24.16.79 A",
+      expected: { isFacebook: false, isInstagram: false, isWhatsapp: true, isAndroidWebView: false, isInAppBrowser: true, isAndroid: true, isIOS: false }
+    },
+    {
+      name: "detects Android WebView without its own identifier (la marca ; wv)",
+      ua: "Mozilla/5.0 (Linux; Android 14; SM-S711B; wv) AppleWebKit/537.36 Version/4.0 Chrome/125 Mobile Safari/537.36",
+      expected: { isFacebook: false, isInstagram: false, isWhatsapp: false, isAndroidWebView: true, isInAppBrowser: true, isAndroid: true, isIOS: false }
+    },
+    {
+      /*
+        En iPhone, WhatsApp abre con el visor de Safari: el User-Agent es identico al de Safari y no hay
+        forma de distinguirlo. Queda anotado para que nadie crea que la deteccion falla en iOS.
+      */
+      name: "does not flag WhatsApp on iPhone (se ve igual que Safari)",
+      ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Version/17.5 Mobile/15E148 Safari/604.1",
+      expected: { isFacebook: false, isInstagram: false, isWhatsapp: false, isAndroidWebView: false, isInAppBrowser: false, isAndroid: false, isIOS: true }
     }
   ];
 

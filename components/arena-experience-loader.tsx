@@ -132,6 +132,47 @@ export function ArenaExperienceLoader(props: ArenaExperienceLoaderProps) {
     }
   }, [contextoActual, props.data.user]);
 
+  /*
+    ARRANCAR DIRECTO EN EL ASISTENTE CUANDO LA INVITACION ESTA ESPERANDO (10/10/2026).
+
+    El caso que el dueño marco: la persona recibe el enlace por WhatsApp, entra, se va a Google, instala la
+    app y la abre DESDE EL ICONO. Ahi el telefono abre la direccion de arranque (`/app?source=play`), sin el
+    `?invite=`, asi que el asistente de cuatro pasos no se monta y lo unico que quedaba era la franja de
+    "tenes una invitacion esperando", con un "Continuar" que habia que tocar a mano.
+
+    Ahora, si la app abre sin ninguna invitacion a la vista y hay una guardada, se entra derecho al
+    asistente. Se hace una sola vez por apertura (`sessionStorage`) para no empujar a quien ya decidio
+    volver atras; y si la persona toco "Ahora no", la invitacion ya no esta guardada, asi que no vuelve.
+  */
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    // Con una invitacion a la vista no se navega a ningun lado: ya la esta viendo.
+    if (Object.keys(contextoActual).some((clave) => Boolean(contextoActual[clave as keyof ContextoDeInvitacion]))) {
+      return;
+    }
+    let pendiente: ContextoDeInvitacion | null = null;
+    try {
+      pendiente = leerInvitacionPendiente(window.localStorage as unknown as Almacen);
+    } catch {
+      pendiente = null;
+    }
+    if (!pendiente) return;
+    try {
+      const claveDeApertura = "fulbito:invitacion-retomada:v1";
+      if (window.sessionStorage.getItem(claveDeApertura)) return;
+      window.sessionStorage.setItem(claveDeApertura, "1");
+    } catch {
+      /* Sin `sessionStorage` se retoma igual: el peor caso es que la oferta aparezca dos veces. */
+    }
+    const destino = destinoDeLaPantalla({
+      inviteCode: pendiente.invite,
+      joinCode: pendiente.join,
+      inviteTeamCode: pendiente.team,
+      friendlyCode: pendiente.friendly
+    });
+    if (destino) window.location.assign(destino);
+  }, [contextoActual]);
+
   function openFullExperience(nextUrl = "/app") {
     if (typeof window !== "undefined" && nextUrl !== "/") {
       window.history.replaceState(window.history.state ?? {}, "", nextUrl);
