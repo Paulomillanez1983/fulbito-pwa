@@ -208,6 +208,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Banknote, Camera, Check, ChevronLeft, LoaderCircle, ShieldCheck, ShieldPlus, Sparkles, Trophy, UserPlus } from "lucide-react";
 /*
  * LA MARCA DE MERCADO PAGO ES LA DE MERCADO PAGO (10/10/2026).
@@ -755,6 +756,39 @@ export function WizardDeAceptacion({
     /* El `origin` para los enlaces de WhatsApp se lee recien al montar: no hay en el servidor. */
     setOrigin(window.location.origin);
   }, []);
+
+  const router = useRouter();
+  /*
+   * AL VOLVER DEL CHECKOUT, ESTA PANTALLA SE PONE AL DIA (10/10/2026).
+   *
+   * Con el checkout abierto en OTRA pestana (ver `abrirCheckoutDePago` en `payment-plan-form-utils.tsx`) la
+   * app no se desmonta, que es lo que se buscaba. Pero por eso mismo tampoco se entera sola de lo que paso
+   * del otro lado: el usuario paga en Mercado Pago, vuelve a la app y seguia viendo el paso donde apreto
+   * "Mercado Pago". El pago SI queda registrado -el retorno de Mercado Pago lo confirma en el servidor-; lo
+   * que faltaba era que esta pantalla lo fuera a leer.
+   *
+   * Se pide el refresco del servidor cuando la app vuelve al frente, que es exactamente lo que ya hace la
+   * consola de pago (`components/payment-console.tsx`, su `onVisible`). Es un pedido de datos, no una recarga
+   * de la pagina: el estado del wizard no se pierde. Se pide UNA sola vez por visita, para no encadenar
+   * pedidos cada vez que la persona cambia de pestana.
+   */
+  const refrescoPedido = useRef(false);
+  useEffect(() => {
+    function alVolverAlFrente() {
+      if (document.visibilityState !== "visible") return;
+      if (refrescoPedido.current) return;
+      refrescoPedido.current = true;
+      router.refresh();
+    }
+    window.addEventListener("pageshow", alVolverAlFrente);
+    window.addEventListener("focus", alVolverAlFrente);
+    document.addEventListener("visibilitychange", alVolverAlFrente);
+    return () => {
+      window.removeEventListener("pageshow", alVolverAlFrente);
+      window.removeEventListener("focus", alVolverAlFrente);
+      document.removeEventListener("visibilitychange", alVolverAlFrente);
+    };
+  }, [router]);
 
   /*
    * EL PAGO AVISA, Y EL WIZARD CIERRA HABLANDO DE LO QUE PASO.

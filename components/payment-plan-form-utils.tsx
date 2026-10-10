@@ -746,9 +746,31 @@ export function rememberMercadoPagoCheckout(paymentRequestId: string) {
  * forma de abrir el checkout, para que no se separen.
  */
 export function abrirCheckoutDePago(url: string): void {
+  /*
+   * EL `noopener` QUE ROMPIA LA APERTURA (10/10/2026).
+   *
+   * La version anterior pedia la pestana nueva asi:
+   *
+   *     window.open(url, "_blank", "noopener,noreferrer")
+   *
+   * y despues preguntaba `if (ventana) return; window.location.href = url;` para caer a la navegacion
+   * directa si el navegador bloqueaba la apertura. El problema es que `noopener` hace que `window.open`
+   * devuelva `null` SIEMPRE, por especificacion (MDN, `Window.open`: "If this feature is set, the new
+   * window will not have access to the originating window via Window.opener and returns null"), aunque la
+   * pestana se haya abierto perfectamente. Con ese `null` la guarda nunca cortaba, asi que el usuario
+   * terminaba con las DOS cosas: la pestana nueva Y la app navegando al checkout.
+   *
+   * Ese es el retroceso que el dueno reporto en toda la parte de pago que lleva a Mercado Pago: la app se
+   * iba igual al checkout (con el esqueleto que este arreglo queria evitar) y ademas quedaba una pestana
+   * abierta de mas.
+   *
+   * Sin `noopener` (ni `noreferrer`, que tambien implica `noopener`) el valor devuelto vuelve a ser
+   * confiable -`null` significa de verdad "no se abrio"- y la red de seguridad funciona: en el mejor caso
+   * la pestana nueva se abre y la app no se desmonta; en el peor, se navega como antes y no hay regresion.
+   */
   const ventana =
     typeof window !== "undefined" && typeof window.open === "function"
-      ? window.open(url, "_blank", "noopener,noreferrer")
+      ? window.open(url, "_blank")
       : null;
   if (ventana) return;
   window.location.href = url;
