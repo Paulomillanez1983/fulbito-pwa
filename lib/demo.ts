@@ -1,4 +1,5 @@
 import type { AppRole, ArenaData, ArenaMatch, ArenaPlayer, ArenaTeam, ArenaVenue, FriendlyMatch } from "@/lib/types";
+import { computeStandings as computeStandingsDelMotor } from "./standings.ts";
 
 export const roleCatalog: Record<AppRole, {
   label: string;
@@ -225,52 +226,25 @@ export function attachFriendlyRelations(rawMatches: FriendlyMatch[], rawTeams: A
   }));
 }
 
+/*
+  La tabla del modo demo.
+
+  El calculo NO vive mas aca: sale de `lib/standings.ts`, que es el motor unico de la tabla de
+  posiciones (ver la cabecera de ese archivo). Aca habia una segunda implementacion —esta— con su
+  propio acumulador de puntos, goles y diferencia de gol: la misma cuenta escrita dos veces.
+
+  Se unifica con `tieBreakers` explicito y acotado a `points` y `goalDiff` a proposito. El demo
+  nunca desempato por goles a favor, enfrentamiento directo, fair play ni nombre, y adoptar ahora los
+  criterios completos del motor reordenaria la tabla en pantalla (los equipos sin partidos se
+  ordenan por nombre). Los criterios del motor son mas ricos; el demo declara los suyos en vez de
+  reimplementar la cuenta.
+*/
 export function computeStandings(rawTeams: ArenaTeam[], rawMatches: ArenaMatch[]) {
-  const table = new Map<string, ArenaTeam>();
-  rawTeams.forEach((team) => {
-    table.set(team.id, {
-      ...team,
-      points: 0,
-      played: 0,
-      won: 0,
-      drawn: 0,
-      lost: 0,
-      goalsFor: 0,
-      goalsAgainst: 0,
-      goalDiff: 0
-    });
+  return computeStandingsDelMotor({
+    teams: rawTeams,
+    matches: rawMatches,
+    tieBreakers: ["points", "goalDiff"]
   });
-
-  rawMatches.forEach((match) => {
-    if (match.status !== "final" || match.home_score === null || match.away_score === null) return;
-    const home = match.home_team_id ? table.get(match.home_team_id) : null;
-    const away = match.away_team_id ? table.get(match.away_team_id) : null;
-    if (!home || !away) return;
-    home.played = (home.played ?? 0) + 1;
-    away.played = (away.played ?? 0) + 1;
-    home.goalsFor = (home.goalsFor ?? 0) + match.home_score;
-    home.goalsAgainst = (home.goalsAgainst ?? 0) + match.away_score;
-    away.goalsFor = (away.goalsFor ?? 0) + match.away_score;
-    away.goalsAgainst = (away.goalsAgainst ?? 0) + match.home_score;
-    if (match.home_score > match.away_score) {
-      home.won = (home.won ?? 0) + 1;
-      away.lost = (away.lost ?? 0) + 1;
-      home.points = (home.points ?? 0) + 3;
-    } else if (match.home_score < match.away_score) {
-      away.won = (away.won ?? 0) + 1;
-      home.lost = (home.lost ?? 0) + 1;
-      away.points = (away.points ?? 0) + 3;
-    } else {
-      home.drawn = (home.drawn ?? 0) + 1;
-      away.drawn = (away.drawn ?? 0) + 1;
-      home.points = (home.points ?? 0) + 1;
-      away.points = (away.points ?? 0) + 1;
-    }
-    home.goalDiff = (home.goalsFor ?? 0) - (home.goalsAgainst ?? 0);
-    away.goalDiff = (away.goalsFor ?? 0) - (away.goalsAgainst ?? 0);
-  });
-
-  return [...table.values()].sort((a, b) => (b.points ?? 0) - (a.points ?? 0) || (b.goalDiff ?? 0) - (a.goalDiff ?? 0));
 }
 
 const relatedMatches = attachMatchRelations(matches);
