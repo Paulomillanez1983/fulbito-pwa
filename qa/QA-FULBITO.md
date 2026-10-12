@@ -13,6 +13,21 @@ Registro de control de calidad. Cada cambio entra acá el día que se publica: q
 
 ---
 
+## 11/10/2026 · P1.3 — Una sola verdad para la tabla de posiciones (y una corrección al diagnóstico)
+
+- **Commit**: `411fd5b` — `lib/demo.ts` (−45/+19), `tests/security/standings-fuente-unica.test.mjs`, `package.json`.
+- **La corrección primero**: la auditoría decía "la tabla de posiciones se calcula en cuatro lugares". Al revisarlo sitio por sitio, **dos de esos sitios no son la tabla**:
+  - `components/admin-tournaments-panel.tsx` calcula un **ranking** (`rating` 50 + puntos×4 + ganados×5 + goles + dg×2 − perdidos×2 + bonus de campeón).
+  - `components/arena-experience.tsx` calcula un **rating** de escala 42–94 que **mezcla amistosos con peso 0.65**.
+  **No se tocaron**: unificarlos habría cambiado lo que ve el organizador, y esa decisión es del dueño.
+- **Lo que sí era una copia**: `lib/demo.ts` tenía su propio acumulador. Coincidía con el motor canónico (`lib/standings.ts`) en el núcleo —3/1 puntos, mismos filtros de partido final, mismos acumuladores— y solo difería en los desempates (aplicaba únicamente puntos y diferencia de gol). Ahora **delega en el motor** con los desempates declarados explícitamente (`points`, `goalDiff`), y se comprobó **con los datos reales del demo** que los números en pantalla son **idénticos**.
+- **Ya estaba bien**: el portal público, `lib/fixtures.ts` y `lib/tournament-structure.ts` ya delegaban en el motor único. La tabla de posiciones **ya tenía una sola verdad**; lo que sobraba era una copia en los datos de ejemplo.
+- **Pruebas**: **1375/1375** (cinco nuevas: que el demo delegue en el motor y que no quede ningún acumulador duplicado). Typecheck limpio.
+- **Verificación en producción**: `/api/version` → `411fd5b`; `/app` → 200. **El push volvió a no generar deployment** y hubo que disparar el **Deploy Hook** (segunda vez en la sesión).
+- **Reversión**: `git revert 411fd5b`.
+
+---
+
 ## 11/10/2026 · P1.1 + P1.2 — Dos huecos de la máquina de estados del torneo
 
 - **Commits**: `0eca295` (las dos correcciones + su prueba). Archivos: `app/api/tournaments/[tournamentId]/route.ts`, `app/api/live/score/route.ts`, `tests/security/cierre-y-archivado.test.mjs`, `package.json`.
@@ -165,6 +180,17 @@ Registro de control de calidad. Cada cambio entra acá el día que se publica: q
 - **Por qué**: la navegación usaba "lo guardado primero, la red en paralelo", así que la primera visita después de cada despliegue dibujaba el HTML **anterior**: la versión nueva recién aparecía en la visita siguiente. Ahora la navegación va **a la red primero**, con **tope de 7 s**. Y la recarga única del service worker ya no corta un flujo: además del vivo y del asistente de invitación, ahora también se frena frente a la consola de pago (`.payment-console`).
 - **Verificación en producción**: `sw.js` sirve `CACHE_NAME = "fulbito-arena-v38"` y `ESPERA_MAXIMA_NAVEGACION_MS = 7000`, con `cache-control: max-age=0, must-revalidate`.
 - **Reversión**: `git revert 9dfb1da` (vuelve a v37).
+
+---
+
+## Estado de P1 y lo que queda (al 11/10/2026)
+
+- **Hecho y en producción**: P1.1 (des-archivar ya no devuelve 500), P1.2 (el cierre desde el vivo pasa por la regla del acta) y P1.3 (una sola verdad para la tabla de posiciones).
+- **Pendiente, con lo que hay que saber antes de tocarlo**:
+  1. **Tiempo real del torneo dentro de la app.** El portal público ya lo tiene: `components/torneo/torneo-live.tsx` abre un canal de Realtime (`postgres_changes`) más un intervalo, y se monta en `app/t/[slug]/page.tsx`. En `/app` no hay nada equivalente, así que el fixture y las posiciones quedan congelados hasta navegar o recargar. El cambio mínimo es suscribirse a los cambios de `matches` del torneo que se está mirando y disparar un `router.refresh()` con un freno (debounce), **sin** recargar la página entera, para no repetir el problema que ya se resolvió en la guarda del service worker (no cortar un pago ni un vivo).
+  2. **Las confirmaciones de resultado** (`result_confirmations`) existen como tabla, ya tienen su política acotada, y **no tienen ningún camino en la app**: no hay pantalla que confirme ni que dispute. Es una decisión de producto antes que un arreglo: hay que definir quién confirma (¿el rival?, ¿el árbitro?) y qué pasa si no confirma nadie.
+  3. **Los dos *rankings*** (panel de admin y app) siguen con criterios propios: si el dueño quiere que sean el mismo, hay que decidir cuál es el criterio bueno antes de unificar.
+- **Herramienta a mano**: el **Deploy Hook** del proyecto (`desbloqueo-produccion`, rama `main`). Cuando un push no genera deployment, un `POST` a su URL lo crea. Y siempre verificar con `/api/version`.
 
 ---
 
