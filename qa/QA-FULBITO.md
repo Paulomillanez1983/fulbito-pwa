@@ -13,6 +13,23 @@ Registro de control de calidad. Cada cambio entra acá el día que se publica: q
 
 ---
 
+## 11/10/2026 · P1.4 — El torneo se mantiene al día dentro de la app (tiempo real)
+
+- **Commit**: `2f3357b` — nuevo `components/torneo/app-torneo-live.tsx` (182 líneas), `components/arena-experience.tsx` (import + montaje: `<AppTorneoLive torneoId={data.activeTournament?.id ?? null} />`), `tests/security/tiempo-real-en-la-app.test.mjs` (8 pruebas), `package.json`.
+- **El defecto**: el **portal público** ya se actualizaba solo (`components/torneo/torneo-live.tsx`, canal de Realtime + intervalo, montado en `app/t/[slug]/page.tsx`), pero **la app no**: el fixture y las posiciones quedaban congelados hasta navegar o recargar, así que dos personas mirando la misma copa podían ver números distintos.
+- **El cambio**: un componente *headless* (no dibuja nada) que escucha los cambios de `matches` **del torneo a la vista** y vuelve a pedir los datos con **`router.refresh()`**, agrupando ráfagas (1,2 s) y con un **piso de 4 s** entre pedidos, más un respaldo por intervalo con la pestaña visible.
+- **Cómo se verificó que no rompe nada**:
+  - **Nunca recarga la pantalla**: comprobado que el archivo no contiene `location.reload` ni `window.location` (solo `router.refresh()`, 4 usos) → la actualización es de datos, no de pantalla.
+  - **No interrumpe ningún flujo**: 10 indicadores de guarda —pago (`.payment-console`), carga de resultado (`.live-score-control`), vivo (`.enviar.is-vivo`), invitación (`.invitacion-wizard`) y sorteo al aire (`.draw-broadcast`)—, los mismos que usa la guarda del service worker.
+  - **Ciclo de vida**: sin torneo a la vista no abre ningún canal; lo cierra al desmontar o al cambiar de torneo (2 llamadas de limpieza).
+  - **No hizo falta migración**: `matches` **ya estaba publicada** para Realtime desde `20260926160000_partidos_en_vivo.sql:36`. Anotado: `replica identity` sigue en `DEFAULT`, así que un **borrado** de partido no emitiría bajo el filtro (los INSERT/UPDATE de goles y resultados sí); no era requisito de este cambio.
+- **Pruebas**: **1383/1383** (ocho nuevas), typecheck limpio.
+- **Verificación en producción**: `/api/version` → `2f3357b`; `/app` → 200. El push **volvió a no generar deployment**: se disparó el **Deploy Hook** (HTTP 201) y el build salió. Tercera vez en la sesión.
+- **No verificado**: el comportamiento en vivo con dos dispositivos mirando la misma copa (necesita campo).
+- **Reversión**: `git revert 2f3357b` (el montaje es una línea; sin él, el componente queda sin usar).
+
+---
+
 ## 11/10/2026 · P1.3 — Una sola verdad para la tabla de posiciones (y una corrección al diagnóstico)
 
 - **Commit**: `411fd5b` — `lib/demo.ts` (−45/+19), `tests/security/standings-fuente-unica.test.mjs`, `package.json`.
