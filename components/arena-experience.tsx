@@ -36,6 +36,9 @@ import {
 } from "lucide-react";
 import { LoginPanel } from "@/components/login-panel";
 import { MatchesLiveGateway } from "@/components/matches-live-gateway";
+/* El torneo a la vista se mantiene al dia solo, como en el portal publico: escucha los partidos de
+   ESE torneo y vuelve a pedir los datos al servidor con freno. No dibuja nada (ver su archivo). */
+import { AppTorneoLive } from "@/components/torneo/app-torneo-live";
 import { PaymentReturnModal, paymentReturnDetails } from "@/components/payment-return-modal";
 import { FirstRunTutorial } from "@/components/first-run-tutorial";
 import { FriendlyMatchDetail } from "@/components/friendly-match-detail";
@@ -5397,6 +5400,9 @@ export function ArenaExperience({
 
   return (
     <div className="game-app-shell">
+      {/* El fixture y la tabla del torneo que se esta mirando se mantienen al dia solos, sin navegar
+          ni recargar (ver `components/torneo/app-torneo-live.tsx`). No dibuja nada. */}
+      <AppTorneoLive torneoId={data.activeTournament?.id ?? null} />
       {showSplash ? <SplashScreen /> : null}
       {data.user && commercialLayersReady ? <SponsorSplashOverlay campaigns={sponsorSplashCampaigns} enabled={!showSplash && !sponsorOverlayVisible} onVisibilityChange={setSponsorOverlayVisible} triggerKey={sponsorTriggerKey} userId={data.user.id} /> : null}
       {showFirstRunTutorial ? <FirstRunTutorial onClose={closeFirstRunTutorial} /> : null}
