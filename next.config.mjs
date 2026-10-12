@@ -5,6 +5,25 @@ const projectRoot = dirname(fileURLToPath(import.meta.url));
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  /*
+    W2 · CADA DESPLIEGUE LLEVA SU IDENTIDAD (11/10/2026)
+
+    EL PROBLEMA QUE RESUELVE: hasta ahora, un cliente que tenia la version anterior guardada no tenia
+    forma de darse cuenta de que ya no era la que estaba publicada. Seguia pidiendo sus recursos -que
+    existian, porque Vercel conserva los despliegues viejos- y seguia navegando con el codigo viejo
+    hasta que alguien recargara a mano. Es la mitad del "a algunos les llega la actualizacion y a otros
+    no".
+
+    QUE HACE `deploymentId`, segun la documentacion de Next (deploymentId): le pone una identidad al
+    despliegue, agrega `?dpl=<id>` a las direcciones de los recursos -asi cada version pide los suyos y
+    no puede servir los viejos-, manda el id en las peticiones de navegacion y, cuando el cliente NO
+    coincide con el servidor, fuerza una **recarga completa** en vez de seguir navegando.
+
+    DE DONDE SALE EL ID: `VERCEL_DEPLOYMENT_ID` es la variable que Vercel pone sola en cada build
+    (identificador unico del despliegue). El respaldo con el commit cubre builds hechos a mano, y
+    "local" evita que quede vacio en la maquina de desarrollo, que es donde Next exige un valor.
+  */
+  deploymentId: process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_GIT_COMMIT_SHA || "local",
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   distDir: process.env.NEXT_DIST_DIR || ".next",
   outputFileTracingRoot: projectRoot,
