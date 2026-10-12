@@ -13,6 +13,20 @@ Registro de control de calidad. Cada cambio entra acá el día que se publica: q
 
 ---
 
+## 11/10/2026 · P0.2 — `profiles` deja de servirse sin sesión
+
+- **Commit**: `3997b74` — `supabase/migrations/20261011233000_profiles_dejan_de_ser_publicas.sql`, `tests/security/profiles-solo-con-sesion.test.mjs`, `package.json`.
+- **El defecto**: la política de lectura `"profiles are public arena cards"` se creó **sin cláusula `to`** (`using (true)`), y en Postgres eso equivale a `to public`. Como la clave pública de Supabase viaja en el navegador, cualquiera podía pedir la tabla completa —`display_name`, `avatar_url`, `bio`, `neighborhood`, `favorite_position` de **todas** las cuentas— **sin tener cuenta**. No era que un usuario viera datos de otro: era que cualquiera podía descargar el directorio de personas.
+- **El cambio**: la misma política, acotada a `to authenticated`. Sin condiciones por fila, así que ninguna pantalla cambia de comportamiento.
+- **Por qué alcanza y no rompe** (verificado antes de escribir la migración): las 15 lecturas de `profiles` del proyecto usan la sesión o `service_role`; no hay ninguna lectura anónima, y el único cliente sin cookies no toca `profiles`. Los listados de personas no salen de `profiles`: planteles y cuerpo técnico traen nombre y avatar copiados en su propia tabla (`team_members.display_name/avatar_url`, `team_staff.display_name`), y las reseñas en `app_reviews.author_name`.
+- **Aplicada en Supabase** y comprobada con `pg_policy`: `profiles are public arena cards` → `{authenticated}`; `users can update own profile` → `{authenticated}`; **ninguna política quedó en `{public}`**.
+- **Verificación después de aplicar**: páginas anónimas `/`, `/app`, `/offline`, `/sitemap.xml` (44 URLs), `/i/f52a89ce…` (con su enlace "Entrar a la invitación") y `/t/copa-demostracion-fulbito-mule8rxx` → **todas HTTP 200**. Y el panel `/admin`, con sesión, sigue mostrando **nombres reales** (no los rellenos "Usuario Fulbito" / "Sin perfil visible"). `/club` carga sin error (esa cuenta no tiene ficha de club, por eso no muestra la línea del responsable).
+- **Evidencia de pruebas**: `npm run typecheck` limpio y **1336/1336**.
+- **Reversión**: `alter policy "profiles are public arena cards" on public.profiles to public;` y, en el repo, `git revert 3997b74`.
+- **Queda para P0.2b**: que un usuario autenticado tampoco pueda enumerar a los demás. Depende de dos excepciones (`/admin` y `/club`), así que va sola y con su prueba.
+
+---
+
 ## 11/10/2026 · P0.1 — Lo propio del usuario no depende del recorte global
 
 - **Commit**: `lib/arena-data.ts`, `tests/security/consultas-propias.test.mjs`, `package.json`.
