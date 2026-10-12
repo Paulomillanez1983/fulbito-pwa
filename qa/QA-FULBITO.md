@@ -13,6 +13,21 @@ Registro de control de calidad. Cada cambio entra acá el día que se publica: q
 
 ---
 
+## 11/10/2026 · P0.5 — Las actas y el cuerpo técnico dejan de ser públicos
+
+- **Commit**: `3339dfb` — `supabase/migrations/20261012020000_actas_y_cuerpo_tecnico_dejan_de_ser_publicos.sql`, `tests/security/actas-y-staff-no-publicos.test.mjs`, `package.json`.
+- **El defecto**: tres políticas de lectura quedaron `for select using (true)` **sin cláusula `to`** (todos los roles, incluido el anónimo): `team staff is public` (`20260929180000:31-33`), `public can read result submissions` y `public can read confirmations` (`20260626220230:68-70` y `:100-102`). Sin tener cuenta se podía leer **quién dirige cada equipo de cada categoría** —con su `profile_id`, que es la persona detrás de la cuenta, su nombre visible y su rol— y **las actas de los partidos** con su campo `note`, que es texto libre escrito por la gente.
+- **El cambio**: lo mismo que en P0.2 —se conserva la lectura tal cual, sin condiciones nuevas por fila, y se acota a `to authenticated`— con **tres `alter policy` atómicos**: no se elimina ninguna política, así no hay ni un instante sin lectura.
+- **Por qué no rompe**: `team_staff` se lee solo desde el panel de club (`app/api/clubes/cuerpo-tecnico/route.ts:79,102`, `app/club/page.tsx:196`) y ninguna pantalla pública muestra el cuerpo técnico; las actas y confirmaciones se leen solo desde el panel de administración (`app/admin/page.tsx:150`, `app/api/admin/match-results/review/route.ts:33,130`) y se cargan desde la app con sesión. Ninguna de las tres llama a funciones → el rol anónimo simplemente deja de ver filas (sin el riesgo de `42501` de P0.3).
+- **Los nombres quedan como estaban** aunque digan "public": renombrar obliga a eliminar y recrear, y en el medio la tabla queda sin lectura. Queda anotado en la migración.
+- **Verificado en la base**: `pg_policy` → las tres políticas objetivo con rol **`{authenticated}`** (y las otras cinco de esas tablas también en `{authenticated}`); con `set local role anon` (transacción con `rollback`): **cuerpo técnico 0, actas 0, confirmaciones 0 — y sin ningún error**.
+- **Verificado en pantallas con sesión**: `/club` carga sin error (muestra su estado vacío: esta cuenta no tiene ficha de club) y `/admin` sigue mostrando datos reales (3 clubes con Equipo Pro, $14.999 de ingresos activados, 0 comprobantes pendientes).
+- **Pruebas**: **1351/1351**.
+- **Reversión**: `alter policy "team staff is public" on public.team_staff to public; alter policy "public can read result submissions" on public.match_result_submissions to public; alter policy "public can read confirmations" on public.result_confirmations to public;` y `git revert 3339dfb`.
+- **Queda para P0.5b**: que un usuario **con sesión** tampoco pueda leer el cuerpo técnico de cualquier equipo ni las actas de cualquier partido. Necesita los ayudantes (`app_private.puede_dirigir`, `app_private.can_manage_match`) y el mismo cuidado de roles que en P0.3.
+
+---
+
 ## 11/10/2026 · P0.4 — Los beneficios dejan de ser públicos
 
 - **Commit**: `d87918c` — `supabase/migrations/20261012010000_beneficios_dejan_de_ser_publicos.sql`, `tests/security/beneficios-no-son-publicos.test.mjs`, `package.json`.
