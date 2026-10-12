@@ -183,7 +183,7 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
     const friendlyQuery = normalizedFriendlyCode
       ? supabase.from("friendly_matches").select("*").eq("invite_code", normalizedFriendlyCode).limit(1)
       : supabase.from("friendly_matches").select("*").order("scheduled_at", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false }).limit(user ? 80 : 12);
-    const [rolesResult, tournamentsResult, venuesResult, teamsResult, playersResult, teamFormationsResult, matchesResult, friendlyMatchesResult, tournamentTeamsResult, tournamentPostsResult, tournamentDocumentsResult, tournamentSponsorsResult, tournamentStaffResult, matchEventsResult, playerSuspensionsResult, tournamentDrawsResult, paymentRequestsResult, paymentMessagesResult, supportTicketsResult, supportMessagesResult, legalAcceptancesResult, entitlementsResult, billingPlansResult, billingPromotionsResult, userNotificationsResult, adCampaignsResult, liveChannelsResult, livePermissionsResult, liveEventsResult, replayClipsResult, featureFlagsResult] = await Promise.all([
+    const [rolesResult, tournamentsResult, venuesResult, teamsResult, playersResult, teamFormationsResult, matchesResult, friendlyMatchesResult, tournamentTeamsResult, tournamentPostsResult, tournamentDocumentsResult, tournamentSponsorsResult, tournamentStaffResult, matchEventsResult, playerSuspensionsResult, tournamentDrawsResult, paymentRequestsResult, paymentMessagesResult, supportTicketsResult, supportMessagesResult, legalAcceptancesResult, entitlementsResult, billingPlansResult, billingPromotionsResult, userNotificationsResult, adCampaignsResult, liveChannelsResult, livePermissionsResult, liveEventsResult, replayClipsResult, featureFlagsResult, misEquiposMiosResult, misFichasMiasResult] = await Promise.all([
       user ? supabase.from("user_roles").select("role").eq("user_id", user.id) : Promise.resolve({ data: [] }),
       tournamentQuery,
       /* SE LEVANTO EL TECHO DEL DIRECTORIO DE CANCHAS: 40 sin sesion y 240 con sesion dejaban el
@@ -223,19 +223,33 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
       user ? supabase.from("live_stream_permissions").select("*").order("created_at", { ascending: false }) : emptyResult,
       supabase.from("live_stream_events").select("*").order("scheduled_start_at", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false }).limit(user ? 120 : 20),
       supabase.from("live_replay_clips").select("*").order("sort_order", { ascending: true }).order("starts_at_seconds", { ascending: true }).limit(user ? 600 : 120),
-      supabase.from("app_feature_flags").select("*").limit(80)
+      supabase.from("app_feature_flags").select("*").limit(80),
+      /*
+        ── P0.1 · LO PROPIO NO DEPENDE DEL RECORTE ──────────────────────────────────────────────
+
+        Estas dos consultas preguntan por IDENTIDAD, sin ventana y sin recorte: los equipos que la
+        persona tiene y las fichas que son suyas. Van aca adentro, en el mismo `Promise.all`, porque no
+        dependen de ninguna otra: se pagan en el mismo viaje de red que el resto (agregar consultas en
+        paralelo no agrega tiempo, agregar una ronda si).
+
+        El porque esta escrito entero abajo, donde se usan.
+      */
+      user ? supabase.from("teams").select("*").eq("owner_id", user.id) : emptyResult,
+      user ? supabase.from("team_members").select("*").eq("profile_id", user.id) : emptyResult
     ]);
 
-    const rawTournaments = (tournamentsResult.data ?? []) as ArenaTournament[];
+    /* Estas siete dejan de ser `const` por P0.1: mas abajo se les suman las filas propias que el
+       recorte de la ventana hubiera dejado afuera. El resto no se toca. */
+    let rawTournaments = (tournamentsResult.data ?? []) as ArenaTournament[];
     const rawVenues = (venuesResult.data ?? []) as ArenaVenue[];
-    const rawTeams = (teamsResult.data ?? []) as ArenaTeam[];
-    const rawPlayers = (playersResult.data ?? []) as ArenaPlayer[];
-    const rawTeamFormations = (teamFormationsResult.data ?? []) as ArenaTeamFormation[];
-    const rawMatches = (matchesResult.data ?? []) as ArenaMatch[];
-    const rawFriendlyMatches = (friendlyMatchesResult.data ?? []) as FriendlyMatch[];
+    let rawTeams = (teamsResult.data ?? []) as ArenaTeam[];
+    let rawPlayers = (playersResult.data ?? []) as ArenaPlayer[];
+    let rawTeamFormations = (teamFormationsResult.data ?? []) as ArenaTeamFormation[];
+    let rawMatches = (matchesResult.data ?? []) as ArenaMatch[];
+    let rawFriendlyMatches = (friendlyMatchesResult.data ?? []) as FriendlyMatch[];
     const rawLiveEvents = (liveEventsResult.data ?? []) as LiveStreamEvent[];
     const rawReplayClips = (replayClipsResult.data ?? []) as LiveReplayClip[];
-    const tournamentTeams = (tournamentTeamsResult.data ?? []) as TournamentTeamRow[];
+    let tournamentTeams = (tournamentTeamsResult.data ?? []) as TournamentTeamRow[];
     /*
       El torneo pedido por la direccion (`?torneo=`), si es uno de los que el usuario puede ver.
 
@@ -331,6 +345,110 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
          filtra por dueño. Una cancha sin dueño es una sede cargada por el equipo, y es justo la que el
          directorio existe para mostrar. Acotar esto dejaba la pestaña Canchas en cero. */
       venues = rawVenues;
+    }
+
+    /*
+      ── P0.1 · LO PROPIO SIEMPRE ESTA (11/10/2026) ─────────────────────────────────────────────────
+
+      EL DEFECTO, en una frase: los equipos se pedian con un recorte global (`limit(360)`, ordenado por
+      fecha de creacion) y RECIEN DESPUES se filtraba por usuario; lo mismo con las fichas
+      (`limit(1400)`) y los partidos (`limit(800)`), y con los numeros del invitado sin sesion
+      (80 / 240 / 80). Consecuencia, que es la que reporto el dueno: un equipo que queda fuera de ese
+      recorte NO APARECE NI PARA SU PROPIO DUENO, sin ningun error que lo explique; y dos personas
+      mirando el mismo torneo pueden ver conjuntos distintos.
+
+      LO QUE HACE ESTE BLOQUE: preguntar por IDENTIDAD. Las dos consultas de arriba -los equipos por
+      `owner_id` y las fichas por `profile_id`- ya viajaron en el mismo viaje de red que el resto.
+      Si alguno de esos identificadores no estaba en la ventana, se piden sus dependientes: fichas,
+      formaciones, partidos, amistosos e inscripciones; y recien ahi las copas donde juegan.
+
+      SE SUMA, NUNCA SE QUITA. Esa es la garantia de que este cambio no puede vaciar una pantalla que
+      hoy funciona: lo unico que puede pasar es que aparezca algo que antes no aparecia.
+
+      EL COSTO: en el caso normal -lo propio ya esta en la ventana- no cuesta nada, porque las dos
+      consultas van en paralelo con las demas y la rama de dependientes no se ejecuta. En el caso
+      raro, cuesta una ronda mas, y solo para esa persona.
+    */
+    if (user) {
+      const misEquiposMios = (misEquiposMiosResult.data ?? []) as ArenaTeam[];
+      const misFichasMias = (misFichasMiasResult.data ?? []) as ArenaPlayer[];
+
+      const idsPropios = new Set<string>();
+      misEquiposMios.forEach((team) => idsPropios.add(team.id));
+      misFichasMias.forEach((ficha) => idsPropios.add(ficha.team_id));
+      const faltantes = [...idsPropios].filter((id) => !rawTeams.some((team) => team.id === id));
+
+      if (faltantes.length) {
+        const [equiposPropios, fichasPropias, formacionesPropias, partidosDeLocal, partidosDeVisita, amistososDeLocal, amistososDeVisita, inscripcionesPropias] = await Promise.all([
+          supabase.from("teams").select("*").in("id", faltantes),
+          supabase.from("team_members").select("*").in("team_id", faltantes),
+          supabase.from("team_formation_settings").select("*").in("team_id", faltantes),
+          supabase.from("matches").select("*").in("home_team_id", faltantes),
+          supabase.from("matches").select("*").in("away_team_id", faltantes),
+          supabase.from("friendly_matches").select("*").in("home_team_id", faltantes),
+          supabase.from("friendly_matches").select("*").in("away_team_id", faltantes),
+          supabase.from("tournament_teams")
+            .select("tournament_id,team_id,group_code,seed,status,created_at")
+            .in("team_id", faltantes)
+        ]);
+
+        /* Se suma por clave, sin tocar las filas que ya estaban. La clave la decide cada tabla: las
+           formaciones no tienen `id` propio, se identifican por equipo + modo + posicion. */
+        const sumarPor = <T>(actuales: T[], nuevos: T[], clave: (fila: T) => string): T[] => {
+          const vistos = new Set(actuales.map(clave));
+          return [...actuales, ...nuevos.filter((fila) => !vistos.has(clave(fila)))];
+        };
+
+        rawTeams = sumarPor(rawTeams, (equiposPropios.data ?? []) as ArenaTeam[], (fila) => fila.id);
+        rawPlayers = sumarPor(rawPlayers, (fichasPropias.data ?? []) as ArenaPlayer[], (fila) => fila.id);
+        rawTeamFormations = sumarPor(
+          rawTeamFormations,
+          (formacionesPropias.data ?? []) as ArenaTeamFormation[],
+          (fila) => `${fila.team_id}:${fila.field_mode}:${fila.slot_order}`
+        );
+        rawMatches = sumarPor(
+          rawMatches,
+          [
+            ...((partidosDeLocal.data ?? []) as ArenaMatch[]),
+            ...((partidosDeVisita.data ?? []) as ArenaMatch[])
+          ],
+          (fila) => fila.id
+        );
+        rawFriendlyMatches = sumarPor(
+          rawFriendlyMatches,
+          [
+            ...((amistososDeLocal.data ?? []) as FriendlyMatch[]),
+            ...((amistososDeVisita.data ?? []) as FriendlyMatch[])
+          ],
+          (fila) => fila.id
+        );
+
+        /* Las inscripciones no traen `id` en el `select`, asi que se comparan por copa + equipo. */
+        const inscripcionesNuevas = (inscripcionesPropias.data ?? []) as TournamentTeamRow[];
+        const clavesDeInscripcion = new Set(tournamentTeams.map((fila) => `${fila.tournament_id}:${fila.team_id}`));
+        inscripcionesNuevas.forEach((fila) => {
+          const clave = `${fila.tournament_id}:${fila.team_id}`;
+          if (!clavesDeInscripcion.has(clave)) {
+            clavesDeInscripcion.add(clave);
+            tournamentTeams.push(fila);
+          }
+        });
+
+        /* Ultima ronda, y solo aca: las copas donde juegan esos equipos, mas las que organiza. */
+        const copasPropias = [...new Set(inscripcionesNuevas.map((fila) => fila.tournament_id))];
+        const [copasDeMisEquipos, copasQueOrganizo] = await Promise.all([
+          copasPropias.length ? supabase.from("tournaments").select("*").in("id", copasPropias) : Promise.resolve({ data: [] }),
+          supabase.from("tournaments").select("*").eq("organizer_id", user.id)
+        ]);
+        rawTournaments = sumarPor(
+          rawTournaments,
+          [
+            ...((copasDeMisEquipos.data ?? []) as ArenaTournament[]),
+            ...((copasQueOrganizo.data ?? []) as ArenaTournament[])
+          ],
+          (fila) => fila.id
+        );
+      }
     }
 
     if (user) {
