@@ -13,6 +13,20 @@ Registro de control de calidad. Cada cambio entra acá el día que se publica: q
 
 ---
 
+## 11/10/2026 · P0.4 — Los beneficios dejan de ser públicos
+
+- **Commit**: `d87918c` — `supabase/migrations/20261012010000_beneficios_dejan_de_ser_publicos.sql`, `tests/security/beneficios-no-son-publicos.test.mjs`, `package.json`.
+- **El defecto**: la política de lectura de `account_entitlements` —la tabla que dice quién tiene Equipo Pro, Torneo Pro, Cancha Destacada, Profesor Pro o Tienda Pro, con vencimiento y el pago que lo originó— tenía **dos** problemas en la misma política: un término que dejaba leer **todas** las filas de Equipo Pro a cualquiera (`plan_code = 'team_pro' and target_type = 'team'`) y **no tenía cláusula `to`**, así que alcanzaba también al rol anónimo. Con la clave pública que viaja en el navegador se podía averiguar quién paga, de qué equipo, desde cuándo y hasta cuándo.
+- **Por qué ese término no hace falta** (verificado en las 30 lecturas de la tabla): todas las pantallas y rutas leen solo lo propio (filtran por `owner_id`), los paneles quedan cubiertos por `has_role('admin')`, y la entrega de pagos usa `service_role` (no pasa por RLS). No hay ninguna pantalla pública que muestre el Pro de otra cuenta.
+- **El cambio**: `to authenticated` + el término abierto reemplazado por el dueño del equipo (`target_type = 'team' and owns_team(target_id)`). Se conserva el acceso del dueño de la fila y del administrador, que es lo que usan las pantallas.
+- **Y va con `to authenticated` a propósito**: es la lección de P0.3 —una política que un rol evalúa no puede llamar funciones que ese rol no puede ejecutar—, y `owns_team` está habilitada solo para `authenticated` (`20260618213030:14`). La prueba nueva verifica ese grant para que la lección no se pierda.
+- **Verificado en la base**: `pg_policy` de `account_entitlements` → **3 políticas, todas `{authenticated}`**, con la lectura en `owner_id = auth.uid() OR has_role('admin') OR (target_type = 'team' AND owns_team(target_id))`, y la vieja `authenticated can read team pro entitlements` eliminada. Con `set local role anon` (transacción con `rollback`): **0 filas y sin error** (no apareció el 42501).
+- **Verificado en las pantallas (con sesión)**: `/mis-canchas` carga sin error y `/admin` carga y sigue mostrando datos reales (3 clubes con Equipo Pro, ingresos activados y las últimas operaciones con sus pagos).
+- **Pruebas**: **1347/1347**.
+- **Reversión**: `alter policy "owners and admins can read entitlements" on public.account_entitlements to public using (owner_id = (select auth.uid()) or (select app_private.has_role('admin')) or (plan_code = 'team_pro'::billing_plan_code and target_type = 'team'));` y `git revert d87918c`.
+
+---
+
 ## 11/10/2026 · P0.3 — Los amistosos no son una lista pública
 
 - **Commits**: `c62d4c7` (migración + código) y `196ab1f` (corrección). Archivos: `supabase/migrations/20261012000000_amistosos_dejan_de_ser_lista_publica.sql`, `supabase/migrations/20261012003000_amistosos_publicos_sin_depender_de_funciones.sql`, `lib/arena-data.ts`, `tests/security/amistosos-no-son-lista.test.mjs`.
