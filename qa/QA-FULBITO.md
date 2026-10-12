@@ -13,6 +13,19 @@ Registro de control de calidad. Cada cambio entra acá el día que se publica: q
 
 ---
 
+## 11/10/2026 · P1.1 + P1.2 — Dos huecos de la máquina de estados del torneo
+
+- **Commits**: `0eca295` (las dos correcciones + su prueba). Archivos: `app/api/tournaments/[tournamentId]/route.ts`, `app/api/live/score/route.ts`, `tests/security/cierre-y-archivado.test.mjs`, `package.json`.
+- **P1.1 — Des-archivar rompía con 500.** La ruta escribía `status: "published"`, y `published` **no existe** en el enum `tournament_status` (`draft`, `registration`, `active`, `completed`, `archived`; `init_fulbito_arena_schema.sql`). La base rechazaba el valor, la respuesta era un 500 y el torneo quedaba archivado para siempre, sin forma de sacarlo desde la app. Ahora vuelve a **`active`**. Nota para el futuro: si se quisiera devolverlo al estado exacto que tenía, hace falta guardarlo en una columna; hoy la tabla no lo guarda.
+- **P1.2 — El cierre desde el vivo no pasaba por la regla del acta.** Era el **único** camino que escribía `status: "final"` sin llamar a `sePuedeCerrarElActa` (`lib/fixtures.ts:320`), que es la regla que el panel ya aplica (`app/api/admin/match-results/review/route.ts:94-103`). El agujero: en una eliminatoria se podía cerrar desde el vivo un partido **empatado** —o con penales también empatados, o con penales en un partido definido en los 90— y quedaba `final` **sin ganador**: el cuadro se trababa en silencio. Ahora se arma el acta con el marcador que se va a escribir y los penales guardados, y si la regla la rechaza devuelve **409 con el mismo motivo que ve el organizador**. La consulta del partido ahora trae `phase` y los penales (sin eso la regla no se podía evaluar).
+- **Pruebas**: **1370/1370** (cinco nuevas). Typecheck limpio.
+- **INCIDENTE DE DESPLIEGUE, y cómo se resolvió**: el push de `0eca295` **no generó ningún deployment**. Se verificó que el remoto del clon es el repo que Vercel observa (`Paulomillanez1983/fulbito-pwa`, conectado) y que el commit **sí** está en `origin/main` (`git ls-remote`). O sea: la integración de Git no disparó el build. Se resolvió con el **Deploy Hook** del proyecto (`desbloqueo-produccion`, rama `main`): un `POST` a su URL creó el job (`PENDING`) y el build salió. **Para la próxima: si un push no genera deployment, este es el camino** (y verificar siempre con `/api/version`, que es lo que detectó el problema).
+- **Verificación en producción (después del build)**: `/api/version` → **`{"version":"0eca295"}`**; `/app` → 200; `PATCH /api/tournaments/no-existe` sin sesión → **401** (la ruta vive y no explota); `sw.js` → `CACHE_NAME = "fulbito-arena-v38"` con `max-age=0, must-revalidate`; `/assets` → `max-age=300`; el HTML de `/app` sigue con los recursos `?dpl=`.
+- **No verificado**: el comportamiento funcional fino (des-archivar un torneo real y cerrar una eliminatoria empatada desde el vivo) requiere datos y sesión; queda para la prueba en el teléfono.
+- **Reversión**: `git revert 0eca295`.
+
+---
+
 ## 11/10/2026 · W1 + W2 — Que la actualización llegue a todos (los dos huecos que faltaban)
 
 - **Commit**: `b2a2002` — `next.config.mjs`, `vercel.json`, `tests/security/actualizacion-siempre.test.mjs`, `package.json`.
