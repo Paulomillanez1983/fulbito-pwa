@@ -13,6 +13,24 @@ Registro de control de calidad. Cada cambio entra acá el día que se publica: q
 
 ---
 
+## 11/10/2026 · P0.5b — Actas y cuerpo técnico acotados a lo que administro (cierra P0)
+
+- **Commit**: `908d206` — `supabase/migrations/20261012040000_actas_y_staff_acotados_a_lo_que_administro.sql`, `tests/security/actas-y-staff-acotados.test.mjs`, `package.json`.
+- **El defecto que quedaba**: P0.5 había sacado la lectura anónima, pero para el rol autenticado seguía `using (true)`: con una cuenta cualquiera se podía leer el cuerpo técnico de **cualquier** equipo (con el `profile_id` de cada persona) y las actas de **cualquier** partido, con su campo `note`.
+- **Los términos salen del mapa de lecturas** (`informe-p05b-dependencias.md`), no de una suposición:
+  - `team_staff` → `app_private.puede_dirigir(team_id)`. Las 3 apariciones son el panel del club (`app/club/page.tsx:196`) y el alta (`app/api/clubes/cuerpo-tecnico/route.ts:79,102`, que corre con `Return=minimal` y no relee). **No alcanza con `owns_team`**: el panel del club muestra equipos cuyo `owner_id` es otro y se quedaba sin cuerpo técnico.
+  - `match_result_submissions` → `has_role('admin') or can_manage_match(match_id)`. Se lee desde el panel (`app/admin/page.tsx:150`) y desde la revisión de resultados (`review/route.ts:33,130`), que necesita el acta del partido que administra aunque no sea "suya".
+  - `result_confirmations` → `profile_id = auth.uid() or owns_team(team_id) or can_manage_match(match_id)`. **Tabla dormida**: 0 lecturas y 0 escrituras en el código; se acota igual para que el día que se use la regla ya esté puesta.
+- **Sin ayudantes nuevos ni `grant` nuevos**: los tres ya estaban habilitados para `authenticated`, así que el rol anónimo no evalúa nada (la lección de P0.3). Tres `alter policy` atómicos, sin eliminar políticas.
+- **Verificado en la base**: `pg_policy` → las tres políticas objetivo quedaron `{authenticated}` con las condiciones nuevas; con `set local role anon`: **cuerpo técnico 0, actas 0, confirmaciones 0, sin error**.
+- **Verificado en pantallas con sesión**: `/admin` carga y muestra datos reales (3 clubes con Equipo Pro, $14.999 de ingresos, operaciones como "Equipo Pro - VILLA ALLENDE $17.999" y "Torneo barrial - Septiembre Cup", y usuarios reales en la auditoría legal). `/club` carga sin error, con su estado vacío legítimo.
+- **Pruebas**: **1361/1361**.
+- **Reversión**: `alter policy "team staff is public" on public.team_staff to authenticated using (true); alter policy "public can read result submissions" on public.match_result_submissions to authenticated using (true); alter policy "public can read confirmations" on public.result_confirmations to authenticated using (true);` y `git revert 908d206`.
+- **Anotado para el futuro**: un DT que no sea dueño del equipo ni del club no ve su propia ficha en `team_staff` (hoy ninguna pantalla la lee); si hiciera falta, el término a agregar es `profile_id = (select auth.uid())`.
+- **No verificado**: el panel de club mostrando el cuerpo técnico de categorías de otros dueños (la cuenta usada no tiene club, así que esa línea no se dibuja).
+
+---
+
 ## 11/10/2026 · P0.2b — `profiles` se acota a lo propio (cierra la enumeración)
 
 - **Commit**: `ae9143d` — `supabase/migrations/20261012030000_profiles_se_acotan_a_lo_propio.sql`, `tests/security/profiles-se-acotan-a-lo-propio.test.mjs`, `package.json`.
