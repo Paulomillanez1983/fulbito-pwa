@@ -180,8 +180,18 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
         ? supabase.from("tournaments").select("*").eq("id", effectiveJoinCode).limit(1)
         : supabase.from("tournaments").select("*").eq("slug", effectiveJoinCode).limit(1)
       : supabase.from("tournaments").select("*").order("created_at", { ascending: false }).limit(user ? 50 : 1);
+    /*
+      P0.3 · EL ENLACE DEL AMISTOSO SE RESUELVE POR FUNCION, NO LEYENDO LA TABLA (11/10/2026).
+
+      Antes esta consulta filtraba la tabla por `invite_code`. Como la politica de lectura era publica
+      (`using (true)` sin `to`), cualquiera sin sesion podia listar TODOS los amistosos y quedarse con
+      todos los codigos. La funcion `resolver_amistoso_por_codigo` hace exactamente la misma busqueda
+      pero con `security definer`: devuelve el amistoso unicamente si le pasas el codigo, en cualquier
+      estado. Asi el enlace sigue funcionando igual para quien lo recibe y la tabla deja de ser un
+      listado.
+    */
     const friendlyQuery = normalizedFriendlyCode
-      ? supabase.from("friendly_matches").select("*").eq("invite_code", normalizedFriendlyCode).limit(1)
+      ? supabase.rpc("resolver_amistoso_por_codigo", { codigo: normalizedFriendlyCode })
       : supabase.from("friendly_matches").select("*").order("scheduled_at", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false }).limit(user ? 80 : 12);
     const [rolesResult, tournamentsResult, venuesResult, teamsResult, playersResult, teamFormationsResult, matchesResult, friendlyMatchesResult, tournamentTeamsResult, tournamentPostsResult, tournamentDocumentsResult, tournamentSponsorsResult, tournamentStaffResult, matchEventsResult, playerSuspensionsResult, tournamentDrawsResult, paymentRequestsResult, paymentMessagesResult, supportTicketsResult, supportMessagesResult, legalAcceptancesResult, entitlementsResult, billingPlansResult, billingPromotionsResult, userNotificationsResult, adCampaignsResult, liveChannelsResult, livePermissionsResult, liveEventsResult, replayClipsResult, featureFlagsResult, misEquiposMiosResult, misFichasMiasResult] = await Promise.all([
       user ? supabase.from("user_roles").select("role").eq("user_id", user.id) : Promise.resolve({ data: [] }),
