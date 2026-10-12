@@ -13,6 +13,20 @@ Registro de control de calidad. Cada cambio entra acá el día que se publica: q
 
 ---
 
+## 11/10/2026 · P0.3 — Los amistosos no son una lista pública
+
+- **Commits**: `c62d4c7` (migración + código) y `196ab1f` (corrección). Archivos: `supabase/migrations/20261012000000_amistosos_dejan_de_ser_lista_publica.sql`, `supabase/migrations/20261012003000_amistosos_publicos_sin_depender_de_funciones.sql`, `lib/arena-data.ts`, `tests/security/amistosos-no-son-lista.test.mjs`.
+- **El defecto**: la política de lectura `public can read friendly matches` era `for select using (true)` **sin cláusula `to`**. Comprobado en la base: roles `{}` (PUBLIC) y condición `true`. Con la clave pública que viaja en el navegador, cualquiera podía listar la tabla completa, y cada fila trae `invite_code` —el código que abre el amistoso—. Los códigos reales son **cortos y legibles** (`bn15-mv1k8gxn-zc2f`): listarlos era quedarse con todas las invitaciones.
+- **El cambio**: la lectura queda para los amistosos **abiertos** y para los propios (los que creó, los de sus equipos) más el panel de administración. Y se agrega `public.resolver_amistoso_por_codigo(codigo)`, `security definer`, que resuelve el amistoso por su código exacto en cualquier estado y sin sesión: el mismo patrón que el proyecto ya usa en `resolve_invite_link`. Quien tiene el código entra igual que antes; lo que se termina es poder listar la tabla para cosechar códigos.
+- **El error que enseñó la lección** (por eso hay dos migraciones): la primera versión dejó **una sola** política con los cinco términos juntos, y al probarla como rol anónimo la base devolvió **`ERROR: 42501: permission denied for function owns_team`**. Una política que se evalúa para `anon` no puede llamar funciones que `anon` no puede ejecutar: no devuelve falso, **falla la consulta entera** —y el visitante sin sesión se quedaba sin lista. La corrección separa la política en dos: la pública, **sin ninguna función** (`status = 'open'`), y la de participantes, `to authenticated`. No se le dio permiso a `anon` sobre los ayudantes (menos privilegio).
+- **Verificado en la base**: con `set local role anon` dentro de una transacción con `rollback`, **antes fallaba con 42501 y ahora devuelve 1** (solo el amistoso abierto); y la función devolvió el amistoso del código probado.
+- **Verificado en producción**: `api/version` → `196ab1f`; `/f/bn15-mv1k8gxn-zc2f` **sin sesión** sigue mostrando el desafío (13.839 caracteres contra 13.009 del código inexistente, que cae a la portada, igual que antes del cambio); `/app` sin sesión → 200.
+- **Lo que cambia de comportamiento, dicho claro**: un usuario deja de ver en la lista los amistosos de otros equipos que ya están arreglados o terminados; los ve quien participa. Es la parte que se nota, y es la que se quiere.
+- **Pruebas**: **1342/1342**.
+- **Reversión**: `drop policy "los amistosos abiertos son publicos" on public.friendly_matches; drop policy "cada equipo ve sus amistosos" on public.friendly_matches; create policy "public can read friendly matches" on public.friendly_matches for select using (true);` y `git revert 196ab1f c62d4c7`.
+
+---
+
 ## 11/10/2026 · P0.2 — `profiles` deja de servirse sin sesión
 
 - **Commit**: `3997b74` — `supabase/migrations/20261011233000_profiles_dejan_de_ser_publicas.sql`, `tests/security/profiles-solo-con-sesion.test.mjs`, `package.json`.
