@@ -13,6 +13,20 @@ Registro de control de calidad. Cada cambio entra acá el día que se publica: q
 
 ---
 
+## 11/10/2026 · P0.2b — `profiles` se acota a lo propio (cierra la enumeración)
+
+- **Commit**: `ae9143d` — `supabase/migrations/20261012030000_profiles_se_acotan_a_lo_propio.sql`, `tests/security/profiles-se-acotan-a-lo-propio.test.mjs`, `package.json`.
+- **El defecto que quedaba**: P0.2 había sacado la lectura **anónima**, pero la política seguía con `using (true)` para el rol autenticado: con una cuenta cualquiera todavía se podía **enumerar la tabla entera** de personas (nombre, avatar, bio, barrio, posición favorita y el `id`).
+- **Cómo se decidió la condición, sin adivinar**: se mapearon las **12 lecturas** de `profiles` con `archivo:línea` (`informe-p02b-dependencias.md`). **10 son del panel de administración** (las cubre `has_role('admin')`), **1 corre con `service_role`** (no pasa por RLS) y **1 es el panel del club** (`app/club/page.tsx:179`, la línea "Responsable de la ficha: …"), la única no administrativa que necesita leer a otra persona.
+- **El cambio**: la condición es **yo, el panel, o la gente de mi club**. Para el tercer término se creó el ayudante `app_private.persona_de_mi_club(persona)` —`security definer`, `stable`, `search_path` fijo— que responde si esa persona es el responsable (`owner_id`) de algún equipo que cuelga de un club que yo manejo. Se apoya en lo que ya existía y no se toca: `teams.organization_id` y `app_private.es_mi_club()` (`20260929170000:37`). **No** incluye al cuerpo técnico: el panel lo lee de `team_staff`, que ya trae el nombre copiado. Y está habilitado **solo para `authenticated`** (la lección de P0.3).
+- **Verificado en la base**: `pg_policy` de `profiles` → la política de lectura quedó `{authenticated}` con los tres términos (`id = auth.uid()` OR `has_role('admin')` OR `persona_de_mi_club(profiles.id)`). Con `set local role anon`: **0 filas y sin error**.
+- **Verificado en pantallas con sesión**: `/admin` sigue mostrando **nombres reales** (el organizador "Paulo Millanez" en todos los torneos, equipos como "Barrio Norte Sub 15", "VILLA ALLENDE", "Rayo") sin ningún relleno; y el menú de cuenta muestra el perfil propio ("Paulo Millanez — Mi equipo: Barrio Norte 2013"). Nota: `/perfil` no existe (404), el perfil se ve desde el avatar.
+- **No verificado**: el camino del **panel de club** (la cuenta que usamos no tiene ficha de club, así que la línea del responsable no se dibuja). Es el único término del cambio cuyo efecto no pudimos ver en pantalla.
+- **Pruebas**: **1355/1355**.
+- **Reversión**: `alter policy "profiles are public arena cards" on public.profiles to authenticated using (true); drop function if exists app_private.persona_de_mi_club(uuid);` y `git revert ae9143d`.
+
+---
+
 ## 11/10/2026 · P0.5 — Las actas y el cuerpo técnico dejan de ser públicos
 
 - **Commit**: `3339dfb` — `supabase/migrations/20261012020000_actas_y_cuerpo_tecnico_dejan_de_ser_publicos.sql`, `tests/security/actas-y-staff-no-publicos.test.mjs`, `package.json`.
