@@ -4,9 +4,15 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.cwd();
+const migraciones = join(root, "supabase", "migrations");
 
-function read(path) {
-  return readFileSync(join(root, path), "utf8").replace(/\r\n/g, "\n");
+function leerMigracion(aguja) {
+  const archivo = readdirSync(migraciones).find((nombre) => nombre.includes(aguja));
+  assert.ok(archivo, `tiene que existir la migracion ${aguja}`);
+  const sql = readFileSync(join(migraciones, archivo), "utf8").replace(/\r\n/g, "\n");
+  const cierre = sql.indexOf("*/");
+  const reversion = sql.indexOf("/*", cierre + 2);
+  return { sql, ejecutable: sql.slice(cierre + 2, reversion === -1 ? undefined : reversion) };
 }
 
 /*
@@ -17,53 +23,64 @@ function read(path) {
   tabla entera y quedarse con cada `invite_code` -que abre el amistoso-, y los codigos reales son
   cortos y legibles (`bn15-mv1k8gxn-zc2f`), no cadenas largas imposibles de adivinar.
 
-  Lo que se vigila:
-    1. que la politica vieja se elimine y la nueva exija ser parte del amistoso (o que este abierto);
-    2. que exista la funcion que resuelve por codigo, `security definer` y con `search_path` fijo,
-       habilitada para quien no tiene sesion (es el camino del enlace `/f/<codigo>`);
-    3. que el codigo de la app use esa funcion y no filtre la tabla.
+  LA LECCION QUE ESTAS PRUEBAS DEJAN FIJADA, y salio de un error real en la base:
+
+      ERROR: 42501: permission denied for function owns_team
+
+  Una politica que se evalua para `anon` NO puede llamar funciones que `anon` no tiene permiso de
+  ejecutar: no devuelve falso, falla la consulta entera y el usuario se queda sin lista. Por eso la
+  lectura publica se escribe SIN funciones (`status = 'open'`) y las condiciones con ayudantes viven en
+  una politica aparte, `to authenticated`.
 */
 
 describe("P0.3 · los amistosos no son una lista publica", () => {
-  const archivo = readdirSync(join(root, "supabase", "migrations")).find((nombre) =>
-    nombre.includes("amistosos_dejan_de_ser_lista_publica")
-  );
-  assert.ok(archivo, "tiene que existir la migracion que saca la lectura publica de los amistosos");
+  const primera = leerMigracion("amistosos_dejan_de_ser_lista_publica");
+  const correccion = leerMigracion("amistosos_publicos_sin_depender_de_funciones");
 
-  const sql = readFileSync(join(root, "supabase", "migrations", archivo), "utf8").replace(/\r\n/g, "\n");
-  const cierreDelEncabezado = sql.indexOf("*/");
-  const aperturaDeLaReversion = sql.indexOf("/*", cierreDelEncabezado + 2);
-  const ejecutable = sql.slice(
-    cierreDelEncabezado + 2,
-    aperturaDeLaReversion === -1 ? undefined : aperturaDeLaReversion
-  );
-
-  it("elimina la lectura publica y la reemplaza por una que exige participar", () => {
-    assert.match(ejecutable, /drop policy if exists "public can read friendly matches"/);
-    assert.match(ejecutable, /create policy "los amistosos abiertos son publicos y cada uno ve los suyos"/);
-    assert.match(ejecutable, /status = 'open'/);
-    assert.match(ejecutable, /created_by = \(select auth\.uid\(\)\)/);
-    assert.match(ejecutable, /app_private\.owns_team\(home_team_id\)/);
-    assert.match(ejecutable, /app_private\.has_role\('admin'\)/);
-    assert.doesNotMatch(ejecutable, /using \(true\)/);
+  it("saca la lectura publica: la politica vieja se elimina y no queda ningun `using (true)`", () => {
+    assert.match(primera.ejecutable, /drop policy if exists "public can read friendly matches"/);
+    assert.doesNotMatch(primera.ejecutable, /using \(true\)/);
   });
 
-  it("agrega la funcion que resuelve el amistoso por su codigo", () => {
-    assert.match(ejecutable, /create or replace function public\.resolver_amistoso_por_codigo\(codigo text\)/);
-    assert.match(ejecutable, /security definer/);
-    assert.match(ejecutable, /set search_path = public, pg_temp/);
-    assert.match(ejecutable, /where invite_code = codigo/);
-    assert.match(ejecutable, /grant execute on function public\.resolver_amistoso_por_codigo\(text\) to anon, authenticated/);
+  it("la politica que evalua el rol anonimo no llama a ninguna funcion", () => {
+    assert.match(correccion.ejecutable, /create policy "los amistosos abiertos son publicos"/);
+    assert.match(correccion.ejecutable, /using \(status = 'open'\)/);
+    const publica = correccion.ejecutable.slice(
+      correccion.ejecutable.indexOf('create policy "los amistosos abiertos son publicos"'),
+      correccion.ejecutable.indexOf('create policy "cada equipo ve sus amistosos"')
+    );
+    assert.doesNotMatch(
+      publica,
+      /app_private\./,
+      "si esta politica llama a app_private.*, el rol anonimo recibe 42501 en vez de una lista"
+    );
+    assert.doesNotMatch(publica, /to authenticated/, "esta politica es para todos los roles");
   });
 
-  it("explica como revertirla", () => {
-    assert.match(sql, /REVERSION/);
-    assert.match(sql, /create policy "public can read friendly matches" on public\.friendly_matches for select using \(true\)/);
+  it("las condiciones con ayudantes viven en una politica aparte, para el rol autenticado", () => {
+    assert.match(correccion.ejecutable, /create policy "cada equipo ve sus amistosos"/);
+    assert.match(correccion.ejecutable, /to authenticated/);
+    assert.match(correccion.ejecutable, /created_by = \(select auth\.uid\(\)\)/);
+    assert.match(correccion.ejecutable, /app_private\.owns_team\(home_team_id\)/);
+    assert.match(correccion.ejecutable, /app_private\.has_role\('admin'\)/);
+  });
+
+  it("deja la funcion que resuelve el amistoso por su codigo, habilitada sin sesion", () => {
+    assert.match(primera.ejecutable, /create or replace function public\.resolver_amistoso_por_codigo\(codigo text\)/);
+    assert.match(primera.ejecutable, /security definer/);
+    assert.match(primera.ejecutable, /set search_path = public, pg_temp/);
+    assert.match(primera.ejecutable, /where invite_code = codigo/);
+    assert.match(primera.ejecutable, /grant execute on function public\.resolver_amistoso_por_codigo\(text\) to anon, authenticated/);
+  });
+
+  it("las dos migraciones explican como revertirse", () => {
+    assert.match(primera.sql, /REVERSION/);
+    assert.match(correccion.sql, /REVERSION/);
   });
 });
 
 describe("P0.3 · la app pide el amistoso por la funcion", () => {
-  const fuente = read("lib/arena-data.ts");
+  const fuente = readFileSync(join(root, "lib", "arena-data.ts"), "utf8").replace(/\r\n/g, "\n");
 
   it("el camino del enlace usa la funcion y no filtra la tabla por codigo", () => {
     assert.match(fuente, /supabase\.rpc\("resolver_amistoso_por_codigo", \{ codigo: normalizedFriendlyCode \}\)/);
