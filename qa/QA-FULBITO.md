@@ -13,6 +13,23 @@ Registro de control de calidad. Cada cambio entra acá el día que se publica: q
 
 ---
 
+## 11/10/2026 · W1 + W2 — Que la actualización llegue a todos (los dos huecos que faltaban)
+
+- **Commit**: `b2a2002` — `next.config.mjs`, `vercel.json`, `tests/security/actualizacion-siempre.test.mjs`, `package.json`.
+- **Lo que ya estaba** (y sigue igual): el service worker pide la versión al abrir y al volver al frente, el HTML declara su propia versión, el servidor la publica en `/api/version` con `no-store`, y el cartel insiste sin recargar en medio de un pago ni de un vivo.
+- **W2 — identidad de despliegue** (`next.config.mjs`): `deploymentId` con `VERCEL_DEPLOYMENT_ID` (respaldo: el commit; y `"local"` para que Next nunca reciba un valor vacío). Sin esto, un cliente con la versión anterior guardada **no tenía cómo darse cuenta** de que ya no era la publicada: seguía pidiendo sus recursos —que existen, porque Vercel conserva los despliegues viejos— y seguía navegando con el código viejo hasta que alguien recargara a mano. Con esto Next agrega `?dpl=<id>` a las direcciones de los recursos y **fuerza una recarga completa** cuando el cliente no coincide con el servidor (documentación oficial de Next, opción `deploymentId`).
+- **W1 — caché de `/assets/*`** (`vercel.json`): de **siete días** (`max-age=604800`) a **cinco minutos** (`max-age=300, stale-while-revalidate=86400`). Eran logos, íconos y placas que el service worker además tomaba primero de lo guardado: un cambio podía tardar una semana en llegar. `/sw.js` queda igual (`max-age=0, must-revalidate`), que es lo que hace arrancar la cadena.
+- **Verificado en producción después del build**:
+  - `/api/version` → **`b2a2002`** (el build subió bien con la identidad puesta).
+  - El HTML de `/app` trae **37 recursos con `?dpl=`** y **un único identificador** para todos → la identidad de despliegue está activa.
+  - `/assets/icon.svg` → `cache-control: public, max-age=300, stale-while-revalidate=86400` (antes 604800).
+  - `/sw.js` → sigue `max-age=0, must-revalidate` y `CACHE_NAME = "fulbito-arena-v38"`.
+- **Pruebas**: **1364/1364** (cuatro nuevas).
+- **Reversión**: quitar la línea `deploymentId` de `next.config.mjs` y devolver el valor de `/assets/(.*)` a `public, max-age=604800, stale-while-revalidate=86400`; o `git revert b2a2002`.
+- **Sigue pendiente (W4)**: cuando las dos vías del cartel fallan, ofrecer una salida de fondo —limpiar cachés y volver a pedir el service worker— en vez de reintentar la misma recarga.
+
+---
+
 ## 11/10/2026 · P0.5b — Actas y cuerpo técnico acotados a lo que administro (cierra P0)
 
 - **Commit**: `908d206` — `supabase/migrations/20261012040000_actas_y_staff_acotados_a_lo_que_administro.sql`, `tests/security/actas-y-staff-acotados.test.mjs`, `package.json`.
