@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
+import { useRouter } from "next/navigation";
 import { ATRIBUCION_MAPA, ESTILO_MAPA } from "@/lib/map-base";
 import { Camera, Clipboard, Flag, LoaderCircle, LocateFixed, MapPinned, ShieldPlus, Upload, UserPlus } from "lucide-react";
 import { FrameHiddenInputs, ImageFrameTuner, defaultImageFrame, framePreviewStyle } from "@/components/image-frame-controls";
@@ -891,6 +892,7 @@ export function ArenaActions({
   teamEditorOnly?: boolean;
 }) {
   const [message, setMessage] = useState("");
+  const router = useRouter();
   const [origin, setOrigin] = useState("");
   const [pageInviteCode, setPageInviteCode] = useState("");
   const [teamInviteHrefById, setTeamInviteHrefById] = useState<Record<string, string>>({});
@@ -1467,7 +1469,16 @@ export function ArenaActions({
           ? `Listo: "${name}" ya existe. Para inscribirlo en la copa hace falta Equipo Pro.`
           : `Listo: "${name}" ya existe. Carga el plantel y juga amistosos. Equipo Pro le agrega escudo, fotos y cartas.`
       );
-      window.setTimeout(() => window.location.reload(), 900);
+      /*
+        Refresco de datos, no recarga de pantalla.
+
+        La recarga completa borraba el mensaje de exito y devolvia la pantalla al inicio de la pestaña
+        (se perdia lo recien cargado). `router.refresh()` vuelve a pedir los datos del servidor sin
+        desmontar la pantalla, asi el mensaje queda a la vista: mismo criterio que el asistente de
+        invitacion (`components/invitacion/wizard-de-aceptacion.tsx`). El `setTimeout` se mantiene solo
+        para que el mensaje se lea comodo.
+      */
+      window.setTimeout(() => router.refresh(), 900);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "No se pudo crear el equipo.");
     }
@@ -1545,7 +1556,7 @@ export function ArenaActions({
         target_id: team.id
       });
     }
-    if (!error) window.setTimeout(() => window.location.reload(), 800);
+    if (!error) window.setTimeout(() => router.refresh(), 800);
     setMessage(error ? error.message : hasBadgeFile ? "Escudo premium actualizado." : "Formato del escudo actualizado en toda la app.");
   }
 
@@ -1563,7 +1574,7 @@ export function ArenaActions({
       });
       const result = (await response.json()) as { error?: string };
       if (!response.ok) return setMessage(result.error || "No se pudo inscribir el equipo.");
-      window.setTimeout(() => window.location.reload(), 900);
+      window.setTimeout(() => router.refresh(), 900);
       setMessage(`${team.name} quedo inscripto en ${data.activeTournament.name}.`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "No se pudo inscribir el equipo.");
@@ -1918,7 +1929,7 @@ export function ArenaActions({
         acceptance_metadata: { action: "player_joined", player_id: savedPlayerId }
       });
     }
-    if (!error) window.setTimeout(() => window.location.reload(), 800);
+    if (!error) window.setTimeout(() => router.refresh(), 800);
     setMessage((error ? error.message : selfRegister ? "Tu ficha quedo guardada en el plantel." : "Jugador agregado al plantel.") + photoWarning);
   }
 
