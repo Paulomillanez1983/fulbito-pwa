@@ -10,6 +10,7 @@ import {
 } from "@/lib/live-score";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getTournamentAccess } from "@/lib/tournament-access";
+import { sePuedeCerrarElActa } from "@/lib/fixtures";
 
 type LiveScoreBody = {
   // Un amistoso no cuelga de un torneo: se reconoce por su propio id, igual que en auto-create.
@@ -277,7 +278,7 @@ export async function POST(request: NextRequest) {
 
   const { data: match, error: matchError } = await supabase
     .from("matches")
-    .select("id,tournament_id,venue_id,home_team_id,away_team_id,scheduled_at,status,home_score,away_score,result_locked_at")
+      .select("id,tournament_id,venue_id,home_team_id,away_team_id,scheduled_at,status,home_score,away_score,home_penalties,away_penalties,phase,result_locked_at")
     .eq("id", matchId)
     .maybeSingle();
   if (matchError) return NextResponse.json({ error: matchError.message }, { status: 400 });
@@ -306,6 +307,34 @@ export async function POST(request: NextRequest) {
       : { away: normalized(match.away_score), home: normalized(match.home_score) };
     if (!cierre.ok) return NextResponse.json({ error: cierre.reason }, { status: 409 });
     if (cierre.already) return NextResponse.json({ already: true, closed: true, reason: cierre.reason, score });
+
+    /*
+      P1.2 · EL CIERRE DESDE EL VIVO PASA POR LA REGLA DEL ACTA (11/10/2026)
+
+      LO QUE PASABA: este era el unico camino que escribia `status: "final"` sin pasar por
+      `sePuedeCerrarElActa` (`lib/fixtures.ts:320`), que es la regla que ya aplica la revision de
+      resultados en el panel (`app/api/admin/match-results/review/route.ts:94-103`) y que vive en
+      `lib/fixtures.ts` justamente para que sea la misma en todos lados.
+
+      EL AGUJERO, en concreto: en una eliminatoria, cerrar desde el vivo un partido empatado -o con una
+      definicion por penales tambien empatada, o con penales cargados en un partido que se definio en
+      los 90- dejaba el partido en `final` SIN ganador. El cuadro se quedaba trabado en silencio: sin
+      error a la vista, pero sin nadie que avance a la ronda siguiente.
+
+      LO QUE HACE AHORA: antes de cerrar, arma el acta con el marcador que se esta por escribir y los
+      penales guardados, y si la regla la rechaza devuelve 409 con el motivo, sin tocar el partido. El
+      mensaje es el mismo que ve el organizador en el panel, asi que se explica solo.
+    */
+    const actaDelCierre = {
+      phase: match.phase,
+      home_score: correccion.valores ? correccion.valores.home_score : match.home_score,
+      away_score: correccion.valores ? correccion.valores.away_score : match.away_score,
+      home_penalties: match.home_penalties ?? null,
+      away_penalties: match.away_penalties ?? null
+    };
+    const actaLegal = sePuedeCerrarElActa(actaDelCierre);
+    if (!actaLegal.ok) return NextResponse.json({ error: actaLegal.motivo }, { status: 409 });
+
     const { data: cerrado, error: errorCierre } = await supabase
       .from("matches")
       .update({

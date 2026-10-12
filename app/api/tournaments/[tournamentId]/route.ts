@@ -73,9 +73,22 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: "Falta si el torneo queda archivado o no." }, { status: 400 });
   }
 
+  /*
+    P1.1 · DES-ARCHIVAR YA NO ROMPE (11/10/2026)
+
+    LO QUE PASABA: des-archivar escribia `status: "published"`, y `published` NO existe en el enum
+    `tournament_status`, que solo acepta `draft`, `registration`, `active`, `completed` y `archived`
+    (20260608133909_init_fulbito_arena_schema.sql). La base rechazaba el valor, la respuesta era un 500
+    y el torneo quedaba archivado: no habia forma de sacarlo de ahi desde la app.
+
+    LO QUE HACE AHORA: volver a `active`, que es un estado valido y el que corresponde a un torneo que
+    se saca del archivo para seguir jugandose. Si algun dia hiciera falta devolverlo exactamente al
+    estado que tenia antes de archivarlo, hace falta guardar ese estado previo en una columna: hoy la
+    tabla no lo guarda, y por eso no se puede adivinar.
+  */
   const { data: updated, error: updateError } = await supabase
     .from("tournaments")
-    .update({ status: body.archived ? "archived" : "published" })
+    .update({ status: body.archived ? "archived" : "active" })
     .eq("id", tournamentId)
     .select("id,status")
     .maybeSingle();
