@@ -28,6 +28,17 @@ Registro de control de calidad. Cada cambio entra acá el día que se publica: q
 - **No verificado**: la prueba funcional en un teléfono real de los cuatro pasos completos, y el regreso desde Mercado Pago dentro de este asistente. Necesita dispositivo con sesión.
 - **Reversión**: `git revert 4ea9e23`.
 
+> ### ⚠️ CORRECCIÓN DEL 13/10/2026 (mismo día, posterior) — este asistente parte de un modelo equivocado
+>
+> El dueño corrigió el modelo del negocio y tenía razón. Lo que cambia respecto de lo de arriba:
+>
+> 1. **"Club" no es un equipo.** El club es la **institución** (`professors` con `kind='institucion'`), tiene **muchos** equipos (`teams.organization_id`), uno por categoría. El asistente de arriba crea un `team` y lo llama "club" en 14 textos. Ver `components/club-panel.tsx:10-13` y `supabase/migrations/20260929150000:51-62`.
+> 2. **"Gratis" no es una elección de plan.** El club es gratis; **el equipo paga para competir**: sin Equipo Pro vigente la inscripción devuelve **HTTP 402** (`app/api/tournament-teams/route.ts:107-137`: *"TODOS LOS EQUIPOS SON EQUIPO PRO"*). Presentar "Tu club, gratis / Seguir gratis" como alternativa contradice el ingreso del negocio.
+> 3. **El paso 3 está MUERTO, no "sin verificar".** El asistente emite `fulbito:open-payment-plan` **sin `metodo`** (`alta-de-equipo-pasos.tsx:267`) y `equipoFijo` es justo lo que **esconde** el selector de método (`payment-plan-forms.tsx:453`); sin método no hay botón de enviar (`:482-489`) ni checkout automático (`:216-223`). Pantalla sin ninguna acción para las cuentas que pueden usar Mercado Pago. El flujo de invitación no tiene este defecto porque dibuja sus **dos** botones y va **directo** a `iniciarCheckoutEquipoPro` (`wizard-de-aceptacion.tsx:1578-1584`, `arena-experience.tsx:5054-5065`).
+> 4. **Se perdió el selector de club y categoría.** La pantalla anterior sí lo tenía (`TeamCategoryPicker`, `components/arena-actions.tsx:1984`, primer paso "¿De qué club es?"). Este asistente crea equipos **huérfanos, sin categoría**: es una regresión.
+>
+> **Estado**: el asistente queda **en revisión**. El informe completo —modelo de cinco capas, quién paga y dónde está la puerta, deuda de vocabulario y plan de corrección por fases— está en `ARQUITECTURA-FULBITO.md` (workspace de la sesión del 13/10/2026). **No se toca ningún camino de dinero hasta que el dueño decida** si los clubes crean torneos gratis (hoy el código los marca `pending_payment` salvo Professor Pro: `app/api/tournaments/route.ts:228-250`) y si un equipo puede existir sin pagar.
+
 ---
 
 ## 11/10/2026 · P1.4 — El torneo se mantiene al día dentro de la app (tiempo real)
