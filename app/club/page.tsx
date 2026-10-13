@@ -332,7 +332,9 @@ export default async function ClubPage({ searchParams }: ClubPageProps) {
               },
               seasonYear()
             )
-          : null,
+          /* Sin banda (una copa "Categoria libre") se muestra su rotulo guardado; nunca "sin categoria"
+             por ser libre. Las copas con banda siguen leyendose como "banda · etiqueta". */
+          : (fila.category_label ?? "").trim() || null,
       equipos: equiposPorTorneo.get(fila.id) ?? 0,
       cupo: fila.max_teams ?? 0,
       estado: fila.status,

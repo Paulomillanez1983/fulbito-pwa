@@ -160,3 +160,90 @@ describe("el alta de la app crea la copa libre, y no se le agrego el control de 
     }
   });
 });
+
+/*
+ * ---------------------------------------------------------------------------
+ * EL RETROCESO: LA ETIQUETA DE LA COPA NO PUEDE VIAJAR VACIA
+ * ---------------------------------------------------------------------------
+ *
+ * Medido en el telefono del dueno: "Crear una copa" fallaba SIEMPRE con
+ *
+ *   null value in column "category_label" of relation "tournaments" violates not-null constraint
+ *
+ * porque el alta mandaba `categoryLabel: ""` en los DOS modos (en "libre" por `CATEGORIA_VACIA`, en "por
+ * edad" porque el paso 3 arranca vacio) y `readCategoria` convierte el texto vacio en `null`.
+ * `tournaments.category_label` es NOT NULL (migracion 20260626123000, linea 3). El DEFAULT no se aplica
+ * cuando el INSERT manda la columna explicita. Estas pruebas fijan que el rotulo que sale del formulario
+ * nunca es vacio, en ninguno de los dos modos, y que la copa libre se muestra con su nombre.
+ */
+describe("la etiqueta de la copa no viaja vacia: 'Categoria libre' es un texto, no un null", () => {
+  const helper = leer("lib/tournament-category.ts");
+  const helperSin = sinComentarios(helper);
+
+  it("el formulario resuelve el rotulo por un solo lugar y lo manda", () => {
+    assert.match(
+      helperSin,
+      /export const CATEGORIA_LIBRE_LABEL = "Categoria libre";/,
+      "no existe el rotulo real de la copa libre"
+    );
+    /* En modo libre la etiqueta NO es la de CATEGORIA_VACIA (que es ""): es "Categoria libre". */
+    assert.match(
+      helperSin,
+      /if \(modo === "libre"\) return CATEGORIA_LIBRE_LABEL;/,
+      "en modo libre la etiqueta no es un texto real: vuelve el null de la columna"
+    );
+    /* El formulario la calcula una sola vez... */
+    assert.match(
+      formularioSin,
+      /const categoryLabel = etiquetaDeLaCopa\(modoDeCategoria, categoriaDeLaCopa\);/,
+      "el formulario no resuelve la etiqueta con `etiquetaDeLaCopa`"
+    );
+    /* ...y la manda TAL CUAL (no la vieja `categoriaDeLaCopa.categoryLabel`, que en libre es ""). */
+    assert.match(crear, /\n\s*categoryLabel,/, "el alta no manda el rotulo resuelto");
+    assert.ok(
+      !crear.includes("categoryLabel: categoriaDeLaCopa.categoryLabel"),
+      "el alta volvio a mandar la etiqueta cruda (vacia en modo libre): es el null que rompe la columna"
+    );
+  });
+
+  it("el modo por edad manda su banda Y su etiqueta (nunca una sola)", () => {
+    /* La banda sigue viajando como siempre... */
+    assert.match(crear, /birthYearFrom: categoriaDeLaCopa\.birthYearFrom === null \? "" : String\(categoriaDeLaCopa\.birthYearFrom\)/);
+    assert.match(crear, /birthYearTo: categoriaDeLaCopa\.birthYearTo === null \? "" : String\(categoriaDeLaCopa\.birthYearTo\)/);
+    /* ...y la etiqueta de edad cae al catalogo (o a la banda en palabras) si el club no la escribio. */
+    assert.match(
+      helperSin,
+      /const delCatalogo = categoria\.ageGroupKey \? categoryByKey\(categoria\.ageGroupKey\)\?\.label \?\? "" : "";/,
+      "el modo por edad no tiene de donde sacar el nombre si el club no escribio la etiqueta"
+    );
+    assert.match(
+      helperSin,
+      /return delCatalogo \|\| bandaEnPalabras\(categoria\) \|\| CATEGORIA_LIBRE_LABEL;/,
+      "el modo por edad podria terminar con la etiqueta vacia"
+    );
+  });
+
+  it("la columna del torneo es NOT NULL y la API normaliza el vacio a null", () => {
+    const migracionEtiqueta = leer("supabase/migrations/20260626123000_add_competition_portal_sponsor_ops.sql");
+    assert.match(
+      migracionEtiqueta,
+      /add column if not exists category_label text not null default 'Libre',/,
+      "la columna dejo de ser NOT NULL: la prueba perdio su razon de ser"
+    );
+    const rutaTorneos = leer("app/api/tournaments/route.ts");
+    assert.match(
+      rutaTorneos,
+      /category_label: campos\.category_label \?\? null,/,
+      "la API dejo de leer/normalizar el campo de la categoria del torneo"
+    );
+  });
+
+  it("una copa de club libre se muestra con su rotulo, no 'sin categoria'", () => {
+    const paginaClub = leer("app/club/page.tsx");
+    assert.match(
+      paginaClub,
+      /: \(fila\.category_label \?\? ""\)\.trim\(\) \|\| null,/,
+      "la lista del club deja en null la categoria de una copa libre: se leeria 'sin categoria'"
+    );
+  });
+});

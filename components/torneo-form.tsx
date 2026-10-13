@@ -29,6 +29,7 @@
 import { useMemo, useState } from "react";
 import { CATEGORIA_VACIA, CategoryFields, type CategoriaElegida } from "@/components/category-fields";
 import { enviarJson } from "@/lib/panel-api";
+import { etiquetaDeLaCopa } from "@/lib/tournament-category";
 import { MODELOS_DE_TORNEO } from "@/lib/tournament-models";
 
 export type TorneoCreado = { id: string; name: string; slug: string | null };
@@ -114,6 +115,17 @@ export function TorneoForm({
    */
   const categoriaDeLaCopa: CategoriaElegida = modoDeCategoria === "libre" ? CATEGORIA_VACIA : categoria;
 
+  /*
+   * EL ROTULO QUE VIAJA, QUE NUNCA VA VACIO.
+   *
+   * La banda la manda `categoriaDeLaCopa` (en libre va en blanco, y asi el trigger no valida nada). Pero
+   * la ETIQUETA no puede ir vacia: `tournaments.category_label` es NOT NULL y `readCategoria` convierte el
+   * texto vacio en `null`, que es lo que rompia el alta con "null value in column category_label". En
+   * "libre" el rotulo es "Categoria libre"; en "por edad" cae al nombre del catalogo si el club no escribio
+   * el suyo. Ver `lib/tournament-category.ts`.
+   */
+  const categoryLabel = etiquetaDeLaCopa(modoDeCategoria, categoriaDeLaCopa);
+
   async function crear() {
     setCreando(true);
     setError("");
@@ -130,7 +142,7 @@ export function TorneoForm({
         birthYearTo: categoriaDeLaCopa.birthYearTo === null ? "" : String(categoriaDeLaCopa.birthYearTo),
         gender: categoriaDeLaCopa.gender,
         discipline: categoriaDeLaCopa.discipline,
-        categoryLabel: categoriaDeLaCopa.categoryLabel,
+        categoryLabel,
         allowOneYearException: modoDeCategoria === "categoria" && excepcion ? "true" : "false"
       });
       onCreado();
