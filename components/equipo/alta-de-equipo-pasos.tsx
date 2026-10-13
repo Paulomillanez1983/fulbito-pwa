@@ -4,13 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Banknote, Check, ChevronLeft, LoaderCircle, ShieldCheck, Sparkles, Trophy, UserPlus } from "lucide-react";
 
 import { MercadoPagoBrandMark } from "@/components/mercadopago-payment-ui";
-import { CreatorPaymentCard } from "@/components/payment-plan-forms";
+import { canUseMercadoPagoCheckout, iniciarCheckoutEquipoPro } from "@/components/payment-plan-form-utils";
+import { PaymentConsole } from "@/components/payment-console";
 import { etiquetaDePrimerMes, formatPaymentMoney, type PaymentPlan } from "@/lib/payments";
 import type { ArenaData } from "@/lib/types";
 import { buildPositionInviteHref } from "@/lib/use-team-player-invite";
 
 /**
- * CREAR UN EQUIPO, EN CUATRO PASOS (12/10/2026).
+ * CREAR UN EQUIPO, EN CUATRO PASOS.
  *
  * ---------------------------------------------------------------------------
  * POR QUE EXISTE ESTE ARCHIVO
@@ -22,12 +23,10 @@ import { buildPositionInviteHref } from "@/lib/use-team-player-invite";
  *
  *   1. El PRECIO, DOS VECES: en la tarjeta del plan (`payment-plan-card-shell.tsx`) y otra vez arriba del
  *      selector de metodo (`payment-plan-form-utils.tsx`). Con el tachado y la promo, tres numeros.
- *   2. DOS FORMULARIOS pidiendo lo mismo: Nombre/Sigla/Barrio en el alta gratis (`arena-actions.tsx`) y otra
- *      vez adentro de la tarjeta Pro (`payment-plan-forms.tsx`). Quien elegia Pro escribia todo de nuevo.
- *   3. DOS ENTRADAS que crean un equipo (el alta gratis y el `insert` de la tarjeta Pro): cualquiera de las
- *      dos creaba un equipo, sin un solo lugar que fuera la verdad.
- *   4. CUATRO TITULOS para la misma zona ("Crea tu equipo", "No hay equipo propio", "Crear o elegir equipo",
- *      "Equipo Pro"). Y de fondo: guardar RECARGABA la pantalla (`arena-actions.tsx`).
+ *   2. DOS FORMULARIOS pidiendo lo mismo: Nombre/Sigla/Barrio en el alta y otra vez adentro de la tarjeta Pro.
+ *   3. DOS ENTRADAS que crean un equipo: cualquiera de las dos creaba un equipo, sin un solo lugar que fuera
+ *      la verdad.
+ *   4. CUATRO TITULOS para la misma zona. Y de fondo: guardar RECARGABA la pantalla.
  *
  * ---------------------------------------------------------------------------
  * EL MOLDE ES EL DEL ASISTENTE DE INVITACION, NO UNO NUEVO
@@ -38,39 +37,33 @@ import { buildPositionInviteHref } from "@/lib/use-team-player-invite";
  *
  *   - "Paso N de 4 · {titulo}" + barra de progreso + LA PREGUNTA grande (`.alta-pasos__*`).
  *   - Los cuatro pasos SIEMPRE MONTADOS y ocultos con `hidden` (un paso por pantalla, nunca los cuatro
- *     apilados). El CSS de `.alta-equipo-pasos__paso[hidden]` es la regla de autor que le gana al
- *     `display: grid` del contenedor: sin ella el `hidden` del markup es decorativo y vuelve el apilado.
+ *     apilados).
  *   - UN SOLO BOTON PRINCIPAL por pantalla, y el PIE SE CALLA en el paso de pago: ahi los dos metodos viven
- *     en el cuerpo, dentro del formulario de cobro que ya existe.
+ *     en el cuerpo.
  *   - "Volver" en el pie y EL ATRAS DEL TELEFONO retrocediendo un paso (listener de `popstate`).
  *   - NUNCA UN BOTON GRIS: si no se puede seguir, el motivo se escribe al lado del boton.
- *   - Copia corta: ~10 palabras por pantalla.
  *
  * ---------------------------------------------------------------------------
  * LOS CUATRO PASOS
  * ---------------------------------------------------------------------------
  *
- *   1. "Tu club"     -> UNA sola vez: Nombre (obligatorio), Sigla y Barrio. No recarga: guarda y sigue.
- *   2. "Tu equipo"   -> que es GRATIS (plantel, amistosos) y que suma Equipo Pro. Aca se toma la decision.
- *                       El precio aparece UNA sola vez, y es el de la unica fuente (`billing_plan_settings`).
- *   3. "Equipo Pro"  -> el bloque de precio + los DOS metodos (Mercado Pago / Transferencia) EN EL CUERPO,
- *                       con el pie callado y el boton apareciendo con el metodo elegido. Si eligio gratis,
- *                       este paso es la confirmacion de crear el equipo sin costo.
- *   4. "Listo"       -> que quedo activo y el paso siguiente real: invitar al plantel, ir a amistosos o a
- *                       torneos.
+ *   1. "Tu equipo"   -> UNA sola vez: Nombre (obligatorio), Sigla y Barrio. No recarga: guarda y sigue.
+ *   2. "Tu equipo"   -> que agrega Equipo Pro al equipo (identidad, imagenes y COMPETIR). Aca se toma la
+ *                       decision, y el precio aparece UNA sola vez, de la unica fuente (`billing_plan_settings`).
+ *   3. "Equipo Pro"  -> LOS DOS BOTONES de pago EN EL CUERPO (Mercado Pago directo / Transferencia), con el
+ *                       pie callado. No existe un camino "gratis": el club es gratis, el EQUIPO paga.
+ *   4. "Listo"       -> que quedo y el paso siguiente real: invitar al plantel, ir a amistosos o a torneos.
  *
  * ---------------------------------------------------------------------------
- * LO QUE NO SE TOCA: EL COBRO
+ * EL CLUB NO ES UN EQUIPO, Y EL EQUIPO ES EL QUE PAGA (13/10/2026)
  * ---------------------------------------------------------------------------
  *
- * El paso 3 NO reescribe el pago. Monta `CreatorPaymentCard` con `soloElAlta` -el MISMO formulario de
- * Equipo Pro, sin la tarjeta que repite el precio- y con el equipo ya creado. Adentro, ese formulario usa
- * las piezas compartidas de siempre (`PaymentMethodChoice`, `InlinePaymentAccount`, `ProofField`) y la
- * funcion compartida `iniciarCheckoutEquipoPro`. Como el equipo viaja resuelto (`equipoFijo`), el cobro NO
- * vuelve a pedir nombre, sigla ni barrio: ese era el formulario duplicado.
- *
- * El equipo se crea por la puerta que ya existe (`POST /api/teams`), UNA sola vez y SIN RECARGAR la
- * pantalla. Con `router.refresh()` el servidor vuelve a leer los datos y la pestaña muestra el club nuevo.
+ * El club es la INSTITUCION (`professors.kind='institucion'`); un equipo es `teams`. Este asistente crea un
+ * EQUIPO, asi que todos sus textos dicen "equipo". Y el dueño fue explicito: "el equipo pro [...] son los
+ * unicos que nos dan el ingreso economico". Por eso NO existe un camino "gratis" como eleccion de plan: el
+ * equipo se crea y despues activa Equipo Pro. El equipo existe sin Pro y NO puede competir hasta activarlo
+ * (la inscripcion devuelve HTTP 402 `team_pro_required`, ver `app/api/tournament-teams/route.ts`). Ese es el
+ * modelo real.
  *
  * Este archivo vive aparte de la pantalla grande por el tope de peso de `components/arena-experience.tsx`
  * (270.000 bytes, vigilado por varias pruebas): la pantalla grande solo lo monta.
@@ -78,10 +71,10 @@ import { buildPositionInviteHref } from "@/lib/use-team-player-invite";
 
 /** Las cuatro paradas, en el orden en que la persona resuelve el problema. */
 const PASOS = [
-  { titulo: "Tu club", pregunta: "¿Cómo se llama tu club?" },
-  { titulo: "Tu equipo", pregunta: "Armá la identidad de tu club" },
+  { titulo: "Tu equipo", pregunta: "¿Cómo se llama tu equipo?" },
+  { titulo: "Tu equipo", pregunta: "Armá la identidad de tu equipo" },
   { titulo: "Equipo Pro", pregunta: "Activá Equipo Pro" },
-  { titulo: "Listo", pregunta: "Listo, tu club está creado" }
+  { titulo: "Listo", pregunta: "Listo, tu equipo está creado" }
 ] as const;
 
 /**
@@ -93,9 +86,6 @@ function siglaDeNombre(nombre: string) {
   const limpio = nombre.replace(/[^A-Za-z0-9]/g, "");
   return limpio.slice(0, 3).toUpperCase() || "EQU";
 }
-
-/** Los dos caminos de la decision del paso 2. */
-type Camino = "pro" | "gratis";
 
 export function AltaDeEquipoPasos({
   data,
@@ -120,12 +110,15 @@ export function AltaDeEquipoPasos({
   const [nombre, setNombre] = useState("");
   const [sigla, setSigla] = useState("");
   const [barrio, setBarrio] = useState("");
-  const [camino, setCamino] = useState<Camino | null>(null);
   const [equipo, setEquipo] = useState<{ id: string; nombre: string } | null>(null);
   const [creando, setCreando] = useState(false);
   const [bloqueo, setBloqueo] = useState("");
   const [error, setError] = useState("");
   const [pagoEnCamino, setPagoEnCamino] = useState(false);
+  /* Mercado Pago abriendose: es el estado de espera que bloquea el doble toque y avisa en pantalla. */
+  const [abriendoPago, setAbriendoPago] = useState(false);
+  /* La consola de transferencia, montada abajo del paso de pago recien cuando se toca "Transferencia". */
+  const [consolaDePago, setConsolaDePago] = useState(false);
   const [origin, setOrigin] = useState("");
   const [invitados, setInvitados] = useState(0);
 
@@ -177,17 +170,20 @@ export function AltaDeEquipoPasos({
   const promoPrimerMes = planEquipoPro?.promotion?.firstMonthOnly ? planEquipoPro.promotion.discountValue : null;
   const proIncluye = planEquipoPro?.features ?? [];
 
+  /* Si Mercado Pago no esta habilitado, su boton NO se dibuja y se explica por que: nunca un boton muerto. */
+  const mercadoPagoDisponible = canUseMercadoPagoCheckout("monthly", data.user);
+
   /*
    * EL EQUIPO SE CREA UNA SOLA VEZ, POR LA PUERTA QUE YA EXISTE.
    *
    * `POST /api/teams` es la MISMA ruta que usa el alta de la app y el alta dentro de la invitacion: no hay
    * una segunda forma de crear un equipo. La guarda (`equipo`) hace que volver un paso y seguir no cree
-   * dos clubes. Y no hay `window.location.reload()`: guardar NO recarga la pantalla.
+   * dos equipos. Y no hay `window.location.reload()`: guardar NO recarga la pantalla.
    */
   async function crearEquipo() {
     if (equipo) return equipo;
     const nombreLimpio = nombre.trim();
-    if (!nombreLimpio) throw new Error("Poné el nombre del club.");
+    if (!nombreLimpio) throw new Error("Poné el nombre del equipo.");
     const datos = new FormData();
     datos.set("teamName", nombreLimpio);
     datos.set("shortName", (sigla.trim() || siglaDeNombre(nombreLimpio)).slice(0, 4).toUpperCase());
@@ -206,14 +202,14 @@ export function AltaDeEquipoPasos({
 
   /* PASO 1 -> PASO 2. El nombre es lo unico obligatorio, y el motivo se escribe al lado del boton. */
   function seguirAlEquipo() {
-    if (!nombre.trim()) return setBloqueo("Poné el nombre del club: es lo único que no se puede completar después.");
+    if (!nombre.trim()) return setBloqueo("Poné el nombre del equipo: es lo único que no se puede completar después.");
     setBloqueo("");
     setError("");
     setPaso(1);
   }
 
   /*
-   * LA DECISION DEL PASO 2. Elegir Pro crea el club ANTES de pedir la plata: el derecho de Equipo Pro vive
+   * LA DECISION DEL PASO 2. Elegir Pro crea el equipo ANTES de pedir la plata: el derecho de Equipo Pro vive
    * en `account_entitlements` con `target_type = team` y `target_id = <equipo>`, asi que sin el equipo
    * creado el pago quedaria atado a nada. Es el mismo orden que el asistente de invitacion.
    */
@@ -223,7 +219,6 @@ export function AltaDeEquipoPasos({
     setCreando(true);
     try {
       await crearEquipo();
-      setCamino("pro");
       setPaso(2);
     } catch (fallo) {
       setBloqueo(fallo instanceof Error ? fallo.message : "No se pudo crear el equipo.");
@@ -232,50 +227,91 @@ export function AltaDeEquipoPasos({
     }
   }
 
-  /* EL CAMINO GRATIS ES DE PRIMERA: es el que mas gente toma y era el que estaba escondido en un pliegue. */
-  function elegirGratis() {
+  /*
+   * SI EL PRECIO NO SE PUDO LEER, NADIE QUEDA ENCERRADO (13/10/2026).
+   *
+   * El paso de pago monta los dos metodos SOLO si el plan existe. Cuando `planEquipoPro` llega en `null` -los
+   * ajustes de precio no se pudieron leer de la base- ese paso se quedaria sin ningun boton, y quien acababa
+   * de elegir Equipo Pro tenia el equipo YA CREADO. La salida honesta es seguir al cierre: el equipo quedo
+   * creado SIN Equipo Pro y no puede competir hasta activarlo.
+   */
+  function continuarSinPro() {
     setBloqueo("");
-    setError("");
-    setCamino("gratis");
-    setPaso(2);
+    setPaso(3);
+    onListo?.();
   }
 
-  /* EL PASO 3 DEL CAMINO GRATIS: la confirmacion que crea el club, sin costo y sin recargar. */
-  async function confirmarGratis() {
+  /*
+   * ---------------------------------------------------------------------------
+   * LOS DOS BOTONES DEL PASO 3, Y MERCADO PAGO LLEVA DIRECTO AL PAGO (13/10/2026)
+   * ---------------------------------------------------------------------------
+   *
+   * Este paso NO delega el metodo en el formulario: el equipo viaja resuelto (`equipoFijo`) y eso ESCONDE el
+   * selector de metodo (`payment-plan-forms.tsx:453`). Sin selector, `paymentMethod` queda vacio y no hay
+   * ningun boton: la pantalla moria sin ninguna accion. Por eso el paso dibuja sus DOS botones, igual que el
+   * asistente de invitacion (`invitacion/wizard-de-aceptacion.tsx:1578-1584`).
+   *
+   * MERCADO PAGO es una llamada DIRECTA a `iniciarCheckoutEquipoPro`: crea la preferencia, recuerda el
+   * checkout y redirige, SIN montar la consola y sin depender del formulario (exactamente como
+   * `arena-experience.tsx`). Mientras arranca, `abriendoPago` muestra la linea "Te estamos llevando a
+   * Mercado Pago…" y bloquea el doble toque. Si falla, el motivo se escribe en `bloqueo`.
+   */
+  async function pagarConMercadoPago() {
+    if (!equipo || !planEquipoPro || abriendoPago) return;
     setBloqueo("");
-    setCreando(true);
+    setError("");
+    setAbriendoPago(true);
     try {
-      await crearEquipo();
-      setPaso(3);
-      onListo?.();
+      await iniciarCheckoutEquipoPro({
+        plan: planEquipoPro,
+        targetId: equipo.id,
+        teamName: equipo.nombre,
+        onCreated: () => {
+          setPagoEnCamino(true);
+          setPaso(3);
+          onListo?.();
+        }
+      });
     } catch (fallo) {
-      setBloqueo(fallo instanceof Error ? fallo.message : "No se pudo crear el equipo.");
+      setBloqueo(fallo instanceof Error ? fallo.message : "No se pudo iniciar el pago. Probá de nuevo.");
     } finally {
-      setCreando(false);
+      setAbriendoPago(false);
     }
   }
 
   /*
-   * EL COBRO SE ABRE CON EL EQUIPO YA RESUELTO. `CreatorPaymentCard` escucha `fulbito:open-payment-plan`
-   * (el evento que ya usa el asistente de invitacion) y con `targetId` deja el formulario de Equipo Pro con
-   * el equipo fijo: no vuelve a preguntar nombre, sigla ni barrio.
+   * TRANSFERENCIA monta la consola de pago con el EQUIPO FIJO y CON EL METODO: emite `fulbito:open-payment-plan`
+   * con `metodo: "transferencia"`. Ese es el dato que faltaba: con el, `CreatorPaymentCard` setea
+   * `metodoFijo="transferencia"` (`payment-plan-forms.tsx:2398`) y aparece el boton de enviar. Mismo criterio
+   * que `invitacion-pro-pago` en `arena-experience.tsx`: la consola se monta en su `<section>` y se hace scroll
+   * hacia ahi.
    */
-  useEffect(() => {
-    if (paso !== 2 || camino !== "pro" || !equipo) return;
-    window.dispatchEvent(
-      new CustomEvent("fulbito:open-payment-plan", {
-        detail: { planCode: "team_pro", targetId: equipo.id, teamName: equipo.nombre }
-      })
-    );
-  }, [paso, camino, equipo]);
+  function pagarConTransferencia() {
+    if (!equipo) return;
+    setBloqueo("");
+    setError("");
+    setConsolaDePago(true);
+    window.setTimeout(() => {
+      window.dispatchEvent(
+        new CustomEvent("fulbito:open-payment-plan", {
+          detail: { planCode: "team_pro", targetId: equipo.id, teamName: equipo.nombre, metodo: "transferencia" }
+        })
+      );
+      document.getElementById("alta-equipo-pro-pago")?.scrollIntoView({ block: "start", behavior: "smooth" });
+    }, 80);
+  }
 
-  /*
-   * EL TITULO Y LA CONSIGNA DE CADA PASO. Cuando el camino es el GRATIS, el paso 3 no habla de un pago que
-   * no existe: lleva su propio rotulo ("Sin costo"), igual que el paso de club del asistente de invitacion.
-   */
-  const tituloDePaso = (indice: number) => (indice === 2 && camino === "gratis" ? "Sin costo" : PASOS[indice].titulo);
-  const preguntaDePaso = (indice: number) =>
-    indice === 2 && camino === "gratis" ? "Creá tu club sin costo" : PASOS[indice].pregunta;
+  /* El resumen de lo que quedo activo, con el dato que existe. Nunca una fila con un campo vacio. */
+  const resumen = useMemo(() => {
+    const filas: { etiqueta: string; valor: string }[] = [];
+    if (equipo?.nombre) filas.push({ etiqueta: "Tu equipo", valor: equipo.nombre });
+    if (barrio.trim()) filas.push({ etiqueta: "Barrio", valor: barrio.trim() });
+    filas.push({
+      etiqueta: "Equipo Pro",
+      valor: pagoEnCamino ? "Pago en camino" : planEquipoPro ? "En activación" : "Sin activar"
+    });
+    return filas;
+  }, [barrio, equipo, pagoEnCamino, planEquipoPro]);
 
   /*
    * EL BOTON PRINCIPAL DE CADA PANTALLA. Existe UNO solo por paso, y el paso de pago no tiene ninguno en el
@@ -289,56 +325,19 @@ export function AltaDeEquipoPasos({
     if (paso === 1) {
       return { etiqueta: "Activar Equipo Pro", onClick: () => { void elegirPro(); }, pendiente: creando };
     }
-    if (paso === 2 && camino === "gratis") {
-      return { etiqueta: "Crear mi equipo", onClick: () => { void confirmarGratis(); }, pendiente: creando };
-    }
-    if (paso === 2 && camino === "pro" && !planEquipoPro) {
-      /*
-       * SI EL PRECIO NO SE PUDO LEER, NADIE QUEDA ENCERRADO (13/10/2026).
-       *
-       * El paso de pago monta el cobro SOLO si el plan existe. Cuando `planEquipoPro` llega en `null` -los
-       * ajustes de precio no se pudieron leer de la base- ese paso se queda con la linea "estamos preparando
-       * el cobro" y sin ningun boton: quien acababa de elegir Equipo Pro tenia el club YA CREADO -`elegirPro`
-       * lo crea antes de pedir la plata- y ninguna salida de la pantalla. Volver un paso no ayudaba: el paso 2
-       * ya estaba decidido.
-       *
-       * La salida es el camino que SIEMPRE esta disponible y no depende de ningun precio: seguir sin costo.
-       * Y se corrige el camino, no solo el paso, porque el cierre habla distinto segun el camino -con `pro`
-       * diria "tu pago quedo en camino" de un pago que nunca se inicio-. Con `gratis` el cierre dice la verdad:
-       * el club quedo creado y Equipo Pro se activa cuando se quiera.
-       */
-      return {
-        etiqueta: "Seguir gratis",
-        onClick: () => {
-          setCamino("gratis");
-          setPaso(3);
-          onListo?.();
-        },
-        pendiente: false
-      };
+    if (paso === 2 && !planEquipoPro) {
+      /* Sin precio confirmado, la unica salida honesta es seguir: el equipo quedo creado, sin Pro. */
+      return { etiqueta: "Continuar", onClick: continuarSinPro, pendiente: false };
     }
     return null;
   })();
-
-  /* El resumen de lo que quedo activo, con el dato que existe. Nunca una fila con un campo vacio. */
-  const resumen = useMemo(() => {
-    const filas: { etiqueta: string; valor: string }[] = [];
-    if (equipo?.nombre) filas.push({ etiqueta: "Tu club", valor: equipo.nombre });
-    if (barrio.trim()) filas.push({ etiqueta: "Barrio", valor: barrio.trim() });
-    filas.push(
-      camino === "pro"
-        ? { etiqueta: "Equipo Pro", valor: pagoEnCamino ? "Pago en camino" : "En activación" }
-        : { etiqueta: "Plan", valor: "Gratis" }
-    );
-    return filas;
-  }, [barrio, camino, equipo, pagoEnCamino]);
 
   return (
     <div className="alta-equipo-pasos">
       <header className="alta-pasos__cabecera">
         <div className="alta-pasos__cuenta">
           <span>
-            Paso {paso + 1} <b>de {PASOS.length}</b> · {tituloDePaso(paso)}
+            Paso {paso + 1} <b>de {PASOS.length}</b> · {PASOS[paso].titulo}
           </span>
           <div
             aria-valuemax={PASOS.length}
@@ -352,7 +351,7 @@ export function AltaDeEquipoPasos({
             ))}
           </div>
         </div>
-        <strong>{preguntaDePaso(paso)}</strong>
+        <strong>{PASOS[paso].pregunta}</strong>
       </header>
 
       {/*
@@ -397,28 +396,13 @@ export function AltaDeEquipoPasos({
         {error ? <p className="club-editor-error">{error}</p> : null}
       </div>
 
-      {/* PASO 2: LA DECISION. Que es gratis y que suma Pro, con el precio UNA sola vez. */}
+      {/* PASO 2: QUE AGREGA EQUIPO PRO. Una sola tarjeta, sin comparar contra un camino que no existe. */}
       <div className="alta-equipo-pasos__paso" hidden={paso !== 1}>
-        <section className="alta-equipo-pasos__plan" aria-label="Plan gratuito">
-          <span className="alta-equipo-pasos__plan-eyebrow">
-            <ShieldCheck aria-hidden size={14} /> Incluido siempre
-          </span>
-          <h3>Tu club, gratis</h3>
-          <ul className="alta-equipo-pasos__incluye">
-            <li>
-              <Check aria-hidden size={14} /> Plantel completo
-            </li>
-            <li>
-              <Check aria-hidden size={14} /> Amistosos
-            </li>
-          </ul>
-        </section>
-
         <section className="alta-equipo-pasos__plan is-pro" aria-label="Equipo Pro">
           <span className="alta-equipo-pasos__plan-eyebrow">
             <Sparkles aria-hidden size={14} /> Equipo Pro
           </span>
-          <h3>Sumale lo premium</h3>
+          <h3>Sumá Equipo Pro a tu equipo</h3>
           {precioPro ? (
             /*
              * EL PRECIO, UNA SOLA VEZ. Es el unico lugar de la pantalla donde se ve el importe: en la
@@ -444,6 +428,9 @@ export function AltaDeEquipoPasos({
             <li>
               <Check aria-hidden size={14} /> Competir en cualquier copa
             </li>
+            <li>
+              <Check aria-hidden size={14} /> Escudo, fotos e identidad premium
+            </li>
             {proIncluye.map((item) => (
               <li key={item}>
                 <Check aria-hidden size={14} /> {item}
@@ -458,79 +445,92 @@ export function AltaDeEquipoPasos({
       </div>
 
       {/*
-        PASO 3. CON EQUIPO PRO, EL PIE SE CALLA Y HABLA EL CUERPO: el bloque de precio y los DOS metodos
-        (Mercado Pago / Transferencia) son el formulario de cobro que ya existe, montado SIN la tarjeta que
-        repite el precio (`soloElAlta`) y con el equipo ya creado (`equipoFijo`, por el evento de arriba).
-        Si el camino es el GRATIS, este paso es la confirmacion de crear el club sin costo.
+        PASO 3. EL PIE SE CALLA Y HABLA EL CUERPO: los DOS metodos (Mercado Pago / Transferencia) son la
+        unica accion de la pantalla. Mercado Pago arranca el pago DIRECTO; Transferencia monta la consola de
+        pago con el equipo fijo Y el metodo (lo que hoy falta), que es lo que hace aparecer el boton de enviar.
       */}
       <div className="alta-equipo-pasos__paso" hidden={paso !== 2}>
-        {camino === "pro" ? (
-          equipo && planEquipoPro ? (
-            <section className="alta-equipo-pasos__cobro" aria-label="Cómo pagar Equipo Pro">
-              <span className="alta-equipo-pasos__plan-eyebrow">
-                <Sparkles aria-hidden size={14} /> Equipo Pro para {equipo.nombre}
-              </span>
-              <CreatorPaymentCard
-                data={data}
-                plan={planEquipoPro}
-                soloElAlta
-                onCancelled={() => undefined}
-                onCreated={() => {
-                  setPagoEnCamino(true);
-                  setPaso(3);
-                  onListo?.();
-                }}
-              />
-              {/*
-                SI MERCADO PAGO NO ESTA DISPONIBLE, SE DICE EN UNA LINEA. La marca de Mercado Pago es la
-                oficial (`MercadoPagoBrandMark`), la misma que dibuja el formulario: aca se usa solo como
-                referencia del metodo del que se habla.
-              */}
-              <p className="alta-equipo-pasos__guia">
-                <MercadoPagoBrandMark /> o transferencia: elegí el método y el botón aparece.
-              </p>
-            </section>
-          ) : (
-            <p className="alta-equipo-pasos__guia">Estamos preparando el cobro de tu club…</p>
-          )
-        ) : (
-          <section className="alta-equipo-pasos__plan" aria-label="Confirmar el club gratis">
+        {equipo && planEquipoPro ? (
+          <section className="alta-equipo-pasos__cobro" aria-label="Cómo pagar Equipo Pro">
             <span className="alta-equipo-pasos__plan-eyebrow">
-              <ShieldCheck aria-hidden size={14} /> Sin costo
+              <Sparkles aria-hidden size={14} /> Equipo Pro para {equipo.nombre}
             </span>
-            <h3>Crear mi equipo es gratis</h3>
-            <p className="alta-equipo-pasos__guia">Tu club existe, juega amistosos y carga el plantel. Nada que pagar.</p>
-            <ul className="alta-equipo-pasos__incluye">
-              <li>
-                <Check aria-hidden size={14} /> {nombre.trim() || "Tu club"} queda creado
-              </li>
-              <li>
-                <Check aria-hidden size={14} /> Podés activar Equipo Pro cuando quieras
-              </li>
-            </ul>
+            <div className="invitacion-wizard__pago-botones">
+              {/* El boton de Mercado Pago solo existe si el pago esta habilitado: nunca un boton muerto. */}
+              {mercadoPagoDisponible ? (
+                <button
+                  className="alta-pasos__seguir"
+                  onClick={() => { void pagarConMercadoPago(); }}
+                  type="button"
+                >
+                  <MercadoPagoBrandMark />
+                </button>
+              ) : null}
+              <button
+                className="invitacion-wizard__pago-alt"
+                onClick={pagarConTransferencia}
+                type="button"
+              >
+                <Banknote aria-hidden size={16} />
+                Transferencia
+              </button>
+            </div>
+            {/* Mientras la preferencia se arma: una linea, y el doble toque bloqueado por `abriendoPago`. */}
+            {abriendoPago ? (
+              <p className="alta-equipo-pasos__guia" role="status">
+                <LoaderCircle aria-hidden className="button-spinner" size={14} /> Te estamos llevando a Mercado Pago…
+              </p>
+            ) : null}
+            {!mercadoPagoDisponible ? (
+              <p className="alta-equipo-pasos__guia">Mercado Pago no está disponible todavía: elegí Transferencia.</p>
+            ) : null}
+          </section>
+        ) : (
+          /*
+            SIN PRECIO CONFIRMADO, UNA SALIDA HONESTA (13/10/2026). Nada de "nada que pagar" ni de "gratis":
+            el equipo quedo creado SIN Equipo Pro y NO puede competir hasta activarlo. La salida al cierre la
+            da el boton "Continuar" del pie.
+          */
+          <section className="alta-equipo-pasos__plan" aria-label="Equipo creado sin Equipo Pro">
+            <span className="alta-equipo-pasos__plan-eyebrow">
+              <ShieldCheck aria-hidden size={14} /> Equipo creado
+            </span>
+            <h3>Tu equipo quedó creado</h3>
+            <p className="alta-equipo-pasos__guia">
+              El precio no se pudo confirmar. Tu equipo quedó creado sin Equipo Pro y no puede competir hasta
+              activarlo.
+            </p>
           </section>
         )}
+        {/* La consola de transferencia, montada abajo con el mismo criterio que `invitacion-pro-pago`. */}
+        {consolaDePago ? (
+          <section className="alta-equipo-pasos__pago" id="alta-equipo-pro-pago">
+            <PaymentConsole data={data} planCodes={["team_pro"]} />
+          </section>
+        ) : null}
         {error ? <p className="club-editor-error">{error}</p> : null}
       </div>
 
-      {/* PASO 4: LO QUE QUEDO ACTIVO Y EL PASO SIGUIENTE. Sin pie: las acciones son las del cierre. */}
+      {/* PASO 4: LO QUE QUEDO Y EL PASO SIGUIENTE. Sin pie: las acciones son las del cierre. */}
       <div className="alta-equipo-pasos__paso" hidden={paso !== 3}>
         <div className="torneo-creado">
           <div className="torneo-creado__sello">
             <Check size={22} />
           </div>
-          <strong>{camino === "pro" ? (pagoEnCamino ? "Tu pago quedó en camino" : "Tu club quedó listo") : "Listo, tu club está creado"}</strong>
+          <strong>{pagoEnCamino ? "Tu pago quedó en camino" : "Listo, tu equipo está creado"}</strong>
           <span className="torneo-creado__nombre">{equipo?.nombre ?? nombre.trim()}</span>
           <small>
-            {camino === "pro"
-              ? "Apenas se acredite, el club queda Pro: escudo, fotos y copas."
-              : "Club gratis: ya podés cargar el plantel y jugar amistosos."}
+            {pagoEnCamino
+              ? "Apenas se acredite, el equipo queda Pro: escudo, fotos y copas."
+              : planEquipoPro
+                ? "Activá Equipo Pro para competir en copas."
+                : "El equipo quedó creado sin Equipo Pro: no puede competir hasta activarlo."}
           </small>
         </div>
 
         {/* EL RESUMEN LLEVA SOLO DATOS QUE YA EXISTEN: si un dato no esta, su fila no esta. */}
         <section className="alta-equipo-pasos__resumen">
-          <h3>Tu club quedó así</h3>
+          <h3>Tu equipo quedó así</h3>
           <ul className="alta-equipo-pasos__resumen-lista">
             {resumen.map((fila) => (
               <li key={fila.etiqueta}>
@@ -547,11 +547,11 @@ export function AltaDeEquipoPasos({
           </ul>
         </section>
 
-        {/* EL PLANTEL SE INVITA DESDE ACA, Y ES GRATIS. El link por puesto es el de siempre. */}
+        {/* EL PLANTEL SE INVITA DESDE ACA. El link por puesto es el de siempre. */}
         <section className="alta-equipo-pasos__cierre">
           <h3>¿Quiénes juegan?</h3>
           <p className="alta-equipo-pasos__guia">
-            Invitá a tus jugadores (<strong>gratis</strong>): cada uno carga su ficha desde el link.
+            Invitá a tus jugadores: cada uno carga su ficha desde el link.
           </p>
           <div className="alta-equipo-pasos__invitaciones">
             {["Arquero", "Defensa", "Volante", "Delantero"].map((puesto) => {
@@ -560,7 +560,7 @@ export function AltaDeEquipoPasos({
                 position: puesto,
                 teamCode: equipo?.id ?? "",
                 teamName: equipo?.nombre ?? nombre.trim(),
-                teamProActive: camino === "pro"
+                teamProActive: pagoEnCamino
               });
               return (
                 <a
@@ -592,7 +592,7 @@ export function AltaDeEquipoPasos({
         UN SOLO BOTON PRINCIPAL POR PANTALLA, Y EL PASO DE PAGO SIN PIE.
         En el paso de cierre las acciones son las del cierre, asi que el pie no se dibuja: un "Seguir"
         despues de terminar no lleva a ningun lado. Y en el paso de pago el principal NO existe cuando hay
-        algo que pagar (`principal === null`): el unico boton es el del formulario de cobro.
+        algo que pagar (`principal === null`): los dos botones son los del cuerpo.
       */}
       {paso < 3 ? (
         <div className={`alta-pasos__pie ${bloqueo ? "alta-pasos__pie--aviso" : ""}`}>
@@ -620,13 +620,7 @@ export function AltaDeEquipoPasos({
               type="button"
             >
               {principal.pendiente ? <LoaderCircle className="button-spinner" size={15} /> : null}
-              {principal.pendiente ? "Creando el club" : principal.etiqueta}
-            </button>
-          ) : null}
-          {/* El camino gratis es de primera: una salida visible del paso de la decision, sin gritar. */}
-          {paso === 1 ? (
-            <button className="alta-equipo-pasos__gratis" onClick={elegirGratis} type="button">
-              Seguir gratis
+              {principal.pendiente ? "Creando el equipo" : principal.etiqueta}
             </button>
           ) : null}
           {bloqueo ? <small className="alta-equipo-pasos__bloqueo">{bloqueo}</small> : null}

@@ -47045,16 +47045,27 @@ button.start-quick-switch__button {
    transferencia, que se vea solamente lo de transferencia, no que se vea
    todo el tiempo".
 
-   Se ocultan SOLO dentro de `.invitacion-wizard__pago` (el contenedor que
-   monta `arena-experience.tsx` en la invitacion). Las otras pantallas que
-   usan la consola -Torneo Pro, Sponsor, Cancha Pro y la consola del panel-
-   NO tienen ese contenedor y siguen con su encabezado y su tarjeta.
+   Se ocultan SOLO dentro de los DOS contenedores que montan la consola al pie
+   de un asistente que YA eligio el plan y el metodo:
+     - `.invitacion-wizard__pago` (la invitacion, `arena-experience.tsx`)
+     - `.alta-equipo-pasos__pago` (el alta de equipo, `alta-de-equipo-pasos.tsx`)
+   Las otras pantallas que usan la consola -Torneo Pro, Sponsor, Cancha Pro y la
+   consola del panel- NO tienen ese contenedor y siguen con su encabezado y su
+   tarjeta.
+
+   Y EL SEGUNDO CONTENEDOR SE AGREGO POR UN DEFECTO MEDIDO (13/10/2026): el alta
+   de equipo monta la consola para el camino de Transferencia, y sin esta regla
+   volvia a mostrar ARRIBA el precio que el paso 2 ya habia dicho -el mismo
+   defecto de "el precio, dos veces" que ese asistente vino a sacar-. Va con su
+   propia clase porque la raiz del alta NO es `.invitacion-wizard`.
 
    SIN MEDIA QUERY A PROPOSITO: la ultima media query de celular de este
    archivo tiene que seguir siendo el blindaje de la barra de pestañas.
    ===================================================================== */
 .invitacion-wizard__pago .payment-console__head,
-.invitacion-wizard__pago .payment-plan-card__summary {
+.invitacion-wizard__pago .payment-plan-card__summary,
+.alta-equipo-pasos__pago .payment-console__head,
+.alta-equipo-pasos__pago .payment-plan-card__summary {
   display: none;
 }
 
@@ -47534,6 +47545,19 @@ button.start-quick-switch__button {
 .alta-equipo-pasos__cobro {
   display: grid;
   gap: 10px;
+}
+
+/*
+ * LA CONSOLA DE TRANSFERENCIA, MONTADA AL PIE DEL PASO 3 (13/10/2026).
+ *
+ * El aire y el `scroll-margin-top` son los MISMOS que `.invitacion-wizard__pago`, que es el contenedor
+ * equivalente en la invitacion: el paso hace `scrollIntoView` hacia aca y sin el margen la consola queda
+ * pegada al borde de arriba. Y el encabezado y la tarjeta del plan se apagan mas arriba, en la regla que
+ * comparte con `.invitacion-wizard__pago`: el paso 2 ya dijo el precio y no se repite.
+ */
+.alta-equipo-pasos__pago {
+  margin-top: 14px;
+  scroll-margin-top: 12px;
 }
 
 /* ── (3) EL CIERRE: lo que quedo activo y el paso siguiente ─────────────────────────────── */
