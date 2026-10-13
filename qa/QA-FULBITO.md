@@ -13,6 +13,25 @@ Registro de control de calidad. Cada cambio entra acá el día que se publica: q
 
 ---
 
+## 13/10/2026 · El paso 3 del alta de equipo vuelve a tener botón
+
+- **Commit**: `2a490dc` — `components/equipo/alta-de-equipo-pasos.tsx` (reescrito el paso 3 y el pie), `app/globals.css` (+34), `tests/security/alta-equipo-cuatro-pasos.test.mjs`, `tests/security/partidos-abre-solo-lo-elegido.test.mjs`.
+- **El defecto, reportado por el dueño con el teléfono en la mano**: *"no veo botón en el paso 3, no funciona el paso 3"*. Y Mercado Pago **está habilitado en producción**, así que el paso estaba muerto **para todas las cuentas**.
+- **La causa**: el asistente emitía `fulbito:open-payment-plan` **sin `metodo`**, y el receptor setea `equipoFijo` con el equipo resuelto — que es **justamente lo que esconde el selector de método** (`payment-plan-forms.tsx:453`). Sin selector, `paymentMethod` queda vacío: no hay botón de enviar (`:482-489`) y el checkout automático no dispara (`:216-223`, exige `mercadopago_checkout`). La cadena quedaba cerrada por los dos lados.
+- **El arreglo**: el paso 3 dibuja **sus dos botones**, igual que el asistente de invitación (que el dueño señaló como el que funcionaba mejor).
+  - **Mercado Pago**: llamada **directa** a `iniciarCheckoutEquipoPro` — crea la preferencia, recuerda el checkout y redirige —, sin montar la consola y sin depender del formulario. Mientras arranca, una línea y el doble toque bloqueado. El botón solo se dibuja si el pago está disponible: **nunca un botón muerto**.
+  - **Transferencia**: monta la consola con el equipo fijo **y con el método** (`metodo: "transferencia"`), que es el dato que faltaba y el que hace aparecer el botón de enviar.
+- **Se va el camino "gratis"**: el dueño corrigió el modelo — el club es la institución y es gratis, **el equipo paga Equipo Pro**, que es el ingreso. "Tu club, gratis" y "Seguir gratis" presentaban un plan gratuito como elección, y eso no existe. Sin precio confirmado, la salida es honesta: el equipo quedó creado **sin Equipo Pro y no puede competir hasta activarlo** (la inscripción devuelve `402 team_pro_required`).
+- **Se dice "equipo", no "club"**: el asistente crea un `team`, no un club. Se renombraron los 14 textos visibles.
+- **Un defecto que estaba esperando y se apagó**: al montar la consola para Transferencia volvía a verse **arriba el precio que el paso 2 ya había dicho**. El CSS que oculta el encabezado y la tarjeta del plan estaba atado a `.invitacion-wizard__pago`, y la raíz del alta no es esa clase: el asistente lo esquivaba **por clase, no por decisión**. Se amplió la regla al contenedor nuevo y se le dio el aire y el `scroll-margin-top` del `scrollIntoView`.
+- **Una prueba existente se repunta sin debilitarla**: el rótulo informativo que vivía en el estado vacío ahora es `titulo: "Tu equipo"`, porque el asistente crea un equipo.
+- **Pruebas**: **1405/1405**, `tsc --noEmit` limpio.
+- **Verificación en producción**: `/api/version` → `2a490dc`; `/app` → 200; `sw.js` → v38. Y el CSS servido trae `.alta-equipo-pasos__pago .payment-console__head` **y** `.payment-plan-card__summary`, **sin perder** `.invitacion-wizard__pago .payment-console__head`.
+- **No verificado**: el paso 3 en un teléfono real (el dueño no tiene ADB conectado; no tengo acceso a su dispositivo).
+- **Reversión**: `git revert 2a490dc`.
+
+---
+
 ## 13/10/2026 · La pestaña Equipo: crear el club es un asistente de cuatro pasos
 
 - **Commit**: `4ea9e23` — nuevo `components/equipo/alta-de-equipo-pasos.tsx` (613 líneas), `components/arena-experience.tsx` (montaje: `<AltaDeEquipoPasos … />` en `renderSquad`, −15/+8), `app/globals.css` (+370: las 21 clases `alta-equipo-pasos__*`), `tests/security/alta-equipo-cuatro-pasos.test.mjs` (17 pruebas), `tests/security/partidos-abre-solo-lo-elegido.test.mjs` (una aserción repuntada), `package.json`.
