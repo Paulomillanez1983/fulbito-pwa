@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Banknote, Check, ChevronLeft, Clock3, LoaderCircle, ShieldCheck, Sparkles, Trophy, UserPlus } from "lucide-react";
 
 import { MercadoPagoBrandMark } from "@/components/mercadopago-payment-ui";
-import { abrirCheckoutDePago, cancelRememberedMercadoPagoCheckout, canUseMercadoPagoCheckout, iniciarCheckoutEquipoPro } from "@/components/payment-plan-form-utils";
+import { abrirCheckoutDePago, cancelRememberedMercadoPagoCheckout, canUseMercadoPagoCheckout, iniciarCheckoutEquipoPro, InlinePaymentAccount, isRequestPending } from "@/components/payment-plan-form-utils";
 import { PaymentConsole } from "@/components/payment-console";
 import { etiquetaDePrimerMes, formatPaymentMoney, type PaymentPlan } from "@/lib/payments";
 import type { ArenaData, PaymentRequest } from "@/lib/types";
@@ -147,6 +147,22 @@ export function AltaDeEquipoPasos({
   const [abriendoPago, setAbriendoPago] = useState(false);
   /* La consola de transferencia, montada abajo del paso de pago recien cuando se toca "Transferencia". */
   const [consolaDePago, setConsolaDePago] = useState(false);
+  /*
+   * EL COMPROBANTE QUE SE ENVIO DESDE ESTA PANTALLA (13/10/2026).
+   *
+   * El paso 3 tiene que tener UN SOLO estado, y el defecto medido era tener TRES a la vez: el chip
+   * "Fulbito revisa el comprobante" (la tarjeta del plan), la tarjeta "SOLICITUD EN REVISION" con
+   * "Preparar nuevo intento" (`CheckoutPendingReset`) y el formulario de transferencia invitando a enviar
+   * OTRO comprobante, todo junto despues de enviar el primero.
+   *
+   * Este estado guarda la solicitud que se crea DESDE ESTA pantalla: el evento
+   * `fulbito:payment-request-created` que publica la consola al enviar el comprobante. Con el, el paso 3
+   * dibuja UN unico aviso de "comprobante en revision" y NO vuelve a montar el formulario. Un pago
+   * pendiente de OTRO intento no lo enciende: ver `datosDeLaConsola`.
+   */
+  const [pagoDeEsteIntento, setPagoDeEsteIntento] = useState<PaymentRequest | null>(null);
+  /* Los datos para transferir se muestran a pedido, con el mismo criterio que el asistente de invitacion. */
+  const [verDatosTransferencia, setVerDatosTransferencia] = useState(false);
   const [origin, setOrigin] = useState("");
   const [invitados, setInvitados] = useState(0);
   /* El pago pendiente ya se resolvio en ESTA pantalla (se cancelo, o la aprobo Mercado Pago): el aviso se
@@ -197,6 +213,25 @@ export function AltaDeEquipoPasos({
     return () => window.removeEventListener("popstate", handlePopState);
   }, [onSalir]);
 
+  /*
+   * EL ENVIO DEL COMPROBANTE, DESDE ESTA PANTALLA (13/10/2026).
+   *
+   * La consola de transferencia publica `fulbito:payment-request-created` cuando el comprobante se envia
+   * (`payment-console.tsx`, `onCreated`). El asistente lo escucha -solo mientras su consola esta montada-
+   * para pasar al estado unico de "comprobante en revision" y desmontar el formulario: nunca los dos a la
+   * vez. El filtro por `plan_code` deja afuera cualquier evento de otro plan.
+   */
+  useEffect(() => {
+    if (!consolaDePago) return;
+    function comprobanteEnviado(event: Event) {
+      const request = (event as CustomEvent<PaymentRequest>).detail;
+      if (!request || request.plan_code !== "team_pro") return;
+      setPagoDeEsteIntento(request);
+    }
+    window.addEventListener("fulbito:payment-request-created", comprobanteEnviado);
+    return () => window.removeEventListener("fulbito:payment-request-created", comprobanteEnviado);
+  }, [consolaDePago]);
+
   /* El precio y lo que incluye, siempre de la unica fuente. Nunca un numero escrito a mano. */
   const precioPro = planEquipoPro && planEquipoPro.amount > 0 ? formatPaymentMoney(planEquipoPro.amount) : null;
   const precioProAntes = planEquipoPro?.regularAmount ? formatPaymentMoney(planEquipoPro.regularAmount) : null;
@@ -208,6 +243,24 @@ export function AltaDeEquipoPasos({
 
   /* El aviso de pago pendiente, mientras siga vivo y no se haya resuelto en esta misma pantalla. */
   const pendienteVisible = Boolean(pagoPendiente) && !pagoResuelto;
+
+  /*
+   * LA CONSOLA DE TRANSFERENCIA NO VE LOS PAGOS DE OTRO INTENTO (13/10/2026).
+   *
+   * `PaymentConsole` enciende `CheckoutPendingReset` ("Preparar nuevo intento") y la tarjeta del plan con
+   * "Fulbito revisa el comprobante" con CUALQUIER solicitud pendiente del usuario, sin importar de que
+   * intento venga: los lee de `data.paymentRequests`. En el paso 3 del alta eso mostraba el asistente
+   * recien abierto como "ya enviado", al lado del formulario que invita a enviar: dos verdades opuestas.
+   *
+   * Aca se le entrega una copia de `data` SIN pendientes. El unico pago que esta consola puede mostrar es
+   * el que se envia en ESTA pantalla, que se crea en la propia consola: no hay nada previo que precargar.
+   * El acotado es del alta: la invitacion (`arena-experience.tsx`) monta la consola con `data` tal cual y
+   * conserva su "Preparar nuevo intento" para el pago manual que quedo en revision.
+   */
+  const datosDeLaConsola = useMemo<ArenaData>(
+    () => ({ ...data, paymentRequests: data.paymentRequests.filter((request) => !isRequestPending(request)) }),
+    [data]
+  );
 
   /*
    * EL EQUIPO SE CREA UNA SOLA VEZ, POR LA PUERTA QUE YA EXISTE.
@@ -714,9 +767,48 @@ export function AltaDeEquipoPasos({
           </section>
         )}
         {/* La consola de transferencia, montada abajo con el mismo criterio que `invitacion-pro-pago`. */}
-        {consolaDePago ? (
+        {/*
+          EL PASO 3 DE TRANSFERENCIA TIENE UN SOLO ESTADO (13/10/2026).
+
+          El defecto medido por el dueno: despues de enviar el comprobante, la pantalla mostraba TRES
+          cosas a la vez -el aviso de que el comprobante esta en revision, la tarjeta "SOLICITUD EN
+          REVISION" con "Preparar nuevo intento" y el formulario de transferencia invitando a enviar OTRO-.
+          Aca se separa en dos estados EXCLUYENTES, cada uno con su condicion completa:
+
+            - Se envio en ESTA pantalla (`pagoDeEsteIntento`): SOLO el aviso de que esta en revision, con
+              la salida para ver los datos de la transferencia (`InlinePaymentAccount`). Sin el formulario
+              y sin "Preparar nuevo intento", que es de otro contexto (la invitacion).
+            - No se envio nada en ESTE intento: SOLO el formulario de transferencia, sin ningun cartel de
+              "ya recibimos". Y esa consola mira `datosDeLaConsola`, sin los pendientes de otro intento.
+        */}
+        {consolaDePago && pagoDeEsteIntento ? (
+          <section
+            className="alta-equipo-pasos__pago alta-equipo-pasos__revision"
+            aria-label="Comprobante de transferencia en revisión"
+          >
+            <span className="alta-equipo-pasos__plan-eyebrow">
+              <Clock3 aria-hidden size={14} /> Comprobante en revisión
+            </span>
+            <h3>Ya enviamos tu comprobante</h3>
+            <p className="alta-equipo-pasos__guia">{resumenPagoPendiente(pagoDeEsteIntento)}</p>
+            {verDatosTransferencia ? (
+              <InlinePaymentAccount amount={pagoDeEsteIntento.amount} periodLabel="mes" />
+            ) : null}
+            <div className="invitacion-wizard__pago-botones">
+              <button
+                className="invitacion-wizard__pago-alt"
+                onClick={() => setVerDatosTransferencia((actual) => !actual)}
+                type="button"
+              >
+                <Banknote aria-hidden size={16} />
+                {verDatosTransferencia ? "Ocultar los datos de la transferencia" : "Ver los datos de la transferencia"}
+              </button>
+            </div>
+          </section>
+        ) : null}
+        {consolaDePago && !pagoDeEsteIntento ? (
           <section className="alta-equipo-pasos__pago" id="alta-equipo-pro-pago">
-            <PaymentConsole data={data} planCodes={["team_pro"]} />
+            <PaymentConsole data={datosDeLaConsola} planCodes={["team_pro"]} />
           </section>
         ) : null}
         {error ? <p className="club-editor-error">{error}</p> : null}

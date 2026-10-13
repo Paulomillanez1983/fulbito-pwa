@@ -495,11 +495,116 @@ describe("la aprobacion manual materializa el borrador, como Mercado Pago", () =
       /if \(existing\.payment_provider !== "mercadopago" && !draft\) return existing;/,
       "la guarda no deja materializar el borrador de la transferencia, o no deja intactos los pagos sin borrador"
     );
-    /* La idempotencia sigue siendo la misma del camino pago: el equipo se busca por `slug` antes de crear otro. */
-    assert.match(
-      sin,
-      /\.from\("teams"\)[\s\S]{0,120}\.eq\("slug", slug\)/,
-      "se perdio la idempotencia por slug: un reintento de la aprobacion podria crear dos equipos"
+     /* La idempotencia sigue siendo la misma del camino pago: el equipo se busca por `slug` antes de crear otro. */
+     assert.match(
+       sin,
+       /\.from\("teams"\)[\s\S]{0,120}\.eq\("slug", slug\)/,
+       "se perdio la idempotencia por slug: un reintento de la aprobacion podria crear dos equipos"
+     );
+   });
+ });
+
+/*
+ * ---------------------------------------------------------------------------
+ * EL PASO 3 DE TRANSFERENCIA TIENE UN SOLO ESTADO (13/10/2026)
+ * ---------------------------------------------------------------------------
+ *
+ * Palabras del dueno, sobre su telefono: "cuando pongo 'pagar con transferencia' y envio el documento de
+ * la transferencia, se abren no se que tipo de verificaciones. Hay algo raro ahi". La pantalla mostraba
+ * TRES estados contradictorios a la vez:
+ *
+ *   1. el chip "Fulbito revisa el comprobante" (la tarjeta del plan, `payment-plan-card-shell.tsx`);
+ *   2. la tarjeta "SOLICITUD EN REVISION" con "Preparar nuevo intento" (`CheckoutPendingReset`), y
+ *   3. el formulario de transferencia ("Nota: alias desde donde pagaste" y su boton de enviar), invitando
+ *      a mandar OTRO comprobante.
+ *
+ * La causa: esas dos primeras piezas se encienden con CUALQUIER solicitud pendiente del usuario -incluida
+ * una de OTRO intento anterior-, y la tercera convivia con ellas. El paso 3 del alta tiene que tener UN
+ * solo estado, y estos tests lo fijan. El acotado es del alta: ver el describe de la invitacion, abajo.
+ */
+describe("el paso 3 de transferencia tiene un solo estado", () => {
+  it("monta UNA sola consola y cada bloque lleva su condicion completa", () => {
+    const consolas = (asistenteSin.match(/<PaymentConsole/g) ?? []).length;
+    assert.equal(consolas, 1, `el paso 3 monta ${consolas} consolas de pago: tiene que ser UNA`);
+    /* El aviso, solo con el comprobante enviado EN esta pantalla; el formulario, solo sin ese envio. */
+    assert.match(asistenteSin, /consolaDePago && pagoDeEsteIntento \?/, "falta la guarda del aviso de 'en revision'");
+    assert.match(asistenteSin, /consolaDePago && !pagoDeEsteIntento \?/, "falta la guarda del formulario de transferencia");
+  });
+
+  it("el aviso de 'en revision' NO convive con el formulario que invita a enviar otro", () => {
+    const inicioAviso = asistenteSin.indexOf("consolaDePago && pagoDeEsteIntento ?");
+    const inicioFormulario = asistenteSin.indexOf("consolaDePago && !pagoDeEsteIntento ?");
+    assert.ok(inicioAviso > -1 && inicioFormulario > inicioAviso, "no se pudieron ubicar los dos estados del paso 3");
+    const aviso = asistenteSin.slice(inicioAviso, inicioFormulario);
+    /* Ni la consola -con su ProofField, su boton de enviar y su CheckoutPendingReset-, ni el boton de otro contexto. */
+    assert.doesNotMatch(
+      aviso,
+      /<PaymentConsole|ProofField|CheckoutPendingReset|Preparar nuevo intento/,
+      "el aviso de 'en revision' trae el formulario o el boton de otro contexto: vuelven los estados contradictorios"
     );
+    /* La salida que SI corresponde: los datos de la transferencia, a pedido. */
+    assert.match(aviso, /InlinePaymentAccount/, "el aviso no ofrece ver los datos de la transferencia");
+    assert.match(aviso, /Ver los datos de la transferencia/, "falta el boton para ver los datos de la transferencia");
+  });
+
+  it("el aviso de 'en revision' sale del envio de ESTA pantalla, no de un pago previo", () => {
+    /* El estado nace del evento que publica la consola al enviar, no de `data.paymentRequests`. */
+    assert.match(asistenteSin, /pagoDeEsteIntento/, "no hay estado para el comprobante enviado en esta pantalla");
+    assert.match(asistenteSin, /fulbito:payment-request-created/, "el asistente no escucha el envio del comprobante");
+    /* Y los textos de las otras piezas NO se reintroducen en el alta: son de otro contexto, o redundantes. */
+    assert.doesNotMatch(asistenteVisible, /Preparar nuevo intento/, "volvio 'Preparar nuevo intento' al alta");
+    assert.doesNotMatch(asistenteVisible, /Fulbito revisa el comprobante/, "volvio el chip de la tarjeta al alta");
+    assert.doesNotMatch(asistenteVisible, /pago pendiente para este plan/, "volvio la linea de 'ya tenes un pago pendiente'");
+  });
+
+  it("la consola de transferencia no ve los pendientes de OTRO intento", () => {
+    /* El acotado: se le entrega una copia de `data` sin pendientes, para que `CheckoutPendingReset` y el
+       chip de la tarjeta no se enciendan solos en la pantalla recien abierta. Ver `datosDeLaConsola`. */
+    assert.match(asistenteSin, /datosDeLaConsola/, "no existe el acotado de los pendientes previos");
+    assert.match(asistenteSin, /isRequestPending/, "el acotado no filtra por solicitud pendiente");
+    assert.match(asistenteSin, /<PaymentConsole data=\{datosDeLaConsola\}/, "la consola no usa el `data` acotado");
+    assert.doesNotMatch(
+      asistenteSin,
+      /<PaymentConsole data=\{data\}/,
+      "la consola del alta sigue leyendo `data` crudo: un pago de otro intento la vuelve a encender"
+    );
+  });
+});
+
+/*
+ * ---------------------------------------------------------------------------
+ * LA INVITACION CONSERVA SU 'PREPARAR NUEVO INTENTO' (13/10/2026)
+ * ---------------------------------------------------------------------------
+ *
+ * El acotado de arriba es SOLO del alta. La invitacion (`arena-experience.tsx`, seccion
+ * `#invitacion-pro-pago`) monta la MISMA consola y SI necesita la salida para un pago manual que quedo en
+ * revision: `CheckoutPendingReset` con su "Preparar nuevo intento". Por eso la pieza compartida no se toco
+ * y la invitacion sigue pasando `data` tal cual.
+ */
+describe("la invitacion conserva su pago manual en revision", () => {
+  it("`CheckoutPendingReset` sigue ofreciendo 'Preparar nuevo intento'", () => {
+    const utils = leer("components/payment-plan-form-utils.tsx");
+    assert.match(utils, /export function CheckoutPendingReset/, "se perdio la pieza compartida del pago pendiente");
+    assert.match(utils, /pending_review/, "la pieza compartida dejo de mirar el pago manual en revision");
+    assert.match(utils, /Preparar nuevo intento/, "se perdio la salida de la invitacion para un pago en revision");
+    assert.match(utils, /Ya recibimos esta solicitud/, "se perdio el aviso de 'ya recibimos' de la pieza compartida");
+  });
+
+  it("la consola compartida sigue montando la pieza del pago pendiente", () => {
+    const forms = leer("components/payment-plan-forms.tsx");
+    assert.match(
+      forms,
+      /<CheckoutPendingReset request=\{existingRequest\} onCancelled=\{onCancelled\} \/>/,
+      "la consola compartida dejo de montar la pieza del pago pendiente: la invitacion perderia su 'Preparar nuevo intento'"
+    );
+  });
+
+  it("la invitacion monta la consola con `data` tal cual, sin el acotado del alta", () => {
+    assert.match(
+      arenaSin,
+      /id="invitacion-pro-pago"[\s\S]{0,160}<PaymentConsole data=\{data\} planCodes=\{\["team_pro"\]\}/,
+      "la invitacion dejo de montar la consola compartida con `data` tal cual"
+    );
+    assert.doesNotMatch(arenaSin, /datosDeLaConsola/, "el acotado del alta se colo en la invitacion");
   });
 });
