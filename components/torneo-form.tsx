@@ -33,6 +33,35 @@ import { MODELOS_DE_TORNEO } from "@/lib/tournament-models";
 
 export type TorneoCreado = { id: string; name: string; slug: string | null };
 
+/**
+ * CATEGORIA LIBRE: LA OPCION QUE SIEMPRE EXISTIO Y NADIE PODIA ELEGIR.
+ *
+ * ---------------------------------------------------------------------------
+ * POR QUE UN MODO EXPLICITO Y NO "DEJAR EL CAMPO VACIO"
+ * ---------------------------------------------------------------------------
+ *
+ * Una copa sin banda de anos YA se podia crear —es de hecho el camino por defecto—, pero el organizador
+ * no tenia como ENTERARSE: la opcion no existia, era la ausencia de categoria. Y el pedido del dueno es
+ * justo lo contrario: que la copa se cree "con la opcion de categoria libre o categoria de alguna de las
+ * existentes". Este modo convierte esa ausencia en una decision visible, con su texto.
+ *
+ * La categoria libre NO es un truco de interfaz: es lo que el trigger de la base ya entiende por una copa
+ * sin banda (`app_private.validar_categoria_de_la_copa`, migracion 20260929200000, lineas 141-144): si la
+ * copa no tiene banda, la inscripcion no valida NADA y entra cualquier equipo, tenga o no categoria. Por
+ * eso elegir "Categoria libre" es mandar los anos en blanco (`CATEGORIA_VACIA`), y nada mas: no hay que
+ * tocar la base.
+ *
+ * Y la categoria tampoco es obligatoria para un equipo (regla del dueno): un equipo de amigos sigue siendo
+ * valido sin banda. Ese equipo entra a una copa libre; lo que no puede —ni debe— es entrar a una copa que
+ * SI tiene banda, porque entonces afirmaria jugar una categoria por edad que no tiene.
+ */
+export type ModoDeCategoria = "libre" | "categoria";
+
+/** Una categoria "real" trae banda (del catalogo o de una liga): sin banda, la copa es libre. */
+function traeBanda(categoria: CategoriaElegida): boolean {
+  return Boolean(categoria.ageGroupKey) || categoria.birthYearFrom !== null || categoria.birthYearTo !== null;
+}
+
 const MODOS_DE_CANCHA = [
   { key: "5v5", label: "5 vs 5" },
   { key: "7v7", label: "7 vs 7" },
@@ -59,6 +88,15 @@ export function TorneoForm({
   const [maxTeams, setMaxTeams] = useState(MODELOS_DE_TORNEO[0]?.tamanos[0] ?? 4);
   const [fieldMode, setFieldMode] = useState("11v11");
   const [categoria, setCategoria] = useState<CategoriaElegida>(categoriaInicial);
+  /*
+   * La federacion que cruzo una banda entra con su categoria ya elegida (`categoriaInicial`); el club que
+   * organiza una copa abierta, no. Por eso el modo NO arranca fijo: arranca en "libre" salvo que haya una
+   * categoria real precargada. Asi el camino de siempre (crear la copa sin categoria) no cambia de
+   * resultado, solo gana su rotulo.
+   */
+  const [modoDeCategoria, setModoDeCategoria] = useState<ModoDeCategoria>(() =>
+    traeBanda(categoriaInicial) ? "categoria" : "libre"
+  );
   const [excepcion, setExcepcion] = useState(excepcionInicial);
   const [creando, setCreando] = useState(false);
   const [error, setError] = useState("");
@@ -68,6 +106,13 @@ export function TorneoForm({
     [modeloId]
   );
   const tamanos = useMemo(() => [...modelo.tamanos], [modelo]);
+
+  /*
+   * Lo que se manda: en modo libre, CERO categoria (la banda va en blanco); en modo categoria, lo elegido.
+   * Se resuelve en un solo lugar para que no exista la chance de mandar media banda por un camino y no por
+   * el otro: "Categoria libre" nunca puede viajar con un ano pegado.
+   */
+  const categoriaDeLaCopa: CategoriaElegida = modoDeCategoria === "libre" ? CATEGORIA_VACIA : categoria;
 
   async function crear() {
     setCreando(true);
@@ -80,13 +125,13 @@ export function TorneoForm({
         maxTeams,
         fieldMode,
         organizationId,
-        ageGroupKey: categoria.ageGroupKey,
-        birthYearFrom: categoria.birthYearFrom === null ? "" : String(categoria.birthYearFrom),
-        birthYearTo: categoria.birthYearTo === null ? "" : String(categoria.birthYearTo),
-        gender: categoria.gender,
-        discipline: categoria.discipline,
-        categoryLabel: categoria.categoryLabel,
-        allowOneYearException: excepcion ? "true" : "false"
+        ageGroupKey: categoriaDeLaCopa.ageGroupKey,
+        birthYearFrom: categoriaDeLaCopa.birthYearFrom === null ? "" : String(categoriaDeLaCopa.birthYearFrom),
+        birthYearTo: categoriaDeLaCopa.birthYearTo === null ? "" : String(categoriaDeLaCopa.birthYearTo),
+        gender: categoriaDeLaCopa.gender,
+        discipline: categoriaDeLaCopa.discipline,
+        categoryLabel: categoriaDeLaCopa.categoryLabel,
+        allowOneYearException: modoDeCategoria === "categoria" && excepcion ? "true" : "false"
       });
       onCreado();
     } catch (fallo) {
@@ -149,19 +194,46 @@ export function TorneoForm({
         </select>
       </label>
 
-      <p className="club-editor-aviso">
-        La categoria es opcional: si la elegis, la copa queda atada a esos nacidos y la inscripcion
-        rechaza al equipo que no juega esa categoria.
-      </p>
-      <CategoryFields onChange={setCategoria} titulo="La categoria de la copa" valor={categoria} />
-
-      <label className="club-interruptor">
-        <input checked={excepcion} onChange={(event) => setExcepcion(event.currentTarget.checked)} type="checkbox" />
-        <span>
-          Aceptar la categoria que se toca por un ano
-          <small>Para los clubes de pueblo: el de 2012 completa el torneo de 2013.</small>
-        </span>
+      <label className="equipo-categoria-campo">
+        <span>La categoria de la copa</span>
+        <select
+          onChange={(event) => {
+            const siguiente: ModoDeCategoria = event.currentTarget.value === "categoria" ? "categoria" : "libre";
+            setModoDeCategoria(siguiente);
+            /*
+             * Cambiar de modo empieza de cero: al pasar a libre la banda se va con la categoria, y al
+             * volver a elegir por edad no queda pegada la que se habia elegido antes.
+             */
+            setCategoria(CATEGORIA_VACIA);
+          }}
+          value={modoDeCategoria}
+        >
+          <option value="libre">Categoria libre</option>
+          <option value="categoria">Categoria por edad (elegir del catalogo)</option>
+        </select>
       </label>
+
+      {modoDeCategoria === "libre" ? (
+        <p className="club-editor-aviso">
+          <strong>Categoria libre</strong>: puede jugar cualquier equipo, tenga o no categoria. La copa se
+          crea sin banda de anos, asi que la inscripcion no rechaza a nadie por su edad.
+        </p>
+      ) : (
+        <>
+          <p className="club-editor-aviso">
+            La copa queda atada a esos nacidos y la inscripcion rechaza al equipo que no juega esa categoria.
+          </p>
+          <CategoryFields onChange={setCategoria} titulo="La categoria de la copa" valor={categoria} />
+
+          <label className="club-interruptor">
+            <input checked={excepcion} onChange={(event) => setExcepcion(event.currentTarget.checked)} type="checkbox" />
+            <span>
+              Aceptar la categoria que se toca por un ano
+              <small>Para los clubes de pueblo: el de 2012 completa el torneo de 2013.</small>
+            </span>
+          </label>
+        </>
+      )}
 
       {error ? <p className="club-editor-error">{error}</p> : null}
 
