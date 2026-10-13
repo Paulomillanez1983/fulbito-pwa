@@ -13,6 +13,50 @@ Registro de control de calidad. Cada cambio entra acá el día que se publica: q
 
 ---
 
+## 13/10/2026 · El equipo Pro ya no se crea si el pago no se completa
+
+- **Commit**: `3c9e49f` (en producción) — `components/equipo/alta-de-equipo-pasos.tsx` (+392/−98), `components/arena-experience.tsx`, `app/globals.css` (+21), `tests/security/alta-equipo-cuatro-pasos.test.mjs`.
+- **El defecto**: el asistente creaba el equipo con `POST /api/teams` al elegir Equipo Pro, **antes** de arrancar el cobro. Quien abría Mercado Pago y no pagaba volvía y **el equipo ya existía** — sin Equipo Pro, sin imágenes, pero existía. Un equipo gratis nacido de un pago que nunca ocurrió.
+- **No hizo falta migración ni mecanismo nuevo**: el servidor **ya sabía** hacerlo. `fulfillApprovedPayment` → `materializeDraftTarget` (`lib/payment-fulfillment.ts:217-271`) **inserta el equipo desde el borrador** cuando el pago se aprueba y después cuelga el derecho en `account_entitlements` (`:639-660`); el borrador lo preserva el servidor (`lib/payments.ts:276-314`). Era el mismo camino que el formulario ya usaba: el asistente no lo estaba usando.
+- **El cambio**: el camino de Equipo Pro ya no crea el equipo antes de pagar. El checkout arranca con `targetId: null` y el equipo viaja en `fulfillmentDraft` (nombre, sigla, barrio, copa). Si no se paga, no queda ningún equipo creado.
+- **Y al volver sin pagar se ofrece terminarlo**: se reusan `pagoPendienteEquipoPro` y `CheckoutPendingReset` —"continuar con el pago" / "cancelar el pago"—, con el resumen del pago pendiente en el paso 3 (`.alta-equipo-pasos__pendiente`).
+- **Pendiente conocido, dicho en el código**: el camino de **Transferencia** sí sigue creando el equipo al tocar el botón, y no es una decisión de producto: `materializeDraftTarget` no materializa borradores para proveedores que no son Mercado Pago (`lib/payment-fulfillment.ts:219`), y la transferencia la aprueba el admin a mano, así que el derecho necesita un `target_id` que exista.
+- **Verificado**: `tsc --noEmit` limpio, **1419/1419** (23 casos en la prueba del asistente, incluido uno que fija que el camino de Equipo Pro **no** llama a `POST /api/teams` antes del pago). En producción: `/api/version` → `3c9e49f`, `/app` → 200, `sw.js` v38, y el CSS servido trae `.alta-equipo-pasos__pendiente`.
+- **Reversión**: `git revert 3c9e49f`.
+
+---
+
+## 13/10/2026 · Los clubes crean torneos gratis — `a49d844`, **COMMITEADO LOCAL, SIN SUBIR**
+
+> ⚠️ **Este cambio NO está en producción y no debe subirse hasta que se apliquen los DOS SQL en Supabase.** Al revés, crear un torneo de club rompe en producción.
+
+- **Commit**: `a49d844` (local; `origin/main` no lo tiene) — `app/api/tournaments/route.ts`, `lib/types.ts`, `lib/tournament-bonus.ts`, `package.json`, `tests/security/club-crea-torneos-gratis.test.mjs` (11 pruebas), y dos migraciones nuevas.
+- **La regla del dueño**: *"los clubes sí pueden crear torneos gratis"*. Hoy **no era así**: el torneo de un club nacía `paid_tournament_pro` y quedaba en `commercial_status='pending_payment'` salvo que el club pagara **Professor Pro** (`app/api/tournaments/route.ts:228-250`), y su panel lo mostraba como "Pago pendiente" (`components/club-tournaments.tsx:118`). El club no paga: el ingreso viene del **equipo**.
+- **El cambio**: origen comercial propio `club_included`, estado `active`, `includedByClub` en la respuesta. Tipos de ficha que cuentan como club: los que el repo **ya** agrupa como institución —`institucion`, `escuela`, `club`— (`TIPOS_CON_EQUIPOS`, `app_private.es_mi_club`). Los caminos de cancha, Professor Pro, admin y torneo de una persona quedan **idénticos**.
+- **Por qué no se reusó `admin_grant`**: nombra un otorgamiento de la administración y su camino está reservado a eso (`esAdministradorPrincipal` + rol `admin` en RLS). Usarlo ensancharía un camino que había que dejar intacto y volvería indistinguible un torneo de club de uno bonificado a mano.
+- **La migración que NO era obvia**: además del valor del enum, hace falta una **política RLS de INSERT**. Ninguna de las existentes deja a un dueño de club **no admin** crear un torneo `active` sin pagar. Con el código correcto y sin esa política, **el INSERT lo rechaza la base en silencio**. Se encontró leyendo las políticas reales.
+- **SQL a aplicar en Supabase, en este orden** (`000000` antes que `000001`, porque un valor de enum nuevo no se puede usar en la misma transacción que lo crea):
+  ```sql
+  alter type public.tournament_commercial_origin add value if not exists 'club_included';
+  ```
+  ```sql
+  drop policy if exists "club owners can create club tournaments" on public.tournaments;
+  create policy "club owners can create club tournaments"
+  on public.tournaments for insert
+  to authenticated
+  with check (
+    organizer_id = (select auth.uid())
+    and organization_id is not null
+    and commercial_origin = 'club_included'
+    and commercial_status = 'active'
+    and (select app_private.es_mi_club(organization_id))
+  );
+  ```
+- **Reversión**: la política se revierte con `drop policy`. Un valor de enum de Postgres **no se puede quitar**: la reversión barata es que el código deje de emitirlo (documentado en el encabezado de la migración).
+- **Pruebas**: 1416/1416 de seguridad (11 nuevas) y 258/258 de lógica, medidos **antes** de separar este commit.
+
+---
+
 ## 13/10/2026 · El paso 3 del alta de equipo vuelve a tener botón
 
 - **Commit**: `2a490dc` — `components/equipo/alta-de-equipo-pasos.tsx` (reescrito el paso 3 y el pie), `app/globals.css` (+34), `tests/security/alta-equipo-cuatro-pasos.test.mjs`, `tests/security/partidos-abre-solo-lo-elegido.test.mjs`.
