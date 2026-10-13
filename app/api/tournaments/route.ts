@@ -6,6 +6,9 @@ import { MODELOS_DE_TORNEO, tamanosValidos } from "@/lib/tournament-models";
 import { ordenDelSorteo } from "@/lib/draw-panel";
 import { esAdministradorPrincipal } from "@/lib/admin-server";
 import { readCategoria } from "@/lib/team-category-input";
+/* El mismo conjunto con el que el panel del club y `app_private.es_mi_club` reconocen una institucion
+   que agrupa equipos. Se importa para que "es un club" se decida UNA vez, no en una lista nueva aca. */
+import { TIPOS_CON_EQUIPOS } from "@/lib/team-category-input";
 import type { FieldMode, TournamentFormat } from "@/lib/types";
 
 const formats: TournamentFormat[] = ["world_cup", "knockout", "league"];
@@ -123,6 +126,41 @@ async function hasActiveProfessorPro(
   return { allowed: active, professor };
 }
 
+/*
+ * SI EL TORNEO ES DE UN CLUB, EL CLUB NO PAGA: LO CUBRE EL CLUB.
+ *
+ * LA REGLA DEL DUEÑO, DECIDIDA Y EXPLICITA: "Los clubes si pueden crear torneos gratis". El ingreso no
+ * viene del club que organiza, viene del EQUIPO que juega (`team_pro`). Hasta hoy un torneo de club
+ * nacia como `paid_tournament_pro` y quedaba en `commercial_status = 'pending_payment'` salvo que el
+ * club tuviera Professor PRO, asi que su propio panel lo mostraba como "Pago pendiente". Ese cobro
+ * estaba en el camino equivocado.
+ *
+ * QUE CUENTA COMO CLUB, Y POR QUE SON TRES. Los mismos tipos que el repositorio ya agrupa como la
+ * institucion que tiene equipos: `TIPOS_CON_EQUIPOS` (`lib/team-category-input.ts`), que es la lista
+ * que usan el panel del club (`app/club/page.tsx`) y la funcion `app_private.es_mi_club` de la base.
+ * Son `institucion`, `escuela` y `club`. NO entra `federacion` ni `liga`: una federacion organiza la
+ * competencia de sus clubes y su torneo sigue el camino comercial de siempre, que es exactamente lo que
+ * esta funcion tiene que dejar intacto.
+ *
+ * POR QUE SE COMPRUEBA ACA Y NO SE LE CREE AL CLIENTE. El formulario del club (`components/torneo-form.tsx`)
+ * manda de que club es el torneo, y el servidor deduce el resto de los hechos: quien es el dueno de la
+ * ficha y de que tipo es. Si la ficha no es de la cuenta, o no es un club, no se toca nada.
+ */
+async function esUnClubDeLaCuenta(
+  supabase: NonNullable<Awaited<ReturnType<typeof createSupabaseServerClient>>>,
+  userId: string,
+  organizationId: string
+) {
+  const { data: ficha, error } = await supabase
+    .from("professors")
+    .select("id,kind,owner_id")
+    .eq("id", organizationId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!ficha || ficha.owner_id !== userId) return false;
+  return TIPOS_CON_EQUIPOS.includes(String(ficha.kind));
+}
+
 /**
  * LOS TORNEOS QUE ESTA CUENTA MANEJA, CON SU ESTADO DE SORTEO.
  *
@@ -225,7 +263,7 @@ export async function POST(request: NextRequest) {
    */
   const organizationId = String(body.organizationId || "").trim() || null;
 
-  let commercialMode: "paid_tournament_pro" | "venue_pro_included" | "professor_pro_included" | "admin_grant" =
+  let commercialMode: "paid_tournament_pro" | "venue_pro_included" | "professor_pro_included" | "admin_grant" | "club_included" =
     body.commercialMode === "venue_pro_included"
       ? "venue_pro_included"
       : body.commercialMode === "professor_pro_included"
@@ -277,6 +315,27 @@ export async function POST(request: NextRequest) {
    */
   if (commercialMode === "paid_tournament_pro" && await esAdministradorPrincipal(supabase, auth.user.id, auth.user.email)) {
     commercialMode = "admin_grant";
+  }
+
+  /*
+   * Y SI EL TORNEO ES DE UN CLUB, LO CUBRE EL CLUB: NO SE COBRA.
+   *
+   * LA REGLA DEL DUEÑO, DECIDIDA Y EXPLICITA: "Los clubes si pueden crear torneos gratis". El ingreso
+   * no viene del club que organiza, viene del EQUIPO que juega (`team_pro`). Hasta hoy un torneo de club
+   * nacia como `paid_tournament_pro` y quedaba en `commercial_status = 'pending_payment'`, y el panel
+   * del club lo mostraba como "Pago pendiente" por un cobro que nunca correspondio.
+   *
+   * VA DESPUES DE LOS OTROS DOS A PROPOSITO, Y SOLO PISA EL MODO "PAGO". Si el cliente declaro una
+   * cancha PRO, o la institucion tiene Professor PRO, o quien crea es el administrador, ese modo ya
+   * quedo fijado arriba y se respeta: nombra el beneficio REAL que cubre la copa. Este es el caso que
+   * quedaba sin cubrir -el club que no compra un plan-, y es el unico que cambia.
+   *
+   * QUE CUENTA COMO CLUB: `esUnClubDeLaCuenta`, que usa `TIPOS_CON_EQUIPOS` (`institucion`, `escuela`,
+   * `club`). La federacion y la liga quedan afuera: su camino comercial no cambia -el torneo de una
+   * federacion se cobra como siempre, y eso es lo que esta rama tiene que dejar intacto-.
+   */
+  if (organizationId && commercialMode === "paid_tournament_pro" && await esUnClubDeLaCuenta(supabase, auth.user.id, organizationId)) {
+    commercialMode = "club_included";
   }
 
   if (commercialMode === "venue_pro_included" && !venueId) {
@@ -394,7 +453,9 @@ export async function POST(request: NextRequest) {
         ? `Torneo incluido por Professor PRO${professorName ? `: ${professorName}` : ""}.`
         : commercialMode === "admin_grant"
           ? "Torneo bonificado por la administracion de Fulbito: no se cobra el alta."
-          : "Pendiente de comprobante Torneo PRO."
+          : commercialMode === "club_included"
+            ? "Torneo del club: no se cobra el alta. El ingreso del club viene de sus equipos."
+            : "Pendiente de comprobante Torneo PRO."
   };
 
   /* La institucion y su categoria entran SOLO cuando hay institucion (ver arriba). */
@@ -436,6 +497,8 @@ export async function POST(request: NextRequest) {
     requiresPayment: commercialMode === "paid_tournament_pro",
     includedByVenuePro: commercialMode === "venue_pro_included",
     includedByProfessorPro: commercialMode === "professor_pro_included",
+    /* El torneo del club no se cobra: lo cubre el club, y el ingreso viene del equipo. */
+    includedByClub: commercialMode === "club_included",
     /*
      * Las mismas tres banderas del panel, mas esta. `esTorneoBonificado` de `lib/tournament-bonus.ts` ya
      * sabe leer los tres origenes de una sola vez, asi que el cliente no depende de estas banderas: se

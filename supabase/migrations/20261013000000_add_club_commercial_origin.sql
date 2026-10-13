@@ -1,0 +1,42 @@
+-- Origen comercial del torneo que cubre el CLUB que lo organiza.
+--
+-- LA REGLA DEL DUEÑO: "Los clubes si pueden crear torneos gratis". El ingreso no viene del club que
+-- organiza, viene del EQUIPO que juega (`team_pro`). Hasta hoy un torneo de club nacia como
+-- `paid_tournament_pro` y quedaba en `commercial_status = 'pending_payment'`, y el panel del club lo
+-- mostraba como "Pago pendiente" por un cobro que nunca correspondio.
+--
+-- POR QUE UN VALOR NUEVO Y NO `admin_grant`.
+-- `admin_grant` existe y su comentario dice que es el camino de las escuelas, federaciones y clubes a
+-- los que se les OTORGA el beneficio en vez de venderles un plan. Pero eso describe un otorgamiento de
+-- la administracion, y su camino esta reservado a eso: en la ruta lo sella `esAdministradorPrincipal`,
+-- y su politica de INSERT solo lo admite con `app_private.has_role('admin')`. Hacer que un club ponga
+-- ese origen ensancharia un camino que el cambio tiene que dejar IDENTICO -el de `admin_grant`- y
+-- dejaria a un torneo de club indistinguible de uno bonificado a mano. El origen tiene que nombrar la
+-- causa real: lo cubre el club. De ahi `club_included`.
+--
+-- POR QUE `club_included` Y NO `institucion_included`.
+-- El repositorio ya trata como una sola cosa a la institucion que agrupa equipos: `TIPOS_CON_EQUIPOS`
+-- (`institucion`, `escuela`, `club`) en `lib/team-category-input.ts`, el panel del club en
+-- `app/club/page.tsx` y la funcion `app_private.es_mi_club` de la base. La federacion y la liga NO
+-- entran: organizan competencia pero su camino comercial de creacion no cambia.
+--
+-- ORDEN DE DESPLIEGUE: ESTE SQL SE APLICA EN SUPABASE **ANTES** DE DESPLEGAR EL CODIGO.
+-- El enum `tournament_commercial_origin` es de Postgres. Si el codigo que escribe `club_included` llega
+-- primero, el INSERT del club falla en produccion ("invalid input value for enum"). Primero esta
+-- migracion y `20261013000001_club_crea_torneos_gratis.sql`; despues el deploy.
+--
+-- Va separada de la migracion que la usa a proposito: un valor de enum recien agregado no puede usarse
+-- dentro de la misma transaccion que lo crea (misma razon que
+-- `20260918110000_add_professor_commercial_origin.sql`).
+--
+-- REVERSION (documentada, porque Postgres NO permite quitar un valor de un enum):
+--   Un `alter type ... add value` no se revierte con un `alter type ... drop value`: la sentencia no
+--   existe en Postgres. Para deshacerlo habria que recrear el enum entero -`tournament_commercial_origin`-
+--   sin el valor y volver a apuntar las columnas que lo usan, en una migracion con `alter table ...
+--   alter column ... type ... using ...`, y eso SOLO es valido si NINGUNA fila tiene el valor todavia.
+--   Si ya hay torneos con `commercial_origin = 'club_included'`, el `using` falla o hay que mapearlos
+--   antes a otro valor. RIESGO: es una operacion destructiva y con ventana; por eso el valor se agrega
+--   solo con `if not exists` y no se toca ninguna fila existente. La reversion real y barata, si hiciera
+--   falta, no es tocar el enum: es que el codigo deje de emitir `club_included`.
+
+alter type public.tournament_commercial_origin add value if not exists 'club_included';

@@ -4,7 +4,7 @@ export type FieldMode = "5v5" | "7v7" | "11v11";
 
 export type TournamentFormat = "league" | "world_cup" | "knockout";
 
-export type TournamentCommercialOrigin = "legacy" | "paid_tournament_pro" | "venue_pro_included" | "professor_pro_included" | "admin_grant";
+export type TournamentCommercialOrigin = "legacy" | "paid_tournament_pro" | "venue_pro_included" | "professor_pro_included" | "admin_grant" | "club_included";
 
 export type TournamentCommercialStatus = "unverified" | "pending_payment" | "active" | "expired" | "revoked";
 

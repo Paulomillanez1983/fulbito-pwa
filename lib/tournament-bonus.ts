@@ -167,8 +167,13 @@ export function bonificaCrearTorneo({
  *   - `admin_grant`             -> lo OTORGO un administrador a mano. Esta es la via de una escuela,
  *                                  una federacion o un club: no se les vende un plan, se les da el
  *                                  beneficio. Sin esta, el caso mas importante de la lista daba "paga".
+ *   - `club_included`           -> lo CUBRE EL CLUB que lo organiza, por regla ("los clubes si pueden
+ *                                  crear torneos gratis"; el ingreso viene del equipo, `team_pro`). No
+ *                                  es un otorgamiento de la administracion: es un hecho del club. Va
+ *                                  aparte de `admin_grant` para no ensanchar ese camino, que sigue
+ *                                  siendo solo del administrador y de las fichas bonificadas a mano.
  */
-export const ORIGENES_BONIFICADOS = new Set(["venue_pro_included", "professor_pro_included", "admin_grant"]);
+export const ORIGENES_BONIFICADOS = new Set(["venue_pro_included", "professor_pro_included", "admin_grant", "club_included"]);
 
 /**
  * ¿Este torneo quedo bonificado? Se lee del ORIGEN con el que se creo, y solo cuenta si sigue activo.
