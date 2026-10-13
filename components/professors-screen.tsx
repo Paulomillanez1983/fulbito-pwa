@@ -599,8 +599,15 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
           <article className="professor-preview-card">
             <span><Sparkles size={13} />Asi te van a ver</span>
             <strong>{name.trim() || "Tu nombre"}</strong>
-            <small><MapPin size={12} />{neighborhood.trim() || "Tu barrio"}</small>
-            <div>{disciplines.map((discipline) => <em key={discipline}>{disciplineLabel(discipline)}</em>)}</div>
+             <small><MapPin size={12} />{neighborhood.trim() || "Tu barrio"}</small>
+             {/* EL ROL, EN EL RESUMEN (13/10/2026). Esta tarjeta mostraba el nombre, el barrio y las
+                 disciplinas, pero NUNCA el tipo de ficha: quien elegia "Club" llegaba a publicar sin ver
+                 en ningun lado que estaba creando un club. Va primero, y reusa el chip que ya existe
+                 para las disciplinas, asi que no necesita CSS nuevo. */}
+             <div>
+               <em>{professorKindLabels[kind] ?? kind}</em>
+               {disciplines.map((discipline) => <em key={discipline}>{disciplineLabel(discipline)}</em>)}
+             </div>
             {bio.trim() ? <p>{bio.trim()}</p> : null}
             <footer>{phoneNational.trim() ? "WhatsApp listo para que te escriban" : "Falta tu WhatsApp"}</footer>
             {coordinates ? null : (
