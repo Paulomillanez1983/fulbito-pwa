@@ -6,10 +6,27 @@ Registro de control de calidad. Cada cambio entra acá el día que se publica: q
 
 1. Una cosa por vez (o un grupo chico y coherente).
 2. `npm run typecheck` sin errores.
-3. `npm run test:security` en verde (al 11/10/2026: **1333**).
+3. `npm run test:security` en verde (al 13/10/2026: **1397**).
 4. Si toca la base: migración idempotente y con su reversión.
 5. Publicar y **verificar contra producción**, no contra el panel: `https://fulbitoarena.com.ar/api/version` (devuelve el commit desplegado, con `no-store`), `https://fulbitoarena.com.ar/sw.js` (`CACHE_NAME`), y la pantalla real.
 6. Anotar acá. Si algo no se pudo verificar en el dispositivo, se dice: no se declara verificado lo que no se probó.
+
+---
+
+## 13/10/2026 · La pestaña Equipo: crear el club es un asistente de cuatro pasos
+
+- **Commit**: `4ea9e23` — nuevo `components/equipo/alta-de-equipo-pasos.tsx` (613 líneas), `components/arena-experience.tsx` (montaje: `<AltaDeEquipoPasos … />` en `renderSquad`, −15/+8), `app/globals.css` (+370: las 21 clases `alta-equipo-pasos__*`), `tests/security/alta-equipo-cuatro-pasos.test.mjs` (17 pruebas), `tests/security/partidos-abre-solo-lo-elegido.test.mjs` (una aserción repuntada), `package.json`.
+- **El pedido**: textual del dueño — "la pantalla equipo para crearlo debe ser en 4 pasos como cuando el usuario acepta la invitacion".
+- **Los cuatro defectos que se sacan** (medidos en la revisión previa): (1) el título, **dos veces** — "Crea tu equipo" en la cabecera y "No hay equipo propio" en el estado vacío; (2) el precio, **dos veces** — en la tarjeta del plan y otra vez arriba del selector de método, que con el tachado y la promo eran **tres números** en un teléfono; (3) **dos formularios** pidiendo lo mismo — Nombre/Sigla/Barrio en el alta gratis y otra vez adentro de la tarjeta Pro, así que quien elegía Pro escribía todo de nuevo; (4) **dos entradas distintas** que creaban un equipo, sin un solo lugar que fuera la verdad.
+- **El cambio**: cuatro pasos con **un solo camino que crea el club** (`POST /api/teams`, la ruta de siempre). 1) *Tu club*: los campos se piden una vez. 2) *Tu equipo*: qué es gratis y qué suma Pro, con el precio **una sola vez**, siempre leído del plan. 3) *Equipo Pro*: el cobro que **ya existe**, montado con `soloElAlta` y con el equipo ya resuelto (`targetId` por el evento `fulbito:open-payment-plan`), así que **no vuelve a preguntar** nombre, sigla ni barrio; o la confirmación sin costo. 4) *Listo*: lo que quedó activo y el paso siguiente.
+- **El molde, no una invención**: el del asistente de invitación —"Paso N de 4" con barra, los cuatro pasos **siempre montados** y ocultos con `hidden`, **un solo botón principal** por pantalla, el atrás del teléfono retrocediendo un paso, y **nunca un botón gris** (si no se puede seguir, el motivo se escribe al lado).
+- **La regla de CSS que impide el defecto de raíz**: `.alta-equipo-pasos__paso[hidden] { display: none }`. Sin ella el `display: grid` del contenedor **le gana al `hidden` del markup** y los cuatro pasos se dibujan apilados —con el precio y los dos formularios a la vez—, que es exactamente la pantalla larga que este trabajo viene a sacar. Va sin `!important`, igual que el mismo arreglo de `.invitacion-wizard__paso[hidden]`.
+- **Un hueco propio que se cerró**: si el precio no se pudo leer de la base (`planEquipoPro` en `null`), quien elegía Equipo Pro creaba el club y aterrizaba en el paso de pago **sin ningún botón y sin salida** (ese paso monta el cobro solo si el plan existe, y volver un paso no ayudaba porque el paso 2 ya estaba decidido). Ahora ofrece **seguir sin costo**, y corrige el **camino** —no solo el paso— para que el cierre no diga "tu pago quedó en camino" de un pago que nunca se inició.
+- **Una prueba existente se cae, y se repunta sin debilitarla**: "la pantalla se llama de una sola manera" exigía `eyebrow="Tu club"` sobre el título que se duplicaba. Ese par se fue con el estado vacío, pero lo que la prueba protege es **el rótulo, no su dirección**: ahora se lo busca donde vive hoy (el paso 1 del asistente), se sigue exigiendo que el rótulo sea opcional, y se agregó que la pantalla **con** equipo conserve su encabezado informativo.
+- **Higiene de diff**: una escritura había convertido `arena-experience.tsx` entero a **CRLF** (el repo usa LF), así que el cambio real —8 líneas— se veía como **10.945**. Se normalizó a LF antes de commitear; quedó en 23 líneas (±).
+- **Pruebas**: **1397/1397** (17 nuevas), `tsc --noEmit` limpio.
+- **No verificado**: la prueba funcional en un teléfono real de los cuatro pasos completos, y el regreso desde Mercado Pago dentro de este asistente. Necesita dispositivo con sesión.
+- **Reversión**: `git revert 4ea9e23`.
 
 ---
 
@@ -215,5 +232,12 @@ Registro de control de calidad. Cada cambio entra acá el día que se publica: q
 
 - **P0 restante**: las cinco lecturas abiertas de más, de a una.
 - **Actualización**: bajar el caché de `/assets/*` (hoy 7 días) y agregar `deploymentId` en Next.
-- **Asistente de cuatro pasos** en la pestaña Equipo (cuando el usuario no tiene equipo).
 - **P1/P2**: una sola fuente de verdad para posiciones y fixture, tiempo real del torneo en la app, huecos de la máquina de estados.
+
+---
+
+## Hecho (ya no está pendiente)
+
+- **13/10/2026** — El **asistente de cuatro pasos** en la pestaña Equipo (`4ea9e23`). Ver la entrada del 13/10/2026.
+- **13/10/2026** — **Guardar deja de recargar la pantalla** (`1d08bb2`): eran 4 recargas en `components/arena-actions.tsx`; ahora `router.refresh()`, sin perder el mensaje ni el lugar.
+- **11/10/2026** — El **torneo se mantiene al día** dentro de la app (`2f3357b`, P1.4).
