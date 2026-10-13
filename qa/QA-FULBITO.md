@@ -13,6 +13,40 @@ Registro de control de calidad. Cada cambio entra acá el día que se publica: q
 
 ---
 
+## 13/10/2026 · Si hay un pago en curso, la pantalla es del pago · `ac79605`
+
+- **El defecto, mandado en captura por el dueño**: en la pestaña Equipo se veían **dos verdades opuestas a la vez** — arriba "PAGO PENDIENTE / Tenés un pago pendiente de Equipo Pro", y abajo el paso 1 del alta con "¿Cómo se llama tu equipo?", el campo NOMBRE DEL EQUIPO y "Seguir". Su frase: *"no debería aparecer la parte de creación del equipo si hay un pago en curso"*.
+- **El cambio**: mientras el pago siga vivo, el asistente **no dibuja nada del alta** (early return en `alta-equipo-pasos.tsx:506`, antes de montar los pasos). Devuelve **solo** el bloque del pago pendiente con sus dos salidas y su confirmación: sin cabecera "Paso N de 4", sin campos, sin pie con "Seguir".
+- **Dónde se resolvió y por qué**: en el asistente, no en el padre. El aviso —continuar, cancelar y su confirmación— ya vive en ese archivo y usa ese estado; el padre no tendría que duplicarlo ni decidir cuál de las dos pantallas montar. Al cancelar, `pagoResuelto` apaga el aviso y el asistente vuelve solo.
+- **Verificado en el teléfono del dueño** (ADB inalámbrico + inspección del navegador por CDP): reproducido el estado de la captura y comprobado el después — el DOM tiene **0** elementos `.alta-equipo-pasos__paso` y **0** botones "Seguir" mientras el pago está pendiente, y **solo** el bloque `__pendiente`. Captura del después en `telefono/despues-del-fix.png`.
+- **Mitad de servidor de la transferencia** (en el mismo commit): `materializeDraftTarget` (`lib/payment-fulfillment.ts:217-249`) dejó de estar atada al proveedor —la guarda pasó de `provider !== "mercadopago"` a `!== "mercadopago" && !draft`—, así que **la aprobación manual también materializa el equipo del borrador**, en la misma aprobación, con el patrón idempotente de Mercado Pago y bajo `claimFulfillment`. El camino de Mercado Pago no cambió y los pagos manuales viejos **sin** borrador salen por el return temprano de siempre, sin tocar filas.
+- **Pruebas**: **1430/1430**, `tsc --noEmit` limpio.
+- **Pendiente reportado (la mitad de cliente de la transferencia)**: `pagarConTransferencia` **sigue** llamando a `crearEquipo()`. Se detuvo a propósito, con motivo: el formulario de transferencia **exige un `targetId` real** —el evento `fulbito:open-payment-plan` solo fija `equipoFijo` si lo hay (`payment-plan-forms.tsx:2396`)— y su rama manual, sin equipo, **crea el equipo en el navegador** (`:311-337`), o sea reintroduce el mismo defecto y hasta los campos que el asistente quitó. Hacerlo bien exige rework de `TeamProForm` (modo borrador sin `targetId`) y aflojar un invariante que fija `tests/security/wizard-aceptacion.test.mjs:523`.
+- **Reversión**: `git revert ac79605`.
+
+---
+
+## 13/10/2026 · "Categoría libre" deja de ser una ausencia invisible · `bad3da6`
+
+- **Lo primero era entender**: "categoría libre" **ya funcionaba por debajo**. El trigger `app_private.validar_categoria_de_la_copa()` (`20260929200000:141-144`) hace `return new` cuando la copa no tiene banda: una copa sin banda no rechaza a nadie, y una con banda rechaza al equipo sin banda (`:152-155`). No faltaba capacidad, **faltaba rótulo**: era la ausencia de categoría, sin nombre elegible.
+- **El cambio** (`components/torneo-form.tsx`): el alta institucional ofrece un selector explícito —"Categoria libre" (por **defecto**) o "Categoria por edad (elegir del catalogo)"— y **una sola fuente** decide lo que se manda: en modo libre viaja `CATEGORIA_VACIA`, con las dos bandas en `null`, que es lo que el trigger ya acepta. El camino de una categoría real (la federación, que la precarga) sigue mandando su banda y su `allowOneYearException`. Texto visible: *"Categoria libre: puede jugar cualquier equipo, tenga o no categoria. La copa se crea sin banda de anos, asi que la inscripcion no rechaza a nadie por su edad."*
+- **No se tocó el alta de la app** (`payment-plan-forms.tsx`), a propósito: esos torneos ya nacen libres y agregar el control obliga a tocar a la vez el asistente de 4 pasos y el cobro; y si la categoría es de la persona o solo del club/federación es una **decisión del dueño** que el relevamiento dejó abierta (`categorias.md` §f.6). Queda fijado en la prueba para que no se pierda.
+- **No se tocó el trigger ni la base**: no hacían falta.
+- **Pruebas**: `tests/security/categoria-libre.test.mjs` (7 casos), **1430/1430**, `tsc --noEmit` limpio.
+- **Reversión**: `git revert bad3da6`.
+
+---
+
+## 13/10/2026 · Verificación en vivo de los clubes (base) — sin residuo
+
+- **La política RLS nueva se probó de verdad**, no se supuso. Con el Chrome del dueño, en el editor SQL de Supabase, dentro de **una transacción revertida**: `set local role authenticated` + `request.jwt.claims` con el `owner_id` del *Club Atlético Villa Cornú*, y un `insert` de un torneo con `commercial_origin='club_included'` y `commercial_status='active'`. Resultado: **el INSERT pasó** (`en_tx = 1` leído dentro de la misma transacción; sin `new row violates row-level security policy`) y el `rollback` lo borró.
+- **Residuo: 0 filas** con nombre `PRUEBA RLS club` (verificado después de cada intento).
+- **Dato del esquema que hacía falta**: la columna que enlaza el club es **`organization_id`** → `professors.id`; las únicas columnas `NOT NULL` sin default en `tournaments` son `name` y `slug`.
+- **Los dos pagos de prueba** (`184b84ca…` y `50279ab6…`, creados al verificar el pago en el teléfono) quedaron **`cancelled`** — se confirmó en la base, sin escritura: ya estaban cancelados por el botón de la app. **Ningún equipo "PRUEBA ADB" se creó** (cero llamadas a `POST /api/teams`).
+- **Lo único que sigue sin verificarse en vivo**: crear un torneo de club **desde la interfaz**. La política y el camino del código están probados; falta el recorrido con el dedo.
+
+---
+
 ## 13/10/2026 · El equipo Pro ya no se crea si el pago no se completa
 
 - **Commit**: `3c9e49f` (en producción) — `components/equipo/alta-de-equipo-pasos.tsx` (+392/−98), `components/arena-experience.tsx`, `app/globals.css` (+21), `tests/security/alta-equipo-cuatro-pasos.test.mjs`.
