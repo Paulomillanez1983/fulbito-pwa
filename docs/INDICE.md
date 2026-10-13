@@ -1,0 +1,744 @@
+# El mapa del código (generado, no escrito a mano)
+
+> **Regeneralo con `npm run mapa`.** Un índice a mano se pudre y empieza a mentir.
+> Leé esto ANTES de abrir cualquier archivo: dice dónde está cada cosa y cuánto pesa.
+
+## Los archivos que NO se leen enteros
+
+Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `limit`):
+
+| Archivo | Líneas | Peso |
+|---|---:|---:|
+| `components/arena-experience.tsx` | 5474 | 253 KB |
+| `components/phone-broadcast.tsx` | 5001 | 227 KB |
+| `components/payment-plan-forms.tsx` | 2460 | 126 KB |
+| `components/admin-payments-panel.tsx` | 2604 | 117 KB |
+| `components/invitacion/wizard-de-aceptacion.tsx` | 2307 | 117 KB |
+| `tests/security/source-invariants.test.mjs` | 2046 | 115 KB |
+| `components/arena-actions.tsx` | 2294 | 107 KB |
+| `tests/security/live-overlay-graphics.test.mjs` | 1806 | 107 KB |
+| `components/professors-screen.tsx` | 2042 | 98 KB |
+| `components/sponsor-experience.tsx` | 2002 | 83 KB |
+| `components/draw-machine-canvas.tsx` | 1410 | 71 KB |
+| `tests/security/kick-live.test.mjs` | 999 | 65 KB |
+| `tests/security/notifications-infrastructure.test.mjs` | 1313 | 65 KB |
+| `components/payment-plan-form-utils.tsx` | 1361 | 59 KB |
+| `components/friendly-match-detail.tsx` | 1131 | 57 KB |
+| `tests/security/professor-profile.test.mjs` | 840 | 55 KB |
+| `tests/security/stores.test.mjs` | 917 | 52 KB |
+| `lib/placa-de-llaves.ts` | 1436 | 49 KB |
+| `lib/share-card-renderers.ts` | 1252 | 48 KB |
+| `components/admin-tournaments-panel.tsx` | 1057 | 47 KB |
+| `lib/placa-de-cierre.ts` | 1326 | 47 KB |
+| `tests/logic/tournament-models.test.ts` | 954 | 47 KB |
+| `components/equipo/alta-de-equipo-pasos.tsx` | 945 | 45 KB |
+| `lib/arena-data.ts` | 706 | 40 KB |
+| `tests/security/sorteo-en-vivo.test.mjs` | 649 | 40 KB |
+
+## `app/` — 135 archivos, 701 KB
+
+- `app/admin/canchas/page.tsx` (99 líneas) — dynamic:8, AdminVenuesPage:21
+- `app/admin/emails/page.tsx` (90 líneas) — dynamic:10, AdminEmailsPage:12
+- `app/admin/layout.tsx` (32 líneas) — AdminLayout:20
+- `app/admin/page.tsx` (274 líneas) — dynamic:12, AdminTeamAuditItem:51, AdminPage:67
+- `app/admin/precios/page.tsx` (74 líneas) — dynamic:8, AdminPricingPage:10
+- `app/admin/profesores/page.tsx` (83 líneas) — dynamic:10, AdminProfessorsPage:12
+- `app/admin/publicidad/page.tsx` (93 líneas) — dynamic:8, AdminAdvertisingPage:18
+- `app/admin/tiendas/page.tsx` (87 líneas) — dynamic:10, AdminStoresPage:12
+- `app/admin/torneos/page.tsx` (200 líneas) — dynamic:8, AdminTournamentsPage:75
+- `app/api/account/delete/route.ts` (111 líneas) — POST:51
+- `app/api/admin/emails/send/route.ts` (284 líneas) — runtime:33, dynamic:34, GET:57, POST:63
+- `app/api/admin/escudos/route.ts` (125 líneas) — runtime:27, dynamic:28, POST:42
+- `app/api/admin/grants/route.ts` (237 líneas) — GET:65, POST:79
+- `app/api/admin/match-results/review/route.ts` (146 líneas) — POST:12
+- `app/api/admin/notifications/renewals/route.ts` (142 líneas) — POST:39, GET:48
+- `app/api/admin/notifications/route.ts` (71 líneas) — POST:4
+- `app/api/admin/payment-requests/credit/route.ts` (126 líneas) — POST:46
+- `app/api/admin/payment-requests/reconcile-mercadopago/route.ts` (22 líneas) — POST:4
+- `app/api/admin/payment-requests/review/route.ts` (78 líneas) — POST:6
+- `app/api/admin/stream-safety/review/route.ts` (141 líneas) — POST:19
+- `app/api/admin/tournament-match-sheet/route.ts` (30 líneas) — dynamic:6, POST:8
+- `app/api/admin/users/block/route.ts` (81 líneas) — POST:5
+- `app/api/almacenamiento/firma/route.ts` (247 líneas) — runtime:44, dynamic:45, POST:161
+- `app/api/clubes/afiliacion/route.ts` (134 líneas) — POST:38
+- `app/api/clubes/cuerpo-tecnico/route.ts` (114 líneas) — POST:32
+- `app/api/clubes/invitar-equipo/route.ts` (146 líneas) — POST:33
+- `app/api/clubes/sumar-equipo/route.ts` (54 líneas) — POST:25
+- `app/api/cron/calentar-placas/route.ts` (232 líneas) — runtime:52, dynamic:53, maxDuration:58, GET:71, POST:76
+- `app/api/cron/push/route.ts` (65 líneas) — runtime:19, dynamic:20, GET:22, POST:26
+- `app/api/invite-links/route.ts` (206 líneas) — POST:94, PATCH:182
+- `app/api/legal/accept/route.ts` (33 líneas) — POST:11
+- `app/api/live/escudo/route.ts` (44 líneas) — dynamic:12, GET:16
+- `app/api/live/events/[id]/ingest/route.ts` (56 líneas) — GET:15
+- `app/api/live/events/auto-create/route.ts` (275 líneas) — POST:38
+- `app/api/live/kick/callback/route.ts` (10 líneas) — GET:9
+- `app/api/live/kick/ingest/route.ts` (113 líneas) — POST:18
+- `app/api/live/kick/oauth/callback/route.ts` (46 líneas) — GET:12
+- `app/api/live/kick/oauth/start/route.ts` (46 líneas) — GET:13
+- `app/api/live/kick/status/route.ts` (37 líneas) — GET:12
+- `app/api/live/oauth/callback/route.ts` (81 líneas) — GET:13
+- `app/api/live/oauth/start/route.ts` (45 líneas) — GET:13
+- `app/api/live/overlay/[id]/route.ts` (29 líneas) — dynamic:5, GET:15
+- `app/api/live/puente/whip/route.ts` (190 líneas) — POST:22
+- `app/api/live/replay-clips/route.ts` (84 líneas) — POST:27
+- `app/api/live/replay/route.ts` (221 líneas) — GET:118, POST:147
+- `app/api/live/score/route.ts` (390 líneas) — POST:158
+- `app/api/live/voz/route.ts` (126 líneas) — GET:49, POST:67
+- `app/api/live/youtube/ingest/route.ts` (85 líneas) — POST:15, GET:23
+- `app/api/live/youtube/partido/route.ts` (178 líneas) — POST:24, DELETE:125
+- `app/api/live/youtube/sorteo/route.ts` (67 líneas) — POST:24
+- `app/api/map-style/route.ts` (71 líneas) — GET:43
+- `app/api/my/venues/[venueId]/route.ts` (147 líneas) — PATCH:82
+- `app/api/notifications/dispatch/route.ts` (84 líneas) — runtime:29, dynamic:30, maxDuration:32, GET:34, POST:38
+- `app/api/payments/mercadopago/cancel-checkout/route.ts` (167 líneas) — POST:20
+- `app/api/payments/mercadopago/preference/route.ts` (191 líneas) — POST:28
+- `app/api/payments/mercadopago/reconcile-checkouts/route.ts` (182 líneas) — GET:71
+- `app/api/payments/mercadopago/return/route.ts` (177 líneas) — GET:39
+- `app/api/payments/mercadopago/subscription/route.ts` (182 líneas) — POST:27
+- `app/api/payments/mercadopago/webhook/route.ts` (251 líneas) — POST:84, GET:248
+- `app/api/push/dispatch/route.ts` (87 líneas) — runtime:21, dynamic:22, POST:45
+- `app/api/push/subscribe/route.ts` (128 líneas) — runtime:12, dynamic:13, GET:22, POST:31, DELETE:103
+- `app/api/reference-points/route.ts` (184 líneas) — PuntoReferencia:46, GET:100
+- `app/api/reverse-geocode/route.ts` (84 líneas) — GET:25
+- `app/api/stream-consents/[token]/route.ts` (265 líneas) — GET:156, POST:185
+- `app/api/stream-consents/route.ts` (130 líneas) — POST:46
+- `app/api/teams/categoria/route.ts` (99 líneas) — POST:25
+- `app/api/teams/route.ts` (256 líneas) — POST:63, PATCH:153, DELETE:221
+- `app/api/tournament-teams/route.ts` (197 líneas) — POST:80
+- `app/api/tournaments/[tournamentId]/draw/route.ts` (205 líneas) — POST:14
+- `app/api/tournaments/[tournamentId]/match-sheet/route.ts` (42 líneas) — dynamic:6, POST:12
+- `app/api/tournaments/[tournamentId]/route.ts` (140 líneas) — dynamic:7, PATCH:53, DELETE:102
+- `app/api/tournaments/[tournamentId]/staff/route.ts` (79 líneas) — dynamic:6, POST:19
+- `app/api/tournaments/route.ts` (511 líneas) — GET:182, POST:246
+- `app/api/version/route.ts` (28 líneas) — dynamic:17, GET:19
+- `app/app/layout.tsx` (49 líneas) — AppExperienceLayout:14
+- `app/app/loading.tsx` (45 líneas) — CargandoApp:26
+- `app/app/page.tsx` (155 líneas) — generateMetadata:68, AppExperiencePage:76
+- `app/auth/callback/route.ts` (35 líneas) — GET:8
+- `app/auth/start/route.ts` (37 líneas) — GET:8
+- `app/c/[code]/page.tsx` (215 líneas) — dynamic:9, generateMetadata:73, ClubInvitePage:103
+- `app/c/layout.tsx` (26 líneas) — metadata:17, ClubInviteLayout:23
+- `app/club/layout.tsx` (29 líneas) — metadata:20, ClubLayout:26
+- `app/club/page.tsx` (384 líneas) — dynamic:14, ClubPage:61
+- `app/consentimiento/[token]/page.tsx` (89 líneas) — dynamic:5, ConsentPage:33
+- `app/contacto/actions.ts` (138 líneas) — ContactResult:40, enviarConsulta:42
+- `app/contacto/layout.tsx` (25 líneas) — metadata:11, ContactLayout:22
+- `app/contacto/page.tsx` (77 líneas) — dynamic:32, metadata:34, ContactPage:44
+- `app/e/[slug]/opengraph-image.tsx` (278 líneas) — runtime:36, alt:37, size:38, contentType:39, TarjetaEquipo:47
+- `app/e/[slug]/page.tsx` (202 líneas) — generateMetadata:34, EquipoPublicoPage:65
+- `app/e/[slug]/twitter-image.tsx` (18 líneas) — runtime:12, alt:13, size:14, contentType:15, default:17
+- `app/eliminar-cuenta/layout.tsx` (16 líneas) — DeleteAccountLayout:13
+- `app/eliminar-cuenta/page.tsx` (129 líneas) — metadata:14, DeleteAccountPage:23
+- `app/f/[code]/layout.tsx` (8 líneas) — FriendlyLayout:5
+- `app/f/[code]/og.webp/route.ts` (435 líneas) — runtime:8, dynamic:9, revalidate:10, GET:405
+- `app/f/[code]/page.tsx` (116 líneas) — dynamic:15, revalidate:16, generateMetadata:18, FriendlyPage:61
+- `app/federacion/layout.tsx` (22 líneas) — metadata:14, FederacionLayout:19
+- `app/federacion/page.tsx` (300 líneas) — dynamic:12, FederacionPage:50
+- `app/i/[code]/layout.tsx` (8 líneas) — InviteLayout:5
+- `app/i/[code]/og.webp/route.ts` (351 líneas) — runtime:8, dynamic:9, revalidate:10, GET:326
+- `app/i/[code]/page.tsx` (98 líneas) — dynamic:13, revalidate:14, generateMetadata:16, InvitePage:59
+- `app/layout.tsx` (101 líneas) — metadata:17, viewport:65, RootLayout:72
+- `app/manifest.ts` (68 líneas) — manifest:3
+- `app/mis-canchas/layout.tsx` (12 líneas) — MyVenuesLayout:9
+- `app/mis-canchas/page.tsx` (110 líneas) — dynamic:8, MyVenuesPage:10
+- `app/obs/[matchId]/layout.tsx` (8 líneas) — ObsLayout:5
+- `app/obs/[matchId]/page.tsx` (157 líneas) — dynamic:7, metadata:9, ObsOverlayPage:61
+- `app/offline/layout.tsx` (8 líneas) — OfflineLayout:5
+- `app/offline/page.tsx` (12 líneas) — OfflinePage:1
+- `app/open-external/page.tsx` (30 líneas) — OpenExternalPage:16
+- `app/opiniones/layout.tsx` (23 líneas) — metadata:15, OpinionesLayout:20
+- `app/opiniones/page.tsx` (222 líneas) — metadata:54, dynamic:72, OpinionesPage:74
+- `app/overlay/[id]/layout.tsx` (12 líneas) — OverlayLayout:9
+- `app/overlay/[id]/page.tsx` (52 líneas) — dynamic:6, metadata:8, OverlayPage:33
+- `app/p/[slug]/opengraph-image.tsx` (218 líneas) — runtime:32, alt:33, size:34, contentType:35, TarjetaProfesor:37
+- `app/p/[slug]/page.tsx` (230 líneas) — dynamic:40, revalidate:41, generateMetadata:43, ProfesorPublicoPage:64
+- `app/p/[slug]/tarjeta-estado/route.tsx` (257 líneas) — runtime:37, GET:39
+- `app/p/layout.tsx` (25 líneas) — ProfessorPublicLayout:22
+- `app/page.tsx` (71 líneas) — HomePage:52
+- `app/privacidad/layout.tsx` (8 líneas) — PrivacyLayout:5
+- `app/privacidad/page.tsx` (117 líneas) — metadata:4, PrivacyPolicyPage:11
+- `app/responsabilidad/layout.tsx` (8 líneas) — LiabilityLayout:5
+- `app/responsabilidad/page.tsx` (86 líneas) — metadata:4, LiabilityPage:11
+- `app/robots.ts` (90 líneas) — robots:58
+- `app/sitemap.ts` (134 líneas) — revalidate:28, sitemap:119
+- `app/t/[slug]/layout.tsx` (16 líneas) — TournamentPortalLayout:13
+- `app/t/[slug]/opengraph-image.tsx` (365 líneas) — runtime:35, alt:36, size:37, contentType:38, TarjetaTorneo:91
+- `app/t/[slug]/operar/page.tsx` (141 líneas) — dynamic:13, revalidate:14, TournamentOperatePage:37
+- `app/t/[slug]/page.tsx` (454 líneas) — dynamic:18, revalidate:19, generateMetadata:34, PublicTournamentPage:201
+- `app/t/[slug]/twitter-image.tsx` (21 líneas) — runtime:15, alt:16, size:17, contentType:18, default:20
+- `app/terminos/layout.tsx` (8 líneas) — TermsLayout:5
+- `app/terminos/page.tsx` (119 líneas) — metadata:4, TermsPage:11
+- `app/transmitir/[id]/page.tsx` (168 líneas) — dynamic:13, generateMetadata:23, TransmitirPage:71
+- `app/v/[slug]/loading.tsx` (41 líneas) — CargandoCancha:17
+- `app/v/[slug]/page.tsx` (364 líneas) — dynamic:52, revalidate:53, generateMetadata:55, CanchaPublicaPage:77
+- `app/v/layout.tsx` (35 líneas) — VenuePublicLayout:32
+
+## `components/` — 136 archivos, 2526 KB
+
+- `components/account-modals.tsx` (515 líneas) — SubscriptionPanel:84, SupportPanel:246
+- `components/admin-advertising-panel.tsx` (337 líneas) — AdminAdvertisingPanel:62
+- `components/admin-daily-board.tsx` (110 líneas) — renglonesDeBandeja:42, AdminDailyBoard:47
+- `components/admin-density.tsx` (70 líneas) — DensidadDeLaLista:28
+- `components/admin-emails-panel.tsx` (661 líneas) — AdminEmailsPanel:75
+- `components/admin-field.tsx` (37 líneas) — Campo:29
+- `components/admin-list-controls.tsx` (93 líneas) — useAdminPager:8, AdminListControls:35, matchesAdminQuery:88
+- `components/admin-manual-grant.tsx` (361 líneas) — AdminManualGrant:74
+- `components/admin-payments-panel.tsx` (2604 líneas) — AdminAdCampaignPanel:878, AdminPaymentsPanel:2019
+- `components/admin-pricing-panel.tsx` (423 líneas) — AdminPricingPanel:38
+- `components/admin-professors-panel.tsx` (425 líneas) — AdminProfessor:12, AdminProfessorsPanel:65
+- `components/admin-realtime-notifications.tsx` (276 líneas) — AdminRealtimeNotifications:45
+- `components/admin-reviews.tsx` (229 líneas) — AdminReviews:52
+- `components/admin-shell-nav.tsx` (101 líneas) — AdminShellNav:73
+- `components/admin-stores-panel.tsx` (489 líneas) — AdminStore:34, AdminStoreProduct:57, AdminStoreReport:69, AdminStoresPanel:91
+- `components/admin-tournaments-panel.tsx` (1057 líneas) — AdminTournamentsPanel:433
+- `components/admin-venues-panel-parts.tsx` (245 líneas) — AdminVenuePhotoFrameField:22, frameForVenueDerivative:61, FlagCountrySelect:65, AdminVenuesDashboard:77, AdminVenueRequestCard:104, AdminVenueCard:168
+- `components/admin-venues-panel.tsx` (380 líneas) — AdminVenuesPanel:32
+- `components/app-update-alert.tsx` (411 líneas) — AppUpdateAlert:201
+- `components/arena-actions.tsx` (2294 líneas) — ArenaActions:869
+- `components/arena-experience-loader.tsx` (489 líneas) — ArenaExperienceLoader:46
+- `components/arena-experience.tsx` (5474 líneas) — ArenaExperience:2862
+- `components/boot-loading-indicator.tsx` (26 líneas) — BootLoadingIndicator:13
+- `components/calentar-vista-previa.tsx` (94 líneas) — CalentarVistaPrevia:56
+- `components/category-fields.tsx` (203 líneas) — CategoriaElegida:39, CATEGORIA_VACIA:48, nacidosLabel:58, CategoryFields:72
+- `components/club-affiliation.tsx` (124 líneas) — ClubAffiliation:32
+- `components/club-invite-accept.tsx` (82 líneas) — EquipoParaSumar:33, ClubInviteAccept:45, clubLink:79
+- `components/club-invite-team.tsx` (178 líneas) — InvitacionDelClub:28, ClubInviteTeam:41
+- `components/club-panel.tsx` (397 líneas) — ClubDelPanel:49, InscripcionDelClub:56, ResponsableDeCategoria:65, ClubPanel:91
+- `components/club-staff-editor.tsx` (132 líneas) — PersonaDeCuerpoTecnico:20, ROLES:27, rolLabel:35, ClubStaffEditor:39
+- `components/club-team-category-editor.tsx` (129 líneas) — ClubTeamCategoryEditor:48
+- `components/club-tournaments.tsx` (137 líneas) — TorneoDelClub:27, ClubTournaments:50
+- `components/contact-form.tsx` (110 líneas) — ContactForm:23
+- `components/delete-account-panel.tsx` (150 líneas) — DeleteAccountPanel:26
+- `components/draw-bolillero.tsx` (79 líneas) — DrawReveal:20, buildSimulatedDrawTeams:27, resolveDrawRoundLabel:56, resolveDrawDurationSeconds:64, findDrawDestination:69
+- `components/draw-broadcast.tsx` (642 líneas) — DrawAirEstado:33, DrawBroadcast:35
+- `components/draw-machine-canvas.tsx` (1410 líneas) — PUENTE_MS:10, CIERRE_MS:11, CIERRE_COMPLETO_MS:12, DrawMachineCanvas:93
+- `components/draw-share.tsx` (138 líneas) — DrawShareCanal:24, dibujarPlacaDelSorteo:27, DrawShare:92
+- `components/equipo-borrar-y-editar.tsx` (196 líneas) — EquipoBorrarYEditar:34
+- `components/equipo/alta-de-equipo-pasos.tsx` (945 líneas) — AltaDeEquipoPasos:105
+- `components/external-browser-gate.tsx` (124 líneas) — ExternalBrowserGate:16
+- `components/federation-panel.tsx` (319 líneas) — NodoAfiliado:41, FederationPanel:59
+- `components/first-run-tutorial.tsx` (41 líneas) — FirstRunTutorial:6
+- `components/friendly-landing-redirect.tsx` (30 líneas) — FriendlyLandingRedirect:5
+- `components/friendly-match-detail.tsx` (1131 líneas) — FriendlyMatchDetail:193
+- `components/friendly-replay.tsx` (167 líneas) — FriendlyReplay:45
+- `components/friendly-watch-block.tsx` (20 líneas) — FriendlyWatchBlock:10
+- `components/game-navigation.tsx` (85 líneas) — GameTopbar:34, GameTabbar:63
+- `components/google-sign-in-button.tsx` (42 líneas) — GoogleSignInButton:11
+- `components/home-boot-shell.tsx` (119 líneas) — HomeBootShell:20
+- `components/image-frame-controls.tsx` (130 líneas) — ImageFrameDraft:7, defaultImageFrame:28, framePreviewStyle:36, FrameHiddenInputs:44, ImageFrameTuner:55
+- `components/install-app-button.tsx` (64 líneas) — InstallAppButton:11
+- `components/invitacion-pendiente-aviso.tsx` (87 líneas) — InvitacionPendienteAviso:30
+- `components/invitacion/wizard-de-aceptacion.tsx` (2307 líneas) — EquipoElegible:245, MetodoDePago:275, InvitacionDeAceptacion:277, WizardDeAceptacion:578, equiposElegibles:1781, invitacionDeTorneo:1829, proEnLaCuenta:2227, pagoPendienteEquipoPro:2267
+- `components/invite-landing-redirect.tsx` (39 líneas) — hrefDeInvitacion:28, InviteLandingRedirect:32
+- `components/live-create-form.tsx` (147 líneas) — LiveCreateForm:21
+- `components/live-overlay-board.tsx` (168 líneas) — LiveOverlayBoard:66
+- `components/live-score-control.tsx` (195 líneas) — LiveScoreControl:39
+- `components/live-stream-panel.tsx` (203 líneas) — LiveStreamPanel:66
+- `components/live-stream-safety-fields.tsx` (41 líneas) — LiveStreamSafetyFields:3
+- `components/location-picker.tsx` (206 líneas) — PickerCoordinates:21, LocationPicker:33
+- `components/login-panel.tsx` (178 líneas) — LoginPanel:58
+- `components/logout-button.tsx` (20 líneas) — LogoutButton:6
+- `components/match-replay-panel.tsx` (244 líneas) — MatchReplayPanel:46
+- `components/matches-live-gateway.tsx` (59 líneas) — MatchesLiveGateway:23
+- `components/mercadopago-payment-ui.tsx` (92 líneas) — MercadoPagoBrandMark:5, SubmitButton:38
+- `components/mode-card-grid.tsx` (144 líneas) — ModeCardKey:20, ModeCardEntry:22, ModeCardGrid:102
+- `components/mode-card-icons.tsx` (117 líneas) — IconSoccerBall:37, IconTrophyCup:54, IconPinPitch:68, IconWhistle:92, IconStorefront:107
+- `components/my-club-link.tsx` (77 líneas) — MyClubLink:30
+- `components/notification-preferences.tsx` (162 líneas) — NotificationPreferences:59
+- `components/payment-console.tsx` (383 líneas) — PaymentConsole:29
+- `components/payment-plan-card-shell.tsx` (191 líneas) — paymentPlanAudienceLabel:29, paymentPlanOutcomeLabel:38, PaymentPlanCardShell:76
+- `components/payment-plan-form-utils.tsx` (1361 líneas) — tournamentFormatOptions:22, PaymentMethod:43, canUseMercadoPagoCheckout:46, tournamentFormatLabels:51, formatPromoDate:68, venueHadProBefore:76, venueRenewalPlan:90, annualPaymentPlan:110, annualVenuePlan:120, getLeagueRoundCount:130, getLeagueMatchesPerRound:134, getLeagueTotalMatches:138, describeLeagueTeamCount:142, tournamentTeamCountOptions:150, getTournamentTeamCountOptions:182, getDefaultMaxTeams:186, modelosDeTorneo:200, getModeloPorId:202, getModelosDelFormato:206, getCantidadesDeModelo:210, weekdayOptions:216, shortTime:226, slugify:230, FlagCountrySelect:239, VenuePaymentMediaSet:287, frameForDerivative:295, uploadVenueDerivative:299, uploadVenueMediaSet:326, PortadaDelTorneo:365, uploadTournamentCover:372, VenueCoverFrameField:425, TournamentCoverFrameField:500, createPaymentRequest:590, createMercadoPagoCheckoutRequest:680, rememberMercadoPagoCheckout:715, abrirCheckoutDePago:748, iniciarCheckoutEquipoPro:800, readRememberedMercadoPagoCheckout:860, clearRememberedMercadoPagoCheckout:873, cancelRememberedMercadoPagoCheckout:877, PaymentMethodChoice:896, InlinePaymentAccount:979, ProofField:1016, WeekdayPicker:1063, isRequestPending:1123, pendingRequestMessage:1127, CheckoutPendingReset:1133, isEntitlementActive:1176, daysLeft:1180, formatBenefitDate:1188, TournamentInviteLink:1198, ActiveBenefitsPanel:1306
+- `components/payment-plan-forms.tsx` (2460 líneas) — CreatorPaymentCard:2312
+- `components/payment-plan-grid.tsx` (70 líneas) — PaymentPlanGrid:21
+- `components/payment-return-modal.tsx` (126 líneas) — MercadoPagoReturnDetails:9, paymentReturnDetails:23, PaymentReturnModal:77
+- `components/payment-tournaments-panel.tsx` (435 líneas) — MyTournamentsPanel:100
+- `components/permissions-onboarding.tsx` (177 líneas) — PermissionsOnboarding:48
+- `components/phone-broadcast.tsx` (5001 líneas) — Auspiciante:59, PhoneBroadcast:1786
+- `components/pitch-mini-card.tsx` (57 líneas) — PitchMiniCard:24
+- `components/player-avatar.tsx` (26 líneas) — PlayerAvatar:17
+- `components/player-card-flip.tsx` (125 líneas) — PlayerCardFlip:24
+- `components/professor-actions.ts` (147 líneas) — professorPhotoBucket:19, ProfessorDraft:25, readProfessorDraft:41, uploadProfessorPhoto:61, updateProfessorProfile:80, removeProfessorPhoto:117, setProfessorStatus:132, deleteProfessor:139
+- `components/professor-own-map.tsx` (74 líneas) — ProfessorOwnMap:27
+- `components/professor-profile-panel.tsx` (267 líneas) — ProfessorProfilePanel:35
+- `components/professors-map.tsx` (722 líneas) — ATRIBUCION_MAPA:73, PuntoReferencia:79, ProfessorsMap:115
+- `components/professors-screen.tsx` (2042 líneas) — ProfessorsScreen:685
+- `components/public-interactive-demo.tsx` (284 líneas) — PublicInteractiveDemo:146
+- `components/push-permission-button.tsx` (197 líneas) — PushPermissionButton:41
+- `components/replay-player.tsx` (192 líneas) — ReplayPlayer:24
+- `components/review-form.tsx` (194 líneas) — ReviewForm:39
+- `components/review-stars.tsx` (263 líneas) — ReviewStars:48
+- `components/service-worker-register.tsx` (119 líneas) — ServiceWorkerRegister:31
+- `components/share-profile-button.tsx` (120 líneas) — ShareProfileButton:38
+- `components/slide-submit-button.tsx` (273 líneas) — SlideSubmitButton:112
+- `components/sponsor-experience.tsx` (2002 líneas) — ArenaAdBoards:65, SponsorShowpiece3D:724, SponsorSplashOverlay:1844
+- `components/squad-bench-rail.tsx` (179 líneas) — SquadBenchRail:28
+- `components/start-guide-panel.tsx` (582 líneas) — StartGuidePanel:86
+- `components/store-actions.ts` (92 líneas) — StoreEditableFields:17, updateStore:32, deleteStore:73
+- `components/store-edit-forms.tsx` (242 líneas) — ProductEditForm:26, StoreEditForm:103, DeleteConfirm:216
+- `components/store-product-actions.ts` (204 líneas) — storePhotoBucket:16, StoreProductDraft:18, readStoreProductDraft:26, StoreImageKind:45, uploadStorePhoto:63, storePhotoPath:76, insertStoreProduct:80, replaceStoreProductPhoto:132, updateStoreProduct:156, setStoreProductStatus:190, deleteStoreProduct:196
+- `components/store-products-panel.tsx` (250 líneas) — StoreProductsPanel:25
+- `components/store-register-form.tsx` (364 líneas) — StoreRegisterForm:29, StoresRegisterPanel:338
+- `components/stores-screen.tsx` (915 líneas) — StoresScreen:378
+- `components/stream-consent-response-form.tsx` (144 líneas) — StreamConsentResponseForm:43
+- `components/team-category-picker.tsx` (126 líneas) — TeamCategoryPicker:37
+- `components/topbar-store-access.tsx` (98 líneas) — TopbarStoreAccess:38
+- `components/torneo-form.tsx` (260 líneas) — TorneoCreado:35, ModoDeCategoria:59, TorneoForm:72
+- `components/torneo/agenda-del-inicio.tsx` (138 líneas) — ItemDeAgenda:44, AgendaDelInicio:56
+- `components/torneo/alta-de-torneo.tsx` (352 líneas) — CabeceraDelAlta:57, PasoDelAlta:68, PasosDelAlta:73, OpcionesDeJuego:184, PieDePasos:246, TorneoCreado:310
+- `components/torneo/app-torneo-live.tsx` (183 líneas) — AppTorneoLive:104
+- `components/torneo/canales-de-fulbito.tsx` (56 líneas) — KickLogo:12, YouTubeLogo:21, youtubeFollowStorageKey:31, useYouTubeFollowState:34
+- `components/torneo/cuadro-de-llaves-board.tsx` (176 líneas) — CuadroDeLlavesBoard:67
+- `components/torneo/fixture-board.tsx` (258 líneas) — PartidoDelPortal:25, EventoDelPortal:40, EquipoDelPortal:50, JugadorDelPortal:51, FixtureBoard:145
+- `components/torneo/fixture-por-fecha.tsx` (103 líneas) — FixturePorFecha:41
+- `components/torneo/league-board.tsx` (609 líneas) — PartidoDeFecha:74, FechaResumen:86, LeagueBoard:455
+- `components/torneo/piezas-partido.tsx` (60 líneas) — teamBadgeImage:30, formatDate:46, matchRoundLabel:46, matchRoundNumber:46, TeamCrest:48
+- `components/torneo/rol-activo.tsx` (112 líneas) — playableRoles:36, RoleConsole:38
+- `components/torneo/seguinos-en-fulbito.tsx` (127 líneas) — SeguinosEnFulbito:37
+- `components/torneo/sorteo-en-inicio.tsx` (598 líneas) — DrawLiveTeaser:59
+- `components/torneo/sorteos-realizados.tsx` (123 líneas) — SorteosRealizados:37
+- `components/torneo/standings-table.tsx` (159 líneas) — StandingsTable:34
+- `components/torneo/tarjetas-de-partido.tsx` (188 líneas) — FriendlyMatchTile:43, ListaDePartidos:116, MatchTile:147
+- `components/torneo/torneo-live.tsx` (107 líneas) — TorneoLive:44
+- `components/torneo/zona-delicada-del-torneo.tsx` (149 líneas) — ZonaDelicadaDelTorneo:39
+- `components/tournament-operations-panel.tsx` (339 líneas) — TournamentOperationsPanel:49
+- `components/user-menu.tsx` (811 líneas) — UserMenu:181
+- `components/venue-map.tsx` (502 líneas) — VenueMap:118
+- `components/venue-own-map.tsx` (37 líneas) — VenueOwnMap:19
+- `components/venues-empty-map-prompt.tsx` (33 líneas) — VenuesEmptyMapPrompt:10
+- `components/venues-marketplace.tsx` (201 líneas) — VenueRow:28, VenueSpotlight:90, VenueMapPreview:143
+- `components/venues-menu-hub.tsx` (90 líneas) — VenuesMenuHub:38
+- `components/venues-owner/owner-venues-dashboard.tsx` (581 líneas) — OwnerVenuesDashboard:228
+- `components/venues-pitch-hero.tsx` (49 líneas) — VenuesPitchHero:33
+- `components/venues-register-panel.tsx` (35 líneas) — VenuesRegisterPanel:12
+- `components/venues-screen.tsx` (846 líneas) — VenuesScreen:58
+
+## `lib/` — 137 archivos, 1176 KB
+
+- `lib/ad-sounds.ts` (58 líneas) — sponsorSoundOptions:3, isSponsorSoundVariant:55
+- `lib/admin-access.ts` (12 líneas) — allowedAdminEmails:3, isAllowedAdminEmail:5, hasAllowedAdminAccess:9
+- `lib/admin-grant.ts` (297 líneas) — objetivoPorTipo:38, TipoDeObjetivo:47, esTipoDeObjetivo:49, Objetivo:54, PersonaConObjetivos:57, planParaTipo:72, tiposAcreditables:76, mesesAcreditables:90, MesesDeAcreditacion:92, esMesAcreditable:94, textoDeMeses:98, motivoMinimoDeAcreditacion:110, motivoDeAcreditacion:112, motivoValido:116, tituloDeAcreditacion:121, esAcreditacionAMano:126, metadataDeAcreditacion:145, mensajeDeAcreditacion:188, buscarPersonasConObjetivos:223, duenioDelObjetivo:280
+- `lib/admin-server.ts` (105 líneas) — esAdministradorPrincipal:21, requirePrimaryAdmin:43
+- `lib/admin-venues.ts` (61 líneas) — AdminProfile:3, AdminVenue:9, VenueFilter:14, isActiveVenueEntitlement:16, formatAdminDate:25, formatAdminVenueDate:37, venueRequestMetaText:41, venueRequestGoogleMapsUrl:53, adminVenueOwnerLabel:58
+- `lib/agenda-del-inicio.ts` (107 líneas) — AGENDA_PROXIMOS_MAXIMOS:43, AGENDA_ANTERIORES_MAXIMOS:46, inicioDelDia:49, AgendaDelInicio:55, agendaDelInicio:72, anterioresDelInicio:97, posicionInicialDeLaAgenda:104
+- `lib/almacenamiento.ts` (260 líneas) — ResultadoDeAlmacenamiento:96, ResultadoDeUrlFirmada:99, OpcionesDeSubida:104, almacenamientoEnR2:131, urlPublica:152, urlFirmada:166, subirArchivo:199, borrarArchivos:235
+- `lib/app-badge.ts` (68 líneas) — globoDisponible:32, actualizarGloboDeLaApp:41, marcarGloboConPunto:58
+- `lib/arena-data.ts` (706 líneas) — getArenaData:76
+- `lib/arranque-honesto.ts` (106 líneas) — VarianteDeArranque:39, SUFIJO_DE_COOKIE_DE_SESION:55, arranqueNeutro:58, arranqueConSesion:67, arranqueConInvitacion:80, haySesionDeclarada:89, varianteDelArranque:98
+- `lib/audio-feedback.ts` (163 líneas) — FulbitoAudioCue:1, setupFulbitoAudioFeedback:27, isAudioFeedbackMuted:35, setAudioFeedbackMuted:44, audioCueForNotification:148, playFulbitoCue:154
+- `lib/auth-entry.ts` (22 líneas) — googleEntryHref:17
+- `lib/bolillero-3d.ts` (298 líneas) — MARCO:47, Bolillero3D:60, crearBolillero3D:95
+- `lib/calentar-vista-previa.ts` (108 líneas) — calentarVistaPrevia:55, paginaDeAmistoso:80, paginaDeInvitacion:84, paginaDeTorneo:105
+- `lib/canal-logos.ts` (57 líneas) — CanalDeFulbito:11, dibujarLogoDeCanal:19
+- `lib/categories.ts` (712 líneas) — CategoryEtapa:45, CategoryGender:55, CategoryDiscipline:57, YearBand:66, TeamCategoryShape:69, CategoryEntry:78, CATEGORY_ETAPAS:102, CATEGORY_CATALOG:120, seasonYear:543, bandForAges:548, bandForEntry:561, bandLabel:566, teamBand:576, teamCategoryLabel:590, categoriesForEtapa:599, categoryByKey:604, entryForTeam:616, sameBand:636, bandsOverlap:641, bandsSeTocan:661, compitenEnLaMismaCategoria:683, bandWidth:708
+- `lib/club-teams.ts` (238 líneas) — EquipoDeClub:49, GrupoDeCategoria:67, claveDeCategoria:97, agruparPorCategoria:134, agruparPorClub:177, equiposQueCompitenJuntos:210, etiquetasLocales:227
+- `lib/contact.ts` (138 líneas) — contactTopics:10, ContactInput:18, contactLimits:27, sanitizeSenderName:41, normalizeEmail:51, normalizeMessage:56, validateContactInput:64, looksLikeBot:88, senderFingerprint:106, rateLimitExceeded:120, rateLimitMessage:128
+- `lib/cron-auth.ts` (52 líneas) — cronSecretMatches:30, authorizeCronRequest:46
+- `lib/cuadro-de-llaves.ts` (177 líneas) — EquipoDeLlave:28, PartidoDeLlave:38, RondaDeLlave:41, CuadroDeLlaves:44, ZonaClasificada:47, crucesDeCopa:56, nombreDeRonda:67, armarCuadro:80, Caja:109, Conector:112, ubicarCuadro:120, totalDeLlaves:174
+- `lib/cup-tier-catalog.ts` (50 líneas) — CupTier:1, formatLabels:3, cupTierCatalog:9
+- `lib/demo.ts` (420 líneas) — roleCatalog:4, attachMatchRelations:211, attachFriendlyRelations:220, computeStandings:242, demoArenaData:274
+- `lib/densidad.ts` (87 líneas) — densidades:28, Densidad:30, densidadPorDefecto:33, nombreDeDensidad:35, descripcionDeDensidad:42, claveDeDensidad:49, atributoDeDensidad:50, esDensidad:53, densidadDe:58, siguienteDensidad:63, guionDeArranqueDeDensidad:74
+- `lib/destino-actual.ts` (69 líneas) — DestinoDeLaPantalla:19, destinoDeLaPantalla:31, destinoParaElLogin:66
+- `lib/draw-audio.ts` (296 líneas) — SonidoDelSorteo:23, sonidoDelSorteo:127
+- `lib/draw-panel.ts` (133 líneas) — ColumnaVacia:29, PanelDelSorteo:31, panelDelSorteo:46, BolillaSorteada:86, ordenDelSorteo:109
+- `lib/draw-voz.ts` (222 líneas) — VozDelSorteo:24, vozDelSorteo:84
+- `lib/draw.ts` (356 líneas) — DrawTeam:3, DrawGroup:17, DrawMatchSlot:22, DrawResult:29, ETIQUETA_DE_ZONA:139, nombreDeZona:141, zonasDeUnTorneo:159, zonasDelTorneo:165, ameritaSorteo:204, llavesDelTorneo:216, destinosPosibles:302, buildTournamentDraw:332
+- `lib/email-campaigns.ts` (184 líneas) — emailAudiences:9, EmailAudienceId:18, EmailRecipient:20, EmailTemplate:27, EmailCampaign:36, EmailCampaignMessage:51, audienceLabel:64, audienceActionUrl:72, notificationSummary:83, renderEmailText:90, recipientVariables:94, recipientsForAudience:104, audienceCounts:109, buildMailtoUrl:118, messagesToCsv:123, isActiveEntitlement:132, buildEmailRecipients:140
+- `lib/email-delivery.ts` (391 líneas) — fulbitoEmailFromName:16, fulbitoEmailDefaultUser:19, fulbitoEmailDefaultHost:22, fulbitoEmailDefaultPort:23, emailBatchSize:26, emailMaxBatchesPerRequest:29, EmailDeliveryConfig:31, EmailDeliveryDiagnostic:45, resolveEmailDeliveryConfig:69, emailDeliveryDiagnostic:107, buildEmailFromHeader:145, buildEmailReplyTo:150, escapeEmailHtml:154, fulbitoEmailAssetBase:164, fulbitoEmailLogoPath:165, emailActionHref:171, buildEmailHtml:187, SmtpProvider:260, resolveEmailFallbackConfig:271, EmailFallbackReason:291, emailFallbackReason:302, shouldFallBackToGmail:326, emailFallbackAvailable:331, smtpProviderFromConfig:336, readableSmtpError:348, isSendableEmail:372, PendingEmailMessage:383
+- `lib/email-provider-state.ts` (135 líneas) — EmailProviderHealth:28, EmailProviderFailureKind:34, emailQuarantineMaxMs:37, emailQuarantineMs:45, enCuarentena:51, filaAEstado:58, calcularCuarentena:69, readEmailProviderHealth:79, registrarFalloDelProveedor:95, limpiarCuarentenaDelProveedor:119
+- `lib/escudo-generado.ts` (153 líneas) — COLOR_DE_ESCUDO_POR_DEFECTO:19, colorPorNombre:45, colorDeEscudo:61, esEscudoGenerado:68, EscudoGenerado:94, acortarNombre:102, crearEscudoSvg:114
+- `lib/estado-de-partido.ts` (168 líneas) — GRACIA_SIN_RESULTADO_MS:40, EstadoVisible:43, PartidoConEstado:52, esFinal:59, esAplazado:63, esSuspendido:67, tieneMarcador:71, vencioSinResultado:79, esPendiente:90, estadoVisibleDe:95, estadoSinFecha:116, etiquetaDeEstado:122, fechaDelPartido:140, proximoPartido:154, proximosPartidos:162
+- `lib/external-browser.ts` (26 líneas) — buildOpenExternalUrl:3, buildAndroidAppIntentUrl:15, buildAndroidChromeIntentUrl:23
+- `lib/fixture-por-fecha.ts` (184 líneas) — PartidoParaAgrupar:39, diaDelPartido:64, horaDelPartido:70, fechaDelPartidoTexto:76, matchRoundNumber:87, matchRoundLabel:93, GrupoDeFixture:102, agruparFixturePorFecha:124, EtiquetaDePartido:144, etiquetaDePartido:170
+- `lib/fixtures.ts` (568 líneas) — fechasTodosContraTodos:131, buildTournamentFixtureRows:198, MotivoDeEspera:263, GanadorDeLlave:265, ganadorDeLlave:267, motivoDeEspera:291, ActaPresentada:298, sePuedeCerrarElActa:320, PlanDeCuadro:359, planearAvanceDeCuadro:385, ensureTournamentFixtures:436, advanceTournamentBracket:459
+- `lib/friendly-preview.ts` (222 líneas) — FriendlyPreview:46, getFriendlyPreview:155
+- `lib/friendly-watch-server.ts` (74 líneas) — getFriendlyWatch:28
+- `lib/friendly-watch.ts` (127 líneas) — FriendlyWatchStage:13, FriendlyWatchInput:15, FriendlyWatch:31, friendlyScheduledLabel:52, friendlyWatchStage:70, friendlyWatchPlan:87
+- `lib/gol-tarjeta.ts` (631 líneas) — DibujarEscudo:38, GolEnPantalla:54, Volteo:93, volteoDeHatTrick:110, dibujarGolDelEquipo:154, dibujarGolTarjeta:216
+- `lib/health/conditions.ts` (248 líneas) — PagoParaSalud:37, ventanaDeRevisionDePagos:54, minutosDeDemoraDeCheckout:57, SeveridadDeSalud:60, esPagoDeMercadoPago:62, esPagoEnCurso:82, esActivacionPendiente:87, esErrorDeProveedor:98, esCheckoutVencido:106, esCheckoutDemorado:112, esCheckoutPendienteDeCierre:120, SaludDePagos:130, textoDeDias:159, textoDeHoras:166, saludDePagos:178, claveDeSalud:223, condicionesResueltas:228, condicionesConAlerta:233, prioridadDeSalud:238, prefijoDeClaveDeSalud:245
+- `lib/health/sweep.ts` (147 líneas) — ResultadoDeSalud:44, avisarSaludDePagos:81
+- `lib/heic.ts` (206 líneas) — esHeic:69, convertirHeic:115, prepararFotoParaSubir:166
+- `lib/image-frame.ts` (49 líneas) — StoredImageFrameShape:1, StoredImageFrameTransform:3, storedImageFrameShape:24, storedImageFrameTransform:31, storedImageFrameCssVars:41
+- `lib/image-optimizer.ts` (532 líneas) — UploadImagePreset:3, ImageFrameShape:25, ImageFrameOptions:27, normalizeImageFrameOptions:362, readImageFrameOptions:373, optimizeImageForUpload:493
+- `lib/in-app-browser.ts` (65 líneas) — InAppBrowserInfo:1, detectInAppBrowser:39, detectCurrentInAppBrowser:61
+- `lib/invitacion-pendiente.ts` (115 líneas) — ContextoDeInvitacion:28, CLAVE_INVITACION_PENDIENTE:35, DIAS_DE_VIDA:41, Almacen:44, contextoDeInvitacion:51, guardarInvitacionPendiente:60, leerInvitacionPendiente:72, olvidarInvitacionPendiente:92, convieneOfrecerContinuar:102
+- `lib/invite-preview.ts` (211 líneas) — InvitePreview:49, getInvitePreview:135
+- `lib/kick-live.ts` (290 líneas) — kickScopes:29, kickRedirectUri:54, crearVerificacionDeKick:64, urlDeAutorizacionDeKick:71, intercambiarCodigoDeKick:160, canalDeKickConectado:174, credencialesGuardadasDeKick:199, datosParaTransmitirEnKick:213, CanalDeKick:220, canalDeKick:235, actualizarVivoDeKick:275
+- `lib/legal.ts` (18 líneas) — legalVersions:1, hasAcceptedCurrentLegalVersions:7
+- `lib/live-channels.ts` (90 líneas) — fulbitoYouTubeChannelUrl:26, fulbitoYouTubeSubscribeUrl:29, fulbitoYouTubeLiveUrl:32, fulbitoKickChannelUrl:34, OfficialChannel:36, officialChannels:45, officialChannelsFrom:65, officialWatchUrl:87
+- `lib/live-evento.ts` (458 líneas) — DatosDeLaTransmision:35, EntradaDelEvento:40, ClienteDeEventos:53, MODO_DEL_VIVO:57, TIPO_DEL_VIVO:58, filaDelEvento:70, cambiosDeCierre:111, registrarEventoDelVivo:120, marcarEventoTerminado:179, MODO_DEL_REPLAY:204, ESTADO_DEL_REPLAY:207, DatosDelReplay:209, EntradaDelReplay:217, camposDelReplay:236, filaDelReplay:257, guardarReplay:290, EstadoDelReplay:349, estadoDelReplay:363, elegirEventoDelPartido:416, eventosPorPartido:443
+- `lib/live-overlay.ts` (626 líneas) — overlayPollMs:30, overlayBumperIntervalMs:33, overlayBumperDurationMs:36, overlayBumperFirstDelayMs:42, LiveOverlayPlayer:52, LiveOverlayTeam:91, LiveOverlaySnapshot:116, overlayScore:178, overlayStatusLabel:184, overlayIsLive:206, overlayBumperPlan:211, overlayAperturaCadaMinMs:230, overlayAperturaCadaMaxMs:231, overlayAperturaDuraMinMs:232, overlayAperturaDuraMaxMs:233, overlayAperturaPrimeraMs:235, overlayAperturaRampaMs:237, overlayGolDurationMs:239, overlayAperturaPlan:248, overlayAperturaFactor:258, LiveOverlayClock:281, overlayRelojInicial:290, overlayRelojLectura:293, overlayRelojTexto:302, overlayRelojMedio:312, overlayJugadorPorNumero:321, overlayTeamBadge:338, overlayTeamInitials:350, loadLiveOverlaySnapshot:539
+- `lib/live-score.ts` (105 líneas) — liveWindowLeadMs:13, liveWindowTailMs:15, LiveScoreSide:17, LiveScoreWindowState:19, LiveScoreMatchLike:27, isLiveScoreSide:38, isValidLiveScoreDelta:43, isMatchWindowOpen:47, liveScoreWindowState:59, applyScoreDelta:100
+- `lib/live.ts` (388 líneas) — LiveStreamEligibility:17, normalizeLiveWatchUrl:45, youtubeEmbedFromWatchUrl:57, liveStreamInfoFromWatchUrl:61, canCreateLiveStream:65
+- `lib/load-three-module.ts` (7 líneas) — loadThreeModule:3
+- `lib/map-base.ts` (47 líneas) — ESTILO_MAPA:27, ATRIBUCION_MAPA:36, FUENTE_MAPA:45, FUENTE_MAPA_FUERTE:46
+- `lib/mercadopago.ts` (461 líneas) — mercadoPagoInternalTester:26, mercadoPagoEnabled:33, mercadoPagoEnabledForUser:37, mercadoPagoPublicEnabled:43, mercadoPagoAccessToken:47, mercadoPagoWebhookSecret:51, mercadoPagoPayerEmail:55, mercadoPagoFriendlyError:62, MercadoPagoPreferenceInput:79, MercadoPagoPreferenceResult:99, MercadoPagoPreapprovalInput:105, MercadoPagoPreapprovalResult:114, MercadoPagoPreapprovalPlanInput:121, MercadoPagoPreapprovalPlanResult:128, createMercadoPagoPreference:135, getMercadoPagoPayment:178, createMercadoPagoPreapproval:261, createMercadoPagoPreapprovalPlan:325, getMercadoPagoPreapprovalPlan:371, getMercadoPagoPreapproval:385, cancelMercadoPagoPreapproval:399, verifyMercadoPagoSignature:418
+- `lib/notifications/aging-run.ts` (125 líneas) — avisoDeSeccion:33, pendientesQueEsperan:46, avisarPendientesQueEsperan:81
+- `lib/notifications/aging.ts` (368 líneas) — RegistroDeDestinos:52, escalonesDeEspera:58, escalonDeEspera:61, FilaDeAviso:70, PendientePorSeccion:78, seccionesDelPanel:89, tiposDeTrabajoDelAdministrador:104, seccionDeAviso:111, claveDeRecordatorio:122, diasDeEspera:127, textoDeRecordatorio:141, deduplicarSujetos:160, textoDeEdad:179, agruparPendientes:192, FilaDeBandeja:238, GrupoDeBandeja:260, Bandeja:265, TextosDeFamilia:279, armarBandeja:297
+- `lib/notifications/channels/email.ts` (229 líneas) — EmailChannelOutcome:41, EmailTarget:46, openEmailTransport:61, verifyEmailTransport:97, deliverByEmail:114, probarProveedorDeCorreo:190, emailConfigFromEnv:218, closeEmailTransport:222
+- `lib/notifications/channels/push.ts` (114 líneas) — ChannelOutcome:17, PushTarget:24, deliverByPush:53
+- `lib/notifications/destination.ts` (55 líneas) — AVISOS_TABS:25, esTabDeAviso:27, destinoDeAviso:36
+- `lib/notifications/dispatch.ts` (405 líneas) — PendingRow:50, ChannelTally:68, DispatchSummary:76, dispatchPendingNotifications:157
+- `lib/notifications/foreground-notification.ts` (79 líneas) — notificationBadge:8, notificationIcons:8, notificationIcon:37, showSystemNotification:39
+- `lib/notifications/icons.ts` (151 líneas) — notificationBadge:27, notificationIcons:29, NotificationIconName:43, notificationFamilyFor:87, notificationIconFor:96, notificationFamilias:106, notificationLabelFor:119, notificationFamiliasPanel:139
+- `lib/notifications/live.ts` (158 líneas) — subscribeToOwnNotifications:119, liveChannelCount:155
+- `lib/notifications/outbox.ts` (214 líneas) — OutboxPriority:26, OutboxInput:28, OutboxRow:49, EnqueueResult:67, validateOutboxInput:81, buildOutboxRow:99, enqueueNotification:139, enqueueForAdmins:169
+- `lib/notifications/registry.ts` (290 líneas) — notificationSections:36, NotificationSection:38, notificationSectionNames:47, notificationSectionNameOf:56, NotificationContract:62, notificationRegistry:89, notificationContractFor:275, notificationSectionOf:282, notificationRouteOf:287
+- `lib/notifications/templates.ts` (313 líneas) — NotificationPriority:20, NotificationDraft:22, adminMailbox:40, adminProfessorsUrl:50, adminPanelUrl:53, adminPaymentsUrl:64, paymentAmountMismatchForAdmin:74, paymentActivationPendingForAdmin:99, paymentActivationPendingForUser:118, ownerProfessorUrl:130, adminContactUrl:139, professorEventPhrases:149, contactReceivedForAdmin:168, contactAcknowledgementForSender:195, supportTicketForAdmin:208, supportReplyForUser:228, inviteEventPhrases:253, teamEventPhrases:269, maxInvitesPerDay:277, inviteExpiryDays:280, inviteUrl:288, inviteKindLabel:294
+- `lib/notifications/types.ts` (202 líneas) — notificationCategories:21, NotificationCategory:22, notificationLanes:39, NotificationLane:40, notificationChannels:42, NotificationChannel:43, PushStatus:46, EmailStatus:47, maxPushAttempts:54, maxEmailAttempts:55, pushBatchSize:58, emailBatchSize:59, retryBackoffSeconds:62, laneForCategory:64, isTransactional:68, isNotificationCategory:72, channelAllowedForLane:84, categoryLabel:90, backoffSeconds:109, nextAttemptAt:114, attemptsExhausted:119, normalizeDedupeKey:130, PreferenceRow:140, allowedByPreferences:161, isVisibleNotification:184, professorCreatedDedupeKey:195, professorStatusDedupeKey:199
+- `lib/og-assets.tsx` (323 líneas) — DOMINIO_PUBLICO:34, SITIO_VISIBLE:36, LIMITE_FOTO_BYTES:45, AZUL_MARCA:58, archivoComoDataUrl:60, fotoComoDataUrl:147, fuenteDeMarca:228, escudoComoDataUrl:255, bloqueDeMarca:284
+- `lib/og-metadata.ts` (79 líneas) — ogMetadataDeProfes:32, ogMetadataDePuesto:55
+- `lib/og-puesto.ts` (80 líneas) — OgPuesto:19, OG_PUESTOS:21, normalizarPuesto:59, ogPuestoDe:68, ogImagenDe:76
+- `lib/pagination.ts` (49 líneas) — paginasVisibles:23
+- `lib/panel-api.ts` (55 líneas) — enviar:20, enviarJson:41
+- `lib/panel-de-torneos.ts` (140 líneas) — FiltroDeTorneos:28, ConteosDeTorneos:35, filtrosConContenido:46, resumenDeTorneos:58, ordenarPorFecha:73, DIAS_DE_GRACIA_AL_CERRAR:106, torneoTerminado:109, partirPorVigencia:121
+- `lib/payment-fulfillment.ts` (876 líneas) — approvedPaymentExpiresAt:578, approvedPaymentExpiresAtFrom:595, paymentPlanLabel:618, paymentReviewMessage:627, fulfillApprovedPayment:644, notifyPaymentIncident:761, notifyPaymentReview:824
+- `lib/payments.ts` (318 líneas) — PaymentTargetType:3, PaymentPlan:5, paymentAccount:50, paymentPlans:55, paymentStatusMeta:108, formatPaymentMoney:116, mergePaymentPlans:191, planesQueLaCuentaYaUso:247, etiquetaDePrimerMes:260, resolveMercadoPagoMetadata:282
+- `lib/photo-cutout.ts` (209 líneas) — MEDIAPIPE_VERSION:26, precalentarCutout:64, limpiarAlfa:128, createPersonCutout:141
+- `lib/photo-upload.ts` (296 líneas) — ACEPTA_IMAGENES:28, prepararImagenParaSubir:72, describirArchivo:114, convertPhotoWithCanvas:118, uploadPhoto:184, photoPathInBucket:287
+- `lib/placa-de-cierre.ts` (1326 líneas) — ColumnaDelCierre:43, DibujarEscudo:49, dibujarPlacaDeCierre:1166
+- `lib/placa-de-llaves.ts` (1436 líneas) — DibujarEscudo:39, ajustarTexto:156, dibujarPlacaDeLlaves:1237
+- `lib/play-channel.ts` (97 líneas) — parametroDeCanal:41, canalDePlay:42, paqueteDePlay:45, mensajeDelCanalDePlay:53, SenalesDeCanal:56, leerParametroDeCanal:64, vieneDeAppInstalada:73, esCanalDePlay:83, sePuedeComprarAc:94
+- `lib/player-card-data.ts` (128 líneas) — JugadorParaLaCarta:19, EquipoParaLaCarta:26, PlayerStatLine:54, PlayerCardNumbers:57, getPlayerRating:73, playerGameStats:88, playerTraitTitle:110, playerCardNumbers:121
+- `lib/player-media.ts` (53 líneas) — playerAvatarImage:34, playerCardImage:38, getPlayerInitials:43
+- `lib/player-position.ts` (52 líneas) — ConPuesto:19, playerPositionCode:22, playerPositionLabel:36
+- `lib/professor-icon.ts` (33 líneas) — PROFESSOR_ICON_SVG:26
+- `lib/professor-public.ts` (131 líneas) — CAMPOS:14, CargaProfesor:19, cargarProfesorPublico:28, UbicacionPublica:54, ubicacionPublica:73, enlaceMapsDe:104, descripcionDe:113, tituloDe:123, disciplinasDe:128
+- `lib/professors.ts` (425 líneas) — RADIO_MAPA_KM:21, RADIO_LISTA_KM:22, PublicProfessor:24, OwnProfessor:73, professorStatusLabels:79, disciplineOptions:123, professorKindLabels:129, professorKindDoors:163, normalizarTipo:171, professorKindPlural:177, professorKindLabel:185, professorKindBadge:191, adaptiveLabel:207, adaptiveToggleHint:217, adaptiveBadge:220, disciplineLabel:224, professorPhotoUrl:235, professorInitials:242, professorsWithLocation:259, ProfessorsOrigin:266, distanceKm:274, distanceLabel:291, professorsByDistance:305, professorWhatsAppLink:337, palabrasDelMapa:391
+- `lib/puente.ts` (86 líneas) — selloDeIdentidad:36, caminoDelPuente:61
+- `lib/push-client.ts` (171 líneas) — EstadoDeAvisos:23, ResultadoDeAvisos:33, avisosSoportados:43, esIos:49, estaInstalada:54, activarAvisos:86, repararAvisos:166
+- `lib/push-notifications.ts` (295 líneas) — pushIcon:24, pushDefaultTag:25, pushDrainBatchSize:28, pushBodyLimit:31, PushConfig:33, PushDiagnostic:39, NotifiableMessage:45, PushAction:64, PushPayload:69, PushPriority:88, pushBadge:96, pushScope:127, resolvePushConfig:149, pushDiagnostic:157, safePushUrl:173, truncatePushBody:180, buildPushPayload:190, isExpiredSubscription:258, readablePushError:266, isDeliverableNotification:288
+- `lib/push-server.ts` (199 líneas) — PushDeliverySummary:26, PushMessageResult:44, deliverPushForMessage:66, removeExpiredSubscriptions:116, deliverPushForMessages:122
+- `lib/relato.ts` (272 líneas) — EquipoCantado:37, piezasDelRelato:50, frasesDelSorteo:115, claveDeLaFrase:135, clavesDeLaBolilla:140, VOZ_APAGADA:189, cantarLaBolilla:191, anunciarElComienzo:264, anunciarElCierre:269
+- `lib/request-json.ts` (28 líneas) — readJsonObject:3
+- `lib/reviews.ts` (208 líneas) — puntajesValidos:24, PuntajeDeApp:26, largoMaximoDeResena:28, esPuntajeValido:37, cuerpoDeResena:41, cuerpoValido:45, Resena:50, esResenaVisible:61, resenasVisibles:65, promedioDe:75, puntajeEnLetras:83, ResumenDeCalificacion:88, resumenDeCalificacion:95, tituloDeCalificacion:115, textoParaCompartir:139, urlDeOpiniones:151, enlaceDeWhatsApp:154, textoDePuntaje:159, haceCuanto:169, inicialDeAutor:188, fechaDeResena:192, ResenaDePanel:204
+- `lib/rol-predeterminado.ts` (109 líneas) — MotivoDelRol:45, SenalesDelRol:48, RolDeducido:53, rolPredeterminado:64, POR_QUE_EL_ROL:94, TITULO_DEL_ROL:105, ACLARACION_DEL_ROL:108
+- `lib/roster.ts` (20 líneas) — RosterRule:3, rosterRules:11, getRosterRule:17
+- `lib/safe-next.ts` (34 líneas) — defaultAuthNext:1, sanitizeInternalNext:5, isSafeInternalPath:15
+- `lib/share-card-renderers.ts` (1252 líneas) — ShareFormationSlot:12, ShareFormationPreset:13, createVenueRegistrationShareFile:293, createPlayerCardShareFile:435, createTeamLineupShareFile:616, createMatchFixtureShareFile:770, createFriendlyMatchShareFile:864, createGroupFixtureShareFile:958, createLeagueRoundShareFile:1099
+- `lib/site.ts` (21 líneas) — siteUrl:1, defaultSocialImageUrl:20
+- `lib/sorteo-en-vivo.ts` (253 líneas) — EquipoDelSorteo:43, EscenarioDelSorteo:58, OpcionesDelSorteo:79, SorteoGuardado:123, SorteoDeLaPantalla:132, reproducirSorteoGuardado:151, reproducirSorteo:198
+- `lib/sorteos-realizados.ts` (112 líneas) — SorteoRealizado:34, sorteosRealizados:47, ultimoSorteoConVideo:61, sorteoDelTorneoYaSeHizo:72, proveedorDelShow:88, etiquetaDelShow:99, diaDelSorteo:107
+- `lib/sponsor-navigation.ts` (8 líneas) — sponsorNavigationCooldownMs:3, pickSponsorNavigationInterval:5
+- `lib/standings.ts` (477 líneas) — MatchOutcome:34, StandingsCounters:45, StandingsRow:76, TieBreaker:79, DESEMPATES_POR_DEFECTO:86, CardSummary:96, StandingsOptions:98, resumirTarjetas:350, computeStandings:372, pendingMatches:408, groupIsComplete:413, qualifiedFromGroup:425, groupStandings:438, topScorers:462
+- `lib/stores.ts` (237 líneas) — StoreStatus:22, StoreProductStatus:24, PublicStore:26, OwnStore:46, StoreProduct:48, StoreProductWithSeller:61, myStoreChangedEvent:72, storeProductCategoryLabels:74, storeProductCategoryOptions:87, storeStatusLabels:100, storeProductStatusLabels:106, storeReportReasons:112, storeDirectoryDisclaimer:125, storeCardDisclaimer:128, storeProductCategoryLabel:131, safeExternalUrl:140, storeInstagramUrl:153, storeProductLink:164, storePurchaseLink:170, storeWhatsAppLink:175, storeLogoUrl:185, storeInitials:196, storeToneIndex:208, storeIdentityLabel:217, formatStoreDate:223, storeSellerName:231
+- `lib/stream-safety.ts` (160 líneas) — StreamSafetyStatus:3, StreamChatPolicy:4, StreamReplayPolicy:5, StreamSafetyInput:7, StreamSafetyDecision:19, minorSafetyFromFormData:42, decideStreamSafety:71
+- `lib/streaming.ts` (125 líneas) — StreamUrlInfo:5, isLiveStreamProvider:50, detectStreamProvider:54, streamProviderLabel:66, streamProviderCta:70, streamInfoFromWatchUrl:74, getLiveEventProvider:102, getLiveEventWatchUrl:108, getLiveEventEmbedUrl:113, buildOfficialChannelWatchUrl:118
+- `lib/supabase/browser.ts` (14 líneas) — createSupabaseBrowserClient:6
+- `lib/supabase/config.ts` (18 líneas) — getSupabaseEnv:1, getSiteUrl:11
+- `lib/supabase/server.ts` (42 líneas) — createSupabaseServerClient:6, createSupabaseServiceClient:30
+- `lib/support/live.ts` (156 líneas) — segundosDeRepasoDeSoporte:45, subscribeToSupportChanges:119, supportChannelCount:153
+- `lib/tarjeta-de-torneo.ts` (116 líneas) — ResumenDeTorneo:35, arranqueCorto:54, estadoDelTorneo:63, resumenDeTorneo:71
+- `lib/team-category-input.ts` (203 líneas) — GENEROS_VALIDOS:56, DISCIPLINAS_VALIDAS:57, TIPOS_CON_EQUIPOS:66, ETIQUETA_MAXIMA:68, ResultadoCategoria:70, readCategoria:81
+- `lib/team-public.ts` (144 líneas) — CAMPOS:26, EquipoPublico:31, JugadorPublico:46, CargaEquipo:48, cargarEquipoPublico:60, etiquetaDeRol:106, tituloDe:111, descripcionDe:122, esIndexable:141
+- `lib/torneo-etiquetas.ts` (24 líneas) — teamBadgeCardImage:11, tournamentNameMaxLength:16, compactTournamentName:19
+- `lib/tournament-access.ts` (87 líneas) — claimTournamentStaffInvites:17, getTournamentAccess:39
+- `lib/tournament-bonus.ts` (243 líneas) — BeneficioParaTorneo:51, VeredictoDelBeneficio:56, analizarBeneficiosDeTorneo:87, requierePagoParaTorneo:123, bonificaCrearTorneo:139, ORIGENES_BONIFICADOS:176, esTorneoBonificado:185, esRolQueNoPaga:202, BENEFICIADOS_DE_TORNEO:227, NO_BENEFICIADO:236, PLANES_QUE_NO_BONIFICAN:242
+- `lib/tournament-category.ts` (77 líneas) — CATEGORIA_LIBRE_LABEL:37, ModoDeCategoriaDeLaCopa:40, CategoriaDeLaCopa:43, etiquetaDeLaCopa:70
+- `lib/tournament-match-sheet.ts` (158 líneas) — MatchSheetInput:7, MatchSheetResult:17, createMatchSheetEntry:44
+- `lib/tournament-models.ts` (361 líneas) — DesempatesDeModelo:36, DESEMPATES_GENERICO:38, DESEMPATES_AFA:47, DESEMPATES_CONMEBOL:49, ModeloDeTorneo:58, MODELOS_DE_TORNEO:95, MODELOS_EN_CAMINO:156, NOMBRES_DE_RONDA_OFICIALES:192, tamanoInicial:201, ConsecuenciaDelModelo:234, consecuenciaDelModelo:243, espejoEnCorto:287, quePasaEnCorto:298, modeloParaFormato:304, elCampeonVale:311, formatoEnPalabras:323, modelosQueAceptan:331, tamanosValidos:353
+- `lib/tournament-structure.ts` (151 líneas) — nextPowerOfTwo:5, getWorldCupGroupCount:17, getBestThirdCount:49, getQualifiedTeamCount:57, getKnockoutBracketSize:64, getRoundLabelBySize:70, getKnockoutRoundLabels:81, sePuedeSortearElCampo:110, getQualifiersFromGroup:148
+- `lib/types.ts` (854 líneas) — AppRole:1, FieldMode:3, TournamentFormat:5, TournamentCommercialOrigin:7, TournamentCommercialStatus:9, BillingPlanCode:11, PaymentRequestStatus:13, ResultReviewStatus:15, SupportTicketStatus:17, SupportTicketCategory:19, LegalAcceptance:21, AdCampaignStatus:35, AdCampaignScope:37, AdSplashSoundVariant:39, MatchStatus:50, LiveStreamMode:60, LiveStreamProvider:62, LiveStreamType:64, LiveStreamLifecycleStatus:66, LiveStreamVisibility:68, LiveStreamPermissionStatus:70, LiveStreamChannelStatus:72, StreamSafetyStatus:74, StreamChatPolicy:76, StreamReplayPolicy:78, StreamSafetyReviewStatus:80, StreamConsentRequestStatus:82, ArenaVenue:84, ArenaTeam:116, ArenaPlayer:155, ArenaTournament:173, TournamentPost:218, TournamentDocument:231, TournamentSponsorPackage:243, TournamentSponsor:245, TournamentStaffRole:264, TournamentStaff:266, MatchEventKind:278, MatchEvent:280, PlayerSuspension:293, ArenaTournamentDraw:310, ArenaTournamentTeam:346, ArenaTeamFormation:355, ArenaMatch:364, FriendlyMatch:397, FriendlyMatchStreamSafety:421, LiveStreamChannel:446, LiveStreamPermission:459, LiveStreamEvent:475, StreamConsentRequest:528, LiveReplayClip:558, AppFeatureFlag:570, SessionUser:578, PaymentRequest:586, PaymentMessage:616, SupportTicket:624, SupportMessage:640, MatchResultSubmission:648, AccountEntitlement:671, UserBlock:683, BillingPlanSetting:691, BillingPromotion:705, UserNotification:737, AdCampaign:775, AdCampaignEvent:805, ArenaData:817
+- `lib/use-ahora.ts` (70 líneas) — useAhora:31, useProximoPartido:48, useAgendaDelInicio:63
+- `lib/use-team-player-invite.ts` (157 líneas) — buildPositionInviteHref:41, useTeamPlayerInviteHref:73
+- `lib/venue-options.ts` (121 líneas) — venueSurfaceOptions:19, VenueSurfaceValue:25, southAmericanPhoneCountries:27, SouthAmericanPhoneCountryIso:43, normalizeVenueSurface:45, normalizeVenueSurfaces:51, venueSurfacesFromStored:62, venueSurfaceLabel:67, venueSurfaceSummary:72, getPhoneCountry:76, normalizePhoneNational:81, normalizeVenuePhoneForCountry:85, composeInternationalPhone:99, readVenueFormatPrices:106, primaryVenuePrice:114
+- `lib/venue-promotions.ts` (34 líneas) — venueFounderPromoCopy:23
+- `lib/venue-public.ts` (92 líneas) — CAMPOS:26, CargaCancha:31, cargarCanchaPublica:39, tituloDe:59, descripcionDe:70, formatosDe:87
+- `lib/venues/public-venue.ts` (210 líneas) — VenueGeoPoint:4, venueMoney:9, venuePriceSummary:13, hasVenueCoordinates:27, distanceKm:31, venueWhatsappUrl:43, venueMapsUrl:48, venueHeroImage:57, venueGallery:61, venueCardImage:68, venueLogoImage:72, venueIsPro:76, venueAddressLine:80, venuePhoneLabel:84, venueModePriceItems:88, venueReservationWhatsappUrl:101, RADIO_CERCANIA_KM:140, canchasPorCercania:142, venuePricePerPlayer:194
+- `lib/venues/venue-health.ts` (179 líneas) — VenueHealthTone:8, VenueHealthCheck:10, VenueHealth:19, isVenueProActive:33, isVenueProExpired:44, latestVenueRequest:55, hasVenueProPending:61, venueHasMedia:66, venueHasPrices:70, getVenueHealth:76
+- `lib/version.ts` (23 líneas) — versionDelCodigo:19
+- `lib/view-transition.ts` (74 líneas) — conTransicionDeVista:47, latidoAlTocar:67
+- `lib/voz-local.ts` (264 líneas) — VozLocal:49, vozLocal:144
+- `lib/voz-servidor.ts` (206 líneas) — VozDelServidor:43, vozDelServidor:73
+- `lib/youtube-live.ts` (343 líneas) — IngestaDeVivo:23, crearTransmision:222, cerrarTransmision:281, datosDeIngesta:299, EstadoDeTransmision:320, estadoDeTransmision:322
+- `lib/youtube.ts` (107 líneas) — YouTubeUrlInfo:3, buildYouTubeWatchUrl:35, buildYouTubeEmbedUrl:45, getYouTubeThumbnailUrl:58, parseYouTubeUrl:63, formatReplayTime:99
+
+## `scripts/` — 30 archivos, 116 KB
+
+- `scripts/buscar-encoding-roto.mjs` (47 líneas) — (sin exports)
+- `scripts/comparar-tarjetas.mjs` (77 líneas) — (sin exports)
+- `scripts/comparar-vista-previa.mjs` (43 líneas) — (sin exports)
+- `scripts/convertir-fondo-a-webp.mjs` (48 líneas) — (sin exports)
+- `scripts/copiar-mediapipe-wasm.mjs` (58 líneas) — (sin exports)
+- `scripts/copiar-voz-wasm.mjs` (44 líneas) — (sin exports)
+- `scripts/diag-cascadas.mjs` (76 líneas) — (sin exports)
+- `scripts/extraer-pieza.mjs` (196 líneas) — (sin exports)
+- `scripts/generate-og-card.mjs` (88 líneas) — (sin exports)
+- `scripts/generate-watermark-logo.mjs` (69 líneas) — (sin exports)
+- `scripts/inspeccionar-fila.mjs` (80 líneas) — (sin exports)
+- `scripts/inspeccionar-hero.mjs` (80 líneas) — (sin exports)
+- `scripts/inspeccionar-listado.mjs` (98 líneas) — (sin exports)
+- `scripts/lib/dominio.mjs` (26 líneas) — dominioPublico:15
+- `scripts/mapa.mjs` (161 líneas) — (sin exports)
+- `scripts/medir-escala-directorio.mjs` (87 líneas) — (sin exports)
+- `scripts/mudar-pieza.mjs` (179 líneas) — (sin exports)
+- `scripts/probar-descarga-placa.mjs` (96 líneas) — (sin exports)
+- `scripts/probar-encuadre.mjs` (105 líneas) — (sin exports)
+- `scripts/probar-rpc-mapa.mjs` (58 líneas) — (sin exports)
+- `scripts/render-notification-icons.mjs` (131 líneas) — (sin exports)
+- `scripts/renderizar-og-profes.mjs` (133 líneas) — (sin exports)
+- `scripts/renderizar-og-puestos.mjs` (138 líneas) — (sin exports)
+- `scripts/reparar-encoding.mjs` (133 líneas) — (sin exports)
+- `scripts/revisar-pruebas-que-cargan.mjs` (155 líneas) — (sin exports)
+- `scripts/revisar-tests-crlf.mjs` (37 líneas) — (sin exports)
+- `scripts/verificar-barra.mjs` (131 líneas) — (sin exports)
+- `scripts/verificar-compartir.mjs` (61 líneas) — (sin exports)
+- `scripts/verificar-dominios.mjs` (41 líneas) — (sin exports)
+- `scripts/verificar-tarjeta.mjs` (71 líneas) — (sin exports)
+
+## `supabase/` — 128 archivos, 508 KB
+
+- `supabase/migrations/20260608133909_init_fulbito_arena_schema.sql` — crea: profiles, user_roles, venues, teams, team_members, tournaments, tournament_teams, matches, match_result_submissions, result_confirmations, lineups, lineup_slots · altera: profiles, user_roles, venues, teams, team_members, tournaments, tournament_teams, matches, match_result_submissions, result_confirmations, lineups, lineup_slots · funciones: touch_updated_at, handle_new_user, has_role, has_any_role, owns_team, can_manage_tournament, can_manage_match · politicas: profiles are public arena cards / users can update own profile / users can read own roles / users can choose allowed roles / public can read venues / venue owners can create venues / venue owners can update venues / public can read teams / authenticated users can create teams / team owners can update teams / public can read team members / team owners can manage members / team owners can update members / public can read tournaments / organizers can create tournaments / organizers can update tournaments / public can read tournament teams / captains and organizers can enroll teams / captains and organizers can update tournament teams / public can read matches / organizers can create matches / officials can update matches / public can read result submissions / officials and captains can submit results / officials can review result submissions / public can read confirmations / captains can confirm their result / captains can update their confirmation / public can read lineups / team staff can manage lineups / team staff can update lineups / public can read lineup slots / team staff can manage lineup slots / team staff can update lineup slots / public can read arena media / authenticated can upload arena media / owners can update arena media / owners can delete arena media
+- `supabase/migrations/20260608145200_allow_referee_self_role.sql` — funciones: handle_new_user · politicas: users can choose allowed roles
+- `supabase/migrations/20260608151139_seed_extra_demo_players.sql` — (sin cambios de esquema detectados)
+- `supabase/migrations/20260609121457_add_venue_coordinates.sql` — altera: venues
+- `supabase/migrations/20260609225533_add_manual_payments.sql` — crea: payment_requests, payment_messages, account_entitlements · altera: payment_requests, payment_messages, account_entitlements · politicas: users and admins can read payment requests / users can create own payment requests / users can keep own requests pending or cancelled / admins can review payment requests / users and admins can read payment messages / participants can write payment messages / owners and admins can read entitlements / admins can create entitlements / admins can update entitlements / owners and admins can read payment proofs / authenticated can upload payment proofs / owners and admins can update payment proofs / owners and admins can delete payment proofs
+- `supabase/migrations/20260609235201_add_creator_onboarding_settings.sql` — crea: billing_plan_settings · altera: billing_plan_settings · politicas: public can read billing plan settings / admins can insert billing plan settings / admins can update billing plan settings / authenticated users can create tournaments / authenticated users can create venues
+- `supabase/migrations/20260610064016_add_user_blocks.sql` — crea: user_blocks · altera: user_blocks · politicas: admins can read user blocks / admins can create user blocks / admins can delete user blocks / users can create own payment requests
+- `supabase/migrations/20260610065109_add_user_block_update_policy.sql` — politicas: admins can update user blocks
+- `supabase/migrations/20260610070327_allow_team_pro_entitlement_read.sql` — politicas: authenticated can read team pro entitlements
+- `supabase/migrations/20260610072130_add_fulbito_live.sql` — crea: app_feature_flags, live_stream_channels, live_stream_permissions, live_stream_events, live_stream_audit_logs · altera: app_feature_flags, live_stream_channels, live_stream_permissions, live_stream_events, live_stream_audit_logs · politicas: public can read feature flags / admins can manage feature flags / public can read live stream channels / admins can manage live stream channels / admins and owners can read live stream permissions / admins can manage live stream permissions / public can read live stream events / tournament managers can create live stream events / tournament managers can update own live stream events / admins and event actors can read live stream audit logs / authenticated can create live stream audit logs
+- `supabase/migrations/20260610080009_add_30_day_entitlements.sql` — (sin cambios de esquema detectados)
+- `supabase/migrations/20260610092356_add_tournament_schedule_and_draws.sql` — crea: tournament_draws · altera: tournaments, tournament_draws · politicas: public can read tournament draws / organizers can create tournament draws
+- `supabase/migrations/20260610093613_allow_draw_live_permissions.sql` — altera: live_stream_permissions
+- `supabase/migrations/20260610105357_add_ad_campaigns.sql` — crea: ad_campaigns · altera: ad_campaigns · politicas: public can read active ad campaigns / admins can create ad campaigns / admins can update ad campaigns / admins can delete ad campaigns / public can read ad assets / admins can upload ad assets / admins can update ad assets / admins can delete ad assets
+- `supabase/migrations/20260613122837_add_friendly_matches.sql` — crea: friendly_matches · altera: friendly_matches · politicas: public can read friendly matches / team owners can create friendly matches / team owners can update friendly matches
+- `supabase/migrations/20260613193652_add_sponsor_splash_ads.sql` — crea: ad_campaign_events · altera: ad_campaigns, ad_campaign_events · politicas: clients can insert ad campaign events / admins can read ad campaign events / admins can delete ad campaign events
+- `supabase/migrations/20260614125703_add_ad_creative_controls.sql` — altera: ad_campaigns
+- `supabase/migrations/20260614140302_expand_ad_sound_variants.sql` — altera: ad_campaigns
+- `supabase/migrations/20260614154601_add_venue_commercial_config.sql` — altera: venues
+- `supabase/migrations/20260614231818_add_venue_gallery_urls.sql` — altera: venues
+- `supabase/migrations/20260615031657_admin_promotions_notifications.sql` — crea: billing_promotions, user_notifications · altera: billing_promotions, user_notifications · politicas: public can read active billing promotions / admins can insert billing promotions / admins can update billing promotions / admins can delete billing promotions / users and admins can read notifications / admins can insert notifications / users can update own notification status / admins can delete notifications
+- `supabase/migrations/20260616020056_add_media_derivative_urls.sql` — altera: venues, teams, team_members
+- `supabase/migrations/20260616093000_add_team_formation_and_media_limits.sql` — crea: team_formation_settings, profile_media_updates · altera: team_formation_settings, profile_media_updates · politicas: public can read team formation settings / team owners can insert formation settings / team owners can update formation settings / users can read own media update logs / users can insert own media update logs / team owners can delete members
+- `supabase/migrations/20260618201900_harden_tournament_commercial_flow.sql` — crea: invite_links, invite_acceptances · altera: tournaments, invite_links, invite_acceptances · funciones: has_active_venue_pro, resolve_invite_link, record_invite_acceptance, accept_tournament_team_invite · politicas: users can create pending paid tournaments / venue pro owners can create included tournaments / admins can create commercial tournaments / creators and admins can manage invite links / admins can read invite acceptances
+- `supabase/migrations/20260618205543_harden_rls_storage_advisors.sql` — politicas: admins can read ad assets / authenticated can create commercial tournaments / creators and admins can manage invite links / admins can read invite acceptances
+- `supabase/migrations/20260618205723_fix_invite_accept_lint.sql` — funciones: accept_tournament_team_invite
+- `supabase/migrations/20260618211145_add_tournament_media_bucket.sql` — politicas: public can read tournament media / authenticated can upload tournament media / owners can update tournament media / owners can delete tournament media
+- `supabase/migrations/20260618212144_drop_tournament_media_listing_policy.sql` — (sin cambios de esquema detectados)
+- `supabase/migrations/20260618213030_harden_app_private_function_grants.sql` — (sin cambios de esquema detectados)
+- `supabase/migrations/20260619145155_cleanup_expired_friendly_matches.sql` — funciones: cleanup_expired_friendly_matches
+- `supabase/migrations/20260619150328_schedule_friendly_cleanup_cron.sql` — (sin cambios de esquema detectados)
+- `supabase/migrations/20260619163943_require_friendly_schedule.sql` — altera: friendly_matches
+- `supabase/migrations/20260619170451_schedule_match_reminder_notifications.sql` — funciones: notify_match_participants, notify_today_matches, notify_matches_three_hours_before
+- `supabase/migrations/20260619180012_protect_player_self_profile_edits.sql` — funciones: protect_team_member_personal_profile
+- `supabase/migrations/20260620230914_venue_founder_promotions.sql` — altera: billing_promotions, payment_requests, venues · funciones: validate_payment_request_promotion
+- `supabase/migrations/20260620234148_harden_venue_founder_renewals.sql` — funciones: validate_payment_request_promotion
+- `supabase/migrations/20260621002902_optimize_rls_policy_performance.sql` — politicas: admins or owners can update payment requests / admins can insert feature flags / admins can update feature flags / admins can delete feature flags / admins can insert live stream channels / admins can update live stream channels / admins can delete live stream channels / admins can insert live stream permissions / admins can update live stream permissions / admins can delete live stream permissions
+- `supabase/migrations/20260621004140_add_pro_support_tickets.sql` — crea: support_tickets, support_messages · altera: support_tickets, support_messages · funciones: can_use_support, touch_support_ticket · politicas: support participants can read tickets / pro users and venues can create support tickets / support participants can update tickets / support participants can read messages / support participants can write messages
+- `supabase/migrations/20260621005947_upgrade_support_notifications_and_close.sql` — funciones: notify_support_message · politicas: support participants can update tickets
+- `supabase/migrations/20260621015926_add_legal_acceptance_audit.sql` — crea: legal_acceptances · altera: legal_acceptances · funciones: record_legal_acceptance · politicas: users can read own legal acceptances / users can create own legal acceptances / admins can read legal acceptances
+- `supabase/migrations/20260621021156_optimize_legal_acceptance_rls.sql` — politicas: users or admins can read legal acceptances
+- `supabase/migrations/20260621060537_expose_legal_acceptance_rpc_wrapper.sql` — funciones: record_legal_acceptance
+- `supabase/migrations/20260622110115_add_admin_realtime_payment_notifications.sql` — funciones: notify_admins_payment_request
+- `supabase/migrations/20260622110829_enable_user_notifications_realtime.sql` — (sin cambios de esquema detectados)
+- `supabase/migrations/20260622113329_restrict_admin_to_primary_email.sql` — funciones: is_allowed_admin_email, has_role, has_any_role
+- `supabase/migrations/20260622114040_correct_primary_admin_email.sql` — funciones: is_allowed_admin_email, has_role, has_any_role
+- `supabase/migrations/20260623111500_add_mercadopago_payment_tracking.sql` — altera: payment_requests
+- `supabase/migrations/20260623124500_add_mercadopago_subscription_tracking.sql` — altera: payment_requests
+- `supabase/migrations/20260624134529_add_mercadopago_checkout_pending_state.sql` — funciones: expire_mercadopago_checkout_requests
+- `supabase/migrations/20260624143816_disable_blind_mercadopago_checkout_expiration.sql` — funciones: expire_mercadopago_checkout_requests
+- `supabase/migrations/20260626123000_add_competition_portal_sponsor_ops.sql` — crea: tournament_posts, tournament_documents, tournament_sponsors, tournament_staff, match_events, player_suspensions · altera: tournaments, tournament_posts, tournament_documents, tournament_sponsors, tournament_staff, match_events, player_suspensions · funciones: can_staff_tournament · politicas: public can read published tournament posts / tournament staff can manage posts / public can read published tournament documents / tournament staff can manage documents / public can read active tournament sponsors / tournament staff can manage sponsors / tournament staff can read staff / tournament owners can manage staff / public can read match events / tournament staff can manage match events / public can read active player suspensions / tournament staff can manage player suspensions
+- `supabase/migrations/20260626220230_harden_referee_permissions.sql` — funciones: handle_new_user, can_manage_match · politicas: users can choose allowed roles / officials and captains can submit results
+- `supabase/migrations/20260626224344_collapse_staff_select_policies.sql` — politicas: tournament staff can create posts / tournament staff can update posts / tournament staff can delete posts / tournament staff can create documents / tournament staff can update documents / tournament staff can delete documents / tournament staff can create sponsors / tournament staff can update sponsors / tournament staff can delete sponsors / tournament owners can create staff / tournament owners can update staff / tournament owners can delete staff / tournament staff can create match events / tournament staff can update match events / tournament staff can delete match events / tournament staff can create player suspensions / tournament staff can update player suspensions / tournament staff can delete player suspensions
+- `supabase/migrations/20260627055323_add_live_replay_clips.sql` — crea: live_replay_clips · altera: live_replay_clips · politicas: public can read live replay clips / tournament managers can create live replay clips / tournament managers can update live replay clips / tournament managers can delete live replay clips
+- `supabase/migrations/20260629122249_harden_replay_and_invite_policies.sql` — politicas: creators and admins can read invite links / creators and admins can create invite links / creators and admins can update invite links / creators and admins can delete invite links / tournament managers can create live replay clips / tournament managers can update live replay clips / tournament managers can delete live replay clips
+- `supabase/migrations/20260629222355_add_kick_stream_provider.sql` — altera: live_stream_events
+- `supabase/migrations/20260707195030_add_minor_stream_safety.sql` — crea: live_event_media_consents, friendly_match_stream_safety · altera: live_stream_events, live_event_media_consents, friendly_match_stream_safety · politicas: public can read live stream events / public can read live replay clips / event managers can read live media consents / event managers can create live media consents / event managers can update live media consents / friendly managers can read stream safety / friendly managers can create stream safety / friendly managers can update stream safety
+- `supabase/migrations/20260707203012_add_stream_consent_approval_flow.sql` — crea: stream_consent_requests · altera: live_stream_events, friendly_match_stream_safety, stream_consent_requests · politicas: stream consent managers can read / stream consent managers can create / stream consent managers can update / public can read live stream events / public can read live replay clips
+- `supabase/migrations/20260918110000_add_professor_commercial_origin.sql` — (sin cambios de esquema detectados)
+- `supabase/migrations/20260918120000_add_professor_role.sql` — (sin cambios de esquema detectados)
+- `supabase/migrations/20260918120001_add_professor_pro_plan.sql` — (sin cambios de esquema detectados)
+- `supabase/migrations/20260918120002_add_professors_actor.sql` — crea: professors · altera: professors, payment_requests, account_entitlements, tournaments · funciones: handle_new_user, protect_professor_internal_fields, has_active_professor_pro · politicas: users can choose allowed roles / public can read verified professors / owners can read own professors / owners can create own professors / owners can update own professors / admins can manage professors / professor pro owners can create included tournaments
+- `supabase/migrations/20260918140000_add_admin_email_campaigns.sql` — crea: profile_emails, email_templates, email_campaigns, email_campaign_messages · altera: profile_emails, email_templates, email_campaigns, email_campaign_messages · funciones: handle_new_user · politicas: admins can read profile emails / admins can insert profile emails / admins can update profile emails / admins manage email templates / admins manage email campaigns / admins manage email campaign messages
+- `supabase/migrations/20260918160000_harden_email_delivery.sql` — crea: if · altera: email_campaigns, email_campaign_messages
+- `supabase/migrations/20260918170000_add_push_subscriptions.sql` — crea: push_subscriptions · altera: push_subscriptions, user_notifications · politicas: users manage own push subscriptions
+- `supabase/migrations/20260918180000_add_professor_coordinates.sql` — altera: professors
+- `supabase/migrations/20260920120000_add_store_role.sql` — (sin cambios de esquema detectados)
+- `supabase/migrations/20260920120001_add_store_pro_plan.sql` — (sin cambios de esquema detectados)
+- `supabase/migrations/20260920120002_add_stores_actor.sql` — crea: stores, store_photos, store_offers, offer_redemptions, store_metrics_daily · altera: stores, store_photos, store_offers, offer_redemptions, store_metrics_daily, payment_requests, account_entitlements · funciones: protect_store_internal_fields · politicas: public can read active stores / owners can read own stores / owners can create own stores / owners can update own stores / admins can manage stores / public can read photos of active stores / owners manage own store photos / public can read live offers / owners can read own offers / owners can create own offers / owners can update own offers / admins can manage offers / users read own redemptions / store owners read their redemptions / users create own redemptions / store owners validate their redemptions / admins can manage redemptions / store owners read their metrics / admins can manage metrics
+- `supabase/migrations/20260920120003_stores_directory_only.sql` — crea: store_reports · altera: stores, store_reports · politicas: signed in users can report stores / reporters can read own reports / admins can manage store reports
+- `supabase/migrations/20260920120004_store_products.sql` — crea: store_products · altera: store_products, store_reports · politicas: store photos are public / users upload own store photos / users update own store photos / users delete own store photos / public can read live products / owners can read own products / owners can create own products / owners can update own products / owners can delete own products / admins can manage products
+- `supabase/migrations/20260920120005_grant_ad_campaigns_anon.sql` — (sin cambios de esquema detectados)
+- `supabase/migrations/20260920120006_store_logo.sql` — altera: stores
+- `supabase/migrations/20260920130000_stores_members_only.sql` — politicas: members can read active stores / members can read live products / store photos are visible
+- `supabase/migrations/20260920160000_professor_profile.sql` — altera: professors · funciones: protect_professor_internal_fields · politicas: owners can delete own professors
+- `supabase/migrations/20260921120000_add_friendly_live_events.sql` — altera: live_stream_events · politicas: friendly managers can create live stream events
+- `supabase/migrations/20260921180000_live_stream_credentials.sql` — crea: live_stream_credentials · altera: live_stream_credentials
+- `supabase/migrations/20260921190000_kick_stream_credentials.sql` — altera: live_stream_credentials
+- `supabase/migrations/20260922190000_friendly_matches_delete_policy.sql` — politicas: quien lo creo puede borrar su amistoso
+- `supabase/migrations/20260923190000_professors_kind.sql` — altera: professors
+- `supabase/migrations/20260923230000_professors_kind_federacion.sql` — altera: professors
+- `supabase/migrations/20260924000000_professors_mapa_rpc.sql` — funciones: professors_mapa
+- `supabase/migrations/20260924120000_professors_una_por_tipo.sql` — altera: professors
+- `supabase/migrations/20260925000000_notifications_infrastructure.sql` — crea: notification_preferences · altera: user_notifications, professors, notification_preferences · funciones: fulbito_admin_user_ids, notify_professor_created, notify_professor_status_changed, notification_allowed, fulbito_dispatch_webhook · politicas: users manage own notification preferences
+- `supabase/migrations/20260925010000_user_invites.sql` — crea: user_invites · altera: user_notifications, notification_preferences, user_invites · funciones: resolve_user_by_email, generate_invite_code, create_user_invite, respond_user_invite, notify_invite_created, notify_invite_status_changed · politicas: inviters and invitees read their own invites
+- `supabase/migrations/20260925020000_social_loop.sql` — funciones: notify_team_member_joined · politicas: inviters and invitees read their own invites
+- `supabase/migrations/20260925030000_notify_owned_state_changes.sql` — funciones: encolar_aviso, notify_venue_created, notify_venue_status_changed, notify_store_created, notify_store_status_changed, notify_tournament_team_registered, notify_result_submitted, notify_result_reviewed, notify_player_suspended, notify_player_suspension_revoked, notify_friendly_accepted
+- `supabase/migrations/20260925040000_contact_messages.sql` — crea: contact_messages · altera: contact_messages · funciones: contact_rate_limit, contact_rate_limit_check · politicas: admins read contact messages / admins update contact messages
+- `supabase/migrations/20260925050000_realtime_replica_identity.sql` — altera: user_notifications
+- `supabase/migrations/20260925060000_live_match_card.sql` — altera: user_notifications · funciones: encolar_aviso, notify_match_score_changed
+- `supabase/migrations/20260925070000_preferences_social_category.sql` — altera: notification_preferences
+- `supabase/migrations/20260925080000_avisos_con_destino_util.sql` — funciones: encolar_aviso
+- `supabase/migrations/20260925090000_professors_institucion_y_adaptado.sql` — altera: professors
+- `supabase/migrations/20260925100000_email_provider_quarantine.sql` — crea: email_provider_state · altera: email_provider_state
+- `supabase/migrations/20260926120000_soporte_en_vivo.sql` — funciones: notify_support_message
+- `supabase/migrations/20260926130000_calificacion_publica.sql` — crea: app_reviews · altera: app_reviews · funciones: fill_app_review_author · politicas: cualquiera lee las resenas visibles / la persona ve la suya y el admin ve todo / cada persona escribe su propia resena / cada persona edita su propia resena / el admin modera y responde
+- `supabase/migrations/20260926140000_borrado_de_cuenta.sql` — altera: app_reviews
+- `supabase/migrations/20260926150000_encolar_aviso_ambiguo.sql` — (sin cambios de esquema detectados)
+- `supabase/migrations/20260926160000_partidos_en_vivo.sql` — (sin cambios de esquema detectados)
+- `supabase/migrations/20260928120000_avisos_de_consentimiento_y_seguridad_de_vivo.sql` — funciones: notify_consent_answered, notify_friendly_safety_reviewed, notify_live_safety_reviewed
+- `supabase/migrations/20260928130000_definicion_por_penales.sql` — altera: matches, match_result_submissions
+- `supabase/migrations/20260928140000_bonificar_torneo_a_profesores_verificados.sql` — funciones: bonificar_professor_pro
+- `supabase/migrations/20260929150000_teams_categoria_y_organizacion.sql` — altera: teams, professors
+- `supabase/migrations/20260929160000_federacion_lee_sus_clubes.sql` — funciones: es_mi_federacion · politicas: federations can read their affiliates
+- `supabase/migrations/20260929170000_club_gestiona_sus_equipos.sql` — funciones: es_mi_club · politicas: club owners can manage their teams
+- `supabase/migrations/20260929180000_cuerpo_tecnico.sql` — crea: team_staff · altera: team_staff · funciones: puede_dirigir · politicas: team staff is public / team staff is loaded by its team
+- `supabase/migrations/20260929190000_club_invita_equipos.sql` — crea: club_invites · altera: club_invites · funciones: resolve_club_invite, accept_club_invite · politicas: club owners manage their invites
+- `supabase/migrations/20260929200000_torneo_de_la_institucion_y_su_categoria.sql` — altera: tournaments · funciones: validar_categoria_de_la_copa, validar_cupo_de_la_copa
+- `supabase/migrations/20260929210000_ficha_de_liga.sql` — altera: professors · funciones: cuelga_de_mi_institucion · politicas: a federation reads its leagues and their clubs
+- `supabase/migrations/20261002120000_friendly_matches_delete_para_organizadores.sql` — politicas: quien lo organiza puede borrar su amistoso
+- `supabase/migrations/20261004190000_payment_requests_insert_de_admins.sql` — politicas: admins can create payment requests for others
+- `supabase/migrations/20261005154500_live_sin_torneo_obligatorio.sql` — (sin cambios de esquema detectados)
+- `supabase/migrations/20261008200000_desinscribir_un_equipo_y_status_valido.sql` — altera: tournament_teams · politicas: quien inscribe puede desinscribir su equipo
+- `supabase/migrations/20261009000000_descuento_primer_mes_equipo_pro.sql` — crea: billing_promotion_redemptions · altera: billing_promotions, billing_promotion_redemptions · funciones: validate_payment_request_promotion · politicas: owners and admins can read promotion redemptions
+- `supabase/migrations/20261009120000_borrar_equipo_y_quitar_jugador.sql` — politicas: quien manda en el equipo puede borrarlo / quien maneja el equipo puede quitar a un jugador
+- `supabase/migrations/20261010000000_canje_promo_despues_del_pago.sql` — funciones: validate_payment_request_promotion, registrar_canje_promocion
+- `supabase/migrations/20261010120000_canje_se_libera_si_el_pago_se_cae.sql` — funciones: registrar_canje_promocion
+- `supabase/migrations/20261010140000_canje_el_intento_mas_nuevo_se_queda_con_la_promo.sql` — funciones: registrar_canje_promocion
+- `supabase/migrations/20261010150000_la_promo_la_toma_el_intento_mas_nuevo_al_validar.sql` — funciones: validate_payment_request_promotion
+- `supabase/migrations/20261011233000_profiles_dejan_de_ser_publicas.sql` — politicas: profiles are public arena cards
+- `supabase/migrations/20261012000000_amistosos_dejan_de_ser_lista_publica.sql` — funciones: resolver_amistoso_por_codigo · politicas: public can read friendly matches / los amistosos abiertos son publicos y cada uno ve los suyos
+- `supabase/migrations/20261012003000_amistosos_publicos_sin_depender_de_funciones.sql` — politicas: public can read friendly matches / los amistosos abiertos son publicos / cada equipo ve sus amistosos
+- `supabase/migrations/20261012010000_beneficios_dejan_de_ser_publicos.sql` — (sin cambios de esquema detectados)
+- `supabase/migrations/20261012020000_actas_y_cuerpo_tecnico_dejan_de_ser_publicos.sql` — politicas: team staff is public / public can read result submissions / public can read confirmations
+- `supabase/migrations/20261012030000_profiles_se_acotan_a_lo_propio.sql` — funciones: persona_de_mi_club
+- `supabase/migrations/20261012040000_actas_y_staff_acotados_a_lo_que_administro.sql` — (sin cambios de esquema detectados)
+- `supabase/migrations/20261013000000_add_club_commercial_origin.sql` — (sin cambios de esquema detectados)
+- `supabase/migrations/20261013000001_club_crea_torneos_gratis.sql` — politicas: club owners can create club tournaments
+
+## `tests/` — 124 archivos, 1527 KB
+
+- `tests/e2e/invitacion-en-produccion.spec.ts` (215 líneas) — (sin exports)
+- `tests/e2e/mobile-layout.spec.ts` (147 líneas) — (sin exports)
+- `tests/e2e/owner-venues.spec.ts` (24 líneas) — (sin exports)
+- `tests/e2e/payment-security.spec.ts` (29 líneas) — (sin exports)
+- `tests/e2e/public-smoke.spec.ts` (73 líneas) — (sin exports)
+- `tests/e2e/replays-overlay.spec.ts` (20 líneas) — (sin exports)
+- `tests/logic/agenda-del-inicio.test.ts` (171 líneas) — (sin exports)
+- `tests/logic/arranque-honesto.test.ts` (116 líneas) — (sin exports)
+- `tests/logic/club-equipos.test.ts` (221 líneas) — (sin exports)
+- `tests/logic/draw-destinos.test.ts` (274 líneas) — (sin exports)
+- `tests/logic/draw-sweep.test.ts` (279 líneas) — (sin exports)
+- `tests/logic/escudo-generado.test.ts` (148 líneas) — (sin exports)
+- `tests/logic/estado-de-partido.test.ts` (219 líneas) — (sin exports)
+- `tests/logic/evento-del-partido.test.ts` (100 líneas) — (sin exports)
+- `tests/logic/fixture-por-fecha.test.ts` (164 líneas) — (sin exports)
+- `tests/logic/knockout-advance.test.ts` (305 líneas) — (sin exports)
+- `tests/logic/palabras-del-mapa.test.ts` (53 líneas) — (sin exports)
+- `tests/logic/panel-de-torneos.test.ts` (186 líneas) — (sin exports)
+- `tests/logic/player-card-data.test.ts` (141 líneas) — (sin exports)
+- `tests/logic/player-position.test.ts` (57 líneas) — (sin exports)
+- `tests/logic/puente-por-partido.test.ts` (88 líneas) — (sin exports)
+- `tests/logic/replay-del-partido.test.ts` (224 líneas) — (sin exports)
+- `tests/logic/rol-predeterminado.test.ts` (93 líneas) — (sin exports)
+- `tests/logic/sorteo-del-provincial.test.ts` (231 líneas) — (sin exports)
+- `tests/logic/sorteos-realizados.test.ts` (115 líneas) — (sin exports)
+- `tests/logic/standings.test.ts` (308 líneas) — (sin exports)
+- `tests/logic/tarjeta-de-torneo.test.ts` (89 líneas) — (sin exports)
+- `tests/logic/torneo-tamanos.test.ts` (76 líneas) — (sin exports)
+- `tests/logic/tournament-bonus.test.ts` (126 líneas) — (sin exports)
+- `tests/logic/tournament-models.test.ts` (954 líneas) — (sin exports)
+- `tests/logic/volteo-hat-trick.test.ts` (83 líneas) — (sin exports)
+- `tests/security/account-deletion.test.mjs` (178 líneas) — (sin exports)
+- `tests/security/actas-y-staff-acotados.test.mjs` (77 líneas) — (sin exports)
+- `tests/security/actas-y-staff-no-publicos.test.mjs` (61 líneas) — (sin exports)
+- `tests/security/actualizacion-siempre.test.mjs` (58 líneas) — (sin exports)
+- `tests/security/admin-density.test.mjs` (150 líneas) — (sin exports)
+- `tests/security/admin-field-labels.test.mjs` (125 líneas) — (sin exports)
+- `tests/security/admin-manual-credit.test.mjs` (113 líneas) — (sin exports)
+- `tests/security/admin-manual-grant.test.mjs` (429 líneas) — (sin exports)
+- `tests/security/admin-reviews.test.mjs` (141 líneas) — (sin exports)
+- `tests/security/admin-touch-and-announce.test.mjs` (150 líneas) — (sin exports)
+- `tests/security/agenda-de-partidos.test.mjs` (129 líneas) — (sin exports)
+- `tests/security/agenda-separada.test.mjs` (134 líneas) — (sin exports)
+- `tests/security/alta-equipo-cuatro-pasos.test.mjs` (611 líneas) — (sin exports)
+- `tests/security/amistosos-no-son-lista.test.mjs` (94 líneas) — (sin exports)
+- `tests/security/app-links.test.mjs` (49 líneas) — (sin exports)
+- `tests/security/app-reviews.test.mjs` (385 líneas) — (sin exports)
+- `tests/security/arranque-honesto.test.mjs` (87 líneas) — (sin exports)
+- `tests/security/barra-superior.test.mjs` (185 líneas) — (sin exports)
+- `tests/security/beneficios-no-son-publicos.test.mjs` (75 líneas) — (sin exports)
+- `tests/security/bottom-tabbar.test.mjs` (72 líneas) — (sin exports)
+- `tests/security/browser-auth-routing.test.mjs` (292 líneas) — (sin exports)
+- `tests/security/calentar-vista-previa.test.mjs` (74 líneas) — (sin exports)
+- `tests/security/categoria-libre.test.mjs` (250 líneas) — (sin exports)
+- `tests/security/categorias.test.mjs` (153 líneas) — (sin exports)
+- `tests/security/cierre-del-sorteo.test.mjs` (320 líneas) — (sin exports)
+- `tests/security/cierre-y-archivado.test.mjs` (78 líneas) — (sin exports)
+- `tests/security/club-crea-torneos-gratis.test.mjs` (160 líneas) — (sin exports)
+- `tests/security/club-invita-equipos.test.mjs` (272 líneas) — (sin exports)
+- `tests/security/club-operable.test.mjs` (204 líneas) — (sin exports)
+- `tests/security/club-y-federacion.test.mjs` (338 líneas) — (sin exports)
+- `tests/security/consultas-propias.test.mjs` (80 líneas) — (sin exports)
+- `tests/security/corregir-el-resultado.test.mjs` (209 líneas) — (sin exports)
+- `tests/security/css-valido.test.mjs` (90 líneas) — (sin exports)
+- `tests/security/cuadro-de-llaves-en-la-app.test.mjs` (106 líneas) — (sin exports)
+- `tests/security/email-delivery.test.mjs` (269 líneas) — (sin exports)
+- `tests/security/ficha-con-dueno.test.mjs` (63 líneas) — (sin exports)
+- `tests/security/friendly-watch-link.test.mjs` (153 líneas) — (sin exports)
+- `tests/security/funciones-sin-sobrecarga-ambigua.test.mjs` (132 líneas) — (sin exports)
+- `tests/security/gol-tarjeta.test.mjs` (251 líneas) — (sin exports)
+- `tests/security/guardar-sin-recargar.test.mjs` (50 líneas) — (sin exports)
+- `tests/security/health-conditions.test.mjs` (292 líneas) — (sin exports)
+- `tests/security/heic-photos.test.mjs` (302 líneas) — (sin exports)
+- `tests/security/home-and-draw-ui.test.mjs` (273 líneas) — (sin exports)
+- `tests/security/home-mode-cards.test.mjs` (264 líneas) — (sin exports)
+- `tests/security/inicio-sin-huecos.test.mjs` (79 líneas) — (sin exports)
+- `tests/security/kick-live.test.mjs` (999 líneas) — (sin exports)
+- `tests/security/link-preview-and-install.test.mjs` (476 líneas) — (sin exports)
+- `tests/security/live-overlay-graphics.test.mjs` (1806 líneas) — (sin exports)
+- `tests/security/live-score-lock.test.mjs` (118 líneas) — (sin exports)
+- `tests/security/microinteracciones.test.mjs` (445 líneas) — (sin exports)
+- `tests/security/no-free-teams.test.mjs` (173 líneas) — (sin exports)
+- `tests/security/notification-aging.test.mjs` (127 líneas) — (sin exports)
+- `tests/security/notification-board.test.mjs` (327 líneas) — (sin exports)
+- `tests/security/notification-destinations.test.mjs` (186 líneas) — (sin exports)
+- `tests/security/notifications-infrastructure.test.mjs` (1313 líneas) — (sin exports)
+- `tests/security/og-puesto-invite.test.mjs` (110 líneas) — (sin exports)
+- `tests/security/pantalla-de-carga.test.mjs` (110 líneas) — (sin exports)
+- `tests/security/partidos-abre-solo-lo-elegido.test.mjs` (143 líneas) — (sin exports)
+- `tests/security/partidos-sin-repetir.test.mjs` (142 líneas) — (sin exports)
+- `tests/security/pestanas-del-amistoso.test.mjs` (113 líneas) — (sin exports)
+- `tests/security/pitch-mini-card.test.mjs` (171 líneas) — (sin exports)
+- `tests/security/planteles-del-amistoso.test.mjs` (82 líneas) — (sin exports)
+- `tests/security/play-channel.test.mjs` (107 líneas) — (sin exports)
+- `tests/security/player-card-design.test.mjs` (90 líneas) — (sin exports)
+- `tests/security/player-photo-pipeline.test.mjs` (127 líneas) — (sin exports)
+- `tests/security/pro-entitlements.test.mjs` (72 líneas) — (sin exports)
+- `tests/security/professor-location.test.mjs` (142 líneas) — (sin exports)
+- `tests/security/professor-profile.test.mjs` (840 líneas) — (sin exports)
+- `tests/security/profiles-se-acotan-a-lo-propio.test.mjs` (65 líneas) — (sin exports)
+- `tests/security/profiles-solo-con-sesion.test.mjs` (52 líneas) — (sin exports)
+- `tests/security/puente-y-bitrate.test.mjs` (172 líneas) — (sin exports)
+- `tests/security/push-notifications.test.mjs` (588 líneas) — (sin exports)
+- `tests/security/replay-cargable.test.mjs` (116 líneas) — (sin exports)
+- `tests/security/replica-federacion.test.mjs` (368 líneas) — (sin exports)
+- `tests/security/robots-de-invitaciones.test.mjs` (73 líneas) — (sin exports)
+- `tests/security/robots-de-las-invitaciones.test.mjs` (77 líneas) — (sin exports)
+- `tests/security/self-panel-and-spacing.test.mjs` (69 líneas) — (sin exports)
+- `tests/security/sorteo-en-vivo.test.mjs` (649 líneas) — (sin exports)
+- `tests/security/source-invariants.test.mjs` (2046 líneas) — (sin exports)
+- `tests/security/squad-single-view.test.mjs` (150 líneas) — (sin exports)
+- `tests/security/standings-fuente-unica.test.mjs` (76 líneas) — (sin exports)
+- `tests/security/stores.test.mjs` (917 líneas) — (sin exports)
+- `tests/security/support-sync.test.mjs` (144 líneas) — (sin exports)
+- `tests/security/tiempo-real-en-la-app.test.mjs` (106 líneas) — (sin exports)
+- `tests/security/torneo-elegido.test.mjs` (70 líneas) — (sin exports)
+- `tests/security/torneo-hero-ancho.test.mjs` (97 líneas) — (sin exports)
+- `tests/security/torneo-institucional.test.mjs` (248 líneas) — (sin exports)
+- `tests/security/torneo-vista-unica.test.mjs` (213 líneas) — (sin exports)
+- `tests/security/venue-map-and-public.test.mjs` (461 líneas) — (sin exports)
+- `tests/security/vivo-del-amistoso-solo-con-ventana.test.mjs` (88 líneas) — (sin exports)
+- `tests/security/wizard-aceptacion.test.mjs` (587 líneas) — (sin exports)
+- `tests/security/youtube-live-api.test.mjs` (167 líneas) — (sin exports)
+- `tests/security/zona-delicada.test.mjs` (120 líneas) — (sin exports)
