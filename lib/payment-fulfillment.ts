@@ -216,9 +216,32 @@ async function assertTournamentEnrollmentAllowed(
 
 async function materializeDraftTarget(existing: PaymentRequest, supabase: SupabaseClient) {
   if (existing.target_id) return existing;
-  if (existing.payment_provider !== "mercadopago") return existing;
 
   const draft = readFulfillmentDraft(existing.metadata);
+  /*
+   * ---------------------------------------------------------------------------
+   * SIN ASIMETRIA ENTRE CANALES (13/10/2026)
+   * ---------------------------------------------------------------------------
+   *
+   * Antes esta funcion solo materializaba el borrador cuando el proveedor era Mercado Pago (`if
+   * (existing.payment_provider !== "mercadopago") return existing;`). Por eso el camino de Transferencia
+   * CREABA el equipo en el navegador ANTES de pagar: la aprobacion manual cuelga el derecho de Equipo Pro
+   * (`account_entitlements` con `target_type = 'team'`) sobre un `target_id` que tenia que existir ya.
+   *
+   * Ahora la aprobacion manual entrega por el MISMO camino que Mercado Pago. La materializacion mira el
+   * BORRADOR, no el proveedor: si hay `mercadopago_fulfillment_draft`, se materializa (equipo, torneo,
+   * cancha o profesor) dentro de la misma aprobacion, y el derecho se cuelga del id recien creado. Asi el
+   * equipo NO existe hasta que el pago se aprueba, en cualquiera de los dos canales.
+   *
+   * SIN BORRADOR NO SE TOCA NADA: un pago manual SIN borrador -los ya aprobados, las acreditaciones a mano
+   * de `api/admin/grants`, los otros planes- sale por donde siempre (return temprano). Tampoco se toca
+   * ninguna fila historica: si el `target_id` ya existe, se devuelve arriba.
+   *
+   * La idempotencia es la del patron de Mercado Pago: la busqueda por `slug` antes de insertar (si el
+   * equipo ya existe, se reusa) mas `claimFulfillment`, que solo deja ganar al primer intento.
+   */
+  if (existing.payment_provider !== "mercadopago" && !draft) return existing;
+
   if (!draft) {
     if (existing.target_type === "sponsor") return existing;
     throw new Error("No se encontro el borrador para materializar el beneficio de Mercado Pago.");

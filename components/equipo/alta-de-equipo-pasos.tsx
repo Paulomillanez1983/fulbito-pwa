@@ -483,35 +483,29 @@ export function AltaDeEquipoPasos({
     return null;
   })();
 
-  return (
-    <div className="alta-equipo-pasos">
-      <header className="alta-pasos__cabecera">
-        <div className="alta-pasos__cuenta">
-          <span>
-            Paso {paso + 1} <b>de {PASOS.length}</b> · {PASOS[paso].titulo}
-          </span>
-          <div
-            aria-valuemax={PASOS.length}
-            aria-valuemin={1}
-            aria-valuenow={paso + 1}
-            className="alta-pasos__barra"
-            role="progressbar"
-          >
-            {PASOS.map((_, indice) => (
-              <i className={indice <= paso ? "is-hecho" : ""} key={indice} />
-            ))}
-          </div>
-        </div>
-        <strong>{PASOS[paso].pregunta}</strong>
-      </header>
-
-      {/*
-        EL PAGO QUE QUEDO A MEDIO CAMINO, ARRIBA Y VISIBLE EN TODOS LOS PASOS (13/10/2026).
-        Quien vuelve de Mercado Pago sin pagar no tiene equipo (a proposito): lo que tiene es un pago abierto.
-        Por eso el aviso va PRIMERO, sin depender del paso en que este, con las DOS salidas del pedido del
-        dueno: "Continuar el pago" y "Cancelar el pago". Ver `continuarPagoPendiente` / `cancelarPagoPendiente`.
-      */}
-      {pendienteVisible && pagoPendiente ? (
+  /*
+   * ---------------------------------------------------------------------------
+   * CON UN PAGO EN CURSO NO SE MONTA NINGUN PASO (13/10/2026)
+   * ---------------------------------------------------------------------------
+   *
+   * Palabras del dueno, sobre una captura: "no deberia aparecer la parte de creacion del equipo si hay un
+   * pago en curso". Quien vuelve de Mercado Pago sin pagar (o dejo el comprobante de transferencia) NO
+   * tiene equipo: lo que tiene es un pago abierto. Mostrarle el paso 1 -"¿Como se llama tu equipo?", con
+   * sus campos y su boton "Seguir"- AL LADO del aviso de pago pendiente son dos verdades opuestas en la
+   * misma pantalla.
+   *
+   * La salida mas simple, y por eso la elegida: mientras el pago siga vivo, el asistente no dibuja NADA del
+   * alta. Devuelve SOLO el bloque del pago pendiente, con sus dos salidas (continuar / cancelar) y su
+   * confirmacion. Sin cabecera "Paso N de 4", sin campos, sin pie con "Seguir".
+   *
+   * ES MAS SIMPLE QUE NO MONTAR EL ASISTENTE DESDE EL PADRE: el aviso -continuar, cancelar y su
+   * confirmacion- ya vive en este archivo y usa este estado, asi que el padre no tendria que duplicarlo ni
+   * decidir cual de las dos pantallas montar. Al cancelar el pago, `pagoResuelto` apaga el aviso y el
+   * asistente vuelve solo, en el paso 1, sin ninguna otra costura.
+   */
+  if (pendienteVisible && pagoPendiente) {
+    return (
+      <div className="alta-equipo-pasos">
         <section className="alta-equipo-pasos__cobro alta-equipo-pasos__pendiente" aria-label="Pago pendiente de Equipo Pro">
           <span className="alta-equipo-pasos__plan-eyebrow">
             <Clock3 aria-hidden size={14} /> Pago pendiente
@@ -541,11 +535,37 @@ export function AltaDeEquipoPasos({
             </div>
           )}
         </section>
-      ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <div className="alta-equipo-pasos">
+      <header className="alta-pasos__cabecera">
+        <div className="alta-pasos__cuenta">
+          <span>
+            Paso {paso + 1} <b>de {PASOS.length}</b> · {PASOS[paso].titulo}
+          </span>
+          <div
+            aria-valuemax={PASOS.length}
+            aria-valuemin={1}
+            aria-valuenow={paso + 1}
+            className="alta-pasos__barra"
+            role="progressbar"
+          >
+            {PASOS.map((_, indice) => (
+              <i className={indice <= paso ? "is-hecho" : ""} key={indice} />
+            ))}
+          </div>
+        </div>
+        <strong>{PASOS[paso].pregunta}</strong>
+      </header>
 
       {/*
         LOS PASOS NO SE DESMONTAN. Se dibujan siempre y solo se muestra uno: si el navegador sacara del
-        arbol los campos que no tienen `value` de React, lo cargado se perderia.
+        arbol los campos que no tienen `value` de React, lo cargado se perderia. El aviso del pago pendiente
+        NO vive aca: cuando hay un pago en curso el asistente devuelve ANTES (ver la guarda de arriba) y no
+        monta ningun paso.
       */}
       <div className="alta-equipo-pasos__paso" hidden={paso !== 0}>
         <div className="alta-equipo-pasos__campos">
@@ -644,33 +664,28 @@ export function AltaDeEquipoPasos({
             <span className="alta-equipo-pasos__plan-eyebrow">
               <Sparkles aria-hidden size={14} /> Equipo Pro para {equipo?.nombre ?? nombre.trim()}
             </span>
-            {pendienteVisible ? (
-              /* Con un pago pendiente NO se ofrecen botones nuevos: la ruta responde 409. Se resuelve arriba. */
-              <p className="alta-equipo-pasos__guia">
-                Tenés un pago pendiente de Equipo Pro: continuá o cancelá ese pago desde el aviso de arriba.
-              </p>
-            ) : (
-              <div className="invitacion-wizard__pago-botones">
-                {/* El boton de Mercado Pago solo existe si el pago esta habilitado: nunca un boton muerto. */}
-                {mercadoPagoDisponible ? (
-                  <button
-                    className="alta-pasos__seguir"
-                    onClick={() => { void pagarConMercadoPago(); }}
-                    type="button"
-                  >
-                    <MercadoPagoBrandMark />
-                  </button>
-                ) : null}
+            {/* Los DOS metodos. Con un pago pendiente este paso ni se alcanza: el asistente ya devolvio el
+                bloque del pago arriba, asi que aca no hace falta el aviso de "continuá o cancelá". */}
+            <div className="invitacion-wizard__pago-botones">
+              {/* El boton de Mercado Pago solo existe si el pago esta habilitado: nunca un boton muerto. */}
+              {mercadoPagoDisponible ? (
                 <button
-                  className="invitacion-wizard__pago-alt"
-                  onClick={() => { void pagarConTransferencia(); }}
+                  className="alta-pasos__seguir"
+                  onClick={() => { void pagarConMercadoPago(); }}
                   type="button"
                 >
-                  <Banknote aria-hidden size={16} />
-                  Transferencia
+                  <MercadoPagoBrandMark />
                 </button>
-              </div>
-            )}
+              ) : null}
+              <button
+                className="invitacion-wizard__pago-alt"
+                onClick={() => { void pagarConTransferencia(); }}
+                type="button"
+              >
+                <Banknote aria-hidden size={16} />
+                Transferencia
+              </button>
+            </div>
             {/* Mientras la preferencia se arma: una linea, y el doble toque bloqueado por `abriendoPago`. */}
             {abriendoPago ? (
               <p className="alta-equipo-pasos__guia" role="status">

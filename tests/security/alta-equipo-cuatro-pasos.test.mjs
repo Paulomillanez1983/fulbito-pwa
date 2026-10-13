@@ -408,3 +408,98 @@ describe("el paso 3 no repite el precio que el paso 2 ya dijo", () => {
     );
   });
 });
+
+/*
+ * ---------------------------------------------------------------------------
+ * CON UN PAGO EN CURSO NO SE CREA NADA: NI EL PASO 1 (13/10/2026)
+ * ---------------------------------------------------------------------------
+ *
+ * Palabras del dueno, sobre una captura: "no deberia aparecer la parte de creacion del equipo si hay un
+ * pago en curso". Quien vuelve de Mercado Pago sin pagar -o dejo el comprobante de transferencia- no tiene
+ * equipo: lo que tiene es un pago abierto. El asistente NO puede mostrarle el paso 1 ("¿Como se llama tu
+ * equipo?", con sus campos y su "Seguir") al lado del aviso de pago pendiente: son dos verdades opuestas en
+ * la misma pantalla. El asistente devuelve ANTES, y solo el bloque del pago, con sus dos salidas.
+ */
+describe("con un pago en curso, el asistente no muestra ningun paso del alta", () => {
+  it("devuelve SOLO el bloque del pago pendiente, antes de los pasos", () => {
+    /* La guarda vive ANTES del `return` que monta los cuatro pasos. */
+    const guarda = asistenteSin.match(/if \(pendienteVisible && pagoPendiente\)[\s\S]*?\n  \}/)?.[0] ?? "";
+    assert.ok(guarda, "falta la guarda: con un pago en curso el asistente no se abstiene de mostrar los pasos");
+    assert.match(guarda, /alta-equipo-pasos__pendiente/, "la guarda no devuelve el bloque del pago pendiente");
+    /* Ni cabecera "Paso N de 4", ni los campos (nombre/sigla/barrio), ni el pie con su boton principal. */
+    assert.doesNotMatch(
+      guarda,
+      /alta-equipo-pasos__paso|alta-pasos__cabecera|principal/,
+      "con un pago en curso no se puede montar ningun paso, ni su cabecera, ni el boton principal"
+    );
+    /* Y las DOS salidas del pedido del dueno siguen ahi, con su confirmacion. */
+    assert.match(guarda, /Continuar el pago/, "falta 'Continuar el pago' en el bloque del pago pendiente");
+    assert.match(guarda, /Cancelar el pago/, "falta 'Cancelar el pago' en el bloque del pago pendiente");
+    assert.match(guarda, /Sí, cancelar el pago/, "falta la confirmacion '¿Cancelar el pago pendiente?'");
+    /* "Volver" de la confirmacion vuelve a los dos botones, no al formulario: no toca el `paso`. */
+    assert.doesNotMatch(guarda, /setPaso\(/, "el 'Volver' de la confirmacion no puede llevar al formulario del alta");
+  });
+
+  it("el aviso del pago pendiente NO se repite adentro de los pasos", () => {
+    /* Una sola fuente: el aviso vive en la guarda, no otra vez entre los pasos. */
+    const repeticiones = (asistenteSin.match(/alta-equipo-pasos__pendiente/g) ?? []).length;
+    assert.equal(repeticiones, 1, `el bloque del pago pendiente se dibuja ${repeticiones} veces: tiene que ser UNA`);
+  });
+});
+
+/*
+ * ---------------------------------------------------------------------------
+ * MERCADO PAGO SIGUE SIN CREAR EL EQUIPO ANTES DE PAGAR (13/10/2026)
+ * ---------------------------------------------------------------------------
+ *
+ * Es el camino que el dueno reporto: quien abre el checkout y lo abandona NO puede volver con un equipo
+ * creado. Se fija que su handler no cree el equipo por `POST /api/teams`: viaja en el borrador y lo
+ * materializa el servidor recien al aprobarse el pago.
+ */
+describe("el camino de Mercado Pago sigue sin crear el equipo antes de pagar", () => {
+  it("`pagarConMercadoPago` no llama a `crearEquipo` ni a `POST /api/teams`", () => {
+    const mp = asistenteSin.match(/function pagarConMercadoPago\(\)[\s\S]*?\n  \}/)?.[0] ?? "";
+    assert.ok(mp, "no se pudo leer `pagarConMercadoPago` en el asistente");
+    assert.doesNotMatch(
+      mp,
+      /crearEquipo|fetch\("\/api\/teams"/,
+      "el checkout de Mercado Pago volvio a crear el equipo antes de pagar: quien abandona queda con un equipo creado"
+    );
+    assert.match(mp, /targetId: null/, "el checkout de Mercado Pago no viaja sin `targetId`");
+  });
+});
+
+/*
+ * ---------------------------------------------------------------------------
+ * LA APROBACION MANUAL TAMBIEN MATERIALIZA EL BORRADOR (13/10/2026)
+ * ---------------------------------------------------------------------------
+ *
+ * La asimetria que habia que sacar: `materializeDraftTarget` solo materializaba borradores de Mercado Pago,
+ * asi que la Transferencia -que aprueba el admin a mano en `api/admin/payment-requests/review`- necesitaba
+ * el equipo YA creado para colgar el derecho de Equipo Pro. Ahora la materializacion mira el BORRADOR, no
+ * el proveedor: dentro de la MISMA aprobacion (`fulfillApprovedPayment`) el equipo nace al aprobarse el
+ * pago en cualquiera de los dos canales. Sin borrador -los pagos ya aprobados, las acreditaciones a mano de
+ * `api/admin/grants`, los otros planes- no cambia nada: sale por donde siempre.
+ */
+describe("la aprobacion manual materializa el borrador, como Mercado Pago", () => {
+  it("la materializacion dejo de estar atada al proveedor Mercado Pago", () => {
+    const sin = sinComentarios(leer("lib/payment-fulfillment.ts"));
+    assert.match(sin, /async function materializeDraftTarget/, "no existe la materializacion del borrador");
+    assert.doesNotMatch(
+      sin,
+      /if \(existing\.payment_provider !== "mercadopago"\) return existing;/,
+      "la materializacion sigue atada a Mercado Pago: la Transferencia no podria diferir el equipo hasta el pago"
+    );
+    assert.match(
+      sin,
+      /if \(existing\.payment_provider !== "mercadopago" && !draft\) return existing;/,
+      "la guarda no deja materializar el borrador de la transferencia, o no deja intactos los pagos sin borrador"
+    );
+    /* La idempotencia sigue siendo la misma del camino pago: el equipo se busca por `slug` antes de crear otro. */
+    assert.match(
+      sin,
+      /\.from\("teams"\)[\s\S]{0,120}\.eq\("slug", slug\)/,
+      "se perdio la idempotencia por slug: un reintento de la aprobacion podria crear dos equipos"
+    );
+  });
+});
