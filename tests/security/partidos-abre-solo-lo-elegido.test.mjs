@@ -105,9 +105,26 @@ describe("Partidos abre solo el partido que se eligio", () => {
        agenda se repite mucho". Eran tres nombres para la misma pantalla. */
     assert.match(pantalla, /<ScreenHeader title="Partidos">/, "el encabezado lleva solo el titulo");
     assert.doesNotMatch(pantalla, /eyebrow="Calendario completo"/, "el rotulo que repetia el titulo no vuelve");
-    // El rotulo sigue existiendo donde SI informa: "Tu club" sobre "Crea tu equipo".
-    assert.match(pantalla, /eyebrow="Tu club"/, "los rotulos que informan no se sacaron");
+    /*
+      EL ROTULO QUE INFORMA NO SE PERDIO: SE MUDO (13/10/2026).
+
+      Vivia aca, sobre el titulo que se duplicaba -`eyebrow="Tu club"` sobre `title="Crea tu equipo"`-. Ese
+      par se fue junto con el estado vacio largo, que ahora es el asistente de alta en cuatro pasos. Pero lo
+      que esta prueba protege es el ROTULO, no su direccion: se lo sigue buscando, en el lugar donde hoy
+      vive -el paso 1 del asistente, que se anuncia "Tu club"-. Si alguien lo vuelve a sacar, cae igual.
+    */
+    assert.match(
+      read("components/equipo/alta-de-equipo-pasos.tsx"),
+      /titulo: "Tu club"/,
+      'el rotulo que informa ("Tu club") no se puede perder: hoy vive en el paso 1 del asistente de alta'
+    );
     assert.match(pantalla, /eyebrow\?: string/, "el rotulo tiene que ser opcional para poder no pasarlo");
+    // Y la pantalla que SI tiene equipo sigue llevando su rotulo informativo.
+    assert.match(
+      pantalla,
+      /eyebrow=\{isTeamManager \? "Panel del club" : "Club"\}/,
+      "el encabezado de la pantalla con equipo perdio su rotulo informativo"
+    );
     // Y el boton de volver del amistoso dice a donde vuelve.
     assert.match(
       detalleAmistoso,

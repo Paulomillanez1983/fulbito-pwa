@@ -47312,3 +47312,371 @@ button.start-quick-switch__button {
 .invitacion-placa__vende {
   font-size: .82rem;
 }
+/* =====================================================================
+   components/equipo/alta-de-equipo-pasos.tsx (12/10/2026)
+   CREAR UN EQUIPO, EN CUATRO PASOS.
+   ---------------------------------------------------------------------
+   La pestaña "Equipo", para quien todavia no tiene club, deja de ser una
+   pantalla larga: ahora es el MISMO asistente de la invitacion. Reusa las
+   clases del alta de torneo (.alta-pasos__*) para la cabecera y el pie; aca
+   van solo las piezas propias del alta de equipo, y son tres:
+
+     1. Los campos del club (paso 1), que se piden UNA sola vez.
+     2. La comparacion "Tu club, gratis" / "Equipo Pro" (paso 2), con el
+        precio UNA sola vez, leido siempre del plan (nunca escrito a mano).
+     3. El cierre con el plantel y las salidas a amistosos y torneos (paso 4).
+
+   El paso 3 no tiene piezas de estilo propias de pago: monta el formulario de
+   cobro que ya existe (`CreatorPaymentCard` con `soloElAlta`), asi que hereda
+   el CSS de siempre. Aca solo va su marco.
+
+   OJO CON LA REGLA DE `[hidden]` DE ABAJO: es la que apaga los pasos que no
+   se estan mirando. Va explicada en su lugar, y no se puede sacar.
+   ===================================================================== */
+.alta-equipo-pasos {
+  display: grid;
+  gap: 14px;
+  padding: 4px 0 24px;
+}
+
+.alta-equipo-pasos__paso {
+  display: grid;
+  gap: 12px;
+}
+
+/*
+ * EL `hidden` DEL MARKUP TIENE QUE GANARLE AL `display: grid` DEL CONTENEDOR.
+ *
+ * Los cuatro pasos NO se desmontan -si el navegador sacara del arbol los campos que no tienen `value` de
+ * React, lo cargado se perderia-, asi que el que no se mira se oculta con `hidden`. Pero `hidden` del
+ * navegador es una regla de ORIGEN usuario, y cualquier `display` de autor le gana SIN IMPORTAR la
+ * especificidad. Con el `display: grid` de arriba, los CUATRO pasos quedarian dibujados y apilados: la
+ * pantalla larga que este asistente viene a sacar, con el precio y los dos formularios a la vez.
+ *
+ * Se arregla con una regla de autor explicita, que es lo unico que puede ganarle a un `display` de autor.
+ * Va sin `!important` a proposito: alcanza con que exista, y asi queda claro que el `hidden` del markup es
+ * el que manda -el mismo arreglo que `.invitacion-wizard__paso[hidden]`-.
+ */
+.alta-equipo-pasos__paso[hidden] {
+  display: none;
+}
+
+/*
+ * EL PIE DE NUESTRA RAIZ. `.alta-pasos__pie` (mas arriba) es generico y ya existe; lo que el asistente de
+ * invitacion sumaba era el aire de SU raiz (`.invitacion-wizard > .alta-pasos__pie`). Como esta raiz NO es
+ * `.invitacion-wizard`, hay que decirlo de nuevo o el pie queda pegado al ultimo campo.
+ *
+ * El cuerpo no scrollea dentro de un alto fijo -no hay `.alta-equipo-pasos__cuerpo`-: scrollea la pantalla
+ * entera, asi que el pie es `sticky` abajo. Y lleva fondo OPACO porque, si no, el contenido que pasa por
+ * detras se transparenta y se leen los dos textos cruzados.
+ */
+.alta-equipo-pasos > .alta-pasos__pie {
+  padding: 4px 0 2px;
+  position: sticky;
+  bottom: 0;
+  background: #0a1320;
+}
+
+/* ── (1) LOS CAMPOS DEL CLUB: una sola vez, y no parece una planilla ─────────────────────── */
+.alta-equipo-pasos__campos {
+  display: grid;
+  gap: 10px;
+}
+
+.alta-equipo-pasos__campo {
+  display: grid;
+  gap: 5px;
+}
+
+.alta-equipo-pasos__campo > span {
+  color: var(--fulbito-muted, #9aa4b2);
+  font-size: .76rem;
+  font-weight: 900;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+/* El mismo campo que usa `.creator-form`: alto de toque, radio de 11 y fondo hundido. */
+.alta-equipo-pasos__campo input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 11px;
+  padding: 10px 11px;
+  background: rgba(2,6,12,.68);
+  color: var(--ink);
+  outline: 0;
+  font-weight: 800;
+}
+
+/* La linea que acompana -la guia y la nota-: chica, apagada y en UNA linea, no un parrafo. */
+.alta-equipo-pasos__guia {
+  margin: 0;
+  color: var(--fulbito-muted, #9aa4b2);
+  font-size: .86rem;
+  line-height: 1.4;
+}
+
+/* ── (2) LA DECISION: dos tarjetas que se leen como comparacion ──────────────────────────── */
+.alta-equipo-pasos__plan {
+  display: grid;
+  gap: 8px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 14px;
+  padding: 12px;
+  background: rgba(255,255,255,.035);
+}
+
+/* La de Pro: el dorado de la casa, como `.invitacion-alta__pro`. Entra sin desbordar en 360 px. */
+.alta-equipo-pasos__plan.is-pro {
+  border-color: rgba(238,193,92,.44);
+  background:
+    radial-gradient(120% 120% at 8% 0%, rgba(238,193,92,.18), transparent 60%),
+    linear-gradient(160deg, #10131c, #0a1320);
+}
+
+.alta-equipo-pasos__plan > h3 {
+  margin: 0;
+  color: #f2f7ff;
+  font-size: 1.04rem;
+  font-weight: 1000;
+  letter-spacing: -.01em;
+}
+
+.alta-equipo-pasos__plan-eyebrow {
+  align-items: center;
+  color: #eec15c;
+  display: inline-flex;
+  font-size: .72rem;
+  font-weight: 900;
+  gap: 6px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.alta-equipo-pasos__incluye {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alta-equipo-pasos__incluye li {
+  align-items: center;
+  color: #dce8f5;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 16px minmax(0, 1fr);
+  font-size: .9rem;
+  line-height: 1.3;
+}
+
+.alta-equipo-pasos__incluye svg {
+  color: #8ff0bb;
+}
+
+/* El bloque del precio, con la misma forma que la placa de la invitacion (tachado, promo y final). */
+.alta-equipo-pasos__precio {
+  display: grid;
+  gap: 2px;
+}
+
+.alta-equipo-pasos__precio-antes {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+}
+
+.alta-equipo-pasos__precio-antes del {
+  color: #9fb0c4;
+  font-size: .96rem;
+  font-weight: 800;
+  text-decoration: line-through;
+}
+
+.alta-equipo-pasos__precio-antes em {
+  background: rgba(66,230,140,.14);
+  border: 1px solid rgba(66,230,140,.34);
+  border-radius: 999px;
+  color: #8ff0bb;
+  font-size: .74rem;
+  font-style: normal;
+  font-weight: 900;
+  padding: 3px 10px;
+}
+
+.alta-equipo-pasos__precio-final {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+/* El importe se achica con el ancho del telefono: es el numero mas grande de la pantalla. */
+.alta-equipo-pasos__precio-final strong {
+  color: #ffe786;
+  font-size: clamp(1.5rem, 7vw, 1.9rem);
+  font-weight: 1000;
+  letter-spacing: -.01em;
+}
+
+.alta-equipo-pasos__precio-final span {
+  color: #9fb0c4;
+  font-size: .82rem;
+  font-weight: 800;
+}
+
+/* El marco del cobro: el formulario de siempre vive adentro (no se reescribe aca). */
+.alta-equipo-pasos__cobro {
+  display: grid;
+  gap: 10px;
+}
+
+/* ── (3) EL CIERRE: lo que quedo activo y el paso siguiente ─────────────────────────────── */
+.alta-equipo-pasos__resumen {
+  display: grid;
+  gap: 8px;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 14px;
+  padding: 12px;
+  background: rgba(255,255,255,.03);
+}
+
+.alta-equipo-pasos__resumen > h3 {
+  margin: 0;
+  color: #f2f7ff;
+  font-size: .95rem;
+  font-weight: 1000;
+}
+
+.alta-equipo-pasos__resumen-lista {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alta-equipo-pasos__resumen-lista li {
+  align-items: baseline;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.alta-equipo-pasos__resumen-lista li + li {
+  border-top: 1px solid rgba(255,255,255,.07);
+  padding-top: 6px;
+}
+
+.alta-equipo-pasos__resumen-lista li span {
+  color: var(--fulbito-muted, #9aa4b2);
+  font-size: .84rem;
+  font-weight: 800;
+}
+
+.alta-equipo-pasos__resumen-lista li strong {
+  color: #f2f7ff;
+  font-size: .96rem;
+  font-weight: 1000;
+  text-align: right;
+}
+
+.alta-equipo-pasos__cierre {
+  display: grid;
+  gap: 10px;
+}
+
+.alta-equipo-pasos__cierre > h3 {
+  margin: 0;
+  color: #f2f7ff;
+  font-size: 1rem;
+  font-weight: 1000;
+}
+
+/*
+ * INVITAR AL PLANTEL ES GRATIS Y SON CUATRO TOQUES. Dos por fila en el telefono: con `min-width: 0` la
+ * etiqueta se acomoda sola y ninguno se sale del ancho.
+ */
+.alta-equipo-pasos__invitaciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.alta-equipo-pasos__invitar {
+  align-items: center;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 11px;
+  background: rgba(255,255,255,.05);
+  color: #dce8f5;
+  display: inline-flex;
+  flex: 1 1 calc(50% - 4px);
+  gap: 7px;
+  justify-content: center;
+  line-height: 1.2;
+  min-height: 44px;
+  min-width: 0;
+  padding: 6px 10px;
+  font-size: .84rem;
+  font-weight: 900;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* Las dos salidas del cierre, con el dorado suave de las acciones secundarias de la app. */
+.alta-equipo-pasos__acciones {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.alta-equipo-pasos__destino {
+  align-items: center;
+  border: 1px solid rgba(241,199,91,.3);
+  border-radius: 11px;
+  background: rgba(241,199,91,.1);
+  color: #ffe39a;
+  display: inline-flex;
+  gap: 7px;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 0;
+  padding: 0 10px;
+  font-size: .86rem;
+  font-weight: 900;
+  text-decoration: none;
+}
+
+/*
+ * ── (4) EL PIE, SUS DOS CAMINOS Y EL MOTIVO ────────────────────────────────────────────────
+ *
+ * "Seguir gratis" es la salida visible del paso de la decision: es el camino que mas gente toma, y no
+ * compite con el boton principal porque es un secundario de linea punteada, no otro dorado.
+ */
+.alta-equipo-pasos__gratis {
+  grid-column: 1 / -1;
+  min-height: 44px;
+  border: 1px dashed rgba(255,255,255,.18);
+  border-radius: 11px;
+  background: transparent;
+  color: #cfd9e6;
+  cursor: pointer;
+  font-weight: 900;
+}
+
+/*
+ * EL MOTIVO POR EL QUE NO SE PUEDE SEGUIR, AL LADO DEL BOTON. Nunca un boton gris: el principal se dibuja
+ * siempre, y cuando le falta un dato, aca se escribe por que. Ocupa la fila entera del pie.
+ */
+.alta-equipo-pasos__bloqueo {
+  grid-column: 1 / -1;
+  color: #ffd977;
+  font-size: .84rem;
+  font-weight: 800;
+  line-height: 1.35;
+}

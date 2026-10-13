@@ -46,6 +46,7 @@ import { PublicInteractiveDemo } from "@/components/public-interactive-demo";
 import { PitchMiniCard } from "@/components/pitch-mini-card";
 import { SquadBenchRail } from "@/components/squad-bench-rail";
 import { EquipoBorrarYEditar } from "@/components/equipo-borrar-y-editar";
+import { AltaDeEquipoPasos } from "@/components/equipo/alta-de-equipo-pasos";
 /* La aceptacion de una invitacion de torneo es un wizard propio, en su archivo (tope de peso). */
 import { WizardDeAceptacion, equiposElegibles, invitacionDeTorneo, pagoPendienteEquipoPro, proEnLaCuenta } from "@/components/invitacion/wizard-de-aceptacion";
 /* El armado del checkout de Mercado Pago y la disponibilidad del pago viven en el util compartido (10/10/2026). */
@@ -5142,21 +5143,13 @@ export function ArenaExperience({
     if (!selectedTeam) {
       return (
         <div className="squad-screen-flow">
-          <ScreenHeader compact eyebrow="Tu club" title="Crea tu equipo">
-            {inviteMode
-              /* Sin torneo activo, `data.activeTournament?.name` es `undefined` y la frase salia
-                 "undefined es Futbol 7: 7 titulares + 4 suplentes". Cuando no hay copa que nombrar, se
-                 habla del formato, que es el dato que importa. */
-              ? data.activeTournament
-                ? `${data.activeTournament.name} es ${rosterRule.label}: ${rosterRule.starters} titulares + ${rosterRule.substitutes} suplentes.`
-                : `El formato es ${rosterRule.label}: ${rosterRule.starters} titulares + ${rosterRule.substitutes} suplentes.`
-              : "Todavia no tenes un equipo asociado a tu cuenta. Cargalo para activar plantel, escudo y formacion."}
-          </ScreenHeader>
-          <EmptyState icon={<Shield />} title="No hay equipo propio">
-            Empeza por crear tu club. Despues vas a poder cargar jugadores desde la canchita.
-          </EmptyState>
-          <ArenaActions data={data} mode="squad" />
-          {data.user ? <PaymentConsole data={data} planCodes={["team_pro"]} /> : null}
+          <AltaDeEquipoPasos
+            data={data}
+            planEquipoPro={planEquipoPro}
+            primerMesYaUsado={planesYaUsados.has("team_pro")}
+            onListo={() => router.refresh()}
+            onSalir={() => setActiveTab("home")}
+          />
         </div>
       );
     }
