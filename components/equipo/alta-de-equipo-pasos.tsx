@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Banknote, Check, ChevronLeft, LoaderCircle, ShieldCheck, Sparkles, Trophy, UserPlus } from "lucide-react";
+import { Banknote, Check, ChevronLeft, Clock3, LoaderCircle, ShieldCheck, Sparkles, Trophy, UserPlus } from "lucide-react";
 
 import { MercadoPagoBrandMark } from "@/components/mercadopago-payment-ui";
-import { canUseMercadoPagoCheckout, iniciarCheckoutEquipoPro } from "@/components/payment-plan-form-utils";
+import { abrirCheckoutDePago, cancelRememberedMercadoPagoCheckout, canUseMercadoPagoCheckout, iniciarCheckoutEquipoPro } from "@/components/payment-plan-form-utils";
 import { PaymentConsole } from "@/components/payment-console";
 import { etiquetaDePrimerMes, formatPaymentMoney, type PaymentPlan } from "@/lib/payments";
-import type { ArenaData } from "@/lib/types";
+import type { ArenaData, PaymentRequest } from "@/lib/types";
 import { buildPositionInviteHref } from "@/lib/use-team-player-invite";
 
 /**
@@ -87,10 +87,27 @@ function siglaDeNombre(nombre: string) {
   return limpio.slice(0, 3).toUpperCase() || "EQU";
 }
 
+/*
+ * QUE ES EL PAGO PENDIENTE, EN UNA LINEA (13/10/2026).
+ *
+ * Es la MISMA idea que `resumenDelPagoPendiente` del asistente de invitacion
+ * (`components/invitacion/wizard-de-aceptacion.tsx:2292`): metodo + importe, sin parrafo. Aca el equipo
+ * todavia no existe (viaja en el borrador), asi que la linea no puede nombrarlo: si todavia no hay equipo,
+ * solo se dice el metodo y el importe.
+ */
+function resumenPagoPendiente(request: PaymentRequest) {
+  const importe = formatPaymentMoney(request.amount);
+  if (request.status === "pending_review") return `Transferencia · ${importe} · comprobante en revisión`;
+  const fecha = request.created_at ? new Date(request.created_at).toLocaleDateString("es-AR") : "";
+  return `Mercado Pago · ${importe}${fecha ? ` · iniciado el ${fecha}` : ""}`;
+}
+
 export function AltaDeEquipoPasos({
   data,
   planEquipoPro,
   primerMesYaUsado = false,
+  pagoPendiente = null,
+  onPagoCancelado,
   onListo,
   onSalir
 }: {
@@ -103,6 +120,17 @@ export function AltaDeEquipoPasos({
   planEquipoPro: PaymentPlan | null;
   /** El descuento de primer mes ya se gasto en esta cuenta: el paso lo dice en UNA linea. */
   primerMesYaUsado?: boolean;
+  /**
+   * EL PAGO QUE QUEDO A MEDIO CAMINO (13/10/2026). La solicitud de Equipo Pro de ESTA cuenta en
+   * `checkout_pending` (Mercado Pago abierto y sin pagar) o `pending_review` (transferencia con comprobante
+   * subido). La resuelve el padre con `pagoPendienteEquipoPro` -la misma pieza que usa el asistente de
+   * invitacion- sobre `data.paymentRequests`. Si viene, el asistente ofrece las dos salidas: continuar el
+   * pago o cancelarlo. Es lo que evita que el usuario quede encerrado y, sobre todo, que el equipo se cree
+   * de nuevo como si fuera gratis.
+   */
+  pagoPendiente?: PaymentRequest | null;
+  /** Al cancelar el pago, el padre refresca con el mecanismo que ya usa el proyecto (`router.refresh()`). */
+  onPagoCancelado?: () => void;
   onListo?: () => void;
   onSalir?: () => void;
 }) {
@@ -121,6 +149,11 @@ export function AltaDeEquipoPasos({
   const [consolaDePago, setConsolaDePago] = useState(false);
   const [origin, setOrigin] = useState("");
   const [invitados, setInvitados] = useState(0);
+  /* El pago pendiente ya se resolvio en ESTA pantalla (se cancelo, o la aprobo Mercado Pago): el aviso se
+     esconde sin esperar al refresco del servidor, y el refresco lo confirma. */
+  const [pagoResuelto, setPagoResuelto] = useState(false);
+  const [confirmandoCancelar, setConfirmandoCancelar] = useState(false);
+  const [cancelandoPago, setCancelandoPago] = useState(false);
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -173,6 +206,9 @@ export function AltaDeEquipoPasos({
   /* Si Mercado Pago no esta habilitado, su boton NO se dibuja y se explica por que: nunca un boton muerto. */
   const mercadoPagoDisponible = canUseMercadoPagoCheckout("monthly", data.user);
 
+  /* El aviso de pago pendiente, mientras siga vivo y no se haya resuelto en esta misma pantalla. */
+  const pendienteVisible = Boolean(pagoPendiente) && !pagoResuelto;
+
   /*
    * EL EQUIPO SE CREA UNA SOLA VEZ, POR LA PUERTA QUE YA EXISTE.
    *
@@ -209,36 +245,48 @@ export function AltaDeEquipoPasos({
   }
 
   /*
-   * LA DECISION DEL PASO 2. Elegir Pro crea el equipo ANTES de pedir la plata: el derecho de Equipo Pro vive
-   * en `account_entitlements` con `target_type = team` y `target_id = <equipo>`, asi que sin el equipo
-   * creado el pago quedaria atado a nada. Es el mismo orden que el asistente de invitacion.
+   * LA DECISION DEL PASO 2, SIN CREAR EL EQUIPO TODAVIA (13/10/2026).
+   *
+   * ESTE ERA EL DEFECTO. Antes, elegir Pro creaba el equipo por `POST /api/teams` y RECIEN DESPUES arrancaba
+   * el pago. El usuario que abria el checkout y no pagaba volvia a la app con el equipo YA CREADO, como si
+   * fuera un equipo gratis. Palabras del dueno: "si el usuario no paga, vuelve a la aplicacion y el equipo
+   * esta creado, y no deberia estar creado".
+   *
+   * Ahora la decision NO crea nada: el equipo viaja en el `fulfillmentDraft` que se manda al crear la
+   * preferencia de Mercado Pago, y el SERVIDOR lo materializa cuando el pago se aprueba. Ese camino ya
+   * existe y es el mismo del formulario: `fulfillApprovedPayment` -> `materializeDraftTarget`
+   * (`lib/payment-fulfillment.ts:231`) inserta el equipo del borrador y cuelga el derecho de Equipo Pro
+   * (`account_entitlements` con `target_type = 'team'`) en la MISMA aprobacion. Sin pago aprobado, no hay
+   * equipo: no hace falta ninguna migracion.
    */
-  async function elegirPro() {
+  function elegirPro() {
     setBloqueo("");
     setError("");
-    setCreando(true);
-    try {
-      await crearEquipo();
-      setPaso(2);
-    } catch (fallo) {
-      setBloqueo(fallo instanceof Error ? fallo.message : "No se pudo crear el equipo.");
-    } finally {
-      setCreando(false);
-    }
+    setPaso(2);
   }
 
   /*
    * SI EL PRECIO NO SE PUDO LEER, NADIE QUEDA ENCERRADO (13/10/2026).
    *
    * El paso de pago monta los dos metodos SOLO si el plan existe. Cuando `planEquipoPro` llega en `null` -los
-   * ajustes de precio no se pudieron leer de la base- ese paso se quedaria sin ningun boton, y quien acababa
-   * de elegir Equipo Pro tenia el equipo YA CREADO. La salida honesta es seguir al cierre: el equipo quedo
-   * creado SIN Equipo Pro y no puede competir hasta activarlo.
+   * ajustes de precio no se pudieron leer de la base- esa persona se quedaria en el paso de pago sin ningun
+   * boton. La salida honesta es seguir al cierre. Y como la decision del paso 2 YA NO crea el equipo, aca es
+   * el unico lugar donde se crea a mano: sin precio confirmado no hay pago posible, y dejar a la persona sin
+   * su equipo la encerraria. Queda creado SIN Equipo Pro y no puede competir hasta activarlo.
    */
-  function continuarSinPro() {
+  async function continuarSinPro() {
     setBloqueo("");
-    setPaso(3);
-    onListo?.();
+    setError("");
+    setCreando(true);
+    try {
+      await crearEquipo();
+      setPaso(3);
+      onListo?.();
+    } catch (fallo) {
+      setBloqueo(fallo instanceof Error ? fallo.message : "No se pudo crear el equipo.");
+    } finally {
+      setCreando(false);
+    }
   }
 
   /*
@@ -253,19 +301,37 @@ export function AltaDeEquipoPasos({
    *
    * MERCADO PAGO es una llamada DIRECTA a `iniciarCheckoutEquipoPro`: crea la preferencia, recuerda el
    * checkout y redirige, SIN montar la consola y sin depender del formulario (exactamente como
-   * `arena-experience.tsx`). Mientras arranca, `abriendoPago` muestra la linea "Te estamos llevando a
-   * Mercado Pago…" y bloquea el doble toque. Si falla, el motivo se escribe en `bloqueo`.
+   * `arena-experience.tsx`). Y ahora viaja SIN `targetId`: el equipo no existe todavia. Va en el
+   * `fulfillmentDraft` -nombre, sigla, barrio y copa- y lo crea el servidor recien cuando el pago se aprueba.
+   * Si el usuario abre el checkout y no paga, NO queda ningun equipo creado.
+   *
+   * Mientras arranca, `abriendoPago` muestra la linea "Te estamos llevando a Mercado Pago…" y bloquea el
+   * doble toque. Si falla, el motivo se escribe en `bloqueo`.
    */
   async function pagarConMercadoPago() {
-    if (!equipo || !planEquipoPro || abriendoPago) return;
+    if (!planEquipoPro || abriendoPago) return;
+    /* Con un pago pendiente, la ruta de la preferencia responde 409: primero se continua o se cancela. */
+    if (pendienteVisible) return setBloqueo("Tenés un pago pendiente de Equipo Pro: continuá o cancelá ese pago primero.");
     setBloqueo("");
     setError("");
     setAbriendoPago(true);
     try {
+      const nombreEquipo = nombre.trim();
       await iniciarCheckoutEquipoPro({
         plan: planEquipoPro,
-        targetId: equipo.id,
-        teamName: equipo.nombre,
+        /* SIN `targetId`: el equipo lo materializa el servidor al aprobar (`materializeDraftTarget`). */
+        targetId: null,
+        teamName: nombreEquipo,
+        tournamentId: data.activeTournament?.id ?? null,
+        tournamentName: data.activeTournament?.name ?? null,
+        fulfillmentDraft: {
+          kind: "team",
+          name: nombreEquipo,
+          shortName: (sigla.trim() || siglaDeNombre(nombreEquipo)).slice(0, 4).toUpperCase(),
+          neighborhood: barrio.trim() || null,
+          primaryColor: "#eec15c",
+          tournamentId: data.activeTournament?.id ?? null
+        },
         onCreated: () => {
           setPagoEnCamino(true);
           setPaso(3);
@@ -280,25 +346,109 @@ export function AltaDeEquipoPasos({
   }
 
   /*
-   * TRANSFERENCIA monta la consola de pago con el EQUIPO FIJO y CON EL METODO: emite `fulbito:open-payment-plan`
-   * con `metodo: "transferencia"`. Ese es el dato que faltaba: con el, `CreatorPaymentCard` setea
+   * ---------------------------------------------------------------------------
+   * TRANSFERENCIA: EL UNICO CAMINO QUE SI NECESITA EL EQUIPO CREADO ANTES
+   * ---------------------------------------------------------------------------
+   *
+   * Y es por una razon tecnica, no una decision de producto: el borrador diferido (`fulfillmentDraft`) solo lo
+   * materializa el servidor para pagos de Mercado Pago (`lib/payment-fulfillment.ts:219`: si el proveedor no es
+   * `mercadopago`, `materializeDraftTarget` no hace nada). La transferencia manual se aprueba desde el panel
+   * del admin, y ahi el derecho de Equipo Pro necesita un `target_id` que exista. Por eso aca SI se crea el
+   * equipo, pero SOLO cuando la persona toca "Transferencia": ya no se crea al elegir Pro. El camino de
+   * Mercado Pago -el que el dueno reporto- queda sin crear nada hasta el pago.
+   *
+   * Monta la consola de pago con el EQUIPO FIJO y CON EL METODO: emite `fulbito:open-payment-plan` con
+   * `metodo: "transferencia"`. Ese es el dato que faltaba: con el, `CreatorPaymentCard` setea
    * `metodoFijo="transferencia"` (`payment-plan-forms.tsx:2398`) y aparece el boton de enviar. Mismo criterio
    * que `invitacion-pro-pago` en `arena-experience.tsx`: la consola se monta en su `<section>` y se hace scroll
    * hacia ahi.
    */
-  function pagarConTransferencia() {
-    if (!equipo) return;
+  async function pagarConTransferencia() {
+    if (creando || consolaDePago) return;
+    if (pendienteVisible) return setBloqueo("Tenés un pago pendiente de Equipo Pro: continuá o cancelá ese pago primero.");
     setBloqueo("");
     setError("");
-    setConsolaDePago(true);
-    window.setTimeout(() => {
-      window.dispatchEvent(
-        new CustomEvent("fulbito:open-payment-plan", {
-          detail: { planCode: "team_pro", targetId: equipo.id, teamName: equipo.nombre, metodo: "transferencia" }
-        })
-      );
-      document.getElementById("alta-equipo-pro-pago")?.scrollIntoView({ block: "start", behavior: "smooth" });
-    }, 80);
+    setCreando(true);
+    try {
+      const creado = await crearEquipo();
+      setConsolaDePago(true);
+      window.setTimeout(() => {
+        window.dispatchEvent(
+          new CustomEvent("fulbito:open-payment-plan", {
+            detail: { planCode: "team_pro", targetId: creado.id, teamName: creado.nombre, metodo: "transferencia" }
+          })
+        );
+        document.getElementById("alta-equipo-pro-pago")?.scrollIntoView({ block: "start", behavior: "smooth" });
+      }, 80);
+    } catch (fallo) {
+      setBloqueo(fallo instanceof Error ? fallo.message : "No se pudo preparar la transferencia.");
+    } finally {
+      setCreando(false);
+    }
+  }
+
+  /*
+   * ---------------------------------------------------------------------------
+   * EL PAGO PENDIENTE: CONTINUAR O CANCELAR, NUNCA UN MURO (13/10/2026)
+   * ---------------------------------------------------------------------------
+   *
+   * Es el pedido del dueno, textual: "si no realiza el pago, va a encontrar 'continuar con el pago' o
+   * 'cancelar el pago'". Se resuelve REUSANDO las piezas que ya existen -las mismas que usa el asistente de
+   * invitacion (`wizard-de-aceptacion.tsx:1134` y `:1168`)-: continuar reabre el MISMO checkout sin crear una
+   * preferencia nueva (que responderia 409), y cancelar llama a la ruta de cancelacion que ya existe.
+   *
+   * CONTINUAR:
+   *   - `checkout_pending` (Mercado Pago abierto y sin pagar): se REABRE `checkout_url` con
+   *     `abrirCheckoutDePago`, sin desmontar la app.
+   *   - `pending_review` (transferencia con comprobante subido): no se cobra de nuevo; una linea dice que el
+   *     comprobante esta en revision.
+   * CANCELAR: `cancelRememberedMercadoPagoCheckout` -> `POST /api/payments/mercadopago/cancel-checkout`. Al
+   * volver bien, el aviso se esconde y el padre refresca.
+   */
+  function continuarPagoPendiente() {
+    if (!pagoPendiente) return;
+    setBloqueo("");
+    if (pagoPendiente.status === "pending_review") {
+      setBloqueo("Tu comprobante está en revisión: no hace falta pagar de nuevo.");
+      return;
+    }
+    const checkoutUrl = pagoPendiente.checkout_url;
+    if (checkoutUrl) {
+      setAbriendoPago(true);
+      abrirCheckoutDePago(checkoutUrl);
+      return;
+    }
+    setBloqueo("No pudimos recuperar el enlace del pago. Probá de nuevo en un momento.");
+  }
+
+  async function cancelarPagoPendiente() {
+    if (!pagoPendiente || cancelandoPago) return;
+    setCancelandoPago(true);
+    setBloqueo("");
+    try {
+      const resultado = await cancelRememberedMercadoPagoCheckout(pagoPendiente.id);
+      if (resultado.cancelled) {
+        setPagoResuelto(true);
+        onPagoCancelado?.();
+        return;
+      }
+      const yaNoEsta =
+        resultado.reason === "not_found" ||
+        resultado.reason === "not_pending" ||
+        resultado.reason === "provider_already_approved";
+      if (yaNoEsta) {
+        setPagoResuelto(true);
+        onPagoCancelado?.();
+        setBloqueo(resultado.error || "Ese pago ya no estaba pendiente. Actualizamos la pantalla.");
+      } else {
+        setBloqueo(resultado.error || "No pudimos cancelar el pago. Probá de nuevo.");
+      }
+    } catch (fallo) {
+      setBloqueo(fallo instanceof Error ? fallo.message : "No pudimos cancelar el pago. Probá de nuevo.");
+    } finally {
+      setCancelandoPago(false);
+      setConfirmandoCancelar(false);
+    }
   }
 
   /* El resumen de lo que quedo activo, con el dato que existe. Nunca una fila con un campo vacio. */
@@ -323,11 +473,12 @@ export function AltaDeEquipoPasos({
       return { etiqueta: "Seguir", onClick: seguirAlEquipo, pendiente: false };
     }
     if (paso === 1) {
-      return { etiqueta: "Activar Equipo Pro", onClick: () => { void elegirPro(); }, pendiente: creando };
+      /* Elegir Pro ya NO crea nada: solo avanza al paso de pago, donde el equipo viaja en el borrador. */
+      return { etiqueta: "Activar Equipo Pro", onClick: elegirPro, pendiente: false };
     }
     if (paso === 2 && !planEquipoPro) {
-      /* Sin precio confirmado, la unica salida honesta es seguir: el equipo quedo creado, sin Pro. */
-      return { etiqueta: "Continuar", onClick: continuarSinPro, pendiente: false };
+      /* Sin precio confirmado no hay pago posible: se sigue dejando el equipo creado, pero sin Pro. */
+      return { etiqueta: "Continuar", onClick: () => { void continuarSinPro(); }, pendiente: creando };
     }
     return null;
   })();
@@ -353,6 +504,44 @@ export function AltaDeEquipoPasos({
         </div>
         <strong>{PASOS[paso].pregunta}</strong>
       </header>
+
+      {/*
+        EL PAGO QUE QUEDO A MEDIO CAMINO, ARRIBA Y VISIBLE EN TODOS LOS PASOS (13/10/2026).
+        Quien vuelve de Mercado Pago sin pagar no tiene equipo (a proposito): lo que tiene es un pago abierto.
+        Por eso el aviso va PRIMERO, sin depender del paso en que este, con las DOS salidas del pedido del
+        dueno: "Continuar el pago" y "Cancelar el pago". Ver `continuarPagoPendiente` / `cancelarPagoPendiente`.
+      */}
+      {pendienteVisible && pagoPendiente ? (
+        <section className="alta-equipo-pasos__cobro alta-equipo-pasos__pendiente" aria-label="Pago pendiente de Equipo Pro">
+          <span className="alta-equipo-pasos__plan-eyebrow">
+            <Clock3 aria-hidden size={14} /> Pago pendiente
+          </span>
+          <h3>Tenés un pago pendiente de Equipo Pro</h3>
+          <p className="alta-equipo-pasos__guia">{resumenPagoPendiente(pagoPendiente)}</p>
+          {confirmandoCancelar ? (
+            <>
+              <p className="alta-equipo-pasos__bloqueo">¿Cancelar el pago pendiente?</p>
+              <div className="invitacion-wizard__pago-botones">
+                <button className="alta-pasos__seguir" onClick={() => { void cancelarPagoPendiente(); }} type="button">
+                  {cancelandoPago ? "Cancelando" : "Sí, cancelar el pago"}
+                </button>
+                <button className="invitacion-wizard__pago-alt" onClick={() => setConfirmandoCancelar(false)} type="button">
+                  Volver
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="invitacion-wizard__pago-botones">
+              <button className="alta-pasos__seguir" onClick={continuarPagoPendiente} type="button">
+                Continuar el pago
+              </button>
+              <button className="invitacion-wizard__pago-alt" onClick={() => setConfirmandoCancelar(true)} type="button">
+                Cancelar el pago
+              </button>
+            </div>
+          )}
+        </section>
+      ) : null}
 
       {/*
         LOS PASOS NO SE DESMONTAN. Se dibujan siempre y solo se muestra uno: si el navegador sacara del
@@ -450,31 +639,38 @@ export function AltaDeEquipoPasos({
         pago con el equipo fijo Y el metodo (lo que hoy falta), que es lo que hace aparecer el boton de enviar.
       */}
       <div className="alta-equipo-pasos__paso" hidden={paso !== 2}>
-        {equipo && planEquipoPro ? (
+        {planEquipoPro ? (
           <section className="alta-equipo-pasos__cobro" aria-label="Cómo pagar Equipo Pro">
             <span className="alta-equipo-pasos__plan-eyebrow">
-              <Sparkles aria-hidden size={14} /> Equipo Pro para {equipo.nombre}
+              <Sparkles aria-hidden size={14} /> Equipo Pro para {equipo?.nombre ?? nombre.trim()}
             </span>
-            <div className="invitacion-wizard__pago-botones">
-              {/* El boton de Mercado Pago solo existe si el pago esta habilitado: nunca un boton muerto. */}
-              {mercadoPagoDisponible ? (
+            {pendienteVisible ? (
+              /* Con un pago pendiente NO se ofrecen botones nuevos: la ruta responde 409. Se resuelve arriba. */
+              <p className="alta-equipo-pasos__guia">
+                Tenés un pago pendiente de Equipo Pro: continuá o cancelá ese pago desde el aviso de arriba.
+              </p>
+            ) : (
+              <div className="invitacion-wizard__pago-botones">
+                {/* El boton de Mercado Pago solo existe si el pago esta habilitado: nunca un boton muerto. */}
+                {mercadoPagoDisponible ? (
+                  <button
+                    className="alta-pasos__seguir"
+                    onClick={() => { void pagarConMercadoPago(); }}
+                    type="button"
+                  >
+                    <MercadoPagoBrandMark />
+                  </button>
+                ) : null}
                 <button
-                  className="alta-pasos__seguir"
-                  onClick={() => { void pagarConMercadoPago(); }}
+                  className="invitacion-wizard__pago-alt"
+                  onClick={() => { void pagarConTransferencia(); }}
                   type="button"
                 >
-                  <MercadoPagoBrandMark />
+                  <Banknote aria-hidden size={16} />
+                  Transferencia
                 </button>
-              ) : null}
-              <button
-                className="invitacion-wizard__pago-alt"
-                onClick={pagarConTransferencia}
-                type="button"
-              >
-                <Banknote aria-hidden size={16} />
-                Transferencia
-              </button>
-            </div>
+              </div>
+            )}
             {/* Mientras la preferencia se arma: una linea, y el doble toque bloqueado por `abriendoPago`. */}
             {abriendoPago ? (
               <p className="alta-equipo-pasos__guia" role="status">
@@ -493,12 +689,12 @@ export function AltaDeEquipoPasos({
           */
           <section className="alta-equipo-pasos__plan" aria-label="Equipo creado sin Equipo Pro">
             <span className="alta-equipo-pasos__plan-eyebrow">
-              <ShieldCheck aria-hidden size={14} /> Equipo creado
+              <ShieldCheck aria-hidden size={14} /> Sin precio confirmado
             </span>
-            <h3>Tu equipo quedó creado</h3>
+            <h3>El precio se confirma al activarlo</h3>
             <p className="alta-equipo-pasos__guia">
-              El precio no se pudo confirmar. Tu equipo quedó creado sin Equipo Pro y no puede competir hasta
-              activarlo.
+              No pudimos confirmar el precio. Si seguís, el equipo queda creado sin Equipo Pro: no puede
+              competir hasta activarlo.
             </p>
           </section>
         )}
@@ -547,36 +743,46 @@ export function AltaDeEquipoPasos({
           </ul>
         </section>
 
-        {/* EL PLANTEL SE INVITA DESDE ACA. El link por puesto es el de siempre. */}
+        {/* EL PLANTEL SE INVITA DESDE ACA, PERO SOLO SI EL EQUIPO YA EXISTE. Con el pago en camino todavia no
+            hay equipo ni id: se dice, en vez de dibujar un link sin destino (`buildPositionInviteHref` devuelve
+            vacio si no hay `teamCode`). */}
         <section className="alta-equipo-pasos__cierre">
           <h3>¿Quiénes juegan?</h3>
-          <p className="alta-equipo-pasos__guia">
-            Invitá a tus jugadores: cada uno carga su ficha desde el link.
-          </p>
-          <div className="alta-equipo-pasos__invitaciones">
-            {["Arquero", "Defensa", "Volante", "Delantero"].map((puesto) => {
-              const href = buildPositionInviteHref({
-                origin,
-                position: puesto,
-                teamCode: equipo?.id ?? "",
-                teamName: equipo?.nombre ?? nombre.trim(),
-                teamProActive: pagoEnCamino
-              });
-              return (
-                <a
-                  className="alta-equipo-pasos__invitar"
-                  href={href || undefined}
-                  key={puesto}
-                  onClick={() => setInvitados((cuenta) => cuenta + 1)}
-                  rel="noreferrer"
-                  target="_blank"
-                >
-                  <UserPlus size={15} />
-                  Invitar un {puesto.toLowerCase()}
-                </a>
-              );
-            })}
-          </div>
+          {equipo ? (
+            <>
+              <p className="alta-equipo-pasos__guia">
+                Invitá a tus jugadores: cada uno carga su ficha desde el link.
+              </p>
+              <div className="alta-equipo-pasos__invitaciones">
+                {["Arquero", "Defensa", "Volante", "Delantero"].map((puesto) => {
+                  const href = buildPositionInviteHref({
+                    origin,
+                    position: puesto,
+                    teamCode: equipo.id,
+                    teamName: equipo.nombre,
+                    teamProActive: pagoEnCamino
+                  });
+                  return (
+                    <a
+                      className="alta-equipo-pasos__invitar"
+                      href={href || undefined}
+                      key={puesto}
+                      onClick={() => setInvitados((cuenta) => cuenta + 1)}
+                      rel="noreferrer"
+                      target="_blank"
+                    >
+                      <UserPlus size={15} />
+                      Invitar un {puesto.toLowerCase()}
+                    </a>
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            <p className="alta-equipo-pasos__guia">
+              Apenas se acredite el pago creamos tu equipo y vas a poder invitar al plantel.
+            </p>
+          )}
           <div className="alta-equipo-pasos__acciones">
             <a className="alta-equipo-pasos__destino" href="/app?tab=matches">
               <Trophy aria-hidden size={15} /> Ir a amistosos

@@ -47548,6 +47548,27 @@ button.start-quick-switch__button {
 }
 
 /*
+ * EL AVISO DEL PAGO QUE QUEDO A MEDIO CAMINO (13/10/2026). Va ARRIBA de todo el asistente y se ve en
+ * cualquier paso: es lo primero que tiene que resolver quien vuelve de Mercado Pago sin pagar -continuar el
+ * pago o cancelarlo-, porque mientras ese pago siga abierto no puede arrancar uno nuevo. El borde dorado es
+ * el mismo de `.alta-equipo-pasos__plan.is-pro`: se lee como una accion de Equipo Pro, no como un error.
+ */
+.alta-equipo-pasos__pendiente {
+  border: 1px solid rgba(238,193,92,.44);
+  border-radius: 14px;
+  padding: 12px;
+  background: rgba(238,193,92,.06);
+}
+
+.alta-equipo-pasos__pendiente > h3 {
+  margin: 0;
+  color: #f2f7ff;
+  font-size: 1.04rem;
+  font-weight: 1000;
+  letter-spacing: -.01em;
+}
+
+/*
  * LA CONSOLA DE TRANSFERENCIA, MONTADA AL PIE DEL PASO 3 (13/10/2026).
  *
  * El aire y el `scroll-margin-top` son los MISMOS que `.invitacion-wizard__pago`, que es el contenedor

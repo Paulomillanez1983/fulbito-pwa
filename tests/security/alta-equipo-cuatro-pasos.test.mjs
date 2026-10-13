@@ -178,11 +178,6 @@ describe("el paso 3 dibuja sus dos botones y arranca el pago", () => {
 
   it("Mercado Pago arranca DIRECTO por `iniciarCheckoutEquipoPro` (no por el formulario)", () => {
     assert.match(asistenteSin, /iniciarCheckoutEquipoPro\(/, "Mercado Pago no arranca el pago directo");
-    assert.match(
-      asistenteSin,
-      /iniciarCheckoutEquipoPro\(\{[\s\S]{0,200}targetId: equipo\.id/,
-      "el checkout no viaja con el equipo resuelto"
-    );
     /* Mientras arranca, la pantalla lo dice y bloquea el doble toque; si falla, el motivo no queda mudo. */
     assert.match(asistenteSin, /abriendoPago/, "no hay estado de espera: el doble toque no queda bloqueado");
     assert.match(asistenteVisible, /Te estamos llevando a Mercado Pago/, "no se avisa que el pago esta arrancando");
@@ -201,6 +196,65 @@ describe("el paso 3 dibuja sus dos botones y arranca el pago", () => {
       "el evento del paso de transferencia no lleva `metodo`: el boton de enviar no aparece (pantalla sin accion)"
     );
     assert.match(asistenteSin, /fulbito:open-payment-plan/, "no se abre el formulario de pago que ya existe");
+  });
+});
+
+/*
+ * ---------------------------------------------------------------------------
+ * EQUIPO PRO NO SE CREA ANTES DE PAGAR (13/10/2026)
+ * ---------------------------------------------------------------------------
+ *
+ * Palabras del dueno: "si el usuario no paga, vuelve a la aplicacion y el equipo esta creado, y no deberia
+ * estar creado". El defecto era `elegirPro()`: llamaba a `crearEquipo()` (`POST /api/teams`) ANTES de
+ * arrancar el checkout, asi que quien abria Mercado Pago y lo abandonaba volvia con un equipo creado, como si
+ * fuera gratis.
+ *
+ * Ahora el equipo viaja en el `fulfillmentDraft` de la preferencia y lo materializa el SERVIDOR recien al
+ * aprobarse el pago (`materializeDraftTarget`, en `lib/payment-fulfillment.ts`), colgando el derecho de
+ * Equipo Pro (`account_entitlements` con `target_type = 'team'`) en la MISMA aprobacion.
+ */
+describe("Equipo Pro no se crea antes de pagar", () => {
+  it("elegir Pro NO crea el equipo: solo avanza al paso de pago", () => {
+    const elegirPro = asistenteSin.match(/function elegirPro\(\)[\s\S]*?\n  \}/)?.[0] ?? "";
+    assert.ok(elegirPro, "no se pudo leer `elegirPro` en el asistente");
+    assert.doesNotMatch(
+      elegirPro,
+      /crearEquipo|fetch\("\/api\/teams"/,
+      "elegir Pro volvio a crear el equipo ANTES de pagar: quien abandona Mercado Pago queda con un equipo creado"
+    );
+  });
+
+  it("el checkout de Mercado Pago viaja con el borrador y SIN equipo creado", () => {
+    assert.match(
+      asistenteSin,
+      /iniciarCheckoutEquipoPro\(\{[\s\S]{0,400}targetId: null/,
+      "el checkout vuelve a viajar con el equipo resuelto: hay que arrancarlo SIN `targetId`"
+    );
+    assert.match(
+      asistenteSin,
+      /fulfillmentDraft: \{[\s\S]{0,200}kind: "team"/,
+      "el checkout no lleva el borrador del equipo: el servidor no tendria que materializar"
+    );
+  });
+
+  it("al volver sin pagar, la pestaña Equipo ofrece continuar o cancelar el pago", () => {
+    /* El aviso se REUSA: la MISMA pieza del asistente de invitacion resuelve el pago pendiente. */
+    assert.match(
+      arenaSin,
+      /pagoPendiente=\{pagoPendienteEquipoPro\(data\.paymentRequests/,
+      "la pestaña Equipo no resuelve el pago pendiente: quien vuelve sin pagar no tiene como continuarlo"
+    );
+    assert.match(asistenteSin, /continuarPagoPendiente/, "no hay forma de continuar el pago pendiente");
+    assert.match(asistenteSin, /cancelarPagoPendiente/, "no hay forma de cancelar el pago pendiente");
+    assert.match(asistenteVisible, /Continuar el pago/, "falta el boton 'Continuar el pago'");
+    assert.match(asistenteVisible, /Cancelar el pago/, "falta el boton 'Cancelar el pago'");
+    /* Continuar reabre el MISMO checkout; cancelar usa la ruta de cancelacion que ya existe. */
+    assert.match(asistenteSin, /abrirCheckoutDePago/, "continuar el pago no reabre el checkout existente");
+    assert.match(
+      asistenteSin,
+      /cancelRememberedMercadoPagoCheckout/,
+      "cancelar el pago no llama a la ruta de cancelacion que ya existe"
+    );
   });
 });
 

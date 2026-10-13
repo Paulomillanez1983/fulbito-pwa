@@ -5147,6 +5147,10 @@ export function ArenaExperience({
             data={data}
             planEquipoPro={planEquipoPro}
             primerMesYaUsado={planesYaUsados.has("team_pro")}
+            /* El pago de Equipo Pro que quedo a medio camino: el aviso con continuar/cancelar. Se resuelve con
+               los datos que ya estan (`data.paymentRequests`), con la MISMA funcion que usa la invitacion. */
+            pagoPendiente={pagoPendienteEquipoPro(data.paymentRequests, data.user?.id)}
+            onPagoCancelado={() => router.refresh()}
             onListo={() => router.refresh()}
             onSalir={() => setActiveTab("home")}
           />
