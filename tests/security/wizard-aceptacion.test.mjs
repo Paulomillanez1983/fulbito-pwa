@@ -220,6 +220,64 @@ describe("el bloqueo de Equipo Pro: el wizard ofrece el camino en un toque, no u
     );
   });
 
+  it("el paso 3 decide por EQUIPO y no por cuenta: con Pro en otro equipo, TIENE que ofrecer pagar", () => {
+    /*
+     * LO REPORTO EL DUENO CON EL FLUJO EN LA MANO (14/10/2026), y el defecto no era un texto: era el
+     * equipo afuera, sin salida.
+     *
+     * `proEnCuenta` es de la CUENTA: `proEnLaCuenta` devuelve true con un `team_pro` de CUALQUIER equipo,
+     * porque no mira el `target_id`. La ruta que inscribe SI lo mira (`/api/tournament-teams`, que exige
+     * `target_id` del equipo elegido). Entonces, con Pro en otro equipo de la misma cuenta: la pantalla
+     * decia "Equipo Pro ya figura activado en tu cuenta" y "Ya esta pago en tu cuenta: segui y te anoto el
+     * equipo", escondia los DOS botones de pago y el pie ofrecia "Anotarme"; al tocarlo, la ruta respondia
+     * 402. El invitado no podia pagar —el boton no existia— ni sabia por que lo rechazaban.
+     *
+     * Se custodia que el paso 3 decida con el dato del EQUIPO y que no vuelva a decidir con el de la cuenta.
+     */
+    assert.match(
+      wizardSin,
+      /const equipoConPro = Boolean\(elegido\?\.proActivo\)/,
+      "el paso 3 no tiene el dato de Equipo Pro del EQUIPO: volveria a decidir con el de la cuenta"
+    );
+    assert.match(
+      wizardSin,
+      /if \(equipoConPro\) \{\s*return \{ etiqueta: "Anotarme"/,
+      "el pie del paso 3 no decide con el equipo: con Pro en otro equipo ofrece 'Anotarme' y la ruta devuelve 402"
+    );
+    assert.match(
+      wizardSin,
+      /\{!equipoConPro \? \(/,
+      "los botones de pago se esconden con el dato de la cuenta: el equipo sin Pro queda sin forma de pagar"
+    );
+    assert.doesNotMatch(
+      wizardSin,
+      /if \(proEnCuenta\) \{\s*return \{ etiqueta: "Anotarme"/,
+      "volvio el pie que decide con la cuenta: el equipo sin Pro queda afuera sin ninguna salida"
+    );
+    assert.match(
+      wizardSin,
+      /conPro=\{esTorneo\}/,
+      "el alta de equipo nuevo no ofrece Pro: nace sin poder competir y el paso 3 lo da por pago"
+    );
+  });
+
+  it("la placa no promete que entrar es gratis: dice de que no se cobra", () => {
+    /*
+     * El paso 1 no puede mirar el equipo -se elige despues-, asi que lo unico honesto es decir DE QUE no
+     * se cobra. "Sin cuota" a secas se lee como "entrar no cuesta nada", y competir exige Equipo Pro.
+     */
+    assert.match(
+      wizardSin,
+      /Sin cuota de inscripción/,
+      "la placa volvio a prometer 'Sin cuota': el invitado lo lee como que entrar es gratis"
+    );
+    assert.doesNotMatch(
+      wizardSin,
+      /invitacion-placa__gancho is-bonificado">Sin cuota</,
+      "volvio el gancho escueto 'Sin cuota', sin decir de que se trata"
+    );
+  });
+
   it("ofrece activar Equipo Pro en un toque, en vez de bloquear", () => {
     assert.match(wizardSin, /onActivarPro/, "el wizard no tiene el camino de un toque hacia Equipo Pro");
     assert.match(wizardSin, /Equipo Pro/, "el wizard no explica que competir pide Equipo Pro");

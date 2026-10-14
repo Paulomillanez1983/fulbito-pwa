@@ -431,9 +431,12 @@ function EscudoDeEquipo({ equipo }: { equipo: EquipoElegible }) {
  *
  *   1. COPA CON CUOTA DE INSCRIPCION (el torneo cobra `registration_fee`). Se dice esa cuota, como siempre:
  *      "Inscripción $X". Ya estaba bien.
- *   2. COPA SIN CUOTA Y LA CUENTA YA TIENE EQUIPO PRO (`proEnCuenta`). "Sin cuota" es VERDAD y se dice. Es
- *      el caso del que pago y volvio, o de la cuenta bonificada: el derecho de competir ya esta cubierto, y
- *      mostrarle un precio seria asustarlo con algo que ya tiene.
+ *   2. COPA SIN CUOTA Y LA CUENTA YA TIENE EQUIPO PRO (`proEnCuenta`). Se dice DE QUE no se cobra: "Sin
+ *      cuota de inscripción". Es el caso del que pago y volvio, o de la cuenta bonificada, y mostrarle un
+ *      precio seria asustarlo con algo que ya tiene. ANTES DECIA "Sin cuota" A SECAS (14/10/2026) y el
+ *      invitado lo leia como "entrar no cuesta nada" -falso: competir exige Equipo Pro DEL EQUIPO-. El paso
+ *      1 no puede decir mas que esto: el equipo todavia no se eligio, asi que no hay `target_id` que
+ *      consultar. El requisito lo dice el paso 3, que ya sabe con que equipo se juega (ver `equipoConPro`).
  *   3. COPA SIN CUOTA Y LA CUENTA NO TIENE EQUIPO PRO. Aca es donde estaba la mentira. El afiche dice lo que
  *      DE VERDAD cuesta entrar: un bloque "Para jugar: Equipo Pro" con el precio de lista TACHADO, la
  *      etiqueta "50% el primer mes" y el precio final, grande. Nada de "bonificado".
@@ -513,7 +516,17 @@ function PlacaDeInvitacion({
       ) : tieneCuotaDeInscripcion ? (
         <p className="invitacion-placa__gancho">Inscripción {invitacion.cuota}</p>
       ) : yaTienePro ? (
-        <p className="invitacion-placa__gancho is-bonificado">Sin cuota</p>
+        /*
+         * "SIN CUOTA DE INSCRIPCION", Y NO "SIN CUOTA" (14/10/2026). Decia "Sin cuota" a secas, y el
+         * invitado lo lee como "entrar no cuesta nada" — que es falso: competir exige Equipo Pro DEL
+         * EQUIPO. Ademas se decidia con `proEnCuenta`, que es de la cuenta: una cuenta con Pro en un
+         * equipo le prometia "sin cuota" al equipo que todavia no lo tenia.
+         *
+         * ACA NO SE PUEDE MIRAR EL EQUIPO —el paso 1 es anterior a elegirlo— asi que lo unico honesto
+         * es decir de QUE no se cobra: la inscripcion. El requisito de Equipo Pro lo dice el paso 3,
+         * que es donde ya se sabe con que equipo se juega y el unico lugar donde se puede decir bien.
+         */
+        <p className="invitacion-placa__gancho is-bonificado">Sin cuota de inscripción</p>
       ) : (
         /*
          * EL BLOQUE DE ENTRADA "GRANDIOSO" (09/10/2026). No es un cartelito: es una tarjeta dentro del afiche,
@@ -921,6 +934,31 @@ export function WizardDeAceptacion({
   );
 
   /*
+   * DE QUIEN ES EL PRO QUE DECIDE EL PASO 3 (14/10/2026).
+   *
+   * `proEnCuenta` es de la CUENTA: devuelve true si hay un `team_pro` de CUALQUIER equipo, porque
+   * `proEnLaCuenta` no mira el `target_id`. Pero la ruta que inscribe exige `team_pro` con
+   * `target_id` = EL EQUIPO ELEGIDO (`/api/tournament-teams/route.ts:115-139`).
+   *
+   * MEDIDO CONTRA LA BASE REAL, con la cuenta del dueno: tiene `team_pro` sobre dos de sus equipos. Al
+   * entrar a una copa con un TERCER equipo, el paso 3 decia "Equipo Pro ya figura activado en tu
+   * cuenta" y "Ya esta pago en tu cuenta: segui y te anoto el equipo", NO dibujaba los botones de pago
+   * —`{!proEnCuenta ? ... : null`— y el pie del paso ofrecia "Anotarme". Al tocarlo, la ruta respondia
+   * 402: la pantalla que acababa de decir que estaba pago dejaba al equipo afuera SIN NINGUNA SALIDA,
+   * porque el boton para pagar no existia. Y el mismo dato escondia la propuesta en el alta del equipo
+   * nuevo (`conPro={esTorneo && !proEnCuenta}`), asi que un equipo nuevo tampoco podia pagar.
+   *
+   * SE USA EL DATO DEL EQUIPO, que es el que ya usa el resto del archivo para lo mismo: `necesitaPro`
+   * (arriba) decide con el, y `teamProActive: Boolean(elegido?.proActivo)` es lo que ya viaja en el
+   * POST del paso 4. `equiposElegibles` calcula `proActivo` comparando `target_id` contra ESE equipo y
+   * contra el vencimiento — el mismo criterio que la ruta, como dice su propio comentario.
+   *
+   * `proEnCuenta` NO DESAPARECE: sigue siendo el dato correcto de la PLACA (paso 1), donde el equipo
+   * todavia no se eligio y no hay `target_id` que consultar. Lo que no puede es decidir el paso 3.
+   */
+  const equipoConPro = Boolean(elegido?.proActivo);
+
+  /*
    * EL PAGO PENDIENTE, EN PANTALLA (10/10/2026).
    *
    * `pagoPendiente` llega del padre (la solicitud `team_pro` en `checkout_pending` o `pending_review`). Una
@@ -1258,8 +1296,14 @@ export function WizardDeAceptacion({
          evitar. Vale tambien para la transferencia en revision, que `proEnCuenta` da por paga: ahi el cuerpo
          ofrece las dos salidas y el pie no dibuja un "Anotarme" que competiria con ellas. */
       if (mostrarPagoPendiente) return null;
-      /* La cuenta ya pago Equipo Pro: no se cobra de nuevo, y no hay camino que elegir. */
-      if (proEnCuenta) {
+      /*
+       * ESTE EQUIPO ya tiene Equipo Pro: no se cobra de nuevo, y no hay camino que elegir.
+       *
+       * ANTES DECIA `proEnCuenta` (14/10/2026), y por eso el equipo quedaba afuera sin salida: con Pro
+       * en OTRO equipo de la misma cuenta, el pie ofrecia "Anotarme" y la ruta devolvia 402. El boton
+       * de pagar existia en el cuerpo, pero tambien estaba escondido por el mismo dato malo.
+       */
+      if (equipoConPro) {
         return { etiqueta: "Anotarme", onClick: () => { setBloqueo(""); void aceptar(); } };
       }
       /* Con Equipo Pro pendiente, el pie se calla a proposito: la decision vive en el cuerpo, con los DOS
@@ -1419,7 +1463,15 @@ export function WizardDeAceptacion({
               <AltaDeEquipoEnInvitiacion
                 bandaRequerida={Boolean(banda)}
                 codigoTorneo={invitacion.tipo === "torneo" ? invitacion.codigo : null}
-                conPro={esTorneo && !proEnCuenta}
+                /*
+                 * CON PRO SIEMPRE QUE SEA UN TORNEO (14/10/2026). Antes era `esTorneo && !proEnCuenta`,
+                 * y ese `!proEnCuenta` metia el mismo error del paso 3 en el alta: un equipo NUEVO
+                 * —que por definicion no tiene `team_pro`, porque el alta gratuita no entrega
+                 * beneficios— no ofrecia la propuesta de Pro si la cuenta ya tenia Pro en OTRO equipo.
+                 * El equipo nacia sin Pro, sin haber podido comprarlo, y el paso 3 lo daba por pago.
+                 * No existen equipos gratis: si la copa exige Pro, el alta lo ofrece.
+                 */
+                conPro={esTorneo}
                 precioPro={precioPro}
                 precioProAntes={precioProAntes}
                 promoPrimerMes={promoPrimerMes}
@@ -1511,8 +1563,8 @@ export function WizardDeAceptacion({
             ) : (
               <>
             <h3>
-              {proEnCuenta
-                ? "Equipo Pro ya figura activado en tu cuenta"
+              {equipoConPro
+                ? `Equipo Pro ya está activado en ${elegido?.nombre ?? "tu equipo"}`
                 : `Activá Equipo Pro para jugar con ${elegido?.nombre ?? "tu equipo"}`}
             </h3>
             {precioPro ? (
@@ -1559,8 +1611,8 @@ export function WizardDeAceptacion({
               ))}
             </ul>
             <small className="invitacion-wizard__pro-pie">
-              {proEnCuenta
-                ? "Ya está pago en tu cuenta: seguí y te anoto el equipo."
+              {equipoConPro
+                ? "Ya está pago en este equipo: seguí y te anoto."
                 : "Solo mensual. Queda activado en este equipo."}
             </small>
             {/*
@@ -1571,7 +1623,7 @@ export function WizardDeAceptacion({
                 datos para transferir y el campo del comprobante.
               Con la cuenta que ya pago Pro no se dibujan: no hay nada que elegir.
             */}
-            {!proEnCuenta ? (
+            {!equipoConPro ? (
               <div className="invitacion-wizard__pago-botones">
                 {/* El logo de Mercado Pago, no un icono generico de tarjeta (10/10/2026): el usuario
                     tiene que reconocer a quien le esta pagando de un vistazo. */}
