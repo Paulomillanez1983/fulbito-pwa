@@ -96,16 +96,18 @@ describe("el alta arranca por las PUERTAS, y la ficha nace completa", () => {
     assert.match(pantalla, /hasta 200 caracteres/);
   });
 
-  it("la disciplina se le pide al PROFE y a nadie mas", () => {
+  it("la disciplina hace falta para los CUATRO, y el flag solo cambia el TEXTO del aviso", () => {
     /*
-     * Un profe ensena algo: sin disciplina su ficha no dice para que sirve. Un club existe antes de
-     * haber decidido que ofrece, y obligarlo a elegir para poder crearse era pedirle un dato que
-     * todavia no tiene.
+     * `disciplinaObligatoria` se llama asi desde que la disciplina se le pedia solo al profe. Hoy
+     * `formReady` la pide para los cuatro tipos, asi que el nombre quedo corto: lo unico que hace es
+     * elegir el texto del aviso. Esta prueba esta para que nadie lo lea como si todavia decidiera si
+     * la disciplina hace falta — que es exactamente el error que tenia el comentario viejo.
      */
+    assert.match(pantalla, /const disciplinaObligatoria = kind === "profe";/);
     assert.match(
       pantalla,
-      /const disciplinaObligatoria = kind === "profe";/,
-      "desaparecio la regla que distingue al profe del club"
+      /&& phoneNational\.trim\(\) && disciplines\.length/,
+      "formReady dejo de pedir la disciplina: el aviso diria una cosa y la regla otra"
     );
   });
 

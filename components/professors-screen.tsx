@@ -395,21 +395,22 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
 
   const selectedPhoneCountry = getPhoneCountry(phoneCountryIso);
   /*
-   * EL MINIMO, POR TIPO.
+   * EL MINIMO CAMBIO DOS VECES EL 14/10/2026, Y LA ULTIMA MANDA.
    *
-   * Antes hacia falta nombre, barrio, WhatsApp Y disciplina para que la ficha existiera, y eso es
-   * lo que convertia el alta en un formulario: cuatro respuestas antes de que hubiera algo. La
-   * sensacion de rapidez no la da la latencia, la da cuantas preguntas haces antes de que exista
-   * la primera fila.
+   * A la manana bajo al NOMBRE solo. A la tarde el dueno decidio lo contrario: la ficha nace
+   * COMPLETA. La version que manda es la de `formReady`, unas lineas mas abajo, y ahi esta escrito
+   * por que.
    *
-   * La base ya soporta nacer incompleta: `neighborhood` tiene por defecto "Barrio a confirmar" y
-   * `phone` es nullable. Lo unico que no puede ser nulo es el NOMBRE, asi que ese es el minimo real
-   * —y por eso esto no necesito ninguna migracion.
+   * ESTE COMENTARIO DECIA "el minimo es el NOMBRE" Y QUEDO VIEJO EL MISMO DIA. Se deja dicho porque
+   * es la clase de resto que despues alguien lee como si fuera la regla.
    *
-   * LA DISCIPLINA SE SIGUE PIDIENDO AL PROFE, Y AL RESTO NO. Un profe ensena algo: sin disciplina
-   * su ficha no dice para que sirve y no aparece en ninguna busqueda. Un club, en cambio, existe
-   * antes de haber decidido que ofrece, y obligarlo a elegir para poder crearse era justamente
-   * pedirle un dato que todavia no tiene.
+   * La base SI soporta nacer incompleta —`neighborhood` tiene por defecto "Barrio a confirmar" y
+   * `phone` es nullable—, y por eso nada de esto necesito una migracion. Pero que la base lo
+   * permita no es lo mismo que la pantalla lo pida: son dos cosas distintas y se confunden facil.
+   *
+   * `disciplinaObligatoria` YA NO DECIDE SI LA DISCIPLINA HACE FALTA. Hace falta para los cuatro
+   * tipos, porque `formReady` la pide siempre. Queda solo para elegir el TEXTO del aviso: al profe
+   * se le habla de una manera y al resto de otra. Si deja de usarse para eso, se borra.
    */
   const disciplinaObligatoria = kind === "profe";
   /*
