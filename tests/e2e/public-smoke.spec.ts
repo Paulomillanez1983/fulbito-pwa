@@ -73,6 +73,14 @@ test.describe("Fulbito public smoke", () => {
     await expect(
       page.getByText(/Entrar como admin|Conecta tu cuenta de Google|Supabase no esta configurado/i).first()
     ).toBeVisible();
-    await expect(page.getByText(/Revisar pagos|Soporte admin|Operaciones/i)).toHaveCount(0);
+    // Se buscan los nombres REALES de las secciones (los de `components/admin-shell-nav.tsx`), no
+    // subcadenas sueltas. El regex anterior (`Revisar pagos`) matcheaba por casualidad la frase "para
+    // revisar pagos manuales" del aviso de "no configurado", asi que no estaba custodiando nada: la
+    // barra se dibujaba igual y la prueba pasaba. Ahora si detecta lo que dice cuidar.
+    // OJO con la lista: se ponen SOLO los nombres exclusivos del panel. `Torneos`, `Canchas` y
+    // `Tiendas` aparecen en los metadatos publicos del sitio ("Torneos barriales..."), asi que
+    // incluirlos haria fallar la prueba por el SEO del sitio y no por una fuga del panel. Estos
+    // cuatro se midieron: en el HTML crudo de /admin daban 2, 1, 1 y 1; con la barra acotada dan 0.
+    await expect(page.getByText(/Resumen y pagos|Precios|Publicidad|Profesores/i)).toHaveCount(0);
   });
 });
