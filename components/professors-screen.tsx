@@ -708,7 +708,7 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
 
       {step === 0 ? (
         <section className="professor-flow__panel" aria-label="Quien sos">
-          <h3>Quien sos<small>Elegís una vez y el resto del alta habla en tu idioma</small></h3>
+          <h3><span>Quien sos</span><small>Elegís una vez y el resto del alta habla en tu idioma</small></h3>
           {/*
             * LAS CUATRO PUERTAS.
             *

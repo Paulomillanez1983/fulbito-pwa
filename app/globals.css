@@ -38635,6 +38635,39 @@ button.hero-mode-card:active {
   line-height: 1.45;
 }
 
+/* ---------------------------------------------------------------------------------------
+   EL TITULO DEL PASO Y SU EXPLICACION, APILADOS (14/10/2026)
+   Archivo: components/professors-screen.tsx — el paso "Quien sos" del alta.
+
+   MEDIDO EN PRODUCCION a 375 px: el titulo y su subtitulo iban uno al lado del otro con
+   `justify-content: space-between`, y a ese ancho NO ENTRAN LOS DOS. El navegador reparte la falta de
+   espacio entre los dos, y entonces se parten los dos: el titulo queda como "Quien" / "sos" y la
+   explicacion en dos lineas mas. Un titulo partido al medio no se lee como un titulo.
+
+   SE APILAN, Y ES LA DECISION Y NO EL PARCHE. A 375 px hay ancho para una cosa o para la otra, y la
+   que tiene que quedar entera es la que dice QUE pregunta es esta pantalla. El subtitulo baja a su
+   propio renglon, donde entra completo y se lee como lo que es: una aclaracion.
+
+   EL `flex-wrap` ES LO QUE LO HACE POSIBLE, y el `1 1 100%` del subtitulo es lo que garantiza que
+   baje SIEMPRE, tambien en una pantalla ancha donde entrarian los dos. Apilar aca no es una
+   limitacion del telefono: es el orden en que conviene leerlo.
+
+   El `span` del titulo no es decorativo: sin el, el titulo es un nodo de texto suelto, que en flexbox
+   es un elemento anonimo y NO SE PUEDE ESTILAR — y el `white-space: nowrap` que evita que se parta
+   necesita un elemento de verdad.
+   --------------------------------------------------------------------------------------- */
+.professor-flow__panel h3 {
+  flex-wrap: wrap;
+}
+
+.professor-flow__panel h3 > span {
+  white-space: nowrap;
+}
+
+.professor-flow__panel h3 small {
+  flex: 1 1 100%;
+}
+
 .professor-doors--caras {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
