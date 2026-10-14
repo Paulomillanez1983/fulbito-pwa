@@ -162,6 +162,19 @@ ruta es un cambio de contrato: hay que revisar quién la consume antes de tocarl
    **borrar**, se avisa primero. Los datos de prueba se marcan como de prueba.
 6. **Las suites se corren antes de publicar.** Ninguna en rojo.
 7. **Lo que sale al aire se verifica en un partido real**, no sólo con las pruebas.
+8. **El $0 es NUESTRO, no del usuario** (14/10/2026). La factura de infraestructura —Supabase, Vercel,
+   Cloudflare, Oracle, GitHub— tiene que ser cero. **El usuario paga lo suyo**: Equipo Pro, cuotas de
+   inscripción. Eso es el modelo de negocio, no un desperdicio a eliminar.
+   De ahí salen dos reglas duras:
+   - **Ninguna optimización puede bajarle la experiencia al usuario para ahorrarnos plata.** Si una idea
+     ahorra dólares nuestros recortando algo que el usuario ve, se descarta.
+   - **Nada de la infraestructura gratis puede convertirse en un beneficio gratis para el usuario.** Lo que
+     hay que abaratar es nuestro costo, no regalar lo que se cobra.
+   Y el corolario: como nuestro almacenamiento y nuestro egress son gratis (R2: 10 GB con salida $0), **no
+   hay ningún motivo para recortar lo que el usuario sube.** Se guarda el original completo y se muestra
+   una versión liviana, en ese orden.
+
+   Ver `AUDITORIA-COSTOS-GRATIS.md` para los límites reales de cada plan y qué queda sin usar.
 
 ---
 
