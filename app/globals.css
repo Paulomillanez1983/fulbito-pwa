@@ -38613,6 +38613,96 @@ button.hero-mode-card:active {
 }
 
 /* ---------------------------------------------------------------------------------------
+   LA CARA DE LAS CUATRO PUERTAS (14/10/2026)
+   Archivo: components/professors-screen.tsx — el paso "Quien sos" del alta.
+
+   Las puertas median 56 px y eran cuatro palabras grises identicas. La pantalla que decide todo
+   lo que viene despues no puede parecerse al menu de opciones de un tramite: ahora cada una trae
+   su icono, su color y su bajada, y se reconoce antes de leer.
+
+   EL COLOR ENTRA POR `--puerta-color`, que la pone el componente en el `style` de cada boton.
+   Por eso la regla NO sabe de que tipo es cada puerta: pregunta una sola vez y sirve para las
+   cuatro. Agregar una puerta nueva no toca este bloque.
+
+   SE USA `rgba()` Y NO `color-mix()` A PROPOSITO: `color-mix` no esta en todos los navegadores
+   que la app soporta y aca el velo del icono es un detalle, no un dato. El color pleno —el del
+   icono activo y el del tilde— va con la variable, y eso si es exacto en cualquier navegador.
+   --------------------------------------------------------------------------------------- */
+.professor-doors__gancho {
+  margin: 0;
+  color: var(--muted);
+  font-size: .82rem;
+  line-height: 1.45;
+}
+
+.professor-doors--caras {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.professor-doors--caras button {
+  position: relative;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 6px;
+  min-height: 116px;
+  padding: 12px;
+  text-align: left;
+}
+
+.professor-doors--caras button strong {
+  color: var(--ink);
+  font-size: .9rem;
+  line-height: 1.2;
+}
+
+.professor-doors--caras button small {
+  color: var(--muted);
+  font-size: .72rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.professor-doors__icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, .07);
+  color: var(--puerta-color, var(--cyan));
+}
+
+/* La elegida: el borde y el icono toman SU color. No hay una sola "puerta activa" con un color
+   generico para todas, porque entonces la eleccion no se distinguiria de un hover. */
+.professor-doors--caras button.is-active {
+  border-color: var(--puerta-color, var(--cyan));
+  background: var(--panel-strong);
+  color: var(--ink);
+}
+
+.professor-doors--caras button.is-active .professor-doors__icono {
+  background: var(--puerta-color, var(--cyan));
+  color: #05070d;
+}
+
+.professor-doors__tilde {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--puerta-color, var(--cyan));
+  color: #05070d;
+}
+
+/* ---------------------------------------------------------------------------------------
    LO QUE SIGUE, DESPUES DE CREAR
 
    Cuando la ficha ya existe esta pantalla deja de ser un formulario: es una lista de lo que

@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties, FormEvent, ReactNode } from "react";
+import type { ComponentType, CSSProperties, FormEvent, ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Accessibility, ArrowLeft, ArrowRight, ArrowUpDown, Camera, Check, Eye, GraduationCap, LocateFixed, MapPin, MessageCircle, Search, Sparkles, X } from "lucide-react";
+import { Accessibility, ArrowLeft, ArrowRight, ArrowUpDown, Camera, Check, Eye, GraduationCap, LocateFixed, MapPin, MessageCircle, Network, School, Search, Shield, Sparkles, X } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { paginasVisibles } from "@/lib/pagination";
 import { composeInternationalPhone, getPhoneCountry, southAmericanPhoneCountries } from "@/lib/venue-options";
@@ -28,6 +28,7 @@ import {
   normalizarTipo,
   professorInitials,
   professorKindBadge,
+  professorKindDoorBajada,
   professorKindDoors,
   professorKindLabels,
   professorKindPlural,
@@ -314,6 +315,36 @@ const professorFlowSteps = [
  * hay fichas de los cinco tipos. Esta contesta otra pregunta: no "que hay?" sino "quien sos?".
  */
 const KIND_DOORS = ["institucion", "federacion", "profe", "escuela"] as const;
+
+/**
+ * LA CARA DE CADA PUERTA (14/10/2026).
+ *
+ * LAS PUERTAS ERAN UNA LISTA DE PALABRAS, y median 56 px de alto con la palabra centrada. Cumplian
+ * —se podia elegir— pero no se parecian a una eleccion: cuatro renglones grises identicos, sin
+ * jerarquia, donde el que llega no reconoce cual es la suya de un vistazo. La pantalla que decide
+ * TODO lo que viene despues —el tipo ordena el resto del alta y el idioma de cada campo— se veia
+ * como el menu de opciones de un tramite.
+ *
+ * AHORA CADA PUERTA TIENE CARA: un icono, su color y su bajada. El color no es adorno, es lo que
+ * hace que la eleccion se recuerde; el icono es lo que se reconoce antes de leer; y la bajada
+ * contesta la duda real de quien llega, que es cual de las cuatro es la suya (un club con
+ * inferiores y una escuelita de barrio se parecen, y una federacion no se parece a ninguno).
+ *
+ * EL COLOR Y EL ICONO VAN ACA Y LA BAJADA NO: el icono es un componente de React y el color es
+ * pintura, asi que los dos son de la pantalla. Las palabras son del vocabulario de los tipos y
+ * viven en `lib/professors.ts`, al lado de las etiquetas y los plurales, para que la proxima
+ * pantalla que ofrezca los tipos no invente su propia version.
+ *
+ * LOS DOS PRIMEROS COLORES SON TOKENS DE LA APP (`--green` y `--violet`) y los dos ultimos no
+ * tienen token todavia. Se dejan literales y se anota: cuando el amarillo y el rosa entren al tema,
+ * esto se cambia en un solo lugar.
+ */
+const KIND_DOOR_CARA: Record<string, { color: string; Icono: ComponentType<{ size?: number }> }> = {
+  institucion: { color: "var(--green)", Icono: Shield },
+  federacion: { color: "var(--violet)", Icono: Network },
+  profe: { color: "#ffc94d", Icono: GraduationCap },
+  escuela: { color: "#ff8ab8", Icono: School }
+};
 
 /**
  * El nombre del campo, segun quien sos.
@@ -677,7 +708,7 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
 
       {step === 0 ? (
         <section className="professor-flow__panel" aria-label="Quien sos">
-          <h3>Quien sos</h3>
+          <h3>Quien sos<small>Elegís una vez y el resto del alta habla en tu idioma</small></h3>
           {/*
             * LAS CUATRO PUERTAS.
             *
@@ -688,19 +719,41 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
             * Y son lo PRIMERO porque ordenan todo lo que viene: con el tipo elegido, el campo del
             * nombre dice "Nombre del club" o "Nombre y apellido", y no hay que adivinar en que
             * idioma hablarle al que esta del otro lado.
+            *
+            * LA LINEA DE ARRIBA ES LA UNICA VENDEJA DE ESTA PANTALLA (14/10/2026). Dice por que se
+            * pregunta esto —y no otra cosa— en vez de explicar el producto: la oferta ("es gratis",
+            * "sin comisiones") ya la dice la linea que va mas abajo del formulario, y repetirla aca
+            * es exactamente la redundancia que esta pantalla venia a sacar. Lo que NO estaba dicho
+            * en ningun lado es que este paso existe para que el resto del alta no le hable en un
+            * idioma que no es el suyo. Eso es lo que se cuenta, una vez.
+            *
+            * LAS PUERTAS, ADEMAS, AHORA SE VEN: cada una trae su icono, su color y su bajada. Ver
+            * `KIND_DOOR_CARA`, arriba, donde esta el porque.
             */}
-          <div aria-label="Quien sos" className="professor-doors" role="group">
-            {KIND_DOORS.map((puerta) => (
-              <button
-                aria-pressed={kind === puerta}
-                className={kind === puerta ? "is-active" : ""}
-                key={puerta}
-                onClick={() => setKind(puerta)}
-                type="button"
-              >
-                <strong>Sos {professorKindLabels[puerta] ?? puerta}</strong>
-              </button>
-            ))}
+          <p className="professor-doors__gancho">
+            Elegí quién sos: con eso el alta te pide lo que corresponde y tu ficha queda en el mapa de tu barrio.
+          </p>
+          <div aria-label="Quien sos" className="professor-doors professor-doors--caras" role="group">
+            {KIND_DOORS.map((puerta) => {
+              const cara = KIND_DOOR_CARA[puerta];
+              const Icono = cara?.Icono ?? GraduationCap;
+              const elegida = kind === puerta;
+              return (
+                <button
+                  aria-pressed={elegida}
+                  className={elegida ? "is-active" : ""}
+                  key={puerta}
+                  onClick={() => setKind(puerta)}
+                  style={{ "--puerta-color": cara?.color ?? "var(--cyan)" } as CSSProperties}
+                  type="button"
+                >
+                  <span className="professor-doors__icono"><Icono size={22} /></span>
+                  <strong>Sos {professorKindLabels[puerta] ?? puerta}</strong>
+                  <small>{professorKindDoorBajada[puerta] ?? ""}</small>
+                  {elegida ? <span className="professor-doors__tilde"><Check size={13} /></span> : null}
+                </button>
+              );
+            })}
           </div>
         </section>
       ) : null}
@@ -1935,6 +1988,30 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
         </p>
       ) : null}
 
+      {/*
+        EL DIRECTORIO NO SE DIBUJA MIENTRAS SE ESTA DANDO DE ALTA (14/10/2026).
+
+        Esto era lo que se veia en la captura del dueno: el alta abierta arriba —las cuatro puertas,
+        el "Siguiente"— y ABAJO, en la misma pantalla, el buscador "Buscar por nombre o barrio" con
+        los filtros y las 23 fichas del directorio. Dos pantallas pegadas sin nada que las separe.
+
+        Y no es solo desorden: son dos cosas que se estorban. El que esta escribiendo su ficha no
+        esta buscando a otro; ponerle delante la lista de los que ya estan es ofrecerle irse justo
+        cuando empezo. Y el que abrio el alta para sumar su club veia, tres centimetros mas abajo,
+        que hay otros 22 anotados —que es la lectura contraria a la que necesita para terminar—.
+
+        LA CONDICION ES LA MISMA QUE YA USA EL MAPA. Cuatro lineas mas arriba el mapa se esconde con
+        `showForm ? null`, por el mismo motivo y escrito con las mismas palabras ("con el alta abierta
+        manda el mapa del panel: mostrar los dos a la vez no informa el doble, confunde"). El
+        directorio es la otra mitad de esa misma pantalla, asi que se esconde con la misma condicion
+        en vez de inventar una segunda. Cuando el alta se cierra —"Cerrar", o al publicar— el
+        directorio vuelve completo, con su buscador y sus filtros, tal como estaba.
+
+        Lo que SI queda a la vista son las dos lineas de abajo (el detalle de que revisamos el perfil
+        y el WhatsApp): son las condiciones del tramite que la persona esta haciendo, no otra oferta.
+        Estaban en la captura y se quedan.
+      */}
+      {showForm ? null : (
       <section className="professors-directory" aria-label="Directorio de profesores">
         {/* Se busca primero y se filtra despues, en ese orden: escribir es lo que hace la gente que
             ya sabe que quiere, y los chips resuelven al que esta mirando sin saber todavia. */}
@@ -2244,6 +2321,7 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
           </section>
         )}
       </section>
+      )}
 
       {/* La invitacion a anotarse, ahora despues de los resultados. El que vino a buscar profe ya
           encontro lo que buscaba, y el que vino a ensenar la encuentra justo cuando termino de ver

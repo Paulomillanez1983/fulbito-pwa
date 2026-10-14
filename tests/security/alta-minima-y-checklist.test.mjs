@@ -39,11 +39,52 @@ describe("el alta arranca por las PUERTAS, y la ficha nace completa", () => {
      * Antes el tipo vivia en el paso 2 y las dos primeras pantallas hablaban de profesores: la
      * tarjeta decia "Anotate como profesor" y el campo pedia "Nombre y apellido del profesor". Un
      * club pasaba dos pantallas siendo tratado de profesor antes de poder decir que era un club.
+     *
+     * EL 14/10/2026 LAS PUERTAS CAMBIARON DE FORMA, Y ESTA PRUEBA CAMBIO CON ELLAS. Dejaron de ser
+     * cuatro palabras sueltas y pasaron a ser cuatro botones con icono, color y bajada (ver
+     * `KIND_DOOR_CARA` en la pantalla). Lo que se custodia NO es el dibujo —un dibujo cambia— sino
+     * que sigan siendo esas cuatro, que salgan del vocabulario compartido y que el toque siga
+     * eligiendo el tipo. Un `assert` clavado en el markup viejo no protege nada: solo obliga a
+     * borrarlo cuando la pantalla mejora, que es lo contrario de una prueba util.
      */
     assert.match(pantalla, /const KIND_DOORS = \["institucion", "federacion", "profe", "escuela"\] as const;/);
-    assert.match(pantalla, /className="professor-doors"/);
-    assert.match(pantalla, /KIND_DOORS\.map\(\(puerta\) => \(/);
+    assert.match(pantalla, /className="professor-doors/);
+    assert.match(pantalla, /KIND_DOORS\.map\(\(puerta\) => \{/);
     assert.match(pantalla, /onClick=\{\(\) => setKind\(puerta\)\}/);
+    /* Y que las cuatro se lean como una eleccion y no como una lista: cada una con su cara. */
+    assert.match(pantalla, /KIND_DOOR_CARA\[puerta\]/, "las puertas volvieron a ser cuatro palabras sin cara");
+    assert.match(
+      pantalla,
+      /professorKindDoorBajada\[puerta\]/,
+      "las puertas perdieron la bajada: el que no sabe cual de las cuatro es la suya volvio a quedar sin respuesta"
+    );
+  });
+
+  it("el alta no convive con el directorio: mientras se carga la ficha no se ofrece buscar", () => {
+    /*
+     * LO REPORTO EL DUENO CON UNA CAPTURA, el 14/10/2026: el alta abierta arriba —las cuatro
+     * puertas, el "Siguiente"— y en la MISMA pantalla, abajo, el buscador "Buscar por nombre o
+     * barrio" con los filtros y las 23 fichas del directorio. Dos pantallas pegadas sin nada que
+     * las separe.
+     *
+     * Y no es solo desorden: se estorban. El que esta escribiendo su ficha no esta buscando a otro,
+     * y ponerle delante la lista de los que ya estan anotados es ofrecerle irse justo cuando empezo.
+     *
+     * SE CUSTODIA COMO CONDICION, NO COMO AUSENCIA. El buscador TIENE que seguir existiendo: lo que
+     * no puede es dibujarse con el alta abierta. Por eso la prueba pide la misma condicion que ya
+     * escondia el mapa (`showForm ? null`), en vez de pedir que la cadena no aparezca —que seria
+     * pedir que se borre la pantalla en vez de que se esconda—.
+     */
+    assert.match(
+      pantalla,
+      /showForm \? null : \(\s*<section className="professors-directory"/,
+      "el directorio volvio a dibujarse debajo del alta: dos pantallas pegadas otra vez"
+    );
+    assert.match(
+      pantalla,
+      /className="professors-directory"/,
+      "desaparecio el directorio: al cerrar el alta no habria nada que mostrar"
+    );
   });
 
   it("LIGA no es una puerta: es algo que cualquiera de los cuatro puede CREAR", () => {

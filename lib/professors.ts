@@ -182,6 +182,37 @@ export const professorKindPlural: Record<string, string> = {
   liga: "Ligas"
 };
 
+/**
+ * LA BAJADA DE CADA PUERTA DEL ALTA (14/10/2026).
+ *
+ * POR QUE ESTE TEXTO EXISTE, Y NO ES DECORACION.
+ *
+ * Las cuatro puertas del alta se llamaban solo por su nombre: "Sos Club", "Sos Federación", "Sos
+ * Profe", "Sos Escuela". Un nombre suelto no le dice nada al que no sabe cual de las cuatro es, y
+ * esa es exactamente la duda de quien llega: un club con inferiores y una escuela de barrio se
+ * parecen, y una federacion no se parece a ninguno de los dos. El que elige mal no lo descubre aca
+ * —lo descubre tres pantallas despues, cuando el formulario le pide algo que no tiene—.
+ *
+ * La bajada contesta esa pregunta en el lugar donde se hace, sin mandar a nadie a leer nada.
+ *
+ * VA ACA Y NO EN LA PANTALLA por el mismo motivo que las etiquetas: esto es la definicion de cada
+ * tipo, no el dibujo. El vocabulario de los tipos vive en este archivo —las etiquetas, los
+ * plurales, la insignia— y la bajada es la misma clase de dato. Si viviera en el componente, la
+ * proxima pantalla que ofrezca los tipos tendria que inventar su propia version y ya sabemos como
+ * termina eso: dos palabras para lo mismo.
+ *
+ * `liga` NO ESTA, Y NO ES UN OLVIDO: no es una de las puertas del alta. Una liga no es una forma de
+ * SER —cualquiera de los cuatro puede crearla—, asi que no se ofrece como identidad. El tipo sigue
+ * existiendo en la base y en los filtros del directorio; ver el comentario de `KIND_DOORS` en
+ * `professors-screen.tsx`.
+ */
+export const professorKindDoorBajada: Record<string, string> = {
+  institucion: "Inferiores, primera o futsal",
+  federacion: "Agrupa las ligas de tu zona",
+  profe: "Clases particulares",
+  escuela: "Escuelita de barrio"
+};
+
 export function professorKindLabel(value?: string | null) {
   const tipo = normalizarTipo(value);
   return professorKindLabels[tipo] ?? professorKindLabels.profe;
