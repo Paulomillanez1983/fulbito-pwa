@@ -105,7 +105,12 @@ test.describe("Fulbito mobile layout", () => {
     await page.setViewportSize(PHONE);
     await page.goto("/admin", { waitUntil: "domcontentloaded" });
 
-    await expect(page.getByText(/Entrar como admin|Conecta tu cuenta de Google/i).first()).toBeVisible();
+    // Tercera rama = e2e sin Supabase configurado (no hay `.env.local`): `/admin` dice "Supabase no esta
+    // configurado". Mismo criterio que `owner-venues.spec.ts` y `replays-overlay.spec.ts`. El ancho de
+    // `.admin-shell` se sigue midiendo abajo, que es lo que esta prueba custodia.
+    await expect(
+      page.getByText(/Entrar como admin|Conecta tu cuenta de Google|Supabase no esta configurado/i).first()
+    ).toBeVisible();
     expect(await page.evaluate(overflowReport, ".admin-shell")).toEqual([]);
   });
 

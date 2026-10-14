@@ -66,7 +66,13 @@ test.describe("Fulbito public smoke", () => {
 
   test("keeps admin private when visitor is not logged in", async ({ page }) => {
     await page.goto("/admin", { waitUntil: "domcontentloaded" });
-    await expect(page.getByText(/Entrar como admin|Conecta tu cuenta de Google/i).first()).toBeVisible();
+    // La tercera rama es la de un e2e SIN Supabase configurado (no hay `.env.local`): ahi `/admin` dice
+    // "Supabase no esta configurado" y la puerta real ni se alcanza. Es el mismo criterio que ya usan
+    // `owner-venues.spec.ts` y `replays-overlay.spec.ts`. Lo que esta prueba custodia -que /admin no
+    // muestre el panel- lo sigue verificando la linea de abajo, que corre en todos los casos.
+    await expect(
+      page.getByText(/Entrar como admin|Conecta tu cuenta de Google|Supabase no esta configurado/i).first()
+    ).toBeVisible();
     await expect(page.getByText(/Revisar pagos|Soporte admin|Operaciones/i)).toHaveCount(0);
   });
 });
