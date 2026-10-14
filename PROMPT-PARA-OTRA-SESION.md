@@ -1,5 +1,9 @@
 # Prompt para la sesión que va a recorrer y documentar TODA la aplicación
 
+> **Las reglas permanentes de trabajo no están acá: están en [`AGENTS.md`](AGENTS.md).** Este archivo es
+> el pedido que originó la investigación del 14/10/2026 —cuyo resultado vive en `docs/`—, no el contrato
+> que rige el día a día. Se conserva porque explica **por qué** existe cada documento.
+
 > Copiá todo lo que está abajo de la línea y pegalo como primer mensaje de la sesión nueva.
 
 ---

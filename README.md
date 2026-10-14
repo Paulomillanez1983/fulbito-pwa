@@ -1,8 +1,14 @@
 # Fulbito Arena
 
+> ## ⚠️ Antes de tocar cualquier cosa, leé [AGENTS.md](AGENTS.md)
+>
+> Es el contrato de trabajo del proyecto: **primero el backend, después el frontend**, y nada se declara
+> hecho sin una medición que lo respalde. Aplica a cualquier sesión, persona o agente, sin excepciones.
+
 PWA mobile-first para torneos barriales con estetica de juego deportivo premium, Google Login, roles y backend Supabase.
 
-Produccion: https://fulbito-pwa.vercel.app
+Produccion: https://fulbitoarena.com.ar — la version desplegada se consulta en `/api/version`.
+
 
 ## Producto
 
