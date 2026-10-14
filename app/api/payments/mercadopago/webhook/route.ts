@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { fulfillApprovedPayment, notifyPaymentIncident, notifyPaymentReview, paymentReviewMessage } from "@/lib/payment-fulfillment";
-import { getMercadoPagoPayment, getMercadoPagoPreapproval, getMercadoPagoPreapprovalPlan, mercadoPagoAccessToken, verifyMercadoPagoSignature } from "@/lib/mercadopago";
+import { getMercadoPagoPayment, getMercadoPagoPreapproval, getMercadoPagoPreapprovalPlan, mercadoPagoAccessToken, mercadoPagoWebhookSecret, verifyMercadoPagoSignature } from "@/lib/mercadopago";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import type { PaymentRequest } from "@/lib/types";
 
@@ -87,12 +87,29 @@ export async function POST(request: NextRequest) {
   const { id: eventId, topic } = await readWebhookPayload(request);
   if (!eventId) return NextResponse.json({ ok: true, ignored: "missing_event_id" });
 
+  // Sin el secreto, la verificacion devuelve `false` para CUALQUIER firma -incluida una de verdad-,
+  // asi que el webhook respondia 401 y una falla de configuracion se veia exactamente igual que un
+  // ataque: el unico rastro era un 401 en el log, indistinguible del ruido. Falta de configuracion y
+  // firma invalida son dos cosas distintas. Se responde 503 (el mismo criterio que ya usan las lineas
+  // de arriba para lo que falta configurar) para que se distinga, para que el motivo quede escrito, y
+  // porque Mercado Pago reintenta los 5xx: cuando el secreto vuelva a estar, el reintento acredita el
+  // pago en vez de perderlo. El 401 queda reservado para la firma que no valida.
+  if (!mercadoPagoWebhookSecret()) {
+    console.error("[mercadopago-webhook-config]", {
+      reason: "MERCADOPAGO_WEBHOOK_SECRET no esta configurado: ninguna firma puede validarse."
+    });
+    return NextResponse.json(
+      { error: "El webhook no esta configurado en el servidor.", code: "webhook_secret_missing" },
+      { status: 503 }
+    );
+  }
+
   const signatureOk = verifyMercadoPagoSignature({
     dataId: signatureDataId,
     requestId: request.headers.get("x-request-id"),
     signatureHeader: request.headers.get("x-signature")
   });
-  if (!signatureOk) return NextResponse.json({ error: "Firma invalida." }, { status: 401 });
+  if (!signatureOk) return NextResponse.json({ error: "Firma invalida.", code: "invalid_signature" }, { status: 401 });
 
   const supabase = createSupabaseServiceClient();
   if (!supabase) return NextResponse.json({ error: "Supabase service role no esta configurado." }, { status: 500 });

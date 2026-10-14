@@ -251,12 +251,15 @@ export async function canCreateLiveStream({
      * 3. LO QUE FRENA EL ABUSO ES EL CUPO, NO LA FILA. Los topes de 4 por dia y 10 por semana se
      *    cuentan sobre `live_stream_events` reales y se aplican mas abajo, igual para todos. Una fila
      *    de permiso no agrega ninguna proteccion que el cupo no de.
-     * 4. PAGAR SIGUE DANDO MAS. Si el torneo tiene su fila, manda la suya: mas cupo, mas tipos y modo
-     *    oficial. Lo que se destraba no le quita nada a quien paga.
+     * 4. PAGAR SIGUE DANDO MAS. Si el torneo tiene su fila, la fila puede dar mas cupo, mas tipos y modo
+     *    oficial. Lo que se destraba no le quita nada a quien paga. (Actualizado el 14/10/2026: antes la
+     *    fila mandaba sola y por eso podia dar MENOS que un amistoso; hoy es un piso. Ver la nota de
+     *    abajo, donde se arma `permisoEfectivo`.)
      *
      * LO QUE NO SE TOCA: el interruptor general de Fulbito Live, la sancion de cuenta, ser creador del
-     * torneo o dueno de la cancha o admin, el estado del torneo, el tipo de transmision habilitado y el
-     * cupo del dia y de la semana. Un desconocido NO puede transmitir el torneo de otro.
+     * torneo o dueno de la cancha o admin, el estado del torneo, y el cupo del dia y de la semana. Un
+     * desconocido NO puede transmitir el torneo de otro. (El tipo de transmision habilitado y el cupo
+     * salieron de esta lista el 14/10/2026: ya no pueden quedar por debajo del piso del amistoso.)
      */
     const permisoDelOrganizador: LiveStreamPermission = {
       // No es una fila de la tabla: el id lo delata, porque la decision se armo en el codigo.
@@ -277,7 +280,39 @@ export async function canCreateLiveStream({
       updated_at: new Date().toISOString()
     };
 
-    const permisoEfectivo = permission ?? permisoDelOrganizador;
+    /*
+     * DECISION (14/10/2026): LA FILA DEL TORNEO ES UN PISO, NO UN TECHO.
+     *
+     * El dueno lo pidio con estas palabras: "el funcionamiento que tiene en Amistoso tiene que
+     * funcionar para todo: torneo, liga, todo. Todos los partidos que se generen en la aplicacion
+     * tienen que funcionar de la misma forma que funciona en Amistoso".
+     *
+     * POR QUE HIZO FALTA: antes esto era `permission ?? permisoDelOrganizador`, asi que cuando existia
+     * la fila mandaba sola y podia dejar al torneo PEOR que un amistoso. Medido en produccion el
+     * 14/10/2026: hay una fila (creada el 30/09) con `allowed_stream_types = ["match","final","draw"]`
+     * y `max_streams_per_day = 3`, contra los del amistoso, que son los seis tipos y 4 por dia. La
+     * consecuencia concreta: la CUARTA transmision del dia andaba en un amistoso y fallaba en ese
+     * torneo, y `training`, `press` y `other` estaban bloqueados ahi.
+     *
+     * Lo que sigue valiendo es el punto 4 del comentario de arriba: pagar da mas. La fila puede seguir
+     * dando mas cupo, mas tipos y modo oficial. Lo unico que ya no puede es dar MENOS que el amistoso.
+     *
+     * `allowed_channel_ids` NO se toca a proposito: una lista vacia significa "sin restriccion" y el
+     * codigo de mas abajo solo aplica el filtro si hay ids, asi que dejar la que venga no bloquea
+     * ninguna transmision: a lo sumo ofrece menos canales para elegir.
+     */
+    const permisoEfectivo: LiveStreamPermission = permission
+      ? {
+          ...permission,
+          allowed_stream_types: [
+            ...new Set([...permisoDelOrganizador.allowed_stream_types, ...permission.allowed_stream_types])
+          ],
+          can_use_external_link: Boolean(permisoDelOrganizador.can_use_external_link) || Boolean(permission.can_use_external_link),
+          can_use_official_auto: Boolean(permisoDelOrganizador.can_use_official_auto) || Boolean(permission.can_use_official_auto),
+          max_streams_per_day: Math.max(permisoDelOrganizador.max_streams_per_day, permission.max_streams_per_day),
+          max_streams_per_week: Math.max(permisoDelOrganizador.max_streams_per_week, permission.max_streams_per_week)
+        }
+      : permisoDelOrganizador;
 
     const typedPermission = permisoEfectivo as LiveStreamPermission;
     if (!typedPermission.allowed_stream_types.includes(streamType)) {
