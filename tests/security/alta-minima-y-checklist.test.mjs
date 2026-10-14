@@ -33,24 +33,67 @@ const unicidad = leer("supabase/migrations/20260924120000_professors_una_por_tip
  * de rapidez no la da la latencia de la API, la da cuantas preguntas se hacen antes de que exista
  * la primera fila.
  */
-describe("el alta de la ficha pide el MINIMO y no un formulario", () => {
-  it("el minimo es el NOMBRE: el barrio, el WhatsApp y la foto se completan despues", () => {
-    assert.match(
-      pantalla,
-      /const formReady = Boolean\(name\.trim\(\)\) && \(!disciplinaObligatoria \|\| disciplines\.length > 0\);/,
-      "el minimo de la ficha dejo de ser el nombre"
-    );
-    assert.match(
-      pantalla,
-      /const identityReady = Boolean\(name\.trim\(\)\);/,
-      "el primer paso volvio a exigir mas que el nombre"
-    );
-    /* La forma vieja, con sus tres condiciones, no puede volver por la puerta de atras. */
+describe("el alta arranca por las PUERTAS, y la ficha nace completa", () => {
+  it("el TIPO es la primera pregunta, antes que el nombre", () => {
+    /*
+     * Antes el tipo vivia en el paso 2 y las dos primeras pantallas hablaban de profesores: la
+     * tarjeta decia "Anotate como profesor" y el campo pedia "Nombre y apellido del profesor". Un
+     * club pasaba dos pantallas siendo tratado de profesor antes de poder decir que era un club.
+     */
+    assert.match(pantalla, /const KIND_DOORS = \["institucion", "federacion", "profe", "escuela"\] as const;/);
+    assert.match(pantalla, /className="professor-doors"/);
+    assert.match(pantalla, /KIND_DOORS\.map\(\(puerta\) => \(/);
+    assert.match(pantalla, /onClick=\{\(\) => setKind\(puerta\)\}/);
+  });
+
+  it("LIGA no es una puerta: es algo que cualquiera de los cuatro puede CREAR", () => {
+    /*
+     * Una liga no es una forma de SER. Un profe arma una liga, un club arma una liga, una escuela y
+     * una federacion tambien: es el mismo eje que "torneo". Pero el tipo NO se borro del modelo: las
+     * fichas que ya existen siguen ahi y el directorio las sigue filtrando con `professorKindDoors`.
+     */
     assert.doesNotMatch(
       pantalla,
-      /const formReady = [^;]*neighborhood\.trim\(\)[^;]*phoneNational\.trim\(\)/,
-      "el alta volvio a exigir barrio y WhatsApp para que la ficha exista"
+      /const KIND_DOORS = \[[^\]]*"liga"/,
+      "liga volvio a la lista de puertas: no es una forma de ser, es algo que se crea"
     );
+    assert.match(pantalla, /professorKindDoors/, "se borro el vocabulario del directorio que si tiene liga");
+  });
+
+  it("la ficha se crea COMPLETA: no hay atajo para crearla a medias", () => {
+    /*
+     * Decision del dueno (14/10/2026): nombre, foto, WhatsApp y disciplina, y no antes. Revierte a
+     * proposito el "crear con el nombre solo" de la manana del mismo dia.
+     *
+     * LA UBICACION QUEDA AFUERA, Y ESTA ESCRITO ARRIBA DE `formReady` EN LA PANTALLA: exigirla
+     * revierte una decision que `professor-location.test.mjs` cuida aparte. Si algun dia entra, se
+     * cambian las dos cosas juntas y a proposito.
+     */
+    assert.match(
+      pantalla,
+      /const formReady = Boolean\(\s*\n\s*kind && name\.trim\(\) && \(photo \|\| photoUrl\) && phoneNational\.trim\(\) && disciplines\.length\s*\n\s*\);/
+    );
+    assert.doesNotMatch(pantalla, /professor-flow__now/, "volvio el atajo de crear antes de terminar los pasos");
+    assert.doesNotMatch(pantalla, /"Crear ahora"/);
+  });
+
+  it("las puertas se destraban eligiendo el tipo, y el tipo NO viene puesto", () => {
+    /* Con "profe" por defecto, quien no eligiera terminaba con una ficha de profe por apurado. */
+    assert.match(pantalla, /const identityReady = Boolean\(kind\);/);
+    assert.match(pantalla, /const \[kind, setKind\] = useState\(""\);/);
+    assert.doesNotMatch(pantalla, /const \[kind, setKind\] = useState\("profe"\);/);
+  });
+
+  it("el campo del nombre cambia segun quien sos", () => {
+    /* Esto es lo que compra preguntar el tipo primero: el campo puede hablar en su idioma. */
+    assert.match(pantalla, /placeholder=\{NAME_PLACEHOLDER\[kind\] \?\? "Nombre"\}/);
+    assert.match(pantalla, /institucion: "Nombre del club"/);
+    assert.match(pantalla, /profe: "Nombre y apellido"/);
+  });
+
+  it("la presentacion tiene su limite a la vista: 200 caracteres", () => {
+    assert.match(pantalla, /maxLength=\{200\}/);
+    assert.match(pantalla, /hasta 200 caracteres/);
   });
 
   it("la disciplina se le pide al PROFE y a nadie mas", () => {

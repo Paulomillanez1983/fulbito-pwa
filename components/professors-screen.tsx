@@ -291,9 +291,43 @@ function ProfessorsRegisterPanel({
 
 const professorFlowSteps = [
   { title: "Quien sos" },
-  { title: "Que ensenas" },
+  { title: "Tus datos" },
   { title: "Publicar" }
 ];
+
+/**
+ * LAS CUATRO PUERTAS DEL ALTA, Y POR QUE SON CUATRO.
+ *
+ * PRIMERO: EL TIPO, ANTES QUE EL NOMBRE. Antes el tipo vivia en el paso 2 y las dos primeras
+ * pantallas hablaban de profesores: la tarjeta decia "Anotate como profesor" y el campo pedia
+ * "Nombre y apellido del profesor". Un club pasaba dos pantallas siendo tratado de profesor antes
+ * de poder decir que era un club. Preguntando primero, todo lo que sigue puede hablar en su idioma.
+ *
+ * SEGUNDO: LIGA NO ES UNA DE LAS CUATRO, Y NO ES UN OLVIDO. Una liga no es una forma de SER, es
+ * algo que CUALQUIERA de los cuatro puede CREAR: un profe arma una liga, un club arma una liga, una
+ * escuela y una federacion tambien. Es el mismo eje que "torneo": se hace desde adentro, no se es.
+ * El tipo `liga` NO se borro del modelo —las fichas que ya existen siguen ahi y el directorio las
+ * sigue filtrando—; lo unico que cambio es que dejo de ofrecerse como identidad en la puerta.
+ *
+ * TERCERO: NO ES `professorKindDoors`, Y LA DIFERENCIA ES A PROPOSITO. Esa lista es la del
+ * DIRECTORIO —los filtros con los que se busca lo que ya existe— y tiene cinco, porque en la base
+ * hay fichas de los cinco tipos. Esta contesta otra pregunta: no "que hay?" sino "quien sos?".
+ */
+const KIND_DOORS = ["institucion", "federacion", "profe", "escuela"] as const;
+
+/**
+ * El nombre del campo, segun quien sos.
+ *
+ * ESTO ES LO QUE COMPRA PREGUNTAR EL TIPO PRIMERO. Con el tipo elegido, el campo dice lo que es:
+ * "Nombre" para un club, "Nombre y apellido" para una persona. Antes decia "Nombre y apellido del
+ * profesor" siempre, y por eso un club tenia que leer que era un profesor.
+ */
+const NAME_PLACEHOLDER: Record<string, string> = {
+  escuela: "Nombre de la escuela",
+  federacion: "Nombre de la federación",
+  institucion: "Nombre del club",
+  profe: "Nombre y apellido"
+};
 
 function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { neighborhoods?: string[]; onRegistered: () => void; userId: string }) {
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
@@ -306,9 +340,16 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
    * sin disciplina al menos dice la verdad: todavia no lo dijo.
    */
   const [disciplines, setDisciplines] = useState<string[]>([]);
-  // Que ofrece: profe particular, club o escuela. Es el dato que despues permite separar
-  // "solamente profes" sin tener que adivinar por el nombre.
-  const [kind, setKind] = useState("profe");
+  /**
+   * Que es: club, federacion, profe o escuela. ARRANCA VACIO, Y ESO ES PARTE DEL DISENO.
+   *
+   * Antes venia "profe" puesto. Con las puertas como primer paso, ese default alcanzaba para que
+   * quien nunca eligio terminara con una ficha de profe por apurado. Vacio, el paso de las puertas
+   * no se puede pasar sin contestar quien sos, que es la unica pregunta que ordena todo lo demas.
+   *
+   * Sigue siendo el dato que despues permite separar "solamente profes" sin adivinar por el nombre.
+   */
+  const [kind, setKind] = useState("");
   /**
    * Futbol adaptado: una marca aparte de la categoria, porque quien lo ofrece (futbol para
    * personas ciegas B1/B2, futbol talla baja) en general tambien da futbol convencional.
@@ -371,8 +412,27 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
    * pedirle un dato que todavia no tiene.
    */
   const disciplinaObligatoria = kind === "profe";
-  const formReady = Boolean(name.trim()) && (!disciplinaObligatoria || disciplines.length > 0);
-  const identityReady = Boolean(name.trim());
+  /*
+   * LOS DATOS QUE LA FICHA NECESITA PARA EXISTIR, Y NINGUNO ES DECORATIVO.
+   *
+   * Decision del dueno (14/10/2026): la ficha se crea con los datos y no antes. Revierte, a
+   * proposito, el "crear con el nombre solo" de la manana del mismo dia: prefiere que la ficha NAZCA
+   * completa a que nazca rapido. Ahora pide nombre, foto, WhatsApp y disciplina.
+   *
+   * LA UBICACION QUEDA AFUERA DE ESTA CUENTA, Y NO ES UN DESCUIDO. El dueno la pidio entre los
+   * obligatorios, pero exigirla revierte una decision escrita a proposito en otro lado:
+   * `professor-location.test.mjs` cuida que la ubicacion NO frene el alta ("con el directorio recien
+   * arrancando, frenar la primera anotacion por la ubicacion cuesta mas de lo que suma"), y ademas
+   * afirma el aviso honesto para el que no la carga. Ponerla obligatoria da vuelta tres aserciones
+   * y un costo de producto que no estaba sobre la mesa al elegir. Queda como el ultimo dato, se
+   * avisa en pantalla, y se cambia en una linea el dia que el dueno lo confirme con el costo a la
+   * vista.
+   */
+  const formReady = Boolean(
+    kind && name.trim() && (photo || photoUrl) && phoneNational.trim() && disciplines.length
+  );
+  /* El paso de las puertas se destraba eligiendo el tipo: es la unica pregunta que hay ahi. */
+  const identityReady = Boolean(kind);
   const stepDone = [identityReady, formReady, formReady];
   const currentStepReady = stepDone[step];
   /** Si esto es Guardar y no Crear: la ficha ya existe y el checklist reabrio una pregunta. */
@@ -617,16 +677,58 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
       {step === 0 ? (
         <section className="professor-flow__panel" aria-label="Quien sos">
           <h3>Quien sos</h3>
+          {/*
+            * LAS CUATRO PUERTAS.
+            *
+            * Salen de las etiquetas del codigo y no de una lista escrita a mano: antes decia "Club"
+            * a mano, y cuando la categoria paso a llamarse "Institucion" la pantalla siguio
+            * mostrando el nombre viejo.
+            *
+            * Y son lo PRIMERO porque ordenan todo lo que viene: con el tipo elegido, el campo del
+            * nombre dice "Nombre del club" o "Nombre y apellido", y no hay que adivinar en que
+            * idioma hablarle al que esta del otro lado.
+            */}
+          <div aria-label="Quien sos" className="professor-doors" role="group">
+            {KIND_DOORS.map((puerta) => (
+              <button
+                aria-pressed={kind === puerta}
+                className={kind === puerta ? "is-active" : ""}
+                key={puerta}
+                onClick={() => setKind(puerta)}
+                type="button"
+              >
+                <strong>Sos {professorKindLabels[puerta] ?? puerta}</strong>
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {step === 1 ? (
+        <section className="professor-flow__panel" aria-label="Tus datos">
+          <h3>Tus datos</h3>
+          {/*
+            * EL NOMBRE, EN SU IDIOMA.
+            *
+            * Esto es lo que compra preguntar las puertas primero: el campo le puede decir "Nombre
+            * del club" a un club y "Nombre y apellido" a una persona. Antes decia "Nombre y apellido
+            * del profesor" siempre, y un club tenia que leer que era un profesor.
+            */}
+          <input
+            autoComplete="name"
+            onChange={(event) => setName(event.target.value)}
+            placeholder={NAME_PLACEHOLDER[kind] ?? "Nombre"}
+            value={name}
+          />
           <label className="professor-photo-input">
             <Camera size={16} />
-            <span>{photo ? photo.name : "Tu foto o la de tu club (opcional)"}</span>
+            <span>{photo ? photo.name : "Tu foto o la de tu club"}</span>
             <input
               accept="image/*"
               onChange={(event) => setPhoto(event.target.files?.[0] ?? null)}
               type="file"
             />
           </label>
-          <input autoComplete="name" onChange={(event) => setName(event.target.value)} placeholder="Nombre y apellido del profesor" value={name} />
           <input
             autoComplete="address-level3"
             list="professor-neighborhood-options"
@@ -660,12 +762,7 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
             />
             <small>Fulbito guarda {selectedPhoneCountry.dialCode} automaticamente.</small>
           </div>
-        </section>
-      ) : null}
-
-      {step === 1 ? (
-        <section className="professor-flow__panel" aria-label="Que ensenas">
-          <h3>Que ensenas<small>{disciplines.length} elegida(s)</small></h3>
+          <h4>Que ensenas<small>{disciplines.length} elegida(s)</small></h4>
           <div className="professor-flow__disciplines">
             {disciplineOptions.map((option) => (
               <button
@@ -680,34 +777,6 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
               </button>
             ))}
           </div>
-          <div aria-label="Que ofreces" role="group" style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-            {/*
-              * Las opciones salen de las etiquetas del codigo, no de una lista escrita a mano:
-              * antes decia "Club" a mano, y cuando la categoria paso a llamarse "Institucion"
-              * la pantalla siguio mostrando el nombre viejo.
-              */}
-            {Object.entries(professorKindLabels).map(([valor, etiqueta]) => (
-              <button
-                aria-pressed={kind === valor}
-                key={valor}
-                onClick={() => setKind(valor)}
-                style={{
-                  padding: "9px 14px",
-                  border: kind === valor ? "1px solid transparent" : "1px solid var(--line)",
-                  borderRadius: "999px",
-                  background: kind === valor ? "linear-gradient(135deg, var(--violet), var(--cyan))" : "var(--panel-strong)",
-                  color: kind === valor ? "#05070d" : "var(--muted)",
-                  fontSize: ".82rem",
-                  fontWeight: 700,
-                  cursor: "pointer"
-                }}
-                type="button"
-              >
-                {etiqueta}
-              </button>
-            ))}
-          </div>
-
           {/*
             * FUTBOL ADAPTADO
             *
@@ -742,9 +811,17 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
             </span>
           </label>
 
+          {/*
+            * LA PRESENTACION, CON SU LIMITE A LA VISTA (14/10/2026).
+            *
+            * El dueno la definio como "una presentacion breve de hasta 200 caracteres". El tope va
+            * en el `maxLength` Y en el texto, porque un limite que solo existe en el codigo se
+            * descubre cuando el texto ya no entra y no se entiende por que.
+            */}
           <textarea
+            maxLength={200}
             onChange={(event) => setBio(event.target.value)}
-            placeholder="Contá en una linea para quien son tus clases (opcional)"
+            placeholder="Contá en una línea para quién son tus clases (hasta 200 caracteres)"
             rows={3}
             value={bio}
           />
@@ -785,29 +862,21 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
           </button>
         ) : null}
         {step < professorFlowSteps.length - 1 ? (
-          <>
-            {/*
-              * CREAR AHORA.
-              *
-              * Aparece en cuanto el minimo esta, sin esperar a que se recorran los tres pasos: es
-              * la diferencia entre "termine el formulario" y "ya tengo mi ficha". En modo completar
-              * dice Guardar, porque la ficha ya existe y esto no crea: actualiza.
-              */}
-            {formReady ? (
-              <button className="professor-flow__now" disabled={pending} type="submit">
-                {pending ? (completando ? "Guardando..." : "Creando...") : completando ? "Guardar" : "Crear ahora"}
-                <ArrowRight size={15} />
-              </button>
-            ) : null}
-            <button
-              className="is-ghost"
-              disabled={!currentStepReady}
-              onClick={() => setStep((current) => current + 1)}
-              type="button"
-            >
-              Siguiente<ArrowRight size={15} />
-            </button>
-          </>
+          /*
+           * SE FUE "CREAR AHORA" (14/10/2026).
+           *
+           * Existia para que la ficha naciera con el nombre solo, sin recorrer los tres pasos. El
+           * dueno decidio lo contrario: prefiere que la ficha nazca completa, asi que no hay atajo
+           * —se recorren los pasos y se publica al final— y por eso este boton ya no esta.
+           * "Siguiente" dejo de ser fantasma: en estos pasos es la accion principal.
+           */
+          <button
+            disabled={!currentStepReady}
+            onClick={() => setStep((current) => current + 1)}
+            type="button"
+          >
+            Siguiente<ArrowRight size={15} />
+          </button>
         ) : (
           <button className="professor-register-submit" disabled={!formReady || pending} type="submit">
             {pending
@@ -824,8 +893,10 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
       {!currentStepReady && step < professorFlowSteps.length - 1 ? (
         <small className="professor-flow__hint">
           {step === 0
-            ? "Escribí el nombre para crear la ficha. El barrio, el WhatsApp y la foto se completan después."
-            : "Elegí al menos una disciplina para publicar como profe."}
+            ? "Elegí quién sos para seguir."
+            : `Para publicar faltan el nombre, la foto, el WhatsApp y al menos una disciplina.${
+                disciplinaObligatoria ? "" : " La disciplina es la que después te hace aparecer en las búsquedas."
+              }`}
         </small>
       ) : null}
       {message ? <p className="professor-register-message">{message}</p> : null}

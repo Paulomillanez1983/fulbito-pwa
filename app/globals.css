@@ -38572,15 +38572,42 @@ button.hero-mode-card:active {
 .professor-flow__hint { color: var(--muted); font-size: .74rem; }
 
 /*
- * CREAR AHORA: el boton que hace que la ficha no espere.
+ * LAS CUATRO PUERTAS DEL ALTA: DOS POR FILA, NO CUATRO.
  *
- * Va con el gradiente del boton final porque hace lo mismo que el —crear—, solo que antes de
- * recorrer los tres pasos. Dejarlo con el borde celeste lo pondria al mismo nivel que "Siguiente",
- * y no son lo mismo: uno crea, el otro sigue preguntando.
+ * Cuatro al lado no entran, y no es una impresion: se midieron los botones en el telefono (384 px
+ * de ancho, 330 utiles). El mas largo es "Federación" con 95 px, y con el "Sos" adelante pasa los
+ * 130. Cuatro de esos piden mas de 500 px contra 330 disponibles. Dos por fila dan 161 px cada una
+ * y entran con aire, con el nombre completo y sin abreviar nada.
+ *
+ * Son altas a proposito: es la PRIMERA decision del alta y ordena todo lo que sigue, asi que el
+ * blanco tiene que ser comodo de acertar con el pulgar.
+ *
+ * (Este bloque reemplaza al de "Crear ahora": ese boton se fue el 14/10/2026, cuando el dueno
+ * decidio que la ficha nazca completa en vez de nacer rapido.)
  */
-.professor-flow__nav .professor-flow__now {
-  flex: 1 1 auto;
-  border: 0;
+.professor-doors {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.professor-doors button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel-strong);
+  color: var(--muted);
+  font-size: .88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.professor-doors button.is-active {
+  border-color: transparent;
   background: linear-gradient(135deg, var(--violet), var(--cyan));
   color: #05070d;
 }
