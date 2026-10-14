@@ -14,7 +14,7 @@ const reportFolder = process.env.PLAYWRIGHT_REPORT_DIR || "qa/playwright-report"
 
 export default defineConfig({
   testDir: "./tests/e2e",
-  timeout: 30_000,
+  timeout: 60_000,
   // 7000 no alcanzaba para `next dev`. MEDIDO el 14/10/2026: la PRIMERA visita a una ruta en el
   // servidor de desarrollo tarda ~28 s en compilar (28.212 ms hasta domcontentloaded, y la barra
   // recien visible a los 28.711 ms); la SEGUNDA tarda 1.424 ms. La asercion de `expect` moria a los
@@ -24,7 +24,7 @@ export default defineConfig({
   // OJO: `--timeout` por linea de comandos NO sirve para esto, cambia el timeout del TEST, no el de
   // `expect`. Hay que tocar este archivo. Se iguala al timeout del test.
   expect: {
-    timeout: 30_000
+    timeout: 60_000
   },
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
