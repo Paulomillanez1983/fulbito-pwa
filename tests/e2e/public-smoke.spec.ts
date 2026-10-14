@@ -46,8 +46,15 @@ test.describe("Fulbito public smoke", () => {
     });
 
     await page.goto("/?start=venues", { waitUntil: "domcontentloaded" });
-    await expect(page.getByText(/Fulbito Arena/i).first()).toBeVisible();
-    await expect(page.locator(".game-tabbar")).toBeVisible();
+    // NO usar `getByText(/Fulbito Arena/i).first()` aca. La cortina de arranque TAMBIEN dice "Fulbito
+    // Arena" y sigue en el DOM (oculta) despues de arrancar, asi que hay 3 coincidencias y `.first()`
+    // resuelve a la de la cortina. MEDIDO el 14/10/2026: a 384x749 esa primera coincidencia da
+    // `isVisible() === false` incluso con la app YA arrancada (la barra estaba visible a los 28.711
+    // ms), mientras que a 1280x800 da `true`. O sea que la asercion dependia del ORDEN DEL DOM, que
+    // cambia con el ancho. Por eso fallaba solo el proyecto mobile.
+    // Se espera a que la app termine de arrancar y se mira una coincidencia VISIBLE.
+    await expect(page.locator(".game-tabbar").first()).toBeVisible();
+    await expect(page.getByText(/Fulbito Arena/i).filter({ visible: true }).first()).toBeVisible();
     await expect(page.locator(".is-venue-tab").first()).toBeVisible();
     expect(errors).toEqual([]);
   });
