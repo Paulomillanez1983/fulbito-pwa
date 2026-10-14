@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, ReactNode } from "react";
@@ -15,6 +15,7 @@ import type { PickerCoordinates } from "@/components/location-picker";
 import { ProfessorProfilePanel } from "@/components/professor-profile-panel";
 import { ShareProfileButton } from "@/components/share-profile-button";
 import { uploadProfessorPhoto } from "@/components/professor-actions";
+import { BARRIO_A_CONFIRMAR, faltantesDeFicha, resumenDeFicha } from "@/lib/ficha-completitud";
 import {
   RADIO_LISTA_KM,
   RADIO_MAPA_KM,
@@ -296,7 +297,15 @@ const professorFlowSteps = [
 
 function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { neighborhoods?: string[]; onRegistered: () => void; userId: string }) {
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
-  const [disciplines, setDisciplines] = useState<string[]>(["futbol"]);
+  /*
+   * LA DISCIPLINA ARRANCA VACIA, Y ESO ES UN CAMBIO DE FONDO.
+   *
+   * Antes venia "futbol" premarcado. Sonaba comodo, pero le escribia a la ficha un dato que nadie
+   * eligio: un club creado sin pasar por este paso quedaba afirmando que da futbol. Ahora la elige
+   * la persona —y el profe no puede publicar sin elegir, porque un profe ensena algo—, y una ficha
+   * sin disciplina al menos dice la verdad: todavia no lo dijo.
+   */
+  const [disciplines, setDisciplines] = useState<string[]>([]);
   // Que ofrece: profe particular, club o escuela. Es el dato que despues permite separar
   // "solamente profes" sin tener que adivinar por el nombre.
   const [kind, setKind] = useState("profe");
@@ -325,12 +334,49 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
   // desde "Mi perfil".
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoWarning, setPhotoWarning] = useState("");
+  /**
+   * La direccion de la foto ya subida.
+   *
+   * Se guarda aparte de `photo` porque el checklist tiene que saber si la ficha TIENE foto, y
+   * `photo` es un archivo elegido en esta sesion: en cuanto se guarda y se vuelve a mirar el
+   * checklist, el archivo ya no esta y la ficha pareceria no tener foto nunca.
+   */
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  /**
+   * El id de la ficha ya creada.
+   *
+   * Es lo que decide si el envio INSERTA o ACTUALIZA. Cuando el checklist reabre una pregunta la
+   * ficha ya existe, asi que guardar lo que se agrego tiene que ser un update: un insert chocaria
+   * con la restriccion de una ficha por tipo y el usuario leeria "ya tenes una ficha publicada"
+   * despues de haber hecho exactamente lo que la pantalla le pidio.
+   */
+  const [fichaId, setFichaId] = useState<string | null>(null);
 
   const selectedPhoneCountry = getPhoneCountry(phoneCountryIso);
-  const formReady = Boolean(name.trim() && neighborhood.trim() && phoneNational.trim() && disciplines.length);
-  const identityReady = Boolean(name.trim() && neighborhood.trim() && phoneNational.trim());
-  const stepDone = [identityReady, disciplines.length > 0, formReady];
+  /*
+   * EL MINIMO, POR TIPO.
+   *
+   * Antes hacia falta nombre, barrio, WhatsApp Y disciplina para que la ficha existiera, y eso es
+   * lo que convertia el alta en un formulario: cuatro respuestas antes de que hubiera algo. La
+   * sensacion de rapidez no la da la latencia, la da cuantas preguntas haces antes de que exista
+   * la primera fila.
+   *
+   * La base ya soporta nacer incompleta: `neighborhood` tiene por defecto "Barrio a confirmar" y
+   * `phone` es nullable. Lo unico que no puede ser nulo es el NOMBRE, asi que ese es el minimo real
+   * —y por eso esto no necesito ninguna migracion.
+   *
+   * LA DISCIPLINA SE SIGUE PIDIENDO AL PROFE, Y AL RESTO NO. Un profe ensena algo: sin disciplina
+   * su ficha no dice para que sirve y no aparece en ninguna busqueda. Un club, en cambio, existe
+   * antes de haber decidido que ofrece, y obligarlo a elegir para poder crearse era justamente
+   * pedirle un dato que todavia no tiene.
+   */
+  const disciplinaObligatoria = kind === "profe";
+  const formReady = Boolean(name.trim()) && (!disciplinaObligatoria || disciplines.length > 0);
+  const identityReady = Boolean(name.trim());
+  const stepDone = [identityReady, formReady, formReady];
   const currentStepReady = stepDone[step];
+  /** Si esto es Guardar y no Crear: la ficha ya existe y el checklist reabrio una pregunta. */
+  const completando = Boolean(fichaId);
 
   function toggleDiscipline(value: string) {
     setDisciplines((current) => current.includes(value)
@@ -342,7 +388,18 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
     event.preventDefault();
     setMessage("");
     if (!formReady) {
-      setMessage("Completa nombre, barrio, WhatsApp y al menos una disciplina.");
+      /*
+       * El mensaje tiene que decir QUE falta, no todo lo que se pide.
+       *
+       * "Completa nombre, barrio, WhatsApp y al menos una disciplina" listaba cuatro cosas cuando en
+       * realidad falta una sola. El que ya escribio el nombre lee un reclamo que no le corresponde y
+       * no sabe cual de las cuatro es la que falta.
+       */
+      setMessage(
+        disciplinaObligatoria && name.trim()
+          ? "Elegí al menos una disciplina: sin eso tu ficha de profe no dice qué enseñás."
+          : "Escribí el nombre para crear la ficha. El barrio, el WhatsApp y la foto se completan después."
+      );
       return;
     }
     setPending(true);
@@ -354,39 +411,78 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
        * el trabajo por una imagen es el peor resultado posible (fue el reclamo con la tienda,
        * "publique y no aparece").
        */
-      let photoUrl: string | null = null;
+      let subida = photoUrl;
       let warning = "";
       if (photo) {
         try {
-          photoUrl = await uploadProfessorPhoto(userId, photo);
+          subida = await uploadProfessorPhoto(userId, photo);
         } catch (photoFailure) {
           warning = photoFailure instanceof Error ? photoFailure.message : "No se pudo subir la foto.";
         }
       }
       setPhotoWarning(warning);
-      const { error: professorError } = await supabase
+      setPhotoUrl(subida);
+      /*
+       * LAS COLUMNAS, ESCRITAS UNA SOLA VEZ.
+       *
+       * Las dos mitades del envio —crear y guardar— mandan exactamente los mismos campos. Estaban
+       * solo en el insert; con el update al lado, dos copias se separan al primer cambio y la ficha
+       * termina guardandose distinto segun por donde se entro.
+       */
+      const campos = {
+        photo_url: subida,
+        name: name.trim(),
+        kind,
+        disciplines,
+        // La marca de futbol adaptado: viaja con la ficha y es lo que permite que alguien
+        // que busca futbol para personas ciegas o talla baja lo encuentre.
+        adaptado,
+        bio: bio.trim() || null,
+        /*
+         * EL BARRIO VACIO NO SE MANDA VACIO.
+         *
+         * La columna no acepta nulo y su default es "Barrio a confirmar". Mandar la cadena vacia
+         * dejaria la ficha con un barrio en blanco: no se lee como "falta", se lee como un dato
+         * roto. El marcador que la propia base define dice exactamente lo que sabemos: todavia no
+         * esta, y por eso el checklist lo puede nombrar.
+         */
+        neighborhood: neighborhood.trim() || BARRIO_A_CONFIRMAR,
+        // El WhatsApp tambien es opcional: sin numero la columna queda en nulo y el checklist lo
+        // pide. Guardar cadena vacia afirmaria que hay un telefono, y no hay.
+        phone: phoneNational.trim() ? composeInternationalPhone(phoneCountryIso, phoneNational) : null,
+        phone_country_iso: phoneNational.trim() ? phoneCountryIso : null,
+        phone_country_code: phoneNational.trim() ? selectedPhoneCountry.dialCode : null,
+        phone_national: phoneNational.trim() || null,
+        instagram_url: instagramUrl.trim() || null,
+        latitude: coordinates?.latitude ?? null,
+        longitude: coordinates?.longitude ?? null
+      };
+
+      /*
+       * SI YA EXISTE, SE GUARDA. SI NO, SE CREA.
+       *
+       * Es la otra mitad del checklist: la fila que reabre una pregunta trabaja sobre una ficha que
+       * ya esta en la base, asi que este envio no puede insertar otra.
+       */
+      if (fichaId) {
+        const { error: guardarError } = await supabase.from("professors").update(campos).eq("id", fichaId);
+        if (guardarError) throw guardarError;
+        setMessage("Guardado: lo que agregaste ya está en tu ficha.");
+        setDone(true);
+        onRegistered();
+        return;
+      }
+
+      const { data: creada, error: professorError } = await supabase
         .from("professors")
         .insert({
           owner_id: userId,
-          photo_url: photoUrl,
-          name: name.trim(),
           slug: `${slugify(name.trim())}-${Date.now().toString(36)}`,
-          neighborhood: neighborhood.trim(),
-          kind,
-          disciplines,
-          // La marca de futbol adaptado: viaja con la ficha y es lo que permite que alguien
-          // que busca futbol para personas ciegas o talla baja lo encuentre.
-          adaptado,
-          bio: bio.trim() || null,
-          phone: composeInternationalPhone(phoneCountryIso, phoneNational),
-          phone_country_iso: phoneCountryIso,
-          phone_country_code: selectedPhoneCountry.dialCode,
-          phone_national: phoneNational.trim(),
-          instagram_url: instagramUrl.trim() || null,
-          latitude: coordinates?.latitude ?? null,
-          longitude: coordinates?.longitude ?? null,
-          status: "pending_pro"
-        });
+          status: "pending_pro",
+          ...campos
+        })
+        .select("id")
+        .single();
       /*
        * SI LA BASE RECHAZA POR DUPLICADO, HAY QUE DECIR QUE YA TIENE FICHA.
        *
@@ -410,8 +506,14 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
         .insert({ user_id: userId, role: "professor" });
       if (roleError && roleError.code !== "23505") throw roleError;
 
+      /*
+       * Se guarda el id para que, si despues se abre una fila del checklist, el envio actualice en
+       * vez de crear. Sin esto, el que completa la ficha choca con la restriccion de una por tipo:
+       * la pantalla le pide agregar un dato y al guardarlo le responde que ya existe.
+       */
+      setFichaId(creada?.id ?? null);
       setDone(true);
-      setMessage("Listo. Tu perfil quedo en revision: Fulbito lo revisa y lo publica en el directorio.");
+      setMessage("");
       onRegistered();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "No se pudo publicar el perfil de profesor.");
@@ -421,16 +523,73 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
   }
 
   if (done) {
+    /*
+     * LO QUE SIGUE.
+     *
+     * La ficha ya existe, asi que esta pantalla deja de ser un formulario y pasa a ser una lista:
+     * una fila por cosa que falta, con el motivo escrito, y cada fila reabre UN paso del alta. El
+     * que se va no pierde nada —vuelve y sigue—, y el que se queda ve que avanza.
+     *
+     * La cuenta no es decorativa: es lo que convierte "falta un monton" en un numero que baja.
+     */
+    const pendientes = faltantesDeFicha({
+      bio,
+      disciplines,
+      latitude: coordinates?.latitude ?? null,
+      longitude: coordinates?.longitude ?? null,
+      neighborhood,
+      phone: phoneNational.trim() ? composeInternationalPhone(phoneCountryIso, phoneNational) : null,
+      photoUrl
+    });
+    const resumen = resumenDeFicha(pendientes);
+    const tipo = (professorKindLabels[kind] ?? "ficha").toLowerCase();
+
     return (
-      <div className="professor-register-done">
-        <strong>Perfil enviado</strong>
-        <span>Fulbito chequea el WhatsApp y publica tu perfil en el directorio. Te avisamos cuando este activo.</span>
-        {photoWarning ? (
-          <span className="professor-register-message">
-            La foto no subió: {photoWarning} Podés agregarla después desde "Mi perfil".
-          </span>
-        ) : null}
-      </div>
+      <>
+        <div className="professor-register-done">
+          <strong>{`Tu ficha de ${tipo} ya está`}</strong>
+          <span>Fulbito chequea los datos y la publica en el directorio. Te avisamos cuando esté activa.</span>
+          {photoWarning ? (
+            <span className="professor-register-message">
+              La foto no subió: {photoWarning} Podés agregarla después desde "Mi perfil".
+            </span>
+          ) : null}
+          {message ? <span className="professor-register-message">{message}</span> : null}
+        </div>
+
+        <section aria-label="Qué le falta a tu ficha" className="ficha-checklist">
+          <header>
+            <strong>Qué sigue</strong>
+            <span>{resumen.texto}</span>
+          </header>
+          {pendientes.length ? (
+            <ol>
+              {pendientes.map((pendiente) => (
+                <li key={pendiente.id}>
+                  <button
+                    onClick={() => {
+                      setMessage("");
+                      setDone(false);
+                      setStep(pendiente.paso);
+                    }}
+                    type="button"
+                  >
+                    <span>
+                      <b>{pendiente.titulo}</b>
+                      <small>{pendiente.motivo}</small>
+                    </span>
+                    <ArrowRight size={16} />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="ficha-checklist__completa">
+              No falta nada: tu ficha está completa. Fulbito la revisa y la publica.
+            </p>
+          )}
+        </section>
+      </>
     );
   }
 
@@ -626,19 +785,47 @@ function ProfessorRegisterForm({ neighborhoods = [], onRegistered, userId }: { n
           </button>
         ) : null}
         {step < professorFlowSteps.length - 1 ? (
-          <button disabled={!currentStepReady} onClick={() => setStep((current) => current + 1)} type="button">
-            Siguiente<ArrowRight size={15} />
-          </button>
+          <>
+            {/*
+              * CREAR AHORA.
+              *
+              * Aparece en cuanto el minimo esta, sin esperar a que se recorran los tres pasos: es
+              * la diferencia entre "termine el formulario" y "ya tengo mi ficha". En modo completar
+              * dice Guardar, porque la ficha ya existe y esto no crea: actualiza.
+              */}
+            {formReady ? (
+              <button className="professor-flow__now" disabled={pending} type="submit">
+                {pending ? (completando ? "Guardando..." : "Creando...") : completando ? "Guardar" : "Crear ahora"}
+                <ArrowRight size={15} />
+              </button>
+            ) : null}
+            <button
+              className="is-ghost"
+              disabled={!currentStepReady}
+              onClick={() => setStep((current) => current + 1)}
+              type="button"
+            >
+              Siguiente<ArrowRight size={15} />
+            </button>
+          </>
         ) : (
           <button className="professor-register-submit" disabled={!formReady || pending} type="submit">
-            {pending ? "Enviando..." : "Publicar mi perfil"}
+            {pending
+              ? "Enviando..."
+              : completando
+                ? "Guardar cambios"
+                : kind === "profe"
+                  ? "Publicar mi perfil"
+                  : `Crear mi ${professorKindLabels[kind] ?? "ficha"}`}
           </button>
         )}
       </div>
 
       {!currentStepReady && step < professorFlowSteps.length - 1 ? (
         <small className="professor-flow__hint">
-          {step === 0 ? "Completa nombre, barrio y WhatsApp para seguir." : "Elegí al menos una disciplina."}
+          {step === 0
+            ? "Escribí el nombre para crear la ficha. El barrio, el WhatsApp y la foto se completan después."
+            : "Elegí al menos una disciplina para publicar como profe."}
         </small>
       ) : null}
       {message ? <p className="professor-register-message">{message}</p> : null}

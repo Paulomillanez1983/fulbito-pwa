@@ -38571,6 +38571,90 @@ button.hero-mode-card:active {
 
 .professor-flow__hint { color: var(--muted); font-size: .74rem; }
 
+/*
+ * CREAR AHORA: el boton que hace que la ficha no espere.
+ *
+ * Va con el gradiente del boton final porque hace lo mismo que el —crear—, solo que antes de
+ * recorrer los tres pasos. Dejarlo con el borde celeste lo pondria al mismo nivel que "Siguiente",
+ * y no son lo mismo: uno crea, el otro sigue preguntando.
+ */
+.professor-flow__nav .professor-flow__now {
+  flex: 1 1 auto;
+  border: 0;
+  background: linear-gradient(135deg, var(--violet), var(--cyan));
+  color: #05070d;
+}
+
+/* ---------------------------------------------------------------------------------------
+   LO QUE SIGUE, DESPUES DE CREAR
+
+   Cuando la ficha ya existe esta pantalla deja de ser un formulario: es una lista de lo que
+   falta. Y por eso NO se parece a un formulario —no hay campos, hay filas—, porque un campo
+   promete que hay que llenarlo y una fila se puede dejar para despues.
+
+   El motivo va escrito abajo de cada pendiente a proposito. Un pendiente sin motivo se lee como
+   una orden ("Falta el barrio"), y una orden sin explicacion es exactamente el "no entiendo" que
+   habia que sacar.
+   --------------------------------------------------------------------------------------- */
+.ficha-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-strong);
+}
+
+.ficha-checklist header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ficha-checklist header strong { font-size: .88rem; }
+.ficha-checklist header span { color: var(--muted); font-size: .76rem; font-weight: 700; }
+
+.ficha-checklist ol {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * EL BOTON ES LA FILA ENTERA, no un texto con un enlace al lado.
+ *
+ * En el telefono el blanco tiene que ser toda la fila: apuntarle a una palabra de tres letras es
+ * el error mas comun de una lista de pendientes, y en una pantalla de 384 px se paga siempre.
+ */
+.ficha-checklist li button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(155, 124, 255, .08);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ficha-checklist li button span { display: flex; flex-direction: column; gap: 2px; }
+.ficha-checklist li button b { font-size: .84rem; font-weight: 800; }
+.ficha-checklist li button small { color: var(--muted); font-size: .72rem; line-height: 1.35; }
+.ficha-checklist li button svg { flex: 0 0 auto; color: var(--muted); }
+
+.ficha-checklist__completa { margin: 0; color: var(--green); font-size: .82rem; line-height: 1.45; }
+
 .professor-preview-card {
   display: flex;
   flex-direction: column;
