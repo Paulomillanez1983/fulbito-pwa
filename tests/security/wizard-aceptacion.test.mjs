@@ -293,6 +293,17 @@ describe("el bloqueo de Equipo Pro: el wizard ofrece el camino en un toque, no u
       "el cartel suelto 'Para jugar: Equipo Pro' volvio al afiche"
     );
     /*
+     * Y LA FRASE NO VUELVE EN NINGUNA OTRA PARTE DEL AFICHE: el dueno la saco DOS veces, la segunda con
+     * un "noooo" cuando le avise que seguia arriba del precio. La tarjeta de precio se queda -es la que
+     * dice cuanto sale-, pero el rotulo no. Se prohibe la frase entera para que no reaparezca con otro
+     * envoltorio: el pedido fue que no este, no que cambie de lugar.
+     */
+    assert.doesNotMatch(
+      wizardSin,
+      /Para jugar: Equipo Pro/,
+      "la frase 'Para jugar: Equipo Pro' volvio al afiche, y el dueno la saco dos veces"
+    );
+    /*
      * SE MIRA EL CARTEL, NO EL ARCHIVO. `SIN_CUOTA` sigue existiendo y esta bien que exista: es un VALOR
      * CENTINELA que marca "esta copa no tiene cuota de inscripcion" para comparar (`invitacion.cuota !==
      * SIN_CUOTA`) y para que el alta lo use como dato. Lo que no puede es volver al texto que ve el

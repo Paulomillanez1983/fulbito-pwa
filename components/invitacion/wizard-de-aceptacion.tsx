@@ -540,9 +540,19 @@ function PlacaDeInvitacion({
          * que el dueno pidio con "la UI de esa parte es horrible... tenemos que tener una interfaz grandiosa".
          */
         <section className="invitacion-placa__entrada" aria-label="Cómo se entra a la copa">
-          <span className="invitacion-placa__entrada-eyebrow">
-            <Sparkles aria-hidden size={14} /> Para jugar: Equipo Pro
-          </span>
+          {/*
+            * SIN EL ROTULO "PARA JUGAR: EQUIPO PRO" (14/10/2026).
+            *
+            * El dueno lo pidio dos veces. Primero, sacar el cartel suelto que estaba en medio del afiche.
+            * Despues, cuando le avise que las mismas palabras seguian aca -como rotulo arriba del precio-,
+            * contesto: "noooo, yo solo quiero que saques de esa ui lo que dice para jugar equipo pro".
+            * Sale de la UI entera, y esta es la ultima aparicion.
+            *
+            * LA TARJETA Y EL PRECIO SE QUEDAN. Este es el bloque que ve quien NO tiene Equipo Pro, y su
+            * trabajo es decir cuanto sale: sacar el precio dejaria al invitado sin saber que le van a
+            * cobrar. Lo que se va es el rotulo, no el numero.
+            */}
+
           {precioPro ? (
             <div className="invitacion-placa__precio">
               {/* Sin descuento no se dibuja el renglon del tachado: no queda un `<p>` vacio (10/10/2026). */}
