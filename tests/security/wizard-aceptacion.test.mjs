@@ -294,6 +294,34 @@ describe("el bloqueo de Equipo Pro: el wizard ofrece el camino en un toque, no u
     );
   });
 
+  it("la invitacion no cuenta pasos que no existen", () => {
+    /*
+     * MEDIDO EN EL TELEFONO, con una invitacion real (14/10/2026): el flujo fue 1 -> 2 -> 4 y termino
+     * diciendo "Paso 4 de 4" habiendo pasado por DOS pantallas, porque cuando el equipo ya tiene Equipo Pro
+     * el paso del pago no existe. Una barra que promete de mas es peor que no tener barra: el usuario cree
+     * que le falta trabajo que no hay.
+     *
+     * LA BARRA NO DESAPARECE DEL PROYECTO: el asistente de alta de equipo tiene cuatro pasos de verdad y la
+     * sigue dibujando, y `alta-equipo-cuatro-pasos.test.mjs` la custodia en ESE archivo. Lo que se custodia
+     * aca es que la invitacion no la use, y que no vuelva el contador.
+     */
+    assert.doesNotMatch(
+      wizardSin,
+      /alta-pasos__barra/,
+      "la invitacion volvio a dibujar la barra de progreso: promete pasos que no existen"
+    );
+    assert.doesNotMatch(
+      wizardSin,
+      /Paso \{paso \+ 1\}/,
+      "volvio el contador 'Paso N de M' a la invitacion"
+    );
+    assert.match(
+      wizardSin,
+      /<strong>\{preguntaDePaso\(paso\)\}<\/strong>/,
+      "se saco el contador pero tambien la pregunta: el usuario ya no sabe que le estan preguntando"
+    );
+  });
+
   it("ofrece activar Equipo Pro en un toque, en vez de bloquear", () => {
     assert.match(wizardSin, /onActivarPro/, "el wizard no tiene el camino de un toque hacia Equipo Pro");
     assert.match(wizardSin, /Equipo Pro/, "el wizard no explica que competir pide Equipo Pro");
