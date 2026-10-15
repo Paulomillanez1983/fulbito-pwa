@@ -90,10 +90,14 @@ function tournamentInviteCode(activeTournament: ArenaTournament | null, request:
 
 function ApprovedTournamentInviteAction({ activeTournament, origin, request }: { activeTournament: ArenaTournament | null; origin: string; request: PaymentRequest }) {
   const [href, setHref] = useState("");
+  /* El texto de la invitacion, guardado para poder copiarlo. Ver el boton de copiar, abajo. */
+  const [texto, setTexto] = useState("");
+  const [copiado, setCopiado] = useState(false);
 
   useEffect(() => {
     if (request.status !== "approved" || request.target_type !== "tournament" || !request.target_id || !origin) {
       setHref("");
+      setTexto("");
       return;
     }
     let cancelled = false;
@@ -116,7 +120,10 @@ function ApprovedTournamentInviteAction({ activeTournament, origin, request }: {
       if (!joinUrl) return;
       const title = request.title.replace(/^(Mundial|Torneo) barrial - /, "");
       const text = `Te invito a jugar ${title} en Fulbito Arena. Entra a ${joinUrl}, crea o elegi tu equipo y carga el plantel para sumarte a la copa.`;
-      if (!cancelled) setHref(whatsappShareHref(text));
+      if (!cancelled) {
+        setTexto(text);
+        setHref(whatsappShareHref(text));
+      }
     }
     buildHref();
     return () => {
@@ -124,8 +131,35 @@ function ApprovedTournamentInviteAction({ activeTournament, origin, request }: {
     };
   }, [activeTournament, origin, request]);
 
+  /*
+   * COPIAR LA INVITACION (14/10/2026).
+   *
+   * EL MISMO CAMINO QUE EN `TournamentInviteLink` (`payment-plan-form-utils.tsx`), donde esta el
+   * comentario largo: el boton de WhatsApp abre `wa.me`, que en la computadora depende de WhatsApp
+   * Web y de escanear un QR. Copiar y pegar funciona siempre. Los dos botones conviven: no se
+   * reemplaza el de WhatsApp.
+   */
+  async function copiarInvitacion() {
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopiado(true);
+      window.setTimeout(() => setCopiado(false), 2500);
+    } catch {
+      setCopiado(false);
+    }
+  }
+
   if (!href) return null;
-  return <a href={href} rel="noreferrer" target="_blank">Invitar equipos</a>;
+  return (
+    <>
+      <a href={href} rel="noreferrer" target="_blank">Invitar equipos</a>
+      {texto ? (
+        <button onClick={() => void copiarInvitacion()} type="button">
+          {copiado ? "¡Copiado!" : "Copiar invitación"}
+        </button>
+      ) : null}
+    </>
+  );
 }
 
 type UserMenuProps = {

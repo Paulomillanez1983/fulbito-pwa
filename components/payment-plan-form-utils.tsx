@@ -1199,6 +1199,9 @@ export function TournamentInviteLink({ tournament }: { tournament: ArenaTourname
   const [href, setHref] = useState("");
   const [invite, setInvite] = useState<{ id: string; code: string; expires_at: string | null; max_uses: number | null; use_count: number; revoked_at?: string | null } | null>(null);
   const [message, setMessage] = useState("");
+  /* El texto de la invitacion, guardado para poder copiarlo. Ver el boton de copiar, en el render. */
+  const [textoDeLaInvitacion, setTextoDeLaInvitacion] = useState("");
+  const [copiado, setCopiado] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -1220,13 +1223,42 @@ export function TournamentInviteLink({ tournament }: { tournament: ArenaTourname
         // Keep the legacy link available if the invite API is temporarily unavailable.
       }
       const text = `Te invito a jugar ${tournament.name} en Fulbito Arena. Entra a ${joinUrl}, crea o elegi tu equipo y carga el plantel para sumarte a la copa.`;
-      if (!cancelled) setHref(whatsappShareHref(text));
+      if (!cancelled) {
+        setTextoDeLaInvitacion(text);
+        setHref(whatsappShareHref(text));
+      }
     }
     buildHref();
     return () => {
       cancelled = true;
     };
   }, [tournament.id, tournament.name, tournament.slug]);
+
+  /*
+   * COPIAR LA INVITACION (14/10/2026).
+   *
+   * POR QUE ESTE CAMINO HACE FALTA, SI YA HAY UN BOTON DE WHATSAPP. El boton de arriba abre `wa.me`
+   * con el texto: en el telefono abre la app, y en la COMPUTADORA abre WhatsApp Web, que **exige
+   * escanear un QR** y no siempre esta vinculado. El dueno tiene WhatsApp como **aplicacion de la
+   * barra de abajo** de la PC, con su propia sesion, y esa ventana no se puede manejar desde aca.
+   *
+   * Copiar y pegar funciona SIEMPRE: en cualquier equipo, con cualquier WhatsApp, sin sesion en el
+   * navegador, sin que el sistema acepte compartir archivos y sin depender del rastreador de enlaces
+   * para que se vea la vista previa. Es el camino que no falla, y va AL LADO del otro, no en su lugar.
+   *
+   * El aviso de "copiado" se apaga solo a los 2,5 s: dura lo que dura la mirada, y no deja un cartel
+   * prendido que despues confunde.
+   */
+  async function copiarInvitacion() {
+    try {
+      await navigator.clipboard.writeText(textoDeLaInvitacion);
+      setCopiado(true);
+      window.setTimeout(() => setCopiado(false), 2500);
+    } catch {
+      /* Sin permiso de portapapeles (o sin HTTPS) no se rompe nada: se avisa y se puede copiar a mano. */
+      setMessage("No lo pudimos copiar solo: seleccioná el texto y copialo a mano.");
+    }
+  }
 
   async function revokeInvite() {
     if (!invite) return;
@@ -1251,6 +1283,23 @@ export function TournamentInviteLink({ tournament }: { tournament: ArenaTourname
   return (
     <div className="whatsapp-invite-stack">
       {href ? <a className="whatsapp-invite" href={href} rel="noreferrer" target="_blank">Invitar equipos por WhatsApp</a> : null}
+      {/*
+        * COPIAR LA INVITACION (14/10/2026).
+        *
+        * POR QUE HACE FALTA, SI YA HAY UN BOTON DE WHATSAPP. El boton de arriba abre `wa.me` con el
+        * texto: en el telefono abre la app y en la computadora abre WhatsApp Web, que **exige escanear
+        * un QR** y no siempre esta vinculado. El dueno tiene WhatsApp **como aplicacion en la barra de
+        * abajo** de la PC, con su sesion propia, y esa ventana no se puede manejar desde la app.
+        *
+        * Copiar y pegar funciona SIEMPRE, en cualquier equipo y con cualquier WhatsApp: no depende de
+        * que el navegador tenga sesion, ni de que `wa.me` abra la app correcta, ni de que el sistema
+        * acepte compartir archivos. Es el camino que no falla, y va al lado del otro, no en su lugar.
+        */}
+      {textoDeLaInvitacion ? (
+        <button className="whatsapp-invite-copiar" onClick={() => void copiarInvitacion()} type="button">
+          {copiado ? "¡Copiado!" : "Copiar invitación"}
+        </button>
+      ) : null}
       {invite ? (
         <small>
           Token: {invite.revoked_at ? "revocado" : invite.expires_at ? `vence ${formatBenefitDate(invite.expires_at)}` : "sin vencimiento"}

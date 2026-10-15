@@ -16871,6 +16871,25 @@ body::after,
   font-weight: 1000;
 }
 
+/* ---------------------------------------------------------------------------------------
+   COPIAR LA INVITACION (14/10/2026)
+   Archivo: components/payment-plan-form-utils.tsx — el panel de la invitacion del torneo.
+
+   Va al lado del boton de WhatsApp, con la misma altura y el mismo radio, para que se lean como dos
+   caminos del mismo paso y no como un boton y un enlace suelto. Toma el cian del tema, que la app ya
+   usa para lo accionable secundario, asi que no se confunde con el verde del boton principal ni con
+   el rojo del de revocar.
+   --------------------------------------------------------------------------------------- */
+.whatsapp-invite-copiar {
+  min-height: 42px;
+  border: 1px solid rgba(52,201,255,.3);
+  border-radius: 11px;
+  background: rgba(52,201,255,.1);
+  color: #cdefff;
+  cursor: pointer;
+  font-weight: 1000;
+}
+
 .venue-map-link {
   display: inline-flex;
   align-items: center;
