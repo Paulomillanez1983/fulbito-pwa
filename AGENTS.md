@@ -216,6 +216,11 @@ Una pantalla se mira **en el teléfono**, no sólo en las pruebas.
   `docs/entorno/CACHE-DE-NEXT.md`. Si el build falla dentro de `.next`, se tira la caché y se reconstruye.
 - **El proyecto es grande** (más de 6 MB de código). No se lee entero: se busca y se lee por bloques, con
   `docs/INDICE.md` como mapa.
+- **NUNCA edites un archivo y lo commitees en el mismo mensaje.** Las llamadas de un mismo mensaje corren
+  **en paralelo**, así que el `git add` puede ejecutarse **antes** de que la edición se escriba: sale un
+  commit **sin el cambio** o, peor, **un arreglo sin su prueba** —que es contra la regla 3 de arriba— y con
+  un mensaje que afirma un resultado que no ocurrió. Pasó el 14/10/2026 con `bf511bc`. El orden correcto es
+  siempre: **editar → (esperar el resultado) → correr las suites → commitear**.
 
 ---
 
