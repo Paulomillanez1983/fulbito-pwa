@@ -193,12 +193,23 @@
  *
  * Otra vez el telefono, otra vez dos rechazos. Las dos cosas que el dueno marco, y lo que se hizo:
  *
- *   A. "Abajo dice 'sin cuota bonificada', y no es asi. Le estamos mintiendo al usuario." El paso 1 usaba
- *      `SIN_CUOTA` ("Sin cuota (bonificado)") como gancho de TODA copa sin cuota de inscripcion, pero
- *      competir exige Equipo Pro, que se paga. El afiche ahora distingue tres casos con la verdad: copa con
- *      cuota -> la cuota; copa sin cuota y cuenta con Pro -> "Sin cuota"; copa sin cuota y cuenta sin Pro ->
- *      un bloque "Para jugar: Equipo Pro" con el precio de lista tachado, "50% el primer mes" y el final.
- *      Los numeros llegan por props desde `billing_plan_settings` (`mergePaymentPlans`), nunca a mano.
+    *   A. "Abajo dice 'sin cuota bonificada', y no es asi. Le estamos mintiendo al usuario." El paso 1 usaba
+    *      `SIN_CUOTA` ("Sin cuota (bonificado)") como gancho de TODA copa sin cuota de inscripcion, pero
+    *      competir exige Equipo Pro, que se paga.
+    *
+    *      ACTUALIZADO EL 14/10/2026, PORQUE ESTA DESCRIPCION HABIA QUEDADO VIEJA. El dueno fue sacando el texto
+    *      de a una vuelta y los comentarios siguieron describiendo pantallas que ya no existen -que es el mismo
+    *      defecto que se estaba corrigiendo, mudado al archivo-. El afiche hoy distingue TRES casos:
+    *        - copa CON cuota -> la cuota del organizador;
+    *        - copa sin cuota y cuenta CON Pro -> NO dibuja nada. La rama existe VACIA a proposito
+    *          (`yaTienePro ? null`): mostrarle el precio al que ya pago seria un cartel de pago por algo que ya
+    *          tiene, y borrar la rama lo habria causado;
+    *        - copa sin cuota y cuenta SIN Pro -> una tarjeta con el precio de lista TACHADO, "50% el primer mes"
+    *          y el precio final. SIN ROTULO: la frase que la encabezaba la hizo sacar el dueno.
+    *
+    *      OJO, Y ES LO IMPORTANTE PARA EL QUE VENGA: el requisito de Equipo Pro NO se anuncia en este paso. La
+    *      unica pantalla que lo dice es el paso 3, cuando ya se sabe con que equipo se juega.
+    *      Los numeros llegan por props desde `billing_plan_settings` (`mergePaymentPlans`), nunca a mano.
  *
  *   B. "Cuando presionas 'Equipo nuevo', te da una opcion para crear un equipo gratis y ya tiene que venir
  *      con la propuesta del Pro." No hay equipos que compitan gratis, asi que el alta y la propuesta de Pro
@@ -437,9 +448,11 @@ function EscudoDeEquipo({ equipo }: { equipo: EquipoElegible }) {
  *      invitado lo leia como "entrar no cuesta nada" -falso: competir exige Equipo Pro DEL EQUIPO-. El paso
  *      1 no puede decir mas que esto: el equipo todavia no se eligio, asi que no hay `target_id` que
  *      consultar. El requisito lo dice el paso 3, que ya sabe con que equipo se juega (ver `equipoConPro`).
- *   3. COPA SIN CUOTA Y LA CUENTA NO TIENE EQUIPO PRO. Aca es donde estaba la mentira. El afiche dice lo que
- *      DE VERDAD cuesta entrar: un bloque "Para jugar: Equipo Pro" con el precio de lista TACHADO, la
- *      etiqueta "50% el primer mes" y el precio final, grande. Nada de "bonificado".
+    *   3. COPA SIN CUOTA Y LA CUENTA NO TIENE EQUIPO PRO. Aca es donde estaba la mentira. El afiche dice lo que
+    *      DE VERDAD cuesta entrar: una tarjeta con el precio de lista TACHADO, la etiqueta "50% el primer mes"
+    *      y el precio final, grande. Nada de "bonificado".
+    *      SIN ROTULO DESDE EL 14/10/2026: la frase que la encabezaba ("Para jugar: Equipo Pro") la hizo sacar el
+    *      dueno, tambien de aca. La tarjeta y el precio se quedan -son los que dicen cuanto sale-, el rotulo no.
  *
  * LOS NUMEROS NO SE ESCRIBEN A MANO. Llegan por props (`precioPro`, `precioProAntes`, `promoPrimerMes`), que
  * el padre resuelve con `mergePaymentPlans` sobre `billing_plan_settings` -la unica fuente de precio-. El
