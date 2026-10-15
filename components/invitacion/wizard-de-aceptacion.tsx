@@ -515,38 +515,25 @@ function PlacaDeInvitacion({
         <p className="invitacion-placa__gancho">Sumá tu equipo al club.</p>
       ) : tieneCuotaDeInscripcion ? (
         <p className="invitacion-placa__gancho">Inscripción {invitacion.cuota}</p>
-      ) : yaTienePro ? (
+      ) : yaTienePro ? null : (
         /*
-         * "SIN CUOTA DE INSCRIPCION", Y NO "SIN CUOTA" (14/10/2026). Decia "Sin cuota" a secas, y el
-         * invitado lo lee como "entrar no cuesta nada" — que es falso: competir exige Equipo Pro DEL
-         * EQUIPO. Ademas se decidia con `proEnCuenta`, que es de la cuenta: una cuenta con Pro en un
-         * equipo le prometia "sin cuota" al equipo que todavia no lo tenia.
+         * ESTA RAMA NO DIBUJA NADA, Y ESO ES LA DECISION (14/10/2026).
          *
-         * ACA NO SE PUEDE MIRAR EL EQUIPO —el paso 1 es anterior a elegirlo— asi que lo unico honesto
-         * es decir de QUE no se cobra: la inscripcion. El requisito de Equipo Pro lo dice el paso 3,
-         * que es donde ya se sabe con que equipo se juega y el unico lugar donde se puede decir bien.
+         * EL DUENO PIDIO SACAR el cartel que decia "Para jugar: Equipo Pro" -el que yo habia puesto en su
+         * lugar-: en el telefono quedaba como una pastilla suelta en medio del afiche, sin acompanar
+         * nada.
+         *
+         * NO SE BORRA LA RAMA, SE LA DEJA VACIA (`null`), Y ESO ES LO IMPORTANTE: esta rama es la que
+         * decide **no mostrarle el precio a quien ya tiene Equipo Pro**. Si se eliminara la condicion, la
+         * cuenta que YA pago caeria en la rama de abajo -el bloque de entrada con el precio tachado y el
+         * precio final- y veria un cartel de pago por algo que ya tiene. Sacar el cartel era el pedido;
+         * mostrarle el precio al que ya pago habria sido el efecto.
+         *
+         * LO QUE QUEDA EN EL AFICHE: el escudo, el nombre del torneo, los datos y la accion. Sin promesas
+         * -ninguna de las versiones de "sin cuota" sobrevive- y sin precio para quien ya lo tiene. El
+         * REQUISITO se explica en el paso 3, que es donde ya se sabe con que equipo se juega y donde el
+         * dato sirve para algo; en este paso no se puede decir bien porque el equipo todavia no existe.
          */
-        /*
-         * "PARA JUGAR: EQUIPO PRO", Y NADA DE "SIN CUOTA" (14/10/2026, segunda correccion del dueno).
-         *
-         * Palabras del dueno: "cuando el usuario entra en la invitacion, dice 'ingresa gratis', por asi
-         * decirlo, y NO ES GRATIS, porque todos los equipos pagan. No es la inscripcion, porque la
-         * inscripcion la maneja el que crea el torneo. Nosotros lo unico que cobramos es crear el equipo
-         * en la aplicacion."
-         *
-         * LAS DOS VERSIONES ANTERIORES ESTABAN MAL, y por motivos distintos:
-         *   - "Sin cuota" a secas: se lee como "entrar no cuesta nada".
-         *   - "Sin cuota de inscripcion": es cierto sobre la cuota del ORGANIZADOR, pero es el cartel mas
-         *     grande de la pantalla y el invitado lo lee como que entrar es gratis. Y ademas habla de
-         *     plata que no es nuestra: la cuota la maneja el que crea el torneo.
-         *
-         * LO QUE SI ES NUESTRO ES EL EQUIPO. Entonces el cartel dice el REQUISITO, no un precio que no
-         * existe: para jugar hace falta Equipo Pro. Es verdad para todos los casos, no promete nada, y no
-         * depende de saber con que equipo se juega —dato que en este paso todavia no existe—. Si el
-         * equipo ya lo tiene, lo dice el paso 3, que es donde ya se sabe cual es.
-         */
-        <p className="invitacion-placa__gancho is-bonificado">Para jugar: Equipo Pro</p>
-      ) : (
         /*
          * EL BLOQUE DE ENTRADA "GRANDIOSO" (09/10/2026). No es un cartelito: es una tarjeta dentro del afiche,
          * con su eyebrow, el precio de lista tachado, la etiqueta de la promo y el precio final grande. Es lo

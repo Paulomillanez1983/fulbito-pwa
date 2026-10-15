@@ -275,10 +275,22 @@ describe("el bloqueo de Equipo Pro: el wizard ofrece el camino en un toque, no u
      * vuelva ninguna promesa de gratis. Se prohibe la palabra entera para que no reaparezca con otro
      * envoltorio: el error no fue el texto, fue la idea.
      */
+    /*
+     * EL CARTEL SE SACO POR PEDIDO DEL DUENO (14/10/2026): en el telefono quedaba como una pastilla
+     * suelta en medio del afiche. Lo que se custodia ahora es que **la rama siga existiendo VACIA**:
+     * `yaTienePro ? null : (...)` no dibuja nada para quien ya tiene Pro, pero la condicion sigue ahi.
+     * Si alguien la borrara, esa cuenta caeria en el bloque de entrada CON PRECIO y veria un cartel de
+     * pago por algo que ya tiene. Ese es el error que esta prueba impide.
+     */
     assert.match(
       wizardSin,
-      /Para jugar: Equipo Pro/,
-      "la placa no dice que hace falta Equipo Pro: el invitado no sabe que el equipo es lo que se paga"
+      /\) : yaTienePro \? null : \(/,
+      "se borro la rama vacia de 'ya tiene Pro': quien ya pago volveria a ver el cartel de pago"
+    );
+    assert.doesNotMatch(
+      wizardSin,
+      /invitacion-placa__gancho is-bonificado/,
+      "el cartel suelto 'Para jugar: Equipo Pro' volvio al afiche"
     );
     /*
      * SE MIRA EL CARTEL, NO EL ARCHIVO. `SIN_CUOTA` sigue existiendo y esta bien que exista: es un VALOR
