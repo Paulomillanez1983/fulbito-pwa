@@ -526,7 +526,26 @@ function PlacaDeInvitacion({
          * es decir de QUE no se cobra: la inscripcion. El requisito de Equipo Pro lo dice el paso 3,
          * que es donde ya se sabe con que equipo se juega y el unico lugar donde se puede decir bien.
          */
-        <p className="invitacion-placa__gancho is-bonificado">Sin cuota de inscripción</p>
+        /*
+         * "PARA JUGAR: EQUIPO PRO", Y NADA DE "SIN CUOTA" (14/10/2026, segunda correccion del dueno).
+         *
+         * Palabras del dueno: "cuando el usuario entra en la invitacion, dice 'ingresa gratis', por asi
+         * decirlo, y NO ES GRATIS, porque todos los equipos pagan. No es la inscripcion, porque la
+         * inscripcion la maneja el que crea el torneo. Nosotros lo unico que cobramos es crear el equipo
+         * en la aplicacion."
+         *
+         * LAS DOS VERSIONES ANTERIORES ESTABAN MAL, y por motivos distintos:
+         *   - "Sin cuota" a secas: se lee como "entrar no cuesta nada".
+         *   - "Sin cuota de inscripcion": es cierto sobre la cuota del ORGANIZADOR, pero es el cartel mas
+         *     grande de la pantalla y el invitado lo lee como que entrar es gratis. Y ademas habla de
+         *     plata que no es nuestra: la cuota la maneja el que crea el torneo.
+         *
+         * LO QUE SI ES NUESTRO ES EL EQUIPO. Entonces el cartel dice el REQUISITO, no un precio que no
+         * existe: para jugar hace falta Equipo Pro. Es verdad para todos los casos, no promete nada, y no
+         * depende de saber con que equipo se juega —dato que en este paso todavia no existe—. Si el
+         * equipo ya lo tiene, lo dice el paso 3, que es donde ya se sabe cual es.
+         */
+        <p className="invitacion-placa__gancho is-bonificado">Para jugar: Equipo Pro</p>
       ) : (
         /*
          * EL BLOQUE DE ENTRADA "GRANDIOSO" (09/10/2026). No es un cartelito: es una tarjeta dentro del afiche,

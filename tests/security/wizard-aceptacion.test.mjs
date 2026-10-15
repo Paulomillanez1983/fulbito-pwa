@@ -261,20 +261,36 @@ describe("el bloqueo de Equipo Pro: el wizard ofrece el camino en un toque, no u
     );
   });
 
-  it("la placa no promete que entrar es gratis: dice de que no se cobra", () => {
+  it("la placa dice que hace falta Equipo Pro, y no promete que entrar sea gratis", () => {
     /*
-     * El paso 1 no puede mirar el equipo -se elige despues-, asi que lo unico honesto es decir DE QUE no
-     * se cobra. "Sin cuota" a secas se lee como "entrar no cuesta nada", y competir exige Equipo Pro.
+     * SEGUNDA CORRECCION DEL DUENO (14/10/2026): "cuando el usuario entra en la invitacion, dice 'ingresa
+     * gratis' y NO ES GRATIS, porque todos los equipos pagan. No es la inscripcion, porque la inscripcion
+     * la maneja el que crea el torneo. Nosotros lo unico que cobramos es crear el equipo".
+     *
+     * Y LAS DOS VERSIONES ANTERIORES ESTABAN MAL: "Sin cuota" a secas se lee como "entrar no cuesta nada";
+     * y "Sin cuota de inscripcion" es cierto sobre la cuota del organizador pero, al ser el cartel mas
+     * grande de la pantalla, el invitado lo lee igual. Ademas habla de plata que no es nuestra.
+     *
+     * Lo que se custodia: que el cartel diga el REQUISITO (Equipo Pro, que es lo que cobramos) y que NO
+     * vuelva ninguna promesa de gratis. Se prohibe la palabra entera para que no reaparezca con otro
+     * envoltorio: el error no fue el texto, fue la idea.
      */
     assert.match(
       wizardSin,
-      /Sin cuota de inscripción/,
-      "la placa volvio a prometer 'Sin cuota': el invitado lo lee como que entrar es gratis"
+      /Para jugar: Equipo Pro/,
+      "la placa no dice que hace falta Equipo Pro: el invitado no sabe que el equipo es lo que se paga"
     );
+    /*
+     * SE MIRA EL CARTEL, NO EL ARCHIVO. `SIN_CUOTA` sigue existiendo y esta bien que exista: es un VALOR
+     * CENTINELA que marca "esta copa no tiene cuota de inscripcion" para comparar (`invitacion.cuota !==
+     * SIN_CUOTA`) y para que el alta lo use como dato. Lo que no puede es volver al texto que ve el
+     * invitado, y por eso la prohibicion apunta al contenido del gancho y no a la palabra en todo el
+     * archivo. Prohibirla en todo el archivo obligaria a borrar un dato que el codigo necesita.
+     */
     assert.doesNotMatch(
       wizardSin,
-      /invitacion-placa__gancho is-bonificado">Sin cuota</,
-      "volvio el gancho escueto 'Sin cuota', sin decir de que se trata"
+      /invitacion-placa__gancho[^>]*>[^<]*(Sin cuota|gratis)/i,
+      "el gancho de la placa volvio a prometer que entrar es gratis, y todos los equipos pagan"
     );
   });
 
