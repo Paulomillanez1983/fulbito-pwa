@@ -19,6 +19,17 @@ type PaymentPlanCardShellProps = {
    */
   bonified?: boolean;
   children: ReactNode;
+  /**
+   * A QUIEN LE ESTAMOS COBRANDO (15/10/2026).
+   *
+   * Medido en el telefono: el resumen de la tarjeta mostraba "$ 17.999 / mes" arriba de todo y recien mas
+   * abajo, dentro del formulario, aparecia el equipo destinatario. El precio se leia antes de saber de quien
+   * hablaba, que es justo lo que hace parecer una oferta nueva una compra que ya existe.
+   *
+   * Solo viaja cuando el destino es INEQUIVOCO -un equipo fijo de la invitacion, o uno solo disponible-: si
+   * hay varios equipos para elegir, el resumen no afirma ninguno y la eleccion queda donde corresponde.
+   */
+  destino?: string | null;
   embeddedVenueRegistration?: boolean;
   existingRequest?: PaymentRequest;
   open: boolean;
@@ -74,7 +85,7 @@ function paymentPlanStatus(request?: PaymentRequest): { label: string; tone: Pla
 }
 
 export const PaymentPlanCardShell = forwardRef<HTMLElement, PaymentPlanCardShellProps>(function PaymentPlanCardShell(
-  { bonified = false, children, embeddedVenueRegistration = false, existingRequest, open, onToggle, plan },
+  { bonified = false, children, destino = null, embeddedVenueRegistration = false, existingRequest, open, onToggle, plan },
   ref
 ) {
   const status = paymentPlanStatus(existingRequest);
@@ -152,7 +163,10 @@ export const PaymentPlanCardShell = forwardRef<HTMLElement, PaymentPlanCardShell
                 <em className="payment-plan-card__promo">{etiquetaDePrimerMes(plan.promotion.discountValue)}</em>
               ) : null}
               {formatPaymentMoney(plan.amount)}
-              <small>/ mes</small>
+              {/* El precio nunca solo: si el destino es inequivoco, se dice en la misma linea. */}
+              <small>
+                {destino ? `/ mes · para ${destino}` : "/ mes"}
+              </small>
               {/*
                 LA LINEA DEL ANUAL SE FUE DE EQUIPO PRO (08/10/2026).
                 "La suscripcion anual la vamos a sacar momentaneamente. Solamente va a ser mensual": con el

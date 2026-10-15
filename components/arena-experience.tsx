@@ -5312,7 +5312,19 @@ export function ArenaExperience({
             <EquipoBorrarYEditar data={data} team={selectedTeam} />
           </section>
         ) : null}
-        {squadPanel === "edit" && data.user && isTeamManager ? <PaymentConsole data={data} planCodes={["team_pro"]} /> : null}
+        {/*
+          EL EQUIPO EN PANTALLA VIAJA A LA CONSOLA (15/10/2026).
+          Sin `equipoEnFoco`, la consola solo podia hablar del plan en abstracto y, con un equipo que ya pago
+          seleccionado, su encabezado se leia como una segunda oferta sobre ese mismo equipo. El dato que
+          faltaba es este: la pantalla ya sabe cual es el equipo, la consola no.
+        */}
+        {squadPanel === "edit" && data.user && isTeamManager ? (
+          <PaymentConsole
+            data={data}
+            equipoEnFoco={selectedTeam ? { id: selectedTeam.id, nombre: selectedTeam.name } : null}
+            planCodes={["team_pro"]}
+          />
+        ) : null}
         {modalPlayer ? <PlayerCardModal canManage={isTeamManager} onChangePlayer={startSwapForPlayer} onClose={() => setPlayerCardModalId(null)} player={modalPlayer} team={selectedTeam} /> : null}
       </div>
     );

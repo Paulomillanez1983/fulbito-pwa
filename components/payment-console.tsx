@@ -24,10 +24,13 @@ import {
   isEntitlementActive,
   readRememberedMercadoPagoCheckout
 } from "@/components/payment-plan-form-utils";
+/* La copia del encabezado vive afuera (tope de peso de este archivo): aca se orquesta, alla se escribe. */
+import { encabezadoDeLaConsola } from "@/components/payment-console-head";
 import { MyTournamentsPanel } from "@/components/payment-tournaments-panel";
 
 export function PaymentConsole({
   data,
+  equipoEnFoco = null,
   planCodes,
   embeddedVenueRegistration = false,
   tournamentHub = false,
@@ -38,6 +41,8 @@ export function PaymentConsole({
   onOpenTeam
 }: {
   data: ArenaData;
+  /** El equipo que la pantalla muestra: si ya tiene Pro, el encabezado informa en vez de ofrecer. */
+  equipoEnFoco?: { id: string; nombre: string } | null;
   planCodes?: PaymentPlan["code"][];
   embeddedVenueRegistration?: boolean;
   tournamentHub?: boolean;
@@ -219,6 +224,12 @@ export function PaymentConsole({
       .filter((entitlement) => entitlement.plan_code === "featured_venue" && entitlement.target_type === "venue" && entitlement.target_id)
       .map((entitlement) => entitlement.target_id as string));
   }, [userActiveEntitlements]);
+  /* El beneficio de ESE equipo, con el mismo criterio de la pantalla y de la invitacion (`team_pro` sobre
+     el equipo, vigente). `userActiveEntitlements` ya viene acotado a los beneficios vigentes del usuario. */
+  const beneficioEnFoco = equipoEnFoco
+    ? userActiveEntitlements.find((item) => item.plan_code === "team_pro" && item.target_type === "team" && item.target_id === equipoEnFoco.id) ?? null
+    : null;
+  const hayOtroEquipoSinPro = ownedTeams.some((team) => team.id !== equipoEnFoco?.id && !activeTeamProTargetIds.has(team.id));
   const hasTeamNeedingPro = ownedTeams.length === 0 || ownedTeams.some((team) => !activeTeamProTargetIds.has(team.id));
   const hasVenueNeedingPro = ownedVenues.length === 0 || ownedVenues.some((venue) => !activeVenueProTargetIds.has(venue.id));
 
@@ -250,30 +261,21 @@ export function PaymentConsole({
   }, [activePlanCodes, hasActiveTournamentPro, hasTeamNeedingPro, hasVenueNeedingPro, pendingRequestByPlan, plans, showNewTournament]);
   const tournamentPlan = plans.find((plan) => plan.code === "tournament_pro");
   const visiblePlansForRender = tournamentHubMode && !showNewTournament ? [] : visiblePlans;
-  const paymentHeadKicker = tournamentHubMode
-    ? showNewTournament ? "Crear torneo" : "Panel de torneos"
-    : teamOnly ? "Equipo Pro" : venueOnly ? "Cancha Pro" : tournamentOnly ? "Crear torneo Pro" : planCodes?.length ? "Beneficios disponibles" : "Crear torneo Pro";
-  const paymentHeadTitle = tournamentHubMode
-    ? showNewTournament ? puedeCrearSinPagar ? "Nuevo torneo bonificado" : "Nuevo torneo Pro" : "Torneos"
-    : teamOnly ? "Activa identidad premium" : venueOnly ? embeddedVenueRegistration ? "Activa la sede Pro" : "Destaca tu cancha" : tournamentOnly ? "Crea tu torneo barrial" : planCodes?.length ? "Activa lo que todavia no tenes" : "Crea tu torneo barrial";
-  const paymentHeadCopy = tournamentHubMode
-    ? showNewTournament
-      ? puedeCrearSinPagar
-        ? esAdmin
-          ? "Completa los datos de la copa. Esta cuenta administra Fulbito, asi que el torneo queda bonificado: no se cobra ni se pide comprobante."
-          : "Completa los datos de la copa. Tu beneficio esta vigente, asi que este torneo queda bonificado: no se cobra ni se pide comprobante."
-        : "Completa los datos de la copa y adjunta el comprobante. Si sos Cancha PRO, podes usar el beneficio incluido sin transferir por el torneo."
-      : "Primero ves los torneos donde participa tu equipo y los que organizas. El pago aparece solo si elegis crear un torneo nuevo."
-    : teamOnly
-      /* 08/10/2026: competir es de Equipo Pro; el equipo gratis no se inscribe solo (ver wizard). */
-      ? "El equipo gratis se crea, carga su plantel y juega amistosos. Competir en un torneo y las imagenes del plantel son de Equipo Pro."
-      : venueOnly
-        ? embeddedVenueRegistration
-          ? "Cancha PRO suma foto/logo, precios por formato, horarios, promo y validacion de Fulbito."
-          : "Cancha gratis muestra ubicacion, nombre y WhatsApp. Cancha Pro habilita foto, precio, promo y visibilidad en mapa y carteleria LED."
-        : planCodes?.length && !tournamentOnly
-          ? "Fulbito oculta los beneficios que ya tenes activos. Aca solo aparecen planes disponibles o pagos pendientes."
-          : "Arma la copa, elegi formato, envia invitaciones por WhatsApp y deja que cada club cargue su plantel. El equipo basico es gratis; lo premium activa fotos, cartas y estadisticas.";
+  const { kicker: paymentHeadKicker, title: paymentHeadTitle, copy: paymentHeadCopy } = encabezadoDeLaConsola({
+    tournamentHubMode,
+    showNewTournament,
+    puedeCrearSinPagar,
+    esAdmin,
+    teamOnly,
+    venueOnly,
+    tournamentOnly,
+    embeddedVenueRegistration,
+    hayPlanes: Boolean(planCodes?.length),
+    equipoEnFoco,
+    equipoEnFocoTienePro: Boolean(beneficioEnFoco),
+    vencimientoDelEquipoEnFoco: beneficioEnFoco?.expires_at ?? null,
+    hayOtroEquipoSinPro
+  });
 
   function onCreated(request: PaymentRequest) {
     setRequests((current) => [request, ...current]);

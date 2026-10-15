@@ -370,13 +370,24 @@ describe("el bloqueo de Equipo Pro: el wizard ofrece el camino en un toque, no u
   });
 
   it("la copia que prometia inscribir gratis ya no esta", () => {
+    /*
+     * LA COPIA SE MUDO DE ARCHIVO (15/10/2026), Y LA GARANTIA ES LA MISMA.
+     *
+     * La frase vive ahora en `components/payment-console-head.ts`. Se extrajo de `payment-console.tsx` porque
+     * ese archivo esta contra su tope de peso de 20.000 bytes: estaba a 60 del limite y la decision nueva -que
+     * el encabezado hable del equipo que el usuario esta mirando- no entraba. La copia se sigue escribiendo
+     * UNA sola vez, asi que la prueba mira donde la copia se escribe; lo que custodia no cambio.
+     */
     const paymentConsole = leer("components/payment-console.tsx");
-    assert.doesNotMatch(
-      paymentConsole,
-      /puede inscribirse con nombre, sigla y plantel/,
-      "volvio la promesa falsa: decia que el equipo gratis puede inscribirse, y la ruta exige Equipo Pro"
-    );
-    assert.match(paymentConsole, /son de Equipo Pro/, "la copia no dice que competir y las imagenes son de Equipo Pro");
+    const encabezado = leer("components/payment-console-head.ts");
+    for (const [nombre, fuente] of [["la consola", paymentConsole], ["el encabezado", encabezado]]) {
+      assert.doesNotMatch(
+        fuente,
+        /puede inscribirse con nombre, sigla y plantel/,
+        `volvio la promesa falsa a ${nombre}: decia que el equipo gratis puede inscribirse, y la ruta exige Equipo Pro`
+      );
+    }
+    assert.match(encabezado, /son de Equipo Pro/, "la copia no dice que competir y las imagenes son de Equipo Pro");
   });
 });
 

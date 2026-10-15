@@ -68,7 +68,13 @@ export const paymentPlans: PaymentPlan[] = [
     amount: 5000,
     targetType: "team",
     kicker: "Identidad del club",
-    description: "El equipo basico es gratis. Activa fotos, escudo premium, cartas estilo juego y estadisticas del plantel.",
+    /*
+     * Se va "El equipo basico es gratis" (15/10/2026): es la misma limpieza que ya se hizo en el asistente
+     * de equipo ("NO HAY CAMINO GRATIS: EL CLUB ES GRATIS, EL EQUIPO PAGA"). Esta es la descripcion de
+     * respaldo del plan, y era la ultima que todavia prometia gratuidad en el cobro de Equipo Pro.
+     * Ver `tests/security/no-free-teams.test.mjs` para el modelo: el equipo existe sin Pro y no compite.
+     */
+    description: "Escudo premium, fotos del plantel, cartas estilo juego y estadisticas. Competir en torneos tambien es de Equipo Pro.",
     features: ["Fotos de jugadores", "Cartas FIFA style", "MVP y ranking"]
   },
   {

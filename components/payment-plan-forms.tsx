@@ -2423,6 +2423,24 @@ export function CreatorPaymentCard({
    * NO SE PIERDE NADA: el unico dato de esta tarjeta que el asistente necesita -si el torneo esta
    * bonificado- se dice UNA vez, en el ultimo paso, en la misma frase que explica por que no se cobra.
    */
+  /*
+   * A QUIEN LE ESTAMOS COBRANDO (15/10/2026).
+   *
+   * El resumen de la tarjeta imprime el precio antes de que el formulario diga de que equipo habla, y en la
+   * pantalla de Equipo eso se lee como una oferta nueva sobre un equipo que ya pago. Se dice el destino en
+   * la MISMA linea del precio, y solo cuando no hay ambiguedad: con `equipoFijo` (la invitacion ya eligio)
+   * o cuando queda UN solo equipo sin Equipo Pro. Con varios para elegir, el resumen no afirma ninguno.
+   */
+  const equiposDelDueno = data.user ? data.teams.filter((team) => team.owner_id === data.user?.id) : [];
+  const equiposSinPro = equiposDelDueno.filter((team) => !data.entitlements.some((entitlement) => {
+    if (entitlement.plan_code !== "team_pro" || entitlement.target_type !== "team") return false;
+    if (entitlement.target_id !== team.id) return false;
+    return isEntitlementActive(entitlement);
+  }));
+  const destinoDelCobro = plan.code !== "team_pro"
+    ? null
+    : equipoFijo?.nombre ?? (equiposSinPro.length === 1 ? equiposSinPro[0].name : null);
+
   const formulario = (
     <>
       <CheckoutPendingReset request={existingRequest} onCancelled={onCancelled} />
@@ -2444,6 +2462,7 @@ export function CreatorPaymentCard({
   return (
     <PaymentPlanCardShell
       bonified={bonified}
+      destino={destinoDelCobro}
       embeddedVenueRegistration={embeddedVenueRegistration}
       existingRequest={existingRequest}
       onToggle={() => setOpen((current) => !current)}
