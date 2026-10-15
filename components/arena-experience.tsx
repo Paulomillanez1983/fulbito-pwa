@@ -5313,12 +5313,22 @@ export function ArenaExperience({
           </section>
         ) : null}
         {/*
-          EL EQUIPO EN PANTALLA VIAJA A LA CONSOLA (15/10/2026).
-          Sin `equipoEnFoco`, la consola solo podia hablar del plan en abstracto y, con un equipo que ya pago
-          seleccionado, su encabezado se leia como una segunda oferta sobre ese mismo equipo. El dato que
-          faltaba es este: la pantalla ya sabe cual es el equipo, la consola no.
+          SOLO SE VENDE DONDE FALTA (15/10/2026).
+
+          La consola se montaba siempre que el usuario fuera dueno de equipo, sin mirar QUE equipo tenia
+          delante. Medido en el telefono: con "Prueba Circuito" seleccionado -que ya paga- la pantalla abria,
+          a 4.035 px y despues de nueve pantallas de scroll, con "ACTIVA IDENTIDAD PREMIUM" y su precio,
+          mientras 1.080 px mas arriba la propia pantalla ya decia "Prueba Circuito tiene Equipo Pro activo".
+          Cambiarle el texto por "Ya tenes Equipo Pro" no alcanzaba: la oferta seguia ahi, con sus dos
+          precios y sus dos formas de pago, ofreciendo lo que ese equipo ya tiene.
+
+          Ahora, si el equipo en pantalla ya tiene Pro, la consola NO se monta. La venta no se pierde:
+          "Mis beneficios Pro" (`benefitOverviewPlanCodes` incluye `team_pro`) vende Equipo Pro para
+          cualquier equipo propio, y la consola del asistente de alta y la de la invitacion siguen enteras.
+          La rama de "ya tiene Pro" del encabezado se conserva igual, por si una pantalla futura monta la
+          consola con un equipo que ya pago: es la que hace imposible ofrecerle lo que ya tiene.
         */}
-        {squadPanel === "edit" && data.user && isTeamManager ? (
+        {squadPanel === "edit" && data.user && isTeamManager && !selectedTeamProActive ? (
           <PaymentConsole
             data={data}
             equipoEnFoco={selectedTeam ? { id: selectedTeam.id, nombre: selectedTeam.name } : null}

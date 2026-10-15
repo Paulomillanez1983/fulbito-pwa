@@ -248,3 +248,58 @@ describe("el cobro de Equipo Pro deja de prometer gratuidad", () => {
     );
   });
 });
+
+describe("la consola no se monta donde el equipo ya pago", () => {
+  /*
+   * ESTO ES EL ARREGLO DE VERDAD (15/10/2026).
+   *
+   * La primera version de este cambio solo le cambiaba el TEXTO al encabezado: con el equipo ya Pro decia
+   * "Ya tenes Equipo Pro" y ABAJO seguia el precio con las dos formas de pago. O sea, la oferta seguia
+   * estando, con un cartel nuevo que la disculpaba. El dueno lo dijo sin rodeos -"estuviste trabajando hora
+   * y lo unico que cambiaste es que avisa que ya tiene equipo pro"- y tenia razon.
+   *
+   * El error de fondo fue de metodo: se toco la REDACION y no el COMPORTAMIENTO, y las suites verdes no
+   * dicen nada sobre eso. Una prueba que solo mira textos puede dar 1508/0 mientras la pantalla sigue
+   * haciendo lo que el dueno denuncio.
+   *
+   * La pantalla de Equipo es la pantalla del plantel. Si el equipo que estas mirando ya pago, ahi no hay
+   * nada que vender. La informacion no se pierde: el escudo ya dice el estado de Equipo Pro, en la seccion
+   * que lo necesita.
+   */
+  const pantalla = read("components/arena-experience.tsx");
+  const asistente = read("components/equipo/alta-de-equipo-pasos.tsx");
+
+  it("no se monta si el equipo en pantalla ya tiene Pro", () => {
+    assert.match(
+      pantalla,
+      /squadPanel === "edit" && data\.user && isTeamManager && !selectedTeamProActive \? \(/,
+      "la consola de Equipo Pro volvio a montarse en la pantalla del plantel sin mirar si ese equipo ya pago"
+    );
+  });
+
+  it("la condicion usa la MISMA regla por equipo que el resto de la pantalla", () => {
+    assert.match(
+      pantalla,
+      /const selectedTeamProActive = Boolean\(/,
+      "desaparecio la regla por equipo: la consola no se puede gatear con un criterio propio"
+    );
+  });
+
+  it("la venta de Equipo Pro sigue existiendo fuera de la pantalla del plantel", () => {
+    assert.match(
+      pantalla,
+      /const benefitOverviewPlanCodes: BillingPlanCode\[\] = \["team_pro"/,
+      "si 'Mis beneficios Pro' deja de ofrecer team_pro, sacarlo del plantel dejaria a la app sin forma de vender Equipo Pro"
+    );
+    assert.match(
+      pantalla,
+      /<PaymentConsole data=\{data\} planCodes=\{\["team_pro"\]\} \/>/,
+      "la consola de la invitacion dejo de ofrecer Equipo Pro"
+    );
+    assert.match(
+      asistente,
+      /<PaymentConsole data=\{datosDeLaConsola\} planCodes=\{\["team_pro"\]\} \/>/,
+      "la consola del asistente de alta de equipo dejo de ofrecer Equipo Pro"
+    );
+  });
+});
