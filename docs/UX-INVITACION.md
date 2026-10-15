@@ -104,7 +104,11 @@ Dos cosas que la pantalla necesita y que hay que verificar que existan en la car
 
 Medidos en el teléfono sobre la pantalla real, después del arreglo del cartel:
 
-1. **El nombre va dos veces** ("Copa Circuito" y "COPA CIRCUITO").
+1. **La mancha del escudo, con su causa medida** (14/10/2026). Lo primero que anoté fue *"el nombre va dos veces"*, y **era una mala lectura mía**: medido en el DOM, el usuario ve **"COPA CIRCUITO" una sola vez** (el `<h1>`), y las otras apariciones están en un `<script>` oculto y en un paso con `display:none`.
+
+   **El defecto real, y su raíz exacta:** el escudo dibuja adentro **el nombre completo del torneo** (`lib/escudo-generado.ts:146-147`) con `font-size` de hasta **34 px** dentro de un `viewBox` de 512 que en el póster se renderiza a **39 px** de ancho. El texto se dibuja entonces a **2,6 px reales**: una **mancha oscura ilegible de 18×3 px** justo debajo del "CC", en el centro de la tarjeta. Y el `<title>` del mismo SVG (línea 128) hace que un lector de pantalla **anuncie el nombre dos veces seguidas**.
+
+   **El arreglo, y por qué NO se hace en el generador a secas:** el nombre grande es legítimo donde el escudo se ve grande —el tablero de la transmisión lo usa así y ahí se lee—. Entonces no se borra: se le agrega al generador una opción para **omitir esa línea**, y el póster la usa. Aditivo: el tablero no cambia. Y el escudo del póster va `aria-hidden`, porque el `<h1>` de al lado ya dice el nombre.
 2. **El encabezado está amontonado**: la píldora de estado se corta ("ON…" en vez de "ONLINE") y los badges se montan sobre el borde de los avatares.
 3. **La zona de abajo está pisada**: "Volver" y "Quiero jugar" casi tocan la barra de navegación.
 4. **Los chips quedaron cojos**: anchos muy desiguales y la segunda fila con un hueco libre a la derecha.
