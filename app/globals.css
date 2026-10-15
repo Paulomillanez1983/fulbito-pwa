@@ -46902,13 +46902,37 @@ button.start-quick-switch__button {
   margin: 0;
 }
 
-/* El gancho que vende (la copa bonificada): verde de "esto gana", no un chip mas. */
+/* ---------------------------------------------------------------------------------------
+   EL REQUISITO, COMO PASTILLA Y NO COMO CAJA VACIA (14/10/2026)
+
+   LO QUE SE VEIA EN EL TELEFONO, con la invitacion real. "Para jugar: Equipo Pro" —el cartel que
+   dice lo que cuesta competir— aparecia como una CAJA ENORME Y VACIA: unos 300x110 px con el texto
+   pegado arriba y un hueco abajo, o sea con la forma exacta de un boton apretable que no hace nada.
+   Era lo primero que veia el invitado y lo que hacia que la pantalla se viera rota.
+
+   LA PASTILLA YA ESTABA BIEN: radio 999px y padding 7px 14px. El problema era el PADRE, que la
+   estiraba (es el mismo bloque de estilos que arma la placa en columna y reparte las filas). Por eso
+   el arreglo es defensivo y va de este lado: `align-self`/`justify-self` en el centro, `fit-content`
+   en el ancho y `height: auto`, y asi la pastilla abraza su texto **sin importar como la acomode el
+   contenedor**. Arreglar al hijo sale mas barato y mas seguro que tocar el layout de la placa, que
+   comparten los cuatro pasos.
+
+   `inline-flex` + `align-items: center` es para que el texto quede centrado en la pastilla cuando el
+   ancho lo decide el contenido, y no pegado arriba.
+   --------------------------------------------------------------------------------------- */
 .invitacion-placa__gancho.is-bonificado {
+  align-items: center;
+  align-self: center;
   background: rgba(66,230,140,.12);
   border: 1px solid rgba(66,230,140,.34);
   border-radius: 999px;
   color: #d8ffe8;
+  display: inline-flex;
+  height: auto;
+  justify-self: center;
+  line-height: 1.2;
   padding: 7px 14px;
+  width: fit-content;
 }
 
 .invitacion-placa__vende {
