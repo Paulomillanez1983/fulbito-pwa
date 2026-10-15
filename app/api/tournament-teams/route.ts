@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { compitenEnLaMismaCategoria, seasonYear } from "@/lib/categories";
+import { CODIGO_TORNEO_COMPLETO, MENSAJE_TORNEO_COMPLETO, lugarEnElTorneo } from "@/lib/lugar-en-el-torneo";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /*
@@ -56,6 +57,26 @@ async function motivoParaNoInscribir(
       : "Ese equipo no juega la categoria de esta copa, y el organizador no habilito la excepcion de un ano.";
   }
   return null;
+}
+
+/*
+ * EL CUPO SE MIRA ANTES DE ESCRIBIR, NO DESPUES (15/10/2026).
+ *
+ * Antes esta ruta dependia del texto del trigger `validar_cupo_de_la_copa`, que corta la inscripcion DESPUES
+ * de intentarla y devuelve un 400 generico con el volcado del trigger. Ahora responde con el MISMO codigo y
+ * mensaje de producto que la ruta que crea el pago (`torneo_completo`), con la MISMA fuente de verdad
+ * (`lugarEnElTorneo`): una sola regla de cupo en toda la app.
+ *
+ * SI EL CUPO NO SE PUEDE LEER, NO SE BLOQUEA LA INSCRIPCION: la base sigue siendo el ultimo guardia y un
+ * fallo de lectura no puede impedir inscribir (regla de la casa: no tengamos retrocesos).
+ */
+async function respuestaSiLaCopaEstaLlena(
+  supabase: NonNullable<Awaited<ReturnType<typeof createSupabaseServerClient>>>,
+  tournamentId: string
+): Promise<NextResponse | null> {
+  const lugar = await lugarEnElTorneo(supabase, tournamentId).catch(() => null);
+  if (!lugar || lugar.hayLugar) return null;
+  return NextResponse.json({ error: MENSAJE_TORNEO_COMPLETO, code: CODIGO_TORNEO_COMPLETO }, { status: 409 });
 }
 
 async function readPayload(request: NextRequest) {
@@ -145,7 +166,7 @@ export async function POST(request: NextRequest) {
      *
      * No es un paso de mas: el RPC de aceptacion ESCRIBE la inscripcion en el momento, y una
      * inscripcion no se puede deshacer desde aca. Para poder rechazar por categoria —o por cupo, que
-     * ya lo hace el guardia de la base— hay que saber de que copa se trata ANTES de que escriba.
+     * ahora se mira aca mismo antes de que escriba— hay que saber de que copa se trata ANTES de que escriba.
      */
     const { data: filas, error: resolveError } = await supabase.rpc("resolve_invite_link", {
       invite_code: inviteCode
@@ -160,6 +181,9 @@ export async function POST(request: NextRequest) {
     const motivo = await motivoParaNoInscribir(supabase, resolvedTournamentId, team);
     if (motivo) return NextResponse.json({ error: motivo }, { status: 400 });
 
+    const copaLlena = await respuestaSiLaCopaEstaLlena(supabase, resolvedTournamentId);
+    if (copaLlena) return copaLlena;
+
     const { data: acceptedTournamentId, error: inviteError } = await supabase.rpc("accept_tournament_team_invite", {
       invite_code: inviteCode,
       accepted_team_id: team.id
@@ -169,6 +193,9 @@ export async function POST(request: NextRequest) {
   } else {
     const motivo = await motivoParaNoInscribir(supabase, resolvedTournamentId, team);
     if (motivo) return NextResponse.json({ error: motivo }, { status: 400 });
+
+    const copaLlena = await respuestaSiLaCopaEstaLlena(supabase, resolvedTournamentId);
+    if (copaLlena) return copaLlena;
 
     const { error: enrollError } = await supabase
       .from("tournament_teams")

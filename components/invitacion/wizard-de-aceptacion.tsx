@@ -246,6 +246,12 @@ import { abrirCheckoutDePago, cancelRememberedMercadoPagoCheckout, formatBenefit
 import { compitenEnLaMismaCategoria, seasonYear, type YearBand } from "@/lib/categories";
 import { crearEscudoSvg } from "@/lib/escudo-generado";
 import { prepararFotoParaSubir } from "@/lib/heic";
+/*
+ * EL CODIGO Y EL MENSAJE DE "COPA COMPLETA" SON LOS MISMOS QUE USA EL SERVIDOR (15/10/2026).
+ * Viven en `lib/lugar-en-el-torneo.ts`, la unica fuente de verdad del cupo: asi la pantalla y la ruta que
+ * cobra no pueden decir cosas distintas sobre la misma copa.
+ */
+import { CODIGO_TORNEO_COMPLETO, MENSAJE_TORNEO_COMPLETO } from "@/lib/lugar-en-el-torneo";
 import { etiquetaDePrimerMes, formatPaymentMoney } from "@/lib/payments";
 import { ACEPTA_IMAGENES, uploadPhoto } from "@/lib/photo-upload";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
@@ -630,6 +636,7 @@ export function WizardDeAceptacion({
   proIncluye = [],
   mercadoPagoDisponible = true,
   problema,
+  torneoCompleto = false,
   /*
    * EL DESTRUCTURE QUE FALTABA (08/10/2026). El tipo ya declaraba `proEnCuenta` y el cuerpo ya lo leia en
    * tres lugares (el titular del paso 2, su pie y la etiqueta del boton), pero la prop no se sacaba del
@@ -706,6 +713,15 @@ export function WizardDeAceptacion({
   mercadoPagoDisponible?: boolean;
   /** Invitacion vencida, revocada o sin usos: se explica y se ofrece pedir una nueva. */
   problema?: string | null;
+  /**
+   * LA COPA YA NO TIENE LUGAR (15/10/2026).
+   *
+   * El padre lo resuelve con la MISMA fuente de verdad que el servidor (`lugarSegunInscripciones`, en
+   * `lib/lugar-en-el-torneo.ts`) sobre las filas que ya tiene cargadas, y con esto el wizard puede decir
+   * "el torneo esta completo" ANTES de que nadie empiece a pagar. Es lo que evita el defecto de fondo:
+   * pagar por entrar a una copa llena y descubrir despues, con la plata ya cobrada, que no se juega.
+   */
+  torneoCompleto?: boolean;
   /**
    * SI LA CUENTA YA PAGO EQUIPO PRO ALGUNA VEZ.
    *
@@ -793,6 +809,14 @@ export function WizardDeAceptacion({
    * pagar. Sin este estado, entre el toque y el checkout la pantalla queda congelada sin decir nada.
    */
   const [abriendoPago, setAbriendoPago] = useState(false);
+  /*
+   * LA COPA SE LLENO MIENTRAS SE MIRABA (15/10/2026).
+   *
+   * El dato de arriba (`torneoCompleto`) llega del padre al cargar; esto lo prende la respuesta de la ruta
+   * de inscripcion cuando contesta `torneo_completo`, por si el dato del padre quedo viejo. Los dos llevan
+   * al MISMO cartel: no hay un segundo estado de "lleno".
+   */
+  const [copaCompleta, setCopaCompleta] = useState(false);
 
   useEffect(() => {
     /* El `origin` para los enlaces de WhatsApp se lee recien al montar: no hay en el servidor. */
@@ -1061,6 +1085,15 @@ export function WizardDeAceptacion({
         });
         const json = (await respuesta.json().catch(() => ({}))) as { error?: string; code?: string };
         /*
+         * LA COPA ESTA COMPLETA (15/10/2026). La ruta responde `torneo_completo` antes de intentar el insert.
+         * Se muestra el MISMO cartel que si el wizard lo hubiera sabido al entrar (`torneoCompleto`), no un
+         * error crudo.
+         */
+        if (json.code === CODIGO_TORNEO_COMPLETO) {
+          setCopaCompleta(true);
+          return;
+        }
+        /*
          * LA RUTA PIDE EQUIPO PRO (402). No se muestra el error crudo: se deja el paso abierto para que el
          * invitado active Equipo Pro con un toque y su equipo entre.
          */
@@ -1092,16 +1125,28 @@ export function WizardDeAceptacion({
   /*
    * Invitacion caida: se dice claro y se ofrece pedir una nueva.
    * Este SI es un `return` temprano, y esta bien: sin invitacion no hay flujo que recorrer.
+   *
+   * ---------------------------------------------------------------------------
+   * EL TORNEO COMPLETO REUSA ESTE MISMO CARTEL (15/10/2026)
+   * ---------------------------------------------------------------------------
+   *
+   * Es la rama de error que ya existia: el mismo panel, la misma salida. Lo unico que cambia es el texto,
+   * porque "el torneo esta completo" NO es "la invitacion ya no sirve" -la invitacion es valida, la copa
+   * esta llena- y decirle al invitado que su link no sirve seria mentirle. No se rediseña la pantalla: se
+   * agrega UN estado a la rama que ya estaba, con el mensaje unico de `lib/lugar-en-el-torneo.ts`.
    */
-  if (problema || !invitacion) {
+  const copaLlena = torneoCompleto || copaCompleta;
+  if (problema || copaLlena || !invitacion) {
     return (
       <div className="invitacion-wizard">
         <section className="invitacion-wizard__panel">
           <span className="invitacion-etiqueta">Invitación</span>
-          <h1>Esta invitación ya no sirve</h1>
+          <h1>{copaLlena ? "El torneo está completo" : "Esta invitación ya no sirve"}</h1>
           <p>
-            {problema ||
-              "Venció, la revocaron o ya se usó. Pedile una nueva al organizador: se genera en el momento."}
+            {copaLlena
+              ? MENSAJE_TORNEO_COMPLETO
+              : problema ||
+                "Venció, la revocaron o ya se usó. Pedile una nueva al organizador: se genera en el momento."}
           </p>
           {onSalir ? (
             <button className="alta-pasos__atras" onClick={onSalir} type="button">

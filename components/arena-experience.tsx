@@ -49,6 +49,8 @@ import { EquipoBorrarYEditar } from "@/components/equipo-borrar-y-editar";
 import { AltaDeEquipoPasos } from "@/components/equipo/alta-de-equipo-pasos";
 /* La aceptacion de una invitacion de torneo es un wizard propio, en su archivo (tope de peso). */
 import { WizardDeAceptacion, equiposElegibles, invitacionDeTorneo, pagoPendienteEquipoPro, proEnLaCuenta } from "@/components/invitacion/wizard-de-aceptacion";
+/* La fuente UNICA del cupo de la copa: la misma que usan la ruta que cobra y la que inscribe (15/10/2026). */
+import { lugarSegunInscripciones } from "@/lib/lugar-en-el-torneo";
 /* El armado del checkout de Mercado Pago y la disponibilidad del pago viven en el util compartido (10/10/2026). */
 import { canUseMercadoPagoCheckout, iniciarCheckoutEquipoPro } from "@/components/payment-plan-form-utils";
 import { formatPaymentMoney, mergePaymentPlans, planesQueLaCuentaYaUso } from "@/lib/payments";
@@ -5000,6 +5002,21 @@ export function ArenaExperience({
     if (inviteMode && inviteCode && data.user) {
       const torneo = data.activeTournament;
       const cancha = torneo?.venue_id ? data.venues.find((venue) => venue.id === torneo.venue_id)?.name ?? null : null;
+      /*
+       * EL TORNEO COMPLETO SE SABE ANTES DE PAGAR (15/10/2026).
+       *
+       * El wizard tiene que poder decir "el torneo esta completo" sin esperar a que alguien toque "Mercado
+       * Pago" y el servidor lo frene: si la copa no tiene lugar, la persona lo ve al entrar. El calculo sale
+       * de las filas que la pantalla YA tiene cargadas (`data.tournamentTeams`) y del MISMO criterio que el
+       * servidor (`lugarSegunInscripciones`, la fuente unica del cupo): la pantalla y la ruta no pueden
+       * discrepar. Es un dato de la vista; el corte que de verdad protege la plata vive en las rutas.
+       */
+      const copaLlena = torneo
+        ? !lugarSegunInscripciones(
+            torneo.max_teams,
+            data.tournamentTeams.filter((fila) => fila.tournament_id === torneo.id)
+          ).hayLugar
+        : false;
       return (
         <div className="squad-screen-flow">
           <WizardDeAceptacion
@@ -5080,6 +5097,8 @@ export function ArenaExperience({
             onListo={() => router.refresh()}
             onSalir={() => setActiveTab("home")}
             problema={torneo ? null : "La invitacion no existe, vencio o fue revocada. Pedile una nueva al organizador."}
+            /* La copa llena: el wizard muestra "el torneo esta completo" al entrar, sin llegar al pago. */
+            torneoCompleto={copaLlena}
           />
           {proParaEquipo ? (
             <section className="invitacion-wizard__pago" id="invitacion-pro-pago">

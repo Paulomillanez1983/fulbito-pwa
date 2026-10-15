@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { CODIGO_TORNEO_COMPLETO, MENSAJE_TORNEO_COMPLETO, lugarEnElTorneo } from "@/lib/lugar-en-el-torneo";
 import { createMercadoPagoPreference, mercadoPagoAccessToken, mercadoPagoEnabledForUser, mercadoPagoFriendlyError, mercadoPagoPayerEmail } from "@/lib/mercadopago";
 import { mergePaymentPlans, planesQueLaCuentaYaUso, resolveMercadoPagoMetadata } from "@/lib/payments";
 import { readJsonObject } from "@/lib/request-json";
@@ -23,6 +24,27 @@ function validAmountForPlan(amount: number, monthlyAmount: number, metadata: Rec
   const billingPeriod = String(metadata.billing_period || "monthly");
   if (billingPeriod === "annual") return amount === monthlyAmount * 11;
   return amount === monthlyAmount;
+}
+
+/*
+ * ¿ESTE PAGO ES PARA ENTRAR A UNA COPA? (15/10/2026).
+ *
+ * El guardia del cupo solo puede aplicar cuando la solicitud apunta a inscribir un equipo en un torneo. Eso
+ * viaja en DOS llaves del metadata, las dos legitimas del cliente y las que despues lee la aprobacion
+ * (`applyPostApprovalActions`): `mercadopago_post_approval_team_enrollment` cuando el equipo ya existe, y
+ * `mercadopago_fulfillment_draft` cuando el equipo se crea dentro del checkout. Los otros pagos -cancha,
+ * torneo propio, equipo suelto, sponsor, profesor- no traen ninguna de las dos, asi que el guardia no los
+ * toca: no hay retroceso en esos caminos.
+ */
+function torneoDeInscripcion(planCode: string, targetType: string, metadata: Record<string, unknown>): string | null {
+  if (planCode !== "team_pro" || targetType !== "team") return null;
+  for (const clave of ["mercadopago_post_approval_team_enrollment", "mercadopago_fulfillment_draft"]) {
+    const detalle = metadata[clave];
+    if (!detalle || typeof detalle !== "object") continue;
+    const tournamentId = (detalle as Record<string, unknown>).tournamentId;
+    if (typeof tournamentId === "string" && tournamentId.trim()) return tournamentId.trim();
+  }
+  return null;
 }
 
 export async function POST(request: NextRequest) {
@@ -89,6 +111,29 @@ export async function POST(request: NextRequest) {
   const metadata = resolveMercadoPagoMetadata(plan, clientMetadata);
   if (!validAmountForPlan(amount, plan.amount, metadata)) {
     return NextResponse.json({ error: "El importe no coincide con el precio vigente del plan." }, { status: 400 });
+  }
+
+  /*
+   * NO SE EMPIEZA A PAGAR PARA ENTRAR A UNA COPA SIN LUGAR (15/10/2026).
+   *
+   * El defecto que esto corta: hoy la inscripcion ocurre DESPUES de aprobar el pago y, con la copa llena, el
+   * trigger de la base la corta, no se crea el beneficio y se relanza: el equipo pago, no tiene Equipo Pro y
+   * no juega, y la plata no vuelve. Aca se corta ANTES: sin lugar, no se crea la preferencia ni se cobra un
+   * peso, y la persona recibe el motivo en castellano en vez del volcado tecnico del trigger.
+   *
+   * Solo aplica cuando el pago apunta a ENTRAR a un torneo (`torneoDeInscripcion`); los otros caminos no
+   * traen la copa en el metadata y siguen exactamente igual. El criterio vive en UN solo lugar
+   * (`lib/lugar-en-el-torneo.ts`), que es el mismo que usan la ruta de inscripcion y la pantalla.
+   *
+   * SI EL CUPO NO SE PUEDE LEER, NO SE BLOQUEA EL PAGO: un fallo de lectura no puede frenar un cobro
+   * legitimo. La base sigue siendo el ultimo guardia (regla de la casa: no tengamos retrocesos).
+   */
+  const torneoDelPago = torneoDeInscripcion(planCode, targetType, metadata);
+  if (torneoDelPago) {
+    const lugar = await lugarEnElTorneo(supabase, torneoDelPago).catch(() => null);
+    if (lugar && !lugar.hayLugar) {
+      return NextResponse.json({ error: MENSAJE_TORNEO_COMPLETO, code: CODIGO_TORNEO_COMPLETO }, { status: 409 });
+    }
   }
 
   const existing = await supabase
