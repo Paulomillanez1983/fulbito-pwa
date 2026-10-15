@@ -1675,7 +1675,7 @@ function FriendlyPanel({
               <Shield size={18} />
               <div>
                 <strong>Primero necesitas un equipo</strong>
-                <span>El amistoso se crea desde un club propio. Te llevamos a Equipo para crearlo: es gratis y queda listo al instante.</span>
+                <span>El amistoso se crea desde un club propio. Te llevamos a Equipo para crear el tuyo, y queda listo al instante.</span>
               </div>
               <button onClick={onCreateTeam} type="button">Crear equipo</button>
             </article>

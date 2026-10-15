@@ -1674,11 +1674,23 @@ export function WizardDeAceptacion({
             </section>
           ) : (
            <section className="invitacion-wizard__pro">
-             <span className="invitacion-wizard__pro-eyebrow">
-               <ShieldCheck aria-hidden size={14} /> Sin costo
-             </span>
-            <h3>Sumar tu equipo es gratis</h3>
-            <p className="invitacion-wizard__guia">Este club no cobra: el equipo entra sin pagar nada.</p>
+                {/*
+                  * EL CLUB NO COBRA; EL EQUIPO SI (14/10/2026).
+                  *
+                  * Decia "Sin costo" arriba, "Sumar tu equipo es gratis" de titulo y "el equipo entra sin pagar
+                  * nada" abajo. El dueno fue explicito: "los equipos no son ninguno gratis. Pro, pro, pro, pro,
+                  * porque son los unicos que nos dan ingreso a la aplicacion. Son todos pro, todos pagan."
+                  *
+                  * LO UNICO QUE SE DA VUELTA ES DE QUIEN ES EL COBRO. El club no cobra por sumarte -eso es
+                  * verdad y se mantiene, porque la plata del club no es la nuestra-, y lo que si se paga es
+                  * Equipo Pro, que es del equipo. Antes las dos cosas se mezclaban en una promesa de gratis que
+                  * no era cierta.
+                  */}
+                <span className="invitacion-wizard__pro-eyebrow">
+                  <ShieldCheck aria-hidden size={14} /> El club no cobra
+                </span>
+                <h3>Tu equipo juega con Equipo Pro</h3>
+                <p className="invitacion-wizard__guia">Sumarte al club no cuesta nada. Lo que se paga es Equipo Pro, que es del equipo.</p>
           </section>
         )}
       </div>
