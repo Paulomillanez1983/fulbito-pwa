@@ -9,7 +9,7 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 
 | Archivo | Líneas | Peso |
 |---|---:|---:|
-| `components/arena-experience.tsx` | 5486 | 254 KB |
+| `components/arena-experience.tsx` | 5496 | 255 KB |
 | `components/phone-broadcast.tsx` | 5001 | 227 KB |
 | `components/payment-plan-forms.tsx` | 2479 | 127 KB |
 | `components/invitacion/wizard-de-aceptacion.tsx` | 2404 | 125 KB |
@@ -173,7 +173,7 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `app/v/[slug]/page.tsx` (364 líneas) — dynamic:52, revalidate:53, generateMetadata:55, CanchaPublicaPage:77
 - `app/v/layout.tsx` (35 líneas) — VenuePublicLayout:32
 
-## `components/` — 137 archivos, 2563 KB
+## `components/` — 137 archivos, 2564 KB
 
 - `components/account-modals.tsx` (515 líneas) — SubscriptionPanel:84, SupportPanel:246
 - `components/admin-advertising-panel.tsx` (337 líneas) — AdminAdvertisingPanel:62
@@ -196,7 +196,7 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `components/app-update-alert.tsx` (411 líneas) — AppUpdateAlert:201
 - `components/arena-actions.tsx` (2294 líneas) — ArenaActions:869
 - `components/arena-experience-loader.tsx` (489 líneas) — ArenaExperienceLoader:46
-- `components/arena-experience.tsx` (5486 líneas) — ArenaExperience:2862
+- `components/arena-experience.tsx` (5496 líneas) — ArenaExperience:2862
 - `components/boot-loading-indicator.tsx` (26 líneas) — BootLoadingIndicator:13
 - `components/calentar-vista-previa.tsx` (94 líneas) — CalentarVistaPrevia:56
 - `components/category-fields.tsx` (203 líneas) — CategoriaElegida:39, CATEGORIA_VACIA:48, nacidosLabel:58, CategoryFields:72
@@ -619,7 +619,7 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `supabase/migrations/20261013000001_club_crea_torneos_gratis.sql` — politicas: club owners can create club tournaments
 - `supabase/migrations/20261014150000_cerrar_sobrepermisos_de_anon.sql` — (sin cambios de esquema detectados)
 
-## `tests/` — 130 archivos, 1587 KB
+## `tests/` — 130 archivos, 1590 KB
 
 - `tests/e2e/invitacion-en-produccion.spec.ts` (215 líneas) — (sin exports)
 - `tests/e2e/mobile-layout.spec.ts` (152 líneas) — (sin exports)
@@ -684,7 +684,7 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `tests/security/club-invita-equipos.test.mjs` (272 líneas) — (sin exports)
 - `tests/security/club-operable.test.mjs` (204 líneas) — (sin exports)
 - `tests/security/club-y-federacion.test.mjs` (338 líneas) — (sin exports)
-- `tests/security/consola-pro-con-el-equipo-en-foco.test.mjs` (251 líneas) — (sin exports)
+- `tests/security/consola-pro-con-el-equipo-en-foco.test.mjs` (306 líneas) — (sin exports)
 - `tests/security/consultas-propias.test.mjs` (80 líneas) — (sin exports)
 - `tests/security/corregir-el-resultado.test.mjs` (209 líneas) — (sin exports)
 - `tests/security/css-valido.test.mjs` (90 líneas) — (sin exports)
