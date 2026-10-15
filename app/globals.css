@@ -46394,22 +46394,50 @@ button.start-quick-switch__button {
   margin: 6px 0 0;
 }
 
+/* ---------------------------------------------------------------------------------------
+   LOS DATOS DEL POSTER, EN GRILLA Y NO AMONTONADOS (14/10/2026)
+
+   MEDIDO EN EL TELEFONO, a 375 px: los chips eran un `flex-wrap` de anchos muy distintos
+   ("7v7" angosto contra "Arranca el 17/10" ancho) y la segunda fila quedaba con un hueco libre a
+   la derecha. Se leia como etiquetas tiradas, no como los datos que deciden si el invitado juega
+   o no -formato, cupo, fecha, cancha, categoria-.
+
+   AHORA SON DOS COLUMNAS PAREJAS: cada dato ocupa el mismo ancho, las filas arrancan y terminan
+   alineadas, y el ojo puede bajarlas. Es el mismo contenido, ordenado.
+
+   `:last-child:nth-child(odd)` ES EL DETALLE QUE SACA EL HUECO: cuando la lista tiene una cantidad
+   impar de datos -como esta, cinco-, el ultimo se estira a las dos columnas en vez de dejar media
+   fila vacia. Asi la grilla se ve terminada con cualquier cantidad, sin tener que contar los datos
+   a mano cada vez que alguien agregue uno.
+
+   `minmax(0, 1fr)` evita que un texto largo -"Cancha a confirmar"- empuje su columna y desalinee
+   la otra: las columnas siguen siendo parejas y el texto se acomoda adentro.
+   --------------------------------------------------------------------------------------- */
 .invitacion-placa__chips {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: 7px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
+.invitacion-placa__chips li:last-child:nth-child(odd) {
+  grid-column: span 2;
+}
+
 .invitacion-placa__chips li {
+  align-items: center;
   background: rgba(255,255,255,.06);
   border: 1px solid rgba(255,255,255,.14);
   border-radius: 999px;
   color: #dce8f5;
+  display: flex;
   font-size: .78rem;
+  justify-content: center;
+  min-height: 30px;
   padding: 5px 11px;
+  text-align: center;
 }
 
 /* El recordatorio compacto en los pasos 2 a 4. */
