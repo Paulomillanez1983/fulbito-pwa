@@ -111,7 +111,25 @@ export async function POST(request: NextRequest) {
   const isAdmin = await hasAdminRole(supabase, auth.user.id, auth.user.email);
   const tournamentId = String(body.tournamentId || "").trim() || null;
   const teamId = String(body.teamId || "").trim() || null;
-  const expiresAt = activeExpiresAt(kind === "tournament_team" ? 30 : 14);
+  /*
+   * EL LINK DEL PLANTEL NO VENCE, Y SI SE PUEDE REVOCAR (15/10/2026).
+   *
+   * Decision del dueno: "no vence, pero se revoca". El link para anotar EQUIPOS a un torneo sigue venciendo
+   * a los 30 dias -es para un torneo con fecha, y que caduque es lo correcto-. El del PLANTEL se usa toda la
+   * temporada: hacerlo vencer cada 14 dias obligaba al DT a regenerarlo y a volver a repartirlo por el grupo,
+   * y el que ya lo tenia guardado se encontraba con un link muerto.
+   *
+   * NO VENCER NO ES NO PODER CORTARLO. La revocacion ya existe y no depende del vencimiento (`PATCH`, mas
+   * abajo), y `isActiveDate` trata el vencimiento nulo como vigente -`!value`-, asi que el enlace se sigue
+   * REUSANDO en vez de crear una fila nueva cada vez que el DT abre el panel.
+   *
+   * TENSIÓN ANOTADA, A PROPÓSITO. `lib/notifications/templates.ts:280` declara el principio contrario
+   * -"Cuanto dura una invitacion. Nada queda vivo para siempre"-, con 14 dias. Hoy esa constante no tiene
+   * consumidor, pero si alguna vez se cablea a `invite_links`, el link del plantel es la EXCEPCIÓN ESCRITA:
+   * no vence, y lo que lo acota es la REVOCACION, no el reloj. No se resolvio borrando el principio -que
+   * sigue valiendo para los tokens de torneo-, sino diciendo cual es la excepcion y por que.
+   */
+  const expiresAt = kind === "tournament_team" ? activeExpiresAt(30) : null;
   let label = "";
 
   if (kind === "tournament_team") {
