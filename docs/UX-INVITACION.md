@@ -17,11 +17,17 @@ Y una regla de forma: **un solo botón principal por pantalla.** Nada compite co
 
 ## Las pantallas
 
-### P1 · La invitación (hoy son dos pantallas: se fusionan)
+### P1 · La portada (el póster vive ACA) — **corregido el 14/10/2026**
 
-**Hoy:** `/i/<codigo>` muestra una tarjeta con el título y un botón **"Entrar a la invitacion"**, y recién después aparece el póster. Una pantalla cuyo único trabajo es llevarte a la siguiente: cuesta un toque y no informa nada.
+**LO QUE YO HABIA DECIDIDO Y ESTABA MAL.** Escribí que la portada de `/i/<codigo>` era *"una pantalla cuyo único trabajo es llevarte a la siguiente"* y que había que eliminarla fusionándola con el póster. **Es falso, y el código lo dice con todas las letras** (`components/invite-landing-redirect.tsx:4-11`):
 
-**Decisión:** el link **es** la invitación. Se elimina el paso intermedio; el póster y la acción viven en la primera pantalla.
+> *"ANTES SE LLEVABA SOLO. Este componente tenia un `setTimeout` que a los 650 ms hacia `location.replace(...)`. Quien recibe una invitacion —muchas veces sin la app instalada y sin cuenta, llegando de un mensaje de WhatsApp— **no alcanzaba a leer quien lo invitaba ni a que equipo: la pantalla se iba sola**. La invitacion se comportaba como un cartel en la ruta."*
+
+O sea: **la portada ya fue el auto-salto, y se quitó a propósito porque hacía daño.** Tiene un trabajo real —ser la primera impresión de alguien que llega de WhatsApp, sin app y sin cuenta— y encima es **el archivo más barato de la app**: un `<a>` servido por el servidor, sin una línea de JavaScript.
+
+**LA DECISIÓN CORRECTA, ENTONCES, ES LA INVERSA: el póster va ACÁ, no adentro.** La portada es el cartel completo —torneo, **quién invita**, fecha, formato, cupo y el requisito— y el toque entra a la app **directo a elegir equipo**. El póster se saca del paso 1 del asistente, que hoy lo repite: repetirlo es lo que hace que se sientan dos pantallas iguales pegadas.
+
+Y una regla que sale de este error, y queda escrita: **antes de borrar algo que "parece de más", hay que leer su comentario.** Casi todo lo raro de este proyecto está raro por un motivo medido, y el motivo está escrito arriba del código.
 
 **Estructura, de arriba hacia abajo** (el orden es la jerarquía, y la jerarquía es la que hoy no existe):
 
@@ -89,10 +95,20 @@ Dos cosas que la pantalla necesita y que hay que verificar que existan en la car
 |---|---|---|
 | 0 | Las tres promesas de "gratis" sobre equipos | **Hecho** (`af882fa`) |
 | 1 | La invitación no cuenta pasos que no existen | **Hecho** (`384b4e5`) — falta la captura |
-| 2 | Fusionar la landing con el póster | Siguiente |
-| 3 | Jerarquía del póster + el cupo visible | Pendiente |
+| 2 | **El póster completo en la portada** (torneo, quién invita, fecha, formato, cupo, requisito) y sacarlo del paso 1 del asistente | Siguiente (**corregido**: no se elimina la portada, se la completa) |
+| 3 | La lista de defectos medidos en el teléfono: el nombre repetido, el encabezado amontonado, la zona de abajo pisada y los chips cojos | Pendiente |
 | 4 | Respuesta al toque al elegir equipo | Pendiente |
 | 5 | El cierre con qué pasa después | Pendiente |
+
+### Los defectos medidos, para no perderlos
+
+Medidos en el teléfono sobre la pantalla real, después del arreglo del cartel:
+
+1. **El nombre va dos veces** ("Copa Circuito" y "COPA CIRCUITO").
+2. **El encabezado está amontonado**: la píldora de estado se corta ("ON…" en vez de "ONLINE") y los badges se montan sobre el borde de los avatares.
+3. **La zona de abajo está pisada**: "Volver" y "Quiero jugar" casi tocan la barra de navegación.
+4. **Los chips quedaron cojos**: anchos muy desiguales y la segunda fila con un hueco libre a la derecha.
+5. **La flecha del scroll se superpone sobre "Quiero jugar"** — es el indicador del navegador del teléfono, **no es nuestro**, y por eso no se toca.
 
 **Una captura por pantalla, antes y después.** Nada se declara terminado sin mirarlo.
 
