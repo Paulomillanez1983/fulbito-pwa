@@ -1334,22 +1334,26 @@ export function WizardDeAceptacion({
 
   return (
     <div className="invitacion-wizard">
+      {/*
+        * ACA NO SE CUENTAN LOS PASOS (14/10/2026).
+        *
+        * Decia "Paso 2 de 4" con una barra de progreso, y MIENTE. La invitacion se resuelve en dos
+        * pantallas reales -elegir el equipo y anotarse-: cuando el equipo ya tiene Equipo Pro, el paso del
+        * pago ni existe. MEDIDO EN EL TELEFONO con una invitacion real: el flujo fue 1 -> 2 -> 4 y termino
+        * diciendo "Paso 4 de 4" habiendo pasado por DOS pantallas. Eso hace creer que falta trabajo que no
+        * existe, y es la peor clase de barra de progreso: la que promete de mas.
+        *
+        * LA BARRA NO SE BORRA DEL PROYECTO, SE SACA SU USO ACA. Es la misma que dibuja el asistente de
+        * alta de equipo, que SI tiene cuatro pasos de verdad, y su prueba la custodia en ESE archivo
+        * (`tests/security/alta-equipo-cuatro-pasos.test.mjs`, sobre `alta-pasos__barra`). Borrarla del
+        * proyecto entero habria roto el alta; acotarla no rompe nada.
+        *
+        * SE CONSERVA LA PREGUNTA, que es lo unico que el usuario necesita saber: que le estan preguntando
+        * ahora. Un titulo sin contador no promete nada y no se puede contradecir.
+        */}
       <header className="alta-pasos__cabecera invitacion-wizard__cabecera">
         <div className="alta-pasos__cuenta">
-          <span>
-            Paso {paso + 1} <b>de {PASOS.length}</b> · {tituloDePaso(paso)}
-          </span>
-          <div
-            aria-valuemax={PASOS.length}
-            aria-valuemin={1}
-            aria-valuenow={paso + 1}
-            className="alta-pasos__barra"
-            role="progressbar"
-          >
-            {PASOS.map((_, indice) => (
-              <i className={indice <= paso ? "is-hecho" : ""} key={indice} />
-            ))}
-          </div>
+          <span>{tituloDePaso(paso)}</span>
         </div>
         <strong>{preguntaDePaso(paso)}</strong>
       </header>
