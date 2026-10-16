@@ -48,6 +48,7 @@ import { PitchMiniCard } from "@/components/pitch-mini-card";
 import { SquadBenchRail } from "@/components/squad-bench-rail";
 import { EquipoBorrarYEditar } from "@/components/equipo-borrar-y-editar";
 import { AltaDeEquipoPasos } from "@/components/equipo/alta-de-equipo-pasos";
+import { MisEquipos } from "@/components/equipo/mis-equipos";
 /* La aceptacion de una invitacion de torneo es un wizard propio, en su archivo (tope de peso). */
 import { WizardDeAceptacion, equiposElegibles, invitacionDeTorneo, pagoPendienteEquipoPro, proEnLaCuenta } from "@/components/invitacion/wizard-de-aceptacion";
 /* La fuente UNICA del cupo de la copa: la misma que usan la ruta que cobra y la que inscribe (15/10/2026). */
@@ -5261,55 +5262,34 @@ export function ArenaExperience({
 
     return (
       <div className="squad-screen-flow">
-        <ScreenHeader compact eyebrow={isTeamManager ? "Panel del club" : "Club"} title="Equipo">
+        {/* El nombre del equipo es el titulo: "Equipo" era la misma palabra en todos y el subtitulo la
+            repetia. Pedido del dueno: "el nombre en grande del equipo y, abajo, lo que dice la card". */}
+        <ScreenHeader
+          compact
+          eyebrow={isTeamManager ? "Panel del club" : "Club"}
+          title={selectedTeam.name}
+        >
           {inviteMode
             ? `${rosterRule.label}: hasta ${rosterRule.maxPlayers} jugadores (${rosterRule.starters} titulares + ${rosterRule.substitutes} suplentes).`
-            : `${selectedTeam.name}: toca un puesto para ver su carta, y los suplentes de abajo para hacer cambios.`}
+            : "Toca un puesto para ver su carta, y los suplentes de abajo para hacer cambios."}
         </ScreenHeader>
         {/*
-          MIS EQUIPOS: ELEGIR QUE MIRAS NO HABILITA QUE PUEDES HACER (16/10/2026).
-
-          Pedido del dueno: "deberia tener la posibilidad de elegir mi equipo y algun boton donde diga
-          'Los equipos donde estas jugando como jugador'". Y el limite, en la misma frase: "tienen que
-          tener un control".
-
-          Este control SOLO cambia que equipo muestra el panel. Las acciones de dueno -inscribir en la
-          copa, invitar, editar la identidad, pagar- siguen viviendo en `arena-actions` y siguen gateadas
-          por `isTeamManager` sobre los equipos que la cuenta POSEE. Por eso el selector puede listar
-          equipos donde la persona solo juega sin regalarle ninguna accion: elegir que miras no puede
-          habilitar lo que podes hacer.
-
-          Aparece solo con mas de un equipo: con uno solo, elegir no es una decision y el control seria
-          ruido en la pantalla mas usada de la app.
+          MIS EQUIPOS (16/10/2026). La pieza vive en `components/equipo/mis-equipos.tsx`: este archivo
+          tiene un tope de 270.000 bytes vigilado por doce pruebas, y la consigna es BAJARLO. Mudarla es
+          el mismo camino que ya usaron el asistente de alta, el panel del sorteo y las tarjetas de la
+          agenda. El selector solo elige QUE equipo se mira: no habilita ninguna accion de dueno.
         */}
         {data.user && squadTeams.length > 1 ? (
-          <section aria-label="Mis equipos" className="squad-my-teams">
-            <p className="squad-my-teams__titulo">Mis equipos</p>
-            <div className="squad-my-teams__lista" role="tablist">
-              {squadTeams.map((team) => {
-                const soyDueno = team.owner_id === data.user?.id;
-                const esElActual = team.id === selectedTeam.id;
-                return (
-                  <button
-                    aria-selected={esElActual}
-                    className={esElActual ? "is-actual" : ""}
-                    key={team.id}
-                    onClick={() => setSelectedTeamId(team.id)}
-                    role="tab"
-                    type="button"
-                  >
-                    <strong>{team.name}</strong>
-                    <small>{soyDueno ? "Sos el dueño" : "Jugás acá"}</small>
-                  </button>
-                );
-              })}
-            </div>
-            {memberTeams.length ? (
-              <p className="squad-my-teams__nota">
-                Jugás como jugador en {memberTeams.map((team) => team.name).join(", ")}.
-              </p>
-            ) : null}
-          </section>
+          <MisEquipos
+            equipos={squadTeams.map((team) => ({
+              esPropio: team.owner_id === data.user?.id,
+              id: team.id,
+              nombre: team.name,
+            }))}
+            equipoActualId={selectedTeam.id}
+            idsDondeJuego={[...memberTeamIds]}
+            onElegir={setSelectedTeamId}
+          />
         ) : null}
         {/* La ficha propia va donde tiene sentido (cancha) y en el alta por invitacion. */}
         {data.user && (playerInviteMode || selectedTeam.owner_id === data.user.id || ownSelectedTeamPlayer) ? (

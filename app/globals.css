@@ -47527,6 +47527,11 @@ button.start-quick-switch__button {
   gap: 8px;
 }
 
+.squad-my-teams__grupo {
+  display: grid;
+  gap: 8px;
+}
+
 .squad-my-teams__titulo {
   color: #8fa2b8;
   font-size: .68rem;
