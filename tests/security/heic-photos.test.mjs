@@ -124,7 +124,12 @@ describe("fotos HEIC: conectado en todos los caminos de subida", () => {
   });
 
   it("avisa en pantalla porque el paso tarda unos segundos", () => {
-    assert.match(actions, /Preparando tu foto de alta eficiencia/);
+    /*
+    El texto decia "Preparando tu foto de ALTAS EFICIENCIA", que es jerga de implementacion -es el nombre del
+    formato, no algo que la persona elija-. Se cambio el 16/10/2026 por "Preparando tu foto...".
+    La prueba cuida lo mismo de siempre: que el camino de HEIC avise que esta preparando la foto.
+  */
+  assert.match(actions, /Preparando tu foto\.\.\. puede tardar unos segundos\./);
   });
 
   it("ya no le echa la culpa solo al iPhone", () => {

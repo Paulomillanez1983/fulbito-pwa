@@ -61,7 +61,7 @@ export function CamaraDeFoto({ onCapturar, onCerrar }: { onCapturar: (archivo: F
     (async () => {
       try {
         if (!navigator.mediaDevices?.getUserMedia) {
-          if (activo) setError("Este navegador no deja usar la camara. Elegí una foto de tu galeria.");
+          if (activo) setError("Desde acá no podemos abrir tu cámara. Elegí una foto tuya.");
           return;
         }
         stream = await navigator.mediaDevices.getUserMedia({
@@ -95,7 +95,7 @@ export function CamaraDeFoto({ onCapturar, onCerrar }: { onCapturar: (archivo: F
         }, ESPERA_MAXIMA_DE_IMAGEN);
       } catch {
         /* El permiso negado y la camara ocupada caen los dos aca, y la salida es la misma. */
-        if (activo) setError("No pudimos abrir la camara. Elegí una foto de tu galeria.");
+        if (activo) setError("No pudimos abrir tu cámara. Elegí una foto tuya.");
       }
     })();
 
@@ -178,7 +178,9 @@ export function CamaraDeFoto({ onCapturar, onCerrar }: { onCapturar: (archivo: F
 
     const tipo = blob.type || "image/webp";
     const extension = tipo.includes("webp") ? "webp" : "jpg";
-    onCapturar(new File([blob], `fulbito-camara.${extension}`, { type: tipo }));
+    /* El nombre no se le muestra a nadie -el campo dice "Foto elegida"-, pero igual va neutro: si algun dia
+       aparece, no puede decir como se guarda por dentro. */
+    onCapturar(new File([blob], `mi-foto.${extension}`, { type: tipo }));
   }, [onCapturar]);
 
   const silueta = siluetaDeLaGuia();
@@ -205,7 +207,7 @@ export function CamaraDeFoto({ onCapturar, onCerrar }: { onCapturar: (archivo: F
               {error}
             </p>
             <button className="camara-de-foto__galeria" onClick={onCerrar} type="button">
-              Elegir una foto de la galeria
+              Elegir una foto tuya
             </button>
           </>
         ) : (
@@ -241,7 +243,7 @@ export function CamaraDeFoto({ onCapturar, onCerrar }: { onCapturar: (archivo: F
               </svg>
             </div>
 
-            <p className="camara-de-foto__ayuda">Poné tu cara adentro de la silueta y sacá la foto.</p>
+            <p className="camara-de-foto__ayuda">Poné tu cara en la silueta y sacá la foto.</p>
             {consejo ? (
               <p className="camara-de-foto__luz" role="status">
                 {consejo}
@@ -250,10 +252,10 @@ export function CamaraDeFoto({ onCapturar, onCerrar }: { onCapturar: (archivo: F
             {sinImagen ? (
               <>
                 <p className="camara-de-foto__error" role="alert">
-                  La camara no esta dando imagen. Revisá el permiso del navegador, o elegí una foto tuya.
+                  No estamos viendo tu cámara. Fijate que esté permitida, o elegí una foto tuya.
                 </p>
                 <button className="camara-de-foto__galeria" onClick={onCerrar} type="button">
-                  Elegir una foto de la galeria
+                  Elegir una foto tuya
                 </button>
               </>
             ) : null}

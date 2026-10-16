@@ -39,14 +39,24 @@ type Segmentador = {
 let segmentadorPromesa: Promise<Segmentador | null> | null = null;
 
 /**
- * Tope de tiempo para el recorte. Si el motor no esta listo en este rato, se sigue con la foto
- * original: NUNCA puede bloquear el guardado de la ficha.
+ * CUANTO SE ESPERA AL MOTOR, Y POR QUE AHORA ES MAS QUE ANTES (16/10/2026).
  *
- * Por que existe esto: el motor baja ~11,4 MB de WebAssembly mas el modelo. La primera version lo
- * hacia dentro del guardado y sin tope, asi que en un telefono con datos lentos el formulario se
- * quedaba esperando y la foto no se guardaba. Ese fue un error de arquitectura, no un detalle.
+ * El tope sigue existiendo por la razon de siempre: el motor baja ~11,4 MB de WebAssembly mas el modelo, y
+ * NUNCA puede bloquear el guardado de la ficha. La primera version lo hacia dentro del guardado y sin tope,
+ * y en un telefono con datos lentos el formulario se quedaba esperando. Ese fue un error de arquitectura.
+ *
+ * PERO 12 SEGUNDOS ERA POCO, Y ESO SE MIDIO. Con el tope viejo, si el motor todavia estaba bajando cuando la
+ * persona guardaba, el recorte se rendia y la foto quedaba CON FONDO, con un aviso que invitaba a probar de
+ * nuevo. Al segundo intento salia bien, porque el motor ya estaba cargado... y de ahi el sintoma que el dueno
+ * reporto: "a veces no queda sin fondo". Es el peor sintoma posible, porque parece que la app ignora la foto
+ * cuando en realidad le faltaba el archivo.
+ *
+ * El motor se PRECARGA al abrir el formulario (`precalentarCutout`), asi que en el caso normal -llenar el
+ * nombre, el apodo y el dorsal lleva mucho mas que esto- este presupuesto ni se toca. Solo se usa cuando la
+ * red es lenta y la persona guarda enseguida, y en ese caso esperar es lo correcto: la alternativa es una
+ * foto con fondo que la persona no pidio.
  */
-const TIEMPO_MAXIMO_MS = 12000;
+const TIEMPO_MAXIMO_DEL_MOTOR_MS = 25000;
 
 function conTiempoLimite<T>(promesa: Promise<T>, milisegundos: number): Promise<T | null> {
   return Promise.race([
@@ -140,8 +150,8 @@ export function limpiarAlfa(valor: number): number {
  */
 export async function createPersonCutout(file: File): Promise<File | null> {
   try {
-    const segmentador = await conTiempoLimite(cargarSegmentador(), TIEMPO_MAXIMO_MS);
-    if (!segmentador) return null;
+      const segmentador = await conTiempoLimite(cargarSegmentador(), TIEMPO_MAXIMO_DEL_MOTOR_MS);
+      if (!segmentador) return null;
 
     const imagen = await leerImagen(file);
     if (!imagen.naturalWidth || !imagen.naturalHeight) return null;

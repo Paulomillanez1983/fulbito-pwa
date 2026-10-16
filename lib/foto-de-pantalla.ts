@@ -48,7 +48,7 @@ export type SenalesDeLaFoto = {
 
 /** Lo que dice la app cuando rechaza una foto. Una linea, y con la salida a la vista. */
 export const MOTIVO_CAPTURA_DE_PANTALLA =
-  "Esto parece una captura de pantalla. Sacate una foto de frente, con buena luz y el rostro visible: en tu carta se ve muchisimo mejor.";
+  "Esto parece una foto de una pantalla. Sacate una foto de frente, con buena luz y la cara bien visible: en tu carta se va a ver mucho mejor.";
 
 /** A partir de aca se considera que la franja es "de un solo color". */
 const UMBRAL_DE_BARRA = 0.55;

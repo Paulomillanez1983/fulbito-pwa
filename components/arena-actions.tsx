@@ -367,9 +367,9 @@ function MediaField({
       setInputFile(file);
       setFrame(mediaInitialFrame(variant, initialFrame));
       void setPreviewFromFile(file);
-      setStatus("Foto actual lista para reencuadrar.");
+      setStatus("Listo. Ya podés acomodar tu foto.");
     } catch {
-      setStatus("No pude editar la foto actual. Subi una nueva imagen y Fulbito la optimiza.");
+      setStatus("No pudimos abrir tu foto. Probá con otra.");
     }
   }
 
@@ -388,7 +388,14 @@ function MediaField({
         </span>
         <span className="media-field__copy">
           <strong>{label}</strong>
-          <small>{filename || (currentSrc ? "Toca para elegir una nueva imagen." : helper)}</small>
+          {/*
+            EL NOMBRE DEL ARCHIVO NO SE MUESTRA (16/10/2026), y antes SI se mostraba: al elegir una foto del
+            telefono o al sacarla con la camara, ahi abajo aparecia "IMG_20261016_181100.webp" o
+            "fulbito-camara.webp" -con la extension incluida-. O sea: la app le contaba a la persona como
+            guarda las cosas por dentro, que es justo lo que no tiene por que saber. Ahora dice lo unico que
+            le importa, y en sus palabras: que ya eligio una foto.
+          */}
+          <small>{filename ? "Foto elegida." : currentSrc ? "Tocá para elegir otra foto." : helper}</small>
         </span>
       </label>
       <div className="media-field-actions">
@@ -1399,10 +1406,20 @@ export function ArenaActions({
           diagnosticarlo sin adivinar: un tipo vacio fue la pista que costo encontrar el problema
           de las fotos HEIC la primera vez que aparecio.
         */
-        throw new Error(
-          `No pudimos leer esa foto (${fileValue.name || "sin nombre"}, ${Math.round(fileValue.size / 1024)} KB${fileValue.type ? `, ${fileValue.type}` : ""}). ` +
-          "Probala de nuevo y, si vuelve a pasar, mandala por WhatsApp y subi la que te llega: llega en un formato que si se puede leer."
-        );
+        /*
+         * EL MENSAJE DE ERROR NO LLEVA LOS DATOS DEL ARCHIVO (16/10/2026).
+         *
+         * Los llevaba -nombre, peso y tipo- con el argumento de "poder diagnosticarlo sin adivinar". El
+         * argumento es bueno, el lugar esta mal: eso le mostraba a la persona "269920.jpg, 123 KB, image/jpeg",
+         * que es contarle como guardamos las cosas por dentro. El dato va a la consola, que es donde sirve de
+         * verdad, y en pantalla queda lo unico que la persona puede hacer al respecto.
+         */
+        console.error("Fulbito: no se pudo leer la foto", {
+          nombre: fileValue.name,
+          pesoKB: Math.round(fileValue.size / 1024),
+          tipo: fileValue.type
+        });
+        throw new Error("No pudimos leer esa foto. Probá con otra.");
       }
       optimizedFile = converted;
     }
@@ -1455,7 +1472,7 @@ export function ArenaActions({
     */
     const origen = await prepararFotoParaSubir(fileValue);
     if (origen !== fileValue) {
-      setMessage("Preparando tu foto de alta eficiencia... puede tardar unos segundos.");
+      setMessage("Preparando tu foto... puede tardar unos segundos.");
     }
 
     /*
@@ -1686,7 +1703,7 @@ export function ArenaActions({
     const hasExistingBadge = Boolean(team.badge_url || team.badge_icon_url || team.badge_card_url);
     const frameOptions = readImageFrameOptions(formData, "badgeFile", { shape: "shield" });
     const primaryColor = String(formData.get("primaryColor") || team.primary_color || "#eec15c").trim();
-    if (!hasBadgeFile && !hasExistingBadge) return setMessage("Subi una imagen para crear el escudo. Despues vas a poder reencuadrarlo sin volver a subirla.");
+    if (!hasBadgeFile && !hasExistingBadge) return setMessage("Elegí el escudo. Después vas a poder acomodarlo sin elegirlo de nuevo.");
     let badgeSet: Awaited<ReturnType<typeof uploadTeamBadgeSet>> = null;
     if (hasBadgeFile) {
       const monthStart = new Date();
@@ -2038,7 +2055,7 @@ export function ArenaActions({
         if (photoSet && !photoSet.recorteAplicado) {
           // La foto entro, pero sin fondo transparente. Se dice, en vez de dejar al usuario
           // pensando que la app ignoro el recorte.
-          photoWarning = " La foto se guardo, pero no pudimos recortar el fondo: proba de nuevo en un minuto.";
+          photoWarning = " Tu foto se guardó, pero quedó con el fondo de atrás: probá de nuevo en un minuto.";
         }
       } catch (error) {
         return setMessage(error instanceof Error ? error.message : "No se pudo subir la foto del jugador.");
@@ -2265,7 +2282,9 @@ export function ArenaActions({
             <p>{selectedOwnedTeam.name} tiene Equipo Pro activo. Elegi la imagen, ajusta forma, zoom y posicion. Limite: 3 cambios por mes.</p>
             <input name="teamId" type="hidden" value={selectedOwnedTeam.id} />
             {/* La lista de formatos en el `accept` escondia las HEIC del telefono: la app las sabe leer y convertir, el selector no tiene por que filtrarlas. */}
-            <MediaField accept="image/*" currentSrc={selectedBadgeUrl} helper="JPG, PNG, WebP, HEIC o AVIF. Hasta 5 MB." initialFrame={selectedOwnedTeam.badge_frame} label="Escudo del equipo" name="badgeFile" variant="crest" />
+              {/* El helper decia "JPG, PNG, WebP, HEIC o AVIF. Hasta 5 MB.": cinco formatos y un peso. La
+                  persona elige una imagen del escudo, no un formato de archivo. El selector acepta todas. */}
+              <MediaField accept="image/*" currentSrc={selectedBadgeUrl} helper="La imagen del escudo, lo mas clara posible." initialFrame={selectedOwnedTeam.badge_frame} label="Escudo del equipo" name="badgeFile" variant="crest" />
             <input name="primaryColor" type="color" defaultValue={selectedOwnedTeam.primary_color || "#eec15c"} />
             <SubmitButton idle="Actualizar escudo" pending="Guardando escudo" />
           </form>
@@ -2422,7 +2441,7 @@ export function ArenaActions({
           <p>
             {hasTeamProAccess(playerTeamId)
               ? ownManagedPlayer
-                ? "Edita nombre, apodo, dorsal, posicion y reencuadra tu foto premium."
+                    ? "Cambiá tu nombre, apodo, dorsal, posición y acomodá tu foto."
                 : "Carga tu nombre, apodo, dorsal, posicion y foto para quedar en el plantel."
               : "Carga tu nombre, apodo, dorsal y posicion. La foto se habilita si el club activa Equipo Pro."}
           </p>
@@ -2525,7 +2544,7 @@ export function ArenaActions({
             <MediaField
               accept="image/*"
               currentSrc={selfPlayerMode ? ownManagedPlayer?.photo_url || ownManagedPlayer?.card_photo_url || ownManagedPlayer?.avatar_url || null : null}
-                helper={selfPlayerMode && ownManagedPlayer ? "Toca editar foto actual para reencuadrarla, ampliar o centrar el rostro. Tambien podes subir una nueva." : "Foto vertical o de medio cuerpo, con buena luz y el rostro visible."}
+                helper={selfPlayerMode && ownManagedPlayer ? "Tocá tu foto para agrandarla, achicarla o centrar tu cara. También podés elegir otra." : "De frente, con buena luz y la cara bien visible."}
                 initialFrame={selfPlayerMode ? ownManagedPlayer?.photo_frame : null}
                 label={selfPlayerMode && ownManagedPlayer ? "Foto actual de mi ficha" : "Foto para carta premium"}
                 name="playerPhoto"

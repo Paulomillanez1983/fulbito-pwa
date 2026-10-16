@@ -164,7 +164,9 @@ describe("la foto se puede sacar con la camara", () => {
     );
     assert.match(
       camara,
-      /La camara no esta dando imagen/,
+      /* El aviso decia "La camara no esta dando imagen. Revisa el permiso del navegador": "imagen" y "permiso
+         del navegador" son vocabulario de implementacion. Ahora dice lo que la persona ve y puede hacer. */
+      /No estamos viendo tu cámara/,
       "desaparecio el aviso de que la camara no da imagen: la persona no tendria como saber que pasa"
     );
     assert.match(camara, /camara-de-foto__galeria/, "desaparecio la salida a la galeria");

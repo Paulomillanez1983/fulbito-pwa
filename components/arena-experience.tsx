@@ -833,7 +833,7 @@ function PlayerCardModal({
       downloadFile(file);
       setShareOptions({ title: shareTitle, text: shareText, url: shareUrl });
       await navigator.clipboard?.writeText(`${shareText} ${shareUrl}`.trim()).catch(() => null);
-      setShareMessage("Elegí una red. La imagen WebP ya quedo descargada para adjuntarla.");
+      setShareMessage("Elegí una red para compartir tu carta.");
     } catch {
       setShareMessage("No se pudo compartir la imagen. Proba descargarla nuevamente.");
     }
@@ -863,7 +863,7 @@ function PlayerCardModal({
     try {
       const file = await createShareFile();
       downloadFile(file);
-      setShareMessage("Carta descargada en WebP.");
+      setShareMessage("Tu carta quedó descargada.");
     } catch {
       setShareMessage("No se pudo descargar la carta.");
     }
@@ -946,7 +946,7 @@ function PlayerCardModal({
 
         <footer className="player-card-footnote">
           <BadgeCheck size={17} />
-          <span>Esta es la misma imagen que se comparte. Se arma en el telefono y se guarda en WebP.</span>
+          <span>Esta es la misma carta que vas a compartir.</span>
         </footer>
       </article>
     </div>

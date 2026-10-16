@@ -492,7 +492,10 @@ function drawImage(
 
 export async function optimizeImageForUpload(file: File, preset: UploadImagePreset, frameOptions?: ImageFrameOptions | null) {
   if (file.type === "image/svg+xml") {
-    throw new Error("Subi PNG, JPG o WebP. Fulbito convierte la imagen a WebP liviano antes de guardarla.");
+    /* El mensaje nombraba tres formatos y explicaba la conversion interna. La persona no elige un formato:
+       elige una imagen, y lo unico que necesita saber es que ESA no se pudo leer. Ver el mismo criterio en
+       el error de lectura de `components/arena-actions.tsx`. */
+    throw new Error("Esa imagen no se pudo leer. Probá con otra.");
   }
   if (!file.type.startsWith("image/")) return file;
 
