@@ -205,17 +205,21 @@ export async function POST(request: NextRequest) {
    * dueno del equipo.
    *
    * -----
-   * POR QUE LA RESERVA VA DESPUES DEL INSERT DE `payment_requests` Y NO ANTES (16/10/2026).
+   * POR QUE LA RESERVA VA DESPUES DEL INSERT DE `payment_requests` (16/10/2026).
    *
-   * El pedido era reservar ANTES del insert. No se puede, y no es un capricho: la politica de INSERT de
-   * `payment_requests` -la que protege la via de TRANSFERENCIA- termina en
-   * `and not app_private.la_copa_del_pago_esta_llena(metadata)`, y esa funcion cuenta `approved` + `pending`
-   * del torneo del pago. Si reservamos PRIMERO el ultimo lugar, la cuenta llega justo al cupo, la funcion da
-   * `true` y la politica RECHAZA el propio `payment_requests` que estamos creando: el equipo que gano el
-   * ultimo lugar no podria pagar nunca (regresion sobre el camino que hoy si funciona). Reservando DESPUES,
-   * cuando el insert evalua la politica la cuenta todavia NO incluye nuestra reserva; y la operacion que
-   * decide la carrera sigue siendo el trigger del upsert -atomico-. Si la reserva se cae por cupo, se cancela
-   * la solicitud recien creada y se devuelve el MISMO 409 de producto.
+   * El pedido era reservar ANTES del insert. Se probo y no se puede, y el motivo hay que dejarlo escrito
+   * porque ya no se ve leyendo el codigo solo: la politica de INSERT de `payment_requests` -la que protege la
+   * via de TRANSFERENCIA- termina en `and not app_private.la_copa_del_pago_esta_llena(metadata, target_id)`.
+   * Esa funcion cuenta `approved` + `pending` del torneo EXCLUYENDO la fila del propio equipo, justamente para
+   * que un equipo con su plaza reservada no se bloquee a si mismo. Con la version anterior de esa funcion
+   * -sin el `target_id`- reservar PRIMERO habria hecho que la cuenta llegara al cupo y la politica rechazara
+   * el propio `payment_requests`: el equipo que gano el ultimo lugar no podia pagar nunca.
+   *
+   * CON LA FUNCION CORREGIDA, LOS DOS ORDENES FUNCIONAN. Se deja DESPUES porque es el orden verificado y no
+   * hay motivo para tocar la ruta de la plata, y porque la invariante que importa se cumple igual:
+   * NADIE VIAJA A MERCADO PAGO SIN SU PLAZA TOMADA -la reserva va antes de crear la preferencia, no antes de
+   * la solicitud-. Si la reserva se cae por cupo, se cancela la solicitud recien creada y se devuelve el MISMO
+   * 409 de producto.
    * -----
    *
    * ORDEN: despues del chequeo de "ya tenes un pago pendiente" y ANTES de crear la preferencia de cobro. La
