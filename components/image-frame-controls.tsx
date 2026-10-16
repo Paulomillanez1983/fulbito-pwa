@@ -20,6 +20,36 @@ const shapeOptions: Array<{ value: ImageFrameShape; label: string }> = [
   { value: "rounded", label: "Marco" }
 ];
 
+/**
+ * LOS JUGADORES TIENEN UNA SOLA FORMA (16/10/2026)
+ *
+ * PEDIDO DEL DUENO, textual: "tenemos opciones de escudo, redondo, hexa y marco, para que sean todas uniformes
+ * las cards de las fotos. Dejemos un solo modelo para lo que son jugadores".
+ *
+ * El mismo selector sirve a dos cosas que no se parecen: la FOTO DEL JUGADOR y el ESCUDO DEL CLUB. Por eso la
+ * lista de formas pasa a depender del tipo -ver `formasDelMarco`-, y la del escudo NO se toca: un club elige
+ * como quiere su marca, y un escudo hexagonal al lado de uno redondo es una decision del club.
+ *
+ * La del jugador, en cambio, no es una eleccion suya: su foto se ve al lado de las otras en el plantel, en la
+ * cancha y en la carta. Un jugador redondo al lado de uno hexagonal no se lee como dos jugadores, se lee como
+ * una app desprolija. Una sola forma para todos, y la decide la app.
+ *
+ * POR QUE `circle`: el disco del plantel YA es un circulo, y es el default que `defaultImageFrame("avatar")`
+ * traia desde antes. Elegir otra forma obligaria a cambiar tambien como se muestra al jugador.
+ */
+export const FORMA_DEL_JUGADOR: ImageFrameShape = "circle";
+
+/**
+ * Las formas que se le ofrecen a cada tipo.
+ *
+ * El jugador NO ofrece ninguna: no es que este deshabilitada, es que no hay nada que elegir. Se devuelve la
+ * lista vacia para que la fila no se dibuje, en vez de mostrar un boton unico que no hace nada.
+ */
+export function formasDelMarco(variant: ImageFrameVariant, allowNoShape: boolean) {
+  if (variant === "avatar") return [] as Array<{ value: ImageFrameShape; label: string }>;
+  return allowNoShape ? [{ value: "none" as ImageFrameShape, label: "Foto" }, ...shapeOptions] : shapeOptions;
+}
+
 function clamp(value: number, min: number, max: number) {
   if (!Number.isFinite(value)) return min;
   return Math.min(max, Math.max(min, value));
@@ -65,7 +95,7 @@ export function ImageFrameTuner({
   variant?: ImageFrameVariant;
   allowNoShape?: boolean;
 }) {
-  const options = allowNoShape ? [{ value: "none" as ImageFrameShape, label: "Foto" }, ...shapeOptions] : shapeOptions;
+  const options = formasDelMarco(variant, allowNoShape);
   const update = (patch: Partial<ImageFrameDraft>) => onFrameChange({ ...frame, ...patch });
 
   return (
@@ -74,6 +104,9 @@ export function ImageFrameTuner({
         <Scan size={14} />
         <span>{label}</span>
       </div>
+      {/* La fila de formas no se dibuja cuando no hay nada que elegir: es el caso del jugador. El zoom y la
+          posicion SIEMPRE estan, porque acomodar la cara es tarea de la persona en cualquier caso. */}
+      {options.length === 0 ? null : (
       <div className="image-frame-shapes" aria-label="Forma del recorte">
         <Shapes size={14} />
         {options.map((option) => (
@@ -91,6 +124,7 @@ export function ImageFrameTuner({
           </button>
         ))}
       </div>
+      )}
       <label>
         <span><ZoomIn size={13} /> Zoom</span>
         <input

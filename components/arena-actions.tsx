@@ -5,7 +5,7 @@ import type { ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ATRIBUCION_MAPA, ESTILO_MAPA } from "@/lib/map-base";
 import { Camera, Clipboard, Flag, LoaderCircle, LocateFixed, MapPinned, ShieldPlus, Upload, UserPlus } from "lucide-react";
-import { FrameHiddenInputs, ImageFrameTuner, defaultImageFrame, framePreviewStyle } from "@/components/image-frame-controls";
+import { FORMA_DEL_JUGADOR, FrameHiddenInputs, ImageFrameTuner, defaultImageFrame, framePreviewStyle } from "@/components/image-frame-controls";
 import type { ImageFrameDraft } from "@/components/image-frame-controls";
 import { useFormStatus } from "react-dom";
 import { tieneProDeEquipo } from "@/lib/beneficios-de-equipo";
@@ -84,7 +84,20 @@ function mediaInitialFrame(variant: "crest" | "avatar" | "wide" | "square", init
   const base = defaultImageFrame(variant);
   const stored = storedImageFrameTransform(initialFrame, base.shape);
   return {
-    shape: stored.shape as ImageFrameDraft["shape"],
+    /*
+     * LA FORMA DEL JUGADOR NO VIENE DE LO GUARDADO (16/10/2026).
+     *
+     * El pedido: "dejemos un solo modelo para lo que son jugadores". Aca esta la mitad que falta cuando se
+     * saca el selector, y es la importante: se FUERZA la forma del jugador en el unico lugar donde se arma el
+     * marco, que es el que usan las TRES inicializaciones -al montar, al cambiar de jugador y al rearmar la
+     * ficha-.
+     *
+     * Sin esto, una ficha vieja guardada con "Marco" reinyectaria su forma: el selector no se veria, pero la
+     * forma vieja volveria a guardarse, y el plantel seguiria mezclando redondos con cuadrados para siempre.
+     * El zoom y la posicion NO se tocan: esos son el encuadre que la persona acomoda para centrar su cara, y
+     * son suyos.
+     */
+    shape: variant === "avatar" ? FORMA_DEL_JUGADOR : (stored.shape as ImageFrameDraft["shape"]),
     zoom: stored.zoom,
     offsetX: stored.offsetX,
     offsetY: stored.offsetY
