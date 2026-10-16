@@ -5423,10 +5423,32 @@ export function ArenaExperience({
           consola con un equipo que ya pago: es la que hace imposible ofrecerle lo que ya tiene.
         */}
         {squadPanel === "edit" && data.user && isTeamManager && !selectedTeamProActive ? (
-          <PaymentConsole
+          /*
+           * UNA SOLA FORMA DE PAGAR (16/10/2026).
+           *
+           * Aca se montaba la consola de pago PELADA, asi que el MISMO cobro del Equipo Pro se veia de dos
+           * maneras segun por donde entrara el dueno: por el asistente de alta, en cuatro pasos con su
+           * tarjeta de plan y sus dos metodos; y por aca, un bloque suelto con el encabezado "Activa
+           * identidad premium", el precio y las dos formas de pago, sin indicador de pasos. Medido en el
+           * telefono el 16/10/2026 con el club XFCFCFC.
+           *
+           * Pedido del dueno: "necesito el metodo de los cuatro pasos, no el que tengo actualmente en la
+           * pantalla... deja que para TODAS las pantallas existentes en las cuales aparezca el metodo de pago
+           * para equipo Pro, sea el mismo". Ahora monta EL MISMO asistente que la linea de arriba, en modo
+           * `soloPago`: arranca en el paso del cobro -aca no hay equipo que crear- y los manejadores son los
+           * mismos, uno por uno. Dos componentes que se parecen terminan siendo dos componentes que se
+           * separan.
+           */
+          <AltaDeEquipoPasos
             data={data}
-            equipoEnFoco={selectedTeam ? { id: selectedTeam.id, nombre: selectedTeam.name } : null}
-            planCodes={["team_pro"]}
+            equipoExistente={selectedTeam ? { id: selectedTeam.id, nombre: selectedTeam.name } : null}
+            planEquipoPro={planEquipoPro}
+            primerMesYaUsado={planesYaUsados.has("team_pro")}
+            pagoPendiente={pagoPendienteEquipoPro(data.paymentRequests, data.user?.id)}
+            soloPago
+            onPagoCancelado={() => router.refresh()}
+            onListo={() => router.refresh()}
+            onSalir={() => setSquadPanel("field")}
           />
         ) : null}
         {modalPlayer ? <PlayerCardModal canManage={isTeamManager} onChangePlayer={startSwapForPlayer} onClose={() => setPlayerCardModalId(null)} player={modalPlayer} team={selectedTeam} /> : null}

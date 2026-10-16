@@ -118,6 +118,8 @@ export function AltaDeEquipoPasos({
   planEquipoPro,
   primerMesYaUsado = false,
   pagoPendiente = null,
+  soloPago = false,
+  equipoExistente = null,
   onPagoCancelado,
   onListo,
   onSalir
@@ -141,11 +143,35 @@ export function AltaDeEquipoPasos({
    */
   pagoPendiente?: PaymentRequest | null;
   /** Al cancelar el pago, el padre refresca con el mecanismo que ya usa el proyecto (`router.refresh()`). */
+  /**
+   * SOLO EL PAGO, SIN LOS PASOS DE CREACION (16/10/2026).
+   *
+   * PEDIDO DEL DUENO: "necesito el metodo de los cuatro pasos, no el que tengo actualmente en la pantalla...
+   * deja que para TODAS las pantallas existentes en las cuales aparezca el metodo de pago para equipo Pro, sea
+   * el mismo... y que debe ser de cuatro pasos".
+   *
+   * Hasta hoy el pago del Equipo Pro tenia DOS formas: este asistente de cuatro pasos -cuando el equipo se
+   * crea- y la consola de pago PELADA, montada suelta en el panel del club y en la invitacion a un torneo,
+   * donde el equipo YA existe. Medido en el telefono el 16/10/2026 con el club XFCFCFC.
+   *
+   * `soloPago` monta ESTE MISMO asistente arrancando en el paso de pago, para los lugares donde no hay nada
+   * que crear. Se reusa el asistente en vez de copiar su paso de pago a otro archivo: los dos metodos, el
+   * manejo del pago pendiente y el precio ya viven aca, y una copia se desincroniza el dia que alguien cambie
+   * uno de los dos. Una sola experiencia de pago, en los tres lados.
+   */
+  soloPago?: boolean;
+  /** El equipo que ya existe y al que se le activa el plan. Es quien da el nombre en el paso de pago. */
+  equipoExistente?: { id: string; nombre: string } | null;
   onPagoCancelado?: () => void;
   onListo?: () => void;
   onSalir?: () => void;
 }) {
-  const [paso, setPaso] = useState(0);
+  /*
+   * EL PASO DEL PAGO ES EL 2, y en modo `soloPago` se arranca ahi. No hace falta ocultar los otros pasos: ya
+   * estan con `hidden={paso !== N}`, asi que con el indice en 2 se ve unicamente el cobro. Es la razon por la
+   * que este modo es chico: el asistente ya estaba armado para mostrar un paso por vez.
+   */
+  const [paso, setPaso] = useState(soloPago ? 2 : 0);
   const [nombre, setNombre] = useState("");
   const [sigla, setSigla] = useState("");
   const [barrio, setBarrio] = useState("");
@@ -741,7 +767,7 @@ export function AltaDeEquipoPasos({
         {planEquipoPro ? (
           <section className="alta-equipo-pasos__cobro" aria-label="Cómo pagar Equipo Pro">
             <span className="alta-equipo-pasos__plan-eyebrow">
-              <Sparkles aria-hidden size={14} /> Equipo Pro para {equipo?.nombre ?? nombre.trim()}
+              <Sparkles aria-hidden size={14} /> Equipo Pro para {equipo?.nombre ?? equipoExistente?.nombre ?? nombre.trim()}
             </span>
             {/* Los DOS metodos. Con un pago pendiente este paso ni se alcanza: el asistente ya devolvio el
                 bloque del pago arriba, asi que aca no hace falta el aviso de "continuá o cancelá". */}
@@ -974,7 +1000,20 @@ export function AltaDeEquipoPasos({
               className="alta-pasos__atras"
               onClick={() => {
                 setBloqueo("");
-                /* El "Volver" de la pantalla es EL MISMO atras del sistema: se le pide al historial. */
+                /*
+                 * EN MODO `soloPago` NO SE LE PIDE AL HISTORIAL, SE SALE.
+                 *
+                 * El "Volver" normal es el mismo atras del sistema (`window.history.back()`), porque en el
+                 * asistente cada paso deja su entrada y volver tiene que deshacer ese paso. Pero en `soloPago`
+                 * no hay pasos anteriores: el asistente arranca en el cobro, asi que pedirle al historial
+                 * seria volver a una pantalla que nunca se mostro -o salirse del pago de golpe y sin aviso-.
+                 * Y no quedarse en "Volver" mudo: en este modo volver es salir del cobro, que es lo que la
+                 * persona esta pidiendo.
+                 */
+                if (soloPago) {
+                  if (onSalir) onSalir();
+                  return;
+                }
                 window.history.back();
               }}
               type="button"

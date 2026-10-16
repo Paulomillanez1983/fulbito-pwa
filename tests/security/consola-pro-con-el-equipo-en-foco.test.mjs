@@ -83,10 +83,21 @@ describe("la consola de Equipo Pro sabe que equipo esta mirando el usuario", () 
   });
 
   it("la pantalla de Equipo le pasa el equipo seleccionado", () => {
+    /*
+     * EL DATO VIAJA CON OTRO NOMBRE DESDE EL 16/10/2026, y la intencion es la misma.
+     *
+     * La pantalla dejo de montar la consola de pago pelada y monta el asistente de cuatro pasos en modo
+     * `soloPago`, porque el dueno pidio que el metodo de pago del Equipo Pro sea el mismo en TODAS las
+     * pantallas. El asistente recibe el equipo como `equipoExistente` y lo usa para nombrarlo en la tarjeta
+     * del plan -"Equipo Pro para X"-.
+     *
+     * Lo que se custodia no es el nombre de la prop sino el hecho: que la pantalla le diga al cobro QUE
+     * equipo esta mirando el usuario. Sin ese dato el encabezado vuelve a ofrecer a ciegas.
+     */
     assert.match(
       pantalla,
-      /equipoEnFoco=\{selectedTeam \? \{ id: selectedTeam\.id, nombre: selectedTeam\.name \} : null\}/,
-      "la pantalla de Equipo no le pasa el equipo a la consola: el encabezado no puede informar nada de este equipo"
+      /equipoExistente=\{selectedTeam \? \{ id: selectedTeam\.id, nombre: selectedTeam\.name \} : null\}/,
+      "la pantalla de Equipo no le pasa el equipo al cobro: el encabezado no puede informar nada de este equipo"
     );
   });
 
