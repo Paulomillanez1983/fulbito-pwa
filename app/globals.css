@@ -24135,6 +24135,16 @@ body::after,
 .camara-de-foto__luz { color: #ffe47a; font-weight: 900; }
 .camara-de-foto__error { color: #ffd9cf; }
 
+/* La salida cuando la camara no puede: elegir una foto. Neutra, porque no es la accion principal. */
+.camara-de-foto__galeria {
+  min-height: 40px;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 999px;
+  background: rgba(11, 18, 31, .8);
+  color: rgba(241, 247, 255, .88);
+  font-weight: 900;
+}
+
 .camara-de-foto__disparo {
   min-height: 46px;
   border: 1px solid rgba(255, 220, 106, .85);

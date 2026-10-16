@@ -118,6 +118,38 @@ describe("la foto se puede sacar con la camara", () => {
     );
   });
 
+  it("nunca deja la pantalla trabada en 'Preparando la camara...'", () => {
+    const camara = codigo(read(ruta));
+    /*
+     * DEFECTO PROPIO, MEDIDO EN EL TELEFONO EL 16/10/2026: la version anterior ataba el "listo" a
+     * `await video.play()`. `play()` puede quedar PENDIENTE para siempre -el navegador decide cuando arranca-,
+     * y esa promesa pendiente dejaba la pantalla en "Preparando la camara..." sin decir nada y sin ninguna
+     * salida. Ahora "listo" lo dicen los CUADROS, y si no llegan hay aviso y salida.
+     */
+    assert.match(
+      camara,
+      /void video\.play\(\)\.catch\(\(\) => null\)/,
+      "volvio a esperarse la promesa de `play()`: si el navegador no la resuelve, la pantalla queda trabada"
+    );
+    assert.match(
+      camara,
+      /video\.addEventListener\("canplay", cuandoHayaImagen\)/,
+      "el video tiene que anunciar que esta listo por sus eventos, no por una promesa"
+    );
+    assert.match(
+      camara,
+      /const ESPERA_MAXIMA_DE_IMAGEN = \d+;/,
+      "desaparecio el tope de espera: sin el, no hay forma de avisar que la camara no da imagen"
+    );
+    assert.match(
+      camara,
+      /La camara no esta dando imagen/,
+      "desaparecio el aviso de que la camara no da imagen: la persona no tendria como saber que pasa"
+    );
+    assert.match(camara, /camara-de-foto__galeria/, "desaparecio la salida a la galeria");
+    assert.match(css, /\.camara-de-foto__galeria \{/, "la salida a la galeria quedo sin estilos");
+  });
+
   it("se ve como una pantalla completa, aislada de todo lo demas", () => {
     assert.match(css, /\.camara-de-foto \{[\s\S]*?position: fixed;/, "la camara dejo de ocupar la pantalla completa");
     assert.match(

@@ -36,16 +36,27 @@ import {
  *
  * LA CAMARA SE APAGA AL CERRAR. Parar las pistas del video es parte de cerrar: si no, la luz de la camara
  * queda prendida y parece que la app la dejo grabando.
+ *
+ * EL VIDEO LISTO NO SE ESPERA DE LA PROMESA DE `play()`, y esto se aprendio de un defecto propio, medido en el
+ * telefono el 16/10/2026: `play()` puede quedar PENDIENTE para siempre -el navegador decide cuando arranca-, y
+ * como la pantalla esperaba esa promesa, se quedaba en "Preparando la camara..." sin decir nada ni ofrecer
+ * salida. Ahora "listo" se decide por los CUADROS: cuando el video tiene ancho, esta listo. Y si a los 8
+ * segundos no hay imagen -permiso a medias, camara ocupada por otra app-, se dice y se ofrece elegir una foto
+ * de la galeria. Nunca mas una pantalla trabada sin explicacion.
  */
+const ESPERA_MAXIMA_DE_IMAGEN = 8000;
+
 export function CamaraDeFoto({ onCapturar, onCerrar }: { onCapturar: (archivo: File) => void; onCerrar: () => void }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [listo, setListo] = useState(false);
   const [error, setError] = useState("");
+  const [sinImagen, setSinImagen] = useState(false);
   const [luz, setLuz] = useState<LuzDeLaFoto>("sin-datos");
 
   useEffect(() => {
     let activo = true;
     let stream: MediaStream | null = null;
+    let reloj: number | null = null;
 
     (async () => {
       try {
@@ -64,9 +75,13 @@ export function CamaraDeFoto({ onCapturar, onCerrar }: { onCapturar: (archivo: F
         const video = videoRef.current;
         if (video) {
           video.srcObject = stream;
-          await video.play().catch(() => null);
+          /* NO se espera: si el navegador la deja pendiente, no puede bloquear la pantalla. */
+          void video.play().catch(() => null);
         }
-        if (activo) setListo(true);
+        /* El aviso que faltaba: si no hay imagen, se dice y se ofrece la salida. */
+        reloj = window.setTimeout(() => {
+          if (activo && (videoRef.current?.videoWidth ?? 0) === 0) setSinImagen(true);
+        }, ESPERA_MAXIMA_DE_IMAGEN);
       } catch {
         /* El permiso negado y la camara ocupada caen los dos aca, y la salida es la misma. */
         if (activo) setError("No pudimos abrir la camara. Elegí una foto de tu galeria.");
@@ -75,7 +90,27 @@ export function CamaraDeFoto({ onCapturar, onCerrar }: { onCapturar: (archivo: F
 
     return () => {
       activo = false;
+      if (reloj) window.clearTimeout(reloj);
       stream?.getTracks().forEach((track) => track.stop());
+    };
+  }, []);
+
+  /* Los cuadros son el anuncio de que la camara esta viva: se escuchan sus eventos, no una promesa. */
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const cuandoHayaImagen = () => {
+      if (video.videoWidth > 0) {
+        setListo(true);
+        setSinImagen(false);
+      }
+    };
+    video.addEventListener("canplay", cuandoHayaImagen);
+    video.addEventListener("loadedmetadata", cuandoHayaImagen);
+    cuandoHayaImagen();
+    return () => {
+      video.removeEventListener("canplay", cuandoHayaImagen);
+      video.removeEventListener("loadedmetadata", cuandoHayaImagen);
     };
   }, []);
 
@@ -154,9 +189,14 @@ export function CamaraDeFoto({ onCapturar, onCerrar }: { onCapturar: (archivo: F
         </header>
 
         {error ? (
-          <p className="camara-de-foto__error" role="alert">
-            {error}
-          </p>
+          <>
+            <p className="camara-de-foto__error" role="alert">
+              {error}
+            </p>
+            <button className="camara-de-foto__galeria" onClick={onCerrar} type="button">
+              Elegir una foto de la galeria
+            </button>
+          </>
         ) : (
           <>
             <div className="camara-de-foto__marco">
@@ -195,6 +235,16 @@ export function CamaraDeFoto({ onCapturar, onCerrar }: { onCapturar: (archivo: F
               <p className="camara-de-foto__luz" role="status">
                 {consejo}
               </p>
+            ) : null}
+            {sinImagen ? (
+              <>
+                <p className="camara-de-foto__error" role="alert">
+                  La camara no esta dando imagen. Revisá el permiso del navegador, o elegí una foto tuya.
+                </p>
+                <button className="camara-de-foto__galeria" onClick={onCerrar} type="button">
+                  Elegir una foto de la galeria
+                </button>
+              </>
             ) : null}
             <button className="camara-de-foto__disparo" disabled={!listo} onClick={capturar} type="button">
               {listo ? "Sacar la foto" : "Preparando la camara..."}
