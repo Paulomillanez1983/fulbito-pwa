@@ -118,6 +118,27 @@ describe("la foto se puede sacar con la camara", () => {
     );
   });
 
+  it("pone `muted` como PROPIEDAD: es la diferencia entre que haya imagen o no", () => {
+    const camara = codigo(read(ruta));
+    /*
+     * MEDIDO EN EL TELEFONO EL 16/10/2026. La app mostraba la camara en NEGRO -`videoWidth` 0, `readyState` 0,
+     * sin un solo evento- mientras el permiso estaba dado y el stream existia. La misma prueba, hecha con un
+     * video creado a mano que ponia `muted` como PROPIEDAD, dio 145 cuadros en 5 segundos a 1280x1280.
+     *
+     * El motivo: en React, `muted` en el JSX queda como ATRIBUTO -que es `defaultMuted`-, y la politica de
+     * reproduccion automatica mira la PROPIEDAD `video.muted`. Si el navegador cree que el video tiene sonido,
+     * no lo reproduce solo: `play()` no arranca y la camara se ve negra. Se pone en los dos lados para no
+     * depender de como lo trate esta version de React.
+     */
+    assert.match(
+      camara,
+      /video\.muted = true;/,
+      "la camara volvio a quedar en negro: sin `muted` como propiedad, el navegador bloquea la reproduccion " +
+        "automatica y el video nunca entrega un cuadro, aunque el permiso este dado"
+    );
+    assert.match(camara, /video\.defaultMuted = true;/, "falta `defaultMuted`: el atributo sigue siendo el respaldo");
+  });
+
   it("nunca deja la pantalla trabada en 'Preparando la camara...'", () => {
     const camara = codigo(read(ruta));
     /*

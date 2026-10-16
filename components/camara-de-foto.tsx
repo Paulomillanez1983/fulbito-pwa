@@ -74,6 +74,17 @@ export function CamaraDeFoto({ onCapturar, onCerrar }: { onCapturar: (archivo: F
         }
         const video = videoRef.current;
         if (video) {
+          /*
+           * `muted` SE PONE COMO PROPIEDAD, Y ES LA DIFERENCIA ENTRE QUE HAYA IMAGEN O NO (16/10/2026).
+           *
+           * En React, `muted` en el JSX queda como ATRIBUTO, y la politica de reproduccion automatica de los
+           * navegadores mira la PROPIEDAD `video.muted`. Un video que el navegador considera con sonido no se
+           * reproduce solo: `play()` queda pendiente o se rechaza, y la camara se ve NEGRA aunque el permiso
+           * este dado y el stream exista. Justo lo que se midio en el telefono. Se pone en los dos lados para
+           * no depender de como lo trate esta version de React.
+           */
+          video.muted = true;
+          video.defaultMuted = true;
           video.srcObject = stream;
           /* NO se espera: si el navegador la deja pendiente, no puede bloquear la pantalla. */
           void video.play().catch(() => null);
