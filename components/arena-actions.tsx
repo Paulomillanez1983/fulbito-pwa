@@ -281,6 +281,9 @@ function MediaField({
   /* Sacarse la foto aca mismo, con la silueta de guia. Ver `components/camara-de-foto.tsx`. */
   const [camaraAbierta, setCamaraAbierta] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  /* El archivo que la persona ya eligio o se saco con la camara, para poder volver a ponerlo si un re-render
+     se lo lleva del input. Ver el comentario largo en `setInputFile`. */
+  const archivoElegidoRef = useRef<File | null>(null);
   const initialFrameKey = JSON.stringify(initialFrame ?? null);
 
   useEffect(() => {
@@ -352,10 +355,40 @@ function MediaField({
 
   function setInputFile(file: File) {
     if (!inputRef.current) return;
+    /*
+     * EL ARCHIVO SE RECUERDA, Y NO ES UN LUJO (16/10/2026).
+     *
+     * DEFECTO MEDIDO EN EL TELEFONO: al sacarse una foto con la camara, la previa la mostraba y el marco
+     * viajaba, pero el input terminaba con CERO archivos. El formulario se enviaba sin la foto, y la ficha se
+     * guardaba sin cambiarla -con las mismas imagenes de antes-. O sea: la persona se sacaba la foto, la veia,
+     * guardaba... y su foto no se guardaba.
+     *
+     * La causa: asignar `input.files` con un `DataTransfer` deja el archivo en el NODO, no en React. Cualquier
+     * re-render que recree ese nodo -cerrar la camara, o el refresco que sigue al guardado- se lleva el
+     * archivo puesto, sin decir nada. Y no alcanza con asignarlo una vez mas al capturar: tiene que volver a
+     * quedar puesto cada vez que el nodo pueda haber cambiado.
+     */
+    archivoElegidoRef.current = file;
     const transfer = new DataTransfer();
     transfer.items.add(file);
     inputRef.current.files = transfer.files;
   }
+
+  /*
+   * El seguro del punto anterior: despues de CADA render se comprueba que el input siga teniendo el archivo
+   * elegido, y si un re-render se lo llevo, se lo vuelve a poner. Sin lista de dependencias A PROPOSITO: la
+   * pregunta es "¿sigue estando?", y eso hay que preguntarlo en cada render, no solo cuando cambia algo que
+   * creemos conocer.
+   *
+   * Es mas barato de lo que parece: si el archivo esta donde tiene que estar, la comprobacion son dos
+   * comparaciones y no toca el DOM.
+   */
+  useEffect(() => {
+    const elegido = archivoElegidoRef.current;
+    if (elegido && inputRef.current && inputRef.current.files?.[0] !== elegido) {
+      setInputFile(elegido);
+    }
+  });
 
   function onFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];

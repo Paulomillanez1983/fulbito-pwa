@@ -139,6 +139,30 @@ describe("la foto se puede sacar con la camara", () => {
     assert.match(camara, /video\.defaultMuted = true;/, "falta `defaultMuted`: el atributo sigue siendo el respaldo");
   });
 
+  it("la foto sacada NO se pierde si un re-render recrea el input", () => {
+    const acciones = codigo(read("components/arena-actions.tsx"));
+    /*
+     * DEFECTO MEDIDO EN EL TELEFONO EL 16/10/2026: al sacarse una foto con la camara, la previa la mostraba y
+     * el marco viajaba, pero el input terminaba con CERO archivos -comprobado en el DOM: un solo input
+     * `playerPhoto`, visible, y `files.length` en 0-. El formulario se enviaba sin la foto y la ficha quedaba
+     * con las imagenes de antes: la persona se sacaba la foto, la veia, guardaba, y su foto no se guardaba.
+     *
+     * La causa: `input.files` vive en el NODO, no en React, asi que un re-render que recree el nodo -cerrar la
+     * camara, o el refresco que sigue al guardado- se lleva el archivo sin avisar. El seguro es recordar el
+     * archivo y volver a ponerlo despues de cada render.
+     */
+    assert.match(
+      acciones,
+      /archivoElegidoRef\.current = file;/,
+      "el archivo elegido dejo de recordarse: un re-render puede vaciar el input y la foto no se guardaria"
+    );
+    assert.match(
+      acciones,
+      /if \(elegido && inputRef\.current && inputRef\.current\.files\?\.\[0\] !== elegido\)/,
+      "desaparecio el seguro que vuelve a poner el archivo en el input despues de cada render"
+    );
+  });
+
   it("nunca deja la pantalla trabada en 'Preparando la camara...'", () => {
     const camara = codigo(read(ruta));
     /*
