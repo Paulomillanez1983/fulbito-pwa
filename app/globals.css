@@ -23989,6 +23989,169 @@ body::after,
   filter: drop-shadow(0 12px 24px rgba(0, 0, 0, .32));
 }
 
+/*
+  EL AVISO DE "ESA FOTO NO VA A QUEDAR BIEN" (16/10/2026).
+
+  Va en el mismo lugar donde estaba el cargador -no en un cartel flotante- porque el problema es esa foto y
+  la solucion es elegir otra: el aviso tiene que estar pegado al boton que la elige. El borde y el fondo
+  calidos lo separan de la app sin gritar; no es un error del sistema, es un consejo.
+*/
+.media-field-rechazo {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  border: 1px solid rgba(255, 138, 120, .38);
+  border-radius: 14px;
+  padding: 10px 12px;
+  background: rgba(60, 16, 14, .5);
+}
+
+.media-field-rechazo strong {
+  color: #ffd9cf;
+  font-size: .86rem;
+  font-weight: 1000;
+}
+
+.media-field-rechazo span {
+  color: rgba(255, 226, 219, .82);
+  font-size: .78rem;
+  line-height: 1.35;
+}
+
+/* "Usar igual" es la salida, no la accion principal: se ve, y no compite. */
+.media-field-rechazo button {
+  justify-self: start;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 999px;
+  background: rgba(11, 18, 31, .8);
+  color: rgba(241, 247, 255, .88);
+  font-weight: 900;
+  padding: 7px 12px;
+}
+
+/*
+  "SACARME UNA FOTO": LA ACCION PRINCIPAL DEL CAMPO (16/10/2026).
+
+  Lleva el mismo dorado que la app usa para "esto es lo que quedo elegido" porque es la unica opcion que
+  puede GARANTIZAR el encuadre: la carta recorta el 8% de cada lado, y eso se decide al sacar la foto.
+  Se gana por especificidad -dos clases contra la clase y el tipo de la regla general-, no por `!important`.
+*/
+.media-field-actions .media-field-actions__camara {
+  border-color: rgba(255, 220, 106, .8);
+  background:
+    radial-gradient(circle at 35% 0, rgba(255, 236, 147, .4), transparent 55%),
+    linear-gradient(135deg, #ffe47a, #c98418);
+  color: #07101a;
+  font-weight: 1000;
+}
+
+/*
+  LA CAMARA CON LA SILUETA (16/10/2026).
+
+  Es una pantalla completa y no un desplegable porque adentro se maneja una camara: hace falta que nada mas
+  compita por la atencion mientras la persona se acomoda. El fondo oscurecido aisla la previa, y el marco es
+  CUADRADO porque es exactamente el recorte que se captura y lo que la carta necesita.
+*/
+.camara-de-foto {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(2, 6, 12, .84);
+  backdrop-filter: blur(6px);
+}
+
+.camara-de-foto__caja {
+  display: grid;
+  gap: 10px;
+  width: min(430px, 100%);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 22px;
+  padding: 14px;
+  background:
+    radial-gradient(circle at 50% 0, rgba(255,220,106,.1), transparent 55%),
+    rgba(6, 12, 21, .96);
+}
+
+.camara-de-foto__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.camara-de-foto__cabecera strong {
+  color: #f4f8ff;
+  font-size: .98rem;
+  font-weight: 1000;
+}
+
+.camara-de-foto__cabecera button {
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 999px;
+  background: rgba(11, 18, 31, .8);
+  color: rgba(241, 247, 255, .8);
+  font-weight: 900;
+  padding: 6px 12px;
+}
+
+/* El cuadrado visible ES el recorte que se guarda: la guia no puede mentir. */
+.camara-de-foto__marco {
+  position: relative;
+  aspect-ratio: 1;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #05090f;
+}
+
+/* `cover` deja a la vista el cuadrado central del video, que es justo lo que captura el lienzo. Y va
+   espejado, como la previa de cualquier camara frontal: lo que se ve es lo que se sube. */
+.camara-de-foto__video {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.camara-de-foto__silueta {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+}
+
+.camara-de-foto__ayuda,
+.camara-de-foto__luz,
+.camara-de-foto__error {
+  margin: 0;
+  font-size: .78rem;
+  line-height: 1.35;
+}
+
+.camara-de-foto__ayuda { color: rgba(241, 247, 255, .72); }
+.camara-de-foto__luz { color: #ffe47a; font-weight: 900; }
+.camara-de-foto__error { color: #ffd9cf; }
+
+.camara-de-foto__disparo {
+  min-height: 46px;
+  border: 1px solid rgba(255, 220, 106, .85);
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 35% 0, rgba(255, 236, 147, .45), transparent 55%),
+    linear-gradient(135deg, #ffe47a, #c98418);
+  color: #07101a;
+  font-weight: 1000;
+  box-shadow: 0 0 18px rgba(255, 210, 77, .22);
+}
+
+.camara-de-foto__disparo:disabled {
+  opacity: .55;
+  box-shadow: none;
+}
+
 .media-field-actions {
   display: flex;
   flex-wrap: wrap;

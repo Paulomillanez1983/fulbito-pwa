@@ -1,0 +1,130 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const root = process.cwd();
+
+function read(path) {
+  return readFileSync(join(root, path), "utf8");
+}
+
+function codigo(fuente) {
+  return fuente.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+}
+
+/**
+ * LA FOTO SE PUEDE SACAR CON LA CAMARA, CON UNA GUIA (16/10/2026).
+ *
+ * PEDIDO DEL DUENO, textual: "si el usuario no tiene una foto que le guste y se quiere sacar una foto, el que
+ * la saque y que tenga una guia, una silueta, para que quede perfecta en la card... se tiene que subir en
+ * WebP: tiene que ser del mayor nivel la foto, pero subirse al menor costo en WebP".
+ *
+ * POR QUE NO ALCANZABA CON EL CARGADOR. Hoy se elige una foto de la galeria, y por eso pasan cosas como las
+ * que se midieron: de tres jugadores con foto, DOS subieron una foto de una pantalla. Un cargador de archivos
+ * no puede pedir nada; una camara con guia si, y ademas fija el encuadre, que es lo unico que no se puede
+ * arreglar despues: la carta recorta el 8% de cada lado.
+ *
+ * QUE MIRA ESTA PRUEBA. La cuenta del recorte y la silueta se prueban con casos en
+ * `tests/logic/foto-con-camara.test.ts`. Aca se vigilan las cuatro cosas que harian que esto saliera mal sin
+ * que ningun test se entere, y que no se ven leyendo la pantalla:
+ *
+ *   1. Que la camara sea la FRONTAL: nadie se saca la foto de la cara con la de atras.
+ *   2. Que las pistas del video se PAREN al cerrar. Si no, la luz de la camara queda prendida y parece que
+ *      la app la dejo grabando, que es lo peor que puede hacer una app con una camara.
+ *   3. Que la captura salga en WEBP, con el respaldo en JPEG para un navegador que no sepa escribirlo:
+ *      quedarse sin foto es peor que subir un JPEG.
+ *   4. Que la captura entre por el MISMO camino que una foto de la galeria. Dos caminos serian dos calidades
+ *      distintas de foto en la misma app.
+ */
+describe("la foto se puede sacar con la camara", () => {
+  const acciones = codigo(read("components/arena-actions.tsx"));
+  const css = read("app/globals.css");
+  const ruta = "components/camara-de-foto.tsx";
+
+  it("existe la camara y la usa el campo de foto", () => {
+    assert.ok(existsSync(join(root, ruta)), "desaparecio la camara con la guia");
+    assert.match(acciones, /import \{ CamaraDeFoto \} from "@\/components\/camara-de-foto";/, "el campo de foto no abre la camara");
+    assert.match(acciones, /<CamaraDeFoto/, "la camara no se monta en ninguna pantalla");
+  });
+
+  it("pide la camara FRONTAL", () => {
+    const camara = codigo(read(ruta));
+    assert.match(
+      camara,
+      /facingMode: "user"/,
+      "la camara dejo de ser la frontal: nadie se saca la foto de la cara con la de atras"
+    );
+  });
+
+  it("APAGA la camara al cerrar: para las pistas del video", () => {
+    const camara = codigo(read(ruta));
+    assert.match(
+      camara,
+      /stream\?\.getTracks\(\)\.forEach\(\(track\) => track\.stop\(\)\)/,
+      "la camara no se apaga al cerrar: la luz del telefono queda prendida y parece que la app sigue grabando"
+    );
+  });
+
+  it("captura en WEBP, con respaldo en JPEG", () => {
+    const camara = codigo(read(ruta));
+    assert.match(
+      camara,
+      /lienzo\.toBlob\(resolver, "image\/webp", CALIDAD_DE_CAPTURA\)/,
+      "la captura dejo de salir en WebP, que es lo pedido"
+    );
+    assert.match(
+      camara,
+      /lienzo\.toBlob\(resolver, "image\/jpeg", 0\.95\)/,
+      "se perdio el respaldo en JPEG: un navegador que no sepa escribir WebP dejaria a la persona sin foto"
+    );
+  });
+
+  it("la guia no miente: el cuadrado visible es el que se captura", () => {
+    const camara = codigo(read(ruta));
+    assert.match(camara, /recorteCuadradoDelVideo\(video\.videoWidth, video\.videoHeight\)/, "la captura dejo de recortar el cuadrado central");
+    assert.match(camara, /siluetaDeLaGuia\(\)/, "la silueta dejo de derivarse de las constantes de la guia");
+    assert.match(
+      css,
+      /\.camara-de-foto__video \{[\s\S]*?object-fit: cover;/,
+      "la previa dejo de mostrar el cuadrado central con `cover`: la guia mostraria un encuadre y se guardaria otro"
+    );
+  });
+
+  it("la captura entra por el mismo camino que una foto de la galeria", () => {
+    const desde = acciones.indexOf("<CamaraDeFoto");
+    assert.ok(desde !== -1);
+    const bloque = acciones.slice(desde, desde + 900);
+    assert.match(
+      bloque,
+      /setInputFile\(archivo\)/,
+      "la foto sacada con la camara no viajaria con el formulario: se veria la previa y no se guardaria"
+    );
+    assert.match(
+      bloque,
+      /void setPreviewFromFile\(archivo\)/,
+      "la captura dejo de pasar por el mismo camino que las demas: no tendria recorte de fondo ni optimizacion en WebP"
+    );
+  });
+
+  it("solo aparece en la foto del jugador, nunca en el escudo", () => {
+    const desde = acciones.indexOf("media-field-actions__camara");
+    assert.ok(desde !== -1, "desaparecio el boton de sacarse una foto");
+    const bloque = acciones.slice(Math.max(0, desde - 600), desde);
+    assert.match(
+      bloque,
+      /variant === "avatar" \? \(/,
+      "el boton de la camara dejo de estar limitado a la foto del jugador: un escudo no tiene cara que encuadrar"
+    );
+  });
+
+  it("se ve como una pantalla completa, aislada de todo lo demas", () => {
+    assert.match(css, /\.camara-de-foto \{[\s\S]*?position: fixed;/, "la camara dejo de ocupar la pantalla completa");
+    assert.match(
+      css,
+      /\.camara-de-foto__marco \{[\s\S]*?aspect-ratio: 1;/,
+      "el marco dejo de ser cuadrado: la guia mostraria un recorte que no es el que se guarda"
+    );
+    assert.match(css, /\.camara-de-foto__disparo \{/, "el disparo quedo sin estilos");
+  });
+});

@@ -15,6 +15,8 @@ import { optimizeImageForUpload, readImageFrameOptions, type ImageFrameOptions, 
 import { formatPaymentMoney, mergePaymentPlans, paymentAccount } from "@/lib/payments";
 import { convertPhotoWithCanvas, describirArchivo } from "@/lib/photo-upload";
 import { createPersonCutout, precalentarCutout } from "@/lib/photo-cutout";
+import { MOTIVO_CAPTURA_DE_PANTALLA, medirSenalesDeLaFoto, pareceCapturaDePantalla } from "@/lib/foto-de-pantalla";
+import { CamaraDeFoto } from "@/components/camara-de-foto";
 import { playerPositionCode, playerPositionLabel } from "@/lib/player-position";
 import { primerValorConContenido } from "@/lib/primer-valor-con-contenido";
 import { getRosterRule } from "@/lib/roster";
@@ -256,6 +258,15 @@ function MediaField({
   const [filename, setFilename] = useState("");
   const [frame, setFrame] = useState<ImageFrameDraft>(() => mediaInitialFrame(variant, initialFrame));
   const [status, setStatus] = useState("");
+  /*
+   * LA FOTO QUE SE RECHAZO, GUARDADA PARA PODER VOLVER ATRAS (16/10/2026).
+   *
+   * El aviso NO puede dejar a nadie sin salida: si la persona esta segura de que su foto es buena -o si el
+   * detector se equivoco-, "Usar igual" la sube. Un falso positivo nunca puede prohibir una foto legitima.
+   */
+  const [rechazo, setRechazo] = useState<{ archivo: File; motivo: string } | null>(null);
+  /* Sacarse la foto aca mismo, con la silueta de guia. Ver `components/camara-de-foto.tsx`. */
+  const [camaraAbierta, setCamaraAbierta] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const initialFrameKey = JSON.stringify(initialFrame ?? null);
 
@@ -267,7 +278,7 @@ function MediaField({
     if (preview) URL.revokeObjectURL(preview);
   }, [preview]);
 
-  async function setPreviewFromFile(file?: File | null) {
+  async function setPreviewFromFile(file?: File | null, sinRevisar = false) {
     setFilename(file?.name ?? "");
     if (!file) {
       setStatus("");
@@ -276,6 +287,35 @@ function MediaField({
         return null;
       });
       return;
+    }
+
+    /*
+     * LA CAPTURA DE PANTALLA NO ENTRA (16/10/2026).
+     *
+     * Medido en las fotos reales del equipo de prueba: de tres jugadores con foto, DOS habian subido una foto
+     * de una pantalla. En un circulo de 34 px eso es una mancha, y el que la mira no piensa "subi una foto
+     * mala": piensa "la app se ve mal". Y el recorte de fondo encima le acertaba a esas dos y fallaba en la
+     * unica foto real, o sea que sin este filtro la app premiaba lo que hay que rechazar.
+     *
+     * SOLO EN `avatar`, que es la foto del jugador. El escudo del equipo (`crest`) es un PNG sin datos de
+     * camara POR NATURALEZA -un logo lo es-, asi que aplicarle la misma regla impediria subir escudos.
+     *
+     * Y el rechazo es reversible a proposito: ver "Usar igual", mas abajo.
+     */
+    if (variant === "avatar" && !sinRevisar) {
+      const senales = await medirSenalesDeLaFoto(file);
+      if (pareceCapturaDePantalla(senales)) {
+        setRechazo({ archivo: file, motivo: MOTIVO_CAPTURA_DE_PANTALLA });
+        setFilename("");
+        setStatus("");
+        setPreview((actual) => {
+          if (actual) URL.revokeObjectURL(actual);
+          return null;
+        });
+        /* Se saca del input: si quedara ahi, viajaria con el formulario y se guardaria igual. */
+        if (inputRef.current) inputRef.current.value = "";
+        return;
+      }
     }
 
     /*
@@ -352,6 +392,17 @@ function MediaField({
         </span>
       </label>
       <div className="media-field-actions">
+        {/*
+          SACARSE LA FOTO ES LA PRIMERA OPCION, Y VA PRIMERO (16/10/2026).
+          Es la unica que puede GARANTIZAR el encuadre: la carta recorta el 8% de cada lado, y eso se decide
+          al sacar la foto, no despues. Por eso va antes que "elegir de la galeria" -que es el cargador de
+          arriba- y solo en la foto del jugador: el escudo del equipo es un logo, no tiene cara ni encuadre.
+        */}
+        {variant === "avatar" ? (
+          <button className="media-field-actions__camara" onClick={() => setCamaraAbierta(true)} type="button">
+            Sacarme una foto
+          </button>
+        ) : null}
         {currentSrc ? (
           <button onClick={editCurrentImage} type="button">
             Editar foto actual
@@ -361,6 +412,27 @@ function MediaField({
           Hacerlo automaticamente
         </button>
       </div>
+      {rechazo ? (
+        <div className="media-field-rechazo" role="alert">
+          <strong>Esa foto no va a quedar bien</strong>
+          <span>{rechazo.motivo}</span>
+          <button
+            onClick={() => {
+              const archivo = rechazo.archivo;
+              setRechazo(null);
+              /*
+               * Se devuelve al input antes de seguir: al rechazarla se limpio, y si no volviera a viajar con
+               * el formulario, la persona elegiria "usar igual" y la foto no se guardaria.
+               */
+              setInputFile(archivo);
+              void setPreviewFromFile(archivo, true);
+            }}
+            type="button"
+          >
+            Usar igual
+          </button>
+        </div>
+      ) : null}
       {preview || currentSrc ? (
         <ImageFrameTuner
           allowNoShape={variant === "wide" || variant === "square"}
@@ -368,6 +440,21 @@ function MediaField({
           label={variant === "avatar" ? "Ajusta rostro" : variant === "crest" ? "Ajusta escudo" : "Ajusta imagen"}
           onFrameChange={setFrame}
           variant={variant}
+        />
+      ) : null}
+      {camaraAbierta ? (
+        <CamaraDeFoto
+          onCapturar={(archivo) => {
+            setCamaraAbierta(false);
+            /*
+             * La captura entra por el MISMO camino que una foto elegida de la galeria: asi pasa por el recorte
+             * de fondo y por el optimizador que la deja en WebP con los tres tamaños. Dos caminos serian dos
+             * calidades de foto distintas en la misma app, que es exactamente lo que no puede pasar.
+             */
+            setInputFile(archivo);
+            void setPreviewFromFile(archivo);
+          }}
+          onCerrar={() => setCamaraAbierta(false)}
         />
       ) : null}
       {status ? <p className="media-field-status">{status}</p> : null}
