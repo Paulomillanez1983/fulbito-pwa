@@ -1110,6 +1110,20 @@ export function ArenaActions({
   const selectedManagedTeam = selectedTeamId ? data.teams.find((team) => team.id === selectedTeamId) : null;
   const managedTeam = selfPlayerMode ? selectedManagedTeam ?? null : selectedManagedTeam ?? selectedOwnedTeam ?? null;
   const playerTeamId = managedTeam?.id ?? "";
+  /*
+   * SIN EQUIPO PRO NO SE INVITA (16/10/2026).
+   *
+   * Pedido del dueno: "si el equipo no pago el pro, no deberia poder estar enviando invitaciones para
+   * invitar jugadores a su equipo... deberia estar apagado o no deberia aparecer directamente la plantilla".
+   * La razon de fondo: un jugador SOLO existe del todo dentro de un equipo Pro -es lo que le da la foto, la
+   * carta y las estadisticas-, asi que dejar entrar gente a un equipo que no pago llena el plantel de fichas
+   * a medias que despues hay que arreglar de a una. El orden es: primero el plan, despues los jugadores.
+   *
+   * Se usa la MISMA regla que el resto de la app -`hasTeamProAccess`, que lee `data.equiposConPro`-: no se
+   * inventa una condicion nueva para invitar. Una sola puerta para "este equipo tiene Pro", que es el mismo
+   * criterio que ya gobierna la foto, el escudo y las cartas.
+   */
+  const tieneProElEquipo = hasTeamProAccess(playerTeamId);
   const rosterRule = getRosterRule(data.activeTournament?.field_mode);
   const managedTeamPlayers = data.players.filter((player) => player.team_id === playerTeamId);
   const ownManagedPlayer = data.user ? managedTeamPlayers.find((player) => player.profile_id === data.user?.id) : null;
@@ -2294,7 +2308,9 @@ export function ArenaActions({
                   {selectedOwnedTeamEnrolled ? "Equipo inscripto" : pendingEnrollId === selectedOwnedTeam.id ? "Inscribiendo" : data.activeTournament ? `Inscribir en ${data.activeTournament.name}` : "Inscribir en esta copa"}
                 </button>
               ) : null}
-              {teamInviteHref(selectedOwnedTeam) ? (
+              {/* El link de invitacion del panel del club tambien depende del plan: sin Equipo Pro no hay
+                  plantel que llenar, y sumar jugadores a un equipo que no pago deja fichas a medias. */}
+              {tieneProElEquipo && teamInviteHref(selectedOwnedTeam) ? (
                 <a className="inline-whatsapp-button" href={teamInviteHref(selectedOwnedTeam)} rel="noreferrer" target="_blank">
                   Invitar jugadores por WhatsApp
                 </a>
@@ -2470,12 +2486,24 @@ export function ArenaActions({
           (mi ficha) y los otros dos modos ofrecen la invitacion.
         */}
         {showPlayer && !selfPlayerMode && !rosterFull ? (
-          <article className="action-card action-card--locked">
+          <article className={`action-card ${tieneProElEquipo ? "" : "action-card--locked"}`}>
             <UserPlus />
             <h3>{mode === "slot" ? `Invitar para ${slotDraft?.label ?? "este puesto"}` : "Invitar jugadores"}</h3>
-            <p>Cada jugador carga su propia ficha: le mandas el link, completa nombre, apodo, dorsal y posicion, y queda en el plantel. El club no carga fichas de otros.</p>
+            {/*
+              SIN EQUIPO PRO NO SE INVITA (16/10/2026).
+              Pedido del dueno: "si el equipo no pago el pro, no deberia poder estar enviando invitaciones...
+              deberia estar apagado o no deberia aparecer". Y tiene una razon de fondo: los jugadores SOLO
+              existen dentro de un equipo Pro -es lo que les da la foto, la carta y las estadisticas-, asi que
+              dejar entrar gente a un equipo que no pago llena el plantel de fichas a medias que despues hay
+              que arreglar de a una. El orden es: primero el plan, despues los jugadores.
+              El link no se dibuja y en su lugar se dice que falta: esconderlo sin explicar deja al dueno
+              buscando un boton que nunca va a aparecer.
+            */}
+            <p>{tieneProElEquipo
+              ? "Cada jugador carga su propia ficha: le mandas el link, completa nombre, apodo, dorsal y posicion, y queda en el plantel. El club no carga fichas de otros."
+              : "Para sumar jugadores primero el club tiene que activar Equipo Pro: es lo que habilita la foto, la carta y las estadisticas de cada uno. Activalo y volve aca: el link de invitacion aparece en cuanto el plan este activo."}</p>
             {/* En el puesto, el link ya lo dibuja la pantalla justo abajo; aca no se repite. */}
-            {mode === "slot" || !teamInviteHref() ? null : (
+            {mode === "slot" || !tieneProElEquipo || !teamInviteHref() ? null : (
               <a className="inline-whatsapp-button" href={teamInviteHref()} rel="noreferrer" target="_blank">Invitar por WhatsApp</a>
             )}
           </article>
