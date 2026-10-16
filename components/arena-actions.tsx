@@ -2064,12 +2064,23 @@ export function ArenaActions({
      * `avatar_url` se omite cuando no hay foto nueva: omitirla en un update PRESERVA la que ya estaba.
      */
     if (!error && selfRegister) {
+      /*
+       * AL PERFIL VA LA CARA RECORTADA, NO LA FOTO ENTERA, y la diferencia no es cosmetica.
+       *
+       * `avatar_url` significa "la cara": `playerAvatarImage` la prefiere POR ESO -esta cortada para verse
+       * chica-. La foto entera es `photo_url`, y es la que prefieren la carta y el editor. Escribir la foto
+       * entera en `avatar_url` guardaba un dato con el nombre de otro, y el dia que alguien la use como
+       * avatar iba a meter un cuerpo entero dentro de un circulo de 40 pixeles.
+       *
+       * Si el recorte de fondo no se pudo hacer, va la foto: mejor una cara con fondo que ninguna cara.
+       */
+      const caraParaElPerfil = photoSet?.avatarUrl || photoSet?.photoUrl || "";
       const { error: perfilError } = await supabase
         .from("profiles")
         .update({
           display_name: displayName,
           favorite_position: position || null,
-          ...(photoSet?.photoUrl ? { avatar_url: photoSet.photoUrl } : {}),
+          ...(caraParaElPerfil ? { avatar_url: caraParaElPerfil } : {}),
         })
         .eq("id", userId);
       if (perfilError) {

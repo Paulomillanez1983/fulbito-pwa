@@ -98,6 +98,21 @@ import { minorSafetyFromFormData } from "@/lib/stream-safety";
 import { roleCatalog } from "@/lib/demo";
 import { getRosterRule } from "@/lib/roster";
 import { getPlayerInitials, playerAvatarImage, playerCardImage } from "@/lib/player-media";
+/*
+ * EL OVR, LAS BARRAS, EL PUESTO Y EL RASGO DE LA CARTA: de `lib`, en UN SOLO lugar (16/10/2026).
+ *
+ * Este archivo tenia sus PROPIAS copias de esas cuatro funciones: la extraccion a `lib/player-card-data` las
+ * habia dejado aca tambien. `getPlayerRating`, `playerGameStats` y `playerTraitTitle` todavia coincidian con
+ * las centrales, pero `playerPositionCode` NO: no contemplaba el Pivot (futbol 5), asi que en la app un Pivot
+ * daba "JUG" donde la carta y la transmision dicen "PIV". Y como las barras de la carta se derivan del puesto,
+ * el MISMO Pivot mostraba numeros distintos segun la pantalla. Es exactamente lo que
+ * `lib/share-card-renderers` advierte que no puede pasar: "vivir en un solo lugar es lo unico que garantiza
+ * que el OVR del aire y el de la app no puedan decir cosas distintas".
+ *
+ * `getPlayerStars` y `getPlayerStatus` NO se mudaron: son de esta pantalla y de ninguna otra, y se quedan aca.
+ */
+import { getPlayerRating, playerGameStats, playerTraitTitle } from "@/lib/player-card-data";
+import { playerPositionCode } from "@/lib/player-position";
 import { getKnockoutBracketSize, sePuedeSortearElCampo } from "@/lib/tournament-structure";
 import type { AccountEntitlement, AppRole, ArenaData, ArenaMatch, ArenaPlayer, ArenaTeam, ArenaTournament, ArenaTournamentDraw, ArenaTournamentTeam, ArenaVenue, BillingPlanCode, FieldMode, FriendlyMatch, LiveStreamEvent, LiveStreamMode, LiveStreamProvider, PaymentRequest } from "@/lib/types";
 import { eventosPorPartido } from "@/lib/live-evento";
@@ -707,14 +722,6 @@ function getTournamentChampion(matches: ArenaMatch[], teamsById: Map<string, Are
 
 
 
-function getPlayerRating(player: ArenaPlayer, team?: ArenaTeam) {
-  const position = (player.position ?? "").toLowerCase();
-  const positionBoost = position.includes("arquero") ? 5 : position.includes("delantero") ? 4 : position.includes("volante") ? 3 : 2;
-  const cardPenalty = (player.yellow_cards ?? 0) + (player.red_cards ?? 0) * 4;
-  const base = 67 + positionBoost + Math.min(player.goals * 4, 20) + Math.min(team?.played ?? 0, 10) - cardPenalty;
-  return Math.max(48, Math.min(99, base));
-}
-
 function getPlayerStars(rating: number) {
   if (rating >= 90) return 5;
   if (rating >= 82) return 4;
@@ -725,41 +732,6 @@ function getPlayerStars(rating: number) {
 function getPlayerStatus(player: ArenaPlayer) {
   if ((player.red_cards ?? 0) > 0) return "Suspendido";
   return "Disponible";
-}
-
-function playerPositionCode(player: ArenaPlayer) {
-  const position = (player.position ?? "").toLowerCase();
-  if (position.includes("arquero") || position.includes("arq")) return "ARQ";
-  if (position.includes("def")) return "DEF";
-  if (position.includes("vol") || position.includes("med")) return "MED";
-  if (position.includes("del") || position.includes("ata")) return "DEL";
-  return "JUG";
-}
-
-function playerGameStats(player: ArenaPlayer, team?: ArenaTeam) {
-  const rating = getPlayerRating(player, team);
-  const played = team?.played ?? 0;
-  const goals = player.goals ?? 0;
-  const cards = (player.yellow_cards ?? 0) + (player.red_cards ?? 0) * 2;
-  const position = playerPositionCode(player);
-  return [
-    { label: "VEL", value: Math.max(42, Math.min(99, rating - 4 + Math.min(played, 8))) },
-    { label: "GOL", value: Math.max(38, Math.min(99, 58 + Math.min(goals * 7, 35))) },
-    { label: "PAS", value: Math.max(44, Math.min(96, rating - 2 + (position === "MED" ? 6 : 0))) },
-    { label: "REG", value: Math.max(45, Math.min(97, rating + (position === "DEL" ? 3 : 0))) },
-    { label: "DEF", value: Math.max(35, Math.min(96, rating - 14 + (position === "DEF" || position === "ARQ" ? 14 : 0))) },
-    { label: "FIS", value: Math.max(45, Math.min(97, rating - cards * 3 + Math.min(played, 6))) }
-  ];
-}
-
-function playerTraitTitle(player: ArenaPlayer, team?: ArenaTeam) {
-  const position = playerPositionCode(player);
-  const rating = getPlayerRating(player, team);
-  if (position === "ARQ") return rating >= 72 ? "La Muralla" : "Reflejos";
-  if (position === "DEF") return rating >= 72 ? "El Patron" : "Marca Firme";
-  if (position === "MED") return rating >= 72 ? "Motor" : "Salida Clara";
-  if (position === "DEL") return rating >= 72 ? "El Tanque" : "Pura Red";
-  return rating >= 72 ? "Clave Del Equipo" : "Jugador De Club";
 }
 
 function PlayerCardModal({

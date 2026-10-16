@@ -8,6 +8,16 @@ import { playerPositionCode } from "@/lib/player-position";
  * app no puedan decir cosas distintas.
  */
 import { getPlayerRating, playerGameStats, playerTraitTitle } from "@/lib/player-card-data";
+/*
+ * DE DONDE SALE LA CARA DE UN JUGADOR: de `lib/player-media`, y de UN SOLO lugar (16/10/2026).
+ *
+ * Aca habia una SEGUNDA copia identica de estas dos funciones, con el mismo orden de campos. Dos copias del
+ * mismo criterio no son "el mismo criterio dos veces": son dos lugares donde se puede tocar uno y olvidar el
+ * otro. Y el sintoma no aparece en los tests, aparece en la pantalla: la MISMA persona con una foto en la app
+ * y con otra en la carta que comparte por WhatsApp. La copia se borro; la regla vive donde esta documentada,
+ * con su porque (por que el avatar prefiere el recorte y la carta la foto entera).
+ */
+import { getPlayerInitials, playerAvatarImage, playerCardImage } from "@/lib/player-media";
 
 export type ShareFormationSlot = { x: number; y: number; label: string };
 export type ShareFormationPreset = { id: string; name: string; shape: string; slots: ShareFormationSlot[] };
@@ -24,14 +34,6 @@ function slugify(value: string) {
 
 function teamBadgeCardImage(team?: ArenaTeam | null) {
   return team?.badge_card_url || team?.badge_icon_url || team?.badge_url || "";
-}
-
-function playerAvatarImage(player?: ArenaPlayer | null) {
-  return player?.avatar_url || player?.photo_url || player?.card_photo_url || "";
-}
-
-function playerCardImage(player?: ArenaPlayer | null) {
-  return player?.card_photo_url || player?.photo_url || player?.avatar_url || "";
 }
 
 function formatDate(value: string | null) {
@@ -56,15 +58,6 @@ function friendlyResultLabel(match: FriendlyMatch) {
   return match.status === "final" && match.home_score !== null && match.away_score !== null
     ? `${match.home_score} - ${match.away_score}`
     : "";
-}
-
-function getPlayerInitials(player?: ArenaPlayer | null) {
-  return player?.display_name
-    .split(" ")
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase() || "FA";
 }
 
 function getPlayerStatus(player: ArenaPlayer) {

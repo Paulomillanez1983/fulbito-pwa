@@ -4,60 +4,38 @@ import { useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { ArrowRight, Flag, MapPinned, Send, Trophy } from "lucide-react";
 import { storedImageFrameCssVars, storedImageFrameShape } from "@/lib/image-frame";
+/*
+ * LA CARA Y LAS INICIALES DE UN JUGADOR VIVEN EN `lib/player-media`, EN UN SOLO LUGAR (16/10/2026).
+ *
+ * Aca habia una copia INCOMPLETA: la cara se resolvia con dos campos y se olvidaba de `card_photo_url`, asi
+ * que un jugador que solo cargo la foto de la carta se veia SIN CARA en el demo. Y las iniciales salian del
+ * apodo, mientras que en la app salen del nombre: la misma persona aparecia distinta aca y alla. Es el mismo
+ * defecto de fondo que la copia de `share-card-renderers` -dos lugares donde el criterio puede divergir-.
+ */
+import { getPlayerInitials, playerAvatarImage } from "@/lib/player-media";
+/*
+ * EL PUESTO, EL OVR Y LAS BARRAS DE LA CARTA TAMBIEN VIVEN EN `lib`, EN UN SOLO LUGAR (16/10/2026).
+ *
+ * Aca habia tres copias mas, y no eran equivalentes. Medido contra las centrales:
+ *
+ *   - El PUESTO no contemplaba el Pivot (futbol 5): en el demo daba "JUG" donde la app dice "PIV".
+ *   - El OVR tenia OTRA FORMULA. La central es `67 + puesto + min(goles*4, 20) + min(partidos, 10) - tarjetas`;
+ *     la del demo era `61 + min(goles*2, 14) + min(puntos, 8) + (dorsal % 7) - tarjetas`. O sea: el MISMO
+ *     jugador tenia un OVR distinto en el demo que en la app, y el del demo ademas dependia del DORSAL, que
+ *     no es un dato de rendimiento.
+ *   - Las BARRAS de la carta se derivaban de ese OVR distinto.
+ *
+ * `lib/share-card-renderers` ya lo dice con todas las letras: vivir en un solo lugar es lo unico que garantiza
+ * que dos pantallas no digan cosas distintas del mismo jugador. El demo no estaba exento de esa regla.
+ */
+import { getPlayerRating, playerGameStats } from "@/lib/player-card-data";
+import { playerPositionCode } from "@/lib/player-position";
 import type { ArenaData, ArenaPlayer, ArenaTeam } from "@/lib/types";
 
 type DemoMode = "friendly" | "tournament" | "venue";
 
 function teamBadgeImage(team?: ArenaTeam | null) {
   return team?.badge_icon_url || team?.badge_url || null;
-}
-
-function playerAvatarImage(player?: ArenaPlayer | null) {
-  return player?.avatar_url || player?.photo_url || null;
-}
-
-function getPlayerInitials(player?: ArenaPlayer | null) {
-  const name = player?.alias || player?.display_name || "Jugador";
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
-}
-
-function playerPositionCode(player: ArenaPlayer) {
-  const position = (player.position ?? "").toLowerCase();
-  if (position.includes("arquero") || position.includes("arq")) return "ARQ";
-  if (position.includes("def")) return "DEF";
-  if (position.includes("vol") || position.includes("med")) return "MED";
-  if (position.includes("del") || position.includes("ata")) return "DEL";
-  return "JUG";
-}
-
-function getPlayerRating(player: ArenaPlayer, team?: ArenaTeam) {
-  const goalBoost = Math.min(14, (player.goals ?? 0) * 2);
-  const cardPenalty = Math.min(10, (player.yellow_cards ?? 0) + (player.red_cards ?? 0) * 4);
-  const teamBoost = Math.min(8, Math.max(0, team?.points ?? 0));
-  const jerseyBoost = player.jersey_number ? Math.min(6, player.jersey_number % 7) : 2;
-  return Math.max(48, Math.min(96, 61 + goalBoost + teamBoost + jerseyBoost - cardPenalty));
-}
-
-function playerGameStats(player: ArenaPlayer, team?: ArenaTeam) {
-  const rating = getPlayerRating(player, team);
-  const played = team?.played ?? 0;
-  const goals = player.goals ?? 0;
-  const cards = (player.yellow_cards ?? 0) + (player.red_cards ?? 0) * 2;
-  const position = playerPositionCode(player);
-  return [
-    { label: "VEL", value: Math.max(42, Math.min(99, rating - 4 + Math.min(played, 8))) },
-    { label: "GOL", value: Math.max(38, Math.min(99, 58 + Math.min(goals * 7, 35))) },
-    { label: "PAS", value: Math.max(44, Math.min(96, rating - 2 + (position === "MED" ? 6 : 0))) },
-    { label: "REG", value: Math.max(45, Math.min(97, rating + (position === "DEL" ? 3 : 0))) },
-    { label: "DEF", value: Math.max(35, Math.min(96, rating - 14 + (position === "DEF" || position === "ARQ" ? 14 : 0))) },
-    { label: "FIS", value: Math.max(45, Math.min(97, rating - cards * 3 + Math.min(played, 6))) }
-  ];
 }
 
 function TeamCrestMini({ team, size = "normal" }: { team?: ArenaTeam | null; size?: "normal" | "large" }) {
