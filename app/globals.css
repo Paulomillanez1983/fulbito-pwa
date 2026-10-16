@@ -47693,6 +47693,27 @@ button.start-quick-switch__button {
   background: #0a1320;
 }
 
+/*
+ * EL PIE NO FLOTA DONDE EL ASISTENTE NO ES LA PANTALLA (16/10/2026).
+ *
+ * Medido en el telefono, con el asistente montado dentro del bloque plegable del plantel: el pie
+ * `sticky` quedaba anclado a 493 px de un viewport de 693 -`main.game-screen` es el que scrollea, mide
+ * 81..599, y su `padding-bottom` de 106 corre el tope del anclaje-, justo ENCIMA de los campos que hay
+ * que llenar. Los numeros: `shortName` termina en 448 y `neighborhood` empieza en 478, con el pie
+ * ocupando 441..493. El campo del barrio se veia asomar por debajo de los botones.
+ *
+ * Pegar el pie abajo tiene sentido cuando el asistente ES la pantalla, que es el caso del estado vacio.
+ * Metido en un plegable, en cambio, el asistente es una SECCION de una pagina larga: ahi el pie flotante
+ * no esta anclado a nada que el usuario reconozca, y lo unico que hace es tapar el formulario. Vuelve al
+ * flujo, que es donde termina el paso.
+ *
+ * Va por `details` y no por `.squad-more` a proposito: la regla es "dentro de un plegable, el pie no
+ * flota", no el nombre de este plegable. Si el asistente se monta en otro, ya queda cubierto.
+ */
+details > .alta-equipo-pasos > .alta-pasos__pie {
+  position: static;
+}
+
 /* ── (1) LOS CAMPOS DEL CLUB: una sola vez, y no parece una planilla ─────────────────────── */
 .alta-equipo-pasos__campos {
   display: grid;

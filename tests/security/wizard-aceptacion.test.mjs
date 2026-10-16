@@ -69,6 +69,21 @@ describe("crear otro equipo esta disponible siempre, no solo en el estado vacio"
     assert.match(arenaSin, /<AltaDeEquipoPasos/, "la pantalla Equipo no monta el alta disponible siempre");
     assert.match(arenaSin, /Crear equipo Pro/, "no hay acceso a crear otro equipo con equipos ya cargados");
   });
+
+  it("el pie del asistente no flota dentro del plegable", () => {
+    /*
+     * Medido en el telefono el 16/10/2026, montado en el bloque del plantel: el pie `sticky` quedaba
+     * anclado a 493 px de un viewport de 693 -`main.game-screen` scrollea, mide 81..599, y su
+     * `padding-bottom` de 106 corre el tope del anclaje-, ENCIMA de los campos: `shortName` termina en
+     * 448 y `neighborhood` empieza en 478, con el pie ocupando 441..493. El campo del barrio asomaba por
+     * debajo de los botones.
+     */
+    assert.match(
+      globals,
+      /details > \.alta-equipo-pasos > \.alta-pasos__pie\s*\{\s*position:\s*static;/,
+      "el pie del asistente volvio a flotar dentro del plegable: queda encima de los campos que hay que llenar"
+    );
+  });
 });
 
 /*
