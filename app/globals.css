@@ -47511,6 +47511,78 @@ button.start-quick-switch__button {
   color: #42e68c;
 }
 
+/* ---------------------------------------------------------------------
+   (16/10/2026) MIS EQUIPOS: ELEGIR QUE MIRAS.
+
+   Pedido del dueno: poder elegir el equipo y ver "los equipos donde estas
+   jugando como jugador". Antes la pantalla abria SIEMPRE en el equipo que la
+   cuenta POSEE (`ownedTeam ?? memberTeam`), asi que el equipo donde la persona
+   juega quedaba inalcanzable aunque el servidor lo mandara.
+
+   Este control no habilita nada: solo cambia que equipo se mira. Por eso los
+   chips dicen el rol y nada mas.
+   --------------------------------------------------------------------- */
+.squad-my-teams {
+  display: grid;
+  gap: 8px;
+}
+
+.squad-my-teams__titulo {
+  color: #8fa2b8;
+  font-size: .68rem;
+  font-weight: 900;
+  letter-spacing: .05em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.squad-my-teams__lista {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+}
+
+.squad-my-teams__lista button {
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 11px;
+  color: #dce8f5;
+  display: grid;
+  gap: 2px;
+  padding: 9px 11px;
+  text-align: left;
+}
+
+.squad-my-teams__lista button strong {
+  font-size: .82rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.squad-my-teams__lista button small {
+  color: #8fa2b8;
+  font-size: .64rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.squad-my-teams__lista button.is-actual {
+  background: rgba(241, 199, 91, .1);
+  border-color: rgba(241, 199, 91, .5);
+}
+
+.squad-my-teams__lista button.is-actual small {
+  color: #f1c75b;
+}
+
+.squad-my-teams__nota {
+  color: #8fa2b8;
+  font-size: .7rem;
+  margin: 0;
+}
+
 /* La hoja de ruta: los cuatro nombres de las paradas, con la actual en dorado. */
 .alta-pasos__hoja-de-ruta {
   display: grid;

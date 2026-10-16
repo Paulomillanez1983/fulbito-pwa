@@ -5266,6 +5266,51 @@ export function ArenaExperience({
             ? `${rosterRule.label}: hasta ${rosterRule.maxPlayers} jugadores (${rosterRule.starters} titulares + ${rosterRule.substitutes} suplentes).`
             : `${selectedTeam.name}: toca un puesto para ver su carta, y los suplentes de abajo para hacer cambios.`}
         </ScreenHeader>
+        {/*
+          MIS EQUIPOS: ELEGIR QUE MIRAS NO HABILITA QUE PUEDES HACER (16/10/2026).
+
+          Pedido del dueno: "deberia tener la posibilidad de elegir mi equipo y algun boton donde diga
+          'Los equipos donde estas jugando como jugador'". Y el limite, en la misma frase: "tienen que
+          tener un control".
+
+          Este control SOLO cambia que equipo muestra el panel. Las acciones de dueno -inscribir en la
+          copa, invitar, editar la identidad, pagar- siguen viviendo en `arena-actions` y siguen gateadas
+          por `isTeamManager` sobre los equipos que la cuenta POSEE. Por eso el selector puede listar
+          equipos donde la persona solo juega sin regalarle ninguna accion: elegir que miras no puede
+          habilitar lo que podes hacer.
+
+          Aparece solo con mas de un equipo: con uno solo, elegir no es una decision y el control seria
+          ruido en la pantalla mas usada de la app.
+        */}
+        {data.user && squadTeams.length > 1 ? (
+          <section aria-label="Mis equipos" className="squad-my-teams">
+            <p className="squad-my-teams__titulo">Mis equipos</p>
+            <div className="squad-my-teams__lista" role="tablist">
+              {squadTeams.map((team) => {
+                const soyDueno = team.owner_id === data.user?.id;
+                const esElActual = team.id === selectedTeam.id;
+                return (
+                  <button
+                    aria-selected={esElActual}
+                    className={esElActual ? "is-actual" : ""}
+                    key={team.id}
+                    onClick={() => setSelectedTeamId(team.id)}
+                    role="tab"
+                    type="button"
+                  >
+                    <strong>{team.name}</strong>
+                    <small>{soyDueno ? "Sos el dueño" : "Jugás acá"}</small>
+                  </button>
+                );
+              })}
+            </div>
+            {memberTeams.length ? (
+              <p className="squad-my-teams__nota">
+                Jugás como jugador en {memberTeams.map((team) => team.name).join(", ")}.
+              </p>
+            ) : null}
+          </section>
+        ) : null}
         {/* La ficha propia va donde tiene sentido (cancha) y en el alta por invitacion. */}
         {data.user && (playerInviteMode || selectedTeam.owner_id === data.user.id || ownSelectedTeamPlayer) ? (
           <PlayerSelfJoinPanel data={data} players={selectedPlayers} rosterRule={rosterRule} team={selectedTeam} />
