@@ -47422,24 +47422,43 @@ button.start-quick-switch__button {
    Los dos quedan con la MISMA estructura -marca arriba, nombre abajo-, que es
    lo que los hace comparables de un vistazo.
    --------------------------------------------------------------------- */
-/* Cada metodo es una COLUMNA: la marca arriba, y su nombre afuera, abajo. */
+/*
+ * LAS MEDIDAS, MEDIDAS (16/10/2026).
+ *
+ * Autocritica antes de tocar. Lo que habia, con numeros del telefono (viewport 384, par de 367 px):
+ *
+ *   boton 179x84 -> proporcion 2.13:1 -> area 15.018 px2
+ *   marca 32x32  -> 38% del alto, 18% del ancho, y 6.8% DEL AREA
+ *   etiqueta 10.88 px, 6 px debajo
+ *
+ * O sea: la marca ocupaba el 6.8% del boton, y el 93% restante era vacio. Una pieza chica flotando en el
+ * medio de un rectangulo de 2.13:1 no se lee como "elegi un metodo": se lee como caja vacia con un
+ * sticker, y encima la caja es grande al pedo. Eso era, en numeros, el "logo pequeno y muy grande".
+ *
+ * El limite es duro: la marca de Mercado Pago es CUADRADA -el SVG mide 150x150 nativo-, asi que en un
+ * boton de 2.13:1 su area nunca puede pasar de alto^2 / (ancho*alto). Solo hay dos palancas: bajar el
+ * alto y agrandar la marca. No hay estilo que llene lo que la proporcion no deja.
+ *
+ * Ahora: boton 179x72 y marca 50 (46 el billete) -> 69% del alto, 28% del ancho y 20% del area. El area
+ * de la marca casi se triplica y el boton pierde 12 px de alto muerto.
+ */
 .invitacion-wizard__pago-botones--metodos .invitacion-wizard__metodo {
   display: grid;
-  gap: 6px;
+  gap: 7px;
 }
 
 .invitacion-wizard__pago-botones--metodos .invitacion-wizard__metodo > button {
   align-items: center;
   display: flex;
   justify-content: center;
-  min-height: 84px;
-  padding: 12px 10px;
+  min-height: 72px;
+  padding: 10px;
 }
 
-/* El nombre va FUERA del boton y en chico (16/10/2026): ver el pedido del dueno arriba. */
+/* El nombre va FUERA del boton y en chico (16/10/2026): ver el pedido del dueno, mas arriba. */
 .invitacion-wizard__pago-botones--metodos .invitacion-wizard__metodo > small {
   color: #8fa2b8;
-  font-size: .68rem;
+  font-size: .72rem;
   font-weight: 900;
   letter-spacing: .04em;
   text-align: center;
@@ -47451,9 +47470,10 @@ button.start-quick-switch__button {
   display: none;
 }
 
+/* El SVG mide 150x150 nativo: agrandarlo no cuesta un byte de mas. */
 .invitacion-wizard__pago-botones--metodos .mp-brandmark img {
   width: auto;
-  height: 32px;
+  height: 50px;
 }
 
 .invitacion-wizard__pago-botones--metodos .invitacion-wizard__metodo > button.alta-pasos__seguir {
@@ -47463,9 +47483,19 @@ button.start-quick-switch__button {
   box-shadow: 0 14px 28px rgba(0, 177, 234, .16), inset 0 1px 0 rgba(255, 255, 255, .92);
 }
 
+/*
+ * LA QUE NO ES LA RECOMENDADA NO PUEDE PARECER APAGADA. Medido: el par mide 367 px y las dos celdas
+ * 178.79, o sea que son hermanas y se leen juntas. Con la superficie de antes -`rgba(255,255,255,.05)`-
+ * la de transferencia quedaba tan pegada al fondo que al lado de la blanca de Mercado Pago se leia
+ * "deshabilitada". Sube un escalon: sigue siendo la secundaria, pero es una OPCION, no un boton roto.
+ */
+.invitacion-wizard__pago-botones--metodos .invitacion-wizard__metodo > button.invitacion-wizard__pago-alt {
+  background: rgba(255, 255, 255, .07);
+}
+
 .invitacion-wizard__pago-botones--metodos .invitacion-wizard__metodo > button.invitacion-wizard__pago-alt svg {
-  width: 30px;
-  height: 30px;
+  width: 46px;
+  height: 46px;
   color: #42e68c;
 }
 
