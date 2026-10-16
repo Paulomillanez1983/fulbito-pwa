@@ -246,9 +246,16 @@ export function CamaraDeFoto({ onCapturar, onCerrar }: { onCapturar: (archivo: F
                 </button>
               </>
             ) : null}
-            <button className="camara-de-foto__disparo" disabled={!listo} onClick={capturar} type="button">
-              {listo ? "Sacar la foto" : "Preparando la camara..."}
-            </button>
+            {/*
+              Si ya se aviso que no hay imagen, el disparo deshabilitado NO se muestra: decir "Preparando la
+              camara..." debajo del aviso de que la camara no da imagen es contradecirse en la misma pantalla.
+              La salida es una sola -la galeria-, y se ve una sola.
+            */}
+            {sinImagen ? null : (
+              <button className="camara-de-foto__disparo" disabled={!listo} onClick={capturar} type="button">
+                {listo ? "Sacar la foto" : "Preparando la camara..."}
+              </button>
+            )}
           </>
         )}
       </div>

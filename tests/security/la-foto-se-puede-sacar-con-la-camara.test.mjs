@@ -147,6 +147,12 @@ describe("la foto se puede sacar con la camara", () => {
       "desaparecio el aviso de que la camara no da imagen: la persona no tendria como saber que pasa"
     );
     assert.match(camara, /camara-de-foto__galeria/, "desaparecio la salida a la galeria");
+    assert.match(
+      camara,
+      /\{sinImagen \? null : \(/,
+      "sin imagen se sigue mostrando el disparo deshabilitado: decir 'Preparando la camara...' debajo del " +
+        "aviso de que la camara no da imagen es contradecirse en la misma pantalla"
+    );
     assert.match(css, /\.camara-de-foto__galeria \{/, "la salida a la galeria quedo sin estilos");
   });
 
