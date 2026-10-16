@@ -676,11 +676,22 @@ describe("la invitacion conserva su pago manual en revision", () => {
     );
   });
 
-  it("la invitacion monta la consola con `data` tal cual, sin el acotado del alta", () => {
+  it("la invitacion monta el cobro con `data` tal cual, sin el acotado del alta", () => {
+    /*
+     * DESDE EL 16/10/2026 LA INVITACION MONTA EL ASISTENTE EN MODO `soloPago`, y no la consola pelada: el
+     * dueno pidio que el metodo de pago del Equipo Pro sea el mismo en todas las pantallas. Lo que este
+     * custodio cuida NO cambio: que la invitacion le pase `data` TAL CUAL -y no el acotado `datosDeLaConsola`
+     * que el asistente arma para su propia consola-, porque aca el plan y el equipo los resuelve la pantalla.
+     */
     assert.match(
       arenaSin,
-      /id="invitacion-pro-pago"[\s\S]{0,160}<PaymentConsole data=\{data\} planCodes=\{\["team_pro"\]\}/,
-      "la invitacion dejo de montar la consola compartida con `data` tal cual"
+      /id="invitacion-pro-pago"[\s\S]{0,1200}soloPago/,
+      "la invitacion dejo de montar el cobro compartido, o perdio el modo `soloPago`"
+    );
+    assert.match(
+      arenaSin,
+      /equipoExistente=\{proParaEquipo\}/,
+      "la invitacion no le dice al cobro sobre que equipo se esta pagando"
     );
     assert.doesNotMatch(arenaSin, /datosDeLaConsola/, "el acotado del alta se colo en la invitacion");
   });

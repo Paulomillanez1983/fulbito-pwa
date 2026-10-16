@@ -5130,8 +5130,30 @@ export function ArenaExperience({
             torneoCompleto={copaLlena}
           />
           {proParaEquipo ? (
+            /*
+             * UNA SOLA FORMA DE PAGAR (16/10/2026): el ultimo lugar que faltaba.
+             *
+             * Aca se montaba la consola pelada, asi que el tercer camino de cobro del Equipo Pro -el del
+             * equipo que se suma a un torneo- tambien se veia distinto de los otros dos. Pedido del dueno:
+             * "deja que para TODAS las pantallas existentes en las cuales aparezca el metodo de pago para
+             * equipo Pro, sea el mismo... y que debe ser de cuatro pasos".
+             *
+             * Monta el MISMO asistente en modo `soloPago`, y el equipo lo recibe desde `proParaEquipo`, que es
+             * el dato que ya se guardaba al elegir el metodo. Cerrar el cobro devuelve al wizard en vez de
+             * mandar a Inicio: la persona estaba en la mitad de una inscripcion.
+             */
             <section className="invitacion-wizard__pago" id="invitacion-pro-pago">
-              <PaymentConsole data={data} planCodes={["team_pro"]} />
+              <AltaDeEquipoPasos
+                data={data}
+                equipoExistente={proParaEquipo}
+                planEquipoPro={planEquipoPro}
+                primerMesYaUsado={planesYaUsados.has("team_pro")}
+                pagoPendiente={pagoPendienteEquipoPro(data.paymentRequests, data.user?.id)}
+                soloPago
+                onPagoCancelado={() => router.refresh()}
+                onListo={() => router.refresh()}
+                onSalir={() => setProParaEquipo(null)}
+              />
             </section>
           ) : null}
         </div>

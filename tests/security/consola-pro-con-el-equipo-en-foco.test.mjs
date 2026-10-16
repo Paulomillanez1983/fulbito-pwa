@@ -308,10 +308,15 @@ describe("la consola no se monta donde el equipo ya pago", () => {
       /const benefitOverviewPlanCodes: BillingPlanCode\[\] = \["team_pro"/,
       "si 'Mis beneficios Pro' deja de ofrecer team_pro, sacarlo del plantel dejaria a la app sin forma de vender Equipo Pro"
     );
+    /*
+     * LA INVITACION YA NO MONTA LA CONSOLA PELADA (16/10/2026): monta el asistente de cuatro pasos en modo
+     * `soloPago`, que es la unificacion que pidio el dueno. Lo que se custodia sigue siendo lo mismo: que
+     * exista un camino que venda Equipo Pro fuera del plantel.
+     */
     assert.match(
       pantalla,
-      /<PaymentConsole data=\{data\} planCodes=\{\["team_pro"\]\} \/>/,
-      "la consola de la invitacion dejo de ofrecer Equipo Pro"
+      /id="invitacion-pro-pago"[\s\S]{0,1200}equipoExistente=\{proParaEquipo\}/,
+      "la invitacion dejo de ofrecer Equipo Pro"
     );
     assert.match(
       asistente,
