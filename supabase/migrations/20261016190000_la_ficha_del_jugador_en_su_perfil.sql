@@ -35,8 +35,9 @@
     - CODIGO NUEVO SIN ESTA MIGRACION APLICADA: la app sigue funcionando igual. La lectura del perfil va
       con `select("*")` a proposito -pedir columnas que no existen haria fallar la consulta ENTERA, nombre
       incluido-; y la escritura manda el nombre y el puesto en un `update`, y el apodo y el dorsal en un
-      SEGUNDO `update` aparte, asi que sin las columnas el unico que falla es el segundo (`42703`, columna
-      inexistente) y la identidad ya quedo guardada. Se degrada, no se rompe.
+      SEGUNDO `update` aparte, asi que sin las columnas el unico que falla es el segundo -`PGRST204`, "Could
+      not find the 'alias' column of 'profiles' in the schema cache", con HTTP 400- y la identidad ya quedo
+      guardada. Se degrada, no se rompe.
 
   SIN RESTRICCIONES EN LAS COLUMNAS, Y ES A PROPOSITO. `team_members.alias` y `team_members.jersey_number`
   no tienen ninguna: son `text` y `integer` pelados. Poner aca un limite que alla no existe haria que el

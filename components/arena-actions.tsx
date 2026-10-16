@@ -16,6 +16,7 @@ import { formatPaymentMoney, mergePaymentPlans, paymentAccount } from "@/lib/pay
 import { convertPhotoWithCanvas, describirArchivo } from "@/lib/photo-upload";
 import { createPersonCutout, precalentarCutout } from "@/lib/photo-cutout";
 import { playerPositionCode, playerPositionLabel } from "@/lib/player-position";
+import { primerValorConContenido } from "@/lib/primer-valor-con-contenido";
 import { getRosterRule } from "@/lib/roster";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { TeamCategoryPicker } from "@/components/team-category-picker";
@@ -145,6 +146,21 @@ function puestoDeLaDireccion(puesto: string | undefined): string {
      "Jugador" que nadie pidio. */
   return playerPositionCode({ position: crudo }) === "JUG" ? crudo : playerPositionLabel({ position: crudo });
 }
+
+/*
+ * EL ERROR DE "ESA COLUMNA NO EXISTE TODAVIA", EN LAS DOS FORMAS EN QUE PUEDE LLEGAR (16/10/2026).
+ *
+ * `42703` es el codigo de POSTGRES. Pero el que llega de verdad por PostgREST es `PGRST204` -"Could not find
+ * the 'alias' column of 'profiles' in the schema cache"-, con HTTP 400: PostgREST lo resuelve contra su
+ * propia cache de esquema y ni siquiera consulta a Postgres. Medido en la app desplegada el 16/10/2026.
+ *
+ * Se contemplan los DOS a proposito: el dia que PostgREST recargue la cache y consulte de verdad, el codigo
+ * que llega cambia, y no queremos que ese dia el registro de errores se encienda solo.
+ *
+ * Es el estado ESPERADO mientras la migracion `20261016190000` no este aplicada -el apodo y el dorsal
+ * todavia no tienen columna-, asi que no se registra como fallo.
+ */
+const COLUMNA_TODAVIA_INEXISTENTE = new Set(["42703", "PGRST204"]);
 
 const playerRoleOptions = [
   { value: "player", label: "Jugador", helper: "Ficha normal" },
@@ -979,7 +995,22 @@ export function ArenaActions({
   const puestoOfrecido = selfPlayerMode && !ownManagedPlayer ? puestoDeLaDireccion(puestoPropuesto) : "";
   const [respuestaAlPuesto, setRespuestaAlPuesto] = useState<"pendiente" | "aceptada" | "rechazada">("pendiente");
   const selectorDePuestoVisible = !puestoOfrecido || respuestaAlPuesto === "rechazada";
-  const defaultPlayerPosition = slotDraft?.position ?? ownManagedPlayer?.position ?? puestoOfrecido;
+  /*
+   * UNA SOLA DEFINICION DEL PUESTO POR DEFECTO, Y CON `primerValorConContenido`.
+   *
+   * Antes habia DOS cadenas parecidas -una aca y otra en el efecto que rearma la ficha- y se separaron: la
+   * de aca no miraba `miFicha`, y el efecto si. Peor: las dos usaban `??`, que NO saltea los textos vacios,
+   * asi que `puestoOfrecido` -que vale `""` cuando el enlace no ofrece puesto- frenaba la cadena antes de
+   * llegar al puesto guardado. En la app desplegada eso se vio asi: el nombre, el apodo y el dorsal llegaban
+   * precargados y el puesto llegaba VACIO teniendolo. Ahora hay una sola cadena y el que decide es el
+   * ayudante, que saltea lo vacio de verdad y respeta el 0 de un dorsal.
+   */
+  const defaultPlayerPosition = primerValorConContenido(
+    slotDraft?.position,
+    ownManagedPlayer?.position,
+    puestoOfrecido,
+    miFicha?.position
+  );
   const defaultPlayerRole = ownManagedPlayer?.role === "captain" ? "captain" : "player";
   const rosterFull = Boolean(playerTeamId && managedTeamPlayers.length >= rosterRule.maxPlayers);
   const showPlayer = !teamEditorOnly && !soloAltaDeEquipo && Boolean(managedTeam) && (mode === "all" || mode === "squad" || mode === "slot" || selfPlayerMode);
@@ -1029,9 +1060,9 @@ export function ArenaActions({
     return () => { activo = false; };
   }, [data.user?.id, playerTeamId, selfPlayerMode]);
   const [playerDraft, setPlayerDraft] = useState({
-    name: selfPlayerMode ? ownManagedPlayer?.display_name ?? miFicha?.displayName ?? "" : "",
-    alias: selfPlayerMode ? ownManagedPlayer?.alias ?? miFicha?.alias ?? "" : "",
-    jersey: String(slotDraft?.jersey ?? ownManagedPlayer?.jersey_number ?? miFicha?.jerseyNumber ?? ""),
+    name: selfPlayerMode ? primerValorConContenido(ownManagedPlayer?.display_name, miFicha?.displayName) : "",
+    alias: selfPlayerMode ? primerValorConContenido(ownManagedPlayer?.alias, miFicha?.alias) : "",
+    jersey: primerValorConContenido(slotDraft?.jersey, ownManagedPlayer?.jersey_number, miFicha?.jerseyNumber),
     position: defaultPlayerPosition,
     role: defaultPlayerRole as "player" | "captain"
   });
@@ -1161,10 +1192,10 @@ export function ArenaActions({
        la de otro, y arrastrar el "aceptado" de uno al otro daria por respondida una oferta nueva. */
     setRespuestaAlPuesto("pendiente");
     setPlayerDraft({
-      name: selfPlayerMode ? ownManagedPlayer?.display_name ?? miFicha?.displayName ?? "" : "",
-      alias: selfPlayerMode ? ownManagedPlayer?.alias ?? miFicha?.alias ?? "" : "",
-      jersey: String(slotDraft?.jersey ?? ownManagedPlayer?.jersey_number ?? miFicha?.jerseyNumber ?? ""),
-      position: slotDraft?.position ?? ownManagedPlayer?.position ?? puestoOfrecido ?? miFicha?.position ?? "",
+      name: selfPlayerMode ? primerValorConContenido(ownManagedPlayer?.display_name, miFicha?.displayName) : "",
+      alias: selfPlayerMode ? primerValorConContenido(ownManagedPlayer?.alias, miFicha?.alias) : "",
+      jersey: primerValorConContenido(slotDraft?.jersey, ownManagedPlayer?.jersey_number, miFicha?.jerseyNumber),
+      position: defaultPlayerPosition,
       role: ownManagedPlayer?.role === "captain" ? "captain" : "player"
     });
   }, [
@@ -2053,8 +2084,9 @@ export function ArenaActions({
          * columnas todavia no existen, lo unico que falta es el apodo y el dorsal, y la identidad ya quedo
          * guardada arriba.
          *
-         * El `42703` es "esa columna no existe" y es el estado ESPERADO antes de la migracion, asi que no se
-         * registra como error. Cualquier otro codigo si: seria un fallo de verdad.
+         * El error de "esa columna no existe todavia" es el estado ESPERADO antes de la migracion, asi que no
+         * se registra como fallo: ver `COLUMNA_TODAVIA_INEXISTENTE`, arriba, con las dos formas en que el
+         * error puede llegar. Cualquier otro codigo si se registra: ese seria un fallo de verdad.
          *
          * El dorsal vacio se guarda como `null`, no como 0: `Number("")` es 0, y un 0 guardado como si fuera
          * un dorsal es un dato que nadie cargo.
@@ -2063,7 +2095,7 @@ export function ArenaActions({
           .from("profiles")
           .update({ alias: alias || null, jersey_number: jerseyRaw ? jerseyNumber : null })
           .eq("id", userId);
-        if (extraError && extraError.code !== "42703") {
+        if (extraError && !COLUMNA_TODAVIA_INEXISTENTE.has(extraError.code ?? "")) {
           console.error("Fulbito: no se pudo guardar el apodo y el dorsal en el perfil", userId, extraError.message);
         }
       }

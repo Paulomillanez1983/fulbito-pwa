@@ -89,23 +89,37 @@ describe("la ficha se precarga sola", () => {
        que la persona traia de antes. */
     assert.match(
       acciones,
-      /name: selfPlayerMode \? ownManagedPlayer\?\.display_name \?\? miFicha\?\.displayName \?\? "" : ""/,
+      /name: selfPlayerMode \? primerValorConContenido\(ownManagedPlayer\?\.display_name, miFicha\?\.displayName\) : ""/,
       "el nombre dejo de precargarse (o dejo de preferir la ficha de este equipo)"
     );
     assert.match(
       acciones,
-      /alias: selfPlayerMode \? ownManagedPlayer\?\.alias \?\? miFicha\?\.alias \?\? "" : ""/,
+      /alias: selfPlayerMode \? primerValorConContenido\(ownManagedPlayer\?\.alias, miFicha\?\.alias\) : ""/,
       "el apodo dejo de precargarse"
     );
     assert.match(
       acciones,
-      /ownManagedPlayer\?\.jersey_number \?\? miFicha\?\.jerseyNumber \?\? ""/,
+      /jersey: primerValorConContenido\(slotDraft\?\.jersey, ownManagedPlayer\?\.jersey_number, miFicha\?\.jerseyNumber\)/,
       "el dorsal dejo de precargarse"
+    );
+    /*
+      EL PUESTO ES EL QUE MAS FACIL SE ROMPE, y ya se rompio una vez, medido en la app desplegada: el nombre,
+      el apodo y el dorsal llegaban precargados y el puesto llegaba VACIO. La causa fue una cadena de `??`,
+      que NO saltea los textos vacios: `puestoOfrecido` vale `""` cuando el enlace no ofrece puesto, asi que
+      la cadena se frenaba ahi y `miFicha.position` no se leia nunca. Por eso se vigila que el puesto pase
+      por el ayudante -que saltea lo vacio de verdad- y que haya UNA sola definicion del valor por defecto:
+      tener dos cadenas parecidas, una aca y otra en el efecto que rearma la ficha, fue parte del defecto.
+    */
+    assert.match(
+      acciones,
+      /const defaultPlayerPosition = primerValorConContenido\(\s*slotDraft\?\.position,\s*ownManagedPlayer\?\.position,\s*puestoOfrecido,\s*miFicha\?\.position\s*\);/,
+      "el puesto volvio a una cadena de `??` que se frena en el texto vacio de la oferta, o dejo de mirar la " +
+        "ficha guardada: en los dos casos el puesto queda VACIO teniendolo"
     );
     assert.match(
       acciones,
-      /position: slotDraft\?\.position \?\? ownManagedPlayer\?\.position \?\? puestoOfrecido \?\? miFicha\?\.position \?\? ""/,
-      "el puesto dejo de precargarse, o dejo de preferir la ficha del equipo y la oferta de la invitacion"
+      /position: defaultPlayerPosition,/,
+      "la ficha rearmada dejo de usar la definicion unica del puesto por defecto"
     );
   });
 
@@ -121,9 +135,16 @@ describe("la ficha se precarga sola", () => {
     );
     assert.match(
       bloque,
-      /extraError\.code !== "42703"/,
-      "se perdio la tolerancia al 42703: sin la migracion aplicada, el apodo y el dorsal tumbarian la " +
-        "escritura de la identidad entera"
+      /!COLUMNA_TODAVIA_INEXISTENTE\.has\(extraError\.code \?\? ""\)/,
+      "se perdio la tolerancia al error de columna inexistente: sin la migracion aplicada, el apodo y el " +
+        "dorsal tumbarian la escritura de la identidad entera"
+    );
+    assert.match(
+      acciones,
+      /const COLUMNA_TODAVIA_INEXISTENTE = new Set\(\["42703", "PGRST204"\]\);/,
+      "la tolerancia dejo de cubrir `PGRST204`, que es el codigo que PostgREST devuelve DE VERDAD (HTTP 400, " +
+        "\"Could not find the 'alias' column of 'profiles' in the schema cache\"): sin el, cada guardado " +
+        "registra un error que no lo es"
     );
     assert.match(
       escritura,
