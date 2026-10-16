@@ -105,6 +105,12 @@ describe("la identidad del jugador vive en su cuenta", () => {
         `${etiqueta} volvio a asegurar el perfil con el cliente del usuario: el upsert contra \`profiles\` ` +
           "no tiene politica de INSERT y el servidor responde 403"
       );
+      assert.match(
+        bloque,
+        /ignoreDuplicates: true/,
+        `${etiqueta} volvio a reescribir el perfil: asegurar la fila es insertarla si falta, NO pisar el ` +
+          "nombre que el jugador eligio en su ficha"
+      );
       assert.match(bloque, /perfilError/, `${etiqueta} volvio a ignorar el error al asegurar el perfil`);
     }
   });

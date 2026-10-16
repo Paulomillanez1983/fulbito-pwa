@@ -135,13 +135,23 @@ export async function POST(request: NextRequest) {
    * servicio, y registrando el error para que no vuelva a desaparecer.
    *
    * Si la clave no estuviera configurada se cae al cliente del usuario, que es el comportamiento de hoy.
+   *
+   * Y `ignoreDuplicates: true` -o sea `on conflict do nothing-` NO es un detalle: esto es ASEGURAR que la
+   * fila exista, no reescribirla. Con el `upsert` normal, cada vez que se creaba un enlace de invitacion
+   * pisaba `profiles.display_name` con el nombre de la cuenta de Google. Medido el 16/10/2026: la ficha del
+   * jugador habia guardado su nombre, y la lectura siguiente lo encontro revertido con un `updated_at`
+   * posterior -el rastro de esta escritura-. La identidad del jugador la escribe el jugador, no este
+   * endpoint.
    */
   const clienteDePerfil = createSupabaseServiceClient() ?? supabase;
-  const { error: perfilError } = await clienteDePerfil.from("profiles").upsert({
-    id: auth.user.id,
-    display_name: auth.user.user_metadata?.full_name ?? auth.user.user_metadata?.name ?? auth.user.email?.split("@")[0] ?? "Usuario Fulbito",
-    avatar_url: auth.user.user_metadata?.avatar_url ?? null
-  });
+  const { error: perfilError } = await clienteDePerfil.from("profiles").upsert(
+    {
+      id: auth.user.id,
+      display_name: auth.user.user_metadata?.full_name ?? auth.user.user_metadata?.name ?? auth.user.email?.split("@")[0] ?? "Usuario Fulbito",
+      avatar_url: auth.user.user_metadata?.avatar_url ?? null
+    },
+    { ignoreDuplicates: true, onConflict: "id" }
+  );
   if (perfilError) {
     console.error("Fulbito: no se pudo asegurar el perfil al crear la invitacion", auth.user.id, perfilError.message);
   }

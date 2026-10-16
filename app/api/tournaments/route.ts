@@ -408,13 +408,17 @@ export async function POST(request: NextRequest) {
 
   /* Mismo caso que en `invite-links`: con el cliente del usuario el `upsert` devolvia 403 siempre, porque
      `profiles` no tiene politica de INSERT. Se asegura el perfil con la clave de servicio y se registra el
-     error. Ver el comentario largo en `app/api/invite-links/route.ts`. */
+     error. Y va con `ignoreDuplicates` para NO pisar el nombre que el jugador eligio: esto asegura que la
+     fila exista, no la reescribe. Ver el comentario largo en `app/api/invite-links/route.ts`. */
   const clienteDePerfil = createSupabaseServiceClient() ?? supabase;
-  const { error: perfilError } = await clienteDePerfil.from("profiles").upsert({
-    id: auth.user.id,
-    display_name: auth.user.user_metadata?.full_name ?? auth.user.user_metadata?.name ?? auth.user.email?.split("@")[0] ?? "Organizador Fulbito",
-    avatar_url: auth.user.user_metadata?.avatar_url ?? null
-  });
+  const { error: perfilError } = await clienteDePerfil.from("profiles").upsert(
+    {
+      id: auth.user.id,
+      display_name: auth.user.user_metadata?.full_name ?? auth.user.user_metadata?.name ?? auth.user.email?.split("@")[0] ?? "Organizador Fulbito",
+      avatar_url: auth.user.user_metadata?.avatar_url ?? null
+    },
+    { ignoreDuplicates: true, onConflict: "id" }
+  );
   if (perfilError) {
     console.error("Fulbito: no se pudo asegurar el perfil al crear el torneo", auth.user.id, perfilError.message);
   }
