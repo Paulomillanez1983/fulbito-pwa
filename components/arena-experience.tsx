@@ -2942,6 +2942,18 @@ export function ArenaExperience({
     () => data.user ? data.teams.filter((team) => team.owner_id === data.user?.id) : [],
     [data.teams, data.user]
   );
+  /*
+   * EL BLOQUE DEL ALTA SE ABRE Y SE CIERRA (16/10/2026).
+   *
+   * El asistente tiene su propio "Volver" en el paso 1, y `onSalir` es lo que ese boton hace. Montado a
+   * pantalla completa -el estado vacio- salir es irse a Inicio, y esta bien. Montado dentro del plegable
+   * del plantel, en cambio, "Volver" te sacaba de la pestana Equipo y te dejaba en Inicio: el usuario
+   * estaba mirando un bloque, no una pantalla.
+   *
+   * El estado vive aca, y no adentro del asistente, porque quien tiene el plegable es esta pantalla: el
+   * asistente no sabe si esta en un acordeon o a pantalla entera, y no tiene por que saberlo.
+   */
+  const [altaDeEquipoAbierta, setAltaDeEquipoAbierta] = useState(false);
   const memberTeamIds = useMemo(() => {
     if (!data.user) return new Set<string>();
     return new Set(data.players.filter((player) => player.profile_id === data.user?.id).map((player) => player.team_id));
@@ -5344,7 +5356,7 @@ export function ArenaExperience({
             pagoPendiente={pagoPendienteEquipoPro(data.paymentRequests, data.user?.id)}
             onPagoCancelado={() => router.refresh()}
             onListo={() => router.refresh()}
-            onSalir={() => setActiveTab("home")}
+            onSalir={() => setAltaDeEquipoAbierta(false)}
           />
         </details>
         {selectedTeamIsPersonal && squadTeams.length > 1 ? (

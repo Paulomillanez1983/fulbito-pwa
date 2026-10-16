@@ -47401,6 +47401,86 @@ button.start-quick-switch__button {
   color: inherit;
 }
 
+/* ---------------------------------------------------------------------
+   (16/10/2026) LOS DOS METODOS DE PAGO: LA MARCA ES EL BOTON.
+
+   Pedido del dueno, textual: "el boton de Mercado Pago que diga 'Mercado Pago'
+   y el logo sea distinto: que sea el logo de Mercado Pago el boton, y abajo
+   diga 'Mercado Pago'. El de transferencia sea un billete de color y abajo
+   diga 'transferencia'. Y que el boton de Mercado Pago se vea bien, porque en
+   el amarillo no se ve muy bien."
+
+   Lo del amarillo era literal: el boton de Mercado Pago usaba
+   `.alta-pasos__seguir`, el degradado DORADO, y adentro el logo, que es azul
+   plano `#00B1EA`. Azul sobre dorado no se lee.
+
+   Y no habia que inventar la superficie: la app YA tiene el boton de Mercado
+   Pago resuelto en `.mercado-pago-submit` -fondo blanco y celeste, con el logo
+   azul-. Estos dos botones copian ESA paleta en vez de inventar una tercera.
+   Es el mismo criterio de siempre: una sola forma de mostrar la marca.
+
+   Los dos quedan con la MISMA estructura -marca arriba, nombre abajo-, que es
+   lo que los hace comparables de un vistazo.
+   --------------------------------------------------------------------- */
+.invitacion-wizard__pago-botones--metodos > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 92px;
+  padding: 12px 10px;
+  line-height: 1.1;
+}
+
+.invitacion-wizard__pago-botones--metodos > button.alta-pasos__seguir {
+  border: 1px solid rgba(0, 177, 234, .46);
+  background: linear-gradient(180deg, #ffffff, #effaff);
+  color: #06324a;
+  box-shadow: 0 14px 28px rgba(0, 177, 234, .16), inset 0 1px 0 rgba(255, 255, 255, .92);
+}
+
+.invitacion-wizard__pago-botones--metodos .mp-brandmark {
+  flex-direction: column;
+  gap: 5px;
+}
+
+.invitacion-wizard__pago-botones--metodos .mp-brandmark img {
+  width: auto;
+  height: 34px;
+}
+
+.invitacion-wizard__pago-botones--metodos > button.invitacion-wizard__pago-alt svg {
+  width: 30px;
+  height: 30px;
+  color: #42e68c;
+}
+
+/* La hoja de ruta: los cuatro nombres de las paradas, con la actual en dorado. */
+.alta-pasos__hoja-de-ruta {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  list-style: none;
+  margin: 7px 0 0;
+  padding: 0;
+}
+
+.alta-pasos__hoja-de-ruta li {
+  color: #6f8296;
+  font-size: .6rem;
+  font-weight: 900;
+  letter-spacing: .04em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.alta-pasos__hoja-de-ruta li.is-hecho { color: #9db3c9; }
+
+.alta-pasos__hoja-de-ruta li.is-actual { color: #f1c75b; }
+
 /* =====================================================================
    components/invitacion/wizard-de-aceptacion.tsx — EL BOTON SIEMPRE A LA
    VISTA Y LA UI DE LOS CUATRO PASOS (10/10/2026)

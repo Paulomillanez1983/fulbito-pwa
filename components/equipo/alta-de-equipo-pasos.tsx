@@ -69,11 +69,22 @@ import { buildPositionInviteHref } from "@/lib/use-team-player-invite";
  * (270.000 bytes, vigilado por varias pruebas): la pantalla grande solo lo monta.
  */
 
-/** Las cuatro paradas, en el orden en que la persona resuelve el problema. */
+/**
+ * Las cuatro paradas, en el orden en que la persona resuelve el problema.
+ *
+ * LOS TITULOS DECIAN OTRA COSA QUE EL CUERPO (16/10/2026). Los dos primeros eran "Tu equipo" -el mismo
+ * titulo repetido-, y la parada 2 se anunciaba como "Armá la identidad" mientras su cuerpo es la tarjeta
+ * de Equipo Pro con el precio. O sea: el contador no solo no avisaba que en el camino hay un PAGO, sino
+ * que le ponia otro nombre justamente a la parada que lo cobra.
+ *
+ * El dueno lo pidio asi: que se sepa desde el principio que el paso 3 se paga. Ahora cada titulo nombra
+ * lo que la parada hace -equipo, plan, pago, listo- y esos cuatro nombres son los que se leen bajo el
+ * contador en `alta-pasos__hoja-de-ruta`, asi que el pago se ve desde el paso 1.
+ */
 const PASOS = [
   { titulo: "Tu equipo", pregunta: "¿Cómo se llama tu equipo?" },
-  { titulo: "Tu equipo", pregunta: "Armá la identidad de tu equipo" },
-  { titulo: "Equipo Pro", pregunta: "Activá Equipo Pro" },
+  { titulo: "El plan", pregunta: "Esto es Equipo Pro" },
+  { titulo: "El pago", pregunta: "¿Cómo querés pagar?" },
   { titulo: "Listo", pregunta: "Listo, tu equipo está creado" }
 ] as const;
 
@@ -607,12 +618,27 @@ export function AltaDeEquipoPasos({
             role="progressbar"
           >
             {PASOS.map((_, indice) => (
-              <i className={indice <= paso ? "is-hecho" : ""} key={indice} />
-            ))}
+                <i className={indice <= paso ? "is-hecho" : ""} key={indice} />
+              ))}
+            </div>
+            {/*
+              LA HOJA DE RUTA (16/10/2026). La barra de arriba dice CUANTO falta; esta lista dice QUE
+              falta, y es lo que contesta el pedido del dueno: que se sepa desde el principio que en el
+              camino hay un pago. Sin esto, "Paso 1 de 4" recien se entiende cuando ya estas en el 3.
+            */}
+            <ol className="alta-pasos__hoja-de-ruta">
+              {PASOS.map((parada, indice) => (
+                <li
+                  className={indice === paso ? "is-actual" : indice < paso ? "is-hecho" : ""}
+                  key={parada.titulo}
+                >
+                  {parada.titulo}
+                </li>
+              ))}
+            </ol>
           </div>
-        </div>
-        <strong>{PASOS[paso].pregunta}</strong>
-      </header>
+          <strong>{PASOS[paso].pregunta}</strong>
+        </header>
 
       {/*
         LOS PASOS NO SE DESMONTAN. Se dibujan siempre y solo se muestra uno: si el navegador sacara del
@@ -719,7 +745,9 @@ export function AltaDeEquipoPasos({
             </span>
             {/* Los DOS metodos. Con un pago pendiente este paso ni se alcanza: el asistente ya devolvio el
                 bloque del pago arriba, asi que aca no hace falta el aviso de "continuá o cancelá". */}
-            <div className="invitacion-wizard__pago-botones">
+            <div className="invitacion-wizard__pago-botones invitacion-wizard__pago-botones--metodos">
+              {/* LA MARCA ES EL BOTON (16/10/2026): la marca arriba y el nombre abajo, en los DOS. El
+                  porque -y la paleta de Mercado Pago que ya existia- esta en `--metodos`, en globals.css. */}
               {/* El boton de Mercado Pago solo existe si el pago esta habilitado: nunca un boton muerto. */}
               {mercadoPagoDisponible ? (
                 <button

@@ -69,12 +69,59 @@ describe("crear un equipo es un asistente de cuatro pasos", () => {
 
   it("declara sus cuatro paradas, con la cabecera del molde de la invitacion", () => {
     assert.match(asistenteSin, /const PASOS = \[/, "el asistente no declara sus pasos");
-    for (const titulo of ["Tu equipo", "Equipo Pro", "Listo"]) {
+    /*
+     * LOS TITULOS NOMBRAN LO QUE LA PARADA HACE (16/10/2026). Antes eran "Tu equipo", "Tu equipo",
+     * "Equipo Pro", "Listo": el mismo titulo dos veces, y la parada del precio anunciada como "Armá la
+     * identidad". El dueno lo pidio asi: que se sepa desde el principio que el paso 3 se paga.
+     */
+    for (const titulo of ["Tu equipo", "El plan", "El pago", "Listo"]) {
       assert.ok(asistente.includes(`titulo: "${titulo}"`), `falta el paso "${titulo}"`);
     }
     /* La forma la fija el molde: "Paso N de 4" + barra, con las clases del alta de torneo. */
     assert.match(asistenteSin, /alta-pasos__cabecera/, "el asistente no usa la cabecera del molde");
     assert.match(asistenteSin, /alta-pasos__barra/, "el asistente no dibuja la barra de progreso");
+    /*
+     * Y LA HOJA DE RUTA. La barra dice CUANTO falta; esta lista dice QUE falta. Sin ella, "Paso 1 de 4"
+     * recien se entiende cuando ya estas parado en el 3 y viste el precio.
+     */
+    assert.match(
+      asistenteSin,
+      /<ol className="alta-pasos__hoja-de-ruta">[\s\S]{0,400}PASOS\.map/,
+      "sin la hoja de ruta el usuario no sabe que hay un pago hasta que llega al paso del pago"
+    );
+  });
+
+  it("los dos metodos de pago son la marca como boton, con el nombre abajo", () => {
+    /*
+     * Pedido del dueno (16/10/2026): "que sea el logo de Mercado Pago el boton, y abajo diga 'Mercado
+     * Pago'. El de transferencia sea un billete de color y abajo diga 'transferencia'. Y que el boton de
+     * Mercado Pago se vea bien, porque en el amarillo no se ve muy bien."
+     *
+     * Lo del amarillo era literal: el logo es azul plano `#00B1EA` y estaba montado sobre el degradado
+     * DORADO. La superficie correcta ya existia en la app -`.mercado-pago-submit`-, asi que no se inventa
+     * una tercera paleta: se copia la que ya estaba.
+     */
+    /* El par de metodos se marca a proposito: `.invitacion-wizard__pago-alt` tambien lo usan los botones
+       de continuar/cancelar y "ver los datos", que NO son marcas y no tienen que apilarse. */
+    const invitacionSin = sinComentarios(leer("components/invitacion/wizard-de-aceptacion.tsx"));
+    assert.ok(
+      asistenteSin.includes("invitacion-wizard__pago-botones--metodos"),
+      "el alta dejo de marcar el par de metodos"
+    );
+    assert.ok(
+      invitacionSin.includes("invitacion-wizard__pago-botones--metodos"),
+      "la invitacion dejo de marcar el par de metodos: los dos asistentes volverian a verse distintos"
+    );
+    assert.match(
+      globals,
+      /\.invitacion-wizard__pago-botones--metodos > button\s*\{[\s\S]{0,220}flex-direction:\s*column/,
+      "los dos metodos dejaron de apilar la marca arriba y el nombre abajo"
+    );
+    assert.match(
+      globals,
+      /\.invitacion-wizard__pago-botones--metodos > button\.alta-pasos__seguir\s*\{[\s\S]{0,300}linear-gradient\(180deg, #ffffff, #effaff\)/,
+      "Mercado Pago volvio a apoyar el logo azul sobre el dorado: es justo lo que no se veia bien"
+    );
   });
 });
 

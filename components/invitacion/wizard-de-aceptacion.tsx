@@ -1702,9 +1702,10 @@ export function WizardDeAceptacion({
               Con la cuenta que ya pago Pro no se dibujan: no hay nada que elegir.
             */}
             {!equipoConPro ? (
-              <div className="invitacion-wizard__pago-botones">
+              <div className="invitacion-wizard__pago-botones invitacion-wizard__pago-botones--metodos">
                 {/* El logo de Mercado Pago, no un icono generico de tarjeta (10/10/2026): el usuario
                     tiene que reconocer a quien le esta pagando de un vistazo. */}
+                {/* LA MARCA ES EL BOTON (16/10/2026): ver `--metodos` en globals.css. */}
                 <button className="alta-pasos__seguir" onClick={() => { void irAPagar("mercadopago"); }} type="button">
                   <MercadoPagoBrandMark />
                 </button>
