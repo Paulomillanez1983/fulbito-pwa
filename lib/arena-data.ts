@@ -5,6 +5,14 @@ import { attachFriendlyRelations, attachMatchRelations, demoArenaData } from "@/
   tabla, asi que con los mismos partidos dos pantallas podian mostrar ordenes distintos.
   Ahora sale del motor unico, igual que las otras tres.
 */
+/*
+  ── QUE EQUIPOS TIENEN EQUIPO PRO: UNA SOLA PUERTA (16/10/2026) ───────────────────────────────────────
+
+  La regla vivia escrita aca adentro y, distinta, tambien en `components/arena-actions.tsx`. Ahora sale
+  de `lib/beneficios-de-equipo.ts`, que es el unico lugar que responde la pregunta. El porque del archivo
+  esta escrito alla, entero.
+*/
+import { equiposConProActivo, esBeneficioDeEquipoVigente } from "@/lib/beneficios-de-equipo";
 import { esEscudoGenerado } from "@/lib/escudo-generado";
 import { planesQueLaCuentaYaUso } from "@/lib/payments";
 import { computeStandings } from "@/lib/standings";
@@ -61,6 +69,7 @@ function emptyUserArenaData(user: SessionUser | null): ArenaData {
     supportMessages: [],
     legalAcceptances: [],
     entitlements: [],
+    equiposConPro: [],
     billingPlans: [],
     billingPromotions: [],
     userNotifications: [],
@@ -163,6 +172,7 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
         supportMessages: [],
         legalAcceptances: [],
         entitlements: [],
+        equiposConPro: [],
         billingPlans: (billingPlansResult.data ?? []) as BillingPlanSetting[],
         billingPromotions: (billingPromotionsResult.data ?? []) as BillingPromotion[],
         userNotifications: [],
@@ -193,7 +203,7 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
     const friendlyQuery = normalizedFriendlyCode
       ? supabase.rpc("resolver_amistoso_por_codigo", { codigo: normalizedFriendlyCode })
       : supabase.from("friendly_matches").select("*").order("scheduled_at", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false }).limit(user ? 80 : 12);
-    const [rolesResult, tournamentsResult, venuesResult, teamsResult, playersResult, teamFormationsResult, matchesResult, friendlyMatchesResult, tournamentTeamsResult, tournamentPostsResult, tournamentDocumentsResult, tournamentSponsorsResult, tournamentStaffResult, matchEventsResult, playerSuspensionsResult, tournamentDrawsResult, paymentRequestsResult, paymentMessagesResult, supportTicketsResult, supportMessagesResult, legalAcceptancesResult, entitlementsResult, billingPlansResult, billingPromotionsResult, userNotificationsResult, adCampaignsResult, liveChannelsResult, livePermissionsResult, liveEventsResult, replayClipsResult, featureFlagsResult, misEquiposMiosResult, misFichasMiasResult] = await Promise.all([
+    const [rolesResult, tournamentsResult, venuesResult, teamsResult, playersResult, teamFormationsResult, matchesResult, friendlyMatchesResult, tournamentTeamsResult, tournamentPostsResult, tournamentDocumentsResult, tournamentSponsorsResult, tournamentStaffResult, matchEventsResult, playerSuspensionsResult, tournamentDrawsResult, paymentRequestsResult, paymentMessagesResult, supportTicketsResult, supportMessagesResult, legalAcceptancesResult, entitlementsResult, billingPlansResult, billingPromotionsResult, userNotificationsResult, adCampaignsResult, liveChannelsResult, livePermissionsResult, liveEventsResult, replayClipsResult, featureFlagsResult, misEquiposMiosResult, misFichasMiasResult, equiposHeredados] = await Promise.all([
       user ? supabase.from("user_roles").select("role").eq("user_id", user.id) : Promise.resolve({ data: [] }),
       tournamentQuery,
       /* SE LEVANTO EL TECHO DEL DIRECTORIO DE CANCHAS: 40 sin sesion y 240 con sesion dejaban el
@@ -245,7 +255,40 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
         El porque esta escrito entero abajo, donde se usan.
       */
       user ? supabase.from("teams").select("*").eq("owner_id", user.id) : emptyResult,
-      user ? supabase.from("team_members").select("*").eq("profile_id", user.id) : emptyResult
+      user ? supabase.from("team_members").select("*").eq("profile_id", user.id) : emptyResult,
+      /*
+        ── LA HERENCIA PRO DEL JUGADOR INVITADO (16/10/2026) ────────────────────────────────────────
+
+        Un equipo paga Equipo Pro e invita a sus jugadores. El jugador tiene que poder subir su foto y ver
+        el plantel -porque el equipo YA PAGO-, y lo unico que NO hereda es el poder de crear otro equipo
+        Pro. Esa diferencia se resuelve aca: se SUMAN a los equipos PRO propios los equipos que la base
+        reconoce como PRO PARA ESTA PERSONA, incluidos aquellos donde es JUGADOR y no dueno.
+
+        La fuente es `public.equipos_con_pro_del_usuario()` (migracion `20261016150000`): una funcion con
+        `security definer` que devuelve SOLO identificadores de equipo -no fechas, no pagos-, porque el
+        jugador raso no puede leer la fila de `account_entitlements` de su propio club. Va en el mismo
+        `Promise.all` que todo lo demas, sin argumentos: es una sola consulta y no agrega una ronda de red.
+
+        DEGRADACION OBLIGATORIA, Y POR QUE. Si esta funcion todavia no existe en la base, o si la lectura
+        falla, la pagina tiene que renderizar EXACTAMENTE como hoy, con los beneficios propios y nada mas.
+        Un fallo de lectura no puede tumbar la app -regla de la casa: no tengamos retrocesos-. Por eso la
+        promesa NO se deja escapar: se atrapa el rechazo y el error de la respuesta, y en los dos casos el
+        resultado es una lista vacia. Antes de la migracion, `equiposHeredados` es `[]` y todo sigue igual.
+      */
+      user
+        ? (async () => {
+            /*
+              El `try`/`catch` cubre las DOS formas de fallar: una funcion que todavia no existe devuelve
+              `error`, y una falla de red rechaza la promesa. En las dos, la lista queda vacia.
+            */
+            try {
+              const { data: equiposPro, error } = await supabase.rpc("equipos_con_pro_del_usuario");
+              return error ? [] : ((equiposPro ?? []) as string[]);
+            } catch {
+              return [] as string[];
+            }
+          })()
+        : Promise.resolve([] as string[])
     ]);
 
     /* Estas siete dejan de ser `const` por P0.1: mas abajo se les suman las filas propias que el
@@ -600,12 +643,18 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
       el club vencido seguiria mostrando lo que no paga.
     */
     const entitlements = (entitlementsResult.data ?? []) as AccountEntitlement[];
-    const equiposConPro = new Set(
-      entitlements
-        .filter((item) => item.plan_code === "team_pro" && item.target_type === "team" && item.target_id)
-        .filter((item) => !item.expires_at || new Date(item.expires_at).getTime() > Date.now())
-        .map((item) => item.target_id as string)
-    );
+    /*
+      LA REGLA ES UNA SOLA, Y VIVE EN `lib/beneficios-de-equipo.ts`.
+
+      Antes esto calculaba los equipos PRO con una copia local y `hasTeamProAccess` tenia la suya: las dos
+      se podian separar -y se separaban- sin que nadie lo notara. Ahora se pide la regla prestada. Y acto
+      seguido se SUMAN los equipos heredados: los que la base reconoce como PRO para esta persona sin ser
+      su dueno, o sea los del club que la invito. La union es la regla del dueno escrita entera: el jugador
+      ve y sube lo que su equipo pago; lo que no hereda es crear otro equipo Pro, y eso no se toca aca
+      porque crear un equipo nunca consulto beneficios.
+    */
+    const equiposConPro = equiposConProActivo(entitlements, esBeneficioDeEquipoVigente);
+    for (const equipoHeredado of equiposHeredados) equiposConPro.add(equipoHeredado);
     const ocultarMedios = <T extends { id?: string | null }>(entidad: T): T =>
       ({
         ...entidad,
@@ -687,6 +736,8 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
       supportMessages,
       legalAcceptances: (legalAcceptancesResult.data ?? []) as LegalAcceptance[],
       entitlements,
+      /* La fuente unica que lee la pantalla. Ver `lib/beneficios-de-equipo.ts`. */
+      equiposConPro: [...equiposConPro],
       billingPlans: (billingPlansResult.data ?? []) as BillingPlanSetting[],
       billingPromotions: promocionesParaLaCuenta,
       userNotifications: (userNotificationsResult.data ?? []) as UserNotification[],

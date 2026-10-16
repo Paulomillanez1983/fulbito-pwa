@@ -348,6 +348,7 @@ export const demoArenaData: ArenaData = {
   supportMessages: [],
   legalAcceptances: [],
   entitlements: [],
+  equiposConPro: [],
   billingPlans: [],
   billingPromotions: [],
   userNotifications: [],

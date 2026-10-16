@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { fulfillApprovedPayment, notifyPaymentReview, paymentReviewMessage } from "@/lib/payment-fulfillment";
 import { getMercadoPagoPayment, getMercadoPagoPreapproval, getMercadoPagoPreapprovalPlan, mercadoPagoAccessToken } from "@/lib/mercadopago";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
@@ -68,6 +69,49 @@ async function providerPayloadFor(payment: PaymentRequest) {
   return null;
 }
 
+/**
+ * LA PLAZA RESERVADA DEL TORNEO, SI ESTE PAGO RESERVO UNA (16/10/2026).
+ *
+ * La ruta que crea la preferencia dejo la plaza en `tournament_teams` con `status: "pending"` mientras la
+ * persona paga. Para liberarla hace falta reconstruir las DOS mitades de la clave: el torneo (que viaja en el
+ * metadata, igual que en `torneoDeInscripcion`) y el equipo (`target_id`). Si el equipo se crea dentro del
+ * checkout no hay `target_id` todavia y no hay fila que liberar, asi que se devuelve `null` y no se toca nada.
+ */
+function torneoReservadoDelPago(payment: PaymentRequest) {
+  if (payment.plan_code !== "team_pro" || payment.target_type !== "team") return null;
+  const teamId = valueAsString(payment.target_id).trim();
+  if (!teamId) return null;
+  const metadata = metadataRecord(payment.metadata);
+  for (const clave of ["mercadopago_post_approval_team_enrollment", "mercadopago_fulfillment_draft"]) {
+    const detalle = metadata[clave];
+    if (!detalle || typeof detalle !== "object") continue;
+    const tournamentId = valueAsString((detalle as Record<string, unknown>).tournamentId).trim();
+    if (tournamentId) return { tournamentId, teamId };
+  }
+  return null;
+}
+
+/**
+ * DEVUELVE AL CUPO LA PLAZA DE UN PAGO QUE NO SE VA A APROBAR (16/10/2026).
+ *
+ * Sin esto, un pago abandonado bloquea el lugar para siempre: la reserva queda `pending`, `pending` ocupa
+ * lugar, y el proximo equipo ve la copa llena por un cobro que nunca paso. Se baja a `withdrawn`.
+ *
+ * EL GUARDIA SE CONSERVA: solo se toca la fila si SIGUE en `pending` (`.eq("status", "pending")`). Una plaza
+ * ya `approved` -una inscripcion confirmada- no se toca NUNCA, ni por un vencimiento ni por una cancelacion.
+ */
+async function liberarReservaDePlaza(supabase: SupabaseClient, payment: PaymentRequest) {
+  const reserva = torneoReservadoDelPago(payment);
+  if (!reserva) return;
+  const { error } = await supabase
+    .from("tournament_teams")
+    .update({ status: "withdrawn" })
+    .eq("tournament_id", reserva.tournamentId)
+    .eq("team_id", reserva.teamId)
+    .eq("status", "pending");
+  if (error) throw error;
+}
+
 export async function GET(request: Request) {
   const expected = process.env.CRON_SECRET;
   const authHeader = request.headers.get("authorization");
@@ -78,7 +122,21 @@ export async function GET(request: Request) {
   const supabase = createSupabaseServiceClient();
   if (!supabase) return NextResponse.json({ error: "SUPABASE_SERVICE_ROLE_KEY no esta configurado." }, { status: 503 });
 
-  const cutoff = new Date(Date.now() - 45 * 60 * 1000).toISOString();
+  /*
+   * EL CORTE ES 20 MINUTOS (16/10/2026).
+   *
+   * Es el plazo que pidio el dueno para devolver al cupo la plaza reservada mientras alguien paga. Se cambia
+   * EL CORTE, no el mecanismo: el cron ciego de la base (`app_private.expire_mercadopago_checkout_requests`)
+   * sigue neutralizado a proposito (`20260624143816_disable_blind_mercadopago_checkout_expiration.sql`), porque
+   * cancelaba a ciegas mirando solo el dato local.
+   *
+   * POR QUE SIGUE SIENDO SEGURO. El reloj NO cancela nada por si solo: lo unico que hace es decidir a partir
+   * de cuando se le PREGUNTA el estado REAL a Mercado Pago (`providerPayloadFor`). Si la persona pago y el
+   * webhook no entro, la respuesta del proveedor es `approved` y el pago se aprueba IGUAL, aunque el reloj ya
+   * haya pasado los 20 minutos. Solo se vence o se cancela cuando el proveedor dice que NO esta aprobada. Por
+   * eso el corte no puede cortar un pago bueno: no juzga, dispara la pregunta.
+   */
+  const cutoff = new Date(Date.now() - 20 * 60 * 1000).toISOString();
   const { data, error } = await supabase
     .from("payment_requests")
     .select("*")
@@ -115,6 +173,8 @@ export async function GET(request: Request) {
           .eq("id", row.id)
           .eq("status", "checkout_pending");
         if (updateError) throw updateError;
+        /* Vencido sin identificador de proveedor: el cobro no existe, la plaza vuelve al cupo. */
+        await liberarReservaDePlaza(supabase, row);
         result.cancelled += 1;
         continue;
       }
@@ -129,6 +189,11 @@ export async function GET(request: Request) {
         webhook_received_at: new Date().toISOString()
       };
 
+      /*
+       * La plaza reservada se libera cuando el pago NO va a aprobar: al rechazar/cancelar el proveedor y al
+       * vencer sin aprobacion. NUNCA en la rama aprobada -ahi la plaza se CONSUME, no se suelta-.
+       */
+      let liberaLaPlaza = false;
       if (providerCanApprove) {
         updates.status = "approved";
         updates.reviewed_at = new Date().toISOString();
@@ -136,12 +201,14 @@ export async function GET(request: Request) {
       } else if (providerCanReject) {
         updates.status = "rejected";
         updates.admin_note = `Mercado Pago reconciliado como ${status}.`;
+        liberaLaPlaza = true;
       } else if (provider.checkoutPlanOnly || pendingStatuses.has(status) || status === "unknown") {
         updates.status = "cancelled";
         updates.provider_status = provider.checkoutPlanOnly
           ? "checkout_expired_preapproval_plan"
           : status === "unknown" ? "checkout_expired_unknown" : `checkout_expired_${status}`;
         updates.admin_note = "Checkout Mercado Pago vencido sin aprobacion.";
+        liberaLaPlaza = true;
       } else {
         result.stillPending += 1;
       }
@@ -153,6 +220,14 @@ export async function GET(request: Request) {
         .select()
         .single();
       if (updateError || !updated) throw updateError ?? new Error("No se pudo actualizar la solicitud.");
+
+      /*
+       * UN PAGO QUE NO SE APRUEBA SUELTA SU PLAZA. Se libera al VENCER (corte sin aprobacion del proveedor) y
+       * al RECHAZAR/CANCELAR el proveedor: en los dos casos el cobro no va a aprobar y el lugar tiene que volver
+       * al cupo. El guardia real vive en `liberarReservaDePlaza`, que solo baja a `withdrawn` una fila que SIGUE
+       * en `pending`: una plaza `approved` no se toca jamas.
+       */
+      if (liberaLaPlaza) await liberarReservaDePlaza(supabase, updated as PaymentRequest);
 
       if (providerCanApprove) {
         const fulfilled = await fulfillApprovedPayment({ existing: updated as PaymentRequest, reviewerId: null, supabase });

@@ -448,6 +448,13 @@ async function applyPostApprovalActions(payment: PaymentRequest, supabase: Supab
   ) {
     const tournamentId = nullableString((teamEnrollment as Record<string, unknown>).tournamentId);
     if (tournamentId) {
+      /*
+       * CONSUME LA RESERVA, NO CREA OTRA (16/10/2026). Cuando el pago empezo, la ruta de la preferencia dejo
+       * la plaza RESERVADA con `status: "pending"` en ESTA misma clave (`tournament_id,team_id`). Este upsert
+       * escribe `approved` sobre ESA fila, asi que la reserva se consume: no queda una segunda fila y el lugar
+       * no se cuenta dos veces. El `onConflict` tiene que seguir siendo el mismo, o apareceria una fila nueva.
+       * Si no hay reserva -pago viejo o via de transferencia- sigue creando la fila como siempre.
+       */
       await assertTournamentEnrollmentAllowed(supabase, tournamentId, payment.requester_id);
       const { error } = await supabase
         .from("tournament_teams")

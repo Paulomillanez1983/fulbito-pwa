@@ -47,6 +47,20 @@ function torneoDeInscripcion(planCode: string, targetType: string, metadata: Rec
   return null;
 }
 
+/**
+ * ¿La base rechazo la RESERVA DE PLAZA por CUPO? (16/10/2026).
+ *
+ * El trigger `app_private.validar_cupo_de_la_copa` levanta la excepcion con `errcode = 'P0001'`; segun por
+ * donde viaje, el codigo aparece en `error.code` o queda dentro de `error.message`. Se miran los DOS, para no
+ * confundir "la copa esta llena" -que es una respuesta de producto- con cualquier otro fallo de la base, que
+ * NO tiene que disfrazarse de copa llena. El texto del trigger ("ya tiene sus N equipos") es la segunda red,
+ * por si el codigo no llegara.
+ */
+function esCupoLleno(error: { code?: string | null; message?: string | null } | null) {
+  if (!error) return false;
+  return error.code === "P0001" || /P0001|ya tiene sus \d+ equipos/.test(`${error.message ?? ""}`);
+}
+
 export async function POST(request: NextRequest) {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return NextResponse.json({ error: "Supabase no esta configurado." }, { status: 500 });
@@ -170,6 +184,77 @@ export async function POST(request: NextRequest) {
     .single();
   if (createError) return NextResponse.json({ error: createError.message }, { status: 400 });
 
+  /*
+   * RESERVAR LA PLAZA ANTES DE COBRAR (16/10/2026).
+   *
+   * EL DEFECTO QUE ESTO CIERRA. El guardia de arriba es una FOTO: entre que se lee el cupo y que Mercado Pago
+   * aprueba el pago pasa TODO el tiempo que la persona tarda en pagar, y en el medio entra cualquier otro
+   * equipo. Dos equipos podian pasar el guardia a la vez, pagar los dos, y al segundo la base le cortaba la
+   * inscripcion DESPUES de aprobado el pago (`applyPostApprovalActions`) y se relanzaba: pago, no tiene Equipo
+   * Pro y no juega, y la plata no vuelve.
+   *
+   * LA PLAZA QUEDA RESERVADA MIENTRAS SE PAGA. Se hace un upsert en `tournament_teams` con `status: "pending"`
+   * sobre su clave real (`tournament_id,team_id`). `pending` OCUPA lugar en el trigger de la copa
+   * (`app_private.validar_cupo_de_la_copa`), asi que al segundo equipo que intente el ultimo lugar lo rechaza
+   * LA BASE en una sola operacion -errcode `P0001`-, sin ventana entre leer y escribir: el codigo no puede
+   * carrerear contra si mismo. La aprobacion despues escribe `approved` sobre ESTA MISMA fila (mismo
+   * `onConflict`), asi que la reserva se CONSUME y nunca queda una segunda.
+   *
+   * SE RESERVA CON LA SESION DEL USUARIO, no con service role: la politica de INSERT de `tournament_teams` es
+   * `app_private.owns_team(team_id) or app_private.can_manage_tournament(tournament_id)`, y quien paga es el
+   * dueno del equipo.
+   *
+   * -----
+   * POR QUE LA RESERVA VA DESPUES DEL INSERT DE `payment_requests` Y NO ANTES (16/10/2026).
+   *
+   * El pedido era reservar ANTES del insert. No se puede, y no es un capricho: la politica de INSERT de
+   * `payment_requests` -la que protege la via de TRANSFERENCIA- termina en
+   * `and not app_private.la_copa_del_pago_esta_llena(metadata)`, y esa funcion cuenta `approved` + `pending`
+   * del torneo del pago. Si reservamos PRIMERO el ultimo lugar, la cuenta llega justo al cupo, la funcion da
+   * `true` y la politica RECHAZA el propio `payment_requests` que estamos creando: el equipo que gano el
+   * ultimo lugar no podria pagar nunca (regresion sobre el camino que hoy si funciona). Reservando DESPUES,
+   * cuando el insert evalua la politica la cuenta todavia NO incluye nuestra reserva; y la operacion que
+   * decide la carrera sigue siendo el trigger del upsert -atomico-. Si la reserva se cae por cupo, se cancela
+   * la solicitud recien creada y se devuelve el MISMO 409 de producto.
+   * -----
+   *
+   * ORDEN: despues del chequeo de "ya tenes un pago pendiente" y ANTES de crear la preferencia de cobro. La
+   * regla que importa es "reservar antes de COBRAR": nadie viaja a Mercado Pago sin su plaza tomada.
+   *
+   * SOLO CUANDO EL EQUIPO YA EXISTE (`targetId`): si el equipo se crea dentro del checkout todavia no hay
+   * `team_id` que reservar, y esa fila la sigue creando la aprobacion como siempre.
+   *
+   * LA VIA DE TRANSFERENCIA NO PASA POR ACA: esa solicitud la inserta el NAVEGADOR contra `payment_requests`
+   * (`components/user-menu.tsx`), sin ruta nuestra, asi que no se le puede reservar plaza desde el codigo. Su
+   * unico guardia es la politica de la tabla, `app_private.la_copa_del_pago_esta_llena`, que ya vive en la
+   * migracion del cupo.
+   */
+  let plazaReservada: { tournamentId: string; teamId: string } | null = null;
+  if (torneoDelPago && targetId) {
+    const { error: reservaError } = await supabase
+      .from("tournament_teams")
+      .upsert(
+        { tournament_id: torneoDelPago, team_id: targetId, status: "pending" },
+        { onConflict: "tournament_id,team_id" }
+      );
+    if (reservaError) {
+      /* No se puede reservar el lugar: se cancela la solicitud recien creada para no dejarla colgada. */
+      await supabase
+        .from("payment_requests")
+        .update({
+          status: "cancelled",
+          provider_status: "tournament_full",
+          admin_note: esCupoLleno(reservaError) ? MENSAJE_TORNEO_COMPLETO : reservaError.message
+        })
+        .eq("id", created.id);
+      if (esCupoLleno(reservaError)) {
+        return NextResponse.json({ error: MENSAJE_TORNEO_COMPLETO, code: CODIGO_TORNEO_COMPLETO }, { status: 409 });
+      }
+      return NextResponse.json({ error: reservaError.message }, { status: 400 });
+    }
+    plazaReservada = { tournamentId: torneoDelPago, teamId: targetId };
+  }
+
   const siteOrigin = request.nextUrl.origin;
   try {
     const returnUrl = `${siteOrigin}/api/payments/mercadopago/return?payment_request_id=${encodeURIComponent(created.id)}`;
@@ -230,6 +315,20 @@ export async function POST(request: NextRequest) {
         admin_note: friendlyError
       })
       .eq("id", created.id);
+    /*
+     * LIBERAR LA RESERVA SI EL COBRO NI EMPEZO (16/10/2026). Si la preferencia no se pudo crear, este pago
+     * nunca va a existir: dejar la plaza reservada la bloquearia para siempre y el proximo equipo veria la copa
+     * llena por un cobro que no paso. Se libera la MISMA fila que reservamos, y solo si sigue en `pending`
+     * -jamas una `approved`-.
+     */
+    if (plazaReservada) {
+      await supabase
+        .from("tournament_teams")
+        .update({ status: "withdrawn" })
+        .eq("tournament_id", plazaReservada.tournamentId)
+        .eq("team_id", plazaReservada.teamId)
+        .eq("status", "pending");
+    }
     return NextResponse.json({ error: friendlyError }, { status: 502 });
   }
 }

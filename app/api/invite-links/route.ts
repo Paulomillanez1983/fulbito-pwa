@@ -17,6 +17,29 @@ function isActiveDate(value?: string | null) {
   return !value || new Date(value).getTime() > Date.now();
 }
 
+/*
+ * EL ENLACE DE PLANTEL NO LLEVA TOPE DE USOS, Y EL TOPE NO DESAPARECIO (16/10/2026).
+ *
+ * Regla del dueno, textual: "solamente van a poder jugar los 8 primeros que se inscriban y paguen. Entonces,
+ * no podemos recibir mas de 8 invitaciones." El enlace se reparte a mil -eso esta bien, lo que se limita es la
+ * ACEPTACION-, y el tope del plantel por formato (5v5 = 10, 7v7 = 11, 11v11 = 16) sigue siendo el limite.
+ *
+ * Pero el tope NO se pone en `max_uses`, y esta es la razon, que se midio y no se supuso: `use_count` solo
+ * SUBE, nunca baja. Un enlace con `max_uses` igual al tope del plantel queda AGOTADO para siempre, y entonces
+ * un equipo que pierde un jugador -se lesiona, se va, cambia de categoria- no puede volver a llenar ese lugar
+ * con el mismo enlace: tendria que revocar y repartir uno nuevo, justo en el momento en que necesita que el
+ * que ya repartio siga sirviendo. Ademas el enlace agotado se leeria como "esta invitacion no sirve" cuando lo
+ * que corresponde decir es "equipo completo".
+ *
+ * DONDE VIVE EL TOPE, ENTONCES: en la ACEPTACION, que es donde el dueno lo pidio. Son DOS guardias y ninguno
+ * es el enlace: el trigger de la base (`app_private.validar_cupo_del_plantel`, que usa los mismos numeros de
+ * `lib/roster.ts` y no deja pasar la ficha numero 11 de un 5v5) y la funcion `public.cupo_de_la_invitacion`,
+ * que es la que hace que la pantalla diga "Equipo completo" con los numeros reales.
+ *
+ * Lo que antes habia era `max_uses = 35`: un numero que no se corresponde con NINGUN formato real, porque
+ * ningun equipo tiene 35 jugadores. Ese si era un tope muerto: no acotaba nada y ademas podia cortar el enlace.
+ */
+
 async function hasAdminRole(supabase: NonNullable<Awaited<ReturnType<typeof createSupabaseServerClient>>>, userId: string, email?: string | null) {
   if (!isAllowedAdminEmail(email)) return false;
   const { data, error } = await supabase
@@ -130,6 +153,14 @@ export async function POST(request: NextRequest) {
    * sigue valiendo para los tokens de torneo-, sino diciendo cual es la excepcion y por que.
    */
   const expiresAt = kind === "tournament_team" ? activeExpiresAt(30) : null;
+  /*
+   * NINGUNO DE LOS DOS ENLACES LLEVA `max_uses`, Y ES A PROPOSITO (16/10/2026).
+   *
+   * El de plantel nacia con `max_uses = 35` -un tope muerto: ningun equipo tiene 35 jugadores, asi que no
+   * acotaba nada y solo podia cortar el enlace- y ahora no lleva tope por lo explicado arriba: el limite es la
+   * ACEPTACION, no el reparto. El de torneo nunca lo llevo, porque lo acota el cupo de la copa. Los DOS siguen
+   * acotados por su cupo real, que vive en la base y en `public.cupo_de_la_invitacion`.
+   */
   let label = "";
 
   if (kind === "tournament_team") {
@@ -177,7 +208,8 @@ export async function POST(request: NextRequest) {
       tournament_id: tournamentId,
       team_id: teamId,
       expires_at: expiresAt,
-      max_uses: kind === "team_player" ? 35 : null,
+      /* Sin tope de usos en los dos casos: acota el cupo real (ver el comentario de arriba). */
+      max_uses: null,
       metadata: { label }
     })
     .select("id,code,kind,tournament_id,team_id,expires_at,revoked_at,max_uses,use_count")

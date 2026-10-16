@@ -841,6 +841,15 @@ export type ArenaData = {
   supportMessages: SupportMessage[];
   legalAcceptances: LegalAcceptance[];
   entitlements: AccountEntitlement[];
+  /*
+    LOS EQUIPOS QUE TIENEN EQUIPO PRO PARA ESTA PERSONA (16/10/2026).
+    Es la fuente unica que lee la pantalla (`hasTeamProAccess`), y NO son solo los beneficios propios:
+    incluye los equipos donde la persona es JUGADOR de un club que pago. La regla vive en
+    `lib/beneficios-de-equipo.ts` y la herencia la resuelve `public.equipos_con_pro_del_usuario()`.
+    Se expone como lista de identificadores de equipo, porque es lo unico que hace falta preguntar:
+    "¿este equipo tiene Pro?".
+  */
+  equiposConPro: string[];
   billingPlans: BillingPlanSetting[];
   billingPromotions: BillingPromotion[];
   userNotifications: UserNotification[];

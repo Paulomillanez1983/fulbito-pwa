@@ -8,6 +8,7 @@ import { Camera, Clipboard, Flag, LoaderCircle, LocateFixed, MapPinned, ShieldPl
 import { FrameHiddenInputs, ImageFrameTuner, defaultImageFrame, framePreviewStyle } from "@/components/image-frame-controls";
 import type { ImageFrameDraft } from "@/components/image-frame-controls";
 import { useFormStatus } from "react-dom";
+import { tieneProDeEquipo } from "@/lib/beneficios-de-equipo";
 import { prepararFotoParaSubir } from "@/lib/heic";
 import { storedImageFrameTransform } from "@/lib/image-frame";
 import { optimizeImageForUpload, readImageFrameOptions, type ImageFrameOptions, type UploadImagePreset } from "@/lib/image-optimizer";
@@ -1137,15 +1138,18 @@ export function ArenaActions({
     });
   }, [ownedTeamIds, selectedTeamId]);
 
+  /*
+    ¿Este equipo tiene Equipo Pro PARA ESTA PERSONA? (16/10/2026)
+
+    Antes esto recorria `data.entitlements` por su cuenta y repetia la regla que ya estaba en
+    `lib/arena-data.ts` -y, al ser dos copias, se separaron-. Ahora pregunta a la fuente unica:
+    `data.equiposConPro`, que ya incluye los equipos PRO propios Y los que el jugador hereda de un club
+    que pago. Es la regla del dueño: "cuando es invitado de un equipo pro, tiene que tener habilitadas las
+    funcionalidades de foto". El dueno del equipo ve exactamente lo mismo que antes, porque sus propios
+    beneficios siguen entrando en ese conjunto.
+  */
   function hasTeamProAccess(teamId: string) {
-    const now = Date.now();
-    return data.entitlements.some((entitlement) => {
-      if (entitlement.plan_code !== "team_pro") return false;
-      if (entitlement.target_type !== "team") return false;
-      if (entitlement.target_id && entitlement.target_id !== teamId) return false;
-      if (entitlement.expires_at && new Date(entitlement.expires_at).getTime() < now) return false;
-      return true;
-    });
+    return tieneProDeEquipo(data.equiposConPro, teamId);
   }
 
   function teamInviteHref(team = selectedOwnedTeam) {

@@ -21,6 +21,12 @@ function read(path) {
  */
 const arenaData = read("lib/arena-data.ts");
 const acciones = read("components/arena-actions.tsx");
+/*
+  La regla de "que equipos tienen Equipo Pro" ya no vive dentro de `lib/arena-data.ts`: se mudo a
+  `lib/beneficios-de-equipo.ts` (16/10/2026), que es el unico lugar que la responde y el que le permite al
+  jugador invitado heredarla. Esta prueba mira DONDE vive la regla, asi que ahora mira el archivo nuevo.
+*/
+const beneficiosDeEquipo = read("lib/beneficios-de-equipo.ts");
 
 describe("Equipo Pro: el vencimiento oculta, no borra", () => {
   it("el filtro vive en la capa de datos, no en cada pantalla", () => {
@@ -33,8 +39,23 @@ describe("Equipo Pro: el vencimiento oculta, no borra", () => {
   });
 
   it("respeta la fecha de vencimiento, no solo la existencia del plan", () => {
-    assert.match(arenaData, /item\.plan_code === "team_pro" && item\.target_type === "team" && item\.target_id/);
-    assert.match(arenaData, /!item\.expires_at \|\| new Date\(item\.expires_at\)\.getTime\(\) > Date\.now\(\)/);
+    /* Los tres terminos de la regla, juntos y en un solo lugar: el plan, el destino de tipo equipo y el
+       destino concreto. Sacar cualquiera dejaria entrar un `team_pro` sobre otra cosa. */
+    assert.match(
+      beneficiosDeEquipo,
+      /beneficio\.plan_code === "team_pro" &&[\s\S]{0,80}beneficio\.target_type === "team" &&[\s\S]{0,80}Boolean\(beneficio\.target_id\)/
+    );
+    /* Y la vigencia, que es lo que impide que un plan VENCIDO siga mostrando las fotos. */
+    assert.match(
+      beneficiosDeEquipo,
+      /new Date\(beneficio\.expires_at\)\.getTime\(\) > Date\.now\(\)/
+    );
+    /* `arena-data` tiene que CONSUMIRLA, no volver a escribirla: dos copias fue el defecto original. */
+    assert.match(
+      arenaData,
+      /import \{ equiposConProActivo, esBeneficioDeEquipoVigente \} from "@\/lib\/beneficios-de-equipo";/,
+      "la capa de datos dejo de usar la fuente unica de Equipo Pro"
+    );
   });
 
   it("oculta el escudo y las TRES fotos del jugador", () => {

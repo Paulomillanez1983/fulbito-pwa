@@ -46,6 +46,31 @@ type VenuePreviewRow = {
   hero_url: string | null;
 };
 
+/**
+ * EL ESTADO DE CUPO DE UNA INVITACION (16/10/2026).
+ *
+ * Regla del dueno, textual: "suponte un torneo de 8 equipos. El creador del torneo le puede enviar la
+ * invitacion a 100 equipos o a 1.000, o sea, es infinita la cantidad que puede invitar, pero solamente van
+ * a poder jugar los 8 primeros que se inscriban y paguen. Entonces, no podemos recibir mas de 8
+ * invitaciones." Y lo mismo para jugadores.
+ *
+ * LO QUE SE LIMITA ES LA ACEPTACION, NO EL ENVIO: el enlace se reparte a mil y esta perfecto. Lo que tiene
+ * que decir la invitacion abierta es si todavia entra alguien. Este tipo es ese veredicto, con los numeros
+ * reales que devuelve `public.cupo_de_la_invitacion` (la funcion de la base: fuente unica del cupo).
+ */
+export type MotivoDeCupoCompleto = "copa_completa" | "plantel_completo";
+
+export type InviteCupoState = {
+  /** Si todavia entra alguien mas. `true` = la invitacion se puede seguir aceptando. */
+  hayLugar: boolean;
+  /** Por que no entra nadie, cuando `hayLugar` es falso. `null` cuando si hay lugar. */
+  motivo: MotivoDeCupoCompleto | null;
+  /** El tope real: `tournaments.max_teams` para la copa, el cupo del plantel del formato para el equipo. */
+  cupo: number;
+  /** Cuantos lugares ocupan hoy (inscripciones `approved` + `pending`, o las filas del plantel). */
+  ocupados: number;
+};
+
 export type InvitePreview = {
   code: string;
   valid: boolean;
@@ -61,6 +86,15 @@ export type InvitePreview = {
   publicUrl: string;
   sourceKind?: "venue" | "team" | "tournament" | "app";
   sourceName?: string;
+  /**
+   * EL ESTADO DE CUPO, ADITIVO Y OPCIONAL A PROPOSITO (16/10/2026).
+   *
+   * Es opcional (`cupo?`) y no un campo obligatorio para no cambiar la forma del tipo que ya consumen otros
+   * (la placa `og.webp`, los metadatos). Cuando no viene (`undefined`) o viene `null`, la pantalla funciona
+   * EXACTAMENTE como hoy: sin estado de cupo. Eso es lo que hace segura la lectura de abajo -ver
+   * `readCupoDeLaInvitacion`-.
+   */
+  cupo?: InviteCupoState | null;
 };
 
 function normalizeCode(code: string) {
@@ -132,6 +166,84 @@ async function resolveInvite(supabase: SupabaseClient, code: string) {
   return (((inviteRows ?? []) as InviteLinkResolution[])[0] ?? null) as InviteLinkResolution | null;
 }
 
+/** La forma cruda que devuelve `cupo_de_la_invitacion`: una tabla de a lo sumo una fila. */
+type CupoRow = {
+  kind: string | null;
+  cupo: number | null;
+  ocupados: number | null;
+  hay_lugar: boolean | null;
+};
+
+/**
+ * ¿ESTA INVITACION TODAVIA TIENE LUGAR? SE LE PREGUNTA A LA BASE, Y SI LA BASE NO CONTESTA SE SIGUE COMO HOY.
+ *
+ * Se consulta el RPC `public.cupo_de_la_invitacion`, que es la funcion de la migracion
+ * `20261016150000_cupos_reales_y_herencia_pro_del_jugador.sql`. Devuelve `(kind, tournament_id, team_id,
+ * cupo, ocupados, hay_lugar)` o CERO filas si el codigo no existe, esta revocado, vencio o agoto sus usos.
+ *
+ * ---------------------------------------------------------------------------
+ * LA DEGRADACION ES OBLIGATORIA, Y ES LA REGLA DE LA CASA
+ * ---------------------------------------------------------------------------
+ *
+ * POR QUE TODO FALLO DEVUELVE `null` Y NO TIRA. Esto es la pantalla de entrada de una invitacion: el flujo
+ * por el que entra un equipo o un jugador. Que un dato ACCESORIO -el cupo- no este disponible no puede
+ * romperla. Por eso esta lectura NO LANZA NUNCA, en ningun camino:
+ *
+ *   - el RPC no existe todavia (la migracion no corrio en ese entorno)  -> `null`, sin estado de cupo;
+ *   - permisos: la funcion solo esta otorgada a `authenticated`, asi que un visitante anonimo sin service
+ *     key no la puede ejecutar                                                  -> `null`;
+ *   - la red, la base caida o una respuesta con otra forma                       -> `null`.
+ *
+ * Con `null` la pantalla se comporta EXACTAMENTE como antes de este cambio -no hay retroceso-. Como dice el
+ * comentario del tipo `InviteCupoState`: es aditivo.
+ *
+ * POR QUE CON EL CLIENTE DE SERVICIO. El `resolveInvite` de arriba ya usa el cliente de servicio cuando esta
+ * disponible (es lo que le permite leer `invite_links` en una pagina publica). El cupo es la misma pregunta
+ * sobre la misma invitacion, asi que se hace por la misma puerta. Sin service key se intenta igual con el
+ * cliente de la sesion y, si no hay permisos, se cae en la degradacion de arriba.
+ */
+async function readCupoDeLaInvitacion(supabase: SupabaseClient, code: string): Promise<InviteCupoState | null> {
+  const client = createSupabaseServiceClient() ?? supabase;
+  try {
+    const { data, error } = await client.rpc("cupo_de_la_invitacion", { p_invite_code: code });
+    if (error) return null;
+    const fila = ((data ?? []) as CupoRow[])[0];
+    /* Cero filas = la invitacion no sirve (vencida, revocada o sin usos). Eso ya lo dice `resolveInvite`. */
+    if (!fila) return null;
+    const cupo = typeof fila.cupo === "number" ? fila.cupo : null;
+    /* Sin un tope no hay limite que anunciar: se degrada al comportamiento de hoy. */
+    if (cupo === null) return null;
+    const ocupados = typeof fila.ocupados === "number" ? fila.ocupados : 0;
+    const hayLugar = fila.hay_lugar === null ? ocupados < cupo : Boolean(fila.hay_lugar);
+    const motivo: MotivoDeCupoCompleto | null = hayLugar
+      ? null
+      : fila.kind === "team_player"
+        ? "plantel_completo"
+        : "copa_completa";
+    return { hayLugar, motivo, cupo, ocupados };
+  } catch {
+    return null;
+  }
+}
+
+/** El rotulo terminal, corto, cuando ya no entra nadie: lo que el dueno pidio que diga. */
+export function tituloDeCupoCompleto(cupo: InviteCupoState): string {
+  return cupo.motivo === "plantel_completo" ? "Equipo completo" : "Torneo completo";
+}
+
+/**
+ * La frase con los numeros REALES, en castellano de producto. Dice QUE paso y que puede hacer la persona.
+ *
+ * NO es el volcado tecnico del RPC (`hay_lugar = false`, `ocupados`, `cupo`): eso no le dice nada a quien
+ * recibe una invitacion por WhatsApp. Dice "ya completo sus N equipos / jugadores", como se habla en el
+ * barrio, y la salida concreta (ampliar el cupo / liberar un lugar).
+ */
+export function mensajeDeCupoCompleto(cupo: InviteCupoState): string {
+  return cupo.motivo === "plantel_completo"
+    ? `Este plantel ya completó sus ${cupo.cupo} jugadores. Pedile a tu DT que libere un lugar.`
+    : `Esta copa ya completó sus ${cupo.cupo} equipos. Pedile al organizador que amplíe el cupo.`;
+}
+
 export const getInvitePreview = cache(async (rawCode: string): Promise<InvitePreview> => {
   const code = normalizeCode(rawCode);
   if (!code) return fallbackPreview(rawCode);
@@ -141,6 +253,12 @@ export const getInvitePreview = cache(async (rawCode: string): Promise<InvitePre
 
   const invite = await resolveInvite(supabase, code);
   if (!invite) return fallbackPreview(code);
+
+  /*
+   * El estado de cupo se lee UNA vez y viaja a los dos caminos. Es aditivo y degradable (ver
+   * `readCupoDeLaInvitacion`): si la base no contesta, llega `null` y la vista previa queda como hoy.
+   */
+  const cupo = await readCupoDeLaInvitacion(supabase, code);
 
   if (invite.kind === "tournament_team" && invite.tournament_id) {
     const { data: tournament } = await supabase
@@ -172,7 +290,8 @@ export const getInvitePreview = cache(async (rawCode: string): Promise<InvitePre
       internalUrl: `/?invite=${encodeURIComponent(code)}`,
       publicUrl: `${siteUrl}/i/${encodeURIComponent(code)}`,
       sourceKind: venueOrigin ? "venue" : "tournament",
-      sourceName: venue?.name ?? row.name
+      sourceName: venue?.name ?? row.name,
+      cupo
     };
   }
 
@@ -202,7 +321,8 @@ export const getInvitePreview = cache(async (rawCode: string): Promise<InvitePre
       internalUrl: `/?invite=${encodeURIComponent(code)}`,
       publicUrl: `${siteUrl}/i/${encodeURIComponent(code)}`,
       sourceKind: "team",
-      sourceName: row.name
+      sourceName: row.name,
+      cupo
     };
   }
 
