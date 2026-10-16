@@ -1,23 +1,14 @@
 import { NextResponse } from "next/server";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { fulfillApprovedPayment, notifyPaymentReview, paymentReviewMessage } from "@/lib/payment-fulfillment";
 import { getMercadoPagoPayment, getMercadoPagoPreapproval, getMercadoPagoPreapprovalPlan, mercadoPagoAccessToken } from "@/lib/mercadopago";
+// La reserva de plaza es UNA sola fuente (`lib/reserva-de-plaza.ts`): aca se IMPORTA, no se reescribe.
+import { MINUTOS_DE_ESPERA, liberarReservaDePlaza, metadataRecord, valueAsString } from "@/lib/reserva-de-plaza";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import type { PaymentRequest } from "@/lib/types";
 
 const approvedStatuses = new Set(["approved", "authorized", "active"]);
 const rejectedStatuses = new Set(["rejected", "cancelled", "refunded", "charged_back", "paused"]);
 const pendingStatuses = new Set(["pending", "in_process", "in_mediation", "preapproval_created", "checkout_created"]);
-
-function valueAsString(value: unknown) {
-  if (typeof value === "string") return value;
-  if (typeof value === "number") return String(value);
-  return "";
-}
-
-function metadataRecord(value: unknown) {
-  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
-}
 
 async function providerPayloadFor(payment: PaymentRequest) {
   const metadata = metadataRecord(payment.metadata);
@@ -69,48 +60,14 @@ async function providerPayloadFor(payment: PaymentRequest) {
   return null;
 }
 
-/**
- * LA PLAZA RESERVADA DEL TORNEO, SI ESTE PAGO RESERVO UNA (16/10/2026).
+/*
+ * LA PLAZA RESERVADA Y SU LIBERACION SE MUDARON A `lib/reserva-de-plaza.ts` (16/10/2026).
  *
- * La ruta que crea la preferencia dejo la plaza en `tournament_teams` con `status: "pending"` mientras la
- * persona paga. Para liberarla hace falta reconstruir las DOS mitades de la clave: el torneo (que viaja en el
- * metadata, igual que en `torneoDeInscripcion`) y el equipo (`target_id`). Si el equipo se crea dentro del
- * checkout no hay `target_id` todavia y no hay fila que liberar, asi que se devuelve `null` y no se toca nada.
+ * `torneoReservadoDelPago` (reconstruye `{ tournamentId, teamId }` del pago) y `liberarReservaDePlaza` (baja
+ * a `withdrawn` SOLO si la fila sigue en `pending`) viven ahora en la fuente unica de la reserva, junto con el
+ * corte de `MINUTOS_DE_ESPERA` y la liberacion perezosa que usa la ruta que cobra. Se importan de arriba: el
+ * comportamiento de este cron NO cambia, solo cambia donde esta escrito el codigo.
  */
-function torneoReservadoDelPago(payment: PaymentRequest) {
-  if (payment.plan_code !== "team_pro" || payment.target_type !== "team") return null;
-  const teamId = valueAsString(payment.target_id).trim();
-  if (!teamId) return null;
-  const metadata = metadataRecord(payment.metadata);
-  for (const clave of ["mercadopago_post_approval_team_enrollment", "mercadopago_fulfillment_draft"]) {
-    const detalle = metadata[clave];
-    if (!detalle || typeof detalle !== "object") continue;
-    const tournamentId = valueAsString((detalle as Record<string, unknown>).tournamentId).trim();
-    if (tournamentId) return { tournamentId, teamId };
-  }
-  return null;
-}
-
-/**
- * DEVUELVE AL CUPO LA PLAZA DE UN PAGO QUE NO SE VA A APROBAR (16/10/2026).
- *
- * Sin esto, un pago abandonado bloquea el lugar para siempre: la reserva queda `pending`, `pending` ocupa
- * lugar, y el proximo equipo ve la copa llena por un cobro que nunca paso. Se baja a `withdrawn`.
- *
- * EL GUARDIA SE CONSERVA: solo se toca la fila si SIGUE en `pending` (`.eq("status", "pending")`). Una plaza
- * ya `approved` -una inscripcion confirmada- no se toca NUNCA, ni por un vencimiento ni por una cancelacion.
- */
-async function liberarReservaDePlaza(supabase: SupabaseClient, payment: PaymentRequest) {
-  const reserva = torneoReservadoDelPago(payment);
-  if (!reserva) return;
-  const { error } = await supabase
-    .from("tournament_teams")
-    .update({ status: "withdrawn" })
-    .eq("tournament_id", reserva.tournamentId)
-    .eq("team_id", reserva.teamId)
-    .eq("status", "pending");
-  if (error) throw error;
-}
 
 export async function GET(request: Request) {
   const expected = process.env.CRON_SECRET;
@@ -123,20 +80,21 @@ export async function GET(request: Request) {
   if (!supabase) return NextResponse.json({ error: "SUPABASE_SERVICE_ROLE_KEY no esta configurado." }, { status: 503 });
 
   /*
-   * EL CORTE ES 20 MINUTOS (16/10/2026).
+   * EL CORTE ES `MINUTOS_DE_ESPERA` (16/10/2026), que vale 20 y vive UNA sola vez, en `lib/reserva-de-plaza.ts`.
    *
    * Es el plazo que pidio el dueno para devolver al cupo la plaza reservada mientras alguien paga. Se cambia
    * EL CORTE, no el mecanismo: el cron ciego de la base (`app_private.expire_mercadopago_checkout_requests`)
    * sigue neutralizado a proposito (`20260624143816_disable_blind_mercadopago_checkout_expiration.sql`), porque
-   * cancelaba a ciegas mirando solo el dato local.
+   * cancelaba a ciegas mirando solo el dato local. El numero se IMPORTA -no se reescribe aca- para que el
+   * cron y la liberacion perezosa de la ruta que cobra no puedan discrepar.
    *
    * POR QUE SIGUE SIENDO SEGURO. El reloj NO cancela nada por si solo: lo unico que hace es decidir a partir
    * de cuando se le PREGUNTA el estado REAL a Mercado Pago (`providerPayloadFor`). Si la persona pago y el
    * webhook no entro, la respuesta del proveedor es `approved` y el pago se aprueba IGUAL, aunque el reloj ya
-   * haya pasado los 20 minutos. Solo se vence o se cancela cuando el proveedor dice que NO esta aprobada. Por
-   * eso el corte no puede cortar un pago bueno: no juzga, dispara la pregunta.
+   * haya pasado el corte. Solo se vence o se cancela cuando el proveedor dice que NO esta aprobada. Por eso
+   * el corte no puede cortar un pago bueno: no juzga, dispara la pregunta.
    */
-  const cutoff = new Date(Date.now() - 20 * 60 * 1000).toISOString();
+  const cutoff = new Date(Date.now() - MINUTOS_DE_ESPERA * 60 * 1000).toISOString();
   const { data, error } = await supabase
     .from("payment_requests")
     .select("*")

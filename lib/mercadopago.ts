@@ -189,6 +189,32 @@ export async function getMercadoPagoPayment(paymentId: string) {
   return payload as Record<string, unknown>;
 }
 
+/**
+ * BUSCA LOS PAGOS DE UNA REFERENCIA, cuando todavia NO hay un id de pago que consultar (16/10/2026).
+ *
+ * Es el caso de Checkout Pro abierto y abandonado: la persona nunca pago, asi que no existe un
+ * `provider_payment_id`; lo unico que queda es la preferencia, y la unica pregunta posible es "¿alguien
+ * pago esta preferencia?". Se responde con la busqueda de pagos de Mercado Pago, filtrando por
+ * `external_reference` (con la que se creo la preferencia). Devuelve la lista de pagos, o `[]` si no hay
+ * ninguno; el error se maneja igual que `getMercadoPagoPayment` -se lanza-, para que quien pregunta pueda
+ * distinguir "el proveedor contesto que no hay pagos" de "no se pudo preguntar".
+ */
+export async function buscarPagosDeMercadoPago(externalReference: string) {
+  const token = mercadoPagoAccessToken();
+  if (!token) throw new Error("Falta MERCADOPAGO_ACCESS_TOKEN.");
+
+  const response = await fetch(
+    `${MP_API_BASE}/v1/payments/search?sort=date_created&criteria=desc&external_reference=${encodeURIComponent(externalReference)}`,
+    { headers: { authorization: `Bearer ${token}` } }
+  );
+  const payload = await response.json();
+  if (!response.ok) {
+    throw new Error(formatMercadoPagoApiError(payload, "No se pudieron consultar los pagos en Mercado Pago."));
+  }
+  const results = (payload as Record<string, unknown>).results;
+  return Array.isArray(results) ? (results as Array<Record<string, unknown>>) : [];
+}
+
 function formatMercadoPagoApiError(payload: unknown, fallback: string) {
   if (!payload || typeof payload !== "object") return fallback;
   const data = payload as { message?: unknown; error?: unknown; cause?: unknown };

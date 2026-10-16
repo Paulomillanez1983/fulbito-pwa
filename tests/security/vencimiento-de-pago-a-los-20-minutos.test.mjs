@@ -19,37 +19,53 @@ const leer = (ruta) => readFileSync(join(root, ruta), "utf8");
  * (`20260624143816_disable_blind_mercadopago_checkout_expiration.sql`), porque cancelaba mirando SOLO el dato
  * local, sin preguntarle nada al proveedor.
  *
- * Lo que hace este cron (`app/api/payments/mercadopago/reconcile-checkouts/route.ts:125-139`) es bien distinto:
- * el corte de 20 minutos solo decide A PARTIR DE CUANDO se le pregunta a Mercado Pago el estado REAL
+ * Lo que hace el cron (`app/api/payments/mercadopago/reconcile-checkouts/route.ts`) es bien distinto: el corte
+ * de 20 minutos solo decide A PARTIR DE CUANDO se le pregunta a Mercado Pago el estado REAL
  * (`providerPayloadFor`). Si la persona pago y el webhook no entro, la respuesta es `approved` y el pago se
  * aprueba IGUAL, aunque el reloj ya haya pasado los 20 minutos. Un pago aprobado que llega tarde se respeta; el
  * corte no juzga, dispara la pregunta.
+ *
+ * NOTA DE MUDANZA (16/10/2026). El corte `MINUTOS_DE_ESPERA`, `torneoReservadoDelPago` y `liberarReservaDePlaza`
+ * se movieron a `lib/reserva-de-plaza.ts` -la fuente unica de la reserva-, porque ahora tambien los usa la
+ * liberacion perezosa de la ruta que cobra. Esta prueba sigue el codigo a donde vive: el numero y la liberacion
+ * se exigen en el lib; el reconcile solo puede IMPORTARLOS, nunca tener su copia.
  *
  * ---------------------------------------------------------------------------
  * LO QUE SE EXIGE (y donde)
  * ---------------------------------------------------------------------------
  *
- *   1. El corte es 20 minutos, no 45 (route.ts:139).
- *   2. La decision sigue dependiendo del estado REAL del proveedor, no del dato local (route.ts:162-184).
+ *   1. El corte es 20 minutos, no 45: `MINUTOS_DE_ESPERA = 20` en el lib, y el reconcile lo IMPORTA.
+ *   2. La decision sigue dependiendo del estado REAL del proveedor, no del dato local (reconcile).
  *   3. Al VENCER o CANCELAR una solicitud se LIBERA la plaza: se baja a `withdrawn` la reserva `pending`
- *      (route.ts:103-113 y las llamadas de :177, :196-211 y :230).
+ *      (`lib/reserva-de-plaza.ts`, y las llamadas del reconcile).
  *   4. NUNCA se toca una fila `approved` ni un pago `approved`/`authorized`: la liberacion solo baja filas que
  *      SIGUEN en `pending`, y la rama que aprueba no libera nada.
  */
 
 const reconcile = leer("app/api/payments/mercadopago/reconcile-checkouts/route.ts");
+const reserva = leer("lib/reserva-de-plaza.ts");
 
 describe("el vencimiento del checkout es a los 20 minutos", () => {
-  it("el corte es 20 minutos y ya no 45", () => {
+  it("el corte es 20 minutos, vive en el lib y el reconcile lo IMPORTA (ya no 45)", () => {
+    assert.match(
+      reserva,
+      /export const MINUTOS_DE_ESPERA = 20;/,
+      "desaparecio el corte unico de 20 minutos: una plaza reservada quedaria tomada de mas o de menos"
+    );
     assert.match(
       reconcile,
-      /new Date\(Date\.now\(\) - 20 \* 60 \* 1000\)/,
-      "el corte ya no es de 20 minutos: una plaza reservada quedaria tomada de mas"
+      /new Date\(Date\.now\(\) - MINUTOS_DE_ESPERA \* 60 \* 1000\)/,
+      "el reconcile no usa el corte unico: reescribiria los 20 minutos por su cuenta y podrian discrepar"
     );
     assert.doesNotMatch(
       reconcile,
       /45 \* 60 \* 1000/,
       "quedo el corte viejo de 45 minutos: el dueno pidio 20"
+    );
+    assert.doesNotMatch(
+      reconcile,
+      /20 \* 60 \* 1000/,
+      "el reconcile volvio a tener su propio numero en vez de importar MINUTOS_DE_ESPERA"
     );
   });
 
@@ -80,13 +96,20 @@ describe("el vencimiento del checkout es a los 20 minutos", () => {
   });
 
   it("al vencer o cancelar, la plaza vuelve al cupo", () => {
-    assert.match(reconcile, /async function liberarReservaDePlaza/, "no hay forma de liberar la plaza reservada");
+    assert.match(reserva, /export async function liberarReservaDePlaza/, "no hay forma de liberar la plaza reservada");
     assert.match(
-      reconcile,
+      reserva,
       /\.from\("tournament_teams"\)\s*\.update\(\{ status: "withdrawn" \}\)/,
       "la liberacion no baja la reserva a `withdrawn`: el lugar quedaria bloqueado para siempre"
     );
-    assert.match(reconcile, /\.eq\("status", "pending"\)/, "la liberacion no se acota a la reserva `pending`");
+    assert.match(reserva, /\.eq\("status", "pending"\)/, "la liberacion no se acota a la reserva `pending`");
+    /* El reconcile solo la IMPORTA: no puede volver a tener su copia ni su propia liberacion. */
+    assert.match(
+      reconcile,
+      /import \{[^}]*liberarReservaDePlaza[^}]*\} from "@\/lib\/reserva-de-plaza"/,
+      "el reconcile no importa la liberacion desde la fuente unica"
+    );
+    assert.doesNotMatch(reconcile, /async function liberarReservaDePlaza/, "el reconcile volvio a tener su copia de la liberacion");
     const marcas = reconcile.match(/liberaLaPlaza = true/g) ?? [];
     assert.equal(
       marcas.length,
@@ -120,9 +143,10 @@ describe("el vencimiento del checkout es a los 20 minutos", () => {
       /liberaLaPlaza = true/,
       "la rama que aprueba libera la plaza: un pago bueno perderia su lugar"
     );
-    const libera = reconcile.indexOf("async function liberarReservaDePlaza");
-    const fin = reconcile.indexOf("export async function GET");
-    const cuerpo = reconcile.slice(libera, fin);
+    const libera = reserva.indexOf("export async function liberarReservaDePlaza");
+    assert.ok(libera > -1, "no se encontro la liberacion en la fuente unica");
+    const siguiente = reserva.indexOf("async function estadoDelProveedor");
+    const cuerpo = reserva.slice(libera, siguiente > libera ? siguiente : undefined);
     assert.match(
       cuerpo,
       /\.eq\("status", "pending"\);/,

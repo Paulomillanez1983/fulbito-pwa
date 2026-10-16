@@ -3,7 +3,8 @@ import { CODIGO_TORNEO_COMPLETO, MENSAJE_TORNEO_COMPLETO, lugarEnElTorneo } from
 import { createMercadoPagoPreference, mercadoPagoAccessToken, mercadoPagoEnabledForUser, mercadoPagoFriendlyError, mercadoPagoPayerEmail } from "@/lib/mercadopago";
 import { mergePaymentPlans, planesQueLaCuentaYaUso, resolveMercadoPagoMetadata } from "@/lib/payments";
 import { readJsonObject } from "@/lib/request-json";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { liberarReservasVencidas } from "@/lib/reserva-de-plaza";
+import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase/server";
 import type { BillingPlanCode, BillingPlanSetting, BillingPromotion, PaymentRequest } from "@/lib/types";
 
 // Agregar una vertical nueva obliga a sumarla en LOS DOS lugares: si falta el plan,
@@ -146,7 +147,38 @@ export async function POST(request: NextRequest) {
   if (torneoDelPago) {
     const lugar = await lugarEnElTorneo(supabase, torneoDelPago).catch(() => null);
     if (lugar && !lugar.hayLugar) {
-      return NextResponse.json({ error: MENSAJE_TORNEO_COMPLETO, code: CODIGO_TORNEO_COMPLETO }, { status: 409 });
+      /*
+       * LA COPA APARECE LLENA: PRIMERO SE DEVUELVE AL CUPO LA PLAZA QUE UN PAGO ABANDONADO DEJO TOMADA (16/10/2026).
+       *
+       * ESTO NO ES UN ATAJO PARA SALTEAR EL CUPO. Es exactamente lo contrario: es lo que devuelve al cupo una
+       * plaza que un pago abandonado dejo reservada. Una reserva `tournament_teams.pending` OCUPA lugar, y
+       * hasta hoy solo la liberaba la reconciliacion, que corre UNA vez por dia (plan Hobby,
+       * `docs/RUTAS-Y-APIS.md:585`): el ultimo lugar quedaba bloqueado hasta 24 h por un cobro que nunca paso,
+       * y el proximo equipo que SI quiere pagar recibia "copa completa".
+       *
+       * SE LIBERA PREGUNTANDOLE A MERCADO PAGO, no a ciegas: `liberarReservasVencidas` solo baja a `withdrawn`
+       * las reservas vencidas cuyo cobro el proveedor NO da por aprobado; ante la duda o un error de red, la
+       * conserva. Asi, un pago aprobado cuyo webhook todavia no llego NO se pierde.
+       *
+       * SOLO CUANDO LA COPA APARECE LLENA Y SOLO DESDE UNA RUTA AUTENTICADA. No se corre en cada request -es
+       * mas caro y no hace falta-, y no se llama desde la landing publica de invitacion (`app/i/[code]`,
+       * `lib/invite-preview.ts`): esa pagina es publica y sin sesion, y no puede disparar consultas a Mercado
+       * Pago porque se podria abusar.
+       *
+       * SE VUELVE A MEDIR DESPUES DE LIBERAR: si aparecio lugar, el pago sigue normalmente; solo si sigue
+       * llena se responde el 409 de producto. SI LA LIBERACION FALLA, NO SE ROMPE EL PAGO: la base sigue
+       * siendo el ultimo guardia (regla de la casa: no tengamos retrocesos).
+       *
+       * La liberacion toca reservas de OTROS equipos, asi que va con la clave de servicio -la sesion del que
+       * paga no puede escribir la fila de otro-. La ruta ya exige sesion (`auth.user`), que es lo que la
+       * mantiene fuera del alcance de quien no esta logueado.
+       */
+      const supabaseDelCupo = createSupabaseServiceClient() ?? supabase;
+      await liberarReservasVencidas(supabaseDelCupo, torneoDelPago).catch(() => 0);
+      const lugarTrasLiberar = await lugarEnElTorneo(supabase, torneoDelPago).catch(() => null);
+      if (lugarTrasLiberar && !lugarTrasLiberar.hayLugar) {
+        return NextResponse.json({ error: MENSAJE_TORNEO_COMPLETO, code: CODIGO_TORNEO_COMPLETO }, { status: 409 });
+      }
     }
   }
 
