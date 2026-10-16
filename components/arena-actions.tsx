@@ -1405,7 +1405,14 @@ export function ArenaActions({
   }
 
   function teamInviteHref(team = selectedOwnedTeam) {
-    if (!origin || !team) return "";
+    /*
+     * SIN EQUIPO PRO NO SE ARMA LA INVITACION (16/10/2026), y aca por la misma razon que en
+     * `useTeamPlayerInviteHref`: este es el OTRO constructor de links -la pantalla del club no pasa por aquel
+     * hook-, y los dos tienen que cortar igual o la regla dependera de por donde entro el usuario.
+     *
+     * Se corta en el constructor y no en cada boton: asi ningun punto de la pantalla puede olvidarse.
+     */
+    if (!origin || !team || !hasTeamProAccess(team.id)) return "";
     if (teamInviteHrefById[team.id]) return teamInviteHrefById[team.id];
     const joinUrl = data.activeTournament?.slug
       ? `${origin}/?join=${encodeURIComponent(data.activeTournament.slug)}&team=${encodeURIComponent(team.slug)}`

@@ -49,6 +49,27 @@ describe("sin Equipo Pro no se invita", () => {
     );
   });
 
+  it("los DOS constructores de links se cortan solos, no cada boton", () => {
+    /*
+     * Esta es la parte que casi se escapa. La invitacion de jugadores se arma en DOS lugares distintos:
+     * `useTeamPlayerInviteHref` (que usan los tres botones del plantel) y `teamInviteHref` (la pantalla del
+     * club, que no pasa por el hook). Gatear los botones uno por uno dejaba los del plantel abiertos, y
+     * ademas cualquier boton nuevo volveria a abrir el agujero. Se corta en el constructor.
+     */
+    assert.match(
+      acciones,
+      /if \(!origin \|\| !team \|\| !hasTeamProAccess\(team\.id\)\) return "";/,
+      "el constructor de links de la pantalla del club volvio a entregar invitaciones sin plan"
+    );
+    const hook = codigo(read("lib/use-team-player-invite.ts"));
+    assert.match(
+      hook,
+      /if \(blocked \|\| !origin \|\| !teamId \|\| !teamProActive\) \{/,
+      "el hook que arma el link del plantel volvio a entregarlo sin plan: `teamProActive` llegaba pero solo " +
+        "cambiaba el texto del mensaje"
+    );
+  });
+
   it("el link del panel del club no se dibuja sin Pro", () => {
     assert.match(
       acciones,

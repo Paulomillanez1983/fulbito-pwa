@@ -85,7 +85,21 @@ export function useTeamPlayerInviteHref({
   const [href, setHref] = useState("");
 
   useEffect(() => {
-    if (blocked || !origin || !teamId) {
+    /*
+     * SIN EQUIPO PRO NO SE ARMA LA INVITACION (16/10/2026).
+     *
+     * `teamProActive` YA llegaba hasta aca, pero solo se usaba para cambiar el TEXTO del mensaje -"en modo
+     * gratis cargas nombre, dorsal y apodo..."-. El link se entregaba igual. Con eso, un equipo que no pago
+     * podia seguir invitando jugadores desde los tres lugares del plantel que usan este hook -los botones
+     * "Invitar jugadores" y el del banco-, aunque la tarjeta del panel del club ya estuviera bloqueada.
+     *
+     * Se corta ACA, en el unico lugar que arma el link, y NO en cada boton. Es la diferencia entre arreglar el
+     * sintoma y cerrar la puerta: un boton nuevo que use este hook queda bloqueado solo, sin que nadie tenga
+     * que acordarse de agregarle la condicion. La razon de fondo es la que pidio el dueno: un jugador solo
+     * existe del todo dentro de un equipo Pro -foto, carta y estadisticas-, asi que invitar a un equipo que no
+     * pago llena el plantel de fichas a medias que despues hay que arreglar de a una.
+     */
+    if (blocked || !origin || !teamId || !teamProActive) {
       setHref("");
       return;
     }
