@@ -2964,7 +2964,24 @@ export function ArenaExperience({
   );
   const ownedTeam = ownedTeams[0] ?? null;
   const memberTeam = memberTeams[0] ?? null;
-  const squadTeams = ownedTeams.length ? ownedTeams : memberTeams;
+  /*
+   * MIS EQUIPOS SON LA UNION, NO UNA ELECCION (16/10/2026).
+   *
+   * Aca decia `ownedTeams.length ? ownedTeams : memberTeams`, y ese "o" era el defecto: como la cuenta
+   * POSEE un equipo -aunque sea uno vacio- el fallback a `memberTeams` nunca corria, y el equipo donde la
+   * persona JUEGA quedaba inalcanzable. Medido en el telefono con `/app` sin parametros: el payload del
+   * servidor traia el equipo donde juega y su propia ficha, y la pantalla mostraba otro equipo, vacio.
+   * Palabras del dueno: "deberia verse el equipo donde esta participando... deberia tener la posibilidad
+   * de elegir mi equipo".
+   */
+  const squadTeams = useMemo(() => {
+    const vistos = new Set<string>();
+    return [...ownedTeams, ...memberTeams].filter((team) => {
+      if (vistos.has(team.id)) return false;
+      vistos.add(team.id);
+      return true;
+    });
+  }, [ownedTeams, memberTeams]);
   const personalTeamIds = useMemo(() => new Set([...ownedTeams, ...memberTeams].map((team) => team.id)), [ownedTeams, memberTeams]);
   const invitedTeam = inviteTeamCode
     ? data.teams.find((team) => team.slug === inviteTeamCode || team.id === inviteTeamCode || team.short_name.toLowerCase() === inviteTeamCode.toLowerCase())
@@ -2980,12 +2997,21 @@ export function ArenaExperience({
     : requestedFriendlyMatchId || requestedMatchId
       ? "matches"
       : null;
+  /*
+   * CUAL ABRE POR DEFECTO (16/10/2026). Antes era `ownedTeam ?? memberTeam`: el equipo que POSEE ganaba
+   * siempre, y por eso abrir la app mostraba un equipo propio vacio en vez del equipo donde la persona
+   * juega. Ahora manda el equipo donde TIENE FICHA -`memberTeams` es, por definicion, exactamente esa
+   * lista-, y recien despues el que posee. Sin ficha en ninguno, queda el propio, como antes.
+   *
+   * Es la mitad que faltaba: sin esto, la union de `squadTeams` no cambiaba nada visible, porque la
+   * pantalla seguia abriendo en el equipo propio.
+   */
   const inferredTeam = playerInviteMode
     ? invitedTeam
     : inviteMode
       ? ownedTeam ?? null
       : data.user
-        ? ownedTeam ?? memberTeam ?? null
+        ? memberTeam ?? ownedTeam ?? null
         : data.teams[0] ?? null;
   const inferredAccountRoles = useMemo<AppRole[]>(() => {
     const roles: AppRole[] = data.user?.roles.length ? [...data.user.roles] : ["player"];
