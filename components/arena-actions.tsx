@@ -958,6 +958,16 @@ export function ArenaActions({
   const managedTeamPlayers = data.players.filter((player) => player.team_id === playerTeamId);
   const ownManagedPlayer = data.user ? managedTeamPlayers.find((player) => player.profile_id === data.user?.id) : null;
   /*
+   * LO QUE LA PERSONA YA CARGO EN SU FICHA, EN CUALQUIER EQUIPO (16/10/2026).
+   *
+   * Es la respuesta al pedido del dueño: "la ficha del jugador queda siempre en la app... para que si otro
+   * equipo lo invita a jugar no necesite estar cargando siempre su ficha". Llega armado desde el servidor
+   * (ver `lib/arena-data.ts`, donde esta el porque de cada fuente), y aca se usa SOLO como ultimo recurso:
+   * manda la ficha que la persona ya tiene en ESTE equipo, despues el puesto que ofrece la invitacion, y
+   * recien despues lo que traia de antes. Nunca pisa un dato ya decidido.
+   */
+  const miFicha = data.miFicha;
+  /*
    * LA OFERTA DEL ENLACE, Y CUANDO CORRESPONDE MOSTRARLA.
    *
    * Solo mientras la persona ESTA ENTRANDO: si ya tiene ficha en este equipo, el puesto ya es un acuerdo
@@ -1019,9 +1029,9 @@ export function ArenaActions({
     return () => { activo = false; };
   }, [data.user?.id, playerTeamId, selfPlayerMode]);
   const [playerDraft, setPlayerDraft] = useState({
-    name: selfPlayerMode ? ownManagedPlayer?.display_name ?? "" : "",
-    alias: selfPlayerMode ? ownManagedPlayer?.alias ?? "" : "",
-    jersey: String(slotDraft?.jersey ?? ownManagedPlayer?.jersey_number ?? ""),
+    name: selfPlayerMode ? ownManagedPlayer?.display_name ?? miFicha?.displayName ?? "" : "",
+    alias: selfPlayerMode ? ownManagedPlayer?.alias ?? miFicha?.alias ?? "" : "",
+    jersey: String(slotDraft?.jersey ?? ownManagedPlayer?.jersey_number ?? miFicha?.jerseyNumber ?? ""),
     position: defaultPlayerPosition,
     role: defaultPlayerRole as "player" | "captain"
   });
@@ -1151,10 +1161,10 @@ export function ArenaActions({
        la de otro, y arrastrar el "aceptado" de uno al otro daria por respondida una oferta nueva. */
     setRespuestaAlPuesto("pendiente");
     setPlayerDraft({
-      name: selfPlayerMode ? ownManagedPlayer?.display_name ?? "" : "",
-      alias: selfPlayerMode ? ownManagedPlayer?.alias ?? "" : "",
-      jersey: String(slotDraft?.jersey ?? ownManagedPlayer?.jersey_number ?? ""),
-      position: slotDraft?.position ?? ownManagedPlayer?.position ?? puestoOfrecido,
+      name: selfPlayerMode ? ownManagedPlayer?.display_name ?? miFicha?.displayName ?? "" : "",
+      alias: selfPlayerMode ? ownManagedPlayer?.alias ?? miFicha?.alias ?? "" : "",
+      jersey: String(slotDraft?.jersey ?? ownManagedPlayer?.jersey_number ?? miFicha?.jerseyNumber ?? ""),
+      position: slotDraft?.position ?? ownManagedPlayer?.position ?? puestoOfrecido ?? miFicha?.position ?? "",
       role: ownManagedPlayer?.role === "captain" ? "captain" : "player"
     });
   }, [
@@ -1168,6 +1178,10 @@ export function ArenaActions({
     slotDraft?.jersey,
     slotDraft?.position,
     puestoOfrecido,
+    miFicha?.alias,
+    miFicha?.displayName,
+    miFicha?.jerseyNumber,
+    miFicha?.position,
     playerTeamId
   ]);
 
@@ -2029,6 +2043,29 @@ export function ArenaActions({
         .eq("id", userId);
       if (perfilError) {
         console.error("Fulbito: no se pudo guardar la identidad del jugador en su perfil", userId, perfilError.message);
+      } else {
+        /*
+         * EL APODO Y EL DORSAL VAN EN UN SEGUNDO `update`, Y NO ES UN DESCUIDO.
+         *
+         * `profiles` no tenia estas dos columnas: las agrega la migracion `20261016190000`. Si viajaran en
+         * el MISMO `update` que el nombre, mientras la migracion no este aplicada la escritura entera
+         * fallaria -el nombre y el puesto incluidos-, que es justo lo que hoy funciona. Van aparte: si las
+         * columnas todavia no existen, lo unico que falta es el apodo y el dorsal, y la identidad ya quedo
+         * guardada arriba.
+         *
+         * El `42703` es "esa columna no existe" y es el estado ESPERADO antes de la migracion, asi que no se
+         * registra como error. Cualquier otro codigo si: seria un fallo de verdad.
+         *
+         * El dorsal vacio se guarda como `null`, no como 0: `Number("")` es 0, y un 0 guardado como si fuera
+         * un dorsal es un dato que nadie cargo.
+         */
+        const { error: extraError } = await supabase
+          .from("profiles")
+          .update({ alias: alias || null, jersey_number: jerseyRaw ? jerseyNumber : null })
+          .eq("id", userId);
+        if (extraError && extraError.code !== "42703") {
+          console.error("Fulbito: no se pudo guardar el apodo y el dorsal en el perfil", userId, extraError.message);
+        }
       }
     }
     if (!error) window.setTimeout(() => router.refresh(), 800);

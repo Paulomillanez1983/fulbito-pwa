@@ -168,6 +168,12 @@ export type ArenaPlayer = {
   goals: number;
   yellow_cards?: number;
   red_cards?: number;
+  /**
+   * Cuando la persona entro a ese plantel. Lo usa `lib/arena-data.ts` para elegir la ULTIMA ficha -la mas
+   * reciente- cuando arma lo que la pantalla precarga. Es una columna real de `team_members` que el tipo
+   * todavia no declaraba.
+   */
+  created_at?: string;
 };
 
 export type ArenaTournament = {
@@ -814,6 +820,20 @@ export type AdCampaignEvent = {
   created_at: string;
 };
 
+/**
+ * LA FICHA QUE LA PERSONA YA TIENE, PARA NO VOLVER A CARGARLA (16/10/2026).
+ *
+ * Es con lo que la app PRECARGA el formulario cuando alguien entra a un equipo por una invitacion: el
+ * nombre, el apodo, el dorsal y el puesto que ya cargo alguna vez. De donde sale cada dato, y por que en
+ * ese orden, esta escrito en `lib/arena-data.ts`, donde se arma.
+ */
+export type ArenaFichaReutilizable = {
+  alias: string | null;
+  displayName: string | null;
+  jerseyNumber: number | null;
+  position: string | null;
+};
+
 export type ArenaData = {
   source: "supabase" | "demo";
   configured: boolean;
@@ -832,6 +852,8 @@ export type ArenaData = {
   venues: ArenaVenue[];
   teams: ArenaTeam[];
   players: ArenaPlayer[];
+  /** Lo que la persona ya cargo en su ficha, para precargar la proxima. Ver `ArenaFichaReutilizable`. */
+  miFicha: ArenaFichaReutilizable | null;
   matches: ArenaMatch[];
   friendlyMatches: FriendlyMatch[];
   standings: ArenaTeam[];

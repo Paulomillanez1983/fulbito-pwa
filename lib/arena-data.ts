@@ -18,7 +18,7 @@ import { planesQueLaCuentaYaUso } from "@/lib/payments";
 import { computeStandings } from "@/lib/standings";
 import { getSupabaseEnv } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import type { AccountEntitlement, AdCampaign, AppFeatureFlag, AppRole, ArenaData, ArenaMatch, ArenaPlayer, ArenaTeam, ArenaTeamFormation, ArenaTournament, ArenaTournamentDraw, ArenaTournamentTeam, ArenaVenue, BillingPlanSetting, BillingPromotion, FriendlyMatch, LegalAcceptance, LiveReplayClip, LiveStreamChannel, LiveStreamEvent, LiveStreamPermission, MatchEvent, PaymentMessage, PaymentRequest, PlayerSuspension, SessionUser, SupportMessage, SupportTicket, TournamentDocument, TournamentPost, TournamentSponsor, TournamentStaff, UserNotification } from "@/lib/types";
+import type { AccountEntitlement, AdCampaign, AppFeatureFlag, AppRole, ArenaData, ArenaFichaReutilizable, ArenaMatch, ArenaPlayer, ArenaTeam, ArenaTeamFormation, ArenaTournament, ArenaTournamentDraw, ArenaTournamentTeam, ArenaVenue, BillingPlanSetting, BillingPromotion, FriendlyMatch, LegalAcceptance, LiveReplayClip, LiveStreamChannel, LiveStreamEvent, LiveStreamPermission, MatchEvent, PaymentMessage, PaymentRequest, PlayerSuspension, SessionUser, SupportMessage, SupportTicket, TournamentDocument, TournamentPost, TournamentSponsor, TournamentStaff, UserNotification } from "@/lib/types";
 
 type TournamentTeamRow = {
   tournament_id: string;
@@ -60,6 +60,7 @@ function emptyUserArenaData(user: SessionUser | null): ArenaData {
     venues: [],
     teams: [],
     players: [],
+    miFicha: null,
     matches: [],
     friendlyMatches: [],
     standings: [],
@@ -163,6 +164,8 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
         venues: [],
         teams: [],
         players: [],
+        /* Sin sesion no hay ninguna ficha que precargar: aca no hay persona detras. */
+        miFicha: null,
         matches: [],
         friendlyMatches: [],
         standings: [],
@@ -203,7 +206,7 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
     const friendlyQuery = normalizedFriendlyCode
       ? supabase.rpc("resolver_amistoso_por_codigo", { codigo: normalizedFriendlyCode })
       : supabase.from("friendly_matches").select("*").order("scheduled_at", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false }).limit(user ? 80 : 12);
-    const [rolesResult, tournamentsResult, venuesResult, teamsResult, playersResult, teamFormationsResult, matchesResult, friendlyMatchesResult, tournamentTeamsResult, tournamentPostsResult, tournamentDocumentsResult, tournamentSponsorsResult, tournamentStaffResult, matchEventsResult, playerSuspensionsResult, tournamentDrawsResult, paymentRequestsResult, paymentMessagesResult, supportTicketsResult, supportMessagesResult, legalAcceptancesResult, entitlementsResult, billingPlansResult, billingPromotionsResult, userNotificationsResult, adCampaignsResult, liveChannelsResult, livePermissionsResult, liveEventsResult, replayClipsResult, featureFlagsResult, misEquiposMiosResult, misFichasMiasResult, equiposHeredados] = await Promise.all([
+    const [rolesResult, tournamentsResult, venuesResult, teamsResult, playersResult, teamFormationsResult, matchesResult, friendlyMatchesResult, tournamentTeamsResult, tournamentPostsResult, tournamentDocumentsResult, tournamentSponsorsResult, tournamentStaffResult, matchEventsResult, playerSuspensionsResult, tournamentDrawsResult, paymentRequestsResult, paymentMessagesResult, supportTicketsResult, supportMessagesResult, legalAcceptancesResult, entitlementsResult, billingPlansResult, billingPromotionsResult, userNotificationsResult, adCampaignsResult, liveChannelsResult, livePermissionsResult, liveEventsResult, replayClipsResult, featureFlagsResult, misEquiposMiosResult, misFichasMiasResult, miPerfilResult, equiposHeredados] = await Promise.all([
       user ? supabase.from("user_roles").select("role").eq("user_id", user.id) : Promise.resolve({ data: [] }),
       tournamentQuery,
       /* SE LEVANTO EL TECHO DEL DIRECTORIO DE CANCHAS: 40 sin sesion y 240 con sesion dejaban el
@@ -256,6 +259,22 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
       */
       user ? supabase.from("teams").select("*").eq("owner_id", user.id) : emptyResult,
       user ? supabase.from("team_members").select("*").eq("profile_id", user.id) : emptyResult,
+      /*
+        ── MI PERFIL, PARA PRECARGAR MI FICHA (16/10/2026) ──────────────────────────────────────────
+
+        El pedido del dueño: "la ficha del jugador queda siempre en la app... para que si otro equipo lo
+        invita a jugar no necesite estar cargando siempre su ficha". Esta lectura es la mitad DURABLE de
+        eso: el nombre y el puesto viven en `profiles` -la identidad es de la persona, no del equipo-, asi
+        que sobreviven a que se borre el club.
+
+        VA CON `select("*")` A PROPOSITO. La migracion `20261016190000` agrega `alias` y `jersey_number`, y
+        pedir columnas que todavia no existen haria fallar la consulta ENTERA -el nombre incluido-, que es
+        justo lo que hoy funciona. Con `*` la fila vuelve igual y lo unico que falta es lo que aun no se
+        agrego: se degrada, no se rompe.
+
+        Va dentro del mismo `Promise.all`: es una consulta mas en el mismo viaje de red, no una ronda nueva.
+      */
+      user ? supabase.from("profiles").select("*").eq("id", user.id) : emptyResult,
       /*
         ── LA HERENCIA PRO DEL JUGADOR INVITADO (16/10/2026) ────────────────────────────────────────
 
@@ -709,6 +728,47 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
     const promocionesParaLaCuenta = ((billingPromotionsResult.data ?? []) as BillingPromotion[])
       .filter((promo) => promo.first_month_only !== true || !planesYaUsados.has(promo.plan_code));
 
+    /*
+      ── MI FICHA, PARA QUE LA PROXIMA NO SE CARGUE DE CERO (16/10/2026) ──────────────────────────────
+
+      Palabras del dueño: "la ficha del jugador queda siempre en la app... para que si otro equipo lo
+      invita a jugar no necesite estar cargando siempre su ficha". Esto es lo que la pantalla precarga.
+
+      DE DONDE SALE CADA DATO, Y POR QUE EN ESE ORDEN:
+
+        1. La ULTIMA ficha que la persona tenga en CUALQUIER equipo (`team_members` con su `profile_id`,
+           la misma lectura sin recorte que ya se usa para saber que equipos son suyos). Manda ella porque
+           es el dato mas concreto: lo que efectivamente cargo la ultima vez que jugo.
+        2. El PERFIL (`profiles`), como respaldo. Entra cuando no queda ninguna ficha, que es el caso que
+           el dueño pidio cubrir: el club se borro, o la persona se fue. El nombre y el puesto ya estan
+           ahi; el apodo y el dorsal llegan con la migracion `20261016190000`.
+
+      SE MEZCLA CAMPO POR CAMPO, no ficha por ficha, y eso es a proposito: si en la ultima ficha el apodo
+      quedo vacio pero el perfil lo tiene, vale el del perfil. La alternativa -elegir una fuente entera-
+      dejaria campos en blanco teniendolos.
+
+      Sin nada que precargar devuelve `null`: asi la pantalla no tiene que distinguir entre "un objeto
+      vacio" y "ninguna ficha".
+    */
+    const ultimaFicha = [...((misFichasMiasResult.data ?? []) as ArenaPlayer[])].sort((a, b) =>
+      String(b.created_at ?? "").localeCompare(String(a.created_at ?? ""))
+    )[0] ?? null;
+    const miPerfil = ((miPerfilResult.data ?? []) as {
+      alias?: string | null;
+      display_name?: string | null;
+      favorite_position?: string | null;
+      jersey_number?: number | null;
+    }[])[0] ?? null;
+    const miFicha: ArenaFichaReutilizable | null = (() => {
+      const ficha: ArenaFichaReutilizable = {
+        alias: ultimaFicha?.alias ?? miPerfil?.alias ?? null,
+        displayName: ultimaFicha?.display_name ?? miPerfil?.display_name ?? null,
+        jerseyNumber: ultimaFicha?.jersey_number ?? miPerfil?.jersey_number ?? null,
+        position: ultimaFicha?.position ?? miPerfil?.favorite_position ?? null
+      };
+      return ficha.alias || ficha.displayName || ficha.position || ficha.jerseyNumber != null ? ficha : null;
+    })();
+
     return {
       source: "supabase",
       configured: true,
@@ -727,6 +787,7 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
       venues,
       teams: equiposVisibles,
       players: jugadoresVisibles,
+      miFicha,
       matches,
       friendlyMatches,
       standings: computeStandings({ teams: standingsTeams, matches: standingsMatches }),

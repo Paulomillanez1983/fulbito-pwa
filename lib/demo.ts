@@ -416,5 +416,7 @@ export const demoArenaData: ArenaData = {
   livePermissions: [],
   liveEvents: [],
   replayClips: [],
-  featureFlags: []
+  featureFlags: [],
+  /* Sin sesion no hay ninguna ficha que precargar: detras de la demo no hay una persona. */
+  miFicha: null
 };
