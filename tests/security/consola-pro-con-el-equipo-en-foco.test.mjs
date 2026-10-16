@@ -96,9 +96,15 @@ describe("la consola de Equipo Pro sabe que equipo esta mirando el usuario", () 
       /item\.plan_code === "team_pro" && item\.target_type === "team" && item\.target_id === equipoEnFoco\.id/,
       "el equipo en foco se evalua con un criterio propio en vez de mirar el beneficio de ESE equipo"
     );
+    /*
+     * `selectedTeamProActive` DEJO DE SER UNA COPIA PROPIA (16/10/2026). Ahora le pregunta a la fuente
+     * unica, que ya trae sumado lo que el jugador hereda. Antes leia `data.entitlements` -que son SOLO
+     * del dueno-, asi que el invitado a un equipo Pro veia "Equipo gratis" con las fotos ya habilitadas.
+     * La regla sigue siendo UNA: la de `lib/beneficios-de-equipo.ts`.
+     */
     assert.match(
       pantalla,
-      /const selectedTeamProActive = Boolean\(/,
+      /const selectedTeamProActive = tieneProDeEquipo\(data\.equiposConPro, selectedTeam\?\.id\);/,
       "desaparecio `selectedTeamProActive`, que es la regla por equipo de la pantalla"
     );
   });
@@ -280,8 +286,8 @@ describe("la consola no se monta donde el equipo ya pago", () => {
   it("la condicion usa la MISMA regla por equipo que el resto de la pantalla", () => {
     assert.match(
       pantalla,
-      /const selectedTeamProActive = Boolean\(/,
-      "desaparecio la regla por equipo: la consola no se puede gatear con un criterio propio"
+      /const selectedTeamProActive = tieneProDeEquipo\(data\.equiposConPro, selectedTeam\?\.id\);/,
+      "desaparecio la regla por equipo, o volvio a ser una copia propia: la consola no se puede gatear con un criterio propio"
     );
   });
 

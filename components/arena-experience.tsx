@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { LoginPanel } from "@/components/login-panel";
 import { MatchesLiveGateway } from "@/components/matches-live-gateway";
+import { tieneProDeEquipo } from "@/lib/beneficios-de-equipo";
 /* El torneo a la vista se mantiene al dia solo, como en el portal publico: escucha los partidos de
    ESE torneo y vuelve a pedir los datos al servidor con freno. No dibuja nada (ver su archivo). */
 import { AppTorneoLive } from "@/components/torneo/app-torneo-live";
@@ -3542,14 +3543,22 @@ export function ArenaExperience({
     data.activeTournament &&
     data.tournamentTeams.some((row) => row.tournament_id === data.activeTournament?.id && row.team_id === selectedTeam.id)
   );
-  const selectedTeamProActive = Boolean(
-    selectedTeam &&
-    data.entitlements.some((entitlement) => {
-      if (entitlement.plan_code !== "team_pro" || entitlement.target_type !== "team") return false;
-      if (entitlement.target_id !== selectedTeam.id) return false;
-      return !entitlement.expires_at || new Date(entitlement.expires_at).getTime() > Date.now();
-    })
-  );
+  /*
+   * UNA SOLA PUERTA, TAMBIEN ACA (16/10/2026).
+   *
+   * Aca vivia la TERCERA copia de la regla "este equipo es Pro": leia `data.entitlements`, que
+   * `lib/arena-data.ts` carga con `owner_id = <la persona>`. El jugador invitado a un equipo Pro no es
+   * dueno del beneficio, asi que ESTA copia decia que no, mientras `hasTeamProAccess` -que ya lee la
+   * fuente unica, con la herencia sumada- habilitaba las fotos.
+   *
+   * Medido en el telefono el 16/10/2026, con una sesion que NO es duena del `team_pro`: el plantel
+   * mostraba el editor de foto premium ("te quedan 3 cambios de foto este mes") y, en el mismo bloque,
+   * el rotulo "Equipo gratis". Y habia un segundo efecto, mas caro que el rotulo: `!selectedTeamProActive`
+   * es lo que monta la consola de pago, asi que al invitado se le seguia vendiendo lo que su equipo ya pago.
+   *
+   * La fuente unica ya incluye lo propio Y lo heredado; preguntarle a ella resuelve las dos cosas.
+   */
+  const selectedTeamProActive = tieneProDeEquipo(data.equiposConPro, selectedTeam?.id);
   const groups = useMemo(() => buildClassificationGroups({
     tournament: data.activeTournament,
     tournamentTeams: data.tournamentTeams,
@@ -5311,10 +5320,32 @@ export function ArenaExperience({
             teamProActive={selectedTeamProActive}
           />
         </details>
-        {/* Crear otro equipo, siempre: el alta vivia solo en el estado vacio (y escondida en "Editar"). */}
+        {/* Crear equipo Pro, siempre: el alta vivia solo en el estado vacio (y escondida en "Editar"). */}
         <details className="squad-more">
-          <summary>Crear otro equipo</summary>
-          <ArenaActions data={data} mode="squad" soloAltaDeEquipo />
+          <summary>Crear equipo Pro</summary>
+          {/*
+            LA MISMA PIEZA, MOVIDA A DONDE FALTA (16/10/2026).
+
+            El bloque desplegaba un formulario pelado: creaba el equipo y ahi terminaba. Pagar Equipo Pro
+            era otro camino, escondido detras de "Editar", y la pantalla nunca decia que pasaba despues.
+            Palabras del dueno: "no como lo esta actualmente, que es como que se crea un equipo comun y
+            nada mas".
+
+            No se escribio un camino nuevo: se monta EL MISMO asistente que ya usa el estado vacio, con las
+            mismas props y los mismos manejadores. El asistente ya trae el procedimiento entero -los pasos,
+            el precio de ESTA cuenta y el pago a medio camino con `pagoPendienteEquipoPro` mas su
+            continuar/cancelar-, que es la pieza que ya usaba la invitacion. Dos asistentes que se parecen
+            terminan siendo dos asistentes que se separan.
+          */}
+          <AltaDeEquipoPasos
+            data={data}
+            planEquipoPro={planEquipoPro}
+            primerMesYaUsado={planesYaUsados.has("team_pro")}
+            pagoPendiente={pagoPendienteEquipoPro(data.paymentRequests, data.user?.id)}
+            onPagoCancelado={() => router.refresh()}
+            onListo={() => router.refresh()}
+            onSalir={() => setActiveTab("home")}
+          />
         </details>
         {selectedTeamIsPersonal && squadTeams.length > 1 ? (
           <TeamCarousel onSelect={setSelectedTeamId} selectedTeamId={selectedTeam.id} teams={squadTeams} />

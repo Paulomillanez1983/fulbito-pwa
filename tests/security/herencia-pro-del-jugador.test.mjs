@@ -36,6 +36,8 @@ describe("la herencia pro del jugador invitado", () => {
   const codigoAcciones = codigo(acciones);
   const datos = read("lib/arena-data.ts");
   const codigoDatos = codigo(datos);
+  const experiencia = read("components/arena-experience.tsx");
+  const codigoExperiencia = codigo(experiencia);
   const migracion = read("supabase/migrations/20261016150000_cupos_reales_y_herencia_pro_del_jugador.sql");
 
   it("la pantalla lee la fuente unica y NO los beneficios propios", () => {
@@ -141,6 +143,60 @@ describe("la herencia pro del jugador invitado", () => {
       migracion,
       /grant execute on function public\.equipos_con_pro_del_usuario\(\) to authenticated;/,
       "sin el otorgamiento explicito la funcion no se puede ejecutar y la herencia queda muerta"
+    );
+  });
+
+  it("la pantalla del plantel no tiene su PROPIA copia de la regla", () => {
+    /*
+     * ACA VIVIA LA TERCERA COPIA (16/10/2026). `selectedTeamProActive` volvia a decidir por su cuenta y
+     * leia `data.entitlements`, que es SOLO del dueno. Medido en el telefono: el plantel mostraba el
+     * editor de foto premium y, en el mismo bloque, el rotulo "Equipo gratis"; y como
+     * `!selectedTeamProActive` es lo que monta la consola de pago, al invitado se le seguia vendiendo lo
+     * que su equipo ya habia pagado.
+     */
+    const declaracion = codigoExperiencia.match(/const selectedTeamProActive = [\s\S]*?;\n/);
+    assert.ok(
+      declaracion,
+      "no se encontro `selectedTeamProActive`: si se renombro, esta prueba tiene que seguirla"
+    );
+    assert.match(
+      declaracion[0],
+      /tieneProDeEquipo\(data\.equiposConPro,\s*selectedTeam\?\.id\)/,
+      "la pantalla del plantel dejo de preguntarle a la fuente unica: el invitado volveria a ver 'Equipo gratis'"
+    );
+    assert.doesNotMatch(
+      declaracion[0],
+      /data\.entitlements/,
+      "la pantalla del plantel volvio a mirar los beneficios propios: esos son SOLO del dueno, y el jugador invitado no los tiene"
+    );
+  });
+
+  it("el alta se reutiliza donde falta: no se escribe una variante nueva", () => {
+    /*
+     * Palabras del dueno, textuales: "si ya tenemos trabajo hecho, si ya tenemos la solucion en nuestra
+     * aplicacion, lo unico que queda es llevarla al lugar en que la necesitamos... reutilicemos para no
+     * tener que estar creando de forma decentralizada".
+     *
+     * El bloque del plantel desplegaba un formulario pelado que creaba el equipo y ahi terminaba, con el
+     * pago escondido detras de "Editar". No se escribe un camino nuevo: se monta EL MISMO asistente del
+     * estado vacio, con las MISMAS props y la MISMA pieza de pago pendiente que ya usaba la invitacion.
+     * Esta asercion custodia las DOS mitades: que sean dos montajes del mismo componente, y que ninguno
+     * pierda el pago a medio camino con su continuar/cancelar.
+     */
+    const montajes = codigoExperiencia.match(/<AltaDeEquipoPasos/g) ?? [];
+    assert.ok(
+      montajes.length >= 2,
+      "el alta del plantel dejo de reutilizar el asistente: volveria a haber dos formas de crear un equipo"
+    );
+    const pagosPendientes = codigoExperiencia.match(/pagoPendiente=\{pagoPendienteEquipoPro\(/g) ?? [];
+    assert.ok(
+      pagosPendientes.length >= 2,
+      "un montaje del asistente perdio el pago a medio camino: ese camino quedaria sin continuar ni cancelar"
+    );
+    assert.match(
+      codigoExperiencia,
+      /<summary>Crear equipo Pro<\/summary>/,
+      "el bloque volvio a prometer un equipo comun que no lleva a ningun lado"
     );
   });
 });

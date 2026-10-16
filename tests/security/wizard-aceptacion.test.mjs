@@ -62,8 +62,12 @@ describe("crear otro equipo esta disponible siempre, no solo en el estado vacio"
   });
 
   it("la pantalla Equipo lo ofrece aunque ya haya equipos", () => {
-    assert.match(arenaSin, /soloAltaDeEquipo/, "la pantalla Equipo no monta el alta disponible siempre");
-    assert.match(arenaSin, /Crear otro equipo/, "no hay acceso a crear otro equipo con equipos ya cargados");
+    /* El alta disponible siempre ya no es un formulario propio: es EL MISMO asistente del estado vacio,
+       montado tambien en el bloque del plantel (16/10/2026). Lo que esta prueba cuida sigue siendo lo
+       mismo -que el alta este aunque la cuenta ya tenga equipos-, y ahora ademas custodia que no haya
+       una segunda implementacion. */
+    assert.match(arenaSin, /<AltaDeEquipoPasos/, "la pantalla Equipo no monta el alta disponible siempre");
+    assert.match(arenaSin, /Crear equipo Pro/, "no hay acceso a crear otro equipo con equipos ya cargados");
   });
 });
 
