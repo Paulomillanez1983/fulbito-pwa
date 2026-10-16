@@ -1933,6 +1933,38 @@ export function ArenaActions({
         acceptance_metadata: { action: "player_joined", player_id: savedPlayerId }
       });
     }
+    /*
+     * LA IDENTIDAD QUEDA EN LA CUENTA, NO SOLO EN EL EQUIPO (16/10/2026).
+     *
+     * `team_members` guarda la ficha DE ESTE EQUIPO, y por eso hoy la identidad muere con el equipo: si
+     * el jugador se va, o el club se borra, se van el nombre, el apodo, la posicion y la foto, y la
+     * proxima invitacion lo obliga a cargar todo otra vez. `profiles` YA tiene los campos que hacen
+     * falta -`display_name`, `avatar_url`, `favorite_position`-, y el repo ya usa este mismo upsert al
+     * crear un enlace de invitacion (`app/api/invite-links/route.ts`): no se inventa un lugar nuevo.
+     *
+     * Palabras del dueno: "la ficha del jugador queda siempre en la app... para que si otro equipo lo
+     * invita a jugar no necesite estar cargando siempre su ficha".
+     *
+     * SOLO con `selfRegister`: la identidad es de la persona. Una ficha que carga el club no puede
+     * reescribirle el perfil a nadie que no sea su dueno.
+     *
+     * Y no puede tumbar la ficha: si el perfil no se escribe, lo que la persona vino a hacer -su ficha
+     * en ESTE equipo- ya quedo guardado arriba. `avatar_url` se omite cuando no hay foto nueva, y
+     * omitirla en un upsert PRESERVA la que ya estaba.
+     */
+    if (!error && selfRegister) {
+      try {
+        await supabase.from("profiles").upsert({
+          display_name: displayName,
+          favorite_position: position,
+          id: userId,
+          updated_at: new Date().toISOString(),
+          ...(photoSet?.photoUrl ? { avatar_url: photoSet.photoUrl } : {}),
+        });
+      } catch {
+        /* La ficha del equipo es el objetivo; la identidad en la cuenta es el extra. */
+      }
+    }
     if (!error) window.setTimeout(() => router.refresh(), 800);
     setMessage((error ? error.message : selfRegister ? "Tu ficha quedo guardada en el plantel." : "Jugador agregado al plantel.") + photoWarning);
   }
