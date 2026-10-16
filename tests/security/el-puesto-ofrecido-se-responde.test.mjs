@@ -136,6 +136,25 @@ describe("el puesto ofrecido por una invitacion", () => {
     );
   });
 
+  it("el puesto se escribe como lo escribe la app, no como vino en la direccion", () => {
+    assert.match(
+      acciones,
+      /function puestoDeLaDireccion\(puesto: string \| undefined\): string \{/,
+      "desaparecio la traduccion del puesto que viene en la direccion"
+    );
+    assert.match(
+      acciones,
+      /playerPositionLabel\(\{ position: crudo \}\)/,
+      "el puesto de la direccion dejo de pasar por la traduccion unica del proyecto: un enlace en " +
+        "minusculas mostraria 'arquero' y guardaria la ficha con ese texto"
+    );
+    assert.match(
+      acciones,
+      /const puestoOfrecido = selfPlayerMode && !ownManagedPlayer \? puestoDeLaDireccion\(puestoPropuesto\) : ""/,
+      "la oferta dejo de traducir el puesto antes de mostrarlo"
+    );
+  });
+
   it("la oferta se ve como una pieza de la app, no como texto suelto", () => {
     assert.match(css, /\.player-position-offer \{/, "la oferta quedo sin estilos propios");
     assert.match(

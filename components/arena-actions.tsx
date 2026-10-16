@@ -15,6 +15,7 @@ import { optimizeImageForUpload, readImageFrameOptions, type ImageFrameOptions, 
 import { formatPaymentMoney, mergePaymentPlans, paymentAccount } from "@/lib/payments";
 import { convertPhotoWithCanvas, describirArchivo } from "@/lib/photo-upload";
 import { createPersonCutout, precalentarCutout } from "@/lib/photo-cutout";
+import { playerPositionCode, playerPositionLabel } from "@/lib/player-position";
 import { getRosterRule } from "@/lib/roster";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { TeamCategoryPicker } from "@/components/team-category-picker";
@@ -121,6 +122,29 @@ const playerPositionGroups = [
     ]
   }
 ];
+
+/*
+ * EL PUESTO QUE VIENE EN LA DIRECCION, ESCRITO COMO LO ESCRIBE LA APP (16/10/2026).
+ *
+ * El enlace lo arma el club con los nombres del selector ("Arquero"), pero por WhatsApp circula cualquier
+ * variante: minusculas, o el texto suelto que alguien escribio. Se traduce UNA vez, con las mismas piezas
+ * que usa la ficha: primero el selector, para que el valor que se guarda sea uno de los 18 que la app
+ * ofrece; y si no esta ahi, `playerPositionLabel`, que es la traduccion unica del proyecto.
+ *
+ * Sin esto, medido en la app desplegada: el invitado leia "Te invitan como arquero" -en minuscula, distinto
+ * a todos los demas puestos del plantel- y su ficha se guardaba con ese mismo texto.
+ */
+function puestoDeLaDireccion(puesto: string | undefined): string {
+  const crudo = (puesto ?? "").trim();
+  if (!crudo) return "";
+  const delSelector = playerPositionGroups
+    .flatMap((grupo) => grupo.options)
+    .find((candidata) => candidata.toLowerCase() === crudo.toLowerCase());
+  if (delSelector) return delSelector;
+  /* Un puesto que la app no reconoce se muestra tal como vino: mejor el texto del club que inventarle un
+     "Jugador" que nadie pidio. */
+  return playerPositionCode({ position: crudo }) === "JUG" ? crudo : playerPositionLabel({ position: crudo });
+}
 
 const playerRoleOptions = [
   { value: "player", label: "Jugador", helper: "Ficha normal" },
@@ -942,7 +966,7 @@ export function ArenaActions({
    * queda en el puesto que el enlace prometia -exactamente lo que dice el mensaje que recibio-. Rechazarlo
    * es lo unico que puede sacarlo de ahi, y por eso rechazar limpia la eleccion en vez de dejarla puesta.
    */
-  const puestoOfrecido = selfPlayerMode && !ownManagedPlayer ? (puestoPropuesto ?? "").trim() : "";
+  const puestoOfrecido = selfPlayerMode && !ownManagedPlayer ? puestoDeLaDireccion(puestoPropuesto) : "";
   const [respuestaAlPuesto, setRespuestaAlPuesto] = useState<"pendiente" | "aceptada" | "rechazada">("pendiente");
   const selectorDePuestoVisible = !puestoOfrecido || respuestaAlPuesto === "rechazada";
   const defaultPlayerPosition = slotDraft?.position ?? ownManagedPlayer?.position ?? puestoOfrecido;
