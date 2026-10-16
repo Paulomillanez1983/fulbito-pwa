@@ -390,7 +390,11 @@ function PlayerPositionPicker({
 
   return (
     <section className="player-position-picker" aria-label="Seleccionar posicion">
-      <input name="position" type="hidden" value={value} />
+      {/*
+        El campo oculto que viaja con el formulario NO vive aca (16/10/2026): vive en el formulario. Con el
+        input adentro, ocultar el selector cuando el invitado acepta el puesto ofrecido se llevaba puesto el
+        `position`, y la ficha se guardaba SIN puesto. El campo se mudo, no se duplico.
+      */}
       <span className="player-position-picker__label">Tu puesto</span>
       {/* El grupo que ya tiene el puesto elegido se marca en dorado: si el que mira esta en otro
           grupo, igual se ve donde quedo su puesto. */}
@@ -873,12 +877,21 @@ export function ArenaActions({
   selectedTeamId,
   slotDraft,
   soloAltaDeEquipo = false,
-  teamEditorOnly = false
+  teamEditorOnly = false,
+  puestoPropuesto
 }: {
   data: ArenaData;
   mode?: ActionMode;
   selectedTeamId?: string;
   slotDraft?: SlotDraft;
+  /*
+   * EL PUESTO QUE OFRECE EL ENLACE DE INVITACION (16/10/2026).
+   *
+   * El club comparte `/?join=...&team=...&puesto=arquero`, y hasta hoy ese dato moria en la tarjeta de
+   * WhatsApp: el invitado llegaba al formulario sin saber de que puesto lo invitaban y lo elegia de cero.
+   * Aca se muestra la oferta, se puede aceptar o rechazar, y el puesto viaja con el formulario.
+   */
+  puestoPropuesto?: string;
   /*
    * SOLO EL ALTA DE EQUIPO, Y NADA MAS.
    *
@@ -920,7 +933,19 @@ export function ArenaActions({
   const rosterRule = getRosterRule(data.activeTournament?.field_mode);
   const managedTeamPlayers = data.players.filter((player) => player.team_id === playerTeamId);
   const ownManagedPlayer = data.user ? managedTeamPlayers.find((player) => player.profile_id === data.user?.id) : null;
-  const defaultPlayerPosition = slotDraft?.position ?? ownManagedPlayer?.position ?? "";
+  /*
+   * LA OFERTA DEL ENLACE, Y CUANDO CORRESPONDE MOSTRARLA.
+   *
+   * Solo mientras la persona ESTA ENTRANDO: si ya tiene ficha en este equipo, el puesto ya es un acuerdo
+   * cerrado y volver a ofrecerlo seria ofrecer algo que ya paso. Y el puesto ofrecido viene
+   * PRESELECCIONADO, que es la decision importante: si alguien escribe su nombre y guarda sin tocar nada,
+   * queda en el puesto que el enlace prometia -exactamente lo que dice el mensaje que recibio-. Rechazarlo
+   * es lo unico que puede sacarlo de ahi, y por eso rechazar limpia la eleccion en vez de dejarla puesta.
+   */
+  const puestoOfrecido = selfPlayerMode && !ownManagedPlayer ? (puestoPropuesto ?? "").trim() : "";
+  const [respuestaAlPuesto, setRespuestaAlPuesto] = useState<"pendiente" | "aceptada" | "rechazada">("pendiente");
+  const selectorDePuestoVisible = !puestoOfrecido || respuestaAlPuesto === "rechazada";
+  const defaultPlayerPosition = slotDraft?.position ?? ownManagedPlayer?.position ?? puestoOfrecido;
   const defaultPlayerRole = ownManagedPlayer?.role === "captain" ? "captain" : "player";
   const rosterFull = Boolean(playerTeamId && managedTeamPlayers.length >= rosterRule.maxPlayers);
   const showPlayer = !teamEditorOnly && !soloAltaDeEquipo && Boolean(managedTeam) && (mode === "all" || mode === "squad" || mode === "slot" || selfPlayerMode);
@@ -1098,11 +1123,14 @@ export function ArenaActions({
   }, [data.activeTournament, origin, selectedOwnedTeam]);
 
   useEffect(() => {
+    /* Cambiar de equipo rearma la ficha, y con ella la respuesta a la oferta: la oferta de un equipo no es
+       la de otro, y arrastrar el "aceptado" de uno al otro daria por respondida una oferta nueva. */
+    setRespuestaAlPuesto("pendiente");
     setPlayerDraft({
       name: selfPlayerMode ? ownManagedPlayer?.display_name ?? "" : "",
       alias: selfPlayerMode ? ownManagedPlayer?.alias ?? "" : "",
       jersey: String(slotDraft?.jersey ?? ownManagedPlayer?.jersey_number ?? ""),
-      position: slotDraft?.position ?? ownManagedPlayer?.position ?? "",
+      position: slotDraft?.position ?? ownManagedPlayer?.position ?? puestoOfrecido,
       role: ownManagedPlayer?.role === "captain" ? "captain" : "player"
     });
   }, [
@@ -1115,6 +1143,7 @@ export function ArenaActions({
     ownManagedPlayer?.role,
     slotDraft?.jersey,
     slotDraft?.position,
+    puestoOfrecido,
     playerTeamId
   ]);
 
@@ -2232,7 +2261,63 @@ export function ArenaActions({
           <input name="playerName" onChange={(event) => setPlayerDraft((current) => ({ ...current, name: event.target.value }))} placeholder="Nombre y apellido" value={playerDraft.name} />
           <input name="alias" onChange={(event) => setPlayerDraft((current) => ({ ...current, alias: event.target.value }))} placeholder="Apodo" value={playerDraft.alias} />
           <input name="jerseyNumber" inputMode="numeric" onChange={(event) => setPlayerDraft((current) => ({ ...current, jersey: event.target.value.replace(/\D/g, "").slice(0, 2) }))} placeholder="Dorsal" value={playerDraft.jersey} />
-          <PlayerPositionPicker value={playerDraft.position} onChange={(position) => setPlayerDraft((current) => ({ ...current, position }))} />
+          {/*
+            EL PUESTO OFRECIDO, CON SU RESPUESTA (16/10/2026).
+
+            El campo oculto vive ACA y no dentro del selector: el selector se esconde cuando el invitado ya
+            respondio la oferta, y si el input viviera adentro, el puesto no viajaria al guardar.
+
+            El que llega por un enlace de puesto YA dijo que si al tocar el mensaje, pero lo dijo en WhatsApp,
+            no aca: por eso la oferta se muestra y se responde en pantalla, en vez de dar el puesto por
+            aceptado en silencio. Y mientras no responda, el puesto ofrecido viene puesto en la ficha.
+          */}
+          <input name="position" type="hidden" value={playerDraft.position} />
+          {puestoOfrecido ? (
+            <div className="player-position-offer">
+              <span className="player-position-offer__ceja">Te invitan como</span>
+              <strong className="player-position-offer__puesto">{puestoOfrecido}</strong>
+              {respuestaAlPuesto === "pendiente" ? (
+                <>
+                  <p>Si aceptas, tu ficha queda con ese puesto.</p>
+                  <div className="player-position-offer__acciones">
+                    <button
+                      onClick={() => {
+                        setPlayerDraft((current) => ({ ...current, position: puestoOfrecido }));
+                        setRespuestaAlPuesto("aceptada");
+                      }}
+                      type="button"
+                    >
+                      Acepto el puesto
+                    </button>
+                    <button
+                      onClick={() => {
+                        /* Rechazar LIMPIA el puesto, y eso es lo que lo hace un rechazo de verdad: el
+                           puesto ofrecido viene preseleccionado, asi que si quedara puesto, "prefiero otro"
+                           no preferiria nada. */
+                        setPlayerDraft((current) => ({ ...current, position: "" }));
+                        setRespuestaAlPuesto("rechazada");
+                      }}
+                      type="button"
+                    >
+                      Prefiero otro puesto
+                    </button>
+                  </div>
+                </>
+              ) : respuestaAlPuesto === "aceptada" ? (
+                <p className="player-position-offer__resuelto">
+                  Vas de {puestoOfrecido}.{" "}
+                  <button onClick={() => setRespuestaAlPuesto("rechazada")} type="button">
+                    Cambiar
+                  </button>
+                </p>
+              ) : (
+                <p className="player-position-offer__resuelto">Elegi tu puesto mas abajo.</p>
+              )}
+            </div>
+          ) : null}
+          {selectorDePuestoVisible ? (
+            <PlayerPositionPicker value={playerDraft.position} onChange={(position) => setPlayerDraft((current) => ({ ...current, position }))} />
+          ) : null}
           {selfPlayerMode && managedTeam?.owner_id === data.user?.id ? (
             <PlayerRolePicker value={playerDraft.role} onChange={(role) => setPlayerDraft((current) => ({ ...current, role }))} />
           ) : (

@@ -2683,11 +2683,14 @@ function SplashScreen() {
 function PlayerSelfJoinPanel({
   data,
   players,
+  puestoPropuesto,
   rosterRule,
   team
 }: {
   data: ArenaData;
   players: ArenaPlayer[];
+  /** El puesto que ofrece el enlace de invitacion (`&puesto=`), si se entro por uno. */
+  puestoPropuesto?: string;
   rosterRule: ReturnType<typeof getRosterRule>;
   team: ArenaTeam;
 }) {
@@ -2709,13 +2712,13 @@ function PlayerSelfJoinPanel({
           </div>
           <details className="player-self-edit">
             <summary>Editar mi ficha</summary>
-            <ArenaActions data={data} mode="self-player" selectedTeamId={team.id} />
+            <ArenaActions data={data} mode="self-player" puestoPropuesto={puestoPropuesto} selectedTeamId={team.id} />
           </details>
         </>
       ) : rosterFull ? (
         <p>El plantel esta completo. Pedile al capitan que libere un lugar o cambie la convocatoria.</p>
       ) : (
-        <ArenaActions data={data} mode="self-player" selectedTeamId={team.id} />
+        <ArenaActions data={data} mode="self-player" puestoPropuesto={puestoPropuesto} selectedTeamId={team.id} />
       )}
     </section>
   );
@@ -2868,6 +2871,7 @@ export function ArenaExperience({
   joinCode,
   inviteCode,
   inviteTeamCode,
+  puestoPropuesto,
   friendlyCode,
   paymentStatus,
   subscriptionPlan,
@@ -2880,6 +2884,8 @@ export function ArenaExperience({
   joinCode?: string;
   inviteCode?: string;
   inviteTeamCode?: string;
+  /** El puesto que ofrece el enlace de invitacion (`&puesto=arquero`), si se entro por uno. */
+  puestoPropuesto?: string;
   friendlyCode?: string;
   paymentStatus?: string;
   subscriptionPlan?: string;
@@ -4234,11 +4240,14 @@ export function ArenaExperience({
     if (joinCode || inviteTeamCode) {
       const query = [
         joinCode ? `join=${encodeURIComponent(joinCode)}` : "",
-        inviteTeamCode ? `team=${encodeURIComponent(inviteTeamCode)}` : ""
+        inviteTeamCode ? `team=${encodeURIComponent(inviteTeamCode)}` : "",
+        /* El puesto viaja al login: sin esto, el invitado que todavia no tiene cuenta volvia de Google
+           sabiendo que lo invitaron pero no de que puesto. */
+        puestoPropuesto ? `puesto=${encodeURIComponent(puestoPropuesto)}` : ""
       ].filter(Boolean).join("&");
       setLoginNextTarget(query ? `/app?${query}` : "/app");
     }
-  }, [inviteCode, inviteTeamCode, joinCode]);
+  }, [inviteCode, inviteTeamCode, joinCode, puestoPropuesto]);
 
   function openLoginPanel(nextTarget = "/app") {
     setLoginNextTarget(nextTarget);
@@ -5293,7 +5302,7 @@ export function ArenaExperience({
         ) : null}
         {/* La ficha propia va donde tiene sentido (cancha) y en el alta por invitacion. */}
         {data.user && (playerInviteMode || selectedTeam.owner_id === data.user.id || ownSelectedTeamPlayer) ? (
-          <PlayerSelfJoinPanel data={data} players={selectedPlayers} rosterRule={rosterRule} team={selectedTeam} />
+          <PlayerSelfJoinPanel data={data} players={selectedPlayers} puestoPropuesto={puestoPropuesto} rosterRule={rosterRule} team={selectedTeam} />
         ) : null}
         {/*
           UNA SOLA VISTA, Y POR QUE.

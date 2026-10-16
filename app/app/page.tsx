@@ -80,6 +80,9 @@ export default async function AppExperiencePage({ searchParams }: AppPageProps) 
   const currentAppHref = appHref(params);
   const joinCode = firstParam(params?.join);
   const inviteTeamCode = firstParam(params?.team);
+  /* El puesto que ofrece el enlace (`&puesto=arquero`). Hasta ahora se leia SOLO para la tarjeta de
+     WhatsApp: el invitado llegaba a la app sin saber de que puesto lo invitaban. */
+  const puestoPropuesto = firstParam(params?.puesto);
   const inviteCode = firstParam(params?.invite);
   const friendlyCode = firstParam(params?.friendly);
   const startTarget = firstParam(params?.start);
@@ -148,6 +151,7 @@ export default async function AppExperiencePage({ searchParams }: AppPageProps) 
       inviteTeamCode={inviteTeamCode}
       joinCode={joinCode}
       paymentStatus={paymentStatus}
+      puestoPropuesto={puestoPropuesto}
       subscriptionPlan={subscriptionPlan}
     />
   );

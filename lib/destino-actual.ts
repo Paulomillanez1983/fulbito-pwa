@@ -11,9 +11,14 @@
  * custodiarlo seria mirar el texto del archivo.
  *
  * LOS NOMBRES DE LOS PARAMETROS tienen que ser los mismos que lee `app/app/page.tsx`: `invite`, `join`,
- * `team`, `friendly`, `start`, `tab`, `match`, `friendlyMatch`, `payment`, `subscription`. Si uno de
- * estos cambia alla y no aca, el login devuelve a la persona a un lugar que la app ya no entiende, y
+ * `team`, `puesto`, `friendly`, `start`, `tab`, `match`, `friendlyMatch`, `payment`, `subscription`. Si uno
+ * de estos cambia alla y no aca, el login devuelve a la persona a un lugar que la app ya no entiende, y
  * el error no se ve en ninguna pantalla: se ve en que la invitacion "desaparece".
+ *
+ * `puesto` ENTRA EN ESTA LISTA POR UN CASO REAL (16/10/2026): el club ofrece un puesto concreto
+ * (`/?join=...&team=...&puesto=arquero`) y el invitado, que casi nunca tiene cuenta, pasa por Google. Sin
+ * `puesto` en el destino, volvia a la app sabiendo que lo invitaron pero NO de que puesto: la oferta se
+ * degradaba a "sumate al equipo". El puesto es parte del link, asi que tiene que viajar con el.
  */
 
 export type DestinoDeLaPantalla = {
@@ -25,6 +30,7 @@ export type DestinoDeLaPantalla = {
   friendlyMatchId?: string;
   paymentStatus?: string;
   subscriptionPlan?: string;
+  puestoPropuesto?: string;
   tab?: string;
 };
 
@@ -43,6 +49,7 @@ export function destinoDeLaPantalla(entrada: DestinoDeLaPantalla): string {
   poner("invite", entrada.inviteCode);
   poner("join", entrada.joinCode);
   poner("team", entrada.inviteTeamCode);
+  poner("puesto", entrada.puestoPropuesto);
   poner("friendly", entrada.friendlyCode);
   poner("match", entrada.matchId);
   poner("friendlyMatch", entrada.friendlyMatchId);

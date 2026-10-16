@@ -29,6 +29,13 @@ export type ContextoDeInvitacion = {
   invite?: string;
   join?: string;
   team?: string;
+  /**
+   * EL PUESTO OFRECIDO (16/10/2026). Va con el contexto porque es parte de la oferta, no un detalle de la
+   * pantalla: el club escribe `/?join=...&team=...&puesto=arquero` y el aviso que queda esperando en el
+   * telefono tiene que poder repetir de que puesto se hablaba. Sin esto, la invitacion se recordaba a
+   * medias —el equipo si, el puesto no— y el invitado volvia a cargar su ficha sin saber que le ofrecian.
+   */
+  puesto?: string;
   friendly?: string;
 };
 
@@ -53,6 +60,7 @@ export function contextoDeInvitacion(entrada: ContextoDeInvitacion): ContextoDeI
   if (entrada.invite) limpio.invite = entrada.invite;
   if (entrada.join) limpio.join = entrada.join;
   if (entrada.team) limpio.team = entrada.team;
+  if (entrada.puesto) limpio.puesto = entrada.puesto;
   if (entrada.friendly) limpio.friendly = entrada.friendly;
   return Object.keys(limpio).length ? limpio : null;
 }

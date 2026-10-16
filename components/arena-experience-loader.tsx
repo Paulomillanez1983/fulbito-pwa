@@ -34,6 +34,7 @@ type ArenaExperienceLoaderProps = {
   inviteCode?: string;
   joinCode?: string;
   inviteTeamCode?: string;
+  puestoPropuesto?: string;
   paymentStatus?: string;
   subscriptionPlan?: string;
   initialFullExperience?: boolean;
@@ -75,6 +76,7 @@ export function ArenaExperienceLoader(props: ArenaExperienceLoaderProps) {
     inviteCode: props.inviteCode,
     joinCode: props.joinCode,
     inviteTeamCode: props.inviteTeamCode,
+    puestoPropuesto: props.puestoPropuesto,
     friendlyCode: props.friendlyCode,
     matchId: props.initialMatchId,
     friendlyMatchId: props.initialFriendlyMatchId,
@@ -85,6 +87,7 @@ export function ArenaExperienceLoader(props: ArenaExperienceLoaderProps) {
     props.inviteCode,
     props.joinCode,
     props.inviteTeamCode,
+    props.puestoPropuesto,
     props.friendlyCode,
     props.initialMatchId,
     props.initialFriendlyMatchId,
@@ -100,9 +103,10 @@ export function ArenaExperienceLoader(props: ArenaExperienceLoaderProps) {
       invite: props.inviteCode,
       join: props.joinCode,
       team: props.inviteTeamCode,
+      puesto: props.puestoPropuesto,
       friendly: props.friendlyCode
     }),
-    [props.inviteCode, props.joinCode, props.inviteTeamCode, props.friendlyCode]
+    [props.inviteCode, props.joinCode, props.inviteTeamCode, props.puestoPropuesto, props.friendlyCode]
   );
 
   /*

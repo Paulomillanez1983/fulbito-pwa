@@ -9961,6 +9961,88 @@ body::after {
   gap: 7px;
 }
 
+/*
+  EL PUESTO OFRECIDO POR UN ENLACE DE INVITACION (16/10/2026).
+
+  Es la misma tarjeta que el selector -mismo borde, mismo radio, mismo fondo- porque es la misma decision
+  tomada en otro orden: primero se responde la oferta, y recien si se rechaza aparece el selector. Que se
+  vean como una sola pieza es lo que evita que la pantalla parezca tener dos lugares para elegir el puesto.
+*/
+.player-position-offer {
+  display: grid;
+  gap: 8px;
+  border: 1px solid rgba(255,255,255,.11);
+  border-radius: 18px;
+  padding: 12px;
+  background:
+    radial-gradient(circle at 0 0, rgba(255,220,106,.13), transparent 42%),
+    rgba(4, 9, 17, .58);
+}
+
+.player-position-offer__ceja {
+  color: #ffe47a;
+  font-size: .72rem;
+  font-weight: 1000;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
+.player-position-offer__puesto {
+  color: #f4f8ff;
+  font-size: 1.06rem;
+  font-weight: 1000;
+  letter-spacing: -.01em;
+}
+
+.player-position-offer p {
+  margin: 0;
+  color: rgba(241, 247, 255, .72);
+  font-size: .78rem;
+  line-height: 1.3;
+}
+
+.player-position-offer__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.player-position-offer__acciones button {
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 999px;
+  background: rgba(11, 18, 31, .86);
+  color: rgba(241, 247, 255, .82);
+  min-height: 34px;
+  padding: 7px 12px;
+  font-weight: 900;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+}
+
+/*
+  El primero -aceptar- lleva el dorado que la app ya usa para "esto es lo que quedo elegido": es el que el
+  ojo tiene que encontrar, y el mismo color que vera en el puesto una vez aceptado. El segundo queda
+  neutro a proposito: rechazar tiene que estar disponible, no competir.
+*/
+.player-position-offer__acciones button:first-child {
+  border-color: rgba(255, 220, 106, .85);
+  background:
+    radial-gradient(circle at 35% 0, rgba(255, 236, 147, .45), transparent 55%),
+    linear-gradient(135deg, #ffe47a, #c98418);
+  color: #07101a;
+  box-shadow: 0 0 18px rgba(255, 210, 77, .25);
+}
+
+/* "Cambiar", en la linea ya resuelta: es un enlace de texto, no un boton que compita con los campos. */
+.player-position-offer__resuelto button {
+  border: 0;
+  background: none;
+  color: #ffe47a;
+  font-weight: 1000;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .player-role-picker button {
   display: grid;
   justify-items: start;
