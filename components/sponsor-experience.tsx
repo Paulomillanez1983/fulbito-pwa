@@ -31,8 +31,19 @@ function AdBoardItem({ campaign }: { campaign: AdCampaign }) {
   const hasLogo = Boolean(campaign.logo_url || isYouTube);
   const ledText = `${campaign.headline} ${campaign.body ?? ""}`.trim();
   const shouldScroll = ledText.length > 24;
-  const renderMessage = (suffix: string) => (
-    <span className="arena-ad-board__message" key={`${campaign.id}-${suffix}`}>
+  /*
+   * `soloVisual` (16/10/2026). Cuando la leyenda pasa los 24 caracteres el tablero se vuelve marquee y
+   * el mensaje se renderiza DOS veces: el original y la copia del bucle, para que el CSS no muestre el
+   * corte. Esa copia no aporta informacion -es la misma leyenda- y sin `aria-hidden` el lector de
+   * pantalla la lee igual: el mismo aviso, dos veces por tablero, y la calle de tableros repite el aviso
+   * en varios. Se marca la COPIA, nunca el original: el original sigue siendo el contenido anunciado.
+   */
+  const renderMessage = (suffix: string, soloVisual = false) => (
+    <span
+      aria-hidden={soloVisual ? "true" : undefined}
+      className="arena-ad-board__message"
+      key={`${campaign.id}-${suffix}`}
+    >
       <b>{campaign.headline}</b>
       {campaign.body ? <small>{campaign.body}</small> : null}
     </span>
@@ -53,7 +64,7 @@ function AdBoardItem({ campaign }: { campaign: AdCampaign }) {
           {shouldScroll ? (
             <>
               <i aria-hidden="true">/</i>
-              {renderMessage("loop")}
+              {renderMessage("loop", true)}
             </>
           ) : null}
         </span>
