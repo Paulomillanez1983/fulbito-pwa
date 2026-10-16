@@ -1,7 +1,7 @@
 import { NextResponse, after, type NextRequest } from "next/server";
 import { isAllowedAdminEmail } from "@/lib/admin-access";
 import { calentarVistaPrevia, paginaDeInvitacion } from "@/lib/calentar-vista-previa";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase/server";
 
 type InviteKind = "tournament_team" | "team_player";
 
@@ -125,11 +125,26 @@ export async function POST(request: NextRequest) {
   const kind = normalizeKind(body?.kind);
   if (!body || !kind) return NextResponse.json({ error: "Tipo de invitacion invalido." }, { status: 400 });
 
-  await supabase.from("profiles").upsert({
+  /*
+   * ASEGURAR EL PERFIL NECESITA LA CLAVE DE SERVICIO (16/10/2026).
+   *
+   * Con el cliente del usuario esto devolvia 403 SIEMPRE: el `upsert` viaja como `insert ... on conflict
+   * do update`, y `public.profiles` no tiene politica de INSERT -solo de select y de update-, asi que el
+   * unico rastro era un 403 suelto en los logs de Supabase. Es exactamente el caso que ya estaba
+   * documentado en `app/api/live/events/auto-create/route.ts`, y se resuelve igual: con la clave de
+   * servicio, y registrando el error para que no vuelva a desaparecer.
+   *
+   * Si la clave no estuviera configurada se cae al cliente del usuario, que es el comportamiento de hoy.
+   */
+  const clienteDePerfil = createSupabaseServiceClient() ?? supabase;
+  const { error: perfilError } = await clienteDePerfil.from("profiles").upsert({
     id: auth.user.id,
     display_name: auth.user.user_metadata?.full_name ?? auth.user.user_metadata?.name ?? auth.user.email?.split("@")[0] ?? "Usuario Fulbito",
     avatar_url: auth.user.user_metadata?.avatar_url ?? null
   });
+  if (perfilError) {
+    console.error("Fulbito: no se pudo asegurar el perfil al crear la invitacion", auth.user.id, perfilError.message);
+  }
 
   const isAdmin = await hasAdminRole(supabase, auth.user.id, auth.user.email);
   const tournamentId = String(body.tournamentId || "").trim() || null;

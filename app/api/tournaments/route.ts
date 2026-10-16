@@ -1,7 +1,7 @@
 ﻿import { after } from "next/server";
 import { NextResponse, type NextRequest } from "next/server";
 import { calentarVistaPrevia, paginaDeTorneo } from "@/lib/calentar-vista-previa";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase/server";
 import { MODELOS_DE_TORNEO, tamanosValidos } from "@/lib/tournament-models";
 import { ordenDelSorteo } from "@/lib/draw-panel";
 import { esAdministradorPrincipal } from "@/lib/admin-server";
@@ -406,11 +406,18 @@ export async function POST(request: NextRequest) {
     allow_one_year_exception: body.allowOneYearException === true || body.allowOneYearException === "true"
   };
 
-  await supabase.from("profiles").upsert({
+  /* Mismo caso que en `invite-links`: con el cliente del usuario el `upsert` devolvia 403 siempre, porque
+     `profiles` no tiene politica de INSERT. Se asegura el perfil con la clave de servicio y se registra el
+     error. Ver el comentario largo en `app/api/invite-links/route.ts`. */
+  const clienteDePerfil = createSupabaseServiceClient() ?? supabase;
+  const { error: perfilError } = await clienteDePerfil.from("profiles").upsert({
     id: auth.user.id,
     display_name: auth.user.user_metadata?.full_name ?? auth.user.user_metadata?.name ?? auth.user.email?.split("@")[0] ?? "Organizador Fulbito",
     avatar_url: auth.user.user_metadata?.avatar_url ?? null
   });
+  if (perfilError) {
+    console.error("Fulbito: no se pudo asegurar el perfil al crear el torneo", auth.user.id, perfilError.message);
+  }
 
   const format = normalizeFormat(body.format);
   const fieldMode = normalizeFieldMode(body.fieldMode);

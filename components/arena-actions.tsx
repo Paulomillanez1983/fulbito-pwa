@@ -1949,20 +1949,33 @@ export function ArenaActions({
      * reescribirle el perfil a nadie que no sea su dueno.
      *
      * Y no puede tumbar la ficha: si el perfil no se escribe, lo que la persona vino a hacer -su ficha
-     * en ESTE equipo- ya quedo guardado arriba. `avatar_url` se omite cuando no hay foto nueva, y
-     * omitirla en un upsert PRESERVA la que ya estaba.
+     * en ESTE equipo- ya quedo guardado arriba.
+     *
+     * SE ACTUALIZA, NO SE HACE UPSERT, y no es un detalle: el `upsert` de PostgREST viaja como
+     * `insert ... on conflict do update`, y `public.profiles` NO tiene politica de INSERT -solo de select
+     * y de update-. Medido en produccion el 16/10/2026 contra la cuenta real: `POST /rest/v1/profiles`
+     * devolvia 403 mientras la ficha del equipo se guardaba con 201, asi que la identidad nunca llegaba a
+     * la cuenta. No hace falta el insert: la fila existe SIEMPRE, la crea el trigger
+     * `app_private.handle_new_user` al dar de alta la cuenta. Con `update` alcanza la politica que ya
+     * existe, "users can update own profile" (`id = auth.uid()`).
+     *
+     * Y el error se mira y se registra: supabase-js NO lanza, devuelve `{ error }`, asi que un `try/catch`
+     * no ve el 403 y el fallo se vuelve invisible. Es la leccion de este mismo caso -el mismo que ya esta
+     * anotado en `app/api/live/events/auto-create/route.ts`.
+     *
+     * `avatar_url` se omite cuando no hay foto nueva: omitirla en un update PRESERVA la que ya estaba.
      */
     if (!error && selfRegister) {
-      try {
-        await supabase.from("profiles").upsert({
+      const { error: perfilError } = await supabase
+        .from("profiles")
+        .update({
           display_name: displayName,
-          favorite_position: position,
-          id: userId,
-          updated_at: new Date().toISOString(),
+          favorite_position: position || null,
           ...(photoSet?.photoUrl ? { avatar_url: photoSet.photoUrl } : {}),
-        });
-      } catch {
-        /* La ficha del equipo es el objetivo; la identidad en la cuenta es el extra. */
+        })
+        .eq("id", userId);
+      if (perfilError) {
+        console.error("Fulbito: no se pudo guardar la identidad del jugador en su perfil", userId, perfilError.message);
       }
     }
     if (!error) window.setTimeout(() => router.refresh(), 800);
