@@ -745,28 +745,42 @@ export function AltaDeEquipoPasos({
             </span>
             {/* Los DOS metodos. Con un pago pendiente este paso ni se alcanza: el asistente ya devolvio el
                 bloque del pago arriba, asi que aca no hace falta el aviso de "continuá o cancelá". */}
-            <div className="invitacion-wizard__pago-botones invitacion-wizard__pago-botones--metodos">
-              {/* LA MARCA ES EL BOTON (16/10/2026): la marca arriba y el nombre abajo, en los DOS. El
-                  porque -y la paleta de Mercado Pago que ya existia- esta en `--metodos`, en globals.css. */}
-              {/* El boton de Mercado Pago solo existe si el pago esta habilitado: nunca un boton muerto. */}
-              {mercadoPagoDisponible ? (
-                <button
-                  className="alta-pasos__seguir"
-                  onClick={() => { void pagarConMercadoPago(); }}
-                  type="button"
-                >
-                  <MercadoPagoBrandMark />
-                </button>
-              ) : null}
-              <button
-                className="invitacion-wizard__pago-alt"
-                onClick={() => { void pagarConTransferencia(); }}
-                type="button"
-              >
-                <Banknote aria-hidden size={16} />
-                Transferencia
-              </button>
-            </div>
+            {!consolaDePago ? (
+              <div className="invitacion-wizard__pago-botones invitacion-wizard__pago-botones--metodos">
+                {/*
+                  EL BOTON ES LA MARCA, Y EL NOMBRE VA AFUERA (16/10/2026). Palabras del dueno: "que el
+                  boton sea solo el logo de Mercado Pago y el otro solo el billete, y fuera del boton diga
+                  'Mercado Pago' y el otro 'Transferencia', en pequeno". El texto sale del boton para que
+                  lo que se toca sea la marca y no una marca con leyenda adentro.
+                  El nombre accesible no se pierde: va en `aria-label`, que es lo que lee el lector de
+                  pantalla cuando el boton ya no tiene texto visible.
+                */}
+                {mercadoPagoDisponible ? (
+                  <div className="invitacion-wizard__metodo">
+                    <button
+                      aria-label="Pagar con Mercado Pago"
+                      className="alta-pasos__seguir"
+                      onClick={() => { void pagarConMercadoPago(); }}
+                      type="button"
+                    >
+                      <MercadoPagoBrandMark />
+                    </button>
+                    <small>Mercado Pago</small>
+                  </div>
+                ) : null}
+                <div className="invitacion-wizard__metodo">
+                  <button
+                    aria-label="Pagar con transferencia"
+                    className="invitacion-wizard__pago-alt"
+                    onClick={() => { void pagarConTransferencia(); }}
+                    type="button"
+                  >
+                    <Banknote aria-hidden size={26} />
+                  </button>
+                  <small>Transferencia</small>
+                </div>
+              </div>
+            ) : null}
             {/* Mientras la preferencia se arma: una linea, y el doble toque bloqueado por `abriendoPago`. */}
             {abriendoPago ? (
               <p className="alta-equipo-pasos__guia" role="status">
@@ -809,6 +823,24 @@ export function AltaDeEquipoPasos({
             - No se envio nada en ESTE intento: SOLO el formulario de transferencia, sin ningun cartel de
               "ya recibimos". Y esa consola mira `datosDeLaConsola`, sin los pendientes de otro intento.
         */}
+        {/*
+          VOLVER A LOS DOS METODOS (16/10/2026). Pedido del dueno: "si el usuario vuelve atras desde
+          transferencia, vuelve a donde esta tambien Mercado Pago". Al elegir un metodo la pareja se
+          esconde -elegir es comprometerse con uno-, asi que hace falta la puerta de vuelta: sin esto,
+          quien abre la transferencia y se arrepiente queda encerrado en ella.
+        */}
+        {consolaDePago ? (
+          <div className="invitacion-wizard__pago-botones">
+            <button
+              className="invitacion-wizard__pago-alt"
+              onClick={() => setConsolaDePago(false)}
+              type="button"
+            >
+              <ChevronLeft aria-hidden size={16} />
+              Volver a los métodos de pago
+            </button>
+          </div>
+        ) : null}
         {consolaDePago && pagoDeEsteIntento ? (
           <section
             className="alta-equipo-pasos__pago alta-equipo-pasos__revision"

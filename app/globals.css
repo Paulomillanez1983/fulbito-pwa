@@ -47422,35 +47422,48 @@ button.start-quick-switch__button {
    Los dos quedan con la MISMA estructura -marca arriba, nombre abajo-, que es
    lo que los hace comparables de un vistazo.
    --------------------------------------------------------------------- */
-.invitacion-wizard__pago-botones--metodos > button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 92px;
-  padding: 12px 10px;
-  line-height: 1.1;
+/* Cada metodo es una COLUMNA: la marca arriba, y su nombre afuera, abajo. */
+.invitacion-wizard__pago-botones--metodos .invitacion-wizard__metodo {
+  display: grid;
+  gap: 6px;
 }
 
-.invitacion-wizard__pago-botones--metodos > button.alta-pasos__seguir {
+.invitacion-wizard__pago-botones--metodos .invitacion-wizard__metodo > button {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  min-height: 84px;
+  padding: 12px 10px;
+}
+
+/* El nombre va FUERA del boton y en chico (16/10/2026): ver el pedido del dueno arriba. */
+.invitacion-wizard__pago-botones--metodos .invitacion-wizard__metodo > small {
+  color: #8fa2b8;
+  font-size: .68rem;
+  font-weight: 900;
+  letter-spacing: .04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* Dentro del boton, SOLO la marca: la leyenda la da el `small` de afuera, no el `mp-brandmark`. */
+.invitacion-wizard__pago-botones--metodos .mp-brandmark > :not(img) {
+  display: none;
+}
+
+.invitacion-wizard__pago-botones--metodos .mp-brandmark img {
+  width: auto;
+  height: 32px;
+}
+
+.invitacion-wizard__pago-botones--metodos .invitacion-wizard__metodo > button.alta-pasos__seguir {
   border: 1px solid rgba(0, 177, 234, .46);
   background: linear-gradient(180deg, #ffffff, #effaff);
   color: #06324a;
   box-shadow: 0 14px 28px rgba(0, 177, 234, .16), inset 0 1px 0 rgba(255, 255, 255, .92);
 }
 
-.invitacion-wizard__pago-botones--metodos .mp-brandmark {
-  flex-direction: column;
-  gap: 5px;
-}
-
-.invitacion-wizard__pago-botones--metodos .mp-brandmark img {
-  width: auto;
-  height: 34px;
-}
-
-.invitacion-wizard__pago-botones--metodos > button.invitacion-wizard__pago-alt svg {
+.invitacion-wizard__pago-botones--metodos .invitacion-wizard__metodo > button.invitacion-wizard__pago-alt svg {
   width: 30px;
   height: 30px;
   color: #42e68c;

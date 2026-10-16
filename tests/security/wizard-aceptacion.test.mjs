@@ -598,7 +598,12 @@ describe("quinta vuelta: Equipo Pro una sola vez, un solo boton y la foto del eq
       /irAPagar\("mercadopago"\)[\s\S]{0,240}?MercadoPagoBrandMark/,
       "el boton de Mercado Pago no lleva la marca oficial de Mercado Pago"
     );
-    assert.match(wizardSin, /Transferencia\s*<\/button>/, "el paso de Equipo Pro no ofrece el boton 'Transferencia'");
+    /* El nombre de la opcion vive AFUERA del boton desde el 16/10/2026: el boton es solo el billete. */
+    assert.match(
+      wizardSin,
+      /<\/button>\s*<small>Transferencia<\/small>/,
+      "el paso de Equipo Pro no ofrece la opcion 'Transferencia'"
+    );
     assert.match(wizardSin, /irAPagar\("mercadopago"\)/, "el boton 'Mercado Pago' no lleva directo al checkout");
     assert.match(wizardSin, /irAPagar\("transferencia"\)/, "el boton 'Transferencia' no abre los datos de transferencia");
   });

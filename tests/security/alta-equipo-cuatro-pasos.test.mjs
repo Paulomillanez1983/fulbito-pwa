@@ -112,15 +112,45 @@ describe("crear un equipo es un asistente de cuatro pasos", () => {
       invitacionSin.includes("invitacion-wizard__pago-botones--metodos"),
       "la invitacion dejo de marcar el par de metodos: los dos asistentes volverian a verse distintos"
     );
+    /*
+     * Y EL NOMBRE VA AFUERA (16/10/2026). Pedido del dueno, textual: "que el boton sea solo el logo de
+     * Mercado Pago y el otro solo el billete, y fuera del boton diga 'Mercado Pago' y el otro
+     * 'Transferencia', en pequeno".
+     */
     assert.match(
-      globals,
-      /\.invitacion-wizard__pago-botones--metodos > button\s*\{[\s\S]{0,220}flex-direction:\s*column/,
-      "los dos metodos dejaron de apilar la marca arriba y el nombre abajo"
+      asistenteSin,
+      /<button[\s\S]{0,420}<MercadoPagoBrandMark \/>[\s\S]{0,120}<\/button>\s*<small>Mercado Pago<\/small>/,
+      "la leyenda de Mercado Pago volvio adentro del boton: el boton tiene que ser la marca, y el nombre ir afuera"
+    );
+    assert.match(
+      asistenteSin,
+      /<small>Transferencia<\/small>/,
+      "la leyenda de Transferencia tiene que vivir afuera del boton"
     );
     assert.match(
       globals,
-      /\.invitacion-wizard__pago-botones--metodos > button\.alta-pasos__seguir\s*\{[\s\S]{0,300}linear-gradient\(180deg, #ffffff, #effaff\)/,
+      /\.invitacion-wizard__pago-botones--metodos \.mp-brandmark > :not\(img\)\s*\{\s*display:\s*none;/,
+      "la marca de Mercado Pago volvio a mostrar su leyenda adentro: el boton ya no es solo el logo"
+    );
+    assert.match(
+      globals,
+      /\.invitacion-wizard__pago-botones--metodos \.invitacion-wizard__metodo > button\.alta-pasos__seguir\s*\{[\s\S]{0,320}linear-gradient\(180deg, #ffffff, #effaff\)/,
       "Mercado Pago volvio a apoyar el logo azul sobre el dorado: es justo lo que no se veia bien"
+    );
+    /*
+     * Y UN METODO POR VEZ. Palabras del dueno: "que si se presiona transferencia desaparezca lo de pago
+     * por mercadopago, y que si el usuario vuelve atras desde transferencia vuelva donde esta tambien
+     * mercadopago". Elegir es comprometerse con uno, y la puerta de vuelta tiene que existir.
+     */
+    assert.match(
+      asistenteSin,
+      /!consolaDePago \? \(/,
+      "al elegir un metodo la pareja de botones tiene que esconderse: si no, se ven los dos metodos a la vez"
+    );
+    assert.match(
+      asistenteSin,
+      /Volver a los métodos de pago/,
+      "sin la puerta de vuelta, quien abre la transferencia queda encerrado en ella"
     );
   });
 });

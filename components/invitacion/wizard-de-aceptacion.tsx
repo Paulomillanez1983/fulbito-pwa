@@ -1706,13 +1706,28 @@ export function WizardDeAceptacion({
                 {/* El logo de Mercado Pago, no un icono generico de tarjeta (10/10/2026): el usuario
                     tiene que reconocer a quien le esta pagando de un vistazo. */}
                 {/* LA MARCA ES EL BOTON (16/10/2026): ver `--metodos` en globals.css. */}
-                <button className="alta-pasos__seguir" onClick={() => { void irAPagar("mercadopago"); }} type="button">
-                  <MercadoPagoBrandMark />
-                </button>
-                 <button className="invitacion-wizard__pago-alt" onClick={() => { void irAPagar("transferencia"); }} type="button">
-                   <Banknote aria-hidden size={16} />
-                   Transferencia
-                 </button>
+                <div className="invitacion-wizard__metodo">
+                  <button
+                    aria-label="Pagar con Mercado Pago"
+                    className="alta-pasos__seguir"
+                    onClick={() => { void irAPagar("mercadopago"); }}
+                    type="button"
+                  >
+                    <MercadoPagoBrandMark />
+                  </button>
+                  <small>Mercado Pago</small>
+                </div>
+                <div className="invitacion-wizard__metodo">
+                  <button
+                    aria-label="Pagar con transferencia"
+                    className="invitacion-wizard__pago-alt"
+                    onClick={() => { void irAPagar("transferencia"); }}
+                    type="button"
+                  >
+                    <Banknote aria-hidden size={26} />
+                  </button>
+                  <small>Transferencia</small>
+                </div>
                </div>
              ) : null}
                </>
