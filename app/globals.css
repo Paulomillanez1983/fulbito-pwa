@@ -47439,9 +47439,21 @@ button.start-quick-switch__button {
  * boton de 2.13:1 su area nunca puede pasar de alto^2 / (ancho*alto). Solo hay dos palancas: bajar el
  * alto y agrandar la marca. No hay estilo que llene lo que la proporcion no deja.
  *
- * Ahora: boton 179x72 y marca 50 (46 el billete) -> 69% del alto, 28% del ancho y 20% del area. El area
- * de la marca casi se triplica y el boton pierde 12 px de alto muerto.
+ * Ahora: boton 132x72 y marca 50 (46 el billete) -> 69% del alto, 38% del ancho y 26.3% del area. El
+ * area de la marca cuadruplica a la de antes, el boton pierde 12 px de alto muerto y queda mas cuadrado
+ * (1.83:1 en vez de 2.13:1).
+ *
+ * EL ANCHO TAMBIEN ERA PARTE DEL PROBLEMA: la marca es cuadrada, asi que en una celda de 179 px el aire
+ * de los costados era de 64 px contra 11 px arriba y abajo -seis a uno-. Acotando la celda a 132 px el
+ * aire lateral baja a 41 px, y el par queda centrado en los 367 px del contenedor.
+ * Se probo inyectando estas dos declaraciones en la pagina viva, midiendo y mirando la captura, antes de
+ * escribirlas aca: no es una corazonada.
  */
+.invitacion-wizard__pago-botones--metodos {
+  grid-template-columns: repeat(2, minmax(0, 132px));
+  justify-content: center;
+}
+
 .invitacion-wizard__pago-botones--metodos .invitacion-wizard__metodo {
   display: grid;
   gap: 7px;
