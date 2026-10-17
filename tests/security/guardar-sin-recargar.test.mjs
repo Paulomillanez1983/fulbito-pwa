@@ -52,8 +52,8 @@ describe("guardar en Arena refresca los datos sin recargar la pantalla", () => {
      */
     assert.equal(
       refrescos.length,
-      6,
-      "los 6 guardados (crear equipo, escudo, inscribir equipo, agregar jugador y las dos salidas del alta de cancha) tienen que refrescar con router.refresh()"
+      7,
+      "los 7 guardados (crear equipo, escudo, inscribir equipo, agregar jugador, y las tres salidas del alta de cancha: pro, envio parcial y gratis) tienen que refrescar con router.refresh()"
     );
   });
 });

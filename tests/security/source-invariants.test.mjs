@@ -1309,7 +1309,7 @@ describe("professor actor parity with venues", () => {
      * Medido: quedaba lleno y con "Guardar" activo, invitando a tocar de nuevo — asi se crearon dos
      * canchas identicas. El ref corta el doble toque SIMULTANEO; esto cierra el circuito completo.
      */
-    assert.match(actions, /const \[canchaGuardada, setCanchaGuardada\] = useState<\{ id: string; nombre: string \} \| null>\(null\);/);
+    assert.match(actions, /const \[canchaGuardada, setCanchaGuardada\] = useState<\{ id: string; nombre: string; nota\?: string \} \| null>\(null\);/);
     assert.match(actions, /setCanchaGuardada\(\{ id: venue\.id, nombre: name \}\);/);
     assert.match(actions, /function resetearCancha\(\)/);
     assert.match(actions, /\{showVenue \? canchaGuardada \? \(/);
@@ -1373,8 +1373,23 @@ describe("professor actor parity with venues", () => {
      * Y EL ERROR DEL COBRO TIENE QUE DECIR EL MOTIVO. supabase-js no lanza: devuelve `{ error }`, que
      * no es una instancia de `Error`, asi que el mensaje generico tapaba la causa real.
      */
-    assert.match(actions, /La cancha quedó guardada, pero la solicitud de Cancha Pro no se envió/);
+    assert.match(actions, /La solicitud de Cancha Pro no se envió: \$\{motivo\}/);
     assert.doesNotMatch(actions, /La cancha se guardo, pero no se pudo enviar el comprobante\./);
+
+    /*
+     * Y UNA SOLICITUD PENDIENTE NO PUEDE IMPEDIR QUE LA CANCHA EXISTA (17/10/2026).
+     *
+     * Medido en el telefono: la cuenta tenia una solicitud de Cancha Pro en `pending_review` y, desde
+     * ahi, no pudo crear ninguna cancha mas. El alta abortaba ANTES de insertar. La cancha es el
+     * objeto principal y el beneficio es secundario: un tramite pendiente no puede dejar a alguien sin
+     * publicar su sede.
+     */
+    assert.match(actions, /let proYaEnCurso = false;/);
+    assert.match(actions, /proYaEnCurso = Boolean\(existingRequest\);/);
+    assert.doesNotMatch(actions, /if \(existingRequest\) return setMessage/);
+    assert.match(actions, /if \(selectedVenueMode === "pro" && !proYaEnCurso\)/);
+    /* Y el envio parcial cierra el formulario igual: dejarlo montado es la receta del duplicado. */
+    assert.match(actions, /nota: `La solicitud de Cancha Pro no se envió: \$\{motivo\}`/);
 
     // Sugerencias de barrio con datos reales de las canchas que ya existen.
     assert.match(actions, /const venueNeighborhoodSuggestions = Array\.from\(/);

@@ -1394,7 +1394,7 @@ export function ArenaActions({
    * despues, cuando el primero ya termino. Esta estado cierra el circuito: al guardar, el formulario
    * se va y queda una confirmacion clara. Sin formulario no hay nada que volver a enviar.
    */
-  const [canchaGuardada, setCanchaGuardada] = useState<{ id: string; nombre: string } | null>(null);
+  const [canchaGuardada, setCanchaGuardada] = useState<{ id: string; nombre: string; nota?: string } | null>(null);
   const [venueProofReady, setVenueProofReady] = useState(false);
   const [venueImagePreviews, setVenueImagePreviews] = useState<string[]>([]);
   const selectedPhoneCountry = getPhoneCountry(venuePhoneCountryIso);
@@ -2171,6 +2171,21 @@ export function ArenaActions({
       galleryUrls: [],
       frame: null
     };
+    /*
+     * UNA SOLICITUD PENDIENTE NO PUEDE IMPEDIR QUE LA CANCHA EXISTA (17/10/2026).
+     *
+     * MEDIDO EN EL TELEFONO, y es el bloqueo mas grave que aparecio: la cuenta tenia una solicitud de
+     * Cancha Pro en `pending_review` —la que deja el alta anterior, porque la aprueba una persona— y
+     * a partir de ahi **no pudo crear ninguna cancha mas**. El alta se abortaba ANTES de insertar, con
+     * "Ya tenes una solicitud de Cancha Pro pendiente", y la cancha no llegaba a existir.
+     *
+     * Es un orden equivocado: la cancha es el objeto principal, el beneficio es secundario. Un tramite
+     * administrativo pendiente no puede dejar a alguien sin poder publicar su sede.
+     *
+     * Ahora la solicitud pendiente se anota y se sigue: la cancha se crea igual, no se duplica la
+     * solicitud, y la pantalla lo explica. Lo unico que sigue bloqueando es la cuenta sancionada.
+     */
+    let proYaEnCurso = false;
     if (selectedVenueMode === "pro") {
       if (!venueProPlan) return setMessage("Cancha Pro no esta disponible en este momento.");
       /* El enlace de Maps se arma desde el pin: ver `enlaceDeMapas()` mas abajo. */
@@ -2194,7 +2209,8 @@ export function ArenaActions({
         .limit(1)
         .maybeSingle();
       if (existingError) return setMessage(existingError.message);
-      if (existingRequest) return setMessage("Ya tenes una solicitud de Cancha Pro pendiente. Espera la confirmacion o la cancelacion automatica.");
+      /* Se anota, no se aborta: ver el comentario de arriba. */
+      proYaEnCurso = Boolean(existingRequest);
       try {
         venueMedia = await uploadVenueGallery(supabase, userId, formData.getAll("venueGalleryFiles"), readImageFrameOptions(formData, "venueGalleryFiles", { shape: "rounded" }));
       } catch (error) {
@@ -2233,7 +2249,7 @@ export function ArenaActions({
     const { data: venue, error } = await supabase.from("venues").insert(payload).select().single();
     if (error || !venue) return setMessage(error?.message || "No se pudo registrar la cancha.");
     window.dispatchEvent(new CustomEvent("fulbito:venue-created", { detail: venue }));
-    if (selectedVenueMode === "pro") {
+    if (selectedVenueMode === "pro" && !proYaEnCurso) {
       try {
         await createVenueProPaymentRequest({
           supabase,
@@ -2267,14 +2283,35 @@ export function ArenaActions({
         const motivo = paymentError instanceof Error
           ? paymentError.message
           : String((paymentError as { message?: string } | null)?.message || "no se pudo crear la solicitud");
-        return setMessage(`La cancha quedó guardada, pero la solicitud de Cancha Pro no se envió: ${motivo}. Podés reintentarla desde tu panel.`);
+        /*
+         * LA CANCHA YA EXISTE: NO SE DEJA A NADIE EN EL FORMULARIO (17/10/2026).
+         *
+         * Antes esto hacia `setMessage` y RETORNABA con el formulario montado y lleno, y la cancha ya
+         * creada en la base. Esa combinacion —objeto creado + formulario que invita a reenviar— es la
+         * receta exacta de las canchas duplicadas. Ahora se cierra igual, y el motivo se lee adentro
+         * de la tarjeta de confirmacion.
+         */
+        setVenueProofReady(false);
+        setCanchaGuardada({
+          id: venue.id,
+          nombre: name,
+          nota: `La solicitud de Cancha Pro no se envió: ${motivo}`
+        });
+        window.setTimeout(() => router.refresh(), 400);
+        return;
       }
       setVenueProofReady(false);
       setCanchaGuardada({ id: venue.id, nombre: name });
       window.setTimeout(() => router.refresh(), 400);
       return;
     }
-    setCanchaGuardada({ id: venue.id, nombre: name });
+    setCanchaGuardada({
+      id: venue.id,
+      nombre: name,
+      nota: proYaEnCurso
+        ? "Ya tenías una solicitud de Cancha Pro en curso, así que se mantiene esa. Tu cancha quedó publicada igual."
+        : undefined
+    });
     window.setTimeout(() => router.refresh(), 400);
   }
 
@@ -2681,6 +2718,7 @@ export function ArenaActions({
                 {canchaGuardada.nombre} ya está publicada. Fulbito revisa la bonificación fundacional y
                 te avisa cuando esté aprobada.
               </p>
+              {canchaGuardada.nota ? <p className="venue-ok__nota">{canchaGuardada.nota}</p> : null}
             </div>
             <button className="venue-ok__otra" onClick={resetearCancha} type="button">
               Sumar otra cancha

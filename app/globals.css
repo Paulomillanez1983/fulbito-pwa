@@ -39246,6 +39246,8 @@ button.hero-mode-card:active {
 .venue-ok__texto { display: flex; flex-direction: column; gap: 4px; }
 .venue-ok__texto strong { font-size: .98rem; }
 .venue-ok__texto p { margin: 0; color: var(--muted); font-size: .82rem; line-height: 1.45; overflow-wrap: anywhere; }
+/* El motivo de un envio parcial se lee aca, no en un mensaje suelto que se pierde. */
+.venue-ok__nota { color: var(--color-status-warning-text, #6B4E12); }
 
 .venue-ok__otra {
   min-height: 48px;
