@@ -1287,6 +1287,18 @@ describe("professor actor parity with venues", () => {
     assert.match(actions, /disabled=\{!venuePaso1Listo\}/);
     assert.match(actions, /\{venuePaso1Listo \? "Continuar" : "Faltan datos"\}/);
 
+    /*
+     * DOS TOQUES, DOS CANCHAS. Medido: quedaron dos canchas identicas con 25 segundos de diferencia
+     * porque el formulario no tenia ninguna guarda de envio en curso. Se custodian LAS DOS capas.
+     */
+    assert.match(actions, /const enviandoCanchaRef = useRef\(false\);/);
+    assert.match(actions, /if \(enviandoCanchaRef\.current\) return;/);
+    assert.match(actions, /enviandoCanchaRef\.current = false;/);
+    assert.match(actions, /function VenueSaveButton\(\{ canSubmit, label \}/);
+    assert.match(actions, /const \{ pending \} = useFormStatus\(\);/);
+    assert.match(actions, /disabled=\{!canSubmit \|\| pending\}/);
+    assert.match(actions, /\{pending \? "Guardando\.\.\." : canSubmit \? "Guardar" : label\}/);
+
     // El domicilio sale del acordeon "opcional" y pasa a ser un campo pedido de frente.
     assert.doesNotMatch(actions, /Sumar el domicilio exacto \(opcional\)/);
     assert.match(actions, /className="venue-quick-form__address"/);

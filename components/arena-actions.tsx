@@ -230,6 +230,26 @@ function SubmitButton({
   );
 }
 
+/*
+ * EL BOTON DE GUARDAR LA CANCHA, MIENTRAS GUARDA (17/10/2026).
+ *
+ * Tiene que ser un componente aparte y no el boton suelto de siempre: `useFormStatus` solo lee el
+ * estado del formulario si se lo llama desde un HIJO del form, y este archivo entero es el que
+ * renderiza el form.
+ *
+ * Sin esto, el boton se veia igual antes y despues de tocar: nada indicaba que el guardado estaba
+ * en curso, asi que tocar de nuevo parecia razonable. Y con dos canchas identicas en la base, quedo
+ * claro que no lo era.
+ */
+function VenueSaveButton({ canSubmit, label }: { canSubmit: boolean; label: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <button className="venue-save-button" disabled={!canSubmit || pending} type="submit">
+      {pending ? "Guardando..." : canSubmit ? "Guardar" : label}
+    </button>
+  );
+}
+
 function FlagCountrySelect({
   name,
   value,
@@ -1980,7 +2000,38 @@ export function ArenaActions({
     }
   }
 
+  /*
+   * DOS TOQUES, DOS CANCHAS (17/10/2026).
+   *
+   * MEDIDO, no supuesto: al probar el alta en el telefono quedaron DOS canchas identicas ("Cancha
+   * Dos Pasos", 25 segundos de diferencia, cada una con su ficha de organizador). No fue un doble
+   * click del script: fue que **el formulario no tenia ninguna guarda de envio en curso**. El boton
+   * solo se deshabilitaba cuando faltaban datos, asi que una vez completo aceptaba todos los toques
+   * que llegaran, y cada uno insertaba una cancha.
+   *
+   * Dos capas, porque cada una tapa un agujero distinto:
+   *
+   *   1. ACA, con un ref. Es sincronico y se pone ANTES de cualquier await, asi que corta el segundo
+   *      toque aunque React todavia no haya re-renderizado. Es la capa que de verdad evita el
+   *      duplicado.
+   *   2. En el boton, con `useFormStatus`. Es la capa que lo VE el usuario: el boton queda bloqueado
+   *      y dice "Guardando...", en vez de parecer que no paso nada y invitar a tocar de nuevo.
+   *
+   * No alcanza con una sola: la del boton llega un render tarde, y la del ref no da feedback.
+   */
+  const enviandoCanchaRef = useRef(false);
+
   async function createVenue(formData: FormData) {
+    if (enviandoCanchaRef.current) return;
+    enviandoCanchaRef.current = true;
+    try {
+      await crearCanchaSinGuardaDeEnvio(formData);
+    } finally {
+      enviandoCanchaRef.current = false;
+    }
+  }
+
+  async function crearCanchaSinGuardaDeEnvio(formData: FormData) {
     setMessage("");
     const name = String(formData.get("venueName") || "").trim();
     if (!name) return setMessage("La cancha necesita nombre.");
@@ -2673,9 +2724,7 @@ export function ArenaActions({
               Volver
             </button>
           </div>
-          <button className="venue-save-button" disabled={!venueCanSubmit} type="submit">
-            {venueCanSubmit ? "Guardar" : venueSubmitDisabledLabel}
-          </button>
+          <VenueSaveButton canSubmit={venueCanSubmit} label={venueSubmitDisabledLabel} />
           </section>
         </form> : null}
 
