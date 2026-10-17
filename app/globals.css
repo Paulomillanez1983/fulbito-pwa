@@ -39159,6 +39159,31 @@ button.hero-mode-card:active {
 .venue-quick-form__address > small { color: var(--muted); font-size: .72rem; line-height: 1.4; overflow-wrap: anywhere; }
 
 /*
+  LABELS PERSISTENTES EN EL ALTA (17/10/2026).
+
+  Medido: los campos del paso 1 solo tenian placeholder, asi que al escribir se perdia el nombre del
+  campo. En cuatro campos ya es molesto; al volver del paso 2, con todo cargado, es peor.
+*/
+.venue-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.venue-field > span,
+.venue-field__label {
+  color: var(--muted);
+  font-size: .78rem;
+}
+
+.venue-field > small {
+  color: var(--muted);
+  font-size: .72rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/*
   LOS DOS PASOS DEL ALTA.
 
   Uno visible por vez, con `hidden`. El otro SIGUE MONTADO: no se desmonta, asi que ir y volver no
@@ -39195,6 +39220,53 @@ button.hero-mode-card:active {
   background: var(--panel-strong);
   color: var(--muted);
 }
+
+/*
+  LA CONFIRMACION DEL ALTA, EN LUGAR DEL FORMULARIO LLENO (17/10/2026).
+
+  Medido en el telefono: despues de guardar, el formulario quedaba entero y con "Guardar" activo. La
+  unica confirmacion era una linea de texto chica, diez segundos despues. Eso no solo es mal
+  feedback: es la causa de las canchas duplicadas — la pantalla invitaba a tocar de nuevo.
+
+  Ahora el formulario se va y queda esto. `aria-live` para que un lector de pantalla lo anuncie.
+*/
+.venue-ok {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(74, 222, 128, .38);
+  background: rgba(74, 222, 128, .08);
+  color: var(--ink);
+}
+
+.venue-ok > svg { color: #4ade80; }
+
+.venue-ok__texto { display: flex; flex-direction: column; gap: 4px; }
+.venue-ok__texto strong { font-size: .98rem; }
+.venue-ok__texto p { margin: 0; color: var(--muted); font-size: .82rem; line-height: 1.45; overflow-wrap: anywhere; }
+
+.venue-ok__otra {
+  min-height: 48px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--panel-strong);
+  color: var(--ink);
+  font-size: .88rem;
+  font-weight: 600;
+}
+
+/*
+  TOQUES DE 48 px EN EL ALTA (17/10/2026).
+
+  Medido: los campos del paso 1 median 39-40 px de alto, por debajo del minimo tactil comodo. Se
+  acota a la tarjeta del alta a proposito: cambiarlo global toca todas las pantallas de la app y no
+  es lo que se midio.
+*/
+.action-card--venue input,
+.action-card--venue select,
+.action-card--venue textarea { min-height: 48px; }
 
 /*
   El cambio de paso se funde con la View Transition API, sin libreria. Con movimiento reducido no

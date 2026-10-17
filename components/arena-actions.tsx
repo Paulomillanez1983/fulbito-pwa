@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ATRIBUCION_MAPA, ESTILO_MAPA } from "@/lib/map-base";
-import { Camera, Clipboard, Flag, LoaderCircle, LocateFixed, MapPinned, ShieldPlus, Upload, UserPlus } from "lucide-react";
+import { Camera, CheckCircle2, Clipboard, Flag, LoaderCircle, LocateFixed, MapPinned, ShieldPlus, Upload, UserPlus } from "lucide-react";
 import { FORMA_DEL_JUGADOR, FrameHiddenInputs, ImageFrameTuner, defaultImageFrame, framePreviewStyle } from "@/components/image-frame-controls";
 import type { ImageFrameDraft } from "@/components/image-frame-controls";
 import { flushSync, useFormStatus } from "react-dom";
@@ -245,7 +245,11 @@ function VenueSaveButton({ canSubmit, label }: { canSubmit: boolean; label: stri
   const { pending } = useFormStatus();
   return (
     <button className="venue-save-button" disabled={!canSubmit || pending} type="submit">
-      {pending ? "Guardando..." : canSubmit ? "Guardar" : label}
+      {pending ? (
+        <>
+          <LoaderCircle className="button-spinner" size={16} /> Guardando...
+        </>
+      ) : canSubmit ? "Guardar" : label}
     </button>
   );
 }
@@ -905,8 +909,17 @@ async function optimizeProofFile(file: File) {
   return optimizeImageForUpload(await prepararFotoParaSubir(file), "payment_proof");
 }
 
-function VenueLocationPicker({ onReadyChange }: { onReadyChange?: (ready: boolean) => void }) {
+function VenueLocationPicker({
+  barrio,
+  direccion,
+  onReadyChange
+}: {
+  barrio?: string;
+  direccion?: string;
+  onReadyChange?: (ready: boolean) => void;
+}) {
   const [coordinates, setCoordinates] = useState({ latitude: -34.6037, longitude: -58.3816 });
+  const [buscandoDireccion, setBuscandoDireccion] = useState(false);
   const [locationReady, setLocationReady] = useState(false);
   const [locating, setLocating] = useState(false);
   const [geocoding, setGeocoding] = useState(false);
@@ -1063,6 +1076,52 @@ function VenueLocationPicker({ onReadyChange }: { onReadyChange?: (ready: boolea
     };
   }, []);
 
+  /*
+   * UBICAR EL DOMICILIO QUE YA ESCRIBIO (17/10/2026).
+   *
+   * Medido en el telefono: el mapa arrancaba en CABA para una cancha de Villa Allende, y el dueño
+   * tenia que arrastrar el pin media provincia. Mientras tanto, la pantalla ya le habia pedido el
+   * domicilio — el dato que resuelve exactamente eso — y no lo usaba.
+   *
+   * Si no la encuentra, NO es un error: muchas canchas de barrio no estan en el mapa. Se dice y se
+   * deja el camino de siempre: tocar el mapa. Nunca se bloquea el alta por esto.
+   */
+  async function locateAddress() {
+    const consulta = (direccion ?? "").trim();
+    if (consulta.length < 5) {
+      setStatus("Escribi la calle y el numero en el paso anterior, y volve a intentar.");
+      return;
+    }
+
+    setBuscandoDireccion(true);
+    setStatus("Buscando la dirección en el mapa...");
+    try {
+      const params = new URLSearchParams({ q: consulta });
+      if (barrio?.trim()) params.set("barrio", barrio.trim());
+      const response = await fetch(`/api/geocodificar?${params.toString()}`);
+      const result = (await response.json().catch(() => ({}))) as {
+        encontrada?: boolean;
+        latitude?: number;
+        longitude?: number;
+        motivo?: string;
+        neighborhood?: string;
+      };
+      if (!response.ok) throw new Error(result.motivo || "No pudimos consultar el mapa.");
+      if (!result.encontrada || typeof result.latitude !== "number" || typeof result.longitude !== "number") {
+        setStatus(result.motivo || "No encontramos esa dirección. Toca el mapa para marcar la cancha.");
+        return;
+      }
+      setMapPoint({ latitude: result.latitude, longitude: result.longitude });
+      setStatus(
+        `Ubicada${result.neighborhood ? ` en ${result.neighborhood}` : ""}. Si no es exacta, arrastrá el pin hasta la entrada.`
+      );
+    } catch (fallo) {
+      setStatus(fallo instanceof Error ? fallo.message : "No pudimos consultar el mapa.");
+    } finally {
+      setBuscandoDireccion(false);
+    }
+  }
+
   function useCurrentLocation() {
     if (!navigator.geolocation) {
       setStatus("Tu navegador no permite tomar ubicacion actual. Toca el mapa para marcar la cancha.");
@@ -1097,6 +1156,10 @@ function VenueLocationPicker({ onReadyChange }: { onReadyChange?: (ready: boolea
         <button disabled={locating} onClick={useCurrentLocation} type="button">
           {locating ? <LoaderCircle className="button-spinner" size={16} /> : <LocateFixed size={16} />}
           {locating ? "Buscando ubicacion" : "Usar mi ubicacion actual"}
+        </button>
+        <button disabled={buscandoDireccion} onClick={locateAddress} type="button">
+          {buscandoDireccion ? <LoaderCircle className="button-spinner" size={16} /> : <MapPinned size={16} />}
+          {buscandoDireccion ? "Ubicando" : "Ubicar mi domicilio"}
         </button>
         <span className={locationReady ? "is-ready" : ""}>{geocoding ? "Leyendo zona" : locationReady ? "Ubicacion lista" : "Pendiente"}</span>
       </div>
@@ -1320,6 +1383,18 @@ export function ArenaActions({
    * formulario conserva lo cargado al ir y volver, y el envio sigue siendo uno solo.
    */
   const [venueStep, setVenueStep] = useState<1 | 2>(1);
+  /*
+   * LA CANCHA GUARDADA, Y LA PANTALLA QUE LO DICE (17/10/2026).
+   *
+   * MEDIDO EN EL TELEFONO: despues de guardar, el formulario quedaba LLENO y con "Guardar" activo.
+   * O sea: la app confirmaba el alta con una linea de texto chica y dejaba el formulario intacto,
+   * invitando a tocar de nuevo — que es exactamente como se crearon dos canchas identicas.
+   *
+   * El ref de la accion corta el doble toque SIMULTANEO, pero no el segundo toque diez segundos
+   * despues, cuando el primero ya termino. Esta estado cierra el circuito: al guardar, el formulario
+   * se va y queda una confirmacion clara. Sin formulario no hay nada que volver a enviar.
+   */
+  const [canchaGuardada, setCanchaGuardada] = useState<{ id: string; nombre: string } | null>(null);
   const [venueProofReady, setVenueProofReady] = useState(false);
   const [venueImagePreviews, setVenueImagePreviews] = useState<string[]>([]);
   const selectedPhoneCountry = getPhoneCountry(venuePhoneCountryIso);
@@ -2195,10 +2270,30 @@ export function ArenaActions({
         return setMessage(`La cancha quedó guardada, pero la solicitud de Cancha Pro no se envió: ${motivo}. Podés reintentarla desde tu panel.`);
       }
       setVenueProofReady(false);
-      setMessage(venueSelectedAmount === 0 ? "Cancha Pro enviada para validar bonificacion fundacional." : "Cancha Pro enviada. Fulbito revisa el comprobante y habilita foto, precios y publicidad.");
+      setCanchaGuardada({ id: venue.id, nombre: name });
+      window.setTimeout(() => router.refresh(), 400);
       return;
     }
-    setMessage("Cancha registrada gratis. Ya queda visible con ubicacion, domicilio y WhatsApp.");
+    setCanchaGuardada({ id: venue.id, nombre: name });
+    window.setTimeout(() => router.refresh(), 400);
+  }
+
+  /*
+   * VOLVER A EMPEZAR, SIN RECARGAR LA PANTALLA.
+   *
+   * "Sumar otra cancha" limpia el formulario y lo devuelve al paso 1. Es lo mismo que hacia el
+   * usuario recargando, pero sin perder el resto de la pantalla ni volver a pedir los datos.
+   */
+  function resetearCancha() {
+    setCanchaGuardada(null);
+    setVenueStep(1);
+    setVenueDraft({ name: "", address: "", phone: "", neighborhood: "", openHours: "" });
+    setVenueFormatPrices({});
+    setVenueReserveFee("");
+    setVenueImagePreviews([]);
+    setVenueLocationReady(false);
+    setVenueProofReady(false);
+    setMessage("");
   }
 
   async function submitResult(formData: FormData) {
@@ -2577,11 +2672,26 @@ export function ArenaActions({
           </article>
         ) : null}
 
-        {showVenue ? <form action={createVenue} className="action-card action-card--venue" data-paso={venueStep === 1 ? "01" : "02"}>
+        {showVenue ? canchaGuardada ? (
+          <section aria-live="polite" className="venue-ok">
+            <CheckCircle2 aria-hidden size={22} />
+            <div className="venue-ok__texto">
+              <strong>Tu cancha quedó en revisión</strong>
+              <p>
+                {canchaGuardada.nombre} ya está publicada. Fulbito revisa la bonificación fundacional y
+                te avisa cuando esté aprobada.
+              </p>
+            </div>
+            <button className="venue-ok__otra" onClick={resetearCancha} type="button">
+              Sumar otra cancha
+            </button>
+          </section>
+        ) : (
+          <form action={createVenue} className="action-card action-card--venue" data-paso={venueStep === 1 ? "01" : "02"}>
           <MapPinned />
           <input name="venueMode" type="hidden" value="pro" />
           <h3>Publicá tu cancha</h3>
-          <p>Tu cancha publicada en un minuto: nombre, WhatsApp y donde jugas. Las fotos, los precios y los horarios los sumas despues, desde tu panel, cuando quieras.</p>
+          <p>Dos pasos: los datos de la cancha y después dónde está. Las fotos, los precios y los horarios van en el paso 2, cuando quieras.</p>
           {/*
             PASO 1: QUE ES TU CANCHA.
 
@@ -2616,11 +2726,25 @@ export function ArenaActions({
               <strong>Lo esencial</strong>
               <small>Paso 1 de 2</small>
             </header>
-            <input aria-label="Nombre de la cancha" autoComplete="organization" name="venueName" onChange={(event) => updateVenueDraft("name", event.target.value)} placeholder="Nombre de la cancha" required value={venueDraft.name} />
-            <input aria-label="Barrio o zona" autoComplete="address-level3" defaultValue={venueDraft.neighborhood} list="venue-neighborhood-options" name="venueNeighborhood" onChange={(event) => updateVenueDraft("neighborhood", event.target.value)} placeholder="Barrio o zona (te sugerimos los que ya usan)" />
+            {/*
+              LABELS QUE NO SE VAN CON LO ESCRITO (17/10/2026).
+
+              Medido en el telefono: los cuatro campos del paso 1 solo tenian placeholder. Al empezar a
+              escribir, el texto desaparecia y ya no se sabia que campo era — molesto en cuatro campos,
+              peor al volver del paso 2 con todo cargado.
+            */}
+            <label className="venue-field">
+              <span>Nombre de la cancha</span>
+              <input aria-label="Nombre de la cancha" autoComplete="organization" name="venueName" onChange={(event) => updateVenueDraft("name", event.target.value)} placeholder="Como la conoce la gente" required value={venueDraft.name} />
+            </label>
+            <label className="venue-field">
+              <span>Barrio o zona</span>
+              <input aria-label="Barrio o zona" autoComplete="address-level3" defaultValue={venueDraft.neighborhood} list="venue-neighborhood-options" name="venueNeighborhood" onChange={(event) => updateVenueDraft("neighborhood", event.target.value)} placeholder="Te sugerimos los que ya usan" />
+            </label>
             <datalist id="venue-neighborhood-options">
               {venueNeighborhoodSuggestions.map((option) => <option key={option} value={option} />)}
             </datalist>
+            <span className="venue-field__label">WhatsApp de la cancha</span>
             <div className="venue-phone-input">
               <FlagCountrySelect name="phoneCountryIso" value={venuePhoneCountryIso} onChange={setVenuePhoneCountryIso} />
               <input aria-label="Numero de WhatsApp" autoComplete="tel-national" name="venuePhoneNational" inputMode="tel" onChange={(event) => updateVenueDraft("phone", event.target.value)} placeholder={`WhatsApp ${selectedPhoneCountry.placeholder}`} required value={venueDraft.phone} />
@@ -2681,7 +2805,7 @@ export function ArenaActions({
             corrido; cortarlo en cuatro pasos habria agregado tres toques sin agregar claridad.
           */}
           <section className="venue-step" hidden={venueStep !== 2} style={{ viewTransitionName: "venue-step" }}>
-          <VenueLocationPicker onReadyChange={setVenueLocationReady} />
+          <VenueLocationPicker barrio={venueDraft.neighborhood} direccion={venueDraft.address} onReadyChange={setVenueLocationReady} />
           {venueProPlan ? (
             <section className="venue-pro-inline">
               <div className="venue-pro-inline__headline">
@@ -2740,7 +2864,8 @@ export function ArenaActions({
           </div>
           <VenueSaveButton canSubmit={venueCanSubmit} label={venueSubmitDisabledLabel} />
           </section>
-        </form> : null}
+          </form>
+        ) : null}
 
         {showPlayer && rosterFull && !selfPlayerMode ? (
           <article className="action-card action-card--locked">

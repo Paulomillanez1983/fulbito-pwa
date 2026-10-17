@@ -40,10 +40,20 @@ describe("guardar en Arena refresca los datos sin recargar la pantalla", () => {
       "falta el hook useRouter (no puede ir dentro de una async function)"
     );
     const refrescos = accionesSin.match(/setTimeout\(\(\) => router\.refresh\(\)/g) ?? [];
+    /*
+     * SON SEIS DESDE EL 17/10/2026, y el numero cambio porque cambio el producto.
+     *
+     * Eran 4: crear equipo, escudo, inscribir equipo y agregar jugador. El alta de cancha suma DOS
+     * caminos de guardado -con Cancha Pro y sin ella- y los dos tienen que refrescar igual: si el
+     * panel no se entera, la cancha recien creada no aparece en la lista y parece que no se guardo.
+     *
+     * Se sigue afirmando el numero EXACTO y no "al menos 4": si manana alguien agrega un guardado y no
+     * lo hace refrescar, esta prueba lo tiene que frenar.
+     */
     assert.equal(
       refrescos.length,
-      4,
-      "los 4 guardados (crear equipo, escudo, inscribir equipo y agregar jugador) tienen que refrescar con router.refresh()"
+      6,
+      "los 6 guardados (crear equipo, escudo, inscribir equipo, agregar jugador y las dos salidas del alta de cancha) tienen que refrescar con router.refresh()"
     );
   });
 });

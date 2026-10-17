@@ -1303,13 +1303,31 @@ describe("professor actor parity with venues", () => {
     assert.match(actions, /googleMapsUrl: enlaceDeMapas\(formData\) \|\| null/);
     assert.doesNotMatch(actions, /googleMapsUrl: String\(formData\.get\("googleMapsUrl"\)/);
 
+    /*
+     * DESPUES DE GUARDAR, EL FORMULARIO SE VA (17/10/2026).
+     *
+     * Medido: quedaba lleno y con "Guardar" activo, invitando a tocar de nuevo — asi se crearon dos
+     * canchas identicas. El ref corta el doble toque SIMULTANEO; esto cierra el circuito completo.
+     */
+    assert.match(actions, /const \[canchaGuardada, setCanchaGuardada\] = useState<\{ id: string; nombre: string \} \| null>\(null\);/);
+    assert.match(actions, /setCanchaGuardada\(\{ id: venue\.id, nombre: name \}\);/);
+    assert.match(actions, /function resetearCancha\(\)/);
+    assert.match(actions, /\{showVenue \? canchaGuardada \? \(/);
+    assert.match(actions, /className="venue-ok"/);
+    assert.match(css, /\.venue-ok \{/);
+    assert.match(css, /\.action-card--venue input,/);
+    /* Y el copy del paso 1 deja de decir que fotos y precios van "despues": van en el paso 2. */
+    assert.doesNotMatch(actions, /las fotos, los precios y los horarios los sumas despues/i);
+
     assert.match(actions, /const enviandoCanchaRef = useRef\(false\);/);
     assert.match(actions, /if \(enviandoCanchaRef\.current\) return;/);
     assert.match(actions, /enviandoCanchaRef\.current = false;/);
     assert.match(actions, /function VenueSaveButton\(\{ canSubmit, label \}/);
     assert.match(actions, /const \{ pending \} = useFormStatus\(\);/);
     assert.match(actions, /disabled=\{!canSubmit \|\| pending\}/);
-    assert.match(actions, /\{pending \? "Guardando\.\.\." : canSubmit \? "Guardar" : label\}/);
+    assert.match(actions, /\{pending \? \(/);
+    assert.match(actions, /Guardando\.\.\./);
+    assert.match(actions, /canSubmit \? "Guardar" : label\}/);
 
     // El domicilio sale del acordeon "opcional" y pasa a ser un campo pedido de frente.
     assert.doesNotMatch(actions, /Sumar el domicilio exacto \(opcional\)/);
