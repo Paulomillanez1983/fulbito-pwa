@@ -5269,7 +5269,11 @@ export function ArenaExperience({
             repetia. Pedido del dueno: "el nombre en grande del equipo y, abajo, lo que dice la card". */}
         <ScreenHeader
           compact
-          eyebrow={isTeamManager ? "Panel del club" : "Club"}
+                eyebrow={
+                  /* PANEL DEL EQUIPO, NO DEL CLUB (16/10/2026): el club tiene su propio panel y es el del
+                     organizador; esta pantalla es la de UN EQUIPO. Porque entero: `auditoria-organizadores`. */
+                  isTeamManager ? "Panel del equipo" : "Equipo"
+                }
           title={selectedTeam.name}
         >
           {inviteMode

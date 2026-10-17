@@ -120,11 +120,30 @@ describe("Partidos abre solo el partido que se eligio", () => {
       'el rotulo que informa ("Tu equipo") no se puede perder: hoy vive en el paso 1 del asistente de alta'
     );
     assert.match(pantalla, /eyebrow\?: string/, "el rotulo tiene que ser opcional para poder no pasarlo");
-    // Y la pantalla que SI tiene equipo sigue llevando su rotulo informativo.
+    /*
+      Y LA PANTALLA QUE SI TIENE EQUIPO DICE "EQUIPO", NO "CLUB" (16/10/2026).
+ 
+      El dueno lo marcó: "este usuario no es un club y en el equipo que creó dice 'panel del club', y debería
+      decir 'panel del equipo' porque confundí club con equipo. Esto es solamente un equipo. Los clubes son otra
+      cosa: son organizadores".
+ 
+      Tenia razon y el codigo lo decia: `club_invites.organization_id` apunta a `professors`, no a `teams` -el
+      club es el ORGANIZADOR-, y la app tiene su propio `components/club-panel.tsx` para el. Confundir los dos
+      hacia que el dueño de un equipo leyera que administraba un club que no existe.
+ 
+      Esta prueba custodiaba el texto EQUIVOCADO: afirmaba "Panel del club", asi que cualquier correccion
+      fallaba. Ahora custodia las dos mitades -que el rotulo informativo siga estando, y que diga lo que es-,
+      que es lo que la asercion queria proteger desde el principio.
+    */
     assert.match(
       pantalla,
-      /eyebrow=\{isTeamManager \? "Panel del club" : "Club"\}/,
+      /eyebrow=\{\s*\/\*[\s\S]{0,400}?\*\/\s*isTeamManager \? "Panel del equipo" : "Equipo"\s*\}/,
       "el encabezado de la pantalla con equipo perdio su rotulo informativo"
+    );
+    assert.doesNotMatch(
+      pantalla,
+      /isTeamManager \? "Panel del club" : "Club"/,
+      "volvio 'Panel del club' a la pantalla de UN EQUIPO: el club es el organizador y tiene su propio panel"
     );
     // Y el boton de volver del amistoso dice a donde vuelve.
     assert.match(
