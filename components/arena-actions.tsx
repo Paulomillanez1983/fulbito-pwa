@@ -1340,6 +1340,12 @@ export function ArenaActions({
    * La lista de lo que falta se muestra en el boton, con el motivo. No se deja el boton habilitado
    * para descubrir el error al enviar: en un formulario largo, eso es hacer escribir de nuevo.
    */
+  /* Lo minimo para pasar del paso 1 al 2: lo mismo que el envio va a exigir igual. */
+  const venuePaso1Listo = Boolean(
+    venueDraft.name.trim() &&
+    normalizeVenuePhoneForCountry(venuePhoneCountryIso, venueDraft.phone) &&
+    venueDraft.address.trim()
+  );
   const venueFalta: string[] = [];
   if (!venueDraft.name.trim()) venueFalta.push("el nombre");
   if (!normalizeVenuePhoneForCountry(venuePhoneCountryIso, venueDraft.phone)) venueFalta.push("el WhatsApp");
@@ -2583,8 +2589,23 @@ export function ArenaActions({
               <em>{normalizeVenuePhoneForCountry(venuePhoneCountryIso, venueDraft.phone) ? "WhatsApp listo para que te escriban" : "Falta tu WhatsApp"}</em>
             </article>
           </section>
-            <button className="venue-step-next" onClick={() => cambiarPasoDeLaCancha(2)} type="button">
-              Continuar
+            {/*
+              "CONTINUAR" NO DEJA AVANZAR CON EL PASO VACIO (16/10/2026).
+
+              Medido en el telefono sobre el build anterior: se podia pasar al paso 2 sin nombre, sin
+              WhatsApp y sin domicilio, y recien ahi el boton de guardar decia "Faltan 3 datos" — o
+              sea, habia que volver. El aviso existia, pero en el paso equivocado.
+
+              El paso 1 pide exactamente lo mismo que va a exigir el envio: nombre, WhatsApp y
+              domicilio. Con eso completo, se avanza. Sin eso, el boton lo dice.
+            */}
+            <button
+              className="venue-step-next"
+              disabled={!venuePaso1Listo}
+              onClick={() => cambiarPasoDeLaCancha(2)}
+              type="button"
+            >
+              {venuePaso1Listo ? "Continuar" : "Faltan datos"}
             </button>
           </section>
           {/*

@@ -1279,6 +1279,13 @@ describe("professor actor parity with venues", () => {
     assert.match(actions, /if \(!venueLocationReady\) venueFalta\.push\("la ubicación en el mapa"\);/);
     assert.match(actions, /const venueCanSubmit = venueFalta\.length === 0;/);
     assert.match(actions, /`Faltan \$\{venueFalta\.length\} datos`/);
+    /*
+     * Y EL PASO 1 NO DEJA AVANZAR VACIO. Medido en el telefono: se pasaba al paso 2 sin nombre ni
+     * domicilio, y el aviso "Faltan 3 datos" aparecia recien alla — habia que volver.
+     */
+    assert.match(actions, /const venuePaso1Listo = Boolean\(/);
+    assert.match(actions, /disabled=\{!venuePaso1Listo\}/);
+    assert.match(actions, /\{venuePaso1Listo \? "Continuar" : "Faltan datos"\}/);
 
     // El domicilio sale del acordeon "opcional" y pasa a ser un campo pedido de frente.
     assert.doesNotMatch(actions, /Sumar el domicilio exacto \(opcional\)/);

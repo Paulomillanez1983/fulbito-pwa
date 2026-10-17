@@ -39185,6 +39185,8 @@ button.hero-mode-card:active {
 }
 
 .venue-step-next:active { transform: translateY(1px); }
+.venue-step-next:disabled { opacity: .5; cursor: not-allowed; }
+.venue-step-next:disabled:active { transform: none; }
 
 .venue-step-nav { display: flex; gap: 10px; }
 
