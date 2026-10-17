@@ -2109,7 +2109,19 @@ export function ArenaActions({
           billingPeriod: venueBillingPeriod
         });
       } catch (paymentError) {
-        return setMessage(paymentError instanceof Error ? paymentError.message : "La cancha se guardo, pero no se pudo enviar el comprobante.");
+        /*
+         * EL MENSAJE TIENE QUE DECIR EL MOTIVO (16/10/2026).
+         *
+         * Medido en el telefono: al guardar la cancha aparecia "La cancha se guardo, pero no se pudo
+         * enviar el comprobante" — sin decir por que, y sin que hubiera comprobante que enviar (el
+         * plan fundacional es de importe cero). La causa de fondo: supabase-js **no lanza**, devuelve
+         * `{ error }`, y ese objeto no es una instancia de `Error`, asi que caia siempre en el texto
+         * generico y el motivo real quedaba invisible para quien lo sufre y para quien lo depura.
+         */
+        const motivo = paymentError instanceof Error
+          ? paymentError.message
+          : String((paymentError as { message?: string } | null)?.message || "no se pudo crear la solicitud");
+        return setMessage(`La cancha quedó guardada, pero la solicitud de Cancha Pro no se envió: ${motivo}. Podés reintentarla desde tu panel.`);
       }
       setVenueProofReady(false);
       setMessage(venueSelectedAmount === 0 ? "Cancha Pro enviada para validar bonificacion fundacional." : "Cancha Pro enviada. Fulbito revisa el comprobante y habilita foto, precios y publicidad.");
@@ -2494,7 +2506,7 @@ export function ArenaActions({
           </article>
         ) : null}
 
-        {showVenue ? <form action={createVenue} className="action-card action-card--venue">
+        {showVenue ? <form action={createVenue} className="action-card action-card--venue" data-paso={venueStep === 1 ? "01" : "02"}>
           <MapPinned />
           <input name="venueMode" type="hidden" value="pro" />
           <h3>Publicá tu cancha</h3>
@@ -2567,7 +2579,7 @@ export function ArenaActions({
             <article className="venue-preview-card" aria-live="polite">
               <span>Asi va a aparecer en Canchas</span>
               <strong>{venueDraft.name.trim() || "Tu cancha"}</strong>
-              <small>{venueDraft.address.trim() || "Domicilio a completar cuando quieras"}</small>
+                        <small>{venueDraft.address.trim() || "El domicilio que cargues arriba"}</small>
               <em>{normalizeVenuePhoneForCountry(venuePhoneCountryIso, venueDraft.phone) ? "WhatsApp listo para que te escriban" : "Falta tu WhatsApp"}</em>
             </article>
           </section>

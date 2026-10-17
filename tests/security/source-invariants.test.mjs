@@ -1312,6 +1312,21 @@ describe("professor actor parity with venues", () => {
     assert.match(css, /\.venue-step\[hidden\] \{ display: none; \}/);
     assert.match(css, /::view-transition-group\(\*\)/);
 
+    /*
+     * EL NUMERAL "01" DEJA DE SER DECORATIVO. Estaba fijo en el CSS mientras debajo habia una sola
+     * pantalla: prometia pasos que no existian. Ahora lo pone el formulario segun el paso real.
+     */
+    assert.match(actions, /data-paso=\{venueStep === 1 \? "01" : "02"\}/);
+    assert.match(css, /content: attr\(data-paso\);/);
+    assert.doesNotMatch(css, /content: "01";/);
+
+    /*
+     * Y EL ERROR DEL COBRO TIENE QUE DECIR EL MOTIVO. supabase-js no lanza: devuelve `{ error }`, que
+     * no es una instancia de `Error`, asi que el mensaje generico tapaba la causa real.
+     */
+    assert.match(actions, /La cancha quedó guardada, pero la solicitud de Cancha Pro no se envió/);
+    assert.doesNotMatch(actions, /La cancha se guardo, pero no se pudo enviar el comprobante\./);
+
     // Sugerencias de barrio con datos reales de las canchas que ya existen.
     assert.match(actions, /const venueNeighborhoodSuggestions = Array\.from\(/);
     assert.match(actions, /list="venue-neighborhood-options"/);

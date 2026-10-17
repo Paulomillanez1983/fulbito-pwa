@@ -10192,8 +10192,15 @@ body::after {
     linear-gradient(145deg, rgba(15, 26, 43, .98), rgba(4, 8, 16, .96));
 }
 
+/*
+  EL NUMERAL DEJA DE SER DECORATIVO (16/10/2026).
+
+  Estaba fijo en "01" por CSS mientras debajo habia un formulario unico de cuatro pantallas: un
+  rotulo que prometia un flujo por pasos que no existia. Ahora el alta SI tiene dos pasos, y el
+  numeral los sigue: lo pone el formulario con `data-paso`, asi no puede volver a desincronizarse.
+*/
 .action-card--venue::before {
-  content: "01";
+  content: attr(data-paso);
   position: absolute;
   top: 12px;
   right: 14px;
