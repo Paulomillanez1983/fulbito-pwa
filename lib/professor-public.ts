@@ -39,6 +39,11 @@ export const cargarProfesorPublico = cache(async (slug: string): Promise<CargaPr
     .select(CAMPOS)
     .eq("slug", slug)
     .eq("status", "verified")
+    /*
+     * La ficha de una cancha NO tiene pagina de profe (17/10/2026). Su ficha publica es `/v/[slug]`;
+     * si entrara aca, la misma cancha tendria dos paginas publicas con dos direcciones distintas.
+     */
+    .neq("kind", "cancha")
     .maybeSingle();
 
   return { profesor: (data as PublicProfessor | null) ?? null, configurado: true };

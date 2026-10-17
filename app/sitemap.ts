@@ -66,7 +66,8 @@ async function fichasPublicas(): Promise<Entrada[]> {
   if (!supabase) return [];
 
   const [profes, canchas, torneos, equipos, miembros] = await Promise.all([
-    supabase.from("professors").select("slug").eq("status", "verified").limit(1000),
+    /* Sin las fichas de cancha: ya entran por la lista de `venues`, con su propia direccion. */
+    supabase.from("professors").select("slug").eq("status", "verified").neq("kind", "cancha").limit(1000),
     supabase.from("venues").select("slug").eq("status", "verified").limit(1000),
     supabase
       .from("tournaments")

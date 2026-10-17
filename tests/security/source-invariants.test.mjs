@@ -1291,6 +1291,18 @@ describe("professor actor parity with venues", () => {
      * DOS TOQUES, DOS CANCHAS. Medido: quedaron dos canchas identicas con 25 segundos de diferencia
      * porque el formulario no tenia ninguna guarda de envio en curso. Se custodian LAS DOS capas.
      */
+    /*
+     * EL ENLACE DE MAPS LO ARMA LA APP (17/10/2026).
+     *
+     * El formulario decidio no exigirlo —no tiene ese campo, y muchas canchas de barrio no estan en
+     * Google— pero el trigger `validate_payment_request_promotion` lo seguia exigiendo: la cancha se
+     * creaba y la solicitud de Cancha Pro se rechazaba SIEMPRE. Se resuelve derivandolo del pin.
+     */
+    assert.match(actions, /function enlaceDeMapas\(datos: FormData\)/);
+    assert.match(actions, /https:\/\/www\.google\.com\/maps\?q=\$\{latitud\.toFixed\(6\)\},\$\{longitud\.toFixed\(6\)\}/);
+    assert.match(actions, /googleMapsUrl: enlaceDeMapas\(formData\) \|\| null/);
+    assert.doesNotMatch(actions, /googleMapsUrl: String\(formData\.get\("googleMapsUrl"\)/);
+
     assert.match(actions, /const enviandoCanchaRef = useRef\(false\);/);
     assert.match(actions, /if \(enviandoCanchaRef\.current\) return;/);
     assert.match(actions, /enviandoCanchaRef\.current = false;/);

@@ -837,3 +837,51 @@ describe("una sola palabra para la misma cosa: Escuela", () => {
     assert.match(lib, /if \(tipo === "escuela"\) return "la escuela";/);
   });
 });
+
+/*
+   LA CANCHA NO SE FILTRA EN LA PANTALLA DE PROFES (17/10/2026).
+
+   Lo encontro el dueno, no nosotros: miro la barra inferior y dijo "ahora ahi aparece la ficha con
+   el nombre cancha... no se porque tenemos en cancha y en profes tambien la cancha". Tenia razon.
+
+   La causa la introdujo el mismo cambio que le dio identidad de organizador a la cancha: al sumar
+   `kind = 'cancha'` a `professors`, tres consultas que NO miraban el tipo empezaron a devolverla.
+   La peor era `loadOwn`, que trae las fichas del dueno: como `ownProfile` es simplemente la primera,
+   el panel de Profes mostraba la cancha como "Mi perfil" y `yaEsProfe` daba verdadero — la cuenta
+   creia tener perfil profesional por tener una cancha.
+
+   La cancha tiene su pantalla (`/mis-canchas`), su ficha publica (`/v/[slug]`) y su directorio
+   (la pestana Canchas). En Profes no va, y tampoco en el sitemap ni en `/p/[slug]`.
+*/
+describe("la ficha de una cancha no aparece como perfil de profe", () => {
+  it("el panel de Profes no la trae entre las fichas propias", () => {
+    const screen = read("components/professors-screen.tsx");
+    assert.match(
+      screen,
+      /\.eq\("owner_id", userId\)[\s\S]{0,1400}?\.neq\("kind", "cancha"\)/,
+      "loadOwn volvio a traer la ficha de la cancha: el panel de Profes la mostraria como 'Mi perfil'"
+    );
+  });
+
+  it("el directorio publico tampoco la lista", () => {
+    const screen = read("components/professors-screen.tsx");
+    assert.match(
+      screen,
+      /\.eq\("status", "verified"\)\n\s*\/\*[^*]*\*\/\n\s*\.neq\("kind", "cancha"\)/,
+      "el directorio publico volvio a listar canchas: tienen su propia pestana"
+    );
+  });
+
+  it("y no tiene pagina de profe ni entrada en el sitemap", () => {
+    assert.match(
+      read("lib/professor-public.ts"),
+      /\.eq\("status", "verified"\)[\s\S]{0,400}?\.neq\("kind", "cancha"\)/,
+      "/p/[slug] volveria a servir la ficha de una cancha, con una segunda direccion publica"
+    );
+    assert.match(
+      read("app/sitemap.ts"),
+      /from\("professors"\)\.select\("slug"\)\.eq\("status", "verified"\)\.neq\("kind", "cancha"\)/,
+      "el sitemap volveria a listar la ficha de la cancha, duplicando la de /v/[slug]"
+    );
+  });
+});

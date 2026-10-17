@@ -2021,6 +2021,34 @@ export function ArenaActions({
    */
   const enviandoCanchaRef = useRef(false);
 
+  /*
+   * EL ENLACE DE MAPS LO ARMA LA APP, DESDE EL PIN (17/10/2026).
+   *
+   * Aca vivia una contradiccion que se comia el alta entera. El formulario decidio —con razon— no
+   * exigir el enlace: no tiene ese campo, y muchisimas canchas de barrio ni estan cargadas en Google
+   * Maps. Pero el trigger `validate_payment_request_promotion` de la base lo SIGUE exigiendo cuando
+   * la promo lo pide, y levanta "Para esta promo necesitamos el enlace de Google Maps de la cancha."
+   *
+   * Resultado medido en el telefono: la cancha SE CREABA, la solicitud de Cancha Pro se rechazaba
+   * SIEMPRE, y el aviso hablaba de un comprobante que no existia. Dos lados de la misma regla —el JS
+   * y el trigger— con criterios distintos, y el usuario pagando la diferencia.
+   *
+   * Se arregla por el lado que no le pide nada: la persona YA marco el pin, y de dos numeros sale un
+   * enlace de Maps valido y verificable —mejor que un link de lugar, porque apunta a la coordenada
+   * exacta—. Si ademas pego uno suyo, se respeta el suyo.
+   */
+  function enlaceDeMapas(datos: FormData) {
+    const escrito = String(datos.get("googleMapsUrl") || "").trim();
+    if (escrito) return escrito;
+    const latitudCruda = String(datos.get("latitude") || "").trim();
+    const longitudCruda = String(datos.get("longitude") || "").trim();
+    if (!latitudCruda || !longitudCruda) return "";
+    const latitud = Number(latitudCruda);
+    const longitud = Number(longitudCruda);
+    if (!Number.isFinite(latitud) || !Number.isFinite(longitud)) return "";
+    return `https://www.google.com/maps?q=${latitud.toFixed(6)},${longitud.toFixed(6)}`;
+  }
+
   async function createVenue(formData: FormData) {
     if (enviandoCanchaRef.current) return;
     enviandoCanchaRef.current = true;
@@ -2070,22 +2098,8 @@ export function ArenaActions({
     };
     if (selectedVenueMode === "pro") {
       if (!venueProPlan) return setMessage("Cancha Pro no esta disponible en este momento.");
-      const googleMapsUrl = String(formData.get("googleMapsUrl") || "").trim();
-      /*
-        EL ENLACE DE GOOGLE MAPS NO SE EXIGE, Y ESTO ES A PROPOSITO.
-
-        Antes esta linea bloqueaba el alta cuando la cancha iba bonificada y no habia enlace, pero
-        el formulario de alta NO TIENE ese campo: no esta ni visible ni oculto. El resultado era un
-        callejon sin salida — se completaba nombre y WhatsApp, se apretaba Guardar y salia siempre
-        "Carga el enlace de Google Maps para validar que la cancha existe", sin ningun casillero
-        donde escribirlo.
-
-        Y exigirlo de fondo tampoco sirve: muchisimas canchas de barrio no estan cargadas en Google
-        Maps. Pedirle a un dueño que pegue un enlace que no existe es pedirle que no se registre.
-
-        Si el dueño igual pega un enlace, se valida el formato en la linea de abajo. Y si quiere
-        sumar la ubicacion, la carga despues desde el panel de su cancha, donde el campo existe.
-      */
+      /* El enlace de Maps se arma desde el pin: ver `enlaceDeMapas()` mas abajo. */
+      const googleMapsUrl = enlaceDeMapas(formData);
       if (googleMapsUrl && !/^https?:\/\/(www\.)?(google\.[^/]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(googleMapsUrl)) return setMessage("El enlace de Google Maps no parece valido.");
       const proofFile = formData.get("venueProofFile");
       if (venueProofRequired && (!(proofFile instanceof File) || proofFile.size === 0)) return setMessage("Adjunta el comprobante para enviar la solicitud Pro.");
@@ -2137,7 +2151,7 @@ export function ArenaActions({
       gallery_urls: venueMedia.galleryUrls,
       media_frame: venueMedia.frame,
       open_hours: selectedVenueMode === "pro" ? String(formData.get("openHours") || "").trim() || null : null,
-      google_maps_url: selectedVenueMode === "pro" ? String(formData.get("googleMapsUrl") || "").trim() || null : null,
+      google_maps_url: selectedVenueMode === "pro" ? enlaceDeMapas(formData) || null : null,
       verification_note: selectedVenueMode === "pro" ? "Alta enviada para validacion Cancha Pro." : null,
       status: selectedVenueMode === "pro" ? "pending_pro" : "listed"
     };
@@ -2155,14 +2169,14 @@ export function ArenaActions({
           amount: venueSelectedAmount,
           note: [
             String(formData.get("payerNote") || "").trim() || `Cancha: ${venue.name}`,
-            String(formData.get("googleMapsUrl") || "").trim() ? `Google Maps: ${String(formData.get("googleMapsUrl") || "").trim()}` : "",
+            enlaceDeMapas(formData) ? `Google Maps: ${enlaceDeMapas(formData)}` : "",
             venueSelectedAmount > 0
               ? venueBillingPeriod === "annual"
                 ? `Pago anual: 12 meses de Cancha Pro pagando 11 (${formatPaymentMoney(venueSelectedAmount)})`
                 : `Pago mensual: ${formatPaymentMoney(venueSelectedAmount)}`
               : ""
           ].filter(Boolean).join(" / "),
-          googleMapsUrl: String(formData.get("googleMapsUrl") || "").trim() || null,
+          googleMapsUrl: enlaceDeMapas(formData) || null,
           billingPeriod: venueBillingPeriod
         });
       } catch (paymentError) {

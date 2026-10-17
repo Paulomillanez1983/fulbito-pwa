@@ -1119,6 +1119,8 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
       .from("professors")
       .select("id,slug,name,neighborhood,kind,adaptado,disciplines,bio,phone,instagram_url,photo_url,latitude,longitude,created_at")
       .eq("status", "verified")
+      /* La cancha tambien sale del directorio: tiene el suyo, en la pestana Canchas. Ver `loadOwn`. */
+      .neq("kind", "cancha")
       .order("created_at", { ascending: false });
     if (error || !rows) return;
     setProfessors(rows as PublicProfessor[]);
@@ -1234,6 +1236,22 @@ export function ProfessorsScreen({ userId = null }: { userId?: string | null }) 
       .from("professors")
       .select("id,slug,name,neighborhood,kind,adaptado,disciplines,bio,phone,instagram_url,photo_url,latitude,longitude,status")
       .eq("owner_id", userId)
+      /*
+       * LA CANCHA NO ES UN PERFIL DE PROFE (17/10/2026).
+       *
+       * Lo marco el dueno mirando la barra inferior: "ahora ahi aparece la ficha con el nombre cancha
+       * y no me parece a mi... no se porque tenemos en cancha y en profes tambien la cancha".
+       *
+       * Tenia razon y lo causamos nosotros: al sumar `kind = 'cancha'` al padron de `professors`, esta
+       * consulta —que trae TODAS las fichas del dueno sin mirar el tipo— empezo a devolver la ficha de
+       * la cancha. Y como `ownProfile` es simplemente la primera, el panel de Profes mostraba la
+       * cancha como "Mi perfil", y `yaEsProfe` daba verdadero: la pantalla creia que la cuenta tenia
+       * perfil profesional por tener una cancha.
+       *
+       * La cancha tiene su propia pantalla (`/mis-canchas`) y su propia ficha publica (`/v/[slug]`).
+       * En Profes no va.
+       */
+      .neq("kind", "cancha")
       .order("created_at", { ascending: false });
     if (error || !rows) return;
     setOwnProfessors(rows as OwnProfessor[]);
