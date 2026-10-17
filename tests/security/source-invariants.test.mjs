@@ -1253,21 +1253,72 @@ describe("professor actor parity with venues", () => {
     assert.match(shell, /\{ href: "\/admin\/emails", label: "Campañas" \}/);
   });
 
-  it("keeps the venue signup short and predictive, without a mandatory address", () => {
+  /*
+   * EL ALTA DE CANCHA: PREDICTIVA, EN DOS PASOS, Y SIN MENTIRLE AL USUARIO (16/10/2026).
+   *
+   * Esta prueba custodiaba lo contrario de lo que hace falta, y hay que decirlo: afirmaba
+   * "without a mandatory address" y exigia el texto `"Agrega nombre y WhatsApp"`. Las dos cosas
+   * describian una pantalla que DESINFORMABA, y se midieron en el telefono:
+   *
+   *  1. El boton se habilitaba con nombre y WhatsApp, pero el envio exigia tambien domicilio y
+   *     ubicacion. El usuario cargaba diez campos y se enteraba al final, con un error al pie.
+   *  2. El domicilio estaba en un acordeon rotulado "(opcional)" que invitaba a saltearlo — y el
+   *     envio lo rechazaba igual. La pantalla mentia en las dos direcciones.
+   *
+   * La decision de producto se tomo por el lado que sirve: el domicilio es OBLIGATORIO, porque una
+   * cancha sin domicilio no se puede ubicar y el mapa es el producto. Se pide de frente, y el boton
+   * dice exactamente que falta en vez de dejar descubrirlo al enviar.
+   */
+  it("keeps the venue signup predictive, in two steps, and says what is actually missing", () => {
     const actions = read("components/arena-actions.tsx");
-    // El domicilio dejo de bloquear el alta: es lo mas costoso de completar en el celular.
-    assert.match(actions, /const venueCanSubmit = Boolean\([\s\S]{0,200}venueDraft\.name\.trim\(\) &&[\s\S]{0,200}normalizeVenuePhoneForCountry/);
-    assert.doesNotMatch(actions, /venueCanSubmit = Boolean\([\s\S]{0,140}venueDraft\.address\.trim\(\)/);
-    assert.match(actions, /\? "Agrega nombre y WhatsApp"/);
+    const css = read("app/globals.css");
+
+    // Lo que falta se acumula y el boton lo dice: no hay un boton habilitado que falla al enviar.
+    assert.match(actions, /const venueFalta: string\[\] = \[\];/);
+    assert.match(actions, /if \(!venueDraft\.address\.trim\(\)\) venueFalta\.push\("el domicilio"\);/);
+    assert.match(actions, /if \(!venueLocationReady\) venueFalta\.push\("la ubicación en el mapa"\);/);
+    assert.match(actions, /const venueCanSubmit = venueFalta\.length === 0;/);
+    assert.match(actions, /`Faltan \$\{venueFalta\.length\} datos`/);
+
+    // El domicilio sale del acordeon "opcional" y pasa a ser un campo pedido de frente.
+    assert.doesNotMatch(actions, /Sumar el domicilio exacto \(opcional\)/);
+    assert.match(actions, /className="venue-quick-form__address"/);
+    assert.match(actions, /name="venueAddress"[\s\S]{0,200}required/);
+
+    /*
+     * LOS PRECIOS VIVEN EN ESTADO, Y ES EL ARREGLO DE LA PERDIDA DE DATOS.
+     *
+     * Medido: el envio se rechazo por falta de ubicacion y los dos precios volvieron a vacio. La
+     * causa es que React 19 resetea el formulario cuando la action termina, y los precios eran
+     * inputs sin control; los horarios sobrevivieron porque ya estaban en estado.
+     */
+    assert.match(actions, /const \[venueFormatPrices, setVenueFormatPrices\] = useState<Record<string, string>>\(\{\}\);/);
+    assert.match(actions, /value=\{venueFormatPrices\[surface\] \?\? ""\}/);
+    assert.match(actions, /const \[venueReserveFee, setVenueReserveFee\] = useState\(""\);/);
+
+    /*
+     * DOS PASOS. La pantalla ya mostraba un "01" decorativo que prometia un flujo por pasos que no
+     * existia. Ahora el paso existe, y son dos: el corte cae en la ubicacion, que es lo unico que
+     * bloquea la publicacion.
+     */
+    assert.match(actions, /const \[venueStep, setVenueStep\] = useState<1 \| 2>\(1\);/);
+    assert.match(actions, /hidden=\{venueStep !== 1\}/);
+    assert.match(actions, /hidden=\{venueStep !== 2\}/);
+    // Las dos secciones siguen dentro del MISMO formulario: ir y volver no pierde lo cargado.
+    assert.match(actions, /function cambiarPasoDeLaCancha\(siguiente: 1 \| 2\)/);
+    // El cambio de paso se funde con la View Transition API, con guarda: sin la API, cambia igual.
+    assert.match(actions, /typeof documento\.startViewTransition !== "function"/);
+    assert.match(css, /\.venue-step \{/);
+    assert.match(css, /\.venue-step\[hidden\] \{ display: none; \}/);
+    assert.match(css, /::view-transition-group\(\*\)/);
+
     // Sugerencias de barrio con datos reales de las canchas que ya existen.
     assert.match(actions, /const venueNeighborhoodSuggestions = Array\.from\(/);
     assert.match(actions, /list="venue-neighborhood-options"/);
     // Vista previa en vivo de como queda publicada.
     assert.match(actions, /className="venue-preview-card"/);
-    // Y el domicilio pasa a un bloque opcional, explicado.
-    assert.match(actions, /Sumar el domicilio exacto \(opcional\)/);
-    assert.match(read("app/globals.css"), /\.venue-quick-form \{/);
-    assert.match(read("app/globals.css"), /\.venue-preview-card \{/);
+    assert.match(css, /\.venue-quick-form \{/);
+    assert.match(css, /\.venue-preview-card \{/);
   });
 
   it("keeps the bottom tab bar on one row no matter how many tabs exist", () => {

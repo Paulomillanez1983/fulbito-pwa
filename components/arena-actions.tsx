@@ -7,7 +7,7 @@ import { ATRIBUCION_MAPA, ESTILO_MAPA } from "@/lib/map-base";
 import { Camera, Clipboard, Flag, LoaderCircle, LocateFixed, MapPinned, ShieldPlus, Upload, UserPlus } from "lucide-react";
 import { FORMA_DEL_JUGADOR, FrameHiddenInputs, ImageFrameTuner, defaultImageFrame, framePreviewStyle } from "@/components/image-frame-controls";
 import type { ImageFrameDraft } from "@/components/image-frame-controls";
-import { useFormStatus } from "react-dom";
+import { flushSync, useFormStatus } from "react-dom";
 import { tieneProDeEquipo } from "@/lib/beneficios-de-equipo";
 import { prepararFotoParaSubir } from "@/lib/heic";
 import { storedImageFrameTransform } from "@/lib/image-frame";
@@ -885,7 +885,7 @@ async function optimizeProofFile(file: File) {
   return optimizeImageForUpload(await prepararFotoParaSubir(file), "payment_proof");
 }
 
-function VenueLocationPicker() {
+function VenueLocationPicker({ onReadyChange }: { onReadyChange?: (ready: boolean) => void }) {
   const [coordinates, setCoordinates] = useState({ latitude: -34.6037, longitude: -58.3816 });
   const [locationReady, setLocationReady] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -895,10 +895,15 @@ function VenueLocationPicker() {
   const mapRef = useRef<Map | null>(null);
   const markerRef = useRef<Marker | null>(null);
   const geocodeRequestRef = useRef(0);
+  /* El listener del toque en el mapa y su nodo, para poder desengancharlos al desmontar. */
+  const puntoDelMapaRef = useRef<((event: MouseEvent) => void) | null>(null);
+  const nodoDelMapaRef = useRef<HTMLDivElement | null>(null);
 
   function setMapPoint(next: { latitude: number; longitude: number }, ready = true) {
     setCoordinates(next);
     setLocationReady(ready);
+    /* El formulario necesita saber si ya hay ubicacion para poder decir que falta. */
+    onReadyChange?.(ready);
     markerRef.current?.setLngLat([next.longitude, next.latitude]);
     mapRef.current?.flyTo({ center: [next.longitude, next.latitude], zoom: ready ? 15 : 12.4 });
     if (ready) {
@@ -989,11 +994,37 @@ function VenueLocationPicker() {
         setStatus("Ubicacion ajustada desde el puntero.");
       });
 
-      map.on("click", (event) => {
-        const next = { latitude: Number(event.lngLat.lat.toFixed(6)), longitude: Number(event.lngLat.lng.toFixed(6)) };
-        setMapPoint(next);
+      /*
+       * EL TOQUE EN EL MAPA, SIN DEPENDER DEL PIPELINE TACTIL DE MAPLIBRE (16/10/2026).
+       *
+       * DEFECTO MEDIDO EN EL TELEFONO: el copy dice "toca el mapa o arrastra el pin para confirmar
+       * la sede", y TOCAR EL MAPA NO HACIA NADA. `latitude` y `longitude` seguian vacias y el estado
+       * seguia en "PENDIENTE"; solo funcionaba "Usar mi ubicacion actual". La instruccion principal
+       * de la pantalla era inoperante.
+       *
+       * La causa esta en la configuracion del mapa, tres lineas mas arriba: `touchZoomRotate: false`
+       * y `dragPan: false` desarman el manejo tactil, y el evento `click` de MapLibre en movil sale
+       * de ese mismo pipeline. En escritorio andaba; en el telefono, no.
+       *
+       * La solucion no es reencender gestos que no queremos (aqui la tarea es mover el pin, no
+       * pasearse por el mapa): es escuchar el toque en el CONTENEDOR y traducir el punto con
+       * `map.unproject`, que no depende de ningun gesto. Es el mismo mapa, con un camino de entrada
+       * que no se puede desactivar por configuracion.
+       */
+      const node = mapNode.current;
+      const pickPoint = (clientX: number, clientY: number) => {
+        const rect = node.getBoundingClientRect();
+        const point = map.unproject([clientX - rect.left, clientY - rect.top]);
+        setMapPoint({
+          latitude: Number(point.lat.toFixed(6)),
+          longitude: Number(point.lng.toFixed(6))
+        });
         setStatus("Ubicacion confirmada desde el mapa.");
-      });
+      };
+      const onPickPoint = (event: MouseEvent) => pickPoint(event.clientX, event.clientY);
+      node.addEventListener("click", onPickPoint);
+      puntoDelMapaRef.current = onPickPoint;
+      nodoDelMapaRef.current = node;
 
       mapRef.current = map;
       markerRef.current = marker;
@@ -1002,6 +1033,11 @@ function VenueLocationPicker() {
     mountMap();
     return () => {
       cancelled = true;
+      if (nodoDelMapaRef.current && puntoDelMapaRef.current) {
+        nodoDelMapaRef.current.removeEventListener("click", puntoDelMapaRef.current);
+      }
+      puntoDelMapaRef.current = null;
+      nodoDelMapaRef.current = null;
       markerRef.current?.remove();
       mapRef.current?.remove();
     };
@@ -1224,6 +1260,46 @@ export function ArenaActions({
   const [venueSurfaces, setVenueSurfaces] = useState<VenueSurfaceValue[]>([venueSurfaceOptions[0].value]);
   const [venuePhoneCountryIso, setVenuePhoneCountryIso] = useState<SouthAmericanPhoneCountryIso>(southAmericanPhoneCountries[0].iso);
   const [venueDraft, setVenueDraft] = useState({ name: "", address: "", phone: "", neighborhood: "", openHours: "" });
+  /*
+   * LOS PRECIOS VIVEN EN ESTADO, Y NO ES UN CAPRICHO (16/10/2026).
+   *
+   * DEFECTO MEDIDO EN EL TELEFONO, con el alta de "Cancha Circuito ADB": se cargaron los dos precios
+   * (15000 y 15000), el envio se rechazo por falta de ubicacion, y **los dos precios volvieron a
+   * vacio**. Hubo que reescribirlos. Los horarios, en cambio, sobrevivieron.
+   *
+   * La causa es la diferencia entre esos dos campos y no un error de validacion: los horarios ya
+   * estaban atados a `venueDraft` (valor + onChange) y los precios eran inputs SIN control. Y en
+   * React 19, un `<form action={fn}>` **resetea el formulario** cuando la action termina —haya
+   * salido bien o mal—, asi que todo input sin control vuelve a su defaultValue. El usuario escribe,
+   * el formulario le borra, y encima el mensaje habla de la ubicacion: parece que se perdio solo.
+   *
+   * Con el precio en estado, el reset de React no tiene nada que borrar: el valor lo repone el
+   * propio estado en el siguiente render. Es la misma solucion que ya tenian los horarios.
+   */
+  const [venueFormatPrices, setVenueFormatPrices] = useState<Record<string, string>>({});
+  const [venueReserveFee, setVenueReserveFee] = useState("");
+  /*
+   * La ubicacion la resuelve `VenueLocationPicker` (tiene el mapa y el pin), pero quien decide si se
+   * puede publicar es el formulario. Sin este dato hacia arriba, el boton no puede saber que falta:
+   * por eso estaba habilitado y el error recien aparecia al enviar, despues de cargar diez campos.
+   */
+  const [venueLocationReady, setVenueLocationReady] = useState(false);
+  /*
+   * EL ALTA TIENE DOS PASOS, NO CUATRO (16/10/2026).
+   *
+   * La pantalla ya decia "01" y prometia un flujo por pasos que no existia: debajo habia un
+   * formulario unico de cuatro pantallas de scroll. O sobraba el "01", o faltaban los pasos.
+   *
+   * Dos y no cuatro, porque el unico corte real del alta es la ubicacion: es lo mas laborioso, es lo
+   * unico que BLOQUEA la publicacion, y es lo que necesita explicacion. Todo lo demas —nombre,
+   * barrio, WhatsApp, domicilio, formatos, precios, horarios, fotos— es "contar que es tu cancha" y
+   * se completa de corrido. Partirlo en cuatro agregaria tres toques sin agregar claridad.
+   *
+   * El paso se maneja por estado y NO desmontando: las dos secciones viven en el mismo `<form>` con
+   * `hidden`, que es el patron que ya usa `components/equipo/alta-de-equipo-pasos.tsx`. Asi el
+   * formulario conserva lo cargado al ir y volver, y el envio sigue siendo uno solo.
+   */
+  const [venueStep, setVenueStep] = useState<1 | 2>(1);
   const [venueProofReady, setVenueProofReady] = useState(false);
   const [venueImagePreviews, setVenueImagePreviews] = useState<string[]>([]);
   const selectedPhoneCountry = getPhoneCountry(venuePhoneCountryIso);
@@ -1245,19 +1321,37 @@ export function ArenaActions({
   const venueAnnualAmount = venueMonthlyAmount > 0 ? venueMonthlyAmount * 11 : 0;
   const venueSelectedAmount = venueBillingPeriod === "annual" && venueMonthlyAmount > 0 ? venueAnnualAmount : venueMonthlyAmount;
   const venueProofRequired = venueSelectedAmount > 0;
-  // El domicilio dejo de ser obligatorio: es lo mas costoso de completar en el
-  // celular y la sede se publica igual (la columna ya guarda "Barrio sin cargar"
-  // y el dueno puede sumarlo despues desde su panel). Con nombre y WhatsApp basta.
-  const venueCanSubmit = Boolean(
-    venueDraft.name.trim() &&
-    normalizeVenuePhoneForCountry(venuePhoneCountryIso, venueDraft.phone) &&
-    (!venueProofRequired || venueProofReady)
-  );
-  const venueSubmitDisabledLabel = !venueDraft.name.trim() || !normalizeVenuePhoneForCountry(venuePhoneCountryIso, venueDraft.phone)
-    ? "Agrega nombre y WhatsApp"
-    : venueProofRequired && !venueProofReady
-      ? "Adjunta el comprobante de Cancha Pro"
-      : "Revisa los datos de la sede";
+  /*
+   * EL BOTON DICE LA VERDAD, Y LA DECIA MAL (16/10/2026).
+   *
+   * Dos contradicciones medidas en el telefono:
+   *
+   *  1. El boton se habilitaba con nombre y WhatsApp, pero el envio exigia ademas DOMICILIO y
+   *     UBICACION. El usuario cargaba diez campos y se enteraba al final, con un mensaje al pie del
+   *     formulario, lejos del control que lo causaba: "Selecciona la ubicacion...".
+   *  2. El domicilio estaba dentro de un acordeon rotulado "(opcional)" que ademas decia "si lo dejas
+   *     vacio la cancha igual se publica" — y el envio lo RECHAZABA. La pantalla mentia en las dos
+   *     direcciones.
+   *
+   * Cual de las dos se corrige es una decision de producto, y es esta: el domicilio es OBLIGATORIO.
+   * Una cancha sin domicilio no se puede ubicar, y el mapa es el producto. Se saca del acordeon y se
+   * pide de frente, en vez de relajar la regla para que coincida con un texto.
+   *
+   * La lista de lo que falta se muestra en el boton, con el motivo. No se deja el boton habilitado
+   * para descubrir el error al enviar: en un formulario largo, eso es hacer escribir de nuevo.
+   */
+  const venueFalta: string[] = [];
+  if (!venueDraft.name.trim()) venueFalta.push("el nombre");
+  if (!normalizeVenuePhoneForCountry(venuePhoneCountryIso, venueDraft.phone)) venueFalta.push("el WhatsApp");
+  if (!venueDraft.address.trim()) venueFalta.push("el domicilio");
+  if (!venueLocationReady) venueFalta.push("la ubicación en el mapa");
+  if (venueProofRequired && !venueProofReady) venueFalta.push("el comprobante");
+  const venueCanSubmit = venueFalta.length === 0;
+  const venueSubmitDisabledLabel = venueFalta.length === 0
+    ? "Guardar"
+    : venueFalta.length === 1
+      ? `Falta ${venueFalta[0]}`
+      : `Faltan ${venueFalta.length} datos`;
   const jerseyNumberValue = Number(playerDraft.jersey);
   const playerCanSubmit = Boolean(
     playerTeamId &&
@@ -1289,6 +1383,30 @@ export function ArenaActions({
 
   function updateVenueDraft(field: keyof typeof venueDraft, value: string) {
     setVenueDraft((current) => ({ ...current, [field]: value }));
+  }
+
+  /*
+   * EL CAMBIO DE PASO, CON VIEW TRANSITIONS (16/10/2026).
+   *
+   * Las View Transitions de mismo documento ya son Baseline: no hace falta una libreria de
+   * animacion para que pasar de un paso al otro no sea un salto seco. El navegador fotografia el
+   * estado viejo y el nuevo y los funde.
+   *
+   * `flushSync` no es opcional aca: React agrupa el setState, y si el cambio de paso no esta
+   * aplicado al DOM cuando la transicion toma la foto, las dos fotos son la misma y no se ve nada.
+   *
+   * Todo va con guarda. Un navegador sin la API —o con movimiento reducido, que se respeta por CSS—
+   * cambia de paso igual, sin animacion. La transicion es una mejora, nunca un requisito.
+   */
+  function cambiarPasoDeLaCancha(siguiente: 1 | 2) {
+    const documento = document as Document & { startViewTransition?: (callback: () => void) => unknown };
+    if (typeof documento.startViewTransition !== "function") {
+      setVenueStep(siguiente);
+      return;
+    }
+    documento.startViewTransition(() => {
+      flushSync(() => setVenueStep(siguiente));
+    });
   }
 
   function updateVenueImagePreviews(nextPreviews: string[]) {
@@ -2381,6 +2499,17 @@ export function ArenaActions({
           <input name="venueMode" type="hidden" value="pro" />
           <h3>Publicá tu cancha</h3>
           <p>Tu cancha publicada en un minuto: nombre, WhatsApp y donde jugas. Las fotos, los precios y los horarios los sumas despues, desde tu panel, cuando quieras.</p>
+          {/*
+            PASO 1: QUE ES TU CANCHA.
+
+            Las dos secciones viven en el MISMO formulario con `hidden`, no en dos pantallas
+            separadas. Es el mismo patron de `components/equipo/alta-de-equipo-pasos.tsx`, y tiene una
+            razon concreta: los campos siguen montados, asi que ir y volver no pierde nada y el envio
+            sigue siendo uno solo.
+
+            `view-transition-name` le da al navegador un solo elemento que fundir entre paso y paso.
+          */}
+          <section className="venue-step" hidden={venueStep !== 1} style={{ viewTransitionName: "venue-step" }}>
           <section className="venue-surface-panel" aria-label="Formato de cancha">
             {venueSurfaces.map((surface) => <input key={surface} name="venueSurface" type="hidden" value={surface} />)}
             <span>Formato de cancha</span>
@@ -2402,7 +2531,7 @@ export function ArenaActions({
           <section className="venue-quick-form" aria-label="Datos de la cancha">
             <header>
               <strong>Lo esencial</strong>
-              <small>{venueCanSubmit ? "Listo para publicar" : "Con nombre y WhatsApp ya alcanza"}</small>
+              <small>Paso 1 de 2</small>
             </header>
             <input aria-label="Nombre de la cancha" autoComplete="organization" name="venueName" onChange={(event) => updateVenueDraft("name", event.target.value)} placeholder="Nombre de la cancha" required value={venueDraft.name} />
             <input aria-label="Barrio o zona" autoComplete="address-level3" defaultValue={venueDraft.neighborhood} list="venue-neighborhood-options" name="venueNeighborhood" onChange={(event) => updateVenueDraft("neighborhood", event.target.value)} placeholder="Barrio o zona (te sugerimos los que ya usan)" />
@@ -2414,11 +2543,27 @@ export function ArenaActions({
               <input aria-label="Numero de WhatsApp" autoComplete="tel-national" name="venuePhoneNational" inputMode="tel" onChange={(event) => updateVenueDraft("phone", event.target.value)} placeholder={`WhatsApp ${selectedPhoneCountry.placeholder}`} required value={venueDraft.phone} />
               <small>Fulbito arma el prefijo {selectedPhoneCountry.dialCode}. En Argentina podes escribirlo con o sin 9.</small>
             </div>
-            <details className="venue-quick-form__more">
-              <summary>Sumar el domicilio exacto (opcional)</summary>
-              <input aria-label="Domicilio de la cancha" autoComplete="street-address" name="venueAddress" onChange={(event) => updateVenueDraft("address", event.target.value)} placeholder="Calle y numero" value={venueDraft.address} />
-              <small>Si lo dejas vacio la cancha igual se publica: el domicilio lo podes sumar despues desde tu panel.</small>
-            </details>
+            {/*
+              EL DOMICILIO SALE DEL ACORDEON Y PASA A SER OBLIGATORIO (16/10/2026).
+
+              Estaba escondido dentro de un `<details>` rotulado "(opcional)", con un texto que
+              invitaba a saltearlo ("si lo dejas vacio la cancha igual se publica"). Y el envio lo
+              RECHAZABA. Se corrige por el lado que sirve al producto: una cancha sin domicilio no
+              se puede ubicar, y el mapa es el producto. Se pide de frente.
+            */}
+            <label className="venue-quick-form__address">
+              <span>Domicilio de la cancha</span>
+              <input
+                aria-label="Domicilio de la cancha"
+                autoComplete="street-address"
+                name="venueAddress"
+                onChange={(event) => updateVenueDraft("address", event.target.value)}
+                placeholder="Calle y número"
+                required
+                value={venueDraft.address}
+              />
+              <small>Es lo que permite ubicar la cancha en el mapa.</small>
+            </label>
             <article className="venue-preview-card" aria-live="polite">
               <span>Asi va a aparecer en Canchas</span>
               <strong>{venueDraft.name.trim() || "Tu cancha"}</strong>
@@ -2426,9 +2571,19 @@ export function ArenaActions({
               <em>{normalizeVenuePhoneForCountry(venuePhoneCountryIso, venueDraft.phone) ? "WhatsApp listo para que te escriban" : "Falta tu WhatsApp"}</em>
             </article>
           </section>
-          {/* La ubicacion va ULTIMA: es lo mas laborioso y lo que mas conviene explicar, asi que
-              llega cuando la cancha ya tiene nombre y WhatsApp y publicarla ya parece posible. */}
-          <VenueLocationPicker />
+            <button className="venue-step-next" onClick={() => cambiarPasoDeLaCancha(2)} type="button">
+              Continuar
+            </button>
+          </section>
+          {/*
+            PASO 2: DONDE ESTA Y COMO SE MUESTRA.
+
+            Este es el UNICO corte real del alta. La ubicacion es lo mas laborioso, lo unico que
+            BLOQUEA la publicacion, y lo que necesita explicacion. Todo lo anterior se completa de
+            corrido; cortarlo en cuatro pasos habria agregado tres toques sin agregar claridad.
+          */}
+          <section className="venue-step" hidden={venueStep !== 2} style={{ viewTransitionName: "venue-step" }}>
+          <VenueLocationPicker onReadyChange={setVenueLocationReady} />
           {venueProPlan ? (
             <section className="venue-pro-inline">
               <div className="venue-pro-inline__headline">
@@ -2446,14 +2601,28 @@ export function ArenaActions({
                   return (
                     <label key={surface}>
                       <small>{option?.label ?? surface}</small>
-                      <input aria-label={`Precio por hora ${option?.label ?? surface}`} inputMode="numeric" name={`price_${surface}`} placeholder={`Precio ${option?.label ?? surface}`} />
+                      <input
+                        aria-label={`Precio por hora ${option?.label ?? surface}`}
+                        inputMode="numeric"
+                        name={`price_${surface}`}
+                        onChange={(event) => setVenueFormatPrices((actual) => ({ ...actual, [surface]: event.target.value }))}
+                        placeholder={`Precio ${option?.label ?? surface}`}
+                        value={venueFormatPrices[surface] ?? ""}
+                      />
                     </label>
                   );
                 })}
               </section>
               <div className="creator-inline venue-pro-extra-fields">
                 <input aria-label="Horarios visibles de la cancha" defaultValue={venueDraft.openHours} name="openHours" onChange={(event) => updateVenueDraft("openHours", event.target.value)} placeholder="Horarios visibles, ej. Lun a Dom 17 a 01" />
-                <input aria-label="Sena o reserva sugerida" inputMode="numeric" name="reserveFee" placeholder="Sena o reserva sugerida (opcional)" />
+                <input
+                  aria-label="Sena o reserva sugerida"
+                  inputMode="numeric"
+                  name="reserveFee"
+                  onChange={(event) => setVenueReserveFee(event.target.value)}
+                  placeholder="Sena o reserva sugerida (opcional)"
+                  value={venueReserveFee}
+                />
               </div>
             </section>
           ) : (
@@ -2466,9 +2635,15 @@ export function ArenaActions({
               para confirmar: ese gesto se usa para lo que no se puede deshacer, y publicar tu propia
               cancha se puede editar despues. Pedir un gesto extra para algo reversible es friccion que no
               compra nada. */}
+          <div className="venue-step-nav">
+            <button className="venue-step-back" onClick={() => cambiarPasoDeLaCancha(1)} type="button">
+              Volver
+            </button>
+          </div>
           <button className="venue-save-button" disabled={!venueCanSubmit} type="submit">
             {venueCanSubmit ? "Guardar" : venueSubmitDisabledLabel}
           </button>
+          </section>
         </form> : null}
 
         {showPlayer && rosterFull && !selfPlayerMode ? (

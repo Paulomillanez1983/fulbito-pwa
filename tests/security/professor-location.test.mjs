@@ -110,7 +110,13 @@ describe("el flujo de canchas no se toco", () => {
   it("sigue con su propio selector y sus inputs ocultos", () => {
     // El de canchas usa otro patron (escribe por DOM en un formulario HTML). Se
     // dejo intacto a proposito: es un flujo que ya funciona con gente real.
-    assert.match(arenaActions, /function VenueLocationPicker\(\)/);
+    //
+    // 16/10/2026: el selector gana UNA prop, y no cambia de patron. El formulario necesita saber si
+    // ya hay ubicacion para poder decir que falta ANTES de enviar (el boton estaba habilitado y el
+    // error recien aparecia al final, despues de cargar diez campos). El mapa, el pin y los inputs
+    // ocultos siguen siendo los mismos.
+    assert.match(arenaActions, /function VenueLocationPicker\(\{ onReadyChange \}/);
+    assert.match(arenaActions, /onReadyChange\?\.\(ready\)/);
     assert.match(arenaActions, /name="latitude" type="hidden"/);
     assert.match(arenaActions, /name="longitude" type="hidden"/);
   });

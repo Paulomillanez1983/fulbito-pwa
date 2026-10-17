@@ -351,7 +351,26 @@ export function VenuesScreen({
     listaRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   const venuesConDistancia = venuesPagina.filter((item) => item.distancia !== null);
-  const venuesSinDistancia = venuesPagina.filter((item) => item.distancia === null);
+  /*
+   * "SIN UBICACION" Y "SIN DISTANCIA" ERAN LA MISMA COSA, Y NO LO SON (16/10/2026).
+   *
+   * DEFECTO MEDIDO EN EL TELEFONO: se creo "Cancha Circuito ADB" con el pin tomado
+   * (latitude -31.310046, longitude -64.275428, guardadas en la base) y el directorio la mostro
+   * bajo el rotulo "Sin ubicación cargada", mientras el panel del dueño decia "Pin en el mapa:
+   * Listo". Dos pantallas contradiciendose sobre el mismo dato.
+   *
+   * La causa no era el dato sino la clasificacion: `distancia` es null en DOS casos distintos —
+   * (a) la cancha no tiene coordenadas, o (b) las tiene pero nadie compartio SU ubicacion, asi que
+   * no hay desde donde medir. Los dos caian en el mismo rotulo, y el rotulo solo era cierto para (a).
+   *
+   * Ahora se separan: el rotulo de "sin ubicacion" queda para las que de verdad no tienen
+   * coordenadas, y las que si las tienen se listan sin distancia y con su propio texto. Asi el
+   * dueño no lee que su cancha no tiene ubicacion cuando la tiene.
+   */
+  const venuesSinCoordenadas = venuesPagina.filter((item) => !hasVenueCoordinates(item.venue));
+  const venuesSinDistancia = venuesPagina.filter(
+    (item) => item.distancia === null && hasVenueCoordinates(item.venue)
+  );
 
   const distanciaDe = (km: number | null) => {
     if (km === null) return null;
@@ -640,12 +659,34 @@ export function VenuesScreen({
                   </section>
                 ) : null}
                 {/*
-                  LAS SIN UBICACION, AL FINAL Y CON SU PROPIO ROTULO.
+                  TIENEN UBICACION, PERO NO HAY DESDE DONDE MEDIR.
+
+                  No es un defecto de la cancha: es que el usuario todavia no compartio su ubicacion.
+                  Se listan sin distancia y se dice por que. Antes caian en "Sin ubicación cargada",
+                  que era falso y le hacia creer al dueño que su pin no se habia guardado.
+                */}
+                {venuesSinDistancia.length ? (
+                  <section aria-label="Canchas sin distancia calculada" className="venue-stack">
+                    <header>
+                      <MapPinOff size={16} />
+                      <div>
+                        <strong>Sin distancia</strong>
+                        <span>Estas sedes tienen ubicación cargada. Compartí tu ubicación para ver a qué distancia están.</span>
+                      </div>
+                    </header>
+                    {venuesSinDistancia.map((item) => (
+                      <VenueRow key={item.venue.id} onOpen={() => onOpenVenue(item.venue.id)} venue={item.venue} />
+                    ))}
+                  </section>
+                ) : null}
+
+                {/*
+                  LAS QUE DE VERDAD NO TIENEN UBICACION, AL FINAL Y CON SU PROPIO ROTULO.
                   No se mezclan con las que tienen distancia —no se puede comparar "a 2 km" con "no
                   sabemos donde queda"— y no se esconden: el dueño que todavia no cargo la direccion
                   tiene que poder ver que su cancha esta, y entender por que no aparece en el mapa.
                 */}
-                {venuesSinDistancia.length ? (
+                {venuesSinCoordenadas.length ? (
                   <section aria-label="Canchas sin ubicacion cargada" className="venue-stack venue-stack--sin-ubicar">
                     <header>
                       <MapPinOff size={16} />
@@ -654,7 +695,7 @@ export function VenuesScreen({
                         <span>Estas sedes están publicadas, pero todavía no cargaron dónde quedan.</span>
                       </div>
                     </header>
-                    {venuesSinDistancia.map((item) => (
+                    {venuesSinCoordenadas.map((item) => (
                       <VenueRow key={item.venue.id} onOpen={() => onOpenVenue(item.venue.id)} venue={item.venue} />
                     ))}
                   </section>

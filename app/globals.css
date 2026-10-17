@@ -39136,6 +39136,69 @@ button.hero-mode-card:active {
 .venue-quick-form__more > summary { color: var(--muted); font-size: .8rem; cursor: pointer; }
 .venue-quick-form__more > small { color: var(--muted); font-size: .72rem; line-height: 1.4; overflow-wrap: anywhere; }
 
+/*
+  EL DOMICILIO YA NO VIVE EN UN ACORDEON "OPCIONAL" (16/10/2026).
+
+  Estaba adentro de un `<details>` rotulado opcional, y el envio lo rechazaba igual. Ahora se pide
+  de frente: es lo que ubica la cancha en el mapa.
+*/
+.venue-quick-form__address {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.venue-quick-form__address > span { color: var(--muted); font-size: .78rem; }
+.venue-quick-form__address > small { color: var(--muted); font-size: .72rem; line-height: 1.4; overflow-wrap: anywhere; }
+
+/*
+  LOS DOS PASOS DEL ALTA.
+
+  Uno visible por vez, con `hidden`. El otro SIGUE MONTADO: no se desmonta, asi que ir y volver no
+  pierde nada de lo cargado. El `[hidden]` va explicito porque `.venue-step` fija `display: flex` y
+  eso pisaria el `display: none` que el navegador le da a `hidden`.
+*/
+.venue-step { display: flex; flex-direction: column; gap: 14px; }
+.venue-step[hidden] { display: none; }
+
+.venue-step-next,
+.venue-step-back {
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: var(--radius);
+  font-size: .9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.venue-step-next {
+  border: 1px solid rgba(52, 201, 255, .5);
+  background: rgba(52, 201, 255, .14);
+  color: var(--ink);
+}
+
+.venue-step-next:active { transform: translateY(1px); }
+
+.venue-step-nav { display: flex; gap: 10px; }
+
+.venue-step-back {
+  border: 1px solid var(--line);
+  background: var(--panel-strong);
+  color: var(--muted);
+}
+
+/*
+  El cambio de paso se funde con la View Transition API, sin libreria. Con movimiento reducido no
+  hay animacion: la transicion es una mejora, nunca un requisito.
+*/
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
 .venue-preview-card {
   display: flex;
   flex-direction: column;
