@@ -9286,20 +9286,28 @@ body {
     font-size: .72rem;
   }
 
+  /*
+    EN EL TELEFONO ES DONDE SE PISABAN (18/10/2026).
+
+    Esta regla era la culpable: en pantalla chica volvia a `1fr auto` -una columna para el boton y
+    otra para lo que sobre- y bajaba los botones a 38 px. Con dos botones, el segundo se acomodaba
+    encima del primero. Es el mismo defecto que ya se corrigio en la regla general, pero aca se
+    reponia justo donde se usa.
+  */
   .venue-location-tools {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .venue-location-tools button {
-    min-height: 38px;
-    padding: 8px 9px;
-    font-size: .84rem;
-    line-height: 1.12;
+    min-height: 48px;
+    padding: 0 8px;
+    font-size: .78rem;
+    line-height: 1.1;
   }
 
   .venue-location-tools span {
-    padding: 7px 8px;
-    font-size: .62rem;
+    padding: 6px 9px;
+    font-size: .66rem;
   }
 }
 
@@ -12795,6 +12803,54 @@ body::after {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin-top: 14px;
+}
+
+/*
+  EL AVANCE DEJA DE OCUPAR EL LUGAR DE LA TAREA (18/10/2026).
+
+  En el telefono el 56% se dibujaba como un bloque de media pantalla -el grid de 180px se apila- y
+  empujaba el checklist abajo del pliegue. Un numero que se lee de un vistazo gastaba la pantalla
+  entera. Aca pasa a ser una fila compacta: numero y "5/9 listo" al lado, como dato.
+
+  Y lo que ya esta listo queda plegado -ver `venue-health-done`-, asi lo pendiente es lo unico que
+  ocupa lugar, que es lo unico sobre lo que se puede actuar. Va en este bloque y no al final del
+  archivo a proposito: `globals.css` se lee por tramos y hay pruebas que miran su ultimo bloque.
+*/
+@media (max-width: 760px) {
+  .venue-health-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .venue-health-card__score {
+    grid-template-columns: auto auto;
+    justify-content: start;
+    align-items: baseline;
+    gap: 10px;
+    min-height: 0;
+    padding: 10px 14px;
+  }
+
+  .venue-health-card__score strong {
+    font-size: 1.9rem;
+  }
+}
+
+.venue-health-done {
+  margin-top: 12px;
+}
+
+.venue-health-done summary {
+  cursor: pointer;
+  padding: 8px 0;
+  color: var(--muted);
+  font-size: .82rem;
+  font-weight: 700;
+}
+
+.venue-health-done .venue-health-check {
+  cursor: default;
+  opacity: .72;
 }
 
 .venue-health-check {

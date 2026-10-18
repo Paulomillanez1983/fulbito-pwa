@@ -386,10 +386,29 @@ export function OwnerVenuesDashboard({
                 <h2>{selectedVenue.name}</h2>
                 <p>{selectedVenue.neighborhood || "Sin barrio"} {selectedPrice ? `- desde ${formatPaymentMoney(selectedPrice)}` : ""}</p>
               </div>
-              <a href="/app?start=venues" target="_blank" rel="noreferrer">
-                <Eye size={16} />
-                Ver ficha
-              </a>
+              {/*
+                "VER FICHA" NO LLEVABA A LA FICHA (18/10/2026).
+
+                El enlace decia "Ver ficha" y apuntaba a `/app?start=venues`, o sea al formulario de
+                alta: el boton que promete mostrar como se ve la cancha abria la pantalla de crearla.
+                Medido en el telefono, el href era literalmente ese.
+
+                Ahora hay dos casos, y cada uno dice lo que hace:
+                  - cancha verificada: "Ver ficha" abre su ficha publica de verdad;
+                  - cancha en revision: la ficha todavia no existe para el publico, asi que el boton
+                    lleva a completar el perfil y se llama por lo que hace.
+              */}
+              {selectedVenue.status === "verified" && selectedVenue.slug ? (
+                <a href={`/v/${selectedVenue.slug}`} target="_blank" rel="noreferrer">
+                  <Eye size={16} />
+                  Ver ficha
+                </a>
+              ) : (
+                <button onClick={() => setActiveSection("perfil")} type="button">
+                  <Eye size={16} />
+                  Completar ficha
+                </button>
+              )}
             </header>
 
             {activeSection === "resumen" ? (
@@ -400,24 +419,54 @@ export function OwnerVenuesDashboard({
                 </div>
                 <div className="venue-health-card__body">
                   <span>Checklist predictivo</span>
-                  <h3>Que falta para vender mejor la cancha</h3>
+                  <h3>Qué falta para vender mejor la cancha</h3>
                   <p>Fulbito prioriza lo que baja consultas repetidas: WhatsApp, Maps, precios, horarios y foto.</p>
+                  {/*
+                    LO QUE YA ESTA LISTO NO COMPITE CON LO QUE FALTA (18/10/2026).
+
+                    Medido en el telefono: nueve filas identicas, cinco con un tilde y la palabra
+                    "Listo", cuatro con la accion pendiente. Todas del mismo alto y el mismo peso, asi
+                    que la pantalla no decia "te faltan cuatro cosas": decia "aca hay nueve cosas".
+                    Habia que leer las nueve para descubrir cuales cuatro importan.
+
+                    Ahora primero van las pendientes, que son las unicas sobre las que se puede
+                    actuar, y las completadas quedan detras de un resumen plegado. El avance se sigue
+                    leyendo -"5 de 9"- pero deja de ocupar el lugar de la tarea.
+                  */}
                   <div className="venue-health-checks">
-                    {selectedHealth.checks.map((check) => (
+                    {selectedHealth.checks.filter((check) => !check.done).map((check) => (
                       <button
-                        className={`venue-health-check ${check.done ? "is-done" : `is-${check.tone}`}`}
+                        className={`venue-health-check is-${check.tone}`}
                         key={check.id}
                         onClick={() => setActiveSection(checkTargetSection(check.id))}
                         type="button"
                       >
-                        {check.done ? <CheckCircle2 size={17} /> : <AlertTriangle size={17} />}
+                        <AlertTriangle size={17} />
                         <span>
                           <strong>{check.label}</strong>
-                          <small>{check.done ? "Listo" : check.action}</small>
+                          <small>{check.action}</small>
                         </span>
                       </button>
                     ))}
                   </div>
+                  {selectedHealth.checks.some((check) => check.done) ? (
+                    <details className="venue-health-done">
+                      <summary>
+                        Ya está listo ({selectedHealth.checks.filter((check) => check.done).length})
+                      </summary>
+                      <div className="venue-health-checks">
+                        {selectedHealth.checks.filter((check) => check.done).map((check) => (
+                          <div className="venue-health-check is-done" key={check.id}>
+                            <CheckCircle2 size={17} />
+                            <span>
+                              <strong>{check.label}</strong>
+                              <small>Listo</small>
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </details>
+                  ) : null}
                 </div>
               </section>
             ) : null}
