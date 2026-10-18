@@ -406,7 +406,14 @@ export function VenuesScreen({
         entra con siete sedes no viene a eso: viene a ver como estan sus canchas. Mostrarle el cartel
         del directorio arriba de su propio panel es decirle que entro al lugar equivocado.
       */}
-      {misCanchas.length ? (
+      {/*
+        EL TITULO SIGUE AL MODO, NO A SI TENES SEDES (18/10/2026).
+
+        Estaba atado a `misCanchas.length`, asi que al pasar a Directorio el titulo seguia diciendo
+        "Mis canchas" arriba del buscador: la pantalla se contradecia a si misma. Ahora dice lo que
+        la pantalla esta mostrando en ese momento.
+      */}
+      {modo === "mio" ? (
         <header className="venues-owner-hero">
           <span>Canchas</span>
           <h1>Mis canchas</h1>
