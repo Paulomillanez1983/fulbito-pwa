@@ -2554,22 +2554,7 @@
   line-height: 1.35;
 }
 
-/* "Sumar una cancha" es la segunda accion del panel: el dueno casi siempre entra
-   a gestionar, no a cargar otra. Peso de boton secundario, no de CTA. */
-.venue-owner-bar__sumar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 46px;
-  border-radius: var(--radius);
-  border: 1px solid var(--line);
-  background: rgba(255,255,255,.04);
-  color: var(--ink);
-  font-size: .88rem;
-  font-weight: 700;
-}
+
 
 /* Antes era un parrafo que decia "Y 4 mas, todas en el mismo panel" y no llevaba
    a ningun lado. Ahora es la puerta a las que no entran en la lista corta. */

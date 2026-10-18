@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { ArrowLeft, ArrowRight, ChevronRight, Loader2, LocateFixed, MapPinOff, MapPinned, Plus, Search, Share2, ShieldCheck, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronRight, Loader2, LocateFixed, MapPinOff, MapPinned, Search, Share2, ShieldCheck, X } from "lucide-react";
 import { paginasVisibles } from "@/lib/pagination";
 import { VenueMapPreview, VenueRow, VenueSpotlight } from "@/components/venues-marketplace";
 import { VenuesEmptyMapPrompt } from "@/components/venues-empty-map-prompt";
@@ -454,7 +454,12 @@ export function VenuesScreen({
           <header className="venue-owner-bar__head">
             {/* Decia "MI CANCHA" con siete canchas abajo. El singular en el titulo hace dudar de si
                 el panel es de una o de todas. */}
-            <span>{misCanchas.length === 1 ? "Mi cancha" : "Mis canchas"}</span>
+            {/*
+              El rotulo decia "MIS CANCHAS" y el titulo de la pantalla -tres lineas arriba- tambien.
+              Repetir el mismo titulo en dos tamanos no ordena nada: el rotulo tiene que decir QUE
+              es esta lista, no como se llama la pantalla.
+            */}
+            <span>Tus sedes</span>
             <strong>
               {misCanchas.length === 1 ? misCanchas[0].name : `${misCanchas.length} canchas a tu nombre`}
             </strong>
@@ -494,11 +499,13 @@ export function VenuesScreen({
             ) : null}
           </div>
 
+          {/*
+            DOS PUERTAS A LO MISMO ES UNA PUERTA DE MAS. "Sumar una cancha" aca arriba y el panel
+            "Registrar una cancha" tres bloques mas abajo abren el mismo alta: en la captura se
+            veian los dos, uno debajo del otro. Se queda el panel, que ademas explica los pasos.
+          */}
           <button className="venue-owner-bar__cta" onClick={onManageVenues} type="button">
             {misCanchas.length === 1 ? "Gestionar mi cancha" : "Gestionar mis canchas"}
-          </button>
-          <button className="venue-owner-bar__sumar" onClick={onRegisterVenue} type="button">
-            <Plus size={16} /> Sumar una cancha
           </button>
         </section>
       ) : null}
