@@ -4388,8 +4388,9 @@ export function ArenaExperience({
   }
 
   function renderHome() {
-    const showFriendlyFocus = !inviteMode && Boolean(data.user) && friendlyFocus;
-    const showTournamentFocus = !inviteMode && Boolean(data.user) && tournamentFocus && !showFriendlyFocus;
+    /* Si viene de un link de pago, el link manda: el onboarding tapaba el flujo de cobro. */
+    const showFriendlyFocus = !inviteMode && Boolean(data.user) && friendlyFocus && !subscriptionPlan;
+    const showTournamentFocus = !inviteMode && Boolean(data.user) && tournamentFocus && !showFriendlyFocus && !subscriptionPlan;
     const showModeFocus = showFriendlyFocus || showTournamentFocus;
     return (
       <>

@@ -982,7 +982,7 @@ export function VenuesScreen({
       ) : null}
 
       {fixtureShareMessage ? <p className="venue-share-message">{fixtureShareMessage}</p> : null}
-      <VenuesRegisterPanel open={showVenueForm} onToggle={onToggleVenueForm}>
+      <VenuesRegisterPanel open={showVenueForm} onToggle={onToggleVenueForm} yaTieneCanchas={misCanchas.length > 0}>
         {registerForm}
       </VenuesRegisterPanel>
     </div>

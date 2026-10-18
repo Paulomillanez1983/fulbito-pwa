@@ -305,35 +305,32 @@ export function OwnerVenuesDashboard({
         <div>
           <span>Panel de canchas</span>
           <h1>Mis canchas</h1>
-          <p>Datos publicos, precios, Maps, WhatsApp y estado Pro en una vista pensada para mobile.</p>
+          <p>Cómo se ven, qué les falta y cómo se administran.</p>
         </div>
         <a href="/app?start=venues">
           <MapPinned size={17} />
-          Sumar cancha
+          Agregar cancha
         </a>
       </section>
 
-      <section className="owner-venue-summary-grid" aria-label="Estado general">
-        <article>
-          <MapPinned size={18} />
-          <strong>{localVenues.length}</strong>
-          <span>Canchas cargadas</span>
-        </article>
-        <article>
-          <BadgeCheck size={18} />
-          <strong>{venueStats.activePro}</strong>
-          <span>Con Cancha Pro</span>
-        </article>
-        <article>
-          <SlidersHorizontal size={18} />
-          <strong>{venueStats.score}%</strong>
-          <span>Ficha completa</span>
-        </article>
-        <article>
-          <Clock3 size={18} />
-          <strong>{venueStats.pending}</strong>
-          <span>Pagos en proceso</span>
-        </article>
+      {/*
+        CUATRO TARJETAS PARA CUATRO NUMEROS (18/10/2026).
+
+        Medido en el telefono: "Canchas cargadas", "Con Cancha Pro", "Ficha completa" y "Pagos en
+        proceso" ocupaban una tarjeta cada una, casi media pantalla, antes de la primera cancha. Y no
+        son datos que se consulten: son contexto. Nadie entra a esta pantalla a mirar "6"; entra a
+        ver sus canchas.
+
+        Ahora es una sola linea, del alto de un renglon, con los mismos cuatro datos. El porcentaje
+        de ficha completa sigue siendo accionable, pero ya no compite con la lista.
+      */}
+      <section className="owner-venue-summary" aria-label="Estado general">
+        <span><strong>{localVenues.length}</strong> {localVenues.length === 1 ? "cancha" : "canchas"}</span>
+        <span><strong>{venueStats.activePro}</strong> con Pro</span>
+        <span><strong>{venueStats.score}%</strong> completa</span>
+        {venueStats.pending > 0 ? (
+          <span><strong>{venueStats.pending}</strong> {venueStats.pending === 1 ? "pago en proceso" : "pagos en proceso"}</span>
+        ) : null}
       </section>
 
       <section className="owner-venue-layout">
@@ -481,10 +478,35 @@ export function OwnerVenuesDashboard({
                   <MessageCircle size={18} />
                   Probar WhatsApp
                 </a>
-                <a href={proHref}>
-                  <Sparkles size={18} />
-                  Activar Pro
-                </a>
+                {/*
+                  "ACTIVAR PRO" NO PUEDE APARECER SI YA ESTA -O YA SE PIDIO- (18/10/2026).
+
+                  Medido: la cancha ya venia bonificada y el boton seguia invitando a activar Pro. Al
+                  tocarlo no pasaba nada visible, porque el link caia en el onboarding -eso se
+                  corrigio aparte, en `arena-experience`-. Pero el problema de fondo era el boton: un
+                  estado no es una accion.
+
+                  Tres estados, uno por fila:
+                    - Pro activa: se muestra el estado, sin boton;
+                    - pedido en revision: se muestra el estado, sin boton (no hay nada que hacer);
+                    - sin pedido: ahi si, "Activar Pro".
+                */}
+                {isVenueProActive(selectedVenue, entitlements) ? (
+                  <span className="venue-owner-pro-state">
+                    <Sparkles size={18} />
+                    Pro activa
+                  </span>
+                ) : requests.some((request) => request.target_type === "venue" && request.target_id === selectedVenue.id && (request.status === "pending_review" || request.status === "checkout_pending")) ? (
+                  <span className="venue-owner-pro-state">
+                    <Sparkles size={18} />
+                    Pro en revisión
+                  </span>
+                ) : (
+                  <a href={proHref}>
+                    <Sparkles size={18} />
+                    Activar Pro
+                  </a>
+                )}
               </section>
             ) : null}
 
