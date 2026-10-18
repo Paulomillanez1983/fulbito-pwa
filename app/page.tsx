@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
 import { headers } from "next/headers";
 import { ExternalBrowserGate } from "@/components/external-browser-gate";
 import { HomeBootShell } from "@/components/home-boot-shell";
@@ -44,11 +43,6 @@ function fullExperienceHref(params: Record<string, string | string[] | undefined
   return query ? `/app?${query}` : "/app";
 }
 
-async function hasSupabaseSessionCookie() {
-  const cookieStore = await cookies();
-  return cookieStore.getAll().some((cookie) => cookie.name.startsWith("sb-") && cookie.name.includes("auth-token"));
-}
-
 export default async function HomePage({ searchParams }: HomePageProps) {
   const params = (await searchParams) ?? {};
   const headerStore = await headers();
@@ -58,9 +52,19 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     redirect(fullExperienceHref(params));
   }
 
-  if (await hasSupabaseSessionCookie()) {
-    redirect("/app");
-  }
+  /*
+    CON SESION, LA RAIZ NO REDIRIGE: LA SIRVE EL MIDDLEWARE (18/10/2026)
+
+    Aca vivia `redirect("/app")` cuando habia sesion. Ese 307 es el que rompio la app instalada de
+    todos: el service worker guardaba la respuesta ya redirigida bajo la clave `/` y despues Chrome
+    se negaba a servirla en una navegacion (ERR_FAILED, con el dominio "caido"). La cadena completa
+    esta en `middleware.ts`.
+
+    Ahora, con sesion, la raiz se reescribe a `/app` sin cambiar la direccion: contesta 200, la app
+    abre y el service worker viejo -el que ya esta roto en los telefonos- se cura solo en esa misma
+    apertura. Con sesion esta pantalla no se alcanza; sin sesion llega hasta aca, que es donde se
+    decide entre la bienvenida y el desvio a WhatsApp (`ExternalBrowserGate`).
+  */
 
   if (browserInfo.isInAppBrowser) {
     return <ExternalBrowserGate initialInfo={browserInfo} nextTarget="/app" />;

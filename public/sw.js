@@ -53,7 +53,42 @@
  * worker nuevo, `limpiarCachesViejos` borra el cache anterior, asi que las copias viejas de las pantallas
  * se van solas y no queda nada mezclado.
  */
-const CACHE_NAME = "fulbito-arena-v38";
+/*
+ * v39 (18/10/2026): NINGUNA REDIRECCION PUEDE VOLVER A DEJAR LA APP SIN ABRIR.
+ *
+ * Que paso. La app instalada mostraba la pantalla del navegador "No se puede acceder a este sitio"
+ * con ERR_FAILED, con el dominio perfectamente arriba. La causa no era el servidor: era este
+ * archivo sirviendo una pantalla, y la cadena tenia cuatro eslabones:
+ *
+ *   1. `/` contestaba un 307 hacia `/app` cuando habia sesion (ver `middleware.ts` de ese momento).
+ *   2. Al instalarse, esto guardaba `/` con `fetch("/")`, que SIGUE la redireccion: quedaba un 200
+ *      guardado bajo la clave `/`, pero con la marca `redirected = true`.
+ *   3. Al abrir la app, el pedido de red se hacia con el `Request` de la navegacion, cuyo modo de
+ *      redireccion es `manual`. Con `manual` no se sigue el 307: vuelve una respuesta opaca, sin
+ *      estado, que no sirve para dibujar. Entonces se usaba la copia guardada.
+ *   4. Esa copia estaba marcada como redireccion, y una navegacion solo acepta eso si su modo es
+ *      `follow`. Chrome lo convierte en error de red: ERR_FAILED.
+ *
+ * Y lo peor: como la navegacion falla ANTES de dibujar, el telefono no podia bajar este archivo
+ * corregido. Quedaba trabado. Por eso, ademas de arreglar esto, la raiz dejo de redirigir: esa es
+ * la parte que rescata a los telefonos que ya estan rotos (ver `middleware.ts`). Esta de aca evita
+ * que vuelva a pasar, en cualquier ruta, para siempre.
+ *
+ * LAS TRES REGLAS QUE QUEDAN FIJADAS
+ * ----------------------------------
+ *   a. Las pantallas se piden SIEMPRE siguiendo redirecciones (`redirect: "follow"`). Un pedido de
+ *      navegacion no puede reconstruirse con `new Request(request, ...)` -el constructor rechaza el
+ *      modo `navigate`-, asi que se arma uno nuevo desde la direccion, con credenciales.
+ *   b. Nada marcado como redireccion se guarda ni se sirve tal cual: `paraNavegar` lo reconstruye
+ *      limpio. Y una respuesta que vino de otra direccion no se guarda bajo la direccion original.
+ *   c. El manejador de navegaciones NUNCA rechaza. Antes, cualquier error terminaba en la pantalla
+ *      del navegador con el dominio a la vista; ahora termina en la pantalla de "sin conexion",
+ *      que es nuestra y se puede tocar.
+ *
+ * Subir el nombre del cache es parte del arreglo: al activarse, `limpiarCachesViejos` borra los
+ * caches anteriores, asi que las copias envenenadas de `/` se van solas.
+ */
+const CACHE_NAME = "fulbito-arena-v39";
 
 /*
  * CUANTO SE ESPERA A LA RED ANTES DE USAR LO GUARDADO EN UNA NAVEGACION (10/10/2026).
@@ -188,7 +223,15 @@ self.addEventListener("install", (event) => {
         CORE_ASSETS.map(async (ruta) => {
           try {
             const respuesta = await fetch(ruta, { cache: "no-store" });
-            if (respuesta && respuesta.ok) await cache.put(ruta, respuesta);
+            /*
+             * SE GUARDA LIMPIO O NO SE GUARDA (v39, 18/10/2026). Antes se guardaba `/` con un 200
+             * que en realidad venia de una redireccion a `/app`; esa marca fue la que despues Chrome
+             * rechazo al abrir la app. Si la respuesta viene de otra direccion, no se guarda con
+             * esta clave: la pantalla de esa otra direccion se guarda cuando se visita sola.
+             */
+            if (!respuesta || !respuesta.ok || respuesta.redirected) return;
+            const limpia = await paraNavegar(respuesta);
+            if (limpia && limpia.ok) await cache.put(ruta, limpia);
           } catch {
             // Este no se pudo guardar. No se cae la instalacion por uno: se guardara despues.
           }
@@ -305,6 +348,65 @@ function conTope(promesa, ms) {
   ]);
 }
 
+/*
+ * ESTADOS QUE NO PUEDEN TENER CUERPO. `new Response(cuerpo, { status })` revienta con ellos, asi
+ * que se descartan antes de reconstruir nada. Tampoco sirven como pantalla.
+ */
+const ESTADOS_SIN_CUERPO = new Set([101, 204, 205, 304]);
+
+/**
+ * UNA RESPUESTA QUE SE LE PUEDE ENTREGAR A UNA NAVEGACION (v39, 18/10/2026).
+ *
+ * La regla del navegador es una sola y no admite excepciones: si una navegacion recibe una
+ * respuesta marcada como redireccion y su modo de redireccion no es `follow`, es un error de red -
+ * la pantalla del navegador con el dominio a la vista, que fue exactamente el "estamos caidos".
+ *
+ * Esto devuelve `null` para lo que no sirve como pantalla (redireccion no seguida, respuesta opaca,
+ * estado sin cuerpo) y, si la respuesta viene de una redireccion ya seguida, la reconstruye sin la
+ * marca. El cuerpo se copia tal cual y se quitan `content-encoding` y `content-length`: el cuerpo
+ * ya viene decodificado, y dejar esas cabeceras lo corrompe al leerlo de nuevo.
+ */
+async function paraNavegar(respuesta) {
+  if (!respuesta) return null;
+  if (respuesta.type === "opaqueredirect" || respuesta.type === "opaque") return null;
+  if (respuesta.status === 0) return null;
+  if (ESTADOS_SIN_CUERPO.has(respuesta.status)) return null;
+  if (!respuesta.redirected) return respuesta;
+
+  const cuerpo = await respuesta.clone().arrayBuffer();
+  const cabeceras = new Headers(respuesta.headers);
+  cabeceras.delete("content-encoding");
+  cabeceras.delete("content-length");
+
+  return new Response(cuerpo, {
+    status: respuesta.status,
+    statusText: respuesta.statusText,
+    headers: cabeceras
+  });
+}
+
+/**
+ * EL PEDIDO CON EL QUE SE PIDE UNA PANTALLA A LA RED (v39, 18/10/2026).
+ *
+ * No se puede hacer `new Request(request, { redirect: "follow" })`: el constructor rechaza los
+ * pedidos con modo `navigate`, que es justo el de una navegacion. Se arma uno nuevo desde la
+ * direccion. `redirect: "follow"` es lo que hace que un 307 del servidor termine en la pantalla
+ * final en vez de en una respuesta opaca que no se puede dibujar; `credentials: "include"` mantiene
+ * la sesion, que es de lo que depende toda la app.
+ */
+function pedidoDePantalla(request) {
+  const acepta = request.headers.get("accept");
+  return new Request(request.url, {
+    method: "GET",
+    headers: {
+      accept: acepta || "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+    },
+    credentials: "include",
+    redirect: "follow",
+    cache: "no-store"
+  });
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
 
@@ -342,11 +444,42 @@ self.addEventListener("fetch", (event) => {
        * nuestra que explica que paso y ofrece reintentar. Siempre algo que la persona pueda leer y tocar.
        */
       const sinRed = async () => {
-        const guardadas = [await cache.match("/offline"), await cache.match("/"), await caches.match("/offline"), await caches.match("/")];
-        return (
-          guardadas.find(Boolean) ||
-          new Response(PAGINA_SIN_RED, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } })
-        );
+        const candidatas = [await cache.match("/offline"), await cache.match("/"), await caches.match("/offline"), await caches.match("/")];
+        /*
+         * CADA CANDIDATA PASA POR `paraNavegar` (v39). Antes se devolvia la primera que existiera,
+         * sin mirar como estaba guardada: si era una copia marcada como redireccion -lo que pasaba
+         * con `/`-, el navegador la rechazaba igual y la pantalla de respaldo tampoco se veia. Un
+         * respaldo que no se puede mostrar no es un respaldo.
+         */
+        for (const candidata of candidatas) {
+          const limpia = await paraNavegar(candidata);
+          if (limpia) return limpia;
+        }
+        return new Response(PAGINA_SIN_RED, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
+      };
+
+      /**
+       * LA PANTALLA, PEDIDA COMO SE PIDE UNA PANTALLA (v39, 18/10/2026).
+       *
+       * Va con `pedidoDePantalla` -que sigue redirecciones- porque el pedido original de una
+       * navegacion no las sigue, y era justo lo que dejaba la app sin abrir cuando `/` redirigia.
+       *
+       * Y se guarda SOLO si la respuesta es de esta misma direccion: guardar bajo `/` la pantalla
+       * que vino de `/app` es lo que envenenaba la copia. Si el servidor redirige, esa pantalla se
+       * guarda cuando se visita su propia direccion, no antes.
+       */
+      const pedirPantalla = async () => {
+        try {
+          const respuesta = await fetch(pedidoDePantalla(request));
+          const limpia = await paraNavegar(respuesta);
+          if (!limpia) return null;
+          if (limpia.ok && !respuesta.redirected) {
+            cache.put(request, limpia.clone()).catch(() => undefined);
+          }
+          return limpia;
+        } catch {
+          return null;
+        }
       };
 
       /*
@@ -379,13 +512,9 @@ self.addEventListener("fetch", (event) => {
         siempreNueva = false;
       }
       if (siempreNueva) {
-        const fresca = await fetch(request)
-          .then((respuesta) => {
-            if (respuesta && respuesta.ok) cache.put(request, respuesta.clone()).catch(() => undefined);
-            return respuesta;
-          })
-          .catch(() => null);
-        return fresca || (await cache.match(request)) || (await sinRed());
+        const fresca = await pedirPantalla();
+        if (fresca) return fresca;
+        return (await paraNavegar(await cache.match(request))) || (await sinRed());
       }
 
       /*
@@ -404,13 +533,19 @@ self.addEventListener("fetch", (event) => {
        * colgada; pero la peticion NO se cancela: cuando el servidor contesta (aunque sea tarde) la
        * pantalla nueva se guarda para la proxima. Y recien si se guardo bien se limpian los caches viejos.
        */
-      const deLaRed = fetch(request)
-        .then((respuesta) => {
-          if (respuesta && respuesta.ok) cache.put(request, respuesta.clone()).catch(() => undefined);
-          return respuesta;
-        })
-        .catch(() => null);
-      event.waitUntil(deLaRed.then(() => limpiarCachesViejos()).catch(() => false));
+      const deLaRed = pedirPantalla();
+
+      /*
+       * `waitUntil` PUEDE NO ESTAR PERMITIDO (v39). Si el evento ya no esta activo, la llamada
+       * lanza y -al estar dentro del manejador asincrono- tumbaria toda la navegacion. Envolverla
+       * no cambia la estrategia: solo evita que un detalle del ciclo de vida deje la app sin abrir.
+       * Si no se puede, no se limpian los caches viejos ahora; se limpian en la proxima.
+       */
+      try {
+        event.waitUntil(deLaRed.then(() => limpiarCachesViejos()).catch(() => false));
+      } catch {
+        /* el evento ya no admite trabajo en segundo plano */
+      }
 
       // Sin nada guardado no hay a que volver: se espera a la red (es el respaldo lo que falta, no la red).
       if (!guardada) {
@@ -422,11 +557,24 @@ self.addEventListener("fetch", (event) => {
       try {
         const fresca = await conTope(deLaRed, ESPERA_MAXIMA_NAVEGACION_MS);
         if (fresca && fresca.ok) return fresca;
-        return guardada;
+        return (await paraNavegar(guardada)) || (await sinRed());
       } catch {
-        return guardada;
+        return (await paraNavegar(guardada)) || (await sinRed());
       }
-    })());
+    })()
+      /*
+       * LA ULTIMA RED DE SEGURIDAD (v39, 18/10/2026).
+       *
+       * Esto es lo que separa "no hay red" de "el dominio esta caido". Si el manejador rechaza, el
+       * navegador no tiene nada que dibujar y muestra SU pantalla, con la direccion a la vista:
+       * `ERR_FAILED`, que se lee como que Fulbito se cayo. Con este `catch`, cualquier falla
+       * inesperada -incluida una que no preveiamos- termina en una pantalla nuestra, en castellano,
+       * con un boton para reintentar. Nunca mas la pantalla del navegador.
+       */
+      .catch(
+        () => new Response(PAGINA_SIN_RED, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } })
+      )
+    );
     return;
   }
 

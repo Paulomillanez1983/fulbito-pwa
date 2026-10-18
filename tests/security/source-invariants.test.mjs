@@ -120,8 +120,14 @@ describe("session persistence routing", () => {
     assert.match(proxy, /createServerClient/);
     assert.match(proxy, /supabase\.auth\.getUser\(\)/);
     assert.match(proxy, /response\.cookies\.set/);
-    assert.match(home, /hasSupabaseSessionCookie/);
-    assert.match(home, /redirect\("\/app"\)/);
+    // La raiz ya no redirige con sesion (18/10/2026): la sirve `proxy.ts` con un rewrite, que
+    // contesta 200 sin cambiar la direccion. Un 307 en la entrada es lo que dejo la app instalada
+    // sin abrir -el service worker guardaba la respuesta ya redirigida y Chrome no la acepta en una
+    // navegacion-. El caso completo esta en tests/security/arranque-sin-redirecciones.test.mjs.
+    assert.match(read("proxy.ts"), /NextResponse\.rewrite\(/);
+    // Se mira el codigo, no los comentarios: la explicacion de este mismo arreglo nombra el redirect
+    // que se saco, y buscarlo en crudo haria fallar la prueba por el texto que la justifica.
+    assert.doesNotMatch(home.replace(/^[ \t]*\/\*[\s\S]*?\*\/[ \t]*$/gm, ""), /redirect\("\/app"\)/);
     assert.match(appPage, /detectInAppBrowser/);
     assert.match(appPage, /<ExternalBrowserGate/);
     assert.match(loader, /openFullExperience\(nextUrl = "\/app"\)/);

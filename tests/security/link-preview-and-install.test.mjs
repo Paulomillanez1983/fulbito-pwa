@@ -135,7 +135,9 @@ describe("la app instalada se actualiza sola (y la transmision, siempre)", () =>
     assert.match(sw, /if \(siempreNueva\) \{/);
     // Y si no hay red, se usa lo ultimo guardado -o, en el peor caso, una pantalla propia. Nunca una
     // respuesta vacia, que el navegador muestra como su error de dominio (ver el caso de la app instalada).
-    assert.match(sw, /return fresca \|\| \(await cache\.match\(request\)\) \|\| \(await sinRed\(\)\);/);
+    // v39: lo guardado se entrega normalizado. Si la copia viniera marcada como redireccion,
+    // Chrome la rechaza en una navegacion, y el respaldo dejaria de ser respaldo.
+    assert.match(sw, /return \(await paraNavegar\(await cache\.match\(request\)\)\) \|\| \(await sinRed\(\)\);/);
     // Y el cache sube de version: al activarse el service worker nuevo se borra todo lo guardado viejo
     // (sin eso, la version vieja y la nueva comparten cache y quedan mezcladas).
     // v36: ademas deja atras la copia vieja de la portada, que era la que hacia volver el cartel de
@@ -146,7 +148,7 @@ describe("la app instalada se actualiza sola (y la transmision, siempre)", () =>
     // v38 (10/10/2026): las NAVEGACIONES dejaron de servirse guardadas primero y ahora van a la red
     // primero, con un tope de tiempo y lo guardado como respaldo. Subir el nombre borra la copia vieja
     // de cada pantalla al activarse el service worker nuevo, que es lo que impide que quede mezclada.
-    assert.match(sw, /const CACHE_NAME = "fulbito-arena-v38";/);
+    assert.match(sw, /const CACHE_NAME = "fulbito-arena-v39";/);
   });
 
   it("las navegaciones van a la red primero, con tope de tiempo y lo guardado como respaldo", () => {
@@ -168,10 +170,14 @@ describe("la app instalada se actualiza sola (y la transmision, siempre)", () =>
     assert.match(sw, /await conTope\(deLaRed, ESPERA_MAXIMA_NAVEGACION_MS\)/);
     // La red se pide primero y lo guardado es el respaldo (no al reves).
     const navegacion = sw.slice(sw.indexOf('if (request.mode === "navigate")'), sw.indexOf("// Todo lo que no es un archivo nuestro"));
-    assert.match(navegacion, /const deLaRed = fetch\(request\)/);
+    // v39: la pantalla se pide con un pedido propio que SIGUE redirecciones. El pedido original de
+    // una navegacion no las sigue, y por eso un 307 del servidor terminaba en una respuesta opaca
+    // que no se puede dibujar: el ERR_FAILED de la app instalada.
+    assert.match(navegacion, /const deLaRed = pedirPantalla\(\);/);
     assert.match(navegacion, /const guardada = await cache\.match\(request\);/);
-    // Y el respaldo guardado se devuelve cuando la red no contesta a tiempo.
-    assert.match(navegacion, /catch \{\s*\n\s*return guardada;\s*\n\s*\}/);
+    assert.match(sw, /redirect: "follow"/);
+    // Y el respaldo guardado se devuelve cuando la red no contesta a tiempo, siempre normalizado.
+    assert.match(navegacion, /return \(await paraNavegar\(guardada\)\) \|\| \(await sinRed\(\)\);/);
     // Los archivos con hash de Next siguen reconociendose para servirse de lo guardado.
     assert.match(sw, /url\.pathname\.startsWith\("\/_next\/static\/"\)/);
   });
@@ -313,14 +319,18 @@ describe("la app instalada nunca queda sin abrir (el error de dominio)", () => {
     assert.doesNotMatch(sw, /new Response\("", \{ status: 504 \}\);/);
     assert.match(sw, /const PAGINA_SIN_RED = `<!doctype html>/);
     assert.match(sw, /return fresca \|\| \(await sinRed\(\)\);/);
-    assert.match(sw, /return fresca \|\| \(await cache\.match\(request\)\) \|\| \(await sinRed\(\)\);/);
+    // v39: lo guardado se entrega normalizado. Si la copia viniera marcada como redireccion,
+    // Chrome la rechaza en una navegacion, y el respaldo dejaria de ser respaldo.
+    assert.match(sw, /return \(await paraNavegar\(await cache\.match\(request\)\)\) \|\| \(await sinRed\(\)\);/);
     assert.match(sw, /Reintentar/);
   });
 
   it("y un archivo que no se puede bajar tampoco deja la pantalla sin respuesta", () => {
     assert.match(sw, /\.catch\(\(\) => new Response\("", \{ status: 504, statusText: "Sin conexion" \}\)\);/);
-    // v38 (10/10/2026): sube el nombre del cache al cambiar la estrategia de navegacion (red primero).
-    assert.match(sw, /const CACHE_NAME = "fulbito-arena-v38";/);
+    // v39 (18/10/2026): sube el nombre del cache al cambiar la estrategia -red primero, y nada marcado
+    // como redireccion se guarda ni se sirve-. Al activarse el service worker nuevo se borran las
+    // copias viejas, incluida la de `/` que dejaba la app sin abrir.
+    assert.match(sw, /const CACHE_NAME = "fulbito-arena-v39";/);
   });
 });
 
