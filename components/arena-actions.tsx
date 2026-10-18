@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
@@ -241,15 +241,17 @@ function SubmitButton({
  * en curso, asi que tocar de nuevo parecia razonable. Y con dos canchas identicas en la base, quedo
  * claro que no lo era.
  */
-function VenueSaveButton({ canSubmit, label }: { canSubmit: boolean; label: string }) {
+function VenueSaveButton({ canSubmit }: { canSubmit: boolean }) {
   const { pending } = useFormStatus();
   return (
     <button className="venue-save-button" disabled={!canSubmit || pending} type="submit">
       {pending ? (
         <>
-          <LoaderCircle className="button-spinner" size={16} /> Guardando...
+          <LoaderCircle className="button-spinner" size={16} /> Publicando...
         </>
-      ) : canSubmit ? "Guardar" : label}
+      ) : (
+        "Publicar mi cancha"
+      )}
     </button>
   );
 }
@@ -918,26 +920,75 @@ function VenueLocationPicker({
   direccion?: string;
   onReadyChange?: (ready: boolean) => void;
 }) {
-  const [coordinates, setCoordinates] = useState({ latitude: -34.6037, longitude: -58.3816 });
+  /*
+    EL MAPA YA NO ARRANCA CON UN PIN EN BUENOS AIRES (18/10/2026).
+
+    Arrancaba en CABA (-34.6037, -58.3816) y ADEMAS dibujaba el pin ahi. Para una cancha de Villa
+    Allende eso es peor que un mapa vacio: se ve un pin puesto, con su circulo y todo, y el dueno
+    puede creer que esa es su ubicacion y guardar coordenadas de otra provincia. El estado decia
+    "Pendiente" en letra chica, pero la pantalla mostraba un punto.
+
+    Ahora el mapa se abre en el centro de Cordoba -donde estan las canchas publicadas- y NO dibuja
+    ningun pin hasta que hay un punto de verdad: el domicilio geocodificado, el toque en el mapa, la
+    ubicacion actual o el arrastre. Sin punto no hay pin; no hay nada que confundir.
+  */
+  const [coordinates, setCoordinates] = useState({ latitude: -31.31, longitude: -64.2753 });
   const [buscandoDireccion, setBuscandoDireccion] = useState(false);
   const [locationReady, setLocationReady] = useState(false);
   const [locating, setLocating] = useState(false);
   const [geocoding, setGeocoding] = useState(false);
-  const [status, setStatus] = useState("Usa tu ubicacion actual, toca el mapa o arrastra el pin para confirmar la sede.");
+  const [status, setStatus] = useState("Todavia no marcaste el punto. Podes ubicar tu domicilio, usar tu ubicacion actual o tocar el mapa.");
   const mapNode = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<Map | null>(null);
   const markerRef = useRef<Marker | null>(null);
+  const maplibreRef = useRef<typeof import("maplibre-gl") | null>(null);
+  /*
+   * Si el punto lo puso la persona -toco el mapa, arrastro el pin, uso su ubicacion-, el domicilio
+   * deja de mandar. Sin esta marca, corregir una letra del domicilio devolveria el pin a la
+   * direccion geocodificada y borraria el ajuste hecho a mano.
+   */
+  const puntoManualRef = useRef(false);
   const geocodeRequestRef = useRef(0);
   /* El listener del toque en el mapa y su nodo, para poder desengancharlos al desmontar. */
   const puntoDelMapaRef = useRef<((event: MouseEvent) => void) | null>(null);
   const nodoDelMapaRef = useRef<HTMLDivElement | null>(null);
+
+  /**
+   * EL PIN NACE RECIEN CUANDO HAY UN PUNTO (18/10/2026).
+   *
+   * Antes el marcador se creaba al montar el mapa, en las coordenadas iniciales. Por eso habia un
+   * pin en Buenos Aires antes de que la persona tocara nada. Ahora se crea la primera vez que hay
+   * un punto real y, a partir de ahi, se reusa: el que arrastra sigue siendo el mismo objeto.
+   */
+  function asegurarMarcador(point: { latitude: number; longitude: number }) {
+    if (markerRef.current || !mapRef.current || !maplibreRef.current) return markerRef.current;
+
+    const markerNode = document.createElement("span");
+    markerNode.className = "venue-picker-marker";
+    markerNode.innerHTML = "<i></i>";
+
+    const marker = new maplibreRef.current.Marker({ element: markerNode, draggable: true })
+      .setLngLat([point.longitude, point.latitude])
+      .addTo(mapRef.current);
+
+    marker.on("dragend", () => {
+      const moved = marker.getLngLat();
+      /* El pin lo movio la persona: desde aca, el domicilio no vuelve a moverlo. */
+      puntoManualRef.current = true;
+      setMapPoint({ latitude: Number(moved.lat.toFixed(6)), longitude: Number(moved.lng.toFixed(6)) });
+      setStatus("Ubicacion ajustada desde el pin.");
+    });
+
+    markerRef.current = marker;
+    return marker;
+  }
 
   function setMapPoint(next: { latitude: number; longitude: number }, ready = true) {
     setCoordinates(next);
     setLocationReady(ready);
     /* El formulario necesita saber si ya hay ubicacion para poder decir que falta. */
     onReadyChange?.(ready);
-    markerRef.current?.setLngLat([next.longitude, next.latitude]);
+    asegurarMarcador(next)?.setLngLat([next.longitude, next.latitude]);
     mapRef.current?.flyTo({ center: [next.longitude, next.latitude], zoom: ready ? 15 : 12.4 });
     if (ready) {
       void reverseGeocode(next);
@@ -995,9 +1046,7 @@ function VenueLocationPicker({
       const maplibregl = await import("maplibre-gl");
       if (cancelled || !mapNode.current) return;
 
-      const markerNode = document.createElement("span");
-      markerNode.className = "venue-picker-marker";
-      markerNode.innerHTML = "<i></i>";
+      maplibreRef.current = maplibregl;
 
       const map = new maplibregl.Map({
         container: mapNode.current,
@@ -1015,16 +1064,6 @@ function VenueLocationPicker({
         touchZoomRotate: false,
         doubleClickZoom: false,
         keyboard: false
-      });
-
-      const marker = new maplibregl.Marker({ element: markerNode, draggable: true })
-        .setLngLat([coordinates.longitude, coordinates.latitude])
-        .addTo(map);
-
-      marker.on("dragend", () => {
-        const point = marker.getLngLat();
-        setMapPoint({ latitude: Number(point.lat.toFixed(6)), longitude: Number(point.lng.toFixed(6)) });
-        setStatus("Ubicacion ajustada desde el puntero.");
       });
 
       /*
@@ -1048,6 +1087,7 @@ function VenueLocationPicker({
       const pickPoint = (clientX: number, clientY: number) => {
         const rect = node.getBoundingClientRect();
         const point = map.unproject([clientX - rect.left, clientY - rect.top]);
+        puntoManualRef.current = true;
         setMapPoint({
           latitude: Number(point.lat.toFixed(6)),
           longitude: Number(point.lng.toFixed(6))
@@ -1060,7 +1100,6 @@ function VenueLocationPicker({
       nodoDelMapaRef.current = node;
 
       mapRef.current = map;
-      markerRef.current = marker;
     }
 
     mountMap();
@@ -1136,6 +1175,7 @@ function VenueLocationPicker({
           latitude: Number(position.coords.latitude.toFixed(6)),
           longitude: Number(position.coords.longitude.toFixed(6))
         };
+        puntoManualRef.current = true;
         setMapPoint(next);
         setStatus("Ubicacion actual tomada. Si no es exacta, arrastra el pin hasta la entrada real.");
         setLocating(false);
@@ -1148,6 +1188,38 @@ function VenueLocationPicker({
     );
   }
 
+  /*
+    EL DOMICILIO UBICA EL PIN SOLO, MIENTRAS NADIE LO HAYA MOVIDO (18/10/2026).
+
+    El dato que resuelve la ubicacion ya se pide en el paso 1: el domicilio. Pedirlo y despues
+    obligar a buscar la dirección a mano en un mapa era trabajo repetido — y con el mapa arrancando
+    en otra ciudad, el resultado era un pin en el lugar equivocado.
+
+    Se espera a que la persona deje de escribir (900 ms) para no consultar en cada tecla. Si el
+    domicilio cambia, se vuelve a ubicar: el pin sigue lo que dice el campo. En cuanto el punto lo
+    pone la persona —toque en el mapa, arrastre del pin, ubicacion actual—, esto se apaga y no
+    vuelve a moverlo nunca.
+
+    Si la dirección no se encuentra, no se rompe nada: queda el mensaje y los botones de siempre.
+  */
+  const domicilioIntentadoRef = useRef("");
+  useEffect(() => {
+    if (puntoManualRef.current) return;
+    const consulta = (direccion ?? "").trim();
+    if (consulta.length < 8) return;
+    if (domicilioIntentadoRef.current === consulta) return;
+
+    const espera = window.setTimeout(() => {
+      domicilioIntentadoRef.current = consulta;
+      void locateAddress();
+    }, 900);
+
+    return () => window.clearTimeout(espera);
+    // `locateAddress` lee las props del componente; con `direccion` y `barrio` en las dependencias
+    // ya se re-ejecuta cuando corresponde.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [direccion, barrio]);
+
   return (
     <div className="venue-picker">
       <input name="latitude" type="hidden" value={locationReady ? coordinates.latitude : ""} />
@@ -1155,13 +1227,20 @@ function VenueLocationPicker({
       <div className="venue-location-tools">
         <button disabled={locating} onClick={useCurrentLocation} type="button">
           {locating ? <LoaderCircle className="button-spinner" size={16} /> : <LocateFixed size={16} />}
-          {locating ? "Buscando ubicacion" : "Usar mi ubicacion actual"}
+          {locating ? "Buscando..." : "Mi ubicación"}
         </button>
         <button disabled={buscandoDireccion} onClick={locateAddress} type="button">
           {buscandoDireccion ? <LoaderCircle className="button-spinner" size={16} /> : <MapPinned size={16} />}
-          {buscandoDireccion ? "Ubicando" : "Ubicar mi domicilio"}
+          {buscandoDireccion ? "Ubicando..." : "Mi domicilio"}
         </button>
-        <span className={locationReady ? "is-ready" : ""}>{geocoding ? "Leyendo zona" : locationReady ? "Ubicacion lista" : "Pendiente"}</span>
+        {/*
+          ESTADO EN CASTELLANO LLANO (18/10/2026).
+
+          Decia "PENDIENTE" / "UBICACION LISTA", en mayusculas y en jerga de sistema: el dueno de
+          una cancha de barrio no tiene por que adivinar que significa "pendiente" ni que se supone
+          que falta. Ahora dice si el punto esta marcado o no, y nada mas.
+        */}
+        <span className={locationReady ? "is-ready" : ""}>{geocoding ? "Leyendo la zona" : locationReady ? "Ubicación marcada" : "Sin marcar"}</span>
       </div>
       <div className="venue-picker__map" ref={mapNode} />
       <p>{status}</p>
@@ -1448,11 +1527,33 @@ export function ArenaActions({
   if (!venueLocationReady) venueFalta.push("la ubicación en el mapa");
   if (venueProofRequired && !venueProofReady) venueFalta.push("el comprobante");
   const venueCanSubmit = venueFalta.length === 0;
-  const venueSubmitDisabledLabel = venueFalta.length === 0
-    ? "Guardar"
-    : venueFalta.length === 1
-      ? `Falta ${venueFalta[0]}`
-      : `Faltan ${venueFalta.length} datos`;
+  /*
+    EL BOTON DICE LO QUE HACE; EL AVISO DICE QUE FALTA (18/10/2026).
+
+    Antes el boton cambiaba de nombre segun lo que faltara: "Falta el WhatsApp", "Faltan 2 datos".
+    Un boton que se llama "Faltan 2 datos" no es un boton: es un diagnostico. El dueno toca algo
+    esperando que pase algo y no pasa nada, porque ademas esta deshabilitado.
+
+    Ahora el boton se llama siempre igual -"Continuar" o "Publicar mi cancha"- y lo que falta se
+    dice abajo, en una linea aparte, con las palabras del formulario. Es la misma informacion, en
+    el lugar donde se lee.
+  */
+  const venueFaltaDetalle = venueFalta.length === 1
+    ? `Falta ${venueFalta[0]}`
+    : `Faltan ${venueFalta.slice(0, -1).join(", ")} y ${venueFalta[venueFalta.length - 1]}`;
+  /*
+    Lo que pide el paso 1, que es lo mismo que exige el envio menos la ubicacion y el comprobante.
+    El aviso del paso 1 tiene que hablar de SUS campos: decir "falta la ubicación" arriba de un
+    boton que todavia no lleva a la ubicación confunde mas de lo que ayuda.
+  */
+  const venueFaltaPaso1 = [
+    !venueDraft.name.trim() ? "el nombre" : "",
+    !normalizeVenuePhoneForCountry(venuePhoneCountryIso, venueDraft.phone) ? "el WhatsApp" : "",
+    !venueDraft.address.trim() ? "el domicilio" : ""
+  ].filter(Boolean);
+  const venueFaltaPaso1Detalle = venueFaltaPaso1.length === 1
+    ? `Falta ${venueFaltaPaso1[0]}`
+    : `Faltan ${venueFaltaPaso1.slice(0, -1).join(", ")} y ${venueFaltaPaso1[venueFaltaPaso1.length - 1]}`;
   const jerseyNumberValue = Number(playerDraft.jersey);
   const playerCanSubmit = Boolean(
     playerTeamId &&
@@ -2713,13 +2814,26 @@ export function ArenaActions({
           <section aria-live="polite" className="venue-ok">
             <CheckCircle2 aria-hidden size={22} />
             <div className="venue-ok__texto">
-              <strong>Tu cancha quedó en revisión</strong>
-              <p>
-                {canchaGuardada.nombre} ya está publicada. Fulbito revisa la bonificación fundacional y
-                te avisa cuando esté aprobada.
-              </p>
-              {canchaGuardada.nota ? <p className="venue-ok__nota">{canchaGuardada.nota}</p> : null}
+              {/*
+                EL TITULO DECIA "QUEDO EN REVISION" Y EL TEXTO "YA ESTA PUBLICADA" (18/10/2026).
+
+                Lo que queda en revision es la BONIFICACION de Cancha Pro, no la cancha: la cancha
+                se publica al instante. Un titulo que dice "en revision" justo arriba de "ya esta
+                publicada" deja al dueno sin saber si su cancha se ve o no, que es exactamente lo
+                que vino a resolver.
+
+                Y la accion principal no era "sumar otra cancha": despues de publicar, lo que sigue
+                es ver como quedo y compartirla. "Sumar otra" queda como secundaria.
+              */}
+              <strong>Tu cancha ya está publicada</strong>
+              <p>{canchaGuardada.nombre} ya se ve en Canchas, con su mapa y su WhatsApp.</p>
+              {canchaGuardada.nota ? (
+                <p className="venue-ok__nota">{canchaGuardada.nota}</p>
+              ) : (
+                <p>La bonificación fundacional de Cancha Pro queda en revisión; te avisamos cuando esté aprobada.</p>
+              )}
             </div>
+            <a className="venue-ok__gestionar" href="/mis-canchas">Gestionar mi cancha</a>
             <button className="venue-ok__otra" onClick={resetearCancha} type="button">
               Sumar otra cancha
             </button>
@@ -2832,8 +2946,11 @@ export function ArenaActions({
               onClick={() => cambiarPasoDeLaCancha(2)}
               type="button"
             >
-              {venuePaso1Listo ? "Continuar" : "Faltan datos"}
+              Continuar
             </button>
+            {venuePaso1Listo ? null : (
+              <p aria-live="polite" className="venue-step-hint">{venueFaltaPaso1Detalle}</p>
+            )}
           </section>
           {/*
             PASO 2: DONDE ESTA Y COMO SE MUESTRA.
@@ -2861,28 +2978,54 @@ export function ArenaActions({
                   return (
                     <label key={surface}>
                       <small>{option?.label ?? surface}</small>
-                      <input
-                        aria-label={`Precio por hora ${option?.label ?? surface}`}
-                        inputMode="numeric"
-                        name={`price_${surface}`}
-                        onChange={(event) => setVenueFormatPrices((actual) => ({ ...actual, [surface]: event.target.value }))}
-                        placeholder={`Precio ${option?.label ?? surface}`}
-                        value={venueFormatPrices[surface] ?? ""}
-                      />
+                      {/*
+                        EL PRECIO DICE LA UNIDAD SIN QUE HAYA QUE ADIVINARLA (18/10/2026).
+
+                        El campo decia "Precio 5 vs 5" y nada mas: ni moneda ni por cuanto. El
+                        aria-label si decia "por hora", pero eso lo escucha un lector de pantalla, no
+                        el dueno. Ahora el $ y el /hora estan a la vista, siempre, aunque el campo
+                        este vacio.
+                      */}
+                      <span className="venue-price-input">
+                        <span aria-hidden="true" className="venue-price-input__signo">$</span>
+                        <input
+                          aria-label={`Precio por hora ${option?.label ?? surface}`}
+                          inputMode="numeric"
+                          name={`price_${surface}`}
+                          onChange={(event) => setVenueFormatPrices((actual) => ({ ...actual, [surface]: event.target.value }))}
+                          placeholder="Por hora"
+                          value={venueFormatPrices[surface] ?? ""}
+                        />
+                        <span aria-hidden="true" className="venue-price-input__unidad">/hora</span>
+                      </span>
                     </label>
                   );
                 })}
               </section>
+              {/*
+                HORARIOS Y SEÑA CON NOMBRE A LA VISTA (18/10/2026).
+
+                Los dos eran inputs sueltos que se explicaban SOLO con el placeholder. Es el mismo
+                defecto que ya se habia corregido en los campos del paso 1: al empezar a escribir,
+                el texto desaparece y el campo queda sin nombre. "Lun a Dom 17 a 01" se lee como un
+                ejemplo de lo que hay que escribir, no como el titulo del campo.
+              */}
               <div className="creator-inline venue-pro-extra-fields">
-                <input aria-label="Horarios visibles de la cancha" defaultValue={venueDraft.openHours} name="openHours" onChange={(event) => updateVenueDraft("openHours", event.target.value)} placeholder="Horarios visibles, ej. Lun a Dom 17 a 01" />
-                <input
-                  aria-label="Sena o reserva sugerida"
-                  inputMode="numeric"
-                  name="reserveFee"
-                  onChange={(event) => setVenueReserveFee(event.target.value)}
-                  placeholder="Sena o reserva sugerida (opcional)"
-                  value={venueReserveFee}
-                />
+                <label className="venue-field">
+                  <span>Horarios visibles</span>
+                  <input aria-label="Horarios visibles de la cancha" defaultValue={venueDraft.openHours} name="openHours" onChange={(event) => updateVenueDraft("openHours", event.target.value)} placeholder="Lun a Dom, 17 a 01" />
+                </label>
+                <label className="venue-field">
+                  <span>Seña sugerida (opcional)</span>
+                  <input
+                    aria-label="Sena o reserva sugerida"
+                    inputMode="numeric"
+                    name="reserveFee"
+                    onChange={(event) => setVenueReserveFee(event.target.value)}
+                    placeholder="Ej. 15000"
+                    value={venueReserveFee}
+                  />
+                </label>
               </div>
             </section>
           ) : (
@@ -2900,7 +3043,10 @@ export function ArenaActions({
               Volver
             </button>
           </div>
-          <VenueSaveButton canSubmit={venueCanSubmit} label={venueSubmitDisabledLabel} />
+          <VenueSaveButton canSubmit={venueCanSubmit} />
+          {venueCanSubmit ? null : (
+            <p aria-live="polite" className="venue-step-hint">{venueFaltaDetalle}</p>
+          )}
           </section>
           </form>
         ) : null}

@@ -1284,14 +1284,25 @@ describe("professor actor parity with venues", () => {
     assert.match(actions, /if \(!venueDraft\.address\.trim\(\)\) venueFalta\.push\("el domicilio"\);/);
     assert.match(actions, /if \(!venueLocationReady\) venueFalta\.push\("la ubicación en el mapa"\);/);
     assert.match(actions, /const venueCanSubmit = venueFalta\.length === 0;/);
-    assert.match(actions, /`Faltan \$\{venueFalta\.length\} datos`/);
+    /*
+      EL BOTON YA NO ES UN DIAGNOSTICO (18/10/2026).
+
+      Decia "Falta el WhatsApp" / "Faltan 2 datos", y ademas estaba deshabilitado. Un boton que se
+      llama asi no se puede tocar y no dice que hacer. Ahora la accion conserva su nombre -"Continuar",
+      "Publicar mi cancha"- y lo que falta se dice en una linea aparte, con las palabras del formulario.
+      Lo que se custodia es que SIGA diciendo que falta, no donde.
+    */
+    assert.match(actions, /const venueFaltaDetalle = venueFalta\.length === 1/);
+    assert.match(actions, /className="venue-step-hint">\{venueFaltaDetalle\}/);
     /*
      * Y EL PASO 1 NO DEJA AVANZAR VACIO. Medido en el telefono: se pasaba al paso 2 sin nombre ni
      * domicilio, y el aviso "Faltan 3 datos" aparecia recien alla — habia que volver.
      */
     assert.match(actions, /const venuePaso1Listo = Boolean\(/);
     assert.match(actions, /disabled=\{!venuePaso1Listo\}/);
-    assert.match(actions, /\{venuePaso1Listo \? "Continuar" : "Faltan datos"\}/);
+    // El boton dice "Continuar" siempre; el aviso del paso 1 habla de SUS campos, no de la ubicacion.
+    assert.match(actions, /const venueFaltaPaso1Detalle = venueFaltaPaso1\.length === 1/);
+    assert.match(actions, /className="venue-step-hint">\{venueFaltaPaso1Detalle\}/);
 
     /*
      * DOS TOQUES, DOS CANCHAS. Medido: quedaron dos canchas identicas con 25 segundos de diferencia
@@ -1328,12 +1339,12 @@ describe("professor actor parity with venues", () => {
     assert.match(actions, /const enviandoCanchaRef = useRef\(false\);/);
     assert.match(actions, /if \(enviandoCanchaRef\.current\) return;/);
     assert.match(actions, /enviandoCanchaRef\.current = false;/);
-    assert.match(actions, /function VenueSaveButton\(\{ canSubmit, label \}/);
+    assert.match(actions, /function VenueSaveButton\(\{ canSubmit \}: \{ canSubmit: boolean \}\)/);
     assert.match(actions, /const \{ pending \} = useFormStatus\(\);/);
     assert.match(actions, /disabled=\{!canSubmit \|\| pending\}/);
     assert.match(actions, /\{pending \? \(/);
-    assert.match(actions, /Guardando\.\.\./);
-    assert.match(actions, /canSubmit \? "Guardar" : label\}/);
+    assert.match(actions, /Publicando\.\.\./);
+    assert.match(actions, /"Publicar mi cancha"/);
 
     // El domicilio sale del acordeon "opcional" y pasa a ser un campo pedido de frente.
     assert.doesNotMatch(actions, /Sumar el domicilio exacto \(opcional\)/);

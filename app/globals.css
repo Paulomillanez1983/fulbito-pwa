@@ -8712,31 +8712,53 @@ body {
   line-height: 1.35;
 }
 
+/*
+  LAS HERRAMIENTAS DE UBICACION NO SE PISAN (18/10/2026).
+
+  Defecto medido en el telefono: "Usar mi ubicacion actual" y "Ubicar mi domicilio" se dibujaban
+  UNA ENCIMA DE LA OTRA. La grilla estaba pensada para UN boton y el estado: `auto` + `1fr`. Al
+  agregar el segundo boton, los dos entraron en la misma celda de ancho automatico y el segundo
+  tapo al primero -se leia "Usar mi ubicacion" cortado y encima el otro encima-.
+
+  Ahora son dos columnas iguales, cada boton ocupa su lugar y el estado va en su propia fila. Con
+  un solo boton -el de profes- ese boton se estira a todo el ancho, asi que la misma regla sirve
+  para los dos casos.
+*/
 .venue-location-tools {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   gap: 8px;
 }
 
 .venue-location-tools button {
-  justify-self: start;
-  width: max-content;
-  min-height: 44px;
-  border-radius: 999px;
-  padding: 0 12px;
-  font-size: .82rem;
+  justify-self: stretch;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  border-radius: 14px;
+  padding: 0 10px;
+  font-size: .8rem;
+  gap: 7px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.venue-location-tools button:only-of-type {
+  grid-column: 1 / -1;
 }
 
 .venue-location-tools span {
+  grid-column: 1 / -1;
+  justify-self: start;
   border: 1px solid rgba(255,255,255,.14);
   border-radius: 999px;
-  padding: 8px 10px;
+  padding: 6px 10px;
   background: rgba(255,255,255,.045);
   color: var(--muted);
   font-size: .72rem;
-  font-weight: 900;
-  text-transform: uppercase;
+  font-weight: 800;
 }
 
 .venue-location-tools span.is-ready {
@@ -10590,6 +10612,45 @@ body::after {
   color: #fff3bf;
   font-weight: 1000;
 }
+
+/*
+  EL PRECIO CON SU UNIDAD VISIBLE (18/10/2026).
+
+  El campo decia "Precio 5 vs 5" y no aclaraba ni moneda ni periodo. El $ y el /hora van en el
+  contenedor, no en el placeholder: un placeholder desaparece al escribir y la unidad se pierde
+  justo cuando el numero ya esta cargado y hay que revisarlo.
+*/
+.venue-price-input {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255,255,255,.03);
+}
+
+.action-card--venue .venue-price-input input {
+  min-height: 0;
+  height: 44px;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font-size: 1rem;
+}
+
+.venue-price-input__signo,
+.venue-price-input__unidad {
+  color: var(--muted);
+  font-size: .82rem;
+  font-weight: 800;
+}
+
+.venue-price-input__unidad { white-space: nowrap; }
 
 .venue-pro-inline {
   display: grid;
@@ -39213,6 +39274,22 @@ button.hero-mode-card:active {
 .venue-step-next:disabled { opacity: .5; cursor: not-allowed; }
 .venue-step-next:disabled:active { transform: none; }
 
+/*
+  LO QUE FALTA, DEBAJO DEL BOTON (18/10/2026).
+
+  El aviso va aca y no adentro del boton: un boton que dice "Faltan 2 datos" deja de ser un boton
+  y se vuelve un cartel que ademas no se puede tocar. La accion conserva su nombre -"Continuar",
+  "Publicar mi cancha"- y lo que falta se explica en una linea, con las mismas palabras del
+  formulario: el nombre, el WhatsApp, el domicilio.
+*/
+.venue-step-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: .78rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
 .venue-step-nav { display: flex; gap: 10px; }
 
 .venue-step-back {
@@ -39246,8 +39323,8 @@ button.hero-mode-card:active {
 .venue-ok__texto { display: flex; flex-direction: column; gap: 4px; }
 .venue-ok__texto strong { font-size: .98rem; }
 .venue-ok__texto p { margin: 0; color: var(--muted); font-size: .82rem; line-height: 1.45; overflow-wrap: anywhere; }
-/* El motivo de un envio parcial se lee aca, no en un mensaje suelto que se pierde. */
-.venue-ok__nota { color: var(--color-status-warning-text, #6B4E12); }
+/* El motivo de un envio parcial se lee aca, no en un mensaje suelto que se pierde.
+   El color se define una sola vez, mas abajo, con el valor que se lee sobre esta tarjeta. */
 
 .venue-ok__otra {
   min-height: 48px;
@@ -39258,6 +39335,32 @@ button.hero-mode-card:active {
   font-size: .88rem;
   font-weight: 600;
 }
+
+/* Lo que sigue despues de publicar: ver como quedo. Va primero y con el peso visual del boton
+   principal; "sumar otra cancha" queda como la alternativa. */
+.venue-ok__gestionar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(241, 199, 91, .55);
+  background: linear-gradient(135deg, #f1c75b, #d8a63c);
+  color: #14100a;
+  font-size: .9rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+/*
+  EL AVISO DE LA SOLICITUD PARCIAL SE TIENE QUE LEER (18/10/2026).
+
+  Esta nota usaba `var(--color-status-warning-text, #6B4E12)`. Esa variable NO existe en la hoja:
+  el respaldo es un marron oscuro, y la nota vive sobre una tarjeta verde oscura. El texto que
+  explica por que no se pudo pedir Cancha Pro quedaba casi invisible, justo cuando es lo unico que
+  la persona necesita leer.
+*/
+.venue-ok__nota { color: #f3d79a; }
 
 /*
   TOQUES DE 48 px EN EL ALTA (17/10/2026).
