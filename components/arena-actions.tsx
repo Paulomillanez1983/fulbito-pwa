@@ -937,7 +937,7 @@ function VenueLocationPicker({
   const [locationReady, setLocationReady] = useState(false);
   const [locating, setLocating] = useState(false);
   const [geocoding, setGeocoding] = useState(false);
-  const [status, setStatus] = useState("Todavia no marcaste el punto. Podes ubicar tu domicilio, usar tu ubicacion actual o tocar el mapa.");
+  const [status, setStatus] = useState("Todavía no marcaste el punto. Podés ubicar tu domicilio, usar tu ubicación actual o tocar el mapa.");
   const mapNode = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<Map | null>(null);
   const markerRef = useRef<Marker | null>(null);
@@ -976,7 +976,7 @@ function VenueLocationPicker({
       /* El pin lo movio la persona: desde aca, el domicilio no vuelve a moverlo. */
       puntoManualRef.current = true;
       setMapPoint({ latitude: Number(moved.lat.toFixed(6)), longitude: Number(moved.lng.toFixed(6)) });
-      setStatus("Ubicacion ajustada desde el pin.");
+      setStatus("Ubicación ajustada desde el pin.");
     });
 
     markerRef.current = marker;
@@ -1028,10 +1028,10 @@ function VenueLocationPicker({
       if (geocodeRequestRef.current !== requestId) return;
       setInputValue("venueNeighborhood", result.neighborhood ?? "");
       setInputValue("venueAddress", result.address ?? "");
-      setStatus(result.neighborhood || result.address ? "Ubicacion tomada y datos sugeridos. Si no es exacta, arrastra el pin." : "Ubicacion tomada. Completa barrio y direccion manualmente.");
+      setStatus(result.neighborhood || result.address ? "Ubicación tomada y datos sugeridos. Si no es exacta, arrastrá el pin." : "Ubicación tomada. Completá barrio y dirección a mano.");
     } catch {
       if (geocodeRequestRef.current === requestId) {
-        setStatus("Ubicacion tomada. No se pudo sugerir direccion; completala manualmente.");
+        setStatus("Ubicación tomada. No se pudo sugerir la dirección; completala a mano.");
       }
     } finally {
       if (geocodeRequestRef.current === requestId) setGeocoding(false);
@@ -1092,7 +1092,7 @@ function VenueLocationPicker({
           latitude: Number(point.lat.toFixed(6)),
           longitude: Number(point.lng.toFixed(6))
         });
-        setStatus("Ubicacion confirmada desde el mapa.");
+        setStatus("Ubicación confirmada desde el mapa.");
       };
       const onPickPoint = (event: MouseEvent) => pickPoint(event.clientX, event.clientY);
       node.addEventListener("click", onPickPoint);
@@ -1163,7 +1163,7 @@ function VenueLocationPicker({
 
   function useCurrentLocation() {
     if (!navigator.geolocation) {
-      setStatus("Tu navegador no permite tomar ubicacion actual. Toca el mapa para marcar la cancha.");
+      setStatus("Tu navegador no permite tomar tu ubicación. Tocá el mapa para marcar la cancha.");
       return;
     }
 
@@ -1177,11 +1177,11 @@ function VenueLocationPicker({
         };
         puntoManualRef.current = true;
         setMapPoint(next);
-        setStatus("Ubicacion actual tomada. Si no es exacta, arrastra el pin hasta la entrada real.");
+        setStatus("Ubicación actual tomada. Si no es exacta, arrastrá el pin hasta la entrada.");
         setLocating(false);
       },
       () => {
-        setStatus("No se pudo tomar tu ubicacion. Toca el mapa o mueve el puntero.");
+        setStatus("No se pudo tomar tu ubicación. Tocá el mapa o mové el pin.");
         setLocating(false);
       },
       { enableHighAccuracy: true, maximumAge: 60000, timeout: 12000 }
@@ -1244,7 +1244,7 @@ function VenueLocationPicker({
       </div>
       <div className="venue-picker__map" ref={mapNode} />
       <p>{status}</p>
-      <small>La ubicacion exacta se guarda por coordenadas. Podes mover el pin antes de registrar la cancha.</small>
+      <small>La ubicación exacta se guarda por coordenadas, no por el texto de la dirección.</small>
     </div>
   );
 }
@@ -1975,11 +1975,26 @@ export function ArenaActions({
     if (blockError) throw blockError;
     if (block) throw new Error(block.reason || "Tu cuenta esta bloqueada para enviar nuevos comprobantes.");
 
+    /*
+      LA SOLICITUD ES POR CANCHA, NO POR PERSONA (18/10/2026).
+
+      Faltaba `target_id`. El control preguntaba "¿este usuario tiene algun pedido de Cancha Pro
+      pendiente?" y con eso alcanzaba para bloquear el alta de la segunda sede: el dueno que ya
+      tenia una solicitud en curso no podia registrar ninguna otra, y las que registraba quedaban
+      con el sello "En revisión" sin ningun pedido detras.
+
+      Medido en produccion: siete sedes, un solo pedido. Seis canchas con "En revisión" y sin nada
+      que revisar, y el panel diciendo "0 con Pro" al mismo tiempo.
+
+      Con `target_id`, cada cancha tiene su propio pedido, su propia fecha y su propia aprobacion.
+      Eso es lo que permite bonificar a todas sin perder el registro de por que cada una lo tiene.
+    */
     const { data: existingRequest, error: existingError } = await supabase
       .from("payment_requests")
       .select("id")
       .eq("requester_id", userId)
       .eq("plan_code", "featured_venue")
+      .eq("target_id", venueId)
       .in("status", ["checkout_pending", "pending_review"])
       .limit(1)
       .maybeSingle();
@@ -2301,17 +2316,17 @@ export function ArenaActions({
         .maybeSingle();
       if (blockError) return setMessage(blockError.message);
       if (block) return setMessage(block.reason || "Tu cuenta esta bloqueada para enviar nuevos comprobantes.");
-      const { data: existingRequest, error: existingError } = await supabase
-        .from("payment_requests")
-        .select("id")
-        .eq("requester_id", userId)
-        .eq("plan_code", "featured_venue")
-        .in("status", ["checkout_pending", "pending_review"])
-        .limit(1)
-        .maybeSingle();
-      if (existingError) return setMessage(existingError.message);
-      /* Se anota, no se aborta: ver el comentario de arriba. */
-      proYaEnCurso = Boolean(existingRequest);
+      /*
+        ACA HABIA UN CHEQUEO POR PERSONA, ANTES DE QUE LA CANCHA EXISTA (18/10/2026).
+
+        Preguntaba "¿este usuario ya tiene un pedido de Cancha Pro?" y, si la respuesta era si, no
+        enviaba el de esta cancha. Como la cancha todavia no tiene id, no habia forma de distinguir
+        una sede de otra: la segunda quedaba sin pedido para siempre.
+
+        Se saca. El control vive despues, en `enviarSolicitudCanchaPro`, donde ya existe el id de la
+        cancha y se puede comparar contra ESA cancha y no contra la persona.
+      */
+      proYaEnCurso = false;
       try {
         venueMedia = await uploadVenueGallery(supabase, userId, formData.getAll("venueGalleryFiles"), readImageFrameOptions(formData, "venueGalleryFiles", { shape: "rounded" }));
       } catch (error) {

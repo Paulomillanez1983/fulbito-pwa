@@ -1413,7 +1413,18 @@ describe("professor actor parity with venues", () => {
      * publicar su sede.
      */
     assert.match(actions, /let proYaEnCurso = false;/);
-    assert.match(actions, /proYaEnCurso = Boolean\(existingRequest\);/);
+    /*
+      EL PEDIDO ES POR CANCHA, NO POR PERSONA (18/10/2026).
+
+      Antes de crear la cancha se preguntaba si el USUARIO tenia algun pedido pendiente, y con eso
+      se bloqueaba el de la sede nueva. Resultado medido: siete sedes y un solo pedido, seis con
+      "En revision" y sin nada que revisar.
+
+      Ahora ese chequeo previo no existe -la cancha todavia no tiene id, no hay con que comparar- y
+      el control vive en `enviarSolicitudCanchaPro`, con el id de la cancha ya creado.
+    */
+    assert.match(actions, /proYaEnCurso = false;/);
+    assert.match(actions, /\.eq\("target_id", venueId\)/);
     assert.doesNotMatch(actions, /if \(existingRequest\) return setMessage/);
     assert.match(actions, /if \(selectedVenueMode === "pro" && !proYaEnCurso\)/);
     /* Y el envio parcial cierra el formulario igual: dejarlo montado es la receta del duplicado. */
