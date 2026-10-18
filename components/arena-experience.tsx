@@ -5630,6 +5630,7 @@ export function ArenaExperience({
         }
         items={tabs}
         onSelect={handleTabSelect}
+        reselectHref={data.user ? { venues: "/mis-canchas" } : undefined}
       />
     </div>
   );

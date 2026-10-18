@@ -546,14 +546,25 @@ describe("component maintainability boundaries", () => {
       screen,
       /const misCanchas = ownerId \? venues\.filter\(\(venue\) => venue\.owner_id === ownerId\) : \[\]/
     );
-    assert.match(screen, /aria-label="Mi cancha"/);
+    /*
+      DOS MODOS, NO UNA PANTALLA CON TODO (18/10/2026).
+
+      El panel del dueno y el directorio publico vivian en el mismo scroll: se tocaba "Gestionar mi
+      cancha" y se volvia a la misma pantalla, con el buscador todavia abajo. Ahora la pantalla tiene
+      modo -"Mis canchas" o "Directorio"- y el directorio entero (buscador, filtros, lista) solo se
+      dibuja en su modo. Lo que se custodia es que el panel exista y que el buscador NO este en el
+      mismo modo que el panel.
+    */
+    assert.match(screen, /aria-label="Mis canchas"/);
     assert.match(screen, /Gestionar mi cancha/);
+    assert.match(screen, /const modo = modoElegido \?\? \(misCanchas\.length \? "mio" : "directorio"\)/);
+    assert.match(screen, /\{modo === "directorio" \? \(\s*<>/);
     /* Cada sede es una fila que lleva al panel de gestion, que es donde se edita todo. */
     assert.match(screen, /className="venue-owner-row"[\s\S]{0,120}onClick=\{onManageVenues\}/);
     /* Va ARRIBA del buscador: el dueño entra a administrar, no a buscar su propia cancha. */
     assert.ok(
-      screen.indexOf('aria-label="Mi cancha"') < screen.indexOf('aria-label="Buscar y filtrar canchas"'),
-      "el bloque de Mi cancha tiene que ir arriba del buscador"
+      screen.indexOf('aria-label="Mis canchas"') < screen.indexOf('aria-label="Buscar y filtrar canchas"'),
+      "el panel del dueno tiene que ir antes del directorio en el archivo"
     );
     /* Y el estado que muestra es el real: si le falta la ubicacion, lo dice, porque es la causa de que su
        cancha no aparezca en el mapa. */

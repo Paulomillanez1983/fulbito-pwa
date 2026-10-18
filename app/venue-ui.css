@@ -2465,3 +2465,162 @@
   border: 1px solid rgba(255, 214, 109, .22);
   border: 1px solid var(--v-borde);
 }
+
+/* ==========================================================================
+   MODO DE LA PANTALLA DE CANCHAS: MIS CANCHAS O DIRECTORIO (18/10/2026)
+   ==========================================================================
+
+   La pantalla mezclaba dos publicos en un solo scroll: el dueno con su panel y
+   el que busca cancha con el buscador. El dueno tocaba "Gestionar mi cancha" y
+   volvia a la misma pantalla, con el buscador todavia abajo.
+
+   El interruptor de modo es lo unico nuevo que hay arriba. Se ve como una sola
+   pieza -pildora con dos mitades- para que se lea como "una pantalla, dos
+   vistas", no como dos botones mas.
+   ========================================================================== */
+
+.venues-mode {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255,255,255,.045);
+}
+
+.venues-mode button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: .86rem;
+  font-weight: 800;
+}
+
+.venues-mode button span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.1);
+  font-size: .72rem;
+  font-weight: 800;
+}
+
+.venues-mode button.is-active {
+  background: linear-gradient(135deg, #f1c75b, #d8a63c);
+  color: #14100a;
+}
+
+.venues-mode button.is-active span { background: rgba(0,0,0,.16); color: #14100a; }
+
+/* El titulo del modo dueno. El cartel del directorio -"Encontra donde jugar"- no
+   le habla a quien ya tiene siete canchas: le dice que entro al lugar equivocado. */
+.venues-owner-hero {
+  display: grid;
+  gap: 3px;
+  padding: 2px;
+}
+
+.venues-owner-hero > span {
+  color: var(--accent, #f1c75b);
+  font-size: .72rem;
+  font-weight: 900;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.venues-owner-hero h1 {
+  margin: 0;
+  font-size: clamp(1.8rem, 8vw, 2.2rem);
+  line-height: 1.02;
+  letter-spacing: -.025em;
+}
+
+.venues-owner-hero p {
+  margin: 0;
+  color: var(--muted);
+  font-size: .9rem;
+  line-height: 1.35;
+}
+
+/* "Sumar una cancha" es la segunda accion del panel: el dueno casi siempre entra
+   a gestionar, no a cargar otra. Peso de boton secundario, no de CTA. */
+.venue-owner-bar__sumar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: rgba(255,255,255,.04);
+  color: var(--ink);
+  font-size: .88rem;
+  font-weight: 700;
+}
+
+/* Antes era un parrafo que decia "Y 4 mas, todas en el mismo panel" y no llevaba
+   a ningun lado. Ahora es la puerta a las que no entran en la lista corta. */
+.venue-owner-bar__more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent, #f1c75b);
+  font-size: .82rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+/* --------------------------------------------------------------------------
+   EL ROTULO DE UN GRUPO DE CANCHAS, EN GENERAL (18/10/2026)
+
+   Solo estaba escrito para el grupo "sin ubicacion". El grupo "Sin distancia"
+   usaba el mismo marcado y no tenia reglas: el titulo y la explicacion caian en
+   linea, uno pegado al otro, y en pantalla se leia "Sin distanciaEstas sedes
+   tienen ubicacion cargada". Un titulo que se fusiona con su propia frase no se
+   lee como titulo.
+   -------------------------------------------------------------------------- */
+
+.venue-stack > header {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 2px 2px 4px;
+  color: var(--muted);
+}
+
+.venue-stack > header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.venue-stack > header strong {
+  color: var(--ink);
+  font-size: .92rem;
+  font-weight: 800;
+}
+
+.venue-stack > header span {
+  color: var(--muted);
+  font-size: .8rem;
+  line-height: 1.35;
+}

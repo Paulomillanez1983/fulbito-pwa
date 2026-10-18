@@ -29,6 +29,17 @@ type GameTabbarProps<T extends string> = {
   getItemClassName?: (item: GameTabItem<T>) => string;
   items: readonly GameTabItem<T>[];
   onSelect: (id: T) => void;
+  /*
+    VOLVER A TOCAR LA PESTANA ACTIVA, CON UN DESTINO (18/10/2026).
+
+    Hasta ahora, tocar la pestana en la que ya estabas solo subia la pantalla al principio. Para
+    Canchas eso deja al dueno mirando el directorio cuando lo que quiere es su panel: la misma
+    pestana tiene dos caras y no habia gesto para pasar de una a otra.
+
+    El destino se declara desde afuera -la barra no sabe que existe "mis canchas"- y solo aplica a
+    la pestana que ya esta activa. Si la pestana no declara destino, todo sigue igual que antes.
+  */
+  reselectHref?: Partial<Record<T, string>>;
 };
 
 export function GameTopbar({ adminNotifications, onHome, sourceLabel, userMenu }: GameTopbarProps) {
@@ -60,18 +71,25 @@ export function GameTopbar({ adminNotifications, onHome, sourceLabel, userMenu }
   );
 }
 
-export function GameTabbar<T extends string>({ active, getItemClassName, items, onSelect }: GameTabbarProps<T>) {
+export function GameTabbar<T extends string>({ active, getItemClassName, items, onSelect, reselectHref }: GameTabbarProps<T>) {
   return (
     <nav className="game-tabbar" aria-label="Navegacion principal">
       {items.map((item) => {
         const Icon = item.icon;
+        const destinoAlRepetir = active === item.id ? reselectHref?.[item.id] : undefined;
         return (
           <button
             aria-current={active === item.id ? "page" : undefined}
             aria-label={item.soloIcono ? item.label : undefined}
             className={`${active === item.id ? "is-active" : ""} ${item.soloIcono ? "is-solo-icono" : ""} ${getItemClassName?.(item) ?? ""}`.trim()}
             key={item.id}
-            onClick={() => onSelect(item.id)}
+            onClick={() => {
+              if (destinoAlRepetir) {
+                window.location.assign(destinoAlRepetir);
+                return;
+              }
+              onSelect(item.id);
+            }}
             type="button"
           >
             <Icon size={item.soloIcono ? 30 : 19} />

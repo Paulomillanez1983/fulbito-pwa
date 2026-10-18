@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { ArrowLeft, ArrowRight, ChevronRight, Loader2, LocateFixed, MapPinOff, MapPinned, Search, Share2, ShieldCheck, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronRight, Loader2, LocateFixed, MapPinOff, MapPinned, Plus, Search, Share2, ShieldCheck, X } from "lucide-react";
 import { paginasVisibles } from "@/lib/pagination";
 import { VenueMapPreview, VenueRow, VenueSpotlight } from "@/components/venues-marketplace";
 import { VenuesEmptyMapPrompt } from "@/components/venues-empty-map-prompt";
@@ -109,6 +109,25 @@ export function VenuesScreen({
   const [busqueda, setBusqueda] = useState("");
   const [formato, setFormato] = useState<FieldMode | "todos">("todos");
   const [soloConFoto, setSoloConFoto] = useState(false);
+
+  /*
+    DOS PANTALLAS EN UNA, Y HAY QUE ELEGIR UNA (18/10/2026).
+
+    Medido en el telefono, entrando como dueño con siete sedes: arriba el panel de "mis canchas" con
+    su boton dorado, y ABAJO —en la misma pantalla, sin ningun corte— el buscador del directorio, los
+    filtros, el boton de ubicacion, siete tarjetas publicas, y al final otras tres tarjetas que
+    repetian "Buscar canchas / Registrar sede / Gestionar". Cuatro llamadas a la accion distintas y
+    dos publicos distintos (el que busca cancha y el que las administra) mezclados en un solo scroll.
+
+    El dueno tocaba "Gestionar mi cancha" y volvia a la misma pantalla donde el buscador seguia
+    esperandolo: no habia forma de saber si estaba administrando o buscando.
+
+    Ahora la pantalla tiene un modo, y se ve uno solo. El dueno entra en "Mis canchas"; el que no
+    tiene ninguna, en "Directorio". El modo elegido manda sobre el default, pero el default se calcula
+    -no se guarda- para que la llegada de las canchas del usuario no lo deje en la pantalla equivocada.
+  */
+  const [modoElegido, setModoElegido] = useState<"mio" | "directorio" | null>(null);
+  const modo = modoElegido ?? (misCanchas.length ? "mio" : "directorio");
 
   /*
    * EL BOTON TIENE QUE ACUSAR RECIBO.
@@ -379,7 +398,48 @@ export function VenuesScreen({
 
   return (
     <div className="venues-screen-flow">
-      <VenuesPitchHero />
+      {/*
+        EL TITULO TIENE QUE HABLARLE A QUIEN ESTA MIRANDO.
+
+        "Encontrá dónde jugar — Buscá por barrio, mirá el precio y escribile a la cancha por WhatsApp"
+        es la promesa del directorio, y esta bien para quien viene a buscar cancha. Pero el dueno que
+        entra con siete sedes no viene a eso: viene a ver como estan sus canchas. Mostrarle el cartel
+        del directorio arriba de su propio panel es decirle que entro al lugar equivocado.
+      */}
+      {misCanchas.length ? (
+        <header className="venues-owner-hero">
+          <span>Canchas</span>
+          <h1>Mis canchas</h1>
+          <p>Cómo se ven, qué les falta y cómo se administran.</p>
+        </header>
+      ) : (
+        <VenuesPitchHero />
+      )}
+
+      {/*
+        EL INTERRUPTOR DE MODO. Existe solo si hay algo que interrumpir: quien no tiene canchas no
+        necesita elegir entre "mis canchas" y "directorio", porque solo hay una.
+      */}
+      {misCanchas.length ? (
+        <div aria-label="Qué querés ver" className="venues-mode" role="group">
+          <button
+            aria-pressed={modo === "mio"}
+            className={modo === "mio" ? "is-active" : ""}
+            onClick={() => setModoElegido("mio")}
+            type="button"
+          >
+            Mis canchas <span>{misCanchas.length}</span>
+          </button>
+          <button
+            aria-pressed={modo === "directorio"}
+            className={modo === "directorio" ? "is-active" : ""}
+            onClick={() => setModoElegido("directorio")}
+            type="button"
+          >
+            Directorio
+          </button>
+        </div>
+      ) : null}
 
       {/*
         MI CANCHA, ARRIBA DE TODO Y ANTES DEL BUSCADOR.
@@ -389,17 +449,19 @@ export function VenuesScreen({
         donde se cambia la foto, el precio, el horario y el WhatsApp. Mismo criterio que "Mi perfil" en
         profesores, que aparece cuando ya estas anotado y no antes.
       */}
-      {misCanchas.length ? (
-        <section aria-label="Mi cancha" className="venue-owner-bar">
+      {misCanchas.length && modo === "mio" ? (
+        <section aria-label="Mis canchas" className="venue-owner-bar">
           <header className="venue-owner-bar__head">
-            <span>Mi cancha</span>
+            {/* Decia "MI CANCHA" con siete canchas abajo. El singular en el titulo hace dudar de si
+                el panel es de una o de todas. */}
+            <span>{misCanchas.length === 1 ? "Mi cancha" : "Mis canchas"}</span>
             <strong>
               {misCanchas.length === 1 ? misCanchas[0].name : `${misCanchas.length} canchas a tu nombre`}
             </strong>
           </header>
 
           <div className="venue-owner-bar__rows">
-            {misCanchas.slice(0, 3).map((venue) => (
+            {misCanchas.slice(0, 5).map((venue) => (
               <button className="venue-owner-row" key={venue.id} onClick={onManageVenues} type="button">
                 <span aria-hidden="true" className="venue-owner-row__crest">
                   {venue.name.slice(0, 2).toUpperCase()}
@@ -420,13 +482,23 @@ export function VenuesScreen({
                 <ChevronRight size={17} />
               </button>
             ))}
-            {misCanchas.length > 3 ? (
-              <p className="venue-owner-bar__more">Y {misCanchas.length - 3} más, todas en el mismo panel.</p>
+            {/*
+              "Y 4 más, todas en el mismo panel" era texto muerto: decia que habia mas y no dejaba
+              ir a verlas. Ahora es la puerta a las que no entran arriba.
+            */}
+            {misCanchas.length > 5 ? (
+              <button className="venue-owner-bar__more" onClick={onManageVenues} type="button">
+                Ver las {misCanchas.length - 5} que faltan
+                <ChevronRight size={15} />
+              </button>
             ) : null}
           </div>
 
           <button className="venue-owner-bar__cta" onClick={onManageVenues} type="button">
-            Gestionar mi cancha
+            {misCanchas.length === 1 ? "Gestionar mi cancha" : "Gestionar mis canchas"}
+          </button>
+          <button className="venue-owner-bar__sumar" onClick={onRegisterVenue} type="button">
+            <Plus size={16} /> Sumar una cancha
           </button>
         </section>
       ) : null}
@@ -442,6 +514,15 @@ export function VenuesScreen({
         "intro" del teclado con buscar y se queda esperando sin tocar nada. El boton dice que se puede
         hacer, con el dedo.
       */}
+      {/*
+        EL DIRECTORIO, COMPLETO, SOLO EN SU MODO (18/10/2026).
+
+        Todo lo que sigue —buscador, filtros, ubicacion, lista, mapa— es la pantalla de quien busca
+        cancha. Estaba pegado abajo del panel del dueno, en el mismo scroll, y por eso "Gestionar mi
+        cancha" devolvia a una pantalla donde el buscador seguia ahi. Ahora se ve uno u otro.
+      */}
+      {modo === "directorio" ? (
+        <>
       {nearbyVenues.length > 1 ? (
         <section aria-label="Buscar y filtrar canchas" className="venue-filters">
           <form
@@ -786,6 +867,9 @@ export function VenuesScreen({
           <VenuesEmptyMapPrompt onRegisterVenue={onRegisterVenue} onUseLocation={onRequestLocation} />
         )}
       </section>
+        </>
+      ) : null}
+
       {/*
         PARA DUEÑOS DE CANCHA: TODO JUNTO, AL FINAL.
 
@@ -798,6 +882,11 @@ export function VenuesScreen({
         Ahora primero se busca y se ven las canchas, y esto queda despues, que es donde le sirve al
         dueño. Ningun bloque se borro: cada uno dice algo util. Dejaron de estar en el camino.
       */}
+      {/*
+        ESTO ES PARA QUIEN TODAVIA NO TIENE CANCHA. Al dueno no hay que convencerlo de publicar la
+        suya -ya la tiene- ni repetirle tres tarjetas que llevan a lo mismo que su panel de arriba.
+      */}
+      {!misCanchas.length ? (
       <section aria-label="Para dueños de cancha" className="venues-owner-area">
         <header className="venues-owner-area__head">
           {/* A un dueño no se le pregunta si tiene una cancha: se le dice que puede cargar otra. */}
@@ -876,6 +965,7 @@ export function VenuesScreen({
           Tu cancha entra con todo incluido y sin costo: fotos, precios, horarios y el mapa.
         </p>
       </section>
+      ) : null}
 
       {fixtureShareMessage ? <p className="venue-share-message">{fixtureShareMessage}</p> : null}
       <VenuesRegisterPanel open={showVenueForm} onToggle={onToggleVenueForm}>
