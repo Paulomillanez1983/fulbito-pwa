@@ -273,7 +273,7 @@ export function OwnerVenuesDashboard({
       const payload = await response.json();
       if (!response.ok) throw new Error(payload?.error || "No se pudo guardar la cancha.");
       setLocalVenues((current) => current.map((venue) => venue.id === selectedVenue.id ? payload.venue as ArenaVenue : venue));
-      setNotice({ tone: "ok", text: "Cambios guardados. La ficha publica ya queda actualizada." });
+      setNotice({ tone: "ok", text: "Cambios guardados. La ficha pública ya queda actualizada." });
     } catch (error) {
       setNotice({ tone: "error", text: error instanceof Error ? error.message : "No se pudo guardar." });
     } finally {
@@ -382,7 +382,7 @@ export function OwnerVenuesDashboard({
 
             <header className="owner-venue-current">
               <div>
-                <span>{selectedHealth.proActive ? "Cancha Pro activa" : selectedHealth.proPending ? "Pago en proceso" : "Ficha publica"}</span>
+                <span>{selectedHealth.proActive ? "Cancha Pro activa" : selectedHealth.proPending ? "Pago en proceso" : "Ficha pública"}</span>
                 <h2>{selectedVenue.name}</h2>
                 <p>{selectedVenue.neighborhood || "Sin barrio"} {selectedPrice ? `- desde ${formatPaymentMoney(selectedPrice)}` : ""}</p>
               </div>
