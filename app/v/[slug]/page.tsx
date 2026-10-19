@@ -5,6 +5,7 @@ import { ArrowLeft, BadgeCheck, Clock3, MapPin, MessageCircle, Ruler, Users } fr
 import { ShareProfileButton } from "@/components/share-profile-button";
 import { VenueOwnMap } from "@/components/venue-own-map";
 import { VenueCarousel } from "@/components/venue-carousel";
+import { VenueAvailability } from "@/components/venue-availability";
 import { siteUrl } from "@/lib/site";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { venueSurfaceSummary } from "@/lib/venue-options";
@@ -307,6 +308,16 @@ export default async function CanchaPublicaPage({ params }: { params: Promise<{ 
           <span className="venue-public__reserva-nota">Te contesta la cancha por WhatsApp</span>
         </div>
       ) : null}
+
+      {/* El mismo panel sirve para el jugador y para el dueno: si es el dueno, toca una hora y
+          la marca ocupada. Asi no hay que aprender otra pantalla para mantener los horarios. */}
+      <VenueAvailability
+        isOwner={esDueno}
+        phone={cancha.phone}
+        tono="ficha"
+        venueId={cancha.id}
+        venueName={cancha.name}
+      />
 
       {servicios.length ? (
         <section className="venue-public__servicios">
