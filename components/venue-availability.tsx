@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, Check, ChevronDown, Loader2, Pencil, X } from "lucide-react";
+import { CalendarClock, Check, ChevronDown, Loader2, X } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { useEffect, useMemo, useState } from "react";
 
@@ -85,7 +85,6 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
   /* El dueno no edita por accidente: entra en modo edicion con un toque explicito. Asi, tocar una
      hora siempre significa "quiero este turno" y el boton de WhatsApp se habilita igual que para
      cualquier jugador. */
-  const [editando, setEditando] = useState(false);
 
   const dias = useMemo(() => {
     const lista: Date[] = [];
@@ -273,14 +272,7 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
                 </div>
               </div>
 
-              <button
-                className={`venue-horarios__editar ${editando ? "is-active" : ""}`}
-                onClick={() => setEditando((v) => !v)}
-                type="button"
-              >
-                <Pencil size={13} />
-                {editando ? "Listo, salir de edición" : "Editar horarios"}
-              </button>
+
               {pendientes.length ? (
                 <div className="venue-horarios__pedidos">
                   <strong>
@@ -358,12 +350,28 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
                   const ocupada = ocupadas.has(hora);
                   return (
                     <button
-                      className={esPasada(hora) ? "is-pasada" : ocupada ? "is-ocupada" : "is-libre"}
+                      className={
+                         esPasada(hora)
+                           ? "is-pasada"
+                           : ocupada
+                             ? "is-ocupada"
+                             : pidiendo === hora
+                               ? "is-seleccionada"
+                               : "is-libre"
+                       }
                       disabled={esPasada(hora) || (!isOwner && ocupada)}
                       key={hora}
                       onClick={() => {
                         if (esPasada(hora)) return;
-                        if (isOwner && editando) {
+                        /* Tocar un horario lo elige; tocarlo de nuevo lo suelta. Es el mismo gesto
+                           para elegir y para arrepentirse, sin modos ni botones extra.
+                           El dueno, ademas, toca un turno tomado para liberarlo. */
+                        if (pidiendo === hora) {
+                          setPidiendo(null);
+                          onSeleccion?.(null);
+                          return;
+                        }
+                        if (isOwner && ocupada) {
                           void alternar(hora);
                           return;
                         }
@@ -379,6 +387,17 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
                 })}
               </div>
 
+              {/* El dueno tampoco necesita un modo: elige la hora y ahi mismo decide marcarla. */}
+              {isOwner && pidiendo !== null ? (
+                <div className="venue-horarios__pedir">
+                  <label>Turno de las {String(pidiendo).padStart(2, "0")}:00</label>
+                  <div>
+                    <button onClick={() => void alternar(pidiendo)} type="button">
+                      Marcar como ocupada
+                    </button>
+                  </div>
+                </div>
+              ) : null}
               {!isOwner && pidiendo !== null ? (
                 <div className="venue-horarios__pedir">
                   <label htmlFor={`nombre-${venueId}`}>

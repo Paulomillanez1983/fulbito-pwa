@@ -50062,3 +50062,10 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
   background: rgba(255, 214, 109, .14);
   color: #ffd66d;
 }
+/* Horario elegido: se ve elegido. */
+.venue-horarios__grid button.is-seleccionada {
+  border: 1.5px solid #7ce2b0;
+  background: rgba(124, 226, 176, .26);
+  color: #eafff5;
+  box-shadow: 0 0 0 3px rgba(124, 226, 176, .12);
+}
