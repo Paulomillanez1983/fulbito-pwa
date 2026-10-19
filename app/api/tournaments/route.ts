@@ -18,11 +18,13 @@ const fieldModes: FieldMode[] = ["5v5", "7v7", "11v11"];
  * QUE TIPOS DE FICHA PUEDEN ORGANIZAR UN TORNEO EN SU NOMBRE
  *
  * Una federacion SI organiza torneos (es literalmente para lo que existe: cruzar la categoria de sus
- * clubes), y una escuela y un club tambien. Un profe no: su ficha es de una persona que da clases, no
- * una institucion. Es la misma lista que usa el panel del club para saber que fichas agrupan equipos,
- * mas la federacion, que no agrupa equipos pero si organiza competencia.
+ * clubes), y una escuela y un club tambien. Un PROFESOR tambien: dirige su equipo y arma la copa. Lo
+ * que distingue a un club de un profe no es quien puede organizar, sino cuantos equipos tiene y quien
+ * paga: el organizador crea gratis y cada equipo paga su inscripcion. Es la misma lista que usa el
+ * panel del club para saber que fichas agrupan equipos, mas la federacion, que no agrupa equipos pero
+ * si organiza competencia.
  */
-const TIPOS_ORGANIZADORES = ["institucion", "escuela", "federacion", "liga", "club"];
+const TIPOS_ORGANIZADORES = ["institucion", "escuela", "federacion", "liga", "club", "profesor"];
 
 function slugify(value: string) {
   return value
@@ -383,7 +385,7 @@ export async function POST(request: NextRequest) {
   const categoria = await readCategoria(datosCategoria, supabase, auth.user.id, {
     tipos: TIPOS_ORGANIZADORES,
     mensajeDelDueno: "Solo el dueno de la institucion puede organizar torneos en su nombre.",
-    mensajeDelTipo: "Una ficha de profe no organiza torneos institucionales: elegi un club, una escuela o una federacion."
+    mensajeDelTipo: "Esa ficha no puede organizar torneos: elegi un club, una escuela, un profesor o una federacion."
   });
   if (categoria.error) {
     return NextResponse.json({ error: categoria.error }, { status: categoria.status });

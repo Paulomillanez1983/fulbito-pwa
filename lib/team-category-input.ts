@@ -62,8 +62,14 @@ export const DISCIPLINAS_VALIDAS = [
   "preparacion-fisica",
   "escuela"
 ];
-/** Los tipos de ficha que agrupan equipos. Un profe no: su ficha es suya, no una institucion. */
-export const TIPOS_CON_EQUIPOS = ["institucion", "escuela", "club"];
+/**
+ * Los tipos de ficha que agrupan equipos.
+ *
+ * Un profe TAMBIEN: es quien dirige su equipo y lo inscribe. La diferencia con un club no es
+ * quien organiza, sino cuantos equipos tiene y quien paga: el organizador crea gratis y cada
+ * equipo paga su inscripcion. Un club puede tener varios equipos; un profe, el suyo.
+ */
+export const TIPOS_CON_EQUIPOS = ["institucion", "escuela", "club", "profesor"];
 /** El CHECK `teams_categoria_etiqueta_larga` de la base. */
 export const ETIQUETA_MAXIMA = 40;
 
@@ -93,7 +99,7 @@ export async function readCategoria(
   {
     tipos = TIPOS_CON_EQUIPOS,
     mensajeDelDueno = "Solo el dueno del club puede elegir la categoria del equipo.",
-    mensajeDelTipo = "Un profe no agrupa equipos: elegi un club o una escuela."
+    mensajeDelTipo = "Esa ficha no agrupa equipos: elegi un club, una escuela o un profesor."
   }: { tipos?: string[]; mensajeDelDueno?: string; mensajeDelTipo?: string } = {}
 ): Promise<ResultadoCategoria> {
   const organizationId = String(formData.get("organizationId") || "").trim();

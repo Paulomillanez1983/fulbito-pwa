@@ -137,7 +137,7 @@ describe("la categoria decide quien puede jugar", () => {
 describe("la creacion: la institucion, por la misma puerta de la categoria", () => {
   it("acepta una federacion como organizadora, ademas de club y escuela", () => {
     /* Y una liga tambien organiza: es la que corre la competencia de su zona. */
-    assert.match(rutaTorneos, /const TIPOS_ORGANIZADORES = \["institucion", "escuela", "federacion", "liga", "club"\];/);
+    assert.match(rutaTorneos, /const TIPOS_ORGANIZADORES = \["institucion", "escuela", "federacion", "liga", "club", "profesor"\];/);
     assert.match(rutaTorneos, /import \{ readCategoria \} from "@\/lib\/team-category-input";/);
     assert.match(rutaTorneos, /tipos: TIPOS_ORGANIZADORES/);
     /* Una federacion SI organiza; un profe no. */

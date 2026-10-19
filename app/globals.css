@@ -13122,6 +13122,73 @@ body::after {
   height: 24px;
 }
 
+/* Beneficio bonificado: en lugar del boton de pago va una linea de estado. */
+.venue-pro-bonificada {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(134, 239, 172, .07);
+  border: 1px solid rgba(134, 239, 172, .22);
+  color: #86efac;
+  font-size: .84rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.venue-pro-bonificada svg {
+  flex: 0 0 auto;
+}
+
+/* Editor de foto del dueno: preview + boton de archivo. */
+.venue-owner-photo {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.venue-owner-photo img,
+.venue-owner-photo__empty {
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 16 / 10;
+  border-radius: 14px;
+  background: #0c1714;
+  border: 1px solid rgba(255, 214, 109, .22);
+}
+
+.venue-owner-photo img {
+  object-fit: cover;
+}
+
+.venue-owner-photo__empty {
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, .5);
+  font-size: .84rem;
+  font-weight: 600;
+}
+
+.venue-owner-photo__pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: rgba(255, 214, 109, .12);
+  border: 1px solid rgba(255, 214, 109, .3);
+  color: #ffd66d;
+  font-size: .84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.venue-owner-photo__pick input {
+  display: none;
+}
+
 .owner-venues-empty {
   width: min(820px, 100%);
   margin: 0 auto;

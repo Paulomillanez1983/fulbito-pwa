@@ -17,6 +17,9 @@ type VenueUpdateBody = {
   phoneCountryIso?: unknown;
   phoneNational?: unknown;
   googleMapsUrl?: unknown;
+  coverUrl?: unknown;
+  cardUrl?: unknown;
+  heroUrl?: unknown;
   openHours?: unknown;
   fieldModes?: unknown;
   formatPrices?: unknown;
@@ -112,7 +115,27 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ v
   const formatPrices = readPrices(body.formatPrices, fieldModes);
   const pricePerHour = primaryVenuePrice(formatPrices, fieldModes);
 
+  const photoUrl = (value: unknown) => {
+    if (typeof value !== "string" || !value.trim()) return null;
+    try {
+      const url = new URL(value);
+      if (url.protocol !== "https:") return null;
+      // Solo URLs de nuestro storage (Supabase o R2): evita que se guarde una imagen ajena.
+      const host = url.hostname.toLowerCase();
+      if (!host.endsWith("supabase.co") && !host.endsWith(".r2.dev")) return null;
+      return url.toString();
+    } catch {
+      return null;
+    }
+  };
+  const coverUrl = photoUrl(body.coverUrl);
+  const cardUrl = photoUrl(body.cardUrl);
+  const heroUrl = photoUrl(body.heroUrl);
+
   const updatePayload = {
+    ...(coverUrl ? { cover_url: coverUrl } : {}),
+    ...(cardUrl ? { card_url: cardUrl } : {}),
+    ...(heroUrl ? { hero_url: heroUrl } : {}),
     ...readCoordinates(body.latitude, body.longitude),
     address: nullableText(body.address, 180),
     field_modes: fieldModes,

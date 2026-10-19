@@ -19,6 +19,9 @@ import {
   Sparkles
 } from "lucide-react";
 import { formatPaymentMoney, mergePaymentPlans, paymentStatusMeta } from "@/lib/payments";
+import { prepararFotoParaSubir } from "@/lib/heic";
+import { optimizeImageForUpload } from "@/lib/image-optimizer";
+import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import type { AccountEntitlement, ArenaVenue, BillingPlanCode, BillingPlanSetting, BillingPromotion, FieldMode, PaymentRequest } from "@/lib/types";
 import {
   composeInternationalPhone,
@@ -132,8 +135,17 @@ function buildVenuePayload(form: FormData, venue: ArenaVenue) {
   const pinLatitud = String(form.get("latitude") ?? "").trim();
   const pinLongitud = String(form.get("longitude") ?? "").trim();
 
+  // Igual que el pin: si el formulario no trae foto nueva, las claves no viajan
+  // y la ruta deja las fotos que ya estaban. Un guardado de precios no borra la portada.
+  const coverUrl = String(form.get("coverUrl") ?? "").trim();
+  const cardUrl = String(form.get("cardUrl") ?? "").trim();
+  const heroUrl = String(form.get("heroUrl") ?? "").trim();
+
   return {
     ...(pinLatitud && pinLongitud ? { latitude: Number(pinLatitud), longitude: Number(pinLongitud) } : {}),
+    ...(coverUrl ? { coverUrl } : {}),
+    ...(cardUrl ? { cardUrl } : {}),
+    ...(heroUrl ? { heroUrl } : {}),
     address: String(form.get("address") ?? venue.address ?? ""),
     fieldModes,
     formatPrices,
@@ -239,6 +251,52 @@ export function OwnerVenuesDashboard({
   const [activeSection, setActiveSection] = useState<OwnerSection>("resumen");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<SaveNotice | null>(null);
+  const [subiendoFoto, setSubiendoFoto] = useState(false);
+  const [nuevaFoto, setNuevaFoto] = useState<{ cover: string; card: string; hero: string } | null>(null);
+
+  /*
+    EL DUENO TAMBIEN CAMBIA SUS FOTOS.
+
+    Hasta hoy las fotos solo se podian tocar desde el panel de administracion: el dueno veia su cancha
+    con una foto vieja y no tenia forma de reemplazarla. Ahora sube una foto desde "Perfil" y se generan
+    los mismos derivados que usa el admin (cover para la ficha, card para la tarjeta), con el mismo
+    puente HEIC y la misma compresion WebP. Se sube al instante, pero NO se publica hasta tocar
+    "Guardar cambios": asi una foto elegida por error no sale a produccion sola.
+  */
+  async function subirFotoPrincipal(file?: File) {
+    if (!file) return;
+    setSubiendoFoto(true);
+    setNotice(null);
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const carpeta = user.id || "dueno";
+      const base = `${carpeta}/${selectedVenue.id}-${Date.now().toString(36)}`;
+
+      const subir = async (preset: "venue_cover" | "venue_card", sufijo: string) => {
+        const optimizada = await optimizeImageForUpload(await prepararFotoParaSubir(file), preset, null);
+        const path = `${base}-${sufijo}.webp`;
+        const { error } = await supabase.storage.from("venue-photos").upload(path, optimizada, {
+          cacheControl: "604800",
+          contentType: "image/webp",
+          upsert: false
+        });
+        if (error) throw error;
+        return supabase.storage.from("venue-photos").getPublicUrl(path).data.publicUrl;
+      };
+
+      const cover = await subir("venue_cover", "cover");
+      const card = await subir("venue_card", "card");
+      setNuevaFoto({ card, cover, hero: cover });
+      setNotice({ text: "Foto subida. Tocá Guardar cambios para publicarla.", tone: "ok" });
+    } catch (error) {
+      setNotice({
+        text: error instanceof Error ? error.message : "No se pudo subir la foto.",
+        tone: "error"
+      });
+    } finally {
+      setSubiendoFoto(false);
+    }
+  }
   const selectedVenue = localVenues.find((venue) => venue.id === selectedVenueId) ?? localVenues[0] ?? null;
   /* El precio de Cancha Pro para ESTA cuenta: se pasa `planesYaUsados` para no ofrecer una promo ya usada. */
   const plan = useMemo(
@@ -515,6 +573,43 @@ export function OwnerVenuesDashboard({
                 {activeSection === "perfil" ? (
                   <section className="venue-owner-form-section">
                     <header>
+                      <span>Fotos</span>
+                      <h3>La imagen que abre tu tarjeta</h3>
+                      <p>Subí una foto horizontal de la cancha. Se generan solas la versión de la ficha y la del listado.</p>
+                    </header>
+                    <div className="venue-owner-photo">
+                      {nuevaFoto?.cover || selectedVenue.hero_url || selectedVenue.cover_url ? (
+                        <img alt="" src={nuevaFoto?.cover ?? selectedVenue.hero_url ?? selectedVenue.cover_url ?? ""} />
+                      ) : (
+                        <div className="venue-owner-photo__empty">Todavía no cargaste una foto</div>
+                      )}
+                      <label className="venue-owner-photo__pick">
+                        <input
+                          accept="image/*"
+                          disabled={subiendoFoto}
+                          onChange={(event) => {
+                            void subirFotoPrincipal(event.target.files?.[0]);
+                            event.currentTarget.value = "";
+                          }}
+                          type="file"
+                        />
+                        <Camera size={16} />
+                        {subiendoFoto ? "Subiendo..." : "Cambiar foto"}
+                      </label>
+                    </div>
+                    {nuevaFoto ? (
+                      <>
+                        <input name="coverUrl" type="hidden" value={nuevaFoto.cover} />
+                        <input name="cardUrl" type="hidden" value={nuevaFoto.card} />
+                        <input name="heroUrl" type="hidden" value={nuevaFoto.hero} />
+                      </>
+                    ) : null}
+                  </section>
+                ) : null}
+
+                {activeSection === "perfil" ? (
+                  <section className="venue-owner-form-section">
+                    <header>
                       <span>Perfil publico</span>
                       <h3>Datos que ve el jugador</h3>
                       <p>Completar bien esto reduce preguntas y hace que la cancha se vea confiable.</p>
@@ -612,7 +707,11 @@ export function OwnerVenuesDashboard({
                   <ShieldCheck size={20} />
                   <div>
                     <strong>{paymentStatusLabel(selectedRequest?.status)}</strong>
-                    <small>{selectedRequest ? `${selectedRequest.title} - ${formatPaymentMoney(selectedRequest.amount)}` : "Sin pago activo para esta cancha."}</small>
+                    <small>
+                      {selectedRequest
+                        ? `${selectedRequest.title} - ${Number(selectedRequest.amount) > 0 ? formatPaymentMoney(selectedRequest.amount) : "Bonificada"}`
+                        : "Sin pago activo para esta cancha."}
+                    </small>
                   </div>
                 </div>
                 <div className="venue-pro-benefits-list">
@@ -622,10 +721,27 @@ export function OwnerVenuesDashboard({
                   <span><Camera size={15} />Fotos y presencia premium</span>
                   <span><ExternalLink size={15} />Link directo a Google Maps</span>
                 </div>
-                <a className="venue-pro-mercadopago-button" href={proHref}>
-                  <img alt="" src="/brands/mercado-pago.svg" />
-                  <span>{selectedHealth.proActive ? "Renovar con Mercado Pago" : selectedHealth.proPending ? "Continuar pago con Mercado Pago" : `Activar por ${formatPaymentMoney(plan?.amount ?? 0)}`}</span>
-                </a>
+                {/*
+                  SI EL BENEFICIO ES BONIFICADO, NO HAY NADA QUE PAGAR.
+
+                  Antes el boton de Mercado Pago aparecia siempre. En una cancha bonificada -precio 0,
+                  beneficio ya aprobado- invitaba a "renovar" un beneficio que no se cobra: un boton que
+                  lleva a una pasarela de pago por $0 es una promesa falsa, y ademas asusta al dueno.
+                  Ahora, con importe 0, en su lugar va una linea de estado que explica por que no se paga.
+                */}
+                {(plan?.amount ?? 0) > 0 ? (
+                  <a className="venue-pro-mercadopago-button" href={proHref}>
+                    <img alt="" src="/brands/mercado-pago.svg" />
+                    <span>{selectedHealth.proActive ? "Renovar con Mercado Pago" : selectedHealth.proPending ? "Continuar pago con Mercado Pago" : `Activar por ${formatPaymentMoney(plan?.amount ?? 0)}`}</span>
+                  </a>
+                ) : (
+                  <p className="venue-pro-bonificada">
+                    <ShieldCheck size={15} />
+                    {selectedHealth.proActive
+                      ? "Cancha bonificada: no se cobra renovación."
+                      : "Sin precio configurado: no hay pago para hacer."}
+                  </p>
+                )}
               </section>
             ) : null}
           </section>
