@@ -8,6 +8,7 @@ import { siteUrl } from "@/lib/site";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { venueSurfaceSummary } from "@/lib/venue-options";
 import { cargarCanchaPublica, formatosDe } from "@/lib/venue-public";
+import { amenityLabels } from "@/lib/venue-amenities";
 import {
   hasVenueCoordinates,
   venueAddressLine,
@@ -72,7 +73,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     ? `$${Number(cancha.price_per_hour).toLocaleString("es-AR")} la hora`
     : "";
   const titulo = cancha.name;
-  const descripcion = [formatos, precio, "Reservá por WhatsApp"].filter(Boolean).join(" · ");
+  const servicios = amenityLabels(cancha.amenities).slice(0, 3);
+  const descripcion = [formatos, precio, ...servicios, "Reservá por WhatsApp"].filter(Boolean).join(" · ");
 
   /* Sin `images`: si la ficha de cancha todavia no tiene una placa propia, que la tarjeta la aporte
      la imagen por defecto del sitio. Cuando se agregue `opengraph-image.tsx` a esta carpeta, Next la

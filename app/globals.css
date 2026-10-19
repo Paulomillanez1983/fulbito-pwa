@@ -13263,6 +13263,33 @@ body::after {
   color: #fca5a5;
 }
 
+/* Servicios de la cancha: etiquetas fijas, no texto libre. */
+.venue-owner-amenities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.venue-owner-amenity {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(255, 255, 255, .12);
+  color: rgba(255, 255, 255, .75);
+  font-size: .78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.venue-owner-amenity.is-on {
+  background: rgba(255, 214, 109, .14);
+  border-color: rgba(255, 214, 109, .5);
+  color: #ffd66d;
+}
+
 /* --------------------------------------------------------------------------
    LA SEDE COMO ESCAPARATE (Mis canchas, una sola sede)
    La foto que subio el dueno, su estado real y cuanto le falta, en una pieza.

@@ -8,6 +8,7 @@ import {
   fuenteDeMarca
 } from "@/lib/og-assets";
 import { cargarCanchaPublica, formatosDe } from "@/lib/venue-public";
+import { amenityLabels } from "@/lib/venue-amenities";
 import { venueHeroImage } from "@/lib/venues/public-venue";
 
 /**
@@ -36,6 +37,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     ? `$${Number(cancha.price_per_hour).toLocaleString("es-AR")} la hora`
     : "Reservá tu turno";
   const formatos = cancha ? formatosDe(cancha).slice(0, 2).join("  ·  ") : "";
+  const servicios = amenityLabels(cancha?.amenities).slice(0, 3);
 
   const [foto, escudo, anton] = await Promise.all([
     fotoComoDataUrl(cancha ? venueHeroImage(cancha) : null),
@@ -116,6 +118,26 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
               <div style={{ display: "flex", fontSize: 26, color: "#d7e6df" }}>{formatos}</div>
             ) : null}
           </div>
+          {servicios.length ? (
+            <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
+              {servicios.map((servicio) => (
+                <div
+                  key={servicio}
+                  style={{
+                    display: "flex",
+                    background: "rgba(255,255,255,.14)",
+                    color: "#ffffff",
+                    padding: "8px 16px",
+                    borderRadius: 999,
+                    fontSize: 22,
+                    fontWeight: 700
+                  }}
+                >
+                  {servicio}
+                </div>
+              ))}
+            </div>
+          ) : null}
         </div>
 
         <div

@@ -101,6 +101,8 @@ export type ArenaVenue = {
   /** Cupo de fotos: mes en formato YYYY-MM y cuantos cambios se usaron. */
   photo_quota_month?: string | null;
   photo_quota_used?: number | null;
+  /** Servicios declarados por el dueno (parrilla, duchas, tercer tiempo...). */
+  amenities?: string[] | null;
   media_frame?: Record<string, unknown> | null;
   latitude?: number | null;
   longitude?: number | null;

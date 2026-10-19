@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { normalizarAmenities } from "@/lib/venue-amenities";
 import type { FieldMode } from "@/lib/types";
 import {
   composeInternationalPhone,
@@ -17,6 +18,7 @@ type VenueUpdateBody = {
   phoneCountryIso?: unknown;
   phoneNational?: unknown;
   googleMapsUrl?: unknown;
+  amenities?: unknown;
   galleryUrls?: unknown;
   coverUrl?: unknown;
   cardUrl?: unknown;
@@ -170,7 +172,11 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ v
     cupo = { mes, usados: usados + 1, restantes: Math.max(0, 2 - usados) };
   }
 
+  // Servicios declarados: se filtran contra el catalogo, nunca se guarda texto libre.
+  const amenities = Array.isArray(body.amenities) ? normalizarAmenities(body.amenities) : null;
+
   const updatePayload = {
+    ...(amenities ? { amenities } : {}),
     ...(galeria && cupo
       ? {
           gallery_urls: galeria,

@@ -22,6 +22,7 @@ import { formatPaymentMoney, mergePaymentPlans, paymentStatusMeta } from "@/lib/
 import { prepararFotoParaSubir } from "@/lib/heic";
 import { optimizeImageForUpload } from "@/lib/image-optimizer";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { AMENITIES, type AmenityKey } from "@/lib/venue-amenities";
 import type { AccountEntitlement, ArenaVenue, BillingPlanCode, BillingPlanSetting, BillingPromotion, FieldMode, PaymentRequest } from "@/lib/types";
 import {
   composeInternationalPhone,
@@ -151,9 +152,24 @@ function buildVenuePayload(form: FormData, venue: ArenaVenue) {
     }
   }
 
+  // Mismo criterio que las fotos: viaja por el formulario y solo si hay algo elegido.
+  const amenitiesRaw = String(form.get("amenities") ?? "").trim();
+  let amenities: string[] | undefined;
+  if (amenitiesRaw) {
+    try {
+      const parsedAmenities = JSON.parse(amenitiesRaw);
+      if (Array.isArray(parsedAmenities)) {
+        amenities = parsedAmenities.filter((clave): clave is string => typeof clave === "string");
+      }
+    } catch {
+      amenities = undefined;
+    }
+  }
+
   return {
     ...(pinLatitud && pinLongitud ? { latitude: Number(pinLatitud), longitude: Number(pinLongitud) } : {}),
     ...(galleryUrls && galleryUrls.length ? { galleryUrls } : {}),
+    ...(amenities && amenities.length ? { amenities } : {}),
     address: String(form.get("address") ?? venue.address ?? ""),
     fieldModes,
     formatPrices,
@@ -262,6 +278,7 @@ export function OwnerVenuesDashboard({
   const [subiendoFoto, setSubiendoFoto] = useState(false);
   const [fotos, setFotos] = useState<string[]>([]);
   const [fotosCambiadas, setFotosCambiadas] = useState(false);
+  const [servicios, setServicios] = useState<AmenityKey[]>([]);
 
   /*
     EL DUENO TAMBIEN CAMBIA SUS FOTOS.
@@ -314,6 +331,7 @@ export function OwnerVenuesDashboard({
     const galeria = (selectedVenue?.gallery_urls ?? []) as string[];
     const base = [selectedVenue?.cover_url, selectedVenue?.hero_url, ...galeria].filter(Boolean) as string[];
     setFotos(Array.from(new Set(base)).slice(0, 3));
+    setServicios(((selectedVenue?.amenities ?? []) as AmenityKey[]).filter(Boolean));
     setFotosCambiadas(false);
   }, [selectedVenue?.id, selectedVenue?.cover_url, selectedVenue?.hero_url, selectedVenue?.gallery_urls]);
 
@@ -639,6 +657,38 @@ export function OwnerVenuesDashboard({
                     {fotosCambiadas ? (
                       <input name="galleryUrls" type="hidden" value={JSON.stringify(fotos)} />
                     ) : null}
+                  </section>
+                ) : null}
+
+                {activeSection === "perfil" ? (
+                  <section className="venue-owner-form-section">
+                    <header>
+                      <span>Servicios</span>
+                      <h3>¿Qué ofrecés además de la cancha?</h3>
+                      <p>Tocá los que tengas. Se muestran en tu ficha y en las placas que compartís.</p>
+                    </header>
+                    <div className="venue-owner-amenities">
+                      {AMENITIES.map((item) => {
+                        const activo = servicios.includes(item.key);
+                        return (
+                          <button
+                            aria-pressed={activo}
+                            className={activo ? "venue-owner-amenity is-on" : "venue-owner-amenity"}
+                            key={item.key}
+                            onClick={() =>
+                              setServicios((prev) =>
+                                activo ? prev.filter((clave) => clave !== item.key) : [...prev, item.key]
+                              )
+                            }
+                            type="button"
+                          >
+                            <span aria-hidden="true">{item.icono}</span>
+                            {item.label}
+                          </button>
+                        );
+                      })}
+                      <input name="amenities" type="hidden" value={JSON.stringify(servicios)} />
+                    </div>
                   </section>
                 ) : null}
 

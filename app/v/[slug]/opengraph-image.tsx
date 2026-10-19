@@ -101,8 +101,23 @@ export default async function Image({ params }: { params: Promise<{ slug: string
           }}
         />
 
-        <div style={{ position: "absolute", top: 28, left: 36, display: "flex" }}>
-          {bloqueDeMarca(escudo, { escudo: 44, titulo: 18, subtitulo: 8 })}
+        {/*
+          El logo chico no se veia en la miniatura: a 300 px de ancho, 44 px de escudo son 11 px
+          y el texto quedaba en 4 px. Ahora va sobre una pildora oscura -para que no compita con
+          la foto- y con el escudo a 64 px: en la vista previa del chat se lee "FULBITO ARENA".
+        */}
+        <div
+          style={{
+            position: "absolute",
+            top: 22,
+            left: 28,
+            display: "flex",
+            background: "rgba(5,11,24,.62)",
+            borderRadius: 999,
+            padding: "10px 20px 10px 12px"
+          }}
+        >
+          {bloqueDeMarca(escudo, { escudo: 64, titulo: 26, subtitulo: 11 })}
         </div>
 
         <div
