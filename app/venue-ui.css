@@ -3215,3 +3215,21 @@
   font-size: .78rem;
   font-weight: 800;
 }
+/* Servicios en el spotlight: mismo lenguaje que la tarjeta, pero completos. */
+.venue-spotlight__servicios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.venue-spotlight__servicios span {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(124, 226, 176, .12);
+  border: 1px solid rgba(124, 226, 176, .32);
+  color: #7ce2b0;
+  font-size: .72rem;
+  font-weight: 800;
+  line-height: 1;
+}

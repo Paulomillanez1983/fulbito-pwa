@@ -255,6 +255,7 @@ export function VenueSpotlight({ venue }: { venue?: ArenaVenue }) {
   const mapsUrl = venueMapsUrl(venue);
   const pro = venueIsPro(venue);
   const modePrices = venueModePriceItems(venue);
+  const servicios = amenityLabels(venue.amenities);
   return (
     <section className={`venue-spotlight ${gallery.length ? "venue-spotlight--with-gallery" : ""} ${pro ? "venue-spotlight--pro" : "venue-spotlight--free"}`} id="venue-spotlight">
       {heroImage ? <img alt="" className="venue-spotlight__backdrop" src={heroImage} /> : null}
@@ -276,6 +277,15 @@ export function VenueSpotlight({ venue }: { venue?: ArenaVenue }) {
           <small>{venue.open_hours ?? "Horario a cargar"}</small>
           <small>{venuePhoneLabel(venue)}</small>
         </div>
+        {/* Los servicios explican la eleccion tanto como el precio: en el spotlight van
+            siempre completos, porque aca el usuario ya decidio mirar esta cancha. */}
+        {servicios.length ? (
+          <div className="venue-spotlight__servicios">
+            {servicios.map((servicio) => (
+              <span key={servicio}>{servicio}</span>
+            ))}
+          </div>
+        ) : null}
         <div className="venue-spotlight__prices">
           {modePrices.map((item) => (
             <span key={item.mode}>
