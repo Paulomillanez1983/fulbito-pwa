@@ -109,6 +109,20 @@ export function VenuesScreen({
   const [busqueda, setBusqueda] = useState("");
   const [formato, setFormato] = useState<FieldMode | "todos">("todos");
   const [soloConFoto, setSoloConFoto] = useState(false);
+  /*
+    EL RADIO, ELEGIBLE (18/10/2026).
+
+    La pantalla ya ordenaba por distancia y ya recortaba a 50 km, pero el 50 estaba fijo: no habia
+    forma de pedir "solo lo que tengo a 10 minutos". Con el radio elegible, el que esta en el centro
+    no ve canchas de otra ciudad, y el que vive en las afueras puede abrir a 50 sin cambiar de
+    pantalla.
+
+    El recorte se hace sobre `nearbyVenues`, que ya viene filtrado a 50 km: 10 y 25 son subconjuntos,
+    asi que no hace falta pedir nada al servidor ni tocar el payload de la app.
+  */
+  const [radioKm, setRadioKm] = useState<10 | 25 | 50>(50);
+  /* Sin filtros, el mapa puede usar su lista completa; con filtros, muestra lo mismo que la lista. */
+  const sinFiltros = !busqueda.trim() && formato === "todos" && !soloConFoto;
 
   /*
     DOS PANTALLAS EN UNA, Y HAY QUE ELEGIR UNA (18/10/2026).
@@ -126,6 +140,18 @@ export function VenuesScreen({
     tiene ninguna, en "Directorio". El modo elegido manda sobre el default, pero el default se calcula
     -no se guarda- para que la llegada de las canchas del usuario no lo deje en la pantalla equivocada.
   */
+  /*
+    EL MAPA TIENE SU PROPIA LISTA, Y ES MAS GRANDE QUE LA DE LA PANTALLA (18/10/2026).
+
+    La pantalla trae 200 canchas (600 con sesion) porque todo eso viaja junto con el resto de la app.
+    Con miles publicadas, el mapa mostraba siempre las mismas primeras doscientas. Esto pide, solo
+    cuando se abre el mapa, un listado liviano -id, nombre, slug y coordenadas- que puede tener miles:
+    el resto de los datos no se necesita para dibujar un punto.
+
+    Si alguien esta filtrando, manda el filtro: el mapa tiene que mostrar lo mismo que la lista.
+  */
+
+
   const [modoElegido, setModoElegido] = useState<"mio" | "directorio" | null>(null);
   const modo = modoElegido ?? (misCanchas.length ? "mio" : "directorio");
 
@@ -206,9 +232,14 @@ export function VenuesScreen({
     return [...propuestas].filter((valor) => valor.toLowerCase() !== texto).slice(0, 4);
   }, [busqueda, nearbyVenues]);
 
+  const nearbyEnRadio = useMemo(() => {
+    if (!venueLocation) return nearbyVenues;
+    return nearbyVenues.filter((venue) => distanceKm(venueLocation, venue) <= radioKm);
+  }, [nearbyVenues, venueLocation, radioKm]);
+
   const venuesFiltradas = useMemo(() => {
     const termino = busqueda.trim().toLowerCase();
-    return nearbyVenues.filter((venue) => {
+    return nearbyEnRadio.filter((venue) => {
       if (termino) {
         const texto = `${venue.name} ${venue.neighborhood} ${venue.address ?? ""}`.toLowerCase();
         if (!texto.includes(termino)) return false;
@@ -224,7 +255,7 @@ export function VenuesScreen({
       if (soloConFoto && !venueHeroImage(venue)) return false;
       return true;
     });
-  }, [busqueda, formato, nearbyVenues, soloConFoto]);
+  }, [busqueda, formato, nearbyEnRadio, soloConFoto]);
 
   const hayFiltros = Boolean(busqueda.trim()) || formato !== "todos" || soloConFoto;
   const limpiarFiltros = () => {
@@ -263,6 +294,25 @@ export function VenuesScreen({
    * se lee, se compara y se toca— y el mapa queda como vista secundaria, a un toque.
    */
   const [vista, setVista] = useState<"lista" | "mapa">("lista");
+
+  const [mapaCanchas, setMapaCanchas] = useState<ArenaVenue[] | null>(null);
+  useEffect(() => {
+    if (vista !== "mapa" || mapaCanchas) return;
+    let vivo = true;
+    fetch("/api/canchas-mapa")
+      .then((respuesta) => (respuesta.ok ? respuesta.json() : null))
+      .then((datos) => {
+        if (!vivo) return;
+        const lista = Array.isArray(datos?.venues) ? datos.venues : [];
+        setMapaCanchas(lista as ArenaVenue[]);
+      })
+      .catch(() => {
+        if (vivo) setMapaCanchas(null);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [vista, mapaCanchas]);
 
   /*
    * EL ORDEN POR DEFECTO ES LA CERCANIA.
@@ -647,7 +697,7 @@ export function VenuesScreen({
           <div className="venue-locate-band">
             <div className="venue-locate-band__copy">
               <strong>¿Qué cancha te queda más cerca?</strong>
-              <span>Activalo y la lista se ordena por distancia. No guardamos dónde estás.</span>
+              <span>Activalo y ves solo las canchas que te quedan cerca. No guardamos dónde estás.</span>
             </div>
             <button
               className={ubicando ? "locale-band__cta is-ubicando" : "locale-band__cta"}
@@ -661,6 +711,38 @@ export function VenuesScreen({
               {ubicando ? <Loader2 className="is-girando" size={16} /> : <LocateFixed size={16} />}
               {ubicando ? "Ubicando…" : "Usar mi ubicación"}
             </button>
+          </div>
+        ) : null}
+
+{/*
+          EL RADIO SE ELIGE, Y SE VE CUANTO HAY (18/10/2026).
+
+          Un radio fijo de 50 km en una ciudad chica no filtra nada; uno fijo de 10 en una zona sin
+          canchas deja la pantalla vacia y el usuario se va. Con las tres opciones a la vista y el
+          conteo al lado, cada uno decide cuanto esta dispuesto a moverse — y si no hay nada, lo ve
+          antes de scrollear.
+
+          Solo aparece cuando hay ubicacion: sin ubicacion no hay radio que aplicar.
+        */}
+        {venueLocation ? (
+          <div aria-label="Radio de búsqueda" className="venue-radius" role="group">
+            <span className="venue-radius__label">Buscar en</span>
+            {([10, 25, 50] as const).map((km) => (
+              <button
+                aria-pressed={radioKm === km}
+                className={radioKm === km ? "is-active" : ""}
+                key={km}
+                onClick={() => setRadioKm(km)}
+                type="button"
+              >
+                {km} km
+              </button>
+            ))}
+            <span className="venue-radius__cuenta">
+              {nearbyEnRadio.length === 0
+                ? "Ninguna en este radio"
+                : `${nearbyEnRadio.length} ${nearbyEnRadio.length === 1 ? "cancha" : "canchas"}`}
+            </span>
           </div>
         ) : null}
 
