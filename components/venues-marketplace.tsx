@@ -33,10 +33,13 @@ import {
 export function VenueRow({
   venue,
   distancia,
+  esDueno = false,
   onOpen
 }: {
   venue: ArenaVenue;
   distancia?: string | null;
+  /** El dueno ve el mismo panel de horarios, pero editable. */
+  esDueno?: boolean;
   onOpen: () => void;
 }) {
   const pro = venueIsPro(venue);
@@ -283,6 +286,7 @@ export function VenueRow({
         </a>
       ) : null}
       <VenueAvailability
+        isOwner={esDueno}
         phone={venue.phone}
         venueId={venue.id}
         venueName={venue.name}
