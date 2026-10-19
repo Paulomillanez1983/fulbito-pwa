@@ -2703,3 +2703,19 @@
     display: none;
   }
 }
+
+/*
+  UNA SOLA ACCION VERDE POR PANTALLA (18/10/2026).
+
+  Medido en la captura final: con la barra fija abajo, el boton del cuerpo quedaba visible al mismo
+  tiempo -"Consultar disponibilidad" y "Reservar", los dos verdes, uno arriba del otro-. Dos botones
+  identicos para la misma accion no refuerzan: hacen dudar de si hacen lo mismo.
+
+  En el telefono manda la barra, que acompana el scroll. En escritorio la barra no existe y el boton
+  del cuerpo es el unico, asi que se queda.
+*/
+@media (max-width: 760px) {
+  .venue-public .professor-public__acciones {
+    display: none;
+  }
+}
