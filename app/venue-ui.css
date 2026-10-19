@@ -2814,3 +2814,94 @@
   text-transform: uppercase;
   line-height: 1.1;
 }
+
+/* ==========================================================================
+   CAPA 4 - LA FOTO ENTRA COMPLETA, CON SU FONDO, Y EL TEXTO VA ABAJO
+   ==========================================================================
+   El problema medido: la tarjeta tenia la foto en un cuadrado de 92 px con
+   `object-fit: cover`. Una foto apaisada -y mas una que trae texto propio,
+   como una placa con el nombre del complejo- perdia los costados justo donde
+   estaba la informacion.
+
+   La solucion no es `contain` a secas: eso deja barras negras y se ve barato.
+   Son dos capas de LA MISMA imagen (el navegador la descarga una sola vez):
+   el fondo desenfocado rellena el marco, y la foto entra entera encima.
+   Es el mismo criterio de un reproductor de video con otra relacion de
+   aspecto: no se recorta el contenido, se lo acompana con su propio color.
+
+   El texto se mueve debajo, a una columna, y el precio queda como pie de
+   tarjeta separado por una linea. Se scopea a `.venues-marketplace` para no
+   tocar otras listas que usan la misma fila.
+   ========================================================================== */
+
+.venues-marketplace .venue-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "foto"
+    "texto"
+    "precio";
+  gap: 10px;
+  padding: 10px;
+}
+
+.venues-marketplace .venue-row__photo {
+  grid-area: foto;
+  position: relative;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #0a0c0f;
+}
+
+/* Sin foto, una franja baja: un rectangulo de 16:10 vacio es un agujero. */
+.venues-marketplace .venue-row__photo:not(:has(img)) {
+  aspect-ratio: 16 / 5;
+}
+
+/* Capa 1: la misma foto, desenfocada y estirada. Rellena, no recorta nada. */
+.venues-marketplace .venue-row__photo-fondo {
+  position: absolute;
+  inset: -14%;
+  width: 128%;
+  height: 128%;
+  object-fit: cover;
+  filter: blur(26px) saturate(1.2) brightness(.5);
+  transform: scale(1.06);
+  z-index: 0;
+}
+
+/* Capa 2: la foto entera. `contain` = no se pierde un pixel. */
+.venues-marketplace .venue-row__photo-foto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  z-index: 1;
+}
+
+.venues-marketplace .venue-row__main {
+  grid-area: texto;
+  padding: 0 4px;
+}
+
+.venues-marketplace .venue-row__main strong {
+  font-size: 1.02rem;
+}
+
+/* El precio deja de competir con el titulo y pasa a ser el pie de la tarjeta. */
+.venues-marketplace .venue-row > b {
+  grid-area: precio;
+  width: 100%;
+  padding: 10px 4px 2px;
+  border-top: 1px solid rgba(255, 255, 255, .08);
+  font-size: 1.15rem;
+}
+
+/* La flecha sobra: la tarjeta entera ya es el enlace. */
+.venues-marketplace .venue-row > svg {
+  display: none;
+}

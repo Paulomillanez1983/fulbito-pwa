@@ -60,8 +60,26 @@ export function VenueRow({
         era lo primero que se veia mal. La foto ya esta en su bloque, a la izquierda, entera y nítida.
         Repetirla detras del texto no agrega informacion: agrega ruido sobre el dato que se viene a leer.
       */}
+      {/*
+        LA FOTO VA ENTERA, Y EL FONDO TAMBIEN.
+
+        Antes habia un solo <img> con `object-fit: cover` en un cuadrado de 92px. Con una foto
+        apaisada eso recorta los costados, y si la imagen trae texto propio (una placa, un cartel,
+        el nombre del complejo) el recorte le come justo lo que dice.
+
+        Ahora son dos capas de la MISMA imagen, asi que el navegador la pide una sola vez:
+          1. el fondo, estirado y desenfocado, que rellena el marco sin dejar barras vacias;
+          2. la foto, con `object-fit: contain`, que entra completa y sin perder nada.
+        Es el mismo recurso que usa un reproductor de video cuando la relacion de aspecto no
+        coincide: no se recorta el contenido, se lo acompaña con su propio color.
+      */}
       <span className="venue-row__photo">
-        {imagenTarjeta ? <img alt="" src={imagenTarjeta} /> : <MapPinned size={18} />}
+        {imagenTarjeta ? (
+          <>
+            <img alt="" aria-hidden="true" className="venue-row__photo-fondo" src={imagenTarjeta} />
+            <img alt="" className="venue-row__photo-foto" decoding="async" loading="lazy" src={imagenTarjeta} />
+          </>
+        ) : <MapPinned size={18} />}
       </span>
       <div className="venue-row__main">
         {/*
