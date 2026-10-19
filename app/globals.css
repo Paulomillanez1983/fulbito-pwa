@@ -49388,3 +49388,39 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
 .venue-placa-share__acciones button:hover {
   color: #7ce2b0;
 }
+/* El boton que decide: va debajo del precio, ancho completo y con el verde de accion.
+   Antes este lugar lo ocupaban los servicios, que informan pero no cierran la reserva. */
+.venue-public__reserva {
+  display: grid;
+  gap: 7px;
+  margin: 18px 0 4px;
+}
+
+.venue-public__reserva-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 52px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #37e08a 0%, #1fbf6d 100%);
+  color: #06210f;
+  font-size: 1rem;
+  font-weight: 900;
+  letter-spacing: .01em;
+  text-decoration: none;
+  box-shadow: 0 10px 24px rgba(31, 191, 109, .28);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+
+.venue-public__reserva-btn:active {
+  transform: scale(.985);
+  box-shadow: 0 4px 14px rgba(31, 191, 109, .24);
+}
+
+.venue-public__reserva-nota {
+  color: #9fb4ad;
+  font-size: .72rem;
+  font-weight: 700;
+  text-align: center;
+}

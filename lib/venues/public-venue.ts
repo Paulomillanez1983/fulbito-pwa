@@ -114,6 +114,21 @@ export function venueModePriceItems(venue: ArenaVenue) {
   });
 }
 
+/*
+  RESERVAR NO ES CONSULTAR (19/10/2026).
+
+  El mensaje de siempre pedia "disponibilidad, precio y horarios" — una consulta. Cuando alguien
+  toca un boton que dice Reservar, ya decidio: lo que necesita es decir que quiere el turno y que
+  le respondan con los horarios libres. Que el texto diga lo mismo que el boton es lo que hace que
+  la cancha conteste rapido y no vuelva a preguntar lo que ya esta en la ficha.
+*/
+export function venueBookingWhatsappUrl(venue?: ArenaVenue | null) {
+  const baseUrl = venueWhatsappUrl(venue?.phone);
+  if (!baseUrl || !venue) return "";
+  const text = `Hola, quiero reservar un turno en ${venue.name} (Fulbito Arena). ¿Que horarios tenes libres?`;
+  return `${baseUrl}?text=${encodeURIComponent(text)}`;
+}
+
 export function venueReservationWhatsappUrl(venue?: ArenaVenue | null) {
   const baseUrl = venueWhatsappUrl(venue?.phone);
   if (!baseUrl || !venue) return "";

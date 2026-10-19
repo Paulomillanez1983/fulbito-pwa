@@ -7,6 +7,7 @@ import { VenueOwnMap } from "@/components/venue-own-map";
 import { siteUrl } from "@/lib/site";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { venueSurfaceSummary } from "@/lib/venue-options";
+import { venueBookingWhatsappUrl } from "@/lib/venues/public-venue";
 import { cargarCanchaPublica, formatosDe } from "@/lib/venue-public";
 import { amenityLabels } from "@/lib/venue-amenities";
 import {
@@ -131,6 +132,7 @@ export default async function CanchaPublicaPage({ params }: { params: Promise<{ 
   */
   const galeria = venueGallery(cancha).filter((foto) => foto !== fotoDePortada);
   const whatsapp = venueReservationWhatsappUrl(cancha);
+  const reservar = venueBookingWhatsappUrl(cancha);
   const maps = venueMapsUrl(cancha);
   const formatos = formatosDe(cancha);
   const precios = venueModePriceItems(cancha);
@@ -275,6 +277,26 @@ export default async function CanchaPublicaPage({ params }: { params: Promise<{ 
         </p>
       ) : null}
 
+      {/*
+        EL BOTON DE RESERVAR VA ACA, NO AL FINAL (19/10/2026).
+
+        Antes la unica accion vivia en la barra pegada al pie. Funciona, pero llega tarde: el que
+        entra por un link ya sabe el precio y quiere el turno; obligarlo a recorrer servicios,
+        horarios, fotos y mapa para encontrar el boton es pedirle que se convenza dos veces.
+
+        Va debajo del precio porque ahi termina la pregunta "cuanto sale" y empieza la de "lo
+        tomo". La barra del pie se queda: una es para decidir, la otra para no perder el hilo.
+      */}
+      {reservar ? (
+        <div className="venue-public__reserva">
+          <a className="venue-public__reserva-btn" href={reservar} rel="noopener noreferrer" target="_blank">
+            <MessageCircle size={18} />
+            Reservar turno
+          </a>
+          <span className="venue-public__reserva-nota">Te contesta la cancha por WhatsApp</span>
+        </div>
+      ) : null}
+
       {servicios.length ? (
         <section className="venue-public__servicios">
           <span className="venue-public__servicios-titulo">Servicios</span>
@@ -354,14 +376,14 @@ export default async function CanchaPublicaPage({ params }: { params: Promise<{ 
         Queda pegada abajo, con el precio a la izquierda y una sola accion a la derecha. En pantalla
         grande no aparece: ahi el boton del cuerpo se ve sin scrollear.
       */}
-      {whatsapp || precioMasBajo || resumenPrecio ? (
+      {reservar || precioMasBajo || resumenPrecio ? (
         <div className="venue-public__barra-fija">
           <div className="venue-public__barra-fija-precio">
             <strong>{precioMasBajo ? `Desde ${precioMasBajo.price}` : resumenPrecio || "Consultar"}</strong>
             <span>por hora</span>
           </div>
-          {whatsapp ? (
-            <a href={whatsapp} rel="noopener noreferrer" target="_blank">
+          {reservar ? (
+            <a href={reservar} rel="noopener noreferrer" target="_blank">
               <MessageCircle size={17} />
               Reservar
             </a>

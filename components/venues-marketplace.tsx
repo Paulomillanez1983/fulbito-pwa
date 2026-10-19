@@ -16,6 +16,7 @@ import {
   venueModePriceItems,
   venuePhoneLabel,
   venuePriceSummary,
+  venueBookingWhatsappUrl,
   venueWhatsappUrl
 } from "@/lib/venues/public-venue";
 
@@ -249,7 +250,9 @@ export function VenueRow({
 
 export function VenueSpotlight({ venue }: { venue?: ArenaVenue }) {
   if (!venue) return null;
-  const whatsappUrl = venueWhatsappUrl(venue.phone);
+  /* En la tarjeta el boton ya dice Reservar, asi que el mensaje tambien lo dice: la cancha
+     recibe "quiero reservar" y no una consulta generica. */
+  const whatsappUrl = venueBookingWhatsappUrl(venue);
   const gallery = venueGallery(venue);
   const heroImage = venueHeroImage(venue);
   const mapsUrl = venueMapsUrl(venue);
@@ -298,7 +301,7 @@ export function VenueSpotlight({ venue }: { venue?: ArenaVenue }) {
       <div className="venue-spotlight__cta">
         <strong>{venuePriceSummary(venue)}<small>{venue.price_per_hour ? "por hora" : "precio"}</small></strong>
         <div>
-          {whatsappUrl ? <a className="venue-contact-link" href={whatsappUrl} rel="noreferrer" target="_blank">Consultar turno</a> : null}
+          {whatsappUrl ? <a className="venue-contact-link" href={whatsappUrl} rel="noreferrer" target="_blank">Reservar turno</a> : null}
           {mapsUrl ? <a className="venue-map-link" href={mapsUrl} rel="noreferrer" target="_blank">Abrir en Maps <ExternalLink size={14} /></a> : null}
           {/* La ficha publica es la herramienta de trabajo del dueño: es el enlace que comparte con
               sus clientes, y es lo que hace que la cancha traiga equipos sola. Va con el nombre del
