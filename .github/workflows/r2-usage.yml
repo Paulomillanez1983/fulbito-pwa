@@ -102,15 +102,15 @@ jobs:
           fi
 
           TITULO="R2 al ${PCT}% de capacidad"
-          EXISTENTE=$(gh issue list --state open --search "in:title ${TITULO}" \
-                        --json number --jq 'length')
-
-          if [ "$EXISTENTE" -gt 0 ]; then
+          # --repo explícito: el job no hace checkout, así que gh no puede
+          # inferir el repositorio desde el working directory.
+          TITULOS=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
+                      --limit 100 --json title --jq '.[].title')
+          if echo "$TITULOS" | grep -Fq "$TITULO"; then
             echo "Ya hay un issue abierto con ese título. No se duplica."
             exit 0
           fi
-
-          gh issue create \
+          gh issue create --repo "$GITHUB_REPOSITORY" \
             --title "$TITULO" \
             --body "$(printf 'Uso actual del bucket `%s`: **%s objetos**, **%s MB** (%s%% de 10 GiB).\n\nUmbral configurado: %s%%.\n\nAcciones posibles:\n- Revisar la retención del lifecycle (hoy 30 días).\n- Migrar fotos pesadas a miniaturas de 320 px.\n- Evaluar R2 pago (~USD 0,015/GB) si el crecimiento es real.\n\nRun: %s/%s/actions/runs/%s\n' \
               "$R2_BUCKET" "${{ steps.medir.outputs.objetos }}" "${{ steps.medir.outputs.mb }}" "$PCT" "$THRESHOLD" \
