@@ -50024,3 +50024,12 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
 .venue-horarios__pedir button:disabled {
   opacity: .6;
 }
+/* Sin horario elegido el boton no es un boton: no navega, no se toca y lo dice. */
+.venue-row__wa.is-disabled {
+  background: rgba(255, 255, 255, .06);
+  border: 1px dashed rgba(255, 255, 255, .16);
+  color: #8fa39c;
+  box-shadow: none;
+  cursor: default;
+  font-weight: 800;
+}

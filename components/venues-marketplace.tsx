@@ -47,6 +47,9 @@ export function VenueRow({
   /* Acceso directo desde la LISTA: el que recorre el directorio ya vio el precio y la foto;
      hacerlo entrar a la ficha para escribirle a la cancha es un paso que sobra. */
   const whatsappDirecto = venueBookingWhatsappUrl(venue);
+  /* El WhatsApp de la tarjeta solo se habilita con un horario elegido: abrirlo antes es mandar
+     al jugador a un chat sin saber que quiere. */
+  const [turnoElegido, setTurnoElegido] = useState<{ dia: string; hora: number } | null>(null);
   /*
     LAS FOTOS DE LA CANCHA PASAN SOLAS (19/10/2026).
 
@@ -272,21 +275,33 @@ export function VenueRow({
       <b>{venuePriceSummary(venue)}<small>{venue.price_per_hour ? "por hora" : pro ? "precio pro" : "gratis"}</small></b>
       {/* Fuera de la foto y con nombre: un circulo sobre la imagen se toca mal y abre la ficha
           en vez de WhatsApp. Aca el area es de 46 px de alto y dice para que sirve. */}
-      {whatsappDirecto ? (
+      {whatsappDirecto && turnoElegido ? (
         <a
-          aria-label={`Escribir por WhatsApp a ${venue.name}`}
+          aria-label={`Escribir por WhatsApp a ${venue.name} por el turno de las ${turnoElegido.hora}:00`}
           className="venue-row__wa"
-          href={whatsappDirecto}
+          href={`https://wa.me/${(venue.phone ?? "").replace(/\D/g, "")}?text=${encodeURIComponent(
+            `Hola, quiero reservar el turno del ${new Date(`${turnoElegido.dia}T12:00:00`).toLocaleDateString("es-AR", {
+              weekday: "long",
+              day: "numeric",
+              month: "long"
+            })} a las ${String(turnoElegido.hora).padStart(2, "0")}:00 en ${venue.name} (Fulbito Arena).`
+          )}`}
           onClick={(event) => event.stopPropagation()}
           rel="noreferrer"
           target="_blank"
         >
           <WhatsAppGlifo />
-          WhatsApp
+          WhatsApp · {String(turnoElegido.hora).padStart(2, "0")}:00
         </a>
-      ) : null}
+      ) : (
+        <span className="venue-row__wa is-disabled">
+          <WhatsAppGlifo />
+          Elegí un horario para escribir
+        </span>
+      )}
       <VenueAvailability
         isOwner={esDueno}
+        onSeleccion={setTurnoElegido}
         phone={venue.phone}
         venueId={venue.id}
         venueName={venue.name}

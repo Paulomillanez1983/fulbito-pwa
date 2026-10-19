@@ -26,6 +26,9 @@ type Props = {
   phone?: string | null;
   isOwner?: boolean;
   tono?: "tarjeta" | "ficha";
+  /* Avisa al contenedor que hay un turno elegido: la tarjeta usa eso para habilitar el boton de
+     WhatsApp. Sin horario elegido, ese boton no lleva a ningun lado. */
+  onSeleccion?: (turno: { dia: string; hora: number } | null) => void;
 };
 
 const DIAS_VISIBLES = 7;
@@ -67,7 +70,7 @@ function rangoHoras(openHours?: string | null): number[] {
   return horas.length ? horas : [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
 }
 
-export function VenueAvailability({ venueId, venueName, phone, isOwner = false, tono = "tarjeta" }: Props) {
+export function VenueAvailability({ venueId, venueName, phone, isOwner = false, tono = "tarjeta", onSeleccion }: Props) {
   const [abierto, setAbierto] = useState(false);
   const [cargando, setCargando] = useState(false);
   const [turnos, setTurnos] = useState<Turno[]>([]);
@@ -303,6 +306,7 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
                   onClick={() => {
                     setDia(valor);
                     setPidiendo(null);
+                    onSeleccion?.(null);
                   }}
                   type="button"
                 >
@@ -328,7 +332,14 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
                       className={ocupada ? "is-ocupada" : "is-libre"}
                       disabled={!isOwner && ocupada}
                       key={hora}
-                      onClick={() => (isOwner ? void alternar(hora) : setPidiendo(hora))}
+                      onClick={() => {
+                        if (isOwner) {
+                          void alternar(hora);
+                          return;
+                        }
+                        setPidiendo(hora);
+                        onSeleccion?.({ dia, hora });
+                      }}
                       type="button"
                     >
                       {String(hora).padStart(2, "0")}:00
