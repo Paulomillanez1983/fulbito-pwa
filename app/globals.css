@@ -49674,27 +49674,33 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
   position: relative;
 }
 
+/* WhatsApp fuera de la foto: boton con nombre, 46 px de alto y todo el ancho de la tarjeta. */
 .venue-row__wa {
-  position: absolute;
-  right: 10px;
-  bottom: 10px;
-  z-index: 3;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 999px;
+  grid-column: 1 / -1;
+  grid-row: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  margin: 6px 0 2px;
+  border-radius: 13px;
   background: #25d366;
   color: #05230f;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, .38);
+  font-size: .84rem;
+  font-weight: 900;
+  letter-spacing: .01em;
+  text-decoration: none;
+  box-shadow: 0 6px 16px rgba(37, 211, 102, .22);
   transition: transform .12s ease;
 }
 
 .venue-row__wa svg {
-  width: 21px;
-  height: 21px;
+  width: 19px;
+  height: 19px;
 }
 
 .venue-row__wa:active {
-  transform: scale(.92);
+  transform: scale(.985);
+  background: #1fbf5b;
 }
