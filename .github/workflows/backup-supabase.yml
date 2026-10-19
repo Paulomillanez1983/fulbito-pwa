@@ -1,0 +1,159 @@
+# ============================================================
+# Fulbito · backup diario de Supabase
+# Ubicación: .github/workflows/backup-supabase.yml
+# ============================================================
+#
+# Diseño: el backup NO depende de R2.
+#   1. Siempre hace el dump y lo guarda como artifact de GitHub
+#      (500 MB de storage gratis, retención configurable).
+#   2. Si además existen los secrets de R2, lo sube a R2.
+#
+# Así el backup empieza a funcionar con UN SOLO secret
+# (SUPABASE_DB_URL) y podés sumar R2 después sin tocar el YAML.
+#
+# ------------------------------------------------------------
+# SECRET OBLIGATORIO
+#   SUPABASE_DB_URL  = cadena del "Session pooler", NO la directa.
+#     postgresql://postgres.<REF>:<PASSWORD>@aws-<N>-<REGION>.pooler.supabase.com:5432/postgres
+#
+#   Por qué: la conexión directa (db.<REF>.supabase.co) es SOLO IPv6
+#   en Free, y los runners de GitHub son IPv4-only -> "Network is
+#   unreachable". El Session pooler es IPv4 en todos los planes y
+#   soporta el estado de sesión que pg_dump necesita.
+#   Ojo: el usuario es postgres.<REF> (no postgres) y el host del
+#   pooler NO se deduce de la región: se copia del diálogo Connect.
+#
+# SECRETS OPCIONALES (para R2; si faltan, se omite ese paso)
+#   R2_ENDPOINT, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
+#
+# OJO: los workflows programados se desactivan solos tras 60 días
+# sin actividad en el repositorio. Un push al mes lo evita.
+# ============================================================
+
+name: backup-supabase
+
+on:
+  schedule:
+    # 06:00 UTC = 03:00 ART
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+    inputs:
+      motivo:
+        description: "Motivo del backup manual"
+        required: false
+        default: "manual"
+
+concurrency:
+  group: backup-supabase
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Instalar cliente PostgreSQL 17
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          . /etc/os-release
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] \
+          https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+          pg_dump --version
+
+      - name: Dump comprimido
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_DB_URL:-}" ]; then
+            echo "::error::Falta el secret SUPABASE_DB_URL"
+            exit 1
+          fi
+
+          STAMP=$(date -u +%Y%m%d-%H%M%S)
+          FILE="fulbito-${STAMP}.dump"
+          echo "STAMP=$STAMP" >> "$GITHUB_ENV"
+          echo "FILE=$FILE" >> "$GITHUB_ENV"
+
+          pg_dump "$SUPABASE_DB_URL" \
+            --no-owner \
+            --no-privileges \
+            --no-comments \
+            --format=custom \
+            --compress=9 \
+            --file="$FILE"
+
+          # Un dump vacío o truncado no es un backup.
+          SIZE=$(stat -c%s "$FILE")
+          echo "Tamaño: $SIZE bytes"
+          if [ "$SIZE" -lt 10240 ]; then
+            echo "::error::El dump pesa menos de 10 KB. Abortando."
+            exit 1
+          fi
+
+      - name: Subir a R2 (solo si hay credenciales)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${R2_ENDPOINT:-}" ] || [ -z "${R2_BUCKET:-}" ]; then
+            echo "R2 no configurado todavía: se omite este paso."
+            exit 0
+          fi
+
+          aws s3 cp "$FILE" "s3://${R2_BUCKET}/backups/supabase/${FILE}" \
+            --endpoint-url "$R2_ENDPOINT" \
+            --only-show-errors
+
+          REMOTE=$(aws s3 ls "s3://${R2_BUCKET}/backups/supabase/${FILE}" \
+            --endpoint-url "$R2_ENDPOINT" | awk '{print $3}')
+          LOCAL=$(stat -c%s "$FILE")
+          echo "local=$LOCAL remoto=$REMOTE"
+          [ "$REMOTE" = "$LOCAL" ] || { echo "::error::Tamaño distinto en R2"; exit 1; }
+
+      - name: Guardar como artifact de GitHub
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-${{ env.STAMP }}
+          path: ${{ env.FILE }}
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Resumen
+        if: always()
+        run: |
+          {
+            echo "## Backup Fulbito"
+            echo "- Archivo: \`${FILE:-no generado}\`"
+            echo "- Fecha UTC: $(date -u +%FT%TZ)"
+            echo "- Destino: artifact de GitHub (siempre) + R2 (si está configurado)"
+            echo "- Estado: ${{ job.status }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+# ============================================================
+# Sobre la retención
+#   - Artifact de GitHub: 14 días. Con dumps de ~5-15 MB y uno
+#     diario, el uso ronda 70-210 MB sobre los 500 MB gratis.
+#   - R2 (cuando lo habilites): configurá una Lifecycle Rule en el
+#     bucket (prefijo backups/supabase/, borrar a los 30 días) en
+#     lugar de hacerlo con código.
+#
+# Restore drill (hacelo al menos una vez):
+#   docker run --rm -e POSTGRES_PASSWORD=postgres -p 5433:5432 -d postgres:17
+#   pg_restore --clean --no-owner --no-privileges \
+#     -d "postgresql://postgres:postgres@localhost:5433/postgres" \
+#     fulbito-YYYYMMDD-HHMMSS.dump
+# ============================================================
