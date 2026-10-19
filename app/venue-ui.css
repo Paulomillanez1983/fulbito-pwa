@@ -3103,3 +3103,50 @@
     animation: none;
   }
 }
+
+
+/* Sello de tercer tiempo sobre la foto: se lee antes que los chips. */
+.venues-marketplace .venue-row__tercer-tiempo {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  z-index: 2;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 214, 109, .94);
+  color: #08110d;
+  font-size: .66rem;
+  font-weight: 900;
+  letter-spacing: .02em;
+  pointer-events: none;
+  /*
+    El sello respira, no parpadea. Un halo dorado que crece y se apaga cada 3,2 s alcanza para
+    que el ojo lo encuentre sin que la tarjeta se sienta inquieta. Nada de rebotes ni giros:
+    esto no es una notificacion, es una invitacion.
+  */
+  animation: sello-tercer-tiempo 3.2s ease-in-out infinite;
+}
+
+@keyframes sello-tercer-tiempo {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+    box-shadow: 0 0 0 0 rgba(255, 214, 109, 0);
+  }
+
+  50% {
+    transform: translateY(-1px) scale(1.03);
+    box-shadow: 0 0 0 6px rgba(255, 214, 109, .10), 0 6px 18px rgba(0, 0, 0, .35);
+  }
+}
+
+/* Servicios en la fila de chips: verde para no confundirlos con formato o WhatsApp. */
+.venues-marketplace .venue-row__chips i.is-servicio {
+  background: rgba(124, 226, 176, .12);
+  border-color: rgba(124, 226, 176, .35);
+  color: #7ce2b0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .venues-marketplace .venue-row__tercer-tiempo {
+    animation: none;
+  }
+}

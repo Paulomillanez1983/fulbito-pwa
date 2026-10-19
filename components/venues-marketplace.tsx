@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, ExternalLink, MapPinned, X } from "lucide-react";
 import type { ArenaVenue } from "@/lib/types";
 import { venueSurfaceSummary } from "@/lib/venue-options";
+import { amenityLabels } from "@/lib/venue-amenities";
 import {
   venueAddressLine,
   venueGallery,
@@ -170,6 +171,16 @@ export function VenueRow({
                 {fotoActual + 1}/{listaFotos.length}
               </span>
             ) : null}
+
+            {/*
+              El sello del tercer tiempo va SOBRE LA FOTO, no en los chips de abajo.
+              Es el dato que decide la eleccion despues del precio: si hay parrilla y hay quien
+              la prenda, el grupo cierra ahi. Abajo competia con WhatsApp y el contador de fotos;
+              arriba, sobre la cancha, se lee antes que todo lo demas.
+            */}
+            {venue.amenities?.some((clave) => clave === "tercer_tiempo" || clave === "asador") ? (
+              <span className="venue-row__tercer-tiempo">🍖 Tercer tiempo</span>
+            ) : null}
           </>
         ) : <MapPinned size={18} />}
       </span>
@@ -198,6 +209,11 @@ export function VenueRow({
               desordenada sin que se sepa por que. Aca los chips dicen QUE formatos hay; el numero, una
               sola vez. */}
           {modePrices.map((item) => <i key={item.mode}>{item.label}</i>)}
+          {/* Los servicios van en chico: son el motivo por el que alguien elige una cancha
+              y no la de al lado. Maximo dos, porque tres o cuatro convierten la fila en ruido. */}
+          {amenityLabels(venue.amenities).slice(0, 2).map((servicio) => (
+            <i className="is-servicio" key={servicio}>{servicio}</i>
+          ))}
           {venue.phone ? <i>WhatsApp</i> : null}
           {/* El contador tiene que decir lo mismo que el carrusel: antes decia "2 fotos"
               (solo galeria) mientras arriba se veian 5. Un numero que no coincide con lo

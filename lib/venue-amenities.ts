@@ -20,7 +20,11 @@ export const AMENITIES = [
   { key: "buffet", label: "Buffet", icono: "🥤" },
   { key: "estacionamiento", label: "Estacionamiento", icono: "🅿️" },
   { key: "tribunas", label: "Tribunas", icono: "🪑" },
-  { key: "techada", label: "Techada", icono: "🏠" }
+  { key: "techada", label: "Techada", icono: "🏠" },
+  { key: "iluminacion", label: "Iluminación", icono: "💡" },
+  { key: "cantina", label: "Cantina", icono: "🍔" },
+  { key: "seguridad", label: "Seguridad", icono: "🛡️" },
+  { key: "enfermeria", label: "Enfermería", icono: "🩹" }
 ] as const;
 
 export type AmenityKey = (typeof AMENITIES)[number]["key"];
