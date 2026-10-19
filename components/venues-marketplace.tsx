@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, ExternalLink, MapPinned, X } from "lucide-react";
 import type { ArenaVenue } from "@/lib/types";
 import { venueSurfaceSummary } from "@/lib/venue-options";
@@ -35,21 +36,70 @@ export function VenueRow({
   onOpen: () => void;
 }) {
   const gallery = venueGallery(venue);
-  const logoImage = venueLogoImage(venue);
   const pro = venueIsPro(venue);
   const modePrices = venueModePriceItems(venue).slice(0, 3);
   /*
-    LA FOTO ES LA QUE ABRE LA TARJETA, Y NO SIEMPRE HAY LOGO.
+    LAS FOTOS DE LA CANCHA PASAN SOLAS (19/10/2026).
 
-    Antes este bloque usaba SOLO venueLogoImage(). Medido en el telefono: de tres canchas, dos
-    mostraban un cuadrado oscuro grande con un pin chiquito en el medio, porque tienen foto pero no
-    cargaron logo. El hueco pesa mas que todo el texto que tiene al lado, y es lo primero que se ve
-    al bajar: la pantalla parecia rota sin estarlo.
+    Con el marco grande, una sola foto fija desaprovecha todo lo que el dueño subio: la mayoria
+    carga 3 o 4. Ahora la tarjeta las recorre cada 4,2 s, con un contador "2/4" para que se sepa
+    que hay mas y no parezca que la imagen "salto" sola.
 
-    Ahora cae en cascada: logo -> foto de portada -> primera de la galeria. Si no hay nada de eso,
-    ahi si queda el pin, que es el estado honesto de "no hay imagen todavia".
+    Tres frenos, porque un carrusel que no se detiene es peor que uno fijo:
+      - solo avanza si la tarjeta esta al menos medio visible (IntersectionObserver);
+      - no avanza con la pestana en segundo plano;
+      - no avanza nunca si el sistema pide menos movimiento (prefers-reduced-motion).
+
+    El ORDEN cambio: antes la tarjeta abria con el LOGO, que suele ser un escudo cuadrado y de baja
+    resolucion estirado a 16:10. Ahora abre con la foto de portada y el logo queda de ultimo recurso.
   */
-  const imagenTarjeta = logoImage ?? venueHeroImage(venue) ?? gallery[0] ?? "";
+  const fotos = useMemo(() => {
+    const lista = [
+      venueHeroImage(venue),
+      ...venueGallery(venue),
+      venue.card_url ?? null,
+      venue.cover_url ?? null,
+      venueLogoImage(venue)
+    ].filter((url): url is string => Boolean(url));
+    return Array.from(new Set(lista));
+  }, [venue]);
+
+  // Depender del contenido y no del array evita que el temporizador se reinicie en cada render.
+  const claveFotos = fotos.join("|");
+  const listaFotos = useMemo(() => claveFotos.split("|").filter(Boolean), [claveFotos]);
+  const [fotoActual, setFotoActual] = useState(0);
+  const [enPantalla, setEnPantalla] = useState(false);
+  const fotoRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const el = fotoRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observador = new IntersectionObserver(
+      (entradas) => setEnPantalla(entradas.some((entrada) => entrada.isIntersecting)),
+      { threshold: 0.5 }
+    );
+    observador.observe(el);
+    return () => observador.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!enPantalla || listaFotos.length < 2) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const id = window.setTimeout(() => {
+      if (document.hidden) return;
+      const siguiente = (fotoActual + 1) % listaFotos.length;
+      // Precarga: sin esto el <img> queda en blanco el tiempo que tarda en bajar.
+      const precarga = new Image();
+      precarga.src = listaFotos[siguiente];
+      setFotoActual(siguiente);
+    }, 4200);
+
+    return () => window.clearTimeout(id);
+  }, [enPantalla, fotoActual, listaFotos]);
+
+  const imagenTarjeta = listaFotos[fotoActual] ?? "";
+
   return (
     <button className={`venue-row venue-row--button ${pro ? "venue-row--pro" : "venue-row--free"}`} onClick={onOpen} type="button">
       {/*
@@ -73,11 +123,16 @@ export function VenueRow({
         Es el mismo recurso que usa un reproductor de video cuando la relacion de aspecto no
         coincide: no se recorta el contenido, se lo acompaña con su propio color.
       */}
-      <span className="venue-row__photo">
+      <span className="venue-row__photo" ref={fotoRef}>
         {imagenTarjeta ? (
           <>
             <img alt="" aria-hidden="true" className="venue-row__photo-fondo" src={imagenTarjeta} />
             <img alt="" className="venue-row__photo-foto" decoding="async" loading="lazy" src={imagenTarjeta} />
+            {listaFotos.length > 1 ? (
+              <span className="venue-row__fotos">
+                {fotoActual + 1}/{listaFotos.length}
+              </span>
+            ) : null}
           </>
         ) : <MapPinned size={18} />}
       </span>

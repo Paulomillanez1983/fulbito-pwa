@@ -2883,6 +2883,23 @@
   z-index: 1;
 }
 
+/* Contador "2/4": avisa que hay mas fotos sin que parezca que la imagen salto sola. */
+.venues-marketplace .venue-row__fotos {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .55);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .02em;
+  pointer-events: none;
+}
+
 .venues-marketplace .venue-row__main {
   grid-area: texto;
   padding: 0 4px;
