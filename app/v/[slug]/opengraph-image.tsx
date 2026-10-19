@@ -26,8 +26,33 @@ export const alt = "Cancha en Fulbito Arena";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/jpeg";
 
+// Le dice a Next que la respuesta se puede regenerar cada 24 h en vez de renderizarse
+// en cada pedido. Es el mecanismo que hace que Vercel la sirva desde cache (ISR).
+export const revalidate = 86400;
+
+/**
+ * Cache en memoria del proceso. El CDN cubre el caso normal; esto cubre las invocaciones
+ * tibias cuando varias plataformas piden la misma placa en ráfaga (WhatsApp, Facebook y X
+ * suelen scrapear el mismo link casi juntas).
+ */
+const placas = new Map<string, { cuerpo: ArrayBuffer; tipo: string; momento: number }>();
+const VIGENCIA_MS = 60 * 60 * 1000;
+
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+
+  const guardada = placas.get(slug);
+  if (guardada && Date.now() - guardada.momento < VIGENCIA_MS) {
+    return new Response(guardada.cuerpo, {
+      headers: {
+        "content-type": guardada.tipo,
+        "content-length": String(guardada.cuerpo.byteLength),
+        "cache-control": "public, max-age=0, must-revalidate",
+        "vercel-cdn-cache-control": "public, s-maxage=86400, stale-while-revalidate=604800"
+      }
+    });
+  }
+
   const { cancha } = await cargarCanchaPublica(slug);
 
   const precio = cancha?.price_per_hour
@@ -122,7 +147,9 @@ export default async function Image({ params }: { params: Promise<{ slug: string
 
   try {
     const jpeg = await sharp(png).jpeg({ quality: 84 }).toBuffer();
-    return new Response(new Uint8Array(jpeg), {
+    const cuerpo = jpeg.buffer.slice(jpeg.byteOffset, jpeg.byteOffset + jpeg.byteLength) as ArrayBuffer;
+    placas.set(slug, { cuerpo, tipo: "image/jpeg", momento: Date.now() });
+    return new Response(cuerpo, {
       headers: {
         "content-type": "image/jpeg",
         "content-length": String(jpeg.length),
