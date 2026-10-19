@@ -121,6 +121,19 @@ export default async function CanchaPublicaPage({ params }: { params: Promise<{ 
   const precios = venueModePriceItems(cancha);
   const resumenPrecio = venuePriceSummary(cancha);
   const porJugador = venuePricePerPlayer(cancha);
+  /*
+    LA BARRA FIJA NO PUEDE MOSTRAR TODOS LOS PRECIOS (18/10/2026).
+
+    Con dos formatos, `resumenPrecio` arma "5 vs 5 $ 11.000 / 7 vs 7 $ 11.000", que en 412px se
+    parte en dos lineas dentro de la barra y empuja el boton. En una barra de accion hay lugar para
+    una cifra: se muestra la mas baja, con "desde", que es la que hace que alguien siga leyendo.
+  */
+  const preciosNumericos = precios
+    .map((item) => ({ item, valor: Number(String(item.price).replace(/[^\d]/g, "")) }))
+    .filter((par) => par.valor > 0);
+  const precioMasBajo = preciosNumericos.length
+    ? preciosNumericos.reduce((menor, par) => (par.valor < menor.valor ? par : menor)).item
+    : null;
   const tieneUbicacion = hasVenueCoordinates(cancha);
 
   /* El dueño ve su ficha distinto: es la unica persona a la que le sirve saber que le falta cargar. */
@@ -195,16 +208,14 @@ export default async function CanchaPublicaPage({ params }: { params: Promise<{ 
         </a>
       ) : null}
 
-      {formatos.length ? (
-        <ul className="professor-public__disciplinas">
-          {formatos.map((formato) => (
-            <li key={formato}>
-              <Ruler size={13} />
-              {formato}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      {/*
+        LOS CHIPS DE FORMATO SE FUERON (18/10/2026).
+
+        Decian "5 vs 5" y "7 vs 7", y tres lineas mas abajo las tarjetas de precio decian
+        exactamente lo mismo, con el precio al lado. Repetir el formato dos veces seguidas no agrega
+        informacion: ocupa la primera pantalla, que es donde el que entra decide si sigue leyendo.
+        `formatos` se sigue usando para los datos estructurados, que es donde si sirve.
+      */}
 
       {/* EL PRECIO VA ARRIBA Y DESGLOSADO POR FORMATO.
           Es LA pregunta de quien busca cancha, y esconderla solo consigue que pregunte por WhatsApp
@@ -317,10 +328,10 @@ export default async function CanchaPublicaPage({ params }: { params: Promise<{ 
         Queda pegada abajo, con el precio a la izquierda y una sola accion a la derecha. En pantalla
         grande no aparece: ahi el boton del cuerpo se ve sin scrollear.
       */}
-      {whatsapp || resumenPrecio ? (
+      {whatsapp || precioMasBajo || resumenPrecio ? (
         <div className="venue-public__barra-fija">
           <div className="venue-public__barra-fija-precio">
-            <strong>{resumenPrecio || "Consultar"}</strong>
+            <strong>{precioMasBajo ? `Desde ${precioMasBajo.price}` : resumenPrecio || "Consultar"}</strong>
             <span>por hora</span>
           </div>
           {whatsapp ? (
