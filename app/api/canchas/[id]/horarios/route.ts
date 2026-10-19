@@ -143,12 +143,24 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
-  const sesion = await createSupabaseServerClient();
-  const { data: usuario } = sesion ? await sesion.auth.getUser() : { data: { user: null } };
-  if (!usuario?.user) return NextResponse.json({ error: "sin_sesion" }, { status: 401 });
-
   const supabase = createSupabaseServiceClient();
   if (!supabase) return NextResponse.json({ error: "sin_configuracion" }, { status: 503 });
+
+  /* La sesion se acepta de dos formas: cookie (navegacion normal) o token en el header. La segunda
+     existe porque el panel es una PWA y el fetch a la API no siempre lleva la cookie; sin esto el
+     dueno toca Confirmar y no pasa nada. */
+  let usuarioId: string | null = null;
+  const autorizacion = request.headers.get("authorization") ?? "";
+  if (autorizacion.startsWith("Bearer ")) {
+    const { data } = await supabase.auth.getUser(autorizacion.slice(7));
+    usuarioId = data.user?.id ?? null;
+  }
+  if (!usuarioId) {
+    const sesion = await createSupabaseServerClient();
+    const { data } = sesion ? await sesion.auth.getUser() : { data: { user: null } };
+    usuarioId = data.user?.id ?? null;
+  }
+  if (!usuarioId) return NextResponse.json({ error: "sin_sesion" }, { status: 401 });
 
   const { data: cancha } = await supabase
     .from("venues")
@@ -157,7 +169,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     .maybeSingle();
 
   if (!cancha) return NextResponse.json({ error: "cancha_inexistente" }, { status: 404 });
-  if (cancha.owner_id !== usuario.user.id) {
+  if (cancha.owner_id !== usuarioId) {
     return NextResponse.json({ error: "no_es_tu_cancha" }, { status: 403 });
   }
 
@@ -216,7 +228,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         dia: cuerpo.dia,
         hora: cuerpo.hora,
         estado: "ocupado",
-        created_by: usuario.user.id
+        created_by: usuarioId
       },
       { onConflict: "venue_id,dia,hora" }
     );

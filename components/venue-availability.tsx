@@ -1,6 +1,7 @@
 "use client";
 
-import { CalendarClock, Check, ChevronDown, Loader2, X } from "lucide-react";
+import { CalendarClock, Check, ChevronDown, Loader2, Pencil, X } from "lucide-react";
+import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { useEffect, useMemo, useState } from "react";
 
 /**
@@ -81,6 +82,10 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
   const [nombre, setNombre] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
+  /* El dueno no edita por accidente: entra en modo edicion con un toque explicito. Asi, tocar una
+     hora siempre significa "quiero este turno" y el boton de WhatsApp se habilita igual que para
+     cualquier jugador. */
+  const [editando, setEditando] = useState(false);
 
   const dias = useMemo(() => {
     const lista: Date[] = [];
@@ -127,6 +132,22 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
   }, [abierto, venueId]);
 
   const digitos = (phone ?? "").replace(/\D/g, "");
+
+  /* Token explicito: el fetch del panel no siempre manda la cookie de sesion. */
+  async function cabeceras() {
+    const cliente = createSupabaseBrowserClient();
+    const { data } = cliente ? await cliente.auth.getSession() : { data: { session: null } };
+    const token = data.session?.access_token;
+    return {
+      "content-type": "application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {})
+    } as Record<string, string>;
+  }
+
+  /* Una hora de hoy que ya paso no es un horario disponible: mostrarla invita a pedir algo
+     imposible y el dueno queda como si no contestara. */
+  const horaActual = new Date().getHours();
+  const esPasada = (hora: number) => dia === iso(new Date()) && hora <= horaActual;
 
   function textoReserva(hora: number) {
     const fecha = dias.find((d) => iso(d) === dia) ?? new Date();
@@ -177,7 +198,7 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
     try {
       await fetch(`/api/canchas/${venueId}/horarios`, {
         method: "PUT",
-        headers: { "content-type": "application/json" },
+        headers: await cabeceras(),
         body: JSON.stringify({ dia, hora, ocupado: !yaOcupada })
       });
     } catch {
@@ -198,7 +219,7 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
     try {
       await fetch(`/api/canchas/${venueId}/horarios`, {
         method: "PUT",
-        headers: { "content-type": "application/json" },
+        headers: await cabeceras(),
         body: JSON.stringify({ dia, hora, accion })
       });
     } catch {
@@ -210,7 +231,7 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
     setSlotMinutes(minutos);
     await fetch(`/api/canchas/${venueId}/horarios`, {
       method: "PUT",
-      headers: { "content-type": "application/json" },
+      headers: await cabeceras(),
       body: JSON.stringify({ slotMinutes: minutos })
     }).catch(() => null);
   }
@@ -252,6 +273,14 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
                 </div>
               </div>
 
+              <button
+                className={`venue-horarios__editar ${editando ? "is-active" : ""}`}
+                onClick={() => setEditando((v) => !v)}
+                type="button"
+              >
+                <Pencil size={13} />
+                {editando ? "Listo, salir de edición" : "Editar horarios"}
+              </button>
               {pendientes.length ? (
                 <div className="venue-horarios__pedidos">
                   <strong>
@@ -329,11 +358,12 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
                   const ocupada = ocupadas.has(hora);
                   return (
                     <button
-                      className={ocupada ? "is-ocupada" : "is-libre"}
-                      disabled={!isOwner && ocupada}
+                      className={esPasada(hora) ? "is-pasada" : ocupada ? "is-ocupada" : "is-libre"}
+                      disabled={esPasada(hora) || (!isOwner && ocupada)}
                       key={hora}
                       onClick={() => {
-                        if (isOwner) {
+                        if (esPasada(hora)) return;
+                        if (isOwner && editando) {
                           void alternar(hora);
                           return;
                         }
