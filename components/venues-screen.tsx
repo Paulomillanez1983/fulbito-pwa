@@ -894,7 +894,6 @@ export function VenuesScreen({
                             <VenueRow
                               distancia={distanciaDe(item.distancia)}
                           esDueno={item.venue.owner_id === ownerId}
-                              esDueno={item.venue.owner_id === ownerId}
                               key={item.venue.id}
                               onOpen={() => onOpenVenue(item.venue.id)}
                               venue={item.venue}

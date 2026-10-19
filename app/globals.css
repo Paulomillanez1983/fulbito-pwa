@@ -49912,3 +49912,115 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
     animation: none;
   }
 }
+/* Pedidos pendientes: la lista que hace que el aviso no se pierda en WhatsApp. */
+.venue-horarios__pedidos {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid rgba(255, 214, 109, .28);
+  border-radius: 12px;
+  background: rgba(255, 214, 109, .07);
+}
+
+.venue-horarios__pedidos > strong {
+  color: #ffd66d;
+  font-size: .72rem;
+  font-weight: 900;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.venue-horarios__pedido {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(5, 11, 24, .55);
+}
+
+.venue-horarios__pedido b {
+  display: block;
+  font-size: .82rem;
+}
+
+.venue-horarios__pedido small {
+  color: #9fb4ad;
+  font-size: .68rem;
+}
+
+.venue-horarios__pedido-acciones {
+  display: flex;
+  gap: 6px;
+}
+
+.venue-horarios__pedido-acciones button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.venue-horarios__pedido-acciones .is-confirmar {
+  background: rgba(37, 211, 102, .18);
+  border-color: rgba(37, 211, 102, .45);
+  color: #7bdc9e;
+}
+
+.venue-horarios__pedido-acciones .is-rechazar {
+  background: rgba(255, 255, 255, .06);
+  border-color: rgba(255, 255, 255, .16);
+  color: #c9d6d1;
+}
+
+/* Formulario minimo: una hora elegida, un nombre y el boton. */
+.venue-horarios__pedir {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid rgba(124, 226, 176, .3);
+  border-radius: 12px;
+  background: rgba(124, 226, 176, .08);
+}
+
+.venue-horarios__pedir label {
+  color: #d9ece4;
+  font-size: .74rem;
+  font-weight: 800;
+}
+
+.venue-horarios__pedir > div {
+  display: flex;
+  gap: 8px;
+}
+
+.venue-horarios__pedir input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 10px;
+  background: rgba(5, 11, 24, .6);
+  color: #eef6f2;
+  font-size: .86rem;
+}
+
+.venue-horarios__pedir button {
+  flex: 0 0 auto;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: #25d366;
+  color: #05230f;
+  font-size: .78rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.venue-horarios__pedir button:disabled {
+  opacity: .6;
+}

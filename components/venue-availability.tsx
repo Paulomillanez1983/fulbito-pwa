@@ -1,30 +1,30 @@
 "use client";
 
-import { CalendarClock, Check, ChevronDown, Loader2 } from "lucide-react";
+import { CalendarClock, Check, ChevronDown, Loader2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 /**
  * HORARIOS DISPONIBLES, EN LA MISMA TARJETA.
  *
- * El jugador no tiene que entrar a la ficha ni abrir otra pantalla: toca "Horarios disponibles"
- * y ve los proximos dias con las horas libres. Elige una y sale el WhatsApp ya escrito con ese
- * dia y esa hora, que es lo que hoy se escribe a mano en cada consulta.
+ * El jugador no entra a otra pantalla: toca "Horarios disponibles", ve los proximos dias con las
+ * horas libres, elige una, pone su nombre y sale el WhatsApp con ese dia y esa hora ya escritos.
  *
- * Lo que NO esta cargado, esta libre. El dueno solo marca lo que ocupa, y eso es lo que hace
- * que la herramienta se use: mantener una grilla completa no lo hace nadie.
+ * Al pedir, el turno queda `pendiente` en la base y el dueno recibe un aviso en la app. Ese es el
+ * punto: el mensaje de WhatsApp se puede leer tarde o perderse entre veinte chats, pero el pedido
+ * queda listado y se confirma con un toque. Confirmar lo pasa a `confirmado` (deja de estar
+ * disponible); rechazar lo libera.
  *
- * Si el que mira es el dueno, el mismo panel se vuelve editable: toca una hora y la marca o la
- * libera. No hay una pantalla aparte de "gestion de horarios" que despues nadie encuentra.
+ * Lo que NO tiene fila, esta libre. El dueno solo marca lo que ocupa: mantener una grilla entera
+ * no lo hace nadie, y una herramienta que pide trabajo extra se abandona en una semana.
  */
 
-type Turno = { dia: string; hora: number; estado: string };
+type Turno = { dia: string; hora: number; estado: string; solicitante?: string | null };
 
 type Props = {
   venueId: string;
   venueName: string;
   phone?: string | null;
   isOwner?: boolean;
-  /** En la tarjeta va compacto; en la ficha, con mas aire. */
   tono?: "tarjeta" | "ficha";
 };
 
@@ -48,7 +48,7 @@ function etiquetaDia(fecha: Date) {
   return fecha.toLocaleDateString("es-AR", { day: "numeric", month: "short" }).replace(".", "");
 }
 
-/** "Lun a Dom 18 a 00" -> [18, 23]. Si no se entiende, se usa 8 a 23. */
+/** "Lun a Dom 18 a 00" -> [18..23]. Si no se entiende, 8 a 23. */
 function rangoHoras(openHours?: string | null): number[] {
   const limpio = (openHours ?? "").toLowerCase();
   const match = limpio.match(/(\d{1,2})(?::\d{2})?\s*(?:a|hs|-|–)\s*(\d{1,2})(?::\d{2})?/);
@@ -70,11 +70,14 @@ function rangoHoras(openHours?: string | null): number[] {
 export function VenueAvailability({ venueId, venueName, phone, isOwner = false, tono = "tarjeta" }: Props) {
   const [abierto, setAbierto] = useState(false);
   const [cargando, setCargando] = useState(false);
-  const [guardando, setGuardando] = useState<string | null>(null);
   const [turnos, setTurnos] = useState<Turno[]>([]);
   const [slotMinutes, setSlotMinutes] = useState(60);
   const [openHours, setOpenHours] = useState<string | null>(null);
   const [dia, setDia] = useState(() => iso(new Date()));
+  const [pidiendo, setPidiendo] = useState<number | null>(null);
+  const [nombre, setNombre] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
 
   const dias = useMemo(() => {
     const lista: Date[] = [];
@@ -95,6 +98,7 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
     return mapa;
   }, [turnos, dia]);
 
+  const pendientes = useMemo(() => turnos.filter((t) => t.estado === "pendiente"), [turnos]);
   const libresDelDia = horas.filter((h) => !ocupadas.has(h)).length;
   const pocos = libresDelDia > 0 && libresDelDia <= 3;
 
@@ -121,39 +125,81 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
 
   const digitos = (phone ?? "").replace(/\D/g, "");
 
-  function reservar(hora: number) {
-    if (!digitos) return;
+  function textoReserva(hora: number) {
     const fecha = dias.find((d) => iso(d) === dia) ?? new Date();
     const cuando = fecha.toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
-    const texto = `Hola, quiero reservar el turno del ${cuando} a las ${String(hora).padStart(2, "0")}:00 en ${venueName} (Fulbito Arena).`;
-    window.open(`https://wa.me/${digitos}?text=${encodeURIComponent(texto)}`, "_blank", "noopener,noreferrer");
+    return `Hola, quiero reservar el turno del ${cuando} a las ${String(hora).padStart(2, "0")}:00 en ${venueName} (Fulbito Arena).`;
+  }
+
+  function abrirWhatsapp(hora: number) {
+    if (!digitos) return;
+    window.open(`https://wa.me/${digitos}?text=${encodeURIComponent(textoReserva(hora))}`, "_blank", "noopener,noreferrer");
+  }
+
+  async function pedirTurno(hora: number) {
+    if (nombre.trim().length < 2) {
+      setAviso("Poné tu nombre para que la cancha sepa a quién confirmarle.");
+      return;
+    }
+    setEnviando(true);
+    setAviso(null);
+    try {
+      const respuesta = await fetch(`/api/canchas/${venueId}/horarios`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ dia, hora, solicitante: nombre.trim() })
+      });
+      if (respuesta.status === 409) {
+        setAviso("Ese horario se acaba de ocupar. Elegí otro.");
+        return;
+      }
+      if (!respuesta.ok) throw new Error("fallo");
+      setTurnos((actual) => [...actual, { dia, hora, estado: "pendiente", solicitante: nombre.trim() }]);
+      setPidiendo(null);
+      abrirWhatsapp(hora);
+    } catch {
+      setAviso("No se pudo registrar el pedido. Probá de nuevo.");
+    } finally {
+      setEnviando(false);
+    }
   }
 
   async function alternar(hora: number) {
-    const clave = `${dia}-${hora}`;
     const yaOcupada = ocupadas.has(hora);
-    setGuardando(clave);
-    /* Optimista: el dueno toca y ve el cambio al instante. Si el backend falla, se revierte. */
     setTurnos((actual) =>
       yaOcupada
         ? actual.filter((t) => !(t.dia === dia && t.hora === hora))
         : [...actual, { dia, hora, estado: "ocupado" }]
     );
     try {
-      const respuesta = await fetch(`/api/canchas/${venueId}/horarios`, {
+      await fetch(`/api/canchas/${venueId}/horarios`, {
         method: "PUT",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ dia, hora, ocupado: !yaOcupada })
       });
-      if (!respuesta.ok) throw new Error("fallo");
     } catch {
       setTurnos((actual) =>
         yaOcupada
           ? [...actual, { dia, hora, estado: "ocupado" }]
           : actual.filter((t) => !(t.dia === dia && t.hora === hora))
       );
-    } finally {
-      setGuardando(null);
+    }
+  }
+
+  async function resolver(hora: number, accion: "confirmar" | "rechazar") {
+    setTurnos((actual) =>
+      accion === "confirmar"
+        ? actual.map((t) => (t.dia === dia && t.hora === hora ? { ...t, estado: "confirmado" } : t))
+        : actual.filter((t) => !(t.dia === dia && t.hora === hora))
+    );
+    try {
+      await fetch(`/api/canchas/${venueId}/horarios`, {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ dia, hora, accion })
+      });
+    } catch {
+      /* Si falla, el proximo fetch trae el estado real. */
     }
   }
 
@@ -165,8 +211,6 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
       body: JSON.stringify({ slotMinutes: minutos })
     }).catch(() => null);
   }
-
-  const diaElegido = dias.find((d) => iso(d) === dia);
 
   return (
     <div
@@ -184,40 +228,82 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
         <ChevronDown className="venue-horarios__flecha" size={15} />
       </button>
 
-      {!abierto && pocos ? (
-        <span className="venue-horarios__aviso">Quedan pocos horarios ese día</span>
-      ) : null}
-
       {abierto ? (
         <div className="venue-horarios__panel">
           {isOwner ? (
-            <div className="venue-horarios__dueno">
-              <span>Duración del turno</span>
-              <div className="venue-horarios__duraciones">
-                {[60, 90, 120].map((m) => (
-                  <button
-                    aria-pressed={slotMinutes === m}
-                    className={slotMinutes === m ? "is-active" : ""}
-                    key={m}
-                    onClick={() => void cambiarDuracion(m)}
-                    type="button"
-                  >
-                    {m}′
-                  </button>
-                ))}
+            <>
+              <div className="venue-horarios__dueno">
+                <span>Duración del turno</span>
+                <div className="venue-horarios__duraciones">
+                  {[60, 90, 120].map((m) => (
+                    <button
+                      aria-pressed={slotMinutes === m}
+                      className={slotMinutes === m ? "is-active" : ""}
+                      key={m}
+                      onClick={() => void cambiarDuracion(m)}
+                      type="button"
+                    >
+                      {m}′
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+
+              {pendientes.length ? (
+                <div className="venue-horarios__pedidos">
+                  <strong>
+                    {pendientes.length === 1 ? "1 pedido para confirmar" : `${pendientes.length} pedidos para confirmar`}
+                  </strong>
+                  {pendientes.map((t) => (
+                    <div className="venue-horarios__pedido" key={`${t.dia}-${t.hora}`}>
+                      <div>
+                        <b>{t.solicitante ?? "Sin nombre"}</b>
+                        <small>
+                          {new Date(`${t.dia}T12:00:00`).toLocaleDateString("es-AR", {
+                            weekday: "short",
+                            day: "numeric",
+                            month: "short"
+                          })}
+                          {" · "}
+                          {String(t.hora).padStart(2, "0")}:00
+                        </small>
+                      </div>
+                      <div className="venue-horarios__pedido-acciones">
+                        <button
+                          aria-label="Confirmar"
+                          className="is-confirmar"
+                          onClick={() => void resolver(t.hora, "confirmar")}
+                          type="button"
+                        >
+                          <Check size={14} />
+                        </button>
+                        <button
+                          aria-label="Rechazar"
+                          className="is-rechazar"
+                          onClick={() => void resolver(t.hora, "rechazar")}
+                          type="button"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </>
           ) : null}
 
           <div className="venue-horarios__dias">
             {dias.map((d) => {
               const valor = iso(d);
-              const activo = valor === dia;
               return (
                 <button
-                  className={activo ? "is-active" : ""}
+                  className={valor === dia ? "is-active" : ""}
                   key={valor}
-                  onClick={() => setDia(valor)}
+                  onClick={() => {
+                    setDia(valor);
+                    setPidiendo(null);
+                  }}
                   type="button"
                 >
                   <b>{nombreDia(d)}</b>
@@ -237,13 +323,12 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
               <div className="venue-horarios__grid">
                 {horas.map((hora) => {
                   const ocupada = ocupadas.has(hora);
-                  const clave = `${dia}-${hora}`;
                   return (
                     <button
-                      className={`${ocupada ? "is-ocupada" : "is-libre"} ${guardando === clave ? "is-guardando" : ""}`}
+                      className={ocupada ? "is-ocupada" : "is-libre"}
                       disabled={!isOwner && ocupada}
                       key={hora}
-                      onClick={() => (isOwner ? void alternar(hora) : reservar(hora))}
+                      onClick={() => (isOwner ? void alternar(hora) : setPidiendo(hora))}
                       type="button"
                     >
                       {String(hora).padStart(2, "0")}:00
@@ -253,15 +338,37 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
                 })}
               </div>
 
+              {!isOwner && pidiendo !== null ? (
+                <div className="venue-horarios__pedir">
+                  <label htmlFor={`nombre-${venueId}`}>
+                    Pedir el turno de las {String(pidiendo).padStart(2, "0")}:00
+                  </label>
+                  <div>
+                    <input
+                      autoComplete="name"
+                      id={`nombre-${venueId}`}
+                      onChange={(event) => setNombre(event.target.value)}
+                      placeholder="Tu nombre"
+                      value={nombre}
+                    />
+                    <button disabled={enviando} onClick={() => void pedirTurno(pidiendo)} type="button">
+                      {enviando ? "Enviando…" : "Pedir y abrir WhatsApp"}
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
               <p className="venue-horarios__pie">
                 {isOwner
-                  ? "Tocá una hora para marcarla ocupada o liberarla. Los turnos libres se le muestran al jugador."
+                  ? "Tocá una hora para marcarla ocupada o liberarla. Los pedidos llegan acá y a la campanita."
                   : pocos
                     ? `Quedan ${libresDelDia} horarios ese día. Elegí uno y se abre WhatsApp con el mensaje escrito.`
-                    : `${diaElegido ? nombreDia(diaElegido) : ""} tiene ${libresDelDia} horarios libres. Elegí uno y se abre WhatsApp.`}
+                    : `${libresDelDia} horarios libres. Elegí uno y se abre WhatsApp con el mensaje escrito.`}
               </p>
             </>
           )}
+
+          {aviso ? <span className="venue-horarios__aviso">{aviso}</span> : null}
         </div>
       ) : null}
     </div>

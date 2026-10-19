@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase/server";
+import { enqueueNotification } from "@/lib/notifications/outbox";
 
 /**
  * LOS TURNOS DE UNA CANCHA.
@@ -43,7 +44,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
   const { data: turnos, error } = await supabase
     .from("venue_slots")
-    .select("dia, hora, estado")
+    .select("dia, hora, estado, solicitante")
     .eq("venue_id", id)
     .gte("dia", fechaISO(hoy))
     .lte("dia", fechaISO(hasta))
@@ -69,6 +70,76 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   });
 }
 
+/**
+ * POST: el jugador pide un turno.
+ *
+ * No hay login de por medio: se guarda el turno como `pendiente` con el nombre que escribio y se
+ * avisa al dueno en la app. El WhatsApp sale igual, con el mensaje ya armado, porque la cancha
+ * sigue contestando por ahi. La fila es lo que hace que el pedido no se pierda si el mensaje se
+ * lee tarde.
+ */
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const supabase = createSupabaseServiceClient();
+  if (!supabase) return NextResponse.json({ error: "sin_configuracion" }, { status: 503 });
+
+  const cuerpo = (await request.json().catch(() => null)) as
+    | { dia?: string; hora?: number; solicitante?: string }
+    | null;
+
+  const solicitante = (cuerpo?.solicitante ?? "").trim().slice(0, 60);
+  if (!cuerpo?.dia || typeof cuerpo.hora !== "number" || solicitante.length < 2) {
+    return NextResponse.json({ error: "pedido_incompleto" }, { status: 400 });
+  }
+
+  const { data: cancha } = await supabase
+    .from("venues")
+    .select("id, name, owner_id")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (!cancha) return NextResponse.json({ error: "cancha_inexistente" }, { status: 404 });
+
+  /* Si el turno ya esta tomado, no se pisa: dos personas pidiendo la misma hora es justo lo que
+     esta herramienta viene a evitar. */
+  const { data: existente } = await supabase
+    .from("venue_slots")
+    .select("estado")
+    .eq("venue_id", id)
+    .eq("dia", cuerpo.dia)
+    .eq("hora", cuerpo.hora)
+    .maybeSingle();
+
+  if (existente) return NextResponse.json({ error: "turno_tomado" }, { status: 409 });
+
+  const { error } = await supabase.from("venue_slots").insert({
+    venue_id: id,
+    dia: cuerpo.dia,
+    hora: cuerpo.hora,
+    estado: "pendiente",
+    solicitante,
+    created_by: null
+  });
+
+  if (error) return NextResponse.json({ error: "no_se_pudo_pedir" }, { status: 500 });
+
+  if (cancha.owner_id) {
+    const cuando = new Date(`${cuerpo.dia}T12:00:00`);
+    const fecha = cuando.toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
+    await enqueueNotification(supabase, {
+      userId: cancha.owner_id,
+      title: "Nuevo pedido de turno",
+      body: `${solicitante} pidio ${fecha} a las ${String(cuerpo.hora).padStart(2, "0")}:00 en ${cancha.name}.`,
+      notificationType: "venue_slot_request",
+      category: "contact",
+      priority: "high",
+      actionUrl: "/app?start=venues",
+      dedupeKey: `turno-${id}-${cuerpo.dia}-${cuerpo.hora}-${solicitante.toLowerCase()}`
+    }).catch(() => null);
+  }
+
+  return NextResponse.json({ ok: true, estado: "pendiente" });
+}
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
@@ -91,7 +162,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   }
 
   const cuerpo = (await request.json().catch(() => null)) as
-    | { dia?: string; hora?: number; ocupado?: boolean; slotMinutes?: number }
+    | { dia?: string; hora?: number; ocupado?: boolean; slotMinutes?: number; accion?: "confirmar" | "rechazar" }
     | null;
 
   if (!cuerpo) return NextResponse.json({ error: "cuerpo_invalido" }, { status: 400 });
@@ -107,6 +178,31 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       .eq("id", id);
     if (error) return NextResponse.json({ error: "no_se_pudo_guardar" }, { status: 500 });
     return NextResponse.json({ ok: true, slotMinutes: cuerpo.slotMinutes });
+  }
+
+  /* Confirmar o rechazar un pedido: es la accion del dueno sobre un turno `pendiente`. */
+  if (cuerpo.accion === "confirmar" || cuerpo.accion === "rechazar") {
+    if (!cuerpo.dia || typeof cuerpo.hora !== "number") {
+      return NextResponse.json({ error: "turno_incompleto" }, { status: 400 });
+    }
+    if (cuerpo.accion === "confirmar") {
+      const { error } = await supabase
+        .from("venue_slots")
+        .update({ estado: "confirmado" })
+        .eq("venue_id", id)
+        .eq("dia", cuerpo.dia)
+        .eq("hora", cuerpo.hora);
+      if (error) return NextResponse.json({ error: "no_se_pudo_confirmar" }, { status: 500 });
+      return NextResponse.json({ ok: true, estado: "confirmado" });
+    }
+    const { error } = await supabase
+      .from("venue_slots")
+      .delete()
+      .eq("venue_id", id)
+      .eq("dia", cuerpo.dia)
+      .eq("hora", cuerpo.hora);
+    if (error) return NextResponse.json({ error: "no_se_pudo_rechazar" }, { status: 500 });
+    return NextResponse.json({ ok: true, estado: "libre" });
   }
 
   if (!cuerpo.dia || typeof cuerpo.hora !== "number") {
