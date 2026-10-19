@@ -1,0 +1,117 @@
+# ============================================================
+# Fulbito · alerta de uso de R2
+# Ubicación: .github/workflows/r2-usage.yml
+# ============================================================
+#
+# Qué hace: cada lunes mide cuánto ocupa el bucket y, si pasa el
+# umbral (80% por defecto de los 10 GiB gratis), abre un issue.
+#
+# Por qué un issue y no un mail: queda registro, se puede cerrar,
+# y no depende de que alguien mire una bandeja.
+#
+# Usa la API S3-compatible de R2 con los secrets que ya existen
+# (los mismos del backup). No necesita credenciales nuevas.
+#
+# Costo: 1 LIST por semana. El free tier permite 1.000.000 de
+# Class A operations por mes.
+# ============================================================
+
+name: r2-usage
+
+on:
+  schedule:
+    # Lunes 12:00 UTC = 09:00 ART
+    - cron: "0 12 * * 1"
+  workflow_dispatch:
+    inputs:
+      threshold_pct:
+        description: "Umbral de alerta en % (usar 0 para probar el issue)"
+        required: false
+        default: "80"
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      FREE_BYTES: "10737418240"
+      THRESHOLD: ${{ inputs.threshold_pct || '80' }}
+
+    steps:
+      - name: Medir el bucket
+        id: medir
+        run: |
+          set -euo pipefail
+
+          if [ -z "${R2_ENDPOINT:-}" ] || [ -z "${R2_BUCKET:-}" ]; then
+            echo "::error::Faltan los secrets R2_ENDPOINT / R2_BUCKET"
+            exit 1
+          fi
+
+          OUT=$(aws s3 ls "s3://${R2_BUCKET}" --recursive --summarize \
+                  --endpoint-url "$R2_ENDPOINT" --only-show-errors)
+
+          OBJETOS=$(echo "$OUT" | awk -F': ' '/Total Objects/{print $2}')
+          BYTES=$(echo "$OUT" | awk -F': ' '/Total Size/{print $2}')
+          OBJETOS=${OBJETOS:-0}
+          BYTES=${BYTES:-0}
+
+          MB=$(awk -v b="$BYTES" 'BEGIN{printf "%.2f", b/1048576}')
+          PCT=$(awk -v b="$BYTES" -v f="$FREE_BYTES" 'BEGIN{printf "%.2f", (b/f)*100}')
+
+          echo "objetos=$OBJETOS" >> "$GITHUB_OUTPUT"
+          echo "bytes=$BYTES"     >> "$GITHUB_OUTPUT"
+          echo "mb=$MB"           >> "$GITHUB_OUTPUT"
+          echo "pct=$PCT"         >> "$GITHUB_OUTPUT"
+
+          echo "### Uso de R2" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Métrica | Valor |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Objetos | ${OBJETOS} |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Espacio usado | ${MB} MB |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| % de 10 GiB | ${PCT}% |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Umbral de alerta | ${THRESHOLD}% |" >> "$GITHUB_STEP_SUMMARY"
+
+          echo "Uso: ${OBJETOS} objetos, ${MB} MB (${PCT}% del free tier)"
+
+      - name: Alertar si cruza el umbral
+        if: ${{ steps.medir.outputs.pct != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          PCT="${{ steps.medir.outputs.pct }}"
+
+          EXCEDE=$(awk -v p="$PCT" -v t="$THRESHOLD" 'BEGIN{print (p+0 >= t+0) ? "si" : "no"}')
+          echo "pct=${PCT} umbral=${THRESHOLD} excede=${EXCEDE}"
+
+          if [ "$EXCEDE" != "si" ]; then
+            echo "Dentro del umbral. No se abre issue."
+            exit 0
+          fi
+
+          TITULO="R2 al ${PCT}% de capacidad"
+          EXISTENTE=$(gh issue list --state open --search "in:title ${TITULO}" \
+                        --json number --jq 'length')
+
+          if [ "$EXISTENTE" -gt 0 ]; then
+            echo "Ya hay un issue abierto con ese título. No se duplica."
+            exit 0
+          fi
+
+          gh issue create \
+            --title "$TITULO" \
+            --body "$(printf 'Uso actual del bucket `%s`: **%s objetos**, **%s MB** (%s%% de 10 GiB).\n\nUmbral configurado: %s%%.\n\nAcciones posibles:\n- Revisar la retención del lifecycle (hoy 30 días).\n- Migrar fotos pesadas a miniaturas de 320 px.\n- Evaluar R2 pago (~USD 0,015/GB) si el crecimiento es real.\n\nRun: %s/%s/actions/runs/%s\n' \
+              "$R2_BUCKET" "${{ steps.medir.outputs.objetos }}" "${{ steps.medir.outputs.mb }}" "$PCT" "$THRESHOLD" \
+              "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")"
