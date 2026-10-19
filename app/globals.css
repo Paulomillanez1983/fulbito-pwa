@@ -49237,3 +49237,103 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
   font-weight: 800;
   line-height: 1.35;
 }
+
+/* Compartir por red: el logo dice para donde va cada formato, sin explicar pixeles. */
+.venue-placa-share {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.venue-placa-share__titulo {
+  color: #9fb4ad;
+  font-size: .66rem;
+  font-weight: 900;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.venue-placa-share__redes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.venue-placa-share__red {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: rgba(255, 255, 255, .05);
+  color: #eef6f2;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color .15s ease, background .15s ease, transform .12s ease;
+}
+
+.venue-placa-share__red:active {
+  transform: scale(.97);
+  background: rgba(255, 255, 255, .1);
+}
+
+.venue-placa-share__red[data-red="story"] .venue-placa-share__logo {
+  color: #f0a0c8;
+}
+
+.venue-placa-share__red[data-red="feed"] .venue-placa-share__logo {
+  color: #7aa7ff;
+}
+
+.venue-placa-share__red[data-red="post"] .venue-placa-share__logo {
+  color: #ffffff;
+}
+
+.venue-placa-share__logo {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, .35);
+  flex: 0 0 auto;
+}
+
+.venue-placa-share__texto {
+  display: grid;
+  min-width: 0;
+}
+
+.venue-placa-share__texto b {
+  font-size: .74rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.venue-placa-share__texto small {
+  color: #9fb4ad;
+  font-size: .58rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+
+.venue-placa-share__enlace {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #7ce2b0;
+  font-size: .72rem;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.venue-placa-share__aviso {
+  color: #ffd66d;
+  font-size: .7rem;
+  font-weight: 700;
+}

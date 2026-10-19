@@ -3,7 +3,8 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { ArrowLeft, ArrowRight, ChevronRight, Download, Loader2, LocateFixed, MapPinOff, MapPinned, Search, Share2, ShieldCheck, X } from "lucide-react";
+import { VenuePlacaShare } from "@/components/venue-placa-share";
+import { ArrowLeft, ArrowRight, ChevronRight, Loader2, LocateFixed, MapPinOff, MapPinned, Search, Share2, ShieldCheck, X } from "lucide-react";
 import { paginasVisibles } from "@/lib/pagination";
 import { VenueMapPreview, VenueRow, VenueSpotlight } from "@/components/venues-marketplace";
 import { VenueRail } from "@/components/venue-rail";
@@ -563,21 +564,9 @@ export function VenuesScreen({
 
               El dueno ya publica su cancha en su estado y en sus historias. Si le damos la placa
               armada, la usa; y en el pie de esa placa viaja nuestro dominio. Preferimos prestarle
-              la herramienta antes que pedirle que nos mencione.
-            */
-            async function compartir() {
-              const url = `${window.location.origin}/v/${venue.slug}`;
-              try {
-                if (navigator.share) {
-                  await navigator.share({ title: venue.name, text: "Mirá mi cancha en Fulbito Arena", url });
-                  return;
-                }
-                // Sin hoja de compartir (escritorio), al menos queda el enlace copiado.
-                await navigator.clipboard.writeText(url);
-              } catch {
-                /* Cancelar el menu del sistema no es un error. */
-              }
-            }
+              la herramienta antes que pedirle que nos mencione. El formato de cada red y la hoja
+              de compartir viven en VenuePlacaShare.
+             */
 
             /*
               LA SEDE COMO ESCAPARATE, NO COMO FILA DE LISTA.
@@ -629,20 +618,7 @@ export function VenuesScreen({
                 </span>
               </button>
 
-              <div className="venue-owner-share">
-                <a className="venue-owner-share__btn" download href={`/v/${venue.slug}/placa`}>
-                  <Download size={15} />
-                  Vertical
-                </a>
-                <a className="venue-owner-share__btn" download href={`/v/${venue.slug}/placa-cuadrada`}>
-                  <Download size={15} />
-                  Cuadrada
-                </a>
-                <button className="venue-owner-share__btn" onClick={() => void compartir()} type="button">
-                  <Share2 size={15} />
-                  Compartir
-                </button>
-              </div>
+              <VenuePlacaShare nombre={venue.name} slug={venue.slug ?? ""} />
               </>
             );
           })() : (
