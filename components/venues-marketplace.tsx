@@ -40,6 +40,9 @@ export function VenueRow({
 }) {
   const pro = venueIsPro(venue);
   const modePrices = venueModePriceItems(venue).slice(0, 3);
+  /* Acceso directo desde la LISTA: el que recorre el directorio ya vio el precio y la foto;
+     hacerlo entrar a la ficha para escribirle a la cancha es un paso que sobra. */
+  const whatsappDirecto = venueBookingWhatsappUrl(venue);
   /*
     LAS FOTOS DE LA CANCHA PASAN SOLAS (19/10/2026).
 
@@ -121,6 +124,9 @@ export function VenueRow({
   const imagenTarjeta = listaFotos[fotoActual] ?? "";
 
   return (
+    /* El boton de WhatsApp va HERMANO del boton de la tarjeta, no adentro: un enlace dentro de un
+       <button> es HTML invalido y el toque terminaria abriendo la ficha. */
+    <div className="venue-row-shell">
     <button className={`venue-row venue-row--button ${pro ? "venue-row--pro" : "venue-row--free"}`} onClick={onOpen} type="button">
       {/*
         ACA HABIA UN `venue-row__ghost`: la foto de la cancha otra vez, estirada sobre TODA la tarjeta, al
@@ -234,7 +240,7 @@ export function VenueRow({
               +{servicios.length - 2}
             </span>
           ) : null}
-          {venue.phone ? <i>WhatsApp</i> : null}
+
           {/* El contador tiene que decir lo mismo que el carrusel: antes decia "2 fotos"
               (solo galeria) mientras arriba se veian 5. Un numero que no coincide con lo
               que se cuenta al lado es peor que no ponerlo. */}
@@ -246,6 +252,18 @@ export function VenueRow({
       <b>{venuePriceSummary(venue)}<small>{venue.price_per_hour ? "por hora" : pro ? "precio pro" : "gratis"}</small></b>
       <ChevronRight size={17} />
     </button>
+    {whatsappDirecto ? (
+      <a
+        aria-label={`Escribir por WhatsApp a ${venue.name}`}
+        className="venue-row__wa"
+        href={whatsappDirecto}
+        rel="noreferrer"
+        target="_blank"
+      >
+        <WhatsAppGlifo />
+      </a>
+    ) : null}
+    </div>
   );
 }
 

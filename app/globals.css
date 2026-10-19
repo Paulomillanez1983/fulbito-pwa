@@ -49668,3 +49668,33 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
     aspect-ratio: 21 / 9;
   }
 }
+/* WhatsApp en la LISTA del directorio: va sobre la esquina de la foto, que es donde el pulgar
+   ya esta cuando la tarjeta interesa. 34 px de circulo dentro de la columna de 92 px. */
+.venue-row-shell {
+  position: relative;
+}
+
+.venue-row__wa {
+  position: absolute;
+  left: 50px;
+  bottom: 9px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: #25d366;
+  color: #05230f;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .38);
+  transition: transform .12s ease;
+}
+
+.venue-row__wa svg {
+  width: 18px;
+  height: 18px;
+}
+
+.venue-row__wa:active {
+  transform: scale(.92);
+}
