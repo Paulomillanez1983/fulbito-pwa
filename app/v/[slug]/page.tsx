@@ -7,7 +7,7 @@ import { VenueOwnMap } from "@/components/venue-own-map";
 import { siteUrl } from "@/lib/site";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { venueSurfaceSummary } from "@/lib/venue-options";
-import { cargarCanchaPublica, descripcionDe, formatosDe, tituloDe } from "@/lib/venue-public";
+import { cargarCanchaPublica, formatosDe } from "@/lib/venue-public";
 import {
   hasVenueCoordinates,
   venueAddressLine,
@@ -59,8 +59,20 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     return { title: "Cancha no encontrada | Fulbito Arena", robots: { index: false } };
   }
 
-  const titulo = tituloDe(cancha);
-  const descripcion = descripcionDe(cancha);
+  /*
+    EL TITULO NO REPITE LO QUE YA DICE LA TARJETA.
+
+    WhatsApp arma la vista previa en tres lineas: titulo, descripcion y dominio. Si el titulo es
+    "Cancha Villa Allende" y la descripcion arranca con "Cancha en Villa Allende", la misma ciudad
+    aparece en la imagen, en el titulo y en el texto. El nombre va una sola vez; el resto informa
+    lo que el jugador necesita para decidir: formatos, precio y como reservar.
+  */
+  const formatos = formatosDe(cancha).join(" · ");
+  const precio = cancha.price_per_hour
+    ? `$${Number(cancha.price_per_hour).toLocaleString("es-AR")} la hora`
+    : "";
+  const titulo = cancha.name;
+  const descripcion = [formatos, precio, "Reservá por WhatsApp"].filter(Boolean).join(" · ");
 
   /* Sin `images`: si la ficha de cancha todavia no tiene una placa propia, que la tarjeta la aporte
      la imagen por defecto del sitio. Cuando se agregue `opengraph-image.tsx` a esta carpeta, Next la
