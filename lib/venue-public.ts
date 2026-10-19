@@ -26,7 +26,7 @@ import { venuePriceSummary } from "@/lib/venues/public-venue";
 export const CAMPOS =
   /* `owner_id` no se muestra nunca: se lee para poder distinguir al dueño del visitante, porque la
      ficha es publica y hay cosas que solo le corresponden al dueño de la cancha. */
-  "id,name,slug,neighborhood,address,phone,cover_url,logo_url,hero_url,card_url,marker_url,gallery_urls,latitude,longitude,price_per_hour,format_prices,surface,field_modes,open_hours,google_maps_url,verification_note,status,owner_id";
+  "id,name,slug,neighborhood,address,phone,cover_url,logo_url,hero_url,card_url,marker_url,gallery_urls,latitude,longitude,price_per_hour,format_prices,surface,field_modes,open_hours,google_maps_url,verification_note,status,owner_id,amenities";
 
 export type CargaCancha = { cancha: ArenaVenue | null; configurado: boolean };
 
