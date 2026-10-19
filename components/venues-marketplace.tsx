@@ -64,7 +64,18 @@ export function VenueRow({
         {imagenTarjeta ? <img alt="" src={imagenTarjeta} /> : <MapPinned size={18} />}
       </span>
       <div className="venue-row__main">
-        <span className="venue-row__badge">{pro ? "Cancha partner" : "Sede gratis"}</span>
+        {/*
+          "CANCHA PARTNER" SE FUE (19/10/2026).
+
+          Era un sello dorado arriba del nombre que no decia nada util para quien busca: no es un
+          formato, no es un precio, no es una ubicacion. Es una etiqueta interna del negocio puesta
+          en el lugar mas visible de la tarjeta.
+
+          En su lugar va el barrio, que es el dato que la persona usa para decidir si le queda cerca,
+          y en verde deportivo en vez de dorado. El estado de la cancha (verificada) ya lo dice la
+          ficha; repetirlo aca era otra etiqueta de sistema.
+        */}
+        {venue.neighborhood ? <span className="venue-row__zona">{venue.neighborhood}</span> : null}
         <strong>{venue.name}</strong>
         <span>
           {venueAddressLine(venue)}
