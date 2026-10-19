@@ -545,6 +545,70 @@ export function VenuesScreen({
             </strong>
           </header>
 
+          {misCanchas.length === 1 ? (() => {
+            const venue = misCanchas[0];
+            const foto = venue.cover_url ?? venue.hero_url ?? venue.card_url ?? venue.gallery_urls?.[0] ?? null;
+            const fotos = venue.gallery_urls?.length || (foto ? 1 : 0);
+            const chequeos = [
+              Boolean(venue.name),
+              Boolean(venueAddressLine(venue)),
+              hasVenueCoordinates(venue),
+              Boolean(venue.price_per_hour),
+              fotos > 0
+            ];
+            const completo = Math.round((chequeos.filter(Boolean).length / chequeos.length) * 100);
+
+            /*
+              LA SEDE COMO ESCAPARATE, NO COMO FILA DE LISTA.
+
+              El dueno entra aca a mirar SU cancha. Una fila con dos iniciales en un circulo no le
+              devuelve nada: no ve la foto que subio, no ve si la ficha esta completa y no ve su
+              cancha "viva". Con una sola sede, la pantalla se permite mostrarla grande, con la misma
+              foto que ve el jugador, el estado real y cuanto le falta.
+            */
+            return (
+              <button className="venue-owner-hero" onClick={onManageVenues} type="button">
+                <span className="venue-owner-hero__media">
+                  {foto ? (
+                    <>
+                      <img alt="" aria-hidden="true" className="venue-owner-hero__fondo" src={foto} />
+                      <img alt="" className="venue-owner-hero__foto" src={foto} />
+                    </>
+                  ) : (
+                    <span className="venue-owner-hero__vacio">Todavía no subiste una foto</span>
+                  )}
+                  <span className="venue-owner-hero__badges">
+                    {venueIsPro(venue) ? <i className="is-pro">PRO</i> : null}
+                    <i>{fotos}/3 fotos</i>
+                  </span>
+                </span>
+
+                <span className="venue-owner-hero__body">
+                  <small>
+                    {venueIsPro(venue) ? "Cancha partner" : "Sede publicada"}
+                    {" · "}
+                    {venue.status === "verified" ? "Verificada" : "En revisión"}
+                  </small>
+                  <strong>{venue.name}</strong>
+                  <em>{hasVenueCoordinates(venue) ? venueAddressLine(venue) : "Falta la ubicación en el mapa"}</em>
+
+                  <span className="venue-owner-hero__progress">
+                    <span className="venue-owner-hero__track">
+                      <span style={{ width: `${completo}%` }} />
+                    </span>
+                    <b>{completo}%</b>
+                    <span>de la ficha</span>
+                  </span>
+
+                  <span className="venue-owner-hero__cta">
+                    Gestionar mi cancha
+                    <ChevronRight size={17} />
+                  </span>
+                </span>
+              </button>
+            );
+          })() : (
+          <>
           <div className="venue-owner-bar__rows">
             {misCanchas.slice(0, 5).map((venue) => (
               <button className="venue-owner-row" key={venue.id} onClick={onManageVenues} type="button">
@@ -585,8 +649,10 @@ export function VenuesScreen({
             veian los dos, uno debajo del otro. Se queda el panel, que ademas explica los pasos.
           */}
           <button className="venue-owner-bar__cta" onClick={onManageVenues} type="button">
-            {misCanchas.length === 1 ? "Gestionar mi cancha" : "Gestionar mis canchas"}
+            Gestionar mis canchas
           </button>
+          </>
+          )}
         </section>
       ) : null}
 
