@@ -49337,3 +49337,30 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
   font-size: .7rem;
   font-weight: 700;
 }
+.venue-placa-share__whatsapp {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 2px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(37, 211, 102, .38);
+  background: rgba(37, 211, 102, .12);
+  color: #7bdc9e;
+  font-size: .78rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background .15s ease, transform .12s ease;
+}
+
+.venue-placa-share__whatsapp:active {
+  transform: scale(.98);
+  background: rgba(37, 211, 102, .2);
+}
+
+.venue-placa-share__aviso {
+  color: #ffd66d;
+  font-size: .7rem;
+  font-weight: 700;
+}
