@@ -67,7 +67,9 @@ jobs:
             | sudo tee /etc/apt/sources.list.d/pgdg.list
           sudo apt-get update -qq
           sudo apt-get install -y -qq postgresql-client-17
-          pg_dump --version
+          # El runner ya trae el cliente 16 y /usr/bin/pg_dump puede seguir
+          # apuntando a 16. Verificamos el binario 17 por ruta absoluta.
+          /usr/lib/postgresql/17/bin/pg_dump --version
 
       - name: Dump comprimido
         env:
@@ -84,7 +86,14 @@ jobs:
           echo "STAMP=$STAMP" >> "$GITHUB_ENV"
           echo "FILE=$FILE" >> "$GITHUB_ENV"
 
-          pg_dump "$SUPABASE_DB_URL" \
+          # Usar el binario 17 por ruta absoluta: /usr/bin/pg_dump puede
+          # quedar apuntando al 16 preinstalado y falla con
+          # "server version mismatch" (server 17.6 vs pg_dump 16.15).
+          PG_DUMP=/usr/lib/postgresql/17/bin/pg_dump
+          if [ ! -x "$PG_DUMP" ]; then PG_DUMP=pg_dump; fi
+          "$PG_DUMP" --version
+
+          "$PG_DUMP" "$SUPABASE_DB_URL" \
             --no-owner \
             --no-privileges \
             --no-comments \
