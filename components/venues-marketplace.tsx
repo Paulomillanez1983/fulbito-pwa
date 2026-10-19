@@ -7,6 +7,7 @@ import type { ArenaVenue } from "@/lib/types";
 import { venueSurfaceSummary } from "@/lib/venue-options";
 import { amenityLabels } from "@/lib/venue-amenities";
 import { VenueCarousel } from "@/components/venue-carousel";
+import { VenueAvailability } from "@/components/venue-availability";
 import {
   venueAddressLine,
   venueGallery,
@@ -281,6 +282,11 @@ export function VenueRow({
           WhatsApp
         </a>
       ) : null}
+      <VenueAvailability
+        phone={venue.phone}
+        venueId={venue.id}
+        venueName={venue.name}
+      />
       <ChevronRight size={17} />
     </div>
   );

@@ -96,3 +96,26 @@ drop trigger if exists venue_slots_tocar on public.venue_slots;
 create trigger venue_slots_tocar
 before update on public.venue_slots
 for each row execute function app_private.tocar_venue_slot();
+
+/*
+  LA DURACION LA DEFINE CADA CANCHA (19/10/2026).
+
+  Un futbol 5 se alquila por hora; un 7 vs 7 o un 11 vs 11 suelen ser 90 minutos, y hay complejos
+  que venden bloques de 2 horas. Fijar 60 en el codigo obliga al dueno a mentir en su calendario.
+  Por eso el valor vive en la cancha, no en la tabla de turnos: un solo lugar para cambiarlo.
+*/
+alter table public.venues
+  add column if not exists slot_minutes smallint not null default 60;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'venues_slot_minutes_rango'
+      and conrelid = 'public.venues'::regclass
+  ) then
+    alter table public.venues
+      add constraint venues_slot_minutes_rango
+      check (slot_minutes between 30 and 240);
+  end if;
+end $$;

@@ -2841,7 +2841,8 @@
     "foto"
     "texto"
     "precio"
-    "accion";
+    "accion"
+    "horarios";
   gap: 10px;
   padding: 10px;
 }

@@ -49703,3 +49703,212 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
   transform: scale(.985);
   background: #1fbf5b;
 }
+
+/* ============ HORARIOS EN LA TARJETA ============
+   Un boton mas chico que WhatsApp y de otro color: es una consulta, no la accion principal. */
+.venue-horarios {
+  grid-area: horarios;
+  display: grid;
+  gap: 6px;
+}
+
+.venue-horarios__disparo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid rgba(124, 226, 176, .34);
+  border-radius: 13px;
+  background: rgba(124, 226, 176, .10);
+  color: #7ce2b0;
+  font-size: .8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.venue-horarios__disparo:active {
+  background: rgba(124, 226, 176, .18);
+}
+
+.venue-horarios__flecha {
+  margin-left: auto;
+  opacity: .7;
+  transition: transform .18s ease;
+}
+
+.venue-horarios.is-open .venue-horarios__flecha {
+  transform: rotate(180deg);
+}
+
+.venue-horarios__aviso {
+  color: #ffd66d;
+  font-size: .68rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.venue-horarios__panel {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 14px;
+  background: rgba(6, 14, 26, .72);
+}
+
+.venue-horarios__dueno {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: .7rem;
+  font-weight: 800;
+  color: #9fb4ad;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+.venue-horarios__duraciones {
+  display: flex;
+  gap: 4px;
+}
+
+.venue-horarios__duraciones button {
+  padding: 5px 9px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 999px;
+  background: transparent;
+  color: #cfded8;
+  font-size: .7rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.venue-horarios__duraciones button.is-active {
+  border-color: #7ce2b0;
+  background: rgba(124, 226, 176, .18);
+  color: #7ce2b0;
+}
+
+.venue-horarios__dias {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.venue-horarios__dias::-webkit-scrollbar {
+  display: none;
+}
+
+.venue-horarios__dias button {
+  flex: 0 0 auto;
+  min-width: 56px;
+  padding: 7px 9px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, .04);
+  color: #e7f2ee;
+  cursor: pointer;
+  display: grid;
+  gap: 1px;
+}
+
+.venue-horarios__dias button b {
+  font-size: .72rem;
+  text-transform: capitalize;
+}
+
+.venue-horarios__dias button small {
+  color: #8fa39c;
+  font-size: .62rem;
+}
+
+.venue-horarios__dias button.is-active {
+  border-color: #7ce2b0;
+  background: rgba(124, 226, 176, .16);
+}
+
+.venue-horarios__dias button.is-active small {
+  color: #b7d8c9;
+}
+
+.venue-horarios__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.venue-horarios__grid button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 38px;
+  border-radius: 10px;
+  font-size: .78rem;
+  font-weight: 800;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+
+.venue-horarios__grid button.is-libre {
+  border: 1px solid rgba(124, 226, 176, .32);
+  background: rgba(124, 226, 176, .08);
+  color: #b9f2d3;
+}
+
+.venue-horarios__grid button.is-libre:active {
+  background: rgba(124, 226, 176, .22);
+}
+
+.venue-horarios__grid button.is-ocupada {
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: rgba(255, 255, 255, .03);
+  color: #5c6f69;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.venue-horarios__grid button.is-guardando {
+  opacity: .55;
+}
+
+.venue-horarios__cargando {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #9fb4ad;
+  font-size: .76rem;
+}
+
+.venue-horarios__spinner {
+  animation: venue-girar .9s linear infinite;
+}
+
+@keyframes venue-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.venue-horarios__pie {
+  margin: 0;
+  color: #9fb4ad;
+  font-size: .7rem;
+  line-height: 1.35;
+}
+
+/* En la ficha el panel respira mas: hay ancho y el jugador esta decidiendo. */
+.venue-horarios--ficha .venue-horarios__grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .venue-horarios__spinner {
+    animation: none;
+  }
+}
