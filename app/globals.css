@@ -49424,3 +49424,247 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
   font-weight: 700;
   text-align: center;
 }
+/* ============ CARRUSEL DE FOTOS ============
+   Scroll-snap nativo: el navegador hace el arrastre, no una libreria. */
+.venue-carousel {
+  position: relative;
+  overflow: hidden;
+  border-radius: inherit;
+  background: #0b1524;
+  outline: none;
+}
+
+.venue-carousel:focus-visible {
+  box-shadow: 0 0 0 2px #7ce2b0;
+}
+
+.venue-carousel__track {
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+.venue-carousel__track::-webkit-scrollbar {
+  display: none;
+}
+
+.venue-carousel__slide {
+  position: relative;
+  flex: 0 0 100%;
+  min-width: 0;
+  margin: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.venue-carousel__slide img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* La foto siguiente asoma 12%: es la senal de "esto se arrastra" que una miniatura no da. */
+.venue-carousel--peek .venue-carousel__slide {
+  flex-basis: 88%;
+  padding-right: 8px;
+}
+
+.venue-carousel--peek .venue-carousel__slide img {
+  border-radius: 14px;
+}
+
+.venue-carousel__overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.venue-carousel__action {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 8px;
+  z-index: 3;
+}
+
+.venue-carousel__contador {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(5, 11, 24, .72);
+  backdrop-filter: blur(6px);
+  color: #eef6f2;
+  font-size: .66rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+  pointer-events: none;
+}
+
+.venue-carousel__puntos {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.venue-carousel__puntos button {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .42);
+  cursor: pointer;
+  transition: width .18s ease, background .18s ease;
+}
+
+.venue-carousel__puntos button.is-active {
+  width: 18px;
+  background: #7ce2b0;
+}
+
+.venue-carousel__flecha {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 999px;
+  background: rgba(5, 11, 24, .62);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  cursor: pointer;
+}
+
+.venue-carousel__flecha:disabled {
+  opacity: .28;
+  cursor: default;
+}
+
+.venue-carousel__flecha.is-prev {
+  left: 10px;
+}
+
+.venue-carousel__flecha.is-next {
+  right: 10px;
+}
+
+/* Las miniaturas dejan de ser decorativas: ahora son el indice del carrusel. */
+.venue-carousel__thumbs {
+  position: absolute;
+  right: 10px;
+  bottom: 30px;
+  display: flex;
+  gap: 6px;
+  z-index: 2;
+}
+
+.venue-carousel__thumbs button {
+  width: 42px;
+  height: 30px;
+  padding: 0;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, .34);
+  border-radius: 8px;
+  background: rgba(5, 11, 24, .5);
+  cursor: pointer;
+  opacity: .72;
+  transition: opacity .15s ease, border-color .15s ease, transform .15s ease;
+}
+
+.venue-carousel__thumbs button.is-active {
+  border-color: #7ce2b0;
+  opacity: 1;
+  transform: translateY(-2px);
+}
+
+.venue-carousel__thumbs img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* WhatsApp: acceso directo al dueno, sin pasar por la ficha. */
+.venue-whatsapp-fab {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background: #25d366;
+  color: #05230f;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, .34);
+  text-decoration: none;
+  transition: transform .12s ease;
+}
+
+.venue-whatsapp-fab:active {
+  transform: scale(.94);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .venue-carousel__track {
+    scroll-behavior: auto;
+  }
+
+  .venue-carousel__puntos button,
+  .venue-carousel__thumbs button {
+    transition: none;
+  }
+}
+/* El carrusel dentro de la tarjeta: misma altura que tenia la foto sola. */
+.venue-spotlight__carrusel {
+  min-height: 190px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 16px;
+}
+
+.venue-spotlight__carrusel .venue-carousel__track {
+  aspect-ratio: 16 / 10;
+}
+
+/* El sello va sobre la foto y no se mueve con el arrastre. */
+.venue-spotlight__sello {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 5px 10px;
+  border: 1px solid rgba(241,199,91,.38);
+  border-radius: 999px;
+  background: rgba(5,11,24,.72);
+  backdrop-filter: blur(6px);
+  color: #f1c75b;
+  font-size: .62rem;
+  font-weight: 900;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+/* En la ficha la portada es un carrusel con el titulo fijo encima. */
+.venue-public__portada .venue-carousel__track {
+  aspect-ratio: 16 / 11;
+}
+
+@media (min-width: 720px) {
+  .venue-public__portada .venue-carousel__track {
+    aspect-ratio: 21 / 9;
+  }
+}

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, BadgeCheck, Clock3, MapPin, MessageCircle, Ruler, Users } from "lucide-react";
 import { ShareProfileButton } from "@/components/share-profile-button";
 import { VenueOwnMap } from "@/components/venue-own-map";
+import { VenueCarousel } from "@/components/venue-carousel";
 import { siteUrl } from "@/lib/site";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { venueSurfaceSummary } from "@/lib/venue-options";
@@ -183,16 +184,26 @@ export default async function CanchaPublicaPage({ params }: { params: Promise<{ 
         siendo legible sobre cualquier imagen, clara u oscura.
       */}
       {fotoDePortada ? (
-        <section className="venue-public__portada">
-          <img alt={`${cancha.name} en ${cancha.neighborhood}`} fetchPriority="high" src={fotoDePortada} />
-          <div className="venue-public__portada-datos">
-            <span className="venue-public__sello">
-              <BadgeCheck size={13} />
-              Cancha verificada
-            </span>
-            <h1 className="venue-public__titulo">{cancha.name}</h1>
-          </div>
-        </section>
+        /* Portada y galeria eran dos bloques: una foto grande arriba y, mas abajo, la misma foto
+           otra vez en una grilla. Ahora es un solo carrusel con todas las fotos, que se arrastra.
+           El titulo queda fijo encima para que no se vaya con el movimiento. */
+        <VenueCarousel
+          alt={`${cancha.name} en ${cancha.neighborhood}`}
+          className="venue-public__portada"
+          overlay={
+            <div className="venue-public__portada-datos">
+              <span className="venue-public__sello">
+                <BadgeCheck size={13} />
+                Cancha verificada
+              </span>
+              <h1 className="venue-public__titulo">{cancha.name}</h1>
+            </div>
+          }
+          photos={[fotoDePortada, ...galeria]}
+          priority
+          showArrows
+          showDots
+        />
       ) : (
         /* Sin foto no se inventa un degradado "de marca": se usa la ficha de texto, con las iniciales
            como respaldo. Una portada vacia se ve como un error; un texto, no. */
@@ -341,17 +352,7 @@ export default async function CanchaPublicaPage({ params }: { params: Promise<{ 
         ) : null}
       </div>
 
-      {/* Galeria: hasta cinco fotos, sin carrusel ni zoom. La decision de reservar se toma mirando la
-          cancha, y una foto sola no alcanza para eso. */}
-      {galeria.length > 1 ? (
-        <section className="venue-public__galeria">
-          {galeria.map((foto) => (
-            <figure key={foto}>
-              <img alt={`${cancha.name} en ${cancha.neighborhood}`} decoding="async" loading="lazy" src={foto} />
-            </figure>
-          ))}
-        </section>
-      ) : null}
+
 
       {/* El mapa va despues del contacto: quien entra por un enlace ya sabe que cancha vino a ver, y
           la primera pregunta es "como reservo", no "donde queda". El mapa responde la segunda. */}
