@@ -81,6 +81,11 @@ jobs:
             exit 1
           fi
 
+          # Si el secret se guardó con un \n o \r al final, pg_dump lo toma
+          # como conninfo vacía y falla con "connection to server on socket
+          # /var/run/postgresql/.s.PGSQL.5432 failed". Se sanea acá.
+          SUPABASE_DB_URL="$(printf '%s' "$SUPABASE_DB_URL" | tr -d '\r\n')"
+
           STAMP=$(date -u +%Y%m%d-%H%M%S)
           FILE="fulbito-${STAMP}.dump"
           echo "STAMP=$STAMP" >> "$GITHUB_ENV"
