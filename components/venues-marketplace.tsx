@@ -124,10 +124,21 @@ export function VenueRow({
   const imagenTarjeta = listaFotos[fotoActual] ?? "";
 
   return (
-    /* El boton de WhatsApp va HERMANO del boton de la tarjeta, no adentro: un enlace dentro de un
-       <button> es HTML invalido y el toque terminaria abriendo la ficha. */
-    <div className="venue-row-shell">
-    <button className={`venue-row venue-row--button ${pro ? "venue-row--pro" : "venue-row--free"}`} onClick={onOpen} type="button">
+    /* La tarjeta es un div con rol de boton, no un <button>: asi el enlace de WhatsApp puede vivir
+       ADENTRO de la foto. Un <a> dentro de un <button> es HTML invalido y el toque abriria la ficha
+       en vez de WhatsApp. El teclado sigue funcionando por el onKeyDown. */
+    <div
+      className={`venue-row venue-row--button ${pro ? "venue-row--pro" : "venue-row--free"}`}
+      onClick={onOpen}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onOpen();
+        }
+      }}
+      role="button"
+      tabIndex={0}
+    >
       {/*
         ACA HABIA UN `venue-row__ghost`: la foto de la cancha otra vez, estirada sobre TODA la tarjeta, al
         10% de opacidad y con un degradado que la dejaba aparecer desde el medio hacia la derecha.
@@ -196,6 +207,20 @@ export function VenueRow({
             ) : null}
           </>
         ) : <MapPinned size={18} />}
+        {/* El acceso directo vive DENTRO de la foto: es la esquina donde el pulgar ya esta y
+            no tapa ni el precio ni el sello. stopPropagation evita que abra la ficha. */}
+        {whatsappDirecto ? (
+          <a
+            aria-label={`Escribir por WhatsApp a ${venue.name}`}
+            className="venue-row__wa"
+            href={whatsappDirecto}
+            onClick={(event) => event.stopPropagation()}
+            rel="noreferrer"
+            target="_blank"
+          >
+            <WhatsAppGlifo />
+          </a>
+        ) : null}
       </span>
       <div className="venue-row__main">
         {/*
@@ -251,18 +276,6 @@ export function VenueRow({
       </div>
       <b>{venuePriceSummary(venue)}<small>{venue.price_per_hour ? "por hora" : pro ? "precio pro" : "gratis"}</small></b>
       <ChevronRight size={17} />
-    </button>
-    {whatsappDirecto ? (
-      <a
-        aria-label={`Escribir por WhatsApp a ${venue.name}`}
-        className="venue-row__wa"
-        href={whatsappDirecto}
-        rel="noreferrer"
-        target="_blank"
-      >
-        <WhatsAppGlifo />
-      </a>
-    ) : null}
     </div>
   );
 }

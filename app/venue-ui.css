@@ -2940,7 +2940,7 @@
 .venues-marketplace .venue-row__fotos {
   position: absolute;
   right: 8px;
-  bottom: 8px;
+  top: 8px;
   z-index: 2;
   padding: 3px 8px;
   border-radius: 999px;

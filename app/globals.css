@@ -49676,13 +49676,13 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
 
 .venue-row__wa {
   position: absolute;
-  left: 50px;
-  bottom: 9px;
-  z-index: 2;
+  right: 10px;
+  bottom: 10px;
+  z-index: 3;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   border-radius: 999px;
   background: #25d366;
   color: #05230f;
@@ -49691,8 +49691,8 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
 }
 
 .venue-row__wa svg {
-  width: 18px;
-  height: 18px;
+  width: 21px;
+  height: 21px;
 }
 
 .venue-row__wa:active {
