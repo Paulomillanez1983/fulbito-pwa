@@ -154,6 +154,21 @@ export function VenuePlacaShare({ nombre, slug }: { nombre: string; slug: string
     }
   }
 
+  /* wa.me sin numero abre WhatsApp directo con el mensaje ya escrito: no pasa por la hoja
+     de Android, que en este telefono tarda en aparecer y ofrece destinos que no sirven. */
+  function abrirWhatsapp() {
+    window.open(`https://wa.me/?text=${encodeURIComponent(mensaje())}`, "_blank", "noopener,noreferrer");
+  }
+
+  async function copiarEnlace() {
+    try {
+      await navigator.clipboard.writeText(mensaje());
+      avisar("Enlace de la ficha copiado");
+    } catch {
+      avisar("No se pudo copiar. Mantené presionado el enlace.");
+    }
+  }
+
   return (
     <div className="venue-placa-share">
       <span className="venue-placa-share__titulo">Compartir</span>
@@ -184,8 +199,16 @@ export function VenuePlacaShare({ nombre, slug }: { nombre: string; slug: string
         type="button"
       >
         <IconoRed red="WhatsApp" />
-        Compartir por WhatsApp
+        Compartir con la foto
       </button>
+      <div className="venue-placa-share__acciones">
+        <button onClick={() => void copiarEnlace()} type="button">
+          Copiar enlace de la ficha
+        </button>
+        <button onClick={abrirWhatsapp} type="button">
+          Abrir WhatsApp
+        </button>
+      </div>
       {aviso ? <span className="venue-placa-share__aviso">{aviso}</span> : null}
     </div>
   );

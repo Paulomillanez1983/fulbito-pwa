@@ -49364,3 +49364,27 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
   font-size: .7rem;
   font-weight: 700;
 }
+/* Dos acciones de texto, separadas del bloque de redes: copiar es para pegar en cualquier
+   lado y abrir WhatsApp es para mandarlo ya. No compiten con los logos. */
+.venue-placa-share__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 2px;
+}
+
+.venue-placa-share__acciones button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #9fb4ad;
+  font-size: .72rem;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.venue-placa-share__acciones button:hover {
+  color: #7ce2b0;
+}

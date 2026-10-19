@@ -3,6 +3,8 @@ import sharp from "sharp";
 import { AZUL_MARCA, bloqueDeMarca, escudoComoDataUrl, fotoComoDataUrl, fuenteDeMarca } from "@/lib/og-assets";
 import { cargarCanchaPublica } from "@/lib/venue-public";
 import { venueHeroImage } from "@/lib/venues/public-venue";
+import { amenityLabels } from "@/lib/venue-amenities";
+import { chipsDeServicios } from "@/lib/og-servicios";
 
 /**
  * LA VISTA PREVIA DEL ENLACE (1200x630).
@@ -58,6 +60,10 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const precio = cancha?.price_per_hour
     ? `$${Number(cancha.price_per_hour).toLocaleString("es-AR")}`
     : "Reservá";
+
+  /* La vista previa es la primera pieza que ve alguien a quien le pasan el link: si no dice
+     que la cancha tiene tercer tiempo, esa cancha se pierde frente a la de al lado. */
+  const servicios = amenityLabels(cancha?.amenities);
 
   const [foto, escudo, anton] = await Promise.all([
     fotoComoDataUrl(cancha ? venueHeroImage(cancha) : null),
@@ -119,6 +125,20 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         >
           {bloqueDeMarca(escudo, { escudo: 64, titulo: 26, subtitulo: 11 })}
         </div>
+
+        {servicios.length ? (
+          <div
+            style={{
+              position: "absolute",
+              left: 40,
+              right: 40,
+              bottom: 112,
+              display: "flex"
+            }}
+          >
+            {chipsDeServicios(servicios, { fontSize: 24, padding: "9px 18px", gap: 10 })}
+          </div>
+        ) : null}
 
         <div
           style={{

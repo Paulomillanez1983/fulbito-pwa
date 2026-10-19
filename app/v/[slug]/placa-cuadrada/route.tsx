@@ -9,6 +9,8 @@ import {
 } from "@/lib/og-assets";
 import { cargarCanchaPublica, formatosDe } from "@/lib/venue-public";
 import { venueHeroImage } from "@/lib/venues/public-venue";
+import { amenityLabels } from "@/lib/venue-amenities";
+import { chipsDeServicios } from "@/lib/og-servicios";
 
 /**
  * PLACA CUADRADA 1080x1080 PARA EL FEED.
@@ -32,6 +34,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     ? `$${Number(cancha.price_per_hour).toLocaleString("es-AR")} la hora`
     : "Reservá tu turno";
   const formatos = cancha ? formatosDe(cancha).slice(0, 2).join("  ·  ") : "";
+  const servicios = amenityLabels(cancha?.amenities);
 
   const [foto, escudo, anton] = await Promise.all([
     fotoComoDataUrl(cancha ? venueHeroImage(cancha) : null),
@@ -81,6 +84,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
           {bloqueDeMarca(escudo, { escudo: 56, titulo: 22, subtitulo: 10 })}
         </div>
 
+        {/* Los servicios van entre el nombre y el pie: en el feed son el motivo para elegir
+            esta cancha y no la del barrio de al lado. Se muestran todos. */}
         <div style={{ position: "absolute", left: 56, right: 56, bottom: 150, display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", fontFamily: "Anton", fontSize: 26, letterSpacing: 3, color: "#7ce2b0" }}>
             {zona}
@@ -88,6 +93,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
           <div style={{ display: "flex", fontFamily: "Anton", fontSize: tamanoNombre, lineHeight: 1.02, marginTop: 10 }}>
             {nombre}
           </div>
+          {servicios.length ? (
+            <div style={{ display: "flex", marginTop: 18 }}>{chipsDeServicios(servicios)}</div>
+          ) : null}
         </div>
 
         <div
