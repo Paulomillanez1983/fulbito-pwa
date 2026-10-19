@@ -13416,8 +13416,8 @@ body::after {
 /* Herramientas para que el dueno promocione su cancha. */
 .venue-owner-share {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
   margin-top: 8px;
 }
 
@@ -13425,13 +13425,13 @@ body::after {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 11px 12px;
+  gap: 5px;
+  padding: 10px 6px;
   border-radius: 12px;
   background: rgba(255, 255, 255, .05);
   border: 1px solid rgba(255, 255, 255, .12);
   color: #e9f3ee;
-  font-size: .8rem;
+  font-size: .72rem;
   font-weight: 800;
   text-decoration: none;
   cursor: pointer;

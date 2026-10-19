@@ -632,7 +632,11 @@ export function VenuesScreen({
               <div className="venue-owner-share">
                 <a className="venue-owner-share__btn" download href={`/v/${venue.slug}/placa`}>
                   <Download size={15} />
-                  Descargar placa
+                  Vertical
+                </a>
+                <a className="venue-owner-share__btn" download href={`/v/${venue.slug}/placa-cuadrada`}>
+                  <Download size={15} />
+                  Cuadrada
                 </a>
                 <button className="venue-owner-share__btn" onClick={() => void compartir()} type="button">
                   <Share2 size={15} />
