@@ -136,7 +136,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
               display: "flex"
             }}
           >
-            {chipsDeServicios(servicios, { fontSize: 24, padding: "9px 18px", gap: 10 })}
+            {chipsDeServicios(servicios, { fontSize: 24, padding: "9px 18px", gap: 10, fondo: "rgba(5,11,24,.72)" })}
           </div>
         ) : null}
 

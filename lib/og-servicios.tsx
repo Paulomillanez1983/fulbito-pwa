@@ -15,10 +15,13 @@ type Opciones = {
   fontSize?: number;
   padding?: string;
   gap?: number;
+  /* La vista previa del enlace cae sobre pasto claro: ahi la pastilla clara se lava y las
+     palabras parecen flotar. Con fondo oscuro se leen desde la miniatura del chat. */
+  fondo?: string;
 };
 
 export function chipsDeServicios(servicios: string[], opciones: Opciones = {}) {
-  const { fontSize = 22, padding = "8px 16px", gap = 10 } = opciones;
+  const { fontSize = 22, padding = "8px 16px", gap = 10, fondo = "rgba(255,255,255,.16)" } = opciones;
   if (!servicios.length) return null;
 
   return (
@@ -28,7 +31,7 @@ export function chipsDeServicios(servicios: string[], opciones: Opciones = {}) {
           key={servicio}
           style={{
             display: "flex",
-            background: "rgba(255,255,255,.16)",
+            background: fondo,
             color: "#ffffff",
             padding,
             borderRadius: 999,
