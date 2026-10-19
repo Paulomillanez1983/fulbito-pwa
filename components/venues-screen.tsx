@@ -109,18 +109,7 @@ export function VenuesScreen({
   const [busqueda, setBusqueda] = useState("");
   const [formato, setFormato] = useState<FieldMode | "todos">("todos");
   const [soloConFoto, setSoloConFoto] = useState(false);
-  /*
-    EL RADIO, ELEGIBLE (18/10/2026).
 
-    La pantalla ya ordenaba por distancia y ya recortaba a 50 km, pero el 50 estaba fijo: no habia
-    forma de pedir "solo lo que tengo a 10 minutos". Con el radio elegible, el que esta en el centro
-    no ve canchas de otra ciudad, y el que vive en las afueras puede abrir a 50 sin cambiar de
-    pantalla.
-
-    El recorte se hace sobre `nearbyVenues`, que ya viene filtrado a 50 km: 10 y 25 son subconjuntos,
-    asi que no hace falta pedir nada al servidor ni tocar el payload de la app.
-  */
-  const [radioKm, setRadioKm] = useState<10 | 25 | 50>(50);
   /* Sin filtros, el mapa puede usar su lista completa; con filtros, muestra lo mismo que la lista. */
   const sinFiltros = !busqueda.trim() && formato === "todos" && !soloConFoto;
 
@@ -154,6 +143,31 @@ export function VenuesScreen({
 
   const [modoElegido, setModoElegido] = useState<"mio" | "directorio" | null>(null);
   const modo = modoElegido ?? (misCanchas.length ? "mio" : "directorio");
+
+  /*
+    LA UBICACION SE TOMA SOLA, SI YA LA DIERON (19/10/2026).
+
+    El boton "Usar mi ubicacion" obligaba a un paso que la persona ya habia resuelto: si el permiso
+    esta concedido, no hay nada que preguntar ni que tocar. Al entrar al directorio se pide la
+    posicion en silencio y la lista queda ordenada por distancia.
+
+    Solo se hace si el permiso YA esta dado: preguntar por un permiso que nadie pidio, al abrir la
+    pantalla, es la clase de cosa que hace que la gente cierre la app. Si todavia no lo dieron, queda
+    el boton de siempre, con su motivo escrito al lado.
+
+    Se intenta una sola vez por sesion de pantalla: si falla, no se reintenta en cada render.
+  */
+  const ubicacionYaPedida = useRef(false);
+  useEffect(() => {
+    if (venueLocation || modo !== "directorio" || ubicacionYaPedida.current) return;
+    ubicacionYaPedida.current = true;
+    navigator.permissions
+      ?.query({ name: "geolocation" as PermissionName })
+      .then((estado) => {
+        if (estado.state === "granted") onRequestLocation();
+      })
+      .catch(() => undefined);
+  }, [modo, onRequestLocation, venueLocation]);
 
   /*
    * EL BOTON TIENE QUE ACUSAR RECIBO.
@@ -232,14 +246,10 @@ export function VenuesScreen({
     return [...propuestas].filter((valor) => valor.toLowerCase() !== texto).slice(0, 4);
   }, [busqueda, nearbyVenues]);
 
-  const nearbyEnRadio = useMemo(() => {
-    if (!venueLocation) return nearbyVenues;
-    return nearbyVenues.filter((venue) => distanceKm(venueLocation, venue) <= radioKm);
-  }, [nearbyVenues, venueLocation, radioKm]);
 
   const venuesFiltradas = useMemo(() => {
     const termino = busqueda.trim().toLowerCase();
-    return nearbyEnRadio.filter((venue) => {
+    return nearbyVenues.filter((venue) => {
       if (termino) {
         const texto = `${venue.name} ${venue.neighborhood} ${venue.address ?? ""}`.toLowerCase();
         if (!texto.includes(termino)) return false;
@@ -255,7 +265,7 @@ export function VenuesScreen({
       if (soloConFoto && !venueHeroImage(venue)) return false;
       return true;
     });
-  }, [busqueda, formato, nearbyEnRadio, soloConFoto]);
+  }, [busqueda, formato, nearbyVenues, soloConFoto]);
 
   const hayFiltros = Boolean(busqueda.trim()) || formato !== "todos" || soloConFoto;
   const limpiarFiltros = () => {
@@ -684,67 +694,23 @@ export function VenuesScreen({
       */}
       <section className="venues-marketplace" ref={listaRef}>
         {/*
-          PEDIR LA UBICACION DONDE SE USA, NO DONDE NO SE VE.
+          UNA LINEA, NO TRES BOTONES (18/10/2026).
 
-          El unico boton para activarla vivia en la consola del dueño, al final de la pantalla, despues de
-          la lista entera. O sea: la funcion que ordena la lista estaba en el ultimo lugar donde alguien
-          que viene a buscar una cancha la va a encontrar.
+          El selector de 10/25/50 era una decision que nadie pidio: si la persona ya dio permiso de
+          ubicacion, la app tiene que usarla. Elegir radio es trabajo que se le pasa al usuario para
+          que la app haga menos.
 
-          Ahora se pide arriba, con el motivo dicho en una linea —la lista se ordena por distancia— y una
-          sola accion. Va SOLO si no hay ubicacion: pedir un permiso que ya esta dado es ruido.
-        */}
-        {!venueLocation ? (
-          <div className="venue-locate-band">
-            <div className="venue-locate-band__copy">
-              <strong>¿Qué cancha te queda más cerca?</strong>
-              <span>Activalo y ves solo las canchas que te quedan cerca. No guardamos dónde estás.</span>
-            </div>
-            <button
-              className={ubicando ? "locale-band__cta is-ubicando" : "locale-band__cta"}
-              disabled={ubicando}
-              onClick={() => {
-                setUbicando(true);
-                onRequestLocation();
-              }}
-              type="button"
-            >
-              {ubicando ? <Loader2 className="is-girando" size={16} /> : <LocateFixed size={16} />}
-              {ubicando ? "Ubicando…" : "Usar mi ubicación"}
-            </button>
-          </div>
-        ) : null}
-
-{/*
-          EL RADIO SE ELIGE, Y SE VE CUANTO HAY (18/10/2026).
-
-          Un radio fijo de 50 km en una ciudad chica no filtra nada; uno fijo de 10 en una zona sin
-          canchas deja la pantalla vacia y el usuario se va. Con las tres opciones a la vista y el
-          conteo al lado, cada uno decide cuanto esta dispuesto a moverse — y si no hay nada, lo ve
-          antes de scrollear.
-
-          Solo aparece cuando hay ubicacion: sin ubicacion no hay radio que aplicar.
+          Ahora, con ubicacion, se muestra una sola linea que dice donde esta parado -"Cerca tuyo,
+          7 canchas"- y la lista ya viene ordenada por distancia. Nada que tocar.
         */}
         {venueLocation ? (
-          <div aria-label="Radio de búsqueda" className="venue-radius" role="group">
-            <span className="venue-radius__label">Buscar en</span>
-            {([10, 25, 50] as const).map((km) => (
-              <button
-                aria-pressed={radioKm === km}
-                className={radioKm === km ? "is-active" : ""}
-                key={km}
-                onClick={() => setRadioKm(km)}
-                type="button"
-              >
-                {km} km
-              </button>
-            ))}
-            <span className="venue-radius__cuenta">
-              {nearbyEnRadio.length === 0
-                ? "Ninguna en este radio"
-                : `${nearbyEnRadio.length} ${nearbyEnRadio.length === 1 ? "cancha" : "canchas"}`}
-            </span>
-          </div>
+          <p className="venue-near">
+            <LocateFixed size={14} />
+            Cerca tuyo · {nearbyVenues.length} {nearbyVenues.length === 1 ? "cancha" : "canchas"}
+          </p>
         ) : null}
+
+
 
         <header className="venue-results-head">
           <div>

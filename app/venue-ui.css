@@ -2769,3 +2769,27 @@
   font-size: .76rem;
   font-weight: 700;
 }
+
+/* ==========================================================================
+   "CERCA TUYO, 7 CANCHAS" (19/10/2026)
+   ==========================================================================
+
+   Reemplaza al selector de radio. Con la ubicacion ya concedida, la app la toma
+   sola y esta linea dice donde esta parado: una frase, un dato. No hay nada que
+   tocar, que es el punto. Va arriba de los resultados, en el lugar donde antes
+   estaba el boton que pedia permiso.
+   ========================================================================== */
+
+.venue-near {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 10px;
+  padding: 7px 12px;
+  border: 1px solid rgba(241, 199, 91, .26);
+  border-radius: 999px;
+  background: rgba(241, 199, 91, .08);
+  color: #f6d98a;
+  font-size: .78rem;
+  font-weight: 800;
+}
