@@ -2853,7 +2853,12 @@
   aspect-ratio: 16 / 10;
   border-radius: 16px;
   overflow: hidden;
-  background: #0a0c0f;
+  /* Marco con color propio: antes era un negro plano que separaba la foto del fondo
+     como si fuera un agujero. Ahora es un verde profundo con una linea dorada al 26%
+     y una sombra suave, asi el marco pertenece a la marca y no al sistema operativo. */
+  background: #0c1714;
+  border: 1px solid rgba(255, 214, 109, .26);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .03), 0 12px 28px rgba(0, 0, 0, .38);
 }
 
 /* Sin foto, una franja baja: un rectangulo de 16:10 vacio es un agujero. */
@@ -2881,6 +2886,54 @@
   height: 100%;
   object-fit: contain;
   z-index: 1;
+}
+
+/* --------------------------------------------------------------------------
+   EL CRUCE ENTRE FOTOS
+   --------------------------------------------------------------------------
+   Dos capas superpuestas: la que sale se desvanece, la que entra aparece con un
+   zoom de 1,04 a 1. No es un fade plano: el movimiento minimo le da la sensacion
+   de que la imagen se acomoda en el marco. 820 ms es el punto donde se percibe
+   sin que la tarjeta se sienta lenta.
+
+   La curva (.22,.61,.36,1) arranca rapido y frena: es la misma familia de easing
+   que usan las interfaces que se sienten "naturales", no mecanicas.
+   -------------------------------------------------------------------------- */
+
+.venues-marketplace .venue-row__photo-foto--entra {
+  z-index: 2;
+  animation: venue-foto-entra 820ms cubic-bezier(.22, .61, .36, 1) both;
+}
+
+.venues-marketplace .venue-row__photo-foto--sale {
+  z-index: 1;
+  animation: venue-foto-sale 820ms ease both;
+}
+
+@keyframes venue-foto-entra {
+  from {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+
+  60% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes venue-foto-sale {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
 }
 
 /* Contador "2/4": avisa que hay mas fotos sin que parezca que la imagen salto sola. */
@@ -2971,6 +3024,46 @@
   }
 }
 
+/* --------------------------------------------------------------------------
+   VARIANTE COMPACTA · "Otras canchas cercanas"
+   --------------------------------------------------------------------------
+   Cuando ya hay una ficha abierta, abajo no va el directorio: va el resto de las
+   canchas, chicas y al costado. Se ocultan direccion y chips (esos datos ya estan
+   en la ficha que la persona esta leyendo) y la tarjeta baja a 58% de ancho, asi
+   se ven dos y media de un vistazo en vez de una sola gigante.
+   -------------------------------------------------------------------------- */
+
+.venue-rail--compact > * {
+  flex-basis: 58%;
+}
+
+.venue-rail--compact .venue-row__main > span:not(.venue-row__zona) {
+  display: none;
+}
+
+.venue-rail--compact .venue-row__chips {
+  display: none;
+}
+
+.venue-rail--compact .venue-row__main strong {
+  font-size: .92rem;
+}
+
+.venue-rail--compact .venue-row__photo {
+  aspect-ratio: 16 / 9;
+}
+
+.venue-rail--compact .venue-row > b {
+  padding-top: 8px;
+  font-size: .95rem;
+}
+
+@media (min-width: 720px) {
+  .venue-rail--compact > * {
+    flex-basis: 30%;
+  }
+}
+
 .venue-rail__dots {
   display: flex;
   align-items: center;
@@ -3002,5 +3095,11 @@
 
   .venue-rail__dots button {
     transition: none;
+  }
+
+  /* Sin cruce ni zoom: la foto cambia y listo. */
+  .venues-marketplace .venue-row__photo-foto--entra,
+  .venues-marketplace .venue-row__photo-foto--sale {
+    animation: none;
   }
 }

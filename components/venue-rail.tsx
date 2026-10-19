@@ -28,9 +28,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 export function VenueRail({
   children,
+  compact = false,
   label,
 }: {
   children: React.ReactNode;
+  /** Tarjetas mas angostas y sin datos secundarios: para "otras canchas", cuando
+   *  la persona ya esta mirando una ficha y no necesita el directorio entero. */
+  compact?: boolean;
   label: string;
 }) {
   const riel = useRef<HTMLDivElement>(null);
@@ -98,7 +102,7 @@ export function VenueRail({
     <>
       <div
         aria-label={label}
-        className="venue-rail"
+        className={compact ? "venue-rail venue-rail--compact" : "venue-rail"}
         onPointerDown={() => setTomado(true)}
         onTouchStart={() => setTomado(true)}
         onWheel={() => setTomado(true)}

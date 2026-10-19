@@ -452,6 +452,18 @@ export function VenuesScreen({
     (item) => item.distancia === null && hasVenueCoordinates(item.venue)
   );
 
+  /*
+    CON UNA CANCHA ABIERTA, EL DIRECTORIO NO SE REPITE ABAJO.
+
+    Antes la cancha que estabas mirando volvia a aparecer en la lista de abajo, con la misma foto
+    grande: la persona ya eligio, y verla otra vez ocupa media pantalla sin aportar nada. Ahora,
+    mientras hay una ficha abierta, abajo va SOLO el resto —chico y al costado— con el rotulo
+    "Otras canchas cercanas". La que estas mirando no se repite nunca.
+  */
+  const otrasCanchas = selectedVenue
+    ? venuesPagina.filter((item) => item.venue.id !== selectedVenue.id).slice(0, 8)
+    : [];
+
   const distanciaDe = (km: number | null) => {
     if (km === null) return null;
     return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1).replace(".", ",")} km`;
@@ -789,7 +801,29 @@ export function VenuesScreen({
               </>
             ) : (
               <>
-                {selectedVenue ? <VenueSpotlight venue={selectedVenue} /> : null}
+                {selectedVenue ? (
+                  <>
+                    <VenueSpotlight venue={selectedVenue} />
+                    {otrasCanchas.length ? (
+                      <section aria-label="Otras canchas cercanas" className="venue-stack">
+                        <header>
+                          <strong>Otras canchas cercanas</strong>
+                        </header>
+                        <VenueRail compact label="Otras canchas cercanas">
+                          {otrasCanchas.map((item) => (
+                            <VenueRow
+                              distancia={distanciaDe(item.distancia)}
+                              key={item.venue.id}
+                              onOpen={() => onOpenVenue(item.venue.id)}
+                              venue={item.venue}
+                            />
+                          ))}
+                        </VenueRail>
+                      </section>
+                    ) : null}
+                  </>
+                ) : (
+                  <>
                 {venuesConDistancia.length ? (
                   <section aria-label="Canchas cerca" className="venue-stack">
                     <VenueRail label="Canchas cerca">
@@ -850,6 +884,8 @@ export function VenuesScreen({
                     </VenueRail>
                   </section>
                 ) : null}
+                  </>
+                )}
 
                 {/*
                   EL PAGINADOR. SE DICE EN QUE HOJA SE ESTA.
@@ -861,7 +897,7 @@ export function VenuesScreen({
                   Va DESPUES de la lista y no antes: primero se mira lo que hay, y recien cuando se
                   termino de mirar aparece el "y hay mas".
                 */}
-                {totalPaginas > 1 ? (
+                {!selectedVenue && totalPaginas > 1 ? (
                   <nav aria-label="Páginas del directorio" className="venue-pager">
                     <button
                       aria-label="Página anterior"

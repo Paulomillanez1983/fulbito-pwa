@@ -35,7 +35,6 @@ export function VenueRow({
   distancia?: string | null;
   onOpen: () => void;
 }) {
-  const gallery = venueGallery(venue);
   const pro = venueIsPro(venue);
   const modePrices = venueModePriceItems(venue).slice(0, 3);
   /*
@@ -66,8 +65,16 @@ export function VenueRow({
 
   // Depender del contenido y no del array evita que el temporizador se reinicie en cada render.
   const claveFotos = fotos.join("|");
-  const listaFotos = useMemo(() => claveFotos.split("|").filter(Boolean), [claveFotos]);
+  // Tope de 3: con 5 o 6 fotos por cancha, el ciclo se vuelve largo y el contador
+  // ("1/6") intimida mas de lo que invita. Tres es lo que se alcanza a ver antes
+  // de que la persona decida. El resto queda en la ficha.
+  const listaFotos = useMemo(
+    () => claveFotos.split("|").filter(Boolean).slice(0, 3),
+    [claveFotos]
+  );
   const [fotoActual, setFotoActual] = useState(0);
+  // Guarda la foto que se esta yendo para poder cruzarla con la que entra.
+  const [fotoAnterior, setFotoAnterior] = useState<number | null>(null);
   const [enPantalla, setEnPantalla] = useState(false);
   const fotoRef = useRef<HTMLSpanElement>(null);
 
@@ -92,11 +99,19 @@ export function VenueRow({
       // Precarga: sin esto el <img> queda en blanco el tiempo que tarda en bajar.
       const precarga = new Image();
       precarga.src = listaFotos[siguiente];
+      setFotoAnterior(fotoActual);
       setFotoActual(siguiente);
     }, 4200);
 
     return () => window.clearTimeout(id);
   }, [enPantalla, fotoActual, listaFotos]);
+
+  // La capa que sale se desmonta cuando termina el cruce.
+  useEffect(() => {
+    if (fotoAnterior === null) return;
+    const id = window.setTimeout(() => setFotoAnterior(null), 820);
+    return () => window.clearTimeout(id);
+  }, [fotoAnterior]);
 
   const imagenTarjeta = listaFotos[fotoActual] ?? "";
 
@@ -127,7 +142,29 @@ export function VenueRow({
         {imagenTarjeta ? (
           <>
             <img alt="" aria-hidden="true" className="venue-row__photo-fondo" src={imagenTarjeta} />
-            <img alt="" className="venue-row__photo-foto" decoding="async" loading="lazy" src={imagenTarjeta} />
+
+            {/*
+              Cruce de dos capas. La que sale queda debajo y se desvanece mientras la que entra
+              aparece con un zoom apenas perceptible (de 1,04 a 1). Un solo <img> que cambia de
+              `src` da un corte seco; dos capas dan la sensacion de que la foto "respira".
+            */}
+            {fotoAnterior !== null && listaFotos[fotoAnterior] ? (
+              <img
+                alt=""
+                aria-hidden="true"
+                className="venue-row__photo-foto venue-row__photo-foto--sale"
+                src={listaFotos[fotoAnterior]}
+              />
+            ) : null}
+
+            <img
+              alt=""
+              className="venue-row__photo-foto venue-row__photo-foto--entra"
+              decoding="async"
+              key={imagenTarjeta}
+              loading="lazy"
+              src={imagenTarjeta}
+            />
             {listaFotos.length > 1 ? (
               <span className="venue-row__fotos">
                 {fotoActual + 1}/{listaFotos.length}
@@ -162,7 +199,12 @@ export function VenueRow({
               sola vez. */}
           {modePrices.map((item) => <i key={item.mode}>{item.label}</i>)}
           {venue.phone ? <i>WhatsApp</i> : null}
-          {gallery.length ? <i>{gallery.length} fotos</i> : null}
+          {/* El contador tiene que decir lo mismo que el carrusel: antes decia "2 fotos"
+              (solo galeria) mientras arriba se veian 5. Un numero que no coincide con lo
+              que se cuenta al lado es peor que no ponerlo. */}
+          {listaFotos.length > 1 ? (
+            <i>{listaFotos.length} fotos</i>
+          ) : null}
         </div>
       </div>
       <b>{venuePriceSummary(venue)}<small>{venue.price_per_hour ? "por hora" : pro ? "precio pro" : "gratis"}</small></b>
