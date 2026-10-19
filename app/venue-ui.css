@@ -2609,3 +2609,97 @@
   font-size: .8rem;
   line-height: 1.35;
 }
+
+/* ==========================================================================
+   LA FICHA QUE VENDE: PRECIO LEGIBLE Y RESERVA SIEMPRE A MANO (18/10/2026)
+   ==========================================================================
+
+   La ficha ya contaba lo que hay que contar, pero estaba armada como una ficha
+   de contacto: el precio sin unidad y el boton de WhatsApp a media pantalla.
+   Quien mira las fotos, los horarios o el mapa pierde la accion y tiene que
+   volver a buscarla.
+
+   Dos cambios, los mismos que usan las fichas que venden:
+   - el precio dice POR HORA, en chico y debajo del numero, para que el numero
+     grande siga siendo el numero;
+   - abajo queda una barra fija con el precio y una sola accion.
+   ========================================================================== */
+
+.venue-public__precios li em {
+  color: var(--venue-muted, rgba(255, 255, 255, .55));
+  font-size: .7rem;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+
+@media (max-width: 760px) {
+  /* Sin esto, la barra fija tapa el final de la ficha y el pie de "¿Tenés una cancha?". */
+  .venue-public {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.venue-public__barra-fija {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--venue-brand-line, rgba(255, 255, 255, .12));
+  background: color-mix(in oklab, var(--venue-surface, #0b1512) 88%, transparent);
+  backdrop-filter: blur(14px);
+}
+
+.venue-public__barra-fija-precio {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+  min-width: 0;
+}
+
+.venue-public__barra-fija-precio strong {
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.venue-public__barra-fija-precio span {
+  color: var(--venue-muted, rgba(255, 255, 255, .55));
+  font-size: .68rem;
+  font-weight: 700;
+}
+
+.venue-public__barra-fija a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: #25d366;
+  color: #062615;
+  font-size: .9rem;
+  font-weight: 900;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .venue-public__barra-fija {
+    display: flex;
+  }
+}
+
+@media (min-width: 761px) {
+  .venue-public__barra-fija {
+    display: none;
+  }
+}

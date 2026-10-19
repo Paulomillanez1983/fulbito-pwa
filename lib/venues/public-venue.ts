@@ -45,8 +45,24 @@ export function venueWhatsappUrl(phone?: string | null) {
   return digits ? `https://wa.me/${digits}` : "";
 }
 
+/*
+  LA DIRECCION MANDA SOBRE LAS COORDENADAS (18/10/2026).
+
+  Antes, si la cancha tenia coordenadas, el enlace se armaba con ellas. Parece lo mas preciso, y es
+  al reves cuando el dato esta mal: medido en la ficha publica de una cancha de Villa Allende, "Ver
+  en Maps" abria -34.598781, -58.387175, que es el centro de Buenos Aires. La cancha se habia creado
+  cuando el mapa todavia arrancaba en CABA, asi que quedo con esas coordenadas y el enlace mandaba a
+  otra provincia.
+
+  El domicilio escrito es el dato que la persona tipeo y el que Google puede interpretar con la
+  ciudad incluida. Se usa primero. Las coordenadas quedan como respaldo para cuando no hay domicilio.
+*/
 export function venueMapsUrl(venue?: ArenaVenue | null) {
   if (!venue) return "";
+  const direccion = [venue.address, venue.neighborhood, "Argentina"].filter(Boolean).join(", ");
+  if (venue.address && direccion.length > 8) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(direccion)}`;
+  }
   if (typeof venue.latitude === "number" && typeof venue.longitude === "number") {
     return `https://www.google.com/maps/dir/?api=1&destination=${venue.latitude},${venue.longitude}`;
   }

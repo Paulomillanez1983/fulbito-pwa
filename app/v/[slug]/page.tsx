@@ -107,7 +107,14 @@ export default async function CanchaPublicaPage({ params }: { params: Promise<{ 
   const fotoDePortada = [cancha.hero_url, cancha.cover_url].find(esFoto) ?? null;
   const escudo = [cancha.logo_url, cancha.marker_url].find(esFoto) ?? null;
   const portada = fotoDePortada ?? venueHeroImage(cancha);
-  const galeria = venueGallery(cancha);
+  /*
+    LA GALERIA NO REPITE LA PORTADA (18/10/2026).
+
+    Medido en la ficha real: la foto de arriba y la primera de la galeria eran la misma imagen, a
+    pantalla completa las dos. Para quien entra, no se lee como "hay dos fotos": se lee como que la
+    galeria esta rota o que la cancha tiene una sola foto repetida.
+  */
+  const galeria = venueGallery(cancha).filter((foto) => foto !== fotoDePortada);
   const whatsapp = venueReservationWhatsappUrl(cancha);
   const maps = venueMapsUrl(cancha);
   const formatos = formatosDe(cancha);
@@ -210,6 +217,10 @@ export default async function CanchaPublicaPage({ params }: { params: Promise<{ 
             <li key={item.mode}>
               <span>{item.label}</span>
               <strong>{item.price}</strong>
+              {/* EL PRECIO SIN UNIDAD NO ES UN PRECIO. "$ 11.000" puede ser la hora, el turno o la
+                  seña. El que decide necesita saberlo antes de escribir, que es para lo que existe
+                  esta ficha. */}
+              <em>por hora</em>
             </li>
           ))}
         </ul>
@@ -294,6 +305,31 @@ export default async function CanchaPublicaPage({ params }: { params: Promise<{ 
           Tu cancha todavia no aparece en el mapa porque le falta la ubicacion. Cargala desde tu panel y
           aparece sola, sin que tengas que hacer nada mas.
         </p>
+      ) : null}
+
+      {/*
+        LA BARRA DE RESERVA, SIEMPRE A MANO (18/10/2026).
+
+        Es el patron de las fichas que venden -Airbnb, Booking-: el precio y la accion no se van con
+        el scroll. Aca el boton de WhatsApp estaba a media pantalla; si alguien mira las fotos, el
+        mapa o los horarios, lo pierde y tiene que volver a buscarlo.
+
+        Queda pegada abajo, con el precio a la izquierda y una sola accion a la derecha. En pantalla
+        grande no aparece: ahi el boton del cuerpo se ve sin scrollear.
+      */}
+      {whatsapp || resumenPrecio ? (
+        <div className="venue-public__barra-fija">
+          <div className="venue-public__barra-fija-precio">
+            <strong>{resumenPrecio || "Consultar"}</strong>
+            <span>por hora</span>
+          </div>
+          {whatsapp ? (
+            <a href={whatsapp} rel="noopener noreferrer" target="_blank">
+              <MessageCircle size={17} />
+              Reservar
+            </a>
+          ) : null}
+        </div>
       ) : null}
 
       <section className="professor-public__invitacion professor-public__invitacion--full">
