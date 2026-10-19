@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { ArrowLeft, ArrowRight, ChevronRight, Loader2, LocateFixed, MapPinOff, MapPinned, Search, Share2, ShieldCheck, X } from "lucide-react";
 import { paginasVisibles } from "@/lib/pagination";
 import { VenueMapPreview, VenueRow, VenueSpotlight } from "@/components/venues-marketplace";
+import { VenueRail } from "@/components/venue-rail";
 import { VenuesEmptyMapPrompt } from "@/components/venues-empty-map-prompt";
 import { VenuesMenuHub } from "@/components/venues-menu-hub";
 import { VenuesPitchHero } from "@/components/venues-pitch-hero";
@@ -791,14 +792,16 @@ export function VenuesScreen({
                 {selectedVenue ? <VenueSpotlight venue={selectedVenue} /> : null}
                 {venuesConDistancia.length ? (
                   <section aria-label="Canchas cerca" className="venue-stack">
-                    {venuesConDistancia.map((item) => (
-                      <VenueRow
-                        distancia={distanciaDe(item.distancia)}
-                        key={item.venue.id}
-                        onOpen={() => onOpenVenue(item.venue.id)}
-                        venue={item.venue}
-                      />
-                    ))}
+                    <VenueRail label="Canchas cerca">
+                      {venuesConDistancia.map((item) => (
+                        <VenueRow
+                          distancia={distanciaDe(item.distancia)}
+                          key={item.venue.id}
+                          onOpen={() => onOpenVenue(item.venue.id)}
+                          venue={item.venue}
+                        />
+                      ))}
+                    </VenueRail>
                   </section>
                 ) : null}
                 {/*
@@ -817,9 +820,11 @@ export function VenuesScreen({
                         <span>Estas sedes tienen ubicación cargada. Compartí tu ubicación para ver a qué distancia están.</span>
                       </div>
                     </header>
-                    {venuesSinDistancia.map((item) => (
-                      <VenueRow key={item.venue.id} onOpen={() => onOpenVenue(item.venue.id)} venue={item.venue} />
-                    ))}
+                    <VenueRail label="Canchas sin distancia calculada">
+                      {venuesSinDistancia.map((item) => (
+                        <VenueRow key={item.venue.id} onOpen={() => onOpenVenue(item.venue.id)} venue={item.venue} />
+                      ))}
+                    </VenueRail>
                   </section>
                 ) : null}
 
@@ -838,9 +843,11 @@ export function VenuesScreen({
                         <span>Estas sedes están publicadas, pero todavía no cargaron dónde quedan.</span>
                       </div>
                     </header>
-                    {venuesSinCoordenadas.map((item) => (
-                      <VenueRow key={item.venue.id} onOpen={() => onOpenVenue(item.venue.id)} venue={item.venue} />
-                    ))}
+                    <VenueRail label="Canchas sin ubicación cargada">
+                      {venuesSinCoordenadas.map((item) => (
+                        <VenueRow key={item.venue.id} onOpen={() => onOpenVenue(item.venue.id)} venue={item.venue} />
+                      ))}
+                    </VenueRail>
                   </section>
                 ) : null}
 

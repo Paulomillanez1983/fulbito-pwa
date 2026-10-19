@@ -2905,3 +2905,85 @@
 .venues-marketplace .venue-row > svg {
   display: none;
 }
+
+/* ==========================================================================
+   CAPA 5 - RIEL HORIZONTAL: LA PANTALLA NO CRECE CON LA CANTIDAD DE CANCHAS
+   ==========================================================================
+   Con tarjetas apiladas, 20 canchas son mas de 4.000 px de scroll vertical.
+   Aca cada tarjeta ocupa el 86% del ancho y deja asomar el borde de la
+   siguiente: eso ya avisa que hay mas, sin flechas ni instructivo.
+
+   `scroll-snap-type: x mandatory` hace que el dedo siempre termine alineado
+   con una tarjeta, en vez de dejarla a mitad de camino.
+   ========================================================================== */
+
+.venue-rail {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 2px;
+  padding: 2px 2px 8px;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.venue-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.venue-rail > * {
+  flex: 0 0 86%;
+  min-width: 0;
+  scroll-snap-align: center;
+}
+
+/* Con una sola cancha no hay nada que asomar: ocupa todo el ancho. */
+.venue-rail > :only-child {
+  flex-basis: 100%;
+}
+
+@media (min-width: 720px) {
+  .venue-rail > * {
+    flex-basis: 46%;
+  }
+
+  .venue-rail > :only-child {
+    flex-basis: 100%;
+  }
+}
+
+.venue-rail__dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 10px 0 4px;
+}
+
+.venue-rail__dots button {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .22);
+  cursor: pointer;
+  transition: width .22s ease, background .22s ease;
+}
+
+.venue-rail__dots button[aria-selected="true"] {
+  width: 20px;
+  background: #ffd66d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .venue-rail {
+    scroll-behavior: auto;
+  }
+
+  .venue-rail__dots button {
+    transition: none;
+  }
+}
