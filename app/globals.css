@@ -13413,6 +13413,34 @@ body::after {
   font-weight: 900;
 }
 
+/* Herramientas para que el dueno promocione su cancha. */
+.venue-owner-share {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.venue-owner-share__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(255, 255, 255, .12);
+  color: #e9f3ee;
+  font-size: .8rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.venue-owner-share__btn:active {
+  background: rgba(255, 255, 255, .09);
+}
+
 .owner-venues-empty {
   width: min(820px, 100%);
   margin: 0 auto;
