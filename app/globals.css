@@ -13189,6 +13189,80 @@ body::after {
   display: none;
 }
 
+/* Tres slots de foto + cupo mensual. */
+.venue-owner-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.venue-owner-photo-slot {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, .04);
+  border: 1px dashed rgba(255, 214, 109, .35);
+  cursor: pointer;
+}
+
+.venue-owner-photo-slot.is-filled {
+  border-style: solid;
+  border-color: rgba(255, 214, 109, .22);
+}
+
+.venue-owner-photo-slot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.venue-owner-photo-slot__n {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: rgba(255, 255, 255, .25);
+}
+
+.venue-owner-photo-slot input {
+  display: none;
+}
+
+.venue-owner-photo-slot em {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .6);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  font-size: .66rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.venue-owner-quota {
+  margin: 8px 0 0;
+  font-size: .8rem;
+  font-weight: 700;
+  color: #86efac;
+}
+
+.venue-owner-quota.is-empty {
+  color: #fca5a5;
+}
+
 .owner-venues-empty {
   width: min(820px, 100%);
   margin: 0 auto;

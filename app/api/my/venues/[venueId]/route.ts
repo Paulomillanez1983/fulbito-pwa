@@ -17,6 +17,7 @@ type VenueUpdateBody = {
   phoneCountryIso?: unknown;
   phoneNational?: unknown;
   googleMapsUrl?: unknown;
+  galleryUrls?: unknown;
   coverUrl?: unknown;
   cardUrl?: unknown;
   heroUrl?: unknown;
@@ -132,7 +133,54 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ v
   const cardUrl = photoUrl(body.cardUrl);
   const heroUrl = photoUrl(body.heroUrl);
 
+  /*
+    FOTOS: HASTA 3 Y TRES CAMBIOS POR MES.
+
+    El limite se valida aca, en el servidor, y no en el navegador: si viviera solo en la pantalla,
+    cualquiera podria saltearlo llamando a la API. Cada guardado que trae fotos consume un cambio;
+    guardar solo el nombre o el precio no consume nada.
+  */
+  const galeria = Array.isArray(body.galleryUrls)
+    ? body.galleryUrls.map(photoUrl).filter((url): url is string => Boolean(url)).slice(0, 3)
+    : null;
+
+  let cupo: { mes: string; usados: number; restantes: number } | null = null;
+
+  if (galeria) {
+    if (galeria.length === 0) {
+      return NextResponse.json({ error: "No se recibio ninguna foto valida." }, { status: 400 });
+    }
+
+    const mes = new Date().toISOString().slice(0, 7);
+    const { data: actual } = await supabase
+      .from("venues")
+      .select("photo_quota_month, photo_quota_used")
+      .eq("id", venueId)
+      .maybeSingle();
+
+    const usados = actual?.photo_quota_month === mes ? (actual.photo_quota_used ?? 0) : 0;
+
+    if (usados >= 3) {
+      return NextResponse.json(
+        { error: "Ya usaste los 3 cambios de fotos de este mes.", restantes: 0 },
+        { status: 429 }
+      );
+    }
+
+    cupo = { mes, usados: usados + 1, restantes: Math.max(0, 2 - usados) };
+  }
+
   const updatePayload = {
+    ...(galeria && cupo
+      ? {
+          gallery_urls: galeria,
+          cover_url: galeria[0],
+          hero_url: galeria[0],
+          card_url: galeria[0],
+          photo_quota_month: cupo.mes,
+          photo_quota_used: cupo.usados
+        }
+      : {}),
     ...(coverUrl ? { cover_url: coverUrl } : {}),
     ...(cardUrl ? { card_url: cardUrl } : {}),
     ...(heroUrl ? { hero_url: heroUrl } : {}),
@@ -165,5 +213,5 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ v
     return NextResponse.json({ error: status === 404 ? "Cancha no encontrada para esta cuenta." : error.message }, { status });
   }
 
-  return NextResponse.json({ venue });
+  return NextResponse.json({ venue, restantes: cupo?.restantes ?? null });
 }

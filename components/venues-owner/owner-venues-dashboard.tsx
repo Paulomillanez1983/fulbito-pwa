@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -137,15 +137,23 @@ function buildVenuePayload(form: FormData, venue: ArenaVenue) {
 
   // Igual que el pin: si el formulario no trae foto nueva, las claves no viajan
   // y la ruta deja las fotos que ya estaban. Un guardado de precios no borra la portada.
-  const coverUrl = String(form.get("coverUrl") ?? "").trim();
-  const cardUrl = String(form.get("cardUrl") ?? "").trim();
-  const heroUrl = String(form.get("heroUrl") ?? "").trim();
+  // Solo viaja si el dueno subio o cambio alguna foto: guardar el nombre no consume cupo.
+  const galeriaRaw = String(form.get("galleryUrls") ?? "").trim();
+  let galleryUrls: string[] | undefined;
+  if (galeriaRaw) {
+    try {
+      const parsed = JSON.parse(galeriaRaw);
+      if (Array.isArray(parsed)) {
+        galleryUrls = parsed.filter((url): url is string => typeof url === "string").slice(0, 3);
+      }
+    } catch {
+      galleryUrls = undefined;
+    }
+  }
 
   return {
     ...(pinLatitud && pinLongitud ? { latitude: Number(pinLatitud), longitude: Number(pinLongitud) } : {}),
-    ...(coverUrl ? { coverUrl } : {}),
-    ...(cardUrl ? { cardUrl } : {}),
-    ...(heroUrl ? { heroUrl } : {}),
+    ...(galleryUrls && galleryUrls.length ? { galleryUrls } : {}),
     address: String(form.get("address") ?? venue.address ?? ""),
     fieldModes,
     formatPrices,
@@ -252,7 +260,8 @@ export function OwnerVenuesDashboard({
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<SaveNotice | null>(null);
   const [subiendoFoto, setSubiendoFoto] = useState(false);
-  const [nuevaFoto, setNuevaFoto] = useState<{ cover: string; card: string; hero: string } | null>(null);
+  const [fotos, setFotos] = useState<string[]>([]);
+  const [fotosCambiadas, setFotosCambiadas] = useState(false);
 
   /*
     EL DUENO TAMBIEN CAMBIA SUS FOTOS.
@@ -263,30 +272,32 @@ export function OwnerVenuesDashboard({
     puente HEIC y la misma compresion WebP. Se sube al instante, pero NO se publica hasta tocar
     "Guardar cambios": asi una foto elegida por error no sale a produccion sola.
   */
-  async function subirFotoPrincipal(file?: File) {
+  async function subirFoto(file: File | undefined, indice: number) {
     if (!file) return;
     setSubiendoFoto(true);
     setNotice(null);
     try {
       const supabase = createSupabaseBrowserClient();
       const carpeta = user.id || "dueno";
-      const base = `${carpeta}/${selectedVenue.id}-${Date.now().toString(36)}`;
+      const base = `${carpeta}/${selectedVenue.id}-${Date.now().toString(36)}-${indice}`;
 
-      const subir = async (preset: "venue_cover" | "venue_card", sufijo: string) => {
-        const optimizada = await optimizeImageForUpload(await prepararFotoParaSubir(file), preset, null);
-        const path = `${base}-${sufijo}.webp`;
-        const { error } = await supabase.storage.from("venue-photos").upload(path, optimizada, {
-          cacheControl: "604800",
-          contentType: "image/webp",
-          upsert: false
-        });
-        if (error) throw error;
-        return supabase.storage.from("venue-photos").getPublicUrl(path).data.publicUrl;
-      };
+      const optimizada = await optimizeImageForUpload(await prepararFotoParaSubir(file), "venue_cover", null);
+      const path = `${base}.webp`;
+      const { error } = await supabase.storage.from("venue-photos").upload(path, optimizada, {
+        cacheControl: "604800",
+        contentType: "image/webp",
+        upsert: false
+      });
+      if (error) throw error;
+      const url = supabase.storage.from("venue-photos").getPublicUrl(path).data.publicUrl;
 
-      const cover = await subir("venue_cover", "cover");
-      const card = await subir("venue_card", "card");
-      setNuevaFoto({ card, cover, hero: cover });
+      // Se guardan contiguas: si alguien llena el slot 3 sin el 1, la foto pasa a ser la primera.
+      setFotos((actuales) => {
+        const siguiente = [...actuales];
+        siguiente[indice] = url;
+        return siguiente.filter(Boolean).slice(0, 3);
+      });
+      setFotosCambiadas(true);
       setNotice({ text: "Foto subida. Tocá Guardar cambios para publicarla.", tone: "ok" });
     } catch (error) {
       setNotice({
@@ -298,6 +309,19 @@ export function OwnerVenuesDashboard({
     }
   }
   const selectedVenue = localVenues.find((venue) => venue.id === selectedVenueId) ?? localVenues[0] ?? null;
+
+  useEffect(() => {
+    const galeria = (selectedVenue?.gallery_urls ?? []) as string[];
+    const base = [selectedVenue?.cover_url, selectedVenue?.hero_url, ...galeria].filter(Boolean) as string[];
+    setFotos(Array.from(new Set(base)).slice(0, 3));
+    setFotosCambiadas(false);
+  }, [selectedVenue?.id, selectedVenue?.cover_url, selectedVenue?.hero_url, selectedVenue?.gallery_urls]);
+
+  // Cupo de fotos: 3 cambios por mes calendario. El servidor vuelve a validarlo al guardar.
+  const mesFotos = new Date().toISOString().slice(0, 7);
+  const cambiosUsados =
+    selectedVenue?.photo_quota_month === mesFotos ? selectedVenue?.photo_quota_used ?? 0 : 0;
+  const cambiosRestantes = Math.max(0, 3 - cambiosUsados);
   /* El precio de Cancha Pro para ESTA cuenta: se pasa `planesYaUsados` para no ofrecer una promo ya usada. */
   const plan = useMemo(
     () => mergePaymentPlans(billingPlans, billingPromotions, { planesYaUsados }).find((item) => item.code === "featured_venue"),
@@ -574,35 +598,46 @@ export function OwnerVenuesDashboard({
                   <section className="venue-owner-form-section">
                     <header>
                       <span>Fotos</span>
-                      <h3>La imagen que abre tu tarjeta</h3>
-                      <p>Subí una foto horizontal de la cancha. Se generan solas la versión de la ficha y la del listado.</p>
+                      <h3>Hasta 3 fotos de la cancha</h3>
+                      <p>La primera es la que abre tu tarjeta. Podés cambiarlas hasta 3 veces por mes.</p>
                     </header>
-                    <div className="venue-owner-photo">
-                      {nuevaFoto?.cover || selectedVenue.hero_url || selectedVenue.cover_url ? (
-                        <img alt="" src={nuevaFoto?.cover ?? selectedVenue.hero_url ?? selectedVenue.cover_url ?? ""} />
-                      ) : (
-                        <div className="venue-owner-photo__empty">Todavía no cargaste una foto</div>
-                      )}
-                      <label className="venue-owner-photo__pick">
-                        <input
-                          accept="image/*"
-                          disabled={subiendoFoto}
-                          onChange={(event) => {
-                            void subirFotoPrincipal(event.target.files?.[0]);
-                            event.currentTarget.value = "";
-                          }}
-                          type="file"
-                        />
-                        <Camera size={16} />
-                        {subiendoFoto ? "Subiendo..." : "Cambiar foto"}
-                      </label>
+
+                    <div className="venue-owner-photo-grid">
+                      {[0, 1, 2].map((indice) => {
+                        const url = fotos[indice];
+                        const bloqueado = subiendoFoto || cambiosRestantes === 0;
+                        return (
+                          <label
+                            className={url ? "venue-owner-photo-slot is-filled" : "venue-owner-photo-slot"}
+                            key={indice}
+                          >
+                            {url ? <img alt="" src={url} /> : <span className="venue-owner-photo-slot__n">{indice + 1}</span>}
+                            <input
+                              accept="image/*"
+                              disabled={bloqueado}
+                              onChange={(event) => {
+                                void subirFoto(event.target.files?.[0], indice);
+                                event.currentTarget.value = "";
+                              }}
+                              type="file"
+                            />
+                            <em>
+                              <Camera size={13} />
+                              {url ? "Cambiar" : "Agregar"}
+                            </em>
+                          </label>
+                        );
+                      })}
                     </div>
-                    {nuevaFoto ? (
-                      <>
-                        <input name="coverUrl" type="hidden" value={nuevaFoto.cover} />
-                        <input name="cardUrl" type="hidden" value={nuevaFoto.card} />
-                        <input name="heroUrl" type="hidden" value={nuevaFoto.hero} />
-                      </>
+
+                    <p className={cambiosRestantes === 0 ? "venue-owner-quota is-empty" : "venue-owner-quota"}>
+                      {cambiosRestantes === 0
+                        ? "Ya usaste los 3 cambios de fotos de este mes."
+                        : `Te quedan ${cambiosRestantes} ${cambiosRestantes === 1 ? "cambio" : "cambios"} este mes.`}
+                    </p>
+
+                    {fotosCambiadas ? (
+                      <input name="galleryUrls" type="hidden" value={JSON.stringify(fotos)} />
                     ) : null}
                   </section>
                 ) : null}
