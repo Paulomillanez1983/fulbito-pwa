@@ -49676,8 +49676,7 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
 
 /* WhatsApp fuera de la foto: boton con nombre, 46 px de alto y todo el ancho de la tarjeta. */
 .venue-row__wa {
-  grid-column: 1 / -1;
-  grid-row: 3;
+  grid-area: accion;
   display: flex;
   align-items: center;
   justify-content: center;

@@ -2840,7 +2840,8 @@
   grid-template-areas:
     "foto"
     "texto"
-    "precio";
+    "precio"
+    "accion";
   gap: 10px;
   padding: 10px;
 }
