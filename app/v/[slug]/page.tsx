@@ -91,6 +91,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function CanchaPublicaPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { cancha, configurado } = await cargarCanchaPublica(slug);
+  const servicios = cancha ? amenityLabels(cancha.amenities) : [];
 
   if (!configurado) {
     return (
@@ -272,6 +273,17 @@ export default async function CanchaPublicaPage({ params }: { params: Promise<{ 
             <em>{porJugador.jugadores} en cancha · el mismo precio repartido</em>
           </span>
         </p>
+      ) : null}
+
+      {servicios.length ? (
+        <section className="venue-public__servicios">
+          <span className="venue-public__servicios-titulo">Servicios</span>
+          <div className="venue-public__servicios-lista">
+            {servicios.map((servicio) => (
+              <span key={servicio}>{servicio}</span>
+            ))}
+          </div>
+        </section>
       ) : null}
 
       <ul className="venue-public__datos">

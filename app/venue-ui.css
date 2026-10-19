@@ -3185,3 +3185,33 @@
     animation: none;
   }
 }
+/* Servicios en la ficha publica: el dato que decide despues del precio. */
+.venue-public__servicios {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0;
+}
+
+.venue-public__servicios-titulo {
+  color: #ffd66d;
+  font-size: .68rem;
+  font-weight: 900;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.venue-public__servicios-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.venue-public__servicios-lista span {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(124, 226, 176, .10);
+  border: 1px solid rgba(124, 226, 176, .30);
+  color: #7ce2b0;
+  font-size: .78rem;
+  font-weight: 800;
+}
