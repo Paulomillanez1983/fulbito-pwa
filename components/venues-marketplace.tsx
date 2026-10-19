@@ -53,6 +53,8 @@ export function VenueRow({
     El ORDEN cambio: antes la tarjeta abria con el LOGO, que suele ser un escudo cuadrado y de baja
     resolucion estirado a 16:10. Ahora abre con la foto de portada y el logo queda de ultimo recurso.
   */
+  const servicios = amenityLabels(venue.amenities);
+  const [serviciosAbiertos, setServiciosAbiertos] = useState(false);
   const fotos = useMemo(() => {
     const lista = [
       venueHeroImage(venue),
@@ -179,7 +181,10 @@ export function VenueRow({
               arriba, sobre la cancha, se lee antes que todo lo demas.
             */}
             {venue.amenities?.some((clave) => clave === "tercer_tiempo" || clave === "asador") ? (
-              <span className="venue-row__tercer-tiempo">🍖 Tercer tiempo</span>
+              <span className="venue-row__tercer-tiempo">
+                <span aria-hidden="true" className="venue-row__tercer-tiempo__icono">🍖</span>
+                Tercer tiempo
+              </span>
             ) : null}
           </>
         ) : <MapPinned size={18} />}
@@ -211,9 +216,22 @@ export function VenueRow({
           {modePrices.map((item) => <i key={item.mode}>{item.label}</i>)}
           {/* Los servicios van en chico: son el motivo por el que alguien elige una cancha
               y no la de al lado. Maximo dos, porque tres o cuatro convierten la fila en ruido. */}
-          {amenityLabels(venue.amenities).slice(0, 2).map((servicio) => (
+          {(serviciosAbiertos ? servicios : servicios.slice(0, 2)).map((servicio) => (
             <i className="is-servicio" key={servicio}>{servicio}</i>
           ))}
+          {/* Mas de dos servicios no entran sin romper la fila: se muestra "+N" y se despliegan.
+              Tocar el "+" no abre la ficha porque cortamos la propagacion del click. */}
+          {servicios.length > 2 && !serviciosAbiertos ? (
+            <span
+              className="venue-row__mas"
+              onClick={(event) => {
+                event.stopPropagation();
+                setServiciosAbiertos(true);
+              }}
+            >
+              +{servicios.length - 2}
+            </span>
+          ) : null}
           {venue.phone ? <i>WhatsApp</i> : null}
           {/* El contador tiene que decir lo mismo que el carrusel: antes decia "2 fotos"
               (solo galeria) mientras arriba se veian 5. Un numero que no coincide con lo
