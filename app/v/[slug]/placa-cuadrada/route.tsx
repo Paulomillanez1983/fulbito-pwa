@@ -136,7 +136,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
       headers: {
         "content-type": "image/jpeg",
         "content-length": String(jpeg.length),
-        "cache-control": "public, max-age=600"
+        "cache-control": "public, s-maxage=86400, stale-while-revalidate=604800"
       }
     });
   } catch {
@@ -144,7 +144,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
       headers: {
         "content-type": "image/png",
         "content-length": String(png.length),
-        "cache-control": "public, max-age=600"
+        "cache-control": "public, s-maxage=86400, stale-while-revalidate=604800"
       }
     });
   }
