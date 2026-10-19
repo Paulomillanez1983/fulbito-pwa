@@ -59,7 +59,7 @@ jobs:
           fi
 
           OUT=$(aws s3 ls "s3://${R2_BUCKET}" --recursive --summarize \
-                  --endpoint-url "$R2_ENDPOINT" --only-show-errors)
+                  --endpoint-url "$R2_ENDPOINT")
 
           OBJETOS=$(echo "$OUT" | awk -F': ' '/Total Objects/{print $2}')
           BYTES=$(echo "$OUT" | awk -F': ' '/Total Size/{print $2}')
