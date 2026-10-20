@@ -53,7 +53,7 @@ function etiquetaDia(fecha: Date) {
 }
 
 /** "Lun a Dom 18 a 00" -> [18..23]. Si no se entiende, 8 a 23. */
-function rangoHoras(openHours?: string | null): number[] {
+function rangoHoras(openHours?: string | null, paso = 1): number[] {
   const limpio = (openHours ?? "").toLowerCase();
   const match = limpio.match(/(\d{1,2})(?::\d{2})?\s*(?:a|hs|-|–)\s*(\d{1,2})(?::\d{2})?/);
   let desde = 8;
@@ -66,9 +66,12 @@ function rangoHoras(openHours?: string | null): number[] {
       hasta = b === 0 ? 24 : b;
     }
   }
+  /* La grilla avanza de a un turno, no de a una hora: con 90 minutos, 18:00 y 19:00 se pisarian.
+     Para 90 se salta de a 2 horas, que es el unico paso entero que no superpone dos turnos. */
   const horas: number[] = [];
-  for (let h = desde; h < Math.min(hasta, 24); h += 1) horas.push(h);
-  return horas.length ? horas : [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
+  for (let h = desde; h < Math.min(hasta, 24); h += paso) horas.push(h);
+  if (!horas.length) for (let h = 8; h < 24; h += paso) horas.push(h);
+  return horas;
 }
 
 export function VenueAvailability({ venueId, venueName, phone, isOwner = false, tono = "tarjeta", onSeleccion, abiertoInicial = false }: Props) {
@@ -97,7 +100,8 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
     return lista;
   }, []);
 
-  const horas = useMemo(() => rangoHoras(openHours), [openHours]);
+  const paso = Math.max(1, Math.ceil(slotMinutes / 60));
+  const horas = useMemo(() => rangoHoras(openHours, paso), [openHours, paso]);
 
   const ocupadas = useMemo(() => {
     const mapa = new Set<number>();

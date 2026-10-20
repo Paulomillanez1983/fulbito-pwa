@@ -50280,3 +50280,32 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
 .venue-owner-turnos .venue-horarios {
   width: 100%;
 }
+
+/* ===== Turnos: acabado premium ===== */
+.venue-horarios__dias button {
+  min-height: 46px;
+  border-radius: 14px;
+  font-weight: 800;
+}
+.venue-horarios__grid button {
+  min-height: 48px;
+  border-radius: 14px;
+  font-size: .95rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.venue-horarios__grid button.is-libre:active { transform: scale(.97); }
+.venue-horarios__grid button.is-seleccionada {
+  background: linear-gradient(180deg, #7ce2b0, #4fc98c);
+  border-color: #7ce2b0;
+  color: #062418;
+  box-shadow: 0 8px 18px rgba(124, 226, 176, .28);
+}
+.venue-horarios__dueno button { min-height: 36px; border-radius: 10px; font-weight: 800; }
+.venue-horarios__pedidos { border-radius: 16px; }
+.venue-horarios__pedidos button {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+}
