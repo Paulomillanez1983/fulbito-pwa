@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ArenaVenue } from "@/lib/types";
-import { venueAddressLine, venueImageSet, venueModePriceItems } from "@/lib/venues/public-venue";
+import { venueAddressLine, venueHeroImage, venueImageSet, venueModePriceItems } from "@/lib/venues/public-venue";
 import { VenuePriceBoard } from "@/components/venue-price-board";
 import estilos from "@/app/canchas/canchas.module.css";
 
@@ -14,7 +14,9 @@ import estilos from "@/app/canchas/canchas.module.css";
  * Se dibuja en el servidor: no manda JavaScript al navegador.
  */
 export function CanchaCardPublica({ cancha }: { cancha: ArenaVenue }) {
-  const foto = venueImageSet(cancha.cover_url, 800);
+  /* `cover_url` puede estar vacio aunque la cancha tenga fotos: `venueHeroImage` resuelve la cadena
+  completa (portada, hero, galeria, logo), que es la misma que usa la ficha. */
+  const foto = venueImageSet(venueHeroImage(cancha), 800);
   const formatos = venueModePriceItems(cancha);
 
   return (
