@@ -403,6 +403,14 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
             </div>
           ) : (
             <>
+              {/* Tablero del dia: el dueno ve de un vistazo cuanto le queda y cuanto cobra. */}
+              <div className="venue-horarios__resumen">
+                <span><b>{horas.filter((h) => !ocupadas.has(h) && !esPasada(h)).length}</b> libres</span>
+                <span><b>{horas.filter((h) => ocupadas.has(h)).length}</b> alquilados</span>
+                {tipoActual?.precio ? (
+                  <span><b>${Number(tipoActual.precio).toLocaleString("es-AR")}</b> por turno</span>
+                ) : null}
+              </div>
               <div className="venue-horarios__grid">
                 {horas.map((hora) => {
                   const ocupada = ocupadas.has(hora);
