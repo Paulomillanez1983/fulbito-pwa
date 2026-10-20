@@ -340,25 +340,27 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
 
       {abierto ? (
         <div className="venue-horarios__panel">
+          {/* El formato lo elige tambien el jugador: es lo que define precio y duracion del turno. */}
+          {tipos.length > 1 ? (
+            <div className="venue-horarios__tipos">
+              <span>Tipo de cancha</span>
+              <div>
+                {tipos.map((t) => (
+                  <button
+                    className={tipoSel === t.tipo ? "is-active" : ""}
+                    key={t.tipo}
+                    onClick={() => setTipoSel(t.tipo)}
+                    type="button"
+                  >
+                    {t.tipo.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
           {isOwner ? (
             <>
-              {tipos.length > 1 ? (
-                <div className="venue-horarios__tipos">
-                  <span>Tipo de cancha</span>
-                  <div>
-                    {tipos.map((t) => (
-                      <button
-                        className={tipoSel === t.tipo ? "is-active" : ""}
-                        key={t.tipo}
-                        onClick={() => setTipoSel(t.tipo)}
-                        type="button"
-                      >
-                        {t.tipo.toUpperCase()}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
               <div className="venue-horarios__dueno">
                 <span>Duración del turno</span>
                 <div className="venue-horarios__duraciones">
