@@ -60,6 +60,11 @@ function diasDe(openHours?: string | null): Set<number> {
   if (texto.includes("lun a vie")) return new Set([1, 2, 3, 4, 5]);
   if (texto.includes("lun a sáb") || texto.includes("lun a sab")) return new Set([1, 2, 3, 4, 5, 6]);
   if (texto.includes("sáb y dom") || texto.includes("sab y dom")) return new Set([0, 6]);
+  /* Lista libre: "Lun, Mié, Vie". */
+  if (texto.includes(",")) {
+    const mapa: Record<string, number> = { dom: 0, lun: 1, mar: 2, mié: 3, mie: 3, jue: 4, vie: 5, sáb: 6, sab: 6 };
+    return new Set(Object.keys(mapa).filter((k) => texto.includes(k)).map((k) => mapa[k]));
+  }
   return new Set([0, 1, 2, 3, 4, 5, 6]);
 }
 

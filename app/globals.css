@@ -50425,3 +50425,9 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
 
 .venue-owner-hours { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 8px; }
 .venue-owner-hours select { min-height: 44px; border-radius: 12px; }
+
+.venue-owner-dias { display: flex; flex-wrap: wrap; gap: 6px; grid-column: 1 / -1; }
+.venue-owner-dias label { display: inline-flex; }
+.venue-owner-dias input { position: absolute; opacity: 0; pointer-events: none; }
+.venue-owner-dias span { display: inline-flex; align-items: center; justify-content: center; min-width: 46px; height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: #9fb4ad; font-size: .76rem; font-weight: 800; }
+.venue-owner-dias input:checked + span { background: rgba(124,226,176,.16); border-color: #7ce2b0; color: #7ce2b0; }

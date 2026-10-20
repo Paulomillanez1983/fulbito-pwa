@@ -58,6 +58,16 @@ type OwnerVenuesDashboardProps = {
   planesYaUsados?: BillingPlanCode[];
 };
 
+function diasIniciales(openHours?: string | null): string[] {
+  const todos = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+  const t = (openHours ?? "").toLowerCase();
+  if (t.includes("lun a vie")) return todos.slice(0, 5);
+  if (t.includes("lun a s")) return todos.slice(0, 6);
+  if (t.includes("y dom")) return ["Sáb", "Dom"];
+  const lista = todos.filter((d) => t.includes(d.toLowerCase()));
+  return lista.length ? lista : todos;
+}
+
 type OwnerSection = "resumen" | "perfil" | "precios" | "pro";
 
 type SaveNotice = {
@@ -740,15 +750,25 @@ export function OwnerVenuesDashboard({
                             if (!form) return;
                             const leer = (n: string) => (form.elements.namedItem(n) as HTMLSelectElement)?.value ?? "";
                             const oculto = form.elements.namedItem("openHours") as HTMLInputElement | null;
-                            if (oculto) oculto.value = `${leer("openDias")} ${leer("openDesde")} a ${leer("openHasta")}`;
+                            const marcados = Array.from(form.querySelectorAll<HTMLInputElement>('input[name="openDia"]:checked')).map((i) => i.value);
+                            if (oculto) oculto.value = `${marcados.join(", ")} ${leer("openDesde")} a ${leer("openHasta")}`;
                           }}
                         >
-                          <select defaultValue={(selectedVenue.open_hours ?? "Lun a Dom").split(" ").slice(0, 3).join(" ") || "Lun a Dom"} name="openDias">
-                            <option>Lun a Dom</option>
-                            <option>Lun a Vie</option>
-                            <option>Lun a Sáb</option>
-                            <option>Sáb y Dom</option>
-                          </select>
+                          {/* Dias sueltos: lunes, miercoles y viernes es un horario valido, igual que
+                              martes y jueves. Se guardan como lista y el turnero la entiende. */}
+                          <div className="venue-owner-dias">
+                            {["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"].map((dia) => (
+                              <label key={dia}>
+                                <input
+                                  defaultChecked={diasIniciales(selectedVenue.open_hours).includes(dia)}
+                                  name="openDia"
+                                  type="checkbox"
+                                  value={dia}
+                                />
+                                <span>{dia}</span>
+                              </label>
+                            ))}
+                          </div>
                           <select defaultValue={(selectedVenue.open_hours ?? "").match(/\b(\d{1,2})\b/)?.[1] ?? "18"} name="openDesde">
                             {Array.from({ length: 24 }, (_, h) => (
                               <option key={h} value={String(h).padStart(2, "0")}>{String(h).padStart(2, "0")}:00</option>
