@@ -50249,3 +50249,25 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
 .venue-horarios--panel .venue-horarios__disparo {
   display: none;
 }
+
+.venue-owner-turnos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, .09);
+  background: rgba(11, 21, 36, .72);
+}
+.venue-owner-turnos h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  color: #f3fbf7;
+}
+.venue-owner-turnos p {
+  margin: 0;
+  font-size: .78rem;
+  color: #8fa8a0;
+  line-height: 1.45;
+}

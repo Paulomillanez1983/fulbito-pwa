@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { VenuePlacaShare } from "@/components/venue-placa-share";
+import { VenueAvailability } from "@/components/venue-availability";
 import { ArrowLeft, ArrowRight, ChevronRight, Loader2, LocateFixed, MapPinOff, MapPinned, Search, Share2, ShieldCheck, X } from "lucide-react";
 import { paginasVisibles } from "@/lib/pagination";
 import { VenueMapPreview, VenueRow, VenueSpotlight } from "@/components/venues-marketplace";
@@ -619,6 +620,22 @@ export function VenuesScreen({
               </button>
 
               <VenuePlacaShare nombre={venue.name} slug={venue.slug ?? ""} />
+
+              {/* Los turnos viven donde el dueno ya esta parado: debajo de la foto de su cancha. */}
+              <section className="venue-owner-turnos">
+                <header>
+                  <h3>Turnos</h3>
+                  <p>Confirmá los pedidos que llegan y marcá ocupado lo que ya está vendido.</p>
+                </header>
+                <VenueAvailability
+                  abiertoInicial
+                  isOwner
+                  phone={venue.phone ?? null}
+                  tono="tarjeta"
+                  venueId={venue.id}
+                  venueName={venue.name}
+                />
+              </section>
               </>
             );
           })() : (

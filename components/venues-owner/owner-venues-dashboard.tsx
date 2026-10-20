@@ -1,5 +1,4 @@
 "use client";
-import { VenueAvailability } from "@/components/venue-availability";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import {
@@ -59,7 +58,7 @@ type OwnerVenuesDashboardProps = {
   planesYaUsados?: BillingPlanCode[];
 };
 
-type OwnerSection = "resumen" | "perfil" | "precios" | "turnos" | "pro";
+type OwnerSection = "resumen" | "perfil" | "precios" | "pro";
 
 type SaveNotice = {
   tone: "ok" | "error";
@@ -70,7 +69,6 @@ const ownerSections: Array<{ id: OwnerSection; label: string }> = [
   { id: "resumen", label: "Resumen" },
   { id: "perfil", label: "Perfil" },
   { id: "precios", label: "Precios" },
-  { id: "turnos", label: "Turnos" },
   { id: "pro", label: "Pro" }
 ];
 
@@ -781,23 +779,6 @@ export function OwnerVenuesDashboard({
                   {notice ? <p className={`is-${notice.tone}`}>{notice.text}</p> : null}
                 </div>
               </form>
-            ) : null}
-
-            {activeSection === "turnos" && selectedVenue ? (
-              <section className="owner-turnos">
-                <header>
-                  <h3>Turnos</h3>
-                  <p>Marcá lo que ya está ocupado y confirmá los pedidos que te llegan. Con un toque alcanza.</p>
-                </header>
-                <VenueAvailability
-                  abiertoInicial
-                  isOwner
-                  phone={selectedVenue.phone ?? null}
-                  tono="tarjeta"
-                  venueId={selectedVenue.id}
-                  venueName={selectedVenue.name}
-                />
-              </section>
             ) : null}
 
             {activeSection === "pro" ? (
