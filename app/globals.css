@@ -50271,3 +50271,12 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
   color: #8fa8a0;
   line-height: 1.45;
 }
+
+/* El contenedor hereda una grilla de dos columnas: cada hijo tiene que ocupar todo el ancho. */
+.venue-owner-turnos > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.venue-owner-turnos .venue-horarios {
+  width: 100%;
+}
