@@ -50393,3 +50393,8 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
 .venue-horarios__resumen { display: flex; gap: 8px; margin: 4px 0 12px; }
 .venue-horarios__resumen span { flex: 1; padding: 9px 10px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09); color: #9fb4ad; font-size: .7rem; text-align: center; line-height: 1.3; }
 .venue-horarios__resumen b { display: block; font-size: 1rem; color: #f3fbf7; }
+
+/* Cada formato con su color: 5 azul, 7 dorado, 11 verde. Se distingue sin leer. */
+.venue-horarios__tipos button:nth-child(1).is-active { background: rgba(96,165,250,.16); border-color: #60a5fa; color: #93c5fd; }
+.venue-horarios__tipos button:nth-child(2).is-active { background: rgba(255,214,109,.16); border-color: #ffd66d; color: #ffd66d; }
+.venue-horarios__tipos button:nth-child(3).is-active { background: rgba(124,226,176,.16); border-color: #7ce2b0; color: #7ce2b0; }
