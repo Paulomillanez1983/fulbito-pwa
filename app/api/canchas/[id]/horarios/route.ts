@@ -190,7 +190,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   }
 
   const cuerpo = (await request.json().catch(() => null)) as
-    | { dia?: string; hora?: number; inicio?: number; ocupado?: boolean; slotMinutes?: number; accion?: "confirmar" | "rechazar" }
+    | { dia?: string; hora?: number; inicio?: number; ocupado?: boolean; slotMinutes?: number; accion?: "confirmar" | "rechazar"; codigo?: string }
     | null;
 
   if (!cuerpo) return NextResponse.json({ error: "cuerpo_invalido" }, { status: 400 });
@@ -212,7 +212,9 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 
   /* Confirmar o rechazar un pedido: es la accion del dueno sobre un turno `pendiente`. */
   if (cuerpo.accion === "confirmar" || cuerpo.accion === "rechazar") {
-    if (!cuerpo.dia || !Number.isFinite(inicio)) {
+    /* El codigo identifica el pedido sin ambiguedad: dia y minuto pueden venir redondeados. */
+    const codigo = String(cuerpo.codigo ?? "").toUpperCase();
+    if (!codigo && (!cuerpo.dia || !Number.isFinite(inicio))) {
       return NextResponse.json({ error: "turno_incompleto" }, { status: 400 });
     }
     if (cuerpo.accion === "confirmar") {
@@ -220,10 +222,10 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         .from("venue_slots")
         .update({ estado: "confirmado" })
         .eq("venue_id", id)
-        .eq("dia", cuerpo.dia)
-        .eq("inicio_min", inicio);
+        .eq(codigo ? "codigo" : "dia", codigo ? codigo : cuerpo.dia)
+        .eq(codigo ? "codigo" : "inicio_min", codigo ? codigo : inicio);
       if (error) return NextResponse.json({ error: "no_se_pudo_confirmar" }, { status: 500 });
-      return NextResponse.json({ ok: true, estado: "confirmado" });
+      return NextResponse.json({ ok: true, estado: "confirmado", codigo });
     }
     const { error } = await supabase
       .from("venue_slots")

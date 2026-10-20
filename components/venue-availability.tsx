@@ -228,7 +228,7 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
     }
   }
 
-  async function resolver(hora: number, accion: "confirmar" | "rechazar") {
+  async function resolver(hora: number, accion: "confirmar" | "rechazar", codigo?: string | null) {
     setTurnos((actual) =>
       accion === "confirmar"
         ? actual.map((t) => (t.dia === dia && (t.inicio_min ?? t.hora * 60) === hora ? { ...t, estado: "confirmado" } : t))
@@ -238,7 +238,7 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
       const respuesta = await fetch(`/api/canchas/${venueId}/horarios`, {
         method: "PUT",
         headers: await cabeceras(),
-        body: JSON.stringify({ dia, inicio: hora, accion })
+        body: JSON.stringify({ dia, inicio: hora, accion, codigo })
       });
       /* Un fallo silencioso deja al dueno tocando botones muertos: si la API rechaza, se dice. */
       if (!respuesta.ok) {
@@ -289,7 +289,7 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
                         <button
                           aria-label="Confirmar"
                           className="is-confirmar"
-                          onClick={() => void resolver(t.inicio_min ?? t.hora * 60, "confirmar")}
+                          onClick={() => void resolver(t.inicio_min ?? t.hora * 60, "confirmar", t.codigo)}
                           type="button"
                         >
                           <Check size={14} />
@@ -297,7 +297,7 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
                         <button
                           aria-label="Rechazar"
                           className="is-rechazar"
-                          onClick={() => void resolver(t.inicio_min ?? t.hora * 60, "rechazar")}
+                          onClick={() => void resolver(t.inicio_min ?? t.hora * 60, "rechazar", t.codigo)}
                           type="button"
                         >
                           <X size={14} />
