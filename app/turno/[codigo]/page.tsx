@@ -16,11 +16,13 @@ export const dynamic = "force-dynamic";
 const SITIO = "https://fulbitoarena.com.ar";
 
 function fechaLarga(dia: string) {
-  return new Date(`${dia}T12:00:00`).toLocaleDateString("es-AR", {
+  /* capitalize de CSS ponia "24 De Octubre": se capitaliza solo la primera letra. */
+  const texto = new Date(`${dia}T12:00:00`).toLocaleDateString("es-AR", {
     weekday: "long",
     day: "numeric",
     month: "long"
   });
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
 export default async function EntradaPage({ params }: { params: Promise<{ codigo: string }> }) {
