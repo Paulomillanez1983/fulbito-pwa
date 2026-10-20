@@ -3235,3 +3235,145 @@
   font-weight: 800;
   line-height: 1;
 }
+
+/* ==========================================================================
+   LA PIZARRA DE PRECIOS
+   ==========================================================================
+   Una fila por formato, como el cartel de precios de un kiosco: nombre a la izquierda,
+   importe a la derecha y puntos guia en el medio. Reemplaza la linea corrida
+   "5 vs 5 $ 11.000 / 7 vs 7 $ 11.000 / 11 vs 11", donde las cifras no quedaban en
+   columna y el formato sin precio parecia un error.
+
+   Las cifras van con `tabular-nums`: sin eso, los importes de distinta cantidad de
+   digitos bailan de una fila a la otra y la pizarra pierde justo lo que la hace legible.
+   ========================================================================== */
+
+.venue-price-board {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-top: 8px;
+  padding: 9px 12px 10px;
+  border: 1px solid rgba(255, 255, 255, .09);
+  border-radius: 13px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(255, 214, 109, .07), transparent 58%),
+    rgba(255, 255, 255, .025);
+}
+
+.venue-price-board__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 5px;
+}
+
+.venue-price-board__head span {
+  color: var(--muted);
+  font-size: .6rem;
+  font-weight: 800;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+
+.venue-price-board__head em {
+  color: color-mix(in oklab, var(--gold) 82%, #fff 10%);
+  font-size: .6rem;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.venue-price-board ul {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.venue-price-board li {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 2px 0;
+  min-width: 0;
+}
+
+.venue-price-board__formato {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font-size: .84rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* Un punto de color por formato: ubica la fila de un vistazo cuando hay tres o cuatro. */
+.venue-price-board__formato::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--formato-color, var(--muted));
+  box-shadow: 0 0 8px color-mix(in oklab, var(--formato-color, var(--muted)) 60%, transparent);
+}
+
+.venue-price-board li[data-mode="5v5"] { --formato-color: #7ce2b0; }
+.venue-price-board li[data-mode="7v7"] { --formato-color: #7cc6ff; }
+.venue-price-board li[data-mode="11v11"] { --formato-color: #ffd66d; }
+.venue-price-board li[data-mode="futsal"] { --formato-color: #c9a2ff; }
+
+.venue-price-board__min {
+  color: var(--muted);
+  font-size: .62rem;
+  font-weight: 700;
+  letter-spacing: .03em;
+  white-space: nowrap;
+}
+
+/* La guia punteada: lo que hace que el ojo salte de la etiqueta al importe. */
+.venue-price-board__puntos {
+  flex: 1 1 auto;
+  min-width: 10px;
+  border-bottom: 1px dotted rgba(255, 255, 255, .18);
+  transform: translateY(-3px);
+}
+
+.venue-price-board li > b {
+  color: var(--ink);
+  font-size: .98rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+}
+
+/* Sin precio cargado no se inventa un cero: se dice "Consultar", en chico y en gris, para
+   que no compita con los importes reales ni parezca que la cancha cobra $ 0. */
+.venue-price-board li.is-sin-precio > b {
+  color: var(--muted);
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+/* En la tarjeta del directorio la pizarra es el pie: ocupa el area `precio` de la grilla. */
+.venues-marketplace .venue-price-board {
+  grid-area: precio;
+  width: 100%;
+  margin-top: 2px;
+}
+
+.venue-rail--compact .venue-price-board {
+  margin-top: 4px;
+  padding: 7px 10px 8px;
+}
+
+.venue-rail--compact .venue-price-board li > b {
+  font-size: .88rem;
+}

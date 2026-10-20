@@ -7,6 +7,7 @@ import type { ArenaVenue } from "@/lib/types";
 import { venueSurfaceSummary } from "@/lib/venue-options";
 import { amenityLabels } from "@/lib/venue-amenities";
 import { VenueCarousel } from "@/components/venue-carousel";
+import { VenuePriceBoard } from "@/components/venue-price-board";
 import { VenueAvailability } from "@/components/venue-availability";
 import {
   venueAddressLine,
@@ -272,7 +273,9 @@ export function VenueRow({
           ) : null}
         </div>
       </div>
-      <b>{venuePriceSummary(venue)}<small>{venue.price_per_hour ? "por hora" : pro ? "precio pro" : "gratis"}</small></b>
+      {/* La linea corrida de precios se reemplazo por la pizarra: una fila por formato, importe
+          alineado a la derecha y la duracion real del turno. Ver components/venue-price-board.tsx. */}
+      <VenuePriceBoard venue={venue} compacto />
       {/* Fuera de la foto y con nombre: un circulo sobre la imagen se toca mal y abre la ficha
           en vez de WhatsApp. Aca el area es de 46 px de alto y dice para que sirve. */}
       {whatsappDirecto && turnoElegido ? (

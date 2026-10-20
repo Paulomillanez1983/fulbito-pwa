@@ -114,6 +114,8 @@ export type ArenaVenue = {
   surface: string | null;
   field_modes?: FieldMode[];
   open_hours: string | null;
+  /** Duracion base del turno en minutos. La grilla la ajusta por formato. */
+  slot_minutes?: number | null;
   google_maps_url?: string | null;
   verification_note?: string | null;
 };

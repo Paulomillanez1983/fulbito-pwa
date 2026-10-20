@@ -18,8 +18,11 @@ import {
   venueGallery,
   venueHeroImage,
   venueMapsUrl,
+  venueMinutesLabel,
   venueModePriceItems,
+  venueMoney,
   venuePricePerPlayer,
+  venuePriceRows,
   venuePriceSummary,
   venueReservationWhatsappUrl
 } from "@/lib/venues/public-venue";
@@ -138,6 +141,7 @@ export default async function CanchaPublicaPage({ params }: { params: Promise<{ 
   const maps = venueMapsUrl(cancha);
   const formatos = formatosDe(cancha);
   const precios = venueModePriceItems(cancha);
+  const filasPrecio = venuePriceRows(cancha);
   const resumenPrecio = venuePriceSummary(cancha);
   const porJugador = venuePricePerPlayer(cancha);
   /*
@@ -251,16 +255,16 @@ export default async function CanchaPublicaPage({ params }: { params: Promise<{ 
           para averiguarla: exactamente el paso que esta ficha existe para ahorrar. Se muestra por
           formato porque una cancha de futbol 5 y la misma de futbol 11 no salen lo mismo, y un
           promedio no le sirve a nadie para decidir. */}
-      {precios.length ? (
+      {filasPrecio.length ? (
         <ul className="venue-public__precios">
-          {precios.map((item) => (
-            <li key={item.mode}>
-              <span>{item.label}</span>
-              <strong>{item.price}</strong>
+          {filasPrecio.map((fila) => (
+            <li key={fila.mode}>
+              <span>{fila.label}</span>
+              <strong>{fila.hasPrice ? venueMoney(fila.precio) : "Consultar"}</strong>
               {/* EL PRECIO SIN UNIDAD NO ES UN PRECIO. "$ 11.000" puede ser la hora, el turno o la
-                  seña. El que decide necesita saberlo antes de escribir, que es para lo que existe
-                  esta ficha. */}
-              <em>por hora</em>
+                  seña. Y desde que el turno se arma por formato, "por hora" era directamente falso
+                  en futbol 7 y 11: la duracion que se muestra es la misma que usa el turnero. */}
+              <em>turno de {venueMinutesLabel(fila.minutos)}</em>
             </li>
           ))}
         </ul>

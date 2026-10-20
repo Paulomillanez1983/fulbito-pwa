@@ -10,17 +10,65 @@ export function venueMoney(value: number) {
   return `$ ${Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
 }
 
-export function venuePriceSummary(venue: ArenaVenue) {
+/*
+  LA DURACION DEL TURNO ES PARTE DEL PRECIO (20/10/2026).
+
+  La tarjeta decisia "por hora" y el turnero ya vende bloques de 60 o 90 minutos segun el
+  formato. Con futbol 7 a $ 11.000, "$ 11.000 por hora" y un turno de 90 minutos son dos
+  afirmaciones distintas en la misma pantalla. La tabla vive aca, en un solo lugar, y la
+  usan la tarjeta, la ficha publica y la grilla de horarios.
+*/
+export const VENUE_FORMAT_MINUTES: Record<string, number> = {
+  "5v5": 60,
+  "7v7": 90,
+  "11v11": 90,
+  futsal: 60
+};
+
+export function venueFormatMinutes(mode: string, slotMinutes?: number | null) {
+  return VENUE_FORMAT_MINUTES[mode] ?? slotMinutes ?? 60;
+}
+
+/** "1 h" / "1 h 30" — como se dice en la cancha, no como se escribe en un sistema. */
+export function venueMinutesLabel(minutos: number) {
+  const horas = Math.floor(minutos / 60);
+  const resto = minutos % 60;
+  if (!horas) return `${resto} min`;
+  return resto ? `${horas} h ${resto}` : `${horas} h`;
+}
+
+/**
+ * Las filas de la pizarra de precios: una por formato, con su duracion real.
+ *
+ * Se devuelven TAMBIEN los formatos sin precio, con `hasPrice: false`. Esconderlos era
+ * peor: el jugador leia "5 vs 5 y 7 vs 7" y creia que no habia futbol 11.
+ */
+export function venuePriceRows(venue: ArenaVenue) {
   const modes = venueSurfacesFromStored(venue.field_modes, venue.surface);
   const prices = venue.format_prices ?? {};
-  /* Todos los formatos que la cancha ofrece, tengan precio o no. Antes se filtraban los que
-     estaban en 0 y el 11 vs 11 desaparecia de la tarjeta aunque el dueno lo tuviera cargado. */
-  const pricedModes = modes.map((mode) => {
-    const value = Number(prices[mode] || 0);
-    const etiqueta = mode.replace("v", " vs ");
-    return value > 0 ? `${etiqueta} ${venueMoney(value)}` : etiqueta;
+  return modes.map((mode) => {
+    const precio = Number(prices[mode] || 0);
+    return {
+      mode,
+      label: mode.replace("v", " vs "),
+      minutos: venueFormatMinutes(mode, venue.slot_minutes),
+      precio,
+      hasPrice: precio > 0
+    };
   });
-  if (pricedModes.length) return pricedModes.join(" / ");
+}
+
+export function venuePriceSummary(venue: ArenaVenue) {
+  const rows = venuePriceRows(venue);
+  /* Todos los formatos que la cancha ofrece, tengan precio o no. Un formato sin precio se
+     dice "a consultar" y no queda como una etiqueta suelta que parece un error de carga. */
+  if (rows.length) {
+    return rows
+      .map((row) => (row.hasPrice ? `${row.label} ${venueMoney(row.precio)}` : `${row.label} a consultar`))
+      .join(" / ");
+  }
+  const modes = venueSurfacesFromStored(venue.field_modes, venue.surface);
+  const prices = venue.format_prices ?? {};
   const fallbackPrice = primaryVenuePrice(prices, modes) || venue.price_per_hour || 0;
   return fallbackPrice > 0 ? venueMoney(fallbackPrice) : "Consultar";
 }
