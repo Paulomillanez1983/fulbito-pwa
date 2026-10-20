@@ -90,6 +90,10 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
   /* Tipos que ofrece la sede (f5/f7/f11/futsal). Si hay mas de uno, el dueno elige con cual trabaja. */
   const [tipos, setTipos] = useState<{ tipo: string; precio: number | null; duracion_min: number }[]>([]);
   const [tipoSel, setTipoSel] = useState<string | null>(null);
+  /* Arranca en el primer formato: el dueno ve precio y duracion sin tocar nada. */
+  useEffect(() => {
+    if (!tipoSel && tipos.length) setTipoSel(tipos[0].tipo);
+  }, [tipos, tipoSel]);
   const [openHours, setOpenHours] = useState<string | null>(null);
   const [dia, setDia] = useState(() => iso(new Date()));
   const [pidiendo, setPidiendo] = useState<number | null>(null);
@@ -407,8 +411,11 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
               <div className="venue-horarios__resumen">
                 <span><b>{horas.filter((h) => !ocupadas.has(h) && !esPasada(h)).length}</b> libres</span>
                 <span><b>{horas.filter((h) => ocupadas.has(h)).length}</b> alquilados</span>
-                {tipoActual?.precio ? (
-                  <span><b>${Number(tipoActual.precio).toLocaleString("es-AR")}</b> por turno</span>
+                {tipoActual ? (
+                  <span>
+                    <b>{Number(tipoActual.precio) > 0 ? `$${Number(tipoActual.precio).toLocaleString("es-AR")}` : "—"}</b>
+                    {Number(tipoActual.precio) > 0 ? " por turno" : " sin precio"}
+                  </span>
                 ) : null}
               </div>
               <div className="venue-horarios__grid">
