@@ -893,7 +893,7 @@ export function VenuesScreen({
                           {otrasCanchas.map((item) => (
                             <VenueRow
                               distancia={distanciaDe(item.distancia)}
-                          esDueno={item.venue.owner_id === ownerId}
+                          esDueno={false}
                               key={item.venue.id}
                               onOpen={() => onOpenVenue(item.venue.id)}
                               venue={item.venue}
@@ -911,7 +911,7 @@ export function VenuesScreen({
                       {venuesConDistancia.map((item) => (
                         <VenueRow
                           distancia={distanciaDe(item.distancia)}
-                          esDueno={item.venue.owner_id === ownerId}
+                          esDueno={false}
                           key={item.venue.id}
                           onOpen={() => onOpenVenue(item.venue.id)}
                           venue={item.venue}

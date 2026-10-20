@@ -27,9 +27,9 @@ type Props = {
   phone?: string | null;
   isOwner?: boolean;
   tono?: "tarjeta" | "ficha";
-  /* Avisa al contenedor que hay un turno elegido: la tarjeta usa eso para habilitar el boton de
-     WhatsApp. Sin horario elegido, ese boton no lleva a ningun lado. */
   onSeleccion?: (turno: { dia: string; hora: number } | null) => void;
+  /* En la gestion del dueno el panel arranca abierto: ahi no es una vista previa, es su trabajo. */
+  abiertoInicial?: boolean;
 };
 
 const DIAS_VISIBLES = 7;
@@ -71,8 +71,8 @@ function rangoHoras(openHours?: string | null): number[] {
   return horas.length ? horas : [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
 }
 
-export function VenueAvailability({ venueId, venueName, phone, isOwner = false, tono = "tarjeta", onSeleccion }: Props) {
-  const [abierto, setAbierto] = useState(false);
+export function VenueAvailability({ venueId, venueName, phone, isOwner = false, tono = "tarjeta", onSeleccion, abiertoInicial = false }: Props) {
+  const [abierto, setAbierto] = useState(abiertoInicial);
   const [cargando, setCargando] = useState(false);
   const [turnos, setTurnos] = useState<Turno[]>([]);
   const [slotMinutes, setSlotMinutes] = useState(60);
@@ -244,7 +244,7 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
 
   return (
     <div
-      className={`venue-horarios venue-horarios--${tono} ${abierto ? "is-open" : ""}`}
+      className={`venue-horarios venue-horarios--${tono} ${abierto ? "is-open" : ""} ${abiertoInicial ? "venue-horarios--panel" : ""}`}
       onClick={(event) => event.stopPropagation()}
     >
       {/* El dueno ve el pedido sin abrir nada: si tiene que descubrir el panel, no lo usa. */}
