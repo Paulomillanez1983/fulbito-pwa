@@ -50364,3 +50364,21 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
   font-size: .82em;
   opacity: .85;
 }
+
+/* Alquilado: la hora se tapa. El turno se lee por el simbolo, no por el numero. */
+.venue-horarios__grid button.is-ocupada {
+  padding: 0;
+}
+
+.venue-horarios__alquilado {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: #ffd66d;
+  letter-spacing: 0;
+  text-shadow: 0 0 14px rgba(255, 214, 109, .35);
+}

@@ -415,8 +415,11 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
                       }}
                       type="button"
                     >
-                      {fmt(hora)}
-                      {ocupada ? <span className="venue-horarios__moneda">$</span> : null}
+                      {ocupada ? (
+                        <span aria-label={`Alquilado ${fmt(hora)}`} className="venue-horarios__alquilado">$</span>
+                      ) : (
+                        fmt(hora)
+                      )}
                     </button>
                   );
                 })}
