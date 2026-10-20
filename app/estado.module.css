@@ -1,0 +1,125 @@
+/*
+  PANTALLAS DE ESTADO (20/10/2026).
+
+  Antes no existian: `app/error.tsx`, `app/global-error.tsx` y `app/not-found.tsx` no estaban, asi
+  que un error de render mostraba la pantalla cruda del framework y una direccion inexistente
+  mostraba un 404 en ingles, sin marca y sin salida.
+
+  Los estilos van en un modulo propio y no en `globals.css` a proposito: esa hoja tiene 43.000
+  lineas y estas tres pantallas se dibujan cuando la app ya fallo. Cuanto menos dependan del CSS
+  global, mas probable es que se vean bien justo cuando todo lo demas no.
+*/
+
+.pantalla {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 28px 20px calc(28px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(241, 199, 91, .10), transparent 60%),
+    #05070d;
+  color: #f8f3e6;
+  font-family: var(--fuente, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  text-align: center;
+}
+
+.tarjeta {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 26px 22px 24px;
+  border: 1px solid rgba(255, 255, 255, .10);
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .02));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
+}
+
+.icono {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 4px;
+  border: 1px solid rgba(241, 199, 91, .35);
+  border-radius: 16px;
+  background: rgba(241, 199, 91, .10);
+  font-size: 26px;
+  line-height: 1;
+}
+
+.etiqueta {
+  margin: 0;
+  color: #9ca9bd;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.titulo {
+  margin: 0;
+  font-size: 1.42rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.texto {
+  margin: 0;
+  max-width: 32ch;
+  color: #9ca9bd;
+  font-size: .9rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.acciones {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin-top: 12px;
+}
+
+.primario,
+.secundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 13px;
+  font-size: .92rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform .12s ease, filter .12s ease;
+}
+
+.primario {
+  border: 0;
+  background: linear-gradient(180deg, #ffd66d, #e9b73f);
+  color: #14200f;
+}
+
+.secundario {
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(255, 255, 255, .04);
+  color: #f8f3e6;
+}
+
+.primario:active,
+.secundario:active {
+  transform: scale(.985);
+}
+
+.detalle {
+  margin-top: 6px;
+  color: #6f7c90;
+  font-size: .68rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  word-break: break-all;
+}

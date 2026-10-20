@@ -72,7 +72,7 @@ export function descripcionDe(cancha: ArenaVenue) {
   const partes = [
     `Cancha en ${cancha.neighborhood}`,
     venueSurfaceSummary(cancha.field_modes, cancha.surface),
-    precio && precio !== "Consultar" ? `${precio} la hora` : null
+    precio && precio !== "Consultar" ? `${precio} el turno` : null
   ].filter(Boolean);
   return `${partes.join(" · ")}. Consultá disponibilidad por WhatsApp.`;
 }
