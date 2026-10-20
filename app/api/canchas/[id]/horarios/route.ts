@@ -98,7 +98,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const solicitante = (cuerpo?.solicitante ?? "").trim().slice(0, 60);
   /* `inicio` viene en minutos desde la medianoche (19:15 = 1155). `hora` se acepta por compatibilidad. */
   const inicio = Number(cuerpo?.inicio ?? (cuerpo?.hora ?? 0) * 60);
-  if (!cuerpo?.dia || typeof cuerpo.hora !== "number" || solicitante.length < 2) {
+  if (!cuerpo?.dia || (!Number.isFinite(inicio) || inicio < 0) || solicitante.length < 2) {
     return NextResponse.json({ error: "pedido_incompleto" }, { status: 400 });
   }
 
