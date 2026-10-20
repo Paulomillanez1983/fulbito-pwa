@@ -12750,16 +12750,26 @@ body::after {
 }
 
 .owner-venue-tabs {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Cinco secciones ya no entran en cuatro columnas: se desliza en horizontal y cada una
+     conserva su tamano. Antes "Turnos" quedaba cortada. */
+  display: flex;
   gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
   padding: 6px;
   border: 1px solid rgba(247, 243, 223, 0.12);
   border-radius: 12px;
   background: rgba(5, 12, 18, 0.74);
 }
 
+.owner-venue-tabs::-webkit-scrollbar {
+  display: none;
+}
+
 .owner-venue-tabs button {
+  flex: 1 0 auto;
+  padding: 0 14px;
+  white-space: nowrap;
   min-height: 40px;
   border: 0;
   border-radius: 9px;
