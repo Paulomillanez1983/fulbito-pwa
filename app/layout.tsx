@@ -16,8 +16,12 @@ const impactVerificationMeta = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "Fulbito Arena | Torneos barriales con experiencia de juego",
-  description: "PWA premium para torneos barriales con Google Login, roles, canchas, equipos, fixture, tabla y resultados validados.",
+  /* El titulo y la descripcion NO describen como esta hecha la app: describen lo que la persona
+     busca. "PWA premium con Google Login y roles" es vocabulario de adentro; nadie escribe eso en
+     Google. Lo que se busca es cancha y torneo. */
+  title: "Fulbito Arena | Canchas de fútbol y torneos barriales",
+  description:
+    "Encontrá canchas de fútbol 5, 7 y 11 cerca tuyo, reservá el turno y seguí los torneos del barrio con fixture, tabla y resultados en vivo.",
   applicationName: "Fulbito Arena",
   manifest: "/manifest.webmanifest",
   openGraph: {
