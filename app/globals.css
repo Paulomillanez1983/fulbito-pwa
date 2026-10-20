@@ -50382,3 +50382,9 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
   letter-spacing: 0;
   text-shadow: 0 0 14px rgba(255, 214, 109, .35);
 }
+
+.venue-horarios__tipos { display: grid; gap: 8px; margin-bottom: 12px; }
+.venue-horarios__tipos > span { font-size: .66rem; letter-spacing: .16em; text-transform: uppercase; color: #8fa8a0; font-weight: 800; }
+.venue-horarios__tipos > div { display: flex; gap: 8px; }
+.venue-horarios__tipos button { flex: 1; min-height: 40px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: #d9e6e1; font-weight: 900; font-size: .8rem; }
+.venue-horarios__tipos button.is-active { background: rgba(124,226,176,.16); border-color: #7ce2b0; color: #7ce2b0; }

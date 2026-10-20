@@ -87,6 +87,9 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
   const [cargando, setCargando] = useState(false);
   const [turnos, setTurnos] = useState<Turno[]>([]);
   const [slotMinutes, setSlotMinutes] = useState(60);
+  /* Tipos que ofrece la sede (f5/f7/f11/futsal). Si hay mas de uno, el dueno elige con cual trabaja. */
+  const [tipos, setTipos] = useState<{ tipo: string; precio: number | null; duracion_min: number }[]>([]);
+  const [tipoSel, setTipoSel] = useState<string | null>(null);
   const [openHours, setOpenHours] = useState<string | null>(null);
   const [dia, setDia] = useState(() => iso(new Date()));
   const [pidiendo, setPidiendo] = useState<number | null>(null);
@@ -108,7 +111,9 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
     return lista;
   }, []);
 
-  const pasoMin = Math.max(30, slotMinutes + 15);
+  const tipoActual = tipos.find((x) => x.tipo === tipoSel) ?? null;
+  const duracion = tipoActual?.duracion_min ?? slotMinutes;
+  const pasoMin = Math.max(30, duracion + 15);
   const horas = useMemo(() => rangoHoras(openHours, pasoMin), [openHours, pasoMin]);
 
   const ocupadas = useMemo(() => {
@@ -132,6 +137,7 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
         setTurnos(datos.ocupados ?? []);
         setSlotMinutes(datos.slotMinutes ?? 60);
         setOpenHours(datos.openHours ?? null);
+        setTipos(datos.tipos ?? []);
       })
       .catch(() => null)
       .finally(() => {
@@ -331,6 +337,23 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
         <div className="venue-horarios__panel">
           {isOwner ? (
             <>
+              {tipos.length > 1 ? (
+                <div className="venue-horarios__tipos">
+                  <span>Tipo de cancha</span>
+                  <div>
+                    {tipos.map((t) => (
+                      <button
+                        className={tipoSel === t.tipo ? "is-active" : ""}
+                        key={t.tipo}
+                        onClick={() => setTipoSel(t.tipo)}
+                        type="button"
+                      >
+                        {t.tipo.toUpperCase()}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
               <div className="venue-horarios__dueno">
                 <span>Duración del turno</span>
                 <div className="venue-horarios__duraciones">
