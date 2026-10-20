@@ -210,7 +210,7 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
     const yaOcupada = ocupadas.has(hora);
     setTurnos((actual) =>
       yaOcupada
-        ? actual.filter((t) => !(t.dia === dia && t.hora === hora))
+        ? actual.filter((t) => !(t.dia === dia && (t.inicio_min ?? t.hora * 60) === hora))
         : [...actual, { dia, hora, estado: "ocupado" }]
     );
     try {
@@ -223,7 +223,7 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
       setTurnos((actual) =>
         yaOcupada
           ? [...actual, { dia, hora, estado: "ocupado" }]
-          : actual.filter((t) => !(t.dia === dia && t.hora === hora))
+          : actual.filter((t) => !(t.dia === dia && (t.inicio_min ?? t.hora * 60) === hora))
       );
     }
   }
@@ -231,14 +231,14 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
   async function resolver(hora: number, accion: "confirmar" | "rechazar") {
     setTurnos((actual) =>
       accion === "confirmar"
-        ? actual.map((t) => (t.dia === dia && t.hora === hora ? { ...t, estado: "confirmado" } : t))
-        : actual.filter((t) => !(t.dia === dia && t.hora === hora))
+        ? actual.map((t) => (t.dia === dia && (t.inicio_min ?? t.hora * 60) === hora ? { ...t, estado: "confirmado" } : t))
+        : actual.filter((t) => !(t.dia === dia && (t.inicio_min ?? t.hora * 60) === hora))
     );
     try {
       await fetch(`/api/canchas/${venueId}/horarios`, {
         method: "PUT",
         headers: await cabeceras(),
-        body: JSON.stringify({ dia, hora, accion })
+        body: JSON.stringify({ dia, inicio: hora, accion })
       });
     } catch {
       /* Si falla, el proximo fetch trae el estado real. */
@@ -277,14 +277,14 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
                             month: "short"
                           })}
                           {" · "}
-                          {String(t.hora).padStart(2, "0")}:00
+                          {fmt(t.inicio_min ?? t.hora * 60)}
                         </small>
                       </div>
                       <div className="venue-horarios__pedido-acciones">
                         <button
                           aria-label="Confirmar"
                           className="is-confirmar"
-                          onClick={() => void resolver(t.hora, "confirmar")}
+                          onClick={() => void resolver(t.inicio_min ?? t.hora * 60, "confirmar")}
                           type="button"
                         >
                           <Check size={14} />
@@ -292,7 +292,7 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
                         <button
                           aria-label="Rechazar"
                           className="is-rechazar"
-                          onClick={() => void resolver(t.hora, "rechazar")}
+                          onClick={() => void resolver(t.inicio_min ?? t.hora * 60, "rechazar")}
                           type="button"
                         >
                           <X size={14} />
