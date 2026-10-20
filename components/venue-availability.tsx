@@ -244,6 +244,13 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
       if (!respuesta.ok) {
         const detalle = await respuesta.json().catch(() => ({}));
         setAviso(`No se pudo ${accion === "confirmar" ? "confirmar" : "rechazar"}: ${respuesta.status} ${detalle?.error ?? ""}`.trim());
+      } else {
+        /* Se relee del servidor: el pedido aceptado tiene que desaparecer de "para confirmar"
+           y el horario pasar a alquilado, sin depender de que el estado local haya coincidido. */
+        const fresca = await fetch(`/api/canchas/${venueId}/horarios`, { cache: "no-store" })
+          .then((r) => r.json())
+          .catch(() => null);
+        if (fresca?.ocupados) setTurnos(fresca.ocupados);
       }
     } catch {
       setAviso("No se pudo conectar con el servidor.");

@@ -625,7 +625,7 @@ export function VenuesScreen({
               <section className="venue-owner-turnos">
                 <header>
                   <h3>Turnos</h3>
-                  <p>Confirmá los pedidos que llegan y marcá ocupado lo que ya está vendido.</p>
+                  <p>Aceptá los pedidos que llegan y marcá alquilado lo que ya está tomado.</p>
                 </header>
                 <VenueAvailability
                   abiertoInicial
