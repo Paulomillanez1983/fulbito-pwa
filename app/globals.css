@@ -50228,6 +50228,7 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
 /* ============ TURNOS EN LA GESTION ============ */
 .owner-turnos {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   padding: 18px;
   border-radius: 18px;
