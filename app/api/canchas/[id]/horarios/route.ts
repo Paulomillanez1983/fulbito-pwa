@@ -62,10 +62,16 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     });
   }
 
+  const { data: tipos } = await supabase
+    .from("venue_court_types")
+    .select("tipo, precio, duracion_min")
+    .eq("venue_id", id);
+
   return NextResponse.json({
     slotMinutes: cancha.slot_minutes ?? 60,
     openHours: cancha.open_hours ?? null,
     ocupados: turnos ?? [],
+    tipos: tipos ?? [],
     listo: true
   });
 }
