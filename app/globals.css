@@ -50309,3 +50309,43 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
   height: 38px;
   border-radius: 12px;
 }
+
+/* Aceptar / No: botones reales de 44 px con texto, no iconos sueltos. */
+.venue-horarios__pedido-acciones {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.venue-horarios__pedido-acciones button {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  border-radius: 12px;
+  font-size: .84rem;
+  font-weight: 900;
+}
+
+.venue-horarios__pedido-acciones .is-confirmar {
+  background: linear-gradient(180deg, #7ce2b0, #4fc98c);
+  border: 1px solid #7ce2b0;
+  color: #062418;
+}
+
+.venue-horarios__pedido-acciones .is-rechazar {
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 255, 255, .16);
+  color: #d9e6e1;
+}
+
+/* Turno alquilado: se apaga y se tacha, para no confundirlo con libre. */
+.venue-horarios__grid button.is-ocupada {
+  background: #05080c;
+  border-color: rgba(255, 255, 255, .08);
+  color: #6b7f78;
+  text-decoration: line-through;
+}

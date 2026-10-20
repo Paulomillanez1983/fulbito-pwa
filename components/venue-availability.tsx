@@ -285,22 +285,24 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
                           {fmt(t.inicio_min ?? t.hora * 60)}
                         </small>
                       </div>
+                      {/* Botones con nombre, no iconos sueltos: el dueno tiene que ver de un
+                          vistazo que puede aceptar el alquiler sin abrir nada mas. */}
                       <div className="venue-horarios__pedido-acciones">
                         <button
-                          aria-label="Confirmar"
                           className="is-confirmar"
                           onClick={() => void resolver(t.inicio_min ?? t.hora * 60, "confirmar", t.codigo)}
                           type="button"
                         >
-                          <Check size={14} />
+                          <Check size={16} />
+                          Aceptar
                         </button>
                         <button
-                          aria-label="Rechazar"
                           className="is-rechazar"
                           onClick={() => void resolver(t.inicio_min ?? t.hora * 60, "rechazar", t.codigo)}
                           type="button"
                         >
-                          <X size={14} />
+                          <X size={16} />
+                          No
                         </button>
                       </div>
                     </div>
