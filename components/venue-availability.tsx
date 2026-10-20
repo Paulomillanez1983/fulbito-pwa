@@ -19,7 +19,7 @@ import { useEffect, useMemo, useState } from "react";
  * no lo hace nadie, y una herramienta que pide trabajo extra se abandona en una semana.
  */
 
-type Turno = { dia: string; hora: number; estado: string; solicitante?: string | null; codigo?: string | null };
+type Turno = { dia: string; hora: number; inicio_min?: number | null; estado: string; solicitante?: string | null; codigo?: string | null };
 
 type Props = {
   venueId: string;
@@ -66,12 +66,20 @@ function rangoHoras(openHours?: string | null, paso = 1): number[] {
       hasta = b === 0 ? 24 : b;
     }
   }
-  /* La grilla avanza de a un turno, no de a una hora: con 90 minutos, 18:00 y 19:00 se pisarian.
-     Para 90 se salta de a 2 horas, que es el unico paso entero que no superpone dos turnos. */
-  const horas: number[] = [];
-  for (let h = desde; h < Math.min(hasta, 24); h += paso) horas.push(h);
-  if (!horas.length) for (let h = 8; h < 24; h += paso) horas.push(h);
-  return horas;
+  /* Devuelve MINUTOS desde la medianoche. La grilla avanza turno + 15 de recambio, asi que con
+     60 minutos los horarios caen 18:00, 19:15, 20:30: entra el que sale y el que espera. */
+  const minutos: number[] = [];
+  const fin = Math.min(hasta, 24) * 60;
+  for (let m = desde * 60; m < fin; m += paso) minutos.push(m);
+  if (!minutos.length) for (let m = 8 * 60; m < 24 * 60; m += paso) minutos.push(m);
+  return minutos;
+}
+
+/** 1155 -> "19:15" */
+function fmt(min: number): string {
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
 export function VenueAvailability({ venueId, venueName, phone, isOwner = false, tono = "tarjeta", onSeleccion, abiertoInicial = false }: Props) {
@@ -100,12 +108,12 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
     return lista;
   }, []);
 
-  const paso = Math.max(1, Math.ceil(slotMinutes / 60));
-  const horas = useMemo(() => rangoHoras(openHours, paso), [openHours, paso]);
+  const pasoMin = Math.max(30, slotMinutes + 15);
+  const horas = useMemo(() => rangoHoras(openHours, pasoMin), [openHours, pasoMin]);
 
   const ocupadas = useMemo(() => {
     const mapa = new Set<number>();
-    turnos.filter((t) => t.dia === dia).forEach((t) => mapa.add(t.hora));
+    turnos.filter((t) => t.dia === dia).forEach((t) => mapa.add(t.inicio_min ?? t.hora * 60));
     return mapa;
   }, [turnos, dia]);
 
@@ -150,12 +158,12 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
   /* Una hora de hoy que ya paso no es un horario disponible: mostrarla invita a pedir algo
      imposible y el dueno queda como si no contestara. */
   const horaActual = new Date().getHours();
-  const esPasada = (hora: number) => dia === iso(new Date()) && hora <= horaActual;
+  const esPasada = (min: number) => dia === iso(new Date()) && min <= horaActual * 60 + new Date().getMinutes();
 
   function textoReserva(hora: number) {
     const fecha = dias.find((d) => iso(d) === dia) ?? new Date();
     const cuando = fecha.toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
-    return `Hola, quiero reservar el turno del ${cuando} a las ${String(hora).padStart(2, "0")}:00 en ${venueName} (Fulbito Arena).`;
+    return `Hola, quiero reservar el turno del ${cuando} a las ${fmt(hora)} en ${venueName} (Fulbito Arena).`;
   }
 
   function abrirWhatsapp(hora: number, codigo?: string) {
@@ -180,7 +188,7 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
       const respuesta = await fetch(`/api/canchas/${venueId}/horarios`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ dia, hora, solicitante: nombre.trim() })
+        body: JSON.stringify({ dia, inicio: hora, solicitante: nombre.trim() })
       });
       if (respuesta.status === 409) {
         setAviso("Ese horario se acaba de ocupar. Elegí otro.");
@@ -209,7 +217,7 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
       await fetch(`/api/canchas/${venueId}/horarios`, {
         method: "PUT",
         headers: await cabeceras(),
-        body: JSON.stringify({ dia, hora, ocupado: !yaOcupada })
+        body: JSON.stringify({ dia, inicio: hora, ocupado: !yaOcupada })
       });
     } catch {
       setTurnos((actual) =>
@@ -393,7 +401,7 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
                       }}
                       type="button"
                     >
-                      {String(hora).padStart(2, "0")}:00
+                      {fmt(hora)}
                       {isOwner && ocupada ? <Check size={12} /> : null}
                     </button>
                   );

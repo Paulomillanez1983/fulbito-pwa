@@ -44,7 +44,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
   const { data: turnos, error } = await supabase
     .from("venue_slots")
-    .select("dia, hora, estado, solicitante, codigo")
+    .select("dia, hora, inicio_min, estado, solicitante, codigo")
     .eq("venue_id", id)
     .gte("dia", fechaISO(hoy))
     .lte("dia", fechaISO(hasta))
@@ -92,10 +92,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!supabase) return NextResponse.json({ error: "sin_configuracion" }, { status: 503 });
 
   const cuerpo = (await request.json().catch(() => null)) as
-    | { dia?: string; hora?: number; solicitante?: string }
+    | { dia?: string; hora?: number; inicio?: number; solicitante?: string }
     | null;
 
   const solicitante = (cuerpo?.solicitante ?? "").trim().slice(0, 60);
+  /* `inicio` viene en minutos desde la medianoche (19:15 = 1155). `hora` se acepta por compatibilidad. */
+  const inicio = Number(cuerpo?.inicio ?? (cuerpo?.hora ?? 0) * 60);
   if (!cuerpo?.dia || typeof cuerpo.hora !== "number" || solicitante.length < 2) {
     return NextResponse.json({ error: "pedido_incompleto" }, { status: 400 });
   }
@@ -115,7 +117,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     .select("estado")
     .eq("venue_id", id)
     .eq("dia", cuerpo.dia)
-    .eq("hora", cuerpo.hora)
+    .eq("inicio_min", inicio)
     .maybeSingle();
 
   if (existente) return NextResponse.json({ error: "turno_tomado" }, { status: 409 });
@@ -127,7 +129,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const { error } = await supabase.from("venue_slots").insert({
     venue_id: id,
     dia: cuerpo.dia,
-    hora: cuerpo.hora,
+    hora: Math.floor(inicio / 60),
+    inicio_min: inicio,
     estado: "pendiente",
     solicitante,
     codigo,
@@ -187,10 +190,12 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   }
 
   const cuerpo = (await request.json().catch(() => null)) as
-    | { dia?: string; hora?: number; ocupado?: boolean; slotMinutes?: number; accion?: "confirmar" | "rechazar" }
+    | { dia?: string; hora?: number; inicio?: number; ocupado?: boolean; slotMinutes?: number; accion?: "confirmar" | "rechazar" }
     | null;
 
   if (!cuerpo) return NextResponse.json({ error: "cuerpo_invalido" }, { status: 400 });
+
+  const inicio = Number(cuerpo.inicio ?? (cuerpo.hora ?? 0) * 60);
 
   /* Cambiar la duracion es otra accion: la cancha entera pasa a vender bloques de otro tamano. */
   if (typeof cuerpo.slotMinutes === "number") {
@@ -216,7 +221,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         .update({ estado: "confirmado" })
         .eq("venue_id", id)
         .eq("dia", cuerpo.dia)
-        .eq("hora", cuerpo.hora);
+        .eq("inicio_min", inicio);
       if (error) return NextResponse.json({ error: "no_se_pudo_confirmar" }, { status: 500 });
       return NextResponse.json({ ok: true, estado: "confirmado" });
     }
@@ -225,7 +230,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       .delete()
       .eq("venue_id", id)
       .eq("dia", cuerpo.dia)
-      .eq("hora", cuerpo.hora);
+      .eq("inicio_min", inicio);
     if (error) return NextResponse.json({ error: "no_se_pudo_rechazar" }, { status: 500 });
     return NextResponse.json({ ok: true, estado: "libre" });
   }
@@ -239,7 +244,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       {
         venue_id: id,
         dia: cuerpo.dia,
-        hora: cuerpo.hora,
+        hora: Math.floor(inicio / 60),
+    inicio_min: inicio,
         estado: "ocupado",
         created_by: usuarioId
       },
@@ -254,7 +260,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     .delete()
     .eq("venue_id", id)
     .eq("dia", cuerpo.dia)
-    .eq("hora", cuerpo.hora);
+    .eq("inicio_min", inicio);
 
   if (error) return NextResponse.json({ error: "no_se_pudo_liberar" }, { status: 500 });
   return NextResponse.json({ ok: true, ocupado: false });
