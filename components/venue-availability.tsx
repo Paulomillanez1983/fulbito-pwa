@@ -157,7 +157,11 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
   function abrirWhatsapp(hora: number, codigo?: string) {
     if (!digitos) return;
     /* El codigo va en el mensaje: el dueno lo ve en su panel y confirma sin adivinar cual pedido es. */
-    const texto = codigo ? `${textoReserva(hora)}\nRef: ${codigo}` : textoReserva(hora);
+    /* Ademas del codigo viaja el link a la entrada con QR: el jugador la abre y le queda el
+       comprobante a mano cuando llega a la cancha. */
+    const texto = codigo
+      ? `${textoReserva(hora)}\nRef: ${codigo}\nhttps://fulbitoarena.com.ar/turno/${codigo}`
+      : textoReserva(hora);
     window.open(`https://wa.me/${digitos}?text=${encodeURIComponent(texto)}`, "_blank", "noopener,noreferrer");
   }
 
