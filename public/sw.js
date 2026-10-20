@@ -88,7 +88,7 @@
  * Subir el nombre del cache es parte del arreglo: al activarse, `limpiarCachesViejos` borra los
  * caches anteriores, asi que las copias envenenadas de `/` se van solas.
  */
-const CACHE_NAME = "fulbito-arena-v39";
+const CACHE_NAME = "fulbito-arena-v40";
 
 /*
  * CUANTO SE ESPERA A LA RED ANTES DE USAR LO GUARDADO EN UNA NAVEGACION (10/10/2026).
