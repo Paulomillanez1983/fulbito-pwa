@@ -235,13 +235,18 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
         : actual.filter((t) => !(t.dia === dia && (t.inicio_min ?? t.hora * 60) === hora))
     );
     try {
-      await fetch(`/api/canchas/${venueId}/horarios`, {
+      const respuesta = await fetch(`/api/canchas/${venueId}/horarios`, {
         method: "PUT",
         headers: await cabeceras(),
         body: JSON.stringify({ dia, inicio: hora, accion })
       });
+      /* Un fallo silencioso deja al dueno tocando botones muertos: si la API rechaza, se dice. */
+      if (!respuesta.ok) {
+        const detalle = await respuesta.json().catch(() => ({}));
+        setAviso(`No se pudo ${accion === "confirmar" ? "confirmar" : "rechazar"}: ${respuesta.status} ${detalle?.error ?? ""}`.trim());
+      }
     } catch {
-      /* Si falla, el proximo fetch trae el estado real. */
+      setAviso("No se pudo conectar con el servidor.");
     }
   }
 
