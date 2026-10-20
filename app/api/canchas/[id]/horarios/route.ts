@@ -23,6 +23,10 @@ function fechaISO(dia: Date) {
   return dia.toISOString().slice(0, 10);
 }
 
+/* Duracion tipica por formato cuando la cancha no define otra: 5 y futsal una hora, 7 y 11
+   noventa minutos, que es como se alquila en cancha grande. */
+const DURACION_POR_FORMATO: Record<string, number> = { "5v5": 60, "7v7": 90, "11v11": 90, futsal: 60 };
+
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = createSupabaseServiceClient();
@@ -67,7 +71,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const tipos = (cancha.field_modes ?? []).map((modo: string) => ({
     tipo: modo,
     precio: (cancha.format_prices as Record<string, number> | null)?.[modo] ?? null,
-    duracion_min: cancha.slot_minutes ?? 60
+    duracion_min: DURACION_POR_FORMATO[modo] ?? cancha.slot_minutes ?? 60
   }));
 
   return NextResponse.json({
