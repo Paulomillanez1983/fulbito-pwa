@@ -39,12 +39,12 @@ export default async function EntradaPage({ params }: { params: Promise<{ codigo
 
   const { data: cancha } = await supabase
     .from("venues")
-    .select("name, neighborhood, address, phone")
+    .select("name, neighborhood, address")
     .eq("id", turno.venue_id)
     .maybeSingle();
 
   const url = `${SITIO}/turno/${limpio}`;
-  const qr = await QRCode.toString(url, { type: "svg", margin: 0, width: 190, errorCorrectionLevel: "M" });
+  const qr = await QRCode.toString(url, { type: "svg", margin: 0, width: 208, errorCorrectionLevel: "M" });
 
   const confirmado = turno.estado === "confirmado";
   const hora = `${String(turno.hora).padStart(2, "0")}:00`;
@@ -52,44 +52,44 @@ export default async function EntradaPage({ params }: { params: Promise<{ codigo
   return (
     <main className="entrada">
       <section className={`entrada__placa ${confirmado ? "is-ok" : "is-pendiente"}`}>
-        <header className="entrada__cabecera">
-          <span className="entrada__marca">Fulbito Arena</span>
-          <span className={`entrada__estado ${confirmado ? "is-ok" : "is-pendiente"}`}>
-            {confirmado ? "Confirmado" : "Pendiente de confirmar"}
-          </span>
-        </header>
+        <div className="entrada__cuerpo">
+          <header className="entrada__cabecera">
+            <span className="entrada__marca">Fulbito Arena</span>
+            <span className={`entrada__estado ${confirmado ? "is-ok" : "is-pendiente"}`}>
+              {confirmado ? "Confirmado" : "Pendiente"}
+            </span>
+          </header>
 
-        <h1 className="entrada__cancha">{cancha?.name ?? "Cancha"}</h1>
-        <p className="entrada__lugar">
-          {[cancha?.address, cancha?.neighborhood].filter(Boolean).join(" / ")}
-        </p>
+          <h1 className="entrada__cancha">{cancha?.name ?? "Cancha"}</h1>
+          <p className="entrada__lugar">
+            {[cancha?.address, cancha?.neighborhood].filter(Boolean).join(" / ")}
+          </p>
 
-        <div className="entrada__turno">
-          <div>
-            <span>Día</span>
-            <strong>{fechaLarga(turno.dia)}</strong>
-          </div>
-          <div>
-            <span>Hora</span>
-            <strong>{hora}</strong>
-          </div>
-        </div>
-
-        <div className="entrada__qr">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <div dangerouslySetInnerHTML={{ __html: qr }} />
-          <div>
-            <span>Referencia</span>
-            <strong>#{limpio}</strong>
-            <small>{turno.solicitante ?? "Jugador"}</small>
+          <div className="entrada__turno">
+            <div>
+              <span>Día</span>
+              <strong>{fechaLarga(turno.dia)}</strong>
+            </div>
+            <div className="entrada__hora">{hora}</div>
           </div>
         </div>
 
-        <p className="entrada__pie">
-          {confirmado
-            ? "Mostrá esta pantalla al llegar. El código y el QR son tu comprobante."
-            : "Todavía no está confirmado por la cancha. Guardá esta pantalla: se actualiza cuando te respondan."}
-        </p>
+        <div className="entrada__talon">
+          <div className="entrada__qr">
+            <div className="entrada__qr-marco" dangerouslySetInnerHTML={{ __html: qr }} />
+            <div className="entrada__qr-datos">
+              <span>Referencia</span>
+              <strong>#{limpio}</strong>
+              <small>{turno.solicitante ?? "Jugador"}</small>
+            </div>
+          </div>
+
+          <p className="entrada__pie">
+            {confirmado
+              ? "Mostrá esta pantalla al llegar. El código y el QR son tu comprobante."
+              : "Todavía no está confirmado por la cancha. Guardá esta pantalla: se actualiza cuando te respondan."}
+          </p>
+        </div>
       </section>
 
       <Link className="entrada__volver" href="/">

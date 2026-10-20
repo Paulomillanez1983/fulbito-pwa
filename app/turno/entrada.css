@@ -1,0 +1,277 @@
+/*
+  LA ENTRADA DEL TURNO.
+  Se abre desde WhatsApp, muchas veces de noche, con una mano y apurado antes de jugar. La
+  jerarquia importa mas que la decoracion: primero QUE turno es, despues si esta confirmado y
+  recien al final el QR, que solo se usa al llegar.
+*/
+
+.entrada {
+  --verde: #7ce2b0;
+  --dorado: #ffd66d;
+  --tinta: #f3fbf7;
+  --apagado: #8fa8a0;
+  min-height: 100dvh;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 18px;
+  padding: calc(26px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(90% 55% at 50% -10%, rgba(124, 226, 176, .18) 0%, rgba(7, 13, 20, 0) 60%),
+    radial-gradient(70% 40% at 95% 105%, rgba(255, 214, 109, .10) 0%, rgba(5, 8, 12, 0) 55%),
+    #060b11;
+  color: var(--tinta);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- La placa: se lee como una entrada de papel, con su talon abajo ---- */
+.entrada__placa {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  border-radius: 24px;
+  background: linear-gradient(175deg, #16241f 0%, #0d151b 46%, #0a1016 100%);
+  border: 1px solid rgba(255, 255, 255, .10);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, .06) inset,
+    0 28px 70px rgba(0, 0, 0, .62);
+  overflow: hidden;
+}
+
+/* Filo superior de color: comunica el estado antes de leer nada. */
+.entrada__placa::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 5px;
+  background: linear-gradient(90deg, var(--dorado), #ffb56b);
+}
+
+.entrada__placa.is-ok::before {
+  background: linear-gradient(90deg, var(--verde), #4fd39a);
+}
+
+.entrada__cuerpo {
+  padding: 22px 22px 18px;
+}
+
+/* ---- Cabecera ---- */
+.entrada__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.entrada__marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--apagado);
+  font-size: .64rem;
+  font-weight: 800;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+
+.entrada__marca::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--verde);
+  box-shadow: 0 0 10px rgba(124, 226, 176, .8);
+}
+
+.entrada__estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: .62rem;
+  font-weight: 900;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.entrada__estado.is-pendiente {
+  background: rgba(255, 214, 109, .13);
+  border: 1px solid rgba(255, 214, 109, .38);
+  color: var(--dorado);
+}
+
+.entrada__estado.is-ok {
+  background: rgba(124, 226, 176, .14);
+  border: 1px solid rgba(124, 226, 176, .42);
+  color: var(--verde);
+}
+
+/* ---- Cancha ---- */
+.entrada__cancha {
+  margin: 0;
+  font-size: clamp(1.55rem, 7vw, 1.95rem);
+  line-height: 1.04;
+  font-weight: 900;
+  letter-spacing: -.02em;
+}
+
+.entrada__lugar {
+  margin: 8px 0 0;
+  color: var(--apagado);
+  font-size: .8rem;
+  line-height: 1.4;
+}
+
+/* ---- Turno: el dato que se viene a ver ---- */
+.entrada__turno {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 14px;
+  margin: 20px 0 0;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(255, 255, 255, .07);
+}
+
+.entrada__turno > div:first-child span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--apagado);
+  font-size: .6rem;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.entrada__turno > div:first-child strong {
+  display: block;
+  font-size: .98rem;
+  font-weight: 700;
+  text-transform: capitalize;
+  line-height: 1.25;
+}
+
+.entrada__hora {
+  text-align: right;
+  font-size: 2.1rem;
+  font-weight: 900;
+  letter-spacing: -.02em;
+  line-height: 1;
+  color: var(--dorado);
+  font-variant-numeric: tabular-nums;
+}
+
+.is-ok .entrada__hora {
+  color: var(--verde);
+}
+
+/* ---- Talon: se corta con puntitos, como una entrada de verdad ---- */
+.entrada__talon {
+  position: relative;
+  padding: 20px 22px 22px;
+  background: rgba(255, 255, 255, .018);
+}
+
+.entrada__talon::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  border-top: 1.5px dashed rgba(255, 255, 255, .16);
+}
+
+/* Las muescas laterales del corte. */
+.entrada__talon::after {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: -9px;
+  right: -9px;
+  height: 18px;
+  background:
+    radial-gradient(circle at 9px 9px, #060b11 8px, transparent 8.5px) left center / 18px 18px no-repeat,
+    radial-gradient(circle at 9px 9px, #060b11 8px, transparent 8.5px) right center / 18px 18px no-repeat;
+}
+
+.entrada__qr {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.entrada__qr-marco {
+  flex: 0 0 auto;
+  padding: 9px;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+  line-height: 0;
+}
+
+.entrada__qr-marco svg {
+  display: block;
+  width: 104px;
+  height: 104px;
+}
+
+.entrada__qr-datos span {
+  display: block;
+  color: var(--apagado);
+  font-size: .58rem;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.entrada__qr-datos strong {
+  display: block;
+  margin: 3px 0 6px;
+  color: var(--dorado);
+  font-size: 1.75rem;
+  font-weight: 900;
+  letter-spacing: .1em;
+  line-height: 1;
+}
+
+.entrada__qr-datos small {
+  display: block;
+  color: #cfe3db;
+  font-size: .78rem;
+}
+
+.entrada__pie {
+  margin: 14px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, .07);
+  color: var(--apagado);
+  font-size: .74rem;
+  line-height: 1.5;
+}
+
+.entrada__volver {
+  color: var(--verde);
+  font-size: .8rem;
+  font-weight: 800;
+  text-decoration: none;
+  opacity: .9;
+}
+
+@media (max-width: 360px) {
+  .entrada__qr {
+    gap: 12px;
+  }
+  .entrada__qr-marco svg {
+    width: 88px;
+    height: 88px;
+  }
+  .entrada__hora {
+    font-size: 1.85rem;
+  }
+}
