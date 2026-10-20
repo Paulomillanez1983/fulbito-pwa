@@ -396,7 +396,7 @@ export default async function CanchaPublicaPage({ params }: { params: Promise<{ 
         <div className="venue-public__barra-fija">
           <div className="venue-public__barra-fija-precio">
             <strong>{precioMasBajo ? `Desde ${precioMasBajo.price}` : resumenPrecio || "Consultar"}</strong>
-            <span>por hora</span>
+            <span>por turno</span>
           </div>
           {reservar ? (
             <a href={reservar} rel="noopener noreferrer" target="_blank">
