@@ -88,7 +88,7 @@
  * Subir el nombre del cache es parte del arreglo: al activarse, `limpiarCachesViejos` borra los
  * caches anteriores, asi que las copias envenenadas de `/` se van solas.
  */
-const CACHE_NAME = "fulbito-arena-v40";
+const CACHE_NAME = "fulbito-arena-v41";
 
 /*
  * CUANTO SE ESPERA A LA RED ANTES DE USAR LO GUARDADO EN UNA NAVEGACION (10/10/2026).
@@ -409,6 +409,17 @@ function pedidoDePantalla(request) {
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
+
+  /*
+   * LAS RUTAS DE LOGIN NO SE INTERCEPTAN (20/10/2026).
+   *
+   * /auth/start contesta con un redirect a Supabase y de ahi a Google. El service worker arma su
+   * propia respuesta para las navegaciones y, al recibir un redirect a otro origen, termina
+   * sirviendo la pantalla de "sin conexion". Sintoma: tocar "Continuar con Google" no hacia nada y
+   * la app caia en MODO OFFLINE. Estas navegaciones se dejan pasar tal cual a la red.
+   */
+  const ruta = new URL(request.url);
+  if (ruta.origin === self.location.origin && ruta.pathname.startsWith("/auth/")) return;
 
   /*
    * LAS PANTALLAS (LAS NAVEGACIONES): LA RED PRIMERO, CON UN TOPE DE TIEMPO CORTO (v38, 10/10/2026).
