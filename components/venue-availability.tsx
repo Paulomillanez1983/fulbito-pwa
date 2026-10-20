@@ -53,6 +53,16 @@ function etiquetaDia(fecha: Date) {
 }
 
 /** "Lun a Dom 18 a 00" -> [18..23]. Si no se entiende, 8 a 23. */
+function diasDe(openHours?: string | null): Set<number> {
+  /* Traduce "Lun a Vie" a los dias que la cancha abre. Sin esto, el dueno configuraba
+     lunes a viernes y el jugador veia igual el sabado. 0=Dom ... 6=Sab. */
+  const texto = (openHours ?? "").toLowerCase();
+  if (texto.includes("lun a vie")) return new Set([1, 2, 3, 4, 5]);
+  if (texto.includes("lun a sáb") || texto.includes("lun a sab")) return new Set([1, 2, 3, 4, 5, 6]);
+  if (texto.includes("sáb y dom") || texto.includes("sab y dom")) return new Set([0, 6]);
+  return new Set([0, 1, 2, 3, 4, 5, 6]);
+}
+
 function rangoHoras(openHours?: string | null, paso = 1): number[] {
   const limpio = (openHours ?? "").toLowerCase();
   const match = limpio.match(/(\d{1,2})(?::\d{2})?\s*(?:a|hs|-|–)\s*(\d{1,2})(?::\d{2})?/);
@@ -383,7 +393,7 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
           ) : null}
 
           <div className="venue-horarios__dias">
-            {dias.map((d) => {
+            {dias.filter((d) => diasDe(openHours).has(new Date(iso(d)).getDay())).map((d) => {
               const valor = iso(d);
               return (
                 <button
