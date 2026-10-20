@@ -212,7 +212,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 
   /* Confirmar o rechazar un pedido: es la accion del dueno sobre un turno `pendiente`. */
   if (cuerpo.accion === "confirmar" || cuerpo.accion === "rechazar") {
-    if (!cuerpo.dia || typeof cuerpo.hora !== "number") {
+    if (!cuerpo.dia || !Number.isFinite(inicio)) {
       return NextResponse.json({ error: "turno_incompleto" }, { status: 400 });
     }
     if (cuerpo.accion === "confirmar") {
@@ -235,7 +235,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     return NextResponse.json({ ok: true, estado: "libre" });
   }
 
-  if (!cuerpo.dia || typeof cuerpo.hora !== "number") {
+  if (!cuerpo.dia || !Number.isFinite(inicio)) {
     return NextResponse.json({ error: "turno_incompleto" }, { status: 400 });
   }
 
