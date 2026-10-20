@@ -1,74 +1,32 @@
-import { redirect } from "next/navigation";
-import { headers } from "next/headers";
-import { ExternalBrowserGate } from "@/components/external-browser-gate";
 import { HomeBootShell } from "@/components/home-boot-shell";
-import { detectInAppBrowser } from "@/lib/in-app-browser";
+import { InAppGate } from "@/components/in-app-gate";
 import { getSupabaseEnv } from "@/lib/supabase/config";
 
-type HomePageProps = {
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
-};
-
-function firstParam(value: string | string[] | undefined) {
-  return Array.isArray(value) ? value[0] : value;
-}
-
-function hasFullExperienceIntent(params: Record<string, string | string[] | undefined>) {
-  return Boolean(
-    firstParam(params.join) ||
-    firstParam(params.team) ||
-    firstParam(params.invite) ||
-    firstParam(params.friendly) ||
-    firstParam(params.friendlyMatch) ||
-    firstParam(params.match) ||
-    firstParam(params.payment) ||
-    firstParam(params.subscription) ||
-    firstParam(params.start) ||
-    firstParam(params.tab)
+/**
+ * LA PORTADA, ESTATICA (20/10/2026).
+ *
+ * QUE CAMBIO Y POR QUE
+ *
+ * Antes esta pagina hacia tres cosas que la volvian dinamica, y una pagina dinamica no se cachea:
+ * leia `headers()` para detectar el navegador interno de WhatsApp, leia `searchParams` para
+ * desviar los enlaces con intencion (`?start=venues`, `?join=...`) y, con sesion, redirigia.
+ *
+ * Las tres se fueron a donde corresponden:
+ *
+ *   - El desvio por navegador interno lo hace `components/in-app-gate.tsx`, en el navegador, que
+ *     es el unico que conoce su propio User-Agent.
+ *   - Los enlaces con intencion los resuelve `proxy.ts` con un REWRITE, antes de llegar aca. Se
+ *     eligio rewrite y no redirect a proposito: un 307 en la entrada es lo que envenenaba el cache
+ *     del service worker y dejo la app instalada sin abrir (18/10/2026).
+ *   - Con sesion, `proxy.ts` ya reescribia `/` a `/app`. Eso no cambio.
+ *
+ * Lo que queda es una pantalla que no depende de nadie: se genera una vez y se sirve desde el CDN.
+ * El que llega desde un buscador o desde un link de WhatsApp no espera a que arranque una funcion.
+ */
+export default function HomePage() {
+  return (
+    <InAppGate>
+      <HomeBootShell configured={getSupabaseEnv().configured} />
+    </InAppGate>
   );
-}
-
-function fullExperienceHref(params: Record<string, string | string[] | undefined>) {
-  const nextParams = new URLSearchParams();
-  Object.entries(params).forEach(([key, value]) => {
-    if (Array.isArray(value)) {
-      value.forEach((item) => {
-        if (item) nextParams.append(key, item);
-      });
-      return;
-    }
-    if (value) nextParams.set(key, value);
-  });
-  const query = nextParams.toString();
-  return query ? `/app?${query}` : "/app";
-}
-
-export default async function HomePage({ searchParams }: HomePageProps) {
-  const params = (await searchParams) ?? {};
-  const headerStore = await headers();
-  const browserInfo = detectInAppBrowser(headerStore.get("user-agent"));
-
-  if (hasFullExperienceIntent(params)) {
-    redirect(fullExperienceHref(params));
-  }
-
-  /*
-    CON SESION, LA RAIZ NO REDIRIGE: LA SIRVE EL MIDDLEWARE (18/10/2026)
-
-    Aca vivia `redirect("/app")` cuando habia sesion. Ese 307 es el que rompio la app instalada de
-    todos: el service worker guardaba la respuesta ya redirigida bajo la clave `/` y despues Chrome
-    se negaba a servirla en una navegacion (ERR_FAILED, con el dominio "caido"). La cadena completa
-    esta en `middleware.ts`.
-
-    Ahora, con sesion, la raiz se reescribe a `/app` sin cambiar la direccion: contesta 200, la app
-    abre y el service worker viejo -el que ya esta roto en los telefonos- se cura solo en esa misma
-    apertura. Con sesion esta pantalla no se alcanza; sin sesion llega hasta aca, que es donde se
-    decide entre la bienvenida y el desvio a WhatsApp (`ExternalBrowserGate`).
-  */
-
-  if (browserInfo.isInAppBrowser) {
-    return <ExternalBrowserGate initialInfo={browserInfo} nextTarget="/app" />;
-  }
-
-  return <HomeBootShell configured={getSupabaseEnv().configured} />;
 }

@@ -65,11 +65,61 @@ import { getSupabaseEnv } from "@/lib/supabase/config";
   vuelva a pasar.
 */
 
+/* Los parametros con los que alguien entra pidiendo una pantalla concreta. Es la misma lista que
+   antes vivia en `app/page.tsx`; se mueve aca para que esa pagina pueda ser estatica. */
+const PARAMS_DE_ENTRADA = [
+  "join",
+  "team",
+  "invite",
+  "friendly",
+  "friendlyMatch",
+  "match",
+  "payment",
+  "subscription",
+  "start",
+  "tab"
+];
+
+function pidePantallaDeLaApp(url: NextRequest["nextUrl"]) {
+  return PARAMS_DE_ENTRADA.some((clave) => Boolean(url.searchParams.get(clave)));
+}
+
+function tieneCookieDeSesion(request: NextRequest) {
+  return request.cookies.getAll().some((cookie) => cookie.name.startsWith("sb-"));
+}
+
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   const env = getSupabaseEnv();
 
   if (!env.configured || !env.url || !env.key) return response;
+
+  /*
+    LA PORTADA ES CACHEABLE (20/10/2026).
+
+    Antes, `proxy` consultaba la sesion de Supabase en CADA pedido, incluido el de alguien que
+    nunca inicio sesion y que llega desde Google o desde un link de WhatsApp. Eso tiene dos costos:
+    un viaje de red al servicio de auth antes de dibujar nada, y una respuesta que ya no se puede
+    guardar en el CDN.
+
+    Dos cambios:
+
+    1. Si no hay NINGUNA cookie de Supabase (`sb-...`), no hay sesion posible: se contesta sin
+       consultar. El que no tiene cuenta -la mayoria del trafico que entra por buscadores- recibe
+       la portada cacheada.
+    2. La entrada con intencion (`/?start=venues`, `/?join=...`) se resuelve aca con un REWRITE y
+       no con un redirect. El rewrite contesta 200 y por eso no puede volver a envenenar el cache
+       del service worker, que fue la causa del "sitio caido" del 18/10.
+  */
+  if (request.nextUrl.pathname === "/" && pidePantallaDeLaApp(request.nextUrl)) {
+    const destino = request.nextUrl.clone();
+    destino.pathname = "/app";
+    const reescrito = NextResponse.rewrite(destino);
+    response.cookies.getAll().forEach((cookie) => reescrito.cookies.set(cookie));
+    return reescrito;
+  }
+
+  if (!tieneCookieDeSesion(request)) return response;
 
   const supabase = createServerClient(env.url, env.key, {
     cookies: {
