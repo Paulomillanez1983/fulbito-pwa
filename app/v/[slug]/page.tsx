@@ -76,7 +76,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   */
   const formatos = formatosDe(cancha).join(" · ");
   const precio = cancha.price_per_hour
-    ? `$${Number(cancha.price_per_hour).toLocaleString("es-AR")} la hora`
+    ? `$${Number(cancha.price_per_hour).toLocaleString("es-AR")} el turno`
     : "";
   const titulo = cancha.name;
   const servicios = amenityLabels(cancha.amenities).slice(0, 3);

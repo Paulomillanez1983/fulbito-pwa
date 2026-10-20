@@ -35,7 +35,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   const nombre = (cancha?.name ?? "Fulbito Arena").toUpperCase();
   const zona = (cancha?.neighborhood || cancha?.address || "").toUpperCase();
   const precio = cancha?.price_per_hour
-    ? `$${Number(cancha.price_per_hour).toLocaleString("es-AR")} la hora`
+    ? `$${Number(cancha.price_per_hour).toLocaleString("es-AR")} el turno`
     : "Reservá tu turno";
   const formatos = cancha ? formatosDe(cancha).slice(0, 2).join("  ·  ") : "";
   const servicios = amenityLabels(cancha?.amenities);
