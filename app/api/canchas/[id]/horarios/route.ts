@@ -34,7 +34,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
   const { data: cancha, error: errorCancha } = await supabase
     .from("venues")
-    .select("id, slot_minutes, open_hours, phone")
+    .select("id, slot_minutes, open_hours, phone, field_modes, format_prices")
     .eq("id", id)
     .maybeSingle();
 
@@ -62,10 +62,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     });
   }
 
-  const { data: tipos } = await supabase
-    .from("venue_court_types")
-    .select("tipo, precio, duracion_min")
-    .eq("venue_id", id);
+  /* Los formatos ya viven en la cancha: field_modes + format_prices (los mismos que edita
+     Gestion > Precios). No hace falta una tabla aparte. */
+  const tipos = (cancha.field_modes ?? []).map((modo: string) => ({
+    tipo: modo,
+    precio: (cancha.format_prices as Record<string, number> | null)?.[modo] ?? null,
+    duracion_min: cancha.slot_minutes ?? 60
+  }));
 
   return NextResponse.json({
     slotMinutes: cancha.slot_minutes ?? 60,
