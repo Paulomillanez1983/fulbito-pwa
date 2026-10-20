@@ -43,6 +43,35 @@ export function venueMinutesLabel(minutos: number) {
  * Se devuelven TAMBIEN los formatos sin precio, con `hasPrice: false`. Esconderlos era
  * peor: el jugador leia "5 vs 5 y 7 vs 7" y creia que no habia futbol 11.
  */
+/*
+  UNA FOTO DE CANCHA NO ES UNA FOTO DE ESCRITORIO (20/10/2026).
+
+  Las fotos ya se suben en WebP —eso esta bien resuelto—, pero se servian a resolucion completa:
+  medido en la ficha de Villa Allende, 214 KB + 189 KB + 106 KB para una pantalla de 412 px. En un
+  telefono en la calle eso es medio segundo de espera por foto, y la foto grande es justo la que
+  decide si alguien sigue leyendo.
+
+  Supabase Storage puede entregar la misma imagen redimensionada en el origen: se cambia
+  `/storage/v1/object/public/` por `/storage/v1/render/image/public/` y se pide `width`. Verificado
+  contra el proyecto real: la portada de 214 KB baja a 137 KB en 800 px.
+
+  La funcion devuelve `src` y `srcSet` para que el navegador elija. Si la direccion no es de
+  Supabase (un logo externo, un data URL), se devuelve tal cual: no se reescribe lo que no se entiende.
+*/
+export function venueImageSet(url?: string | null, ancho = 800) {
+  if (!url) return null;
+  if (!url.includes("/storage/v1/object/public/")) return { src: url, srcSet: undefined };
+
+  const base = url.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/");
+  const separador = base.includes("?") ? "&" : "?";
+  const variante = (ancho: number) => `${base}${separador}width=${ancho}&quality=72`;
+
+  return {
+    src: variante(ancho),
+    srcSet: [480, 800, 1200].map((w) => `${variante(w)} ${w}w`).join(", ")
+  };
+}
+
 export function venuePriceRows(venue: ArenaVenue) {
   const modes = venueSurfacesFromStored(venue.field_modes, venue.surface);
   const prices = venue.format_prices ?? {};

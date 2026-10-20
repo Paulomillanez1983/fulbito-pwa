@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { createClient } from "@supabase/supabase-js";
+import { barrioASlug } from "@/lib/canchas-publicas";
 import { siteUrl } from "@/lib/site";
 import { getSupabaseEnv } from "@/lib/supabase/config";
 
@@ -32,6 +33,7 @@ type Entrada = MetadataRoute.Sitemap[number];
 /** Las paginas que no dependen de la base. */
 const FIJAS: Entrada[] = [
   { url: `${siteUrl}/`, changeFrequency: "weekly", priority: 1 },
+  { url: `${siteUrl}/canchas`, changeFrequency: "daily", priority: 0.9 },
   { url: `${siteUrl}/opiniones`, changeFrequency: "weekly", priority: 0.8 },
   { url: `${siteUrl}/contacto`, changeFrequency: "monthly", priority: 0.6 },
   { url: `${siteUrl}/privacidad`, changeFrequency: "yearly", priority: 0.3 },
@@ -68,7 +70,7 @@ async function fichasPublicas(): Promise<Entrada[]> {
   const [profes, canchas, torneos, equipos, miembros] = await Promise.all([
     /* Sin las fichas de cancha: ya entran por la lista de `venues`, con su propia direccion. */
     supabase.from("professors").select("slug").eq("status", "verified").neq("kind", "cancha").limit(1000),
-    supabase.from("venues").select("slug").eq("status", "verified").limit(1000),
+    supabase.from("venues").select("slug, neighborhood").eq("status", "verified").limit(1000),
     supabase
       .from("tournaments")
       .select("slug")
@@ -102,6 +104,15 @@ async function fichasPublicas(): Promise<Entrada[]> {
       changeFrequency: "weekly" as const,
       priority: 0.7
     })),
+    /* El directorio y sus barrios: son las unicas paginas que compiten por "cancha de futbol 5 en
+       <barrio>". Se arman con los mismos datos que las fichas, asi que no listan barrios vacios. */
+    ...[...new Set((canchas.data ?? []).map((fila) => fila.neighborhood).filter(Boolean))].map(
+      (barrio) => ({
+        url: `${siteUrl}/canchas/${barrioASlug(String(barrio))}`,
+        changeFrequency: "weekly" as const,
+        priority: 0.8
+      })
+    ),
     ...slugs(torneos.data).map((slug) => ({
       url: `${siteUrl}/t/${slug}`,
       changeFrequency: "daily" as const,

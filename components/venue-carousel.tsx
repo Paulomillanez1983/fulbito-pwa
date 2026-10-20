@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { venueImageSet } from "@/lib/venues/public-venue";
 
 /**
  * EL CARRUSEL DE FOTOS DE LA CANCHA.
@@ -27,6 +28,8 @@ type Props = {
   className?: string;
   /** La primera foto es el LCP en la ficha: se baja con prioridad alta. */
   priority?: boolean;
+  /** Para `srcset`: cuanto mide la foto en cada ancho de pantalla. */
+  sizes?: string;
   /** Sello fijo sobre la foto (verificada, destacada). No se mueve con el carrusel. */
   overlay?: ReactNode;
   /** Accion flotante sobre la foto, como el boton de WhatsApp. */
@@ -40,6 +43,7 @@ type Props = {
 
 export function VenueCarousel({
   photos,
+  sizes = "100vw",
   alt,
   className = "",
   priority = false,
@@ -110,12 +114,16 @@ export function VenueCarousel({
       <div className="venue-carousel__track" ref={trackRef}>
         {photos.map((foto, i) => (
           <figure className="venue-carousel__slide" key={`${foto}-${i}`}>
+            {/* `srcSet`: Supabase entrega la misma foto redimensionada en el origen. Sin esto, un
+                telefono de 412 px se baja la imagen de 1280 px completa. */}
             <img
               alt={i === 0 ? alt : `${alt} — foto ${i + 1}`}
               decoding={i === 0 ? "sync" : "async"}
               fetchPriority={i === 0 && priority ? "high" : "auto"}
               loading={i === 0 ? "eager" : "lazy"}
-              src={foto}
+              sizes={sizes}
+              src={venueImageSet(foto)?.src ?? foto}
+              srcSet={venueImageSet(foto)?.srcSet}
             />
           </figure>
         ))}
