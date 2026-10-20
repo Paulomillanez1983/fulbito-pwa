@@ -13,12 +13,13 @@ export function venueMoney(value: number) {
 export function venuePriceSummary(venue: ArenaVenue) {
   const modes = venueSurfacesFromStored(venue.field_modes, venue.surface);
   const prices = venue.format_prices ?? {};
-  const pricedModes = modes
-    .map((mode) => {
-      const value = Number(prices[mode] || 0);
-      return value > 0 ? `${mode.replace("v", " vs ")} ${venueMoney(value)}` : null;
-    })
-    .filter(Boolean);
+  /* Todos los formatos que la cancha ofrece, tengan precio o no. Antes se filtraban los que
+     estaban en 0 y el 11 vs 11 desaparecia de la tarjeta aunque el dueno lo tuviera cargado. */
+  const pricedModes = modes.map((mode) => {
+    const value = Number(prices[mode] || 0);
+    const etiqueta = mode.replace("v", " vs ");
+    return value > 0 ? `${etiqueta} ${venueMoney(value)}` : etiqueta;
+  });
   if (pricedModes.length) return pricedModes.join(" / ");
   const fallbackPrice = primaryVenuePrice(prices, modes) || venue.price_per_hour || 0;
   return fallbackPrice > 0 ? venueMoney(fallbackPrice) : "Consultar";
