@@ -274,3 +274,35 @@
     font-size: 1.85rem;
   }
 }
+
+/* Logo original de Fulbito, arriba a la izquierda: da marca sin competir con el turno. */
+.entrada__logo {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .5));
+}
+
+.entrada__marca::before {
+  display: none;
+}
+
+.entrada__mapa {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(124, 226, 176, .3);
+  background: rgba(124, 226, 176, .08);
+  color: #7ce2b0;
+  font-size: .7rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.entrada__mapa::after {
+  content: "→";
+  font-size: .8rem;
+}

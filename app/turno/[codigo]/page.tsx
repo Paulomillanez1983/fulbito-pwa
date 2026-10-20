@@ -56,7 +56,11 @@ export default async function EntradaPage({ params }: { params: Promise<{ codigo
       <section className={`entrada__placa ${confirmado ? "is-ok" : "is-pendiente"}`}>
         <div className="entrada__cuerpo">
           <header className="entrada__cabecera">
-            <span className="entrada__marca">Fulbito Arena</span>
+            <span className="entrada__marca">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img alt="" className="entrada__logo" src="/assets/logo-fulbito-transparente.png" />
+              Fulbito Arena
+            </span>
             <span className={`entrada__estado ${confirmado ? "is-ok" : "is-pendiente"}`}>
               {confirmado ? "Confirmado" : "Pendiente"}
             </span>
@@ -66,6 +70,18 @@ export default async function EntradaPage({ params }: { params: Promise<{ codigo
           <p className="entrada__lugar">
             {[cancha?.address, cancha?.neighborhood].filter(Boolean).join(" / ")}
           </p>
+          {cancha?.address ? (
+            <a
+              className="entrada__mapa"
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                [cancha.name, cancha.address, cancha.neighborhood].filter(Boolean).join(", ")
+              )}`}
+              rel="noreferrer"
+              target="_blank"
+            >
+              Cómo llegar
+            </a>
+          ) : null}
 
           <div className="entrada__turno">
             <div>
