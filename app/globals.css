@@ -50069,3 +50069,14 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
   color: #eafff5;
   box-shadow: 0 0 0 3px rgba(124, 226, 176, .12);
 }
+/* Codigo de referencia: se lee como comprobante, no como decoracion. */
+.venue-horarios__codigo {
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(255, 214, 109, .16);
+  color: #ffd66d;
+  font-size: .66rem;
+  font-weight: 900;
+  letter-spacing: .08em;
+}

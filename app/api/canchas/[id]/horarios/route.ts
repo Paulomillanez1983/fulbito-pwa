@@ -44,7 +44,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
   const { data: turnos, error } = await supabase
     .from("venue_slots")
-    .select("dia, hora, estado, solicitante")
+    .select("dia, hora, estado, solicitante, codigo")
     .eq("venue_id", id)
     .gte("dia", fechaISO(hoy))
     .lte("dia", fechaISO(hasta))
@@ -78,6 +78,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
  * sigue contestando por ahi. La fila es lo que hace que el pedido no se pierda si el mensaje se
  * lee tarde.
  */
+/* Alfabeto sin O/0 ni I/1: el codigo se dicta por telefono y se tipea en una cancha. */
+const ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function nuevoCodigo(): string {
+  let salida = "";
+  for (let i = 0; i < 4; i += 1) salida += ALFABETO[Math.floor(Math.random() * ALFABETO.length)];
+  return salida;
+}
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = createSupabaseServiceClient();
@@ -112,12 +120,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   if (existente) return NextResponse.json({ error: "turno_tomado" }, { status: 409 });
 
+  /* El codigo viaja al jugador por WhatsApp y aparece en el panel del dueno: cruza el mensaje con
+     el pedido sin depender de la memoria de nadie. */
+  const codigo = nuevoCodigo();
+
   const { error } = await supabase.from("venue_slots").insert({
     venue_id: id,
     dia: cuerpo.dia,
     hora: cuerpo.hora,
     estado: "pendiente",
     solicitante,
+    codigo,
     created_by: null
   });
 
@@ -138,7 +151,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     }).catch(() => null);
   }
 
-  return NextResponse.json({ ok: true, estado: "pendiente" });
+  return NextResponse.json({ ok: true, estado: "pendiente", codigo });
 }
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

@@ -19,7 +19,7 @@ import { useEffect, useMemo, useState } from "react";
  * no lo hace nadie, y una herramienta que pide trabajo extra se abandona en una semana.
  */
 
-type Turno = { dia: string; hora: number; estado: string; solicitante?: string | null };
+type Turno = { dia: string; hora: number; estado: string; solicitante?: string | null; codigo?: string | null };
 
 type Props = {
   venueId: string;
@@ -154,9 +154,11 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
     return `Hola, quiero reservar el turno del ${cuando} a las ${String(hora).padStart(2, "0")}:00 en ${venueName} (Fulbito Arena).`;
   }
 
-  function abrirWhatsapp(hora: number) {
+  function abrirWhatsapp(hora: number, codigo?: string) {
     if (!digitos) return;
-    window.open(`https://wa.me/${digitos}?text=${encodeURIComponent(textoReserva(hora))}`, "_blank", "noopener,noreferrer");
+    /* El codigo va en el mensaje: el dueno lo ve en su panel y confirma sin adivinar cual pedido es. */
+    const texto = codigo ? `${textoReserva(hora)}\nRef: ${codigo}` : textoReserva(hora);
+    window.open(`https://wa.me/${digitos}?text=${encodeURIComponent(texto)}`, "_blank", "noopener,noreferrer");
   }
 
   async function pedirTurno(hora: number) {
@@ -179,7 +181,8 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
       if (!respuesta.ok) throw new Error("fallo");
       setTurnos((actual) => [...actual, { dia, hora, estado: "pendiente", solicitante: nombre.trim() }]);
       setPidiendo(null);
-      abrirWhatsapp(hora);
+      const datos = await respuesta.json().catch(() => null);
+      abrirWhatsapp(hora, datos?.codigo);
     } catch {
       setAviso("No se pudo registrar el pedido. Probá de nuevo.");
     } finally {
@@ -282,6 +285,7 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
                     <div className="venue-horarios__pedido" key={`${t.dia}-${t.hora}`}>
                       <div>
                         <b>{t.solicitante ?? "Sin nombre"}</b>
+                        {t.codigo ? <span className="venue-horarios__codigo">#{t.codigo}</span> : null}
                         <small>
                           {new Date(`${t.dia}T12:00:00`).toLocaleDateString("es-AR", {
                             weekday: "short",
