@@ -629,7 +629,7 @@ export function VenuesScreen({
                 </header>
                 <VenueAvailability
                   abiertoInicial
-                  isOwner
+                  isOwner={venue.owner_id === ownerId}
                   phone={venue.phone ?? null}
                   tono="tarjeta"
                   venueId={venue.id}
