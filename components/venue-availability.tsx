@@ -247,39 +247,7 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
       className={`venue-horarios venue-horarios--${tono} ${abierto ? "is-open" : ""}`}
       onClick={(event) => event.stopPropagation()}
     >
-      <button
-        aria-expanded={abierto}
-        className="venue-horarios__disparo"
-        onClick={() => setAbierto((v) => !v)}
-        type="button"
-      >
-        <CalendarClock size={16} />
-        <span>Horarios disponibles</span>
-        <ChevronDown className="venue-horarios__flecha" size={15} />
-      </button>
-
-      {abierto ? (
-        <div className="venue-horarios__panel">
-          {isOwner ? (
-            <>
-              <div className="venue-horarios__dueno">
-                <span>Duración del turno</span>
-                <div className="venue-horarios__duraciones">
-                  {[60, 90, 120].map((m) => (
-                    <button
-                      aria-pressed={slotMinutes === m}
-                      className={slotMinutes === m ? "is-active" : ""}
-                      key={m}
-                      onClick={() => void cambiarDuracion(m)}
-                      type="button"
-                    >
-                      {m}′
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-
+      {/* El dueno ve el pedido sin abrir nada: si tiene que descubrir el panel, no lo usa. */}
               {pendientes.length ? (
                 <div className="venue-horarios__pedidos">
                   <strong>
@@ -322,6 +290,39 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
                   ))}
                 </div>
               ) : null}
+      <button
+        aria-expanded={abierto}
+        className="venue-horarios__disparo"
+        onClick={() => setAbierto((v) => !v)}
+        type="button"
+      >
+        <CalendarClock size={16} />
+        <span>Horarios disponibles</span>
+        <ChevronDown className="venue-horarios__flecha" size={15} />
+      </button>
+
+      {abierto ? (
+        <div className="venue-horarios__panel">
+          {isOwner ? (
+            <>
+              <div className="venue-horarios__dueno">
+                <span>Duración del turno</span>
+                <div className="venue-horarios__duraciones">
+                  {[60, 90, 120].map((m) => (
+                    <button
+                      aria-pressed={slotMinutes === m}
+                      className={slotMinutes === m ? "is-active" : ""}
+                      key={m}
+                      onClick={() => void cambiarDuracion(m)}
+                      type="button"
+                    >
+                      {m}′
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+
             </>
           ) : null}
 

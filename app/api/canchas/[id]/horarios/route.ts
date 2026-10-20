@@ -141,8 +141,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const fecha = cuando.toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
     await enqueueNotification(supabase, {
       userId: cancha.owner_id,
-      title: "Nuevo pedido de turno",
-      body: `${solicitante} pidio ${fecha} a las ${String(cuerpo.hora).padStart(2, "0")}:00 en ${cancha.name}.`,
+      title: "Te piden un turno",
+      body: `${solicitante} quiere el ${fecha} a las ${String(cuerpo.hora).padStart(2, "0")}:00. Confirmá o rechazá desde la cancha.`,
       notificationType: "venue_slot_request",
       category: "contact",
       priority: "high",
