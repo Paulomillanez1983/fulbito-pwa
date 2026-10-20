@@ -19,7 +19,7 @@ import { useEffect, useMemo, useState } from "react";
  * no lo hace nadie, y una herramienta que pide trabajo extra se abandona en una semana.
  */
 
-type Turno = { dia: string; hora: number; inicio_min?: number | null; estado: string; solicitante?: string | null; codigo?: string | null };
+type Turno = { tipo?: string | null; dia: string; hora: number; inicio_min?: number | null; estado: string; solicitante?: string | null; codigo?: string | null };
 
 type Props = {
   venueId: string;
@@ -198,7 +198,7 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
       const respuesta = await fetch(`/api/canchas/${venueId}/horarios`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ dia, inicio: hora, solicitante: nombre.trim() })
+        body: JSON.stringify({ dia, inicio: hora, solicitante: nombre.trim(), tipo: tipoSel })
       });
       if (respuesta.status === 409) {
         setAviso("Ese horario se acaba de ocupar. Elegí otro.");
@@ -291,6 +291,7 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
                     <div className="venue-horarios__pedido" key={`${t.dia}-${t.hora}`}>
                       <div>
                         <b>{t.solicitante ?? "Sin nombre"}</b>
+                        {t.tipo ? <span className="venue-horarios__tipo-pedido">{t.tipo.toUpperCase()}</span> : null}
                         {t.codigo ? <span className="venue-horarios__codigo">#{t.codigo}</span> : null}
                         <small>
                           {new Date(`${t.dia}T12:00:00`).toLocaleDateString("es-AR", {

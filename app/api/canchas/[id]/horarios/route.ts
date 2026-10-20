@@ -44,7 +44,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
   const { data: turnos, error } = await supabase
     .from("venue_slots")
-    .select("dia, hora, inicio_min, estado, solicitante, codigo")
+    .select("dia, hora, inicio_min, estado, solicitante, codigo, tipo")
     .eq("venue_id", id)
     .gte("dia", fechaISO(hoy))
     .lte("dia", fechaISO(hasta))
@@ -101,7 +101,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!supabase) return NextResponse.json({ error: "sin_configuracion" }, { status: 503 });
 
   const cuerpo = (await request.json().catch(() => null)) as
-    | { dia?: string; hora?: number; inicio?: number; solicitante?: string }
+    | { dia?: string; hora?: number; inicio?: number; solicitante?: string; tipo?: string }
     | null;
 
   const solicitante = (cuerpo?.solicitante ?? "").trim().slice(0, 60);
@@ -143,6 +143,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     estado: "pendiente",
     solicitante,
     codigo,
+    tipo: typeof cuerpo?.tipo === "string" ? cuerpo.tipo.slice(0, 10) : null,
     created_by: null
   });
 
