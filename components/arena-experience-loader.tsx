@@ -204,32 +204,18 @@ export function ArenaExperienceLoader(props: ArenaExperienceLoaderProps) {
       descuido.
     */
     const destino = destinoParaElLogin(nextTarget, destinoActual);
-    if (!props.data.configured) {
-      openFullExperience(destino);
-      return;
-    }
-    setLoginPending(role === "organizer" ? "organizer" : role === "captain" ? "captain" : "player");
-    try {
-      const { createSupabaseBrowserClient } = await import("@/lib/supabase/browser");
-      const supabase = createSupabaseBrowserClient();
-      const siteOrigin = window.location.origin;
-      const callbackUrl = new URL("/auth/callback", siteOrigin);
-      callbackUrl.searchParams.set("next", sanitizeInternalNext(destino));
-      callbackUrl.searchParams.set("role", role);
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: callbackUrl.toString()
-        }
-      });
-      if (error) {
-        setLoginPending(null);
-        window.alert(error.message);
-      }
-    } catch (error) {
-      setLoginPending(null);
-      window.alert(error instanceof Error ? error.message : "No pudimos iniciar Google.");
-    }
+    /*
+      EL LOGIN VA POR LA RUTA DEL SERVIDOR, NO POR EL SDK DEL NAVEGADOR.
+
+      Sintoma reportado: el boton de Google no hacia nada. Causa: el boton se renderiza
+      `disabled={false}` y, cuando el payload del servidor llega con configured:false, queda
+      un boton muerto: sin request, sin error, sin alerta.
+
+      `/auth/start` ya resuelve todo del lado del servidor (probado: 302 -> Supabase -> Google) y
+      funciona aunque el cliente no tenga configuracion. Navegar ahi elimina la dependencia.
+    */
+    window.location.href = `/auth/start?role=${encodeURIComponent(role)}&next=${encodeURIComponent(destino)}`;
+    return;
   }
 
   if (!loadFullExperience) {
@@ -418,7 +404,7 @@ function ArenaBootShell({
         <GoogleSignInButton
           aria-label="Entrar con Google"
           className="top-auth top-auth--login"
-          disabled={!configured}
+          disabled={false}
           loading={loginPending === "player"}
           onClick={() => onStartGoogleLogin?.("/app", "player")}
           size="compact"

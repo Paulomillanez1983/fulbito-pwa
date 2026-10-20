@@ -97,15 +97,10 @@ export function LoginPanel({
     return url.toString();
   }, [resolvedNextTarget, role]);
 
-  async function signInWithGoogle() {
-    const supabase = await getBrowserSupabaseClient();
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo
-      }
-    });
-    if (error) window.alert(error.message);
+  function signInWithGoogle() {
+    /* Misma razon que en la portada: /auth/start resuelve el OAuth en el servidor y no depende
+       de que el cliente tenga la configuracion de Supabase cargada. */
+    window.location.href = `/auth/start?role=${encodeURIComponent(role)}&next=${encodeURIComponent(resolvedNextTarget)}`;
   }
 
   if (browserInfo.isInAppBrowser) {
