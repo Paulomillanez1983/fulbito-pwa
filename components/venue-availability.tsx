@@ -250,7 +250,7 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
         const fresca = await fetch(`/api/canchas/${venueId}/horarios`, { cache: "no-store" })
           .then((r) => r.json())
           .catch(() => null);
-        if (fresca?.ocupados) setTurnos(fresca.ocupados);
+        if (fresca?.turnos) setTurnos(fresca.turnos);
       }
     } catch {
       setAviso("No se pudo conectar con el servidor.");
@@ -416,7 +416,7 @@ export function VenueAvailability({ venueId, venueName, phone, isOwner = false, 
                       type="button"
                     >
                       {fmt(hora)}
-                      {isOwner && ocupada ? <Check size={12} /> : null}
+                      {ocupada ? <span className="venue-horarios__moneda">$</span> : null}
                     </button>
                   );
                 })}

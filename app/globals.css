@@ -50349,3 +50349,18 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
   color: #6b7f78;
   text-decoration: line-through;
 }
+
+/* Turno alquilado: no se tacha, se pinta. El dorado lee como "ya vendido" sin parecer roto. */
+.venue-horarios__grid button.is-ocupada {
+  background: linear-gradient(180deg, rgba(255, 214, 109, .22), rgba(255, 214, 109, .10));
+  border: 1px solid rgba(255, 214, 109, .55);
+  color: #ffd66d;
+  text-decoration: none;
+  font-weight: 900;
+}
+
+.venue-horarios__moneda {
+  margin-left: 4px;
+  font-size: .82em;
+  opacity: .85;
+}
