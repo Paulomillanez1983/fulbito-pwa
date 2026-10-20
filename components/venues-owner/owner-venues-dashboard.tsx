@@ -731,7 +731,41 @@ export function OwnerVenuesDashboard({
                       </label>
                       <label className="is-wide">
                         <span>Horarios</span>
-                        <input name="openHours" defaultValue={selectedVenue.open_hours ?? ""} placeholder="Lun a dom 18 a 00" maxLength={180} />
+                        {/* Selector en lugar de texto libre: el dueno elige dias y horas, y el
+                            turnero del jugador sale exactamente de aca. */}
+                        <div
+                          className="venue-owner-hours"
+                          onChange={(event) => {
+                            const form = (event.currentTarget as HTMLElement).closest("form");
+                            if (!form) return;
+                            const leer = (n: string) => (form.elements.namedItem(n) as HTMLSelectElement)?.value ?? "";
+                            const oculto = form.elements.namedItem("openHours") as HTMLInputElement | null;
+                            if (oculto) oculto.value = `${leer("openDias")} ${leer("openDesde")} a ${leer("openHasta")}`;
+                          }}
+                        >
+                          <select defaultValue={(selectedVenue.open_hours ?? "Lun a Dom").split(" ").slice(0, 3).join(" ") || "Lun a Dom"} name="openDias">
+                            <option>Lun a Dom</option>
+                            <option>Lun a Vie</option>
+                            <option>Lun a Sáb</option>
+                            <option>Sáb y Dom</option>
+                          </select>
+                          <select defaultValue={(selectedVenue.open_hours ?? "").match(/\b(\d{1,2})\b/)?.[1] ?? "18"} name="openDesde">
+                            {Array.from({ length: 24 }, (_, h) => (
+                              <option key={h} value={String(h).padStart(2, "0")}>{String(h).padStart(2, "0")}:00</option>
+                            ))}
+                          </select>
+                          <select defaultValue={(selectedVenue.open_hours ?? "").match(/a\s*(\d{1,2})/)?.[1] ?? "00"} name="openHasta">
+                            {Array.from({ length: 25 }, (_, h) => (
+                              <option key={h} value={String(h).padStart(2, "0")}>{String(h).padStart(2, "0")}:00</option>
+                            ))}
+                          </select>
+                          <input
+                            defaultValue={selectedVenue.open_hours ?? "Lun a Dom 18 a 00"}
+                            maxLength={180}
+                            name="openHours"
+                            type="hidden"
+                          />
+                        </div>
                       </label>
                     </div>
                   </section>

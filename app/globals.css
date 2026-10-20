@@ -50422,3 +50422,6 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
 .venue-horarios__alquilado {
   font-size: 1.25rem;
 }
+
+.venue-owner-hours { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 8px; }
+.venue-owner-hours select { min-height: 44px; border-radius: 12px; }
