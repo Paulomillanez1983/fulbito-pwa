@@ -140,6 +140,14 @@ const inicio = desde ? new Date(`${desde}T00:00:00`) : new Date();
 const ocupadas = new Set();
 const piezas = [];
 const ultimosPilares = [];
+
+/* Los cinco tipos de organizador. La rotación no se deja al azar: se cuenta cuántas veces salió cada
+   uno y se empuja el que va atrasado. */
+const TIPOS_ORGANIZADOR = ["club", "escuela", "profe", "federacion", "cancha"];
+const conteoTipos = Object.fromEntries(TIPOS_ORGANIZADOR.map((t) => [t, 0]));
+for (const h of historial) {
+  if (TIPOS_ORGANIZADOR.includes(h.pilar)) conteoTipos[h.pilar] += 1;
+}
 const ultimosAngulos = [];
 
 for (let i = 0; i < cantidad; i += 1) {
@@ -157,6 +165,14 @@ for (let i = 0; i < cantidad; i += 1) {
 
   /* "Cumpleaños en la cancha" sirve todo el año, pero si se pega a todas las piezas el feed se
      vuelve una agenda de cumpleaños. Se usa en una de cada cinco fechas comunes. */
+  for (const p of piezas) {
+    if (TIPOS_ORGANIZADOR.includes(p.pilar)) conteoTipos[p.pilar] += 1;
+  }
+  const minimoTipo = Math.min(...TIPOS_ORGANIZADOR.map((k) => conteoTipos[k]));
+  const atrasados = TIPOS_ORGANIZADOR.filter((k) => conteoTipos[k] === minimoTipo);
+  /* No siempre: si se fuerza el 100% el feed se vuelve predecible. */
+  const tipoSugerido = atrasados.length && rng() < 0.7 ? atrasados[Math.floor(rng() * atrasados.length)] : null;
+
   const ocasionDetectada = ocasionPara(fecha);
   const ocasion = ocasionDetectada?.clave === "cumpleanos" && rng() > 0.2 ? null : ocasionDetectada;
   const pieza = generarPieza({

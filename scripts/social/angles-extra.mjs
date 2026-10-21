@@ -214,5 +214,96 @@ export const EXTRA = {
         "Si organizás fútbol, acá está tu gente."
       ]
     }
-  ]
+  ],
+
+  club: [
+    {
+      clave: "sede",
+      titulares: ["La sede también\nse ordena", "Un club,\nun calendario"],
+      bajadas: [
+        "Los turnos de la sede y de cada cancha, sin superponerse.",
+        "Cada espacio con su horario y su responsable."
+      ]
+    },
+    {
+      clave: "cuota",
+      titulares: ["Quién pagó y\nquién no, claro", "La cuota al día\nsin perseguir a nadie"],
+      bajadas: [
+        "Cada equipo sabe qué le toca, sin planillas cruzadas.",
+        "Se termina el cuaderno con nombres tachados."
+      ]
+    }
+  ],
+  escuela: [
+    {
+      clave: "inscripcion",
+      titulares: ["La inscripción\nabierta todo el día", "Se anotan solos,\nvos solo mirás"],
+      bajadas: [
+        "Un enlace y listo: el padre completa los datos del chico.",
+        "Sin grupos de WhatsApp con cincuenta mensajes."
+      ]
+    },
+    {
+      clave: "padres",
+      titulares: ["El padre ve\nla tabla", "La escuelita\ncon su fixture"],
+      bajadas: [
+        "Cada categoría con su tabla, visible para las familias.",
+        "Se termina el \"¿a qué hora juega?\" del sábado."
+      ]
+    }
+  ],
+  profe: [
+    {
+      clave: "agenda",
+      titulares: ["Tu agenda,\nsin cuaderno", "Los turnos\nen un lugar"],
+      bajadas: [
+        "Cada clase con su horario y su cancha.",
+        "Se termina el mensaje de las once de la noche."
+      ]
+    },
+    {
+      clave: "crecimiento",
+      titulares: ["Que te encuentren\nlos que buscan", "Tu clase,\nen el mapa"],
+      bajadas: [
+        "Tu perfil aparece cuando alguien busca profe en tu zona.",
+        "Sin repartir volantes en la cancha."
+      ]
+    }
+  ],
+  federacion: [
+    {
+      clave: "calendario",
+      titulares: ["El calendario\nde toda la liga", "Cada fecha,\nen un solo lugar"],
+      bajadas: [
+        "Todos los clubes con la misma información y a la misma hora.",
+        "Se termina el fixture que circula por diez grupos distintos."
+      ]
+    },
+    {
+      clave: "ascensos",
+      titulares: ["La tabla\nno se discute", "Ascensos\nsin reclamos"],
+      bajadas: [
+        "Los puntos se actualizan solos, con el resultado cargado.",
+        "Cada club ve lo mismo que ve la federación."
+      ]
+    }
+  ],
+  cancha: [
+    {
+      clave: "turnos",
+      titulares: ["Tus horarios,\nsiempre al día", "El turnero\nque no falla"],
+      bajadas: [
+        "Lo que se alquila desaparece de la vista del jugador.",
+        "Se termina el \"¿está libre el sábado a las nueve?\"."
+      ]
+    },
+    {
+      clave: "propio-torneo",
+      titulares: ["Armá tu torneo\nen tu cancha", "La cancha\ntambién organiza"],
+      bajadas: [
+        "El complejo que arma su propio torneo llena los días flojos.",
+        "Los equipos vuelven todas las semanas, no una vez."
+      ]
+    }
+  ],
 };

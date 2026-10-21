@@ -472,5 +472,197 @@
     "fecha": "2027-01-21",
     "hora": "00:00",
     "archivo": "contenido/2027-01-21/jugador-ver-arriba.svg"
+  },
+  {
+    "id": "federacion|calendario|0.0.0",
+    "titular": "El calendario de la liga, coordinado",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2027-02-01",
+    "hora": "22:45",
+    "archivo": "contenido/2027-02-01/federacion-calendario-arriba.svg"
+  },
+  {
+    "id": "organizador|inscripcion|0.0.1",
+    "titular": "Abrí la inscripción y que se anoten solos",
+    "imagen": "jugadores-festejo.jpg",
+    "fecha": "2027-02-02",
+    "hora": "09:45",
+    "archivo": "contenido/2027-02-02/organizador-inscripcion-arriba.svg"
+  },
+  {
+    "id": "profe|verano-profe|1.0.1",
+    "titular": "Arranca el año y los alumnos también",
+    "imagen": "profe-entrenador.jpg",
+    "fecha": "2027-02-03",
+    "hora": "15:30",
+    "archivo": "contenido/2027-02-03/profe-verano-profe-arriba.svg"
+  },
+  {
+    "id": "jugador|ver|1.1.0",
+    "titular": "Tu familia puede verte jugar",
+    "imagen": "jugador-botines.jpg",
+    "fecha": "2027-02-04",
+    "hora": "09:45",
+    "archivo": "contenido/2027-02-04/jugador-ver-arriba.svg"
+  },
+  {
+    "id": "club|cuaderno|0.0.0",
+    "titular": "El Excel del club tiene fecha de vencimiento",
+    "imagen": "club-categorias.jpg",
+    "fecha": "2027-02-05",
+    "hora": "16:00",
+    "archivo": "contenido/2027-02-05/club-cuaderno-arriba.svg"
+  },
+  {
+    "id": "federacion|ligas|0.0.0",
+    "titular": "Tus clubes afiliados, ordenados",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2027-02-06",
+    "hora": "09:00",
+    "archivo": "contenido/2027-02-06/federacion-ligas-banda.svg"
+  },
+  {
+    "id": "equipo|reencuentro|1.1.0",
+    "titular": "Se juntaron después de años",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2027-02-07",
+    "hora": "01:00",
+    "archivo": "contenido/2027-02-07/equipo-reencuentro-centro.svg"
+  },
+  {
+    "id": "plataforma|todo|0.1.0",
+    "titular": "Del sorteo al turno del sábado",
+    "imagen": "jugadores-festejo.jpg",
+    "fecha": "2027-02-08",
+    "hora": "10:15",
+    "archivo": "contenido/2027-02-08/plataforma-todo-centro.svg"
+  },
+  {
+    "id": "organizador|inscripcion|1.0.1",
+    "titular": "Los cupos se llenan antes del sábado",
+    "imagen": "jugadores-festejo.jpg",
+    "fecha": "2027-02-09",
+    "hora": "13:45",
+    "archivo": "contenido/2027-02-09/organizador-inscripcion-banda.svg"
+  },
+  {
+    "id": "cancha|reserva|0.0.0",
+    "titular": "Que te reserven sin llamarte",
+    "imagen": "jugador-telefono.jpg",
+    "fecha": "2027-02-10",
+    "hora": "12:00",
+    "archivo": "contenido/2027-02-10/cancha-reserva-arriba.svg"
+  },
+  {
+    "id": "profe|verano-profe|0.0.1",
+    "titular": "Pretemporada: llena tu agenda",
+    "imagen": "profe-entrenador.jpg",
+    "fecha": "2027-02-01",
+    "hora": "22:45",
+    "archivo": "contenido/2027-02-01/profe-verano-profe-arriba.svg"
+  },
+  {
+    "id": "plataforma|barrio|0.1.0",
+    "titular": "El fútbol que se juega cerca",
+    "imagen": "jugadores-festejo.jpg",
+    "fecha": "2027-02-02",
+    "hora": "10:30",
+    "archivo": "contenido/2027-02-02/plataforma-barrio-centro.svg"
+  },
+  {
+    "id": "federacion|afiliados|0.0.0",
+    "titular": "Cada club con su lugar en la liga",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2027-02-03",
+    "hora": "01:30",
+    "archivo": "contenido/2027-02-03/federacion-afiliados-banda.svg"
+  },
+  {
+    "id": "equipo|plantel|0.1.0",
+    "titular": "Invitá al plantel con un link",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2027-02-04",
+    "hora": "01:30",
+    "archivo": "contenido/2027-02-04/equipo-plantel-centro.svg"
+  },
+  {
+    "id": "federacion|ascensos|1.0.0",
+    "titular": "Ascensos sin reclamos",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2027-02-01",
+    "hora": "22:45",
+    "archivo": "contenido/2027-02-01/federacion-ascensos-centro.svg"
+  },
+  {
+    "id": "club|sede|1.0.0",
+    "titular": "Un club, un calendario",
+    "imagen": "club-categorias.jpg",
+    "fecha": "2027-02-02",
+    "hora": "00:15",
+    "archivo": "contenido/2027-02-02/club-sede-centro.svg"
+  },
+  {
+    "id": "cancha|turnos|0.0.1",
+    "titular": "Tus horarios, siempre al día",
+    "imagen": "jugador-telefono.jpg",
+    "fecha": "2027-02-03",
+    "hora": "12:15",
+    "archivo": "contenido/2027-02-03/cancha-turnos-centro.svg"
+  },
+  {
+    "id": "escuela|inscripcion|1.0.1",
+    "titular": "Se anotan solos, vos solo mirás",
+    "imagen": "jugador-botines.jpg",
+    "fecha": "2027-02-04",
+    "hora": "12:15",
+    "archivo": "contenido/2027-02-04/escuela-inscripcion-arriba.svg"
+  },
+  {
+    "id": "profe|crecimiento|0.1.0",
+    "titular": "Que te encuentren los que buscan",
+    "imagen": "profe-entrenador.jpg",
+    "fecha": "2027-02-05",
+    "hora": "11:15",
+    "archivo": "contenido/2027-02-05/profe-crecimiento-centro.svg"
+  },
+  {
+    "id": "federacion|calendario|0.1.1",
+    "titular": "El calendario de toda la liga",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2027-02-06",
+    "hora": "18:30",
+    "archivo": "contenido/2027-02-06/federacion-calendario-banda.svg"
+  },
+  {
+    "id": "club|cuota|1.0.1",
+    "titular": "La cuota al día sin perseguir a nadie",
+    "imagen": "club-categorias.jpg",
+    "fecha": "2027-02-07",
+    "hora": "17:45",
+    "archivo": "contenido/2027-02-07/club-cuota-arriba.svg"
+  },
+  {
+    "id": "cancha|propio-torneo|0.0.1",
+    "titular": "Armá tu torneo en tu cancha",
+    "imagen": "jugador-telefono.jpg",
+    "fecha": "2027-02-08",
+    "hora": "11:00",
+    "archivo": "contenido/2027-02-08/cancha-propio-torneo-banda.svg"
+  },
+  {
+    "id": "escuela|padres|0.0.1",
+    "titular": "El padre ve la tabla",
+    "imagen": "jugador-botines.jpg",
+    "fecha": "2027-02-09",
+    "hora": "10:45",
+    "archivo": "contenido/2027-02-09/escuela-padres-centro.svg"
+  },
+  {
+    "id": "profe|agenda|0.0.1",
+    "titular": "Tu agenda, sin cuaderno",
+    "imagen": "profe-entrenador.jpg",
+    "fecha": "2027-02-10",
+    "hora": "12:45",
+    "archivo": "contenido/2027-02-10/profe-agenda-centro.svg"
   }
 ]

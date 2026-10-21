@@ -443,6 +443,174 @@
       "id": "jugador|ver|0.0.0",
       "archivo": "contenido/2027-01-21/jugador-ver-arriba.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2027-02-01",
+      "hora": "22:45",
+      "id": "federacion|calendario|0.0.0",
+      "archivo": "contenido/2027-02-01/federacion-calendario-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-02-02",
+      "hora": "09:45",
+      "id": "organizador|inscripcion|0.0.1",
+      "archivo": "contenido/2027-02-02/organizador-inscripcion-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-02-03",
+      "hora": "15:30",
+      "id": "profe|verano-profe|1.0.1",
+      "archivo": "contenido/2027-02-03/profe-verano-profe-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-02-04",
+      "hora": "09:45",
+      "id": "jugador|ver|1.1.0",
+      "archivo": "contenido/2027-02-04/jugador-ver-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-02-05",
+      "hora": "16:00",
+      "id": "club|cuaderno|0.0.0",
+      "archivo": "contenido/2027-02-05/club-cuaderno-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-02-06",
+      "hora": "09:00",
+      "id": "federacion|ligas|0.0.0",
+      "archivo": "contenido/2027-02-06/federacion-ligas-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-02-07",
+      "hora": "01:00",
+      "id": "equipo|reencuentro|1.1.0",
+      "archivo": "contenido/2027-02-07/equipo-reencuentro-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-02-08",
+      "hora": "10:15",
+      "id": "plataforma|todo|0.1.0",
+      "archivo": "contenido/2027-02-08/plataforma-todo-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-02-09",
+      "hora": "13:45",
+      "id": "organizador|inscripcion|1.0.1",
+      "archivo": "contenido/2027-02-09/organizador-inscripcion-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-02-10",
+      "hora": "12:00",
+      "id": "cancha|reserva|0.0.0",
+      "archivo": "contenido/2027-02-10/cancha-reserva-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-02-01",
+      "hora": "22:45",
+      "id": "profe|verano-profe|0.0.1",
+      "archivo": "contenido/2027-02-01/profe-verano-profe-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-02-02",
+      "hora": "10:30",
+      "id": "plataforma|barrio|0.1.0",
+      "archivo": "contenido/2027-02-02/plataforma-barrio-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-02-03",
+      "hora": "01:30",
+      "id": "federacion|afiliados|0.0.0",
+      "archivo": "contenido/2027-02-03/federacion-afiliados-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-02-04",
+      "hora": "01:30",
+      "id": "equipo|plantel|0.1.0",
+      "archivo": "contenido/2027-02-04/equipo-plantel-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-02-01",
+      "hora": "22:45",
+      "id": "federacion|ascensos|1.0.0",
+      "archivo": "contenido/2027-02-01/federacion-ascensos-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-02-02",
+      "hora": "00:15",
+      "id": "club|sede|1.0.0",
+      "archivo": "contenido/2027-02-02/club-sede-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-02-03",
+      "hora": "12:15",
+      "id": "cancha|turnos|0.0.1",
+      "archivo": "contenido/2027-02-03/cancha-turnos-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-02-04",
+      "hora": "12:15",
+      "id": "escuela|inscripcion|1.0.1",
+      "archivo": "contenido/2027-02-04/escuela-inscripcion-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-02-05",
+      "hora": "11:15",
+      "id": "profe|crecimiento|0.1.0",
+      "archivo": "contenido/2027-02-05/profe-crecimiento-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-02-06",
+      "hora": "18:30",
+      "id": "federacion|calendario|0.1.1",
+      "archivo": "contenido/2027-02-06/federacion-calendario-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-02-07",
+      "hora": "17:45",
+      "id": "club|cuota|1.0.1",
+      "archivo": "contenido/2027-02-07/club-cuota-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-02-08",
+      "hora": "11:00",
+      "id": "cancha|propio-torneo|0.0.1",
+      "archivo": "contenido/2027-02-08/cancha-propio-torneo-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-02-09",
+      "hora": "10:45",
+      "id": "escuela|padres|0.0.1",
+      "archivo": "contenido/2027-02-09/escuela-padres-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-02-10",
+      "hora": "12:45",
+      "id": "profe|agenda|0.0.1",
+      "archivo": "contenido/2027-02-10/profe-agenda-centro.svg",
+      "estado": "programada"
     }
   ]
 }
