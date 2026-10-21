@@ -14,6 +14,7 @@
  */
 
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { revisarPieza } from "./lenguaje.mjs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -43,6 +44,13 @@ if (!piezas?.length) {
 }
 
 const pieza = piezas[0];
+
+/* Barrera de lenguaje: si quedó una palabra que Meta asocia a juegos de azar, no se publica. */
+const riesgos = revisarPieza(pieza);
+if (riesgos.length) {
+  console.error(`PIEZA RECHAZADA por lenguaje de riesgo: ${riesgos.join(", ")}`);
+  process.exit(1);
+}
 const rutaSvg = join(raiz, pieza.archivo);
 
 if (!existsSync(rutaSvg)) {

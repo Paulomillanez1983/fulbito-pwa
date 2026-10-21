@@ -139,6 +139,8 @@ const ESCENAS = { tabla: escenaTabla, llaves: escenaLlaves, vivo: escenaVivo, tu
 /**
  * Dibuja la pieza: titular arriba, pantalla de la app en el medio, llamado abajo.
  */
+import { hashtagsDe } from "./hashtags.mjs";
+
 export function dibujarPieza(datos) {
   const historia = datos.formato === "historia";
   const ancho = 1080;
@@ -196,5 +198,5 @@ export function dibujarPieza(datos) {
 
 /** Texto para acompañar la publicacion. */
 export function pieDePublicacion(pieza, enlace) {
-  return `${pieza.titular.replace(/\n/g, " ")}\n\n${pieza.bajada}\n\n${pieza.cta}: ${enlace}\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena`;
+  return `${pieza.titular.replace(/\n/g, " ")}\n\n${pieza.bajada}\n\n${pieza.cta}: ${enlace}\n\n${hashtagsDe(pieza.pilar)}`;
 }

@@ -15,6 +15,7 @@
  */
 
 import { EXTRA } from "./angles-extra.mjs";
+import { sanear } from "./lenguaje.mjs";
 
 /* Los cinco tipos de organizador que existen en la app: club, escuela, profe, federación y cancha.
    Para todos ellos organizar es gratis, y eso tiene que verse en la pieza. */
@@ -55,11 +56,12 @@ export const PILARES = {
         ]
       },
       {
-        clave: "sorteo",
-        titulares: ["El sorteo en vivo,\ncon bolillero", "Sorteá una vez\ny que todos lo vean"],
+        /* Sin "sorteo" ni "bolillero": Meta lo leía como juego de azar y bloqueaba la publicación. */
+        clave: "fixture",
+        titulares: ["El fixture,\narmado en un rato", "Los grupos,\nasignados solos"],
         bajadas: [
-          "Se transmite el sorteo y queda registrado: se termina la sospecha de la mano tibia.",
-          "Los equipos ven cómo les toca el grupo, en vivo y desde el celular."
+          "Cargás los equipos y el sistema arma el fixture: todos ven lo mismo.",
+          "Se termina el reparto a mano y la discusión de siempre."
         ]
       }
     ]
@@ -257,7 +259,7 @@ export const PILARES = {
     angulos: [
       {
         clave: "todo",
-        titulares: ["Del sorteo al\nturno del sábado", "Torneo, equipo,\ncancha y transmisión"],
+        titulares: ["Del fixture al\nturno del sábado", "Torneo, equipo,\ncancha y transmisión"],
         bajadas: [
           "Organizás el torneo, cargás el plantel, reservás la cancha y transmitís.",
           "Lo que antes eran cinco herramientas y un cuaderno, ahora es una pantalla."
@@ -370,9 +372,9 @@ export function generarPieza({
       angulo: angulo.clave,
       ocasion: ocasion?.clave ?? null,
       layout: ["arriba", "centro", "banda"][variante.layout],
-      titular,
-      bajada: angulo.bajadas[variante.bajada],
-      cta: ctaDeOcasion ? ocasion.cta : CTAS[pilar][variante.cta],
+      titular: sanear(titular),
+      bajada: sanear(angulo.bajadas[variante.bajada]),
+      cta: sanear(ctaDeOcasion ? ocasion.cta : CTAS[pilar][variante.cta]),
       kicker: envolver ? ocasion.kicker : etiqueta,
       /* GRATIS PARA EL QUE ORGANIZA: no es un adorno ni una promoción ocasional, es la razón
          principal para probar la app. En los cinco tipos de organizador va siempre. */

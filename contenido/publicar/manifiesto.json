@@ -74,6 +74,36 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2027-10-01",
+      "hora": "01:30",
+      "pilar": "femenino",
+      "titular": "Armá tu equipo y jugá el sábado",
+      "png": "contenido/publicar/2027-10-01-femenino-arranque.png",
+      "texto": "contenido/publicar/2027-10-01-femenino-arranque.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
+    },
+    {
+      "fecha": "2027-10-03",
+      "hora": "10:45",
+      "pilar": "organizador",
+      "titular": "El fixture, armado en un rato",
+      "png": "contenido/publicar/2027-10-03-organizador-fixture.png",
+      "texto": "contenido/publicar/2027-10-03-organizador-fixture.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

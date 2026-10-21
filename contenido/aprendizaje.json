@@ -968,6 +968,55 @@
       "id": "cancha|propio-torneo|1.1.0",
       "archivo": "contenido/2027-09-03/cancha-propio-torneo-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2027-10-01",
+      "hora": "01:30",
+      "id": "femenino|arranque|0.1.1",
+      "archivo": "contenido/2027-10-01/femenino-arranque-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-10-02",
+      "hora": "09:15",
+      "id": "plataforma|todo|0.1.1",
+      "archivo": "contenido/2027-10-02/plataforma-todo-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-10-03",
+      "hora": "10:45",
+      "id": "organizador|fixture|0.1.0",
+      "archivo": "contenido/2027-10-03/organizador-fixture-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-10-04",
+      "hora": "20:30",
+      "id": "profe|encontrable|1.0.0",
+      "archivo": "contenido/2027-10-04/profe-encontrable-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-10-05",
+      "hora": "23:30",
+      "id": "cancha|precios|0.1.1",
+      "archivo": "contenido/2027-10-05/cancha-precios-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-10-10",
+      "hora": "10:45",
+      "id": "organizador|fixture|1.0.1",
+      "archivo": "contenido/2027-10-10/organizador-fixture-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-10-11",
+      "hora": "16:30",
+      "id": "profe|encontrable|0.1.1",
+      "archivo": "contenido/2027-10-11/profe-encontrable-arriba.svg",
+      "estado": "programada"
     }
   ]
 }

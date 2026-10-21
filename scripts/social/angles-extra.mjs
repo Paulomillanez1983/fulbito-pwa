@@ -15,7 +15,7 @@ export const EXTRA = {
       ocasion: "findeaño",
       titulares: ["Cerrá el año\ncon la final", "La última fecha\ntambién se festeja"],
       bajadas: [
-        "Programá la final, la entrega de premios y la tabla final en el mismo lugar.",
+        "Programá la final y la tabla final en el mismo lugar.",
         "El torneo termina con todos sabiendo quién salió primero, sin planillas sueltas."
       ]
     },
