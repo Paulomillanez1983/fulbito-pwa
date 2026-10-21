@@ -684,10 +684,37 @@ export async function fulfillApprovedPayment({
       source_payment_request_id: payment.id,
       expires_at: expiresAt
     };
-    const { error: entitlementError } = await supabase.from("account_entitlements").upsert(entitlement, {
-      onConflict: "owner_id,plan_code,target_type,target_id"
-    });
-    if (entitlementError) throw entitlementError;
+    /*
+      CUANDO EL BENEFICIO NO TIENE OBJETIVO (21/10/2026).
+
+      El upsert con `onConflict` sobre una columna que puede ser nula no resuelve bien el conflicto:
+      Postgres no compara NULL con NULL. Para el crédito de equipo, que viaja sin `target_id`, se
+      busca a mano y se inserta o actualiza. Sin esto, el pago quedaba aprobado y el beneficio nunca
+      se entregaba.
+    */
+    if (!payment.target_id) {
+      const { data: existente } = await supabase
+        .from("account_entitlements")
+        .select("id")
+        .eq("owner_id", payment.requester_id)
+        .eq("plan_code", payment.plan_code)
+        .eq("target_type", payment.target_type)
+        .is("target_id", null)
+        .maybeSingle();
+
+      const { error: errorSinObjetivo } = existente
+        ? await supabase
+            .from("account_entitlements")
+            .update({ expires_at: expiresAt, source_payment_request_id: payment.id })
+            .eq("id", existente.id)
+        : await supabase.from("account_entitlements").insert(entitlement);
+      if (errorSinObjetivo) throw errorSinObjetivo;
+    } else {
+      const { error: entitlementError } = await supabase.from("account_entitlements").upsert(entitlement, {
+        onConflict: "owner_id,plan_code,target_type,target_id"
+      });
+      if (entitlementError) throw entitlementError;
+    }
 
     if (payment.plan_code === "tournament_pro" && payment.target_type === "tournament" && payment.target_id) {
       await assertTournamentOwnership(supabase, payment.target_id, payment.requester_id);
