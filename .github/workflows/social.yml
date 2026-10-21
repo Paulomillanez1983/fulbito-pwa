@@ -72,8 +72,12 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
+          FECHA=$(TZ=America/Argentina/Buenos_Aires date +%F)
+          echo "Fecha Argentina: $FECHA"
           if [ "${{ inputs.modo }}" = "prueba" ]; then
-            node scripts/social/publicar-api.mjs --dry-run
+            node scripts/social/generar.mjs --cantidad 1 --desde "$FECHA"
+            node scripts/social/publicar.mjs --fecha "$FECHA"
+            node scripts/social/publicar-api.mjs --fecha "$FECHA" --dry-run
           else
             node scripts/social/publicar-si-corresponde.mjs
           fi
