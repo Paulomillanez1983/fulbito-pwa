@@ -2,27 +2,28 @@
 /**
  * PUBLICACIÓN AUTOMÁTICA POR API (21/10/2026)
  *
- *   node scripts/social/publicar-api.mjs --doctor     → qué falta para poder publicar solo
+ *   node scripts/social/publicar-api.mjs --doctor
+ *   node scripts/social/publicar-api.mjs --fecha 2026-10-22 --dry-run
  *   node scripts/social/publicar-api.mjs --fecha 2026-10-22
+ *   node scripts/social/publicar-api.mjs --fecha 2026-10-22 --url https://fulbitoarena.com.ar/social/x.png
  *
  * POR QUÉ EXISTE
  *
  * Publicar con el navegador funciona, pero es frágil: si Meta cambia una pantalla, se rompe, y
- * automatizar subidas va contra sus términos. El camino correcto es la API oficial.
+ * automatizar subidas va contra sus términos. Este es el camino oficial.
  *
  * CÓMO FUNCIONA
  *
- * 1. La imagen tiene que estar en una URL pública: Instagram no acepta archivos, acepta `image_url`.
- *    Por eso el PNG se sube a Supabase Storage (bucket público) y se le pasa esa URL a Meta.
- * 2. Instagram: se crea un contenedor (`/media`) y después se publica (`/media_publish`).
+ * 1. Instagram no acepta archivos: acepta una URL pública. Si hay clave de servicio de Supabase, la
+ *    imagen se sube al bucket `social`. Si no, se copia a `public/social/` y se usa la dirección del
+ *    propio sitio (requiere deploy previo).
+ * 2. Instagram: se crea un contenedor (`/media`) y se publica (`/media_publish`).
  * 3. Facebook: se publica en la página con `/{page-id}/photos`.
  *
- * QUÉ HACE FALTA (lo dice --doctor)
- *   IG_USER_ID, IG_ACCESS_TOKEN, FB_PAGE_ID, FB_PAGE_TOKEN,
- *   NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+ * `--dry-run` crea el contenedor y NO publica: valida token e imagen sin dejar un post a medias.
  */
 
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -43,18 +44,23 @@ const REQUERIDAS = [
   ["IG_USER_ID", "ID de la cuenta profesional de Instagram"],
   ["IG_ACCESS_TOKEN", "token con instagram_content_publish"],
   ["FB_PAGE_ID", "ID de la página de Facebook"],
-  ["FB_PAGE_TOKEN", "token con pages_manage_posts"],
-  ["NEXT_PUBLIC_SUPABASE_URL", "URL del proyecto Supabase"],
-  ["SUPABASE_SERVICE_ROLE_KEY", "clave de servicio para subir la imagen"]
+  ["FB_PAGE_TOKEN", "token con pages_manage_posts"]
+];
+
+const OPCIONALES = [
+  ["NEXT_PUBLIC_SUPABASE_URL", "para subir la imagen a Storage"],
+  ["SUPABASE_SERVICE_ROLE_KEY", "clave de servicio para Storage"]
 ];
 
 function leerEnvLocal() {
   const ruta = join(raiz, ".env.local");
   if (!existsSync(ruta)) return {};
   const pares = {};
-  for (const linea of readFileSync(ruta, "utf8").split(/\r?\n/)) {
-    const m = linea.match(/^([A-Z0-9_]+)\s*=\s*(.*)$/);
-    if (m) pares[m[1]] = m[2].replace(/^["']|["']$/g, "");
+  /* Un BOM al inicio (Windows) rompe el header HTTP con un error críptico de ByteString. */
+  const contenido = readFileSync(ruta, "utf8").replace(/^\uFEFF/, "");
+  for (const linea of contenido.split(/\r?\n/)) {
+    const m = linea.replace(/^\uFEFF/, "").match(/^([A-Z0-9_]+)\s*=\s*(.*)$/);
+    if (m) pares[m[1]] = m[2].replace(/^["']|["']$/g, "").replace(/^\uFEFF/, "").trim();
   }
   return pares;
 }
@@ -64,33 +70,35 @@ const faltantes = REQUERIDAS.filter(([clave]) => !env[clave]);
 
 if (tiene("doctor")) {
   console.log("\nDiagnóstico de publicación automática\n");
-  for (const [clave, descripcion] of REQUERIDAS) {
-    console.log(`  ${env[clave] ? "OK     " : "FALTA  "} ${clave.padEnd(30)} ${descripcion}`);
+  for (const [clave, descripcion] of [...REQUERIDAS, ...OPCIONALES]) {
+    console.log(`  ${env[clave] ? "OK     " : "FALTA  "} ${clave.padEnd(28)} ${descripcion}`);
   }
 
   if (!faltantes.length) {
-    /* Con credenciales, se valida que realmente sirvan antes de prometer nada. */
     try {
-      const ig = await fetch(`${graph}/me?fields=id,username&access_token=${env.IG_ACCESS_TOKEN}`);
+      const ig = await fetch(
+        `${graph}/${env.IG_USER_ID}?fields=username,followers_count&access_token=${env.IG_ACCESS_TOKEN}`
+      );
       const datos = await ig.json();
-      console.log(`\n  Instagram: ${datos.username ? "@" + datos.username : JSON.stringify(datos).slice(0, 120)}`);
+      console.log(
+        datos.username
+          ? `\n  Instagram: @${datos.username} · ${datos.followers_count ?? "?"} seguidores`
+          : `\n  Instagram respondió: ${JSON.stringify(datos).slice(0, 160)}`
+      );
       const pagina = await fetch(`${graph}/${env.FB_PAGE_ID}?fields=name&access_token=${env.FB_PAGE_TOKEN}`);
       const datosPagina = await pagina.json();
-      console.log(`  Página:    ${datosPagina.name ?? JSON.stringify(datosPagina).slice(0, 120)}`);
-      console.log("\n  Todo presente. Se puede publicar sin intervención.");
+      console.log(`  Página:    ${datosPagina.name ?? JSON.stringify(datosPagina).slice(0, 160)}`);
     } catch (error) {
-      console.log(`\n  Credenciales presentes pero la validación falló: ${error.message}`);
+      console.log(`\n  La validación falló: ${error.message}`);
     }
   } else {
-    console.log(`\n  Faltan ${faltantes.length} de ${REQUERIDAS.length}. Mientras falten, la publicación es manual.`);
+    console.log(`\n  Faltan ${faltantes.length} imprescindibles.`);
   }
   process.exit(0);
 }
 
 if (faltantes.length) {
-  console.error(
-    `No se puede publicar por API: faltan ${faltantes.map(([c]) => c).join(", ")}. Corré --doctor para el detalle.`
-  );
+  console.error(`Faltan credenciales: ${faltantes.map(([c]) => c).join(", ")}`);
   process.exit(1);
 }
 
@@ -106,37 +114,52 @@ if (!pieza) {
   process.exit(1);
 }
 
-const png = join(raiz, pieza.archivo.replace(/\.svg$/, ".png"));
-const pngPublicado = join(carpeta, "publicar", `${fecha}-${pieza.pilar}-${pieza.angulo}.png`);
-const archivo = existsSync(pngPublicado) ? pngPublicado : png;
+const nombreArchivo = `${fecha}-${pieza.pilar}-${pieza.angulo}.png`;
+const publicado = join(carpeta, "publicar", nombreArchivo);
+const original = join(raiz, pieza.archivo.replace(/\.svg$/, ".png"));
+const archivo = existsSync(publicado) ? publicado : original;
 
 if (!existsSync(archivo)) {
-  console.error(`Falta el PNG. Generá primero con publicar.mjs (${archivo}).`);
+  console.error(`Falta el PNG (${archivo}). Corré publicar.mjs primero.`);
   process.exit(1);
 }
 
-/* 1. Subir a Supabase Storage para tener una URL pública. */
-const bucket = process.env.SOCIAL_BUCKET ?? "social";
-const nombre = `posts/${fecha}-${pieza.pilar}-${pieza.angulo}.png`;
-const subida = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/${bucket}/${nombre}`, {
-  method: "POST",
-  headers: {
-    Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
-    "Content-Type": "image/png",
-    "x-upsert": "true"
-  },
-  body: readFileSync(archivo)
-});
+/* ---- 1. URL pública de la imagen ---- */
+let urlPublica = valor("url");
 
-if (!subida.ok) {
-  console.error(`No se pudo subir la imagen a Storage: ${subida.status} ${await subida.text()}`);
-  process.exit(1);
+if (!urlPublica) {
+  const puedeStorage = Boolean(env.SUPABASE_SERVICE_ROLE_KEY && env.NEXT_PUBLIC_SUPABASE_URL);
+
+  if (puedeStorage) {
+    const bucket = process.env.SOCIAL_BUCKET ?? "social";
+    const ruta = `posts/${nombreArchivo}`;
+    const subida = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/${bucket}/${ruta}`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+        "Content-Type": "image/png",
+        "x-upsert": "true"
+      },
+      body: readFileSync(archivo)
+    });
+    if (!subida.ok) {
+      console.error(`No se pudo subir a Storage: ${subida.status} ${await subida.text()}`);
+      process.exit(1);
+    }
+    urlPublica = `${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${bucket}/${ruta}`;
+    console.log(`Imagen en Storage (${Math.round(statSync(archivo).size / 1024)} KB)`);
+  } else {
+    const destino = join(raiz, "public", "social");
+    mkdirSync(destino, { recursive: true });
+    copyFileSync(archivo, join(destino, nombreArchivo));
+    console.error(
+      `Imagen copiada a public/social/${nombreArchivo}. Hace falta deploy y después correr con --url https://fulbitoarena.com.ar/social/${nombreArchivo}`
+    );
+    process.exit(2);
+  }
 }
 
-const urlPublica = `${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${bucket}/${nombre}`;
-console.log(`Imagen publicada en Storage (${Math.round(statSync(archivo).size / 1024)} KB): ${urlPublica}`);
-
-/* 2. Instagram: contenedor y publicación. */
+/* ---- 2. Instagram ---- */
 const contenedor = await fetch(`${graph}/${env.IG_USER_ID}/media`, {
   method: "POST",
   body: new URLSearchParams({
@@ -146,9 +169,17 @@ const contenedor = await fetch(`${graph}/${env.IG_USER_ID}/media`, {
   })
 });
 const datosContenedor = await contenedor.json();
+
 if (!datosContenedor.id) {
   console.error(`Instagram rechazó el contenedor: ${JSON.stringify(datosContenedor)}`);
   process.exit(1);
+}
+
+console.log(`Contenedor creado: ${datosContenedor.id}`);
+
+if (tiene("dry-run")) {
+  console.log("Modo prueba: no se publica nada. El contenedor expira solo en 24 horas.");
+  process.exit(0);
 }
 
 const publicacion = await fetch(`${graph}/${env.IG_USER_ID}/media_publish`, {
@@ -156,9 +187,13 @@ const publicacion = await fetch(`${graph}/${env.IG_USER_ID}/media_publish`, {
   body: new URLSearchParams({ creation_id: datosContenedor.id, access_token: env.IG_ACCESS_TOKEN })
 });
 const datosPublicacion = await publicacion.json();
-console.log(`Instagram: ${datosPublicacion.id ? "publicado id " + datosPublicacion.id : JSON.stringify(datosPublicacion)}`);
+console.log(
+  datosPublicacion.id
+    ? `Instagram publicado: ${datosPublicacion.id}`
+    : `Instagram falló: ${JSON.stringify(datosPublicacion)}`
+);
 
-/* 3. Facebook: foto en la página. */
+/* ---- 3. Facebook ---- */
 const enPagina = await fetch(`${graph}/${env.FB_PAGE_ID}/photos`, {
   method: "POST",
   body: new URLSearchParams({
@@ -168,4 +203,6 @@ const enPagina = await fetch(`${graph}/${env.FB_PAGE_ID}/photos`, {
   })
 });
 const datosPagina = await enPagina.json();
-console.log(`Facebook: ${datosPagina.id ? "publicado id " + datosPagina.id : JSON.stringify(datosPagina)}`);
+console.log(
+  datosPagina.id ? `Facebook publicado: ${datosPagina.id}` : `Facebook falló: ${JSON.stringify(datosPagina)}`
+);
