@@ -29,7 +29,8 @@ function incrustar(ruta) {
 
 function envolver(texto, maximo) {
   const lineas = [];
-  for (const bloque of String(texto).split("\n")) {
+  /* Accepta saltos reales y también la secuencia literal \n que llega por consola. */
+  for (const bloque of String(texto).replace(/\\n/g, "\n").split("\n")) {
     let actual = "";
     for (const palabra of bloque.split(/\s+/).filter(Boolean)) {
       const prueba = actual ? `${actual} ${palabra}` : palabra;
@@ -51,6 +52,11 @@ export function dibujarFoto(datos) {
   const alto = historia ? 1920 : 1350;
   const margen = 64;
   const layout = datos.layout ?? "abajo";
+  /* Modos para video: "soloFoto" deja la imagen limpia; "soloTexto" deja el texto con transparencia
+     para superponerlo animado con ffmpeg. */
+  const modo = datos.modo ?? "completo";
+  const conFoto = modo !== "soloTexto";
+  const conTexto = modo !== "soloFoto";
 
   const foto = incrustar(datos.fondo);
   const logo = incrustar(datos.logo);
@@ -100,33 +106,33 @@ export function dibujarFoto(datos) {
     </linearGradient>
   </defs>
 
-  <image href="${foto}" x="0" y="0" width="${ancho}" height="${alto}" preserveAspectRatio="xMidYMid slice"/>
-  <rect width="${ancho}" height="${alto}" fill="url(#velo)"/>
+  ${conFoto ? `<image href="${foto}" x="0" y="0" width="${ancho}" height="${alto}" preserveAspectRatio="xMidYMid slice"/>
+  <rect width="${ancho}" height="${alto}" fill="url(#velo)"/>` : ""}
   ${bloqueFondo}
 
-  <image href="${logo}" x="${margen}" y="${banda + 36}" width="${historia ? 130 : 112}" height="${historia ? 130 : 112}"/>
+  ${conTexto ? `<image href="${logo}" x="${margen}" y="${banda + 36}" width="${historia ? 130 : 112}" height="${historia ? 130 : 112}"/>` : ""}
 
-  ${datos.sticker
+  ${conTexto && datos.sticker
     ? `<g transform="translate(${margen + 6} ${ySticker}) rotate(-3.5)">
          <rect width="${Math.min(600, datos.sticker.length * 30 + 56)}" height="72" rx="10" fill="#ffd23f"/>
          <text x="28" y="49" fill="#101010" font-family="${FUENTE}" font-size="33" font-weight="900" letter-spacing="0.5">${escapar(datos.sticker)}</text>
        </g>`
     : ""}
 
-  <text x="${margen}" y="${yKicker}" fill="#ffd23f" font-family="${FUENTE}" font-size="27" font-weight="900" letter-spacing="3.4">${escapar(datos.kicker)}</text>
+  ${conTexto ? `<text x="${margen}" y="${yKicker}" fill="#ffd23f" font-family="${FUENTE}" font-size="27" font-weight="900" letter-spacing="3.4">${escapar(datos.kicker)}</text>` : ""}
 
-  ${lineas
+  ${conTexto ? lineas
     .map(
       (linea, i) =>
         `<text x="${margen}" y="${primeraLinea + i * interlineado}" fill="#ffffff" font-family="${FUENTE}" font-size="${titularTamano}" font-weight="900" letter-spacing="-1.6">${escapar(linea)}</text>`
     )
-    .join("\n")}
+    .join("\n") : ""}
 
-  <g>
+  ${conTexto ? `<g>
     <rect x="${margen}" y="${baseCta}" width="${ancho - margen * 2}" height="88" rx="44" fill="#ffd23f"/>
     <text x="${ancho / 2}" y="${baseCta + 57}" fill="#101010" font-family="${FUENTE}" font-size="30" font-weight="900" text-anchor="middle">${escapar(datos.cta)}</text>
-  </g>
+  </g>` : ""}
 
-  <text x="${margen}" y="${alto - banda - 34}" fill="#ffffff" opacity="0.8" font-family="'Segoe UI',system-ui,sans-serif" font-size="24" font-weight="600">fulbitoarena.com.ar · @fulbitoarena</text>
+  ${conTexto ? `<text x="${margen}" y="${alto - banda - 34}" fill="#ffffff" opacity="0.8" font-family="'Segoe UI',system-ui,sans-serif" font-size="24" font-weight="600">fulbitoarena.com.ar · @fulbitoarena</text>` : ""}
 </svg>`;
 }

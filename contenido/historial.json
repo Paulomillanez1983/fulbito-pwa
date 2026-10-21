@@ -368,5 +368,13 @@
     "fecha": "2026-12-10",
     "hora": "11:30",
     "archivo": "contenido/2026-12-10/femenino-torneo-arriba.svg"
+  },
+  {
+    "id": "equipo|vacio|1.0.0",
+    "titular": "«¿A qué hora era?» — todos, siempre",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2026-10-22",
+    "hora": "15:30",
+    "archivo": "contenido/2026-10-22/equipo-vacio-banda.svg"
   }
 ]

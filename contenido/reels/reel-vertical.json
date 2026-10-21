@@ -1,0 +1,15 @@
+{
+  "video": "contenido/reels/reel-vertical.mp4",
+  "duracion": 7,
+  "audio": null,
+  "datos": {
+    "fondo": "public/assets/ia/mujeres-festejo.jpg",
+    "logo": "C:\\Users\\paulo\\AccioWork\\2026-10-19-07-41-14-423-d030bb2f\\repo\\public\\assets\\logo-fulbito-transparente.png",
+    "kicker": "PARA EL QUE ORGANIZA",
+    "titular": "Cerrá el año\\ncon la final",
+    "sticker": "GRATIS",
+    "cta": "Publicá tu torneo",
+    "layout": "arriba",
+    "formato": "historia"
+  }
+}
