@@ -1,176 +1,176 @@
 {
-  "generado": "2026-10-21T16:16:50.983Z",
-  "semilla": 4242,
+  "generado": "2026-10-21T16:27:11.298Z",
+  "semilla": 9090,
   "formato": "mezcla",
   "dias": {
-    "2026-11-10": [
+    "2026-12-01": [
       {
-        "hora": "19:15",
-        "ventana": "18:00–22:59",
-        "iso": "2026-11-10T19:15:00-03:00",
-        "pilar": "escuela",
-        "angulo": "escuelita",
-        "layout": "arriba",
-        "titular": "La escuelita también juega torneo",
-        "imagen": "jugador-botines.jpg",
-        "bajada": "Categorías por edad, fixture ordenado y resultados que las familias pueden ver.",
-        "cta": "Sumá tu escuela",
-        "enlace": "https://fulbitoarena.com.ar/app/equipos?c=escuela-escuelita",
-        "archivo": "contenido/2026-11-10/escuela-escuelita-arriba.svg",
-        "pie": "La escuelita también juega torneo\n\nCategorías por edad, fixture ordenado y resultados que las familias pueden ver.\n\nSumá tu escuela: https://fulbitoarena.com.ar/app/equipos?c=escuela-escuelita\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
-      }
-    ],
-    "2026-11-11": [
-      {
-        "hora": "10:15",
-        "ventana": "09:00–11:59",
-        "iso": "2026-11-11T10:15:00-03:00",
-        "pilar": "femenino",
-        "angulo": "crecimiento",
-        "layout": "arriba",
-        "titular": "Se suman equipos, se arma la tabla",
-        "imagen": "partido-aereo.jpg",
-        "bajada": "Cada equipo nuevo se inscribe y entra al fixture sin rehacer todo.",
-        "cta": "Sumate",
-        "enlace": "https://fulbitoarena.com.ar/app/torneos?c=femenino-crecimiento",
-        "archivo": "contenido/2026-11-11/femenino-crecimiento-arriba.svg",
-        "pie": "Se suman equipos, se arma la tabla\n\nCada equipo nuevo se inscribe y entra al fixture sin rehacer todo.\n\nSumate: https://fulbitoarena.com.ar/app/torneos?c=femenino-crecimiento\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
-      }
-    ],
-    "2026-11-12": [
-      {
-        "hora": "19:30",
-        "ventana": "18:00–22:59",
-        "iso": "2026-11-12T19:30:00-03:00",
-        "pilar": "cancha",
-        "angulo": "torneo-propio",
-        "layout": "arriba",
-        "titular": "Tu cancha puede tener su torneo",
-        "imagen": "jugador-telefono.jpg",
-        "bajada": "Los equipos se inscriben solos y los turnos se llenan con el torneo.",
-        "cta": "Mirá las canchas",
-        "enlace": "https://fulbitoarena.com.ar/app/canchas?c=cancha-torneo-propio",
-        "archivo": "contenido/2026-11-12/cancha-torneo-propio-arriba.svg",
-        "pie": "Tu cancha puede tener su torneo\n\nLos equipos se inscriben solos y los turnos se llenan con el torneo.\n\nMirá las canchas: https://fulbitoarena.com.ar/app/canchas?c=cancha-torneo-propio\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
-      }
-    ],
-    "2026-11-13": [
-      {
-        "hora": "23:30",
+        "hora": "02:00",
         "ventana": "23:00–02:00",
-        "iso": "2026-11-13T23:30:00-03:00",
-        "pilar": "jugador",
-        "angulo": "perfil",
-        "layout": "banda",
-        "titular": "Los goles quedan, no se discuten",
-        "imagen": "arquero.jpg",
-        "bajada": "Tu ficha se arma sola con lo que se carga en cada fecha.",
-        "cta": "Creá tu perfil",
-        "enlace": "https://fulbitoarena.com.ar/app/inicio?c=jugador-perfil",
-        "archivo": "contenido/2026-11-13/jugador-perfil-banda.svg",
-        "pie": "Los goles quedan, no se discuten\n\nTu ficha se arma sola con lo que se carga en cada fecha.\n\nCreá tu perfil: https://fulbitoarena.com.ar/app/inicio?c=jugador-perfil\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
-      }
-    ],
-    "2026-11-14": [
-      {
-        "hora": "01:30",
-        "ventana": "23:00–02:00",
-        "iso": "2026-11-14T01:30:00-03:00",
+        "iso": "2026-12-01T02:00:00-03:00",
         "pilar": "plataforma",
-        "angulo": "todo",
-        "layout": "banda",
-        "titular": "Torneo, equipo, cancha y transmisión",
-        "imagen": "club-categorias.jpg",
-        "bajada": "Lo que antes eran cinco herramientas y un cuaderno, ahora es una pantalla.",
-        "cta": "Descargá la app",
-        "enlace": "https://fulbitoarena.com.ar/app/inicio?c=plataforma-todo",
-        "archivo": "contenido/2026-11-14/plataforma-todo-banda.svg",
-        "pie": "Torneo, equipo, cancha y transmisión\n\nLo que antes eran cinco herramientas y un cuaderno, ahora es una pantalla.\n\nDescargá la app: https://fulbitoarena.com.ar/app/inicio?c=plataforma-todo\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
+        "angulo": "balance",
+        "layout": "centro",
+        "titular": "El año del barrio, en una tabla",
+        "imagen": "mujeres-festejo.jpg",
+        "bajada": "La tabla final, los goleadores y las transmisiones, todo guardado.",
+        "cta": "Reservá la última fecha",
+        "enlace": "https://fulbitoarena.com.ar/app/inicio?c=plataforma-balance",
+        "archivo": "contenido/2026-12-01/plataforma-balance-centro.svg",
+        "pie": "El año del barrio, en una tabla\n\nLa tabla final, los goleadores y las transmisiones, todo guardado.\n\nReservá la última fecha: https://fulbitoarena.com.ar/app/inicio?c=plataforma-balance\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
       }
     ],
-    "2026-11-15": [
+    "2026-12-02": [
       {
         "hora": "16:45",
         "ventana": "12:00–17:59",
-        "iso": "2026-11-15T16:45:00-03:00",
-        "pilar": "escuela",
-        "angulo": "escuelita",
+        "iso": "2026-12-02T16:45:00-03:00",
+        "pilar": "jugador",
+        "angulo": "revancha",
         "layout": "centro",
-        "titular": "Los pibes merecen tabla y fixture",
-        "imagen": "remate.jpg",
-        "bajada": "Se terminó el cuaderno con los horarios: cada familia ve cuándo juega su hijo.",
-        "cta": "Sumá tu escuela",
-        "enlace": "https://fulbitoarena.com.ar/app/equipos?c=escuela-escuelita",
-        "archivo": "contenido/2026-11-15/escuela-escuelita-centro.svg",
-        "pie": "Los pibes merecen tabla y fixture\n\nSe terminó el cuaderno con los horarios: cada familia ve cuándo juega su hijo.\n\nSumá tu escuela: https://fulbitoarena.com.ar/app/equipos?c=escuela-escuelita\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
+        "titular": "Perdieron 2 a 1 y quedó registrado",
+        "imagen": "mujeres-futsal.jpg",
+        "bajada": "Cada resultado queda cargado: la revancha se pide con datos.",
+        "cta": "Reservá la última fecha",
+        "enlace": "https://fulbitoarena.com.ar/app/inicio?c=jugador-revancha",
+        "archivo": "contenido/2026-12-02/jugador-revancha-centro.svg",
+        "pie": "Perdieron 2 a 1 y quedó registrado\n\nCada resultado queda cargado: la revancha se pide con datos.\n\nReservá la última fecha: https://fulbitoarena.com.ar/app/inicio?c=jugador-revancha\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
       }
     ],
-    "2026-11-16": [
+    "2026-12-03": [
       {
-        "hora": "15:15",
-        "ventana": "12:00–17:59",
-        "iso": "2026-11-16T15:15:00-03:00",
-        "pilar": "femenino",
-        "angulo": "lugar",
-        "layout": "banda",
-        "titular": "Acá se juega fútbol femenino",
-        "imagen": "futbol-femenino.jpg",
-        "bajada": "Si organizás fútbol femenino, el torneo se arma en minutos.",
-        "cta": "Armá el torneo femenino",
-        "enlace": "https://fulbitoarena.com.ar/app/torneos?c=femenino-lugar",
-        "archivo": "contenido/2026-11-16/femenino-lugar-banda.svg",
-        "pie": "Acá se juega fútbol femenino\n\nSi organizás fútbol femenino, el torneo se arma en minutos.\n\nArmá el torneo femenino: https://fulbitoarena.com.ar/app/torneos?c=femenino-lugar\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
+        "hora": "11:45",
+        "ventana": "09:00–11:59",
+        "iso": "2026-12-03T11:45:00-03:00",
+        "pilar": "federacion",
+        "angulo": "ligas",
+        "layout": "centro",
+        "titular": "Una liga, veinte clubes, una tabla",
+        "imagen": "mujeres-equipo.jpg",
+        "bajada": "Los equipos se agrupan por club y por categoría: el orden en que la federación los mira.",
+        "cta": "Ordená tus clubes",
+        "enlace": "https://fulbitoarena.com.ar/app/equipos?c=federacion-ligas",
+        "archivo": "contenido/2026-12-03/federacion-ligas-centro.svg",
+        "pie": "Una liga, veinte clubes, una tabla\n\nLos equipos se agrupan por club y por categoría: el orden en que la federación los mira.\n\nOrdená tus clubes: https://fulbitoarena.com.ar/app/equipos?c=federacion-ligas\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
       }
     ],
-    "2026-11-17": [
+    "2026-12-04": [
       {
-        "hora": "01:00",
-        "ventana": "23:00–02:00",
-        "iso": "2026-11-17T01:00:00-03:00",
+        "hora": "18:00",
+        "ventana": "18:00–22:59",
+        "iso": "2026-12-04T18:00:00-03:00",
         "pilar": "organizador",
-        "angulo": "planilla",
+        "angulo": "cierre",
         "layout": "banda",
-        "titular": "Goles y tarjetas desde la cancha",
-        "imagen": "jugadores-festejo.jpg",
-        "bajada": "Sin parte por audio ni foto del cuaderno: queda registrado y firmado.",
-        "cta": "Armá el fixture",
-        "enlace": "https://fulbitoarena.com.ar/app/torneos?c=organizador-planilla",
-        "archivo": "contenido/2026-11-17/organizador-planilla-banda.svg",
-        "pie": "Goles y tarjetas desde la cancha\n\nSin parte por audio ni foto del cuaderno: queda registrado y firmado.\n\nArmá el fixture: https://fulbitoarena.com.ar/app/torneos?c=organizador-planilla\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
+        "titular": "Cerrá el año con la final",
+        "imagen": "mujeres-entrenadora.jpg",
+        "bajada": "El torneo termina con todos sabiendo quién salió primero, sin planillas sueltas.",
+        "cta": "Publicá tu torneo",
+        "enlace": "https://fulbitoarena.com.ar/app/torneos?c=organizador-cierre",
+        "archivo": "contenido/2026-12-04/organizador-cierre-banda.svg",
+        "pie": "Cerrá el año con la final\n\nEl torneo termina con todos sabiendo quién salió primero, sin planillas sueltas.\n\nPublicá tu torneo: https://fulbitoarena.com.ar/app/torneos?c=organizador-cierre\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
       }
     ],
-    "2026-11-18": [
+    "2026-12-05": [
       {
         "hora": "10:15",
         "ventana": "09:00–11:59",
-        "iso": "2026-11-18T10:15:00-03:00",
-        "pilar": "plataforma",
-        "angulo": "quien",
-        "layout": "banda",
-        "titular": "Si organizás fútbol, esto es para vos",
-        "imagen": "equipo-huddle.jpg",
-        "bajada": "Cinco formas de organizar fútbol, un solo lugar para hacerlo.",
-        "cta": "Descargá la app",
-        "enlace": "https://fulbitoarena.com.ar/app/inicio?c=plataforma-quien",
-        "archivo": "contenido/2026-11-18/plataforma-quien-banda.svg",
-        "pie": "Si organizás fútbol, esto es para vos\n\nCinco formas de organizar fútbol, un solo lugar para hacerlo.\n\nDescargá la app: https://fulbitoarena.com.ar/app/inicio?c=plataforma-quien\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
+        "iso": "2026-12-05T10:15:00-03:00",
+        "pilar": "escuela",
+        "angulo": "familias",
+        "layout": "arriba",
+        "titular": "Que las familias vean la tabla",
+        "imagen": "jugador-botines.jpg",
+        "bajada": "Sin grupos de WhatsApp con cuarenta mensajes para saber dónde se juega.",
+        "cta": "Sumá tu escuela",
+        "enlace": "https://fulbitoarena.com.ar/app/equipos?c=escuela-familias",
+        "archivo": "contenido/2026-12-05/escuela-familias-arriba.svg",
+        "pie": "Que las familias vean la tabla\n\nSin grupos de WhatsApp con cuarenta mensajes para saber dónde se juega.\n\nSumá tu escuela: https://fulbitoarena.com.ar/app/equipos?c=escuela-familias\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
       }
     ],
-    "2026-11-19": [
+    "2026-12-06": [
       {
-        "hora": "15:15",
+        "hora": "12:30",
         "ventana": "12:00–17:59",
-        "iso": "2026-11-19T15:15:00-03:00",
-        "pilar": "equipo",
-        "angulo": "vacio",
+        "iso": "2026-12-06T12:30:00-03:00",
+        "pilar": "cancha",
+        "angulo": "reserva",
+        "layout": "arriba",
+        "titular": "Se terminó el «te aviso si se libera»",
+        "imagen": "jugador-telefono.jpg",
+        "bajada": "El jugador elige día y hora sobre lo que de verdad está libre.",
+        "cta": "Reservá la última fecha",
+        "enlace": "https://fulbitoarena.com.ar/app/canchas?c=cancha-reserva",
+        "archivo": "contenido/2026-12-06/cancha-reserva-arriba.svg",
+        "pie": "Se terminó el «te aviso si se libera»\n\nEl jugador elige día y hora sobre lo que de verdad está libre.\n\nReservá la última fecha: https://fulbitoarena.com.ar/app/canchas?c=cancha-reserva\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
+      }
+    ],
+    "2026-12-07": [
+      {
+        "hora": "09:45",
+        "ventana": "09:00–11:59",
+        "iso": "2026-12-07T09:45:00-03:00",
+        "pilar": "club",
+        "angulo": "categorias",
+        "layout": "arriba",
+        "titular": "Cada categoría con su tabla",
+        "imagen": "club-categorias.jpg",
+        "bajada": "Cada categoría con sus equipos y su tabla, sin planteles mezclados.",
+        "cta": "Ordená tus categorías",
+        "enlace": "https://fulbitoarena.com.ar/app/club?c=club-categorias",
+        "archivo": "contenido/2026-12-07/club-categorias-arriba.svg",
+        "pie": "Cada categoría con su tabla\n\nCada categoría con sus equipos y su tabla, sin planteles mezclados.\n\nOrdená tus categorías: https://fulbitoarena.com.ar/app/club?c=club-categorias\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
+      }
+    ],
+    "2026-12-08": [
+      {
+        "hora": "09:15",
+        "ventana": "09:00–11:59",
+        "iso": "2026-12-08T09:15:00-03:00",
+        "pilar": "federacion",
+        "angulo": "control",
         "layout": "centro",
-        "titular": "El grupo tiene 47 mensajes y nadie sabe la hora",
-        "imagen": "profe-entrenador.jpg",
-        "bajada": "El equipo ve el próximo partido, la cancha y la hora en un solo lugar.",
-        "cta": "Creá tu equipo",
-        "enlace": "https://fulbitoarena.com.ar/app/equipos?c=equipo-vacio",
-        "archivo": "contenido/2026-11-19/equipo-vacio-centro.svg",
-        "pie": "El grupo tiene 47 mensajes y nadie sabe la hora\n\nEl equipo ve el próximo partido, la cancha y la hora en un solo lugar.\n\nCreá tu equipo: https://fulbitoarena.com.ar/app/equipos?c=equipo-vacio\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
+        "titular": "La categoría correcta, siempre",
+        "imagen": "equipo-huddle.jpg",
+        "bajada": "El sistema avisa si dos equipos no pueden competir en la misma categoría.",
+        "cta": "Sumá tu liga",
+        "enlace": "https://fulbitoarena.com.ar/app/equipos?c=federacion-control",
+        "archivo": "contenido/2026-12-08/federacion-control-centro.svg",
+        "pie": "La categoría correcta, siempre\n\nEl sistema avisa si dos equipos no pueden competir en la misma categoría.\n\nSumá tu liga: https://fulbitoarena.com.ar/app/equipos?c=federacion-control\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
+      }
+    ],
+    "2026-12-09": [
+      {
+        "hora": "01:15",
+        "ventana": "23:00–02:00",
+        "iso": "2026-12-09T01:15:00-03:00",
+        "pilar": "organizador",
+        "angulo": "cierre",
+        "layout": "arriba",
+        "titular": "La última fecha también se festeja",
+        "imagen": "jugadores-festejo.jpg",
+        "bajada": "Programá la final, la entrega de premios y la tabla final en el mismo lugar.",
+        "cta": "Publicá tu torneo",
+        "enlace": "https://fulbitoarena.com.ar/app/torneos?c=organizador-cierre",
+        "archivo": "contenido/2026-12-09/organizador-cierre-arriba.svg",
+        "pie": "La última fecha también se festeja\n\nProgramá la final, la entrega de premios y la tabla final en el mismo lugar.\n\nPublicá tu torneo: https://fulbitoarena.com.ar/app/torneos?c=organizador-cierre\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
+      }
+    ],
+    "2026-12-10": [
+      {
+        "hora": "11:30",
+        "ventana": "09:00–11:59",
+        "iso": "2026-12-10T11:30:00-03:00",
+        "pilar": "femenino",
+        "angulo": "torneo",
+        "layout": "arriba",
+        "titular": "Torneo femenino con fixture propio",
+        "imagen": "futbol-femenino.jpg",
+        "bajada": "Se organiza igual de fácil que el masculino, con las mismas herramientas.",
+        "cta": "Reservá la última fecha",
+        "enlace": "https://fulbitoarena.com.ar/app/torneos?c=femenino-torneo",
+        "archivo": "contenido/2026-12-10/femenino-torneo-arriba.svg",
+        "pie": "Torneo femenino con fixture propio\n\nSe organiza igual de fácil que el masculino, con las mismas herramientas.\n\nReservá la última fecha: https://fulbitoarena.com.ar/app/torneos?c=femenino-torneo\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
       }
     ]
   }

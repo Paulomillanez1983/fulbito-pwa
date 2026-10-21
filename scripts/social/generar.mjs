@@ -63,6 +63,8 @@ const historial = leerJson(archivoHistorial, []);
 const estado = leerJson(archivoAprendizaje, estadoInicial());
 const usadas = new Set(historial.map((pieza) => pieza.id));
 const fotosUsadas = new Set(historial.map((p) => p.imagen).filter(Boolean));
+/* Se completa después de definir GENERO, más abajo. */
+let generosRecientes = [];
 const titularesUsados = new Set(
   historial.map((pieza) => (pieza.titular ?? "").toLowerCase()).filter(Boolean)
 );
@@ -84,21 +86,48 @@ function escenaDe(pilar, rng) {
 
 /* El feed alterna dos lenguajes: pantalla del producto y foto con gente. Una sola estética, todos
    los días, se vuelve invisible a la semana. */
-/* Cada pilar tiene varias fotos y el motor NO repite ninguna: lleva registro de las usadas y elige
-   entre las libres. Si se agota el banco, avisa en vez de reciclar en silencio. */
+/* PARIDAD DE GÉNERO EN LAS PIEZAS (21/10/2026).
+   El banco tenía una sola foto de mujeres: 10% de las publicaciones. Acá cada foto declara a quién
+   muestra, y el motor elige el género que va atrasado respecto de las últimas ocho piezas. La paridad
+   no se deja librada al azar. */
 const FOTOS = {
-  organizador: ["jugadores-festejo.jpg", "equipo-huddle.jpg", "partido-aereo.jpg"],
-  club: ["club-categorias.jpg", "equipo-huddle.jpg", "partido-aereo.jpg"],
-  escuela: ["jugador-botines.jpg", "jugador-telefono.jpg", "remate.jpg"],
-  federacion: ["equipo-huddle.jpg", "club-categorias.jpg", "partido-aereo.jpg"],
-  equipo: ["equipo-huddle.jpg", "jugadores-festejo.jpg", "remate.jpg"],
-  jugador: ["jugador-botines.jpg", "jugador-telefono.jpg", "arquero.jpg"],
-  femenino: ["futbol-femenino.jpg", "jugador-botines.jpg", "partido-aereo.jpg"],
-  cancha: ["jugador-telefono.jpg", "jugadores-festejo.jpg", "partido-aereo.jpg"],
-  profe: ["profe-entrenador.jpg", "jugador-botines.jpg", "remate.jpg"],
-  plataforma: ["jugadores-festejo.jpg", "club-categorias.jpg", "arquero.jpg"]
+  organizador: ["jugadores-festejo.jpg", "equipo-huddle.jpg", "partido-aereo.jpg", "mujeres-equipo.jpg"],
+  club: ["club-categorias.jpg", "equipo-huddle.jpg", "partido-aereo.jpg", "mujeres-equipo.jpg"],
+  escuela: ["jugador-botines.jpg", "jugador-telefono.jpg", "remate.jpg", "mujeres-entrenadora.jpg"],
+  federacion: ["equipo-huddle.jpg", "club-categorias.jpg", "partido-aereo.jpg", "mujeres-equipo.jpg"],
+  equipo: ["equipo-huddle.jpg", "jugadores-festejo.jpg", "remate.jpg", "mujeres-festejo.jpg"],
+  jugador: ["jugador-botines.jpg", "jugador-telefono.jpg", "arquero.jpg", "mujeres-futsal.jpg"],
+  femenino: ["futbol-femenino.jpg", "mujeres-festejo.jpg", "mujeres-futsal.jpg", "mujeres-equipo.jpg"],
+  cancha: ["jugador-telefono.jpg", "jugadores-festejo.jpg", "partido-aereo.jpg", "mujeres-futsal.jpg"],
+  profe: ["profe-entrenador.jpg", "jugador-botines.jpg", "remate.jpg", "mujeres-entrenadora.jpg"],
+  plataforma: ["jugadores-festejo.jpg", "club-categorias.jpg", "arquero.jpg", "mujeres-festejo.jpg"]
 };
+
+/** A quién muestra cada foto. "mixto" cuenta para los dos lados. */
+const GENERO = {
+  "futbol-femenino.jpg": "mujeres",
+  "mujeres-festejo.jpg": "mujeres",
+  "mujeres-entrenadora.jpg": "mujeres",
+  "mujeres-futsal.jpg": "mujeres",
+  "mujeres-equipo.jpg": "mujeres",
+  "jugadores-festejo.jpg": "hombres",
+  "jugador-botines.jpg": "hombres",
+  "equipo-huddle.jpg": "mixto",
+  "jugador-telefono.jpg": "hombres",
+  "profe-entrenador.jpg": "hombres",
+  "club-categorias.jpg": "mixto",
+  "arquero.jpg": "hombres",
+  "remate.jpg": "hombres",
+  "partido-aereo.jpg": "mixto"
+};
+
 const TODAS_LAS_FOTOS = [...new Set(Object.values(FOTOS).flat())];
+
+/* Últimas ocho piezas: alcanza para saber quién va atrasado sin arrastrar historia vieja. */
+generosRecientes = historial
+  .slice(-8)
+  .map((p) => (p.imagen ? GENERO[p.imagen] : null))
+  .filter(Boolean);
 
 const rng = prng(semilla);
 const inicio = desde ? new Date(`${desde}T00:00:00`) : new Date();
@@ -148,14 +177,27 @@ for (let i = 0; i < cantidad; i += 1) {
   ultimosPilares.push(pieza.pilar);
   ultimosAngulos.push(`${pieza.pilar}|${pieza.angulo}`);
 
-  const delPilar = (FOTOS[pieza.pilar] ?? TODAS_LAS_FOTOS).filter((f) => !fotosUsadas.has(f));
+  const cuentan = (genero) => generosRecientes.filter((g) => g === genero || g === "mixto").length;
+  const atrasado = cuentan("mujeres") <= cuentan("hombres") ? "mujeres" : "hombres";
+
+  const libresDelPilar = (FOTOS[pieza.pilar] ?? TODAS_LAS_FOTOS).filter((f) => !fotosUsadas.has(f));
+  const libresDelGenero = TODAS_LAS_FOTOS.filter(
+    (f) => !fotosUsadas.has(f) && (GENERO[f] === atrasado || GENERO[f] === "mixto")
+  );
   const libres = TODAS_LAS_FOTOS.filter((f) => !fotosUsadas.has(f));
-  const imagen = delPilar.length
-    ? delPilar[Math.floor(rng() * delPilar.length)]
-    : libres.length
-      ? libres[Math.floor(rng() * libres.length)]
-      : (FOTOS[pieza.pilar] ?? TODAS_LAS_FOTOS)[0];
+
+  const candidatas = libresDelPilar.filter((f) => GENERO[f] === atrasado || GENERO[f] === "mixto");
+  const imagen = candidatas.length
+    ? candidatas[Math.floor(rng() * candidatas.length)]
+    : libresDelGenero.length
+      ? libresDelGenero[Math.floor(rng() * libresDelGenero.length)]
+      : libresDelPilar.length
+        ? libresDelPilar[Math.floor(rng() * libresDelPilar.length)]
+        : libres[Math.floor(rng() * libres.length)] ?? (FOTOS[pieza.pilar] ?? TODAS_LAS_FOTOS)[0];
+
   fotosUsadas.add(imagen);
+  generosRecientes.push(GENERO[imagen]);
+  if (generosRecientes.length > 8) generosRecientes.shift();
 
   const formato = formatoPedido === "mezcla" ? (i % 2 === 0 ? "post" : "historia") : formatoPedido;
   /* Enlace corto: la atribución la agrega el redirect de /app/[seccion]. */
