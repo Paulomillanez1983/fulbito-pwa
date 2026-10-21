@@ -65,7 +65,12 @@ function leerEnvLocal() {
   return pares;
 }
 
+/* Los secretos pueden venir con BOM invisible (Windows y algunas CLI lo agregan). Node lo
+   rechaza en un header con un error que no dice nada útil, así que se limpia todo de entrada. */
 const env = { ...leerEnvLocal(), ...process.env };
+for (const clave of Object.keys(env)) {
+  if (typeof env[clave] === "string") env[clave] = env[clave].replace(/^\uFEFF/, "").trim();
+}
 const faltantes = REQUERIDAS.filter(([clave]) => !env[clave]);
 
 if (tiene("doctor")) {
