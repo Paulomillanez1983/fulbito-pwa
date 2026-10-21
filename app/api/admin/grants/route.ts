@@ -173,7 +173,8 @@ export async function POST(request: NextRequest) {
       requester_id: profileId,
       plan_code: plan.code,
       target_type: tipo,
-      target_id: objetivoId,
+      /* El panel manda cadena vacía cuando no hay objetivo. Postgres la rechaza como uuid: va null. */
+      target_id: objetivoId ? objetivoId : null,
       title: tituloDeAcreditacion(plan, objetivo.nombre),
       // Cero: no se cobra nada nuevo. La plata que esto representa entro por afuera y esta
       // verificada a mano, y el registro de esa verificacion es el motivo.
