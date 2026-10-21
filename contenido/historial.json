@@ -952,5 +952,101 @@
     "fecha": "2027-06-04",
     "hora": "01:45",
     "archivo": "contenido/2027-06-04/equipo-inscripcion-centro.svg"
+  },
+  {
+    "id": "equipo|inscripcion|1.1.1",
+    "titular": "El equipo paga una vez y juega",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2027-07-01",
+    "hora": "17:15",
+    "archivo": "contenido/2027-07-01/equipo-inscripcion-arriba.svg"
+  },
+  {
+    "id": "federacion|calendario-liga|0.0.1",
+    "titular": "El calendario de toda la liga",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2027-07-02",
+    "hora": "17:15",
+    "archivo": "contenido/2027-07-02/federacion-calendario-liga-banda.svg"
+  },
+  {
+    "id": "organizador|planilla|1.0.1",
+    "titular": "Goles y tarjetas desde la cancha",
+    "imagen": "jugadores-festejo.jpg",
+    "fecha": "2027-07-03",
+    "hora": "12:15",
+    "archivo": "contenido/2027-07-03/organizador-planilla-centro.svg"
+  },
+  {
+    "id": "profe|torneo-profe|0.0.0",
+    "titular": "El profe arma su torneo",
+    "imagen": "profe-entrenador.jpg",
+    "fecha": "2027-07-04",
+    "hora": "23:30",
+    "archivo": "contenido/2027-07-04/profe-torneo-profe-banda.svg"
+  },
+  {
+    "id": "equipo|camiseta|0.0.1",
+    "titular": "Un nombre, escudo, un equipo",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2027-07-05",
+    "hora": "00:45",
+    "archivo": "contenido/2027-07-05/equipo-camiseta-banda.svg"
+  },
+  {
+    "id": "club|categorias|1.0.1",
+    "titular": "Cada categoría con su tabla",
+    "imagen": "club-categorias.jpg",
+    "fecha": "2027-07-06",
+    "hora": "18:45",
+    "archivo": "contenido/2027-07-06/club-categorias-arriba.svg"
+  },
+  {
+    "id": "femenino|torneo|0.0.0",
+    "titular": "El femenino también tiene tabla",
+    "imagen": "futbol-femenino.jpg",
+    "fecha": "2027-08-01",
+    "hora": "00:45",
+    "archivo": "contenido/2027-08-01/femenino-torneo-arriba.svg"
+  },
+  {
+    "id": "femenino|crecimiento|1.1.1",
+    "titular": "El femenino crece con orden",
+    "imagen": "futbol-femenino.jpg",
+    "fecha": "2027-08-02",
+    "hora": "21:45",
+    "archivo": "contenido/2027-08-02/femenino-crecimiento-arriba.svg"
+  },
+  {
+    "id": "escuela|fixture-escuela|0.1.1",
+    "titular": "La escuelita también juega",
+    "imagen": "jugador-botines.jpg",
+    "fecha": "2027-08-03",
+    "hora": "19:30",
+    "archivo": "contenido/2027-08-03/escuela-fixture-escuela-banda.svg"
+  },
+  {
+    "id": "organizador|planilla|1.1.0",
+    "titular": "Goles y tarjetas desde la cancha",
+    "imagen": "jugadores-festejo.jpg",
+    "fecha": "2027-08-04",
+    "hora": "15:00",
+    "archivo": "contenido/2027-08-04/organizador-planilla-banda.svg"
+  },
+  {
+    "id": "federacion|control|0.1.1",
+    "titular": "Quién juega contra quién, sin discutirlo",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2027-08-05",
+    "hora": "23:15",
+    "archivo": "contenido/2027-08-05/federacion-control-arriba.svg"
+  },
+  {
+    "id": "organizador|sorteo|0.1.1",
+    "titular": "El sorteo en vivo, con bolillero",
+    "imagen": "jugadores-festejo.jpg",
+    "fecha": "2027-08-06",
+    "hora": "13:00",
+    "archivo": "contenido/2027-08-06/organizador-sorteo-centro.svg"
   }
 ]

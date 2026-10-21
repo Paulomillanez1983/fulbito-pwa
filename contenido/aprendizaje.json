@@ -863,6 +863,90 @@
       "id": "equipo|inscripcion|0.0.1",
       "archivo": "contenido/2027-06-04/equipo-inscripcion-centro.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2027-07-01",
+      "hora": "17:15",
+      "id": "equipo|inscripcion|1.1.1",
+      "archivo": "contenido/2027-07-01/equipo-inscripcion-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-07-02",
+      "hora": "17:15",
+      "id": "federacion|calendario-liga|0.0.1",
+      "archivo": "contenido/2027-07-02/federacion-calendario-liga-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-07-03",
+      "hora": "12:15",
+      "id": "organizador|planilla|1.0.1",
+      "archivo": "contenido/2027-07-03/organizador-planilla-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-07-04",
+      "hora": "23:30",
+      "id": "profe|torneo-profe|0.0.0",
+      "archivo": "contenido/2027-07-04/profe-torneo-profe-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-07-05",
+      "hora": "00:45",
+      "id": "equipo|camiseta|0.0.1",
+      "archivo": "contenido/2027-07-05/equipo-camiseta-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-07-06",
+      "hora": "18:45",
+      "id": "club|categorias|1.0.1",
+      "archivo": "contenido/2027-07-06/club-categorias-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-08-01",
+      "hora": "00:45",
+      "id": "femenino|torneo|0.0.0",
+      "archivo": "contenido/2027-08-01/femenino-torneo-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-08-02",
+      "hora": "21:45",
+      "id": "femenino|crecimiento|1.1.1",
+      "archivo": "contenido/2027-08-02/femenino-crecimiento-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-08-03",
+      "hora": "19:30",
+      "id": "escuela|fixture-escuela|0.1.1",
+      "archivo": "contenido/2027-08-03/escuela-fixture-escuela-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-08-04",
+      "hora": "15:00",
+      "id": "organizador|planilla|1.1.0",
+      "archivo": "contenido/2027-08-04/organizador-planilla-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-08-05",
+      "hora": "23:15",
+      "id": "federacion|control|0.1.1",
+      "archivo": "contenido/2027-08-05/federacion-control-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-08-06",
+      "hora": "13:00",
+      "id": "organizador|sorteo|0.1.1",
+      "archivo": "contenido/2027-08-06/organizador-sorteo-centro.svg",
+      "estado": "programada"
     }
   ]
 }

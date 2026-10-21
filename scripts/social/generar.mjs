@@ -249,20 +249,18 @@ for (let i = 0; i < cantidad; i += 1) {
 
 if (!piezas.length) process.exit(1);
 
-for (const pieza of piezas) {
+for (const [indice, pieza] of piezas.entries()) {
   const carpetaDia = join(carpeta, pieza.fecha);
   mkdirSync(carpetaDia, { recursive: true });
   const nombre = `${pieza.pilar}-${pieza.angulo}-${pieza.layout}.svg`;
-  /* Rotación de voz: tres estilos de letra y cuatro botones, sin repetir los últimos dos. */
-  const recientes = historial.concat(piezas).slice(-2);
-  const elegirDe = (opciones, clave) => {
-    const usados = recientes.map((p) => p[clave]).filter(Boolean);
-    const libres = opciones.filter((o) => !usados.includes(o));
-    const bolsa = libres.length ? libres : opciones;
-    return bolsa[Math.floor(rng() * bolsa.length)];
-  };
-  pieza.estilo = pieza.estilo ?? elegirDe(["impacto", "editorial", "tecnica"], "estilo");
-  pieza.boton = pieza.boton ?? elegirDe(["cinta", "sombra", "arco", "flecha"], "boton");
+  /* Rotación de voz por índice, no al azar: con sorteo podían salir tres iguales seguidas, que es
+     justo lo que se quería evitar. Tres estilos de letra y cuatro botones que no coinciden entre sí
+     hasta la doceava pieza. */
+  const ESTILOS_VOZ = ["impacto", "editorial", "tecnica"];
+  const BOTONES_VOZ = ["cinta", "sombra", "arco", "flecha"];
+  const indiceVoz = historial.length + indice;
+  pieza.estilo = pieza.estilo ?? ESTILOS_VOZ[indiceVoz % ESTILOS_VOZ.length];
+  pieza.boton = pieza.boton ?? BOTONES_VOZ[indiceVoz % BOTONES_VOZ.length];
 
   const svg =
     pieza.tipo === "foto"
