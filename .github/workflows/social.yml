@@ -16,10 +16,11 @@ on:
   schedule:
     - cron: "1 3 * * *"        # 00:01 ART — preparar la pieza del día
     - cron: "5 12-23,0-5 * * *" # cada hora de 09:00 a 02:00 ART — publicar si toca
+    - cron: "0 5 * * *"         # 02:00 ART — medir lo publicado
   workflow_dispatch:
     inputs:
       modo:
-        description: "preparar | publicar | prueba | forzar"
+        description: "preparar | publicar | prueba | forzar | medir"
         required: true
         default: "preparar"
 
@@ -90,4 +91,24 @@ jobs:
           git config user.email "bot@fulbitoarena.com.ar"
           git add contenido/publicado.json || true
           git diff --quiet && git diff --cached --quiet || git commit -m "contenido: publicación registrada"
+          git push
+
+  medir:
+    if: github.event.schedule == '0 5 * * *' || inputs.modo == 'medir'
+    runs-on: ubuntu-latest
+    # Sin dependencias: solo lee la API y actualiza dos archivos JSON.
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Leer métricas de las publicaciones
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: node scripts/social/medir.mjs
+      - name: Guardar el aprendizaje
+        run: |
+          git config user.name "Fulbito Bot"
+          git config user.email "bot@fulbitoarena.com.ar"
+          git add contenido/aprendizaje.json contenido/publicado.json || true
+          git diff --quiet && git diff --cached --quiet || git commit -m "contenido: metricas del dia"
           git push

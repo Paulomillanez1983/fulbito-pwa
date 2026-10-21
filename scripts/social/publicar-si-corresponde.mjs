@@ -95,12 +95,16 @@ try {
 
 console.log(salida.trim());
 
+/* Se guarda el id del post: sin él no se pueden pedir las métricas después. */
 const ok = /Instagram publicado/.test(salida);
+const idPublicacion = (salida.match(/Instagram publicado:\\s*(\\d+)/) ?? [])[1] ?? null;
 mkdirSync(carpeta, { recursive: true });
 estado[fecha] = {
   publicado: ok,
   hora: pieza.hora,
   pilar: pieza.pilar,
+  media_id: idPublicacion,
+  medida: false,
   titular: pieza.titular,
   cuando: new Date().toISOString()
 };
