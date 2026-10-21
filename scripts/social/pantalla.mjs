@@ -196,5 +196,5 @@ export function dibujarPieza(datos) {
 
 /** Texto para acompañar la publicacion. */
 export function pieDePublicacion(pieza, enlace) {
-  return `${pieza.titular.replace(/\n/g, " ")}\n\n${pieza.bajada}\n\n${pieza.cta}: ${enlace}\n\n#futbolamateur #futbolcordoba #torneosbarriales #canchasdefutbol #fulbito`;
+  return `${pieza.titular.replace(/\n/g, " ")}\n\n${pieza.bajada}\n\n${pieza.cta}: ${enlace}\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena`;
 }

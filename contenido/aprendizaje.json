@@ -184,6 +184,20 @@
       "id": "organizador|sorteo|0.1.1",
       "archivo": "contenido/2026-10-21/organizador-sorteo-arriba.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-21",
+      "hora": "00:15",
+      "id": "organizador|fixture|0.0.1",
+      "archivo": "contenido/2026-10-21/organizador-fixture-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-21",
+      "hora": "11:30",
+      "id": "organizador|sorteo|1.0.0",
+      "archivo": "contenido/2026-10-21/organizador-sorteo-banda.svg",
+      "estado": "programada"
     }
   ]
 }

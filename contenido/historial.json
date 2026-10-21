@@ -180,5 +180,19 @@
     "fecha": "2026-10-21",
     "hora": "16:00",
     "archivo": "contenido/2026-10-21/organizador-sorteo-arriba.svg"
+  },
+  {
+    "id": "organizador|fixture|0.0.1",
+    "titular": "Cargás los equipos y el fixture sale solo",
+    "fecha": "2026-10-21",
+    "hora": "00:15",
+    "archivo": "contenido/2026-10-21/organizador-fixture-banda.svg"
+  },
+  {
+    "id": "organizador|sorteo|1.0.0",
+    "titular": "Sorteá una vez y que todos lo vean",
+    "fecha": "2026-10-21",
+    "hora": "11:30",
+    "archivo": "contenido/2026-10-21/organizador-sorteo-banda.svg"
   }
 ]

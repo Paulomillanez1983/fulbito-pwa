@@ -13,7 +13,7 @@
  * con error y no genera PNG. Esto existe porque el pedido fue explícito: nunca una imagen sola.
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -103,7 +103,8 @@ manifiesto.piezas.push({
 });
 writeFileSync(join(salida, "manifiesto.json"), JSON.stringify(manifiesto, null, 2), "utf8");
 
-const { size, width, height } = await sharp(rutaPng).metadata();
+const { width, height } = await sharp(rutaPng).metadata();
+const { size } = statSync(rutaPng);
 console.log(`Pieza verificada: logo, titular, llamado y sitio presentes.`);
 console.log(`${nombreBase}.png · ${width}x${height} · ${Math.round(size / 1024)} KB`);
 console.log(`Texto: ${nombreBase}.txt`);

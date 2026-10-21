@@ -2,115 +2,80 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Politica de Privacidad | Fulbito Arena",
-  description: "Como Fulbito Arena recopila, usa, protege y permite gestionar datos personales de usuarios, equipos, canchas y organizadores."
+  title: "Política de privacidad | Fulbito Arena",
+  description:
+    "Qué datos usa Fulbito Arena, para qué los usa, dónde se guardan y cómo pedir su eliminación."
 };
 
-const updatedAt = "7 de julio de 2026";
-
-export default function PrivacyPolicyPage() {
+/**
+ * POLÍTICA DE PRIVACIDAD (21/10/2026).
+ *
+ * Meta exige una URL de privacidad pública para aprobar la app de publicación. No existía. No es un
+ * trámite vacío: es el documento que dice qué se guarda y cómo se borra, y es lo que cualquier
+ * usuario (o el propio Meta) mira cuando algo falla.
+ *
+ * Se escribe con lo que la app hace de verdad: login con Google, nombre y correo, reservas, equipos
+ * y notificaciones.
+ */
+export default function Privacidad() {
   return (
-    <main className="legal-page">
-      <section className="legal-document">
-        <Link className="legal-back" href="/">Volver a Fulbito</Link>
-        <p className="legal-kicker">Fulbito Arena</p>
-        <h1>Politica de Privacidad</h1>
-        <p className="legal-updated">Ultima actualizacion: {updatedAt}</p>
+    <main style={{ maxWidth: 760, margin: "0 auto", padding: "64px 24px 96px", lineHeight: 1.65 }}>
+      <p style={{ opacity: 0.6, fontSize: 14, letterSpacing: 1.5, textTransform: "uppercase" }}>
+        Fulbito Arena
+      </p>
+      <h1 style={{ fontSize: 40, margin: "8px 0 8px" }}>Política de privacidad</h1>
+      <p style={{ opacity: 0.7, marginTop: 0 }}>Última actualización: 21 de octubre de 2026</p>
 
-        <p>
-          Esta Politica de Privacidad explica como Fulbito Arena recopila, usa, conserva y protege la informacion de las personas que usan la aplicacion,
-          incluyendo jugadores, capitanes, organizadores, duenos de canchas, sponsors y administradores.
-        </p>
+      <h2>Qué datos usamos</h2>
+      <ul>
+        <li>
+          <strong>Cuenta:</strong> nombre, correo electrónico y foto de perfil que entrega el inicio de
+          sesión con Google. Se usan para identificarte y avisarte de tus turnos y torneos.
+        </li>
+        <li>
+          <strong>Reservas:</strong> cancha, fecha, horario, formato y el código de referencia del
+          pedido. Es lo que el dueño de la cancha necesita para aceptarte el turno.
+        </li>
+        <li>
+          <strong>Equipos y torneos:</strong> nombre del equipo, categoría, plantel y resultados que se
+          cargan para armar el fixture y la tabla.
+        </li>
+        <li>
+          <strong>Notificaciones:</strong> si las activás, guardamos el identificador técnico del
+          dispositivo para enviarte el aviso. Se puede desactivar desde el navegador.
+        </li>
+      </ul>
 
-        <h2>1. Datos que podemos recopilar</h2>
-        <p>
-          Podemos tratar datos de cuenta de Google, nombre, email, foto de perfil, roles dentro de la aplicacion, datos de equipos, escudos, fotos
-          personales que carga cada jugador al ficharse, dorsales, posiciones, apodos, datos de canchas, ubicacion o enlace de Google Maps, WhatsApp, comprobantes o referencias de pago,
-          solicitudes de soporte, invitaciones, resultados, fixtures, actividad tecnica y registros necesarios para seguridad y funcionamiento.
-        </p>
+      <h2>Qué no hacemos</h2>
+      <ul>
+        <li>No vendemos datos personales.</li>
+        <li>No usamos tu contacto para publicidad de terceros.</li>
+        <li>No pedimos contraseñas: el acceso es con Google.</li>
+      </ul>
 
-        <h2>2. Uso de Google</h2>
-        <p>
-          Fulbito usa Google como mecanismo de inicio de sesion. La informacion recibida desde Google se usa para identificar la cuenta, permitir el acceso
-          y asociar acciones dentro de la aplicacion. No vendemos datos recibidos de Google ni los usamos para fines no informados en esta politica.
-        </p>
+      <h2>Dónde se guardan</h2>
+      <p>
+        La información se aloja en Supabase (base de datos y archivos) y el sitio se sirve desde
+        Vercel. Ambos proveedores aplican sus propias medidas de seguridad.
+      </p>
 
-        <h2>3. Finalidades</h2>
-        <p>
-          Usamos los datos para crear y gestionar equipos, torneos, amistosos, canchas, invitaciones, fichas de jugadores, imagenes compartibles,
-          notificaciones, soporte, pagos manuales, promociones, control antifraude, auditoria administrativa, mejora de producto y cumplimiento legal.
-        </p>
+      <h2>Cómo pedir la eliminación</h2>
+      <p>
+        Escribinos a <a href="mailto:hola@fulbitoarena.com.ar">hola@fulbitoarena.com.ar</a> desde el
+        correo con el que te registraste. Eliminamos tu cuenta y tus datos personales; los resultados
+        deportivos de torneos ya jugados pueden conservarse de forma agregada para que la tabla no
+        pierda coherencia.
+      </p>
 
-        <h2>4. Imagenes, escudos y contenido cargado</h2>
-        <p>
-          En el flujo normal, el organizador crea el torneo e invita equipos; el equipo invita jugadores; y cada jugador carga su propia foto y datos de
-          ficha al aceptar la invitacion. Quien sube fotos personales, escudos, logos, imagenes de canchas o contenido de terceros declara tener
-          autorizacion suficiente para hacerlo. Fulbito puede mostrar ese contenido dentro de la app y en piezas compartibles generadas por la propia
-          aplicacion, como invitaciones por WhatsApp, fixture, planteles, resultados y promociones vinculadas al uso del servicio.
-        </p>
+      <h2>Publicación en redes</h2>
+      <p>
+        Fulbito Arena publica contenido en su propia cuenta de Instagram y en su página de Facebook.
+        No accede a cuentas de terceros ni publica en nombre de otros.
+      </p>
 
-        <h2>5. Menores de edad</h2>
-        <p>
-          Si un jugador menor de edad carga o permite cargar datos o imagenes, la persona que realiza la accion declara contar con autorizacion del padre,
-          madre, tutor o responsable legal correspondiente. Fulbito podra eliminar contenido cuando reciba una solicitud valida o detecte un uso indebido.
-        </p>
-        <p>
-          Para transmisiones, replays, clips o publicaciones donde haya menores identificables, Fulbito puede solicitar datos minimos de seguridad como
-          declaracion de existencia de menores, adulto responsable, confirmacion de autorizacion de imagen/voz, alcance del permiso, estado de revision,
-          politica de chat y politica de replay. Estos datos se usan para prevenir publicaciones indebidas, moderar el contenido y atender pedidos de baja
-          o revocacion.
-        </p>
-
-        <h2>6. Transmisiones y plataformas externas</h2>
-        <p>
-          Cuando un vivo o replay se abre en YouTube, Kick u otra plataforma externa, tambien aplican las condiciones y politicas de privacidad de ese
-          proveedor. Fulbito conserva principalmente metadata operativa, enlaces, estados, permisos, auditoria, sponsors y momentos destacados; no debe
-          compartirse una clave privada de transmision dentro de la app ni en espacios publicos.
-        </p>
-
-        <h2>7. Compartir informacion</h2>
-        <p>
-          Algunos datos pueden ser visibles para otros usuarios segun el flujo de la app: integrantes de un equipo, rivales, organizadores, canchas,
-          administradores o destinatarios de enlaces compartidos. Tambien usamos proveedores tecnologicos como hosting, base de datos, autenticacion,
-          almacenamiento y herramientas de comunicacion necesarias para operar Fulbito.
-        </p>
-
-        <h2>8. Pagos manuales y promociones</h2>
-        <p>
-          Cuando se realizan solicitudes de activacion, renovacion, promociones o beneficios Pro, podemos conservar datos asociados al pedido para validar
-          identidad, pago por transferencia, estado de revision, beneficios activos, vencimientos y soporte administrativo.
-        </p>
-
-        <h2>9. Seguridad</h2>
-        <p>
-          Aplicamos controles tecnicos y reglas de acceso para proteger la informacion. Ningun sistema es infalible, pero trabajamos para limitar accesos,
-          auditar operaciones y reducir riesgos de uso indebido.
-        </p>
-
-        <h2>10. Conservacion y eliminacion</h2>
-        <p>
-          Conservamos informacion mientras sea necesaria para prestar el servicio, mantener historiales operativos, resolver soporte, cumplir obligaciones
-          legales o prevenir abuso. Podes borrar tu cuenta cuando quieras, desde la app o desde la pagina{" "}
-          <Link href="/eliminar-cuenta">Eliminar tu cuenta</Link>, que explica paso a paso que se elimina y que se conserva por obligacion legal.
-        </p>
-
-        <h2>11. Derechos y contacto</h2>
-        <p>
-          Para consultas de privacidad, baja de datos, correcciones, reclamos, revocacion de autorizacion de imagen o pedidos de retiro de contenido,
-          podes usar el soporte dentro de la app o escribir al canal oficial que Fulbito informe para atencion administrativa.
-        </p>
-
-        <h2>12. Cambios</h2>
-        <p>
-          Podemos actualizar esta politica para reflejar cambios legales, tecnicos o funcionales. La version vigente sera la publicada en esta pagina.
-        </p>
-
-        <nav className="legal-nav">
-          <Link href="/terminos">Terminos y condiciones</Link>
-          <Link href="/responsabilidad">Aviso de responsabilidad</Link>
-          <Link href="/eliminar-cuenta">Eliminar tu cuenta</Link>
-        </nav>
-      </section>
+      <p style={{ marginTop: 40 }}>
+        <Link href="/">Volver a Fulbito Arena</Link>
+      </p>
     </main>
   );
 }

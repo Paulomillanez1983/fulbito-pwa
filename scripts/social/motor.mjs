@@ -350,9 +350,13 @@ export function generarPieza({
     const titular = angulo.titulares[variante.titular];
     if (evitarTitulares.has(titular.replace(/\n/g, " ").toLowerCase())) continue;
 
-    /* El llamado de la ocasión solo se usa en los pilares donde tiene sentido: "Reservá la
-       despedida" encaja en una cancha, no en una federación. */
-    const ctaDeOcasion = ocasion && ["cancha", "jugador", "femenino", "equipo", "plataforma"].includes(pilar);
+    /* LA ENVOLTURA TIENE QUE TENER QUE VER. Un sticker de cumpleaños sobre un titular de sorteo
+       se lee como un error de armado. Solo se envuelve cuando el ángulo fue escrito para esa ocasión,
+       o cuando la ocasión es una temporada que abarca cualquier tema (cierre de año, arranque,
+       vacaciones, primavera). */
+    const temporadas = ["findeaño", "inicio-temporada", "vacaciones-invierno", "primavera"];
+    const envolver = Boolean(ocasion) && (angulo.ocasion === ocasion.clave || temporadas.includes(ocasion.clave));
+    const ctaDeOcasion = envolver && ["cancha", "jugador", "femenino", "equipo", "plataforma"].includes(pilar);
 
     return {
       id,
@@ -365,9 +369,9 @@ export function generarPieza({
       titular,
       bajada: angulo.bajadas[variante.bajada],
       cta: ctaDeOcasion ? ocasion.cta : CTAS[pilar][variante.cta],
-      kicker: ocasion?.kicker ?? etiqueta,
-      sticker: ocasion?.sticker ?? null,
-      brief: ocasion?.brief ?? null,
+      kicker: envolver ? ocasion.kicker : etiqueta,
+      sticker: envolver ? ocasion.sticker : null,
+      brief: envolver ? ocasion.brief : null,
       destino: DESTINOS[pilar]
     };
   }

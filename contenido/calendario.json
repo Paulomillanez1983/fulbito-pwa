@@ -1,22 +1,22 @@
 {
-  "generado": "2026-10-21T13:50:16.198Z",
-  "semilla": 9107,
+  "generado": "2026-10-21T14:15:21.293Z",
+  "semilla": 6613,
   "formato": "mezcla",
   "dias": {
     "2026-10-21": [
       {
-        "hora": "16:00",
-        "ventana": "12:00–17:59",
-        "iso": "2026-10-21T16:00:00-03:00",
+        "hora": "11:30",
+        "ventana": "09:00–11:59",
+        "iso": "2026-10-21T11:30:00-03:00",
         "pilar": "organizador",
         "angulo": "sorteo",
-        "layout": "arriba",
-        "titular": "El sorteo en vivo, con bolillero",
-        "bajada": "Los equipos ven cómo les toca el grupo, en vivo y desde el celular.",
-        "cta": "Armá el fixture",
-        "enlace": "https://fulbitoarena.com.ar/app?inicio=torneos&utm_source=instagram&utm_medium=post&utm_campaign=organizador-sorteo",
-        "archivo": "contenido/2026-10-21/organizador-sorteo-arriba.svg",
-        "pie": "El sorteo en vivo, con bolillero\n\nLos equipos ven cómo les toca el grupo, en vivo y desde el celular.\n\nArmá el fixture: https://fulbitoarena.com.ar/app?inicio=torneos&utm_source=instagram&utm_medium=post&utm_campaign=organizador-sorteo\n\n#futbolamateur #futbolcordoba #torneosbarriales #canchasdefutbol #fulbito"
+        "layout": "banda",
+        "titular": "Sorteá una vez y que todos lo vean",
+        "bajada": "Se transmite el sorteo y queda registrado: se termina la sospecha de la mano tibia.",
+        "cta": "Publicá tu torneo",
+        "enlace": "https://fulbitoarena.com.ar/app/torneos?c=organizador-sorteo",
+        "archivo": "contenido/2026-10-21/organizador-sorteo-banda.svg",
+        "pie": "Sorteá una vez y que todos lo vean\n\nSe transmite el sorteo y queda registrado: se termina la sospecha de la mano tibia.\n\nPublicá tu torneo: https://fulbitoarena.com.ar/app/torneos?c=organizador-sorteo\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
       }
     ]
   }
