@@ -170,7 +170,11 @@ export function AdminManualGrant({ onAcreditado, onAviso }: {
   }
 
   const objetivosAcreditables = elegida
-    ? tiposAcreditables().filter((tipo) => (elegida.objetivos[tipo]?.length ?? 0) > 0)
+    ? tiposAcreditables().filter(
+        /* Equipo Pro se muestra siempre: el caso más común es acreditarle a alguien que todavía no
+           creó el equipo, y ahí no hay nada que elegir. */
+        (tipo) => tipo === "team" || (elegida.objetivos[tipo]?.length ?? 0) > 0
+      )
     : [];
 
   return (
@@ -257,7 +261,15 @@ export function AdminManualGrant({ onAcreditado, onAviso }: {
                     Normalmente {formatPaymentMoney(planDelTipo.amount)} / no se cobra nada aca
                   </small>
                 </legend>
-                {(elegida.objetivos[tipo] ?? []).map((objetivo: Objetivo) => (
+                {(tipo === "team"
+                  ? [
+                      /* Sin equipo todavía: el beneficio queda a nombre de la persona y se engancha
+                         al primero que cree. */
+                      { id: "", nombre: "Todavía no tiene equipo (se engancha al primero que cree)" },
+                      ...(elegida.objetivos[tipo] ?? [])
+                    ]
+                  : (elegida.objetivos[tipo] ?? [])
+                ).map((objetivo: Objetivo) => (
                   <label
                     className={elegido?.id === objetivo.id ? "is-active" : ""}
                     key={objetivo.id}

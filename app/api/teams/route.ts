@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { readCategoria } from "@/lib/team-category-input";
 import { readJsonObject } from "@/lib/request-json";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase/server";
 
 function slugify(value: string) {
   return value
@@ -123,6 +123,35 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (insertError) return NextResponse.json({ error: insertError.message }, { status: 400 });
+
+  /*
+    CREDITO DE EQUIPO PRO (21/10/2026).
+
+    Cuando el admin acredita Equipo Pro a alguien que todavia no tiene equipo, el beneficio queda a
+    nombre de la persona con `target_id` vacio. Aca se engancha al primer equipo que cree: se le pone
+    el id y deja de estar pendiente. Se toma uno solo, el mas viejo, para que un credito no habilite
+    dos equipos.
+  */
+  try {
+    const escritor = createSupabaseServiceClient();
+    if (escritor) {
+      const { data: credito } = await escritor
+        .from("account_entitlements")
+        .select("id")
+        .eq("owner_id", auth.user.id)
+        .eq("plan_code", "team_pro")
+        .eq("target_type", "team")
+        .is("target_id", null)
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      if (credito) {
+        await escritor.from("account_entitlements").update({ target_id: creado.id }).eq("id", credito.id);
+      }
+    }
+  } catch {
+    /* Si el enganche falla, el equipo se crea igual: no se bloquea el alta por un beneficio. */
+  }
 
   return NextResponse.json(
     {

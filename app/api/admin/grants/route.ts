@@ -93,7 +93,12 @@ export async function POST(request: NextRequest) {
   if (!plan) {
     return rechazo("Ese tipo de beneficio no esta en el catalogo de planes, asi que no se puede acreditar.");
   }
-  if (!objetivoId) return rechazo("Falta elegir sobre que se acredita.");
+  /* El equipo puede no existir todavia: es el caso de alguien que pago y no se le acredito, o que
+     necesita crear su equipo Pro. En ese caso el beneficio queda a nombre de la persona, sin equipo,
+     y se engancha cuando el equipo se crea. Para el resto de los tipos el objetivo sigue siendo
+     obligatorio. */
+  const sinObjetivo = !objetivoId && tipo === "team";
+  if (!objetivoId && !sinObjetivo) return rechazo("Falta elegir sobre que se acredita.");
   if (!esMesAcreditable(meses)) return rechazo("Los meses tienen que ser 1, 3, 6 o 12.");
   if (!motivoValido(motivo)) {
     return rechazo(
@@ -103,7 +108,9 @@ export async function POST(request: NextRequest) {
 
   // El objetivo tiene que ser de la persona elegida. Es la misma comprobacion que hace el cobro
   // antes de entregar: sin esto quedaria un beneficio sobre algo ajeno.
-  const objetivo = await duenioDelObjetivo(supabase, tipo, objetivoId);
+  const objetivo = sinObjetivo
+    ? { ownerId: profileId, nombre: "equipo por crear" }
+    : await duenioDelObjetivo(supabase, tipo, objetivoId);
   if (!objetivo) return rechazo("Ese equipo, torneo, campana, cancha o profesor no existe.");
   if (objetivo.ownerId !== profileId) {
     return rechazo("Eso no es de la persona elegida. Elegi un beneficio suyo.");
