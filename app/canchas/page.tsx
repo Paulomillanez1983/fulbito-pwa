@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { CanchaCardPublica } from "@/components/cancha-card-publica";
+import { SocialLinks } from "@/components/social-links";
 import { agruparPorBarrio, cargarCanchasPublicas } from "@/lib/canchas-publicas";
 import { siteUrl } from "@/lib/site";
 import estilos from "./canchas.module.css";
@@ -110,6 +111,8 @@ export default async function CanchasPage() {
           ¿Tenés una cancha? <Link href="/app">Sumala a Fulbito Arena</Link> y tus clientes reservan
           solos, con horarios y precios a la vista.
         </p>
+
+        <SocialLinks className={estilos.redes} />
       </div>
     </main>
   );
