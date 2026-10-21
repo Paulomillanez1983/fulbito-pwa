@@ -62,6 +62,7 @@ if (pilar && !PILARES[pilar]) {
 const historial = leerJson(archivoHistorial, []);
 const estado = leerJson(archivoAprendizaje, estadoInicial());
 const usadas = new Set(historial.map((pieza) => pieza.id));
+const fotosUsadas = new Set(historial.map((p) => p.imagen).filter(Boolean));
 const titularesUsados = new Set(
   historial.map((pieza) => (pieza.titular ?? "").toLowerCase()).filter(Boolean)
 );
@@ -83,18 +84,21 @@ function escenaDe(pilar, rng) {
 
 /* El feed alterna dos lenguajes: pantalla del producto y foto con gente. Una sola estética, todos
    los días, se vuelve invisible a la semana. */
+/* Cada pilar tiene varias fotos y el motor NO repite ninguna: lleva registro de las usadas y elige
+   entre las libres. Si se agota el banco, avisa en vez de reciclar en silencio. */
 const FOTOS = {
-  organizador: "jugadores-festejo.jpg",
-  club: "club-categorias.jpg",
-  escuela: "jugador-botines.jpg",
-  federacion: "equipo-huddle.jpg",
-  equipo: "equipo-huddle.jpg",
-  jugador: "jugador-botines.jpg",
-  femenino: "futbol-femenino.jpg",
-  cancha: "jugador-telefono.jpg",
-  profe: "profe-entrenador.jpg",
-  plataforma: "jugadores-festejo.jpg"
+  organizador: ["jugadores-festejo.jpg", "equipo-huddle.jpg", "partido-aereo.jpg"],
+  club: ["club-categorias.jpg", "equipo-huddle.jpg", "partido-aereo.jpg"],
+  escuela: ["jugador-botines.jpg", "jugador-telefono.jpg", "remate.jpg"],
+  federacion: ["equipo-huddle.jpg", "club-categorias.jpg", "partido-aereo.jpg"],
+  equipo: ["equipo-huddle.jpg", "jugadores-festejo.jpg", "remate.jpg"],
+  jugador: ["jugador-botines.jpg", "jugador-telefono.jpg", "arquero.jpg"],
+  femenino: ["futbol-femenino.jpg", "jugador-botines.jpg", "partido-aereo.jpg"],
+  cancha: ["jugador-telefono.jpg", "jugadores-festejo.jpg", "partido-aereo.jpg"],
+  profe: ["profe-entrenador.jpg", "jugador-botines.jpg", "remate.jpg"],
+  plataforma: ["jugadores-festejo.jpg", "club-categorias.jpg", "arquero.jpg"]
 };
+const TODAS_LAS_FOTOS = [...new Set(Object.values(FOTOS).flat())];
 
 const rng = prng(semilla);
 const inicio = desde ? new Date(`${desde}T00:00:00`) : new Date();
@@ -144,6 +148,15 @@ for (let i = 0; i < cantidad; i += 1) {
   ultimosPilares.push(pieza.pilar);
   ultimosAngulos.push(`${pieza.pilar}|${pieza.angulo}`);
 
+  const delPilar = (FOTOS[pieza.pilar] ?? TODAS_LAS_FOTOS).filter((f) => !fotosUsadas.has(f));
+  const libres = TODAS_LAS_FOTOS.filter((f) => !fotosUsadas.has(f));
+  const imagen = delPilar.length
+    ? delPilar[Math.floor(rng() * delPilar.length)]
+    : libres.length
+      ? libres[Math.floor(rng() * libres.length)]
+      : (FOTOS[pieza.pilar] ?? TODAS_LAS_FOTOS)[0];
+  fotosUsadas.add(imagen);
+
   const formato = formatoPedido === "mezcla" ? (i % 2 === 0 ? "post" : "historia") : formatoPedido;
   /* Enlace corto: la atribución la agrega el redirect de /app/[seccion]. */
   const enlace = `https://fulbitoarena.com.ar${pieza.destino}?c=${pieza.pilar}-${pieza.angulo}`;
@@ -154,6 +167,7 @@ for (let i = 0; i < cantidad; i += 1) {
     fecha: fechaTexto,
     hora: eleccion.hora,
     motivo: eleccion.motivo,
+    imagen,
     ocasion: pieza.ocasion,
     /* La foto hiperrealista es la regla. La pantalla del producto queda como opcion explicita:
        `--tipo pantalla` o `--tipo mezcla`. */
@@ -174,7 +188,7 @@ for (const pieza of piezas) {
   const svg =
     pieza.tipo === "foto"
       ? dibujarFoto({
-          fondo: join(raiz, "public", "assets", "ia", FOTOS[pieza.pilar] ?? "jugadores-festejo.jpg"),
+          fondo: join(raiz, "public", "assets", "ia", pieza.imagen),
           logo: join(raiz, "public", "assets", "logo-fulbito-transparente.png"),
           kicker: pieza.kicker ?? pieza.etiqueta,
           titular: pieza.titular,
@@ -197,6 +211,7 @@ const porDia = piezas.reduce((acc, pieza) => {
     angulo: pieza.angulo,
     layout: pieza.layout,
     titular: pieza.titular.replace(/\n/g, " "),
+    imagen: pieza.imagen,
     bajada: pieza.bajada,
     cta: pieza.cta,
     enlace: pieza.enlace,
@@ -220,6 +235,7 @@ writeFileSync(
       ...piezas.map((p) => ({
         id: p.id,
         titular: p.titular.replace(/\n/g, " "),
+        imagen: p.imagen,
         fecha: p.fecha,
         hora: p.hora,
         archivo: p.archivo

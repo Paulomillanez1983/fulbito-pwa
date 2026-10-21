@@ -208,5 +208,85 @@
     "fecha": "2026-10-21",
     "hora": "23:30",
     "archivo": "contenido/2026-10-21/organizador-planilla-banda.svg"
+  },
+  {
+    "id": "escuela|escuelita|0.0.0",
+    "titular": "La escuelita también juega torneo",
+    "imagen": "jugador-botines.jpg",
+    "fecha": "2026-11-10",
+    "hora": "19:15",
+    "archivo": "contenido/2026-11-10/escuela-escuelita-arriba.svg"
+  },
+  {
+    "id": "femenino|crecimiento|0.0.1",
+    "titular": "Se suman equipos, se arma la tabla",
+    "imagen": "partido-aereo.jpg",
+    "fecha": "2026-11-11",
+    "hora": "10:15",
+    "archivo": "contenido/2026-11-11/femenino-crecimiento-arriba.svg"
+  },
+  {
+    "id": "cancha|torneo-propio|0.1.1",
+    "titular": "Tu cancha puede tener su torneo",
+    "imagen": "jugador-telefono.jpg",
+    "fecha": "2026-11-12",
+    "hora": "19:30",
+    "archivo": "contenido/2026-11-12/cancha-torneo-propio-arriba.svg"
+  },
+  {
+    "id": "jugador|perfil|1.1.1",
+    "titular": "Los goles quedan, no se discuten",
+    "imagen": "arquero.jpg",
+    "fecha": "2026-11-13",
+    "hora": "23:30",
+    "archivo": "contenido/2026-11-13/jugador-perfil-banda.svg"
+  },
+  {
+    "id": "plataforma|todo|1.1.1",
+    "titular": "Torneo, equipo, cancha y transmisión",
+    "imagen": "club-categorias.jpg",
+    "fecha": "2026-11-14",
+    "hora": "01:30",
+    "archivo": "contenido/2026-11-14/plataforma-todo-banda.svg"
+  },
+  {
+    "id": "escuela|escuelita|1.1.0",
+    "titular": "Los pibes merecen tabla y fixture",
+    "imagen": "remate.jpg",
+    "fecha": "2026-11-15",
+    "hora": "16:45",
+    "archivo": "contenido/2026-11-15/escuela-escuelita-centro.svg"
+  },
+  {
+    "id": "femenino|lugar|0.1.0",
+    "titular": "Acá se juega fútbol femenino",
+    "imagen": "futbol-femenino.jpg",
+    "fecha": "2026-11-16",
+    "hora": "15:15",
+    "archivo": "contenido/2026-11-16/femenino-lugar-banda.svg"
+  },
+  {
+    "id": "organizador|planilla|1.1.1",
+    "titular": "Goles y tarjetas desde la cancha",
+    "imagen": "jugadores-festejo.jpg",
+    "fecha": "2026-11-17",
+    "hora": "01:00",
+    "archivo": "contenido/2026-11-17/organizador-planilla-banda.svg"
+  },
+  {
+    "id": "plataforma|quien|0.0.1",
+    "titular": "Si organizás fútbol, esto es para vos",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2026-11-18",
+    "hora": "10:15",
+    "archivo": "contenido/2026-11-18/plataforma-quien-banda.svg"
+  },
+  {
+    "id": "equipo|vacio|0.0.0",
+    "titular": "El grupo tiene 47 mensajes y nadie sabe la hora",
+    "imagen": "profe-entrenador.jpg",
+    "fecha": "2026-11-19",
+    "hora": "15:15",
+    "archivo": "contenido/2026-11-19/equipo-vacio-centro.svg"
   }
 ]

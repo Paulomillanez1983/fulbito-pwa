@@ -212,6 +212,76 @@
       "id": "organizador|planilla|0.1.1",
       "archivo": "contenido/2026-10-21/organizador-planilla-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-10",
+      "hora": "19:15",
+      "id": "escuela|escuelita|0.0.0",
+      "archivo": "contenido/2026-11-10/escuela-escuelita-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-11",
+      "hora": "10:15",
+      "id": "femenino|crecimiento|0.0.1",
+      "archivo": "contenido/2026-11-11/femenino-crecimiento-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-12",
+      "hora": "19:30",
+      "id": "cancha|torneo-propio|0.1.1",
+      "archivo": "contenido/2026-11-12/cancha-torneo-propio-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-13",
+      "hora": "23:30",
+      "id": "jugador|perfil|1.1.1",
+      "archivo": "contenido/2026-11-13/jugador-perfil-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-14",
+      "hora": "01:30",
+      "id": "plataforma|todo|1.1.1",
+      "archivo": "contenido/2026-11-14/plataforma-todo-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-15",
+      "hora": "16:45",
+      "id": "escuela|escuelita|1.1.0",
+      "archivo": "contenido/2026-11-15/escuela-escuelita-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-16",
+      "hora": "15:15",
+      "id": "femenino|lugar|0.1.0",
+      "archivo": "contenido/2026-11-16/femenino-lugar-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-17",
+      "hora": "01:00",
+      "id": "organizador|planilla|1.1.1",
+      "archivo": "contenido/2026-11-17/organizador-planilla-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-18",
+      "hora": "10:15",
+      "id": "plataforma|quien|0.0.1",
+      "archivo": "contenido/2026-11-18/plataforma-quien-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-19",
+      "hora": "15:15",
+      "id": "equipo|vacio|0.0.0",
+      "archivo": "contenido/2026-11-19/equipo-vacio-centro.svg",
+      "estado": "programada"
     }
   ]
 }
