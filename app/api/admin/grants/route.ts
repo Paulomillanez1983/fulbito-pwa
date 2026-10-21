@@ -67,7 +67,15 @@ export async function GET(request: NextRequest) {
   if (error || !supabase) return error;
 
   const consulta = String(request.nextUrl.searchParams.get("query") || "");
-  const personas = await buscarPersonasConObjetivos(supabase, consulta);
+  /*
+    LA BUSQUEDA POR CORREO NECESITA LA CLAVE DE SERVICIO.
+
+    `auth.admin.listUsers` solo funciona con la clave de servicio. Con el cliente de sesion fallaba
+    en silencio y el admin veia "no hay ninguna persona con ese correo" aunque la cuenta existiera.
+    El permiso ya se verifico arriba con `requirePrimaryAdmin()`.
+  */
+  const lector = createSupabaseServiceClient() ?? supabase;
+  const personas = await buscarPersonasConObjetivos(lector, consulta);
 
   return NextResponse.json({ personas });
 }
