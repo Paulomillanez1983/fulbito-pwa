@@ -237,7 +237,8 @@ export async function buscarPersonasConObjetivos(supabase: SupabaseClient, texto
     const ids: string[] = [];
     const buscado = limpio.toLowerCase();
     for (let pagina = 1; pagina <= 25; pagina += 1) {
-      const { data } = await supabase.auth.admin.listUsers({ page: pagina, perPage: 200 });
+      const { data, error } = await supabase.auth.admin.listUsers({ page: pagina, perPage: 200 });
+      if (error) throw new Error(`No se pudo listar usuarios: ${error.message}`);
       const usuarios = data?.users ?? [];
       for (const cuenta of usuarios) {
         if ((cuenta.email ?? "").toLowerCase().includes(buscado)) ids.push(cuenta.id);

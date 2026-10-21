@@ -75,9 +75,18 @@ export async function GET(request: NextRequest) {
     El permiso ya se verifico arriba con `requirePrimaryAdmin()`.
   */
   const lector = createSupabaseServiceClient() ?? supabase;
-  const personas = await buscarPersonasConObjetivos(lector, consulta);
 
-  return NextResponse.json({ personas });
+  /* Si el listado de usuarios falla, se devuelve el motivo en vez de una lista vacía: una búsqueda
+     que no encuentra a nadie y una búsqueda rota no pueden verse iguales en pantalla. */
+  try {
+    const personas = await buscarPersonasConObjetivos(lector, consulta);
+    return NextResponse.json({ personas });
+  } catch (fallo) {
+    return NextResponse.json(
+      { personas: [], error: fallo instanceof Error ? fallo.message : "No se pudo buscar." },
+      { status: 500 }
+    );
+  }
 }
 
 function rechazo(mensaje: string) {
