@@ -29,6 +29,51 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2027-09-02",
+      "hora": "20:45",
+      "pilar": "escuela",
+      "titular": "La tabla que todos ven",
+      "png": "contenido/publicar/2027-09-02-escuela-tabla-visible.png",
+      "texto": "contenido/publicar/2027-09-02-escuela-tabla-visible.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
+    },
+    {
+      "fecha": "2027-09-01",
+      "hora": "02:00",
+      "pilar": "profe",
+      "titular": "Tu perfil de profe, con un link",
+      "png": "contenido/publicar/2027-09-01-profe-perfil.png",
+      "texto": "contenido/publicar/2027-09-01-profe-perfil.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
+    },
+    {
+      "fecha": "2027-09-03",
+      "hora": "14:45",
+      "pilar": "cancha",
+      "titular": "La cancha también organiza",
+      "png": "contenido/publicar/2027-09-03-cancha-propio-torneo.png",
+      "texto": "contenido/publicar/2027-09-03-cancha-propio-torneo.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

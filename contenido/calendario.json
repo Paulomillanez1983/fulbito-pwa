@@ -1,126 +1,66 @@
 {
-  "generado": "2026-10-21T19:13:20.643Z",
-  "semilla": 606,
+  "generado": "2026-10-21T19:16:14.098Z",
+  "semilla": 909,
   "formato": "mezcla",
   "dias": {
-    "2027-08-01": [
+    "2027-09-01": [
       {
-        "hora": "00:45",
+        "hora": "02:00",
         "ventana": "23:00–02:00",
-        "iso": "2027-08-01T00:45:00-03:00",
-        "pilar": "femenino",
-        "angulo": "torneo",
-        "layout": "arriba",
-        "titular": "El femenino también tiene tabla",
-        "imagen": "futbol-femenino.jpg",
-        "sticker": null,
-        "estilo": "impacto",
-        "boton": "sombra",
-        "bajada": "Categorías, fechas y tabla como cualquier torneo. Sin pedirlo prestado.",
-        "cta": "Armá el torneo femenino",
-        "enlace": "https://fulbitoarena.com.ar/app/torneos?c=femenino-torneo",
-        "archivo": "contenido/2027-08-01/femenino-torneo-arriba.svg",
-        "pie": "El femenino también tiene tabla\n\nCategorías, fechas y tabla como cualquier torneo. Sin pedirlo prestado.\n\nArmá el torneo femenino: https://fulbitoarena.com.ar/app/torneos?c=femenino-torneo\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
-      }
-    ],
-    "2027-08-02": [
-      {
-        "hora": "21:45",
-        "ventana": "18:00–22:59",
-        "iso": "2027-08-02T21:45:00-03:00",
-        "pilar": "femenino",
-        "angulo": "crecimiento",
-        "layout": "arriba",
-        "titular": "El femenino crece con orden",
-        "imagen": "futbol-femenino.jpg",
-        "sticker": null,
-        "estilo": "editorial",
-        "boton": "arco",
-        "bajada": "La tabla del femenino se actualiza igual que cualquier otra.",
-        "cta": "Sumate",
-        "enlace": "https://fulbitoarena.com.ar/app/torneos?c=femenino-crecimiento",
-        "archivo": "contenido/2027-08-02/femenino-crecimiento-arriba.svg",
-        "pie": "El femenino crece con orden\n\nLa tabla del femenino se actualiza igual que cualquier otra.\n\nSumate: https://fulbitoarena.com.ar/app/torneos?c=femenino-crecimiento\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
-      }
-    ],
-    "2027-08-03": [
-      {
-        "hora": "19:30",
-        "ventana": "18:00–22:59",
-        "iso": "2027-08-03T19:30:00-03:00",
-        "pilar": "escuela",
-        "angulo": "fixture-escuela",
+        "iso": "2027-09-01T02:00:00-03:00",
+        "pilar": "profe",
+        "angulo": "perfil",
         "layout": "banda",
-        "titular": "La escuelita también juega",
+        "titular": "Tu perfil de profe, con un link",
+        "imagen": "profe-entrenador.jpg",
+        "sticker": "ORGANIZÁ GRATIS",
+        "estilo": "impacto",
+        "boton": "flecha",
+        "bajada": "Perfil público con especialidad, zona y contacto directo.",
+        "cta": "Creá tu perfil",
+        "enlace": "https://fulbitoarena.com.ar/app/profes?c=profe-perfil",
+        "archivo": "contenido/2027-09-01/profe-perfil-banda.svg",
+        "pie": "Tu perfil de profe, con un link\n\nPerfil público con especialidad, zona y contacto directo.\n\nCreá tu perfil: https://fulbitoarena.com.ar/app/profes?c=profe-perfil\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
+      }
+    ],
+    "2027-09-02": [
+      {
+        "hora": "20:45",
+        "ventana": "18:00–22:59",
+        "iso": "2027-09-02T20:45:00-03:00",
+        "pilar": "escuela",
+        "angulo": "tabla-visible",
+        "layout": "arriba",
+        "titular": "La tabla que todos ven",
         "imagen": "jugador-botines.jpg",
         "sticker": "ORGANIZÁ GRATIS",
-        "estilo": "tecnica",
-        "boton": "flecha",
-        "bajada": "Cada edad con su torneo, sin cruzarse.",
-        "cta": "Armá el torneo",
-        "enlace": "https://fulbitoarena.com.ar/app/equipos?c=escuela-fixture-escuela",
-        "archivo": "contenido/2027-08-03/escuela-fixture-escuela-banda.svg",
-        "pie": "La escuelita también juega\n\nCada edad con su torneo, sin cruzarse.\n\nArmá el torneo: https://fulbitoarena.com.ar/app/equipos?c=escuela-fixture-escuela\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
-      }
-    ],
-    "2027-08-04": [
-      {
-        "hora": "15:00",
-        "ventana": "12:00–17:59",
-        "iso": "2027-08-04T15:00:00-03:00",
-        "pilar": "organizador",
-        "angulo": "planilla",
-        "layout": "banda",
-        "titular": "Goles y tarjetas desde la cancha",
-        "imagen": "jugadores-festejo.jpg",
-        "sticker": null,
-        "estilo": "impacto",
-        "boton": "cinta",
-        "bajada": "Sin parte por audio ni foto del cuaderno: queda registrado y firmado.",
-        "cta": "Publicá tu torneo",
-        "enlace": "https://fulbitoarena.com.ar/app/torneos?c=organizador-planilla",
-        "archivo": "contenido/2027-08-04/organizador-planilla-banda.svg",
-        "pie": "Goles y tarjetas desde la cancha\n\nSin parte por audio ni foto del cuaderno: queda registrado y firmado.\n\nPublicá tu torneo: https://fulbitoarena.com.ar/app/torneos?c=organizador-planilla\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
-      }
-    ],
-    "2027-08-05": [
-      {
-        "hora": "23:15",
-        "ventana": "23:00–02:00",
-        "iso": "2027-08-05T23:15:00-03:00",
-        "pilar": "federacion",
-        "angulo": "control",
-        "layout": "arriba",
-        "titular": "Quién juega contra quién, sin discutirlo",
-        "imagen": "equipo-huddle.jpg",
-        "sticker": "ORGANIZÁ GRATIS",
         "estilo": "editorial",
-        "boton": "sombra",
-        "bajada": "Se termina el reclamo por edad a mitad de campeonato.",
-        "cta": "Ordená tus clubes",
-        "enlace": "https://fulbitoarena.com.ar/app/equipos?c=federacion-control",
-        "archivo": "contenido/2027-08-05/federacion-control-arriba.svg",
-        "pie": "Quién juega contra quién, sin discutirlo\n\nSe termina el reclamo por edad a mitad de campeonato.\n\nOrdená tus clubes: https://fulbitoarena.com.ar/app/equipos?c=federacion-control\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
+        "boton": "cinta",
+        "bajada": "El mismo dato para todos, actualizado al cargar el partido.",
+        "cta": "Armá el torneo",
+        "enlace": "https://fulbitoarena.com.ar/app/equipos?c=escuela-tabla-visible",
+        "archivo": "contenido/2027-09-02/escuela-tabla-visible-arriba.svg",
+        "pie": "La tabla que todos ven\n\nEl mismo dato para todos, actualizado al cargar el partido.\n\nArmá el torneo: https://fulbitoarena.com.ar/app/equipos?c=escuela-tabla-visible\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
       }
     ],
-    "2027-08-06": [
+    "2027-09-03": [
       {
-        "hora": "13:00",
+        "hora": "14:45",
         "ventana": "12:00–17:59",
-        "iso": "2027-08-06T13:00:00-03:00",
-        "pilar": "organizador",
-        "angulo": "sorteo",
-        "layout": "centro",
-        "titular": "El sorteo en vivo, con bolillero",
-        "imagen": "jugadores-festejo.jpg",
-        "sticker": null,
+        "iso": "2027-09-03T14:45:00-03:00",
+        "pilar": "cancha",
+        "angulo": "propio-torneo",
+        "layout": "banda",
+        "titular": "La cancha también organiza",
+        "imagen": "jugador-telefono.jpg",
+        "sticker": "ORGANIZÁ GRATIS",
         "estilo": "tecnica",
-        "boton": "arco",
-        "bajada": "Los equipos ven cómo les toca el grupo, en vivo y desde el celular.",
-        "cta": "Armá el fixture",
-        "enlace": "https://fulbitoarena.com.ar/app/torneos?c=organizador-sorteo",
-        "archivo": "contenido/2027-08-06/organizador-sorteo-centro.svg",
-        "pie": "El sorteo en vivo, con bolillero\n\nLos equipos ven cómo les toca el grupo, en vivo y desde el celular.\n\nArmá el fixture: https://fulbitoarena.com.ar/app/torneos?c=organizador-sorteo\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
+        "boton": "sombra",
+        "bajada": "Los equipos vuelven todas las semanas, no una vez.",
+        "cta": "Sumá tu cancha",
+        "enlace": "https://fulbitoarena.com.ar/app/canchas?c=cancha-propio-torneo",
+        "archivo": "contenido/2027-09-03/cancha-propio-torneo-banda.svg",
+        "pie": "La cancha también organiza\n\nLos equipos vuelven todas las semanas, no una vez.\n\nSumá tu cancha: https://fulbitoarena.com.ar/app/canchas?c=cancha-propio-torneo\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
       }
     ]
   }

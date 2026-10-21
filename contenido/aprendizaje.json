@@ -947,6 +947,27 @@
       "id": "organizador|sorteo|0.1.1",
       "archivo": "contenido/2027-08-06/organizador-sorteo-centro.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2027-09-01",
+      "hora": "02:00",
+      "id": "profe|perfil|0.0.0",
+      "archivo": "contenido/2027-09-01/profe-perfil-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-09-02",
+      "hora": "20:45",
+      "id": "escuela|tabla-visible|0.1.1",
+      "archivo": "contenido/2027-09-02/escuela-tabla-visible-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-09-03",
+      "hora": "14:45",
+      "id": "cancha|propio-torneo|1.1.0",
+      "archivo": "contenido/2027-09-03/cancha-propio-torneo-banda.svg",
+      "estado": "programada"
     }
   ]
 }

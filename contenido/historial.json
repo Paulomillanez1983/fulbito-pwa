@@ -1048,5 +1048,29 @@
     "fecha": "2027-08-06",
     "hora": "13:00",
     "archivo": "contenido/2027-08-06/organizador-sorteo-centro.svg"
+  },
+  {
+    "id": "profe|perfil|0.0.0",
+    "titular": "Tu perfil de profe, con un link",
+    "imagen": "profe-entrenador.jpg",
+    "fecha": "2027-09-01",
+    "hora": "02:00",
+    "archivo": "contenido/2027-09-01/profe-perfil-banda.svg"
+  },
+  {
+    "id": "escuela|tabla-visible|0.1.1",
+    "titular": "La tabla que todos ven",
+    "imagen": "jugador-botines.jpg",
+    "fecha": "2027-09-02",
+    "hora": "20:45",
+    "archivo": "contenido/2027-09-02/escuela-tabla-visible-arriba.svg"
+  },
+  {
+    "id": "cancha|propio-torneo|1.1.0",
+    "titular": "La cancha también organiza",
+    "imagen": "jugador-telefono.jpg",
+    "fecha": "2027-09-03",
+    "hora": "14:45",
+    "archivo": "contenido/2027-09-03/cancha-propio-torneo-banda.svg"
   }
 ]

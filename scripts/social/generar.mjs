@@ -258,15 +258,18 @@ for (const [indice, pieza] of piezas.entries()) {
      hasta la doceava pieza. */
   const ESTILOS_VOZ = ["impacto", "editorial", "tecnica"];
   const BOTONES_VOZ = ["cinta", "sombra", "arco", "flecha"];
+  const ACENTOS = ["#ffd23f", "#c6ff4a", "#ff8a3d"];
   const indiceVoz = historial.length + indice;
   pieza.estilo = pieza.estilo ?? ESTILOS_VOZ[indiceVoz % ESTILOS_VOZ.length];
   pieza.boton = pieza.boton ?? BOTONES_VOZ[indiceVoz % BOTONES_VOZ.length];
+  pieza.acento = pieza.acento ?? ACENTOS[indiceVoz % ACENTOS.length];
 
   const svg =
     pieza.tipo === "foto"
       ? dibujarFoto({
           estilo: pieza.estilo,
           boton: pieza.boton,
+          acento: pieza.acento,
           fondo: join(raiz, "public", "assets", "ia", pieza.imagen),
           logo: join(raiz, "public", "assets", "logo-fulbito-transparente.png"),
           kicker: pieza.kicker ?? pieza.etiqueta,
@@ -296,6 +299,7 @@ const porDia = piezas.reduce((acc, pieza) => {
     sticker: pieza.sticker,
     estilo: pieza.estilo,
     boton: pieza.boton,
+    acento: pieza.acento,
     bajada: pieza.bajada,
     cta: pieza.cta,
     enlace: pieza.enlace,

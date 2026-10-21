@@ -26,7 +26,7 @@ const FUENTE = "'Arial Black','Segoe UI',system-ui,sans-serif";
 const ESTILOS = {
   impacto: { familia: FUENTE, mayusculas: true, tracking: -1.6, peso: 900 },
   editorial: { familia: "Georgia,'Times New Roman',serif", mayusculas: false, tracking: -0.4, peso: 700 },
-  tecnica: { familia: "'Courier New',monospace", mayusculas: true, tracking: 0.2, peso: 700 }
+  tecnica: { familia: "'Arial Narrow','Roboto Condensed',system-ui,sans-serif", mayusculas: true, tracking: 0.6, peso: 700 }
 };
 
 const escapar = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -59,14 +59,14 @@ function envolver(texto, maximo) {
    Una caja redondeada quieta no llama a nadie. Estos cuatro tienen gesto: cinta inclinada, sombra
    dura, arco con flecha y flecha suelta. Todos con inclinación o desplazamiento, que es lo que da
    sensación de movimiento en una imagen fija. */
-function botonSVG({ texto, variante, ancho, margen, y }) {
+function botonSVG({ texto, variante, ancho, margen, y, acento: ACENTO = "#ffd23f" }) {
   const t = escapar(texto);
   const centro = ancho / 2;
   const FUENTE_BOTON = "'Arial Black','Segoe UI',system-ui,sans-serif";
 
   if (variante === "cinta") {
     return `<g transform="rotate(-2.4 ${centro} ${y + 46})">
-      <rect x="${margen - 26}" y="${y}" width="${ancho - margen * 2 + 52}" height="92" fill="#ffd23f"/>
+      <rect x="${margen - 26}" y="${y}" width="${ancho - margen * 2 + 52}" height="92" fill="${ACENTO}"/>
       <text x="${centro}" y="${y + 60}" fill="#101010" font-family="${FUENTE_BOTON}" font-size="31" font-weight="900" text-anchor="middle" letter-spacing="1.2">${t}</text>
     </g>`;
   }
@@ -74,23 +74,23 @@ function botonSVG({ texto, variante, ancho, margen, y }) {
   if (variante === "sombra") {
     return `<g transform="rotate(-1.2 ${centro} ${y + 46})">
       <rect x="${margen + 10}" y="${y + 10}" width="${ancho - margen * 2}" height="92" fill="#0a1a12"/>
-      <rect x="${margen}" y="${y}" width="${ancho - margen * 2}" height="92" fill="#ffd23f"/>
+      <rect x="${margen}" y="${y}" width="${ancho - margen * 2}" height="92" fill="${ACENTO}"/>
       <text x="${centro}" y="${y + 60}" fill="#101010" font-family="${FUENTE_BOTON}" font-size="31" font-weight="900" text-anchor="middle" letter-spacing="0.6">${t} →</text>
     </g>`;
   }
 
   if (variante === "arco") {
     return `<g>
-      <circle cx="${margen + 56}" cy="${y + 46}" r="46" fill="#ffd23f"/>
+      <circle cx="${margen + 56}" cy="${y + 46}" r="46" fill="${ACENTO}"/>
       <path d="M${margen + 38} ${y + 46} h30 m-10 -10 l10 10 l-10 10" stroke="#101010" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="${margen + 122}" y="${y + 60}" fill="#ffd23f" font-family="${FUENTE_BOTON}" font-size="32" font-weight="900" letter-spacing="0.4">${t}</text>
-      <rect x="${margen + 122}" y="${y + 74}" width="${Math.min(560, texto.length * 21)}" height="4" fill="#ffd23f"/>
+      <text x="${margen + 122}" y="${y + 60}" fill="${ACENTO}" font-family="${FUENTE_BOTON}" font-size="32" font-weight="900" letter-spacing="0.4">${t}</text>
+      <rect x="${margen + 122}" y="${y + 74}" width="${Math.min(560, texto.length * 21)}" height="4" fill="${ACENTO}"/>
     </g>`;
   }
 
   /* flecha: el botón es la acción, sin caja. */
   return `<g transform="translate(${margen}, ${y})">
-    <text x="0" y="58" fill="#ffd23f" font-family="${FUENTE_BOTON}" font-size="40" font-weight="900" letter-spacing="-0.5">${t}</text>
+    <text x="0" y="58" fill="${ACENTO}" font-family="${FUENTE_BOTON}" font-size="40" font-weight="900" letter-spacing="-0.5">${t}</text>
     <path d="M0 84 h${Math.min(600, texto.length * 24)}" stroke="#ffd23f" stroke-width="5"/>
     <path d="M${Math.min(600, texto.length * 24) - 14} 74 l16 10 l-16 10" fill="none" stroke="#ffd23f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
   </g>`;
@@ -107,6 +107,8 @@ export function dibujarFoto(datos) {
   const modo = datos.modo ?? "completo";
   const ESTILO = ESTILOS[datos.estilo ?? "impacto"] ?? ESTILOS.impacto;
   const BOTON = datos.boton ?? "pill";
+  /* Color de acento rotativo: el amarillo no puede ser el único. */
+  const ACENTO = datos.acento ?? "#ffd23f";
   const conFoto = modo !== "soloTexto";
   const conTexto = modo !== "soloFoto";
 
@@ -141,7 +143,7 @@ export function dibujarFoto(datos) {
     ySticker = inicio - 96;
     bloqueFondo = `<rect x="0" y="${inicio}" width="${ancho}" height="${altoBloque}"
       fill="#06110c" opacity="0.93"/>
-      <rect x="${margen}" y="${inicio + 22}" width="${ancho - margen * 2}" height="5" rx="2.5" fill="#ffd23f"/>`;
+      <rect x="${margen}" y="${inicio + 22}" width="${ancho - margen * 2}" height="5" rx="2.5" fill="${ACENTO}"/>`;
   } else {
     const ultimaLinea = baseCta - 52;
     primeraLinea = ultimaLinea - (lineas.length - 1) * interlineado;
@@ -158,31 +160,49 @@ export function dibujarFoto(datos) {
       <stop offset="0.78" stop-color="#000" stop-opacity="0.6"/>
       <stop offset="1" stop-color="#000" stop-opacity="0.92"/>
     </linearGradient>
+    <radialGradient id="vineta" cx="50%" cy="45%" r="78%">
+      <stop offset="0.55" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.5"/>
+    </radialGradient>
+    <filter id="grano">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
   </defs>
 
   ${conFoto ? `<image href="${foto}" x="0" y="0" width="${ancho}" height="${alto}" preserveAspectRatio="xMidYMid slice"/>
-  <rect width="${ancho}" height="${alto}" fill="url(#velo)"/>` : ""}
+    <rect width="${ancho}" height="${alto}" fill="url(#velo)"/>
+    <rect width="${ancho}" height="${alto}" fill="url(#vineta)"/>
+    <rect width="${ancho}" height="${alto}" filter="url(#grano)" opacity="0.055"/>` : ""}
   ${bloqueFondo}
 
   ${conTexto ? `<image href="${logo}" x="${margen}" y="${banda + 36}" width="${historia ? 130 : 112}" height="${historia ? 130 : 112}"/>` : ""}
 
   ${conTexto && datos.sticker
     ? `<g transform="translate(${margen + 6} ${ySticker}) rotate(-3.5)">
-         <rect width="${Math.min(600, datos.sticker.length * 30 + 56)}" height="72" rx="10" fill="#ffd23f"/>
+         <rect width="${Math.min(600, datos.sticker.length * 30 + 56)}" height="72" rx="10" fill="${ACENTO}"/>
          <text x="28" y="49" fill="#101010" font-family="${FUENTE}" font-size="33" font-weight="900" letter-spacing="0.5">${escapar(datos.sticker)}</text>
        </g>`
     : ""}
 
-  ${conTexto ? `<text x="${margen}" y="${yKicker}" fill="#ffd23f" font-family="${FUENTE}" font-size="27" font-weight="900" letter-spacing="3.4">${escapar(datos.kicker)}</text>` : ""}
+  ${conTexto ? `<text x="${margen}" y="${yKicker}" fill="${ACENTO}" font-family="${FUENTE}" font-size="27" font-weight="900" letter-spacing="3.4">${escapar(datos.kicker)}</text>` : ""}
 
   ${conTexto ? lineas
     .map(
       (linea, i) =>
-        `<text x="${margen}" y="${primeraLinea + i * interlineado}" fill="#ffffff" font-family="${ESTILO.familia}" font-size="${titularTamano}" font-weight="${ESTILO.peso}" letter-spacing="${ESTILO.tracking}">${escapar(ESTILO.mayusculas ? linea.toUpperCase() : linea)}</text>`
+        (() => {
+          /* La última palabra de cada línea va en color: da un punto de lectura y evita el bloque
+             de texto plano. */
+          const palabras = linea.trim().split(" ");
+          const cola = palabras.pop() ?? "";
+          const resto = palabras.join(" ");
+          const t = (x) => escapar(ESTILO.mayusculas ? x.toUpperCase() : x);
+          return `<text x="${margen}" y="${primeraLinea + i * interlineado}" fill="#ffffff" font-family="${ESTILO.familia}" font-size="${titularTamano}" font-weight="${ESTILO.peso}" letter-spacing="${ESTILO.tracking}">${resto ? `${t(resto)} ` : ""}<tspan fill="${ACENTO}">${t(cola)}</tspan></text>`;
+        })()
     )
     .join("\n") : ""}
 
-  ${conTexto ? botonSVG({ texto: datos.cta, variante: BOTON, ancho, margen, y: baseCta }) : ""}
+  ${conTexto ? botonSVG({ texto: datos.cta, variante: BOTON, ancho, margen, y: baseCta, acento: ACENTO }) : ""}
 
   ${conTexto ? `<text x="${margen}" y="${alto - banda - 34}" fill="#ffffff" opacity="0.8" font-family="'Segoe UI',system-ui,sans-serif" font-size="24" font-weight="600">fulbitoarena.com.ar · @fulbitoarena</text>` : ""}
 </svg>`;
