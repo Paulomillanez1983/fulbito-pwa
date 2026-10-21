@@ -664,5 +664,85 @@
     "fecha": "2027-02-10",
     "hora": "12:45",
     "archivo": "contenido/2027-02-10/profe-agenda-centro.svg"
+  },
+  {
+    "id": "federacion|tabla-liga|1.1.0",
+    "titular": "Todos ven lo mismo",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2027-02-01",
+    "hora": "10:45",
+    "archivo": "contenido/2027-02-01/federacion-tabla-liga-arriba.svg"
+  },
+  {
+    "id": "escuela|fixture-escuela|1.0.1",
+    "titular": "Sus categorías, su fixture",
+    "imagen": "jugador-botines.jpg",
+    "fecha": "2027-02-02",
+    "hora": "09:30",
+    "archivo": "contenido/2027-02-02/escuela-fixture-escuela-arriba.svg"
+  },
+  {
+    "id": "cancha|propio-torneo|1.0.1",
+    "titular": "La cancha también organiza",
+    "imagen": "jugador-telefono.jpg",
+    "fecha": "2027-02-03",
+    "hora": "16:45",
+    "archivo": "contenido/2027-02-03/cancha-propio-torneo-banda.svg"
+  },
+  {
+    "id": "profe|torneo-profe|0.1.0",
+    "titular": "El profe arma su torneo",
+    "imagen": "profe-entrenador.jpg",
+    "fecha": "2027-02-04",
+    "hora": "11:45",
+    "archivo": "contenido/2027-02-04/profe-torneo-profe-banda.svg"
+  },
+  {
+    "id": "club|equipos-tabla|1.0.0",
+    "titular": "Los puntos se actualizan solos",
+    "imagen": "club-categorias.jpg",
+    "fecha": "2027-02-05",
+    "hora": "17:45",
+    "archivo": "contenido/2027-02-05/club-equipos-tabla-centro.svg"
+  },
+  {
+    "id": "escuela|tabla-visible|1.0.0",
+    "titular": "Los resultados, a la vista",
+    "imagen": "jugador-botines.jpg",
+    "fecha": "2027-02-06",
+    "hora": "23:45",
+    "archivo": "contenido/2027-02-06/escuela-tabla-visible-banda.svg"
+  },
+  {
+    "id": "federacion|calendario-liga|1.1.0",
+    "titular": "Cada fecha, en un solo lugar",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2027-02-07",
+    "hora": "15:30",
+    "archivo": "contenido/2027-02-07/federacion-calendario-liga-banda.svg"
+  },
+  {
+    "id": "profe|encontrable|1.0.0",
+    "titular": "Tu perfil, en el directorio",
+    "imagen": "profe-entrenador.jpg",
+    "fecha": "2027-02-08",
+    "hora": "12:45",
+    "archivo": "contenido/2027-02-08/profe-encontrable-centro.svg"
+  },
+  {
+    "id": "club|todas-categorias|0.0.1",
+    "titular": "Un club, todas sus categorías",
+    "imagen": "club-categorias.jpg",
+    "fecha": "2027-02-09",
+    "hora": "18:15",
+    "archivo": "contenido/2027-02-09/club-todas-categorias-centro.svg"
+  },
+  {
+    "id": "cancha|turnos|1.1.1",
+    "titular": "El turnero que no falla",
+    "imagen": "jugador-telefono.jpg",
+    "fecha": "2027-02-10",
+    "hora": "11:00",
+    "archivo": "contenido/2027-02-10/cancha-turnos-centro.svg"
   }
 ]

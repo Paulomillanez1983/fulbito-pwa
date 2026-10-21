@@ -179,9 +179,9 @@ export const EXTRA = {
     {
       clave: "verano-profe",
       ocasion: "inicio-temporada",
-      titulares: ["Pretemporada:\nllena tu agenda", "Arranca el año\ny los alumnos también"],
+      titulares: ["Pretemporada:\nsumá equipos", "Arrancá el año\ncon tu torneo"],
       bajadas: [
-        "Publicás tus horarios y te escriben directo por WhatsApp.",
+        "Armás el torneo y los equipos se anotan solos.",
         "Sin depender de que te recomienden en un grupo."
       ]
     },
@@ -216,63 +216,64 @@ export const EXTRA = {
     }
   ],
 
+
   club: [
     {
-      clave: "sede",
-      titulares: ["La sede también\nse ordena", "Un club,\nun calendario"],
+      clave: "todas-categorias",
+      titulares: ["Un club,\ntodas sus categorías", "Cada categoría\ncon su equipo"],
       bajadas: [
-        "Los turnos de la sede y de cada cancha, sin superponerse.",
-        "Cada espacio con su horario y su responsable."
+        "Cada categoría con sus equipos y su tabla, sin planteles mezclados.",
+        "El club deja de ser una lista de grupos sueltos."
       ]
     },
     {
-      clave: "cuota",
-      titulares: ["Quién pagó y\nquién no, claro", "La cuota al día\nsin perseguir a nadie"],
+      clave: "equipos-tabla",
+      titulares: ["Cada equipo,\nsu tabla", "Los puntos\nse actualizan solos"],
       bajadas: [
-        "Cada equipo sabe qué le toca, sin planillas cruzadas.",
-        "Se termina el cuaderno con nombres tachados."
+        "El resultado se carga una vez y la tabla se mueve sola.",
+        "Sin cuentas a mano ni diferencias entre clubes."
       ]
     }
   ],
   escuela: [
     {
-      clave: "inscripcion",
-      titulares: ["La inscripción\nabierta todo el día", "Se anotan solos,\nvos solo mirás"],
+      clave: "fixture-escuela",
+      titulares: ["La escuelita\ntambién juega", "Sus categorías,\nsu fixture"],
       bajadas: [
-        "Un enlace y listo: el padre completa los datos del chico.",
-        "Sin grupos de WhatsApp con cincuenta mensajes."
+        "Las categorías de la escuela compiten con fixture y tabla propias.",
+        "Cada edad con su torneo, sin cruzarse."
       ]
     },
     {
-      clave: "padres",
-      titulares: ["El padre ve\nla tabla", "La escuelita\ncon su fixture"],
+      clave: "tabla-visible",
+      titulares: ["La tabla\nque todos ven", "Los resultados,\na la vista"],
       bajadas: [
-        "Cada categoría con su tabla, visible para las familias.",
-        "Se termina el \"¿a qué hora juega?\" del sábado."
+        "Las familias siguen los resultados sin preguntar por mensaje.",
+        "El mismo dato para todos, actualizado al cargar el partido."
       ]
     }
   ],
   profe: [
     {
-      clave: "agenda",
-      titulares: ["Tu agenda,\nsin cuaderno", "Los turnos\nen un lugar"],
+      clave: "encontrable",
+      titulares: ["Que te encuentren\nlos que buscan", "Tu perfil,\nen el directorio"],
       bajadas: [
-        "Cada clase con su horario y su cancha.",
-        "Se termina el mensaje de las once de la noche."
+        "Tu perfil aparece cuando alguien busca profe en la zona.",
+        "Sin repartir volantes en la cancha."
       ]
     },
     {
-      clave: "crecimiento",
-      titulares: ["Que te encuentren\nlos que buscan", "Tu clase,\nen el mapa"],
+      clave: "torneo-profe",
+      titulares: ["El profe arma\nsu torneo", "Torneo propio\nsin planillas"],
       bajadas: [
-        "Tu perfil aparece cuando alguien busca profe en tu zona.",
-        "Sin repartir volantes en la cancha."
+        "Cargás los equipos una vez y el fixture sale armado.",
+        "Se termina la tarde de planillas después del entrenamiento."
       ]
     }
   ],
   federacion: [
     {
-      clave: "calendario",
+      clave: "calendario-liga",
       titulares: ["El calendario\nde toda la liga", "Cada fecha,\nen un solo lugar"],
       bajadas: [
         "Todos los clubes con la misma información y a la misma hora.",
@@ -280,11 +281,11 @@ export const EXTRA = {
       ]
     },
     {
-      clave: "ascensos",
-      titulares: ["La tabla\nno se discute", "Ascensos\nsin reclamos"],
+      clave: "tabla-liga",
+      titulares: ["La tabla\nde la liga", "Todos ven\nlo mismo"],
       bajadas: [
-        "Los puntos se actualizan solos, con el resultado cargado.",
-        "Cada club ve lo mismo que ve la federación."
+        "Los puntos se actualizan al cargar el resultado, sin revisar planillas.",
+        "Cada club ve exactamente lo que ve la federación."
       ]
     }
   ],

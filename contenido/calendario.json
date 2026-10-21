@@ -1,176 +1,176 @@
 {
-  "generado": "2026-10-21T18:46:24.805Z",
-  "semilla": 771,
+  "generado": "2026-10-21T18:53:30.617Z",
+  "semilla": 881,
   "formato": "mezcla",
   "dias": {
     "2027-02-01": [
       {
-        "hora": "22:45",
-        "ventana": "18:00–22:59",
-        "iso": "2027-02-01T22:45:00-03:00",
+        "hora": "10:45",
+        "ventana": "09:00–11:59",
+        "iso": "2027-02-01T10:45:00-03:00",
         "pilar": "federacion",
-        "angulo": "ascensos",
-        "layout": "centro",
-        "titular": "Ascensos sin reclamos",
+        "angulo": "tabla-liga",
+        "layout": "arriba",
+        "titular": "Todos ven lo mismo",
         "imagen": "equipo-huddle.jpg",
-        "bajada": "Los puntos se actualizan solos, con el resultado cargado.",
+        "bajada": "Cada club ve exactamente lo que ve la federación.",
         "cta": "Sumá tu liga",
-        "enlace": "https://fulbitoarena.com.ar/app/equipos?c=federacion-ascensos",
-        "archivo": "contenido/2027-02-01/federacion-ascensos-centro.svg",
-        "pie": "Ascensos sin reclamos\n\nLos puntos se actualizan solos, con el resultado cargado.\n\nSumá tu liga: https://fulbitoarena.com.ar/app/equipos?c=federacion-ascensos\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
+        "enlace": "https://fulbitoarena.com.ar/app/equipos?c=federacion-tabla-liga",
+        "archivo": "contenido/2027-02-01/federacion-tabla-liga-arriba.svg",
+        "pie": "Todos ven lo mismo\n\nCada club ve exactamente lo que ve la federación.\n\nSumá tu liga: https://fulbitoarena.com.ar/app/equipos?c=federacion-tabla-liga\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
       }
     ],
     "2027-02-02": [
       {
-        "hora": "00:15",
-        "ventana": "23:00–02:00",
-        "iso": "2027-02-02T00:15:00-03:00",
-        "pilar": "club",
-        "angulo": "sede",
-        "layout": "centro",
-        "titular": "Un club, un calendario",
-        "imagen": "club-categorias.jpg",
-        "bajada": "Los turnos de la sede y de cada cancha, sin superponerse.",
-        "cta": "Sumá tu club",
-        "enlace": "https://fulbitoarena.com.ar/app/club?c=club-sede",
-        "archivo": "contenido/2027-02-02/club-sede-centro.svg",
-        "pie": "Un club, un calendario\n\nLos turnos de la sede y de cada cancha, sin superponerse.\n\nSumá tu club: https://fulbitoarena.com.ar/app/club?c=club-sede\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
+        "hora": "09:30",
+        "ventana": "09:00–11:59",
+        "iso": "2027-02-02T09:30:00-03:00",
+        "pilar": "escuela",
+        "angulo": "fixture-escuela",
+        "layout": "arriba",
+        "titular": "Sus categorías, su fixture",
+        "imagen": "jugador-botines.jpg",
+        "bajada": "Las categorías de la escuela compiten con fixture y tabla propias.",
+        "cta": "Armá el torneo",
+        "enlace": "https://fulbitoarena.com.ar/app/equipos?c=escuela-fixture-escuela",
+        "archivo": "contenido/2027-02-02/escuela-fixture-escuela-arriba.svg",
+        "pie": "Sus categorías, su fixture\n\nLas categorías de la escuela compiten con fixture y tabla propias.\n\nArmá el torneo: https://fulbitoarena.com.ar/app/equipos?c=escuela-fixture-escuela\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
       }
     ],
     "2027-02-03": [
       {
-        "hora": "12:15",
+        "hora": "16:45",
         "ventana": "12:00–17:59",
-        "iso": "2027-02-03T12:15:00-03:00",
-        "pilar": "cancha",
-        "angulo": "turnos",
-        "layout": "centro",
-        "titular": "Tus horarios, siempre al día",
-        "imagen": "jugador-telefono.jpg",
-        "bajada": "Lo que se alquila desaparece de la vista del jugador.",
-        "cta": "Armá el torneo",
-        "enlace": "https://fulbitoarena.com.ar/app/canchas?c=cancha-turnos",
-        "archivo": "contenido/2027-02-03/cancha-turnos-centro.svg",
-        "pie": "Tus horarios, siempre al día\n\nLo que se alquila desaparece de la vista del jugador.\n\nArmá el torneo: https://fulbitoarena.com.ar/app/canchas?c=cancha-turnos\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
-      }
-    ],
-    "2027-02-04": [
-      {
-        "hora": "12:15",
-        "ventana": "12:00–17:59",
-        "iso": "2027-02-04T12:15:00-03:00",
-        "pilar": "escuela",
-        "angulo": "inscripcion",
-        "layout": "arriba",
-        "titular": "Se anotan solos, vos solo mirás",
-        "imagen": "jugador-botines.jpg",
-        "bajada": "Un enlace y listo: el padre completa los datos del chico.",
-        "cta": "Armá el torneo",
-        "enlace": "https://fulbitoarena.com.ar/app/equipos?c=escuela-inscripcion",
-        "archivo": "contenido/2027-02-04/escuela-inscripcion-arriba.svg",
-        "pie": "Se anotan solos, vos solo mirás\n\nUn enlace y listo: el padre completa los datos del chico.\n\nArmá el torneo: https://fulbitoarena.com.ar/app/equipos?c=escuela-inscripcion\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
-      }
-    ],
-    "2027-02-05": [
-      {
-        "hora": "11:15",
-        "ventana": "09:00–11:59",
-        "iso": "2027-02-05T11:15:00-03:00",
-        "pilar": "profe",
-        "angulo": "crecimiento",
-        "layout": "centro",
-        "titular": "Que te encuentren los que buscan",
-        "imagen": "profe-entrenador.jpg",
-        "bajada": "Sin repartir volantes en la cancha.",
-        "cta": "Creá tu perfil",
-        "enlace": "https://fulbitoarena.com.ar/app/profes?c=profe-crecimiento",
-        "archivo": "contenido/2027-02-05/profe-crecimiento-centro.svg",
-        "pie": "Que te encuentren los que buscan\n\nSin repartir volantes en la cancha.\n\nCreá tu perfil: https://fulbitoarena.com.ar/app/profes?c=profe-crecimiento\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
-      }
-    ],
-    "2027-02-06": [
-      {
-        "hora": "18:30",
-        "ventana": "18:00–22:59",
-        "iso": "2027-02-06T18:30:00-03:00",
-        "pilar": "federacion",
-        "angulo": "calendario",
-        "layout": "banda",
-        "titular": "El calendario de toda la liga",
-        "imagen": "equipo-huddle.jpg",
-        "bajada": "Se termina el fixture que circula por diez grupos distintos.",
-        "cta": "Ordená tus clubes",
-        "enlace": "https://fulbitoarena.com.ar/app/equipos?c=federacion-calendario",
-        "archivo": "contenido/2027-02-06/federacion-calendario-banda.svg",
-        "pie": "El calendario de toda la liga\n\nSe termina el fixture que circula por diez grupos distintos.\n\nOrdená tus clubes: https://fulbitoarena.com.ar/app/equipos?c=federacion-calendario\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
-      }
-    ],
-    "2027-02-07": [
-      {
-        "hora": "17:45",
-        "ventana": "12:00–17:59",
-        "iso": "2027-02-07T17:45:00-03:00",
-        "pilar": "club",
-        "angulo": "cuota",
-        "layout": "arriba",
-        "titular": "La cuota al día sin perseguir a nadie",
-        "imagen": "club-categorias.jpg",
-        "bajada": "Cada equipo sabe qué le toca, sin planillas cruzadas.",
-        "cta": "Ordená tus categorías",
-        "enlace": "https://fulbitoarena.com.ar/app/club?c=club-cuota",
-        "archivo": "contenido/2027-02-07/club-cuota-arriba.svg",
-        "pie": "La cuota al día sin perseguir a nadie\n\nCada equipo sabe qué le toca, sin planillas cruzadas.\n\nOrdená tus categorías: https://fulbitoarena.com.ar/app/club?c=club-cuota\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
-      }
-    ],
-    "2027-02-08": [
-      {
-        "hora": "11:00",
-        "ventana": "09:00–11:59",
-        "iso": "2027-02-08T11:00:00-03:00",
+        "iso": "2027-02-03T16:45:00-03:00",
         "pilar": "cancha",
         "angulo": "propio-torneo",
         "layout": "banda",
-        "titular": "Armá tu torneo en tu cancha",
+        "titular": "La cancha también organiza",
         "imagen": "jugador-telefono.jpg",
         "bajada": "El complejo que arma su propio torneo llena los días flojos.",
         "cta": "Armá el torneo",
         "enlace": "https://fulbitoarena.com.ar/app/canchas?c=cancha-propio-torneo",
-        "archivo": "contenido/2027-02-08/cancha-propio-torneo-banda.svg",
-        "pie": "Armá tu torneo en tu cancha\n\nEl complejo que arma su propio torneo llena los días flojos.\n\nArmá el torneo: https://fulbitoarena.com.ar/app/canchas?c=cancha-propio-torneo\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
+        "archivo": "contenido/2027-02-03/cancha-propio-torneo-banda.svg",
+        "pie": "La cancha también organiza\n\nEl complejo que arma su propio torneo llena los días flojos.\n\nArmá el torneo: https://fulbitoarena.com.ar/app/canchas?c=cancha-propio-torneo\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
+      }
+    ],
+    "2027-02-04": [
+      {
+        "hora": "11:45",
+        "ventana": "09:00–11:59",
+        "iso": "2027-02-04T11:45:00-03:00",
+        "pilar": "profe",
+        "angulo": "torneo-profe",
+        "layout": "banda",
+        "titular": "El profe arma su torneo",
+        "imagen": "profe-entrenador.jpg",
+        "bajada": "Se termina la tarde de planillas después del entrenamiento.",
+        "cta": "Creá tu perfil",
+        "enlace": "https://fulbitoarena.com.ar/app/profes?c=profe-torneo-profe",
+        "archivo": "contenido/2027-02-04/profe-torneo-profe-banda.svg",
+        "pie": "El profe arma su torneo\n\nSe termina la tarde de planillas después del entrenamiento.\n\nCreá tu perfil: https://fulbitoarena.com.ar/app/profes?c=profe-torneo-profe\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
+      }
+    ],
+    "2027-02-05": [
+      {
+        "hora": "17:45",
+        "ventana": "12:00–17:59",
+        "iso": "2027-02-05T17:45:00-03:00",
+        "pilar": "club",
+        "angulo": "equipos-tabla",
+        "layout": "centro",
+        "titular": "Los puntos se actualizan solos",
+        "imagen": "club-categorias.jpg",
+        "bajada": "El resultado se carga una vez y la tabla se mueve sola.",
+        "cta": "Sumá tu club",
+        "enlace": "https://fulbitoarena.com.ar/app/club?c=club-equipos-tabla",
+        "archivo": "contenido/2027-02-05/club-equipos-tabla-centro.svg",
+        "pie": "Los puntos se actualizan solos\n\nEl resultado se carga una vez y la tabla se mueve sola.\n\nSumá tu club: https://fulbitoarena.com.ar/app/club?c=club-equipos-tabla\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
+      }
+    ],
+    "2027-02-06": [
+      {
+        "hora": "23:45",
+        "ventana": "23:00–02:00",
+        "iso": "2027-02-06T23:45:00-03:00",
+        "pilar": "escuela",
+        "angulo": "tabla-visible",
+        "layout": "banda",
+        "titular": "Los resultados, a la vista",
+        "imagen": "jugador-botines.jpg",
+        "bajada": "Las familias siguen los resultados sin preguntar por mensaje.",
+        "cta": "Sumá tu escuela",
+        "enlace": "https://fulbitoarena.com.ar/app/equipos?c=escuela-tabla-visible",
+        "archivo": "contenido/2027-02-06/escuela-tabla-visible-banda.svg",
+        "pie": "Los resultados, a la vista\n\nLas familias siguen los resultados sin preguntar por mensaje.\n\nSumá tu escuela: https://fulbitoarena.com.ar/app/equipos?c=escuela-tabla-visible\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
+      }
+    ],
+    "2027-02-07": [
+      {
+        "hora": "15:30",
+        "ventana": "12:00–17:59",
+        "iso": "2027-02-07T15:30:00-03:00",
+        "pilar": "federacion",
+        "angulo": "calendario-liga",
+        "layout": "banda",
+        "titular": "Cada fecha, en un solo lugar",
+        "imagen": "equipo-huddle.jpg",
+        "bajada": "Se termina el fixture que circula por diez grupos distintos.",
+        "cta": "Sumá tu liga",
+        "enlace": "https://fulbitoarena.com.ar/app/equipos?c=federacion-calendario-liga",
+        "archivo": "contenido/2027-02-07/federacion-calendario-liga-banda.svg",
+        "pie": "Cada fecha, en un solo lugar\n\nSe termina el fixture que circula por diez grupos distintos.\n\nSumá tu liga: https://fulbitoarena.com.ar/app/equipos?c=federacion-calendario-liga\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
+      }
+    ],
+    "2027-02-08": [
+      {
+        "hora": "12:45",
+        "ventana": "12:00–17:59",
+        "iso": "2027-02-08T12:45:00-03:00",
+        "pilar": "profe",
+        "angulo": "encontrable",
+        "layout": "centro",
+        "titular": "Tu perfil, en el directorio",
+        "imagen": "profe-entrenador.jpg",
+        "bajada": "Tu perfil aparece cuando alguien busca profe en la zona.",
+        "cta": "Creá tu perfil",
+        "enlace": "https://fulbitoarena.com.ar/app/profes?c=profe-encontrable",
+        "archivo": "contenido/2027-02-08/profe-encontrable-centro.svg",
+        "pie": "Tu perfil, en el directorio\n\nTu perfil aparece cuando alguien busca profe en la zona.\n\nCreá tu perfil: https://fulbitoarena.com.ar/app/profes?c=profe-encontrable\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
       }
     ],
     "2027-02-09": [
       {
-        "hora": "10:45",
-        "ventana": "09:00–11:59",
-        "iso": "2027-02-09T10:45:00-03:00",
-        "pilar": "escuela",
-        "angulo": "padres",
+        "hora": "18:15",
+        "ventana": "18:00–22:59",
+        "iso": "2027-02-09T18:15:00-03:00",
+        "pilar": "club",
+        "angulo": "todas-categorias",
         "layout": "centro",
-        "titular": "El padre ve la tabla",
-        "imagen": "jugador-botines.jpg",
-        "bajada": "Cada categoría con su tabla, visible para las familias.",
-        "cta": "Armá el torneo",
-        "enlace": "https://fulbitoarena.com.ar/app/equipos?c=escuela-padres",
-        "archivo": "contenido/2027-02-09/escuela-padres-centro.svg",
-        "pie": "El padre ve la tabla\n\nCada categoría con su tabla, visible para las familias.\n\nArmá el torneo: https://fulbitoarena.com.ar/app/equipos?c=escuela-padres\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
+        "titular": "Un club, todas sus categorías",
+        "imagen": "club-categorias.jpg",
+        "bajada": "Cada categoría con sus equipos y su tabla, sin planteles mezclados.",
+        "cta": "Ordená tus categorías",
+        "enlace": "https://fulbitoarena.com.ar/app/club?c=club-todas-categorias",
+        "archivo": "contenido/2027-02-09/club-todas-categorias-centro.svg",
+        "pie": "Un club, todas sus categorías\n\nCada categoría con sus equipos y su tabla, sin planteles mezclados.\n\nOrdená tus categorías: https://fulbitoarena.com.ar/app/club?c=club-todas-categorias\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
       }
     ],
     "2027-02-10": [
       {
-        "hora": "12:45",
-        "ventana": "12:00–17:59",
-        "iso": "2027-02-10T12:45:00-03:00",
-        "pilar": "profe",
-        "angulo": "agenda",
+        "hora": "11:00",
+        "ventana": "09:00–11:59",
+        "iso": "2027-02-10T11:00:00-03:00",
+        "pilar": "cancha",
+        "angulo": "turnos",
         "layout": "centro",
-        "titular": "Tu agenda, sin cuaderno",
-        "imagen": "profe-entrenador.jpg",
-        "bajada": "Cada clase con su horario y su cancha.",
-        "cta": "Publicá tus clases",
-        "enlace": "https://fulbitoarena.com.ar/app/profes?c=profe-agenda",
-        "archivo": "contenido/2027-02-10/profe-agenda-centro.svg",
-        "pie": "Tu agenda, sin cuaderno\n\nCada clase con su horario y su cancha.\n\nPublicá tus clases: https://fulbitoarena.com.ar/app/profes?c=profe-agenda\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
+        "titular": "El turnero que no falla",
+        "imagen": "jugador-telefono.jpg",
+        "bajada": "Se termina el \"¿está libre el sábado a las nueve?\".",
+        "cta": "Armá el torneo",
+        "enlace": "https://fulbitoarena.com.ar/app/canchas?c=cancha-turnos",
+        "archivo": "contenido/2027-02-10/cancha-turnos-centro.svg",
+        "pie": "El turnero que no falla\n\nSe termina el \"¿está libre el sábado a las nueve?\".\n\nArmá el torneo: https://fulbitoarena.com.ar/app/canchas?c=cancha-turnos\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
       }
     ]
   }
