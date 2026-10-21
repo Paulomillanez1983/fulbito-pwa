@@ -1,0 +1,19 @@
+{
+  "piezas": [
+    {
+      "fecha": "2026-10-21",
+      "hora": "16:00",
+      "pilar": "organizador",
+      "titular": "El sorteo en vivo, con bolillero",
+      "png": "contenido/publicar/2026-10-21-organizador-sorteo.png",
+      "texto": "contenido/publicar/2026-10-21-organizador-sorteo.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
+    }
+  ]
+}

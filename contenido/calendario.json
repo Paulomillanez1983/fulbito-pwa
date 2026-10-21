@@ -1,0 +1,23 @@
+{
+  "generado": "2026-10-21T13:50:16.198Z",
+  "semilla": 9107,
+  "formato": "mezcla",
+  "dias": {
+    "2026-10-21": [
+      {
+        "hora": "16:00",
+        "ventana": "12:00–17:59",
+        "iso": "2026-10-21T16:00:00-03:00",
+        "pilar": "organizador",
+        "angulo": "sorteo",
+        "layout": "arriba",
+        "titular": "El sorteo en vivo, con bolillero",
+        "bajada": "Los equipos ven cómo les toca el grupo, en vivo y desde el celular.",
+        "cta": "Armá el fixture",
+        "enlace": "https://fulbitoarena.com.ar/app?inicio=torneos&utm_source=instagram&utm_medium=post&utm_campaign=organizador-sorteo",
+        "archivo": "contenido/2026-10-21/organizador-sorteo-arriba.svg",
+        "pie": "El sorteo en vivo, con bolillero\n\nLos equipos ven cómo les toca el grupo, en vivo y desde el celular.\n\nArmá el fixture: https://fulbitoarena.com.ar/app?inicio=torneos&utm_source=instagram&utm_medium=post&utm_campaign=organizador-sorteo\n\n#futbolamateur #futbolcordoba #torneosbarriales #canchasdefutbol #fulbito"
+      }
+    ]
+  }
+}

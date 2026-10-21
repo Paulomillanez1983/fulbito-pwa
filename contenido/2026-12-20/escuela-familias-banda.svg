@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920" role="img" aria-label="El sábado de la escuelita, ordenado">
+  <defs>
+    <linearGradient id="fondo" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#1a1508"/>
+      <stop offset="1" stop-color="#0d0a04"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1080" height="1920" fill="url(#fondo)"/>
+
+  <text x="72" y="100" fill="#f5c451" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="24" font-weight="800" letter-spacing="3">EL ÚLTIMO PARTIDO DEL AÑO</text>
+
+  <text x="72" y="220" fill="#fff8e6" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="74" font-weight="800" letter-spacing="-1.5">El sábado de la</text>
+<text x="72" y="298.44" fill="#fff8e6" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="74" font-weight="800" letter-spacing="-1.5">escuelita,</text>
+<text x="72" y="376.88" fill="#fff8e6" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="74" font-weight="800" letter-spacing="-1.5">ordenado</text>
+
+  <g>
+    <rect x="72" y="477.32000000000005" width="936" height="780" rx="26" fill="#0d0a04" stroke="rgba(255,255,255,0.10)"/>
+    <rect x="72" y="477.32000000000005" width="936" height="58" rx="26" fill="rgba(255,255,255,0.03)"/>
+    <circle cx="106" cy="506.32000000000005" r="9" fill="#f5c451"/>
+    <text x="126" y="513.32" fill="#fff8e6" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="19" font-weight="800">Fulbito Arena</text>
+    
+    <g>
+      <text x="108" y="579.32" fill="#fff8e6" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="24" font-weight="800">Tabla</text>
+      <text x="972" y="579.32" fill="rgba(255,248,230,0.62)" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="18" font-weight="600" text-anchor="end">4 de 12</text>
+      
+            <rect x="96" y="611.32" width="888" height="50" rx="12" fill="rgba(61,220,132,0.10)"/>
+            <text x="120" y="645.32" fill="rgba(255,248,230,0.62)" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="20" font-weight="700">1</text>
+            <text x="158" y="645.32" fill="#fff8e6" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="21" font-weight="700">Los Pibes</text>
+            <text x="890" y="645.32" fill="rgba(255,248,230,0.62)" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="19" text-anchor="end">12</text>
+            <text x="960" y="645.32" fill="#f5c451" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="23" font-weight="800" text-anchor="end">24</text>
+            <line x1="96" y1="661.32" x2="984" y2="661.32" stroke="rgba(255,255,255,0.10)" stroke-width="1"/>
+          
+            <rect x="96" y="669.32" width="888" height="50" rx="12" fill="transparent"/>
+            <text x="120" y="703.32" fill="rgba(255,248,230,0.62)" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="20" font-weight="700">2</text>
+            <text x="158" y="703.32" fill="#fff8e6" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="21" font-weight="700">Barrio Norte</text>
+            <text x="890" y="703.32" fill="rgba(255,248,230,0.62)" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="19" text-anchor="end">12</text>
+            <text x="960" y="703.32" fill="#f5c451" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="23" font-weight="800" text-anchor="end">21</text>
+            <line x1="96" y1="719.32" x2="984" y2="719.32" stroke="rgba(255,255,255,0.10)" stroke-width="1"/>
+          
+            <rect x="96" y="727.32" width="888" height="50" rx="12" fill="transparent"/>
+            <text x="120" y="761.32" fill="rgba(255,248,230,0.62)" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="20" font-weight="700">3</text>
+            <text x="158" y="761.32" fill="#fff8e6" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="21" font-weight="700">Villa Cornú</text>
+            <text x="890" y="761.32" fill="rgba(255,248,230,0.62)" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="19" text-anchor="end">11</text>
+            <text x="960" y="761.32" fill="#f5c451" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="23" font-weight="800" text-anchor="end">18</text>
+            <line x1="96" y1="777.32" x2="984" y2="777.32" stroke="rgba(255,255,255,0.10)" stroke-width="1"/>
+          
+            <rect x="96" y="785.32" width="888" height="50" rx="12" fill="transparent"/>
+            <text x="120" y="819.32" fill="rgba(255,248,230,0.62)" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="20" font-weight="700">4</text>
+            <text x="158" y="819.32" fill="#fff8e6" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="21" font-weight="700">La Banda</text>
+            <text x="890" y="819.32" fill="rgba(255,248,230,0.62)" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="19" text-anchor="end">11</text>
+            <text x="960" y="819.32" fill="#f5c451" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="23" font-weight="800" text-anchor="end">15</text>
+            <line x1="96" y1="835.32" x2="984" y2="835.32" stroke="rgba(255,255,255,0.10)" stroke-width="1"/>
+          
+    </g>
+  </g>
+
+  <g>
+    <rect x="72" y="1333.3200000000002" width="936" height="86" rx="43" fill="#f5c451"/>
+    <text x="540" y="1389.3200000000002" fill="#0d0a04" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="30" font-weight="800" text-anchor="middle">Sumá tu escuela</text>
+  </g>
+
+  <text x="72" y="1858" fill="rgba(255,248,230,0.62)" font-family="'Inter','Segoe UI',system-ui,sans-serif" font-size="24" font-weight="600">fulbitoarena.com.ar · @fulbitoarena</text>
+</svg>

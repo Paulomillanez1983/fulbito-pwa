@@ -1,0 +1,110 @@
+#!/usr/bin/env node
+/**
+ * PUBLICAR (21/10/2026)
+ *
+ *   node scripts/social/publicar.mjs                    → prepara la pieza de hoy
+ *   node scripts/social/publicar.mjs --fecha 2026-10-24
+ *
+ * Deja listo para subir: el PNG, el texto y un manifiesto con el estado. No sube nada solo: la subida
+ * va por el navegador o por la API cuando esté aprobada.
+ *
+ * REGLA DURA: una pieza sin logo, sin titular, sin llamado y sin la dirección del sitio NO SALE.
+ * Se valida leyendo el SVG antes de convertir. Si falta cualquiera de los cuatro, el proceso corta
+ * con error y no genera PNG. Esto existe porque el pedido fue explícito: nunca una imagen sola.
+ */
+
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import sharp from "sharp";
+
+const aqui = dirname(fileURLToPath(import.meta.url));
+const raiz = resolve(aqui, "../..");
+const carpeta = join(raiz, "contenido");
+const salida = join(carpeta, "publicar");
+
+const args = process.argv.slice(2);
+const valor = (clave, porDefecto = null) => {
+  const i = args.indexOf(`--${clave}`);
+  return i >= 0 && args[i + 1] ? args[i + 1] : porDefecto;
+};
+
+const hoy = new Date();
+const fecha =
+  valor("fecha") ??
+  `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}`;
+
+const calendario = JSON.parse(readFileSync(join(carpeta, "calendario.json"), "utf8"));
+const piezas = calendario.dias?.[fecha];
+
+if (!piezas?.length) {
+  console.error(`No hay pieza programada para ${fecha}. Generá una con: npm run contenido -- --desde ${fecha} --cantidad 1`);
+  process.exit(1);
+}
+
+const pieza = piezas[0];
+const rutaSvg = join(raiz, pieza.archivo);
+
+if (!existsSync(rutaSvg)) {
+  console.error(`Falta el archivo ${pieza.archivo}`);
+  process.exit(1);
+}
+
+const svg = readFileSync(rutaSvg, "utf8");
+
+/**
+ * Las cuatro marcas que tiene que tener toda pieza. Si falta una, no se publica.
+ * El logo se detecta como imagen embebida (el PNG del logo va en base64 dentro del SVG).
+ */
+const controles = [
+  { nombre: "logo", ok: /<image[^>]+href="data:image\/png;base64,/.test(svg) },
+  { nombre: "titular", ok: (svg.match(/<text/g) ?? []).length >= 3 },
+  { nombre: "llamado", ok: /font-size="3[0-9]"/.test(svg) },
+  { nombre: "sitio", ok: svg.includes("fulbitoarena.com.ar") }
+];
+
+const faltantes = controles.filter((c) => !c.ok).map((c) => c.nombre);
+
+if (faltantes.length) {
+  console.error(`PIEZA RECHAZADA: falta ${faltantes.join(", ")}. No se publica una imagen sin marca ni texto.`);
+  process.exit(1);
+}
+
+const caption = pieza.pie ?? "";
+if (!caption || caption.includes("undefined")) {
+  console.error("PIEZA RECHAZADA: el texto tiene un enlace roto.");
+  process.exit(1);
+}
+
+mkdirSync(salida, { recursive: true });
+
+const nombreBase = `${fecha}-${pieza.pilar}-${pieza.angulo}`;
+const rutaPng = join(salida, `${nombreBase}.png`);
+const rutaTexto = join(salida, `${nombreBase}.txt`);
+
+await sharp(rutaSvg, { density: 144 }).resize(1080, 1350, { fit: "cover" }).png({ compressionLevel: 9 }).toFile(rutaPng);
+
+writeFileSync(rutaTexto, caption, "utf8");
+
+const manifiesto = existsSync(join(salida, "manifiesto.json"))
+  ? JSON.parse(readFileSync(join(salida, "manifiesto.json"), "utf8"))
+  : { piezas: [] };
+
+manifiesto.piezas = manifiesto.piezas.filter((p) => p.fecha !== fecha);
+manifiesto.piezas.push({
+  fecha,
+  hora: pieza.hora,
+  pilar: pieza.pilar,
+  titular: pieza.titular,
+  png: `contenido/publicar/${nombreBase}.png`,
+  texto: `contenido/publicar/${nombreBase}.txt`,
+  estado: "lista para subir",
+  controles: controles.map((c) => `${c.nombre}:${c.ok ? "ok" : "falta"}`)
+});
+writeFileSync(join(salida, "manifiesto.json"), JSON.stringify(manifiesto, null, 2), "utf8");
+
+const { size, width, height } = await sharp(rutaPng).metadata();
+console.log(`Pieza verificada: logo, titular, llamado y sitio presentes.`);
+console.log(`${nombreBase}.png · ${width}x${height} · ${Math.round(size / 1024)} KB`);
+console.log(`Texto: ${nombreBase}.txt`);
+console.log(`Horario previsto: ${pieza.hora} (${pieza.ventana})`);

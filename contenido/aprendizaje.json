@@ -1,0 +1,189 @@
+{
+  "creado": "2026-10-21T13:37:33.810Z",
+  "publicadas": 0,
+  "franjas": {},
+  "piezas": [
+    {
+      "fecha": "2026-10-21",
+      "hora": "20:45",
+      "id": "profe|alumnos|0.1.0",
+      "archivo": "contenido/2026-10-21/profe-alumnos-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-22",
+      "hora": "02:00",
+      "id": "club|casa|1.0.0",
+      "archivo": "contenido/2026-10-22/club-casa-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-23",
+      "hora": "13:30",
+      "id": "federacion|afiliados|1.0.1",
+      "archivo": "contenido/2026-10-23/federacion-afiliados-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-24",
+      "hora": "23:30",
+      "id": "equipo|camiseta|1.1.1",
+      "archivo": "contenido/2026-10-24/equipo-camiseta-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-25",
+      "hora": "23:30",
+      "id": "escuela|familias-ven|1.1.1",
+      "archivo": "contenido/2026-10-25/escuela-familias-ven-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-26",
+      "hora": "02:00",
+      "id": "profe|escuelita|0.1.0",
+      "archivo": "contenido/2026-10-26/profe-escuelita-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-27",
+      "hora": "01:00",
+      "id": "cancha|precios|0.0.1",
+      "archivo": "contenido/2026-10-27/cancha-precios-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-28",
+      "hora": "18:45",
+      "id": "plataforma|quien|1.1.1",
+      "archivo": "contenido/2026-10-28/plataforma-quien-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-29",
+      "hora": "15:45",
+      "id": "jugador|perfil|0.0.1",
+      "archivo": "contenido/2026-10-29/jugador-perfil-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-30",
+      "hora": "09:45",
+      "id": "profe|perfil|1.1.1",
+      "archivo": "contenido/2026-10-30/profe-perfil-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-12-19",
+      "hora": "22:15",
+      "id": "federacion|control|0.0.1",
+      "archivo": "contenido/2026-12-19/federacion-control-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-12-20",
+      "hora": "17:45",
+      "id": "escuela|familias|1.1.0",
+      "archivo": "contenido/2026-12-20/escuela-familias-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-12-21",
+      "hora": "00:30",
+      "id": "cancha|precios|1.0.0",
+      "archivo": "contenido/2026-12-21/cancha-precios-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-09-15",
+      "hora": "00:30",
+      "id": "profe|sin-planillas|0.0.1",
+      "archivo": "contenido/2026-09-15/profe-sin-planillas-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-09-16",
+      "hora": "12:45",
+      "id": "femenino|crecimiento|1.1.0",
+      "archivo": "contenido/2026-09-16/femenino-crecimiento-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-09-17",
+      "hora": "10:30",
+      "id": "club|casa|0.0.0",
+      "archivo": "contenido/2026-09-17/club-casa-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-09-15",
+      "hora": "01:30",
+      "id": "profe|escuelita|1.0.1",
+      "archivo": "contenido/2026-09-15/profe-escuelita-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-09-16",
+      "hora": "18:00",
+      "id": "profe|sin-planillas|1.1.0",
+      "archivo": "contenido/2026-09-16/profe-sin-planillas-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-09-17",
+      "hora": "23:00",
+      "id": "profe|perfil|0.1.1",
+      "archivo": "contenido/2026-09-17/profe-perfil-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-03",
+      "hora": "19:30",
+      "id": "club|cuaderno|1.1.1",
+      "archivo": "contenido/2026-11-03/club-cuaderno-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-04",
+      "hora": "12:15",
+      "id": "club|institucional|1.0.1",
+      "archivo": "contenido/2026-11-04/club-institucional-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-09-15",
+      "hora": "01:30",
+      "id": "profe|alumnos|1.0.0",
+      "archivo": "contenido/2026-09-15/profe-alumnos-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-03",
+      "hora": "21:15",
+      "id": "club|institucional|0.0.0",
+      "archivo": "contenido/2026-11-03/club-institucional-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-04",
+      "hora": "18:45",
+      "id": "club|categorias|0.0.0",
+      "archivo": "contenido/2026-11-04/club-categorias-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-21",
+      "hora": "16:00",
+      "id": "organizador|fixture|1.0.0",
+      "archivo": "contenido/2026-10-21/organizador-fixture-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-21",
+      "hora": "16:00",
+      "id": "organizador|sorteo|0.1.1",
+      "archivo": "contenido/2026-10-21/organizador-sorteo-arriba.svg",
+      "estado": "programada"
+    }
+  ]
+}

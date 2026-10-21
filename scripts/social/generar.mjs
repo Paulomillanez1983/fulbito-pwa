@@ -1,0 +1,251 @@
+#!/usr/bin/env node
+/**
+ * GENERADOR DE CONTENIDO (21/10/2026)
+ *
+ *   node scripts/social/generar.mjs --cantidad 7
+ *   node scripts/social/generar.mjs --cantidad 3 --pilar cancha --desde 2026-10-25
+ *
+ * Una pieza por día, en un horario elegido por el motor de aprendizaje: al principio al azar dentro
+ * de las ventanas, y con el correr de las mediciones cada vez más cerca de lo que rinde.
+ *
+ * No publica: deja la placa, el texto y el horario listos en `contenido/`.
+ * Para cargar cómo rindió cada una: `node scripts/social/resultado.mjs --hora 07:15 --likes 12 ...`
+ */
+
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { PILARES, combinacionesDisponibles, generarPieza, prng } from "./motor.mjs";
+import { dibujarPieza, pieDePublicacion } from "./pantalla.mjs";
+import { dibujarFoto } from "./foto.mjs";
+import { ocasionPara } from "./eventos.mjs";
+import { elegirFranja, estadoInicial, ventanaDe } from "./aprendizaje.mjs";
+
+const aqui = dirname(fileURLToPath(import.meta.url));
+const raiz = resolve(aqui, "../..");
+const carpeta = join(raiz, "contenido");
+const archivoHistorial = join(carpeta, "historial.json");
+const archivoAprendizaje = join(carpeta, "aprendizaje.json");
+
+function argumentos() {
+  const args = process.argv.slice(2);
+  const valor = (clave, porDefecto) => {
+    const i = args.indexOf(`--${clave}`);
+    return i >= 0 && args[i + 1] ? args[i + 1] : porDefecto;
+  };
+  return {
+    cantidad: Number(valor("cantidad", "7")),
+    formato: valor("formato", "mezcla"),
+    tipo: valor("tipo", "foto"),
+    pilar: valor("pilar", null),
+    desde: valor("desde", null),
+    semilla: Number(valor("semilla", String(Date.now() % 100000)))
+  };
+}
+
+const leerJson = (ruta, porDefecto) => {
+  if (!existsSync(ruta)) return porDefecto;
+  try {
+    return JSON.parse(readFileSync(ruta, "utf8"));
+  } catch {
+    return porDefecto;
+  }
+};
+
+const { cantidad, formato: formatoPedido, pilar, desde, semilla, tipo: tipoPedido } = argumentos();
+
+if (pilar && !PILARES[pilar]) {
+  console.error(`Pilar desconocido: ${pilar}. Opciones: ${Object.keys(PILARES).join(", ")}`);
+  process.exit(1);
+}
+
+const historial = leerJson(archivoHistorial, []);
+const estado = leerJson(archivoAprendizaje, estadoInicial());
+const usadas = new Set(historial.map((pieza) => pieza.id));
+const titularesUsados = new Set(
+  historial.map((pieza) => (pieza.titular ?? "").toLowerCase()).filter(Boolean)
+);
+
+/* Cada pilar muestra la pantalla que le corresponde: el torneo se ve en la tabla o en las llaves,
+   la transmision en el marcador, la cancha en la grilla de turnos. */
+function escenaDe(pilar, rng) {
+  const mapa = {
+    organizador: ["tabla", "llaves"],
+    club: ["tabla"],
+    transmision: ["vivo"],
+    cancha: ["turnos"],
+    profesor: ["tabla"],
+    plataforma: ["vivo", "llaves"]
+  };
+  const opciones = mapa[pilar] ?? ["tabla"];
+  return opciones[Math.floor(rng() * opciones.length)];
+}
+
+/* El feed alterna dos lenguajes: pantalla del producto y foto con gente. Una sola estética, todos
+   los días, se vuelve invisible a la semana. */
+const FOTOS = {
+  organizador: "jugadores-festejo.jpg",
+  club: "club-categorias.jpg",
+  escuela: "jugador-botines.jpg",
+  federacion: "equipo-huddle.jpg",
+  equipo: "equipo-huddle.jpg",
+  jugador: "jugador-botines.jpg",
+  femenino: "futbol-femenino.jpg",
+  cancha: "jugador-telefono.jpg",
+  profe: "profe-entrenador.jpg",
+  plataforma: "jugadores-festejo.jpg"
+};
+
+const rng = prng(semilla);
+const inicio = desde ? new Date(`${desde}T00:00:00`) : new Date();
+
+const ocupadas = new Set();
+const piezas = [];
+const ultimosPilares = [];
+const ultimosAngulos = [];
+
+for (let i = 0; i < cantidad; i += 1) {
+  const fecha = new Date(inicio.getTime() + i * 86400000);
+  const fechaTexto = `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, "0")}-${String(fecha.getDate()).padStart(2, "0")}`;
+
+  /* El horario lo decide el experimento, no una tabla. */
+  let eleccion = elegirFranja(estado, rng);
+  let intentos = 0;
+  while (ocupadas.has(`${fechaTexto} ${eleccion.hora}`) && intentos < 20) {
+    eleccion = elegirFranja(estado, rng);
+    intentos += 1;
+  }
+  ocupadas.add(`${fechaTexto} ${eleccion.hora}`);
+
+  /* "Cumpleaños en la cancha" sirve todo el año, pero si se pega a todas las piezas el feed se
+     vuelve una agenda de cumpleaños. Se usa en una de cada cinco fechas comunes. */
+  const ocasionDetectada = ocasionPara(fecha);
+  const ocasion = ocasionDetectada?.clave === "cumpleanos" && rng() > 0.2 ? null : ocasionDetectada;
+  const pieza = generarPieza({
+    rng,
+    usadas,
+    pilarPreferido: pilar ?? null,
+    ocasion,
+    /* Si se pidió un pilar a propósito, manda el pedido: la variedad no puede cambiarlo. */
+    evitarPilares: pilar ? new Set() : new Set(ultimosPilares.slice(-3)),
+    evitarAngulos: new Set(ultimosAngulos.slice(-4)),
+    evitarTitulares: titularesUsados
+  });
+
+  if (!pieza) {
+    console.error(
+      "Se agotaron las combinaciones sin repetir. Ampliá los ángulos en motor.mjs antes de seguir."
+    );
+    break;
+  }
+
+  usadas.add(pieza.id);
+  titularesUsados.add(pieza.titular.replace(/\n/g, " ").toLowerCase());
+  ultimosPilares.push(pieza.pilar);
+  ultimosAngulos.push(`${pieza.pilar}|${pieza.angulo}`);
+
+  const formato = formatoPedido === "mezcla" ? (i % 2 === 0 ? "post" : "historia") : formatoPedido;
+  /* Enlace corto: la atribución la agrega el redirect de /app/[seccion]. */
+  const enlace = `https://fulbitoarena.com.ar${pieza.destino}?c=${pieza.pilar}-${pieza.angulo}`;
+
+  piezas.push({
+    ...pieza,
+    formato,
+    fecha: fechaTexto,
+    hora: eleccion.hora,
+    motivo: eleccion.motivo,
+    ocasion: pieza.ocasion,
+    /* La foto hiperrealista es la regla. La pantalla del producto queda como opcion explicita:
+       `--tipo pantalla` o `--tipo mezcla`. */
+    tipo: tipoPedido === "mezcla" ? (i % 2 === 0 ? "foto" : "pantalla") : tipoPedido,
+    ventana: ventanaDe(eleccion.hora),
+    iso: `${fechaTexto}T${eleccion.hora}:00-03:00`,
+    enlace,
+    pie: pieDePublicacion(pieza, enlace)
+  });
+}
+
+if (!piezas.length) process.exit(1);
+
+for (const pieza of piezas) {
+  const carpetaDia = join(carpeta, pieza.fecha);
+  mkdirSync(carpetaDia, { recursive: true });
+  const nombre = `${pieza.pilar}-${pieza.angulo}-${pieza.layout}.svg`;
+  const svg =
+    pieza.tipo === "foto"
+      ? dibujarFoto({
+          fondo: join(raiz, "public", "assets", "ia", FOTOS[pieza.pilar] ?? "jugadores-festejo.jpg"),
+          logo: join(raiz, "public", "assets", "logo-fulbito-transparente.png"),
+          kicker: pieza.kicker ?? pieza.etiqueta,
+          titular: pieza.titular,
+          sticker: pieza.sticker ?? "",
+          cta: pieza.cta,
+          formato: pieza.formato
+        })
+      : dibujarPieza({ ...pieza, kicker: pieza.kicker ?? pieza.etiqueta, escena: escenaDe(pieza.pilar, rng) });
+
+  writeFileSync(join(carpetaDia, nombre), svg, "utf8");
+  pieza.archivo = `contenido/${pieza.fecha}/${nombre}`;
+}
+
+const porDia = piezas.reduce((acc, pieza) => {
+  (acc[pieza.fecha] ??= []).push({
+    hora: pieza.hora,
+    ventana: pieza.ventana,
+    iso: pieza.iso,
+    pilar: pieza.pilar,
+    angulo: pieza.angulo,
+    layout: pieza.layout,
+    titular: pieza.titular.replace(/\n/g, " "),
+    bajada: pieza.bajada,
+    cta: pieza.cta,
+    enlace: pieza.enlace,
+    archivo: pieza.archivo,
+    pie: pieDePublicacion(pieza, pieza.enlace)
+  });
+  return acc;
+}, {});
+
+writeFileSync(
+  join(carpeta, "calendario.json"),
+  JSON.stringify({ generado: new Date().toISOString(), semilla, formato: formatoPedido, dias: porDia }, null, 2),
+  "utf8"
+);
+
+writeFileSync(
+  archivoHistorial,
+  JSON.stringify(
+    [
+      ...historial,
+      ...piezas.map((p) => ({
+        id: p.id,
+        titular: p.titular.replace(/\n/g, " "),
+        fecha: p.fecha,
+        hora: p.hora,
+        archivo: p.archivo
+      }))
+    ],
+    null,
+    2
+  ),
+  "utf8"
+);
+
+/* Las piezas quedan anotadas como programadas: cuando se publiquen, se cargan sus métricas. */
+estado.piezas = [
+  ...(estado.piezas ?? []),
+  ...piezas.map((p) => ({ fecha: p.fecha, hora: p.hora, id: p.id, archivo: p.archivo, estado: "programada" }))
+];
+writeFileSync(archivoAprendizaje, JSON.stringify(estado, null, 2), "utf8");
+
+console.log(`\n${piezas.length} piezas · formato ${formatoPedido} · semilla ${semilla}`);
+console.log(
+  `Combinaciones posibles: ${combinacionesDisponibles()} · usadas: ${usadas.size} · publicaciones medidas: ${estado.publicadas}\n`
+);
+for (const pieza of piezas) {
+  console.log(
+    `${pieza.fecha} ${pieza.hora} (${pieza.ventana.padEnd(11)}) ${pieza.pilar.padEnd(12)} ${pieza.angulo.padEnd(11)} ${pieza.titular.replace(/\n/g, " ")}`
+  );
+}
+console.log(`\nMotivo del horario: ${piezas[0].motivo}`);
+console.log(`Calendario: contenido/calendario.json`);
