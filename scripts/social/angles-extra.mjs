@@ -99,10 +99,20 @@ export const EXTRA = {
     },
     {
       clave: "camiseta",
-      titulares: ["Un nombre,\nun escudo,\nun equipo", "La camiseta\nse defiende mejor\ncon plantel"],
+      titulares: ["Un nombre,\nescudo,\nun equipo", "La camiseta\nse defiende mejor\ncon plantel"],
       bajadas: [
         "El escudo se genera solo y aparece en la tabla y en la transmisión.",
         "El equipo deja de ser una lista de nombres en un chat."
+      ]
+    },
+    {
+      /* El equipo es el único que paga, y paga una vez. La pieza lo dice sin esconderlo: se paga la
+         inscripción y el que se suma al plantel no pone nada. */
+      clave: "inscripcion",
+      titulares: ["Una inscripción,\ntodo el torneo", "El equipo paga\nuna vez y juega"],
+      bajadas: [
+        "Se anota el equipo y el que se suma al plantel no paga nada más.",
+        "Un pago por equipo, no por jugador."
       ]
     }
   ],
@@ -304,6 +314,22 @@ export const EXTRA = {
       bajadas: [
         "El complejo que arma su propio torneo llena los días flojos.",
         "Los equipos vuelven todas las semanas, no una vez."
+      ]
+    },
+    {
+      clave: "fotos",
+      titulares: ["Tus fotos\nvenden solas", "La foto decide\nantes del precio"],
+      bajadas: [
+        "El jugador elige por la foto de la cancha, no por el listado.",
+        "Subís las fotos una vez y quedan en la ficha."
+      ]
+    },
+    {
+      clave: "opiniones",
+      titulares: ["Lo que dicen\nde tu cancha", "Las opiniones\nquedan en tu ficha"],
+      bajadas: [
+        "El que jugó deja su opinión y el que busca la lee.",
+        "Se termina preguntar en el grupo si la cancha está bien."
       ]
     }
   ],

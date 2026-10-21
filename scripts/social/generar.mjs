@@ -175,7 +175,7 @@ for (let i = 0; i < cantidad; i += 1) {
 
   const ocasionDetectada = ocasionPara(fecha);
   const ocasion = ocasionDetectada?.clave === "cumpleanos" && rng() > 0.2 ? null : ocasionDetectada;
-  const pieza = generarPieza({
+  let pieza = generarPieza({
     rng,
     usadas,
     pilarPreferido: pilar ?? null,
@@ -186,10 +186,15 @@ for (let i = 0; i < cantidad; i += 1) {
     evitarTitulares: titularesUsados
   });
 
+  /* El banco se agotó. Antes que dejar el perfil sin publicar, se recicla una combinación vieja:
+     repetir un ángulo de hace meses es menos grave que un día vacío. */
   if (!pieza) {
-    console.error(
-      "Se agotaron las combinaciones sin repetir. Ampliá los ángulos en motor.mjs antes de seguir."
-    );
+    pieza = generarPieza({ rng, usadas: new Set(), pilarPreferido: pilar ?? null, ocasion });
+    if (pieza) pieza.reciclada = true;
+  }
+
+  if (!pieza) {
+    console.error("No hay material ni siquiera para reciclar. Revisá motor.mjs.");
     break;
   }
 
@@ -248,9 +253,22 @@ for (const pieza of piezas) {
   const carpetaDia = join(carpeta, pieza.fecha);
   mkdirSync(carpetaDia, { recursive: true });
   const nombre = `${pieza.pilar}-${pieza.angulo}-${pieza.layout}.svg`;
+  /* Rotación de voz: tres estilos de letra y cuatro botones, sin repetir los últimos dos. */
+  const recientes = historial.concat(piezas).slice(-2);
+  const elegirDe = (opciones, clave) => {
+    const usados = recientes.map((p) => p[clave]).filter(Boolean);
+    const libres = opciones.filter((o) => !usados.includes(o));
+    const bolsa = libres.length ? libres : opciones;
+    return bolsa[Math.floor(rng() * bolsa.length)];
+  };
+  pieza.estilo = pieza.estilo ?? elegirDe(["impacto", "editorial", "tecnica"], "estilo");
+  pieza.boton = pieza.boton ?? elegirDe(["cinta", "sombra", "arco", "flecha"], "boton");
+
   const svg =
     pieza.tipo === "foto"
       ? dibujarFoto({
+          estilo: pieza.estilo,
+          boton: pieza.boton,
           fondo: join(raiz, "public", "assets", "ia", pieza.imagen),
           logo: join(raiz, "public", "assets", "logo-fulbito-transparente.png"),
           kicker: pieza.kicker ?? pieza.etiqueta,
@@ -277,6 +295,9 @@ const porDia = piezas.reduce((acc, pieza) => {
     layout: pieza.layout,
     titular: pieza.titular.replace(/\n/g, " "),
     imagen: pieza.imagen,
+    sticker: pieza.sticker,
+    estilo: pieza.estilo,
+    boton: pieza.boton,
     bajada: pieza.bajada,
     cta: pieza.cta,
     enlace: pieza.enlace,

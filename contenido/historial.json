@@ -744,5 +744,213 @@
     "fecha": "2027-02-10",
     "hora": "11:00",
     "archivo": "contenido/2027-02-10/cancha-turnos-centro.svg"
+  },
+  {
+    "id": "profe|torneo-profe|1.0.0",
+    "titular": "Torneo propio sin planillas",
+    "imagen": "profe-entrenador.jpg",
+    "fecha": "2027-03-01",
+    "hora": "00:45",
+    "archivo": "contenido/2027-03-01/profe-torneo-profe-banda.svg"
+  },
+  {
+    "id": "escuela|tabla-visible|0.1.0",
+    "titular": "La tabla que todos ven",
+    "imagen": "jugador-botines.jpg",
+    "fecha": "2027-03-02",
+    "hora": "21:00",
+    "archivo": "contenido/2027-03-02/escuela-tabla-visible-arriba.svg"
+  },
+  {
+    "id": "federacion|tabla-liga|0.0.0",
+    "titular": "La tabla de la liga",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2027-03-03",
+    "hora": "00:45",
+    "archivo": "contenido/2027-03-03/federacion-tabla-liga-centro.svg"
+  },
+  {
+    "id": "club|equipos-tabla|0.1.1",
+    "titular": "Cada equipo, su tabla",
+    "imagen": "club-categorias.jpg",
+    "fecha": "2027-03-04",
+    "hora": "21:15",
+    "archivo": "contenido/2027-03-04/club-equipos-tabla-banda.svg"
+  },
+  {
+    "id": "cancha|fotos|0.1.1",
+    "titular": "Tus fotos venden solas",
+    "imagen": "jugador-telefono.jpg",
+    "fecha": "2027-03-01",
+    "hora": "11:30",
+    "archivo": "contenido/2027-03-01/cancha-fotos-arriba.svg"
+  },
+  {
+    "id": "club|todas-categorias|1.1.0",
+    "titular": "Cada categoría con su equipo",
+    "imagen": "club-categorias.jpg",
+    "fecha": "2027-03-02",
+    "hora": "18:30",
+    "archivo": "contenido/2027-03-02/club-todas-categorias-centro.svg"
+  },
+  {
+    "id": "escuela|fixture-escuela|0.0.1",
+    "titular": "La escuelita también juega",
+    "imagen": "jugador-botines.jpg",
+    "fecha": "2027-03-03",
+    "hora": "21:30",
+    "archivo": "contenido/2027-03-03/escuela-fixture-escuela-arriba.svg"
+  },
+  {
+    "id": "cancha|fotos|1.0.0",
+    "titular": "La foto decide antes del precio",
+    "imagen": "jugador-telefono.jpg",
+    "fecha": "2027-04-01",
+    "hora": "22:15",
+    "archivo": "contenido/2027-04-01/cancha-fotos-centro.svg"
+  },
+  {
+    "id": "femenino|torneo|0.1.1",
+    "titular": "El femenino también tiene tabla",
+    "imagen": "futbol-femenino.jpg",
+    "fecha": "2027-04-02",
+    "hora": "00:45",
+    "archivo": "contenido/2027-04-02/femenino-torneo-banda.svg"
+  },
+  {
+    "id": "jugador|perfil|0.0.1",
+    "titular": "Tu historial, no tu memoria",
+    "imagen": "jugador-botines.jpg",
+    "fecha": "2027-04-03",
+    "hora": "15:45",
+    "archivo": "contenido/2027-04-03/jugador-perfil-arriba.svg"
+  },
+  {
+    "id": "femenino|torneo|1.1.0",
+    "titular": "Torneo femenino con fixture propio",
+    "imagen": "futbol-femenino.jpg",
+    "fecha": "2027-04-04",
+    "hora": "01:00",
+    "archivo": "contenido/2027-04-04/femenino-torneo-centro.svg"
+  },
+  {
+    "id": "cancha|opiniones|0.0.1",
+    "titular": "Lo que dicen de tu cancha",
+    "imagen": "jugador-telefono.jpg",
+    "fecha": "2027-04-05",
+    "hora": "18:30",
+    "archivo": "contenido/2027-04-05/cancha-opiniones-centro.svg"
+  },
+  {
+    "id": "club|todas-categorias|0.1.0",
+    "titular": "Un club, todas sus categorías",
+    "imagen": "club-categorias.jpg",
+    "fecha": "2027-05-01",
+    "hora": "16:30",
+    "archivo": "contenido/2027-05-01/club-todas-categorias-arriba.svg"
+  },
+  {
+    "id": "escuela|fixture-escuela|1.0.0",
+    "titular": "Sus categorías, su fixture",
+    "imagen": "jugador-botines.jpg",
+    "fecha": "2027-05-02",
+    "hora": "20:15",
+    "archivo": "contenido/2027-05-02/escuela-fixture-escuela-arriba.svg"
+  },
+  {
+    "id": "profe|encontrable|0.1.1",
+    "titular": "Que te encuentren los que buscan",
+    "imagen": "profe-entrenador.jpg",
+    "fecha": "2027-05-03",
+    "hora": "11:30",
+    "archivo": "contenido/2027-05-03/profe-encontrable-centro.svg"
+  },
+  {
+    "id": "federacion|ligas|1.0.1",
+    "titular": "Una liga, veinte clubes, una tabla",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2027-05-04",
+    "hora": "12:00",
+    "archivo": "contenido/2027-05-04/federacion-ligas-centro.svg"
+  },
+  {
+    "id": "cancha|opiniones|1.0.1",
+    "titular": "Las opiniones quedan en tu ficha",
+    "imagen": "jugador-telefono.jpg",
+    "fecha": "2027-05-05",
+    "hora": "13:00",
+    "archivo": "contenido/2027-05-05/cancha-opiniones-arriba.svg"
+  },
+  {
+    "id": "club|todas-categorias|0.1.0",
+    "titular": "Un club, todas sus categorías",
+    "imagen": "club-categorias.jpg",
+    "fecha": "2027-05-01",
+    "hora": "16:30",
+    "archivo": "contenido/2027-05-01/club-todas-categorias-arriba.svg"
+  },
+  {
+    "id": "escuela|fixture-escuela|1.0.0",
+    "titular": "Sus categorías, su fixture",
+    "imagen": "jugador-botines.jpg",
+    "fecha": "2027-05-02",
+    "hora": "20:15",
+    "archivo": "contenido/2027-05-02/escuela-fixture-escuela-arriba.svg"
+  },
+  {
+    "id": "profe|encontrable|0.1.1",
+    "titular": "Que te encuentren los que buscan",
+    "imagen": "profe-entrenador.jpg",
+    "fecha": "2027-05-03",
+    "hora": "11:30",
+    "archivo": "contenido/2027-05-03/profe-encontrable-centro.svg"
+  },
+  {
+    "id": "federacion|ligas|1.0.1",
+    "titular": "Una liga, veinte clubes, una tabla",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2027-05-04",
+    "hora": "12:00",
+    "archivo": "contenido/2027-05-04/federacion-ligas-centro.svg"
+  },
+  {
+    "id": "cancha|fotos|0.1.1",
+    "titular": "Tus fotos venden solas",
+    "imagen": "jugador-telefono.jpg",
+    "fecha": "2027-05-05",
+    "hora": "13:00",
+    "archivo": "contenido/2027-05-05/cancha-fotos-centro.svg"
+  },
+  {
+    "id": "equipo|inscripcion|0.1.0",
+    "titular": "Una inscripción, todo el torneo",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2027-06-01",
+    "hora": "15:30",
+    "archivo": "contenido/2027-06-01/equipo-inscripcion-centro.svg"
+  },
+  {
+    "id": "escuela|fixture-escuela|0.1.0",
+    "titular": "La escuelita también juega",
+    "imagen": "jugador-botines.jpg",
+    "fecha": "2027-06-02",
+    "hora": "12:30",
+    "archivo": "contenido/2027-06-02/escuela-fixture-escuela-centro.svg"
+  },
+  {
+    "id": "jugador|cumple|1.0.0",
+    "titular": "La torta, después del partido",
+    "imagen": "jugador-botines.jpg",
+    "fecha": "2027-06-03",
+    "hora": "20:15",
+    "archivo": "contenido/2027-06-03/jugador-cumple-centro.svg"
+  },
+  {
+    "id": "equipo|inscripcion|0.0.1",
+    "titular": "Una inscripción, todo el torneo",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2027-06-04",
+    "hora": "01:45",
+    "archivo": "contenido/2027-06-04/equipo-inscripcion-centro.svg"
   }
 ]

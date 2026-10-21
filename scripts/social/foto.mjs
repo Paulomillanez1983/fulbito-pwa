@@ -20,6 +20,15 @@ import { extname } from "node:path";
 const MIME = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
 const FUENTE = "'Arial Black','Segoe UI',system-ui,sans-serif";
 
+/* TRES MODELOS DE ESCRITURA Y CUATRO BOTONES (21/10/2026).
+   Cambiar solo la disposición dejaba la misma voz: misma letra, mismo botón, misma sensación. Estos
+   estilos cambian el tono de la pieza y rotan para que el feed no se lea igual todos los días. */
+const ESTILOS = {
+  impacto: { familia: FUENTE, mayusculas: true, tracking: -1.6, peso: 900 },
+  editorial: { familia: "Georgia,'Times New Roman',serif", mayusculas: false, tracking: -0.4, peso: 700 },
+  tecnica: { familia: "'Courier New',monospace", mayusculas: true, tracking: 0.2, peso: 700 }
+};
+
 const escapar = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 function incrustar(ruta) {
@@ -46,6 +55,47 @@ function envolver(texto, maximo) {
   return lineas;
 }
 
+/* CUATRO BOTONES CON MOVIMIENTO (21/10/2026).
+   Una caja redondeada quieta no llama a nadie. Estos cuatro tienen gesto: cinta inclinada, sombra
+   dura, arco con flecha y flecha suelta. Todos con inclinación o desplazamiento, que es lo que da
+   sensación de movimiento en una imagen fija. */
+function botonSVG({ texto, variante, ancho, margen, y }) {
+  const t = escapar(texto);
+  const centro = ancho / 2;
+  const FUENTE_BOTON = "'Arial Black','Segoe UI',system-ui,sans-serif";
+
+  if (variante === "cinta") {
+    return `<g transform="rotate(-2.4 ${centro} ${y + 46})">
+      <rect x="${margen - 26}" y="${y}" width="${ancho - margen * 2 + 52}" height="92" fill="#ffd23f"/>
+      <text x="${centro}" y="${y + 60}" fill="#101010" font-family="${FUENTE_BOTON}" font-size="31" font-weight="900" text-anchor="middle" letter-spacing="1.2">${t}</text>
+    </g>`;
+  }
+
+  if (variante === "sombra") {
+    return `<g transform="rotate(-1.2 ${centro} ${y + 46})">
+      <rect x="${margen + 10}" y="${y + 10}" width="${ancho - margen * 2}" height="92" fill="#0a1a12"/>
+      <rect x="${margen}" y="${y}" width="${ancho - margen * 2}" height="92" fill="#ffd23f"/>
+      <text x="${centro}" y="${y + 60}" fill="#101010" font-family="${FUENTE_BOTON}" font-size="31" font-weight="900" text-anchor="middle" letter-spacing="0.6">${t} →</text>
+    </g>`;
+  }
+
+  if (variante === "arco") {
+    return `<g>
+      <circle cx="${margen + 56}" cy="${y + 46}" r="46" fill="#ffd23f"/>
+      <path d="M${margen + 38} ${y + 46} h30 m-10 -10 l10 10 l-10 10" stroke="#101010" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="${margen + 122}" y="${y + 60}" fill="#ffd23f" font-family="${FUENTE_BOTON}" font-size="32" font-weight="900" letter-spacing="0.4">${t}</text>
+      <rect x="${margen + 122}" y="${y + 74}" width="${Math.min(560, texto.length * 21)}" height="4" fill="#ffd23f"/>
+    </g>`;
+  }
+
+  /* flecha: el botón es la acción, sin caja. */
+  return `<g transform="translate(${margen}, ${y})">
+    <text x="0" y="58" fill="#ffd23f" font-family="${FUENTE_BOTON}" font-size="40" font-weight="900" letter-spacing="-0.5">${t}</text>
+    <path d="M0 84 h${Math.min(600, texto.length * 24)}" stroke="#ffd23f" stroke-width="5"/>
+    <path d="M${Math.min(600, texto.length * 24) - 14} 74 l16 10 l-16 10" fill="none" stroke="#ffd23f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>`;
+}
+
 export function dibujarFoto(datos) {
   const historia = datos.formato === "historia";
   const ancho = 1080;
@@ -55,6 +105,8 @@ export function dibujarFoto(datos) {
   /* Modos para video: "soloFoto" deja la imagen limpia; "soloTexto" deja el texto con transparencia
      para superponerlo animado con ffmpeg. */
   const modo = datos.modo ?? "completo";
+  const ESTILO = ESTILOS[datos.estilo ?? "impacto"] ?? ESTILOS.impacto;
+  const BOTON = datos.boton ?? "pill";
   const conFoto = modo !== "soloTexto";
   const conTexto = modo !== "soloFoto";
 
@@ -62,11 +114,13 @@ export function dibujarFoto(datos) {
   const logo = incrustar(datos.logo);
 
   const titularTamano = historia ? 92 : 84;
-  const lineas = envolver(datos.titular, Math.floor((ancho - margen * 2) / (titularTamano * 0.56))).slice(0, 3);
+  /* En mayúsculas la letra ocupa más: si no se corrige, el titular se sale del cuadro. */
+  const anchoLetra = titularTamano * (ESTILO.mayusculas ? 0.66 : 0.56);
+  const lineas = envolver(datos.titular, Math.floor((ancho - margen * 2) / anchoLetra)).slice(0, 3);
   const interlineado = titularTamano * 1.02;
 
   const banda = (alto - 1080) / 2;
-  const baseCta = alto - banda - 150;
+  const baseCta = alto - banda - 196;
 
   /* Posiciones según disposición. */
   let primeraLinea;
@@ -124,14 +178,11 @@ export function dibujarFoto(datos) {
   ${conTexto ? lineas
     .map(
       (linea, i) =>
-        `<text x="${margen}" y="${primeraLinea + i * interlineado}" fill="#ffffff" font-family="${FUENTE}" font-size="${titularTamano}" font-weight="900" letter-spacing="-1.6">${escapar(linea)}</text>`
+        `<text x="${margen}" y="${primeraLinea + i * interlineado}" fill="#ffffff" font-family="${ESTILO.familia}" font-size="${titularTamano}" font-weight="${ESTILO.peso}" letter-spacing="${ESTILO.tracking}">${escapar(ESTILO.mayusculas ? linea.toUpperCase() : linea)}</text>`
     )
     .join("\n") : ""}
 
-  ${conTexto ? `<g>
-    <rect x="${margen}" y="${baseCta}" width="${ancho - margen * 2}" height="88" rx="44" fill="#ffd23f"/>
-    <text x="${ancho / 2}" y="${baseCta + 57}" fill="#101010" font-family="${FUENTE}" font-size="30" font-weight="900" text-anchor="middle">${escapar(datos.cta)}</text>
-  </g>` : ""}
+  ${conTexto ? botonSVG({ texto: datos.cta, variante: BOTON, ancho, margen, y: baseCta }) : ""}
 
   ${conTexto ? `<text x="${margen}" y="${alto - banda - 34}" fill="#ffffff" opacity="0.8" font-family="'Segoe UI',system-ui,sans-serif" font-size="24" font-weight="600">fulbitoarena.com.ar · @fulbitoarena</text>` : ""}
 </svg>`;

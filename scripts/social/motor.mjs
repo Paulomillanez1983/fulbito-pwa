@@ -16,6 +16,10 @@
 
 import { EXTRA } from "./angles-extra.mjs";
 
+/* Los cinco tipos de organizador que existen en la app: club, escuela, profe, federación y cancha.
+   Para todos ellos organizar es gratis, y eso tiene que verse en la pieza. */
+export const TIPOS_ORGANIZADOR = ["club", "escuela", "profe", "federacion", "cancha"];
+
 export function prng(semilla) {
   let a = semilla >>> 0;
   return function siguiente() {
@@ -370,7 +374,16 @@ export function generarPieza({
       bajada: angulo.bajadas[variante.bajada],
       cta: ctaDeOcasion ? ocasion.cta : CTAS[pilar][variante.cta],
       kicker: envolver ? ocasion.kicker : etiqueta,
-      sticker: envolver ? ocasion.sticker : null,
+      /* GRATIS PARA EL QUE ORGANIZA: no es un adorno ni una promoción ocasional, es la razón
+         principal para probar la app. En los cinco tipos de organizador va siempre. */
+      /* EL MODELO, DICHO BIEN: organizar es gratis para club, escuela, profe, federación y cancha.
+         El que paga es el equipo, con su inscripción. Un "GRATIS" suelto hacía creer que todo era
+         gratis y después el equipo se encontraba con un costo. */
+      sticker: envolver
+        ? ocasion.sticker
+        : TIPOS_ORGANIZADOR.includes(pilar)
+          ? "ORGANIZÁ GRATIS"
+          : null,
       brief: envolver ? ocasion.brief : null,
       destino: DESTINOS[pilar]
     };
