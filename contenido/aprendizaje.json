@@ -198,6 +198,13 @@
       "id": "organizador|sorteo|1.0.0",
       "archivo": "contenido/2026-10-21/organizador-sorteo-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-22",
+      "hora": "09:30",
+      "id": "cancha|torneo-propio|1.0.0",
+      "archivo": "contenido/2026-10-22/cancha-torneo-propio-arriba.svg",
+      "estado": "programada"
     }
   ]
 }

@@ -194,5 +194,12 @@
     "fecha": "2026-10-21",
     "hora": "11:30",
     "archivo": "contenido/2026-10-21/organizador-sorteo-banda.svg"
+  },
+  {
+    "id": "cancha|torneo-propio|1.0.0",
+    "titular": "Alquilás la cancha, también el torneo",
+    "fecha": "2026-10-22",
+    "hora": "09:30",
+    "archivo": "contenido/2026-10-22/cancha-torneo-propio-arriba.svg"
   }
 ]

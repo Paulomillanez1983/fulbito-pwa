@@ -14,6 +14,21 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-10-22",
+      "hora": "09:30",
+      "pilar": "cancha",
+      "titular": "Alquilás la cancha, también el torneo",
+      "png": "contenido/publicar/2026-10-22-cancha-torneo-propio.png",
+      "texto": "contenido/publicar/2026-10-22-cancha-torneo-propio.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

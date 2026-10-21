@@ -1,22 +1,22 @@
 {
-  "generado": "2026-10-21T14:15:21.293Z",
-  "semilla": 6613,
+  "generado": "2026-10-21T15:42:07.873Z",
+  "semilla": 7731,
   "formato": "mezcla",
   "dias": {
-    "2026-10-21": [
+    "2026-10-22": [
       {
-        "hora": "11:30",
+        "hora": "09:30",
         "ventana": "09:00–11:59",
-        "iso": "2026-10-21T11:30:00-03:00",
-        "pilar": "organizador",
-        "angulo": "sorteo",
-        "layout": "banda",
-        "titular": "Sorteá una vez y que todos lo vean",
-        "bajada": "Se transmite el sorteo y queda registrado: se termina la sospecha de la mano tibia.",
-        "cta": "Publicá tu torneo",
-        "enlace": "https://fulbitoarena.com.ar/app/torneos?c=organizador-sorteo",
-        "archivo": "contenido/2026-10-21/organizador-sorteo-banda.svg",
-        "pie": "Sorteá una vez y que todos lo vean\n\nSe transmite el sorteo y queda registrado: se termina la sospecha de la mano tibia.\n\nPublicá tu torneo: https://fulbitoarena.com.ar/app/torneos?c=organizador-sorteo\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
+        "iso": "2026-10-22T09:30:00-03:00",
+        "pilar": "cancha",
+        "angulo": "torneo-propio",
+        "layout": "arriba",
+        "titular": "Alquilás la cancha, también el torneo",
+        "bajada": "Organizás un torneo en tu propia cancha y lo gestionás desde el panel.",
+        "cta": "Sumá tu cancha",
+        "enlace": "https://fulbitoarena.com.ar/app/canchas?c=cancha-torneo-propio",
+        "archivo": "contenido/2026-10-22/cancha-torneo-propio-arriba.svg",
+        "pie": "Alquilás la cancha, también el torneo\n\nOrganizás un torneo en tu propia cancha y lo gestionás desde el panel.\n\nSumá tu cancha: https://fulbitoarena.com.ar/app/canchas?c=cancha-torneo-propio\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
       }
     ]
   }
