@@ -123,6 +123,32 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  /*
+    SI YA LO TIENE, SE DICE Y NO SE REGISTRA NADA (21/10/2026).
+
+    El credito sin equipo es para alguien que todavia no puede crear su equipo Pro. Si esa persona ya
+    tiene Equipo Pro vigente, no hay nada que otorgar: antes se creaba un pago aprobado que despues no
+    entregaba nada y la pantalla terminaba diciendo "el pago quedo registrado, pero la entrega fallo",
+    que es confuso y ademas deja basura en el historial.
+  */
+  if (sinObjetivo) {
+    const { data: vigente } = await supabase
+      .from("account_entitlements")
+      .select("expires_at")
+      .eq("owner_id", profileId)
+      .eq("plan_code", plan.code)
+      .gt("expires_at", new Date().toISOString())
+      .limit(1);
+    if (vigente?.length) {
+      const vence = vigente[0].expires_at
+        ? new Date(vigente[0].expires_at).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" })
+        : null;
+      return rechazo(
+        `Ya tiene ${plan.title} activo${vence ? ` hasta el ${vence}` : ""}. No hace falta acreditarlo de nuevo.`
+      );
+    }
+  }
+
   // El objetivo tiene que ser de la persona elegida. Es la misma comprobacion que hace el cobro
   // antes de entregar: sin esto quedaria un beneficio sobre algo ajeno.
   const objetivo = sinObjetivo
