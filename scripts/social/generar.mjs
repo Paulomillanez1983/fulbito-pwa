@@ -235,6 +235,8 @@ for (const pieza of piezas) {
           kicker: pieza.kicker ?? pieza.etiqueta,
           titular: pieza.titular,
           sticker: pieza.sticker ?? "",
+          /* Tres disposiciones rotando: el mismo formato todos los días aburre. */
+          layout: pieza.layout === "arriba" ? "arriba" : pieza.layout === "banda" ? "bloque" : "abajo",
           cta: pieza.cta,
           formato: pieza.formato
         })

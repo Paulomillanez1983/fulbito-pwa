@@ -1,12 +1,17 @@
 /**
- * PIEZAS CON FOTO HIPERREALISTA (21/10/2026).
+ * PIEZAS CON FOTO HIPERREALISTA — TRES DISPOSICIONES (21/10/2026).
  *
  * La foto la genera un modelo de imagen: escenas de fútbol amateur, sin marcas y con el tercio
- * inferior en sombra. Acá se compone: foto a sangre, degradé para que el texto se lea, logo,
- * sticker con el dato y titular grande.
+ * inferior en sombra. Acá se compone: foto a sangre, degradé para que el texto se lea, logo, sticker
+ * y titular.
  *
- * Regla que se mantiene de las versiones anteriores: nada de datos inventados. El sticker dice una
- * condición del producto (GRATIS, SIN COMISIÓN), no un precio de una cancha que no existe.
+ * TRES DISPOSICIONES, porque el mismo formato todos los días aburre:
+ *   "abajo"  — titular al pie, el clásico. La foto manda.
+ *   "arriba" — titular arriba, el sticker abajo. Cambia el ritmo de lectura.
+ *   "bloque" — banda sólida al pie con el texto adentro. Más editorial, más contraste.
+ *
+ * ZONA SEGURA: Instagram puede publicar 1:1 aunque subas 4:5, así que logo, titular, llamado y firma
+ * viven dentro de los 1080x1080 centrales.
  */
 
 import { readFileSync } from "node:fs";
@@ -45,6 +50,7 @@ export function dibujarFoto(datos) {
   const ancho = 1080;
   const alto = historia ? 1920 : 1350;
   const margen = 64;
+  const layout = datos.layout ?? "abajo";
 
   const foto = incrustar(datos.fondo);
   const logo = incrustar(datos.logo);
@@ -53,30 +59,50 @@ export function dibujarFoto(datos) {
   const lineas = envolver(datos.titular, Math.floor((ancho - margen * 2) / (titularTamano * 0.56))).slice(0, 3);
   const interlineado = titularTamano * 1.02;
 
-  /* ZONA SEGURA: Instagram puede publicar en 1:1 aunque subas 4:5, y recorta el centro. Todo lo
-     que no puede perderse —logo, titular, llamado, firma— vive dentro de los 1080x1080 centrales. */
   const banda = (alto - 1080) / 2;
   const baseCta = alto - banda - 150;
-  const ultimaLinea = baseCta - 52;
-  const primeraLinea = ultimaLinea - (lineas.length - 1) * interlineado;
-  /* El titular tiene altura de mayuscula grande: con menos de 90 px de aire, el kicker se le pega
-     y se lee como una sola linea corrida. */
-  const yKicker = primeraLinea - 100;
-  const ySticker = yKicker - 116;
+
+  /* Posiciones según disposición. */
+  let primeraLinea;
+  let yKicker;
+  let ySticker;
+  let bloqueFondo = "";
+
+  if (layout === "arriba") {
+    /* Debajo del logo: si no, el kicker queda tapado por la marca. */
+    primeraLinea = banda + 336;
+    yKicker = primeraLinea - 104;
+    ySticker = baseCta - 190;
+  } else if (layout === "bloque") {
+    const altoBloque = 470;
+    const inicio = alto - banda - altoBloque - 96;
+    primeraLinea = inicio + 168;
+    yKicker = primeraLinea - 100;
+    ySticker = inicio - 96;
+    bloqueFondo = `<rect x="0" y="${inicio}" width="${ancho}" height="${altoBloque}"
+      fill="#06110c" opacity="0.93"/>
+      <rect x="${margen}" y="${inicio + 22}" width="${ancho - margen * 2}" height="5" rx="2.5" fill="#ffd23f"/>`;
+  } else {
+    const ultimaLinea = baseCta - 52;
+    primeraLinea = ultimaLinea - (lineas.length - 1) * interlineado;
+    yKicker = primeraLinea - 100;
+    ySticker = yKicker - 116;
+  }
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${ancho}" height="${alto}" viewBox="0 0 ${ancho} ${alto}" role="img" aria-label="${escapar(datos.titular.replace(/\n/g, " "))}">
   <defs>
     <linearGradient id="velo" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#000" stop-opacity="0.42"/>
-      <stop offset="0.30" stop-color="#000" stop-opacity="0"/>
-      <stop offset="0.52" stop-color="#000" stop-opacity="0.22"/>
-      <stop offset="0.72" stop-color="#000" stop-opacity="0.72"/>
-      <stop offset="1" stop-color="#000" stop-opacity="0.95"/>
+      <stop offset="0" stop-color="#000" stop-opacity="${layout === "arriba" ? 0.72 : 0.42}"/>
+      <stop offset="0.28" stop-color="#000" stop-opacity="${layout === "arriba" ? 0.35 : 0}"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0.2"/>
+      <stop offset="0.78" stop-color="#000" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.92"/>
     </linearGradient>
   </defs>
 
   <image href="${foto}" x="0" y="0" width="${ancho}" height="${alto}" preserveAspectRatio="xMidYMid slice"/>
   <rect width="${ancho}" height="${alto}" fill="url(#velo)"/>
+  ${bloqueFondo}
 
   <image href="${logo}" x="${margen}" y="${banda + 36}" width="${historia ? 130 : 112}" height="${historia ? 130 : 112}"/>
 
