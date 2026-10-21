@@ -32,6 +32,10 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
+/* 240 cuadros de 1080x1920 saturan la caché de sharp y el proceso muere por memoria. */
+sharp.cache(false);
+sharp.concurrency(1);
+
 const aqui = dirname(fileURLToPath(import.meta.url));
 const raiz = resolve(aqui, "../..");
 const salida = join(raiz, "contenido", "reels");
@@ -46,8 +50,7 @@ const valor = (c, d = null) => {
 };
 
 const FPS = 30;
-const DURACION = Number(valor("duracion", "8"));
-const TOTAL = FPS * DURACION;
+const DURACION_PEDIDA = valor("duracion", null);
 const ANCHO = 1080;
 const ALTO = 1920;
 const MARGEN = 78;
@@ -60,6 +63,13 @@ const STICKER = valor("sticker", "GRATIS");
 const CTA = valor("cta", "Publicá tu torneo");
 const SITIO = valor("sitio", "fulbitoarena.com.ar");
 const nombre = valor("salida", `reel-${Date.now()}`);
+const GANCHO = valor("gancho", null);
+const AUTOR = valor("autor", null);
+const FUENTE_GANCHO = valor("fuente", null);
+/* Con gancho, el reel dura dos segundos más: primero el golpe, después el producto. */
+const HOOK = GANCHO ? 2.4 : 0;
+const DURACION = Number(DURACION_PEDIDA ?? (GANCHO ? 8.6 : 7.6));
+const TOTAL = FPS * DURACION;
 const audio = valor("audio", null);
 
 const FUENTE = "'Arial Black','Segoe UI',system-ui,sans-serif";
@@ -95,41 +105,94 @@ function envolver(texto, maximo) {
 const logoBase64 = `data:image/png;base64,${readFileSync(LOGO).toString("base64")}`;
 const lineas = envolver(TITULAR, Math.floor((ANCHO - MARGEN * 2) / (84 * 0.56))).slice(0, 3);
 
-/** Capa de texto del instante t (fondo transparente). */
-function capaTexto(t) {
+
+/** Gancho: la frase entra letra por letra sobre fondo oscuro. Es lo que retiene los dos segundos. */
+function capaGancho(t) {
+  const piezas = [];
+  const fondo = easeOutCubic(ventana(t, 0, 0.5));
+  piezas.push(`<rect width="${ANCHO}" height="${ALTO}" fill="#06120c" opacity="${0.85 * fondo}"/>`);
+
+  const salida = 1 - easeOutCubic(ventana(t, 2.3, 2.8));
+
+    /* El gancho aparece por palabras, no letra por letra: deletrear retrasa la comprensión y los
+     primeros dos segundos son todo lo que hay. Cada palabra entra con un golpe de escala. */
+  const palabras = GANCHO.split(" ");
+  const visibles = Math.max(0, Math.min(palabras.length, Math.floor((t - 0.12) / 0.11) + 1));
+  const textoVisible = palabras.slice(0, visibles).join(" ");
+
+  const tam = 104;
+  const lineas = envolver(textoVisible, Math.floor((ANCHO - MARGEN * 2) / (tam * 0.5))).slice(0, 4);
+  const dibujadas = lineas;
+  /* Golpe: entra un 12% más grande y se acomoda en 0,3 s. */
+  const golpe = 1.12 - 0.12 * easeOutCubic(ventana(t, 0, 0.32));
+
+  const altoTexto = dibujadas.length * tam * 1.18;
+  const inicio = ALTO / 2 - altoTexto / 2 + tam * 0.8;
+
+  piezas.push(
+    dibujadas
+      .map(
+        (linea, i) =>
+          `<text x="${ANCHO / 2}" y="${inicio + i * tam * 1.18}" fill="#ffffff" font-family="Georgia,'Times New Roman',serif" font-size="${tam}" text-anchor="middle" opacity="${salida}" transform="translate(${ANCHO / 2} ${ALTO / 2}) scale(${golpe}) translate(${-ANCHO / 2} ${-ALTO / 2})">${escapar(linea)}</text>`
+      )
+      .join("\n")
+  );
+
+  if (AUTOR) {
+    const aparece = easeOutCubic(ventana(t, 1.9, 2.3));
+    piezas.push(
+      `<text x="${ANCHO / 2}" y="${inicio + altoTexto + 76}" fill="${ACENTO}" font-family="${FUENTE}" font-size="30" font-weight="900" text-anchor="middle" opacity="${aparece * salida}">${escapar(AUTOR)}</text>`
+    );
+    if (FUENTE_GANCHO) {
+      piezas.push(
+        `<text x="${ANCHO / 2}" y="${inicio + altoTexto + 112}" fill="#ffffff" opacity="${0.5 * aparece * salida}" font-family="'Segoe UI',system-ui,sans-serif" font-size="20" text-anchor="middle">${escapar(FUENTE_GANCHO)}</text>`
+      );
+    }
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${ANCHO}" height="${ALTO}" viewBox="0 0 ${ANCHO} ${ALTO}">${piezas.join("\n")}</svg>`;
+}
+
+/** Capa de producto: el instante t ya descontado el gancho. */
+function capaProducto(t) {
   const piezas = [];
 
+  /* Todo lo anterior se desvanece cuando entra el cierre: taparlo con una capa semitransparente
+     dejaba el titular fantasma detrás. */
+  const cierreIn = easeOutCubic(ventana(t, 3.2, 3.8));
+  const resto = 1 - cierreIn;
+
   /* Kicker */
-  const k = easeOutCubic(ventana(t, 0.5, 1.4));
+  const k = easeOutCubic(ventana(t, 0.08, 0.55));
   if (k > 0) {
     piezas.push(
-      `<text x="${MARGEN}" y="${760 - (1 - k) * 24}" opacity="${k}" fill="${ACENTO}" font-family="${FUENTE}" font-size="30" font-weight="900" letter-spacing="4">${escapar(KICKER)}</text>`
+      `<text x="${MARGEN}" y="${1010 - (1 - k) * 24}" opacity="${k * resto}" fill="${ACENTO}" font-family="${FUENTE}" font-size="30" font-weight="900" letter-spacing="4">${escapar(KICKER)}</text>`
     );
   }
 
   /* Titulares, uno por línea */
   lineas.forEach((linea, i) => {
-    const ini = 1.3 + i * 0.42;
+    const ini = 0.22 + i * 0.3;
     const p = easeOutCubic(ventana(t, ini, ini + 0.7));
     if (p > 0) {
       piezas.push(
-        `<text x="${MARGEN}" y="${860 + i * 92 - (1 - p) * 46}" opacity="${p}" fill="#ffffff" font-family="${FUENTE}" font-size="84" font-weight="900" letter-spacing="-1.6">${escapar(linea)}</text>`
+        `<text x="${MARGEN}" y="${1100 + i * 92 - (1 - p) * 46}" opacity="${p * resto}" fill="#ffffff" font-family="${FUENTE}" font-size="84" font-weight="900" letter-spacing="-1.6">${escapar(linea)}</text>`
       );
       /* Subrayado que crece bajo la última palabra de la primera línea */
       if (i === 0) {
         piezas.push(
-          `<rect x="${MARGEN}" y="${884}" width="${260 * p}" height="8" rx="4" fill="${ACENTO}"/>`
+          `<rect x="${MARGEN}" y="${1124}" width="${260 * p * resto}" height="8" rx="4" fill="${ACENTO}"/>`
         );
       }
     }
   });
 
   /* Sticker con golpe */
-  const s = easeOutBack(ventana(t, 3.0, 3.6));
+  const s = easeOutBack(ventana(t, 1.25, 1.7));
   if (s > 0) {
     const anchoSticker = Math.min(620, STICKER.length * 31 + 60);
     piezas.push(
-      `<g transform="translate(${MARGEN + 4} ${1240}) rotate(-3.5) scale(${s})">
+      `<g transform="translate(${MARGEN + 4} ${1390}) rotate(-3.5) scale(${s})" opacity="${resto}">
         <rect width="${anchoSticker}" height="82" rx="12" fill="${ACENTO}"/>
         <text x="30" y="56" fill="#101010" font-family="${FUENTE}" font-size="38" font-weight="900">${escapar(STICKER)}</text>
       </g>`
@@ -137,13 +200,13 @@ function capaTexto(t) {
   }
 
   /* Botón que respira (palpitación suave) */
-  const b = easeOutCubic(ventana(t, 4.2, 4.8));
+  const b = easeOutCubic(ventana(t, 2.0, 2.4));
   if (b > 0) {
-    const pulso = 1 + Math.sin((t - 4.2) * 3.2) * 0.012 * b;
+    const pulso = 1 + Math.sin((t - 2.0) * 3.2) * 0.012 * b;
     piezas.push(
-      `<g transform="translate(${ANCHO / 2} ${1490}) scale(${pulso}) translate(${-ANCHO / 2} ${-1490})" opacity="${b}">
-        <rect x="${MARGEN}" y="1440" width="${ANCHO - MARGEN * 2}" height="96" rx="48" fill="${ACENTO}"/>
-        <text x="${ANCHO / 2}" y="1503" fill="#101010" font-family="${FUENTE}" font-size="32" font-weight="900" text-anchor="middle">${escapar(CTA)}</text>
+      `<g transform="translate(${ANCHO / 2} ${1610}) scale(${pulso}) translate(${-ANCHO / 2} ${-1610})" opacity="${b * resto}">
+        <rect x="${MARGEN}" y="1560" width="${ANCHO - MARGEN * 2}" height="96" rx="48" fill="${ACENTO}"/>
+        <text x="${ANCHO / 2}" y="1623" fill="#101010" font-family="${FUENTE}" font-size="32" font-weight="900" text-anchor="middle">${escapar(CTA)}</text>
       </g>`
     );
   }
@@ -152,13 +215,13 @@ function capaTexto(t) {
   const cierre = easeOutCubic(ventana(t, 5.0, 5.7));
   if (cierre > 0) {
     /* Opaco: si deja pasar la foto y el titular anterior, el cierre se lee sucio. */
-    piezas.push(`<rect width="${ANCHO}" height="${ALTO}" fill="#06120c" opacity="${0.975 * cierre}"/>`);
+    piezas.push(`<rect width="${ANCHO}" height="${ALTO}" fill="#06120c" opacity="${0.88 * cierre}"/>`);
     const logoEscala = 0.7 + 0.3 * cierre;
     piezas.push(
       `<image href="${logoBase64}" x="${ANCHO / 2 - 80 * logoEscala}" y="${ALTO / 2 - 330 * logoEscala}" width="${160 * logoEscala}" height="${160 * logoEscala}" opacity="${cierre}"/>`
     );
 
-    const escritas = Math.floor(acotar((t - 5.6) / 1.8) * SITIO.length);
+    const escritas = Math.floor(acotar((t - 3.9) / 1.5) * SITIO.length);
     const texto = SITIO.slice(0, escritas);
     piezas.push(
       `<text x="${ANCHO / 2}" y="${ALTO / 2 - 20}" fill="#ffffff" font-family="${FUENTE}" font-size="58" font-weight="900" text-anchor="middle" letter-spacing="-1">${escapar(texto)}</text>`
@@ -170,7 +233,7 @@ function capaTexto(t) {
         `<rect x="${ANCHO / 2 + anchoTexto / 2 + 8}" y="${ALTO / 2 - 66}" width="6" height="56" fill="${ACENTO}"/>`
       );
     }
-    const subrayado = acotar((t - 5.9) / 1.2);
+    const subrayado = acotar((t - 4.1) / 1.0);
     piezas.push(
       `<rect x="${ANCHO / 2 - 200 * subrayado}" y="${ALTO / 2 + 16}" width="${400 * subrayado}" height="6" rx="3" fill="${ACENTO}" opacity="0.9"/>`
     );
@@ -207,15 +270,32 @@ for (let i = 0; i < TOTAL; i += 1) {
     `<svg xmlns="http://www.w3.org/2000/svg" width="${ANCHO}" height="${ALTO}"><defs><linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0.35"/><stop offset="0.35" stop-color="#000" stop-opacity="0.05"/><stop offset="0.62" stop-color="#000" stop-opacity="0.35"/><stop offset="1" stop-color="#000" stop-opacity="0.92"/></linearGradient></defs><rect width="${ANCHO}" height="${ALTO}" fill="url(#v)"/></svg>`
   );
 
-  const texto = Buffer.from(capaTexto(t));
+  const texto = Buffer.from(GANCHO && t < HOOK ? capaGancho(t) : capaProducto(t - HOOK));
+
+  /* Dos destellos, uno por corte. Son el "pattern interrupt" que obliga a mirar de nuevo. */
+  const destello =
+    t < HOOK
+      ? Math.max(0, 1 - Math.abs(t - HOOK) / 0.12)
+      : Math.max(0, 1 - Math.abs(t - (HOOK + 3.0)) / 0.1) * 0.7;
+
+  const capas = [
+    { input: velo, top: 0, left: 0 },
+    { input: await sharp(texto).png().toBuffer(), top: 0, left: 0 }
+  ];
+  if (destello > 0.02) {
+    capas.push({
+      input: Buffer.from(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${ANCHO}" height="${ALTO}"><rect width="${ANCHO}" height="${ALTO}" fill="#ffffff" opacity="${0.16 * destello}"/></svg>`
+      ),
+      top: 0,
+      left: 0
+    });
+  }
 
   await sharp(fondo)
-    .composite([
-      { input: velo, top: 0, left: 0 },
-      { input: await sharp(texto).png().toBuffer(), top: 0, left: 0 }
-    ])
-    .png()
-    .toFile(join(cuadros, `${String(i).padStart(4, "0")}.png`));
+    .composite(capas)
+    .jpeg({ quality: 92, chromaSubsampling: "4:4:4" })
+    .toFile(join(cuadros, `${String(i).padStart(4, "0")}.jpg`));
 }
 
 const video = join(salida, `${nombre}.mp4`);
@@ -224,7 +304,7 @@ execFileSync(
   [
     "-y",
     "-framerate", String(FPS),
-    "-i", join(cuadros, "%04d.png"),
+    "-i", join(cuadros, "%04d.jpg"),
     ...(audio && existsSync(audio) ? ["-i", audio] : []),
     "-c:v", "libx264",
     "-pix_fmt", "yuv420p",
