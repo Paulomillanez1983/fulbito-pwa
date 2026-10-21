@@ -376,5 +376,101 @@
     "fecha": "2026-10-22",
     "hora": "15:30",
     "archivo": "contenido/2026-10-22/equipo-vacio-banda.svg"
+  },
+  {
+    "id": "femenino|lugar|1.0.0",
+    "titular": "Las pibas juegan, y se ve",
+    "imagen": "mujeres-arquera.jpg",
+    "fecha": "2027-01-10",
+    "hora": "00:30",
+    "archivo": "contenido/2027-01-10/femenino-lugar-centro.svg"
+  },
+  {
+    "id": "equipo|camiseta|0.1.0",
+    "titular": "Un nombre, un escudo, un equipo",
+    "imagen": "mujeres-retrato.jpg",
+    "fecha": "2027-01-11",
+    "hora": "12:00",
+    "archivo": "contenido/2027-01-11/equipo-camiseta-arriba.svg"
+  },
+  {
+    "id": "jugador|cumple|0.1.0",
+    "titular": "El festejo se juega",
+    "imagen": "hombres-futsal.jpg",
+    "fecha": "2027-01-12",
+    "hora": "00:15",
+    "archivo": "contenido/2027-01-12/jugador-cumple-arriba.svg"
+  },
+  {
+    "id": "escuela|familias-ven|0.1.0",
+    "titular": "Los padres ven la tabla del sábado",
+    "imagen": "hombres-equipo.jpg",
+    "fecha": "2027-01-13",
+    "hora": "22:30",
+    "archivo": "contenido/2027-01-13/escuela-familias-ven-banda.svg"
+  },
+  {
+    "id": "cancha|cumple-cancha|0.0.1",
+    "titular": "El festejo se juega acá",
+    "imagen": "mujeres-sprint.jpg",
+    "fecha": "2027-01-14",
+    "hora": "19:15",
+    "archivo": "contenido/2027-01-14/cancha-cumple-cancha-centro.svg"
+  },
+  {
+    "id": "equipo|reencuentro|0.1.1",
+    "titular": "Los del barrio volvieron a jugar",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2027-01-15",
+    "hora": "13:15",
+    "archivo": "contenido/2027-01-15/equipo-reencuentro-arriba.svg"
+  },
+  {
+    "id": "femenino|torneo|0.1.1",
+    "titular": "El femenino también tiene tabla",
+    "imagen": "futbol-femenino.jpg",
+    "fecha": "2027-01-16",
+    "hora": "11:30",
+    "archivo": "contenido/2027-01-16/femenino-torneo-arriba.svg"
+  },
+  {
+    "id": "jugador|revancha|0.0.0",
+    "titular": "La revancha se pide con tabla",
+    "imagen": "jugador-botines.jpg",
+    "fecha": "2027-01-17",
+    "hora": "12:45",
+    "archivo": "contenido/2027-01-17/jugador-revancha-arriba.svg"
+  },
+  {
+    "id": "federacion|calendario|1.1.0",
+    "titular": "Las fechas de todos, sin cruces",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2027-01-18",
+    "hora": "14:15",
+    "archivo": "contenido/2027-01-18/federacion-calendario-arriba.svg"
+  },
+  {
+    "id": "plataforma|barrio|1.0.0",
+    "titular": "Tu barrio juega, y se ve",
+    "imagen": "jugadores-festejo.jpg",
+    "fecha": "2027-01-19",
+    "hora": "09:00",
+    "archivo": "contenido/2027-01-19/plataforma-barrio-banda.svg"
+  },
+  {
+    "id": "equipo|plantel|1.0.0",
+    "titular": "El plantel se carga solo",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2027-01-20",
+    "hora": "23:15",
+    "archivo": "contenido/2027-01-20/equipo-plantel-arriba.svg"
+  },
+  {
+    "id": "jugador|ver|0.0.0",
+    "titular": "Mirá tu partido en vivo",
+    "imagen": "jugador-botines.jpg",
+    "fecha": "2027-01-21",
+    "hora": "00:00",
+    "archivo": "contenido/2027-01-21/jugador-ver-arriba.svg"
   }
 ]

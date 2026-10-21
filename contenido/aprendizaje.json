@@ -359,6 +359,90 @@
       "id": "equipo|vacio|1.0.0",
       "archivo": "contenido/2026-10-22/equipo-vacio-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2027-01-10",
+      "hora": "00:30",
+      "id": "femenino|lugar|1.0.0",
+      "archivo": "contenido/2027-01-10/femenino-lugar-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-01-11",
+      "hora": "12:00",
+      "id": "equipo|camiseta|0.1.0",
+      "archivo": "contenido/2027-01-11/equipo-camiseta-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-01-12",
+      "hora": "00:15",
+      "id": "jugador|cumple|0.1.0",
+      "archivo": "contenido/2027-01-12/jugador-cumple-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-01-13",
+      "hora": "22:30",
+      "id": "escuela|familias-ven|0.1.0",
+      "archivo": "contenido/2027-01-13/escuela-familias-ven-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-01-14",
+      "hora": "19:15",
+      "id": "cancha|cumple-cancha|0.0.1",
+      "archivo": "contenido/2027-01-14/cancha-cumple-cancha-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-01-15",
+      "hora": "13:15",
+      "id": "equipo|reencuentro|0.1.1",
+      "archivo": "contenido/2027-01-15/equipo-reencuentro-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-01-16",
+      "hora": "11:30",
+      "id": "femenino|torneo|0.1.1",
+      "archivo": "contenido/2027-01-16/femenino-torneo-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-01-17",
+      "hora": "12:45",
+      "id": "jugador|revancha|0.0.0",
+      "archivo": "contenido/2027-01-17/jugador-revancha-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-01-18",
+      "hora": "14:15",
+      "id": "federacion|calendario|1.1.0",
+      "archivo": "contenido/2027-01-18/federacion-calendario-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-01-19",
+      "hora": "09:00",
+      "id": "plataforma|barrio|1.0.0",
+      "archivo": "contenido/2027-01-19/plataforma-barrio-banda.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-01-20",
+      "hora": "23:15",
+      "id": "equipo|plantel|1.0.0",
+      "archivo": "contenido/2027-01-20/equipo-plantel-arriba.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-01-21",
+      "hora": "00:00",
+      "id": "jugador|ver|0.0.0",
+      "archivo": "contenido/2027-01-21/jugador-ver-arriba.svg",
+      "estado": "programada"
     }
   ]
 }

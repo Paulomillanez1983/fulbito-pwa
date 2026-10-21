@@ -91,33 +91,38 @@ function escenaDe(pilar, rng) {
    muestra, y el motor elige el género que va atrasado respecto de las últimas ocho piezas. La paridad
    no se deja librada al azar. */
 const FOTOS = {
-  organizador: ["jugadores-festejo.jpg", "equipo-huddle.jpg", "partido-aereo.jpg", "mujeres-equipo.jpg"],
-  club: ["club-categorias.jpg", "equipo-huddle.jpg", "partido-aereo.jpg", "mujeres-equipo.jpg"],
-  escuela: ["jugador-botines.jpg", "jugador-telefono.jpg", "remate.jpg", "mujeres-entrenadora.jpg"],
-  federacion: ["equipo-huddle.jpg", "club-categorias.jpg", "partido-aereo.jpg", "mujeres-equipo.jpg"],
-  equipo: ["equipo-huddle.jpg", "jugadores-festejo.jpg", "remate.jpg", "mujeres-festejo.jpg"],
-  jugador: ["jugador-botines.jpg", "jugador-telefono.jpg", "arquero.jpg", "mujeres-futsal.jpg"],
-  femenino: ["futbol-femenino.jpg", "mujeres-festejo.jpg", "mujeres-futsal.jpg", "mujeres-equipo.jpg"],
-  cancha: ["jugador-telefono.jpg", "jugadores-festejo.jpg", "partido-aereo.jpg", "mujeres-futsal.jpg"],
-  profe: ["profe-entrenador.jpg", "jugador-botines.jpg", "remate.jpg", "mujeres-entrenadora.jpg"],
-  plataforma: ["jugadores-festejo.jpg", "club-categorias.jpg", "arquero.jpg", "mujeres-festejo.jpg"]
+  organizador: ["jugadores-festejo.jpg", "equipo-huddle.jpg", "partido-aereo.jpg", "mujeres-equipo.jpg", "hombres-equipo.jpg"],
+  club: ["club-categorias.jpg", "equipo-huddle.jpg", "partido-aereo.jpg", "mujeres-equipo.jpg", "hombres-equipo.jpg"],
+  escuela: ["jugador-botines.jpg", "jugador-telefono.jpg", "remate.jpg", "mujeres-entrenadora.jpg", "mujeres-sprint.jpg"],
+  federacion: ["equipo-huddle.jpg", "club-categorias.jpg", "partido-aereo.jpg", "mujeres-equipo.jpg", "hombres-equipo.jpg"],
+  equipo: ["equipo-huddle.jpg", "jugadores-festejo.jpg", "remate.jpg", "mujeres-festejo.jpg", "hombres-equipo.jpg"],
+  jugador: ["jugador-botines.jpg", "jugador-telefono.jpg", "arquero.jpg", "mujeres-futsal.jpg", "hombres-futsal.jpg"],
+  femenino: ["futbol-femenino.jpg", "mujeres-festejo.jpg", "mujeres-futsal.jpg", "mujeres-equipo.jpg", "mujeres-arquera.jpg"],
+  cancha: ["jugador-telefono.jpg", "jugadores-festejo.jpg", "partido-aereo.jpg", "mujeres-futsal.jpg", "mujeres-retrato.jpg"],
+  profe: ["profe-entrenador.jpg", "jugador-botines.jpg", "remate.jpg", "mujeres-entrenadora.jpg", "hombres-futsal.jpg"],
+  plataforma: ["jugadores-festejo.jpg", "club-categorias.jpg", "arquero.jpg", "mujeres-festejo.jpg", "hombres-futsal.jpg"]
 };
 
-/** A quién muestra cada foto. "mixto" cuenta para los dos lados. */
+/** A quién muestra cada foto. "mixto" no suma a ninguno de los dos lados: es neutro. */
 const GENERO = {
   "futbol-femenino.jpg": "mujeres",
   "mujeres-festejo.jpg": "mujeres",
   "mujeres-entrenadora.jpg": "mujeres",
   "mujeres-futsal.jpg": "mujeres",
   "mujeres-equipo.jpg": "mujeres",
+  "mujeres-sprint.jpg": "mujeres",
+  "mujeres-arquera.jpg": "mujeres",
+  "mujeres-retrato.jpg": "mujeres",
   "jugadores-festejo.jpg": "hombres",
   "jugador-botines.jpg": "hombres",
-  "equipo-huddle.jpg": "mixto",
   "jugador-telefono.jpg": "hombres",
   "profe-entrenador.jpg": "hombres",
-  "club-categorias.jpg": "mixto",
   "arquero.jpg": "hombres",
   "remate.jpg": "hombres",
+  "hombres-futsal.jpg": "hombres",
+  "hombres-equipo.jpg": "hombres",
+  "equipo-huddle.jpg": "mixto",
+  "club-categorias.jpg": "mixto",
   "partido-aereo.jpg": "mixto"
 };
 
@@ -177,7 +182,7 @@ for (let i = 0; i < cantidad; i += 1) {
   ultimosPilares.push(pieza.pilar);
   ultimosAngulos.push(`${pieza.pilar}|${pieza.angulo}`);
 
-  const cuentan = (genero) => generosRecientes.filter((g) => g === genero || g === "mixto").length;
+  const cuentan = (genero) => generosRecientes.filter((g) => g === genero).length;
   const atrasado = cuentan("mujeres") <= cuentan("hombres") ? "mujeres" : "hombres";
 
   const libresDelPilar = (FOTOS[pieza.pilar] ?? TODAS_LAS_FOTOS).filter((f) => !fotosUsadas.has(f));
