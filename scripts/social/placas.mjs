@@ -83,3 +83,49 @@ export function placaDeMarca(datos) {
   <text x="${margen}" y="${alto - 84}" fill="${acento}" font-family="${FUENTE}" font-size="28" font-weight="900" letter-spacing="1">fulbitoarena.com.ar</text>
 </svg>`;
 }
+
+/**
+ * PLACA DE CITA (21/10/2026).
+ *
+ * La frase va grande, con comillas tipográficas, autor y contexto. La fuente chica al pie no es un
+ * adorno: es lo que hace que la cita se pueda creer y repetir.
+ */
+export function placaCita(datos) {
+  const ancho = 1080;
+  const alto = 1350;
+  const margen = 84;
+  const acento = "#ffd23f";
+
+  const tamano = 62;
+  const lineas = envolver(datos.texto, Math.floor((ancho - margen * 2) / (tamano * 0.54))).slice(0, 6);
+  const bloque = lineas.length * tamano * 1.22;
+  const inicio = (alto - bloque) / 2 + 40;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${ancho}" height="${alto}" viewBox="0 0 ${ancho} ${alto}">
+  <defs>
+    <linearGradient id="fondo" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#0f2a1c"/>
+      <stop offset="1" stop-color="#050d09"/>
+    </linearGradient>
+  </defs>
+  <rect width="${ancho}" height="${alto}" fill="url(#fondo)"/>
+
+  <text x="${margen - 8}" y="${inicio - 120}" fill="${acento}" opacity="0.28" font-family="Georgia,serif" font-size="220" font-weight="700">“</text>
+
+  ${lineas
+    .map(
+      (linea, i) =>
+        `<text x="${margen}" y="${inicio + i * tamano * 1.22}" fill="#ffffff" font-family="Georgia,'Times New Roman',serif" font-size="${tamano}" font-weight="400" letter-spacing="-0.5">${escapar(linea)}</text>`
+    )
+    .join("\n")}
+
+  <rect x="${margen}" y="${inicio + bloque + 42}" width="96" height="5" rx="2.5" fill="${acento}"/>
+
+  <text x="${margen}" y="${inicio + bloque + 108}" fill="${acento}" font-family="${FUENTE}" font-size="34" font-weight="900">${escapar(datos.autor)}</text>
+  <text x="${margen}" y="${inicio + bloque + 152}" fill="#ffffff" opacity="0.72" font-family="'Segoe UI',system-ui,sans-serif" font-size="26" font-weight="600">${escapar(datos.contexto ?? "")}</text>
+  <text x="${margen}" y="${inicio + bloque + 190}" fill="#ffffff" opacity="0.45" font-family="'Segoe UI',system-ui,sans-serif" font-size="20">${escapar(datos.fuente ?? "")}</text>
+
+  <image href="${incrustar(datos.logo)}" x="${ancho - margen - 76}" y="${alto - margen - 60}" width="76" height="76"/>
+  <text x="${margen}" y="${alto - margen + 6}" fill="${acento}" font-family="${FUENTE}" font-size="26" font-weight="900">fulbitoarena.com.ar</text>
+</svg>`;
+}
