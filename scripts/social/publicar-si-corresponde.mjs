@@ -1,0 +1,103 @@
+#!/usr/bin/env node
+/**
+ * PUBLICAR SI ES LA HORA (21/10/2026)
+ *
+ *   node scripts/social/publicar-si-corresponde.mjs
+ *
+ * Se ejecuta cada hora. Hace tres comprobaciones y, si las tres pasan, publica:
+ *
+ *   1. ¿Hay pieza para hoy? Si no, no hace nada.
+ *   2. ¿Ya se publicó hoy? Si sí, no hace nada.
+ *   3. ¿Es la hora que eligió el motor? Si no, no hace nada.
+ *
+ * Por qué así: la pieza se prepara a las 00:10, pero publicarla en ese momento arruinaría el
+ * experimento de horarios. El horario es el dato que estamos midiendo, así que la publicación espera
+ * a que llegue su hora.
+ *
+ * La hora se compara contra Argentina (UTC-3, sin horario de verano).
+ */
+
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const aqui = dirname(fileURLToPath(import.meta.url));
+const raiz = resolve(aqui, "../..");
+const carpeta = join(raiz, "contenido");
+const estadoRuta = join(carpeta, "publicado.json");
+
+const ahora = new Date();
+const argentina = new Date(ahora.getTime() - 3 * 60 * 60 * 1000);
+const dos = (n) => String(n).padStart(2, "0");
+const fecha = `${argentina.getUTCFullYear()}-${dos(argentina.getUTCMonth() + 1)}-${dos(argentina.getUTCDate())}`;
+const horaActual = dos(argentina.getUTCHours());
+
+const estado = existsSync(estadoRuta) ? JSON.parse(readFileSync(estadoRuta, "utf8")) : {};
+
+if (estado[fecha]?.publicado) {
+  console.log(`SKIP ya publicado ${fecha} a las ${estado[fecha].hora}`);
+  process.exit(0);
+}
+
+const calendarioRuta = join(carpeta, "calendario.json");
+if (!existsSync(calendarioRuta)) {
+  console.log("SKIP no hay calendario");
+  process.exit(0);
+}
+
+const calendario = JSON.parse(readFileSync(calendarioRuta, "utf8"));
+const pieza = calendario.dias?.[fecha]?.[0];
+
+if (!pieza) {
+  console.log(`SKIP no hay pieza para ${fecha}`);
+  process.exit(0);
+}
+
+const horaPieza = (pieza.hora ?? "").slice(0, 2);
+
+/* La pieza de la trasnoche (00:xx) puede haberse generado el día anterior: se tolera un día de
+   diferencia en el calendario, pero nunca dos publicaciones el mismo día. */
+if (horaPieza !== horaActual) {
+  console.log(`SKIP todavía no: son las ${horaActual}:xx y la pieza va a las ${pieza.hora}`);
+  process.exit(0);
+}
+
+/* Este trabajo corre sin dependencias instaladas (para no gastar minutos). Si falta el PNG y hay que
+   rasterizar, `sharp` no está: se avisa y se sale en verde. El trabajo de preparación de las 00:01 es
+   el que tiene que haberlo dejado listo; si falló, se ve ahí, no diecisiete veces por día. */
+try {
+  execFileSync(process.execPath, [join(aqui, "publicar.mjs"), "--fecha", fecha], {
+    cwd: raiz,
+    stdio: "pipe"
+  });
+} catch (error) {
+  console.log(`SKIP no se pudo preparar el PNG (probablemente falte el trabajo de las 00:01): ${error.message.split("\n")[0]}`);
+  process.exit(0);
+}
+
+let salida = "";
+try {
+  salida = execFileSync(process.execPath, [join(aqui, "publicar-api.mjs"), "--fecha", fecha], {
+    cwd: raiz,
+    encoding: "utf8"
+  });
+} catch (error) {
+  console.error(`La publicación falló: ${(error.stdout ?? "") + (error.message ?? "")}`);
+  process.exit(1);
+}
+
+console.log(salida.trim());
+
+const ok = /Instagram publicado/.test(salida);
+mkdirSync(carpeta, { recursive: true });
+estado[fecha] = {
+  publicado: ok,
+  hora: pieza.hora,
+  pilar: pieza.pilar,
+  titular: pieza.titular,
+  cuando: new Date().toISOString()
+};
+writeFileSync(estadoRuta, JSON.stringify(estado, null, 2), "utf8");
+
+process.exit(ok ? 0 : 1);

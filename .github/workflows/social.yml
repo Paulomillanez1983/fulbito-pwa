@@ -34,6 +34,7 @@ jobs:
   preparar:
     if: github.event.schedule == '1 3 * * *' || inputs.modo == 'preparar'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -56,13 +57,12 @@ jobs:
   publicar:
     if: github.event.schedule == '5 12-23,0-5 * * *' || inputs.modo == 'publicar' || inputs.modo == 'prueba'
     runs-on: ubuntu-latest
+    # Este trabajo corre 17 veces por día y NO instala dependencias: el camino de publicación usa
+    # solo módulos nativos (fs y fetch). Con `npm ci` cada pasada costaba ~60 s; sin él, ~12 s.
+    # Eso baja el consumo mensual de ~570 a ~110 minutos.
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
       - name: Publicar si corresponde
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
