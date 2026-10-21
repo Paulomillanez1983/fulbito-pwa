@@ -1,0 +1,87 @@
+# PUBLICACIÓN AUTOMÁTICA EN GITHUB ACTIONS (21/10/2026)
+#
+# Corre en los servidores de GitHub: la computadora del dueño puede estar apagada.
+#
+# Dos trabajos:
+#   - "preparar": todos los días a las 00:01 de Argentina (03:01 UTC) genera la pieza del día, la
+#     valida, la convierte a PNG y guarda el estado en el repositorio.
+#   - "publicar": cada hora dentro de la ventana de publicación (12:00–05:00 UTC = 09:00–02:00 ART)
+#     pregunta si es la hora de la pieza y, si coincide, publica en Instagram y Facebook.
+#
+# Los tokens viven en los Secrets del repositorio, nunca en el código.
+
+name: Social Fulbito
+
+on:
+  schedule:
+    - cron: "1 3 * * *"        # 00:01 ART — preparar la pieza del día
+    - cron: "5 12-23,0-5 * * *" # cada hora de 09:00 a 02:00 ART — publicar si toca
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "preparar | publicar | prueba"
+        required: true
+        default: "preparar"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: social-fulbito
+  cancel-in-progress: false
+
+jobs:
+  preparar:
+    if: github.event.schedule == '1 3 * * *' || inputs.modo == 'preparar'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Generar pieza del día
+        run: |
+          node scripts/social/generar.mjs --cantidad 1 --desde "$(TZ=America/Argentina/Buenos_Aires date +%F)"
+          node scripts/social/publicar.mjs --fecha "$(TZ=America/Argentina/Buenos_Aires date +%F)"
+      - name: Guardar estado en el repositorio
+        run: |
+          git config user.name "Fulbito Bot"
+          git config user.email "bot@fulbitoarena.com.ar"
+          git add contenido
+          git diff --quiet && git diff --cached --quiet || git commit -m "contenido: pieza del día"
+          git push
+
+  publicar:
+    if: github.event.schedule == '5 12-23,0-5 * * *' || inputs.modo == 'publicar' || inputs.modo == 'prueba'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Publicar si corresponde
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ "${{ inputs.modo }}" = "prueba" ]; then
+            node scripts/social/publicar-api.mjs --dry-run
+          else
+            node scripts/social/publicar-si-corresponde.mjs
+          fi
+      - name: Guardar estado de publicación
+        if: inputs.modo != 'prueba'
+        run: |
+          git config user.name "Fulbito Bot"
+          git config user.email "bot@fulbitoarena.com.ar"
+          git add contenido/publicado.json || true
+          git diff --quiet && git diff --cached --quiet || git commit -m "contenido: publicación registrada"
+          git push
