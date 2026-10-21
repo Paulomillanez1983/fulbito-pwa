@@ -57,6 +57,8 @@ export type Objetivo = { id: string; nombre: string };
 export type PersonaConObjetivos = {
   id: string;
   nombre: string;
+  /** El correo distingue dos cuentas con el mismo nombre. */
+  email?: string | null;
   avatarUrl: string | null;
   objetivos: Record<TipoDeObjetivo, Objetivo[]>;
 };
@@ -224,7 +226,7 @@ export async function buscarPersonasConObjetivos(supabase: SupabaseClient, texto
   const limpio = texto.trim().replace(/[%_]/g, "");
   if (limpio.length < 3) return [];
 
-  let personas: Array<{ id: string; nombre: string; avatarUrl: string | null }> = [];
+  let personas: Array<{ id: string; nombre: string; avatarUrl: string | null; email?: string | null }> = [];
 
   if (limpio.includes("@")) {
     /*
@@ -258,6 +260,21 @@ export async function buscarPersonasConObjetivos(supabase: SupabaseClient, texto
   }
 
   if (!personas.length) return [];
+
+  /* Sin el correo, dos cuentas con el mismo nombre son indistinguibles en pantalla. */
+  const correos = new Map<string, string>();
+  const faltan = new Set(personas.map((persona) => persona.id));
+  for (let pagina = 1; pagina <= 25 && faltan.size; pagina += 1) {
+    const { data } = await supabase.auth.admin.listUsers({ page: pagina, perPage: 200 });
+    const usuarios = data?.users ?? [];
+    for (const cuenta of usuarios) {
+      if (!faltan.has(cuenta.id)) continue;
+      correos.set(cuenta.id, cuenta.email ?? "");
+      faltan.delete(cuenta.id);
+    }
+    if (usuarios.length < 200) break;
+  }
+  for (const persona of personas) persona.email = correos.get(persona.id) ?? null;
 
   const ids = personas.map((persona) => persona.id);
   const porPersona = new Map<string, Record<TipoDeObjetivo, Objetivo[]>>();

@@ -226,7 +226,9 @@ export function AdminManualGrant({ onAcreditado, onAviso }: {
                 </span>
                 <span className="admin-grant__persona-datos">
                   <strong>{persona.nombre}</strong>
-                  <small>{resumenDeObjetivos(persona)}</small>
+                  {/* El correo primero: hay cuentas con el mismo nombre y sin esto se elige a ciegas. */}
+                  <small>{persona.email || resumenDeObjetivos(persona)}</small>
+                  {persona.email ? <small>{resumenDeObjetivos(persona)}</small> : null}
                 </span>
               </button>
             </li>
