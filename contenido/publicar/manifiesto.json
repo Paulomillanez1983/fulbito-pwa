@@ -1,12 +1,12 @@
 {
   "piezas": [
     {
-      "fecha": "2026-10-21",
-      "hora": "11:30",
-      "pilar": "organizador",
-      "titular": "Sorteá una vez y que todos lo vean",
-      "png": "contenido/publicar/2026-10-21-organizador-sorteo.png",
-      "texto": "contenido/publicar/2026-10-21-organizador-sorteo.txt",
+      "fecha": "2026-10-22",
+      "hora": "09:30",
+      "pilar": "cancha",
+      "titular": "Alquilás la cancha, también el torneo",
+      "png": "contenido/publicar/2026-10-22-cancha-torneo-propio.png",
+      "texto": "contenido/publicar/2026-10-22-cancha-torneo-propio.txt",
       "estado": "lista para subir",
       "controles": [
         "logo:ok",
@@ -16,12 +16,12 @@
       ]
     },
     {
-      "fecha": "2026-10-22",
-      "hora": "09:30",
-      "pilar": "cancha",
-      "titular": "Alquilás la cancha, también el torneo",
-      "png": "contenido/publicar/2026-10-22-cancha-torneo-propio.png",
-      "texto": "contenido/publicar/2026-10-22-cancha-torneo-propio.txt",
+      "fecha": "2026-10-21",
+      "hora": "23:30",
+      "pilar": "organizador",
+      "titular": "La planilla del partido sin papel",
+      "png": "contenido/publicar/2026-10-21-organizador-planilla.png",
+      "texto": "contenido/publicar/2026-10-21-organizador-planilla.txt",
       "estado": "lista para subir",
       "controles": [
         "logo:ok",

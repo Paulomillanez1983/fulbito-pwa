@@ -26,6 +26,7 @@ const aqui = dirname(fileURLToPath(import.meta.url));
 const raiz = resolve(aqui, "../..");
 const carpeta = join(raiz, "contenido");
 const estadoRuta = join(carpeta, "publicado.json");
+const forzar = process.argv.includes("--forzar");
 
 const ahora = new Date();
 const argentina = new Date(ahora.getTime() - 3 * 60 * 60 * 1000);
@@ -58,14 +59,16 @@ const horaPieza = (pieza.hora ?? "").slice(0, 2);
 
 /* La pieza de la trasnoche (00:xx) puede haberse generado el día anterior: se tolera un día de
    diferencia en el calendario, pero nunca dos publicaciones el mismo día. */
-if (horaPieza !== horaActual) {
+if (horaPieza !== horaActual && !forzar) {
   console.log(`SKIP todavía no: son las ${horaActual}:xx y la pieza va a las ${pieza.hora}`);
   process.exit(0);
 }
+if (forzar) console.log(`Modo forzado: se publica ahora (la pieza estaba para las ${pieza.hora})`);
 
-/* Este trabajo corre sin dependencias instaladas (para no gastar minutos). Si falta el PNG y hay que
-   rasterizar, `sharp` no está: se avisa y se sale en verde. El trabajo de preparación de las 00:01 es
-   el que tiene que haberlo dejado listo; si falló, se ve ahí, no diecisiete veces por día. */
+/* Este trabajo corre sin dependencias instaladas (para no gastar minutos). Si el PNG ya existe, se
+   usa tal cual; solo se rasteriza cuando falta, y en ese caso hace falta `sharp`. */
+const pngListo = join(carpeta, "publicar", `${fecha}-${pieza.pilar}-${pieza.angulo}.png`);
+if (!existsSync(pngListo)) {
 try {
   execFileSync(process.execPath, [join(aqui, "publicar.mjs"), "--fecha", fecha], {
     cwd: raiz,
@@ -74,6 +77,9 @@ try {
 } catch (error) {
   console.log(`SKIP no se pudo preparar el PNG (probablemente falte el trabajo de las 00:01): ${error.message.split("\n")[0]}`);
   process.exit(0);
+}
+} else {
+  console.log("PNG ya preparado");
 }
 
 let salida = "";

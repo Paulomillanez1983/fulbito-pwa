@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       modo:
-        description: "preparar | publicar | prueba"
+        description: "preparar | publicar | prueba | forzar"
         required: true
         default: "preparar"
 
@@ -55,7 +55,7 @@ jobs:
           git push
 
   publicar:
-    if: github.event.schedule == '5 12-23,0-5 * * *' || inputs.modo == 'publicar' || inputs.modo == 'prueba'
+    if: github.event.schedule == '5 12-23,0-5 * * *' || inputs.modo == 'publicar' || inputs.modo == 'prueba' || inputs.modo == 'forzar'
     runs-on: ubuntu-latest
     # Este trabajo corre 17 veces por día y NO instala dependencias: el camino de publicación usa
     # solo módulos nativos (fs y fetch). Con `npm ci` cada pasada costaba ~60 s; sin él, ~12 s.
@@ -78,6 +78,8 @@ jobs:
             node scripts/social/generar.mjs --cantidad 1 --desde "$FECHA"
             node scripts/social/publicar.mjs --fecha "$FECHA"
             node scripts/social/publicar-api.mjs --fecha "$FECHA" --dry-run
+          elif [ "${{ inputs.modo }}" = "forzar" ]; then
+            node scripts/social/publicar-si-corresponde.mjs --forzar
           else
             node scripts/social/publicar-si-corresponde.mjs
           fi

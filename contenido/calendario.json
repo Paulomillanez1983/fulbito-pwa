@@ -1,22 +1,22 @@
 {
-  "generado": "2026-10-21T15:42:07.873Z",
-  "semilla": 7731,
+  "generado": "2026-10-21T16:06:04.470Z",
+  "semilla": 3121,
   "formato": "mezcla",
   "dias": {
-    "2026-10-22": [
+    "2026-10-21": [
       {
-        "hora": "09:30",
-        "ventana": "09:00–11:59",
-        "iso": "2026-10-22T09:30:00-03:00",
-        "pilar": "cancha",
-        "angulo": "torneo-propio",
-        "layout": "arriba",
-        "titular": "Alquilás la cancha, también el torneo",
-        "bajada": "Organizás un torneo en tu propia cancha y lo gestionás desde el panel.",
-        "cta": "Sumá tu cancha",
-        "enlace": "https://fulbitoarena.com.ar/app/canchas?c=cancha-torneo-propio",
-        "archivo": "contenido/2026-10-22/cancha-torneo-propio-arriba.svg",
-        "pie": "Alquilás la cancha, también el torneo\n\nOrganizás un torneo en tu propia cancha y lo gestionás desde el panel.\n\nSumá tu cancha: https://fulbitoarena.com.ar/app/canchas?c=cancha-torneo-propio\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
+        "hora": "23:30",
+        "ventana": "23:00–02:00",
+        "iso": "2026-10-21T23:30:00-03:00",
+        "pilar": "organizador",
+        "angulo": "planilla",
+        "layout": "banda",
+        "titular": "La planilla del partido sin papel",
+        "bajada": "Sin parte por audio ni foto del cuaderno: queda registrado y firmado.",
+        "cta": "Armá el fixture",
+        "enlace": "https://fulbitoarena.com.ar/app/torneos?c=organizador-planilla",
+        "archivo": "contenido/2026-10-21/organizador-planilla-banda.svg",
+        "pie": "La planilla del partido sin papel\n\nSin parte por audio ni foto del cuaderno: queda registrado y firmado.\n\nArmá el fixture: https://fulbitoarena.com.ar/app/torneos?c=organizador-planilla\n\n#futbolcordoba #torneosbarriales #futbol5 #fulbitoarena"
       }
     ]
   }
