@@ -1,30 +1,30 @@
 {
-  "generado": "2026-10-22T18:22:30.846Z",
-  "semilla": 95337,
+  "generado": "2026-10-22T18:44:29.557Z",
+  "semilla": 2098,
   "formato": "mezcla",
   "dias": {
     "2026-10-22": [
       {
-        "hora": "16:30",
-        "ventana": "12:00–17:59",
-        "iso": "2026-10-22T16:30:00-03:00",
+        "hora": "23:30",
+        "ventana": "23:00–02:00",
+        "iso": "2026-10-22T23:30:00-03:00",
         "pilar": "equipo",
-        "angulo": "plantel",
+        "angulo": "reencuentro",
         "layout": "banda",
-        "titular": "Invitá al plantel con un link",
-        "imagen": "equipo-mixto-festejo.jpg",
-        "imagen2": null,
+        "titular": "Los del barrio volvieron a jugar",
+        "imagen": "cancha-sintetica-aerea.jpg",
+        "imagen2": "mujeres-festejo-abrazo.jpg",
         "imagenIa": null,
         "sticker": null,
-        "estilo": "impacto",
-        "boton": "arco",
-        "acento": "#ffd23f",
-        "bajada": "Se terminó la lista del cuaderno que nadie actualiza.",
+        "estilo": "editorial",
+        "boton": "flecha",
+        "acento": "#c6ff4a",
+        "bajada": "El que avisa que va, queda anotado. El que no, también.",
         "cta": "Invitá al plantel",
-        "enlace": "https://fulbitoarena.com.ar/app/equipos?c=equipo-plantel",
-        "archivo": "contenido/2026-10-22/equipo-plantel-banda.svg",
-        "pie": "Invitá al plantel con un link\n\nSe terminó la lista del cuaderno que nadie actualiza.\n\nInvitá al plantel. El enlace está en el primer comentario.\n\n#fulbitoarena #futbolcordoba #equipodebarrio #futbolamateur",
-        "comentario": "Invitá al plantel: https://fulbitoarena.com.ar/app/equipos?c=equipo-plantel"
+        "enlace": "https://fulbitoarena.com.ar/app/equipos?c=equipo-reencuentro",
+        "archivo": "contenido/2026-10-22/equipo-reencuentro-banda.svg",
+        "pie": "Los del barrio volvieron a jugar\n\nEl que avisa que va, queda anotado. El que no, también.\n\nInvitá al plantel. El enlace está en el primer comentario.\n\n#fulbitoarena #futbolcordoba #equipodebarrio #futbolamateur",
+        "comentario": "Invitá al plantel: https://fulbitoarena.com.ar/app/equipos?c=equipo-reencuentro"
       }
     ]
   }

@@ -1176,5 +1176,13 @@
     "fecha": "2026-10-22",
     "hora": "16:30",
     "archivo": "contenido/2026-10-22/equipo-plantel-banda.svg"
+  },
+  {
+    "id": "equipo|reencuentro|0.1.1",
+    "titular": "Los del barrio volvieron a jugar",
+    "imagen": "cancha-sintetica-aerea.jpg",
+    "fecha": "2026-10-22",
+    "hora": "23:30",
+    "archivo": "contenido/2026-10-22/equipo-reencuentro-banda.svg"
   }
 ]

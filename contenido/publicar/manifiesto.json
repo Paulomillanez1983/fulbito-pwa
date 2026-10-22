@@ -92,12 +92,12 @@
     },
     {
       "fecha": "2026-10-22",
-      "hora": "16:30",
+      "hora": "23:30",
       "pilar": "equipo",
-      "titular": "Invitá al plantel con un link",
-      "png": "contenido/publicar/2026-10-22-equipo-plantel.png",
-      "texto": "contenido/publicar/2026-10-22-equipo-plantel.txt",
-      "comentario": "contenido/publicar/2026-10-22-equipo-plantel.comentario.txt",
+      "titular": "Los del barrio volvieron a jugar",
+      "png": "contenido/publicar/2026-10-22-equipo-reencuentro.png",
+      "texto": "contenido/publicar/2026-10-22-equipo-reencuentro.txt",
+      "comentario": "contenido/publicar/2026-10-22-equipo-reencuentro.comentario.txt",
       "estado": "lista para subir",
       "controles": [
         "logo:ok",
