@@ -92,12 +92,12 @@
     },
     {
       "fecha": "2026-10-22",
-      "hora": "22:15",
-      "pilar": "club",
-      "titular": "Un club, muchos equipos",
-      "png": "contenido/publicar/2026-10-22-club-institucional.png",
-      "texto": "contenido/publicar/2026-10-22-club-institucional.txt",
-      "comentario": "contenido/publicar/2026-10-22-club-institucional.comentario.txt",
+      "hora": "19:15",
+      "pilar": "femenino",
+      "titular": "El femenino crece con orden",
+      "png": "contenido/publicar/2026-10-22-femenino-crecimiento.png",
+      "texto": "contenido/publicar/2026-10-22-femenino-crecimiento.txt",
+      "comentario": "contenido/publicar/2026-10-22-femenino-crecimiento.comentario.txt",
       "estado": "lista para subir",
       "controles": [
         "logo:ok",
