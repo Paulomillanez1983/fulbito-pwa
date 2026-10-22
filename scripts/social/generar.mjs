@@ -335,8 +335,8 @@ for (let i = 0; i < cantidad; i += 1) {
     iso: `${fechaTexto}T${eleccion.hora}:00-03:00`,
     enlace,
     /* El enlace no va en el pie: se publica como primer comentario. Ver `enlace.mjs`. */
-    pie: pieDePublicacion({ ...pieza, modelo }, enlace),
-    comentario: comentarioDePublicacion(pieza, enlace)
+    pie: pieDePublicacion({ ...pieza, modelo, fecha: fechaTexto }, enlace),
+    comentario: comentarioDePublicacion({ ...pieza, modelo, fecha: fechaTexto }, enlace)
   });
 }
 
@@ -545,7 +545,8 @@ const porDia = piezas.reduce((acc, pieza) => {
     enlace: pieza.enlace,
     archivo: pieza.archivo,
     pie: pieDePublicacion(pieza, pieza.enlace),
-    comentario: comentarioDePublicacion(pieza, pieza.enlace)
+    comentario: comentarioDePublicacion(pieza, pieza.enlace),
+    modelo: pieza.modelo ?? null,
   });
   return acc;
 }, {});

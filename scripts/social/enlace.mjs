@@ -11,6 +11,9 @@
  * publicador (`publicar-api.mjs`, que corre en GitHub Actions sin dependencias instaladas).
  */
 
+import { hashtagsDe } from "./hashtags.mjs";
+import { textoDePublicacion, primerComentario } from "./viral.mjs";
+
 const DIRECCION = /https?:\/\/[^\s]+/g;
 
 /* UN MOTIVO PARA COMPARTIR (22/10/2026).
@@ -30,23 +33,14 @@ const INVITACIONES = {
 };
 /** El texto que acompaña a la imagen. Sin direcciones. */
 export function pieDePublicacion(pieza) {
-  return [
-    pieza.titular.replace(/\n/g, " "),
-    pieza.bajada,
-    /* El modelo va justo después del llamado: si el GRATIS aparece arriba y la aclaración tres
-       publicaciones después, el que lee ya se hizo la idea equivocada. */
-    pieza.modelo ?? "",
-    `${pieza.cta}. El enlace está en el primer comentario.`,
-    INVITACIONES[pieza.pilar] ?? INVITACIONES.plataforma,
-    pieza.hashtags ?? ""
-  ]
-    .filter(Boolean)
-    .join("\n\n");
+  /* El texto completo lo arma `viral.mjs`: apertura con el problema, promesa, modelo, pregunta y
+     motivo para compartir. Acá solo se asegura que lleguen las etiquetas. */
+  return textoDePublicacion({ ...pieza, hashtags: pieza.hashtags ?? hashtagsDe(pieza.pilar) });
 }
 
-/** El primer comentario: el llamado y la dirección, para que se pueda tocar. */
+/** El primer comentario: dato práctico, dirección y una pregunta. No es solo el enlace pelado. */
 export function comentarioDePublicacion(pieza, enlace) {
-  return `${pieza.cta}: ${enlace}`;
+  return primerComentario({ ...pieza, modelo: pieza.modelo ?? null }, enlace);
 }
 
 /**

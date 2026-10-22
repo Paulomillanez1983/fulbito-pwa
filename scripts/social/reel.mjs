@@ -324,7 +324,8 @@ execFileSync(
     "-profile:v", "high",
     "-crf", "20",
     "-movflags", "+faststart",
-    ...(audio && existsSync(audio) ? ["-c:a", "aac", "-b:a", "128k", "-shortest"] : []),
+    /* Un poco por debajo del techo: varias pistas vienen masterizadas al límite y el AAC termina\n       clipando. -2.5 dB deja margen sin que suene bajo en el celular. */
+    ...(audio && existsSync(audio) ? ["-af", "volume=-2.5dB", "-c:a", "aac", "-b:a", "128k", "-shortest"] : []),
     video
   ],
   { stdio: "pipe" }
