@@ -62,7 +62,9 @@ const beneficio = placaDeMarca({
   logo,
   etiqueta: pieza.pilar === "cancha" ? "PARA EL DUEÑO" : "CÓMO FUNCIONA",
   texto: pieza.bajada,
-  pie: "Sin planillas, sin llamadas."
+  /* Si la pieza explica el modelo de negocio, esa es la letra chica: es lo que evita que el GRATIS de
+     la portada se lea como "todo gratis". */
+  pie: pieza.modelo ?? "Sin planillas, sin llamadas."
 });
 await sharp(Buffer.from(beneficio), { density: 144 }).png().toFile(join(carpetaDia, `${base}-2.png`));
 placas.push(join(carpetaDia, `${base}-2.png`));

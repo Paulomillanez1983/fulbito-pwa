@@ -60,6 +60,9 @@ const LOGO = join(raiz, "public", "assets", "logo-fulbito-transparente.png");
 const KICKER = valor("kicker", "PARA EL QUE ORGANIZA");
 const TITULAR = (valor("titular", "Cerrá el año\\ncon la final") ?? "").replace(/\\n/g, "\n");
 const STICKER = valor("sticker", "GRATIS");
+/* La letra chica del GRATIS: dice qué es gratis y qué no. Va en la misma pieza, no en otra publicación,
+   porque el que lee el sello se queda con esa idea y no vuelve a buscar la aclaración. */
+const MODELO = valor("modelo", "");
 const CTA = valor("cta", "Publicá tu torneo");
 const SITIO = valor("sitio", "fulbitoarena.com.ar");
 const nombre = valor("salida", `reel-${Date.now()}`);
@@ -71,6 +74,8 @@ const HOOK = GANCHO ? 2.4 : 0;
 const DURACION = Number(DURACION_PEDIDA ?? (GANCHO ? 8.6 : 7.6));
 const TOTAL = FPS * DURACION;
 const audio = valor("audio", null);
+/* Desde qué segundo arranca la pista. Cambia cada vez para que el mismo tema no suene igual. */
+const AUDIO_INICIO = Math.max(0, Number(valor("audio-inicio", "0")) || 0);
 
 const FUENTE = "'Arial Black','Segoe UI',system-ui,sans-serif";
 const ACENTO = "#ffd23f";
@@ -199,6 +204,14 @@ function capaProducto(t) {
     );
   }
 
+  /* La leyenda del modelo: entra con el sticker, un escalón abajo, en blanco y chica. No compite con
+     el titular ni con el botón; está para que nadie se lleve una idea equivocada del sello. */
+  if (MODELO && s > 0) {
+    piezas.push(
+      `<text x="${MARGEN + 8}" y="${1503}" opacity="${0.9 * s * resto}" fill="#ffffff" font-family="'Segoe UI',system-ui,sans-serif" font-size="25" font-weight="600">${escapar(MODELO)}</text>`
+    );
+  }
+
   /* Botón que respira (palpitación suave) */
   const b = easeOutCubic(ventana(t, 2.0, 2.4));
   if (b > 0) {
@@ -305,7 +318,7 @@ execFileSync(
     "-y",
     "-framerate", String(FPS),
     "-i", join(cuadros, "%04d.jpg"),
-    ...(audio && existsSync(audio) ? ["-i", audio] : []),
+    ...(audio && existsSync(audio) ? [...(AUDIO_INICIO > 0 ? ["-ss", String(AUDIO_INICIO)] : []), "-i", audio] : []),
     "-c:v", "libx264",
     "-pix_fmt", "yuv420p",
     "-profile:v", "high",

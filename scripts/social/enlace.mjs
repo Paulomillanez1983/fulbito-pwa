@@ -33,6 +33,9 @@ export function pieDePublicacion(pieza) {
   return [
     pieza.titular.replace(/\n/g, " "),
     pieza.bajada,
+    /* El modelo va justo después del llamado: si el GRATIS aparece arriba y la aclaración tres
+       publicaciones después, el que lee ya se hizo la idea equivocada. */
+    pieza.modelo ?? "",
     `${pieza.cta}. El enlace está en el primer comentario.`,
     INVITACIONES[pieza.pilar] ?? INVITACIONES.plataforma,
     pieza.hashtags ?? ""

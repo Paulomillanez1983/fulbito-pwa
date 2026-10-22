@@ -27,6 +27,7 @@ import { leerContexto } from "./contexto.mjs";
 import { construirPrompt } from "./director-arte.mjs";
 import { dimensiones, generarImagen, proveedorDisponible } from "./imagen.mjs";
 import { elegirMusica } from "./musica.mjs";
+import { fraseModelo, leyendaModelo } from "./modelo.mjs";
 import { execFileSync } from "node:child_process";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
@@ -310,8 +311,15 @@ for (let i = 0; i < cantidad; i += 1) {
   /* Enlace corto: la atribución la agrega el redirect de /app/[seccion]. */
   const enlace = `https://fulbitoarena.com.ar${pieza.destino}?c=${pieza.pilar}-${pieza.angulo}`;
 
+  /* El modelo va en las dos formas: la frase que explica, para el texto, y la leyenda corta, para el
+     reel. Sin esto, "todas sus categorías" + GRATIS se leía como que cada equipo jugaba sin costo. */
+  const modelo = fraseModelo(pieza.pilar, fechaTexto);
+  const leyenda = leyendaModelo(pieza.pilar, fechaTexto);
+
   piezas.push({
     ...pieza,
+    modelo,
+    leyenda,
     formato,
     fecha: fechaTexto,
     hora: eleccion.hora,
@@ -327,7 +335,7 @@ for (let i = 0; i < cantidad; i += 1) {
     iso: `${fechaTexto}T${eleccion.hora}:00-03:00`,
     enlace,
     /* El enlace no va en el pie: se publica como primer comentario. Ver `enlace.mjs`. */
-    pie: pieDePublicacion(pieza, enlace),
+    pie: pieDePublicacion({ ...pieza, modelo }, enlace),
     comentario: comentarioDePublicacion(pieza, enlace)
   });
 }
@@ -449,7 +457,9 @@ for (const [indice, pieza] of piezas.entries()) {
     try {
       const musica = elegirMusica({
         carpeta: join(raiz, "public", "assets", "musica"),
-        registro: join(raiz, "contenido", "musica-usada.json")
+        registro: join(raiz, "contenido", "musica-usada.json"),
+        fecha: pieza.fecha,
+        necesarios: 12
       });
       const nombreReel = `reel-${pieza.fecha}-${pieza.pilar}-${pieza.angulo}`;
       const argumentos = [
@@ -460,13 +470,17 @@ for (const [indice, pieza] of piezas.entries()) {
         "--sticker", pieza.badge ?? "",
         "--cta", pieza.cta ?? "",
         "--gancho", GANCHOS[pieza.pilar] ?? GANCHOS.plataforma,
+        "--modelo", pieza.leyenda ?? "",
         "--fuente", "Fulbito Arena",
         "--salida", nombreReel
       ];
-      if (musica) argumentos.push("--audio", musica.ruta);
+      if (musica) {
+        argumentos.push("--audio", musica.ruta);
+        if (musica.desde > 0) argumentos.push("--audio-inicio", String(musica.desde));
+      }
       execFileSync(process.execPath, argumentos, { stdio: "pipe", timeout: 240000 });
       pieza.reel = `${nombreReel}.mp4`;
-      console.log(`Reel armado${musica ? ` con "${musica.nombre}" (${musica.descansadas} de ${musica.total} sin usar)` : " sin musica"}.`);
+      console.log(`Reel armado${musica ? ` con "${musica.nombre}" desde ${musica.desde}s (${musica.sinUsar} de ${musica.total} sin sonar)` : " sin musica"}.`);
     } catch (error) {
       const detalle = (error.stderr ? error.stderr.toString() : String(error.message)).split("\n").filter(Boolean).slice(-3).join(" | ");
       console.log(`Sin reel: ${detalle.slice(0, 400)}`);
