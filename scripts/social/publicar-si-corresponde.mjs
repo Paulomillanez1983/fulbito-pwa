@@ -37,7 +37,7 @@ const horaActual = dos(argentina.getUTCHours());
 
 const estado = existsSync(estadoRuta) ? JSON.parse(readFileSync(estadoRuta, "utf8")) : {};
 
-if (estado[fecha]?.publicado) {
+if (estado[fecha]?.publicado && !forzar) {
   console.log(`SKIP ya publicado ${fecha} a las ${estado[fecha].hora}`);
   process.exit(0);
 }
