@@ -202,20 +202,36 @@ const comentario =
  * para que se fije a mano, que es un toque en la app. El comentario igual queda primero por ser el
  * único y por ser de la página.
  */
-async function comentar(ruta, mensaje, token, donde) {
-  try {
-    const respuesta = await fetch(`${graph}/${ruta}`, {
-      method: "POST",
-      body: new URLSearchParams({ message: mensaje, access_token: token })
-    });
-    const datos = await respuesta.json();
-    if (datos.id) {
-      console.log(`Primer comentario en ${donde}: ${datos.id}`);
-      return datos.id;
+async function comentar(ruta, mensaje, token, donde, intentos = 3) {
+  /* Instagram tarda unos segundos en aceptar comentarios sobre algo recién publicado: en la prueba del
+     22/10 devolvió "Unknown path components" y, dos minutos después, el mismo pedido entró. Por eso se
+     reintenta con espera creciente en vez de dar el comentario por perdido. */
+  for (let intento = 1; intento <= intentos; intento += 1) {
+    try {
+      const respuesta = await fetch(`${graph}/${ruta}`, {
+        method: "POST",
+        body: new URLSearchParams({ message: mensaje, access_token: token })
+      });
+      const datos = await respuesta.json();
+      if (datos.id) {
+        console.log(`Primer comentario en ${donde}: ${datos.id}`);
+        return datos.id;
+      }
+      const detalle = JSON.stringify(datos).slice(0, 240);
+      if (intento === intentos) {
+        console.error(`El comentario en ${donde} falló: ${detalle}`);
+        return null;
+      }
+      const espera = intento * 20;
+      console.log(`Comentario en ${donde} rechazado (intento ${intento}). Reintento en ${espera}s.`);
+      await new Promise((listo) => setTimeout(listo, espera * 1000));
+    } catch (error) {
+      if (intento === intentos) {
+        console.error(`El comentario en ${donde} falló: ${error.message}`);
+        return null;
+      }
+      await new Promise((listo) => setTimeout(listo, intento * 20000));
     }
-    console.error(`El comentario en ${donde} falló: ${JSON.stringify(datos).slice(0, 240)}`);
-  } catch (error) {
-    console.error(`El comentario en ${donde} falló: ${error.message}`);
   }
   return null;
 }
