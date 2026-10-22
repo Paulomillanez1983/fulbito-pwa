@@ -20,7 +20,8 @@ import { dibujarPieza, pieDePublicacion } from "./pantalla.mjs";
 import { comentarioDePublicacion } from "./enlace.mjs";
 import { dibujarFoto } from "./foto.mjs";
 import { ocasionPara } from "./eventos.mjs";
-import { elegirFranja, estadoInicial, ventanaDe } from "./aprendizaje.mjs";
+import { bloqueDe, elegirFranja, estadoInicial, franjasPosibles, ventanaDe } from "./aprendizaje.mjs";
+import { ahoraArgentina, horaPorDelante } from "./horario.mjs";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const raiz = resolve(aqui, "../..");
@@ -153,7 +154,9 @@ const ultimosAngulos = [];
 
 for (let i = 0; i < cantidad; i += 1) {
   const fecha = new Date(inicio.getTime() + i * 86400000);
-  const fechaTexto = `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, "0")}-${String(fecha.getDate()).padStart(2, "0")}`;
+  /* En UTC, porque `inicio` se arma con una fecha sin hora y se lee como UTC. Con los getters locales,
+     correrlo desde una máquina argentina producía el día anterior. */
+  const fechaTexto = `${fecha.getUTCFullYear()}-${String(fecha.getUTCMonth() + 1).padStart(2, "0")}-${String(fecha.getUTCDate()).padStart(2, "0")}`;
 
   /* El horario lo decide el experimento, no una tabla. */
   let eleccion = elegirFranja(estado, rng);
@@ -162,6 +165,18 @@ for (let i = 0; i < cantidad; i += 1) {
     eleccion = elegirFranja(estado, rng);
     intentos += 1;
   }
+
+  /* Si la generación corre tarde, la hora sorteada puede caer en un momento que ya pasó —la trasnoche
+     cruza la medianoche— y esa pieza no se publicaría nunca. Se sortea otra entre las que quedan. */
+  if (fechaTexto === ahoraArgentina().fecha) {
+    const libres = franjasPosibles().filter((hora) => !ocupadas.has(`${fechaTexto} ${hora}`));
+    const corrida = horaPorDelante(eleccion.hora, ahoraArgentina().minutos, rng, libres);
+    if (corrida) {
+      console.log(`Horario corrido: iba a las ${eleccion.hora} y ya había pasado; va a las ${corrida}.`);
+      eleccion = { ...eleccion, hora: corrida, bloque: bloqueDe(corrida) };
+    }
+  }
+
   ocupadas.add(`${fechaTexto} ${eleccion.hora}`);
 
   /* "Cumpleaños en la cancha" sirve todo el año, pero si se pega a todas las piezas el feed se

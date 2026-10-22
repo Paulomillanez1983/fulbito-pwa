@@ -21,6 +21,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { decidir } from "./horario.mjs";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const raiz = resolve(aqui, "../..");
@@ -55,15 +56,32 @@ if (!pieza) {
   process.exit(0);
 }
 
-const horaPieza = (pieza.hora ?? "").slice(0, 2);
+const minutosActuales = argentina.getUTCMinutes();
+const minutosAhora = Number(horaActual) * 60 + minutosActuales;
+const ahoraTexto = `${horaActual}:${dos(minutosActuales)}`;
 
-/* La pieza de la trasnoche (00:xx) puede haberse generado el día anterior: se tolera un día de
-   diferencia en el calendario, pero nunca dos publicaciones el mismo día. */
-if (horaPieza !== horaActual && !forzar) {
-  console.log(`SKIP todavía no: son las ${horaActual}:xx y la pieza va a las ${pieza.hora}`);
+/* ANTES: se comparaba la hora contra la hora, y si no coincidía se esperaba. Con la generación
+   atrasada, la hora pasaba sin que la pieza existiera y no se publicaba nunca. Ahora, si la hora ya
+   pasó y la pieza sigue sin salir, se publica en esta pasada. Ver `horario.mjs`. */
+const decision = decidir(pieza.hora, minutosAhora, { forzar });
+
+if (decision.accion === "esperar") {
+  console.log(`SKIP todavía no: son las ${ahoraTexto} y la pieza va a las ${pieza.hora}`);
   process.exit(0);
 }
-if (forzar) console.log(`Modo forzado: se publica ahora (la pieza estaba para las ${pieza.hora})`);
+
+if (decision.accion === "tarde") {
+  console.log(
+    `SKIP fuera de hora: la pieza iba a las ${pieza.hora}, son las ${ahoraTexto} y el atraso es de ${Math.round(decision.atraso / 60)} h.`
+  );
+  process.exit(0);
+}
+
+if (forzar) {
+  console.log(`Modo forzado: se publica ahora (la pieza estaba para las ${pieza.hora})`);
+} else if (decision.atraso > 5) {
+  console.log(`RECUPERO: la pieza iba a las ${pieza.hora} y no salió. Se publica ahora, ${decision.atraso} min tarde.`);
+}
 
 /* Este trabajo corre sin dependencias instaladas (para no gastar minutos). Si el PNG ya existe, se
    usa tal cual; solo se rasteriza cuando falta, y en ese caso hace falta `sharp`. */
@@ -110,6 +128,8 @@ estado[fecha] = {
   media_id: idPublicacion,
   comentario_ig: comentarioIg,
   comentario_fb: comentarioFb,
+  /* Cuánto se apartó de la hora sorteada. Sirve para saber si el horario medido es el real. */
+  atraso_min: decision.atraso,
   medida: false,
   titular: pieza.titular,
   cuando: new Date().toISOString()
