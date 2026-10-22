@@ -459,6 +459,7 @@ const porDia = piezas.reduce((acc, pieza) => {
     titular: pieza.titular.replace(/\n/g, " "),
     imagen: pieza.imagen,
     imagen2: pieza.imagen2 ?? null,
+    imagenIa: pieza.imagenIa ?? null,
     sticker: pieza.sticker,
     estilo: pieza.estilo,
     boton: pieza.boton,

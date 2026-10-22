@@ -138,10 +138,27 @@ export function dibujarFoto(datos) {
   const usaDiptico = layout === "diptico" && Boolean(foto2) && conFoto;
   const logo = incrustar(datos.logo);
 
-  const titularTamano = historia ? 92 : 84;
-  /* En mayúsculas la letra ocupa más: si no se corrige, el titular se sale del cuadro. */
-  const anchoLetra = titularTamano * (ESTILO.mayusculas ? 0.66 : 0.56);
-  const lineas = envolver(datos.titular, Math.floor((ancho - margen * 2) / anchoLetra)).slice(0, 3);
+  /* El titular se ajusta solo. Antes se cortaba en tres líneas sin avisar: un título largo perdía las
+     últimas palabras ("…Y NADIE SABE LA"). Ahora se prueba con tamaños cada vez más chicos hasta que
+     entre en tres líneas; si ni así entra, se recorta con puntos suspensivos, nunca en silencio. */
+  const titularBase = historia ? 92 : 84;
+  const anchoUtil = ancho - margen * 2;
+  const cortar = (tamano) => {
+    const anchoLetra = tamano * (ESTILO.mayusculas ? 0.66 : 0.56);
+    return envolver(datos.titular, Math.floor(anchoUtil / anchoLetra));
+  };
+
+  let titularTamano = titularBase;
+  let lineas = cortar(titularBase);
+  for (const tamano of [titularBase - 6, titularBase - 12, titularBase - 18, titularBase - 24]) {
+    if (lineas.length <= 3) break;
+    titularTamano = tamano;
+    lineas = cortar(tamano);
+  }
+  if (lineas.length > 3) {
+    lineas = lineas.slice(0, 3);
+    lineas[2] = `${lineas[2].replace(/[,;.]$/, "")}…`;
+  }
   const interlineado = titularTamano * 1.02;
 
   const banda = (alto - 1080) / 2;
