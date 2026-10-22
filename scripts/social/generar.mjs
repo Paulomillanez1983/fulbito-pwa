@@ -451,7 +451,8 @@ for (const [indice, pieza] of piezas.entries()) {
       pieza.reel = `${nombreReel}.mp4`;
       console.log(`Reel armado${musica ? ` con "${musica.nombre}" (${musica.descansadas} de ${musica.total} sin usar)` : " sin musica"}.`);
     } catch (error) {
-      console.log(`Sin reel: ${String(error.message).split("\n")[0].slice(0, 140)}`);
+      const detalle = (error.stderr ? error.stderr.toString() : String(error.message)).split("\n").filter(Boolean).slice(-3).join(" | ");
+      console.log(`Sin reel: ${detalle.slice(0, 400)}`);
     }
   }
 
