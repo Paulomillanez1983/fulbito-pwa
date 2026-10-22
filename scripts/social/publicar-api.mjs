@@ -188,6 +188,10 @@ if (urlPublica) {
 /* El enlace NO va en el cuerpo: va en el primer comentario. Si la pieza ya venía con la dirección
    adentro (calendario generado antes del 22/10/2026), se limpia acá. */
 const { cuerpo: texto, enlace } = separarEnlace(pieza.pie, pieza.enlace);
+/* Instagram no permite tocar un enlace en el comentario: ahi el texto manda a la biografia, que es
+   donde el perfil tiene la direccion. Facebook sigue con el enlace en el primer comentario. */
+const textoIg = texto.replace(/primer comentario/gi, "la biografía");
+
 const comentario =
   pieza.comentario && enlace && pieza.comentario.includes(enlace)
     ? pieza.comentario
@@ -263,7 +267,8 @@ if (urls.length > 1) {
       body: new URLSearchParams({
         media_type: "CAROUSEL",
         children: hijos.join(","),
-        caption: texto,
+        caption: textoIg,
+        ...(pieza.imagenIa ? { is_ai_generated: "true" } : {}),
         access_token: env.IG_ACCESS_TOKEN
       })
     });
@@ -284,7 +289,8 @@ if (!idContenedor) {
     method: "POST",
     body: new URLSearchParams({
       image_url: urlPublica,
-      caption: texto,
+      caption: textoIg,
+      ...(pieza.imagenIa ? { is_ai_generated: "true" } : {}),
       access_token: env.IG_ACCESS_TOKEN
     })
   });
@@ -319,8 +325,9 @@ if (datosPublicacion.config_issue) {
   console.error(`Instagram avisó un problema de configuración: ${datosPublicacion.config_issue}`);
 }
 
-if (datosPublicacion.id && comentario) {
-  await comentar(`${env.IG_USER_ID}/${datosPublicacion.id}/comments`, comentario, env.IG_ACCESS_TOKEN, "Instagram");
+/* En Instagram no se comenta el enlace: no es presionable y confunde. El texto ya manda a la biografia. */
+if (datosPublicacion.id) {
+  console.log("Instagram: el enlace queda en la biografía, sin comentario.");
 }
 
 /* ---- 3. Facebook ---- */
