@@ -22,6 +22,7 @@ import { dibujarFoto } from "./foto.mjs";
 import { ocasionPara } from "./eventos.mjs";
 import { bloqueDe, elegirFranja, estadoInicial, franjasPosibles, ventanaDe } from "./aprendizaje.mjs";
 import { ahoraArgentina, horaPorDelante } from "./horario.mjs";
+import { VENTANA_SIN_REPETIR, elegirFoto } from "./fotos.mjs";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const raiz = resolve(aqui, "../..");
@@ -64,7 +65,8 @@ if (pilar && !PILARES[pilar]) {
 const historial = leerJson(archivoHistorial, []);
 const estado = leerJson(archivoAprendizaje, estadoInicial());
 const usadas = new Set(historial.map((pieza) => pieza.id));
-const fotosUsadas = new Set(historial.map((p) => p.imagen).filter(Boolean));
+/* Fotos de las últimas piezas: no se repiten mientras sigan en la ventana. Ver otos.mjs. */
+let fotosRecientes = historial.slice(-VENTANA_SIN_REPETIR).map((p) => p.imagen).filter(Boolean);
 /* Se completa después de definir GENERO, más abajo. */
 let generosRecientes = [];
 const titularesUsados = new Set(
@@ -222,22 +224,17 @@ for (let i = 0; i < cantidad; i += 1) {
   const cuentan = (genero) => generosRecientes.filter((g) => g === genero).length;
   const atrasado = cuentan("mujeres") <= cuentan("hombres") ? "mujeres" : "hombres";
 
-  const libresDelPilar = (FOTOS[pieza.pilar] ?? TODAS_LAS_FOTOS).filter((f) => !fotosUsadas.has(f));
-  const libresDelGenero = TODAS_LAS_FOTOS.filter(
-    (f) => !fotosUsadas.has(f) && (GENERO[f] === atrasado || GENERO[f] === "mixto")
-  );
-  const libres = TODAS_LAS_FOTOS.filter((f) => !fotosUsadas.has(f));
+  const imagen = elegirFoto({
+    delPilar: FOTOS[pieza.pilar] ?? TODAS_LAS_FOTOS,
+    todas: TODAS_LAS_FOTOS,
+    genero: GENERO,
+    atrasado,
+    recientes: fotosRecientes,
+    rng
+  });
 
-  const candidatas = libresDelPilar.filter((f) => GENERO[f] === atrasado || GENERO[f] === "mixto");
-  const imagen = candidatas.length
-    ? candidatas[Math.floor(rng() * candidatas.length)]
-    : libresDelGenero.length
-      ? libresDelGenero[Math.floor(rng() * libresDelGenero.length)]
-      : libresDelPilar.length
-        ? libresDelPilar[Math.floor(rng() * libresDelPilar.length)]
-        : libres[Math.floor(rng() * libres.length)] ?? (FOTOS[pieza.pilar] ?? TODAS_LAS_FOTOS)[0];
-
-  fotosUsadas.add(imagen);
+  fotosRecientes.push(imagen);
+  if (fotosRecientes.length > VENTANA_SIN_REPETIR) fotosRecientes.shift();
   generosRecientes.push(GENERO[imagen]);
   if (generosRecientes.length > 8) generosRecientes.shift();
 
