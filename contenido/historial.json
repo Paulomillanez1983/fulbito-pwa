@@ -1160,5 +1160,13 @@
     "fecha": "2026-10-22",
     "hora": "19:15",
     "archivo": "contenido/2026-10-22/femenino-crecimiento-banda.svg"
+  },
+  {
+    "id": "cancha|propio-torneo|1.1.1",
+    "titular": "La cancha también organiza",
+    "imagen": "mujeres-retrato.jpg",
+    "fecha": "2026-10-22",
+    "hora": "17:00",
+    "archivo": "contenido/2026-10-22/cancha-propio-torneo-centro.svg"
   }
 ]
