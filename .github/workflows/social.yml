@@ -63,7 +63,7 @@ jobs:
           git push
 
   publicar:
-    if: github.event.schedule == '5 12-23,0-5 * * *' || inputs.modo == 'publicar' || inputs.modo == 'prueba' || inputs.modo == 'forzar' || inputs.modo == 'doctor'
+    if: github.event.schedule == '5 12-23,0-5 * * *' || inputs.modo == 'publicar' || inputs.modo == 'prueba' || inputs.modo == 'forzar' || inputs.modo == 'doctor' || inputs.modo == 'verificar'
     runs-on: ubuntu-latest
     # Este trabajo corre 17 veces por día y NO instala dependencias: el camino de publicación usa
     # solo módulos nativos (fs y fetch). Con `npm ci` cada pasada costaba ~60 s; sin él, ~12 s.
