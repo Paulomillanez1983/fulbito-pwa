@@ -1144,5 +1144,13 @@
     "fecha": "2026-10-22",
     "hora": "19:00",
     "archivo": "contenido/2026-10-22/jugador-revancha-arriba.svg"
+  },
+  {
+    "id": "club|institucional|1.0.0",
+    "titular": "Un club, muchos equipos",
+    "imagen": "club-categorias.jpg",
+    "fecha": "2026-10-22",
+    "hora": "22:15",
+    "archivo": "contenido/2026-10-22/club-institucional-centro.svg"
   }
 ]

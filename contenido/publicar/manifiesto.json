@@ -92,12 +92,12 @@
     },
     {
       "fecha": "2026-10-22",
-      "hora": "19:00",
-      "pilar": "jugador",
-      "titular": "Perdieron 2 a 1 y quedó registrado",
-      "png": "contenido/publicar/2026-10-22-jugador-revancha.png",
-      "texto": "contenido/publicar/2026-10-22-jugador-revancha.txt",
-      "comentario": "contenido/publicar/2026-10-22-jugador-revancha.comentario.txt",
+      "hora": "22:15",
+      "pilar": "club",
+      "titular": "Un club, muchos equipos",
+      "png": "contenido/publicar/2026-10-22-club-institucional.png",
+      "texto": "contenido/publicar/2026-10-22-club-institucional.txt",
+      "comentario": "contenido/publicar/2026-10-22-club-institucional.comentario.txt",
       "estado": "lista para subir",
       "controles": [
         "logo:ok",
