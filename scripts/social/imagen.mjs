@@ -1,49 +1,71 @@
 /**
  * GENERAR LA FOTO DEL DÍA (22/10/2026).
  *
- * Dos proveedores, en este orden:
- *   1. Cloudflare Workers AI (`flux-1-schnell`): tiene un cupo gratuito diario y sirve de sobra para una
- *      imagen por día. Necesita CLOUDFLARE_ACCOUNT_ID y CLOUDFLARE_AI_TOKEN.
- *   2. Google Gemini (modelo de imagen): mejor calidad, pero ya no tiene nivel gratuito. Necesita
- *      GEMINI_API_KEY.
+ * Dos modelos de Cloudflare, en cadena, y Google solo si algún día hay clave paga:
  *
- * Si no hay ninguna clave, devuelve null y el motor sigue con la biblioteca de fotos. Nunca rompe la
- * publicación: una imagen menos buena es mejor que un día sin publicar.
+ *   1. `flux-2-klein-9b`   — el de mejor calidad (9B). Cupo gratuito chico: alcanza para una imagen
+ *                            por día con poco margen.
+ *   2. `flux-1-schnell`    — el rápido (12B, pocos pasos). Cupo gratuito mucho más amplio.
+ *   3. Google (Gemini)     — solo si existe GEMINI_API_KEY (hoy sin nivel gratuito).
+ *
+ * Si uno falla, se intenta el siguiente. Si todos fallan, se devuelve null y el motor publica con la
+ * biblioteca de fotos: la publicación nunca depende de la IA.
+ *
+ * Variables: CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_AI_TOKEN (o CLOUDFLARE_API_TOKEN), GEMINI_API_KEY.
  */
 
-const MODELO_CLOUDFLARE = "@cf/black-forest-labs/flux-1-schnell";
+const MODELOS_CLOUDFLARE = [
+  { id: "@cf/black-forest-labs/flux-2-klein-9b", nombre: "flux-2-klein-9b", cuerpo: (prompt) => ({ prompt }) },
+  { id: "@cf/black-forest-labs/flux-1-schnell", nombre: "flux-1-schnell", cuerpo: (prompt) => ({ prompt, steps: 8 }) }
+];
+
 const MODELO_GOOGLE = "gemini-2.5-flash-image";
 
+function tokenCloudflare() {
+  return process.env.CLOUDFLARE_AI_TOKEN || process.env.CLOUDFLARE_API_TOKEN || null;
+}
+
 export function proveedorDisponible() {
-  if (process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_AI_TOKEN) return "cloudflare";
+  if (process.env.CLOUDFLARE_ACCOUNT_ID && tokenCloudflare()) return "cloudflare";
   if (process.env.GEMINI_API_KEY) return "google";
   return null;
 }
 
-async function conCloudflare(prompt) {
-  const cuenta = process.env.CLOUDFLARE_ACCOUNT_ID;
-  const token = process.env.CLOUDFLARE_AI_TOKEN;
-  const respuesta = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cuenta}/ai/run/${MODELO_CLOUDFLARE}`, {
+/** Una imagen de menos de 20 KB es un error disfrazado: se descarta y se prueba el otro modelo. */
+function pareceImagen(buffer) {
+  return Buffer.isBuffer(buffer) && buffer.length > 20 * 1024;
+}
+
+async function pedirCloudflare(modelo, prompt, cuenta, token) {
+  const respuesta = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cuenta}/ai/run/${modelo.id}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt, steps: 8 })
+    body: JSON.stringify(modelo.cuerpo(prompt))
   });
 
   if (!respuesta.ok) {
-    throw new Error(`Cloudflare ${respuesta.status}: ${(await respuesta.text()).slice(0, 200)}`);
+    throw new Error(`${modelo.nombre} ${respuesta.status}: ${(await respuesta.text()).slice(0, 160)}`);
   }
 
   const tipo = respuesta.headers.get("content-type") ?? "";
+  let buffer;
   if (tipo.includes("application/json")) {
     const datos = await respuesta.json();
+    if (datos?.success === false) {
+      throw new Error(`${modelo.nombre}: ${JSON.stringify(datos.errors ?? datos).slice(0, 160)}`);
+    }
     const base64 = datos?.result?.image;
-    if (!base64) throw new Error(`Cloudflare sin imagen: ${JSON.stringify(datos).slice(0, 200)}`);
-    return Buffer.from(base64, "base64");
+    if (!base64) throw new Error(`${modelo.nombre} no devolvió imagen.`);
+    buffer = Buffer.from(base64, "base64");
+  } else {
+    buffer = Buffer.from(await respuesta.arrayBuffer());
   }
-  return Buffer.from(await respuesta.arrayBuffer());
+
+  if (!pareceImagen(buffer)) throw new Error(`${modelo.nombre} devolvió una imagen inválida.`);
+  return buffer;
 }
 
-async function conGoogle(prompt) {
+async function pedirGoogle(prompt) {
   const clave = process.env.GEMINI_API_KEY;
   const respuesta = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${MODELO_GOOGLE}:generateContent?key=${clave}`,
@@ -57,21 +79,39 @@ async function conGoogle(prompt) {
     }
   );
 
-  if (!respuesta.ok) {
-    throw new Error(`Google ${respuesta.status}: ${(await respuesta.text()).slice(0, 200)}`);
-  }
-
+  if (!respuesta.ok) throw new Error(`Google ${respuesta.status}: ${(await respuesta.text()).slice(0, 160)}`);
   const datos = await respuesta.json();
   const parte = datos?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
   if (!parte) throw new Error("Google no devolvió imagen.");
   return Buffer.from(parte.inlineData.data, "base64");
 }
 
-/** Devuelve el PNG como Buffer, o null si no hay proveedor configurado. */
+/** Devuelve { buffer, proveedor } o null si no hay nada configurado. */
 export async function generarImagen(prompt) {
-  const proveedor = proveedorDisponible();
-  if (!proveedor) return null;
-  const buffer = proveedor === "cloudflare" ? await conCloudflare(prompt) : await conGoogle(prompt);
-  if (!buffer?.length) throw new Error("La imagen vino vacía.");
-  return { buffer, proveedor };
+  const cuenta = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const token = tokenCloudflare();
+
+  if (cuenta && token) {
+    for (const modelo of MODELOS_CLOUDFLARE) {
+      try {
+        const buffer = await pedirCloudflare(modelo, prompt, cuenta, token);
+        return { buffer, proveedor: modelo.nombre };
+      } catch (error) {
+        /* Se registra y se pasa al siguiente modelo. */
+        console.error(`Imagen: ${error.message}`);
+      }
+    }
+  }
+
+  if (process.env.GEMINI_API_KEY) {
+    try {
+      const buffer = await pedirGoogle(prompt);
+      return { buffer, proveedor: "google" };
+    } catch (error) {
+      console.error(`Imagen: ${error.message}`);
+    }
+  }
+
+  if (!cuenta && !process.env.GEMINI_API_KEY) return null;
+  throw new Error("Ningún modelo pudo generar la imagen.");
 }
