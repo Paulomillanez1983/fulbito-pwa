@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       modo:
-        description: "preparar | publicar | prueba | forzar | medir"
+        description: "preparar | publicar | prueba | forzar | medir | doctor"
         required: true
         default: "preparar"
 
@@ -37,8 +37,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -56,14 +56,14 @@ jobs:
           git push
 
   publicar:
-    if: github.event.schedule == '5 12-23,0-5 * * *' || inputs.modo == 'publicar' || inputs.modo == 'prueba' || inputs.modo == 'forzar'
+    if: github.event.schedule == '5 12-23,0-5 * * *' || inputs.modo == 'publicar' || inputs.modo == 'prueba' || inputs.modo == 'forzar' || inputs.modo == 'doctor'
     runs-on: ubuntu-latest
     # Este trabajo corre 17 veces por día y NO instala dependencias: el camino de publicación usa
     # solo módulos nativos (fs y fetch). Con `npm ci` cada pasada costaba ~60 s; sin él, ~12 s.
     # Eso baja el consumo mensual de ~570 a ~110 minutos.
     timeout-minutes: 6
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Publicar si corresponde
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
@@ -75,7 +75,10 @@ jobs:
         run: |
           FECHA=$(TZ=America/Argentina/Buenos_Aires date +%F)
           echo "Fecha Argentina: $FECHA"
-          if [ "${{ inputs.modo }}" = "prueba" ]; then
+          if [ "${{ inputs.modo }}" = "doctor" ]; then
+            # Solo lecturas: comprueba que los tokens sigan vivos y que la version de la API responda.
+            node scripts/social/publicar-api.mjs --doctor
+          elif [ "${{ inputs.modo }}" = "prueba" ]; then
             node scripts/social/generar.mjs --cantidad 1 --desde "$FECHA"
             node scripts/social/publicar.mjs --fecha "$FECHA"
             node scripts/social/publicar-api.mjs --fecha "$FECHA" --dry-run
@@ -99,7 +102,7 @@ jobs:
     # Sin dependencias: solo lee la API y actualiza dos archivos JSON.
     timeout-minutes: 6
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Leer métricas de las publicaciones
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}

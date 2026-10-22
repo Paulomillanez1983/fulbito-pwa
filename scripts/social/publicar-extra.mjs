@@ -24,7 +24,7 @@ import { fileURLToPath } from "node:url";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const raiz = resolve(aqui, "../..");
-const graph = `https://graph.facebook.com/${process.env.GRAPH_VERSION ?? "v21.0"}`;
+const graph = `https://graph.facebook.com/${process.env.GRAPH_VERSION ?? "v26.0"}`;
 
 const args = process.argv.slice(2);
 const tiene = (b) => args.includes(`--${b}`);

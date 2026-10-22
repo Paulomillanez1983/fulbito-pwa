@@ -51,7 +51,7 @@ function leerEnv() {
 }
 
 const env = leerEnv();
-const graph = `https://graph.facebook.com/${process.env.GRAPH_VERSION ?? "v21.0"}`;
+const graph = `https://graph.facebook.com/${process.env.GRAPH_VERSION ?? "v26.0"}`;
 
 /* Métricas que expone Instagram para una publicación. Las que no existan para ese tipo se ignoran. */
 const METRICAS = ["reach", "likes", "comments", "saved", "shares"];

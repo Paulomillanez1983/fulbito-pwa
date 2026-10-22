@@ -34,7 +34,7 @@ import { comentarioDePublicacion, separarEnlace } from "./enlace.mjs";
 const aqui = dirname(fileURLToPath(import.meta.url));
 const raiz = resolve(aqui, "../..");
 const carpeta = join(raiz, "contenido");
-const version = process.env.GRAPH_VERSION ?? "v21.0";
+const version = process.env.GRAPH_VERSION ?? "v26.0";
 const graph = `https://graph.facebook.com/${version}`;
 
 const args = process.argv.slice(2);
@@ -238,20 +238,40 @@ console.log(
     : `Instagram falló: ${JSON.stringify(datosPublicacion)}`
 );
 
+/* Campo nuevo de la API (28/09/2026): avisa cuando el texto no quedó pegado o una etiqueta falló.
+   Antes se publicaba igual y el problema se veía recién mirando la cuenta. */
+if (datosPublicacion.config_issue) {
+  console.error(`Instagram avisó un problema de configuración: ${datosPublicacion.config_issue}`);
+}
+
 if (datosPublicacion.id && comentario) {
   await comentar(`${env.IG_USER_ID}/${datosPublicacion.id}/comments`, comentario, env.IG_ACCESS_TOKEN, "Instagram");
 }
 
 /* ---- 3. Facebook ---- */
-const enPagina = await fetch(`${graph}/${env.FB_PAGE_ID}/photos`, {
-  method: "POST",
-  body: new URLSearchParams({
-    url: urlPublica,
-    message: texto,
-    access_token: env.FB_PAGE_TOKEN
-  })
-});
-const datosPagina = await enPagina.json();
+/* El texto de la foto va en `caption` desde v26.0: `message` quedó marcado como deprecado en la
+   referencia de /photos. Se manda `caption` y, si la API lo rechaza, se reintenta con `message` para
+   no quedarse sin texto por un cambio de nombre de parámetro. */
+async function publicarFoto(parametro) {
+  const respuesta = await fetch(`${graph}/${env.FB_PAGE_ID}/photos`, {
+    method: "POST",
+    body: new URLSearchParams({
+      url: urlPublica,
+      [parametro]: texto,
+      access_token: env.FB_PAGE_TOKEN
+    })
+  });
+  return { respuesta, datos: await respuesta.json() };
+}
+
+let { datos: datosPagina } = await publicarFoto("caption");
+if (!datosPagina.id && !/caption/i.test(JSON.stringify(datosPagina))) {
+  console.error(`Facebook rechazó la foto: ${JSON.stringify(datosPagina).slice(0, 240)}`);
+}
+if (!datosPagina.id) {
+  const reintento = await publicarFoto("message");
+  datosPagina = reintento.datos;
+}
 console.log(
   datosPagina.id ? `Facebook publicado: ${datosPagina.id}` : `Facebook falló: ${JSON.stringify(datosPagina)}`
 );
