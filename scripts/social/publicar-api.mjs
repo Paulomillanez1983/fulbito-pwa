@@ -36,6 +36,7 @@ const raiz = resolve(aqui, "../..");
 const carpeta = join(raiz, "contenido");
 const version = process.env.GRAPH_VERSION ?? "v26.0";
 const graph = `https://graph.facebook.com/${version}`;
+const bucket = process.env.SOCIAL_BUCKET ?? "social";
 
 const args = process.argv.slice(2);
 const tiene = (bandera) => args.includes(`--${bandera}`);
@@ -133,6 +134,21 @@ if (!existsSync(archivo)) {
   process.exit(1);
 }
 
+
+/**
+ * Meta procesa el contenido en sus servidores: publicar apenas se crea el contenedor da
+ * "Media ID is not available". Esto espera a que el contenedor esté listo, hasta dos minutos.
+ */
+async function esperarContenedor(id, token, intentos = 12) {
+  for (let intento = 1; intento <= intentos; intento += 1) {
+    const consulta = await (await fetch(`${graph}/${id}?fields=status_code&access_token=${token}`)).json();
+    const estado = consulta.status_code ?? "ERROR";
+    if (estado === "FINISHED") return true;
+    if (estado === "ERROR") return false;
+    await new Promise((listo) => setTimeout(listo, 10000));
+  }
+  return false;
+}
 /* ---- 1. Imágenes: una o varias ---- */
 /* La pieza puede traer hasta tres imágenes. Las dos extra son foto limpia, sin texto, para que la
    publicación se deslice en Facebook e Instagram. Si falta alguna, se publica con las que haya. */
@@ -163,7 +179,6 @@ if (urlPublica) {
     process.exit(2);
   }
 
-  const bucket = process.env.SOCIAL_BUCKET ?? "social";
   for (const [i, ruta] of archivos.entries()) {
     const nombreEnBucket = i === 0 ? nombreArchivo : `${nombreArchivo.replace(/\.png$/, "")}-${i + 1}.png`;
     const subida = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/${bucket}/posts/${nombreEnBucket}`, {
@@ -307,6 +322,10 @@ if (tiene("dry-run")) {
   console.log("Modo prueba: no se publica nada. El contenedor expira solo en 24 horas.");
   process.exit(0);
 }
+
+/* Meta tarda en procesar hasta una imagen: sin esta espera, media_publish devuelve
+   "Media ID is not available". */
+await esperarContenedor(idContenedor, env.IG_ACCESS_TOKEN);
 
 const publicacion = await fetch(`${graph}/${env.IG_USER_ID}/media_publish`, {
   method: "POST",
