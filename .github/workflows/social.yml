@@ -53,8 +53,8 @@ jobs:
           node scripts/social/publicar.mjs --fecha "$(TZ=America/Argentina/Buenos_Aires date +%F)"
       - name: Guardar estado en el repositorio
         run: |
-          git config user.name "Fulbito Bot"
-          git config user.email "bot@fulbitoarena.com.ar"
+          git config user.name "Paulomillanez1983"
+          git config user.email "86369587+Paulomillanez1983@users.noreply.github.com"
           git add contenido
           git diff --quiet && git diff --cached --quiet || git commit -m "contenido: pieza del día"
           git push
@@ -97,8 +97,8 @@ jobs:
       - name: Guardar estado de publicación
         if: inputs.modo != 'prueba'
         run: |
-          git config user.name "Fulbito Bot"
-          git config user.email "bot@fulbitoarena.com.ar"
+          git config user.name "Paulomillanez1983"
+          git config user.email "86369587+Paulomillanez1983@users.noreply.github.com"
           git add contenido/publicado.json || true
           git diff --quiet && git diff --cached --quiet || git commit -m "contenido: publicación registrada"
           git push
@@ -117,8 +117,8 @@ jobs:
         run: node scripts/social/medir.mjs
       - name: Guardar el aprendizaje
         run: |
-          git config user.name "Fulbito Bot"
-          git config user.email "bot@fulbitoarena.com.ar"
+          git config user.name "Paulomillanez1983"
+          git config user.email "86369587+Paulomillanez1983@users.noreply.github.com"
           git add contenido/aprendizaje.json contenido/publicado.json || true
           git diff --quiet && git diff --cached --quiet || git commit -m "contenido: metricas del dia"
           git push
