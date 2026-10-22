@@ -483,8 +483,8 @@ if (env.IG_USER_ID && existsSync(rutaReelReal)) {
   } catch (error) {
     console.error(`Reel/historia: ${String(error.message).slice(0, 200)}`);
   }
-} else {
-  console.log("Sin reel para esta pieza: las fotos se publicaron igual.");
+}
+if (!existsSync(rutaReelReal)) console.log("Sin reel para esta pieza: las fotos se publicaron igual.");
 /* ---- 3.c El mismo reel, ahora en Facebook ---- */
 /* Facebook usa otra carga: se abre una sesión, se suben los bytes y recién ahí se publica. El enlace
    va en la descripción porque en un Reel de Facebook sí se puede tocar. */
@@ -521,7 +521,6 @@ if (env.FB_PAGE_ID && existsSync(rutaReelReal)) {
   } catch (error) {
     console.error(`Reel de Facebook: ${String(error.message).slice(0, 180)}`);
   }
-}
 }
 
 /* El id que devuelve `/photos` es el de la foto; para comentar sirve el del post, que es el que
