@@ -26,6 +26,8 @@ import { VENTANA_SIN_REPETIR, elegirFoto } from "./fotos.mjs";
 import { leerContexto } from "./contexto.mjs";
 import { construirPrompt } from "./director-arte.mjs";
 import { dimensiones, generarImagen, proveedorDisponible } from "./imagen.mjs";
+import { elegirMusica } from "./musica.mjs";
+import { execFileSync } from "node:child_process";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const raiz = resolve(aqui, "../..");
@@ -425,6 +427,33 @@ for (const [indice, pieza] of piezas.entries()) {
 
   writeFileSync(join(carpetaDia, nombre), svg, "utf8");
   pieza.archivo = `contenido/${pieza.fecha}/${nombre}`;
+
+  /* El reel se arma solo, con una pista distinta cada vez. Si ffmpeg falla, la publicacion queda con
+     las laminas y no se pierde el dia. */
+  if (pieza.tipo === "foto") {
+    try {
+      const musica = elegirMusica({
+        carpeta: join(raiz, "public", "assets", "musica"),
+        registro: join(raiz, "contenido", "musica-usada.json")
+      });
+      const nombreReel = `reel-${pieza.fecha}-${pieza.pilar}-${pieza.angulo}`;
+      const argumentos = [
+        join(aqui, "reel.mjs"),
+        "--foto", fondoPrincipal,
+        "--kicker", pieza.etiqueta ?? "FULBITO ARENA",
+        "--titular", pieza.titular,
+        "--sticker", pieza.badge ?? "",
+        "--cta", pieza.cta ?? "",
+        "--salida", nombreReel
+      ];
+      if (musica) argumentos.push("--audio", musica.ruta);
+      execFileSync(process.execPath, argumentos, { stdio: "pipe", timeout: 240000 });
+      pieza.reel = `${nombreReel}.mp4`;
+      console.log(`Reel armado${musica ? ` con "${musica.nombre}" (${musica.descansadas} de ${musica.total} sin usar)` : " sin musica"}.`);
+    } catch (error) {
+      console.log(`Sin reel: ${String(error.message).split("\n")[0].slice(0, 140)}`);
+    }
+  }
 
   /* Slides 2 y 3: solo foto, sin texto, para que la publicación se pueda deslizar en Facebook e
      Instagram. Van con fotos distintas a la principal y a la segunda del díptico. Si por lo que sea

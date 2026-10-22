@@ -394,6 +394,73 @@ if (!datosPagina?.id) {
 console.log(
   datosPagina.id ? `Facebook publicado: ${datosPagina.id}` : `Facebook falló: ${JSON.stringify(datosPagina)}`
 );
+/* ---- 3.b Reel e historia (Instagram) ---- */
+/* El reel lo arma `generar.mjs` con las láminas de la pieza y una pista distinta cada vez. Acá se
+   publica como Reel y se reusa el mismo video para la historia: las dos son verticales 1080x1920.
+   Va en try/catch: si Meta tarda o rechaza el video, las fotos ya quedaron publicadas. */
+const rutaReel = join(raiz, "contenido", "reels", `reel-${nombreBase}.mp4`);
+const rutaReelReal = rutaReel;
+
+if (env.IG_USER_ID && existsSync(rutaReelReal)) {
+  try {
+    const nombreVideo = `reel-${nombreBase}.mp4`;
+    const subidaVideo = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/${bucket}/posts/${nombreVideo}`, {
+      method: "POST",
+      headers: {
+        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+        Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+        "Content-Type": "video/mp4",
+        "x-upsert": "true"
+      },
+      body: readFileSync(rutaReelReal)
+    });
+    if (!subidaVideo.ok) throw new Error(`Storage rechazó el video: ${subidaVideo.status}`);
+
+    const urlVideo = `${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${bucket}/posts/${nombreVideo}`;
+
+    /* Reel y después historia, cada uno con su contenedor y su espera de procesamiento. */
+    for (const tipo of ["REELS", "STORIES"]) {
+      const cuerpo = new URLSearchParams({
+        media_type: tipo,
+        video_url: urlVideo,
+        access_token: env.IG_ACCESS_TOKEN
+      });
+      if (tipo === "REELS") {
+        cuerpo.set("caption", textoIg);
+        cuerpo.set("share_to_feed", "true");
+        cuerpo.set("thumb_offset", "1000");
+      }
+
+      const contenedor = await (await fetch(`${graph}/${env.IG_USER_ID}/media`, { method: "POST", body: cuerpo })).json();
+      if (!contenedor.id) {
+        console.error(`${tipo}: no se creó el contenedor (${JSON.stringify(contenedor).slice(0, 200)})`);
+        continue;
+      }
+
+      let estado = "IN_PROGRESS";
+      for (let intento = 0; intento < 20 && estado === "IN_PROGRESS"; intento += 1) {
+        await new Promise((listo) => setTimeout(listo, 15000));
+        const consulta = await (await fetch(`${graph}/${contenedor.id}?fields=status_code,status&access_token=${env.IG_ACCESS_TOKEN}`)).json();
+        estado = consulta.status_code ?? "ERROR";
+        if (estado === "ERROR") console.error(`${tipo}: Meta rechazó el video (${consulta.status ?? "sin detalle"})`);
+      }
+      if (estado !== "FINISHED") {
+        console.error(`${tipo}: quedó en ${estado}, no se publica`);
+        continue;
+      }
+
+      const publicado = await (await fetch(`${graph}/${env.IG_USER_ID}/media_publish`, {
+        method: "POST",
+        body: new URLSearchParams({ creation_id: contenedor.id, access_token: env.IG_ACCESS_TOKEN })
+      })).json();
+      console.log(publicado.id ? `${tipo} publicado: ${publicado.id}` : `${tipo} falló: ${JSON.stringify(publicado).slice(0, 200)}`);
+    }
+  } catch (error) {
+    console.error(`Reel/historia: ${String(error.message).slice(0, 200)}`);
+  }
+} else {
+  console.log("Sin reel para esta pieza: las fotos se publicaron igual.");
+}
 
 /* El id que devuelve `/photos` es el de la foto; para comentar sirve el del post, que es el que
    aparece en el enlace publico. Se usa el del post cuando viene. */
