@@ -205,7 +205,12 @@ if (urlPublica) {
 const { cuerpo: texto, enlace } = separarEnlace(pieza.pie, pieza.enlace);
 /* Instagram no permite tocar un enlace en el comentario: ahi el texto manda a la biografia, que es
    donde el perfil tiene la direccion. Facebook sigue con el enlace en el primer comentario. */
-const textoIg = texto.replace(/primer comentario/gi, "la biografía");
+/* Se reemplaza la frase entera, no el sustantivo suelto: cambiar solo "primer comentario" por "la
+   biografía" dejaba "el enlace está en el la biografía". */
+const textoIg = texto
+  .replace(/El enlace está en el primer comentario\./gi, "El enlace está en la biografía.")
+  .replace(/el enlace está en el primer comentario/gi, "el enlace está en la biografía")
+  .replace(/primer comentario/gi, "la biografía");
 
 const comentario =
   pieza.comentario && enlace && pieza.comentario.includes(enlace)
