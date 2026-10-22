@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { createSupabaseServiceClient } from "@/lib/supabase/server";
+
 import { enqueueForAdmins, enqueueNotification } from "@/lib/notifications/outbox";
 import {
   adminMailbox,
@@ -657,23 +659,38 @@ export async function fulfillApprovedPayment({
   reviewerId: string | null;
   supabase: SupabaseClient;
 }) {
-  const payment = await materializeDraftTarget(existing, supabase);
+  /*
+    LA ENTREGA ESCRIBE CON LA CLAVE DE SERVICIO (22/10/2026).
+
+    El beneficio es de OTRA persona: `owner_id` es quien lo recibe, no el admin que acredita. La politica
+    de `account_entitlements` solo deja crear beneficios propios, asi que con la sesion del admin el
+    insert no afectaba ninguna fila y la acreditacion quedaba aprobada sin entregar. Solo funcionaba
+    cuando el admin se acreditaba a si mismo, que es el caso que se probo primero.
+
+    Con la clave de servicio la entrega no depende de quien la dispara. Los permisos ya se comprobaron
+    antes de llegar aca.
+  */
+  const escritor = createSupabaseServiceClient() ?? supabase;
+  const payment = await materializeDraftTarget(existing, escritor);
 
   // Idempotencia por pago. Un webhook reenviado no vuelve a extender el beneficio,
   // y dos entregas concurrentes no pueden otorgarlo dos veces.
-  const claimed = await claimFulfillment(supabase, payment);
+  const claimed = await claimFulfillment(escritor, payment);
   if (!claimed) return payment;
 
   try {
-    await applyPostApprovalActions(payment, supabase);
-    const { data: currentEntitlement, error: currentEntitlementError } = await supabase
+    await applyPostApprovalActions(payment, escritor);
+    /* Con crédito sin objetivo, `target_id` es null y `.eq()` no compara contra NULL: PostgREST
+       devuelve vacío o error. Para ese caso se usa `.is()`. */
+    const consultaPrevia = escritor
       .from("account_entitlements")
       .select("expires_at")
       .eq("owner_id", payment.requester_id)
       .eq("plan_code", payment.plan_code)
-      .eq("target_type", payment.target_type)
-      .eq("target_id", payment.target_id)
-      .maybeSingle();
+      .eq("target_type", payment.target_type);
+    const { data: currentEntitlement, error: currentEntitlementError } = await (
+      payment.target_id ? consultaPrevia.eq("target_id", payment.target_id) : consultaPrevia.is("target_id", null)
+    ).maybeSingle();
     if (currentEntitlementError) throw currentEntitlementError;
     const expiresAt = approvedPaymentExpiresAtFrom(payment, currentEntitlement?.expires_at ?? null);
     const entitlement: Omit<AccountEntitlement, "id" | "starts_at" | "created_at"> = {
@@ -693,7 +710,7 @@ export async function fulfillApprovedPayment({
       se entregaba.
     */
     if (!payment.target_id) {
-      const { data: existente } = await supabase
+      const { data: existente } = await escritor
         .from("account_entitlements")
         .select("id")
         .eq("owner_id", payment.requester_id)
@@ -703,22 +720,22 @@ export async function fulfillApprovedPayment({
         .maybeSingle();
 
       const { error: errorSinObjetivo } = existente
-        ? await supabase
+        ? await escritor
             .from("account_entitlements")
             .update({ expires_at: expiresAt, source_payment_request_id: payment.id })
             .eq("id", existente.id)
-        : await supabase.from("account_entitlements").insert(entitlement);
+        : await escritor.from("account_entitlements").insert(entitlement);
       if (errorSinObjetivo) throw errorSinObjetivo;
     } else {
-      const { error: entitlementError } = await supabase.from("account_entitlements").upsert(entitlement, {
+      const { error: entitlementError } = await escritor.from("account_entitlements").upsert(entitlement, {
         onConflict: "owner_id,plan_code,target_type,target_id"
       });
       if (entitlementError) throw entitlementError;
     }
 
     if (payment.plan_code === "tournament_pro" && payment.target_type === "tournament" && payment.target_id) {
-      await assertTournamentOwnership(supabase, payment.target_id, payment.requester_id);
-      const { error: tournamentCommercialError } = await supabase
+      await assertTournamentOwnership(escritor, payment.target_id, payment.requester_id);
+      const { error: tournamentCommercialError } = await escritor
         .from("tournaments")
         .update({
           commercial_origin: "paid_tournament_pro",
@@ -729,7 +746,7 @@ export async function fulfillApprovedPayment({
         .eq("id", payment.target_id);
       if (tournamentCommercialError) throw tournamentCommercialError;
 
-      const { error: livePermissionError } = await supabase
+      const { error: livePermissionError } = await escritor
         .from("live_stream_permissions")
         .upsert({
           user_id: payment.requester_id,
@@ -746,8 +763,8 @@ export async function fulfillApprovedPayment({
     }
 
     if (payment.plan_code === "featured_venue" && payment.target_type === "venue" && payment.target_id) {
-      await assertVenueOwnership(supabase, payment.target_id, payment.requester_id);
-      const { error: venueError } = await supabase
+      await assertVenueOwnership(escritor, payment.target_id, payment.requester_id);
+      const { error: venueError } = await escritor
         .from("venues")
         .update({ status: "verified" })
         .eq("id", payment.target_id);
@@ -757,8 +774,8 @@ export async function fulfillApprovedPayment({
     // Professor PRO: mismo beneficio que Cancha PRO. El perfil queda verificado y
     // habilita crear torneos incluidos sin pagar (app_private.has_active_professor_pro).
     if (payment.plan_code === "professor_pro" && payment.target_type === "professor" && payment.target_id) {
-      await assertProfessorOwnership(supabase, payment.target_id, payment.requester_id);
-      const { error: professorError } = await supabase
+      await assertProfessorOwnership(escritor, payment.target_id, payment.requester_id);
+      const { error: professorError } = await escritor
         .from("professors")
         .update({ status: "verified", verification_note: "Professor Pro aprobado." })
         .eq("id", payment.target_id);
@@ -767,7 +784,7 @@ export async function fulfillApprovedPayment({
 
     return payment;
   } catch (error) {
-    await releaseFulfillmentClaim(supabase, payment);
+    await releaseFulfillmentClaim(escritor, payment);
     throw error;
   }
 }
