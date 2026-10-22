@@ -26,44 +26,40 @@ const TEMAS = [
   {
     clave: "clasico",
     palabras: ["superclasico", "clasico", "boca", "river", "derby", "derbi"],
-    pilar: "equipo",
-    fotos: ["tribuna-barrial.jpg", "equipo-mixto-huddle.jpg", "equipo-mixto-festejo.jpg"],
-    sticker: "se vive así"
+    fotos: ["equipo-mixto-huddle.jpg", "tribuna-barrial.jpg", "hombres-equipo.jpg"],
+    /* El gancho habla de Fulbito, no de la noticia: se apoya en el clima del momento, pero el
+       mensaje sigue siendo del que organiza. */
+    ganchos: ["¿Ya armaste tu clásico?", "Tu clásico, con fixture propio", "El domingo se juega: organizá el tuyo"]
   },
   {
     clave: "lesion",
     palabras: ["lesion", "lesionado", "desgarro", "rotura", "baja", "esguince"],
-    pilar: "jugador",
     fotos: ["jugador-botines-atando.jpg", "barrida-barro.jpg", "botines-barro.jpg"],
-    sticker: "cuidá las piernas"
+    ganchos: ["Plantel corto? Sumá jugadores", "Que no se te caiga el equipo", "Bajas a último momento"]
   },
   {
     clave: "fichaje",
     palabras: ["fichaje", "refuerzo", "traspaso", "transferencia", "pase", "contrato"],
-    pilar: "equipo",
     fotos: ["vestuario-camisetas.jpg", "equipo-mixto-huddle.jpg", "hombres-equipo.jpg"],
-    sticker: "¿llega?"
+    ganchos: ["Los refuerzos los elegís vos", "Armá el plantel antes del domingo", "¿Quién entra en tu equipo?"]
   },
   {
     clave: "seleccion",
     palabras: ["seleccion", "mundial", "copa america", "eliminatorias", "convocatoria", "scaloni"],
-    pilar: "plataforma",
     fotos: ["jugadora-retrato.jpg", "tribuna-barrial.jpg", "cancha-sintetica-aerea.jpg"],
-    sticker: "¿convocado?"
+    ganchos: ["Elegí a los tuyos", "¿Quién entra en tu selección?", "Tu lista, sin discusiones"]
   },
   {
     clave: "arbitraje",
     palabras: ["arbitro", "arbitraje", "penal", "var", "expulsion", "polemica"],
-    pilar: "organizador",
     fotos: ["silbato-planilla.jpg", "organizador-planilla.jpg", "tribuna-barrial.jpg"],
-    sticker: "sin discusión"
+    ganchos: ["El fixture lo arma el sistema", "Sin discusiones, sin planillas", "Todo claro desde el arranque"]
   },
   {
     clave: "lluvia",
     palabras: ["lluvia", "tormenta", "temporal", "suspendido", "inundacion"],
-    pilar: "cancha",
     fotos: ["cancha-noche-luces.jpg", "cancha-barrial-atardecer.jpg", "hombres-futsal-noche.jpg"],
-    sticker: "¿se juega igual?"
+    ganchos: ["Llueve: cambiá de cancha", "¿Se juega igual?", "Techada o se suspende"]
   }
 ];
 
@@ -154,9 +150,9 @@ export async function leerNoticias() {
 
   return {
     tema: tema.clave,
-    pilar: tema.pilar,
     fotos: tema.fotos,
-    sticker: tema.sticker,
+    /* Un gancho distinto cada vez: el mismo texto todos los días aburre. */
+    sticker: tema.ganchos[Math.floor(Math.random() * tema.ganchos.length)],
     puntos: tema.puntos
   };
 }

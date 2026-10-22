@@ -96,6 +96,25 @@ function botonSVG({ texto, variante, ancho, margen, y, acento: ACENTO = "#ffd23f
   </g>`;
 }
 
+/**
+ * El sello de GRATIS, en tres formas. Siempre dice lo mismo, pero no siempre se ve igual: repetir la
+ * misma pastilla en la misma esquina todos los días cansa. Rota entre pastilla, cinta inclinada y
+ * sello redondo.
+ */
+function selloSVG({ texto, ancho, margen, banda, acento, variante }) {
+  const t = escapar(texto);
+  const fuente = "Arial Black,Segoe UI,sans-serif";
+  if (variante === 1) {
+    return `<g transform="translate(${ancho - margen - 168}, ${banda + 58}) rotate(-7)"><rect width="168" height="50" fill="${acento}"/><text x="84" y="34" text-anchor="middle" font-family="${fuente}" font-size="24" font-weight="800" fill="#05070d">${t}</text></g>`;
+  }
+  if (variante === 2) {
+    const r = 54;
+    const cx = ancho - margen - r;
+    const cy = banda + 58 + r;
+    return `<g transform="rotate(9 ${cx} ${cy})"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${acento}"/><text x="${cx}" y="${cy + 9}" text-anchor="middle" font-family="${fuente}" font-size="21" font-weight="800" fill="#05070d">${t}</text></g>`;
+  }
+  return `<g transform="translate(${ancho - margen - 196}, ${banda + 52})"><rect width="196" height="58" rx="29" fill="${acento}"/><text x="98" y="39" text-anchor="middle" font-family="${fuente}" font-size="27" font-weight="800" letter-spacing="0.5" fill="#05070d">${t}</text></g>`;
+}
 export function dibujarFoto(datos) {
   const historia = datos.formato === "historia";
   const ancho = 1080;
@@ -183,7 +202,7 @@ export function dibujarFoto(datos) {
   ${bloqueFondo}
 
   ${conTexto ? `<image href="${logo}" x="${margen}" y="${banda + 36}" width="${historia ? 130 : 112}" height="${historia ? 130 : 112}"/>` : ""}
-  ${conTexto && datos.badge ? `<g transform="translate(${ancho - margen - 196}, ${banda + 52})"><rect width="196" height="58" rx="29" fill="${ACENTO}"/><text x="98" y="39" text-anchor="middle" font-family="Arial Black,Segoe UI,sans-serif" font-size="27" font-weight="800" letter-spacing="0.5" fill="#05070d">${escapar(datos.badge)}</text></g>` : ""}
+  ${conTexto && datos.badge ? selloSVG({ texto: datos.badge, ancho, margen, banda, acento: ACENTO, variante: Number(datos.badgeEstilo ?? 0) % 3 }) : ""}
 
   ${conTexto && datos.sticker
     ? `<g transform="translate(${margen + 6} ${ySticker}) rotate(-3.5)">

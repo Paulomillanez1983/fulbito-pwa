@@ -354,6 +354,8 @@ for (const [indice, pieza] of piezas.entries()) {
   /* Crear es gratis para quien organiza: el sello va en la imagen y la palabra en el texto. */
   const esGratis = PILARES_GRATIS.includes(pieza.pilar);
   pieza.badge = esGratis ? "GRATIS" : null;
+  /* El sello cambia de forma y de ángulo: la misma pastilla todos los días aburre. */
+  pieza.badgeEstilo = indiceVoz % 3;
   if (esGratis && !/gratis/i.test(pieza.cta ?? "")) pieza.cta = `${pieza.cta} gratis`;
 
   const svg =
@@ -367,7 +369,7 @@ for (const [indice, pieza] of piezas.entries()) {
           logo: join(raiz, "public", "assets", "logo-fulbito-transparente.png"),
           kicker: pieza.kicker ?? pieza.etiqueta,
           titular: pieza.titular,
-          sticker: pieza.sticker || contexto.sticker || "",
+          sticker: contexto.sticker || pieza.sticker || "",
           /* Disposiciones rotando: el mismo formato todos los días aburre. */
           layout: usaDiptico
             ? "diptico"
@@ -378,6 +380,7 @@ for (const [indice, pieza] of piezas.entries()) {
                 : "abajo",
           cta: pieza.cta,
           badge: pieza.badge,
+          badgeEstilo: pieza.badgeEstilo,
           formato: pieza.formato
         })
       : dibujarPieza({ ...pieza, kicker: pieza.kicker ?? pieza.etiqueta, escena: escenaDe(pieza.pilar, rng) });
@@ -414,6 +417,7 @@ for (const [indice, pieza] of piezas.entries()) {
         layout: "abajo",
         cta: esGratis ? "Empezá gratis" : "Entrá a Fulbito",
         badge: pieza.badge,
+        badgeEstilo: (pieza.badgeEstilo + indiceSlide + 1) % 3,
         formato: pieza.formato
       });
       writeFileSync(join(carpetaDia, nombre.replace(/\.svg$/, `-${numero}.svg`)), svgExtra, "utf8");
