@@ -1136,5 +1136,13 @@
     "fecha": "2026-10-22",
     "hora": "00:00",
     "archivo": "contenido/2026-10-22/plataforma-quien-banda.svg"
+  },
+  {
+    "id": "jugador|revancha|1.1.1",
+    "titular": "Perdieron 2 a 1 y quedó registrado",
+    "imagen": "cancha-noche-luces.jpg",
+    "fecha": "2026-10-22",
+    "hora": "19:00",
+    "archivo": "contenido/2026-10-22/jugador-revancha-arriba.svg"
   }
 ]

@@ -1024,6 +1024,13 @@
       "id": "plataforma|quien|0.1.1",
       "archivo": "contenido/2026-10-22/plataforma-quien-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-22",
+      "hora": "19:00",
+      "id": "jugador|revancha|1.1.1",
+      "archivo": "contenido/2026-10-22/jugador-revancha-arriba.svg",
+      "estado": "programada"
     }
   ]
 }

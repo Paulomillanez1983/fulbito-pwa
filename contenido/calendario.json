@@ -1,27 +1,30 @@
 {
-  "generado": "2026-10-22T08:29:39.890Z",
-  "semilla": 79883,
+  "generado": "2026-10-22T16:33:37.410Z",
+  "semilla": 16747,
   "formato": "mezcla",
   "dias": {
     "2026-10-22": [
       {
-        "hora": "00:00",
-        "ventana": "23:00–02:00",
-        "iso": "2026-10-22T00:00:00-03:00",
-        "pilar": "plataforma",
-        "angulo": "quien",
-        "layout": "banda",
-        "titular": "Si organizás fútbol, esto es para vos",
-        "imagen": "jugadores-festejo.jpg",
+        "hora": "19:00",
+        "ventana": "18:00–22:59",
+        "iso": "2026-10-22T19:00:00-03:00",
+        "pilar": "jugador",
+        "angulo": "revancha",
+        "layout": "arriba",
+        "titular": "Perdieron 2 a 1 y quedó registrado",
+        "imagen": "cancha-noche-luces.jpg",
+        "imagen2": null,
+        "imagenIa": null,
         "sticker": null,
-        "estilo": "editorial",
-        "boton": "sombra",
-        "acento": "#c6ff4a",
-        "bajada": "No importa desde dónde organices: los equipos y los torneos van adentro.",
-        "cta": "Descargá la app",
-        "enlace": "https://fulbitoarena.com.ar/app/inicio?c=plataforma-quien",
-        "archivo": "contenido/2026-10-22/plataforma-quien-banda.svg",
-        "pie": "Si organizás fútbol, esto es para vos\n\nNo importa desde dónde organices: los equipos y los torneos van adentro.\n\nDescargá la app: https://fulbitoarena.com.ar/app/inicio?c=plataforma-quien\n\n#fulbitoarena #futbolcordoba #futbolamateur #futbolcordoba"
+        "estilo": "tecnica",
+        "boton": "arco",
+        "acento": "#ff8a3d",
+        "bajada": "Tu historial de partidos, goles y tarjetas, sin depender de la memoria.",
+        "cta": "Creá tu perfil",
+        "enlace": "https://fulbitoarena.com.ar/app/inicio?c=jugador-revancha",
+        "archivo": "contenido/2026-10-22/jugador-revancha-arriba.svg",
+        "pie": "Perdieron 2 a 1 y quedó registrado\n\nTu historial de partidos, goles y tarjetas, sin depender de la memoria.\n\nCreá tu perfil. El enlace está en el primer comentario.\n\n#fulbitoarena #futbolcordoba #futbol5 #jugardefutbol",
+        "comentario": "Creá tu perfil: https://fulbitoarena.com.ar/app/inicio?c=jugador-revancha"
       }
     ]
   }
