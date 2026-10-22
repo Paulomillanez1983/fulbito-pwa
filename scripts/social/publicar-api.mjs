@@ -538,7 +538,11 @@ if (env.FB_PAGE_ID && existsSync(rutaReelReal)) {
         if (!fin.success) {
           console.log(`Reel de Facebook falló: ${JSON.stringify(fin).slice(0, 180)}`);
         } else {
-          const idReel = fin.post_id ?? inicio.video_id;
+          /* Meta devuelve el id del reel sin el prefijo de la página. Comentar con ese id suelto falla
+             con "(#12) singular statuses API is deprecated"; el endpoint de comentarios necesita el id
+             completo "pagina_post". Se normaliza acá. */
+          const crudo = String(fin.post_id ?? inicio.video_id);
+          const idReel = crudo.includes("_") ? crudo : `${env.FB_PAGE_ID}_${crudo}`;
           console.log(`Reel de Facebook publicado: ${idReel}`);
           /* Meta tarda unos segundos en habilitar los comentarios del video recién creado. */
           if (comentario) {
@@ -554,6 +558,7 @@ if (env.FB_PAGE_ID && existsSync(rutaReelReal)) {
                 break;
               }
               if (intento < 3) await new Promise((listo) => setTimeout(listo, 4000 * intento));
+              else console.error(`Comentario del reel de Facebook falló: ${JSON.stringify(respuesta).slice(0, 200)}`);
             }
           }
         }

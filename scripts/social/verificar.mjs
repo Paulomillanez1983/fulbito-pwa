@@ -92,6 +92,14 @@ if (imagen) {
 }
 resultados.push(["Facebook · comentario con enlace", Boolean(comentario), comentario ? comentario.id : "no aparece"]);
 
+/* El reel también lleva su enlace en el primer comentario: en el cuerpo nunca, porque baja el alcance. */
+let comentarioReel = null;
+if (videoFacebook) {
+  const crudos = await (await fetch(`${graph}/${videoFacebook.id}/comments?fields=id,message&limit=5&access_token=${token}`)).json();
+  comentarioReel = (crudos.data ?? []).find((c) => /https?:\/\//.test(c.message ?? ""));
+}
+resultados.push(["Facebook · comentario del reel", Boolean(comentarioReel), comentarioReel ? comentarioReel.id : "no aparece"]);
+
 console.log("");
 console.log(`Control de la publicación del ${hoy}`);
 console.log("─".repeat(58));
