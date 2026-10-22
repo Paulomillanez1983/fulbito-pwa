@@ -37,3 +37,4 @@ public/voz/
 
 # Cuadros intermedios del reel: se regeneran en cada armado.
 contenido/reels/_cuadros/
+media-output/
