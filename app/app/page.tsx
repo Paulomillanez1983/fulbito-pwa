@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { headers } from "next/headers";
 import { connection } from "next/server";
 import { ArenaExperienceLoader } from "@/components/arena-experience-loader";
-import { ExternalBrowserGate } from "@/components/external-browser-gate";
 import { HomeBootShell } from "@/components/home-boot-shell";
 import { getArenaData } from "@/lib/arena-data";
-import { detectInAppBrowser } from "@/lib/in-app-browser";
 import { ogMetadataDePuesto, ogMetadataDeProfes } from "@/lib/og-metadata";
 import { getSupabaseEnv } from "@/lib/supabase/config";
 
@@ -25,21 +22,6 @@ function firstParam(value: string | string[] | undefined) {
 
 function appTabParam(value: string | undefined) {
   return value && appTabs.has(value) ? value : undefined;
-}
-
-function appHref(params: Record<string, string | string[] | undefined>) {
-  const nextParams = new URLSearchParams();
-  Object.entries(params).forEach(([key, value]) => {
-    if (Array.isArray(value)) {
-      value.forEach((item) => {
-        if (item) nextParams.append(key, item);
-      });
-      return;
-    }
-    if (value) nextParams.set(key, value);
-  });
-  const query = nextParams.toString();
-  return query ? `/app?${query}` : "/app";
 }
 
 async function hasSupabaseSessionCookie() {
@@ -75,9 +57,9 @@ export async function generateMetadata({ searchParams }: AppPageProps): Promise<
 
 export default async function AppExperiencePage({ searchParams }: AppPageProps) {
   const params = (await searchParams) ?? {};
-  const headerStore = await headers();
-  const browserInfo = detectInAppBrowser(headerStore.get("user-agent"));
-  const currentAppHref = appHref(params);
+  /* Ya no se aparta a nadie por venir de Facebook o Instagram: el enlace abre la app y nada mas.
+     El unico paso que necesita el navegador de verdad es el login con Google, y eso se resuelve recien
+     cuando la persona toca "Continuar con Google" (ver `app/auth/start/route.ts`). */
   const joinCode = firstParam(params?.join);
   const inviteTeamCode = firstParam(params?.team);
   /* El puesto que ofrece el enlace (`&puesto=arquero`). Hasta ahora se leia SOLO para la tarjeta de
@@ -118,9 +100,6 @@ export default async function AppExperiencePage({ searchParams }: AppPageProps) 
   const shouldLoadSessionAwareExperience = shouldStartFullExperience || await hasSupabaseSessionCookie();
 
   if (!shouldLoadSessionAwareExperience) {
-    if (browserInfo.isInAppBrowser) {
-      return <ExternalBrowserGate initialInfo={browserInfo} nextTarget={currentAppHref} />;
-    }
     return <HomeBootShell configured={getSupabaseEnv().configured} />;
   }
 
@@ -133,10 +112,6 @@ export default async function AppExperiencePage({ searchParams }: AppPageProps) 
   // usuario, y se respeta cualquier pestaña o destino pedido por parametro.
   const ownsVenue = Boolean(data.user && data.venues.some((venue) => venue.owner_id === data.user?.id));
   const resolvedInitialTab = initialTab ?? (ownsVenue && !startTarget ? "venues" : undefined);
-
-  if (browserInfo.isInAppBrowser && !data.user) {
-    return <ExternalBrowserGate initialInfo={browserInfo} nextTarget={currentAppHref} />;
-  }
 
   return (
     <ArenaExperienceLoader

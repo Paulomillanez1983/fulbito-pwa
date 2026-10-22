@@ -37,6 +37,7 @@ import {
 import { LoginPanel } from "@/components/login-panel";
 import { MatchesLiveGateway } from "@/components/matches-live-gateway";
 import { tieneProDeEquipo } from "@/lib/beneficios-de-equipo";
+import { detectCurrentInAppBrowser } from "@/lib/in-app-browser";
 /* El torneo a la vista se mantiene al dia solo, como en el portal publico: escucha los partidos de
    ESE torneo y vuelve a pedir los datos al servidor con freno. No dibuja nada (ver su archivo). */
 import { AppTorneoLive } from "@/components/torneo/app-torneo-live";
@@ -3386,6 +3387,12 @@ export function ArenaExperience({
   const startGoogleLogin = useCallback(async (nextTarget = "/app", role: AppRole = "player", flow: "top" | "friendly" | "tournament" = "top") => {
     if (!data.configured) {
       window.alert("Supabase todavia no esta configurado en este entorno.");
+      return;
+    }
+    /* Desde la ventana interna de Facebook o Instagram, Google corta el login con un error tecnico.
+       /auth/start detecta ese caso y pasa el pedido al navegador del telefono. */
+    if (detectCurrentInAppBrowser().isInAppBrowser) {
+      window.location.href = `/auth/start?role=${encodeURIComponent(role)}&next=${encodeURIComponent(nextTarget)}`;
       return;
     }
     setLoginFlow(flow);

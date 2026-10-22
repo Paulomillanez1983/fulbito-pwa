@@ -1,11 +1,9 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useState } from "react";
 import { ShieldCheck } from "lucide-react";
-import { ExternalBrowserGate } from "@/components/external-browser-gate";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { roleCatalog } from "@/lib/demo";
-import { detectCurrentInAppBrowser } from "@/lib/in-app-browser";
 import { sanitizeInternalNext } from "@/lib/safe-next";
 import { getSiteUrl } from "@/lib/supabase/config";
 import type { AppRole } from "@/lib/types";
@@ -78,7 +76,6 @@ export function LoginPanel({
   const selected = roleCatalog[role];
   const selectedCopy = roleEntryCopy[role];
   const disabled = !configured;
-  const browserInfo = useMemo(() => detectCurrentInAppBrowser(), []);
   const resolvedNextTarget = useMemo(() => {
     const nextParams = new URLSearchParams();
     if (inviteCode) nextParams.set("invite", inviteCode);
@@ -101,10 +98,6 @@ export function LoginPanel({
     /* Misma razon que en la portada: /auth/start resuelve el OAuth en el servidor y no depende
        de que el cliente tenga la configuracion de Supabase cargada. */
     window.location.href = `/auth/start?role=${encodeURIComponent(role)}&next=${encodeURIComponent(resolvedNextTarget)}`;
-  }
-
-  if (browserInfo.isInAppBrowser) {
-    return <ExternalBrowserGate initialInfo={browserInfo} nextTarget={resolvedNextTarget} />;
   }
 
   return (
