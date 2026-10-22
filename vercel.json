@@ -1,61 +1,58 @@
 {
-    "$schema":  "https://openapi.vercel.sh/vercel.json",
-    "framework":  "nextjs",
-    "regions":  [
-                    "gru1"
-                ],
-    "buildCommand":  "npm run build",
-    "outputDirectory":  null,
-    "headers":  [
-                    {
-                        "source":  "/assets/(.*)",
-                        "headers":  [
-                                        {
-                                            "key":  "Cache-Control",
-                                            "value":  "public, max-age=300, stale-while-revalidate=86400"
-                                        }
-                                    ]
-                    },
-                    {
-                        "source":  "/sw.js",
-                        "headers":  [
-                                        {
-                                            "key":  "Cache-Control",
-                                            "value":  "public, max-age=0, must-revalidate"
-                                        }
-                                    ]
-                    },
-                    {
-                        "source":  "/manifest.webmanifest",
-                        "headers":  [
-                                        {
-                                            "key":  "Cache-Control",
-                                            "value":  "public, max-age=3600, stale-while-revalidate=86400"
-                                        }
-                                    ]
-                    }
-                ],
-    "crons":  [
-                  {
-                      "path":  "/api/admin/notifications/renewals",
-                      "schedule":  "0 12 * * *"
-                  },
-                  {
-                      "path":  "/api/payments/mercadopago/reconcile-checkouts",
-                      "schedule":  "10 12 * * *"
-                  },
-                  {
-                      "path":  "/api/cron/push",
-                      "schedule":  "30 12 * * *"
-                  },
-                  {
-                      "path":  "/api/notifications/dispatch",
-                      "schedule":  "0 9 * * *"
-                  },
-                  {
-                      "path":  "/api/cron/calentar-placas",
-                      "schedule":  "0 6 * * *"
-                  }
-              ],
-    "ignoreCommand":  "git diff --quiet HEAD^ HEAD -- . \u0027:(exclude)contenido\u0027"
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "regions": ["gru1"],
+  "buildCommand": "npm run build",
+  "outputDirectory": null,
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/manifest.webmanifest",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, stale-while-revalidate=86400"
+        }
+      ]
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/admin/notifications/renewals",
+      "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/payments/mercadopago/reconcile-checkouts",
+      "schedule": "10 12 * * *"
+    },
+    {
+      "path": "/api/cron/push",
+      "schedule": "30 12 * * *"
+    },
+    {
+      "path": "/api/notifications/dispatch",
+      "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/cron/calentar-placas",
+      "schedule": "0 6 * * *"
+    }
+  ]
 }
