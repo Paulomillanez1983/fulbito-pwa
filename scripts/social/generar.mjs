@@ -356,6 +356,39 @@ for (const [indice, pieza] of piezas.entries()) {
 
   writeFileSync(join(carpetaDia, nombre), svg, "utf8");
   pieza.archivo = `contenido/${pieza.fecha}/${nombre}`;
+
+  /* Slides 2 y 3: solo foto, sin texto, para que la publicación se pueda deslizar en Facebook e
+     Instagram. Van con fotos distintas a la principal y a la segunda del díptico. Si por lo que sea
+     no se pueden dibujar, la publicación sale con una sola imagen. */
+  if (pieza.tipo === "foto") {
+    for (const numero of [2, 3]) {
+      const otra = elegirFoto({
+        delPilar: poolDelPilar,
+        todas: TODAS_LAS_FOTOS,
+        genero: GENERO,
+        atrasado,
+        recientes: fotosRecientes,
+        rng
+      });
+      fotosRecientes.push(otra);
+      if (fotosRecientes.length > VENTANA_SIN_REPETIR) fotosRecientes.shift();
+      const svgExtra = dibujarFoto({
+        estilo: pieza.estilo,
+        boton: pieza.boton,
+        acento: pieza.acento,
+        fondo: join(raiz, "public", "assets", "ia", otra),
+        logo: join(raiz, "public", "assets", "logo-fulbito-transparente.png"),
+        kicker: "",
+        titular: "",
+        sticker: "",
+        layout: "abajo",
+        cta: "",
+        formato: pieza.formato,
+        modo: "soloFoto"
+      });
+      writeFileSync(join(carpetaDia, nombre.replace(/\.svg$/, `-${numero}.svg`)), svgExtra, "utf8");
+    }
+  }
 }
 
 const porDia = piezas.reduce((acc, pieza) => {

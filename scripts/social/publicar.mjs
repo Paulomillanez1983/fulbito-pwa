@@ -97,6 +97,17 @@ const rutaComentario = join(salida, `${nombreBase}.comentario.txt`);
 
 await sharp(rutaSvg, { density: 144 }).resize(1080, 1350, { fit: "cover" }).png({ compressionLevel: 9 }).toFile(rutaPng);
 
+/* Slides 2 y 3: foto limpia, sin texto, para que la publicación se pueda deslizar. Si el archivo no
+   está, se publica con una sola imagen: el carrusel es una mejora, no un requisito. */
+const slidesExtra = [];
+for (const numero of [2, 3]) {
+  const rutaExtraSvg = rutaSvg.replace(/\.svg$/, `-${numero}.svg`);
+  if (!existsSync(rutaExtraSvg)) continue;
+  const destino = join(salida, `${nombreBase}-${numero}.png`);
+  await sharp(rutaExtraSvg, { density: 144 }).resize(1080, 1350, { fit: "cover" }).png({ compressionLevel: 9 }).toFile(destino);
+  slidesExtra.push(`${nombreBase}-${numero}.png`);
+}
+
 writeFileSync(rutaTexto, caption, "utf8");
 if (comentario) writeFileSync(rutaComentario, comentario, "utf8");
 

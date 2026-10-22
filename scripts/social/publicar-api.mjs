@@ -133,41 +133,57 @@ if (!existsSync(archivo)) {
   process.exit(1);
 }
 
-/* ---- 1. URL pública de la imagen ---- */
+/* ---- 1. Imágenes: una o varias ---- */
+/* La pieza puede traer hasta tres imágenes. Las dos extra son foto limpia, sin texto, para que la
+   publicación se deslice en Facebook e Instagram. Si falta alguna, se publica con las que haya. */
+const archivos = [
+  archivo,
+  ...[2, 3]
+    .map((n) => join(dirname(archivo), `${nombreArchivo.replace(/\.png$/, "")}-${n}.png`))
+    .filter((ruta) => existsSync(ruta))
+];
+
+const urls = [];
 let urlPublica = valor("url");
 
-if (!urlPublica) {
+if (urlPublica) {
+  urls.push(urlPublica);
+} else {
   const puedeStorage = Boolean(env.SUPABASE_SERVICE_ROLE_KEY && env.NEXT_PUBLIC_SUPABASE_URL);
 
-  if (puedeStorage) {
-    const bucket = process.env.SOCIAL_BUCKET ?? "social";
-    const ruta = `posts/${nombreArchivo}`;
-    const subida = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/${bucket}/${ruta}`, {
+  if (!puedeStorage) {
+    const destino = join(raiz, "public", "social");
+    mkdirSync(destino, { recursive: true });
+    for (const [i, ruta] of archivos.entries()) {
+      const nombreDestino = i === 0 ? nombreArchivo : `${nombreArchivo.replace(/\.png$/, "")}-${i + 1}.png`;
+      copyFileSync(ruta, join(destino, nombreDestino));
+      console.error(`Imagen copiada a public/social/${nombreDestino}`);
+    }
+    console.error(`Hace falta deploy y después correr con --url https://fulbitoarena.com.ar/social/${nombreArchivo}`);
+    process.exit(2);
+  }
+
+  const bucket = process.env.SOCIAL_BUCKET ?? "social";
+  for (const [i, ruta] of archivos.entries()) {
+    const nombreEnBucket = i === 0 ? nombreArchivo : `${nombreArchivo.replace(/\.png$/, "")}-${i + 1}.png`;
+    const subida = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/${bucket}/posts/${nombreEnBucket}`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
         "Content-Type": "image/png",
         "x-upsert": "true"
       },
-      body: readFileSync(archivo)
+      body: readFileSync(ruta)
     });
     if (!subida.ok) {
       console.error(`No se pudo subir a Storage: ${subida.status} ${await subida.text()}`);
       process.exit(1);
     }
-    urlPublica = `${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${bucket}/${ruta}`;
-    console.log(`Imagen en Storage (${Math.round(statSync(archivo).size / 1024)} KB)`);
-  } else {
-    const destino = join(raiz, "public", "social");
-    mkdirSync(destino, { recursive: true });
-    copyFileSync(archivo, join(destino, nombreArchivo));
-    console.error(
-      `Imagen copiada a public/social/${nombreArchivo}. Hace falta deploy y después correr con --url https://fulbitoarena.com.ar/social/${nombreArchivo}`
-    );
-    process.exit(2);
+    urls.push(`${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${bucket}/posts/${nombreEnBucket}`);
+    console.log(`Imagen ${i + 1}/${archivos.length} en Storage (${Math.round(statSync(ruta).size / 1024)} KB)`);
   }
+  urlPublica = urls[0];
 }
-
 /* ---- 1.b El texto y el enlace, separados ---- */
 /* El enlace NO va en el cuerpo: va en el primer comentario. Si la pieza ya venía con la dirección
    adentro (calendario generado antes del 22/10/2026), se limpia acá. */
@@ -205,22 +221,65 @@ async function comentar(ruta, mensaje, token, donde) {
 }
 
 /* ---- 2. Instagram ---- */
-const contenedor = await fetch(`${graph}/${env.IG_USER_ID}/media`, {
-  method: "POST",
-  body: new URLSearchParams({
-    image_url: urlPublica,
-    caption: texto,
-    access_token: env.IG_ACCESS_TOKEN
-  })
-});
-const datosContenedor = await contenedor.json();
+/* Con más de una imagen se arma un carrusel: primero un contenedor por foto, después el contenedor
+   que las agrupa. Si algún slide falla, se publica sola la primera imagen. */
+let idContenedor = null;
 
-if (!datosContenedor.id) {
-  console.error(`Instagram rechazó el contenedor: ${JSON.stringify(datosContenedor)}`);
-  process.exit(1);
+if (urls.length > 1) {
+  const hijos = [];
+  for (const [i, url] of urls.entries()) {
+    const respuesta = await fetch(`${graph}/${env.IG_USER_ID}/media`, {
+      method: "POST",
+      body: new URLSearchParams({
+        image_url: url,
+        is_carousel_item: "true",
+        access_token: env.IG_ACCESS_TOKEN
+      })
+    });
+    const datos = await respuesta.json();
+    if (datos.id) hijos.push(datos.id);
+    else console.error(`Slide ${i + 1} rechazado: ${JSON.stringify(datos).slice(0, 200)}`);
+  }
+
+  if (hijos.length >= 2) {
+    const carrusel = await fetch(`${graph}/${env.IG_USER_ID}/media`, {
+      method: "POST",
+      body: new URLSearchParams({
+        media_type: "CAROUSEL",
+        children: hijos.join(","),
+        caption: texto,
+        access_token: env.IG_ACCESS_TOKEN
+      })
+    });
+    const datosCarrusel = await carrusel.json();
+    if (datosCarrusel.id) {
+      idContenedor = datosCarrusel.id;
+      console.log(`Carrusel creado con ${hijos.length} imágenes: ${idContenedor}`);
+    } else {
+      console.error(`El carrusel fue rechazado: ${JSON.stringify(datosCarrusel).slice(0, 240)}`);
+    }
+  } else {
+    console.error("No se pudieron preparar dos slides: se publica una sola imagen.");
+  }
 }
 
-console.log(`Contenedor creado: ${datosContenedor.id}`);
+if (!idContenedor) {
+  const contenedor = await fetch(`${graph}/${env.IG_USER_ID}/media`, {
+    method: "POST",
+    body: new URLSearchParams({
+      image_url: urlPublica,
+      caption: texto,
+      access_token: env.IG_ACCESS_TOKEN
+    })
+  });
+  const datosContenedor = await contenedor.json();
+  if (!datosContenedor.id) {
+    console.error(`Instagram rechazó el contenedor: ${JSON.stringify(datosContenedor)}`);
+    process.exit(1);
+  }
+  idContenedor = datosContenedor.id;
+  console.log(`Contenedor creado: ${idContenedor}`);
+}
 
 if (tiene("dry-run")) {
   console.log("Modo prueba: no se publica nada. El contenedor expira solo en 24 horas.");
@@ -229,7 +288,7 @@ if (tiene("dry-run")) {
 
 const publicacion = await fetch(`${graph}/${env.IG_USER_ID}/media_publish`, {
   method: "POST",
-  body: new URLSearchParams({ creation_id: datosContenedor.id, access_token: env.IG_ACCESS_TOKEN })
+  body: new URLSearchParams({ creation_id: idContenedor, access_token: env.IG_ACCESS_TOKEN })
 });
 const datosPublicacion = await publicacion.json();
 console.log(
@@ -264,13 +323,50 @@ async function publicarFoto(parametro) {
   return { respuesta, datos: await respuesta.json() };
 }
 
-let { datos: datosPagina } = await publicarFoto("caption");
-if (!datosPagina.id && !/caption/i.test(JSON.stringify(datosPagina))) {
-  console.error(`Facebook rechazó la foto: ${JSON.stringify(datosPagina).slice(0, 240)}`);
+/* Varias fotos: se suben primero sin publicar y después se arma una sola publicación con todas.
+   Así el lector desliza, igual que en Instagram. Si algo falla, cae a la foto única. */
+let datosPagina = null;
+
+if (urls.length > 1) {
+  const fotos = [];
+  for (const [i, url] of urls.entries()) {
+    const subida = await fetch(`${graph}/${env.FB_PAGE_ID}/photos`, {
+      method: "POST",
+      body: new URLSearchParams({
+        url,
+        published: "false",
+        access_token: env.FB_PAGE_TOKEN
+      })
+    });
+    const datos = await subida.json();
+    if (datos.id) fotos.push(datos.id);
+    else console.error(`Foto ${i + 1} rechazada: ${JSON.stringify(datos).slice(0, 200)}`);
+  }
+
+  if (fotos.length >= 2) {
+    const cuerpo = new URLSearchParams({ message: texto, access_token: env.FB_PAGE_TOKEN });
+    fotos.forEach((id, i) => cuerpo.append(`attached_media[${i}]`, JSON.stringify({ media_fbid: id })));
+    const publicacionMultiple = await fetch(`${graph}/${env.FB_PAGE_ID}/feed`, { method: "POST", body: cuerpo });
+    const datosMultiple = await publicacionMultiple.json();
+    if (datosMultiple.id) {
+      datosPagina = { id: datosMultiple.id };
+      console.log(`Facebook publicó ${fotos.length} fotos en una sola publicación.`);
+    } else {
+      console.error(`La publicación con varias fotos falló: ${JSON.stringify(datosMultiple).slice(0, 240)}`);
+    }
+  }
 }
-if (!datosPagina.id) {
-  const reintento = await publicarFoto("message");
-  datosPagina = reintento.datos;
+
+if (!datosPagina?.id) {
+  const primera = await publicarFoto("caption");
+  datosPagina = primera.datos;
+  if (!datosPagina.id && !/caption/i.test(JSON.stringify(datosPagina))) {
+    console.error(`Facebook rechazó la foto: ${JSON.stringify(datosPagina).slice(0, 240)}`);
+  }
+  if (!datosPagina.id) {
+    const reintento = await publicarFoto("message");
+    datosPagina = reintento.datos;
+  }
 }
 console.log(
   datosPagina.id ? `Facebook publicado: ${datosPagina.id}` : `Facebook falló: ${JSON.stringify(datosPagina)}`
