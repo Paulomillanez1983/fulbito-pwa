@@ -81,21 +81,28 @@ function elegir(lista, semilla, sal) {
  * @param {string} opciones.momento texto libre para sumar contexto (opcional)
  * @param {number} opciones.semilla número para variar lente, luz y ángulo
  */
-export function construirPrompt({ tema = "generico", momento = "", semilla = 0 }) {
+export function construirPrompt({ tema = "generico", momento = "", semilla = 0, genero = "mixto" }) {
   const escenas = ESCENAS[tema] ?? ESCENAS.generico;
   const escena = elegir(escenas, semilla, 1);
   const lente = elegir(LENTES, semilla, 2);
   const luz = elegir(LUCES, semilla, 3);
   const angulo = elegir(ANGULOS, semilla, 4);
+  const quienes =
+    genero === "mujeres"
+      ? "adult women players only, no men in the frame"
+      : genero === "hombres"
+        ? "adult men players"
+        : "adult men and women players together";
 
   const prompt = [
     "Hyperrealistic documentary sports photograph, vertical 4:5.",
     `Scene: ${escena}.`,
     "Setting: amateur neighborhood football in Córdoba, Argentina. Modest pitch, worn grass or cracked concrete, chain-link fence, simple houses and power lines in the distance, plastic chairs, real people of all ages.",
-    "People: ordinary amateur players, not professional athletes. Real skin texture, sweat, mud on socks, tired faces, mismatched plain kits in solid colors.",
+    `People: ${quienes}. Ordinary amateurs, not professional athletes. Real skin texture, sweat, mud on socks, tired faces, mismatched plain kits in solid colors.`,
     momento ? `Mood: ${momento}.` : "",
     `Camera: ${lente}, ${angulo}, shallow depth of field, natural grain, ${luz}.`,
     "Look: candid and unposed, caught mid-action, 35mm film character, no studio lighting, no retouching gloss.",
+    "Framing: vertical composition. Keep every head and face fully inside the frame with space above; nothing important near the top, bottom or side edges; no cropped skulls or half faces.",
     `Strictly excluded: ${PROHIBIDO}.`,
     "If any text or logo would appear, replace it with plain unmarked surfaces."
   ]

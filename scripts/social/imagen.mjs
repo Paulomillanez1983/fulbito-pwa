@@ -29,6 +29,26 @@ function tokenCloudflare() {
   return process.env.CLOUDFLARE_AI_TOKEN || process.env.CLOUDFLARE_API_TOKEN || null;
 }
 
+/** Lee ancho y alto del archivo sin dependencias. Sirve para rechazar una imagen mal encuadrada. */
+export function dimensiones(buffer) {
+  if (buffer.readUInt32BE(0) === 0x89504e47) {
+    return { tipo: "png", ancho: buffer.readUInt32BE(16), alto: buffer.readUInt32BE(20) };
+  }
+  if (buffer[0] === 0xff && buffer[1] === 0xd8) {
+    let i = 2;
+    while (i < buffer.length - 9) {
+      if (buffer[i] !== 0xff) { i += 1; continue; }
+      const marca = buffer[i + 1];
+      const largo = buffer.readUInt16BE(i + 2);
+      if (marca >= 0xc0 && marca <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marca)) {
+        return { tipo: "jpg", alto: buffer.readUInt16BE(i + 5), ancho: buffer.readUInt16BE(i + 7) };
+      }
+      i += 2 + largo;
+    }
+  }
+  return { tipo: "desconocido", ancho: 0, alto: 0 };
+}
+
 export function proveedorDisponible() {
   if (process.env.CLOUDFLARE_ACCOUNT_ID && tokenCloudflare()) return "cloudflare";
   if (process.env.GEMINI_API_KEY) return "google";
@@ -40,9 +60,12 @@ function pareceImagen(buffer) {
   return Buffer.isBuffer(buffer) && buffer.length > 20 * 1024;
 }
 
-async function pedirCloudflare(modelo, prompt, cuenta, token) {
+async function pedirCloudflare(modelo, prompt, cuenta, token, ancho, alto) {
   const forma = new FormData();
   forma.append("prompt", prompt);
+  /* Se pide el encuadre final: asi no hay recorte despues y no se corta ninguna cabeza. */
+  forma.append("width", String(ancho));
+  forma.append("height", String(alto));
   const respuesta = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cuenta}/ai/run/${modelo.id}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}` },
@@ -93,13 +116,13 @@ async function pedirGoogle(prompt) {
 }
 
 /** Devuelve { buffer, proveedor } o null si no hay nada configurado. */
-export async function generarImagen(prompt) {
+export async function generarImagen(prompt, { ancho = 1080, alto = 1350 } = {}) {
   const cuenta = process.env.CLOUDFLARE_ACCOUNT_ID;
   const token = tokenCloudflare();
 
   if (cuenta && token) {
     try {
-      const buffer = await pedirCloudflare(MODELO_CLOUDFLARE, prompt, cuenta, token);
+      const buffer = await pedirCloudflare(MODELO_CLOUDFLARE, prompt, cuenta, token, ancho, alto);
       return { buffer, proveedor: MODELO_CLOUDFLARE.nombre };
     } catch (error) {
       /* Si el 9B falla (cupo diario agotado, por ejemplo), sigue Google o la biblioteca. */

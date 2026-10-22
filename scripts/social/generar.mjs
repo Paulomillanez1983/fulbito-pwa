@@ -25,7 +25,7 @@ import { ahoraArgentina, horaPorDelante } from "./horario.mjs";
 import { VENTANA_SIN_REPETIR, elegirFoto } from "./fotos.mjs";
 import { leerContexto } from "./contexto.mjs";
 import { construirPrompt } from "./director-arte.mjs";
-import { generarImagen, proveedorDisponible } from "./imagen.mjs";
+import { dimensiones, generarImagen, proveedorDisponible } from "./imagen.mjs";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const raiz = resolve(aqui, "../..");
@@ -364,21 +364,36 @@ for (const [indice, pieza] of piezas.entries()) {
      la biblioteca. La publicación nunca depende de que la IA responda. */
   let fondoPrincipal = join(raiz, "public", "assets", "ia", pieza.imagen);
   if (pieza.tipo === "foto" && proveedorDisponible()) {
-    try {
-      const { prompt } = construirPrompt({
-        tema: contexto.tema,
-        semilla: indiceVoz + new Date().getDate()
-      });
-      const generada = await generarImagen(prompt);
-      if (generada) {
-        const rutaIa = join(carpetaDia, `${pieza.fecha}-${pieza.pilar}-${pieza.angulo}-ia.png`);
+    /* PREVISIONALIZACIÓN: la imagen no se publica porque sí. Se pide en el encuadre final (4:5) y se
+       comprueba que haya vuelto así. Si vuelve cuadrada, se recortaría y podría cortar una cabeza, así
+       que se descarta y se regenera. Dos intentos; si los dos fallan, va la foto de la biblioteca. */
+    for (let intento = 1; intento <= 2; intento += 1) {
+      try {
+        const { prompt } = construirPrompt({
+          tema: contexto.tema,
+          genero: pieza.pilar === "femenino" ? "mujeres" : "mixto",
+          semilla: indiceVoz + new Date().getDate() + intento
+        });
+        const generada = await generarImagen(prompt, { ancho: 1080, alto: 1350 });
+        if (!generada) break;
+
+        const { tipo, ancho, alto } = dimensiones(generada.buffer);
+        const relacion = ancho / alto;
+        if (Math.abs(relacion - 0.8) > 0.02) {
+          console.log(`Imagen descartada: ${ancho}x${alto} no es 4:5. Se regenera.`);
+          continue;
+        }
+
+        const nombreIa = `${pieza.fecha}-${pieza.pilar}-${pieza.angulo}-ia.${tipo === "png" ? "png" : "jpg"}`;
+        const rutaIa = join(carpetaDia, nombreIa);
         writeFileSync(rutaIa, generada.buffer);
         fondoPrincipal = rutaIa;
-        pieza.imagenIa = `${pieza.fecha}-${pieza.pilar}-${pieza.angulo}-ia.png`;
-        console.log(`Imagen del día generada con ${generada.proveedor}.`);
+        pieza.imagenIa = nombreIa;
+        console.log(`Imagen aprobada: ${ancho}x${alto} con ${generada.proveedor} (intento ${intento}).`);
+        break;
+      } catch (error) {
+        console.log(`Intento ${intento} sin imagen: ${error.message}`);
       }
-    } catch (error) {
-      console.log(`No se pudo generar la imagen (${error.message}). Se usa la biblioteca.`);
     }
   }
   const svg =
