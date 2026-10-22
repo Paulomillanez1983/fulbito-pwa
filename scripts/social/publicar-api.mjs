@@ -398,12 +398,13 @@ console.log(
 /* El reel lo arma `generar.mjs` con las láminas de la pieza y una pista distinta cada vez. Acá se
    publica como Reel y se reusa el mismo video para la historia: las dos son verticales 1080x1920.
    Va en try/catch: si Meta tarda o rechaza el video, las fotos ya quedaron publicadas. */
-const rutaReel = join(raiz, "contenido", "reels", `reel-${nombreBase}.mp4`);
+const baseReel = nombreArchivo.replace(/\.png$/, "");
+const rutaReel = join(raiz, "contenido", "reels", `reel-${baseReel}.mp4`);
 const rutaReelReal = rutaReel;
 
 if (env.IG_USER_ID && existsSync(rutaReelReal)) {
   try {
-    const nombreVideo = `reel-${nombreBase}.mp4`;
+    const nombreVideo = `reel-${baseReel}.mp4`;
     const subidaVideo = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/${bucket}/posts/${nombreVideo}`, {
       method: "POST",
       headers: {
