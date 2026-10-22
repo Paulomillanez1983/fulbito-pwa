@@ -43,22 +43,41 @@ if (!estado[hoy]?.publicado) {
 const esDeHoy = (marca) => (marca ?? "").slice(0, 10) === hoy;
 const resultados = [];
 
-const ig = await (await fetch(`${graph}/${env.IG_USER_ID}/media?fields=id,timestamp,media_type,media_product_type,permalink&limit=10&access_token=${token}`)).json();
-const medios = (ig.data ?? []).filter((m) => esDeHoy(m.timestamp));
-const carrusel = medios.find((m) => m.media_type === "CAROUSEL_ALBUM" || m.media_product_type === "FEED");
-const reel = medios.find((m) => m.media_product_type === "REELS" || m.media_type === "VIDEO");
+/* Meta tarda unos segundos en listar lo que se acaba de publicar. Si se consulta al instante, la
+   respuesta viene vacia y el control da falsos faltantes. Se reintenta hasta dos minutos. */
+let ig = { data: [] };
+let fb = { data: [] };
+let imagen = null;
+let carrusel = null;
+let reel = null;
+let publicaciones = [];
+let videoFacebook = null;
+
+for (let intento = 1; intento <= 6; intento += 1) {
+  ig = await (await fetch(`${graph}/${env.IG_USER_ID}/media?fields=id,timestamp,media_type,media_product_type,permalink&limit=10&access_token=${token}`)).json();
+  fb = await (await fetch(`${graph}/${env.FB_PAGE_ID}/posts?fields=id,created_time,attachments{media_type}&limit=20&access_token=${token}`)).json();
+
+  const medios = (ig.data ?? []).filter((m) => esDeHoy(m.timestamp));
+  carrusel = medios.find((m) => m.media_type === "CAROUSEL_ALBUM" || m.media_product_type === "FEED");
+  reel = medios.find((m) => m.media_product_type === "REELS" || m.media_type === "VIDEO");
+
+  publicaciones = (fb.data ?? []).filter((p) => esDeHoy(p.created_time));
+  imagen = publicaciones.find((p) => ["photo", "album", "multiple"].includes(p.attachments?.data?.[0]?.media_type));
+  videoFacebook = publicaciones.find((p) => p.attachments?.data?.[0]?.media_type === "video");
+
+  if (carrusel && reel && imagen && videoFacebook) break;
+  if (intento < 6) {
+    console.log(`Intento ${intento}: todavía no aparecen todas las piezas; espero 20 s.`);
+    await new Promise((listo) => setTimeout(listo, 20000));
+  }
+}
+
 
 resultados.push(["Instagram · carrusel", Boolean(carrusel), carrusel?.permalink ?? "no aparece"]);
 resultados.push(["Instagram · reel", Boolean(reel), reel?.permalink ?? "no aparece"]);
 resultados.push(["Instagram · historia", null, "no verificable por API"]);
 
-const fb = await (await fetch(`${graph}/${env.FB_PAGE_ID}/posts?fields=id,created_time,attachments{media_type,subattachments}&limit=20&access_token=${token}`)).json();
-const publicaciones = (fb.data ?? []).filter((p) => esDeHoy(p.created_time));
-const imagen = publicaciones.find((p) => {
-  const tipo = p.attachments?.data?.[0]?.media_type;
-  return tipo === "photo" || tipo === "album" || tipo === "multiple";
-});
-const videoFacebook = publicaciones.find((p) => p.attachments?.data?.[0]?.media_type === "video");
+
 
 resultados.push(["Facebook · imagen", Boolean(imagen), imagen ? `https://www.facebook.com/${imagen.id.replace("_", "/posts/")}` : "no aparece"]);
 resultados.push(["Facebook · reel", Boolean(videoFacebook), videoFacebook ? `https://www.facebook.com/${videoFacebook.id.replace("_", "/posts/")}` : "no aparece"]);

@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       modo:
-        description: "preparar | publicar | prueba | forzar | medir | doctor"
+        description: "preparar | publicar | prueba | forzar | medir | doctor | verificar"
         required: true
         default: "preparar"
 
@@ -72,6 +72,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Publicar si corresponde
+        if: inputs.modo != 'verificar'
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
@@ -100,7 +101,7 @@ jobs:
       # Control: confirma por API que cada pieza del día exista de verdad. Si falta una, el run queda
       # en rojo y llega el aviso, en vez de descubrirlo dias despues mirando el perfil.
       - name: Verificar lo publicado
-        if: inputs.modo != 'prueba' && inputs.modo != 'doctor'
+        if: inputs.modo == 'verificar' || (inputs.modo != 'prueba' && inputs.modo != 'doctor')
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
