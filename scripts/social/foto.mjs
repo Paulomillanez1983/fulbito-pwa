@@ -183,6 +183,7 @@ export function dibujarFoto(datos) {
   ${bloqueFondo}
 
   ${conTexto ? `<image href="${logo}" x="${margen}" y="${banda + 36}" width="${historia ? 130 : 112}" height="${historia ? 130 : 112}"/>` : ""}
+  ${conTexto && datos.badge ? `<g transform="translate(${ancho - margen - 196}, ${banda + 52})"><rect width="196" height="58" rx="29" fill="${ACENTO}"/><text x="98" y="39" text-anchor="middle" font-family="Arial Black,Segoe UI,sans-serif" font-size="27" font-weight="800" letter-spacing="0.5" fill="#05070d">${escapar(datos.badge)}</text></g>` : ""}
 
   ${conTexto && datos.sticker
     ? `<g transform="translate(${margen + 6} ${ySticker}) rotate(-3.5)">

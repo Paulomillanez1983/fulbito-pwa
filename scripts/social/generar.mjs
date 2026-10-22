@@ -95,6 +95,24 @@ function escenaDe(pilar, rng) {
    El banco tenía una sola foto de mujeres: 10% de las publicaciones. Acá cada foto declara a quién
    muestra, y el motor elige el género que va atrasado respecto de las últimas ocho piezas. La paridad
    no se deja librada al azar. */
+/* LO QUE VENDE CADA LÁMINA (22/10/2026).
+   El carrusel no puede ser tres fotos lindas: cada lámina extra explica un beneficio concreto. Para
+   organizadores, cancha, profe, escuela, club y federación el beneficio central es el mismo: crear es
+   gratis. Por eso el sello GRATIS va en todas las láminas de esos pilares. */
+const BENEFICIOS = {
+  organizador: ["Fixture automático, sin planillas", "Cobrá inscripciones desde la app"],
+  club: ["Todas tus categorías en un lugar", "Torneos gratis para tu club"],
+  escuela: ["Seguimiento de cada alumno", "Turnos y asistencia ordenados"],
+  federacion: ["Ligas y torneos oficiales", "Tablas actualizadas solas"],
+  equipo: ["Invitá jugadores con un link", "Cuotas y asistencia claras"],
+  jugador: ["Encontrá equipo cerca de casa", "Tu historial en un perfil"],
+  femenino: ["Fútbol femenino con fixture propio", "Encontrá tu próximo equipo"],
+  cancha: ["Publicá tus horarios gratis", "Reservas sin llamadas"],
+  profe: ["Tus clases, con alumnos y turnos", "Publicá gratis tus entrenamientos"],
+  plataforma: ["Organizá torneos gratis", "Jugá, organizá y reservá en un lugar"]
+};
+
+const PILARES_GRATIS = ["organizador", "club", "escuela", "federacion", "cancha", "profe"];
 const FOTOS = {
   organizador: ["jugadores-festejo.jpg", "equipo-huddle.jpg", "partido-aereo.jpg", "mujeres-equipo.jpg", "hombres-equipo.jpg", "organizador-planilla.jpg", "silbato-planilla.jpg", "tribuna-barrial.jpg", "equipo-mixto-festejo.jpg"],
   club: ["club-categorias.jpg", "equipo-huddle.jpg", "partido-aereo.jpg", "mujeres-equipo.jpg", "hombres-equipo.jpg", "tribuna-barrial.jpg", "vestuario-camisetas.jpg", "equipo-mixto-huddle.jpg", "cancha-barrial-atardecer.jpg"],
@@ -280,6 +298,8 @@ for (let i = 0; i < cantidad; i += 1) {
     hora: eleccion.hora,
     motivo: eleccion.motivo,
     imagen,
+    poolDelPilar,
+    generoAtrasado: atrasado,
     ocasion: pieza.ocasion,
     /* La foto hiperrealista es la regla. La pantalla del producto queda como opcion explicita:
        `--tipo pantalla` o `--tipo mezcla`. */
@@ -313,6 +333,8 @@ for (const [indice, pieza] of piezas.entries()) {
   /* Una de cada cuatro piezas lleva DOS fotos con corte inclinado. La variedad de composición se nota
      más que la variedad de foto: dos piezas con la misma imagen se ven distintas si están partidas. */
   const usaDiptico = pieza.tipo === "foto" && indiceVoz % 4 === 3;
+  const poolDelPilar = pieza.poolDelPilar ?? (FOTOS[pieza.pilar] ?? TODAS_LAS_FOTOS);
+  const atrasado = pieza.generoAtrasado ?? "mujeres";
   const fondo2 = usaDiptico
     ? elegirFoto({
         delPilar: FOTOS[pieza.pilar] ?? TODAS_LAS_FOTOS,
@@ -328,6 +350,11 @@ for (const [indice, pieza] of piezas.entries()) {
     fotosRecientes.push(fondo2);
     if (fotosRecientes.length > VENTANA_SIN_REPETIR) fotosRecientes.shift();
   }
+
+  /* Crear es gratis para quien organiza: el sello va en la imagen y la palabra en el texto. */
+  const esGratis = PILARES_GRATIS.includes(pieza.pilar);
+  pieza.badge = esGratis ? "GRATIS" : null;
+  if (esGratis && !/gratis/i.test(pieza.cta ?? "")) pieza.cta = `${pieza.cta} gratis`;
 
   const svg =
     pieza.tipo === "foto"
@@ -350,6 +377,7 @@ for (const [indice, pieza] of piezas.entries()) {
                 ? "bloque"
                 : "abajo",
           cta: pieza.cta,
+          badge: pieza.badge,
           formato: pieza.formato
         })
       : dibujarPieza({ ...pieza, kicker: pieza.kicker ?? pieza.etiqueta, escena: escenaDe(pieza.pilar, rng) });
@@ -361,7 +389,7 @@ for (const [indice, pieza] of piezas.entries()) {
      Instagram. Van con fotos distintas a la principal y a la segunda del díptico. Si por lo que sea
      no se pueden dibujar, la publicación sale con una sola imagen. */
   if (pieza.tipo === "foto") {
-    for (const numero of [2, 3]) {
+    for (const [indiceSlide, numero] of [2, 3].entries()) {
       const otra = elegirFoto({
         delPilar: poolDelPilar,
         todas: TODAS_LAS_FOTOS,
@@ -372,19 +400,21 @@ for (const [indice, pieza] of piezas.entries()) {
       });
       fotosRecientes.push(otra);
       if (fotosRecientes.length > VENTANA_SIN_REPETIR) fotosRecientes.shift();
+      /* Cada lámina extra vende algo concreto, con la misma identidad de la portada. */
+      const beneficios = BENEFICIOS[pieza.pilar] ?? BENEFICIOS.plataforma;
       const svgExtra = dibujarFoto({
         estilo: pieza.estilo,
         boton: pieza.boton,
         acento: pieza.acento,
         fondo: join(raiz, "public", "assets", "ia", otra),
         logo: join(raiz, "public", "assets", "logo-fulbito-transparente.png"),
-        kicker: "",
-        titular: "",
-        sticker: "",
+        kicker: pieza.kicker ?? pieza.etiqueta ?? "FULBITO ARENA",
+        titular: beneficios[indiceSlide] ?? beneficios[0],
+        sticker: esGratis ? "gratis" : "",
         layout: "abajo",
-        cta: "",
-        formato: pieza.formato,
-        modo: "soloFoto"
+        cta: esGratis ? "Empezá gratis" : "Entrá a Fulbito",
+        badge: pieza.badge,
+        formato: pieza.formato
       });
       writeFileSync(join(carpetaDia, nombre.replace(/\.svg$/, `-${numero}.svg`)), svgExtra, "utf8");
     }

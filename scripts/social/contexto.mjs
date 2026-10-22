@@ -14,6 +14,8 @@
  * pregunta de si se juega igual. El que organiza lo entiende solo.
  */
 
+import { leerNoticias } from "./noticias.mjs";
+
 const CORDOBA = { lat: -31.4201, lon: -64.1888 };
 
 const FOTOS_DE_LLUVIA = [
@@ -51,7 +53,15 @@ export async function leerContexto() {
     const datos = await respuesta.json();
     const probabilidad = datos?.daily?.precipitation_probability_max?.[0] ?? 0;
     const milimetros = datos?.daily?.precipitation_sum?.[0] ?? 0;
-    return planificar(probabilidad, milimetros);
+    const clima = planificar(probabilidad, milimetros);
+
+    /* La lluvia manda porque es local y concreta. Si no llueve, se mira de qué se habla. */
+    if (clima.lluvia) return clima;
+
+    const noticia = await leerNoticias();
+    if (noticia) return { ...noticia, lluvia: false, probabilidad: clima.probabilidad, fuente: "noticias" };
+
+    return clima;
   } catch (error) {
     /* Sin dato no se inventa nada: se publica como siempre. */
     console.log(`Contexto sin datos (${error.message}). Se sigue con el sorteo normal.`);
