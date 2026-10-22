@@ -1,30 +1,30 @@
 {
-  "generado": "2026-10-22T18:18:32.070Z",
-  "semilla": 80484,
+  "generado": "2026-10-22T18:22:30.846Z",
+  "semilla": 95337,
   "formato": "mezcla",
   "dias": {
     "2026-10-22": [
       {
-        "hora": "17:00",
+        "hora": "16:30",
         "ventana": "12:00–17:59",
-        "iso": "2026-10-22T17:00:00-03:00",
-        "pilar": "cancha",
-        "angulo": "propio-torneo",
-        "layout": "centro",
-        "titular": "La cancha también organiza",
-        "imagen": "mujeres-retrato.jpg",
+        "iso": "2026-10-22T16:30:00-03:00",
+        "pilar": "equipo",
+        "angulo": "plantel",
+        "layout": "banda",
+        "titular": "Invitá al plantel con un link",
+        "imagen": "equipo-mixto-festejo.jpg",
         "imagen2": null,
         "imagenIa": null,
-        "sticker": "ORGANIZÁ GRATIS",
-        "estilo": "tecnica",
-        "boton": "sombra",
-        "acento": "#ff8a3d",
-        "bajada": "Los equipos vuelven todas las semanas, no una vez.",
-        "cta": "Mirá las canchas gratis",
-        "enlace": "https://fulbitoarena.com.ar/app/canchas?c=cancha-propio-torneo",
-        "archivo": "contenido/2026-10-22/cancha-propio-torneo-centro.svg",
-        "pie": "La cancha también organiza\n\nLos equipos vuelven todas las semanas, no una vez.\n\nMirá las canchas gratis. El enlace está en el primer comentario.\n\n#fulbitoarena #futbolcordoba #canchasdefutbol #futbol5",
-        "comentario": "Mirá las canchas gratis: https://fulbitoarena.com.ar/app/canchas?c=cancha-propio-torneo"
+        "sticker": null,
+        "estilo": "impacto",
+        "boton": "arco",
+        "acento": "#ffd23f",
+        "bajada": "Se terminó la lista del cuaderno que nadie actualiza.",
+        "cta": "Invitá al plantel",
+        "enlace": "https://fulbitoarena.com.ar/app/equipos?c=equipo-plantel",
+        "archivo": "contenido/2026-10-22/equipo-plantel-banda.svg",
+        "pie": "Invitá al plantel con un link\n\nSe terminó la lista del cuaderno que nadie actualiza.\n\nInvitá al plantel. El enlace está en el primer comentario.\n\n#fulbitoarena #futbolcordoba #equipodebarrio #futbolamateur",
+        "comentario": "Invitá al plantel: https://fulbitoarena.com.ar/app/equipos?c=equipo-plantel"
       }
     ]
   }

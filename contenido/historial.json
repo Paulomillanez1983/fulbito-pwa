@@ -1168,5 +1168,13 @@
     "fecha": "2026-10-22",
     "hora": "17:00",
     "archivo": "contenido/2026-10-22/cancha-propio-torneo-centro.svg"
+  },
+  {
+    "id": "equipo|plantel|0.1.1",
+    "titular": "Invitá al plantel con un link",
+    "imagen": "equipo-mixto-festejo.jpg",
+    "fecha": "2026-10-22",
+    "hora": "16:30",
+    "archivo": "contenido/2026-10-22/equipo-plantel-banda.svg"
   }
 ]

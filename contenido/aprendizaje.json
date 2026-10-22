@@ -1052,6 +1052,13 @@
       "id": "cancha|propio-torneo|1.1.1",
       "archivo": "contenido/2026-10-22/cancha-propio-torneo-centro.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-22",
+      "hora": "16:30",
+      "id": "equipo|plantel|0.1.1",
+      "archivo": "contenido/2026-10-22/equipo-plantel-banda.svg",
+      "estado": "programada"
     }
   ]
 }

@@ -92,12 +92,12 @@
     },
     {
       "fecha": "2026-10-22",
-      "hora": "17:00",
-      "pilar": "cancha",
-      "titular": "La cancha también organiza",
-      "png": "contenido/publicar/2026-10-22-cancha-propio-torneo.png",
-      "texto": "contenido/publicar/2026-10-22-cancha-propio-torneo.txt",
-      "comentario": "contenido/publicar/2026-10-22-cancha-propio-torneo.comentario.txt",
+      "hora": "16:30",
+      "pilar": "equipo",
+      "titular": "Invitá al plantel con un link",
+      "png": "contenido/publicar/2026-10-22-equipo-plantel.png",
+      "texto": "contenido/publicar/2026-10-22-equipo-plantel.txt",
+      "comentario": "contenido/publicar/2026-10-22-equipo-plantel.comentario.txt",
       "estado": "lista para subir",
       "controles": [
         "logo:ok",
