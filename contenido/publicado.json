@@ -7,5 +7,17 @@
     "media_id": "18116267947834003",
     "medida": false,
     "cuando": "2026-10-21T14:17:16.000Z"
+  },
+  "2026-10-22": {
+    "publicado": true,
+    "hora": "00:00",
+    "pilar": "plataforma",
+    "media_id": "17984820222103391",
+    "comentario_ig": null,
+    "comentario_fb": null,
+    "atraso_min": 665,
+    "medida": false,
+    "titular": "Si organizás fútbol, esto es para vos",
+    "cuando": "2026-10-22T14:06:06.269Z"
   }
 }
