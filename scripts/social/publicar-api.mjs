@@ -261,6 +261,7 @@ async function comentar(ruta, mensaje, token, donde, intentos = 3) {
 let idContenedor = null;
 
 if (urls.length > 1) {
+
   const hijos = [];
   for (const [i, url] of urls.entries()) {
     const respuesta = await fetch(`${graph}/${env.IG_USER_ID}/media`, {
@@ -369,7 +370,11 @@ async function publicarFoto(parametro) {
    Así el lector desliza, igual que en Instagram. Si algo falla, cae a la foto única. */
 let datosPagina = null;
 
-if (urls.length > 1) {
+/* En Facebook, tres fotos no se muestran como carrusel: se arman como collage en dos columnas y cada
+   foto se recorta al centro. Con laminas de texto eso corta la frase ("ega igual?"), como se vio en
+   el celular el 22/10. Por eso en Facebook va UNA sola imagen; el carrusel es de Instagram.
+   Si algun dia se quiere volver al collage, se activa con FB_MULTIFOTO=1. */
+if (urls.length > 1 && process.env.FB_MULTIFOTO === "1") {
   const fotos = [];
   for (const [i, url] of urls.entries()) {
     const subida = await fetch(`${graph}/${env.FB_PAGE_ID}/photos`, {
@@ -480,6 +485,43 @@ if (env.IG_USER_ID && existsSync(rutaReelReal)) {
   }
 } else {
   console.log("Sin reel para esta pieza: las fotos se publicaron igual.");
+/* ---- 3.c El mismo reel, ahora en Facebook ---- */
+/* Facebook usa otra carga: se abre una sesión, se suben los bytes y recién ahí se publica. El enlace
+   va en la descripción porque en un Reel de Facebook sí se puede tocar. */
+if (env.FB_PAGE_ID && existsSync(rutaReelReal)) {
+  try {
+    const video = readFileSync(rutaReelReal);
+    const inicio = await (await fetch(
+      `${graph}/${env.FB_PAGE_ID}/video_reels?upload_phase=start&access_token=${env.FB_PAGE_TOKEN}`,
+      { method: "POST" }
+    )).json();
+
+    if (!inicio.video_id || !inicio.upload_url) {
+      console.error(`Reel de Facebook: no abrió la carga (${JSON.stringify(inicio).slice(0, 180)})`);
+    } else {
+      const subida = await fetch(inicio.upload_url, {
+        method: "POST",
+        headers: {
+          Authorization: `OAuth ${env.FB_PAGE_TOKEN}`,
+          offset: "0",
+          file_size: String(video.length)
+        },
+        body: video
+      });
+      if (!subida.ok) console.error(`Reel de Facebook: la carga devolvió ${subida.status}`);
+      else {
+        const descripcion = `${texto.replace(/\.\s*El enlace está en el primer comentario\./i, ".")}\n\n${enlace ?? ""}`;
+        const fin = await (await fetch(
+          `${graph}/${env.FB_PAGE_ID}/video_reels?upload_phase=finish&video_id=${inicio.video_id}&video_state=PUBLISHED&description=${encodeURIComponent(descripcion)}&access_token=${env.FB_PAGE_TOKEN}`,
+          { method: "POST" }
+        )).json();
+        console.log(fin.success ? `Reel de Facebook publicado: ${fin.post_id ?? inicio.video_id}` : `Reel de Facebook falló: ${JSON.stringify(fin).slice(0, 180)}`);
+      }
+    }
+  } catch (error) {
+    console.error(`Reel de Facebook: ${String(error.message).slice(0, 180)}`);
+  }
+}
 }
 
 /* El id que devuelve `/photos` es el de la foto; para comentar sirve el del post, que es el que
