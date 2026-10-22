@@ -13,12 +13,28 @@
 
 const DIRECCION = /https?:\/\/[^\s]+/g;
 
+/* UN MOTIVO PARA COMPARTIR (22/10/2026).
+   Un reel no se comparte por estar lindo: se comparte porque sirve para decirle algo a alguien. Esta
+   línea le da al que lee una razón concreta, distinta según a quién le habla la pieza. */
+const INVITACIONES = {
+  organizador: "Etiquetá al que organiza.",
+  club: "Mandáselo al que lleva las categorías.",
+  escuela: "Etiquetá a tu profe.",
+  federacion: "Compartilo con tu liga.",
+  equipo: "Mandale esto a tu capitán.",
+  jugador: "Etiquetá a los que juegan con vos.",
+  femenino: "Etiquetá a la que arma el equipo.",
+  cancha: "Etiquetá al dueño de la cancha.",
+  profe: "Etiquetá a tu profe.",
+  plataforma: "Etiquetá al que organiza."
+};
 /** El texto que acompaña a la imagen. Sin direcciones. */
 export function pieDePublicacion(pieza) {
   return [
     pieza.titular.replace(/\n/g, " "),
     pieza.bajada,
     `${pieza.cta}. El enlace está en el primer comentario.`,
+    INVITACIONES[pieza.pilar] ?? INVITACIONES.plataforma,
     pieza.hashtags ?? ""
   ]
     .filter(Boolean)

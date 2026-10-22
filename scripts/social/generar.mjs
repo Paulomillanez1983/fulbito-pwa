@@ -103,6 +103,21 @@ function escenaDe(pilar, rng) {
    El carrusel no puede ser tres fotos lindas: cada lámina extra explica un beneficio concreto. Para
    organizadores, cancha, profe, escuela, club y federación el beneficio central es el mismo: crear es
    gratis. Por eso el sello GRATIS va en todas las láminas de esos pilares. */
+/* EL GANCHO DE LOS PRIMEROS SEGUNDOS (22/10/2026).
+   Un reel sin gancho arranca con un zoom lento y no retiene. Este es el primer segundo: una pregunta
+   que incomoda al que organiza y lo obliga a quedarse. Va por pilar, sin elegir nada a mano. */
+const GANCHOS = {
+  organizador: "¿Quién arma el fixture?",
+  club: "¿Cuántas categorías tenés?",
+  escuela: "¿Seguís anotando en papel?",
+  federacion: "¿La tabla la armás a mano?",
+  equipo: "¿Dónde está la info del equipo?",
+  jugador: "¿Tenés equipo para el domingo?",
+  femenino: "¿Dónde juega el femenino?",
+  cancha: "¿Te llaman para reservar?",
+  profe: "¿Tus alumnos te encuentran?",
+  plataforma: "¿Todo en un grupo de WhatsApp?"
+};
 const BENEFICIOS = {
   organizador: ["Fixture automático, sin planillas", "Cobrá inscripciones desde la app"],
   club: ["Todas tus categorías en un lugar", "Torneos gratis para tu club"],
@@ -444,6 +459,8 @@ for (const [indice, pieza] of piezas.entries()) {
         "--titular", pieza.titular,
         "--sticker", pieza.badge ?? "",
         "--cta", pieza.cta ?? "",
+        "--gancho", GANCHOS[pieza.pilar] ?? GANCHOS.plataforma,
+        "--fuente", "Fulbito Arena",
         "--salida", nombreReel
       ];
       if (musica) argumentos.push("--audio", musica.ruta);
