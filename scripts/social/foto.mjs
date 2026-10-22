@@ -113,6 +113,10 @@ export function dibujarFoto(datos) {
   const conTexto = modo !== "soloFoto";
 
   const foto = incrustar(datos.fondo);
+  /* DIptico: dos fotos separadas por un corte inclinado. Da variedad sin tocar el texto, que sigue
+     apoyado abajo sobre el velo. Si falta la segunda foto, cae en la disposicion normal. */
+  const foto2 = datos.fondo2 ? incrustar(datos.fondo2) : null;
+  const usaDiptico = layout === "diptico" && Boolean(foto2) && conFoto;
   const logo = incrustar(datos.logo);
 
   const titularTamano = historia ? 92 : 84;
@@ -164,14 +168,16 @@ export function dibujarFoto(datos) {
       <stop offset="0.55" stop-color="#000" stop-opacity="0"/>
       <stop offset="1" stop-color="#000" stop-opacity="0.5"/>
     </radialGradient>
+    ${usaDiptico ? `<linearGradient id="veloDiptico" x1="0" y1="0" x2="0" y2="1"><stop offset="0.28" stop-color="#000" stop-opacity="0"/><stop offset="0.55" stop-color="#000" stop-opacity="0.5"/><stop offset="0.8" stop-color="#000" stop-opacity="0.8"/><stop offset="1" stop-color="#000" stop-opacity="0.95"/></linearGradient><clipPath id="corteIzq"><polygon points="0,0 ${ancho * 0.56},0 ${ancho * 0.4},${alto} 0,${alto}"/></clipPath><clipPath id="corteDer"><polygon points="${ancho * 0.56},0 ${ancho},0 ${ancho},${alto} ${ancho * 0.4},${alto}"/></clipPath>` : ""}
     <filter id="grano">
       <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/>
       <feColorMatrix type="saturate" values="0"/>
     </filter>
   </defs>
 
-  ${conFoto ? `<image href="${foto}" x="0" y="0" width="${ancho}" height="${alto}" preserveAspectRatio="xMidYMid slice"/>
-    <rect width="${ancho}" height="${alto}" fill="url(#velo)"/>
+  ${usaDiptico ? `<g clip-path="url(#corteIzq)"><image href="${foto}" x="0" y="0" width="${ancho}" height="${alto}" preserveAspectRatio="xMidYMid slice"/></g><g clip-path="url(#corteDer)"><image href="${foto2}" x="0" y="0" width="${ancho}" height="${alto}" preserveAspectRatio="xMidYMid slice"/></g><line x1="${ancho * 0.56}" y1="0" x2="${ancho * 0.4}" y2="${alto}" stroke="${ACENTO}" stroke-width="6" opacity="0.9"/>` : ""}
+  ${conFoto && !usaDiptico ? `<image href="${foto}" x="0" y="0" width="${ancho}" height="${alto}" preserveAspectRatio="xMidYMid slice"/>` : ""}
+  ${conFoto ? `${usaDiptico ? `<rect width="${ancho}" height="${alto}" fill="url(#veloDiptico)"/>` : `<rect width="${ancho}" height="${alto}" fill="url(#velo)"/>`}
     <rect width="${ancho}" height="${alto}" fill="url(#vineta)"/>
     <rect width="${ancho}" height="${alto}" filter="url(#grano)" opacity="0.055"/>` : ""}
   ${bloqueFondo}

@@ -95,16 +95,16 @@ function escenaDe(pilar, rng) {
    muestra, y el motor elige el género que va atrasado respecto de las últimas ocho piezas. La paridad
    no se deja librada al azar. */
 const FOTOS = {
-  organizador: ["jugadores-festejo.jpg", "equipo-huddle.jpg", "partido-aereo.jpg", "mujeres-equipo.jpg", "hombres-equipo.jpg"],
-  club: ["club-categorias.jpg", "equipo-huddle.jpg", "partido-aereo.jpg", "mujeres-equipo.jpg", "hombres-equipo.jpg"],
-  escuela: ["jugador-botines.jpg", "jugador-telefono.jpg", "remate.jpg", "mujeres-entrenadora.jpg", "mujeres-sprint.jpg"],
-  federacion: ["equipo-huddle.jpg", "club-categorias.jpg", "partido-aereo.jpg", "mujeres-equipo.jpg", "hombres-equipo.jpg"],
-  equipo: ["equipo-huddle.jpg", "jugadores-festejo.jpg", "remate.jpg", "mujeres-festejo.jpg", "hombres-equipo.jpg"],
-  jugador: ["jugador-botines.jpg", "jugador-telefono.jpg", "arquero.jpg", "mujeres-futsal.jpg", "hombres-futsal.jpg"],
-  femenino: ["futbol-femenino.jpg", "mujeres-festejo.jpg", "mujeres-futsal.jpg", "mujeres-equipo.jpg", "mujeres-arquera.jpg"],
-  cancha: ["jugador-telefono.jpg", "jugadores-festejo.jpg", "partido-aereo.jpg", "mujeres-futsal.jpg", "mujeres-retrato.jpg"],
-  profe: ["profe-entrenador.jpg", "jugador-botines.jpg", "remate.jpg", "mujeres-entrenadora.jpg", "hombres-futsal.jpg"],
-  plataforma: ["jugadores-festejo.jpg", "club-categorias.jpg", "arquero.jpg", "mujeres-festejo.jpg", "hombres-futsal.jpg"]
+  organizador: ["jugadores-festejo.jpg", "equipo-huddle.jpg", "partido-aereo.jpg", "mujeres-equipo.jpg", "hombres-equipo.jpg", "organizador-planilla.jpg", "silbato-planilla.jpg", "tribuna-barrial.jpg", "equipo-mixto-festejo.jpg"],
+  club: ["club-categorias.jpg", "equipo-huddle.jpg", "partido-aereo.jpg", "mujeres-equipo.jpg", "hombres-equipo.jpg", "tribuna-barrial.jpg", "vestuario-camisetas.jpg", "equipo-mixto-huddle.jpg", "cancha-barrial-atardecer.jpg"],
+  escuela: ["jugador-botines.jpg", "jugador-telefono.jpg", "remate.jpg", "mujeres-entrenadora.jpg", "mujeres-sprint.jpg", "entrenadora-pizarra.jpg", "jugador-botines-atando.jpg", "mujeres-futsal-accion.jpg", "equipo-mixto-huddle.jpg"],
+  federacion: ["equipo-huddle.jpg", "club-categorias.jpg", "partido-aereo.jpg", "mujeres-equipo.jpg", "hombres-equipo.jpg", "silbato-planilla.jpg", "tribuna-barrial.jpg", "cancha-sintetica-aerea.jpg"],
+  equipo: ["equipo-huddle.jpg", "jugadores-festejo.jpg", "remate.jpg", "mujeres-festejo.jpg", "hombres-equipo.jpg", "equipo-mixto-festejo.jpg", "mujeres-festejo-abrazo.jpg", "vestuario-camisetas.jpg", "barrida-barro.jpg"],
+  jugador: ["jugador-botines.jpg", "jugador-telefono.jpg", "arquero.jpg", "mujeres-futsal.jpg", "hombres-futsal.jpg", "jugadora-retrato.jpg", "hombres-arquero-vuelo.jpg", "mujeres-arquera-vuelo.jpg", "jugador-botines-atando.jpg", "mujeres-futsal-accion.jpg"],
+  femenino: ["futbol-femenino.jpg", "mujeres-festejo.jpg", "mujeres-futsal.jpg", "mujeres-equipo.jpg", "mujeres-arquera.jpg", "mujeres-futsal-vestuario.jpg", "mujeres-festejo-abrazo.jpg", "mujeres-arquera-vuelo.jpg", "jugadora-retrato.jpg", "mujeres-futsal-accion.jpg", "jugadora-telefono.jpg"],
+  cancha: ["jugador-telefono.jpg", "jugadores-festejo.jpg", "partido-aereo.jpg", "mujeres-futsal.jpg", "mujeres-retrato.jpg", "cancha-barrial-atardecer.jpg", "cancha-sintetica-aerea.jpg", "cancha-noche-luces.jpg", "arco-atardecer.jpg", "tribuna-barrial.jpg"],
+  profe: ["profe-entrenador.jpg", "jugador-botines.jpg", "remate.jpg", "mujeres-entrenadora.jpg", "hombres-futsal.jpg", "entrenadora-pizarra.jpg", "silbato-planilla.jpg", "jugador-botines-atando.jpg", "organizador-planilla.jpg"],
+  plataforma: ["jugadores-festejo.jpg", "club-categorias.jpg", "arquero.jpg", "mujeres-festejo.jpg", "hombres-futsal.jpg", "equipo-mixto-huddle.jpg", "cancha-noche-luces.jpg", "jugadora-retrato.jpg", "hombres-arquero-vuelo.jpg", "mujeres-futsal-vestuario.jpg"]
 };
 
 /** A quién muestra cada foto. "mixto" no suma a ninguno de los dos lados: es neutro. */
@@ -127,7 +127,29 @@ const GENERO = {
   "hombres-equipo.jpg": "hombres",
   "equipo-huddle.jpg": "mixto",
   "club-categorias.jpg": "mixto",
-  "partido-aereo.jpg": "mixto"
+  "partido-aereo.jpg": "mixto",
+  "mujeres-futsal-vestuario.jpg": "mujeres",
+  "mujeres-arquera-vuelo.jpg": "mujeres",
+  "mujeres-festejo-abrazo.jpg": "mujeres",
+  "jugadora-telefono.jpg": "mujeres",
+  "entrenadora-pizarra.jpg": "mujeres",
+  "jugadora-retrato.jpg": "mujeres",
+  "mujeres-futsal-accion.jpg": "mujeres",
+  "hombres-futsal-noche.jpg": "hombres",
+  "hombres-arquero-vuelo.jpg": "hombres",
+  "botines-barro.jpg": "hombres",
+  "barrida-barro.jpg": "hombres",
+  "jugador-botines-atando.jpg": "hombres",
+  "cancha-barrial-atardecer.jpg": "mixto",
+  "organizador-planilla.jpg": "mixto",
+  "equipo-mixto-huddle.jpg": "mixto",
+  "cancha-sintetica-aerea.jpg": "mixto",
+  "tribuna-barrial.jpg": "mixto",
+  "equipo-mixto-festejo.jpg": "mixto",
+  "vestuario-camisetas.jpg": "mixto",
+  "cancha-noche-luces.jpg": "mixto",
+  "silbato-planilla.jpg": "mixto",
+  "arco-atardecer.jpg": "mixto"
 };
 
 const TODAS_LAS_FOTOS = [...new Set(Object.values(FOTOS).flat())];
@@ -279,6 +301,25 @@ for (const [indice, pieza] of piezas.entries()) {
   pieza.boton = pieza.boton ?? BOTONES_VOZ[indiceVoz % BOTONES_VOZ.length];
   pieza.acento = pieza.acento ?? ACENTOS[indiceVoz % ACENTOS.length];
 
+  /* Una de cada cuatro piezas lleva DOS fotos con corte inclinado. La variedad de composición se nota
+     más que la variedad de foto: dos piezas con la misma imagen se ven distintas si están partidas. */
+  const usaDiptico = pieza.tipo === "foto" && indiceVoz % 4 === 3;
+  const fondo2 = usaDiptico
+    ? elegirFoto({
+        delPilar: FOTOS[pieza.pilar] ?? TODAS_LAS_FOTOS,
+        todas: TODAS_LAS_FOTOS,
+        genero: GENERO,
+        atrasado,
+        recientes: fotosRecientes,
+        rng
+      })
+    : null;
+  pieza.imagen2 = fondo2 ?? null;
+  if (fondo2) {
+    fotosRecientes.push(fondo2);
+    if (fotosRecientes.length > VENTANA_SIN_REPETIR) fotosRecientes.shift();
+  }
+
   const svg =
     pieza.tipo === "foto"
       ? dibujarFoto({
@@ -286,12 +327,19 @@ for (const [indice, pieza] of piezas.entries()) {
           boton: pieza.boton,
           acento: pieza.acento,
           fondo: join(raiz, "public", "assets", "ia", pieza.imagen),
+          fondo2: fondo2 ? join(raiz, "public", "assets", "ia", fondo2) : null,
           logo: join(raiz, "public", "assets", "logo-fulbito-transparente.png"),
           kicker: pieza.kicker ?? pieza.etiqueta,
           titular: pieza.titular,
           sticker: pieza.sticker ?? "",
-          /* Tres disposiciones rotando: el mismo formato todos los días aburre. */
-          layout: pieza.layout === "arriba" ? "arriba" : pieza.layout === "banda" ? "bloque" : "abajo",
+          /* Disposiciones rotando: el mismo formato todos los días aburre. */
+          layout: usaDiptico
+            ? "diptico"
+            : pieza.layout === "arriba"
+              ? "arriba"
+              : pieza.layout === "banda"
+                ? "bloque"
+                : "abajo",
           cta: pieza.cta,
           formato: pieza.formato
         })
@@ -311,6 +359,7 @@ const porDia = piezas.reduce((acc, pieza) => {
     layout: pieza.layout,
     titular: pieza.titular.replace(/\n/g, " "),
     imagen: pieza.imagen,
+    imagen2: pieza.imagen2 ?? null,
     sticker: pieza.sticker,
     estilo: pieza.estilo,
     boton: pieza.boton,
