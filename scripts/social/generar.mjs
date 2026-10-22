@@ -17,6 +17,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PILARES, combinacionesDisponibles, generarPieza, prng } from "./motor.mjs";
 import { dibujarPieza, pieDePublicacion } from "./pantalla.mjs";
+import { comentarioDePublicacion } from "./enlace.mjs";
 import { dibujarFoto } from "./foto.mjs";
 import { ocasionPara } from "./eventos.mjs";
 import { elegirFranja, estadoInicial, ventanaDe } from "./aprendizaje.mjs";
@@ -243,7 +244,9 @@ for (let i = 0; i < cantidad; i += 1) {
     ventana: ventanaDe(eleccion.hora),
     iso: `${fechaTexto}T${eleccion.hora}:00-03:00`,
     enlace,
-    pie: pieDePublicacion(pieza, enlace)
+    /* El enlace no va en el pie: se publica como primer comentario. Ver `enlace.mjs`. */
+    pie: pieDePublicacion(pieza, enlace),
+    comentario: comentarioDePublicacion(pieza, enlace)
   });
 }
 
@@ -304,7 +307,8 @@ const porDia = piezas.reduce((acc, pieza) => {
     cta: pieza.cta,
     enlace: pieza.enlace,
     archivo: pieza.archivo,
-    pie: pieDePublicacion(pieza, pieza.enlace)
+    pie: pieDePublicacion(pieza, pieza.enlace),
+    comentario: comentarioDePublicacion(pieza, pieza.enlace)
   });
   return acc;
 }, {});

@@ -84,15 +84,21 @@ if (!caption || caption.includes("undefined")) {
   process.exit(1);
 }
 
+/* El enlace ya no va en el texto: va en el primer comentario. Si se publica a mano, acá está lo que
+   hay que pegar en el comentario. */
+const comentario = pieza.comentario ?? (pieza.enlace ? `${pieza.cta}: ${pieza.enlace}` : "");
+
 mkdirSync(salida, { recursive: true });
 
 const nombreBase = `${fecha}-${pieza.pilar}-${pieza.angulo}`;
 const rutaPng = join(salida, `${nombreBase}.png`);
 const rutaTexto = join(salida, `${nombreBase}.txt`);
+const rutaComentario = join(salida, `${nombreBase}.comentario.txt`);
 
 await sharp(rutaSvg, { density: 144 }).resize(1080, 1350, { fit: "cover" }).png({ compressionLevel: 9 }).toFile(rutaPng);
 
 writeFileSync(rutaTexto, caption, "utf8");
+if (comentario) writeFileSync(rutaComentario, comentario, "utf8");
 
 const manifiesto = existsSync(join(salida, "manifiesto.json"))
   ? JSON.parse(readFileSync(join(salida, "manifiesto.json"), "utf8"))
@@ -106,6 +112,7 @@ manifiesto.piezas.push({
   titular: pieza.titular,
   png: `contenido/publicar/${nombreBase}.png`,
   texto: `contenido/publicar/${nombreBase}.txt`,
+  comentario: comentario ? `contenido/publicar/${nombreBase}.comentario.txt` : null,
   estado: "lista para subir",
   controles: controles.map((c) => `${c.nombre}:${c.ok ? "ok" : "falta"}`)
 });

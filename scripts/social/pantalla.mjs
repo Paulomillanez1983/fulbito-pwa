@@ -140,6 +140,7 @@ const ESCENAS = { tabla: escenaTabla, llaves: escenaLlaves, vivo: escenaVivo, tu
  * Dibuja la pieza: titular arriba, pantalla de la app en el medio, llamado abajo.
  */
 import { hashtagsDe } from "./hashtags.mjs";
+import { pieDePublicacion as pieSinEnlace } from "./enlace.mjs";
 
 export function dibujarPieza(datos) {
   const historia = datos.formato === "historia";
@@ -196,7 +197,13 @@ export function dibujarPieza(datos) {
 </svg>`;
 }
 
-/** Texto para acompañar la publicacion. */
-export function pieDePublicacion(pieza, enlace) {
-  return `${pieza.titular.replace(/\n/g, " ")}\n\n${pieza.bajada}\n\n${pieza.cta}: ${enlace}\n\n${hashtagsDe(pieza.pilar)}`;
+/**
+ * Texto para acompañar la publicacion.
+ *
+ * Va sin el enlace a proposito: desde el 22/10/2026 la direccion se publica en el primer comentario,
+ * porque Facebook baja el alcance de las publicaciones que la llevan en el cuerpo. El porque completo
+ * esta en `enlace.mjs`.
+ */
+export function pieDePublicacion(pieza) {
+  return pieSinEnlace({ ...pieza, hashtags: hashtagsDe(pieza.pilar) });
 }

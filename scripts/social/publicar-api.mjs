@@ -19,6 +19,9 @@
  *    propio sitio (requiere deploy previo).
  * 2. Instagram: se crea un contenedor (`/media`) y se publica (`/media_publish`).
  * 3. Facebook: se publica en la página con `/{page-id}/photos`.
+ * 4. En las dos redes, el enlace va en el PRIMER COMENTARIO, no en el texto. Facebook baja el alcance
+ *    de las publicaciones que llevan una dirección en el cuerpo; el comentario no paga ese precio.
+ *    Fijar el comentario no lo permite la API: queda anotado en el log para hacerlo a mano.
  *
  * `--dry-run` crea el contenedor y NO publica: valida token e imagen sin dejar un post a medias.
  */
@@ -26,6 +29,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { comentarioDePublicacion, separarEnlace } from "./enlace.mjs";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const raiz = resolve(aqui, "../..");
@@ -164,12 +168,48 @@ if (!urlPublica) {
   }
 }
 
+/* ---- 1.b El texto y el enlace, separados ---- */
+/* El enlace NO va en el cuerpo: va en el primer comentario. Si la pieza ya venía con la dirección
+   adentro (calendario generado antes del 22/10/2026), se limpia acá. */
+const { cuerpo: texto, enlace } = separarEnlace(pieza.pie, pieza.enlace);
+const comentario =
+  pieza.comentario && enlace && pieza.comentario.includes(enlace)
+    ? pieza.comentario
+    : enlace
+      ? comentarioDePublicacion(pieza, enlace)
+      : null;
+
+/**
+ * Publica el primer comentario, firmado por la página.
+ *
+ * Fijarlo no se puede por API: Meta no expone esa acción para comentarios. Se deja anotado en el log
+ * para que se fije a mano, que es un toque en la app. El comentario igual queda primero por ser el
+ * único y por ser de la página.
+ */
+async function comentar(ruta, mensaje, token, donde) {
+  try {
+    const respuesta = await fetch(`${graph}/${ruta}`, {
+      method: "POST",
+      body: new URLSearchParams({ message: mensaje, access_token: token })
+    });
+    const datos = await respuesta.json();
+    if (datos.id) {
+      console.log(`Primer comentario en ${donde}: ${datos.id}`);
+      return datos.id;
+    }
+    console.error(`El comentario en ${donde} falló: ${JSON.stringify(datos).slice(0, 240)}`);
+  } catch (error) {
+    console.error(`El comentario en ${donde} falló: ${error.message}`);
+  }
+  return null;
+}
+
 /* ---- 2. Instagram ---- */
 const contenedor = await fetch(`${graph}/${env.IG_USER_ID}/media`, {
   method: "POST",
   body: new URLSearchParams({
     image_url: urlPublica,
-    caption: pieza.pie ?? "",
+    caption: texto,
     access_token: env.IG_ACCESS_TOKEN
   })
 });
@@ -198,12 +238,16 @@ console.log(
     : `Instagram falló: ${JSON.stringify(datosPublicacion)}`
 );
 
+if (datosPublicacion.id && comentario) {
+  await comentar(`${env.IG_USER_ID}/${datosPublicacion.id}/comments`, comentario, env.IG_ACCESS_TOKEN, "Instagram");
+}
+
 /* ---- 3. Facebook ---- */
 const enPagina = await fetch(`${graph}/${env.FB_PAGE_ID}/photos`, {
   method: "POST",
   body: new URLSearchParams({
     url: urlPublica,
-    message: pieza.pie ?? "",
+    message: texto,
     access_token: env.FB_PAGE_TOKEN
   })
 });
@@ -211,3 +255,9 @@ const datosPagina = await enPagina.json();
 console.log(
   datosPagina.id ? `Facebook publicado: ${datosPagina.id}` : `Facebook falló: ${JSON.stringify(datosPagina)}`
 );
+
+/* El id que devuelve `/photos` es el de la foto; para comentar sirve el del post, que es el que
+   aparece en el enlace publico. Se usa el del post cuando viene. */
+if (comentario && (datosPagina.post_id || datosPagina.id)) {
+  await comentar(`${datosPagina.post_id ?? datosPagina.id}/comments`, comentario, env.FB_PAGE_TOKEN, "Facebook");
+}

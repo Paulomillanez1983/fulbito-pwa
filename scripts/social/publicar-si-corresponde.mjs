@@ -97,13 +97,19 @@ console.log(salida.trim());
 
 /* Se guarda el id del post: sin él no se pueden pedir las métricas después. */
 const ok = /Instagram publicado/.test(salida);
-const idPublicacion = (salida.match(/Instagram publicado:\\s*(\\d+)/) ?? [])[1] ?? null;
+const idPublicacion = (salida.match(/Instagram publicado:\s*(\d+)/) ?? [])[1] ?? null;
+/* El comentario con el enlace se guarda porque es el que hay que fijar a mano: Meta no deja fijarlo
+   por API, así que sin este dato habría que buscarlo en cada publicación. */
+const comentarioIg = (salida.match(/Primer comentario en Instagram:\s*(\d+)/) ?? [])[1] ?? null;
+const comentarioFb = (salida.match(/Primer comentario en Facebook:\s*(\d+)/) ?? [])[1] ?? null;
 mkdirSync(carpeta, { recursive: true });
 estado[fecha] = {
   publicado: ok,
   hora: pieza.hora,
   pilar: pieza.pilar,
   media_id: idPublicacion,
+  comentario_ig: comentarioIg,
+  comentario_fb: comentarioFb,
   medida: false,
   titular: pieza.titular,
   cuando: new Date().toISOString()
