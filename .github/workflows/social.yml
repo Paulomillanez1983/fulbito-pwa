@@ -97,6 +97,16 @@ jobs:
           else
             node scripts/social/publicar-si-corresponde.mjs
           fi
+      # Control: confirma por API que cada pieza del día exista de verdad. Si falta una, el run queda
+      # en rojo y llega el aviso, en vez de descubrirlo dias despues mirando el perfil.
+      - name: Verificar lo publicado
+        if: inputs.modo != 'prueba' && inputs.modo != 'doctor'
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+        run: node scripts/social/verificar.mjs
       - name: Guardar estado de publicación
         if: inputs.modo != 'prueba'
         run: |
