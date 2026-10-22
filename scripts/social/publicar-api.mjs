@@ -454,9 +454,20 @@ if (env.IG_USER_ID && existsSync(rutaReelReal)) {
         cuerpo.set("caption", textoIg);
         cuerpo.set("share_to_feed", "true");
         cuerpo.set("thumb_offset", "1000");
+        /* Reel de prueba: Meta lo muestra primero a gente que no nos sigue y lo gradúa solo si rinde.
+           Es la única forma que da la API de salir de la propia audiencia. */
+        cuerpo.set("trial_params", JSON.stringify({ graduation_strategy: "SS_PERFORMANCE" }));
+        if (pieza.imagenIa) cuerpo.set("is_ai_generated", "true");
       }
 
-      const contenedor = await (await fetch(`${graph}/${env.IG_USER_ID}/media`, { method: "POST", body: cuerpo })).json();
+      let contenedor = await (await fetch(`${graph}/${env.IG_USER_ID}/media`, { method: "POST", body: cuerpo })).json();
+
+      /* Si Meta rechaza el reel de prueba, se publica el reel normal: nunca perder la pieza. */
+      if (!contenedor.id && cuerpo.has("trial_params")) {
+        console.error(`Reel de prueba rechazado (${JSON.stringify(contenedor).slice(0, 160)}); se publica normal.`);
+        cuerpo.delete("trial_params");
+        contenedor = await (await fetch(`${graph}/${env.IG_USER_ID}/media`, { method: "POST", body: cuerpo })).json();
+      }
       if (!contenedor.id) {
         console.error(`${tipo}: no se creó el contenedor (${JSON.stringify(contenedor).slice(0, 200)})`);
         continue;
