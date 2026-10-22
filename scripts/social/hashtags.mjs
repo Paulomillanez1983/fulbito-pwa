@@ -28,8 +28,13 @@ const POR_PILAR = {
   plataforma: ["#futbolamateur", "#futbolcordoba"]
 };
 
-/** Devuelve cuatro etiquetas: dos de marca y dos del pilar. */
+/**
+ * Devuelve hasta cuatro etiquetas: dos de marca y dos del pilar.
+ *
+ * Sin repetidas. Antes, cuando el pilar compartía una etiqueta con la base (plataforma repite
+ * `#futbolcordoba`), se publicaba dos veces la misma y quedaban tres útiles en lugar de cuatro.
+ */
 export function hashtagsDe(pilar) {
   const propios = POR_PILAR[pilar] ?? ["#futbolamateur", "#futbol5"];
-  return [...BASE, ...propios].slice(0, 4).join(" ");
+  return [...new Set([...BASE, ...propios])].slice(0, 4).join(" ");
 }
