@@ -34,3 +34,6 @@ public/mediapipe/
 
 # Motor de la voz libre: se copia solo en la compilacion (scripts/copiar-voz-wasm.mjs)
 public/voz/
+
+# Cuadros intermedios del reel: se regeneran en cada armado.
+contenido/reels/_cuadros/
