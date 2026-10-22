@@ -526,12 +526,37 @@ if (env.FB_PAGE_ID && existsSync(rutaReelReal)) {
       });
       if (!subida.ok) console.error(`Reel de Facebook: la carga devolvió ${subida.status}`);
       else {
-        const descripcion = `${texto.replace(/\.\s*El enlace está en el primer comentario\./i, ".")}\n\n${enlace ?? ""}`;
+        /* El enlace NO va en la descripción. Una dirección en el cuerpo de una publicación de Facebook
+           reduce el alcance: el sistema prefiere mandar gente fuera de la app. Va en el primer
+           comentario, igual que en la publicación de fotos. */
+        const descripcion = texto;
         const fin = await (await fetch(
           `${graph}/${env.FB_PAGE_ID}/video_reels?upload_phase=finish&video_id=${inicio.video_id}&video_state=PUBLISHED&description=${encodeURIComponent(descripcion)}&access_token=${env.FB_PAGE_TOKEN}`,
           { method: "POST" }
         )).json();
-        console.log(fin.success ? `Reel de Facebook publicado: ${fin.post_id ?? inicio.video_id}` : `Reel de Facebook falló: ${JSON.stringify(fin).slice(0, 180)}`);
+
+        if (!fin.success) {
+          console.log(`Reel de Facebook falló: ${JSON.stringify(fin).slice(0, 180)}`);
+        } else {
+          const idReel = fin.post_id ?? inicio.video_id;
+          console.log(`Reel de Facebook publicado: ${idReel}`);
+          /* Meta tarda unos segundos en habilitar los comentarios del video recién creado. */
+          if (comentario) {
+            for (let intento = 1; intento <= 3; intento += 1) {
+              const respuesta = await fetch(`${graph}/${idReel}/comments`, {
+                method: "POST",
+                body: new URLSearchParams({ message: comentario, access_token: env.FB_PAGE_TOKEN })
+              })
+                .then((r) => r.json())
+                .catch(() => ({}));
+              if (respuesta.id) {
+                console.log(`Comentario del reel de Facebook: ${respuesta.id}`);
+                break;
+              }
+              if (intento < 3) await new Promise((listo) => setTimeout(listo, 4000 * intento));
+            }
+          }
+        }
       }
     }
   } catch (error) {

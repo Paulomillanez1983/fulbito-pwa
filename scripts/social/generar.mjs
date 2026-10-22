@@ -28,6 +28,7 @@ import { construirPrompt } from "./director-arte.mjs";
 import { dimensiones, generarImagen, proveedorDisponible } from "./imagen.mjs";
 import { elegirMusica } from "./musica.mjs";
 import { fraseModelo, leyendaModelo } from "./modelo.mjs";
+import { sumarPistaDeJamendo } from "./jamendo.mjs";
 import { execFileSync } from "node:child_process";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
@@ -309,7 +310,9 @@ for (let i = 0; i < cantidad; i += 1) {
 
   const formato = formatoPedido === "mezcla" ? (i % 2 === 0 ? "post" : "historia") : formatoPedido;
   /* Enlace corto: la atribución la agrega el redirect de /app/[seccion]. */
-  const enlace = `https://fulbitoarena.com.ar${pieza.destino}?c=${pieza.pilar}-${pieza.angulo}`;
+  /* Un solo enlace, corto, que abre la app. Las rutas largas con parámetros se ven a dirección de
+     seguimiento y bajan la confianza; la atribución se mide del lado del sitio. */
+  const enlace = "https://fulbitoarena.com.ar";
 
   /* El modelo va en las dos formas: la frase que explica, para el texto, y la leyenda corta, para el
      reel. Sin esto, "todas sus categorías" + GRATIS se leía como que cada equipo jugaba sin costo. */
@@ -455,6 +458,22 @@ for (const [indice, pieza] of piezas.entries()) {
      las laminas y no se pierde el dia. */
   if (pieza.tipo === "foto") {
     try {
+      /* Primero se intenta sumar una pista nueva de Jamendo. Si la API no está o falla, la biblioteca
+         local —las 15 pistas versionadas— sigue funcionando igual. Nunca se borra una pista existente. */
+      try {
+        const nueva = await sumarPistaDeJamendo({
+          clientId: process.env.JAMENDO_CLIENT_ID,
+          carpeta: join(raiz, "public", "assets", "musica"),
+          registro: join(raiz, "contenido", "musica-jamendo.json")
+        });
+        console.log(
+          nueva.estado === "ok"
+            ? `Jamendo sumó "${nueva.nombre}" (${nueva.artista}, ${nueva.genero}).`
+            : `Jamendo: ${nueva.estado}${nueva.detalle ? ` (${nueva.detalle})` : ""}. Se usa la biblioteca.`
+        );
+      } catch (error) {
+        console.log(`Jamendo no respondió (${String(error.message).slice(0, 120)}). Se usa la biblioteca.`);
+      }
       const musica = elegirMusica({
         carpeta: join(raiz, "public", "assets", "musica"),
         registro: join(raiz, "contenido", "musica-usada.json"),
