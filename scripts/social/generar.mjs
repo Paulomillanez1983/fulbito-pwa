@@ -24,6 +24,8 @@ import { bloqueDe, elegirFranja, estadoInicial, franjasPosibles, ventanaDe } fro
 import { ahoraArgentina, horaPorDelante } from "./horario.mjs";
 import { VENTANA_SIN_REPETIR, elegirFoto } from "./fotos.mjs";
 import { leerContexto } from "./contexto.mjs";
+import { construirPrompt } from "./director-arte.mjs";
+import { generarImagen, proveedorDisponible } from "./imagen.mjs";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const raiz = resolve(aqui, "../..");
@@ -358,13 +360,34 @@ for (const [indice, pieza] of piezas.entries()) {
   pieza.badgeEstilo = indiceVoz % 3;
   if (esGratis && !/gratis/i.test(pieza.cta ?? "")) pieza.cta = `${pieza.cta} gratis`;
 
+  /* La foto del día: si hay proveedor configurado se dibuja la escena según el tema. Si falla, se usa
+     la biblioteca. La publicación nunca depende de que la IA responda. */
+  let fondoPrincipal = join(raiz, "public", "assets", "ia", pieza.imagen);
+  if (pieza.tipo === "foto" && proveedorDisponible()) {
+    try {
+      const { prompt } = construirPrompt({
+        tema: contexto.tema,
+        semilla: indiceVoz + new Date().getDate()
+      });
+      const generada = await generarImagen(prompt);
+      if (generada) {
+        const rutaIa = join(carpetaDia, `${pieza.fecha}-${pieza.pilar}-${pieza.angulo}-ia.png`);
+        writeFileSync(rutaIa, generada.buffer);
+        fondoPrincipal = rutaIa;
+        pieza.imagenIa = `${pieza.fecha}-${pieza.pilar}-${pieza.angulo}-ia.png`;
+        console.log(`Imagen del día generada con ${generada.proveedor}.`);
+      }
+    } catch (error) {
+      console.log(`No se pudo generar la imagen (${error.message}). Se usa la biblioteca.`);
+    }
+  }
   const svg =
     pieza.tipo === "foto"
       ? dibujarFoto({
           estilo: pieza.estilo,
           boton: pieza.boton,
           acento: pieza.acento,
-          fondo: join(raiz, "public", "assets", "ia", pieza.imagen),
+          fondo: fondoPrincipal,
           fondo2: fondo2 ? join(raiz, "public", "assets", "ia", fondo2) : null,
           logo: join(raiz, "public", "assets", "logo-fulbito-transparente.png"),
           kicker: pieza.kicker ?? pieza.etiqueta,
