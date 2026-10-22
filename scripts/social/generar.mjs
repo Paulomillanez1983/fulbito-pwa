@@ -23,6 +23,7 @@ import { ocasionPara } from "./eventos.mjs";
 import { bloqueDe, elegirFranja, estadoInicial, franjasPosibles, ventanaDe } from "./aprendizaje.mjs";
 import { ahoraArgentina, horaPorDelante } from "./horario.mjs";
 import { VENTANA_SIN_REPETIR, elegirFoto } from "./fotos.mjs";
+import { leerContexto } from "./contexto.mjs";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const raiz = resolve(aqui, "../..");
@@ -160,6 +161,13 @@ generosRecientes = historial
   .map((p) => (p.imagen ? GENERO[p.imagen] : null))
   .filter(Boolean);
 
+/* El día manda un poco: con lluvia fuerte conviene la pieza de canchas y las fotos de interiores. */
+const contexto = await leerContexto();
+if (contexto.tema === "lluvia") {
+  console.log(`Contexto: lluvia ${contexto.probabilidad}% → se prioriza canchas.`);
+}
+const pilarEfectivo = pilar ?? contexto.pilar ?? null;
+
 const rng = prng(semilla);
 const inicio = desde ? new Date(`${desde}T00:00:00`) : new Date();
 
@@ -218,7 +226,7 @@ for (let i = 0; i < cantidad; i += 1) {
   let pieza = generarPieza({
     rng,
     usadas,
-    pilarPreferido: pilar ?? null,
+    pilarPreferido: pilarEfectivo,
     ocasion,
     /* Si se pidió un pilar a propósito, manda el pedido: la variedad no puede cambiarlo. */
     evitarPilares: pilar ? new Set() : new Set(ultimosPilares.slice(-3)),
@@ -246,8 +254,9 @@ for (let i = 0; i < cantidad; i += 1) {
   const cuentan = (genero) => generosRecientes.filter((g) => g === genero).length;
   const atrasado = cuentan("mujeres") <= cuentan("hombres") ? "mujeres" : "hombres";
 
+  const poolDelPilar = [...new Set([...contexto.fotos, ...(FOTOS[pieza.pilar] ?? TODAS_LAS_FOTOS)])];
   const imagen = elegirFoto({
-    delPilar: FOTOS[pieza.pilar] ?? TODAS_LAS_FOTOS,
+    delPilar: poolDelPilar,
     todas: TODAS_LAS_FOTOS,
     genero: GENERO,
     atrasado,
@@ -331,7 +340,7 @@ for (const [indice, pieza] of piezas.entries()) {
           logo: join(raiz, "public", "assets", "logo-fulbito-transparente.png"),
           kicker: pieza.kicker ?? pieza.etiqueta,
           titular: pieza.titular,
-          sticker: pieza.sticker ?? "",
+          sticker: pieza.sticker || contexto.sticker || "",
           /* Disposiciones rotando: el mismo formato todos los días aburre. */
           layout: usaDiptico
             ? "diptico"
