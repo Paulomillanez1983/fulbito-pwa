@@ -16,21 +16,6 @@
       ]
     },
     {
-      "fecha": "2026-10-22",
-      "hora": "15:30",
-      "pilar": "equipo",
-      "titular": "«¿A qué hora era?» — todos, siempre",
-      "png": "contenido/publicar/2026-10-22-equipo-vacio.png",
-      "texto": "contenido/publicar/2026-10-22-equipo-vacio.txt",
-      "estado": "lista para subir",
-      "controles": [
-        "logo:ok",
-        "titular:ok",
-        "llamado:ok",
-        "sitio:ok"
-      ]
-    },
-    {
       "fecha": "2027-09-02",
       "hora": "20:45",
       "pilar": "escuela",
@@ -97,6 +82,21 @@
       "titular": "El fixture, armado en un rato",
       "png": "contenido/publicar/2027-10-03-organizador-fixture.png",
       "texto": "contenido/publicar/2027-10-03-organizador-fixture.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
+    },
+    {
+      "fecha": "2026-10-22",
+      "hora": "00:00",
+      "pilar": "plataforma",
+      "titular": "Si organizás fútbol, esto es para vos",
+      "png": "contenido/publicar/2026-10-22-plataforma-quien.png",
+      "texto": "contenido/publicar/2026-10-22-plataforma-quien.txt",
       "estado": "lista para subir",
       "controles": [
         "logo:ok",

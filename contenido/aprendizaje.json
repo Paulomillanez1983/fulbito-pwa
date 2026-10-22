@@ -1017,6 +1017,13 @@
       "id": "profe|encontrable|0.1.1",
       "archivo": "contenido/2027-10-11/profe-encontrable-arriba.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-22",
+      "hora": "00:00",
+      "id": "plataforma|quien|0.1.1",
+      "archivo": "contenido/2026-10-22/plataforma-quien-banda.svg",
+      "estado": "programada"
     }
   ]
 }

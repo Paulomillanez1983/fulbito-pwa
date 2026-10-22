@@ -1,48 +1,27 @@
 {
-  "generado": "2026-10-21T19:25:13.169Z",
-  "semilla": 222,
+  "generado": "2026-10-22T08:29:39.890Z",
+  "semilla": 79883,
   "formato": "mezcla",
   "dias": {
-    "2027-10-10": [
+    "2026-10-22": [
       {
-        "hora": "10:45",
-        "ventana": "09:00–11:59",
-        "iso": "2027-10-10T10:45:00-03:00",
-        "pilar": "organizador",
-        "angulo": "fixture",
-        "layout": "centro",
-        "titular": "Los grupos, asignados solos",
+        "hora": "00:00",
+        "ventana": "23:00–02:00",
+        "iso": "2026-10-22T00:00:00-03:00",
+        "pilar": "plataforma",
+        "angulo": "quien",
+        "layout": "banda",
+        "titular": "Si organizás fútbol, esto es para vos",
         "imagen": "jugadores-festejo.jpg",
         "sticker": null,
-        "estilo": "tecnica",
-        "boton": "flecha",
-        "acento": "#ff8a3d",
-        "bajada": "Cargás los equipos y el sistema arma el fixture: todos ven lo mismo.",
-        "cta": "Armá el fixture",
-        "enlace": "https://fulbitoarena.com.ar/app/torneos?c=organizador-fixture",
-        "archivo": "contenido/2027-10-10/organizador-fixture-centro.svg",
-        "pie": "Los grupos, asignados solos\n\nCargás los equipos y el sistema arma el fixture: todos ven lo mismo.\n\nArmá el fixture: https://fulbitoarena.com.ar/app/torneos?c=organizador-fixture\n\n#fulbitoarena #futbolcordoba #torneosbarriales #futbolamateur"
-      }
-    ],
-    "2027-10-11": [
-      {
-        "hora": "16:30",
-        "ventana": "12:00–17:59",
-        "iso": "2027-10-11T16:30:00-03:00",
-        "pilar": "profe",
-        "angulo": "encontrable",
-        "layout": "arriba",
-        "titular": "Que te encuentren los que buscan",
-        "imagen": "profe-entrenador.jpg",
-        "sticker": "ORGANIZÁ GRATIS",
-        "estilo": "impacto",
-        "boton": "cinta",
-        "acento": "#ffd23f",
-        "bajada": "Sin repartir volantes en la cancha.",
-        "cta": "Publicá tus clases",
-        "enlace": "https://fulbitoarena.com.ar/app/profes?c=profe-encontrable",
-        "archivo": "contenido/2027-10-11/profe-encontrable-arriba.svg",
-        "pie": "Que te encuentren los que buscan\n\nSin repartir volantes en la cancha.\n\nPublicá tus clases: https://fulbitoarena.com.ar/app/profes?c=profe-encontrable\n\n#fulbitoarena #futbolcordoba #profedefutbol #entrenadordefutbol"
+        "estilo": "editorial",
+        "boton": "sombra",
+        "acento": "#c6ff4a",
+        "bajada": "No importa desde dónde organices: los equipos y los torneos van adentro.",
+        "cta": "Descargá la app",
+        "enlace": "https://fulbitoarena.com.ar/app/inicio?c=plataforma-quien",
+        "archivo": "contenido/2026-10-22/plataforma-quien-banda.svg",
+        "pie": "Si organizás fútbol, esto es para vos\n\nNo importa desde dónde organices: los equipos y los torneos van adentro.\n\nDescargá la app: https://fulbitoarena.com.ar/app/inicio?c=plataforma-quien\n\n#fulbitoarena #futbolcordoba #futbolamateur #futbolcordoba"
       }
     ]
   }
