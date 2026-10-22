@@ -1184,5 +1184,13 @@
     "fecha": "2026-10-22",
     "hora": "23:30",
     "archivo": "contenido/2026-10-22/equipo-reencuentro-banda.svg"
+  },
+  {
+    "id": "escuela|escuelita|1.0.1",
+    "titular": "Los pibes merecen tabla y fixture",
+    "imagen": "mujeres-entrenadora.jpg",
+    "fecha": "2026-10-22",
+    "hora": "18:15",
+    "archivo": "contenido/2026-10-22/escuela-escuelita-centro.svg"
   }
 ]

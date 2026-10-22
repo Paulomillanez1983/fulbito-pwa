@@ -92,12 +92,12 @@
     },
     {
       "fecha": "2026-10-22",
-      "hora": "23:30",
-      "pilar": "equipo",
-      "titular": "Los del barrio volvieron a jugar",
-      "png": "contenido/publicar/2026-10-22-equipo-reencuentro.png",
-      "texto": "contenido/publicar/2026-10-22-equipo-reencuentro.txt",
-      "comentario": "contenido/publicar/2026-10-22-equipo-reencuentro.comentario.txt",
+      "hora": "18:15",
+      "pilar": "escuela",
+      "titular": "Los pibes merecen tabla y fixture",
+      "png": "contenido/publicar/2026-10-22-escuela-escuelita.png",
+      "texto": "contenido/publicar/2026-10-22-escuela-escuelita.txt",
+      "comentario": "contenido/publicar/2026-10-22-escuela-escuelita.comentario.txt",
       "estado": "lista para subir",
       "controles": [
         "logo:ok",

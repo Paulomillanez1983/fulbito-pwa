@@ -1066,6 +1066,13 @@
       "id": "equipo|reencuentro|0.1.1",
       "archivo": "contenido/2026-10-22/equipo-reencuentro-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-22",
+      "hora": "18:15",
+      "id": "escuela|escuelita|1.0.1",
+      "archivo": "contenido/2026-10-22/escuela-escuelita-centro.svg",
+      "estado": "programada"
     }
   ]
 }
