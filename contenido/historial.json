@@ -1192,5 +1192,13 @@
     "fecha": "2026-10-22",
     "hora": "18:15",
     "archivo": "contenido/2026-10-22/escuela-escuelita-centro.svg"
+  },
+  {
+    "id": "club|todas-categorias|0.1.0",
+    "titular": "Un club, todas sus categorías",
+    "imagen": "vestuario-camisetas.jpg",
+    "fecha": "2026-10-22",
+    "hora": "22:45",
+    "archivo": "contenido/2026-10-22/club-todas-categorias-centro.svg"
   }
 ]

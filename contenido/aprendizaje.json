@@ -1073,6 +1073,13 @@
       "id": "escuela|escuelita|1.0.1",
       "archivo": "contenido/2026-10-22/escuela-escuelita-centro.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-22",
+      "hora": "22:45",
+      "id": "club|todas-categorias|0.1.0",
+      "archivo": "contenido/2026-10-22/club-todas-categorias-centro.svg",
+      "estado": "programada"
     }
   ]
 }

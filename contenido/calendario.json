@@ -1,30 +1,30 @@
 {
-  "generado": "2026-10-22T19:16:56.682Z",
-  "semilla": 75303,
+  "generado": "2026-10-22T19:49:46.634Z",
+  "semilla": 9164,
   "formato": "mezcla",
   "dias": {
     "2026-10-22": [
       {
-        "hora": "18:15",
+        "hora": "22:45",
         "ventana": "18:00–22:59",
-        "iso": "2026-10-22T18:15:00-03:00",
-        "pilar": "escuela",
-        "angulo": "escuelita",
+        "iso": "2026-10-22T22:45:00-03:00",
+        "pilar": "club",
+        "angulo": "todas-categorias",
         "layout": "centro",
-        "titular": "Los pibes merecen tabla y fixture",
-        "imagen": "mujeres-entrenadora.jpg",
+        "titular": "Un club, todas sus categorías",
+        "imagen": "vestuario-camisetas.jpg",
         "imagen2": null,
         "imagenIa": null,
         "sticker": "ORGANIZÁ GRATIS",
-        "estilo": "tecnica",
-        "boton": "cinta",
-        "acento": "#ff8a3d",
-        "bajada": "Categorías por edad, fixture ordenado y resultados que las familias pueden ver.",
-        "cta": "Armá el torneo gratis",
-        "enlace": "https://fulbitoarena.com.ar/app/equipos?c=escuela-escuelita",
-        "archivo": "contenido/2026-10-22/escuela-escuelita-centro.svg",
-        "pie": "Los pibes merecen tabla y fixture\n\nCategorías por edad, fixture ordenado y resultados que las familias pueden ver.\n\nArmá el torneo gratis. El enlace está en el primer comentario.\n\n#fulbitoarena #futbolcordoba #escueladefutbol #futbolinfantil",
-        "comentario": "Armá el torneo gratis: https://fulbitoarena.com.ar/app/equipos?c=escuela-escuelita"
+        "estilo": "impacto",
+        "boton": "sombra",
+        "acento": "#ffd23f",
+        "bajada": "El club deja de ser una lista de grupos sueltos.",
+        "cta": "Sumá tu club gratis",
+        "enlace": "https://fulbitoarena.com.ar/app/club?c=club-todas-categorias",
+        "archivo": "contenido/2026-10-22/club-todas-categorias-centro.svg",
+        "pie": "Un club, todas sus categorías\n\nEl club deja de ser una lista de grupos sueltos.\n\nSumá tu club gratis. El enlace está en el primer comentario.\n\nMandáselo al que lleva las categorías.\n\n#fulbitoarena #futbolcordoba #clubdefutbol #futbolamateur",
+        "comentario": "Sumá tu club gratis: https://fulbitoarena.com.ar/app/club?c=club-todas-categorias"
       }
     ]
   }

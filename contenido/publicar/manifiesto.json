@@ -92,12 +92,12 @@
     },
     {
       "fecha": "2026-10-22",
-      "hora": "18:15",
-      "pilar": "escuela",
-      "titular": "Los pibes merecen tabla y fixture",
-      "png": "contenido/publicar/2026-10-22-escuela-escuelita.png",
-      "texto": "contenido/publicar/2026-10-22-escuela-escuelita.txt",
-      "comentario": "contenido/publicar/2026-10-22-escuela-escuelita.comentario.txt",
+      "hora": "22:45",
+      "pilar": "club",
+      "titular": "Un club, todas sus categorías",
+      "png": "contenido/publicar/2026-10-22-club-todas-categorias.png",
+      "texto": "contenido/publicar/2026-10-22-club-todas-categorias.txt",
+      "comentario": "contenido/publicar/2026-10-22-club-todas-categorias.comentario.txt",
       "estado": "lista para subir",
       "controles": [
         "logo:ok",
