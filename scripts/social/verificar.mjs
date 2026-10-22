@@ -65,6 +65,9 @@ for (let intento = 1; intento <= 6; intento += 1) {
   imagen = publicaciones.find((p) => ["photo", "album", "multiple"].includes(p.attachments?.data?.[0]?.media_type));
   videoFacebook = publicaciones.find((p) => p.attachments?.data?.[0]?.media_type === "video");
 
+  if (!ig.data) console.log(`IG respondió: ${JSON.stringify(ig).slice(0, 220)}`);
+  if (!fb.data) console.log(`FB respondió: ${JSON.stringify(fb).slice(0, 220)}`);
+  console.log(`  hoy=${hoy} · medios=${(ig.data ?? []).length} · publicaciones=${(fb.data ?? []).length}`);
   if (carrusel && reel && imagen && videoFacebook) break;
   if (intento < 6) {
     console.log(`Intento ${intento}: todavía no aparecen todas las piezas; espero 20 s.`);
