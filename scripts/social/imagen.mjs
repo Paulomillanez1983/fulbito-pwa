@@ -14,10 +14,14 @@
  * Variables: CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_AI_TOKEN (o CLOUDFLARE_API_TOKEN), GEMINI_API_KEY.
  */
 
-const MODELOS_CLOUDFLARE = [
-  { id: "@cf/black-forest-labs/flux-2-klein-9b", nombre: "flux-2-klein-9b", cuerpo: (prompt) => ({ prompt }) },
-  { id: "@cf/black-forest-labs/flux-1-schnell", nombre: "flux-1-schnell", cuerpo: (prompt) => ({ prompt, steps: 8 }) }
-];
+/* Solo el 9B: es el que da piel, manos y luz realistas. El schnell es más rápido pero se nota la
+   diferencia, y como hacemos una imagen por día, la calidad manda.
+   Ojo: este modelo NO acepta JSON. Pide multipart/form-data; con JSON devuelve 400 "required
+   properties at '/' are 'multipart'". */
+const MODELO_CLOUDFLARE = {
+  id: "@cf/black-forest-labs/flux-2-klein-9b",
+  nombre: "flux-2-klein-9b"
+};
 
 const MODELO_GOOGLE = "gemini-2.5-flash-image";
 
@@ -37,10 +41,12 @@ function pareceImagen(buffer) {
 }
 
 async function pedirCloudflare(modelo, prompt, cuenta, token) {
+  const forma = new FormData();
+  forma.append("prompt", prompt);
   const respuesta = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cuenta}/ai/run/${modelo.id}`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify(modelo.cuerpo(prompt))
+    headers: { Authorization: `Bearer ${token}` },
+    body: forma
   });
 
   if (!respuesta.ok) {
@@ -92,14 +98,12 @@ export async function generarImagen(prompt) {
   const token = tokenCloudflare();
 
   if (cuenta && token) {
-    for (const modelo of MODELOS_CLOUDFLARE) {
-      try {
-        const buffer = await pedirCloudflare(modelo, prompt, cuenta, token);
-        return { buffer, proveedor: modelo.nombre };
-      } catch (error) {
-        /* Se registra y se pasa al siguiente modelo. */
-        console.error(`Imagen: ${error.message}`);
-      }
+    try {
+      const buffer = await pedirCloudflare(MODELO_CLOUDFLARE, prompt, cuenta, token);
+      return { buffer, proveedor: MODELO_CLOUDFLARE.nombre };
+    } catch (error) {
+      /* Si el 9B falla (cupo diario agotado, por ejemplo), sigue Google o la biblioteca. */
+      console.error(`Imagen: ${error.message}`);
     }
   }
 
