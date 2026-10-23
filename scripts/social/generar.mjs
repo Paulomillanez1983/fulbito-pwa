@@ -519,7 +519,8 @@ for (const [indice, pieza] of piezas.entries()) {
 
   /* Crear es gratis para quien organiza: el sello va en la imagen y la palabra en el texto. */
   const esGratis = PILARES_GRATIS.includes(pieza.pilar);
-  pieza.badge = esGratis ? "GRATIS" : null;
+  /* El sello dice para quién es gratis: para el que organiza, no para el jugador. */
+  pieza.badge = esGratis ? "ORGANIZÁ GRATIS" : null;
   /* El sello cambia de forma y de ángulo: la misma pastilla todos los días aburre. */
   pieza.badgeEstilo = indiceVoz % 3;
   if (esGratis && !/gratis/i.test(pieza.cta ?? "")) pieza.cta = `${pieza.cta} gratis`;
@@ -826,7 +827,7 @@ for (const [indice, pieza] of piezas.entries()) {
         /* El beneficio no cae siempre en el mismo orden y el bloque de texto cambia de lugar:
            abajo, arriba y en bloque. Así dos láminas seguidas no se leen igual ni se componen igual. */
         titular: beneficios[(indiceSlide + desfaseBeneficios) % beneficios.length] ?? beneficios[0],
-        sticker: esGratis ? "gratis" : "",
+        sticker: esGratis ? "organizá gratis" : "",
         layout: LAYOUTS_LAMINA[indiceSlide % LAYOUTS_LAMINA.length],
         cta: esGratis ? "Empezá gratis" : "Entrá a Fulbito",
         badge: pieza.badge,

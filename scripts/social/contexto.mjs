@@ -76,7 +76,7 @@ export function planificar(probabilidad, milimetros, maxima = null, viento = nul
       pilar: "cancha",
       fotos: FOTOS_DE_LLUVIA,
       /* Una pregunta, no una afirmación: no prometemos nada sobre el estado de ninguna cancha. */
-      sticker: "¿se juega igual?",
+      sticker: "llueve · ¿se juega igual?",
       hecho: `probabilidad de lluvia ${base.probabilidad}% en Córdoba`
     };
   }
@@ -86,7 +86,7 @@ export function planificar(probabilidad, milimetros, maxima = null, viento = nul
       ...base,
       tema: "calor",
       fotos: FOTOS_DE_CALOR,
-      sticker: "¿a qué hora jugás?",
+      sticker: `${Math.round(base.maxima)}° · ¿a qué hora jugás?`,
       hecho: `${Math.round(base.maxima)}° de máxima en Córdoba`
     };
   }
@@ -96,7 +96,7 @@ export function planificar(probabilidad, milimetros, maxima = null, viento = nul
       ...base,
       tema: "frio",
       fotos: FOTOS_DE_FRIO,
-      sticker: "se juega igual",
+      sticker: `${Math.round(base.maxima)}° · se juega igual`,
       hecho: `${Math.round(base.maxima)}° de máxima en Córdoba`
     };
   }
@@ -106,7 +106,7 @@ export function planificar(probabilidad, milimetros, maxima = null, viento = nul
       ...base,
       tema: "viento",
       fotos: FOTOS_DE_VIENTO,
-      sticker: "¿se suspende?",
+      sticker: "viento · ¿se suspende?",
       hecho: `viento de ${Math.round(base.viento)} km/h en Córdoba`
     };
   }

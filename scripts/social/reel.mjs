@@ -759,6 +759,15 @@ for (let i = 0; i < TOTAL; i += 1) {
     escala = 1 + 0.07 * easeOutCubic(acotar(t / DURACION));
   }
 
+  /* GOLPE DE CÁMARA (23/10/2026).
+     Los modelos de placa (banda, dato, cartel, impacto) tenían una foto quieta con texto encima: se
+     sentían estáticos. Ahora la cámara da un golpe de 3% en cada entrada de texto y vuelve. Es el
+     recurso más barato que tiene un editor para que un plano respire. */
+  if (["banda", "dato", "cartel", "impacto"].includes(ESTILO)) {
+    const pulso = Math.max(0, 1 - Math.abs((t % 2.2) - 0.18) / 0.32);
+    escala *= 1 + 0.03 * pulso;
+  }
+
   let fondo;
   if (MODELO_REEL.fotos === 0) {
     fondo = fondoPleno;
