@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, Copy, ExternalLink, LoaderCircle, ShieldCheck } from "lucide-react";
+import { Check, Copy, ExternalLink, LoaderCircle } from "lucide-react";
 import { buildAndroidChromeIntentUrl, buildOpenExternalUrl } from "@/lib/external-browser";
 import { detectCurrentInAppBrowser, type InAppBrowserInfo } from "@/lib/in-app-browser";
 import { sanitizeInternalNext } from "@/lib/safe-next";
@@ -19,8 +19,7 @@ export function ExternalBrowserGate({ initialInfo, nextTarget = "/app" }: Extern
   const safeNext = useMemo(() => sanitizeInternalNext(nextTarget), [nextTarget]);
   const isAndroid = browserInfo.isAndroid;
   const isIOS = browserInfo.isIOS;
-  const sourceName = browserInfo.isInstagram ? "Instagram" : browserInfo.isFacebook ? "Facebook" : "esta app";
-  const primaryLabel = isAndroid ? "Abrir Fulbito en Chrome" : "Abrir Fulbito en el navegador";
+  const primaryLabel = isAndroid ? "Abrir en Chrome" : "Abrir en el navegador";
 
   function externalUrl() {
     const origin = typeof window === "undefined" ? "https://fulbitoarena.com.ar" : window.location.origin;
@@ -73,24 +72,22 @@ export function ExternalBrowserGate({ initialInfo, nextTarget = "/app" }: Extern
           <img alt="" className="game-brand__logo" height={56} src="/assets/icon.svg" width={56} />
           <span>
             <strong>Fulbito Arena</strong>
-            <small>Login seguro con Google</small>
           </span>
         </div>
       </header>
 
       <main className="external-browser-gate" aria-live="polite">
         <section className="external-browser-gate__card">
-          <div className="external-browser-gate__badge">
-            <ShieldCheck size={20} />
-            <span>{sourceName} detectado</span>
-          </div>
-          <img alt="" className="external-browser-gate__mark" height={132} src="/assets/icon.svg" width={132} />
-          <p className="eyebrow">Navegador interno detectado</p>
-          <h1>Abri Fulbito en tu navegador para continuar de forma segura con Google</h1>
-          <p>
-            Facebook e Instagram abren enlaces dentro de su propia ventana. Para proteger tu sesion,
-            el acceso con Google se completa desde Chrome o el navegador del telefono.
-          </p>
+          {/*
+            MENOS TEXTO, MENOS DESCONFIANZA (22/10/2026).
+
+            La tarjeta explicaba el navegador interno, mostraba un sello de "detectado" y aclaraba que
+            Google se completa afuera. Toda esa informacion junta hace lo contrario de lo que busca:
+            parece una advertencia de seguridad y asusta antes de entrar. Aca alcanza con una linea y
+            un boton; el detalle tecnico no le sirve a quien solo quiere abrir el enlace.
+          */}
+          <img alt="" className="external-browser-gate__mark" height={96} src="/assets/icon.svg" width={96} />
+          <h1>Abri Fulbito</h1>
 
           <div className="external-browser-gate__actions">
             <button className="external-browser-gate__primary" onClick={openExternalBrowser} type="button">
@@ -104,13 +101,8 @@ export function ExternalBrowserGate({ initialInfo, nextTarget = "/app" }: Extern
           </div>
 
           <p className="external-browser-gate__hint">
-            Tambien podes tocar los tres puntos de Facebook y elegir Abrir en navegador externo.
+            {isIOS ? "Si no se abre, compartí el enlace y abrilo en Safari." : "Si no se abre, tocá los tres puntos y elegí Abrir en navegador."}
           </p>
-          {isIOS ? (
-            <p className="external-browser-gate__hint">
-              En iPhone, elegi Abrir en Safari o comparti el enlace con tu navegador.
-            </p>
-          ) : null}
           {status === "manual" ? (
             <p className="external-browser-gate__status">
               Si no se abrio automaticamente, copia el enlace y pegalo en Chrome o Safari.
