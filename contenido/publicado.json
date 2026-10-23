@@ -22,14 +22,26 @@
   },
   "2026-10-23": {
     "publicado": true,
-    "hora": "10:15",
-    "pilar": "club",
-    "media_id": "18169389526486537",
+    "hora": "22:00",
+    "pilar": "cancha",
+    "media_id": "17888428029486627",
     "comentario_ig": null,
-    "comentario_fb": "122125960029371837",
-    "atraso_min": 198,
+    "comentario_fb": "122125990251371837",
+    "atraso_min": 0,
     "medida": false,
-    "titular": "El club ordena, los equipos juegan",
-    "cuando": "2026-10-23T16:36:50.435Z"
+    "titular": "Sin salón: cancha y pelota",
+    "cuando": "2026-10-23T21:29:30.954Z",
+    "youtube": [
+      {
+        "id": "_K9mc40EvZk",
+        "tipo": "short",
+        "hora": "2026-10-23T21:29:33.622Z"
+      },
+      {
+        "id": "Fz_TBcScG-o",
+        "tipo": "16:9",
+        "hora": "2026-10-23T21:29:35.771Z"
+      }
+    ]
   }
 }
