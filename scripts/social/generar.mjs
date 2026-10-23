@@ -710,8 +710,10 @@ for (const [indice, pieza] of piezas.entries()) {
       }
       writeFileSync(join(carpetaDia, "youtube.json"), JSON.stringify(subidas, null, 2), "utf8");
     } catch (error) {
-      const detalle = (error.stderr ? error.stderr.toString() : String(error.message)).split("\n").filter(Boolean).slice(-3).join(" | ");
-      console.log(`Sin reel: ${detalle.slice(0, 400)}`);
+      /* Las primeras líneas del stderr son las que dicen qué falló; las últimas son el stack de Node. */
+      const crudo = error.stderr ? error.stderr.toString() : String(error.message);
+      const detalle = crudo.split("\n").filter(Boolean).slice(0, 8).join(" | ");
+      console.log(`Sin reel: ${detalle.slice(0, 900)}`);
     }
   }
 
