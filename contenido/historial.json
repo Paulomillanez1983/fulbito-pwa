@@ -1238,5 +1238,20 @@
     "reelEstilo": "ig:documental,fb:recap,yt:cita",
     "imagenesIa": [],
     "tema": "lluvia"
+  },
+  {
+    "id": "club|todas-categorias|1.0.0",
+    "titular": "Cada categoría con su equipo",
+    "imagen": "hombres-equipo.jpg",
+    "fecha": "2026-10-23",
+    "hora": "20:30",
+    "archivo": "contenido/2026-10-23/club-todas-categorias-centro.svg",
+    "formato": "historia",
+    "tipo": "foto",
+    "musica": "Electro_Sky.mp4",
+    "gancho": "pilar-club",
+    "reelEstilo": "ig:tres,fb:banda,yt:impacto",
+    "imagenesIa": [],
+    "tema": "lluvia"
   }
 ]
