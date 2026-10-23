@@ -136,3 +136,27 @@ if (!subida.ok || !resultado?.id) {
 }
 
 console.log(`youtube: ok · https://youtu.be/${resultado.id} · ${PRIVACIDAD} · ${(tamano / 1024 / 1024).toFixed(1)} MB`);
+
+/* Primer comentario con el enlace, igual que en Facebook e Instagram.
+   Necesita el permiso youtube.force-ssl además de youtube.upload: si el token no lo tiene, la API
+   devuelve 403 y se avisa sin cortar la subida. */
+const comentario = process.env.YOUTUBE_COMENTARIO;
+if (comentario) {
+  const r = await fetch("https://www.googleapis.com/youtube/v3/commentThreads?part=snippet", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${acceso}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      snippet: {
+        videoId: resultado.id,
+        topLevelComment: { snippet: { textOriginal: comentario.slice(0, 9000) } }
+      }
+    })
+  });
+  if (r.ok) {
+    const c = await r.json();
+    console.log(`youtube: comentario ${c.id}`);
+  } else {
+    const e = await r.text();
+    console.log(`youtube: sin comentario (${r.status}) ${e.slice(0, 160)}`);
+  }
+}
