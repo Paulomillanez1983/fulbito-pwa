@@ -1223,5 +1223,20 @@
     "reelEstilo": "cartel",
     "imagenesIa": [],
     "tema": "lluvia"
+  },
+  {
+    "id": "equipo|inscripcion|1.1.0",
+    "titular": "El equipo paga una vez y juega",
+    "imagen": "hombres-futsal-noche.jpg",
+    "fecha": "2026-10-23",
+    "hora": "21:45",
+    "archivo": "contenido/2026-10-23/equipo-inscripcion-centro.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "Electro_Sky.mp4",
+    "gancho": "pelota-no-se-mancha",
+    "reelEstilo": "ig:documental,fb:recap,yt:cita",
+    "imagenesIa": [],
+    "tema": "lluvia"
   }
 ]

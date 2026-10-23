@@ -1094,6 +1094,13 @@
       "id": "cancha|cumple-cancha|1.1.1",
       "archivo": "contenido/2026-10-23/cancha-cumple-cancha-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-23",
+      "hora": "21:45",
+      "id": "equipo|inscripcion|1.1.0",
+      "archivo": "contenido/2026-10-23/equipo-inscripcion-centro.svg",
+      "estado": "programada"
     }
   ]
 }

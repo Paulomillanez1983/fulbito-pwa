@@ -108,12 +108,12 @@
     },
     {
       "fecha": "2026-10-23",
-      "hora": "22:00",
-      "pilar": "cancha",
-      "titular": "Sin salón: cancha y pelota",
-      "png": "contenido/publicar/2026-10-23-cancha-cumple-cancha.png",
-      "texto": "contenido/publicar/2026-10-23-cancha-cumple-cancha.txt",
-      "comentario": "contenido/publicar/2026-10-23-cancha-cumple-cancha.comentario.txt",
+      "hora": "21:45",
+      "pilar": "equipo",
+      "titular": "El equipo paga una vez y juega",
+      "png": "contenido/publicar/2026-10-23-equipo-inscripcion.png",
+      "texto": "contenido/publicar/2026-10-23-equipo-inscripcion.txt",
+      "comentario": "contenido/publicar/2026-10-23-equipo-inscripcion.comentario.txt",
       "estado": "lista para subir",
       "controles": [
         "logo:ok",
