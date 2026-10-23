@@ -647,6 +647,68 @@ for (const [indice, pieza] of piezas.entries()) {
       console.log(
         `Reel armado (${estiloReel})${musica ? ` con "${musica.nombre}" desde ${musica.desde}s (${musica.sinUsar} de ${musica.total} sin sonar)` : " sin musica"}.`
       );
+
+      /* CORTE 16:9 PARA LA TELE (23/10/2026).
+         El vertical no se puede recortar sin decapitar a la gente, así que se renderiza aparte:
+         misma foto, mismo texto, encuadre horizontal. Va al mismo YouTube que el Short. */
+      let nombreTv = null;
+      try {
+        nombreTv = `reel-tv-${pieza.fecha}-${pieza.pilar}-${pieza.angulo}`;
+        const argsTv = [
+          join(aqui, "reel-tv.mjs"),
+          "--foto", fondoPrincipal,
+          "--kicker", pieza.etiqueta ?? "FULBITO ARENA",
+          "--titular", pieza.titular,
+          "--beneficio", brief.puente ?? "",
+          "--sticker", pieza.badge ?? "",
+          "--cta", pieza.cta ?? "",
+          "--salida", nombreTv
+        ];
+        if (musica) {
+          argsTv.push("--audio", musica.ruta, "--audio-inicio", String(musica.desde + 7));
+        }
+        execFileSync(process.execPath, argsTv, { stdio: "pipe", timeout: 300000 });
+        pieza.reelTv = `${nombreTv}.mp4`;
+        console.log(`Corte 16:9 armado: ${nombreTv}.mp4`);
+      } catch (error) {
+        const detalle = (error.stderr ? error.stderr.toString() : String(error.message)).split("\n").filter(Boolean).slice(-2).join(" | ");
+        console.log(`Sin corte 16:9: ${detalle.slice(0, 300)}`);
+        nombreTv = null;
+      }
+
+      /* Metadatos para YouTube: el vertical va como Short y el horizontal como video común.
+         El título del Short lleva #Shorts porque así lo indexa YouTube. */
+      const tituloBase = pieza.titular.replace(/\n/g, " ").trim();
+      const descripcion = [
+        pieza.bajada ? pieza.bajada.replace(/\n/g, " ") : "",
+        "",
+        brief.puente ?? "",
+        "",
+        "Organizá tu torneo gratis en https://fulbitoarena.com.ar",
+        "",
+        "#Fulbito #FutbolBarrial #FutbolAmateur"
+      ]
+        .filter((l) => l !== undefined)
+        .join("\n")
+        .trim();
+
+      const subidas = [
+        {
+          archivo: `contenido/reels/${nombreReel}.mp4`,
+          titulo: `${tituloBase} #Shorts`,
+          descripcion,
+          tags: "fulbito,futbol barrial,futbol amateur,torneos,canchas"
+        }
+      ];
+      if (nombreTv) {
+        subidas.push({
+          archivo: `contenido/reels/${nombreTv}.mp4`,
+          titulo: tituloBase,
+          descripcion,
+          tags: "fulbito,futbol barrial,futbol amateur,torneos,canchas"
+        });
+      }
+      writeFileSync(join(carpetaDia, "youtube.json"), JSON.stringify(subidas, null, 2), "utf8");
     } catch (error) {
       const detalle = (error.stderr ? error.stderr.toString() : String(error.message)).split("\n").filter(Boolean).slice(-3).join(" | ");
       console.log(`Sin reel: ${detalle.slice(0, 400)}`);

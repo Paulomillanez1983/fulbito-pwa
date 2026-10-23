@@ -1,0 +1,105 @@
+#!/usr/bin/env node
+/**
+ * SUBIR LOS VIDEOS DEL DÍA A YOUTUBE (23/10/2026)
+ *
+ *   node scripts/social/subir-youtube.mjs --fecha 2026-10-24 [--privacidad public|unlisted]
+ *
+ * Lee `contenido/<fecha>/youtube.json` (lo escribe el generador) y sube cada entrada: el vertical
+ * como Short y el 16:9 como video común para la tele.
+ *
+ * IDEMPOTENTE. Antes de subir mira `publicado.json`:
+ *   - si el día no se publicó, no sube nada (una corrida de control no debe duplicar videos);
+ *   - si ya hay un registro en `publicado[fecha].youtube`, tampoco.
+ * Después de subir escribe ese registro, y el paso siguiente del workflow lo commitea junto con el
+ * resto del estado. Así una corrida extra a las 22:05 no vuelve a subir lo mismo.
+ *
+ * Si falta el manifiesto o las credenciales, sale con 0: Instagram y Facebook ya publicaron y
+ * YouTube no puede tirar abajo el resto del trabajo.
+ */
+
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const aqui = dirname(fileURLToPath(import.meta.url));
+const raiz = resolve(aqui, "..", "..");
+
+const args = process.argv.slice(2);
+const valor = (c, d = null) => {
+  const i = args.indexOf(`--${c}`);
+  return i >= 0 && args[i + 1] ? args[i + 1] : d;
+};
+
+const fecha = valor("fecha");
+const privacidad = valor("privacidad", process.env.YOUTUBE_PRIVACIDAD ?? "public");
+
+if (!fecha) {
+  console.log("youtube: falta --fecha.");
+  process.exit(0);
+}
+
+const rutaPublicado = join(raiz, "contenido", "publicado.json");
+const rutaManifiesto = join(raiz, "contenido", fecha, "youtube.json");
+
+if (!existsSync(rutaManifiesto)) {
+  console.log("youtube: sin manifiesto del día, se omite.");
+  process.exit(0);
+}
+
+let publicado = {};
+try {
+  publicado = JSON.parse(readFileSync(rutaPublicado, "utf8"));
+} catch {
+  publicado = {};
+}
+
+const estado = publicado[fecha];
+
+if (!estado?.publicado) {
+  console.log("youtube: la pieza del día no se publicó, no se sube.");
+  process.exit(0);
+}
+
+if (Array.isArray(estado.youtube) && estado.youtube.length) {
+  console.log(`youtube: ya subido hoy (${estado.youtube.length}), se omite.`);
+  process.exit(0);
+}
+
+const subidas = JSON.parse(readFileSync(rutaManifiesto, "utf8"));
+const hechos = [];
+
+for (const s of subidas) {
+  const ruta = join(raiz, s.archivo);
+  if (!existsSync(ruta)) {
+    console.log(`youtube: falta ${s.archivo}, se omite.`);
+    continue;
+  }
+  try {
+    const salida = execFileSync(
+      process.execPath,
+      [
+        join(aqui, "publicar-youtube.mjs"),
+        "--video", ruta,
+        "--titulo", s.titulo,
+        "--descripcion", s.descripcion ?? "",
+        "--tags", s.tags ?? "",
+        "--privacidad", privacidad
+      ],
+      { encoding: "utf8", timeout: 600000 }
+    );
+    process.stdout.write(salida);
+    const id = (salida.match(/youtu\.be\/([A-Za-z0-9_-]+)/) ?? [])[1] ?? null;
+    if (id) hechos.push({ id, tipo: s.archivo.includes("reel-tv") ? "16:9" : "short", hora: new Date().toISOString() });
+  } catch (error) {
+    const detalle = (error.stderr ? error.stderr.toString() : String(error.message)).split("\n").filter(Boolean).slice(-2).join(" | ");
+    console.log(`youtube: falló ${s.archivo}: ${detalle.slice(0, 300)}`);
+  }
+}
+
+if (hechos.length) {
+  publicado[fecha] = { ...estado, youtube: hechos };
+  writeFileSync(rutaPublicado, JSON.stringify(publicado, null, 2), "utf8");
+}
+
+console.log(`youtube: ${hechos.length} de ${subidas.length} subidos.`);
