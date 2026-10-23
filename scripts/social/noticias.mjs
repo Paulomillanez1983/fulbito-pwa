@@ -148,8 +148,15 @@ export async function leerNoticias() {
     `Noticias: tema "${tema.clave}" (${tema.puntos} menciones de ${tema.encontradas.join(", ")}) en ${titulares.length} titulares.`
   );
 
+  /* El titular tiene que viajar: sin esto el brief se queda sin hecho y la noticia no llega al prompt. */
+  const palabra = tema.encontradas[0];
+  const titular =
+    titulares.find((t) => palabra && t.toLowerCase().includes(String(palabra).toLowerCase())) ?? titulares[0] ?? "";
+
   return {
     tema: tema.clave,
+    titular,
+    hecho: titular,
     fotos: tema.fotos,
     /* Un gancho distinto cada vez: el mismo texto todos los días aburre. */
     sticker: tema.ganchos[Math.floor(Math.random() * tema.ganchos.length)],
