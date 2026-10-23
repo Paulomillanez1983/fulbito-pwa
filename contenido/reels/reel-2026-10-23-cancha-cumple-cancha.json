@@ -1,0 +1,13 @@
+{
+  "video": "contenido/reels/reel-2026-10-23-cancha-cumple-cancha.mp4",
+  "estilo": "cartel",
+  "duracion": 5,
+  "fps": 30,
+  "cuadros": 150,
+  "titular": "Sin salón:\ncancha y pelota",
+  "gancho": "¿Te llaman para reservar?",
+  "beneficio": "La fecha se suspende y se avisa en la app: nadie tiene que llamar a veinte personas.",
+  "fotos": [
+    "arco-atardecer.jpg"
+  ]
+}

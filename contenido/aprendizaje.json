@@ -1087,6 +1087,13 @@
       "id": "club|institucional|0.1.1",
       "archivo": "contenido/2026-10-23/club-institucional-arriba.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-23",
+      "hora": "22:00",
+      "id": "cancha|cumple-cancha|1.1.1",
+      "archivo": "contenido/2026-10-23/cancha-cumple-cancha-banda.svg",
+      "estado": "programada"
     }
   ]
 }

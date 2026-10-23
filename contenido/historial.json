@@ -1208,5 +1208,20 @@
     "fecha": "2026-10-23",
     "hora": "10:15",
     "archivo": "contenido/2026-10-23/club-institucional-arriba.svg"
+  },
+  {
+    "id": "cancha|cumple-cancha|1.1.1",
+    "titular": "Sin salón: cancha y pelota",
+    "imagen": "arco-atardecer.jpg",
+    "fecha": "2026-10-23",
+    "hora": "22:00",
+    "archivo": "contenido/2026-10-23/cancha-cumple-cancha-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "Electro_Sky.mp4",
+    "gancho": "pilar-cancha",
+    "reelEstilo": "cartel",
+    "imagenesIa": [],
+    "tema": "lluvia"
   }
 ]

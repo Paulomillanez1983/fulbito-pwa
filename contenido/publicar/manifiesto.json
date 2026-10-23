@@ -108,12 +108,12 @@
     },
     {
       "fecha": "2026-10-23",
-      "hora": "10:15",
-      "pilar": "club",
-      "titular": "El club ordena, los equipos juegan",
-      "png": "contenido/publicar/2026-10-23-club-institucional.png",
-      "texto": "contenido/publicar/2026-10-23-club-institucional.txt",
-      "comentario": "contenido/publicar/2026-10-23-club-institucional.comentario.txt",
+      "hora": "22:00",
+      "pilar": "cancha",
+      "titular": "Sin salón: cancha y pelota",
+      "png": "contenido/publicar/2026-10-23-cancha-cumple-cancha.png",
+      "texto": "contenido/publicar/2026-10-23-cancha-cumple-cancha.txt",
+      "comentario": "contenido/publicar/2026-10-23-cancha-cumple-cancha.comentario.txt",
       "estado": "lista para subir",
       "controles": [
         "logo:ok",
