@@ -76,7 +76,9 @@ for (let intento = 1; intento <= 6; intento += 1) {
 }
 
 
-resultados.push(["Instagram · carrusel", Boolean(carrusel), carrusel?.permalink ?? "no aparece"]);
+/* Si la pieza va como historia, no hay carrusel en el feed: no es un faltante. */
+  const vaComoHistoria = (pieza?.formatoPublicacion ?? pieza?.formato) === "historia";
+  resultados.push(["Instagram · carrusel", vaComoHistoria ? null : Boolean(carrusel), vaComoHistoria ? "va como historia" : carrusel?.permalink ?? "no aparece"]);
 resultados.push(["Instagram · reel", Boolean(reel), reel?.permalink ?? "no aparece"]);
 resultados.push(["Instagram · historia", null, "no verificable por API"]);
 

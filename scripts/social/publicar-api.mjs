@@ -362,7 +362,8 @@ if (datosPublicacion.config_issue) {
    Antes no se comentaba nada: se asumía que el enlace no es presionable y confunde. Pero sin el
    enlace en el primer comentario, el que quiere entrar tiene que ir a la biografía. Se comenta
    igual que en Facebook, con el texto del comentario ya preparado. */
-if (datosPublicacion.id && comentario) {
+/* Una historia no admite comentarios: la API devuelve "(#10) Comments cannot be made on story media". */
+if (datosPublicacion.id && comentario && !esHistoria) {
   let publicado = null;
   for (let intento = 1; intento <= 3; intento += 1) {
     const r = await fetch(`${graph}/${datosPublicacion.id}/comments`, {
