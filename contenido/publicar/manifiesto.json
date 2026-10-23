@@ -108,12 +108,12 @@
     },
     {
       "fecha": "2026-10-23",
-      "hora": "20:30",
-      "pilar": "club",
-      "titular": "Cada categoría con su equipo",
-      "png": "contenido/publicar/2026-10-23-club-todas-categorias.png",
-      "texto": "contenido/publicar/2026-10-23-club-todas-categorias.txt",
-      "comentario": "contenido/publicar/2026-10-23-club-todas-categorias.comentario.txt",
+      "hora": "21:15",
+      "pilar": "federacion",
+      "titular": "La tabla de la liga",
+      "png": "contenido/publicar/2026-10-23-federacion-tabla-liga.png",
+      "texto": "contenido/publicar/2026-10-23-federacion-tabla-liga.txt",
+      "comentario": "contenido/publicar/2026-10-23-federacion-tabla-liga.comentario.txt",
       "estado": "lista para subir",
       "controles": [
         "logo:ok",

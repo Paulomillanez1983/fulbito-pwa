@@ -1253,5 +1253,20 @@
     "reelEstilo": "ig:tres,fb:banda,yt:impacto",
     "imagenesIa": [],
     "tema": "lluvia"
+  },
+  {
+    "id": "federacion|tabla-liga|0.0.1",
+    "titular": "La tabla de la liga",
+    "imagen": "silbato-planilla.jpg",
+    "fecha": "2026-10-23",
+    "hora": "21:15",
+    "archivo": "contenido/2026-10-23/federacion-tabla-liga-arriba.svg",
+    "formato": "historia",
+    "tipo": "foto",
+    "musica": "12-rock-motivacional.m4a | Lifted.mp4 | 04-rock-energia.m4a | 15-beats-cancha.m4a",
+    "gancho": "arriesga",
+    "reelEstilo": "ig:clasico,fb:cartel,yt:dato",
+    "imagenesIa": [],
+    "tema": "lluvia"
   }
 ]

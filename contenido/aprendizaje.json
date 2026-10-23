@@ -1108,6 +1108,13 @@
       "id": "club|todas-categorias|1.0.0",
       "archivo": "contenido/2026-10-23/club-todas-categorias-centro.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-23",
+      "hora": "21:15",
+      "id": "federacion|tabla-liga|0.0.1",
+      "archivo": "contenido/2026-10-23/federacion-tabla-liga-arriba.svg",
+      "estado": "programada"
     }
   ]
 }

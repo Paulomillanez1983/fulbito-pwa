@@ -1,35 +1,35 @@
 {
-  "generado": "2026-10-23T22:25:57.399Z",
-  "semilla": 5386,
+  "generado": "2026-10-23T22:48:41.595Z",
+  "semilla": 36957,
   "formato": "mezcla",
   "dias": {
     "2026-10-23": [
       {
-        "hora": "20:30",
+        "hora": "21:15",
         "ventana": "18:00–22:59",
-        "iso": "2026-10-23T20:30:00-03:00",
-        "pilar": "club",
-        "angulo": "todas-categorias",
-        "layout": "centro",
-        "titular": "Cada categoría con su equipo",
-        "imagen": "hombres-equipo.jpg",
+        "iso": "2026-10-23T21:15:00-03:00",
+        "pilar": "federacion",
+        "angulo": "tabla-liga",
+        "layout": "arriba",
+        "titular": "La tabla de la liga",
+        "imagen": "silbato-planilla.jpg",
         "imagen2": null,
         "imagenIa": null,
         "sticker": "ORGANIZÁ GRATIS",
-        "estilo": "editorial",
-        "boton": "sombra",
-        "acento": "#c6ff4a",
-        "bajada": "Cada categoría con sus equipos y su tabla, sin planteles mezclados.",
-        "cta": "Sumá tu club gratis",
+        "estilo": "tecnica",
+        "boton": "arco",
+        "acento": "#ff8a3d",
+        "bajada": "Los puntos se actualizan al cargar el resultado, sin revisar planillas.",
+        "cta": "Ordená tus clubes gratis",
         "enlace": "https://fulbitoarena.com.ar",
-        "archivo": "contenido/2026-10-23/club-todas-categorias-centro.svg",
-        "pie": "Tu club tiene varias categorías y las tablas viven en planillas distintas.\n\nCuando alguien pregunta cómo salió la fecha, hay que buscar en el grupo.\n\nEn Fulbito cada categoría tiene su tabla, su fixture y un link para que lo vean las familias.\n\nCrear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.\n\n¿Cuántas categorías manejás hoy?\n\nSumá tu club gratis. El enlace está en el primer comentario.\n\nMandáselo al que lleva las categorías.\n\n#fulbitoarena #futbolcordoba #clubdefutbol #futbolamateur",
-        "comentario": "Cada categoría queda separada, con su tabla y su link para compartir.\n\n¿Cuántas categorías manejás hoy?\nhttps://fulbitoarena.com.ar",
+        "archivo": "contenido/2026-10-23/federacion-tabla-liga-arriba.svg",
+        "pie": "La tabla la armás a mano y siempre hay un club que discute un punto.\n\nEl reclamo llega por teléfono y no hay dónde mirar el resultado original.\n\nEn Fulbito las categorías, los cruces y las tablas salen del mismo sistema.\n\nCrear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.\n\n¿Cuántos clubes tiene tu liga?\n\nOrdená tus clubes gratis. El enlace está en el primer comentario.\n\nCompartilo con tu liga.\n\n#fulbitoarena #futbolcordoba #ligadefutbol #futbolamateur",
+        "comentario": "Los clubes se agrupan por categoría y los cruces no se pisan.\n\n¿Cuántos clubes tiene tu liga?\nhttps://fulbitoarena.com.ar",
         "modelo": "Crear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.",
         "formato": "historia",
         "formatoPublicacion": "historia",
         "laminasExtra": 0,
-        "reelEstilo": "ig:tres,fb:banda,yt:impacto"
+        "reelEstilo": "ig:clasico,fb:cartel,yt:dato"
       }
     ]
   }
