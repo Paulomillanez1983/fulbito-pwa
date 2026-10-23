@@ -722,6 +722,10 @@ for (const [indice, pieza] of piezas.entries()) {
         const argsTv = [
           join(aqui, "reel-tv.mjs"),
           "--foto", fondoPrincipal,
+        /* Las otras dos imágenes IA alimentan las escenas 2 y 3 del aviso de tele. Si alguna falló
+           y no existe, reel-tv reutiliza la anterior y recorta distinto: nunca queda sin plano. */
+        ...(imagenesIa[1] ? ["--foto2", imagenesIa[1]] : []),
+        ...(imagenesIa[2] ? ["--foto3", imagenesIa[2]] : []),
           "--kicker", pieza.etiqueta ?? "FULBITO ARENA",
           "--titular", pieza.titular,
           "--beneficio", brief.puente ?? "",
