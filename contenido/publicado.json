@@ -19,5 +19,17 @@
     "medida": false,
     "titular": "Un club, todas sus categorías",
     "cuando": "2026-10-22T21:49:15.893Z"
+  },
+  "2026-10-23": {
+    "publicado": true,
+    "hora": "10:15",
+    "pilar": "club",
+    "media_id": "18169389526486537",
+    "comentario_ig": null,
+    "comentario_fb": "122125960029371837",
+    "atraso_min": 198,
+    "medida": false,
+    "titular": "El club ordena, los equipos juegan",
+    "cuando": "2026-10-23T16:36:50.435Z"
   }
 }
