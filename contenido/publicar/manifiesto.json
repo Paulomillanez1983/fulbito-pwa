@@ -105,6 +105,22 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-10-23",
+      "hora": "10:15",
+      "pilar": "club",
+      "titular": "El club ordena, los equipos juegan",
+      "png": "contenido/publicar/2026-10-23-club-institucional.png",
+      "texto": "contenido/publicar/2026-10-23-club-institucional.txt",
+      "comentario": "contenido/publicar/2026-10-23-club-institucional.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

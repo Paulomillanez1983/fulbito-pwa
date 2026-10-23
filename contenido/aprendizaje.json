@@ -1080,6 +1080,13 @@
       "id": "club|todas-categorias|0.1.0",
       "archivo": "contenido/2026-10-22/club-todas-categorias-centro.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-23",
+      "hora": "10:15",
+      "id": "club|institucional|0.1.1",
+      "archivo": "contenido/2026-10-23/club-institucional-arriba.svg",
+      "estado": "programada"
     }
   ]
 }
