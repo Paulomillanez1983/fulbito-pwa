@@ -439,7 +439,10 @@ for (let i = 0; i < cantidad; i += 1) {
     ocasion: pieza.ocasion,
     /* La foto hiperrealista es la regla. La pantalla del producto queda como opcion explicita:
        `--tipo pantalla` o `--tipo mezcla`. */
-    tipo: tipoPedido === "mezcla" ? (i % 2 === 0 ? "foto" : "pantalla") : tipoPedido,
+    /* SIEMPRE FOTO. Antes "mezcla" alternaba con "pantalla", y una pieza de pantalla no genera reel: ese
+       día no había Short ni corte 16:9, o sea no había video en ninguna red. La pantalla sigue existiendo
+       si se pide explícitamente con --tipo pantalla, pero el flujo diario no la elige. */
+  tipo: tipoPedido === "mezcla" ? "foto" : tipoPedido,
     ventana: ventanaDe(eleccion.hora),
     iso: `${fechaTexto}T${eleccion.hora}:00-03:00`,
     enlace,
@@ -642,7 +645,7 @@ for (const [indice, pieza] of piezas.entries()) {
         argumentos.push("--audio", musica.ruta);
         if (musica.desde > 0) argumentos.push("--audio-inicio", String(musica.desde));
       }
-      execFileSync(process.execPath, argumentos, { stdio: "pipe", timeout: 240000 });
+      execFileSync(process.execPath, argumentos, { stdio: "pipe", timeout: 420000 });
       pieza.reel = `${nombreReel}.mp4`;
       console.log(
         `Reel armado (${estiloReel})${musica ? ` con "${musica.nombre}" desde ${musica.desde}s (${musica.sinUsar} de ${musica.total} sin sonar)` : " sin musica"}.`
