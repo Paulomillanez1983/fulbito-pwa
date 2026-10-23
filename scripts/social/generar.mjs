@@ -128,6 +128,19 @@ const GANCHOS = {
    alterna entre la pregunta de producto y las diez frases de `ganchos.mjs`, salteando las que ya
    salieron en las últimas doce piezas. La cita va con el autor pegado al texto: si se pasa por
    `--autor`, reel.mjs lo dibuja como fuente y el campo `--fuente` ya está ocupado por la marca. */
+/* Ocho modelos de reel. Se evitan los últimos tres: con ocho, un mismo modelo no vuelve antes de
+   cuatro días, y como cada uno tiene otra estructura (no solo otro texto) el feed no se lee igual. */
+const ESTILOS_REEL = ["impacto", "cartel", "dato", "cita", "banda", "clasico", "recap", "documental"];
+
+function elegirEstiloReel(historial, rng) {
+  const recientes = historial
+    .slice(-3)
+    .map((p) => p.reelEstilo)
+    .filter(Boolean);
+  const libres = ESTILOS_REEL.filter((e) => !recientes.includes(e));
+  return libres[Math.floor(rng() * libres.length)] ?? "clasico";
+}
+
 function elegirGanchoDelDia(historial, pilar, rng) {
   const usados = historial.slice(-12).map((p) => p.gancho).filter(Boolean);
   if (rng() < 0.5) {
@@ -528,15 +541,22 @@ for (const [indice, pieza] of piezas.entries()) {
       pieza.musica = musica?.nombre ?? null;
       const ganchoDelDia = elegirGanchoDelDia(historial, pieza.pilar, rng);
       pieza.gancho = ganchoDelDia.id;
+      const estiloReel = elegirEstiloReel(historial, rng);
+      pieza.reelEstilo = estiloReel;
+      const fotosReel = [fondoPrincipal, imagenesIa[1] ?? null, imagenesIa[2] ?? null].filter(Boolean);
       const nombreReel = `reel-${pieza.fecha}-${pieza.pilar}-${pieza.angulo}`;
       const argumentos = [
         join(aqui, "reel.mjs"),
-        "--foto", fondoPrincipal,
+        "--estilo", estiloReel,
+        "--foto", fotosReel[0],
+        ...(fotosReel[1] ? ["--foto2", fotosReel[1]] : []),
+        ...(fotosReel[2] ? ["--foto3", fotosReel[2]] : []),
         "--kicker", pieza.etiqueta ?? "FULBITO ARENA",
         "--titular", pieza.titular,
         "--sticker", pieza.badge ?? "",
         "--cta", pieza.cta ?? "",
         "--gancho", ganchoDelDia.texto,
+        "--beneficio", brief.puente ?? "",
         "--modelo", pieza.leyenda ?? "",
         "--fuente", "Fulbito Arena",
         "--salida", nombreReel
@@ -547,7 +567,9 @@ for (const [indice, pieza] of piezas.entries()) {
       }
       execFileSync(process.execPath, argumentos, { stdio: "pipe", timeout: 240000 });
       pieza.reel = `${nombreReel}.mp4`;
-      console.log(`Reel armado${musica ? ` con "${musica.nombre}" desde ${musica.desde}s (${musica.sinUsar} de ${musica.total} sin sonar)` : " sin musica"}.`);
+      console.log(
+        `Reel armado (${estiloReel})${musica ? ` con "${musica.nombre}" desde ${musica.desde}s (${musica.sinUsar} de ${musica.total} sin sonar)` : " sin musica"}.`
+      );
     } catch (error) {
       const detalle = (error.stderr ? error.stderr.toString() : String(error.message)).split("\n").filter(Boolean).slice(-3).join(" | ");
       console.log(`Sin reel: ${detalle.slice(0, 400)}`);
@@ -647,6 +669,7 @@ writeFileSync(
         tipo: p.tipo ?? null,
         musica: p.musica ?? null,
         gancho: p.gancho ?? null,
+        reelEstilo: p.reelEstilo ?? null,
         imagenesIa: p.imagenesIa ?? [],
         tema: p.brief?.tema ?? null
       }))
