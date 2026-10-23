@@ -19,23 +19,5 @@
     "medida": false,
     "titular": "Un club, todas sus categorías",
     "cuando": "2026-10-22T21:49:15.893Z"
-  },
-  "2026-10-23": {
-    "publicado": true,
-    "fecha": "2026-10-23",
-    "hora": "22:30",
-    "pilar": "club",
-    "angulo": "todas-categorias",
-    "forzado": true,
-    "youtube": [
-      {
-        "id": "B3YC3R5HNm8",
-        "tipo": "short"
-      },
-      {
-        "id": "bX77r7SZ_Yg",
-        "tipo": "16:9"
-      }
-    ]
   }
 }
