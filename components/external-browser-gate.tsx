@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Check, Copy, ExternalLink, LoaderCircle } from "lucide-react";
 import { buildAndroidChromeIntentUrl, buildOpenExternalUrl } from "@/lib/external-browser";
 import { detectCurrentInAppBrowser, type InAppBrowserInfo } from "@/lib/in-app-browser";
@@ -64,6 +64,27 @@ export function ExternalBrowserGate({ initialInfo, nextTarget = "/app" }: Extern
 
     setStatus("manual");
   }
+
+  /*
+   * SIN PANTALLA NUESTRA EN EL MEDIO (23/10/2026).
+   *
+   * Antes habia que tocar "Abrir en Chrome" y recien ahi Facebook mostraba su aviso de salida. Eran dos
+   * pantallas para lo mismo. Ahora, en Android dentro de Facebook o Instagram, disparamos el intent al
+   * cargar: el usuario ve solo el aviso de Facebook, toca Continuar y la app abre en Chrome.
+   *
+   * Se intenta una sola vez por sesion. Si cancela el aviso y vuelve, no lo empujamos de nuevo en
+   * bucle: ahi queda el boton para que lo haga cuando quiera.
+   */
+  useEffect(() => {
+    if (!browserInfo.isInAppBrowser || !isAndroid) return;
+    try {
+      if (sessionStorage.getItem("fulbito-intent-externo") === "1") return;
+      sessionStorage.setItem("fulbito-intent-externo", "1");
+    } catch {
+      /* sin sessionStorage igual se intenta */
+    }
+    window.location.href = buildAndroidChromeIntentUrl(externalUrl());
+  }, [browserInfo.isInAppBrowser, isAndroid]);
 
   return (
     <div className="game-app-shell external-browser-shell">
