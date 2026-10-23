@@ -162,18 +162,74 @@ function elegirGanchoDelDia(historial, pilar, rng) {
   }
   return { id: `pilar-${pilar}`, texto: GANCHOS[pilar] ?? GANCHOS.plataforma };
 }
+/* Cuatro beneficios por pilar, no dos. El carrusel de 4 necesita cuatro distintos y, sobre todo, el
+   pie tiene que poder decir algo nuevo cada día: con dos frases por pilar, en una semana se repite. */
 const BENEFICIOS = {
-  organizador: ["Fixture automático, sin planillas", "Cobrá inscripciones desde la app"],
-  club: ["Todas tus categorías en un lugar", "Torneos gratis para tu club"],
-  escuela: ["Seguimiento de cada alumno", "Turnos y asistencia ordenados"],
-  federacion: ["Ligas y torneos oficiales", "Tablas actualizadas solas"],
-  equipo: ["Invitá jugadores con un link", "Cuotas y asistencia claras"],
-  jugador: ["Encontrá equipo cerca de casa", "Tu historial en un perfil"],
-  femenino: ["Fútbol femenino con fixture propio", "Encontrá tu próximo equipo"],
-  cancha: ["Publicá tus horarios gratis", "Reservas sin llamadas"],
-  profe: ["Tus clases, con alumnos y turnos", "Publicá gratis tus entrenamientos"],
-  plataforma: ["Organizá torneos gratis", "Jugá, organizá y reservá en un lugar"]
+  organizador: [
+    "Fixture automático, sin planillas",
+    "Cobrá inscripciones desde la app",
+    "Tabla y resultados al día solos",
+    "Avisos a todos en un solo lugar"
+  ],
+  club: [
+    "Todas tus categorías en un lugar",
+    "Torneos gratis para tu club",
+    "Plantel y pases ordenados",
+    "Cuotas y asistencia claras"
+  ],
+  escuela: [
+    "Seguimiento de cada alumno",
+    "Turnos y asistencia ordenados",
+    "Inscripción online, sin papeles",
+    "Avisos a las familias en un toque"
+  ],
+  federacion: [
+    "Ligas y torneos oficiales",
+    "Tablas actualizadas solas",
+    "Fixture de todas las canchas",
+    "El árbitro carga el resultado"
+  ],
+  equipo: [
+    "Invitá jugadores con un link",
+    "Cuotas y asistencia claras",
+    "Plantel siempre disponible",
+    "Cambios de fecha sin llamadas"
+  ],
+  jugador: [
+    "Encontrá equipo cerca de casa",
+    "Tu historial en un perfil",
+    "Inscripción en dos toques",
+    "Reservá cancha cuando quieras"
+  ],
+  femenino: [
+    "Fútbol femenino con fixture propio",
+    "Encontrá tu próximo equipo",
+    "Tablas y resultados al día",
+    "Torneos solo para mujeres"
+  ],
+  cancha: [
+    "Publicá tus horarios gratis",
+    "Reservas sin llamadas",
+    "Cobrá la seña desde la app",
+    "Ocupación a la vista"
+  ],
+  profe: [
+    "Tus clases, con alumnos y turnos",
+    "Publicá gratis tus entrenamientos",
+    "Asistencia y cuotas en un lugar",
+    "Tus alumnos te encuentran"
+  ],
+  plataforma: [
+    "Organizá torneos gratis",
+    "Jugá, organizá y reservá en un lugar",
+    "Todo en una app, sin planillas",
+    "Empezá en cinco minutos"
+  ]
 };
+
+/* Posición del bloque de texto en las láminas. Rota para que el carrusel no sea la misma placa
+   repetida: abajo (como estaba), arriba y en bloque lateral. */
+const LAYOUTS_LAMINA = ["abajo", "arriba", "bloque"];
 
 const PILARES_GRATIS = ["organizador", "club", "escuela", "federacion", "cancha", "profe"];
 const FOTOS = {
@@ -621,6 +677,9 @@ for (const [indice, pieza] of piezas.entries()) {
       }
       /* Cada lámina extra vende algo concreto, con la misma identidad de la portada. */
       const beneficios = BENEFICIOS[pieza.pilar] ?? BENEFICIOS.plataforma;
+      /* Con cuatro beneficios, el punto de arranque corre cada pieza: la lámina 2 no abre siempre
+         con la misma frase. */
+      const desfaseBeneficios = historial.length % beneficios.length;
       const svgExtra = dibujarFoto({
         estilo: pieza.estilo,
         boton: pieza.boton,
@@ -628,9 +687,11 @@ for (const [indice, pieza] of piezas.entries()) {
         fondo: iaDeLamina ?? join(raiz, "public", "assets", "ia", otra),
         logo: join(raiz, "public", "assets", "logo-fulbito-transparente.png"),
         kicker: pieza.kicker ?? pieza.etiqueta ?? "FULBITO ARENA",
-        titular: beneficios[indiceSlide] ?? beneficios[0],
+        /* El beneficio no cae siempre en el mismo orden y el bloque de texto cambia de lugar:
+           abajo, arriba y en bloque. Así dos láminas seguidas no se leen igual ni se componen igual. */
+        titular: beneficios[(indiceSlide + desfaseBeneficios) % beneficios.length] ?? beneficios[0],
         sticker: esGratis ? "gratis" : "",
-        layout: "abajo",
+        layout: LAYOUTS_LAMINA[indiceSlide % LAYOUTS_LAMINA.length],
         cta: esGratis ? "Empezá gratis" : "Entrá a Fulbito",
         badge: pieza.badge,
         badgeEstilo: (pieza.badgeEstilo + indiceSlide + 1) % 3,
