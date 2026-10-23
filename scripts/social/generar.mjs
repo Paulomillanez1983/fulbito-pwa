@@ -495,7 +495,10 @@ for (const [indice, pieza] of piezas.entries()) {
 
   /* Una de cada cuatro piezas lleva DOS fotos con corte inclinado. La variedad de composición se nota
      más que la variedad de foto: dos piezas con la misma imagen se ven distintas si están partidas. */
-  const usaDiptico = pieza.tipo === "foto" && indiceVoz % 4 === 3;
+  /* SIN DÍPTICO. Una de cada cuatro piezas se armaba como díptico: una sola imagen con dos fotos
+     partidas al medio. En el feed se lee como "dos fotos cortadas", no como una pieza. Si va a haber
+     más de una imagen, va como carrusel con archivos separados; nunca dos mitades en el mismo cuadro. */
+  const usaDiptico = false;
   const poolDelPilar = pieza.poolDelPilar ?? (FOTOS[pieza.pilar] ?? TODAS_LAS_FOTOS);
   const atrasado = pieza.generoAtrasado ?? "mujeres";
   const fondo2 = usaDiptico
