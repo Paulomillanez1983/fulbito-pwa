@@ -108,12 +108,12 @@
     },
     {
       "fecha": "2026-10-23",
-      "hora": "21:15",
-      "pilar": "federacion",
-      "titular": "La tabla de la liga",
-      "png": "contenido/publicar/2026-10-23-federacion-tabla-liga.png",
-      "texto": "contenido/publicar/2026-10-23-federacion-tabla-liga.txt",
-      "comentario": "contenido/publicar/2026-10-23-federacion-tabla-liga.comentario.txt",
+      "hora": "23:45",
+      "pilar": "plataforma",
+      "titular": "Si organizás fútbol, esto es para vos",
+      "png": "contenido/publicar/2026-10-23-plataforma-quien.png",
+      "texto": "contenido/publicar/2026-10-23-plataforma-quien.txt",
+      "comentario": "contenido/publicar/2026-10-23-plataforma-quien.comentario.txt",
       "estado": "lista para subir",
       "controles": [
         "logo:ok",
