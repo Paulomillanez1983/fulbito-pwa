@@ -437,6 +437,10 @@ console.log(
    Va en try/catch: si Meta tarda o rechaza el video, las fotos ya quedaron publicadas. */
 const baseReel = nombreArchivo.replace(/\.png$/, "");
 const rutaReel = join(raiz, "contenido", "reels", `reel-${baseReel}.mp4`);
+/* Facebook lleva su propio corte: otro modelo, otro ritmo. Si no existe, cae al de Instagram. */
+const rutaReelFb = existsSync(join(raiz, "contenido", "reels", `reel-fb-${baseReel}.mp4`))
+  ? join(raiz, "contenido", "reels", `reel-fb-${baseReel}.mp4`)
+  : rutaReel;
 const rutaReelReal = rutaReel;
 
 if (env.IG_USER_ID && existsSync(rutaReelReal)) {
@@ -512,9 +516,9 @@ if (!existsSync(rutaReelReal)) console.log("Sin reel para esta pieza: las fotos 
 /* ---- 3.c El mismo reel, ahora en Facebook ---- */
 /* Facebook usa otra carga: se abre una sesión, se suben los bytes y recién ahí se publica. El enlace
    va en la descripción porque en un Reel de Facebook sí se puede tocar. */
-if (env.FB_PAGE_ID && existsSync(rutaReelReal)) {
+if (env.FB_PAGE_ID && existsSync(rutaReelFb)) {
   try {
-    const video = readFileSync(rutaReelReal);
+    const video = readFileSync(rutaReelFb);
     const inicio = await (await fetch(
       `${graph}/${env.FB_PAGE_ID}/video_reels?upload_phase=start&access_token=${env.FB_PAGE_TOKEN}`,
       { method: "POST" }

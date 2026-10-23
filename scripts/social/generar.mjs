@@ -154,6 +154,30 @@ function elegirEstiloReel(historial, rng) {
   return libres[Math.floor(rng() * libres.length)] ?? "clasico";
 }
 
+/**
+ * Tres modelos distintos para el mismo día, uno por red. Se evitan los que salieron en las últimas
+ * piezas —el campo guarda "ig:x,fb:y,yt:z", así que se mira cada red por separado— y se sortea sin
+ * repetir dentro del día.
+ */
+function elegirEstilosDelDia(historial, rng, cuantos = 3) {
+  const usadosPorRed = { ig: [], fb: [], yt: [] };
+  for (const p of historial.slice(-3)) {
+    for (const par of String(p.reelEstilo ?? "").split(",")) {
+      const [red, estilo] = par.split(":");
+      if (red && estilo && usadosPorRed[red]) usadosPorRed[red].push(estilo);
+    }
+  }
+  const libres = ESTILOS_REEL.filter((e) => !Object.values(usadosPorRed).flat().includes(e));
+  const bolsa = [...(libres.length >= cuantos ? libres : ESTILOS_REEL)];
+  const elegidos = [];
+  while (elegidos.length < cuantos && bolsa.length) {
+    const i = Math.floor(rng() * bolsa.length);
+    elegidos.push(bolsa.splice(i, 1)[0]);
+  }
+  while (elegidos.length < cuantos) elegidos.push("clasico");
+  return elegidos;
+}
+
 function elegirGanchoDelDia(historial, pilar, rng) {
   const usados = historial.slice(-12).map((p) => p.gancho).filter(Boolean);
   if (rng() < 0.5) {
@@ -621,35 +645,58 @@ for (const [indice, pieza] of piezas.entries()) {
       pieza.musica = musica?.nombre ?? null;
       const ganchoDelDia = elegirGanchoDelDia(historial, pieza.pilar, rng);
       pieza.gancho = ganchoDelDia.id;
-      const estiloReel = elegirEstiloReel(historial, rng);
-      pieza.reelEstilo = estiloReel;
+      /* UN CORTE POR RED (23/10/2026).
+         Antes se renderizaba un solo vertical y el mismo archivo salía en Instagram, Facebook y
+         YouTube. Ahora cada red recibe un modelo distinto: otra estructura, otro ritmo, otro cierre.
+         El que sigue las tres cuentas no ve el mismo video tres veces. El 16:9 sigue siendo de la tele. */
+      const estilosDelDia = elegirEstilosDelDia(historial, rng, 3);
       const fotosReel = [fondoPrincipal, imagenesIa[1] ?? null, imagenesIa[2] ?? null].filter(Boolean);
-      const nombreReel = `reel-${pieza.fecha}-${pieza.pilar}-${pieza.angulo}`;
-      const argumentos = [
-        join(aqui, "reel.mjs"),
-        "--estilo", estiloReel,
-        "--foto", fotosReel[0],
-        ...(fotosReel[1] ? ["--foto2", fotosReel[1]] : []),
-        ...(fotosReel[2] ? ["--foto3", fotosReel[2]] : []),
-        "--kicker", pieza.etiqueta ?? "FULBITO ARENA",
-        "--titular", pieza.titular,
-        "--sticker", pieza.badge ?? "",
-        "--cta", pieza.cta ?? "",
-        "--gancho", ganchoDelDia.texto,
-        "--beneficio", brief.puente ?? "",
-        "--modelo", pieza.leyenda ?? "",
-        "--fuente", "Fulbito Arena",
-        "--salida", nombreReel
+      const recortes = [
+        { red: "ig", sufijo: "", estilo: estilosDelDia[0] },
+        { red: "fb", sufijo: "-fb", estilo: estilosDelDia[1] },
+        { red: "yt", sufijo: "-yt", estilo: estilosDelDia[2] }
       ];
-      if (musica) {
-        argumentos.push("--audio", musica.ruta);
-        if (musica.desde > 0) argumentos.push("--audio-inicio", String(musica.desde));
+      const armados = [];
+
+      for (const corte of recortes) {
+        const nombreCorte = `reel${corte.sufijo}-${pieza.fecha}-${pieza.pilar}-${pieza.angulo}`;
+        const argumentos = [
+          join(aqui, "reel.mjs"),
+          "--estilo", corte.estilo,
+          "--foto", fotosReel[0],
+          ...(fotosReel[1] ? ["--foto2", fotosReel[1]] : []),
+          ...(fotosReel[2] ? ["--foto3", fotosReel[2]] : []),
+          "--kicker", pieza.etiqueta ?? "FULBITO ARENA",
+          "--titular", pieza.titular,
+          "--sticker", pieza.badge ?? "",
+          "--cta", pieza.cta ?? "",
+          "--gancho", ganchoDelDia.texto,
+          "--beneficio", brief.puente ?? "",
+          "--modelo", pieza.leyenda ?? "",
+          "--fuente", "Fulbito Arena",
+          "--salida", nombreCorte
+        ];
+        if (musica) {
+          argumentos.push("--audio", musica.ruta);
+          if (musica.desde > 0) argumentos.push("--audio-inicio", String(musica.desde));
+        }
+        try {
+          execFileSync(process.execPath, argumentos, { stdio: "pipe", timeout: 420000 });
+          armados.push({ ...corte, nombre: `${nombreCorte}.mp4` });
+          console.log(
+            `Reel ${corte.red.toUpperCase()} armado (${corte.estilo})${musica ? ` con "${musica.nombre}" desde ${musica.desde}s` : " sin musica"}.`
+          );
+        } catch (error) {
+          const crudo = error.stderr ? error.stderr.toString() : String(error.message);
+          console.log(`Sin reel ${corte.red.toUpperCase()}: ${crudo.split("\n").filter(Boolean).slice(0, 6).join(" | ").slice(0, 300)}`);
+        }
       }
-      execFileSync(process.execPath, argumentos, { stdio: "pipe", timeout: 420000 });
-      pieza.reel = `${nombreReel}.mp4`;
-      console.log(
-        `Reel armado (${estiloReel})${musica ? ` con "${musica.nombre}" desde ${musica.desde}s (${musica.sinUsar} de ${musica.total} sin sonar)` : " sin musica"}.`
-      );
+
+      const archivoDe = (red) => armados.find((a) => a.red === red)?.nombre ?? null;
+      pieza.reel = archivoDe("ig");
+      pieza.reelFb = archivoDe("fb");
+      pieza.reelYt = archivoDe("yt");
+      pieza.reelEstilo = armados.map((a) => `${a.red}:${a.estilo}`).join(",");
 
       /* CORTE 16:9 PARA LA TELE (23/10/2026).
          El vertical no se puede recortar sin decapitar a la gente, así que se renderiza aparte:
@@ -695,14 +742,16 @@ for (const [indice, pieza] of piezas.entries()) {
         .join("\n")
         .trim();
 
-      const subidas = [
-        {
-          archivo: `contenido/reels/${nombreReel}.mp4`,
+      /* A YouTube va el corte propio de YouTube, no el de Instagram: es otro modelo. */
+      const subidas = [];
+      if (pieza.reelYt) {
+        subidas.push({
+          archivo: `contenido/reels/${pieza.reelYt}`,
           titulo: `${tituloBase} #Shorts`,
           descripcion,
           tags: "fulbito,futbol barrial,futbol amateur,torneos,canchas"
-        }
-      ];
+        });
+      }
       if (nombreTv) {
         subidas.push({
           archivo: `contenido/reels/${nombreTv}.mp4`,
