@@ -27,7 +27,10 @@ const MODELO_CLOUDFLARE = {
    Misma directiva, distinto plano; la diferencia de calidad no se nota en una foto de detalle. */
 const MODELO_RAPIDO = {
   id: "@cf/black-forest-labs/flux-1-schnell",
-  nombre: "flux-1-schnell"
+  nombre: "flux-1-schnell",
+  /* Al revés que el 9B: este NO acepta multipart (400 "Request body is not valid json") y tampoco
+     acepta width/height. Devuelve 1024x1024, así que después se encuadra a 4:5 con `encuadrar()`. */
+  formato: "json"
 };
 
 const MODELO_GOOGLE = "gemini-2.5-flash-image";
@@ -56,6 +59,23 @@ export function dimensiones(buffer) {
   return { tipo: "desconocido", ancho: 0, alto: 0 };
 }
 
+/**
+ * Recorta y escala a 4:5. El modelo rápido devuelve 1024x1024 y el carrusel necesita 1080x1350: sin
+ * esto la lámina se descarta y termina en la galería. `attention` elige el recorte donde hay caras,
+ * así no se corta una cabeza al pasar de cuadrado a vertical.
+ */
+export async function encuadrar(buffer, ancho = 1080, alto = 1350) {
+  try {
+    const { default: sharp } = await import("sharp");
+    return await sharp(buffer)
+      .resize(ancho, alto, { fit: "cover", position: "attention" })
+      .jpeg({ quality: 88 })
+      .toBuffer();
+  } catch {
+    return null;
+  }
+}
+
 export function proveedorDisponible() {
   if (process.env.CLOUDFLARE_ACCOUNT_ID && tokenCloudflare()) return "cloudflare";
   if (process.env.GEMINI_API_KEY) return "google";
@@ -68,15 +88,26 @@ function pareceImagen(buffer) {
 }
 
 async function pedirCloudflare(modelo, prompt, cuenta, token, ancho, alto) {
-  const forma = new FormData();
-  forma.append("prompt", prompt);
-  /* Se pide el encuadre final: asi no hay recorte despues y no se corta ninguna cabeza. */
-  forma.append("width", String(ancho));
-  forma.append("height", String(alto));
+  /* Cada modelo pide un cuerpo distinto. El 9B solo acepta multipart y respeta width/height; el
+     schnell solo acepta JSON y devuelve cuadrado. */
+  let cuerpo;
+  let cabeceras = { Authorization: `Bearer ${token}` };
+  if (modelo.formato === "json") {
+    cabeceras = { ...cabeceras, "Content-Type": "application/json" };
+    cuerpo = JSON.stringify({ prompt, steps: 4 });
+  } else {
+    const forma = new FormData();
+    forma.append("prompt", prompt);
+    /* Se pide el encuadre final: asi no hay recorte despues y no se corta ninguna cabeza. */
+    forma.append("width", String(ancho));
+    forma.append("height", String(alto));
+    cuerpo = forma;
+  }
+
   const respuesta = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cuenta}/ai/run/${modelo.id}`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
-    body: forma
+    headers: cabeceras,
+    body: cuerpo
   });
 
   if (!respuesta.ok) {

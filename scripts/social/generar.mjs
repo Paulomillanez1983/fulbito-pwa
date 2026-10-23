@@ -27,7 +27,7 @@ import { leerContexto } from "./contexto.mjs";
 import { construirPrompt, construirPromptDePlano } from "./director-arte.mjs";
 import { armarBrief } from "./brief.mjs";
 import { elegirGancho } from "./ganchos.mjs";
-import { dimensiones, generarImagen, proveedorDisponible } from "./imagen.mjs";
+import { dimensiones, encuadrar, generarImagen, proveedorDisponible } from "./imagen.mjs";
 import { elegirMusica } from "./musica.mjs";
 import { fraseModelo, leyendaModelo } from "./modelo.mjs";
 import { sumarPistaDeJamendo } from "./jamendo.mjs";
@@ -436,7 +436,16 @@ for (const [indice, pieza] of piezas.entries()) {
           });
           if (!generada) break;
 
-          const { tipo, ancho, alto } = dimensiones(generada.buffer);
+          let buffer = generada.buffer;
+          let { tipo, ancho, alto } = dimensiones(buffer);
+          /* El modelo rápido devuelve cuadrado: se encuadra a 4:5 antes de descartar. */
+          if (Math.abs(ancho / alto - 0.8) > 0.02) {
+            const recortada = await encuadrar(buffer, 1080, 1350);
+            if (recortada) {
+              buffer = recortada;
+              ({ tipo, ancho, alto } = dimensiones(buffer));
+            }
+          }
           if (Math.abs(ancho / alto - 0.8) > 0.02) {
             console.log(`Imagen ${plano + 1}/3 descartada: ${ancho}x${alto} no es 4:5. Se regenera.`);
             continue;
@@ -444,7 +453,7 @@ for (const [indice, pieza] of piezas.entries()) {
 
           const nombreIa = `${pieza.fecha}-${pieza.pilar}-${pieza.angulo}-ia-${plano + 1}.${tipo === "png" ? "png" : "jpg"}`;
           const rutaIa = join(carpetaDia, nombreIa);
-          writeFileSync(rutaIa, generada.buffer);
+          writeFileSync(rutaIa, buffer);
           imagenesIa[plano] = rutaIa;
           pieza.imagenesIa = [...(pieza.imagenesIa ?? []), nombreIa];
           if (plano === 0) pieza.imagenIa = nombreIa;

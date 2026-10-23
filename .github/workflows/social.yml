@@ -39,7 +39,7 @@ concurrency:
 
 jobs:
   preparar:
-    if: github.event.schedule == '1 3 * * *' || inputs.modo == 'preparar'
+    if: github.event.schedule == '1 3 * * *' || inputs.modo == 'preparar' || inputs.modo == 'prueba'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -70,6 +70,8 @@ jobs:
         run: find contenido -type f -name "*-ia-*" -delete
 
       - name: Guardar estado en el repositorio
+        # La prueba genera de verdad (para validar imágenes y reel) pero no deja rastro en el repo.
+        if: inputs.modo != 'prueba'
         run: |
           git config user.name "Paulomillanez1983"
           git config user.email "86369587+Paulomillanez1983@users.noreply.github.com"
@@ -78,7 +80,7 @@ jobs:
           git push
 
   publicar:
-    if: github.event.schedule == '5 1 * * *' || inputs.modo == 'publicar' || inputs.modo == 'prueba' || inputs.modo == 'forzar' || inputs.modo == 'doctor' || inputs.modo == 'verificar'
+    if: github.event.schedule == '5 1 * * *' || inputs.modo == 'publicar' || inputs.modo == 'forzar' || inputs.modo == 'doctor' || inputs.modo == 'verificar'
     runs-on: ubuntu-latest
     # Este trabajo corre 17 veces por día y NO instala dependencias: el camino de publicación usa
     # solo módulos nativos (fs y fetch). Con `npm ci` cada pasada costaba ~60 s; sin él, ~12 s.
