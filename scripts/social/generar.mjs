@@ -130,7 +130,7 @@ const GANCHOS = {
    `--autor`, reel.mjs lo dibuja como fuente y el campo `--fuente` ya está ocupado por la marca. */
 /* Ocho modelos de reel. Se evitan los últimos tres: con ocho, un mismo modelo no vuelve antes de
    cuatro días, y como cada uno tiene otra estructura (no solo otro texto) el feed no se lee igual. */
-const ESTILOS_REEL = ["impacto", "cartel", "dato", "cita", "banda", "clasico", "recap", "documental"];
+const ESTILOS_REEL = ["impacto", "cartel", "dato", "cita", "banda", "clasico", "tres", "documental"];
 
 /* Cuatro formatos de publicación. El carrusel de 3 va dos veces en la ruleta porque es el que mejor
    funciona; la historia y la foto simple están para cortar la monotonía del feed. */
@@ -675,6 +675,7 @@ for (const [indice, pieza] of piezas.entries()) {
           "--cta", pieza.cta ?? "",
           "--gancho", ganchoDelDia.texto,
           "--beneficio", brief.puente ?? "",
+          "--beneficios", (BENEFICIOS[pieza.pilar] ?? BENEFICIOS.plataforma).join("|"),
           "--modelo", pieza.leyenda ?? "",
           "--fuente", "Fulbito Arena",
           "--salida", nombreCorte
@@ -713,6 +714,7 @@ for (const [indice, pieza] of piezas.entries()) {
           "--kicker", pieza.etiqueta ?? "FULBITO ARENA",
           "--titular", pieza.titular,
           "--beneficio", brief.puente ?? "",
+          "--beneficios", (BENEFICIOS[pieza.pilar] ?? BENEFICIOS.plataforma).join("|"),
           "--sticker", pieza.badge ?? "",
           "--cta", pieza.cta ?? "",
           "--salida", nombreTv

@@ -83,6 +83,8 @@ const FUENTE_GANCHO = valor("fuente", null);
  */
 const ESTILO = valor("estilo", "clasico");
 const BENEFICIO = valor("beneficio", "");
+/* Tres beneficios separados por barra: los usa el modelo "tres", uno por tarjeta. */
+const BENEFICIOS = valor("beneficios", "");
 const FOTO2 = valor("foto2", null);
 const FOTO3 = valor("foto3", null);
 /* Con gancho, el reel dura dos segundos más: primero el golpe, después el producto. */
@@ -110,7 +112,7 @@ const CATALOGO = {
   cita: { duracion: 6.2, fotos: 1 },
   banda: { duracion: 7.4, fotos: 1 },
   clasico: { duracion: GANCHO ? 8.6 : 7.6, fotos: 1 },
-  recap: { duracion: 12.0, fotos: 3 },
+  tres: { duracion: 9.4, fotos: 1 },
   documental: { duracion: 14.0, fotos: 2 }
 };
 
@@ -657,6 +659,62 @@ const COLA = Math.round(0.45 * FPS);
 const inicioLimpio =
   MODELO_REEL.fotos === 0 ? fondoPleno : await sharp(fotoBase).resize(ANCHO, ALTO, { fit: "cover" }).toBuffer();
 
+/* ===== MODELO TRES · 9,4 s =====
+   Tres beneficios completos, uno por tarjeta. Reemplaza al viejo "recap", que partía el titular en
+   pedazos de tres palabras y dejaba frases sin sentido ("equipo paga", "una vez", "la fecha").
+   Acá cada tarjeta dice una idea entera y se lee en dos segundos. */
+function capaLista(t) {
+  if (t >= 8.0) return capaCierre(t - 8.0);
+
+  const piezas = [];
+  const lista = (BENEFICIOS || TITULAR)
+    .split("|")
+    .map((b) => b.trim())
+    .filter(Boolean)
+    .slice(0, 3);
+
+  if (t < 6.6) {
+    const indice = Math.min(2, Math.floor(t / 2.2));
+    const local = t - indice * 2.2;
+    const texto = lista[indice] ?? lista[lista.length - 1] ?? "";
+    const lineas = envolver(texto, 20).slice(0, 3);
+    const entra = easeOutCubic(ventana(local, 0.05, 0.4));
+
+    /* Número grande y apagado al fondo, como marca de orden. */
+    piezas.push(
+      `<text x="${ANCHO / 2}" y="${ALTO / 2 - 40}" fill="${ACENTO}" font-family="${FUENTE}" font-size="300" text-anchor="middle" opacity="${0.14 * entra}">${indice + 1}</text>`
+    );
+
+    const tam = lineas.length > 2 ? 76 : 92;
+    const alto = lineas.length * tam * 1.14;
+    const base = ALTO / 2 - alto / 2 + tam * 0.9;
+    lineas.forEach((linea, i) =>
+      piezas.push(
+        `<text x="${ANCHO / 2}" y="${base + i * tam * 1.14 + (1 - easeOutCubic(ventana(local, 0.1 + i * 0.07, 0.45 + i * 0.07))) * 22}" fill="#ffffff" font-family="${FUENTE}" font-size="${tam}" text-anchor="middle" opacity="${easeOutCubic(ventana(local, 0.1 + i * 0.07, 0.45 + i * 0.07))}">${escapar(linea)}</text>`
+      )
+    );
+
+    const barra = easeOutCubic(ventana(local, 1.2, 1.9));
+    piezas.push(`<rect x="${ANCHO / 2 - 150 * barra}" y="${base + alto + 40}" width="${300 * barra}" height="6" fill="${ACENTO}"/>`);
+    return svgDe(piezas);
+  }
+
+  /* Placa final con el titular completo antes del cierre. */
+  const local = t - 6.6;
+  const entra = easeOutCubic(ventana(local, 0, 0.4));
+  piezas.push(`<rect width="${ANCHO}" height="${ALTO}" fill="#06120c" opacity="${0.9 * entra}"/>`);
+  const lineas = envolver(TITULAR.replace(/\n/g, " "), 18).slice(0, 4);
+  const tam = lineas.length > 2 ? 82 : 96;
+  const alto = lineas.length * tam * 1.1;
+  const base = ALTO / 2 - alto / 2 + tam * 0.8;
+  lineas.forEach((linea, i) =>
+    piezas.push(
+      `<text x="${ANCHO / 2}" y="${base + i * tam * 1.1}" fill="#ffffff" font-family="${FUENTE}" font-size="${tam}" text-anchor="middle" opacity="${easeOutCubic(ventana(local, 0.08 + i * 0.07, 0.42 + i * 0.07))}">${escapar(linea)}</text>`
+    )
+  );
+  return svgDe(piezas);
+}
+
 /* Cada modelo dibuja su capa de texto con la misma firma: (t) => svg. */
 const CAPAS = {
   impacto: capaImpacto,
@@ -664,7 +722,7 @@ const CAPAS = {
   dato: capaDato,
   cita: capaCita,
   banda: capaBanda,
-  recap: capaRecap,
+  tres: capaLista,
   documental: capaDocumental
 };
 
