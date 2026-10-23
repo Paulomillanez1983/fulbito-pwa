@@ -130,6 +130,15 @@ jobs:
           fi
       # Control: confirma por API que cada pieza del día exista de verdad. Si falta una, el run queda
       # en rojo y llega el aviso, en vez de descubrirlo dias despues mirando el perfil.
+      - name: Subir a YouTube
+        # Va antes de guardar el estado para que el registro de lo subido quede commiteado.
+        # El script es idempotente: si el día no se publicó o ya está subido, no hace nada.
+        if: inputs.modo != 'prueba' && inputs.modo != 'doctor' && inputs.modo != 'verificar'
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: node scripts/social/subir-youtube.mjs --fecha "$(TZ=America/Argentina/Buenos_Aires date +%F)"
       - name: Verificar lo publicado
         if: inputs.modo == 'verificar' || (inputs.modo != 'prueba' && inputs.modo != 'doctor')
         env:
