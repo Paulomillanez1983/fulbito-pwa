@@ -358,9 +358,27 @@ if (datosPublicacion.config_issue) {
   console.error(`Instagram avisó un problema de configuración: ${datosPublicacion.config_issue}`);
 }
 
-/* En Instagram no se comenta el enlace: no es presionable y confunde. El texto ya manda a la biografia. */
-if (datosPublicacion.id) {
-  console.log("Instagram: el enlace queda en la biografía, sin comentario.");
+/* COMENTARIO EN INSTAGRAM (23/10/2026).
+   Antes no se comentaba nada: se asumía que el enlace no es presionable y confunde. Pero sin el
+   enlace en el primer comentario, el que quiere entrar tiene que ir a la biografía. Se comenta
+   igual que en Facebook, con el texto del comentario ya preparado. */
+if (datosPublicacion.id && comentario) {
+  let publicado = null;
+  for (let intento = 1; intento <= 3; intento += 1) {
+    const r = await fetch(`${graph}/${datosPublicacion.id}/comments`, {
+      method: "POST",
+      body: new URLSearchParams({ message: comentario, access_token: env.IG_ACCESS_TOKEN })
+    })
+      .then((x) => x.json())
+      .catch(() => ({}));
+    if (r.id) {
+      publicado = r.id;
+      break;
+    }
+    if (intento === 3) console.error(`Comentario de Instagram falló: ${JSON.stringify(r).slice(0, 200)}`);
+    else await new Promise((listo) => setTimeout(listo, 5000 * intento));
+  }
+  console.log(publicado ? `Comentario de Instagram: ${publicado}` : "Instagram: sin comentario.");
 }
 
 /* ---- 3. Facebook ---- */
@@ -558,7 +576,8 @@ if (env.FB_PAGE_ID && existsSync(rutaReelFb)) {
           console.log(`Reel de Facebook publicado: ${idReel}`);
           /* Meta tarda unos segundos en habilitar los comentarios del video recién creado. */
           if (comentario) {
-            for (let intento = 1; intento <= 3; intento += 1) {
+            /* Meta tarda en habilitar comentarios del reel: se reintenta hasta ~2 minutos. */
+            for (let intento = 1; intento <= 6; intento += 1) {
               const respuesta = await fetch(`${graph}/${idReel}/comments`, {
                 method: "POST",
                 body: new URLSearchParams({ message: comentario, access_token: env.FB_PAGE_TOKEN })
@@ -569,7 +588,7 @@ if (env.FB_PAGE_ID && existsSync(rutaReelFb)) {
                 console.log(`Comentario del reel de Facebook: ${respuesta.id}`);
                 break;
               }
-              if (intento < 3) await new Promise((listo) => setTimeout(listo, 4000 * intento));
+              if (intento < 6) await new Promise((listo) => setTimeout(listo, 6000 * intento));
               else console.error(`Comentario del reel de Facebook falló: ${JSON.stringify(respuesta).slice(0, 200)}`);
             }
           }

@@ -639,13 +639,23 @@ for (const [indice, pieza] of piezas.entries()) {
       } catch (error) {
         console.log(`Jamendo no respondió (${String(error.message).slice(0, 120)}). Se usa la biblioteca.`);
       }
-      const musica = elegirMusica({
-        carpeta: join(raiz, "public", "assets", "musica"),
-        registro: join(raiz, "contenido", "musica-usada.json"),
-        fecha: pieza.fecha,
-        necesarios: 12
-      });
-      pieza.musica = musica?.nombre ?? null;
+      /* UNA PISTA POR RED (23/10/2026).
+         El registro de música es por fecha. Usando una clave por red, cada corte consume una pista
+         distinta y ninguna red repite la de la otra: ig, fb, yt y la tele llevan cuatro temas. */
+      const musicaDe = (sufijo) =>
+        elegirMusica({
+          carpeta: join(raiz, "public", "assets", "musica"),
+          registro: join(raiz, "contenido", "musica-usada.json"),
+          fecha: `${pieza.fecha}${sufijo}`,
+          necesarios: 12
+        });
+      const musicas = { ig: musicaDe("-ig"), fb: musicaDe("-fb"), yt: musicaDe("-yt") };
+      const musicaTv = musicaDe("-tv");
+      const musica = musicas.ig;
+      pieza.musica = [musicas.ig, musicas.fb, musicas.yt, musicaTv]
+        .map((m) => m?.nombre)
+        .filter(Boolean)
+        .join(" | ");
       const ganchoDelDia = elegirGanchoDelDia(historial, pieza.pilar, rng);
       pieza.gancho = ganchoDelDia.id;
       /* UN CORTE POR RED (23/10/2026).
@@ -680,15 +690,16 @@ for (const [indice, pieza] of piezas.entries()) {
           "--fuente", "Fulbito Arena",
           "--salida", nombreCorte
         ];
-        if (musica) {
-          argumentos.push("--audio", musica.ruta);
-          if (musica.desde > 0) argumentos.push("--audio-inicio", String(musica.desde));
+        const musicaCorte = musicas[corte.red] ?? musica;
+        if (musicaCorte) {
+          argumentos.push("--audio", musicaCorte.ruta);
+          if (musicaCorte.desde > 0) argumentos.push("--audio-inicio", String(musicaCorte.desde));
         }
         try {
           execFileSync(process.execPath, argumentos, { stdio: "pipe", timeout: 420000 });
           armados.push({ ...corte, nombre: `${nombreCorte}.mp4` });
           console.log(
-            `Reel ${corte.red.toUpperCase()} armado (${corte.estilo})${musica ? ` con "${musica.nombre}" desde ${musica.desde}s` : " sin musica"}.`
+            `Reel ${corte.red.toUpperCase()} armado (${corte.estilo})${musicaCorte ? ` con "${musicaCorte.nombre}" desde ${musicaCorte.desde}s` : " sin musica"}.`
           );
         } catch (error) {
           const crudo = error.stderr ? error.stderr.toString() : String(error.message);
@@ -719,8 +730,8 @@ for (const [indice, pieza] of piezas.entries()) {
           "--cta", pieza.cta ?? "",
           "--salida", nombreTv
         ];
-        if (musica) {
-          argsTv.push("--audio", musica.ruta, "--audio-inicio", String(musica.desde + 7));
+        if (musicaTv) {
+          argsTv.push("--audio", musicaTv.ruta, "--audio-inicio", String(musicaTv.desde + 7));
         }
         execFileSync(process.execPath, argsTv, { stdio: "pipe", timeout: 300000 });
         pieza.reelTv = `${nombreTv}.mp4`;
