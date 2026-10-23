@@ -19,29 +19,5 @@
     "medida": false,
     "titular": "Un club, todas sus categorías",
     "cuando": "2026-10-22T21:49:15.893Z"
-  },
-  "2026-10-23": {
-    "publicado": true,
-    "hora": "22:00",
-    "pilar": "cancha",
-    "media_id": "17888428029486627",
-    "comentario_ig": null,
-    "comentario_fb": "122125990251371837",
-    "atraso_min": 0,
-    "medida": false,
-    "titular": "Sin salón: cancha y pelota",
-    "cuando": "2026-10-23T21:29:30.954Z",
-    "youtube": [
-      {
-        "id": "_K9mc40EvZk",
-        "tipo": "short",
-        "hora": "2026-10-23T21:29:33.622Z"
-      },
-      {
-        "id": "Fz_TBcScG-o",
-        "tipo": "16:9",
-        "hora": "2026-10-23T21:29:35.771Z"
-      }
-    ]
   }
 }
