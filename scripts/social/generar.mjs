@@ -663,8 +663,14 @@ const porDia = piezas.reduce((acc, pieza) => {
     archivo: pieza.archivo,
     pie: pieDePublicacion(pieza, pieza.enlace),
     comentario: comentarioDePublicacion(pieza, pieza.enlace),
-    modelo: pieza.modelo ?? null,
-  });
+     modelo: pieza.modelo ?? null,
+     /* El formato tiene que viajar al calendario: el que rasteriza y el que publica leen de acá, no
+        del objeto en memoria. Sin esto, la historia se recortaba a 4:5. */
+     formato: pieza.formato,
+     formatoPublicacion: pieza.formatoPublicacion,
+     laminasExtra: pieza.laminasExtra ?? 0,
+     reelEstilo: pieza.reelEstilo ?? null,
+   });
   return acc;
 }, {});
 
