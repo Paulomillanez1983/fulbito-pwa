@@ -56,8 +56,10 @@ export const PILARES = {
         ]
       },
       {
-        /* Sin "sorteo" ni "bolillero": Meta lo leía como juego de azar y bloqueaba la publicación. */
-        clave: "fixture",
+        /* Sin "sorteo" ni "bolillero": Meta lo leía como juego de azar y bloqueaba la publicación.
+           Clave propia: antes decía "fixture" igual que el ángulo de arriba, y como la firma es
+           pilar|angulo, los ocho textos de este ángulo pisaban los del otro y quedaba inalcanzable. */
+        clave: "grupos",
         titulares: ["El fixture,\narmado en un rato", "Los grupos,\nasignados solos"],
         bajadas: [
           "Cargás los equipos y el sistema arma el fixture: todos ven lo mismo.",

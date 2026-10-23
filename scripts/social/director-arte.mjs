@@ -111,3 +111,59 @@ export function construirPrompt({ tema = "generico", momento = "", semilla = 0, 
 
   return { prompt, escena, lente, luz, angulo };
 }
+
+/* Tres planos para tres láminas: la portada presenta, la segunda muestra el detalle y la tercera la
+   acción. Misma luz y misma lente para que el carrusel se lea como una serie y no como tres fotos
+   sueltas. */
+const PLANOS = [
+  "wide establishing shot, the whole scene in frame, environmental context visible",
+  "tight detail shot, hands, fabric and texture, shallow depth of field",
+  "mid-action shot, bodies moving, slight motion blur, the decisive instant"
+];
+
+/**
+ * La directiva con el hecho del día adentro.
+ *
+ * A diferencia de `construirPrompt`, acá sí entra lo que pasó: el hecho va como clima emocional y
+ * las claves visuales del brief definen la escena. El texto de la noticia nunca entra literal: se
+ * insinúa con luz, ropa y terreno.
+ *
+ * @param {object} opciones
+ * @param {object} opciones.brief   lo que devolvió `armarBrief()`
+ * @param {number} opciones.plano   0 portada, 1 detalle, 2 acción
+ * @param {string} opciones.genero  mujeres | hombres | mixto
+ * @param {number} opciones.semilla
+ */
+export function construirPromptDePlano({ brief = {}, plano = 0, genero = "mixto", semilla = 0 }) {
+  const claves = brief.claves?.length ? brief.claves : ESCENAS.generico;
+  const clave = claves[plano % claves.length] ?? claves[0];
+  const lente = elegir(LENTES, semilla, 2);
+  const luz = elegir(LUCES, semilla, 3);
+  const angulo = elegir(ANGULOS, semilla, 4);
+  const quienes =
+    genero === "mujeres"
+      ? "adult women players only, no men in the frame"
+      : genero === "hombres"
+        ? "adult men players"
+        : "adult men and women players together";
+
+  const hecho = brief.hecho && brief.tema !== "normal" ? `Subliminal context (never written in the frame): ${brief.hecho}.` : "";
+
+  const prompt = [
+    "Hyperrealistic documentary sports photograph, vertical 4:5.",
+    `Scene: ${clave}.`,
+    hecho,
+    "Setting: amateur neighborhood football in Córdoba, Argentina. Modest pitch, worn grass or cracked concrete, chain-link fence, simple houses and power lines in the distance, plastic chairs, real people of all ages.",
+    `People: ${quienes}. Ordinary amateurs, not professional athletes. Real skin texture, sweat, mud on socks, tired faces, mismatched plain kits in solid colors.`,
+    `Shot: ${PLANOS[plano % PLANOS.length]}.`,
+    `Camera: ${lente}, ${angulo}, ${luz}.`,
+    "Look: candid and unposed, 35mm film character, natural grain, no studio lighting, no retouching gloss.",
+    "Framing: vertical composition. Keep every head and face fully inside the frame with space above; nothing important near the top, bottom or side edges.",
+    `Strictly excluded: ${PROHIBIDO}.`,
+    "If any text or logo would appear, replace it with plain unmarked surfaces."
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return { prompt, clave, lente, luz, angulo, plano };
+}

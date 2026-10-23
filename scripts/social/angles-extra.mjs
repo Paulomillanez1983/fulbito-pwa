@@ -1,14 +1,5 @@
-/**
- * ÁNGULOS EXTRA (21/10/2026).
- *
- * Dos ángulos más por pilar, para pasar de 168 a más de 300 combinaciones. Los que llevan `ocasion`
- * solo salen cuando el calendario lo permite: un post de fin de año en marzo no se publica.
- *
- * El humor va donde el público lo tolera —equipo, jugador, cancha— y no en lo institucional, donde
- * una broma mal puesta resta seriedad a una federación o una escuela.
- */
-
 export const EXTRA = {
+
   organizador: [
     {
       clave: "cierre",
@@ -27,7 +18,7 @@ export const EXTRA = {
         "Compartís el link del torneo y cada equipo se inscribe con sus datos.",
         "Ves cuántos equipos hay anotados en tiempo real, sin contar mensajes."
       ]
-    }
+    },
   ],
 
   club: [
@@ -46,7 +37,23 @@ export const EXTRA = {
         "Lo que hoy vive en tres archivos y un grupo de WhatsApp, en un solo lugar.",
         "Cuando cambia un horario, lo ven todos: no hay que avisar uno por uno."
       ]
-    }
+    },
+    {
+      clave: "todas-categorias",
+      titulares: ["Un club,\ntodas sus categorías", "Cada categoría\ncon su equipo"],
+      bajadas: [
+        "Cada categoría con sus equipos y su tabla, sin planteles mezclados.",
+        "El club deja de ser una lista de grupos sueltos."
+      ]
+    },
+    {
+      clave: "equipos-tabla",
+      titulares: ["Cada equipo,\nsu tabla", "Los puntos\nse actualizan solos"],
+      bajadas: [
+        "El resultado se carga una vez y la tabla se mueve sola.",
+        "Sin cuentas a mano ni diferencias entre clubes."
+      ]
+    },
   ],
 
   escuela: [
@@ -66,7 +73,23 @@ export const EXTRA = {
         "Un link y las familias ven categoría, horario y resultado.",
         "Se termina el «¿cómo salió?» después de cada fecha."
       ]
-    }
+    },
+    {
+      clave: "fixture-escuela",
+      titulares: ["La escuelita\ntambién juega", "Sus categorías,\nsu fixture"],
+      bajadas: [
+        "Las categorías de la escuela compiten con fixture y tabla propias.",
+        "Cada edad con su torneo, sin cruzarse."
+      ]
+    },
+    {
+      clave: "tabla-visible",
+      titulares: ["La tabla\nque todos ven", "Los resultados,\na la vista"],
+      bajadas: [
+        "Las familias siguen los resultados sin preguntar por mensaje.",
+        "El mismo dato para todos, actualizado al cargar el partido."
+      ]
+    },
   ],
 
   federacion: [
@@ -85,7 +108,23 @@ export const EXTRA = {
         "Se programa la fecha y cada club ve dónde y cuándo juega.",
         "Se termina el reclamo por superposición de canchas."
       ]
-    }
+    },
+    {
+      clave: "calendario-liga",
+      titulares: ["El calendario\nde toda la liga", "Cada fecha,\nen un solo lugar"],
+      bajadas: [
+        "Todos los clubes con la misma información y a la misma hora.",
+        "Se termina el fixture que circula por diez grupos distintos."
+      ]
+    },
+    {
+      clave: "tabla-liga",
+      titulares: ["La tabla\nde la liga", "Todos ven\nlo mismo"],
+      bajadas: [
+        "Los puntos se actualizan al cargar el resultado, sin revisar planillas.",
+        "Cada club ve exactamente lo que ve la federación."
+      ]
+    },
   ],
 
   equipo: [
@@ -114,7 +153,7 @@ export const EXTRA = {
         "Se anota el equipo y el que se suma al plantel no paga nada más.",
         "Un pago por equipo, no por jugador."
       ]
-    }
+    },
   ],
 
   jugador: [
@@ -134,7 +173,7 @@ export const EXTRA = {
         "Cada resultado queda cargado: la revancha se pide con datos.",
         "Tu historial de partidos, goles y tarjetas, sin depender de la memoria."
       ]
-    }
+    },
   ],
 
   femenino: [
@@ -154,7 +193,7 @@ export const EXTRA = {
         "Invitás al plantel con un link y arrancan la temporada.",
         "No hace falta tener cancha propia ni ser un club."
       ]
-    }
+    },
   ],
 
   cancha: [
@@ -174,132 +213,7 @@ export const EXTRA = {
         "Organizás un torneo en tu propia cancha y lo gestionás desde el panel.",
         "Los equipos se inscriben solos y los turnos se llenan con el torneo."
       ]
-    }
-  ],
-
-  profe: [
-    {
-      clave: "escuelita",
-      titulares: ["Armá tu escuelita\ncon perfil propio", "De las clases sueltas\na la escuelita"],
-      bajadas: [
-        "Tu perfil con especialidad y zona, más las categorías que entrenás.",
-        "El que busca profe para su hijo te encuentra."
-      ]
     },
-    {
-      clave: "verano-profe",
-      ocasion: "inicio-temporada",
-      titulares: ["Pretemporada:\nsumá equipos", "Arrancá el año\ncon tu torneo"],
-      bajadas: [
-        "Armás el torneo y los equipos se anotan solos.",
-        "Sin depender de que te recomienden en un grupo."
-      ]
-    },
-    {
-      clave: "sin-planillas",
-      ocasion: "dia-del-profe",
-      titulares: ["El profe arma el torneo\ncon un clic", "Menos planilla,\nmás entrenamiento"],
-      bajadas: [
-        "Carga los equipos una vez y el fixture sale armado: le queda tiempo para entrenar.",
-        "Se termina la tarde de planillas después del entrenamiento."
-      ]
-    }
-  ],
-
-  plataforma: [
-    {
-      clave: "balance",
-      ocasion: "findeaño",
-      titulares: ["El año del barrio,\nen una tabla", "Cerraste el torneo,\ncerrás el año"],
-      bajadas: [
-        "Torneos, equipos y canchas del año, ordenados en el mismo lugar.",
-        "La tabla final, los goleadores y las transmisiones, todo guardado."
-      ]
-    },
-    {
-      clave: "barrio",
-      titulares: ["El fútbol que\nse juega cerca", "Tu barrio juega,\ny se ve"],
-      bajadas: [
-        "Clubes, escuelas, profes y canchas de tu zona, en un solo lugar.",
-        "Si organizás fútbol, acá está tu gente."
-      ]
-    }
-  ],
-
-
-  club: [
-    {
-      clave: "todas-categorias",
-      titulares: ["Un club,\ntodas sus categorías", "Cada categoría\ncon su equipo"],
-      bajadas: [
-        "Cada categoría con sus equipos y su tabla, sin planteles mezclados.",
-        "El club deja de ser una lista de grupos sueltos."
-      ]
-    },
-    {
-      clave: "equipos-tabla",
-      titulares: ["Cada equipo,\nsu tabla", "Los puntos\nse actualizan solos"],
-      bajadas: [
-        "El resultado se carga una vez y la tabla se mueve sola.",
-        "Sin cuentas a mano ni diferencias entre clubes."
-      ]
-    }
-  ],
-  escuela: [
-    {
-      clave: "fixture-escuela",
-      titulares: ["La escuelita\ntambién juega", "Sus categorías,\nsu fixture"],
-      bajadas: [
-        "Las categorías de la escuela compiten con fixture y tabla propias.",
-        "Cada edad con su torneo, sin cruzarse."
-      ]
-    },
-    {
-      clave: "tabla-visible",
-      titulares: ["La tabla\nque todos ven", "Los resultados,\na la vista"],
-      bajadas: [
-        "Las familias siguen los resultados sin preguntar por mensaje.",
-        "El mismo dato para todos, actualizado al cargar el partido."
-      ]
-    }
-  ],
-  profe: [
-    {
-      clave: "encontrable",
-      titulares: ["Que te encuentren\nlos que buscan", "Tu perfil,\nen el directorio"],
-      bajadas: [
-        "Tu perfil aparece cuando alguien busca profe en la zona.",
-        "Sin repartir volantes en la cancha."
-      ]
-    },
-    {
-      clave: "torneo-profe",
-      titulares: ["El profe arma\nsu torneo", "Torneo propio\nsin planillas"],
-      bajadas: [
-        "Cargás los equipos una vez y el fixture sale armado.",
-        "Se termina la tarde de planillas después del entrenamiento."
-      ]
-    }
-  ],
-  federacion: [
-    {
-      clave: "calendario-liga",
-      titulares: ["El calendario\nde toda la liga", "Cada fecha,\nen un solo lugar"],
-      bajadas: [
-        "Todos los clubes con la misma información y a la misma hora.",
-        "Se termina el fixture que circula por diez grupos distintos."
-      ]
-    },
-    {
-      clave: "tabla-liga",
-      titulares: ["La tabla\nde la liga", "Todos ven\nlo mismo"],
-      bajadas: [
-        "Los puntos se actualizan al cargar el resultado, sin revisar planillas.",
-        "Cada club ve exactamente lo que ve la federación."
-      ]
-    }
-  ],
-  cancha: [
     {
       clave: "turnos",
       titulares: ["Tus horarios,\nsiempre al día", "El turnero\nque no falla"],
@@ -331,6 +245,73 @@ export const EXTRA = {
         "El que jugó deja su opinión y el que busca la lee.",
         "Se termina preguntar en el grupo si la cancha está bien."
       ]
-    }
+    },
   ],
+
+  profe: [
+    {
+      clave: "escuelita",
+      titulares: ["Armá tu escuelita\ncon perfil propio", "De las clases sueltas\na la escuelita"],
+      bajadas: [
+        "Tu perfil con especialidad y zona, más las categorías que entrenás.",
+        "El que busca profe para su hijo te encuentra."
+      ]
+    },
+    {
+      clave: "verano-profe",
+      ocasion: "inicio-temporada",
+      titulares: ["Pretemporada:\nsumá equipos", "Arrancá el año\ncon tu torneo"],
+      bajadas: [
+        "Armás el torneo y los equipos se anotan solos.",
+        "Sin depender de que te recomienden en un grupo."
+      ]
+    },
+    {
+      clave: "sin-planillas",
+      ocasion: "dia-del-profe",
+      titulares: ["El profe arma el torneo\ncon un clic", "Menos planilla,\nmás entrenamiento"],
+      bajadas: [
+        "Carga los equipos una vez y el fixture sale armado: le queda tiempo para entrenar.",
+        "Se termina la tarde de planillas después del entrenamiento."
+      ]
+    },
+    {
+      clave: "encontrable",
+      titulares: ["Que te encuentren\nlos que buscan", "Tu perfil,\nen el directorio"],
+      bajadas: [
+        "Tu perfil aparece cuando alguien busca profe en la zona.",
+        "Sin repartir volantes en la cancha."
+      ]
+    },
+    {
+      clave: "torneo-profe",
+      titulares: ["El profe arma\nsu torneo", "Torneo propio\nsin planillas"],
+      bajadas: [
+        "Cargás los equipos una vez y el fixture sale armado.",
+        "Se termina la tarde de planillas después del entrenamiento."
+      ]
+    },
+  ],
+
+  plataforma: [
+    {
+      clave: "balance",
+      ocasion: "findeaño",
+      titulares: ["El año del barrio,\nen una tabla", "Cerraste el torneo,\ncerrás el año"],
+      bajadas: [
+        "Torneos, equipos y canchas del año, ordenados en el mismo lugar.",
+        "La tabla final, los goleadores y las transmisiones, todo guardado."
+      ]
+    },
+    {
+      clave: "barrio",
+      titulares: ["El fútbol que\nse juega cerca", "Tu barrio juega,\ny se ve"],
+      bajadas: [
+        "Clubes, escuelas, profes y canchas de tu zona, en un solo lugar.",
+        "Si organizás fútbol, acá está tu gente."
+      ]
+    },
+  ],
+
 };
+

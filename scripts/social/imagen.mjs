@@ -23,6 +23,13 @@ const MODELO_CLOUDFLARE = {
   nombre: "flux-2-klein-9b"
 };
 
+/* El rápido, para las láminas 2 y 3: el cupo del 9B alcanza para una imagen por día, no para tres.
+   Misma directiva, distinto plano; la diferencia de calidad no se nota en una foto de detalle. */
+const MODELO_RAPIDO = {
+  id: "@cf/black-forest-labs/flux-1-schnell",
+  nombre: "flux-1-schnell"
+};
+
 const MODELO_GOOGLE = "gemini-2.5-flash-image";
 
 function tokenCloudflare() {
@@ -115,18 +122,25 @@ async function pedirGoogle(prompt) {
   return Buffer.from(parte.inlineData.data, "base64");
 }
 
-/** Devuelve { buffer, proveedor } o null si no hay nada configurado. */
-export async function generarImagen(prompt, { ancho = 1080, alto = 1350 } = {}) {
+/**
+ * Devuelve { buffer, proveedor } o null si no hay nada configurado.
+ * `modelo: "rapido"` usa flux-1-schnell (cupo amplio) para las láminas secundarias.
+ */
+export async function generarImagen(prompt, { ancho = 1080, alto = 1350, modelo = "calidad" } = {}) {
   const cuenta = process.env.CLOUDFLARE_ACCOUNT_ID;
   const token = tokenCloudflare();
 
   if (cuenta && token) {
-    try {
-      const buffer = await pedirCloudflare(MODELO_CLOUDFLARE, prompt, cuenta, token, ancho, alto);
-      return { buffer, proveedor: MODELO_CLOUDFLARE.nombre };
-    } catch (error) {
-      /* Si el 9B falla (cupo diario agotado, por ejemplo), sigue Google o la biblioteca. */
-      console.error(`Imagen: ${error.message}`);
+    const preferido = modelo === "rapido" ? MODELO_RAPIDO : MODELO_CLOUDFLARE;
+    const alternativo = modelo === "rapido" ? MODELO_CLOUDFLARE : MODELO_RAPIDO;
+    for (const cual of [preferido, alternativo]) {
+      try {
+        const buffer = await pedirCloudflare(cual, prompt, cuenta, token, ancho, alto);
+        return { buffer, proveedor: cual.nombre };
+      } catch (error) {
+        /* Si uno falla (cupo diario agotado, por ejemplo), prueba el otro, después Google o la biblioteca. */
+        console.error(`Imagen: ${error.message}`);
+      }
     }
   }
 

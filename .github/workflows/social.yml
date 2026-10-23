@@ -63,6 +63,12 @@ jobs:
         run: |
           node scripts/social/generar.mjs --cantidad 1 --desde "$(TZ=America/Argentina/Buenos_Aires date +%F)"
           node scripts/social/publicar.mjs --fecha "$(TZ=America/Argentina/Buenos_Aires date +%F)"
+      - name: Descartar las imágenes generadas
+        # No se guardan: cada día se generan nuevas y la idea es que nunca se repitan. Si quedaran en
+        # el repo crecería ~3,5 MB por día, y además tentaría a reutilizarlas. El PNG final y el
+        # brief.json ya están escritos.
+        run: find contenido -type f -name "*-ia-*" -delete
+
       - name: Guardar estado en el repositorio
         run: |
           git config user.name "Paulomillanez1983"

@@ -24,7 +24,9 @@ import { bloqueDe, elegirFranja, estadoInicial, franjasPosibles, ventanaDe } fro
 import { ahoraArgentina, horaPorDelante } from "./horario.mjs";
 import { VENTANA_SIN_REPETIR, elegirFoto } from "./fotos.mjs";
 import { leerContexto } from "./contexto.mjs";
-import { construirPrompt } from "./director-arte.mjs";
+import { construirPrompt, construirPromptDePlano } from "./director-arte.mjs";
+import { armarBrief } from "./brief.mjs";
+import { elegirGancho } from "./ganchos.mjs";
 import { dimensiones, generarImagen, proveedorDisponible } from "./imagen.mjs";
 import { elegirMusica } from "./musica.mjs";
 import { fraseModelo, leyendaModelo } from "./modelo.mjs";
@@ -120,6 +122,20 @@ const GANCHOS = {
   profe: "¿Tus alumnos te encuentran?",
   plataforma: "¿Todo en un grupo de WhatsApp?"
 };
+
+/* EL GANCHO ROTA (23/10/2026).
+   Antes cada pilar tenía una sola frase de apertura: dos reels del mismo pilar abrían igual. Ahora
+   alterna entre la pregunta de producto y las diez frases de `ganchos.mjs`, salteando las que ya
+   salieron en las últimas doce piezas. La cita va con el autor pegado al texto: si se pasa por
+   `--autor`, reel.mjs lo dibuja como fuente y el campo `--fuente` ya está ocupado por la marca. */
+function elegirGanchoDelDia(historial, pilar, rng) {
+  const usados = historial.slice(-12).map((p) => p.gancho).filter(Boolean);
+  if (rng() < 0.5) {
+    const cita = elegirGancho(usados);
+    return { id: cita.id, texto: cita.autor ? `${cita.texto} — ${cita.autor}` : cita.texto };
+  }
+  return { id: `pilar-${pilar}`, texto: GANCHOS[pilar] ?? GANCHOS.plataforma };
+}
 const BENEFICIOS = {
   organizador: ["Fixture automático, sin planillas", "Cobrá inscripciones desde la app"],
   club: ["Todas tus categorías en un lugar", "Torneos gratis para tu club"],
@@ -388,41 +404,58 @@ for (const [indice, pieza] of piezas.entries()) {
   pieza.badgeEstilo = indiceVoz % 3;
   if (esGratis && !/gratis/i.test(pieza.cta ?? "")) pieza.cta = `${pieza.cta} gratis`;
 
-  /* La foto del día: si hay proveedor configurado se dibuja la escena según el tema. Si falla, se usa
-     la biblioteca. La publicación nunca depende de que la IA responda. */
+  /* El brief de la pieza: el hecho del día, el puente al producto y las tres claves visuales.
+     Se guarda con la pieza para poder revisar por qué salió cada imagen. */
+  const brief = armarBrief({ contexto, fecha: pieza.fecha, pilarSugerido: pieza.pilar });
+  pieza.brief = brief;
+
+  /* La foto del día: si hay proveedor configurado se dibujan las tres escenas según el brief. Si
+     falla, se usa la biblioteca. La publicación nunca depende de que la IA responda. */
   let fondoPrincipal = join(raiz, "public", "assets", "ia", pieza.imagen);
+  /* TRES IMÁGENES POR PIEZA (23/10/2026).
+     Antes se generaba una sola —la portada— y las láminas 2 y 3 salían de la galería: en el mismo
+     carrusel convivía una foto IA con dos de stock y se notaba. Ahora se piden las tres con el mismo
+     brief y distinto plano. La portada va con el 9B (calidad) y las otras dos con el rápido, que
+     tiene cupo mucho más amplio. Si una falla, ESA lámina cae a la galería; la publicación no se
+     pierde y las otras dos siguen siendo IA. */
+  const imagenesIa = [];
   if (pieza.tipo === "foto" && proveedorDisponible()) {
-    /* PREVISIONALIZACIÓN: la imagen no se publica porque sí. Se pide en el encuadre final (4:5) y se
-       comprueba que haya vuelto así. Si vuelve cuadrada, se recortaría y podría cortar una cabeza, así
-       que se descarta y se regenera. Dos intentos; si los dos fallan, va la foto de la biblioteca. */
-    for (let intento = 1; intento <= 2; intento += 1) {
-      try {
-        const { prompt } = construirPrompt({
-          tema: contexto.tema,
-          genero: pieza.pilar === "femenino" ? "mujeres" : "mixto",
-          semilla: indiceVoz + new Date().getDate() + intento
-        });
-        const generada = await generarImagen(prompt, { ancho: 1080, alto: 1350 });
-        if (!generada) break;
+    for (let plano = 0; plano < 3; plano += 1) {
+      for (let intento = 1; intento <= 2; intento += 1) {
+        try {
+          const { prompt } = construirPromptDePlano({
+            brief,
+            plano,
+            genero: pieza.pilar === "femenino" ? "mujeres" : "mixto",
+            semilla: indiceVoz + plano * 7 + intento
+          });
+          const generada = await generarImagen(prompt, {
+            ancho: 1080,
+            alto: 1350,
+            modelo: plano === 0 ? "calidad" : "rapido"
+          });
+          if (!generada) break;
 
-        const { tipo, ancho, alto } = dimensiones(generada.buffer);
-        const relacion = ancho / alto;
-        if (Math.abs(relacion - 0.8) > 0.02) {
-          console.log(`Imagen descartada: ${ancho}x${alto} no es 4:5. Se regenera.`);
-          continue;
+          const { tipo, ancho, alto } = dimensiones(generada.buffer);
+          if (Math.abs(ancho / alto - 0.8) > 0.02) {
+            console.log(`Imagen ${plano + 1}/3 descartada: ${ancho}x${alto} no es 4:5. Se regenera.`);
+            continue;
+          }
+
+          const nombreIa = `${pieza.fecha}-${pieza.pilar}-${pieza.angulo}-ia-${plano + 1}.${tipo === "png" ? "png" : "jpg"}`;
+          const rutaIa = join(carpetaDia, nombreIa);
+          writeFileSync(rutaIa, generada.buffer);
+          imagenesIa[plano] = rutaIa;
+          pieza.imagenesIa = [...(pieza.imagenesIa ?? []), nombreIa];
+          if (plano === 0) pieza.imagenIa = nombreIa;
+          console.log(`Imagen ${plano + 1}/3 aprobada: ${ancho}x${alto} con ${generada.proveedor} (intento ${intento}).`);
+          break;
+        } catch (error) {
+          console.log(`Plano ${plano + 1}, intento ${intento} sin imagen: ${error.message}`);
         }
-
-        const nombreIa = `${pieza.fecha}-${pieza.pilar}-${pieza.angulo}-ia.${tipo === "png" ? "png" : "jpg"}`;
-        const rutaIa = join(carpetaDia, nombreIa);
-        writeFileSync(rutaIa, generada.buffer);
-        fondoPrincipal = rutaIa;
-        pieza.imagenIa = nombreIa;
-        console.log(`Imagen aprobada: ${ancho}x${alto} con ${generada.proveedor} (intento ${intento}).`);
-        break;
-      } catch (error) {
-        console.log(`Intento ${intento} sin imagen: ${error.message}`);
       }
     }
+    fondoPrincipal = imagenesIa[0] ?? fondoPrincipal;
   }
   const svg =
     pieza.tipo === "foto"
@@ -454,6 +487,9 @@ for (const [indice, pieza] of piezas.entries()) {
   writeFileSync(join(carpetaDia, nombre), svg, "utf8");
   pieza.archivo = `contenido/${pieza.fecha}/${nombre}`;
 
+  /* El brief queda escrito: es la directiva que explica por qué salió cada imagen. */
+  writeFileSync(join(carpetaDia, "brief.json"), JSON.stringify(brief, null, 2), "utf8");
+
   /* El reel se arma solo, con una pista distinta cada vez. Si ffmpeg falla, la publicacion queda con
      las laminas y no se pierde el dia. */
   if (pieza.tipo === "foto") {
@@ -480,6 +516,9 @@ for (const [indice, pieza] of piezas.entries()) {
         fecha: pieza.fecha,
         necesarios: 12
       });
+      pieza.musica = musica?.nombre ?? null;
+      const ganchoDelDia = elegirGanchoDelDia(historial, pieza.pilar, rng);
+      pieza.gancho = ganchoDelDia.id;
       const nombreReel = `reel-${pieza.fecha}-${pieza.pilar}-${pieza.angulo}`;
       const argumentos = [
         join(aqui, "reel.mjs"),
@@ -488,7 +527,7 @@ for (const [indice, pieza] of piezas.entries()) {
         "--titular", pieza.titular,
         "--sticker", pieza.badge ?? "",
         "--cta", pieza.cta ?? "",
-        "--gancho", GANCHOS[pieza.pilar] ?? GANCHOS.plataforma,
+        "--gancho", ganchoDelDia.texto,
         "--modelo", pieza.leyenda ?? "",
         "--fuente", "Fulbito Arena",
         "--salida", nombreReel
@@ -511,23 +550,29 @@ for (const [indice, pieza] of piezas.entries()) {
      no se pueden dibujar, la publicación sale con una sola imagen. */
   if (pieza.tipo === "foto") {
     for (const [indiceSlide, numero] of [2, 3].entries()) {
-      const otra = elegirFoto({
-        delPilar: poolDelPilar,
-        todas: TODAS_LAS_FOTOS,
-        genero: GENERO,
-        atrasado,
-        recientes: fotosRecientes,
-        rng
-      });
-      fotosRecientes.push(otra);
-      if (fotosRecientes.length > VENTANA_SIN_REPETIR) fotosRecientes.shift();
+      /* Si la IA trajo la lámina, se usa esa: la galería es el auxilio, no la regla. */
+      const iaDeLamina = imagenesIa[indiceSlide + 1] ?? null;
+      const otra = iaDeLamina
+        ? null
+        : elegirFoto({
+            delPilar: poolDelPilar,
+            todas: TODAS_LAS_FOTOS,
+            genero: GENERO,
+            atrasado,
+            recientes: fotosRecientes,
+            rng
+          });
+      if (otra) {
+        fotosRecientes.push(otra);
+        if (fotosRecientes.length > VENTANA_SIN_REPETIR) fotosRecientes.shift();
+      }
       /* Cada lámina extra vende algo concreto, con la misma identidad de la portada. */
       const beneficios = BENEFICIOS[pieza.pilar] ?? BENEFICIOS.plataforma;
       const svgExtra = dibujarFoto({
         estilo: pieza.estilo,
         boton: pieza.boton,
         acento: pieza.acento,
-        fondo: join(raiz, "public", "assets", "ia", otra),
+        fondo: iaDeLamina ?? join(raiz, "public", "assets", "ia", otra),
         logo: join(raiz, "public", "assets", "logo-fulbito-transparente.png"),
         kicker: pieza.kicker ?? pieza.etiqueta ?? "FULBITO ARENA",
         titular: beneficios[indiceSlide] ?? beneficios[0],
@@ -587,7 +632,14 @@ writeFileSync(
         imagen: p.imagen,
         fecha: p.fecha,
         hora: p.hora,
-        archivo: p.archivo
+        archivo: p.archivo,
+        /* Lo que antes no se registraba y por eso la variedad no se podía auditar. */
+        formato: p.formato ?? null,
+        tipo: p.tipo ?? null,
+        musica: p.musica ?? null,
+        gancho: p.gancho ?? null,
+        imagenesIa: p.imagenesIa ?? [],
+        tema: p.brief?.tema ?? null
       }))
     ],
     null,

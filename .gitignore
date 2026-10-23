@@ -38,3 +38,7 @@ public/voz/
 # Cuadros intermedios del reel: se regeneran en cada armado.
 contenido/reels/_cuadros/
 media-output/
+
+# Imágenes generadas por IA: se generan, se publican y se descartan. Guardarlas no sirve —cada día
+# son distintas— y además engordarían el repo ~3,5 MB por día.
+contenido/*/*-ia-*
