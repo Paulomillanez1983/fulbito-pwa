@@ -601,7 +601,8 @@ for (const [indice, pieza] of piezas.entries()) {
      Instagram. Van con fotos distintas a la principal y a la segunda del díptico. Si por lo que sea
      no se pueden dibujar, la publicación sale con una sola imagen. */
   if (pieza.tipo === "foto") {
-    for (const [indiceSlide, numero] of [2, 3, 4].slice(0, laminasExtra).entries()) {
+    /* El número de láminas viaja en la pieza: este bucle dibuja después de elegir, en otro ámbito. */
+    for (const [indiceSlide, numero] of [2, 3, 4].slice(0, pieza.laminasExtra ?? 2).entries()) {
       /* Si la IA trajo la lámina, se usa esa: la galería es el auxilio, no la regla. */
       const iaDeLamina = imagenesIa[indiceSlide + 1] ?? null;
       const otra = iaDeLamina
