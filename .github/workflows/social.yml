@@ -29,6 +29,10 @@ on:
         description: "preparar | publicar | prueba | forzar | medir | doctor | verificar"
         required: true
         default: "preparar"
+      formato:
+        description: "opcional para probar: carrusel3 | carrusel4 | simple | historia"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -67,8 +71,10 @@ jobs:
           # Jamendo: la pista nueva que entra cada día a la biblioteca. Sin esta variable el motor
           # responde "sin-clave" y la música queda girando sobre las mismas pistas para siempre.
           JAMENDO_CLIENT_ID: ${{ secrets.JAMENDO_CLIENT_ID }}
+          # Solo para pruebas: fuerza el formato de publicación sin esperar a la ruleta.
+          FORMATO: ${{ inputs.formato }}
         run: |
-          node scripts/social/generar.mjs --cantidad 1 --desde "$(TZ=America/Argentina/Buenos_Aires date +%F)"
+          node scripts/social/generar.mjs --cantidad 1 --desde "$(TZ=America/Argentina/Buenos_Aires date +%F)" ${FORMATO:+--formato "$FORMATO"}
           node scripts/social/publicar.mjs --fecha "$(TZ=America/Argentina/Buenos_Aires date +%F)"
       - name: Descartar las imágenes generadas
         # No se guardan: cada día se generan nuevas y la idea es que nunca se repitan. Si quedaran en

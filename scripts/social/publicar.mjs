@@ -91,20 +91,23 @@ const comentario = pieza.comentario ?? (pieza.enlace ? `${pieza.cta}: ${pieza.en
 mkdirSync(salida, { recursive: true });
 
 const nombreBase = `${fecha}-${pieza.pilar}-${pieza.angulo}`;
+/* La historia va en 9:16; el resto del feed, en 4:5. Antes todo se estiraba a 1350. */
+const esHistoria = (pieza.formatoPublicacion ?? pieza.formato) === "historia";
+const ALTO_SALIDA = esHistoria ? 1920 : 1350;
 const rutaPng = join(salida, `${nombreBase}.png`);
 const rutaTexto = join(salida, `${nombreBase}.txt`);
 const rutaComentario = join(salida, `${nombreBase}.comentario.txt`);
 
-await sharp(rutaSvg, { density: 144 }).resize(1080, 1350, { fit: "cover" }).png({ compressionLevel: 9 }).toFile(rutaPng);
+await sharp(rutaSvg, { density: 144 }).resize(1080, ALTO_SALIDA, { fit: "cover" }).png({ compressionLevel: 9 }).toFile(rutaPng);
 
 /* Slides 2 y 3: foto limpia, sin texto, para que la publicación se pueda deslizar. Si el archivo no
    está, se publica con una sola imagen: el carrusel es una mejora, no un requisito. */
 const slidesExtra = [];
-for (const numero of [2, 3]) {
+for (const numero of [2, 3, 4]) {
   const rutaExtraSvg = rutaSvg.replace(/\.svg$/, `-${numero}.svg`);
   if (!existsSync(rutaExtraSvg)) continue;
   const destino = join(salida, `${nombreBase}-${numero}.png`);
-  await sharp(rutaExtraSvg, { density: 144 }).resize(1080, 1350, { fit: "cover" }).png({ compressionLevel: 9 }).toFile(destino);
+  await sharp(rutaExtraSvg, { density: 144 }).resize(1080, ALTO_SALIDA, { fit: "cover" }).png({ compressionLevel: 9 }).toFile(destino);
   slidesExtra.push(`${nombreBase}-${numero}.png`);
 }
 

@@ -132,6 +132,19 @@ const GANCHOS = {
    cuatro días, y como cada uno tiene otra estructura (no solo otro texto) el feed no se lee igual. */
 const ESTILOS_REEL = ["impacto", "cartel", "dato", "cita", "banda", "clasico", "recap", "documental"];
 
+/* Cuatro formatos de publicación. El carrusel de 3 va dos veces en la ruleta porque es el que mejor
+   funciona; la historia y la foto simple están para cortar la monotonía del feed. */
+const FORMATOS_PUBLICACION = ["carrusel3", "carrusel3", "simple", "carrusel4", "historia"];
+
+function elegirFormatoPublicacion(historial, rng) {
+  const recientes = historial
+    .slice(-2)
+    .map((p) => p.formatoPublicacion)
+    .filter(Boolean);
+  const libres = FORMATOS_PUBLICACION.filter((f) => !recientes.includes(f));
+  return libres[Math.floor(rng() * libres.length)] ?? "carrusel3";
+}
+
 function elegirEstiloReel(historial, rng) {
   const recientes = historial
     .slice(-3)
@@ -337,7 +350,13 @@ for (let i = 0; i < cantidad; i += 1) {
   generosRecientes.push(GENERO[imagen]);
   if (generosRecientes.length > 8) generosRecientes.shift();
 
-  const formato = formatoPedido === "mezcla" ? (i % 2 === 0 ? "post" : "historia") : formatoPedido;
+  /* Formato de publicación: rota entre carrusel de 3, carrusel de 4, foto simple e historia vertical.
+     Se evitan los dos últimos usados, así no se repite dos días seguidos. `formato` es el lienzo
+     (post 4:5 o historia 9:16) y `formatoPublicacion` es lo que decide cuántas láminas se generan. */
+  const formatoPublicacion = formatoPedido === "mezcla" ? elegirFormatoPublicacion(historial, rng) : formatoPedido;
+  const formato = formatoPublicacion === "historia" ? "historia" : "post";
+  /* Láminas extra: carrusel de 3 = dos más, carrusel de 4 = tres más, foto simple e historia = ninguna. */
+  const laminasExtra = formatoPublicacion === "carrusel4" ? 3 : formatoPublicacion === "carrusel3" ? 2 : 0;
   /* Enlace corto: la atribución la agrega el redirect de /app/[seccion]. */
   /* Un solo enlace, corto, que abre la app. Las rutas largas con parámetros se ven a dirección de
      seguimiento y bajan la confianza; la atribución se mide del lado del sitio. */
@@ -353,6 +372,8 @@ for (let i = 0; i < cantidad; i += 1) {
     modelo,
     leyenda,
     formato,
+    formatoPublicacion,
+    laminasExtra,
     fecha: fechaTexto,
     hora: eleccion.hora,
     motivo: eleccion.motivo,
@@ -580,7 +601,7 @@ for (const [indice, pieza] of piezas.entries()) {
      Instagram. Van con fotos distintas a la principal y a la segunda del díptico. Si por lo que sea
      no se pueden dibujar, la publicación sale con una sola imagen. */
   if (pieza.tipo === "foto") {
-    for (const [indiceSlide, numero] of [2, 3].entries()) {
+    for (const [indiceSlide, numero] of [2, 3, 4].slice(0, laminasExtra).entries()) {
       /* Si la IA trajo la lámina, se usa esa: la galería es el auxilio, no la regla. */
       const iaDeLamina = imagenesIa[indiceSlide + 1] ?? null;
       const otra = iaDeLamina

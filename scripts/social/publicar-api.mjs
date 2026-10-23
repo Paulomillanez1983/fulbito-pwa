@@ -154,7 +154,7 @@ async function esperarContenedor(id, token, intentos = 12) {
    publicación se deslice en Facebook e Instagram. Si falta alguna, se publica con las que haya. */
 const archivos = [
   archivo,
-  ...[2, 3]
+  ...[2, 3, 4]
     .map((n) => join(dirname(archivo), `${nombreArchivo.replace(/\.png$/, "")}-${n}.png`))
     .filter((ruta) => existsSync(ruta))
 ];
@@ -305,15 +305,23 @@ if (urls.length > 1) {
   }
 }
 
+/* La historia vertical no va al feed: Instagram la recorta a 4:5. Se publica como STORIES, que es
+   donde el 9:16 se ve completo. No lleva pie ni comentario: la historia no los muestra. */
+const esHistoria = pieza.formatoPublicacion === "historia";
+
 if (!idContenedor) {
   const contenedor = await fetch(`${graph}/${env.IG_USER_ID}/media`, {
     method: "POST",
-    body: new URLSearchParams({
-      image_url: urlPublica,
-      caption: textoIg,
-      ...(pieza.imagenIa ? { is_ai_generated: "true" } : {}),
-      access_token: env.IG_ACCESS_TOKEN
-    })
+    body: new URLSearchParams(
+      esHistoria
+        ? { image_url: urlPublica, media_type: "STORIES", access_token: env.IG_ACCESS_TOKEN }
+        : {
+            image_url: urlPublica,
+            caption: textoIg,
+            ...(pieza.imagenIa ? { is_ai_generated: "true" } : {}),
+            access_token: env.IG_ACCESS_TOKEN
+          }
+    )
   });
   const datosContenedor = await contenedor.json();
   if (!datosContenedor.id) {
