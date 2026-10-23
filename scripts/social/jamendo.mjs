@@ -19,7 +19,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, unlink
 import { join } from "node:path";
 
 const TOPE_BIBLIOTECA = 60;
-const DIAS_ENTRE_DESCARGAS = 7;
+/* Una pista nueva por día (antes: una por semana). La regla es que ninguna pista vuelva a sonar
+   hasta que hayan sonado todas las demás; con la biblioteca creciendo al mismo ritmo que las
+   publicaciones, la rotación nunca alcanza el fondo y no hay repetición posible. El tope de 60
+   archivos deja el repo en ~32 MB y corta el crecimiento en la pieza 44. */
+const DIAS_ENTRE_DESCARGAS = 1;
 
 /* Rock y pop devolvieron 0 resultados con los mismos filtros; hip hop, electrónica y funk sí. Si un
    género no trae nada, se prueba el siguiente en vez de quedarse sin pista. */
