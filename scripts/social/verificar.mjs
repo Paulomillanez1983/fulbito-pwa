@@ -76,8 +76,18 @@ for (let intento = 1; intento <= 6; intento += 1) {
 }
 
 
-/* Si la pieza va como historia, no hay carrusel en el feed: no es un faltante. */
-  const vaComoHistoria = (pieza?.formatoPublicacion ?? pieza?.formato) === "historia";
+/* Si la pieza va como historia, no hay carrusel en el feed: no es un faltante. Se lee del
+   calendario y, si algo falla, se asume que no es historia: el verificador nunca debe caerse. */
+  const vaComoHistoria = await (async () => {
+    try {
+      const { readFileSync } = await import("node:fs");
+      const cal = JSON.parse(readFileSync(new URL("../../contenido/calendario.json", import.meta.url), "utf8"));
+      const delDia = cal?.dias?.[fecha]?.[0];
+      return (delDia?.formatoPublicacion ?? delDia?.formato) === "historia";
+    } catch {
+      return false;
+    }
+  })();
   resultados.push(["Instagram · carrusel", vaComoHistoria ? null : Boolean(carrusel), vaComoHistoria ? "va como historia" : carrusel?.permalink ?? "no aparece"]);
 resultados.push(["Instagram · reel", Boolean(reel), reel?.permalink ?? "no aparece"]);
 resultados.push(["Instagram · historia", null, "no verificable por API"]);
