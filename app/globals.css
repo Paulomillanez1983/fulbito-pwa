@@ -37066,6 +37066,50 @@ button.hero-mode-card:active {
   line-height: 1.45 !important;
 }
 
+/*
+ * ANCHO FLUIDO EN EL NAVEGADOR DE FACEBOOK (23/10/2026).
+ *
+ * Estas clases no tenían estilos propios: la tarjeta tomaba el ancho del contenido y, adentro del
+ * navegador de Facebook, se pasaba del borde de la pantalla. El titular y el texto de ayuda quedaban
+ * cortados a la derecha. Todo va con max-width y box-sizing para que nunca exceda el viewport.
+ * El scope es `.external-browser-shell`: la app normal no cambia.
+ */
+.external-browser-shell .external-browser-gate,
+.external-browser-shell .external-browser-gate__card,
+.external-browser-shell .external-browser-gate__actions {
+  box-sizing: border-box !important;
+  max-width: 100% !important;
+}
+
+.external-browser-shell .external-browser-gate__card {
+  width: 100% !important;
+  padding: 22px 18px !important;
+  border-radius: 20px !important;
+}
+
+.external-browser-shell .external-browser-gate h1 {
+  max-width: 100% !important;
+  font-size: clamp(1.55rem, 7.2vw, 2.2rem) !important;
+  overflow-wrap: anywhere;
+}
+
+.external-browser-shell .external-browser-gate__actions {
+  display: grid !important;
+  gap: 10px !important;
+  width: 100% !important;
+}
+
+.external-browser-shell .external-browser-gate__primary,
+.external-browser-shell .external-browser-gate__secondary {
+  width: 100% !important;
+  justify-content: center !important;
+}
+
+.external-browser-shell .external-browser-gate__mark {
+  width: 84px !important;
+  height: 84px !important;
+}
+
 @media (max-width: 520px) {
   .external-browser-shell {
     width: min(100% - 16px, 430px) !important;
