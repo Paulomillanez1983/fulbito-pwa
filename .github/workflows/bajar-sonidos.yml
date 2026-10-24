@@ -1,0 +1,40 @@
+# BIBLIOTECA DE EFECTOS (24/10/2026)
+#
+# Baja una vez el paquete inicial de efectos de Freesound a public/sonido/ y lo deja commiteado,
+# con creditos.json para poder acreditar autor y licencia. Se corre a mano cuando haga falta
+# ampliar la biblioteca; el motor después la rota solo.
+
+name: Bajar sonidos
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bajar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Descargar efectos
+        env:
+          FREESOUND_API_KEY: ${{ secrets.FREESOUND_API_KEY }}
+        run: node scripts/social/bajar-sonidos.mjs
+      - name: Guardar en el repo
+        run: |
+          git config user.name "Fulbito Engine"
+          git config user.email "engine@fulbitoarena.com.ar"
+          git add public/sonido
+          if git diff --cached --quiet; then
+            echo "sin cambios"
+          else
+            git commit -m "contenido: biblioteca de efectos de sonido"
+            git push
+          fi
+      - name: Resumen
+        run: ls -la public/sonido | head -30
