@@ -1,8 +1,10 @@
 /**
- * GENERAR LA FOTO DEL DÍA (22/10/2026).
+ * GENERAR LA FOTO DEL DÍA (22/10/2026 · ampliado 24/10/2026 con Agnes AI).
  *
- * Dos modelos de Cloudflare, en cadena, y Google solo si algún día hay clave paga:
+ * Cadena de proveedores, en orden. El primero que responda gana:
  *
+ *   0. Agnes AI `agnes-image-2.5-flash` — solo si existe AGNES_API_KEY. Es el único que hoy
+ *      devuelve 2K con el encuadre pedido (3:4, 16:9, 9:16) y factura $0 por imagen.
  *   1. `flux-2-klein-9b`   — el de mejor calidad (9B). Cupo gratuito chico: alcanza para una imagen
  *                            por día con poco margen.
  *   2. `flux-1-schnell`    — el rápido (12B, pocos pasos). Cupo gratuito mucho más amplio.
@@ -11,7 +13,8 @@
  * Si uno falla, se intenta el siguiente. Si todos fallan, se devuelve null y el motor publica con la
  * biblioteca de fotos: la publicación nunca depende de la IA.
  *
- * Variables: CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_AI_TOKEN (o CLOUDFLARE_API_TOKEN), GEMINI_API_KEY.
+ * Variables: AGNES_API_KEY, CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_AI_TOKEN (o CLOUDFLARE_API_TOKEN),
+ * GEMINI_API_KEY.
  */
 
 /* Solo el 9B: es el que da piel, manos y luz realistas. El schnell es más rápido pero se nota la
@@ -34,6 +37,30 @@ const MODELO_RAPIDO = {
 };
 
 const MODELO_GOOGLE = "gemini-2.5-flash-image";
+
+/* ===== AGNES AI (24/10/2026) =====
+   `agnes-image-2.5-flash` es el modelo vigente y la documentación dice que supera al 2.1 en detalle y
+   adherencia al prompt, con los mismos parámetros y el mismo precio: hoy $0 por imagen en 1K, 2K, 3K
+   y 4K (https://wiki.agnes-ai.com/en/docs/pricing.md). La ventaja concreta para nosotros es que
+   acepta el encuadre pedido: 3:4 para el carrusel 1080x1350, 9:16 para historias y 16:9 para tele.
+   Flux rápido devuelve cuadrado y hay que recortar, así que esto evita perder los bordes.
+   Si AGNES_API_KEY no está, nada de esto se ejecuta y todo sigue por Cloudflare. */
+const MODELO_AGNES = "agnes-image-2.5-flash";
+const URL_AGNES = "https://apihub.agnes-ai.com/v1/images/generations";
+
+function tokenAgnes() {
+  return process.env.AGNES_API_KEY || null;
+}
+
+/** Elige el ratio de Agnes según el encuadre que necesita el motor. */
+function ratioAgnes(ancho, alto) {
+  const r = ancho / alto;
+  if (r > 1.6) return "16:9";
+  if (r > 1.15) return "4:3";
+  if (r > 0.95) return "1:1";
+  if (r > 0.7) return "3:4";
+  return "9:16";
+}
 
 function tokenCloudflare() {
   return process.env.CLOUDFLARE_AI_TOKEN || process.env.CLOUDFLARE_API_TOKEN || null;
@@ -77,6 +104,7 @@ export async function encuadrar(buffer, ancho = 1080, alto = 1350) {
 }
 
 export function proveedorDisponible() {
+  if (tokenAgnes()) return "agnes";
   if (process.env.CLOUDFLARE_ACCOUNT_ID && tokenCloudflare()) return "cloudflare";
   if (process.env.GEMINI_API_KEY) return "google";
   return null;
@@ -132,6 +160,49 @@ async function pedirCloudflare(modelo, prompt, cuenta, token, ancho, alto) {
   return buffer;
 }
 
+async function pedirAgnes(prompt, ancho, alto, modelo) {
+  const clave = tokenAgnes();
+  if (!clave) throw new Error("Agnes: falta AGNES_API_KEY.");
+
+  /* 2K para la lámina principal y 1K para las de apoyo: el recorte final lo hace `encuadrar`.
+     La documentación recomienda esperar entre 60 y 360 s; cortamos a los 120 para no colgar el job,
+     y si no llega se sigue con Cloudflare como si Agnes no existiera. */
+  const tamano = modelo === "rapido" ? "1K" : "2K";
+  const respuesta = await fetch(URL_AGNES, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${clave}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: MODELO_AGNES,
+      prompt,
+      size: tamano,
+      ratio: ratioAgnes(ancho, alto),
+      return_base64: true
+    }),
+    signal: AbortSignal.timeout(120000)
+  });
+
+  if (!respuesta.ok) {
+    throw new Error(`Agnes ${respuesta.status}: ${(await respuesta.text()).slice(0, 160)}`);
+  }
+
+  const datos = await respuesta.json();
+  const base64 = datos?.data?.[0]?.b64_json;
+  let buffer;
+
+  if (base64) {
+    buffer = Buffer.from(base64, "base64");
+  } else {
+    const url = datos?.data?.[0]?.url;
+    if (!url) throw new Error("Agnes no devolvió imagen.");
+    const archivo = await fetch(url, { signal: AbortSignal.timeout(60000) });
+    if (!archivo.ok) throw new Error(`Agnes imagen ${archivo.status}`);
+    buffer = Buffer.from(await archivo.arrayBuffer());
+  }
+
+  if (!pareceImagen(buffer)) throw new Error("Agnes devolvió una imagen inválida.");
+  return buffer;
+}
+
 async function pedirGoogle(prompt) {
   const clave = process.env.GEMINI_API_KEY;
   const respuesta = await fetch(
@@ -161,6 +232,17 @@ export async function generarImagen(prompt, { ancho = 1080, alto = 1350, modelo 
   const cuenta = process.env.CLOUDFLARE_ACCOUNT_ID;
   const token = tokenCloudflare();
 
+  /* Agnes primero: 2K con el encuadre correcto y sin el tope diario de neuronas de Cloudflare.
+     Si falla por cupo, clave vencida, timeout o error 5xx, cae a Cloudflare sin cortar la publicación. */
+  if (tokenAgnes()) {
+    try {
+      const buffer = await pedirAgnes(prompt, ancho, alto, modelo);
+      return { buffer, proveedor: "agnes-2.5-flash" };
+    } catch (error) {
+      console.error(`Imagen: ${error.message}`);
+    }
+  }
+
   if (cuenta && token) {
     const preferido = modelo === "rapido" ? MODELO_RAPIDO : MODELO_CLOUDFLARE;
     const alternativo = modelo === "rapido" ? MODELO_CLOUDFLARE : MODELO_RAPIDO;
@@ -184,6 +266,6 @@ export async function generarImagen(prompt, { ancho = 1080, alto = 1350, modelo 
     }
   }
 
-  if (!cuenta && !process.env.GEMINI_API_KEY) return null;
+  if (!cuenta && !process.env.GEMINI_API_KEY && !tokenAgnes()) return null;
   throw new Error("Ningún modelo pudo generar la imagen.");
 }

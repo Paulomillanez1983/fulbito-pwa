@@ -68,6 +68,8 @@ jobs:
           # Claves de Cloudflare Workers AI: sin esto el motor usa solo la biblioteca de fotos.
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_AI_TOKEN: ${{ secrets.CLOUDFLARE_AI_TOKEN }}
+          # Agnes AI: si el secreto existe, es el primer proveedor de imagen. Sin secreto no hace nada.
+          AGNES_API_KEY: ${{ secrets.AGNES_API_KEY }}
           # Jamendo: la pista nueva que entra cada día a la biblioteca. Sin esta variable el motor
           # responde "sin-clave" y la música queda girando sobre las mismas pistas para siempre.
           JAMENDO_CLIENT_ID: ${{ secrets.JAMENDO_CLIENT_ID }}
@@ -113,6 +115,8 @@ jobs:
           # Generacion de la imagen del dia (Cloudflare Workers AI, modelo flux-2-klein-9b).
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_AI_TOKEN: ${{ secrets.CLOUDFLARE_AI_TOKEN }}
+          # Agnes AI: si el secreto existe, es el primer proveedor de imagen. Sin secreto no hace nada.
+          AGNES_API_KEY: ${{ secrets.AGNES_API_KEY }}
         run: |
           FECHA=$(TZ=America/Argentina/Buenos_Aires date +%F)
           echo "Fecha Argentina: $FECHA"
