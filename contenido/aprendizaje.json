@@ -1157,6 +1157,13 @@
       "id": "plataforma|quien|0.0.1",
       "archivo": "contenido/2026-10-24/plataforma-quien-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-24",
+      "hora": "12:15",
+      "id": "federacion|calendario|0.0.0",
+      "archivo": "contenido/2026-10-24/federacion-calendario-arriba.svg",
+      "estado": "programada"
     }
   ]
 }

@@ -1358,5 +1358,20 @@
     "reelEstilo": "ig:impacto,fb:cita,yt:clasico",
     "imagenesIa": [],
     "tema": "lluvia"
+  },
+  {
+    "id": "federacion|calendario|0.0.0",
+    "titular": "El calendario de la liga, coordinado",
+    "imagen": "tribuna-barrial.jpg",
+    "fecha": "2026-10-24",
+    "hora": "12:15",
+    "archivo": "contenido/2026-10-24/federacion-calendario-arriba.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "07-rock-levantado.m4a | 09-funk-cancha.m4a | 14-trap-montana.m4a | 10-trap-beat.m4a",
+    "gancho": "cancha-habla",
+    "reelEstilo": "ig:dato,fb:impacto,yt:clasico",
+    "imagenesIa": [],
+    "tema": "lluvia"
   }
 ]

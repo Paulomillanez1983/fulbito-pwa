@@ -124,12 +124,12 @@
     },
     {
       "fecha": "2026-10-24",
-      "hora": "11:30",
-      "pilar": "plataforma",
-      "titular": "Si organizás fútbol, esto es para vos",
-      "png": "contenido/publicar/2026-10-24-plataforma-quien.png",
-      "texto": "contenido/publicar/2026-10-24-plataforma-quien.txt",
-      "comentario": "contenido/publicar/2026-10-24-plataforma-quien.comentario.txt",
+      "hora": "12:15",
+      "pilar": "federacion",
+      "titular": "El calendario de la liga, coordinado",
+      "png": "contenido/publicar/2026-10-24-federacion-calendario.png",
+      "texto": "contenido/publicar/2026-10-24-federacion-calendario.txt",
+      "comentario": "contenido/publicar/2026-10-24-federacion-calendario.comentario.txt",
       "estado": "lista para subir",
       "controles": [
         "logo:ok",
