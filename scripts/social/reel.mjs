@@ -526,33 +526,113 @@ function capaDato(t) {
 }
 
 /* ===== MODELO CITA · 6,2 s =====
-   La frase de cancha con autor. Fondo oscurecido, serif grande: es el formato que se comparte. */
-function capaCita(t) {
-  if (t >= 4.2) return capaCierre(t - 4.2);
-  const piezas = [];
-  piezas.push(`<rect width="${ANCHO}" height="${ALTO}" fill="#06120c" opacity="${0.74 * easeOutCubic(ventana(t, 0, 0.35))}"/>`);
+   La frase de cancha con autor. Fondo oscurecido, serif grande: es el formato que se comparte.
 
-  const texto = (GANCHO || TITULAR).replace(/\n/g, " ");
-  const palabras = texto.split(/\s+/).filter(Boolean);
-  const visibles = acotar(Math.floor((t - 0.15) / 0.12) + 1, 0, palabras.length);
-  const lineas = envolver(`“${palabras.slice(0, visibles).join(" ")}`, 16).slice(0, 5);
-  const tam = 86;
-  const alto = lineas.length * tam * 1.2;
+   TRES TIEMPOS (23/10/2026). Antes era una sola composición: la frase se escribía palabra por
+   palabra en los primeros dos segundos y después quedaba quieta hasta el cierre. Medido, el 58% de
+   los cuadros eran idénticos entre sí. Ahora:
+     0,0–2,3  frase parte 1, palabra por palabra, con push-in del 12%
+     2,3–5,1  corte al autor: la frase completa en serif más chico y golpe de cámara
+     5,1–6,2  el fondo se apaga y entran logo y sitio
+*/
+const ANCHOS_SERIF = {
+  " ": 0.3, i: 0.28, l: 0.28, j: 0.28, m: 0.82, w: 0.76, ".": 0.26, ",": 0.26, ":": 0.26,
+  "“": 0.5, "”": 0.5, "!": 0.3, "?": 0.4, "·": 0.3, "-": 0.36, "’": 0.24
+};
+/** Ancho aproximado de Georgia: alcanza para cortar la frase en el espacio entre palabras. */
+function anchoSerif(texto, tam) {
+  let w = 0;
+  for (const c of String(texto)) {
+    if (ANCHOS_SERIF[c] != null) w += ANCHOS_SERIF[c];
+    else if (c === c.toUpperCase() && c !== c.toLowerCase()) w += 0.68;
+    else w += 0.5;
+  }
+  return w * tam;
+}
+
+function capaCita(t) {
+  const CORTE_AUTOR = 2.3;
+  const CIERRE_CITA = 5.1;
+  if (t >= CIERRE_CITA) return capaCierre(t - CIERRE_CITA);
+
+  const piezas = [];
+  const texto = (GANCHO || TITULAR).replace(/\n/g, " ").replace(/\s+/g, " ").trim();
+
+  if (t < CORTE_AUTOR) {
+    /* ---- Tiempo 1: la frase se arma palabra por palabra sobre líneas fijas ----
+       Las líneas se calculan con la frase completa, así el texto no se reacomoda ni salta cuando
+       entra cada palabra: el recorte avanza por el espacio entre palabras. */
+    piezas.push(
+      `<rect width="${ANCHO}" height="${ALTO}" fill="#06120c" opacity="${0.76 * easeOutCubic(ventana(t, 0, 0.3))}"/>`
+    );
+
+    const tam = 84;
+    const lineas = envolver(texto, 16).slice(0, 5);
+    const alto = lineas.length * tam * 1.18;
+    const base = ALTO / 2 - alto / 2 + tam * 0.8;
+    const total = lineas.reduce((n, l) => n + l.split(" ").length, 0);
+    /* El texto se arma a lo largo de 1,7 s: si entra todo en medio segundo, la frase queda quieta
+       un segundo y medio antes del corte y el plano se lee congelado. */
+    const paso = Math.min(0.3, 1.7 / Math.max(1, total));
+    let k = 0;
+
+    /* Comilla grande de adorno, fuera del texto para no ensuciar la medida. */
+    piezas.push(
+      `<text x="${MARGEN - 6}" y="${base - 70}" fill="${ACENTO}" font-family="Georgia,'Times New Roman',serif" font-size="180" opacity="${0.35 * easeOutCubic(ventana(t, 0.05, 0.4))}">“</text>`
+    );
+
+    lineas.forEach((linea, i) => {
+      const palabras = linea.split(" ");
+      const tiempos = palabras.map(() => {
+        const cuando = 0.12 + k * paso;
+        k += 1;
+        return cuando;
+      });
+      const visibles = tiempos.filter((c) => t >= c).length;
+      if (!visibles) return;
+
+      const anchoLinea = anchoSerif(linea, tam);
+      const izquierda = ANCHO / 2 - anchoLinea / 2;
+      const anchoVisible = anchoSerif(palabras.slice(0, visibles).join(" "), tam) + 12;
+      const y = base + i * tam * 1.18;
+      const id = `cq${i}`;
+
+      piezas.push(
+        `<defs><clipPath id="${id}"><rect x="${izquierda - 10}" y="${y - tam * 0.95}" width="${Math.round(anchoVisible)}" height="${Math.round(tam * 1.35)}"/></clipPath></defs>`
+      );
+      piezas.push(
+        `<g clip-path="url(#${id})"><text x="${ANCHO / 2}" y="${y}" fill="#ffffff" font-family="Georgia,'Times New Roman',serif" font-size="${tam}" text-anchor="middle">${escapar(linea)}</text></g>`
+      );
+    });
+
+    return svgDe(piezas);
+  }
+
+  /* ---- Tiempo 2: corte al autor. La frase completa, más chica, y la firma. ----
+     El corte no lleva fundido: entra en dos cuadros, que es lo que hace que se sienta un golpe. */
+  const local = t - CORTE_AUTOR;
+  const entra = easeOutCubic(ventana(local, 0, 0.14));
+  piezas.push(`<rect width="${ANCHO}" height="${ALTO}" fill="#06120c" opacity="${0.82 * entra}"/>`);
+
+  const tam = 62;
+  const lineas = envolver(texto, 22).slice(0, 4);
+  const alto = lineas.length * tam * 1.22;
   const base = ALTO / 2 - alto / 2 + tam * 0.8;
   lineas.forEach((linea, i) =>
     piezas.push(
-      `<text x="${ANCHO / 2}" y="${base + i * tam * 1.2}" fill="#ffffff" font-family="Georgia,'Times New Roman',serif" font-size="${tam}" text-anchor="middle" opacity="${easeOutCubic(ventana(t, 0.15 + i * 0.05, 0.5 + i * 0.05))}">${escapar(linea)}</text>`
+      `<text x="${ANCHO / 2}" y="${base + i * tam * 1.22 + (1 - entra) * 18}" fill="#ffffff" font-family="Georgia,'Times New Roman',serif" font-size="${tam}" text-anchor="middle" opacity="${entra}">${escapar(linea)}</text>`
     )
   );
 
+  const firma = easeOutCubic(ventana(local, 0.12, 0.42));
   if (AUTOR) {
-    const p = easeOutCubic(ventana(t, 2.4, 2.9));
     piezas.push(
-      `<text x="${ANCHO / 2}" y="${base + alto + 70}" fill="${ACENTO}" font-family="${FUENTE}" font-size="34" text-anchor="middle" opacity="${p}">${escapar(AUTOR)}</text>`
+      `<text x="${ANCHO / 2}" y="${base + alto + 82}" fill="${ACENTO}" font-family="${FUENTE}" font-size="36" text-anchor="middle" letter-spacing="2" opacity="${firma}">${escapar(AUTOR)}</text>`
     );
   }
-  const barra = easeOutCubic(ventana(t, 2.9, 3.5));
-  piezas.push(`<rect x="${ANCHO / 2 - 70 * barra}" y="${base + alto + 122}" width="${140 * barra}" height="5" fill="${ACENTO}" opacity="0.85"/>`);
+  piezas.push(
+    `<rect x="${ANCHO / 2 - 80 * firma}" y="${base + alto + 122}" width="${160 * firma}" height="5" fill="${ACENTO}" opacity="${0.85 * firma}"/>`
+  );
   return svgDe(piezas);
 }
 
@@ -753,6 +833,15 @@ for (let i = 0; i < TOTAL; i += 1) {
   } else if (ESTILO === "recap") {
     const desdeCorte = t - (t < CORTES_RECAP[0] ? 0 : t < CORTES_RECAP[1] ? CORTES_RECAP[0] : CORTES_RECAP[1]);
     escala = 1.05 - 0.03 * acotar(desdeCorte / 2.2);
+  } else if (ESTILO === "cita") {
+    /* Cita: la cámara acompaña los tres tiempos del modelo. Push-in del 12% mientras se arma la
+       frase, golpe en el corte al autor (1,10 → 1,04) y respiro lento en el cierre. Sin esto caía
+       en el zoom lento de 7% y la composición quedaba quieta cuatro segundos y medio. */
+    if (t < 2.3) escala = 1 + 0.12 * easeOutCubic(acotar(t / 2.3));
+    else if (t < 5.1) {
+      /* Golpe en 0,35 s y después deriva: si se queda en 1,04 exacto, hay 1,4 s de cuadro fijo. */
+      escala = 1.1 - 0.06 * easeOutCubic(acotar((t - 2.3) / 0.35)) + 0.03 * acotar((t - 2.65) / 2.45);
+    } else escala = 1.07 + 0.02 * acotar((t - 5.1) / 1.1);
   } else if (ESTILO === "cartel") {
     escala = 1;
   } else {
@@ -802,6 +891,9 @@ for (let i = 0; i < TOTAL; i += 1) {
     destello = Math.max(0, 1 - Math.abs(t - CORTE) / 0.1) * 0.9;
   } else if (ESTILO === "recap") {
     destello = Math.max(...CORTES_RECAP.map((c) => Math.max(0, 1 - Math.abs(t - c) / 0.09))) * 0.8;
+  } else if (ESTILO === "cita") {
+    /* Un destello mínimo en el corte al autor: el cambio de cuerpo de letra solo no alcanza. */
+    destello = Math.max(0, 1 - Math.abs(t - 2.3) / 0.09) * 0.7;
   } else if (HOOK > 0) {
     destello =
       t < HOOK
