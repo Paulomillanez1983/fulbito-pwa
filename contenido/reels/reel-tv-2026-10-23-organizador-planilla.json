@@ -1,0 +1,15 @@
+{
+  "video": "contenido/reels/reel-tv-2026-10-23-organizador-planilla.mp4",
+  "formato": "16:9",
+  "duracion": 14,
+  "escenas": 4,
+  "cuadros": 420,
+  "titular": "La planilla del partido\nsin papel",
+  "kicker": "PARA EL QUE ORGANIZA",
+  "beneficio": "Fixture automático, sin planillas",
+  "fotos": [
+    "organizador-planilla.jpg",
+    "organizador-planilla.jpg",
+    "organizador-planilla.jpg"
+  ]
+}

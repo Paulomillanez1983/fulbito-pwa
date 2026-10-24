@@ -1298,5 +1298,20 @@
     "reelEstilo": "ig:tres,fb:clasico,yt:impacto",
     "imagenesIa": [],
     "tema": "lluvia"
+  },
+  {
+    "id": "organizador|planilla|0.0.0",
+    "titular": "La planilla del partido sin papel",
+    "imagen": "organizador-planilla.jpg",
+    "fecha": "2026-10-23",
+    "hora": "16:00",
+    "archivo": "contenido/2026-10-23/organizador-planilla-arriba.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "12-rock-motivacional.m4a | Lifted.mp4 | 04-rock-energia.m4a | 15-beats-cancha.m4a",
+    "gancho": "pilar-organizador",
+    "reelEstilo": "ig:tres,fb:cita,yt:clasico",
+    "imagenesIa": [],
+    "tema": "lluvia"
   }
 ]

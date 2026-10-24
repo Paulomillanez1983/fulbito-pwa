@@ -108,12 +108,12 @@
     },
     {
       "fecha": "2026-10-23",
-      "hora": "22:45",
-      "pilar": "plataforma",
-      "titular": "Si organizás fútbol, esto es para vos",
-      "png": "contenido/publicar/2026-10-23-plataforma-quien.png",
-      "texto": "contenido/publicar/2026-10-23-plataforma-quien.txt",
-      "comentario": "contenido/publicar/2026-10-23-plataforma-quien.comentario.txt",
+      "hora": "16:00",
+      "pilar": "organizador",
+      "titular": "La planilla del partido sin papel",
+      "png": "contenido/publicar/2026-10-23-organizador-planilla.png",
+      "texto": "contenido/publicar/2026-10-23-organizador-planilla.txt",
+      "comentario": "contenido/publicar/2026-10-23-organizador-planilla.comentario.txt",
       "estado": "lista para subir",
       "controles": [
         "logo:ok",

@@ -1129,6 +1129,13 @@
       "id": "plataforma|quien|0.1.1",
       "archivo": "contenido/2026-10-23/plataforma-quien-arriba.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-23",
+      "hora": "16:00",
+      "id": "organizador|planilla|0.0.0",
+      "archivo": "contenido/2026-10-23/organizador-planilla-arriba.svg",
+      "estado": "programada"
     }
   ]
 }
