@@ -19,5 +19,15 @@
     "medida": false,
     "titular": "Un club, todas sus categorías",
     "cuando": "2026-10-22T21:49:15.893Z"
+  },
+  "2026-10-23": {
+    "publicado": true,
+    "hora": "22:55",
+    "pilar": "club",
+    "titular": "cierre de la ronda de prueba",
+    "media_id": null,
+    "medida": false,
+    "cuando": "2026-10-24T02:02:04.563Z",
+    "nota": "marca puesta a mano para detener el reintento del Worker"
   }
 }
