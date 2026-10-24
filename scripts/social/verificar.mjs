@@ -40,7 +40,16 @@ if (!estado[hoy]?.publicado) {
   process.exit(0);
 }
 
-const esDeHoy = (marca) => (marca ?? "").slice(0, 10) === hoy;
+/* Meta devuelve las horas en UTC. Una pieza publicada a las 23:53 de Argentina llega como
+   2026-10-24T02:53:31+0000: al comparar el texto contra la fecha argentina se descartaba y el
+   control marcaba "no aparece" sobre algo que estaba publicado (pasó el 23/10 con las seis piezas).
+   Ahora la marca se convierte a hora argentina antes de comparar. */
+const diaArgentina = (marca) => {
+  const t = new Date(marca ?? "");
+  if (Number.isNaN(t.getTime())) return "";
+  return new Date(t.getTime() - 3 * 3600 * 1000).toISOString().slice(0, 10);
+};
+const esDeHoy = (marca) => diaArgentina(marca) === hoy;
 const resultados = [];
 
 /* Meta tarda unos segundos en listar lo que se acaba de publicar. Si se consulta al instante, la
@@ -76,18 +85,30 @@ for (let intento = 1; intento <= 6; intento += 1) {
 }
 
 
+/* Red de seguridad: si Meta todavía no lista la pieza, se pregunta por el id que quedó registrado
+   al publicar. El id es exacto, no depende del orden del feed ni de la zona horaria. */
+if (!carrusel && estado[hoy]?.media_id) {
+  const r = await (
+    await fetch(`${graph}/${estado[hoy].media_id}?fields=id,permalink,media_type,media_product_type&access_token=${token}`)
+  ).json();
+  if (r?.id && !r.error) carrusel = r;
+}
+
 /* Si la pieza va como historia, no hay carrusel en el feed: no es un faltante. Se lee del
-   calendario y, si algo falla, se asume que no es historia: el verificador nunca debe caerse. */
-  const vaComoHistoria = await (async () => {
-    try {
-      const { readFileSync } = await import("node:fs");
-      const cal = JSON.parse(readFileSync(new URL("../../contenido/calendario.json", import.meta.url), "utf8"));
-      const delDia = cal?.dias?.[fecha]?.[0];
-      return (delDia?.formatoPublicacion ?? delDia?.formato) === "historia";
-    } catch {
-      return false;
-    }
-  })();
+   calendario y, si algo falla, se asume que no es historia: el verificador nunca debe caerse.
+
+   Antes esta lectura usaba una variable `fecha` que no existe en el archivo y buscaba en
+   `cal.dias[...]`, cuando el calendario guarda `cal["2026-10-24"]`. La excepción caía en el catch y
+   siempre respondía "no es historia", así que un día de historia se reportaba como faltante. */
+const vaComoHistoria = (() => {
+  try {
+    const cal = JSON.parse(readFileSync(join(raiz, "contenido", "calendario.json"), "utf8"));
+    const delDia = Array.isArray(cal?.[hoy]) ? cal[hoy][0] : cal?.dias?.[hoy]?.[0];
+    return (delDia?.formatoPublicacion ?? delDia?.formato) === "historia";
+  } catch {
+    return false;
+  }
+})();
   resultados.push(["Instagram · carrusel", vaComoHistoria ? null : Boolean(carrusel), vaComoHistoria ? "va como historia" : carrusel?.permalink ?? "no aparece"]);
 resultados.push(["Instagram · reel", Boolean(reel), reel?.permalink ?? "no aparece"]);
 resultados.push(["Instagram · historia", null, "no verificable por API"]);
