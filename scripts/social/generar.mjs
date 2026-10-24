@@ -12,7 +12,7 @@
  * Para cargar cómo rindió cada una: `node scripts/social/resultado.mjs --hora 07:15 --likes 12 ...`
  */
 
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PILARES, combinacionesDisponibles, generarPieza, prng } from "./motor.mjs";
@@ -721,6 +721,14 @@ for (const [indice, pieza] of piezas.entries()) {
           "--fuente", "Fulbito Arena",
           "--salida", nombreCorte
         ];
+        /* DISEÑO SONORO (24/10/2026): si hay efectos en public/sonido, entran al corte.
+           Si la carpeta no existe o está vacía, el reel se arma igual que siempre. */
+        const carpetaSonidos = join(raiz, "public", "sonido");
+        const haySonidos =
+          existsSync(carpetaSonidos) &&
+          readdirSync(carpetaSonidos).some((f) => /\.(mp3|wav|m4a|ogg|flac)$/i.test(f));
+        if (haySonidos) argumentos.push("--sonidos", carpetaSonidos);
+
         const musicaCorte = musicas[corte.red] ?? musica;
         if (musicaCorte) {
           argumentos.push("--audio", musicaCorte.ruta);
@@ -767,6 +775,7 @@ for (const [indice, pieza] of piezas.entries()) {
         ];
         if (musicaTv) {
           argsTv.push("--audio", musicaTv.ruta, "--audio-inicio", String(musicaTv.desde + 7));
+        if (haySonidos) argsTv.push("--sonidos", carpetaSonidos);
         }
         execFileSync(process.execPath, argsTv, { stdio: "pipe", timeout: 300000 });
         pieza.reelTv = `${nombreTv}.mp4`;

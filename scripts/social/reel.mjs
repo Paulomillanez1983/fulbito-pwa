@@ -31,6 +31,7 @@ import { execFileSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { planDeSonido, filtroMezcla, sonidosLocales } from "./sonido.mjs";
 
 /* 240 cuadros de 1080x1920 saturan la caché de sharp y el proceso muere por memoria. */
 sharp.cache(false);
@@ -125,6 +126,8 @@ const CIERRE = ESTILO === "documental" ? 10.6 : Infinity;
 const CORTES_RECAP = ESTILO === "recap" ? [2.2, 4.4] : [];
 const TOTAL = FPS * DURACION;
 const audio = valor("audio", null);
+/* Carpeta de efectos de sonido. Si no se pasa, el motor suena exactamente como antes. */
+const SONIDOS_DIR = valor("sonidos", null);
 /* Desde qué segundo arranca la pista. Cambia cada vez para que el mismo tema no suene igual. */
 let AUDIO_INICIO = Math.max(0, Number(valor("audio-inicio", "0")) || 0);
 
@@ -964,6 +967,28 @@ for (let i = 0; i < TOTAL; i += 1) {
     .toFile(join(cuadros, `${String(i).padStart(4, "0")}.jpg`));
 }
 
+/* DISEÑO SONORO (24/10/2026).
+   Con carpeta de efectos, la mezcla pasa a música + golpes con ducking y techo de sonoridad.
+   Sin carpeta, el audio se arma exactamente igual que antes. */
+const efectosSonido = SONIDOS_DIR
+  ? planDeSonido({ duracion: DURACION, escenas: 3, disponibles: sonidosLocales(SONIDOS_DIR) })
+  : [];
+const filtroAudio =
+  efectosSonido.length && audio && existsSync(audio)
+    ? filtroMezcla({
+        entradas: [audio, ...efectosSonido.map((e) => e.archivo)],
+        efectos: efectosSonido,
+        duracion: DURACION,
+        desde: 1
+      })
+    : null;
+
+/* El grado de color tiene que viajar dentro del mismo filter_complex: ffmpeg rechaza -vf
+   combinado con -filter_complex en la misma salida. */
+const filtroCompleto = filtroAudio
+  ? `${filtroAudio};[0:v]eq=saturation=1.05:contrast=1.03,vignette=PI/6[vout]`
+  : null;
+
 const video = join(salida, `${nombre}.mp4`);
 execFileSync(
   "ffmpeg",
@@ -972,28 +997,41 @@ execFileSync(
     "-framerate", String(FPS),
     "-i", join(cuadros, "%04d.jpg"),
     ...(audio && existsSync(audio) ? [...(AUDIO_INICIO > 0 ? ["-ss", String(AUDIO_INICIO)] : []), "-i", audio] : []),
+    ...efectosSonido.flatMap((e) => ["-i", e.archivo]),
     /* Grado de color y viñeteado suaves: es la diferencia entre un frame de presentación y una
        pieza de agencia. No cambia el encuadre ni tapa texto. */
-    "-vf", "eq=saturation=1.05:contrast=1.03,vignette=PI/6",
+    ...(filtroCompleto ? [] : ["-vf", "eq=saturation=1.05:contrast=1.03,vignette=PI/6"]),
     "-c:v", "libx264",
     "-pix_fmt", "yuv420p",
     "-profile:v", "high",
     "-crf", "20",
     "-movflags", "+faststart",
     /* Un poco por debajo del techo: varias pistas vienen masterizadas al límite y el AAC termina\n       clipando. -2.5 dB deja margen sin que suene bajo en el celular. */
-    ...(audio && existsSync(audio)
+    ...(filtroAudio
       ? [
-          "-af",
-          /* Fundido de entrada y salida: la pista entra sin golpe y termina 0,7 s antes del corte,
-             así el bucle no chasquea. Sin esto, el corte del MP4 se escucha como un tajo. */
-          `volume=-2.5dB,afade=t=in:st=0:d=0.25,afade=t=out:st=${Math.max(0, DURACION - 0.7).toFixed(2)}:d=0.7`,
+          "-filter_complex",
+          filtroCompleto,
+          "-map",
+          "[vout]",
+          "-map",
+          "[aout]",
           "-c:a",
           "aac",
           "-b:a",
-          "128k",
+          "160k",
           "-shortest"
         ]
-      : []),
+      : audio && existsSync(audio)
+        ? [
+            "-af",
+            `volume=-2.5dB,afade=t=in:st=0:d=0.25,afade=t=out:st=${Math.max(0, DURACION - 0.7).toFixed(2)}:d=0.7`,
+            "-c:a",
+            "aac",
+            "-b:a",
+            "128k",
+            "-shortest"
+          ]
+        : []),
     video
   ],
   { stdio: "pipe" }
