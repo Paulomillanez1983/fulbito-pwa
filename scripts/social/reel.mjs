@@ -566,7 +566,7 @@ function capaCita(t) {
        Las líneas se calculan con la frase completa, así el texto no se reacomoda ni salta cuando
        entra cada palabra: el recorte avanza por el espacio entre palabras. */
     piezas.push(
-      `<rect width="${ANCHO}" height="${ALTO}" fill="#06120c" opacity="${0.76 * easeOutCubic(ventana(t, 0, 0.3))}"/>`
+      `<rect width="${ANCHO}" height="${ALTO}" fill="#06120c" opacity="${0.45 * easeOutCubic(ventana(t, 0, 0.3))}"/>`
     );
 
     const tam = 84;
@@ -615,7 +615,7 @@ function capaCita(t) {
      El corte no lleva fundido: entra en dos cuadros, que es lo que hace que se sienta un golpe. */
   const local = t - CORTE_AUTOR;
   const entra = easeOutCubic(ventana(local, 0, 0.14));
-  piezas.push(`<rect width="${ANCHO}" height="${ALTO}" fill="#06120c" opacity="${0.82 * entra}"/>`);
+  piezas.push(`<rect width="${ANCHO}" height="${ALTO}" fill="#06120c" opacity="${0.55 * entra}"/>`);
 
   const tam = 62;
   const lineas = envolver(texto, 22).slice(0, 4);
