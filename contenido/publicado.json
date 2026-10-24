@@ -51,5 +51,29 @@
         "hora": "2026-10-24T02:56:42.689Z"
       }
     ]
+  },
+  "2026-10-24": {
+    "publicado": true,
+    "hora": "12:15",
+    "pilar": "federacion",
+    "media_id": "18135850318655244",
+    "comentario_ig": null,
+    "comentario_fb": "122126093697371837",
+    "atraso_min": 10,
+    "medida": false,
+    "titular": "El calendario de la liga, coordinado",
+    "cuando": "2026-10-24T15:29:01.281Z",
+    "youtube": [
+      {
+        "id": "vs86-4ZUT5k",
+        "tipo": "short",
+        "hora": "2026-10-24T15:29:02.696Z"
+      },
+      {
+        "id": "ESnlf_bEDLU",
+        "tipo": "16:9",
+        "hora": "2026-10-24T15:29:03.853Z"
+      }
+    ]
   }
 }
