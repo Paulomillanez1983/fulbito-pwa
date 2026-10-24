@@ -1,0 +1,76 @@
+# ENSAYO, SIN PUBLICAR (24/10/2026)
+#
+# Genera una pieza completa —tres imágenes, carrusel, los tres cortes verticales y el 16:9— y la
+# deja como artefacto para revisarla antes de que salga a las redes.
+#
+# No publica, no commitea y no toca el calendario real: usa una fecha de ensayo y todo el estado
+# que escribe se descarta al terminar el job. La única salida son los archivos.
+
+name: Ensayo sin publicar
+
+on:
+  workflow_dispatch:
+    inputs:
+      fecha:
+        description: "Fecha de ensayo (no debe chocar con un día real)"
+        required: true
+        default: "2026-12-31"
+      formato:
+        description: "Formato: carrusel3, carrusel4, simple"
+        required: true
+        default: "carrusel3"
+
+permissions:
+  contents: read
+
+jobs:
+  ensayo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Instalar ffmpeg
+        run: |
+          if command -v ffmpeg >/dev/null 2>&1; then
+            echo "ffmpeg ya está"
+            exit 0
+          fi
+          sudo timeout 240 apt-get update -qq || true
+          sudo timeout 240 apt-get install -y -qq ffmpeg || true
+      - name: Generar sin publicar
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_AI_TOKEN: ${{ secrets.CLOUDFLARE_AI_TOKEN }}
+          AGNES_API_KEY: ${{ secrets.AGNES_API_KEY }}
+          JAMENDO_CLIENT_ID: ${{ secrets.JAMENDO_CLIENT_ID }}
+        run: |
+          node scripts/social/generar.mjs --cantidad 1 --desde "${{ inputs.fecha }}" --formato "${{ inputs.formato }}"
+          node scripts/social/publicar.mjs --fecha "${{ inputs.fecha }}"
+      - name: Resumen técnico
+        run: |
+          echo "### Piezas generadas"
+          ls -la "contenido/${{ inputs.fecha }}" || true
+          for f in contenido/reels/*"${{ inputs.fecha }}"*.mp4; do
+            [ -e "$f" ] || continue
+            dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f")
+            dim=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0:s=x "$f")
+            cortes=$(ffmpeg -v error -i "$f" -vf "select='gt(scene,0.02)'" -f null - 2>&1 | grep -c "Parsed_showinfo" || true)
+            audio=$(ffprobe -v error -select_streams a -show_entries stream=codec_name -of csv=p=0 "$f" | head -1)
+            lufs=$(ffmpeg -hide_banner -nostats -i "$f" -af loudnorm=print_format=json -f null - 2>&1 | grep '"input_i"' | head -1 | tr -d ' ",' | cut -d: -f2)
+            echo "$(basename "$f") · ${dim} · ${dur}s · cortes=${cortes} · audio=${audio:-ninguno} · LUFS=${lufs:-n/a}"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ensayo-${{ inputs.fecha }}
+          path: |
+            contenido/${{ inputs.fecha }}
+            contenido/reels/*${{ inputs.fecha }}*
+            contenido/publicar/*${{ inputs.fecha }}*
+          if-no-files-found: warn
+          retention-days: 7
