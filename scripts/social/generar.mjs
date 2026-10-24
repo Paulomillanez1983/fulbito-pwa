@@ -702,6 +702,14 @@ for (const [indice, pieza] of piezas.entries()) {
       if (recortes[2].estilo === "cartel") recortes[2].estilo = "banda";
       const armados = [];
 
+      /* DISEÑO SONORO (24/10/2026). Va fuera del bucle: el corte de tele también lo necesita.
+         Cuando se declaró adentro, el 16:9 fallaba con "haySonidos is not defined" y la pieza
+         salía sin su cuarta edición. Lo destapó el ensayo, no producción. */
+      const carpetaSonidos = join(raiz, "public", "sonido");
+      const haySonidos =
+        existsSync(carpetaSonidos) &&
+        readdirSync(carpetaSonidos).some((f) => /\.(mp3|wav|m4a|ogg|flac)$/i.test(f));
+
       for (const corte of recortes) {
         const nombreCorte = `reel${corte.sufijo}-${pieza.fecha}-${pieza.pilar}-${pieza.angulo}`;
         const argumentos = [
@@ -721,12 +729,6 @@ for (const [indice, pieza] of piezas.entries()) {
           "--fuente", "Fulbito Arena",
           "--salida", nombreCorte
         ];
-        /* DISEÑO SONORO (24/10/2026): si hay efectos en public/sonido, entran al corte.
-           Si la carpeta no existe o está vacía, el reel se arma igual que siempre. */
-        const carpetaSonidos = join(raiz, "public", "sonido");
-        const haySonidos =
-          existsSync(carpetaSonidos) &&
-          readdirSync(carpetaSonidos).some((f) => /\.(mp3|wav|m4a|ogg|flac)$/i.test(f));
         if (haySonidos) argumentos.push("--sonidos", carpetaSonidos);
 
         const musicaCorte = musicas[corte.red] ?? musica;
