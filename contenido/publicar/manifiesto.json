@@ -108,12 +108,12 @@
     },
     {
       "fecha": "2026-10-23",
-      "hora": "15:30",
-      "pilar": "escuela",
-      "titular": "Sus categorías, su fixture",
-      "png": "contenido/publicar/2026-10-23-escuela-fixture-escuela.png",
-      "texto": "contenido/publicar/2026-10-23-escuela-fixture-escuela.txt",
-      "comentario": "contenido/publicar/2026-10-23-escuela-fixture-escuela.comentario.txt",
+      "hora": "20:00",
+      "pilar": "club",
+      "titular": "Un club, cinco categorías",
+      "png": "contenido/publicar/2026-10-23-club-categorias.png",
+      "texto": "contenido/publicar/2026-10-23-club-categorias.txt",
+      "comentario": "contenido/publicar/2026-10-23-club-categorias.comentario.txt",
       "estado": "lista para subir",
       "controles": [
         "logo:ok",
