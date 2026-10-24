@@ -1343,5 +1343,20 @@
     "reelEstilo": "ig:impacto,fb:documental,yt:cartel",
     "imagenesIa": [],
     "tema": "lluvia"
+  },
+  {
+    "id": "plataforma|quien|0.0.1",
+    "titular": "Si organizás fútbol, esto es para vos",
+    "imagen": "club-categorias.jpg",
+    "fecha": "2026-10-24",
+    "hora": "11:30",
+    "archivo": "contenido/2026-10-24/plataforma-quien-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "07-rock-levantado.m4a | 09-funk-cancha.m4a | 14-trap-montana.m4a | 10-trap-beat.m4a",
+    "gancho": "pilar-plataforma",
+    "reelEstilo": "ig:impacto,fb:cita,yt:clasico",
+    "imagenesIa": [],
+    "tema": "lluvia"
   }
 ]

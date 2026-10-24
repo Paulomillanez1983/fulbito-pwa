@@ -1,35 +1,35 @@
 {
-  "generado": "2026-10-24T02:42:50.574Z",
-  "semilla": 34656,
+  "generado": "2026-10-24T03:08:20.175Z",
+  "semilla": 84565,
   "formato": "carrusel3",
   "dias": {
-    "2026-10-23": [
+    "2026-10-24": [
       {
-        "hora": "20:00",
-        "ventana": "18:00–22:59",
-        "iso": "2026-10-23T20:00:00-03:00",
-        "pilar": "club",
-        "angulo": "categorias",
-        "layout": "centro",
-        "titular": "Un club, cinco categorías",
-        "imagen": "partido-aereo.jpg",
+        "hora": "11:30",
+        "ventana": "09:00–11:59",
+        "iso": "2026-10-24T11:30:00-03:00",
+        "pilar": "plataforma",
+        "angulo": "quien",
+        "layout": "banda",
+        "titular": "Si organizás fútbol, esto es para vos",
+        "imagen": "club-categorias.jpg",
         "imagen2": null,
         "imagenIa": null,
-        "sticker": "ORGANIZÁ GRATIS",
-        "estilo": "editorial",
-        "boton": "arco",
-        "acento": "#ff8a3d",
-        "bajada": "El club administra todo desde un lugar, no desde cinco teléfonos.",
-        "cta": "Sumá tu club gratis",
+        "sticker": null,
+        "estilo": "tecnica",
+        "boton": "flecha",
+        "acento": "#7ee0ff",
+        "bajada": "Cinco formas de organizar fútbol, un solo lugar para hacerlo.",
+        "cta": "Descargá la app",
         "enlace": "https://fulbitoarena.com.ar",
-        "archivo": "contenido/2026-10-23/club-categorias-centro.svg",
-        "pie": "Tu club tiene varias categorías y las tablas viven en planillas distintas.\n\nCuando alguien pregunta cómo salió la fecha, hay que buscar en el grupo.\n\nEn Fulbito cada categoría tiene su tabla, su fixture y un link para que lo vean las familias.\n\nCrear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.\n\n¿Cuántas categorías manejás hoy?\n\nSumá tu club gratis. El enlace está en el primer comentario.\n\nMandáselo al que lleva las categorías.\n\n#fulbitoarena #futbolcordoba #clubdefutbol #futbolamateur",
-        "comentario": "Cada categoría queda separada, con su tabla y su link para compartir.\n\n¿Cuántas categorías manejás hoy?\nhttps://fulbitoarena.com.ar",
-        "modelo": "Crear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.",
+        "archivo": "contenido/2026-10-24/plataforma-quien-banda.svg",
+        "pie": "Organizar un torneo hoy significa abrir cuatro planillas y tres grupos.\n\nEl resultado se carga tres veces y queda distinto en cada lado.\n\nEn Fulbito el torneo, la tabla, la cancha y la inscripción viven en el mismo lugar.\n\n¿Cuántos torneos organizás por año?\n\nDescargá la app. El enlace está en el primer comentario.\n\nEtiquetá al que organiza.\n\n#fulbitoarena #futbolcordoba #futbolamateur",
+        "comentario": "Torneo, tabla, cancha e inscripción, todo en la misma app.\n\n¿Cuántos torneos organizás por año?\nhttps://fulbitoarena.com.ar",
+        "modelo": null,
         "formato": "post",
         "formatoPublicacion": "carrusel3",
         "laminasExtra": 2,
-        "reelEstilo": "ig:impacto,fb:documental,yt:cartel"
+        "reelEstilo": "ig:impacto,fb:cita,yt:clasico"
       }
     ]
   }

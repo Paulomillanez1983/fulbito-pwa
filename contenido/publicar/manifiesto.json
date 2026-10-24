@@ -121,6 +121,22 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-10-24",
+      "hora": "11:30",
+      "pilar": "plataforma",
+      "titular": "Si organizás fútbol, esto es para vos",
+      "png": "contenido/publicar/2026-10-24-plataforma-quien.png",
+      "texto": "contenido/publicar/2026-10-24-plataforma-quien.txt",
+      "comentario": "contenido/publicar/2026-10-24-plataforma-quien.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

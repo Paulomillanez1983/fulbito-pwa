@@ -1150,6 +1150,13 @@
       "id": "club|categorias|0.1.0",
       "archivo": "contenido/2026-10-23/club-categorias-centro.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-24",
+      "hora": "11:30",
+      "id": "plataforma|quien|0.0.1",
+      "archivo": "contenido/2026-10-24/plataforma-quien-banda.svg",
+      "estado": "programada"
     }
   ]
 }
