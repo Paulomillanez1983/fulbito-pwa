@@ -973,6 +973,13 @@ for (let i = 0; i < TOTAL; i += 1) {
 const efectosSonido = SONIDOS_DIR
   ? planDeSonido({ duracion: DURACION, escenas: 3, disponibles: sonidosLocales(SONIDOS_DIR) })
   : [];
+/* Trazabilidad: deja en el log qué efecto entró y en qué segundo, para poder auditarlo. */
+if (efectosSonido.length) {
+  console.log(
+    `Diseño sonoro: ${efectosSonido.map((e) => `${e.tipo}@${e.t.toFixed(2)}s`).join(" · ")}`
+  );
+}
+
 const filtroAudio =
   efectosSonido.length && audio && existsSync(audio)
     ? filtroMezcla({

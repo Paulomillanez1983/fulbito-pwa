@@ -41,6 +41,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { planDeSonido, filtroMezcla, sonidosLocales } from "./sonido.mjs";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const raiz = resolve(aqui, "..", "..");
@@ -80,6 +81,8 @@ const BENEFICIOS = (valor("beneficios", "") || "")
   .filter(Boolean);
 const SALIDA = valor("salida", "reel-tv");
 const AUDIO = valor("audio", null);
+/* Diseño sonoro del corte de tele (24/10/2026). Sin carpeta, el audio queda como estaba. */
+const SONIDOS_DIR = valor("sonidos", null);
 let AUDIO_INICIO = Math.max(0, Number(valor("audio-inicio", "0")) || 0);
 
 const ACENTO = "#f5c542";
@@ -506,6 +509,27 @@ for (let i = 1; i < TOTAL; i += 1) {
 }
 
 const salida = join(raiz, "contenido", "reels", `${SALIDA}.mp4`);
+/* Mezcla del 16:9: misma consola que los verticales, con las escenas como puntos de golpe. */
+const efectosSonido = SONIDOS_DIR
+  ? planDeSonido({ duracion: DURACION, escenas: ESCENAS, disponibles: sonidosLocales(SONIDOS_DIR) })
+  : [];
+/* Trazabilidad: deja en el log qué efecto entró y en qué segundo, para poder auditarlo. */
+if (efectosSonido.length) {
+  console.log(
+    `Diseño sonoro: ${efectosSonido.map((e) => `${e.tipo}@${e.t.toFixed(2)}s`).join(" · ")}`
+  );
+}
+
+const filtroAudio =
+  efectosSonido.length && AUDIO && existsSync(AUDIO)
+    ? filtroMezcla({
+        entradas: [AUDIO, ...efectosSonido.map((e) => e.archivo)],
+        efectos: efectosSonido,
+        duracion: DURACION,
+        desde: 1
+      })
+    : null;
+
 const ffmpeg = [
   "-y",
   "-loglevel",
@@ -515,6 +539,7 @@ const ffmpeg = [
   "-i",
   join(cuadros, "%04d.jpg"),
   ...(AUDIO && existsSync(AUDIO) ? ["-ss", String(AUDIO_INICIO), "-i", AUDIO] : []),
+  ...efectosSonido.flatMap((e) => ["-i", e.archivo]),
   "-c:v",
   "libx264",
   "-preset",
@@ -525,17 +550,31 @@ const ffmpeg = [
   "yuv420p",
   "-movflags",
   "+faststart",
-  ...(AUDIO && existsSync(AUDIO)
+  ...(filtroAudio
     ? [
-        "-af",
-        `volume=-2.5dB,afade=t=in:st=0:d=0.25,afade=t=out:st=${Math.max(0, DURACION - 0.7).toFixed(2)}:d=0.7`,
+        "-filter_complex",
+        filtroAudio,
+        "-map",
+        "0:v",
+        "-map",
+        "[aout]",
         "-c:a",
         "aac",
         "-b:a",
-        "128k",
+        "160k",
         "-shortest"
       ]
-    : []),
+    : AUDIO && existsSync(AUDIO)
+      ? [
+          "-af",
+          `volume=-2.5dB,afade=t=in:st=0:d=0.25,afade=t=out:st=${Math.max(0, DURACION - 0.7).toFixed(2)}:d=0.7`,
+          "-c:a",
+          "aac",
+          "-b:a",
+          "128k",
+          "-shortest"
+        ]
+      : []),
   salida
 ];
 
