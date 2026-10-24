@@ -66,8 +66,11 @@ export async function buscarSonidos({ consulta, cantidad = 12 } = {}) {
     `${API}/search/text/?query=${encodeURIComponent(consulta)}` +
     `&filter=${encodeURIComponent(filtro)}&fields=${campos}&page_size=${cantidad}&token=${token}`;
   try {
-    const r = await fetch(url);
-    if (!r.ok) return [];
+    const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
+    if (!r.ok) {
+      console.error(`Freesound ${r.status}: ${(await r.text()).slice(0, 200)}`);
+      return [];
+    }
     const j = await r.json();
     return (j?.results ?? []).map((s) => ({
       id: s.id,
@@ -77,7 +80,8 @@ export async function buscarSonidos({ consulta, cantidad = 12 } = {}) {
       duracion: s.duration,
       previa: s.previews?.["preview-hq-mp3"] ?? s.previews?.["preview-lq-mp3"] ?? null
     }));
-  } catch {
+  } catch (error) {
+    console.error(`Freesound: ${error.message}`);
     return [];
   }
 }
@@ -89,7 +93,7 @@ export async function descargarSonido(sonido, carpeta) {
   const destino = join(carpeta, `fs-${sonido.id}.mp3`);
   if (existsSync(destino)) return destino;
   try {
-    const r = await fetch(sonido.previa);
+    const r = await fetch(sonido.previa, { signal: AbortSignal.timeout(30000) });
     if (!r.ok) return null;
     writeFileSync(destino, Buffer.from(await r.arrayBuffer()));
     return destino;
