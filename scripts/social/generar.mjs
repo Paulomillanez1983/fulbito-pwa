@@ -132,9 +132,14 @@ const GANCHOS = {
    cuatro días, y como cada uno tiene otra estructura (no solo otro texto) el feed no se lee igual. */
 const ESTILOS_REEL = ["impacto", "cartel", "dato", "cita", "banda", "clasico", "tres", "documental"];
 
-/* Cuatro formatos de publicación. El carrusel de 3 va dos veces en la ruleta porque es el que mejor
-   funciona; la historia y la foto simple están para cortar la monotonía del feed. */
-const FORMATOS_PUBLICACION = ["carrusel3", "carrusel3", "simple", "carrusel4", "historia"];
+/* Formatos de publicación. El carrusel de 3 va dos veces en la ruleta porque es el que mejor
+   funciona; la foto simple y el carrusel de 4 cortan la monotonía.
+
+   LA HISTORIA SALIÓ DE LA RULETA (23/10/2026). Un día de historia publicaba SOLO historia: la
+   pieza no entraba al feed de Instagram, el control la marcaba como faltante y el día quedaba a
+   medias en una de las tres redes. Sigue disponible a mano con `--formato historia`; lo que falta
+   es que un día de historia publique además el carrusel. */
+const FORMATOS_PUBLICACION = ["carrusel3", "carrusel3", "simple", "carrusel4"];
 
 function elegirFormatoPublicacion(historial, rng) {
   const recientes = historial
