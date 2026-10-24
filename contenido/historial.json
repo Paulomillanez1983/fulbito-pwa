@@ -1283,5 +1283,20 @@
     "reelEstilo": "ig:banda,fb:dato,yt:clasico",
     "imagenesIa": [],
     "tema": "lluvia"
+  },
+  {
+    "id": "plataforma|quien|0.1.1",
+    "titular": "Si organizás fútbol, esto es para vos",
+    "imagen": "jugadora-retrato.jpg",
+    "fecha": "2026-10-23",
+    "hora": "22:45",
+    "archivo": "contenido/2026-10-23/plataforma-quien-arriba.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "12-rock-motivacional.m4a | Lifted.mp4 | 04-rock-energia.m4a | 15-beats-cancha.m4a",
+    "gancho": "ganar",
+    "reelEstilo": "ig:tres,fb:clasico,yt:impacto",
+    "imagenesIa": [],
+    "tema": "lluvia"
   }
 ]

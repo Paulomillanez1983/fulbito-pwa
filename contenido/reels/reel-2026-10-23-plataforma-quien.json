@@ -1,13 +1,13 @@
 {
   "video": "contenido/reels/reel-2026-10-23-plataforma-quien.mp4",
-  "estilo": "banda",
-  "duracion": 7.4,
+  "estilo": "tres",
+  "duracion": 9.4,
   "fps": 30,
-  "cuadros": 222,
+  "cuadros": 282,
   "titular": "Si organizás fútbol,\nesto es para vos",
-  "gancho": "¿Todo en un grupo de WhatsApp?",
+  "gancho": "Jugar lindo no alcanza. Hay que ganar.",
   "beneficio": "La fecha se suspende y se avisa en la app: nadie tiene que llamar a veinte personas.",
   "fotos": [
-    "cancha-noche-luces.jpg"
+    "jugadora-retrato.jpg"
   ]
 }

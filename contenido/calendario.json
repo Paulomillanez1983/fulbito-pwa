@@ -1,24 +1,24 @@
 {
-  "generado": "2026-10-23T23:22:39.516Z",
-  "semilla": 23359,
+  "generado": "2026-10-24T00:14:31.797Z",
+  "semilla": 49144,
   "formato": "mezcla",
   "dias": {
     "2026-10-23": [
       {
-        "hora": "23:45",
-        "ventana": "23:00–02:00",
-        "iso": "2026-10-23T23:45:00-03:00",
+        "hora": "22:45",
+        "ventana": "18:00–22:59",
+        "iso": "2026-10-23T22:45:00-03:00",
         "pilar": "plataforma",
         "angulo": "quien",
         "layout": "arriba",
         "titular": "Si organizás fútbol, esto es para vos",
-        "imagen": "cancha-noche-luces.jpg",
+        "imagen": "jugadora-retrato.jpg",
         "imagen2": null,
         "imagenIa": null,
         "sticker": null,
-        "estilo": "impacto",
-        "boton": "flecha",
-        "acento": "#ffd23f",
+        "estilo": "editorial",
+        "boton": "barra",
+        "acento": "#f2f2f2",
         "bajada": "No importa desde dónde organices: los equipos y los torneos van adentro.",
         "cta": "Descargá la app",
         "enlace": "https://fulbitoarena.com.ar",
@@ -27,9 +27,9 @@
         "comentario": "Torneo, tabla, cancha e inscripción, todo en la misma app.\n\n¿Cuántos torneos organizás por año?\nhttps://fulbitoarena.com.ar",
         "modelo": null,
         "formato": "post",
-        "formatoPublicacion": "carrusel3",
-        "laminasExtra": 2,
-        "reelEstilo": "ig:banda,fb:dato,yt:clasico"
+        "formatoPublicacion": "carrusel4",
+        "laminasExtra": 3,
+        "reelEstilo": "ig:tres,fb:clasico,yt:impacto"
       }
     ]
   }
