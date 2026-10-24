@@ -1313,5 +1313,20 @@
     "reelEstilo": "ig:tres,fb:cita,yt:clasico",
     "imagenesIa": [],
     "tema": "lluvia"
+  },
+  {
+    "id": "escuela|fixture-escuela|1.1.1",
+    "titular": "Sus categorías, su fixture",
+    "imagen": "mujeres-futsal-vestuario.jpg",
+    "fecha": "2026-10-23",
+    "hora": "15:30",
+    "archivo": "contenido/2026-10-23/escuela-fixture-escuela-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "12-rock-motivacional.m4a | Lifted.mp4 | 04-rock-energia.m4a | 15-beats-cancha.m4a",
+    "gancho": "barrio",
+    "reelEstilo": "ig:cartel,fb:clasico,yt:banda",
+    "imagenesIa": [],
+    "tema": "lluvia"
   }
 ]

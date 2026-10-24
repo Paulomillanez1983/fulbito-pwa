@@ -1136,6 +1136,13 @@
       "id": "organizador|planilla|0.0.0",
       "archivo": "contenido/2026-10-23/organizador-planilla-arriba.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-23",
+      "hora": "15:30",
+      "id": "escuela|fixture-escuela|1.1.1",
+      "archivo": "contenido/2026-10-23/escuela-fixture-escuela-banda.svg",
+      "estado": "programada"
     }
   ]
 }
