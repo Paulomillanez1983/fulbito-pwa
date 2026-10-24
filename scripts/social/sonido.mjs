@@ -42,6 +42,9 @@ export const MEZCLA = {
   presenciaHz: 3200, // donde el oído es más sensible
   presenciaDb: 3,
   efectoDb: -13, // el efecto se oye por contraste, no por volumen
+  /* Un ambiente de cancha puede durar 30 s. Sin recorte se arrastraría debajo de todo el reel y
+     eso es exactamente el ruido acumulado que hay que evitar. Cada efecto dura 1,6 s como máximo. */
+  efectoMax: 1.6,
   duckUmbral: 0.03,
   duckRatio: 6,
   duckAtaque: 8, // ms
@@ -171,7 +174,7 @@ export function filtroMezcla({ entradas, efectos, duracion, desde = 0 }) {
       `[${desde + 1 + i}:a]aresample=48000,highpass=f=${MEZCLA.efectoAlto},` +
         `equalizer=f=${MEZCLA.presenciaHz}:t=q:w=1.1:g=${MEZCLA.presenciaDb},` +
         `volume=${MEZCLA.efectoDb}dB,` +
-        `afade=t=in:st=0:d=0.006,afade=t=out:st=0.05:d=0.05,` +
+        `atrim=0:${MEZCLA.efectoMax},afade=t=in:st=0:d=0.006,afade=t=out:st=${MEZCLA.efectoMax - 0.3}:d=0.3,` +
         `adelay=${ms}|${ms},apad[${etiqueta}]`
     );
     etiquetasEfectos.push(`[${etiqueta}]`);
