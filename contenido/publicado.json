@@ -22,12 +22,26 @@
   },
   "2026-10-23": {
     "publicado": true,
-    "hora": "22:55",
-    "pilar": "club",
-    "titular": "cierre de la ronda de prueba",
-    "media_id": null,
+    "hora": "15:30",
+    "pilar": "escuela",
+    "media_id": "18095317421168306",
+    "comentario_ig": null,
+    "comentario_fb": "122126018157371837",
+    "atraso_min": 0,
     "medida": false,
-    "cuando": "2026-10-24T02:02:04.563Z",
-    "nota": "marca puesta a mano para detener el reintento del Worker"
+    "titular": "Sus categorías, su fixture",
+    "cuando": "2026-10-24T02:27:47.915Z",
+    "youtube": [
+      {
+        "id": "L181LI11SX8",
+        "tipo": "short",
+        "hora": "2026-10-24T02:27:49.681Z"
+      },
+      {
+        "id": "v6wOVgnjWn0",
+        "tipo": "16:9",
+        "hora": "2026-10-24T02:27:51.433Z"
+      }
+    ]
   }
 }
