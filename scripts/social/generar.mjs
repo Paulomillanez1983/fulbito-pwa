@@ -486,8 +486,8 @@ for (const [indice, pieza] of piezas.entries()) {
      justo lo que se quería evitar. Tres estilos de letra y cuatro botones que no coinciden entre sí
      hasta la doceava pieza. */
   const ESTILOS_VOZ = ["impacto", "editorial", "tecnica"];
-  const BOTONES_VOZ = ["cinta", "sombra", "arco", "flecha"];
-  const ACENTOS = ["#ffd23f", "#c6ff4a", "#ff8a3d"];
+  const BOTONES_VOZ = ["cinta", "sombra", "arco", "flecha", "marco", "pastilla", "barra"];
+  const ACENTOS = ["#ffd23f", "#c6ff4a", "#ff8a3d", "#7ee0ff", "#ff6fa5", "#b98cff", "#f2f2f2"];
   const indiceVoz = historial.length + indice;
   pieza.estilo = pieza.estilo ?? ESTILOS_VOZ[indiceVoz % ESTILOS_VOZ.length];
   pieza.boton = pieza.boton ?? BOTONES_VOZ[indiceVoz % BOTONES_VOZ.length];
@@ -520,7 +520,9 @@ for (const [indice, pieza] of piezas.entries()) {
   /* Crear es gratis para quien organiza: el sello va en la imagen y la palabra en el texto. */
   const esGratis = PILARES_GRATIS.includes(pieza.pilar);
   /* El sello dice para quién es gratis: para el que organiza, no para el jugador. */
-  pieza.badge = esGratis ? "ORGANIZÁ GRATIS" : null;
+  /* En el arte el sello tiene formas de cinta vertical y "ORGANIZÁ GRATIS" se cortaba. El arte lleva
+     GRATIS y el contexto lo da el kicker del pilar; el video, que tiene más lugar, dice organizá gratis. */
+  pieza.badge = esGratis ? "GRATIS" : null;
   /* El sello cambia de forma y de ángulo: la misma pastilla todos los días aburre. */
   pieza.badgeEstilo = indiceVoz % 3;
   if (esGratis && !/gratis/i.test(pieza.cta ?? "")) pieza.cta = `${pieza.cta} gratis`;

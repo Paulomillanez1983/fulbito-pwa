@@ -88,6 +88,27 @@ function botonSVG({ texto, variante, ancho, margen, y, acento: ACENTO = "#ffd23f
     </g>`;
   }
 
+  if (variante === "marco") {
+    return `<g>
+      <rect x="${margen}" y="${y}" width="${ancho - margen * 2}" height="92" fill="none" stroke="${ACENTO}" stroke-width="5"/>
+      <text x="${centro}" y="${y + 60}" fill="${ACENTO}" font-family="${FUENTE_BOTON}" font-size="31" font-weight="900" text-anchor="middle" letter-spacing="2">${t}</text>
+    </g>`;
+  }
+
+  if (variante === "pastilla") {
+    return `<g>
+      <rect x="${margen}" y="${y + 4}" width="${ancho - margen * 2}" height="84" rx="42" fill="${ACENTO}"/>
+      <text x="${centro}" y="${y + 58}" fill="#101010" font-family="${FUENTE_BOTON}" font-size="31" font-weight="900" text-anchor="middle" letter-spacing="0.8">${t}</text>
+    </g>`;
+  }
+
+  if (variante === "barra") {
+    const anchoTexto = Math.min(560, texto.length * 19);
+    return `<g>
+      <rect x="${margen - 14}" y="${y + 10}" width="${anchoTexto + 28}" height="72" fill="${ACENTO}" opacity="0.9"/>
+      <text x="${margen}" y="${y + 60}" fill="#101010" font-family="${FUENTE_BOTON}" font-size="31" font-weight="900" letter-spacing="0.5">${t}</text>
+    </g>`;
+  }
   /* flecha: el botón es la acción, sin caja. */
   return `<g transform="translate(${margen}, ${y})">
     <text x="0" y="58" fill="${ACENTO}" font-family="${FUENTE_BOTON}" font-size="40" font-weight="900" letter-spacing="-0.5">${t}</text>
