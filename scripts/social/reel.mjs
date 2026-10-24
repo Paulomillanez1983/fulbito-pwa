@@ -811,7 +811,20 @@ for (let i = 0; i < TOTAL; i += 1) {
   const t = i / FPS;
   const enCorte = t >= CORTE;
 
-  /* Recap cambia de foto dos veces; documental, una; el resto usa una sola. */
+  /* CORTES DE APOYO (23/10/2026).
+     Los modelos de una sola foto dejaban el vertical quieto: la misma imagen seis o siete segundos
+     se lee como un cartel, no como un reel. Si el motor entrega foto2 y foto3, entran dos planos de
+     apoyo a 38% y 68% de la duración. El remate vuelve a la foto principal para que el cierre en
+     bucle caiga sobre el primer cuadro. */
+  /* Alcanza con la segunda foto: si no hay tercera, el segundo plano vuelve a la principal, que es
+     lo que hace un editor cuando tiene dos tomas. */
+  const apoya = MODELO_REEL.fotos === 1 && Boolean(FOTO2) && FOTO2 !== FOTO;
+  const tApoyo1 = DURACION * 0.38;
+  const tApoyo2 = DURACION * 0.68;
+  const apoyo1 = apoya && t >= tApoyo1 && t < tApoyo2;
+  const apoyo2 = apoya && t >= tApoyo2;
+
+  /* Recap cambia de foto dos veces; documental, una; los de una foto usan los planos de apoyo. */
   const fuente =
     ESTILO === "recap"
       ? t < CORTES_RECAP[0]
@@ -819,9 +832,15 @@ for (let i = 0; i < TOTAL; i += 1) {
         : t < CORTES_RECAP[1]
           ? fotoBase2
           : fotoBase3
-      : enCorte
-        ? fotoBase2
-        : fotoBase;
+      : apoyo2
+        ? FOTO3
+          ? fotoBase3
+          : fotoBase
+        : apoyo1
+          ? fotoBase2
+          : enCorte
+            ? fotoBase2
+            : fotoBase;
 
   /* Cada modelo tiene su cámara: el impacto empuja fuerte al principio, el documental va y vuelve
      con el corte, el recap golpea en cada empalme y el resto se queda con el zoom lento. */
@@ -846,6 +865,13 @@ for (let i = 0; i < TOTAL; i += 1) {
     escala = 1;
   } else {
     escala = 1 + 0.07 * easeOutCubic(acotar(t / DURACION));
+  }
+
+  /* Acento en cada plano de apoyo: el corte de foto necesita un golpe de cámara, si no se lee como
+     un salto de diapositiva. Tres por ciento en 260 ms y vuelve. */
+  if (apoya) {
+    const cerca = Math.min(Math.abs(t - tApoyo1), Math.abs(t - tApoyo2));
+    if (cerca < 0.26) escala = 1.09 - 0.03 * acotar(cerca / 0.26);
   }
 
   /* GOLPE DE CÁMARA (23/10/2026).
