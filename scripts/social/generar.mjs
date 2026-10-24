@@ -594,6 +594,23 @@ for (const [indice, pieza] of piezas.entries()) {
     }
     fondoPrincipal = imagenesIa[0] ?? fondoPrincipal;
   }
+
+  /* FOTOS DE APOYO PARA LOS CORTES (23/10/2026).
+     Cuando la IA no devuelve las tres imágenes —cupo agotado o error— el corte de tele recibía tres
+     veces la misma foto y las cuatro escenas se leían como un solo zoom. Acá se eligen dos fotos más
+     de la galería, distintas de la principal y entre sí, para que cada escena tenga su propio plano. */
+  const fotosApoyo = [];
+  if (!imagenesIa[1] || !imagenesIa[2]) {
+    const ocupadas = new Set([pieza.imagen, ...fotosRecientes].filter(Boolean));
+    const libres = TODAS_LAS_FOTOS.filter((f) => !ocupadas.has(f));
+    for (const f of libres.sort(() => rng() - 0.5)) {
+      if (fotosApoyo.length === 2) break;
+      fotosApoyo.push(join(raiz, "public", "assets", "ia", f));
+    }
+  }
+  const foto2Corte = imagenesIa[1] ?? fotosApoyo[0] ?? null;
+  const foto3Corte = imagenesIa[2] ?? fotosApoyo[1] ?? foto2Corte;
+
   const svg =
     pieza.tipo === "foto"
       ? dibujarFoto({
@@ -671,7 +688,7 @@ for (const [indice, pieza] of piezas.entries()) {
          YouTube. Ahora cada red recibe un modelo distinto: otra estructura, otro ritmo, otro cierre.
          El que sigue las tres cuentas no ve el mismo video tres veces. El 16:9 sigue siendo de la tele. */
       const estilosDelDia = elegirEstilosDelDia(historial, rng, 3);
-      const fotosReel = [fondoPrincipal, imagenesIa[1] ?? null, imagenesIa[2] ?? null].filter(Boolean);
+      const fotosReel = [fondoPrincipal, foto2Corte, foto3Corte].filter(Boolean);
       const recortes = [
         { red: "ig", sufijo: "", estilo: estilosDelDia[0] },
         { red: "fb", sufijo: "-fb", estilo: estilosDelDia[1] },
@@ -732,8 +749,8 @@ for (const [indice, pieza] of piezas.entries()) {
           "--foto", fondoPrincipal,
         /* Las otras dos imágenes IA alimentan las escenas 2 y 3 del aviso de tele. Si alguna falló
            y no existe, reel-tv reutiliza la anterior y recorta distinto: nunca queda sin plano. */
-        ...(imagenesIa[1] ? ["--foto2", imagenesIa[1]] : []),
-        ...(imagenesIa[2] ? ["--foto3", imagenesIa[2]] : []),
+        ...(foto2Corte ? ["--foto2", foto2Corte] : []),
+        ...(foto3Corte ? ["--foto3", foto3Corte] : []),
           "--kicker", pieza.etiqueta ?? "FULBITO ARENA",
           "--titular", pieza.titular,
           "--beneficio", brief.puente ?? "",
