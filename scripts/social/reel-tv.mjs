@@ -590,6 +590,7 @@ writeFileSync(
       formato: "16:9",
       duracion: DURACION,
       escenas: ESCENAS,
+      sonidos: efectosSonido.map((e) => `${e.tipo}@${e.t.toFixed(2)}s`),
       cuadros: TOTAL,
       titular: TITULAR,
       kicker: KICKER,

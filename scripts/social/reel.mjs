@@ -1052,6 +1052,7 @@ writeFileSync(
     {
       video: `contenido/reels/${nombre}.mp4`,
       estilo: ESTILO,
+      sonidos: efectosSonido.map((e) => `${e.tipo}@${e.t.toFixed(2)}s`),
       duracion: DURACION,
       fps: FPS,
       cuadros: TOTAL,
