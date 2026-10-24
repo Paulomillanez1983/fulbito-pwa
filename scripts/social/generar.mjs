@@ -694,6 +694,12 @@ for (const [indice, pieza] of piezas.entries()) {
         { red: "fb", sufijo: "-fb", estilo: estilosDelDia[1] },
         { red: "yt", sufijo: "-yt", estilo: estilosDelDia[2] }
       ];
+
+      /* EL SHORT NO SALE EN "CARTEL" (23/10/2026). Cartel es una placa de color sin foto: en el feed
+         de Instagram o Facebook funciona como pieza tipográfica, pero como Short de YouTube se lee
+         como una pantalla negra con texto. Si la ruleta le da cartel al corte de YouTube, se cambia
+         por banda, que tiene imagen, gancho y el mismo beneficio. La placa sigue viva para IG y FB. */
+      if (recortes[2].estilo === "cartel") recortes[2].estilo = "banda";
       const armados = [];
 
       for (const corte of recortes) {
