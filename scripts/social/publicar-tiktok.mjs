@@ -86,7 +86,42 @@ function buscarVideo() {
 
 const TAMANO_TROZO = 10 * 1024 * 1024; // mínimo recomendado por TikTok: 5 MB; usamos 10.
 
+/* TikTok exige consultar la información del creador ANTES de publicar, y elegir un nivel de
+   privacidad que esté entre los que devuelve esa consulta. Si se manda uno que no está permitido,
+   la publicación falla. Además sirve para confirmar que el token es de la cuenta correcta. */
+async function consultarCreador(token) {
+  const r = await fetch(`${API}/post/publish/creator_info/query/`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json; charset=UTF-8"
+    },
+    body: "{}",
+    signal: AbortSignal.timeout(30000)
+  });
+  const datos = await r.json();
+  if (!r.ok || !datos?.data) {
+    throw new Error(`creator_info ${r.status}: ${JSON.stringify(datos).slice(0, 250)}`);
+  }
+  return datos.data;
+}
+
+/* El nivel pedido se respeta solo si TikTok lo permite para esta cuenta; si no, se baja al más
+   parecido. Nunca se inventa un nivel. */
+function elegirPrivacidad(creador) {
+  const opciones = creador.privacy_level_options ?? ["SELF_ONLY"];
+  const pedido = process.env.TIKTOK_PRIVACIDAD || "SELF_ONLY";
+  if (opciones.includes(pedido)) return pedido;
+  if (opciones.includes("PUBLIC_TO_EVERYONE")) return "PUBLIC_TO_EVERYONE";
+  return opciones[0];
+}
+
 async function subir(token, ruta, pieza) {
+  const creador = await consultarCreador(token);
+  console.log(
+    `tiktok: cuenta @${creador.creator_username ?? "?"} · opciones ${(creador.privacy_level_options ?? []).join(",")}`
+  );
+  const privacidad = elegirPrivacidad(creador);
   const tamano = statSync(ruta).size;
   const trozos = Math.ceil(tamano / TAMANO_TROZO);
 
@@ -100,7 +135,7 @@ async function subir(token, ruta, pieza) {
     body: JSON.stringify({
       post_info: {
         title: titulo,
-        privacy_level: process.env.TIKTOK_PRIVACIDAD || "SELF_ONLY",
+        privacy_level: privacidad,
         disable_comment: false,
         disable_duet: false,
         disable_stitch: false,
