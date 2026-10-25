@@ -1,4 +1,4 @@
-# ENSAYO, SIN PUBLICAR (24/10/2026)
+﻿# ENSAYO, SIN PUBLICAR (24/10/2026)
 #
 # Genera una pieza completa —tres imágenes, carrusel, los tres cortes verticales y el 16:9— y la
 # deja como artefacto para revisarla antes de que salga a las redes.
@@ -26,7 +26,8 @@ permissions:
 jobs:
   ensayo:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    # 35 -> 45 min (25/10/2026): el reparto por red genera nueve planos en vez de tres.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

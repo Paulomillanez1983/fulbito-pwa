@@ -134,6 +134,14 @@ if (!existsSync(archivo)) {
   process.exit(1);
 }
 
+/* PORTADA PROPIA DE FACEBOOK (25/10/2026).
+   Facebook publica una sola imagen. Hasta hoy esa imagen era la primera lámina de Instagram, así que
+   el que seguía las dos cuentas veía la misma foto dos veces. `publicar.mjs` deja una segunda portada
+   con la foto que el reparto le asignó a Facebook; si no existe —piezas anteriores a este cambio—,
+   Facebook usa la de siempre. */
+const nombreFb = `${fecha}-${pieza.pilar}-${pieza.angulo}-fb.png`;
+const archivoFb = [join(carpeta, "publicar", nombreFb), join(dirname(archivo), nombreFb)].find((ruta) => existsSync(ruta)) ?? null;
+
 
 /**
  * Meta procesa el contenido en sus servidores: publicar apenas se crea el contenedor da
@@ -161,6 +169,8 @@ const archivos = [
 
 const urls = [];
 let urlPublica = valor("url");
+/* La que usa Facebook: su propia portada si existe, si no la de siempre. */
+let urlFacebook = null;
 
 if (urlPublica) {
   urls.push(urlPublica);
@@ -174,6 +184,10 @@ if (urlPublica) {
       const nombreDestino = i === 0 ? nombreArchivo : `${nombreArchivo.replace(/\.png$/, "")}-${i + 1}.png`;
       copyFileSync(ruta, join(destino, nombreDestino));
       console.error(`Imagen copiada a public/social/${nombreDestino}`);
+    }
+    if (archivoFb) {
+      copyFileSync(archivoFb, join(destino, nombreFb));
+      console.error(`Portada de Facebook copiada a public/social/${nombreFb}`);
     }
     console.error(`Hace falta deploy y después correr con --url https://fulbitoarena.com.ar/social/${nombreArchivo}`);
     process.exit(2);
@@ -198,7 +212,29 @@ if (urlPublica) {
     console.log(`Imagen ${i + 1}/${archivos.length} en Storage (${Math.round(statSync(ruta).size / 1024)} KB)`);
   }
   urlPublica = urls[0];
+
+  /* La portada de Facebook viaja aparte: no entra en el carrusel de Instagram porque la portada del
+     feed tiene que ser otra foto. Si la subida falla, Facebook cae a la imagen de siempre en vez de
+     quedarse sin publicación. */
+  if (archivoFb) {
+    const subidaFb = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/${bucket}/posts/${nombreFb}`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+        "Content-Type": "image/png",
+        "x-upsert": "true"
+      },
+      body: readFileSync(archivoFb)
+    });
+    if (subidaFb.ok) {
+      urlFacebook = `${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${bucket}/posts/${nombreFb}`;
+      console.log(`Portada de Facebook en Storage (${Math.round(statSync(archivoFb).size / 1024)} KB)`);
+    } else {
+      console.error(`No se pudo subir la portada de Facebook (${subidaFb.status}). Facebook usa la de Instagram.`);
+    }
+  }
 }
+if (!urlFacebook) urlFacebook = urlPublica;
 /* ---- 1.b El texto y el enlace, separados ---- */
 /* El enlace NO va en el cuerpo: va en el primer comentario. Si la pieza ya venía con la dirección
    adentro (calendario generado antes del 22/10/2026), se limpia acá. */
@@ -390,7 +426,8 @@ async function publicarFoto(parametro) {
   const respuesta = await fetch(`${graph}/${env.FB_PAGE_ID}/photos`, {
     method: "POST",
     body: new URLSearchParams({
-      url: urlPublica,
+      /* La portada propia de Facebook, no la primera lámina de Instagram (25/10/2026). */
+      url: urlFacebook,
       [parametro]: texto,
       access_token: env.FB_PAGE_TOKEN
     })

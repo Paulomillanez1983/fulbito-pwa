@@ -112,13 +112,22 @@ export function construirPrompt({ tema = "generico", momento = "", semilla = 0, 
   return { prompt, escena, lente, luz, angulo };
 }
 
-/* Tres planos para tres láminas: la portada presenta, la segunda muestra el detalle y la tercera la
-   acción. Misma luz y misma lente para que el carrusel se lea como una serie y no como tres fotos
-   sueltas. */
+/* Planos (25/10/2026).
+   Antes eran tres, porque la pieza solo necesitaba tres imágenes: portada y dos láminas. Cuando cada
+   red pasó a llevar su propia foto (ver `fotos-redes.mjs`) hicieron falta más, y no alcanza con
+   repetir el mismo encuadre con otra semilla: salen fotos casi iguales y el feed lo nota.
+   Ahora son ocho encuadres distintos de verdad, de la escena general al detalle. La clave de escena
+   rota cada tres planos y el encuadre cada ocho, así que las primeras veinticuatro combinaciones son
+   únicas. Misma luz y misma lente para que la serie se lea como una campaña y no como fotos sueltas. */
 const PLANOS = [
   "wide establishing shot, the whole scene in frame, environmental context visible",
   "tight detail shot, hands, fabric and texture, shallow depth of field",
-  "mid-action shot, bodies moving, slight motion blur, the decisive instant"
+  "mid-action shot, bodies moving, slight motion blur, the decisive instant",
+  "low angle shot from knee height, subject towering over the frame, sky behind",
+  "over-the-shoulder shot, foreground shoulder out of focus, scene beyond",
+  "profile shot from the sideline, body in profile, background compressed",
+  "environmental portrait, subject still and looking off frame, three quarter body",
+  "wide shot from behind, figures walking away toward the pitch, backs to camera"
 ];
 
 /**

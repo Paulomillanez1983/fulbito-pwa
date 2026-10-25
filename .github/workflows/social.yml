@@ -1,4 +1,4 @@
-# PUBLICACIÓN AUTOMÁTICA EN GITHUB ACTIONS (21/10/2026)
+﻿# PUBLICACIÓN AUTOMÁTICA EN GITHUB ACTIONS (21/10/2026)
 #
 # Corre en los servidores de GitHub: la computadora del dueño puede estar apagada.
 #
@@ -45,7 +45,8 @@ jobs:
   preparar:
     if: github.event.schedule == '1 3 * * *' || inputs.modo == 'preparar' || inputs.modo == 'prueba'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # 25 -> 40 min (25/10/2026): ahora se generan nueve planos por pieza, uno por red.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

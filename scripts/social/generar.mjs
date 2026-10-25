@@ -28,6 +28,7 @@ import { construirPrompt, construirPromptDePlano } from "./director-arte.mjs";
 import { armarBrief } from "./brief.mjs";
 import { elegirGancho } from "./ganchos.mjs";
 import { dimensiones, encuadrar, generarImagen, proveedorDisponible } from "./imagen.mjs";
+import { cantidadDeFotos, ordenDeGeneracion, planDeFotos, resumenDelPlan } from "./fotos-redes.mjs";
 import { elegirMusica } from "./musica.mjs";
 import { fraseModelo, leyendaModelo } from "./modelo.mjs";
 import { sumarPistaDeJamendo } from "./jamendo.mjs";
@@ -537,18 +538,30 @@ for (const [indice, pieza] of piezas.entries()) {
   const brief = armarBrief({ contexto, fecha: pieza.fecha, pilarSugerido: pieza.pilar });
   pieza.brief = brief;
 
-  /* La foto del día: si hay proveedor configurado se dibujan las tres escenas según el brief. Si
-     falla, se usa la biblioteca. La publicación nunca depende de que la IA responda. */
+  /* La foto del día: si hay proveedor configurado se dibujan los planos según el brief. Si falla, se
+     usa la biblioteca. La publicación nunca depende de que la IA responda. */
   let fondoPrincipal = join(raiz, "public", "assets", "ia", pieza.imagen);
-  /* TRES IMÁGENES POR PIEZA (23/10/2026).
-     Antes se generaba una sola —la portada— y las láminas 2 y 3 salían de la galería: en el mismo
-     carrusel convivía una foto IA con dos de stock y se notaba. Ahora se piden las tres con el mismo
-     brief y distinto plano. La portada va con el 9B (calidad) y las otras dos con el rápido, que
-     tiene cupo mucho más amplio. Si una falla, ESA lámina cae a la galería; la publicación no se
-     pierde y las otras dos siguen siendo IA. */
+  /* NO ES UNA IMAGEN, SON NUEVE (25/10/2026; antes tres, 23/10/2026).
+     Hasta el 23/10 se generaba una sola imagen y las láminas salían de la galería: en el mismo
+     carrusel convivía una foto IA con dos de stock y se notaba. Desde el 23/10 fueron tres. Desde hoy
+     son tantas como destinos tiene la pieza, porque cada red lleva su propia foto: la portada va con
+     el 9B (calidad) y el resto con el rápido, que tiene cupo mucho más amplio. Si un plano falla, ESE
+     hueco cae a la galería; la publicación no se pierde y el resto sigue siendo IA.
+     REPARTO POR RED (25/10/2026).
+     El plan dice qué plano le toca a cada destino antes de generar nada: portada y láminas para el
+     feed de Instagram, y una foto de entrada distinta para Facebook, cada reel, el Short, el 16:9 y
+     TikTok. Después se generan en orden de prioridad, para que si la cuota se corta a mitad de camino
+     lo que falte sea un plano de apoyo y nunca la foto de entrada de una red. */
+  const totalFotos = cantidadDeFotos({ laminas: pieza.laminasExtra ?? 0 });
+  const planFotos = planDeFotos({
+    total: totalFotos,
+    laminas: pieza.laminasExtra ?? 0,
+    semilla: indiceVoz
+  });
+  console.log(`Reparto de fotos · ${resumenDelPlan(planFotos)}`);
   const imagenesIa = [];
   if (pieza.tipo === "foto" && proveedorDisponible()) {
-    for (let plano = 0; plano < 3; plano += 1) {
+    for (const plano of ordenDeGeneracion(planFotos)) {
       for (let intento = 1; intento <= 2; intento += 1) {
         try {
           const { prompt } = construirPromptDePlano({
@@ -575,7 +588,7 @@ for (const [indice, pieza] of piezas.entries()) {
             }
           }
           if (Math.abs(ancho / alto - 0.8) > 0.02) {
-            console.log(`Imagen ${plano + 1}/3 descartada: ${ancho}x${alto} no es 4:5. Se regenera.`);
+            console.log(`Plano ${plano + 1}/${totalFotos} descartado: ${ancho}x${alto} no es 4:5. Se regenera.`);
             continue;
           }
 
@@ -585,7 +598,7 @@ for (const [indice, pieza] of piezas.entries()) {
           imagenesIa[plano] = rutaIa;
           pieza.imagenesIa = [...(pieza.imagenesIa ?? []), nombreIa];
           if (plano === 0) pieza.imagenIa = nombreIa;
-          console.log(`Imagen ${plano + 1}/3 aprobada: ${ancho}x${alto} con ${generada.proveedor} (intento ${intento}).`);
+          console.log(`Plano ${plano + 1}/${totalFotos} aprobado: ${ancho}x${alto} con ${generada.proveedor} (intento ${intento}).`);
           break;
         } catch (error) {
           console.log(`Plano ${plano + 1}, intento ${intento} sin imagen: ${error.message}`);
@@ -595,51 +608,91 @@ for (const [indice, pieza] of piezas.entries()) {
     fondoPrincipal = imagenesIa[0] ?? fondoPrincipal;
   }
 
-  /* FOTOS DE APOYO PARA LOS CORTES (23/10/2026).
-     Cuando la IA no devuelve las tres imágenes —cupo agotado o error— el corte de tele recibía tres
-     veces la misma foto y las cuatro escenas se leían como un solo zoom. Acá se eligen dos fotos más
-     de la galería, distintas de la principal y entre sí, para que cada escena tenga su propio plano. */
-  const fotosApoyo = [];
-  if (!imagenesIa[1] || !imagenesIa[2]) {
-    const ocupadas = new Set([pieza.imagen, ...fotosRecientes].filter(Boolean));
-    const libres = TODAS_LAS_FOTOS.filter((f) => !ocupadas.has(f));
-    for (const f of libres.sort(() => rng() - 0.5)) {
-      if (fotosApoyo.length === 2) break;
-      fotosApoyo.push(join(raiz, "public", "assets", "ia", f));
-    }
-  }
-  const foto2Corte = imagenesIa[1] ?? fotosApoyo[0] ?? null;
-  const foto3Corte = imagenesIa[2] ?? fotosApoyo[1] ?? foto2Corte;
+  /* RESERVA DE GALERÍA (25/10/2026).
+     Si la IA no devolvió un plano —cupo agotado, error del proveedor— ese hueco se llena con una foto
+     de la biblioteca que no se haya usado en la ventana reciente. Antes se reservaban dos fotos fijas
+     para los cortes; ahora cada red pide la suya, así que la reserva crece bajo demanda y nunca
+     entrega dos veces el mismo archivo. */
+  const reservaGaleria = () => {
+    /* Se elige con el mismo criterio de siempre —pilar, género y ventana sin repetir—, así el
+       respaldo de una red no termina mostrando una foto que no le corresponde al público. */
+    const elegida = elegirFoto({
+      delPilar: poolDelPilar,
+      todas: TODAS_LAS_FOTOS,
+      genero: GENERO,
+      atrasado,
+      recientes: [...fotosRecientes, pieza.imagen].filter(Boolean),
+      rng
+    });
+    if (!elegida) return null;
+    fotosRecientes.push(elegida);
+    if (fotosRecientes.length > VENTANA_SIN_REPETIR) fotosRecientes.shift();
+    return join(raiz, "public", "assets", "ia", elegida);
+  };
+
+  /* Traduce un plano del plan a un archivo. Un plano que no existe (no había fotos suficientes) o que
+     falló termina en la galería: la pieza nunca queda sin imagen. */
+  const fotoDe = (indice) => {
+    const generada = indice === null || indice === undefined ? null : imagenesIa[indice];
+    return generada ?? reservaGaleria();
+  };
+  const fotosDe = (destino) => (planFotos[destino] ?? []).map(fotoDe).filter(Boolean);
+  const fotoFacebook = fotoDe(planFotos.fbFeed?.[0] ?? null);
+  /* Queda anotado qué plano le tocó a cada red: es lo que permite auditar después si dos redes
+     volvieron a salir con la misma foto. Los huecos (null) son planos que cubrió la galería. */
+  pieza.fotosRedes = Object.fromEntries(
+    Object.entries(planFotos).map(([destino, plan]) => [
+      destino,
+      plan.map((indice) =>
+        indice === null || indice === undefined || !imagenesIa[indice] ? null : imagenesIa[indice].split(/[\\/]/).pop()
+      )
+    ])
+  );
+
+  /* Las opciones de la portada se arman una sola vez: la de Instagram y la de Facebook tienen que ser
+     la misma pieza con otra foto, no dos composiciones parecidas. */
+  const opcionesPortada = {
+    estilo: pieza.estilo,
+    boton: pieza.boton,
+    acento: pieza.acento,
+    fondo: fondoPrincipal,
+    fondo2: fondo2 ? join(raiz, "public", "assets", "ia", fondo2) : null,
+    logo: join(raiz, "public", "assets", "logo-fulbito-transparente.png"),
+    kicker: pieza.kicker ?? pieza.etiqueta,
+    titular: pieza.titular,
+    sticker: contexto.sticker || pieza.sticker || "",
+    /* Disposiciones rotando: el mismo formato todos los días aburre. */
+    layout: usaDiptico
+      ? "diptico"
+      : pieza.layout === "arriba"
+        ? "arriba"
+        : pieza.layout === "banda"
+          ? "bloque"
+          : "abajo",
+    cta: pieza.cta,
+    badge: pieza.badge,
+    badgeEstilo: pieza.badgeEstilo,
+    formato: pieza.formato
+  };
 
   const svg =
     pieza.tipo === "foto"
-      ? dibujarFoto({
-          estilo: pieza.estilo,
-          boton: pieza.boton,
-          acento: pieza.acento,
-          fondo: fondoPrincipal,
-          fondo2: fondo2 ? join(raiz, "public", "assets", "ia", fondo2) : null,
-          logo: join(raiz, "public", "assets", "logo-fulbito-transparente.png"),
-          kicker: pieza.kicker ?? pieza.etiqueta,
-          titular: pieza.titular,
-          sticker: contexto.sticker || pieza.sticker || "",
-          /* Disposiciones rotando: el mismo formato todos los días aburre. */
-          layout: usaDiptico
-            ? "diptico"
-            : pieza.layout === "arriba"
-              ? "arriba"
-              : pieza.layout === "banda"
-                ? "bloque"
-                : "abajo",
-          cta: pieza.cta,
-          badge: pieza.badge,
-          badgeEstilo: pieza.badgeEstilo,
-          formato: pieza.formato
-        })
+      ? dibujarFoto(opcionesPortada)
       : dibujarPieza({ ...pieza, kicker: pieza.kicker ?? pieza.etiqueta, escena: escenaDe(pieza.pilar, rng) });
 
   writeFileSync(join(carpetaDia, nombre), svg, "utf8");
   pieza.archivo = `contenido/${pieza.fecha}/${nombre}`;
+
+  /* PORTADA PROPIA DE FACEBOOK (25/10/2026).
+     Facebook no usa carrusel: publica una sola imagen, y hasta hoy esa imagen era exactamente la
+     primera lámina de Instagram. Ahora se dibuja la misma pieza con la foto que le tocó a Facebook en
+     el reparto, con el mismo texto y la misma disposición: misma campaña, otra foto. El PNG de esta
+     portada lo arma `publicar.mjs` y `publicar-api.mjs` lo sube aparte. */
+  if (pieza.tipo === "foto" && fotoFacebook) {
+    const nombreFb = nombre.replace(/\.svg$/, "-fb.svg");
+    writeFileSync(join(carpetaDia, nombreFb), dibujarFoto({ ...opcionesPortada, fondo: fotoFacebook }), "utf8");
+    pieza.archivoFacebook = `contenido/${pieza.fecha}/${nombreFb}`;
+  }
 
   /* El brief queda escrito: es la directiva que explica por qué salió cada imagen. */
   writeFileSync(join(carpetaDia, "brief.json"), JSON.stringify(brief, null, 2), "utf8");
@@ -688,7 +741,16 @@ for (const [indice, pieza] of piezas.entries()) {
          YouTube. Ahora cada red recibe un modelo distinto: otra estructura, otro ritmo, otro cierre.
          El que sigue las tres cuentas no ve el mismo video tres veces. El 16:9 sigue siendo de la tele. */
       const estilosDelDia = elegirEstilosDelDia(historial, rng, 4);
-      const fotosReel = [fondoPrincipal, foto2Corte, foto3Corte].filter(Boolean);
+      /* UNA SECUENCIA POR RED (25/10/2026). Antes los cuatro cortes verticales —IG, FB, Short y
+         TikTok— compartían los mismos tres planos: el que seguía dos cuentas veía el mismo video con
+         otro modelo. Ahora cada red arranca con su propia foto de entrada y los planos de apoyo rotan
+         distinto, así ninguna secuencia coincide con otra. */
+      const fotosReel = {
+        ig: fotosDe("igReel"),
+        fb: fotosDe("fbReel"),
+        yt: fotosDe("ytReel"),
+        tk: fotosDe("tkReel")
+      };
       const recortes = [
         { red: "ig", sufijo: "", estilo: estilosDelDia[0] },
         { red: "fb", sufijo: "-fb", estilo: estilosDelDia[1] },
@@ -715,12 +777,13 @@ for (const [indice, pieza] of piezas.entries()) {
 
       for (const corte of recortes) {
         const nombreCorte = `reel${corte.sufijo}-${pieza.fecha}-${pieza.pilar}-${pieza.angulo}`;
+        const fotosCorte = fotosReel[corte.red]?.length ? fotosReel[corte.red] : [fondoPrincipal].filter(Boolean);
         const argumentos = [
           join(aqui, "reel.mjs"),
           "--estilo", corte.estilo,
-          "--foto", fotosReel[0],
-          ...(fotosReel[1] ? ["--foto2", fotosReel[1]] : []),
-          ...(fotosReel[2] ? ["--foto3", fotosReel[2]] : []),
+          "--foto", fotosCorte[0],
+          ...(fotosCorte[1] ? ["--foto2", fotosCorte[1]] : []),
+          ...(fotosCorte[2] ? ["--foto3", fotosCorte[2]] : []),
           "--kicker", pieza.etiqueta ?? "FULBITO ARENA",
           "--titular", pieza.titular,
           "--sticker", pieza.badge ?? "",
@@ -764,13 +827,15 @@ for (const [indice, pieza] of piezas.entries()) {
       let nombreTv = null;
       try {
         nombreTv = `reel-tv-${pieza.fecha}-${pieza.pilar}-${pieza.angulo}`;
+        /* La tele también tiene sus propias fotos: es la cuarta pantalla y no repite la del Short. */
+        const fotosTv = fotosDe("tv");
         const argsTv = [
           join(aqui, "reel-tv.mjs"),
-          "--foto", fondoPrincipal,
-        /* Las otras dos imágenes IA alimentan las escenas 2 y 3 del aviso de tele. Si alguna falló
+          "--foto", fotosTv[0] ?? fondoPrincipal,
+        /* Las otras dos imágenes alimentan las escenas 2 y 3 del aviso de tele. Si alguna falló
            y no existe, reel-tv reutiliza la anterior y recorta distinto: nunca queda sin plano. */
-        ...(foto2Corte ? ["--foto2", foto2Corte] : []),
-        ...(foto3Corte ? ["--foto3", foto3Corte] : []),
+        ...(fotosTv[1] ? ["--foto2", fotosTv[1]] : []),
+        ...(fotosTv[2] ? ["--foto3", fotosTv[2]] : []),
           "--kicker", pieza.etiqueta ?? "FULBITO ARENA",
           "--titular", pieza.titular,
           "--beneficio", brief.puente ?? "",
@@ -854,22 +919,9 @@ for (const [indice, pieza] of piezas.entries()) {
   if (pieza.tipo === "foto") {
     /* El número de láminas viaja en la pieza: este bucle dibuja después de elegir, en otro ámbito. */
     for (const [indiceSlide, numero] of [2, 3, 4].slice(0, pieza.laminasExtra ?? 2).entries()) {
-      /* Si la IA trajo la lámina, se usa esa: la galería es el auxilio, no la regla. */
-      const iaDeLamina = imagenesIa[indiceSlide + 1] ?? null;
-      const otra = iaDeLamina
-        ? null
-        : elegirFoto({
-            delPilar: poolDelPilar,
-            todas: TODAS_LAS_FOTOS,
-            genero: GENERO,
-            atrasado,
-            recientes: fotosRecientes,
-            rng
-          });
-      if (otra) {
-        fotosRecientes.push(otra);
-        if (fotosRecientes.length > VENTANA_SIN_REPETIR) fotosRecientes.shift();
-      }
+      /* Si la IA trajo la lámina, se usa esa: la galería es el auxilio, no la regla. El plano sale del
+         reparto (`igFeed`), no del orden de generación: ahora se generan en orden de prioridad. */
+      const iaDeLamina = fotoDe(planFotos.igFeed?.[indiceSlide + 1] ?? null);
       /* Cada lámina extra vende algo concreto, con la misma identidad de la portada. */
       const beneficios = BENEFICIOS[pieza.pilar] ?? BENEFICIOS.plataforma;
       /* Con cuatro beneficios, el punto de arranque corre cada pieza: la lámina 2 no abre siempre
@@ -879,7 +931,7 @@ for (const [indice, pieza] of piezas.entries()) {
         estilo: pieza.estilo,
         boton: pieza.boton,
         acento: pieza.acento,
-        fondo: iaDeLamina ?? join(raiz, "public", "assets", "ia", otra),
+        fondo: iaDeLamina ?? fondoPrincipal,
         logo: join(raiz, "public", "assets", "logo-fulbito-transparente.png"),
         kicker: pieza.kicker ?? pieza.etiqueta ?? "FULBITO ARENA",
         /* El beneficio no cae siempre en el mismo orden y el bloque de texto cambia de lugar:
@@ -926,6 +978,9 @@ const porDia = piezas.reduce((acc, pieza) => {
      formatoPublicacion: pieza.formatoPublicacion,
      laminasExtra: pieza.laminasExtra ?? 0,
      reelEstilo: pieza.reelEstilo ?? null,
+     /* La portada de Facebook es un archivo propio: publicar.mjs tiene que rasterizarla aparte. */
+     archivoFacebook: pieza.archivoFacebook ?? null,
+     fotosRedes: pieza.fotosRedes ?? null,
    });
   return acc;
 }, {});

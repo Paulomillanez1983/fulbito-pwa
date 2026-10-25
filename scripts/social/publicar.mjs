@@ -111,6 +111,22 @@ for (const numero of [2, 3, 4]) {
   slidesExtra.push(`${nombreBase}-${numero}.png`);
 }
 
+/* PORTADA PROPIA DE FACEBOOK (25/10/2026).
+   Facebook publica una sola imagen y no puede llevar el carrusel, así que hasta hoy usaba la primera
+   lámina de Instagram: la misma foto en las dos redes. El generador ahora escribe una segunda portada
+   con la foto que le tocó a Facebook. Si el archivo no existe —piezas generadas antes de este
+   cambio—, Facebook se queda con la portada de siempre y no se rompe nada. */
+const rutaFbSvg = rutaSvg.replace(/\.svg$/, "-fb.svg");
+let pngFacebook = null;
+if (existsSync(rutaFbSvg)) {
+  pngFacebook = `${nombreBase}-fb.png`;
+  await sharp(rutaFbSvg, { density: 144 })
+    .resize(1080, ALTO_SALIDA, { fit: "cover" })
+    .png({ compressionLevel: 9 })
+    .toFile(join(salida, pngFacebook));
+  console.log(`Portada de Facebook con foto propia: ${pngFacebook}`);
+}
+
 writeFileSync(rutaTexto, caption, "utf8");
 if (comentario) writeFileSync(rutaComentario, comentario, "utf8");
 
@@ -125,6 +141,7 @@ manifiesto.piezas.push({
   pilar: pieza.pilar,
   titular: pieza.titular,
   png: `contenido/publicar/${nombreBase}.png`,
+  pngFacebook: pngFacebook ? `contenido/publicar/${pngFacebook}` : null,
   texto: `contenido/publicar/${nombreBase}.txt`,
   comentario: comentario ? `contenido/publicar/${nombreBase}.comentario.txt` : null,
   estado: "lista para subir",
