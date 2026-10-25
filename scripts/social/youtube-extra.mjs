@@ -13,7 +13,7 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const RAIZ = join(import.meta.dirname, "..", "..");
@@ -154,11 +154,23 @@ const paso = async (nombre, fn) => {
 
 const publicado = JSON.parse(readFileSync(join(RAIZ, "contenido", "publicado.json"), "utf8"));
 const dia = publicado?.[fecha];
-const yt = dia?.youtube ?? {};
-const ids = [yt.short, yt.tv].filter(Boolean);
+/* En publicado.json "youtube" es una LISTA de {id, tipo}: short y 16:9. */
+const yt = dia?.youtube ?? [];
+const lista = Array.isArray(yt) ? yt : [yt];
+const ids = lista.map((y) => y?.id).filter(Boolean);
 if (!ids.length) {
   console.log(`youtube-extra: ${fecha} no tiene videos de YouTube, se omite.`);
   process.exit(0);
+}
+
+/* Si el manifiesto no dice el archivo, se busca en contenido/reels por tipo de corte. */
+function buscarPorTipo(tipo) {
+  const dir = join(RAIZ, "contenido", "reels");
+  if (!existsSync(dir)) return [];
+  const patron = tipo === "16:9" ? /^reel-tv-.*\.mp4$/ : /^reel-yt-.*\.mp4$/;
+  return readdirSync(dir)
+    .filter((f) => patron.test(f))
+    .map((f) => join(dir, f));
 }
 
 const acceso = await token();
@@ -170,7 +182,10 @@ const entradas = Array.isArray(pieza) ? pieza : [pieza];
 for (const id of ids) {
   const entrada = entradas.find((e) => String(e.videoId ?? e.id ?? "") === String(id)) ?? entradas[0];
   const mp4 = join(RAIZ, "contenido", "reels", entrada.archivo ?? entrada.video ?? "");
-  if (mp4 && existsSync(mp4)) await paso("miniatura", () => ponerMiniatura(acceso, id, mp4));
+  const tipo = lista.find((y) => y?.id === id)?.tipo ?? "";
+  const candidatos = [mp4, ...buscarPorTipo(tipo)].filter(Boolean);
+  const real = candidatos.find((c) => existsSync(c));
+  if (real) await paso("miniatura", () => ponerMiniatura(acceso, id, real));
   const lineas = String(entrada.descripcion ?? "")
     .split("\n")
     .map((l) => l.trim())
