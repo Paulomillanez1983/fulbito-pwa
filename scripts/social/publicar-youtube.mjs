@@ -81,22 +81,30 @@ if (!respuestaToken.ok) {
 const acceso = token.access_token;
 
 /* 2. Abrir la sesión de subida reanudable. */
+/* Idioma declarado (24/10/2026): sin esto YouTube no sabe a quién recomendar el video. El
+   contenido es rioplatense y tiene que competir en el feed en español, no en el global genérico. */
 const metadatos = {
   snippet: {
     title: TITULO.slice(0, 100),
     description: DESCRIPCION.slice(0, 4900),
     tags: TAGS,
-    categoryId: CATEGORIA
+    categoryId: CATEGORIA,
+    defaultLanguage: "es-AR",
+    defaultAudioLanguage: "es-AR"
   },
   status: {
     privacyStatus: PRIVACIDAD,
     selfDeclaredMadeForKids: false
+  },
+  /* La ubicación se declara aparte porque viaja en otro "part". Si la API la rechaza, se reintenta
+     sin ella: el video no puede dejar de subirse por un metadato opcional. */
+  recordingDetails: {
+    locationDescription: "Córdoba, Argentina"
   }
 };
 
-const abrir = await fetch(
-  "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
-  {
+const abrirSesion = (parte, cuerpo) =>
+  fetch(`https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=${parte}`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${acceso}`,
@@ -104,9 +112,16 @@ const abrir = await fetch(
       "X-Upload-Content-Length": String(tamano),
       "X-Upload-Content-Type": "video/mp4"
     },
-    body: JSON.stringify(metadatos)
-  }
-);
+    body: JSON.stringify(cuerpo)
+  });
+
+let abrir = await abrirSesion("snippet,status,recordingDetails", metadatos);
+if (!abrir.ok) {
+  const motivo = await abrir.clone().text();
+  console.error(`youtube: ubicación rechazada (${abrir.status}): ${motivo.slice(0, 200)}`);
+  const { recordingDetails, ...sinUbicacion } = metadatos;
+  abrir = await abrirSesion("snippet,status", sinUbicacion);
+}
 
 if (!abrir.ok) {
   const detalle = await abrir.text();
