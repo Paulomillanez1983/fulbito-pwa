@@ -1373,5 +1373,24 @@
     "reelEstilo": "ig:dato,fb:impacto,yt:clasico",
     "imagenesIa": [],
     "tema": "lluvia"
+  },
+  {
+    "id": "federacion|control|0.1.0",
+    "titular": "Quién juega contra quién, sin discutirlo",
+    "imagen": "cancha-sintetica-aerea.jpg",
+    "fecha": "2026-10-25",
+    "hora": "10:45",
+    "archivo": "contenido/2026-10-25/federacion-control-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "06-rock-montana.m4a | jamendo-2132641.m4a | 13-electronico-activo.m4a | A_Bit_Of_Fun.mp4",
+    "gancho": "pilar-federacion",
+    "reelEstilo": "ig:banda,fb:dato,yt:impacto,tk:cartel",
+    "imagenesIa": [
+      "2026-10-25-federacion-control-ia-1.jpg",
+      "2026-10-25-federacion-control-ia-2.jpg",
+      "2026-10-25-federacion-control-ia-3.jpg"
+    ],
+    "tema": "clasico"
   }
 ]

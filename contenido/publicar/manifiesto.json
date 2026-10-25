@@ -137,6 +137,22 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-10-25",
+      "hora": "10:45",
+      "pilar": "federacion",
+      "titular": "Quién juega contra quién, sin discutirlo",
+      "png": "contenido/publicar/2026-10-25-federacion-control.png",
+      "texto": "contenido/publicar/2026-10-25-federacion-control.txt",
+      "comentario": "contenido/publicar/2026-10-25-federacion-control.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

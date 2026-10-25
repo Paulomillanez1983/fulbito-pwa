@@ -1169,6 +1169,13 @@
       "id": "federacion|calendario|0.0.0",
       "archivo": "contenido/2026-10-24/federacion-calendario-arriba.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-25",
+      "hora": "10:45",
+      "id": "federacion|control|0.1.0",
+      "archivo": "contenido/2026-10-25/federacion-control-banda.svg",
+      "estado": "programada"
     }
   ]
 }

@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-tk-2026-10-25-federacion-control.mp4",
+  "estilo": "cartel",
+  "sonidos": [
+    "corte@1.55s",
+    "corte@3.21s",
+    "remate@4.55s"
+  ],
+  "duracion": 5,
+  "fps": 30,
+  "cuadros": 150,
+  "titular": "Quién juega contra quién,\nsin discutirlo",
+  "gancho": "¿La tabla la armás a mano?",
+  "beneficio": "El clásico del barrio se juega con fixture y tabla, no con un grupo de WhatsApp.",
+  "fotos": [
+    "2026-10-25-federacion-control-ia-1.jpg",
+    "2026-10-25-federacion-control-ia-2.jpg"
+  ]
+}

@@ -1,35 +1,35 @@
 {
-  "generado": "2026-10-24T08:06:38.925Z",
-  "semilla": 95619,
+  "generado": "2026-10-25T03:12:12.239Z",
+  "semilla": 12894,
   "formato": "mezcla",
   "dias": {
-    "2026-10-24": [
+    "2026-10-25": [
       {
-        "hora": "12:15",
-        "ventana": "12:00–17:59",
-        "iso": "2026-10-24T12:15:00-03:00",
+        "hora": "10:45",
+        "ventana": "09:00–11:59",
+        "iso": "2026-10-25T10:45:00-03:00",
         "pilar": "federacion",
-        "angulo": "calendario",
-        "layout": "arriba",
-        "titular": "El calendario de la liga, coordinado",
-        "imagen": "tribuna-barrial.jpg",
+        "angulo": "control",
+        "layout": "banda",
+        "titular": "Quién juega contra quién, sin discutirlo",
+        "imagen": "cancha-sintetica-aerea.jpg",
         "imagen2": null,
-        "imagenIa": null,
+        "imagenIa": "2026-10-25-federacion-control-ia-1.jpg",
         "sticker": "ORGANIZÁ GRATIS",
-        "estilo": "impacto",
-        "boton": "marco",
-        "acento": "#ff6fa5",
-        "bajada": "Se programa la fecha y cada club ve dónde y cuándo juega.",
+        "estilo": "editorial",
+        "boton": "pastilla",
+        "acento": "#b98cff",
+        "bajada": "Se termina el reclamo por edad a mitad de campeonato.",
         "cta": "Sumá tu liga gratis",
         "enlace": "https://fulbitoarena.com.ar",
-        "archivo": "contenido/2026-10-24/federacion-calendario-arriba.svg",
-        "pie": "Cruzar categorías sin que dos equipos queden mal ubicados te lleva la tarde.\n\nEl reclamo llega por teléfono y no hay dónde mirar el resultado original.\n\nEn Fulbito las categorías, los cruces y las tablas salen del mismo sistema.\n\nGratis para el club. Lo que se paga es la inscripción del equipo que compite.\n\n¿Cuántos clubes tiene tu liga?\n\nSumá tu liga gratis. El enlace está en el primer comentario.\n\nCompartilo con tu liga.\n\n#fulbitoarena #futbolcordoba #ligadefutbol #futbolamateur",
+        "archivo": "contenido/2026-10-25/federacion-control-banda.svg",
+        "pie": "La tabla la armás a mano y siempre hay un club que discute un punto.\n\nEl reclamo llega por teléfono y no hay dónde mirar el resultado original.\n\nEn Fulbito las categorías, los cruces y las tablas salen del mismo sistema.\n\nOrganizar es gratis. La inscripción la paga cada equipo, una sola vez.\n\n¿Cuántos clubes tiene tu liga?\n\nSumá tu liga gratis. El enlace está en el primer comentario.\n\nCompartilo con tu liga.\n\n#fulbitoarena #futbolcordoba #ligadefutbol #futbolamateur",
         "comentario": "Los clubes se agrupan por categoría y los cruces no se pisan.\n\n¿Cuántos clubes tiene tu liga?\nhttps://fulbitoarena.com.ar",
-        "modelo": "Gratis para el club. Lo que se paga es la inscripción del equipo que compite.",
+        "modelo": "Organizar es gratis. La inscripción la paga cada equipo, una sola vez.",
         "formato": "post",
         "formatoPublicacion": "carrusel3",
         "laminasExtra": 2,
-        "reelEstilo": "ig:dato,fb:impacto,yt:clasico"
+        "reelEstilo": "ig:banda,fb:dato,yt:impacto,tk:cartel"
       }
     ]
   }

@@ -1,0 +1,21 @@
+{
+  "video": "contenido/reels/reel-tv-2026-10-25-federacion-control.mp4",
+  "formato": "16:9",
+  "duracion": 14,
+  "escenas": 4,
+  "sonidos": [
+    "corte@3.38s",
+    "corte@6.88s",
+    "corte@10.38s",
+    "remate@13.55s"
+  ],
+  "cuadros": 420,
+  "titular": "Quién juega contra quién,\nsin discutirlo",
+  "kicker": "PARA LA FEDERACIÓN",
+  "beneficio": "Ligas y torneos oficiales",
+  "fotos": [
+    "2026-10-25-federacion-control-ia-1.jpg",
+    "2026-10-25-federacion-control-ia-2.jpg",
+    "2026-10-25-federacion-control-ia-3.jpg"
+  ]
+}
