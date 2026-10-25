@@ -103,7 +103,17 @@ async function subir(token, ruta, pieza) {
         privacy_level: process.env.TIKTOK_PRIVACIDAD || "SELF_ONLY",
         disable_comment: false,
         disable_duet: false,
-        disable_stitch: false
+        disable_stitch: false,
+        /* PORTADA (24/10/2026). Sin este campo TikTok usa el PRIMER cuadro, que en nuestras piezas
+           es el gancho casi negro: la miniatura del feed saldría negra. 2000 ms cae después del
+           arranque, cuando la imagen ya está visible. */
+        video_cover_timestamp_ms: 2000,
+        /* Declaración obligatoria: el contenido es generado con IA. La API lo muestra como
+           "Creator labeled as AI-generated". Además cumple el artículo 6.1 de los términos de Agnes. */
+        is_aigc: true,
+        /* Es la cuenta de Fulbito promocionando su propio producto, no una sociedad paga. */
+        brand_organic_toggle: true,
+        brand_content_toggle: false
       },
       source_info: {
         source: "FILE_UPLOAD",
