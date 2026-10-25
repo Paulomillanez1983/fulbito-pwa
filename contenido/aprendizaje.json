@@ -1176,6 +1176,13 @@
       "id": "federacion|control|0.1.0",
       "archivo": "contenido/2026-10-25/federacion-control-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-25",
+      "hora": "20:00",
+      "id": "club|cuaderno|0.0.1",
+      "archivo": "contenido/2026-10-25/club-cuaderno-centro.svg",
+      "estado": "programada"
     }
   ]
 }

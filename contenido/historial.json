@@ -1392,5 +1392,24 @@
       "2026-10-25-federacion-control-ia-3.jpg"
     ],
     "tema": "clasico"
+  },
+  {
+    "id": "club|cuaderno|0.0.1",
+    "titular": "El Excel del club tiene fecha de vencimiento",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2026-10-25",
+    "hora": "20:00",
+    "archivo": "contenido/2026-10-25/club-cuaderno-centro.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "06-rock-montana.m4a | 05-rock-duro.m4a | 13-electronico-activo.m4a | A_Bit_Of_Fun.mp4",
+    "gancho": "domingo",
+    "reelEstilo": "ig:dato,fb:tres,yt:banda,tk:banda",
+    "imagenesIa": [
+      "2026-10-25-club-cuaderno-ia-1.jpg",
+      "2026-10-25-club-cuaderno-ia-2.jpg",
+      "2026-10-25-club-cuaderno-ia-3.jpg"
+    ],
+    "tema": "clasico"
   }
 ]

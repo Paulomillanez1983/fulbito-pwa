@@ -140,12 +140,12 @@
     },
     {
       "fecha": "2026-10-25",
-      "hora": "10:45",
-      "pilar": "federacion",
-      "titular": "Quién juega contra quién, sin discutirlo",
-      "png": "contenido/publicar/2026-10-25-federacion-control.png",
-      "texto": "contenido/publicar/2026-10-25-federacion-control.txt",
-      "comentario": "contenido/publicar/2026-10-25-federacion-control.comentario.txt",
+      "hora": "20:00",
+      "pilar": "club",
+      "titular": "El Excel del club tiene fecha de vencimiento",
+      "png": "contenido/publicar/2026-10-25-club-cuaderno.png",
+      "texto": "contenido/publicar/2026-10-25-club-cuaderno.txt",
+      "comentario": "contenido/publicar/2026-10-25-club-cuaderno.comentario.txt",
       "estado": "lista para subir",
       "controles": [
         "logo:ok",
