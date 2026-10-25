@@ -1,0 +1,39 @@
+# PRUEBA DE EXTRAS DE YOUTUBE (24/10/2026)
+#
+# Corre miniatura, subtítulos y título en inglés sobre videos YA publicados, para ver qué permisos
+# alcanzan con el token actual. No publica nada nuevo.
+
+name: Probar extras YouTube
+
+on:
+  workflow_dispatch:
+    inputs:
+      fecha:
+        description: "Fecha de la pieza ya publicada"
+        required: true
+        default: "2026-10-24"
+
+permissions:
+  contents: read
+
+jobs:
+  extras:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Instalar ffmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo timeout 240 apt-get update -qq || true
+            sudo timeout 240 apt-get install -y -qq ffmpeg || true
+          fi
+      - name: Miniatura, subtítulos y título EN
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: node scripts/social/youtube-extra.mjs --fecha "${{ inputs.fecha }}"
