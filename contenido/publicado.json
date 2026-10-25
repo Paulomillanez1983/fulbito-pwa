@@ -20,13 +20,13 @@
     "titular": "Un club, todas sus categorías",
     "cuando": "2026-10-22T21:49:15.893Z",
     "metricas": {
-      "alcance": 2,
+      "alcance": 3,
       "likes": 0,
       "comentarios": 0,
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-10-24T09:17:46.477Z"
+    "medido_en": "2026-10-25T09:34:13.356Z"
   },
   "2026-10-23": {
     "publicado": true,
@@ -36,7 +36,7 @@
     "comentario_ig": null,
     "comentario_fb": "122126021355371837",
     "atraso_min": 0,
-    "medida": false,
+    "medida": true,
     "titular": "Un club, cinco categorías",
     "cuando": "2026-10-24T02:56:39.730Z",
     "youtube": [
@@ -50,7 +50,15 @@
         "tipo": "16:9",
         "hora": "2026-10-24T02:56:42.689Z"
       }
-    ]
+    ],
+    "metricas": {
+      "alcance": 6,
+      "likes": 1,
+      "comentarios": 1,
+      "guardados": 0,
+      "compartidos": 0
+    },
+    "medido_en": "2026-10-25T09:34:13.763Z"
   },
   "2026-10-24": {
     "publicado": true,
