@@ -248,6 +248,8 @@ function capaProducto(t) {
   }
 
   /* Titulares, uno por línea */
+  /* Entrada original (24/10/2026): la prueba de golpes se revirtió porque el cambio no se percibía
+     y solo afectaba al titular. Queda como estaba. */
   lineas.forEach((linea, i) => {
     const ini = 0.22 + i * 0.3;
     const p = easeOutCubic(ventana(t, ini, ini + 0.7));
