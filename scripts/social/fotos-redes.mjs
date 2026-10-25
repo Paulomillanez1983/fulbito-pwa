@@ -36,9 +36,13 @@ export const NOMBRE_DESTINO = {
   fbReel: "Reel de Facebook"
 };
 
-/** Cuántas fotos conviene generar: portada + láminas + una de entrada por destino. */
-export function cantidadDeFotos({ laminas = 2, maximo = 11, minimo = 3 } = {}) {
-  const base = 1 + Math.max(0, laminas) + DESTINOS.length;
+/* Planos de más. Con la cuenta justa —una entrada por destino— los apoyos se ven obligados a repetir
+   fotos de otras redes. Tres de reserva alcanzan para que ningún corte comparta su trío con otro. */
+const RESERVA = 3;
+
+/** Cuántas fotos conviene generar: portada + láminas + una de entrada por destino + reserva. */
+export function cantidadDeFotos({ laminas = 2, maximo = 14, minimo = 3 } = {}) {
+  const base = 1 + Math.max(0, laminas) + DESTINOS.length + RESERVA;
   const pedido = Number(process.env.FOTOS_POR_PIEZA);
   const total = Number.isFinite(pedido) && pedido > 0 ? pedido : base;
   return Math.max(minimo, Math.min(maximo, Math.floor(total)));
