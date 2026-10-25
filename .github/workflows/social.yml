@@ -142,6 +142,19 @@ jobs:
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
         run: node scripts/social/subir-youtube.mjs --fecha "$(TZ=America/Argentina/Buenos_Aires date +%F)"
 
+      - name: Publicar en TikTok
+        # Aditivo y aislado (24/10/2026): si faltan credenciales el script sale en 0 sin hacer nada,
+        # y continue-on-error garantiza que TikTok jamás tumbe una corrida que ya publicó en las
+        # otras redes. Va antes de guardar estado para que el orden siga siendo publicar y después
+        # registrar.
+        continue-on-error: true
+        env:
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+          TIKTOK_PRIVACIDAD: ${{ vars.TIKTOK_PRIVACIDAD || 'SELF_ONLY' }}
+        run: node scripts/social/publicar-tiktok.mjs --fecha "$(TZ=America/Argentina/Buenos_Aires date +%F)"
+
       - name: Guardar estado de publicación
         if: inputs.modo != 'prueba'
         run: |

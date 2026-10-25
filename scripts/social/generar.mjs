@@ -165,7 +165,7 @@ function elegirEstiloReel(historial, rng) {
  * repetir dentro del día.
  */
 function elegirEstilosDelDia(historial, rng, cuantos = 3) {
-  const usadosPorRed = { ig: [], fb: [], yt: [] };
+  const usadosPorRed = { ig: [], fb: [], yt: [], tk: [] };
   for (const p of historial.slice(-3)) {
     for (const par of String(p.reelEstilo ?? "").split(",")) {
       const [red, estilo] = par.split(":");
@@ -687,12 +687,15 @@ for (const [indice, pieza] of piezas.entries()) {
          Antes se renderizaba un solo vertical y el mismo archivo salía en Instagram, Facebook y
          YouTube. Ahora cada red recibe un modelo distinto: otra estructura, otro ritmo, otro cierre.
          El que sigue las tres cuentas no ve el mismo video tres veces. El 16:9 sigue siendo de la tele. */
-      const estilosDelDia = elegirEstilosDelDia(historial, rng, 3);
+      const estilosDelDia = elegirEstilosDelDia(historial, rng, 4);
       const fotosReel = [fondoPrincipal, foto2Corte, foto3Corte].filter(Boolean);
       const recortes = [
         { red: "ig", sufijo: "", estilo: estilosDelDia[0] },
         { red: "fb", sufijo: "-fb", estilo: estilosDelDia[1] },
-        { red: "yt", sufijo: "-yt", estilo: estilosDelDia[2] }
+        { red: "yt", sufijo: "-yt", estilo: estilosDelDia[2] },
+        /* TikTok entra con su propio corte (24/10/2026): mismo criterio que las otras redes, ningún
+           video se repite entre plataformas. Si la ruleta no devuelve un cuarto estilo, cae al de IG. */
+        { red: "tk", sufijo: "-tk", estilo: estilosDelDia[3] ?? estilosDelDia[0] }
       ];
 
       /* EL SHORT NO SALE EN "CARTEL" (23/10/2026). Cartel es una placa de color sin foto: en el feed
@@ -752,6 +755,7 @@ for (const [indice, pieza] of piezas.entries()) {
       pieza.reel = archivoDe("ig");
       pieza.reelFb = archivoDe("fb");
       pieza.reelYt = archivoDe("yt");
+      pieza.reelTk = archivoDe("tk");
       pieza.reelEstilo = armados.map((a) => `${a.red}:${a.estilo}`).join(",");
 
       /* CORTE 16:9 PARA LA TELE (23/10/2026).
@@ -826,6 +830,16 @@ for (const [indice, pieza] of piezas.entries()) {
         });
       }
       writeFileSync(join(carpetaDia, "youtube.json"), JSON.stringify(subidas, null, 2), "utf8");
+
+      /* TikTok quiere pie corto y hashtags, no párrafo: la descripción larga funciona en YouTube,
+         acá se lee como spam. */
+      const etiquetas = (hashtags ?? "").split("\n").join(" ").trim();
+      const piezaTikTok = {
+        video: pieza.reelTk ? `contenido/reels/${pieza.reelTk}` : null,
+        reel: pieza.reelTk ?? null,
+        titulo: `${tituloBase} ${etiquetas}`.trim().slice(0, 2200)
+      };
+      writeFileSync(join(carpetaDia, "tiktok.json"), JSON.stringify(piezaTikTok, null, 2), "utf8");
     } catch (error) {
       /* Las primeras líneas del stderr son las que dicen qué falló; las últimas son el stack de Node. */
       const crudo = error.stderr ? error.stderr.toString() : String(error.message);
