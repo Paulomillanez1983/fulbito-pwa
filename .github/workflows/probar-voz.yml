@@ -1,0 +1,38 @@
+# PRUEBA DE VOZ (24/10/2026)
+#
+# Genera la MISMA frase con las tres voces argentinas candidatas y las sube como artefacto para
+# elegir con el oído. No toca la pieza del día ni publica nada.
+
+name: Probar voz
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  voces:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Generar las tres muestras
+        env:
+          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+        run: |
+          mkdir -p muestras
+          FRASE="Sabés qué es lo más lindo del sábado? Que la cancha te espera. Anotá tu equipo, mirá el fixture y jugá. Fulbito te ordena todo."
+          node scripts/social/voz.mjs "$FRASE" grave muestras/1-grave.mp3
+          node scripts/social/voz.mjs "$FRASE" aguda muestras/2-aguda.mp3
+          node scripts/social/voz.mjs "$FRASE" femenina muestras/3-femenina.mp3
+          ls -la muestras
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: muestras-de-voz
+          path: muestras/
+          retention-days: 7
