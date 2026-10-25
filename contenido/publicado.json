@@ -83,5 +83,29 @@
         "hora": "2026-10-24T15:29:03.853Z"
       }
     ]
+  },
+  "2026-10-25": {
+    "publicado": true,
+    "hora": "20:00",
+    "pilar": "club",
+    "media_id": "18154133005467376",
+    "comentario_ig": null,
+    "comentario_fb": "122126290719371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "El Excel del club tiene fecha de vencimiento",
+    "cuando": "2026-10-25T23:03:34.182Z",
+    "youtube": [
+      {
+        "id": "z37e8yze4Ec",
+        "tipo": "short",
+        "hora": "2026-10-25T23:03:36.467Z"
+      },
+      {
+        "id": "FRDdyuzlyNE",
+        "tipo": "16:9",
+        "hora": "2026-10-25T23:03:38.306Z"
+      }
+    ]
   }
 }
