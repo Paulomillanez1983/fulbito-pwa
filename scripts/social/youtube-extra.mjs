@@ -94,7 +94,10 @@ async function subirSubtitulos(acceso, videoId, lineas, duracion) {
     "https://www.googleapis.com/upload/youtube/v3/captions?part=snippet&uploadType=multipart",
     {
       method: "POST",
-      headers: { Authorization: `Bearer ${acceso}` },
+      headers: {
+        Authorization: `Bearer ${acceso}`,
+        "Content-Type": "multipart/related; boundary=----fulbito"
+      },
       body: (() => {
         const limite = "----fulbito";
         const meta = JSON.stringify({
@@ -122,6 +125,25 @@ async function agregarIngles(acceso, videoId, tituloEs, descEs) {
   const actual = await r.json();
   const snippet = actual?.items?.[0]?.snippet;
   if (!snippet) throw new Error("no pude leer el video para localizar");
+
+  /* Sin idioma por defecto declarado, la API rechaza cualquier localización con 400. */
+  if (!snippet.defaultLanguage || !snippet.defaultAudioLanguage) {
+    const base = await fetch("https://www.googleapis.com/youtube/v3/videos?part=snippet", {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${acceso}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: videoId,
+        snippet: {
+          title: snippet.title,
+          description: snippet.description,
+          categoryId: snippet.categoryId,
+          defaultLanguage: "es",
+          defaultAudioLanguage: "es"
+        }
+      })
+    });
+    if (!base.ok) throw new Error(`idioma base ${base.status}: ${(await base.text()).slice(0, 160)}`);
+  }
 
   const cuerpo = {
     id: videoId,
