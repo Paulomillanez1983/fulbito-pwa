@@ -119,12 +119,19 @@ for (const numero of [2, 3, 4]) {
 const rutaFbSvg = rutaSvg.replace(/\.svg$/, "-fb.svg");
 let pngFacebook = null;
 if (existsSync(rutaFbSvg)) {
-  pngFacebook = `${nombreBase}-fb.png`;
-  await sharp(rutaFbSvg, { density: 144 })
-    .resize(1080, ALTO_SALIDA, { fit: "cover" })
-    .png({ compressionLevel: 9 })
-    .toFile(join(salida, pngFacebook));
-  console.log(`Portada de Facebook con foto propia: ${pngFacebook}`);
+  try {
+    pngFacebook = `${nombreBase}-fb.png`;
+    await sharp(rutaFbSvg, { density: 144 })
+      .resize(1080, ALTO_SALIDA, { fit: "cover" })
+      .png({ compressionLevel: 9 })
+      .toFile(join(salida, pngFacebook));
+    console.log(`Portada de Facebook con foto propia: ${pngFacebook}`);
+  } catch (error) {
+    /* Si esta portada falla, la publicación de Instagram no puede caerse con ella: Facebook usa la
+       de siempre y la pieza sale igual. */
+    pngFacebook = null;
+    console.error(`Sin portada propia de Facebook (${String(error.message).slice(0, 120)}). Usa la de Instagram.`);
+  }
 }
 
 writeFileSync(rutaTexto, caption, "utf8");

@@ -217,20 +217,26 @@ if (urlPublica) {
      feed tiene que ser otra foto. Si la subida falla, Facebook cae a la imagen de siempre en vez de
      quedarse sin publicación. */
   if (archivoFb) {
-    const subidaFb = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/${bucket}/posts/${nombreFb}`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
-        "Content-Type": "image/png",
-        "x-upsert": "true"
-      },
-      body: readFileSync(archivoFb)
-    });
-    if (subidaFb.ok) {
-      urlFacebook = `${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${bucket}/posts/${nombreFb}`;
-      console.log(`Portada de Facebook en Storage (${Math.round(statSync(archivoFb).size / 1024)} KB)`);
-    } else {
-      console.error(`No se pudo subir la portada de Facebook (${subidaFb.status}). Facebook usa la de Instagram.`);
+    /* Esta subida es una mejora, no un requisito: si falla, Facebook publica con la imagen de siempre
+       en lugar de que la corrida entera se caiga antes de llegar a Instagram. */
+    try {
+      const subidaFb = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/${bucket}/posts/${nombreFb}`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+          "Content-Type": "image/png",
+          "x-upsert": "true"
+        },
+        body: readFileSync(archivoFb)
+      });
+      if (subidaFb.ok) {
+        urlFacebook = `${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${bucket}/posts/${nombreFb}`;
+        console.log(`Portada de Facebook en Storage (${Math.round(statSync(archivoFb).size / 1024)} KB)`);
+      } else {
+        console.error(`No se pudo subir la portada de Facebook (${subidaFb.status}). Facebook usa la de Instagram.`);
+      }
+    } catch (error) {
+      console.error(`Portada de Facebook: ${String(error.message).slice(0, 140)}. Facebook usa la de Instagram.`);
     }
   }
 }

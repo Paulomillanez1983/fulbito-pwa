@@ -83,7 +83,10 @@ jobs:
         # No se guardan: cada día se generan nuevas y la idea es que nunca se repitan. Si quedaran en
         # el repo crecería ~3,5 MB por día, y además tentaría a reutilizarlas. El PNG final y el
         # brief.json ya están escritos.
-        run: find contenido -type f -name "*-ia-*" -delete
+        # La portada de Facebook (-fb.svg) se descarta con ellas (25/10/2026): ya quedó rasterizada
+        # como -fb.png, y el SVG lleva la foto en base64. Si el PNG faltara, Facebook cae a la portada
+        # de Instagram, así que borrarla no deja nada sin salida.
+        run: find contenido -type f \( -name "*-ia-*" -o -name "*-fb.svg" \) -delete
 
       - name: Guardar estado en el repositorio
         # La prueba genera de verdad (para validar imágenes y reel) pero no deja rastro en el repo.
