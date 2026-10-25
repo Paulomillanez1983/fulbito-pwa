@@ -796,7 +796,10 @@ for (const [indice, pieza] of piezas.entries()) {
         "",
         brief.puente ?? "",
         "",
-        "Organizá tu torneo gratis en https://fulbitoarena.com.ar",
+        /* SIN ENLACE EN LA DESCRIPCIÓN (24/10/2026). El dueño pidió que la URL no viaje en el texto:
+           el enlace vive en el cierre del video (el endcard dice fulbitoarena.com.ar) y nada más.
+           La descripción queda con el copy y los hashtags, que son los que ordenan la búsqueda. */
+        "Organizá tu torneo gratis",
         "",
         "#Fulbito #FutbolBarrial #FutbolAmateur"
       ]
