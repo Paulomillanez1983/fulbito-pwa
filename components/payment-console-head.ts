@@ -121,7 +121,7 @@ export function encabezadoDeLaConsola({
           ? "Cancha PRO suma foto/logo, precios por formato, horarios, promo y validacion de Fulbito."
           : "Cancha gratis muestra ubicacion, nombre y WhatsApp. Cancha Pro habilita foto, precio, promo y visibilidad en mapa y carteleria LED."
         : hayPlanes && !tournamentOnly
-          ? "Fulbito oculta los beneficios que ya tenes activos. Aca solo aparecen planes disponibles o pagos pendientes."
+          ? "Planes que podes sumar hoy."
           : "Arma la copa, elegi formato, envia invitaciones por WhatsApp y deja que cada club cargue su plantel. Lo premium activa fotos, cartas y estadisticas.";
 
   return { kicker, title, copy };

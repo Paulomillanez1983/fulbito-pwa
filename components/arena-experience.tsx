@@ -4573,7 +4573,7 @@ export function ArenaExperience({
               <div>
                 <span>Mis beneficios Pro</span>
                 <strong>Beneficios activos y disponibles</strong>
-                <small>Arriba ves lo que ya tenes activo. Abajo podes abrir cada beneficio disponible y revisar que incluye antes de pagar o renovar.</small>
+                
               </div>
               <button onClick={() => setBenefitsOverviewOpen(false)} type="button">Cerrar</button>
             </section>
