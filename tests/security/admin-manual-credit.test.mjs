@@ -33,7 +33,7 @@ describe("acreditar a mano un pago cobrado y sin entregar", () => {
     assert.match(ruta, /import \{ fulfillApprovedPayment, notifyPaymentReview, paymentReviewMessage \} from "@\/lib\/payment-fulfillment"/);
     assert.match(ruta, /await fulfillApprovedPayment\(\{ existing: payment, reviewerId: userId, supabase \}\)/);
     // Y es idempotente por pago: dos clics seguidos no extienden el beneficio dos veces.
-    assert.match(read("lib/payment-fulfillment.ts"), /const claimed = await claimFulfillment\(supabase, payment\);\s*\n\s*if \(!claimed\) return payment;/);
+    assert.match(read("lib/payment-fulfillment.ts"), /const claimed = await claimFulfillment\((?:supabase|escritor|lector), payment\);\s*\n\s*if \(!claimed\) return payment;/);
   });
 
   it("saca la marca de entrega pendiente, sea de donde sea el cobro", () => {

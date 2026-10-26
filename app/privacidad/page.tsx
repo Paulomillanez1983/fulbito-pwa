@@ -61,7 +61,11 @@ export default function Privacidad() {
 
       <h2>Cómo pedir la eliminación</h2>
       <p>
-        Escribinos a <a href="mailto:hola@fulbitoarena.com.ar">hola@fulbitoarena.com.ar</a> desde el
+        También podés hacerlo vos, sin escribirnos: la pantalla{" "}
+        <a href="/eliminar-cuenta">Eliminar mi cuenta</a> explica qué se borra y qué se conserva.
+      </p>
+      <p>
+        Si preferís el correo, escribinos a <a href="mailto:hola@fulbitoarena.com.ar">hola@fulbitoarena.com.ar</a> desde el
         correo con el que te registraste. Eliminamos tu cuenta y tus datos personales; los resultados
         deportivos de torneos ya jugados pueden conservarse de forma agregada para que la tabla no
         pierda coherencia.

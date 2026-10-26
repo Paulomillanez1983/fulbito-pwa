@@ -921,3 +921,15 @@
   font-size: .87rem;
   line-height: 1.5;
 }
+
+/*
+ * EL ANCLA #acreditar ATERRIZABA CON EL FORMULARIO TAPADO (medido 26/10/2026).
+ *
+ * Al entrar por "Acreditar - beneficios a mano" desde la tarjeta del resumen, el navegador saltaba a
+ * la seccion pero el titulo y el buscador quedaban debajo de la barra pegajosa: se veia "Resultados
+ * oficiales" y parecia que el formulario no existia. Reproducido dos veces por navegacion directa y
+ * por clic. El margen de scroll no cambia el layout: solo corre el punto donde frena el salto.
+ */
+.admin-grant {
+  scroll-margin-top: 96px;
+}

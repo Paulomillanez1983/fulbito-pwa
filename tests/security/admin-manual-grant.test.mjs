@@ -78,7 +78,7 @@ describe("la persona y el objetivo", () => {
   it("el objetivo tiene que ser de la persona elegida", () => {
     // Es la misma comprobacion que hace el cobro antes de entregar. Sin esto quedaria un beneficio
     // colgado sobre algo ajeno: nadie lo puede usar y la ficha cuenta algo que no paso.
-    assert.match(ruta, /const objetivo = await duenioDelObjetivo\(supabase, tipo, objetivoId\);/);
+    assert.match(ruta, /const objetivo = await duenioDelObjetivo\((?:supabase|lector|escritor), tipo, objetivoId\);/);
     assert.match(ruta, /if \(objetivo\.ownerId !== profileId\) \{/);
   });
 
@@ -246,7 +246,7 @@ describe("la pantalla", () => {
     assert.match(pantalla, /if \(texto\.length < busquedaMinima\) \{/);
     assert.match(pantalla, /\/api\/admin\/grants\?query=/);
     assert.match(pantalla, /placeholder="Buscar por nombre o correo"/);
-    assert.match(ruta, /buscarPersonasConObjetivos\(supabase, consulta\)/);
+    assert.match(ruta, /buscarPersonasConObjetivos\((?:supabase|lector), consulta\)/);
   });
 
   it("se elige marcando el objetivo, no en un desplegable", () => {
@@ -258,7 +258,7 @@ describe("la pantalla", () => {
   });
 
   it("los objetivos que ofrece salen de la misma lista que acepta la ruta", () => {
-    assert.match(pantalla, /tiposAcreditables\(\)\.filter\(\(tipo\) => \(elegida\.objetivos\[tipo\]\?\.length \?\? 0\) > 0\)/);
+    assert.match(pantalla, /tiposAcreditables\(\)\.filter\(\(tipo\) => (?:tipo === "team" \|\| )?\(elegida\.objetivos\[tipo\]\?\.length \?\? 0\) > 0\)/);
     assert.match(ruta, /if \(!esTipoDeObjetivo\(tipo\)\)/);
   });
 

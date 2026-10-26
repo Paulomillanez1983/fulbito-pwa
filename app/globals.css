@@ -50484,3 +50484,12 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
 .venue-owner-dias input { position: absolute; opacity: 0; pointer-events: none; }
 .venue-owner-dias span { display: inline-flex; align-items: center; justify-content: center; min-width: 46px; height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: #9fb4ad; font-size: .76rem; font-weight: 800; }
 .venue-owner-dias input:checked + span { background: rgba(124,226,176,.16); border-color: #7ce2b0; color: #7ce2b0; }
+
+/*
+ * El scroll de la app vive en `main.game-screen`, no en la ventana (medido 26/10/2026): por eso los
+ * anclas (#pro, #acreditar) frenaban con el encabezado encima. `scroll-padding` se aplica al
+ * contenedor que scrollea y le deja aire arriba a cualquier salto.
+ */
+main.game-screen {
+  scroll-padding-top: 16px;
+}
