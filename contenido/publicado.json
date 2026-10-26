@@ -26,7 +26,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-10-25T09:34:13.356Z"
+    "medido_en": "2026-10-26T10:45:29.946Z"
   },
   "2026-10-23": {
     "publicado": true,
@@ -52,13 +52,13 @@
       }
     ],
     "metricas": {
-      "alcance": 6,
+      "alcance": 7,
       "likes": 1,
       "comentarios": 1,
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-10-25T09:34:13.763Z"
+    "medido_en": "2026-10-26T10:45:30.301Z"
   },
   "2026-10-24": {
     "publicado": true,
@@ -68,7 +68,7 @@
     "comentario_ig": null,
     "comentario_fb": "122126093697371837",
     "atraso_min": 10,
-    "medida": false,
+    "medida": true,
     "titular": "El calendario de la liga, coordinado",
     "cuando": "2026-10-24T15:29:01.281Z",
     "youtube": [
@@ -82,7 +82,15 @@
         "tipo": "16:9",
         "hora": "2026-10-24T15:29:03.853Z"
       }
-    ]
+    ],
+    "metricas": {
+      "alcance": 4,
+      "likes": 0,
+      "comentarios": 1,
+      "guardados": 0,
+      "compartidos": 0
+    },
+    "medido_en": "2026-10-26T10:45:30.860Z"
   },
   "2026-10-25": {
     "publicado": true,
