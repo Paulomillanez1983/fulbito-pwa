@@ -1030,7 +1030,12 @@ export function WizardDeAceptacion({
     * Lo que se decide con `importePro` -el numero crudo del plan- y no con `precioPro`, que es el texto ya
     * formateado ("$ 9.000") y no sirve para comparar.
     */
-   const cobrable = (importePro ?? 0) > 0;
+   /*
+    * FALLA ABIERTO: solo se esconde el cobro cuando SABEMOS que el importe es cero. Si el plan no se pudo
+    * resolver (`importePro` null) la pantalla se comporta como antes de este cambio y muestra los dos
+    * metodos, porque esconderlos por un dato que falta deja al equipo sin forma de pagar.
+    */
+   const cobrable = importePro === null || importePro > 0;
 
   /*
    * EL PAGO PENDIENTE, EN PANTALLA (10/10/2026).
@@ -1733,17 +1738,22 @@ export function WizardDeAceptacion({
                 {/* El logo de Mercado Pago, no un icono generico de tarjeta (10/10/2026): el usuario
                     tiene que reconocer a quien le esta pagando de un vistazo. */}
                 {/* LA MARCA ES EL BOTON (16/10/2026): ver `--metodos` en globals.css. */}
-                <div className="invitacion-wizard__metodo">
-                  <button
-                    aria-label="Pagar con Mercado Pago"
-                    className="alta-pasos__seguir"
-                    onClick={() => { void irAPagar("mercadopago"); }}
-                    type="button"
-                  >
-                    <MercadoPagoBrandMark />
-                  </button>
-                  <small>Mercado Pago</small>
-                </div>
+                 {/* IGUAL QUE EL ALTA EN PASOS (26/10/2026): el metodo que no esta disponible no se
+                     dibuja, y se dice en una linea. Antes aca el boton estaba siempre y llevaba a un
+                     error, asi que la pantalla ofrecia dos caminos y solo uno funcionaba. */}
+                 {mercadoPagoDisponible ? (
+                   <div className="invitacion-wizard__metodo">
+                     <button
+                       aria-label="Pagar con Mercado Pago"
+                       className="alta-pasos__seguir"
+                       onClick={() => { void irAPagar("mercadopago"); }}
+                       type="button"
+                     >
+                       <MercadoPagoBrandMark />
+                     </button>
+                     <small>Mercado Pago</small>
+                   </div>
+                 ) : null}
                 <div className="invitacion-wizard__metodo">
                   <button
                     aria-label="Pagar con transferencia"
@@ -1760,6 +1770,10 @@ export function WizardDeAceptacion({
             {/* Sin importe no hay pasarela: en su lugar va una linea que dice por que no se paga. */}
             {!equipoConPro && !cobrable ? (
               <p className="invitacion-wizard__aviso-linea">Sin costo: no hay pago que hacer.</p>
+            ) : null}
+            {/* Misma linea que el alta en pasos cuando Mercado Pago no esta habilitado. */}
+            {!equipoConPro && cobrable && !mercadoPagoDisponible ? (
+              <p className="invitacion-wizard__aviso-linea">Mercado Pago no está disponible todavía: elegí Transferencia.</p>
             ) : null}
                </>
              )}

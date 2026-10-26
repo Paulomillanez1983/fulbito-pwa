@@ -281,8 +281,8 @@ describe("el bloqueo de Equipo Pro: el wizard ofrece el camino en un toque, no u
     );
     assert.match(
       wizardSin,
-      /const cobrable = \(importePro \?\? 0\) > 0/,
-      "el paso 3 no distingue importe cero de importe con precio: dibujaria la pasarela por cero pesos"
+      /const cobrable = importePro === null \|\| importePro > 0/,
+      "el paso 3 no distingue importe cero de importe con precio, o esconde el cobro cuando el plan no se pudo resolver"
     );
     assert.doesNotMatch(
       wizardSin,
