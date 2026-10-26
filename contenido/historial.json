@@ -1411,5 +1411,31 @@
       "2026-10-25-club-cuaderno-ia-3.jpg"
     ],
     "tema": "clasico"
+  },
+  {
+    "id": "club|casa|0.1.0",
+    "titular": "El club es la casa, la app es el orden",
+    "imagen": "vestuario-camisetas.jpg",
+    "fecha": "2026-10-26",
+    "hora": "23:30",
+    "archivo": "contenido/2026-10-26/club-casa-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "jamendo-2037627.m4a | jamendo-22291.m4a | 11-hiphop-alterno.m4a | 08-punk-rapido.m4a",
+    "gancho": "pilar-club",
+    "reelEstilo": "ig:banda,fb:impacto,yt:documental,tk:cartel",
+    "imagenesIa": [
+      "2026-10-26-club-casa-ia-1.jpg",
+      "2026-10-26-club-casa-ia-8.jpg",
+      "2026-10-26-club-casa-ia-9.jpg",
+      "2026-10-26-club-casa-ia-10.jpg",
+      "2026-10-26-club-casa-ia-2.jpg",
+      "2026-10-26-club-casa-ia-3.jpg",
+      "2026-10-26-club-casa-ia-4.jpg",
+      "2026-10-26-club-casa-ia-5.jpg",
+      "2026-10-26-club-casa-ia-6.jpg",
+      "2026-10-26-club-casa-ia-7.jpg"
+    ],
+    "tema": "clasico"
   }
 ]

@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-tk-2026-10-26-club-casa.mp4",
+  "estilo": "cartel",
+  "sonidos": [
+    "corte@1.55s",
+    "corte@3.21s",
+    "remate@4.55s"
+  ],
+  "duracion": 5,
+  "fps": 30,
+  "cuadros": 150,
+  "titular": "El club es la casa,\nla app es el orden",
+  "gancho": "¿Cuántas categorías tenés?",
+  "beneficio": "El clásico del barrio se juega con fixture y tabla, no con un grupo de WhatsApp.",
+  "fotos": [
+    "2026-10-26-club-casa-ia-3.jpg",
+    "2026-10-26-club-casa-ia-8.jpg"
+  ]
+}

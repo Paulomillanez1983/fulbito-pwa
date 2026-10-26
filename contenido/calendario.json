@@ -1,35 +1,71 @@
 {
-  "generado": "2026-10-25T08:27:07.121Z",
-  "semilla": 60049,
+  "generado": "2026-10-26T03:16:00.380Z",
+  "semilla": 9817,
   "formato": "mezcla",
   "dias": {
-    "2026-10-25": [
+    "2026-10-26": [
       {
-        "hora": "20:00",
-        "ventana": "18:00–22:59",
-        "iso": "2026-10-25T20:00:00-03:00",
+        "hora": "23:30",
+        "ventana": "23:00–02:00",
+        "iso": "2026-10-26T23:30:00-03:00",
         "pilar": "club",
-        "angulo": "cuaderno",
-        "layout": "centro",
-        "titular": "El Excel del club tiene fecha de vencimiento",
-        "imagen": "equipo-huddle.jpg",
+        "angulo": "casa",
+        "layout": "banda",
+        "titular": "El club es la casa, la app es el orden",
+        "imagen": "vestuario-camisetas.jpg",
         "imagen2": null,
-        "imagenIa": "2026-10-25-club-cuaderno-ia-1.jpg",
+        "imagenIa": "2026-10-26-club-casa-ia-1.jpg",
         "sticker": "ORGANIZÁ GRATIS",
-        "estilo": "tecnica",
-        "boton": "barra",
-        "acento": "#f2f2f2",
-        "bajada": "Lo que hoy vive en tres archivos y un grupo de WhatsApp, en un solo lugar.",
-        "cta": "Ordená tus categorías gratis",
+        "estilo": "impacto",
+        "boton": "cinta",
+        "acento": "#ffd23f",
+        "bajada": "El que llega al club entiende cómo funciona sin preguntar en la puerta.",
+        "cta": "Sumá tu club gratis",
         "enlace": "https://fulbitoarena.com.ar",
-        "archivo": "contenido/2026-10-25/club-cuaderno-centro.svg",
-        "pie": "Tu club tiene varias categorías y las tablas viven en planillas distintas.\n\nCuando alguien pregunta cómo salió la fecha, hay que buscar en el grupo.\n\nEn Fulbito cada categoría tiene su tabla, su fixture y un link para que lo vean las familias.\n\nOrganizar es gratis. La inscripción la paga cada equipo, una sola vez.\n\n¿Cuántas categorías manejás hoy?\n\nOrdená tus categorías gratis. El enlace está en el primer comentario.\n\nMandáselo al que lleva las categorías.\n\n#fulbitoarena #futbolcordoba #clubdefutbol #futbolamateur",
+        "archivo": "contenido/2026-10-26/club-casa-banda.svg",
+        "pie": "Cada categoría con su grupo de WhatsApp, y nadie sabe dónde se juega el sábado.\n\nCuando alguien pregunta cómo salió la fecha, hay que buscar en el grupo.\n\nEn Fulbito cada categoría tiene su tabla, su fixture y un link para que lo vean las familias.\n\nCrear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.\n\n¿Cuántas categorías manejás hoy?\n\nSumá tu club gratis. El enlace está en el primer comentario.\n\nMandáselo al que lleva las categorías.\n\n#fulbitoarena #futbolcordoba #clubdefutbol #futbolamateur",
         "comentario": "Cada categoría queda separada, con su tabla y su link para compartir.\n\n¿Cuántas categorías manejás hoy?\nhttps://fulbitoarena.com.ar",
-        "modelo": "Organizar es gratis. La inscripción la paga cada equipo, una sola vez.",
+        "modelo": "Crear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.",
         "formato": "post",
         "formatoPublicacion": "simple",
         "laminasExtra": 0,
-        "reelEstilo": "ig:dato,fb:tres,yt:banda,tk:banda"
+        "reelEstilo": "ig:banda,fb:impacto,yt:documental,tk:cartel",
+        "archivoFacebook": "contenido/2026-10-26/club-casa-banda-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-10-26-club-casa-ia-1.jpg"
+          ],
+          "fbFeed": [
+            "2026-10-26-club-casa-ia-8.jpg",
+            "2026-10-26-club-casa-ia-5.jpg",
+            "2026-10-26-club-casa-ia-6.jpg"
+          ],
+          "igReel": [
+            "2026-10-26-club-casa-ia-9.jpg",
+            "2026-10-26-club-casa-ia-7.jpg",
+            "2026-10-26-club-casa-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-10-26-club-casa-ia-10.jpg",
+            "2026-10-26-club-casa-ia-4.jpg",
+            "2026-10-26-club-casa-ia-5.jpg"
+          ],
+          "tv": [
+            "2026-10-26-club-casa-ia-2.jpg",
+            "2026-10-26-club-casa-ia-6.jpg",
+            "2026-10-26-club-casa-ia-7.jpg"
+          ],
+          "tkReel": [
+            "2026-10-26-club-casa-ia-3.jpg",
+            "2026-10-26-club-casa-ia-8.jpg",
+            "2026-10-26-club-casa-ia-9.jpg"
+          ],
+          "fbReel": [
+            "2026-10-26-club-casa-ia-4.jpg",
+            "2026-10-26-club-casa-ia-10.jpg",
+            "2026-10-26-club-casa-ia-1.jpg"
+          ]
+        }
       }
     ]
   }

@@ -153,6 +153,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-10-26",
+      "hora": "23:30",
+      "pilar": "club",
+      "titular": "El club es la casa, la app es el orden",
+      "png": "contenido/publicar/2026-10-26-club-casa.png",
+      "pngFacebook": "contenido/publicar/2026-10-26-club-casa-fb.png",
+      "texto": "contenido/publicar/2026-10-26-club-casa.txt",
+      "comentario": "contenido/publicar/2026-10-26-club-casa.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }
