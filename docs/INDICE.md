@@ -9,33 +9,37 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 
 | Archivo | Líneas | Peso |
 |---|---:|---:|
-| `components/arena-experience.tsx` | 5496 | 255 KB |
+| `components/arena-experience.tsx` | 5594 | 262 KB |
 | `components/phone-broadcast.tsx` | 5001 | 227 KB |
+| `components/arena-actions.tsx` | 3314 | 159 KB |
+| `components/invitacion/wizard-de-aceptacion.tsx` | 2465 | 128 KB |
 | `components/payment-plan-forms.tsx` | 2479 | 127 KB |
-| `components/invitacion/wizard-de-aceptacion.tsx` | 2404 | 125 KB |
+| `tests/security/source-invariants.test.mjs` | 2215 | 125 KB |
 | `components/admin-payments-panel.tsx` | 2604 | 117 KB |
-| `components/professors-screen.tsx` | 2379 | 115 KB |
-| `tests/security/source-invariants.test.mjs` | 2046 | 115 KB |
-| `components/arena-actions.tsx` | 2294 | 107 KB |
+| `components/professors-screen.tsx` | 2397 | 116 KB |
 | `tests/security/live-overlay-graphics.test.mjs` | 1806 | 107 KB |
-| `components/sponsor-experience.tsx` | 2002 | 83 KB |
+| `components/sponsor-experience.tsx` | 2013 | 84 KB |
 | `components/draw-machine-canvas.tsx` | 1410 | 71 KB |
 | `tests/security/kick-live.test.mjs` | 999 | 65 KB |
 | `tests/security/notifications-infrastructure.test.mjs` | 1313 | 65 KB |
 | `components/payment-plan-form-utils.tsx` | 1410 | 62 KB |
 | `components/friendly-match-detail.tsx` | 1131 | 57 KB |
-| `tests/security/professor-profile.test.mjs` | 840 | 55 KB |
+| `tests/security/professor-profile.test.mjs` | 888 | 57 KB |
+| `components/equipo/alta-de-equipo-pasos.tsx` | 1124 | 54 KB |
+| `components/venues-screen.tsx` | 1181 | 53 KB |
 | `tests/security/stores.test.mjs` | 917 | 52 KB |
 | `lib/placa-de-llaves.ts` | 1436 | 49 KB |
-| `lib/share-card-renderers.ts` | 1252 | 48 KB |
+| `scripts/social/generar.mjs` | 1040 | 49 KB |
+| `lib/share-card-renderers.ts` | 1245 | 48 KB |
+| `scripts/social/reel.mjs` | 1073 | 48 KB |
 | `components/admin-tournaments-panel.tsx` | 1057 | 47 KB |
+| `lib/arena-data.ts` | 818 | 47 KB |
 | `lib/placa-de-cierre.ts` | 1326 | 47 KB |
 | `tests/logic/tournament-models.test.ts` | 954 | 47 KB |
-| `components/equipo/alta-de-equipo-pasos.tsx` | 945 | 45 KB |
-| `lib/arena-data.ts` | 706 | 40 KB |
+| `components/venues-owner/owner-venues-dashboard.tsx` | 907 | 42 KB |
 | `tests/security/sorteo-en-vivo.test.mjs` | 649 | 40 KB |
 
-## `app/` — 135 archivos, 703 KB
+## `app/` — 153 archivos, 806 KB
 
 - `app/admin/canchas/page.tsx` (99 líneas) — dynamic:8, AdminVenuesPage:21
 - `app/admin/emails/page.tsx` (90 líneas) — dynamic:10, AdminEmailsPage:12
@@ -49,7 +53,8 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `app/api/account/delete/route.ts` (111 líneas) — POST:51
 - `app/api/admin/emails/send/route.ts` (284 líneas) — runtime:33, dynamic:34, GET:57, POST:63
 - `app/api/admin/escudos/route.ts` (125 líneas) — runtime:27, dynamic:28, POST:42
-- `app/api/admin/grants/route.ts` (237 líneas) — GET:65, POST:79
+- `app/api/admin/grants/reverse/route.ts` (102 líneas) — POST:33
+- `app/api/admin/grants/route.ts` (290 líneas) — GET:65, POST:96
 - `app/api/admin/match-results/review/route.ts` (146 líneas) — POST:12
 - `app/api/admin/notifications/renewals/route.ts` (142 líneas) — POST:39, GET:48
 - `app/api/admin/notifications/route.ts` (71 líneas) — POST:4
@@ -60,13 +65,16 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `app/api/admin/tournament-match-sheet/route.ts` (30 líneas) — dynamic:6, POST:8
 - `app/api/admin/users/block/route.ts` (81 líneas) — POST:5
 - `app/api/almacenamiento/firma/route.ts` (247 líneas) — runtime:44, dynamic:45, POST:161
+- `app/api/canchas-mapa/route.ts` (86 líneas) — revalidate:27, GET:40
+- `app/api/canchas/[id]/horarios/route.ts` (284 líneas) — runtime:18, GET:30, POST:102, PUT:173
 - `app/api/clubes/afiliacion/route.ts` (134 líneas) — POST:38
 - `app/api/clubes/cuerpo-tecnico/route.ts` (114 líneas) — POST:32
 - `app/api/clubes/invitar-equipo/route.ts` (146 líneas) — POST:33
 - `app/api/clubes/sumar-equipo/route.ts` (54 líneas) — POST:25
 - `app/api/cron/calentar-placas/route.ts` (232 líneas) — runtime:52, dynamic:53, maxDuration:58, GET:71, POST:76
 - `app/api/cron/push/route.ts` (65 líneas) — runtime:19, dynamic:20, GET:22, POST:26
-- `app/api/invite-links/route.ts` (206 líneas) — POST:94, PATCH:182
+- `app/api/geocodificar/route.ts` (121 líneas) — GET:39
+- `app/api/invite-links/route.ts` (281 líneas) — POST:117, PATCH:257
 - `app/api/legal/accept/route.ts` (33 líneas) — POST:11
 - `app/api/live/escudo/route.ts` (44 líneas) — dynamic:12, GET:16
 - `app/api/live/events/[id]/ingest/route.ts` (56 líneas) — GET:15
@@ -88,11 +96,12 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `app/api/live/youtube/partido/route.ts` (178 líneas) — POST:24, DELETE:125
 - `app/api/live/youtube/sorteo/route.ts` (67 líneas) — POST:24
 - `app/api/map-style/route.ts` (71 líneas) — GET:43
-- `app/api/my/venues/[venueId]/route.ts` (147 líneas) — PATCH:82
+- `app/api/meta/callback/route.ts` (60 líneas) — GET:15
+- `app/api/my/venues/[venueId]/route.ts` (224 líneas) — PATCH:88
 - `app/api/notifications/dispatch/route.ts` (84 líneas) — runtime:29, dynamic:30, maxDuration:32, GET:34, POST:38
 - `app/api/payments/mercadopago/cancel-checkout/route.ts` (167 líneas) — POST:20
-- `app/api/payments/mercadopago/preference/route.ts` (191 líneas) — POST:28
-- `app/api/payments/mercadopago/reconcile-checkouts/route.ts` (182 líneas) — GET:71
+- `app/api/payments/mercadopago/preference/route.ts` (371 líneas) — POST:65
+- `app/api/payments/mercadopago/reconcile-checkouts/route.ts` (215 líneas) — GET:72
 - `app/api/payments/mercadopago/return/route.ts` (177 líneas) — GET:39
 - `app/api/payments/mercadopago/subscription/route.ts` (182 líneas) — POST:27
 - `app/api/payments/mercadopago/webhook/route.ts` (268 líneas) — POST:84, GET:265
@@ -103,21 +112,25 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `app/api/stream-consents/[token]/route.ts` (265 líneas) — GET:156, POST:185
 - `app/api/stream-consents/route.ts` (130 líneas) — POST:46
 - `app/api/teams/categoria/route.ts` (99 líneas) — POST:25
-- `app/api/teams/route.ts` (256 líneas) — POST:63, PATCH:153, DELETE:221
-- `app/api/tournament-teams/route.ts` (197 líneas) — POST:80
+- `app/api/teams/route.ts` (285 líneas) — POST:63, PATCH:182, DELETE:250
+- `app/api/tournament-teams/route.ts` (224 líneas) — POST:101
 - `app/api/tournaments/[tournamentId]/draw/route.ts` (205 líneas) — POST:14
 - `app/api/tournaments/[tournamentId]/match-sheet/route.ts` (42 líneas) — dynamic:6, POST:12
 - `app/api/tournaments/[tournamentId]/route.ts` (140 líneas) — dynamic:7, PATCH:53, DELETE:102
 - `app/api/tournaments/[tournamentId]/staff/route.ts` (79 líneas) — dynamic:6, POST:19
-- `app/api/tournaments/route.ts` (511 líneas) — GET:182, POST:246
+- `app/api/tournaments/route.ts` (524 líneas) — GET:184, POST:248
 - `app/api/version/route.ts` (28 líneas) — dynamic:17, GET:19
+- `app/app/[seccion]/route.ts` (45 líneas) — GET:26
 - `app/app/layout.tsx` (49 líneas) — AppExperienceLayout:14
 - `app/app/loading.tsx` (45 líneas) — CargandoApp:26
-- `app/app/page.tsx` (155 líneas) — generateMetadata:68, AppExperiencePage:76
+- `app/app/page.tsx` (134 líneas) — generateMetadata:50, AppExperiencePage:58
 - `app/auth/callback/route.ts` (35 líneas) — GET:8
-- `app/auth/start/route.ts` (37 líneas) — GET:8
+- `app/auth/start/route.ts` (116 líneas) — GET:77
+- `app/auth/tiktok/callback/page.tsx` (75 líneas) — metadata:3, dynamic:11, TikTokCallbackPage:13
 - `app/c/[code]/page.tsx` (215 líneas) — dynamic:9, generateMetadata:73, ClubInvitePage:103
 - `app/c/layout.tsx` (26 líneas) — metadata:17, ClubInviteLayout:23
+- `app/canchas/[barrio]/page.tsx` (118 líneas) — revalidate:23, generateMetadata:32, CanchasDelBarrioPage:60
+- `app/canchas/page.tsx` (120 líneas) — revalidate:28, metadata:34, CanchasPage:47
 - `app/club/layout.tsx` (29 líneas) — metadata:20, ClubLayout:26
 - `app/club/page.tsx` (384 líneas) — dynamic:14, ClubPage:61
 - `app/consentimiento/[token]/page.tsx` (89 líneas) — dynamic:5, ConsentPage:33
@@ -129,18 +142,21 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `app/e/[slug]/twitter-image.tsx` (18 líneas) — runtime:12, alt:13, size:14, contentType:15, default:17
 - `app/eliminar-cuenta/layout.tsx` (16 líneas) — DeleteAccountLayout:13
 - `app/eliminar-cuenta/page.tsx` (129 líneas) — metadata:14, DeleteAccountPage:23
+- `app/error.tsx` (60 líneas) — ErrorDePantalla:23
 - `app/f/[code]/layout.tsx` (8 líneas) — FriendlyLayout:5
 - `app/f/[code]/og.webp/route.ts` (435 líneas) — runtime:8, dynamic:9, revalidate:10, GET:405
 - `app/f/[code]/page.tsx` (116 líneas) — dynamic:15, revalidate:16, generateMetadata:18, FriendlyPage:61
 - `app/federacion/layout.tsx` (22 líneas) — metadata:14, FederacionLayout:19
 - `app/federacion/page.tsx` (300 líneas) — dynamic:12, FederacionPage:50
+- `app/global-error.tsx` (76 líneas) — ErrorGlobal:15
 - `app/i/[code]/layout.tsx` (8 líneas) — InviteLayout:5
 - `app/i/[code]/og.webp/route.ts` (351 líneas) — runtime:8, dynamic:9, revalidate:10, GET:326
-- `app/i/[code]/page.tsx` (98 líneas) — dynamic:13, revalidate:14, generateMetadata:16, InvitePage:59
-- `app/layout.tsx` (101 líneas) — metadata:17, viewport:65, RootLayout:72
+- `app/i/[code]/page.tsx` (143 líneas) — dynamic:13, revalidate:14, generateMetadata:16, InvitePage:59
+- `app/layout.tsx` (105 líneas) — metadata:17, viewport:69, RootLayout:76
 - `app/manifest.ts` (68 líneas) — manifest:3
 - `app/mis-canchas/layout.tsx` (12 líneas) — MyVenuesLayout:9
 - `app/mis-canchas/page.tsx` (110 líneas) — dynamic:8, MyVenuesPage:10
+- `app/not-found.tsx` (38 líneas) — NoEncontrada:14
 - `app/obs/[matchId]/layout.tsx` (8 líneas) — ObsLayout:5
 - `app/obs/[matchId]/page.tsx` (157 líneas) — dynamic:7, metadata:9, ObsOverlayPage:61
 - `app/offline/layout.tsx` (8 líneas) — OfflineLayout:5
@@ -154,26 +170,32 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `app/p/[slug]/page.tsx` (230 líneas) — dynamic:40, revalidate:41, generateMetadata:43, ProfesorPublicoPage:64
 - `app/p/[slug]/tarjeta-estado/route.tsx` (257 líneas) — runtime:37, GET:39
 - `app/p/layout.tsx` (25 líneas) — ProfessorPublicLayout:22
-- `app/page.tsx` (71 líneas) — HomePage:52
+- `app/page.tsx` (33 líneas) — HomePage:26
 - `app/privacidad/layout.tsx` (8 líneas) — PrivacyLayout:5
-- `app/privacidad/page.tsx` (117 líneas) — metadata:4, PrivacyPolicyPage:11
+- `app/privacidad/page.tsx` (82 líneas) — metadata:4, Privacidad:20
 - `app/responsabilidad/layout.tsx` (8 líneas) — LiabilityLayout:5
 - `app/responsabilidad/page.tsx` (86 líneas) — metadata:4, LiabilityPage:11
 - `app/robots.ts` (90 líneas) — robots:58
-- `app/sitemap.ts` (134 líneas) — revalidate:28, sitemap:119
+- `app/sitemap.ts` (146 líneas) — revalidate:29, sitemap:131
 - `app/t/[slug]/layout.tsx` (16 líneas) — TournamentPortalLayout:13
 - `app/t/[slug]/opengraph-image.tsx` (365 líneas) — runtime:35, alt:36, size:37, contentType:38, TarjetaTorneo:91
 - `app/t/[slug]/operar/page.tsx` (141 líneas) — dynamic:13, revalidate:14, TournamentOperatePage:37
 - `app/t/[slug]/page.tsx` (454 líneas) — dynamic:18, revalidate:19, generateMetadata:34, PublicTournamentPage:201
 - `app/t/[slug]/twitter-image.tsx` (21 líneas) — runtime:15, alt:16, size:17, contentType:18, default:20
 - `app/terminos/layout.tsx` (8 líneas) — TermsLayout:5
-- `app/terminos/page.tsx` (119 líneas) — metadata:4, TermsPage:11
+- `app/terminos/page.tsx` (58 líneas) — metadata:4, Terminos:10
 - `app/transmitir/[id]/page.tsx` (168 líneas) — dynamic:13, generateMetadata:23, TransmitirPage:71
+- `app/turno/[codigo]/page.tsx` (119 líneas) — metadata:9, dynamic:14, EntradaPage:28
+- `app/turno/layout.tsx` (9 líneas) — EntradaLayout:6
 - `app/v/[slug]/loading.tsx` (41 líneas) — CargandoCancha:17
-- `app/v/[slug]/page.tsx` (364 líneas) — dynamic:52, revalidate:53, generateMetadata:55, CanchaPublicaPage:77
+- `app/v/[slug]/opengraph-image.tsx` (206 líneas) — alt:27, size:28, contentType:29, revalidate:33, Image:43
+- `app/v/[slug]/page.tsx` (475 líneas) — dynamic:59, revalidate:60, generateMetadata:62, CanchaPublicaPage:97
+- `app/v/[slug]/placa-cuadrada/route.tsx` (162 líneas) — runtime:25, GET:27
+- `app/v/[slug]/placa-x/route.tsx` (175 líneas) — runtime:25, GET:27
+- `app/v/[slug]/placa/route.tsx` (178 líneas) — runtime:29, GET:31
 - `app/v/layout.tsx` (35 líneas) — VenuePublicLayout:32
 
-## `components/` — 137 archivos, 2564 KB
+## `components/` — 147 archivos, 2758 KB
 
 - `components/account-modals.tsx` (515 líneas) — SubscriptionPanel:84, SupportPanel:246
 - `components/admin-advertising-panel.tsx` (337 líneas) — AdminAdvertisingPanel:62
@@ -182,7 +204,7 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `components/admin-emails-panel.tsx` (661 líneas) — AdminEmailsPanel:75
 - `components/admin-field.tsx` (37 líneas) — Campo:29
 - `components/admin-list-controls.tsx` (93 líneas) — useAdminPager:8, AdminListControls:35, matchesAdminQuery:88
-- `components/admin-manual-grant.tsx` (361 líneas) — AdminManualGrant:74
+- `components/admin-manual-grant.tsx` (471 líneas) — AdminManualGrant:100
 - `components/admin-payments-panel.tsx` (2604 líneas) — AdminAdCampaignPanel:878, AdminPaymentsPanel:2019
 - `components/admin-pricing-panel.tsx` (423 líneas) — AdminPricingPanel:38
 - `components/admin-professors-panel.tsx` (425 líneas) — AdminProfessor:12, AdminProfessorsPanel:65
@@ -194,11 +216,13 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `components/admin-venues-panel-parts.tsx` (245 líneas) — AdminVenuePhotoFrameField:22, frameForVenueDerivative:61, FlagCountrySelect:65, AdminVenuesDashboard:77, AdminVenueRequestCard:104, AdminVenueCard:168
 - `components/admin-venues-panel.tsx` (380 líneas) — AdminVenuesPanel:32
 - `components/app-update-alert.tsx` (411 líneas) — AppUpdateAlert:201
-- `components/arena-actions.tsx` (2294 líneas) — ArenaActions:869
-- `components/arena-experience-loader.tsx` (489 líneas) — ArenaExperienceLoader:46
-- `components/arena-experience.tsx` (5496 líneas) — ArenaExperience:2862
+- `components/arena-actions.tsx` (3314 líneas) — ArenaActions:1252
+- `components/arena-experience-loader.tsx` (479 líneas) — ArenaExperienceLoader:47
+- `components/arena-experience.tsx` (5594 líneas) — ArenaExperience:2789
 - `components/boot-loading-indicator.tsx` (26 líneas) — BootLoadingIndicator:13
 - `components/calentar-vista-previa.tsx` (94 líneas) — CalentarVistaPrevia:56
+- `components/camara-de-foto.tsx` (278 líneas) — CamaraDeFoto:49
+- `components/cancha-card-publica.tsx` (62 líneas) — CanchaCardPublica:16
 - `components/category-fields.tsx` (203 líneas) — CategoriaElegida:39, CATEGORIA_VACIA:48, nacidosLabel:58, CategoryFields:72
 - `components/club-affiliation.tsx` (124 líneas) — ClubAffiliation:32
 - `components/club-invite-accept.tsx` (82 líneas) — EquipoParaSumar:33, ClubInviteAccept:45, clubLink:79
@@ -214,21 +238,23 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `components/draw-machine-canvas.tsx` (1410 líneas) — PUENTE_MS:10, CIERRE_MS:11, CIERRE_COMPLETO_MS:12, DrawMachineCanvas:93
 - `components/draw-share.tsx` (138 líneas) — DrawShareCanal:24, dibujarPlacaDelSorteo:27, DrawShare:92
 - `components/equipo-borrar-y-editar.tsx` (196 líneas) — EquipoBorrarYEditar:34
-- `components/equipo/alta-de-equipo-pasos.tsx` (945 líneas) — AltaDeEquipoPasos:105
-- `components/external-browser-gate.tsx` (124 líneas) — ExternalBrowserGate:16
+- `components/equipo/alta-de-equipo-pasos.tsx` (1124 líneas) — AltaDeEquipoPasos:117
+- `components/equipo/mis-equipos.tsx` (96 líneas) — EquipoParaElegir:29, MisEquipos:36
+- `components/external-browser-gate.tsx` (137 líneas) — ExternalBrowserGate:16
 - `components/federation-panel.tsx` (319 líneas) — NodoAfiliado:41, FederationPanel:59
-- `components/first-run-tutorial.tsx` (41 líneas) — FirstRunTutorial:6
+- `components/first-run-tutorial.tsx` (96 líneas) — FirstRunTutorial:30
 - `components/friendly-landing-redirect.tsx` (30 líneas) — FriendlyLandingRedirect:5
 - `components/friendly-match-detail.tsx` (1131 líneas) — FriendlyMatchDetail:193
 - `components/friendly-replay.tsx` (167 líneas) — FriendlyReplay:45
 - `components/friendly-watch-block.tsx` (20 líneas) — FriendlyWatchBlock:10
-- `components/game-navigation.tsx` (85 líneas) — GameTopbar:34, GameTabbar:63
+- `components/game-navigation.tsx` (103 líneas) — GameTopbar:45, GameTabbar:74
 - `components/google-sign-in-button.tsx` (42 líneas) — GoogleSignInButton:11
 - `components/home-boot-shell.tsx` (119 líneas) — HomeBootShell:20
-- `components/image-frame-controls.tsx` (130 líneas) — ImageFrameDraft:7, defaultImageFrame:28, framePreviewStyle:36, FrameHiddenInputs:44, ImageFrameTuner:55
+- `components/image-frame-controls.tsx` (164 líneas) — ImageFrameDraft:7, FORMA_DEL_JUGADOR:40, formasDelMarco:48, defaultImageFrame:58, framePreviewStyle:66, FrameHiddenInputs:74, ImageFrameTuner:85
+- `components/in-app-gate.tsx` (40 líneas) — InAppGate:27
 - `components/install-app-button.tsx` (64 líneas) — InstallAppButton:11
 - `components/invitacion-pendiente-aviso.tsx` (87 líneas) — InvitacionPendienteAviso:30
-- `components/invitacion/wizard-de-aceptacion.tsx` (2404 líneas) — EquipoElegible:256, MetodoDePago:286, InvitacionDeAceptacion:288, WizardDeAceptacion:620, equiposElegibles:1878, invitacionDeTorneo:1926, proEnLaCuenta:2324, pagoPendienteEquipoPro:2364
+- `components/invitacion/wizard-de-aceptacion.tsx` (2465 líneas) — EquipoElegible:262, MetodoDePago:292, InvitacionDeAceptacion:294, WizardDeAceptacion:626, equiposElegibles:1939, invitacionDeTorneo:1987, proEnLaCuenta:2385, pagoPendienteEquipoPro:2425
 - `components/invite-landing-redirect.tsx` (39 líneas) — hrefDeInvitacion:28, InviteLandingRedirect:32
 - `components/live-create-form.tsx` (147 líneas) — LiveCreateForm:21
 - `components/live-overlay-board.tsx` (168 líneas) — LiveOverlayBoard:66
@@ -236,7 +262,7 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `components/live-stream-panel.tsx` (203 líneas) — LiveStreamPanel:66
 - `components/live-stream-safety-fields.tsx` (41 líneas) — LiveStreamSafetyFields:3
 - `components/location-picker.tsx` (206 líneas) — PickerCoordinates:21, LocationPicker:33
-- `components/login-panel.tsx` (178 líneas) — LoginPanel:58
+- `components/login-panel.tsx` (166 líneas) — LoginPanel:56
 - `components/logout-button.tsx` (20 líneas) — LogoutButton:6
 - `components/match-replay-panel.tsx` (244 líneas) — MatchReplayPanel:46
 - `components/matches-live-gateway.tsx` (59 líneas) — MatchesLiveGateway:23
@@ -262,8 +288,8 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `components/professor-own-map.tsx` (74 líneas) — ProfessorOwnMap:27
 - `components/professor-profile-panel.tsx` (267 líneas) — ProfessorProfilePanel:35
 - `components/professors-map.tsx` (722 líneas) — ATRIBUCION_MAPA:73, PuntoReferencia:79, ProfessorsMap:115
-- `components/professors-screen.tsx` (2379 líneas) — ProfessorsScreen:997
-- `components/public-interactive-demo.tsx` (284 líneas) — PublicInteractiveDemo:146
+- `components/professors-screen.tsx` (2397 líneas) — ProfessorsScreen:997
+- `components/public-interactive-demo.tsx` (262 líneas) — PublicInteractiveDemo:124
 - `components/push-permission-button.tsx` (197 líneas) — PushPermissionButton:41
 - `components/replay-player.tsx` (192 líneas) — ReplayPlayer:24
 - `components/review-form.tsx` (194 líneas) — ReviewForm:39
@@ -271,7 +297,8 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `components/service-worker-register.tsx` (119 líneas) — ServiceWorkerRegister:31
 - `components/share-profile-button.tsx` (120 líneas) — ShareProfileButton:38
 - `components/slide-submit-button.tsx` (273 líneas) — SlideSubmitButton:112
-- `components/sponsor-experience.tsx` (2002 líneas) — ArenaAdBoards:65, SponsorShowpiece3D:724, SponsorSplashOverlay:1844
+- `components/social-links.tsx` (72 líneas) — SocialLinks:54
+- `components/sponsor-experience.tsx` (2013 líneas) — ArenaAdBoards:76, SponsorShowpiece3D:735, SponsorSplashOverlay:1855
 - `components/squad-bench-rail.tsx` (179 líneas) — SquadBenchRail:28
 - `components/start-guide-panel.tsx` (582 líneas) — StartGuidePanel:86
 - `components/store-actions.ts` (92 líneas) — StoreEditableFields:17, updateStore:32, deleteStore:73
@@ -303,42 +330,50 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `components/torneo/zona-delicada-del-torneo.tsx` (149 líneas) — ZonaDelicadaDelTorneo:39
 - `components/tournament-operations-panel.tsx` (339 líneas) — TournamentOperationsPanel:49
 - `components/user-menu.tsx` (845 líneas) — UserMenu:215
+- `components/venue-availability.tsx` (531 líneas) — VenueAvailability:100
+- `components/venue-carousel.tsx` (199 líneas) — VenueCarousel:44
 - `components/venue-map.tsx` (502 líneas) — VenueMap:118
 - `components/venue-own-map.tsx` (37 líneas) — VenueOwnMap:19
+- `components/venue-placa-share.tsx` (216 líneas) — VenuePlacaShare:76
+- `components/venue-price-board.tsx` (50 líneas) — VenuePriceBoard:21
+- `components/venue-rail.tsx` (132 líneas) — VenueRail:29
 - `components/venues-empty-map-prompt.tsx` (33 líneas) — VenuesEmptyMapPrompt:10
-- `components/venues-marketplace.tsx` (201 líneas) — VenueRow:28, VenueSpotlight:90, VenueMapPreview:143
+- `components/venues-marketplace.tsx` (472 líneas) — VenueRow:34, VenueSpotlight:327, VenueMapPreview:414
 - `components/venues-menu-hub.tsx` (90 líneas) — VenuesMenuHub:38
-- `components/venues-owner/owner-venues-dashboard.tsx` (581 líneas) — OwnerVenuesDashboard:228
+- `components/venues-owner/owner-venues-dashboard.tsx` (907 líneas) — OwnerVenuesDashboard:274
 - `components/venues-pitch-hero.tsx` (49 líneas) — VenuesPitchHero:33
-- `components/venues-register-panel.tsx` (35 líneas) — VenuesRegisterPanel:12
-- `components/venues-screen.tsx` (846 líneas) — VenuesScreen:58
+- `components/venues-register-panel.tsx` (49 líneas) — VenuesRegisterPanel:22
+- `components/venues-screen.tsx` (1181 líneas) — VenuesScreen:61
 
-## `lib/` — 138 archivos, 1186 KB
+## `lib/` — 148 archivos, 1268 KB
 
 - `lib/ad-sounds.ts` (58 líneas) — sponsorSoundOptions:3, isSponsorSoundVariant:55
 - `lib/admin-access.ts` (12 líneas) — allowedAdminEmails:3, isAllowedAdminEmail:5, hasAllowedAdminAccess:9
-- `lib/admin-grant.ts` (297 líneas) — objetivoPorTipo:38, TipoDeObjetivo:47, esTipoDeObjetivo:49, Objetivo:54, PersonaConObjetivos:57, planParaTipo:72, tiposAcreditables:76, mesesAcreditables:90, MesesDeAcreditacion:92, esMesAcreditable:94, textoDeMeses:98, motivoMinimoDeAcreditacion:110, motivoDeAcreditacion:112, motivoValido:116, tituloDeAcreditacion:121, esAcreditacionAMano:126, metadataDeAcreditacion:145, mensajeDeAcreditacion:188, buscarPersonasConObjetivos:223, duenioDelObjetivo:280
+- `lib/admin-grant.ts` (361 líneas) — objetivoPorTipo:38, TipoDeObjetivo:47, esTipoDeObjetivo:49, Objetivo:54, PersonaConObjetivos:57, planParaTipo:81, tiposAcreditables:85, mesesAcreditables:99, MesesDeAcreditacion:101, esMesAcreditable:103, textoDeMeses:107, motivoMinimoDeAcreditacion:119, motivoDeAcreditacion:121, motivoValido:125, tituloDeAcreditacion:130, esAcreditacionAMano:135, metadataDeAcreditacion:154, mensajeDeAcreditacion:197, buscarPersonasConObjetivos:232, duenioDelObjetivo:344
 - `lib/admin-server.ts` (105 líneas) — esAdministradorPrincipal:21, requirePrimaryAdmin:43
 - `lib/admin-venues.ts` (61 líneas) — AdminProfile:3, AdminVenue:9, VenueFilter:14, isActiveVenueEntitlement:16, formatAdminDate:25, formatAdminVenueDate:37, venueRequestMetaText:41, venueRequestGoogleMapsUrl:53, adminVenueOwnerLabel:58
 - `lib/agenda-del-inicio.ts` (107 líneas) — AGENDA_PROXIMOS_MAXIMOS:43, AGENDA_ANTERIORES_MAXIMOS:46, inicioDelDia:49, AgendaDelInicio:55, agendaDelInicio:72, anterioresDelInicio:97, posicionInicialDeLaAgenda:104
 - `lib/almacenamiento.ts` (260 líneas) — ResultadoDeAlmacenamiento:96, ResultadoDeUrlFirmada:99, OpcionesDeSubida:104, almacenamientoEnR2:131, urlPublica:152, urlFirmada:166, subirArchivo:199, borrarArchivos:235
+- `lib/amistosos.ts` (83 líneas) — slugify:19, isMobileShareRuntime:28, whatsappShareHref:34, friendlyInviteCode:39, friendlyResolvedStatus:43, friendlyStatusLabel:48, fieldModeCompactLabel:59, friendlyResultLabel:63, friendlyIsExpired:69, friendlyResultEnabled:80
 - `lib/app-badge.ts` (68 líneas) — globoDisponible:32, actualizarGloboDeLaApp:41, marcarGloboConPunto:58
-- `lib/arena-data.ts` (706 líneas) — getArenaData:76
+- `lib/arena-data.ts` (818 líneas) — getArenaData:86
 - `lib/arranque-honesto.ts` (106 líneas) — VarianteDeArranque:39, SUFIJO_DE_COOKIE_DE_SESION:55, arranqueNeutro:58, arranqueConSesion:67, arranqueConInvitacion:80, haySesionDeclarada:89, varianteDelArranque:98
 - `lib/audio-feedback.ts` (163 líneas) — FulbitoAudioCue:1, setupFulbitoAudioFeedback:27, isAudioFeedbackMuted:35, setAudioFeedbackMuted:44, audioCueForNotification:148, playFulbitoCue:154
 - `lib/auth-entry.ts` (22 líneas) — googleEntryHref:17
+- `lib/beneficios-de-equipo.ts` (122 líneas) — BeneficioDeEquipo:25, BeneficioDeEquipoConVencimiento:36, esBeneficioDeEquipoVigente:45, equiposConProActivo:58, creditoDeEquipoPro:96, tieneProDeEquipo:111
 - `lib/bolillero-3d.ts` (298 líneas) — MARCO:47, Bolillero3D:60, crearBolillero3D:95
 - `lib/calentar-vista-previa.ts` (108 líneas) — calentarVistaPrevia:55, paginaDeAmistoso:80, paginaDeInvitacion:84, paginaDeTorneo:105
 - `lib/canal-logos.ts` (57 líneas) — CanalDeFulbito:11, dibujarLogoDeCanal:19
+- `lib/canchas-publicas.ts` (102 líneas) — cargarCanchasPublicas:47, barrioASlug:62, GrupoDeBarrio:71, agruparPorBarrio:79, canchasDelBarrio:99
 - `lib/categories.ts` (712 líneas) — CategoryEtapa:45, CategoryGender:55, CategoryDiscipline:57, YearBand:66, TeamCategoryShape:69, CategoryEntry:78, CATEGORY_ETAPAS:102, CATEGORY_CATALOG:120, seasonYear:543, bandForAges:548, bandForEntry:561, bandLabel:566, teamBand:576, teamCategoryLabel:590, categoriesForEtapa:599, categoryByKey:604, entryForTeam:616, sameBand:636, bandsOverlap:641, bandsSeTocan:661, compitenEnLaMismaCategoria:683, bandWidth:708
 - `lib/club-teams.ts` (238 líneas) — EquipoDeClub:49, GrupoDeCategoria:67, claveDeCategoria:97, agruparPorCategoria:134, agruparPorClub:177, equiposQueCompitenJuntos:210, etiquetasLocales:227
 - `lib/contact.ts` (138 líneas) — contactTopics:10, ContactInput:18, contactLimits:27, sanitizeSenderName:41, normalizeEmail:51, normalizeMessage:56, validateContactInput:64, looksLikeBot:88, senderFingerprint:106, rateLimitExceeded:120, rateLimitMessage:128
 - `lib/cron-auth.ts` (52 líneas) — cronSecretMatches:30, authorizeCronRequest:46
 - `lib/cuadro-de-llaves.ts` (177 líneas) — EquipoDeLlave:28, PartidoDeLlave:38, RondaDeLlave:41, CuadroDeLlaves:44, ZonaClasificada:47, crucesDeCopa:56, nombreDeRonda:67, armarCuadro:80, Caja:109, Conector:112, ubicarCuadro:120, totalDeLlaves:174
 - `lib/cup-tier-catalog.ts` (50 líneas) — CupTier:1, formatLabels:3, cupTierCatalog:9
-- `lib/demo.ts` (420 líneas) — roleCatalog:4, attachMatchRelations:211, attachFriendlyRelations:220, computeStandings:242, demoArenaData:274
+- `lib/demo.ts` (423 líneas) — roleCatalog:4, attachMatchRelations:211, attachFriendlyRelations:220, computeStandings:242, demoArenaData:274
 - `lib/densidad.ts` (87 líneas) — densidades:28, Densidad:30, densidadPorDefecto:33, nombreDeDensidad:35, descripcionDeDensidad:42, claveDeDensidad:49, atributoDeDensidad:50, esDensidad:53, densidadDe:58, siguienteDensidad:63, guionDeArranqueDeDensidad:74
-- `lib/destino-actual.ts` (69 líneas) — DestinoDeLaPantalla:19, destinoDeLaPantalla:31, destinoParaElLogin:66
+- `lib/destino-actual.ts` (76 líneas) — DestinoDeLaPantalla:24, destinoDeLaPantalla:37, destinoParaElLogin:73
 - `lib/draw-audio.ts` (296 líneas) — SonidoDelSorteo:23, sonidoDelSorteo:127
 - `lib/draw-panel.ts` (133 líneas) — ColumnaVacia:29, PanelDelSorteo:31, panelDelSorteo:46, BolillaSorteada:86, ordenDelSorteo:109
 - `lib/draw-voz.ts` (222 líneas) — VozDelSorteo:24, vozDelSorteo:84
@@ -352,6 +387,8 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `lib/ficha-completitud.ts` (148 líneas) — BARRIO_A_CONFIRMAR:29, FichaMedida:32, PendienteDeFicha:42, TOTAL_DE_FICHA:60, faltantesDeFicha:71, resumenDeFicha:139
 - `lib/fixture-por-fecha.ts` (184 líneas) — PartidoParaAgrupar:39, diaDelPartido:64, horaDelPartido:70, fechaDelPartidoTexto:76, matchRoundNumber:87, matchRoundLabel:93, GrupoDeFixture:102, agruparFixturePorFecha:124, EtiquetaDePartido:144, etiquetaDePartido:170
 - `lib/fixtures.ts` (568 líneas) — fechasTodosContraTodos:131, buildTournamentFixtureRows:198, MotivoDeEspera:263, GanadorDeLlave:265, ganadorDeLlave:267, motivoDeEspera:291, ActaPresentada:298, sePuedeCerrarElActa:320, PlanDeCuadro:359, planearAvanceDeCuadro:385, ensureTournamentFixtures:436, advanceTournamentBracket:459
+- `lib/foto-con-camara.ts` (146 líneas) — RecorteCuadrado:21, recorteCuadradoDelVideo:35, GUIA_DE_LA_CAPTURA:53, LADO_DE_CAPTURA:62, CALIDAD_DE_CAPTURA:70, LuzDeLaFoto:72, medirLuz:81, consejoDeLuz:91, promedioDeLuz:107, siluetaDeLaGuia:126
+- `lib/foto-de-pantalla.ts` (206 líneas) — SenalesDeLaFoto:36, MOTIVO_CAPTURA_DE_PANTALLA:50, esFormaDePantallaDeTelefono:78, pareceCapturaDePantalla:91, uniformidadDeBanda:109, formatoDelArchivo:130, medirSenalesDeLaFoto:150
 - `lib/friendly-preview.ts` (222 líneas) — FriendlyPreview:46, getFriendlyPreview:155
 - `lib/friendly-watch-server.ts` (74 líneas) — getFriendlyWatch:28
 - `lib/friendly-watch.ts` (127 líneas) — FriendlyWatchStage:13, FriendlyWatchInput:15, FriendlyWatch:31, friendlyScheduledLabel:52, friendlyWatchStage:70, friendlyWatchPlan:87
@@ -360,10 +397,10 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `lib/health/sweep.ts` (147 líneas) — ResultadoDeSalud:44, avisarSaludDePagos:81
 - `lib/heic.ts` (206 líneas) — esHeic:69, convertirHeic:115, prepararFotoParaSubir:166
 - `lib/image-frame.ts` (49 líneas) — StoredImageFrameShape:1, StoredImageFrameTransform:3, storedImageFrameShape:24, storedImageFrameTransform:31, storedImageFrameCssVars:41
-- `lib/image-optimizer.ts` (532 líneas) — UploadImagePreset:3, ImageFrameShape:25, ImageFrameOptions:27, normalizeImageFrameOptions:362, readImageFrameOptions:373, optimizeImageForUpload:493
+- `lib/image-optimizer.ts` (535 líneas) — UploadImagePreset:3, ImageFrameShape:25, ImageFrameOptions:27, normalizeImageFrameOptions:362, readImageFrameOptions:373, optimizeImageForUpload:493
 - `lib/in-app-browser.ts` (65 líneas) — InAppBrowserInfo:1, detectInAppBrowser:39, detectCurrentInAppBrowser:61
-- `lib/invitacion-pendiente.ts` (115 líneas) — ContextoDeInvitacion:28, CLAVE_INVITACION_PENDIENTE:35, DIAS_DE_VIDA:41, Almacen:44, contextoDeInvitacion:51, guardarInvitacionPendiente:60, leerInvitacionPendiente:72, olvidarInvitacionPendiente:92, convieneOfrecerContinuar:102
-- `lib/invite-preview.ts` (211 líneas) — InvitePreview:49, getInvitePreview:135
+- `lib/invitacion-pendiente.ts` (123 líneas) — ContextoDeInvitacion:28, CLAVE_INVITACION_PENDIENTE:42, DIAS_DE_VIDA:48, Almacen:51, contextoDeInvitacion:58, guardarInvitacionPendiente:68, leerInvitacionPendiente:80, olvidarInvitacionPendiente:100, convieneOfrecerContinuar:110
+- `lib/invite-preview.ts` (331 líneas) — MotivoDeCupoCompleto:61, InviteCupoState:63, InvitePreview:74, tituloDeCupoCompleto:230, mensajeDeCupoCompleto:241, getInvitePreview:247
 - `lib/kick-live.ts` (290 líneas) — kickScopes:29, kickRedirectUri:54, crearVerificacionDeKick:64, urlDeAutorizacionDeKick:71, intercambiarCodigoDeKick:160, canalDeKickConectado:174, credencialesGuardadasDeKick:199, datosParaTransmitirEnKick:213, CanalDeKick:220, canalDeKick:235, actualizarVivoDeKick:275
 - `lib/legal.ts` (18 líneas) — legalVersions:1, hasAcceptedCurrentLegalVersions:7
 - `lib/live-channels.ts` (90 líneas) — fulbitoYouTubeChannelUrl:26, fulbitoYouTubeSubscribeUrl:29, fulbitoYouTubeLiveUrl:32, fulbitoKickChannelUrl:34, OfficialChannel:36, officialChannels:45, officialChannelsFrom:65, officialWatchUrl:87
@@ -372,8 +409,9 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `lib/live-score.ts` (105 líneas) — liveWindowLeadMs:13, liveWindowTailMs:15, LiveScoreSide:17, LiveScoreWindowState:19, LiveScoreMatchLike:27, isLiveScoreSide:38, isValidLiveScoreDelta:43, isMatchWindowOpen:47, liveScoreWindowState:59, applyScoreDelta:100
 - `lib/live.ts` (423 líneas) — LiveStreamEligibility:17, normalizeLiveWatchUrl:45, youtubeEmbedFromWatchUrl:57, liveStreamInfoFromWatchUrl:61, canCreateLiveStream:65
 - `lib/load-three-module.ts` (7 líneas) — loadThreeModule:3
+- `lib/lugar-en-el-torneo.ts` (84 líneas) — ESTADOS_QUE_OCUPAN_LUGAR:21, CODIGO_TORNEO_COMPLETO:27, MENSAJE_TORNEO_COMPLETO:28, LugarEnElTorneo:31, lugarSegunInscripciones:44, lugarEnElTorneo:60
 - `lib/map-base.ts` (47 líneas) — ESTILO_MAPA:27, ATRIBUCION_MAPA:36, FUENTE_MAPA:45, FUENTE_MAPA_FUERTE:46
-- `lib/mercadopago.ts` (461 líneas) — mercadoPagoInternalTester:26, mercadoPagoEnabled:33, mercadoPagoEnabledForUser:37, mercadoPagoPublicEnabled:43, mercadoPagoAccessToken:47, mercadoPagoWebhookSecret:51, mercadoPagoPayerEmail:55, mercadoPagoFriendlyError:62, MercadoPagoPreferenceInput:79, MercadoPagoPreferenceResult:99, MercadoPagoPreapprovalInput:105, MercadoPagoPreapprovalResult:114, MercadoPagoPreapprovalPlanInput:121, MercadoPagoPreapprovalPlanResult:128, createMercadoPagoPreference:135, getMercadoPagoPayment:178, createMercadoPagoPreapproval:261, createMercadoPagoPreapprovalPlan:325, getMercadoPagoPreapprovalPlan:371, getMercadoPagoPreapproval:385, cancelMercadoPagoPreapproval:399, verifyMercadoPagoSignature:418
+- `lib/mercadopago.ts` (487 líneas) — mercadoPagoInternalTester:26, mercadoPagoEnabled:33, mercadoPagoEnabledForUser:37, mercadoPagoPublicEnabled:43, mercadoPagoAccessToken:47, mercadoPagoWebhookSecret:51, mercadoPagoPayerEmail:55, mercadoPagoFriendlyError:62, MercadoPagoPreferenceInput:79, MercadoPagoPreferenceResult:99, MercadoPagoPreapprovalInput:105, MercadoPagoPreapprovalResult:114, MercadoPagoPreapprovalPlanInput:121, MercadoPagoPreapprovalPlanResult:128, createMercadoPagoPreference:135, getMercadoPagoPayment:178, buscarPagosDeMercadoPago:202, createMercadoPagoPreapproval:287, createMercadoPagoPreapprovalPlan:351, getMercadoPagoPreapprovalPlan:397, getMercadoPagoPreapproval:411, cancelMercadoPagoPreapproval:425, verifyMercadoPagoSignature:444
 - `lib/notifications/aging-run.ts` (125 líneas) — avisoDeSeccion:33, pendientesQueEsperan:46, avisarPendientesQueEsperan:81
 - `lib/notifications/aging.ts` (368 líneas) — RegistroDeDestinos:52, escalonesDeEspera:58, escalonDeEspera:61, FilaDeAviso:70, PendientePorSeccion:78, seccionesDelPanel:89, tiposDeTrabajoDelAdministrador:104, seccionDeAviso:111, claveDeRecordatorio:122, diasDeEspera:127, textoDeRecordatorio:141, deduplicarSujetos:160, textoDeEdad:179, agruparPendientes:192, FilaDeBandeja:238, GrupoDeBandeja:260, Bandeja:265, TextosDeFamilia:279, armarBandeja:297
 - `lib/notifications/channels/email.ts` (229 líneas) — EmailChannelOutcome:41, EmailTarget:46, openEmailTransport:61, verifyEmailTransport:97, deliverByEmail:114, probarProveedorDeCorreo:190, emailConfigFromEnv:218, closeEmailTransport:222
@@ -390,12 +428,13 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `lib/og-assets.tsx` (323 líneas) — DOMINIO_PUBLICO:34, SITIO_VISIBLE:36, LIMITE_FOTO_BYTES:45, AZUL_MARCA:58, archivoComoDataUrl:60, fotoComoDataUrl:147, fuenteDeMarca:228, escudoComoDataUrl:255, bloqueDeMarca:284
 - `lib/og-metadata.ts` (79 líneas) — ogMetadataDeProfes:32, ogMetadataDePuesto:55
 - `lib/og-puesto.ts` (80 líneas) — OgPuesto:19, OG_PUESTOS:21, normalizarPuesto:59, ogPuestoDe:68, ogImagenDe:76
+- `lib/og-servicios.tsx` (49 líneas) — chipsDeServicios:23
 - `lib/pagination.ts` (49 líneas) — paginasVisibles:23
 - `lib/panel-api.ts` (55 líneas) — enviar:20, enviarJson:41
 - `lib/panel-de-torneos.ts` (140 líneas) — FiltroDeTorneos:28, ConteosDeTorneos:35, filtrosConContenido:46, resumenDeTorneos:58, ordenarPorFecha:73, DIAS_DE_GRACIA_AL_CERRAR:106, torneoTerminado:109, partirPorVigencia:121
-- `lib/payment-fulfillment.ts` (876 líneas) — approvedPaymentExpiresAt:578, approvedPaymentExpiresAtFrom:595, paymentPlanLabel:618, paymentReviewMessage:627, fulfillApprovedPayment:644, notifyPaymentIncident:761, notifyPaymentReview:824
-- `lib/payments.ts` (324 líneas) — PaymentTargetType:3, PaymentPlan:5, paymentAccount:50, paymentPlans:55, paymentStatusMeta:114, formatPaymentMoney:122, mergePaymentPlans:197, planesQueLaCuentaYaUso:253, etiquetaDePrimerMes:266, resolveMercadoPagoMetadata:288
-- `lib/photo-cutout.ts` (209 líneas) — MEDIAPIPE_VERSION:26, precalentarCutout:64, limpiarAlfa:128, createPersonCutout:141
+- `lib/payment-fulfillment.ts` (927 líneas) — approvedPaymentExpiresAt:587, approvedPaymentExpiresAtFrom:604, paymentPlanLabel:627, paymentReviewMessage:636, fulfillApprovedPayment:653, notifyPaymentIncident:812, notifyPaymentReview:875
+- `lib/payments.ts` (359 líneas) — PaymentTargetType:3, PaymentPlan:5, paymentAccount:50, paymentPlans:55, paymentStatusMeta:114, formatPaymentMoney:122, mergePaymentPlans:197, planesQueLaCuentaYaUso:253, etiquetaDePrimerMes:301, resolveMercadoPagoMetadata:323
+- `lib/photo-cutout.ts` (219 líneas) — MEDIAPIPE_VERSION:26, precalentarCutout:74, limpiarAlfa:138, createPersonCutout:151
 - `lib/photo-upload.ts` (296 líneas) — ACEPTA_IMAGENES:28, prepararImagenParaSubir:72, describirArchivo:114, convertPhotoWithCanvas:118, uploadPhoto:184, photoPathInBucket:287
 - `lib/placa-de-cierre.ts` (1326 líneas) — ColumnaDelCierre:43, DibujarEscudo:49, dibujarPlacaDeCierre:1166
 - `lib/placa-de-llaves.ts` (1436 líneas) — DibujarEscudo:39, ajustarTexto:156, dibujarPlacaDeLlaves:1237
@@ -403,8 +442,9 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `lib/player-card-data.ts` (128 líneas) — JugadorParaLaCarta:19, EquipoParaLaCarta:26, PlayerStatLine:54, PlayerCardNumbers:57, getPlayerRating:73, playerGameStats:88, playerTraitTitle:110, playerCardNumbers:121
 - `lib/player-media.ts` (53 líneas) — playerAvatarImage:34, playerCardImage:38, getPlayerInitials:43
 - `lib/player-position.ts` (52 líneas) — ConPuesto:19, playerPositionCode:22, playerPositionLabel:36
+- `lib/primer-valor-con-contenido.ts` (28 líneas) — primerValorConContenido:20
 - `lib/professor-icon.ts` (33 líneas) — PROFESSOR_ICON_SVG:26
-- `lib/professor-public.ts` (131 líneas) — CAMPOS:14, CargaProfesor:19, cargarProfesorPublico:28, UbicacionPublica:54, ubicacionPublica:73, enlaceMapsDe:104, descripcionDe:113, tituloDe:123, disciplinasDe:128
+- `lib/professor-public.ts` (136 líneas) — CAMPOS:14, CargaProfesor:19, cargarProfesorPublico:28, UbicacionPublica:59, ubicacionPublica:78, enlaceMapsDe:109, descripcionDe:118, tituloDe:128, disciplinasDe:133
 - `lib/professors.ts` (456 líneas) — RADIO_MAPA_KM:21, RADIO_LISTA_KM:22, PublicProfessor:24, OwnProfessor:73, professorStatusLabels:79, disciplineOptions:123, professorKindLabels:129, professorKindDoors:163, normalizarTipo:171, professorKindPlural:177, professorKindDoorBajada:209, professorKindLabel:216, professorKindBadge:222, adaptiveLabel:238, adaptiveToggleHint:248, adaptiveBadge:251, disciplineLabel:255, professorPhotoUrl:266, professorInitials:273, professorsWithLocation:290, ProfessorsOrigin:297, distanceKm:305, distanceLabel:322, professorsByDistance:336, professorWhatsAppLink:368, palabrasDelMapa:422
 - `lib/puente.ts` (86 líneas) — selloDeIdentidad:36, caminoDelPuente:61
 - `lib/push-client.ts` (171 líneas) — EstadoDeAvisos:23, ResultadoDeAvisos:33, avisosSoportados:43, esIos:49, estaInstalada:54, activarAvisos:86, repararAvisos:166
@@ -412,11 +452,12 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `lib/push-server.ts` (199 líneas) — PushDeliverySummary:26, PushMessageResult:44, deliverPushForMessage:66, removeExpiredSubscriptions:116, deliverPushForMessages:122
 - `lib/relato.ts` (272 líneas) — EquipoCantado:37, piezasDelRelato:50, frasesDelSorteo:115, claveDeLaFrase:135, clavesDeLaBolilla:140, VOZ_APAGADA:189, cantarLaBolilla:191, anunciarElComienzo:264, anunciarElCierre:269
 - `lib/request-json.ts` (28 líneas) — readJsonObject:3
+- `lib/reserva-de-plaza.ts` (241 líneas) — MINUTOS_DE_ESPERA:51, valueAsString:56, metadataRecord:62, torneoReservadoDelPago:74, liberarReservaDePlaza:97, liberarReservasVencidas:196
 - `lib/reviews.ts` (208 líneas) — puntajesValidos:24, PuntajeDeApp:26, largoMaximoDeResena:28, esPuntajeValido:37, cuerpoDeResena:41, cuerpoValido:45, Resena:50, esResenaVisible:61, resenasVisibles:65, promedioDe:75, puntajeEnLetras:83, ResumenDeCalificacion:88, resumenDeCalificacion:95, tituloDeCalificacion:115, textoParaCompartir:139, urlDeOpiniones:151, enlaceDeWhatsApp:154, textoDePuntaje:159, haceCuanto:169, inicialDeAutor:188, fechaDeResena:192, ResenaDePanel:204
 - `lib/rol-predeterminado.ts` (109 líneas) — MotivoDelRol:45, SenalesDelRol:48, RolDeducido:53, rolPredeterminado:64, POR_QUE_EL_ROL:94, TITULO_DEL_ROL:105, ACLARACION_DEL_ROL:108
 - `lib/roster.ts` (20 líneas) — RosterRule:3, rosterRules:11, getRosterRule:17
 - `lib/safe-next.ts` (34 líneas) — defaultAuthNext:1, sanitizeInternalNext:5, isSafeInternalPath:15
-- `lib/share-card-renderers.ts` (1252 líneas) — ShareFormationSlot:12, ShareFormationPreset:13, createVenueRegistrationShareFile:293, createPlayerCardShareFile:435, createTeamLineupShareFile:616, createMatchFixtureShareFile:770, createFriendlyMatchShareFile:864, createGroupFixtureShareFile:958, createLeagueRoundShareFile:1099
+- `lib/share-card-renderers.ts` (1245 líneas) — ShareFormationSlot:22, ShareFormationPreset:23, createVenueRegistrationShareFile:286, createPlayerCardShareFile:428, createTeamLineupShareFile:609, createMatchFixtureShareFile:763, createFriendlyMatchShareFile:857, createGroupFixtureShareFile:951, createLeagueRoundShareFile:1092
 - `lib/site.ts` (21 líneas) — siteUrl:1, defaultSocialImageUrl:20
 - `lib/sorteo-en-vivo.ts` (253 líneas) — EquipoDelSorteo:43, EscenarioDelSorteo:58, OpcionesDelSorteo:79, SorteoGuardado:123, SorteoDeLaPantalla:132, reproducirSorteoGuardado:151, reproducirSorteo:198
 - `lib/sorteos-realizados.ts` (112 líneas) — SorteoRealizado:34, sorteosRealizados:47, ultimoSorteoConVideo:61, sorteoDelTorneoYaSeHizo:72, proveedorDelShow:88, etiquetaDelShow:99, diaDelSorteo:107
@@ -430,7 +471,7 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `lib/supabase/server.ts` (42 líneas) — createSupabaseServerClient:6, createSupabaseServiceClient:30
 - `lib/support/live.ts` (156 líneas) — segundosDeRepasoDeSoporte:45, subscribeToSupportChanges:119, supportChannelCount:153
 - `lib/tarjeta-de-torneo.ts` (116 líneas) — ResumenDeTorneo:35, arranqueCorto:54, estadoDelTorneo:63, resumenDeTorneo:71
-- `lib/team-category-input.ts` (203 líneas) — GENEROS_VALIDOS:56, DISCIPLINAS_VALIDAS:57, TIPOS_CON_EQUIPOS:66, ETIQUETA_MAXIMA:68, ResultadoCategoria:70, readCategoria:81
+- `lib/team-category-input.ts` (209 líneas) — GENEROS_VALIDOS:56, DISCIPLINAS_VALIDAS:57, TIPOS_CON_EQUIPOS:72, ETIQUETA_MAXIMA:74, ResultadoCategoria:76, readCategoria:87
 - `lib/team-public.ts` (144 líneas) — CAMPOS:26, EquipoPublico:31, JugadorPublico:46, CargaEquipo:48, cargarEquipoPublico:60, etiquetaDeRol:106, tituloDe:111, descripcionDe:122, esIndexable:141
 - `lib/torneo-etiquetas.ts` (24 líneas) — teamBadgeCardImage:11, tournamentNameMaxLength:16, compactTournamentName:19
 - `lib/tournament-access.ts` (87 líneas) — claimTournamentStaffInvites:17, getTournamentAccess:39
@@ -439,13 +480,14 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `lib/tournament-match-sheet.ts` (158 líneas) — MatchSheetInput:7, MatchSheetResult:17, createMatchSheetEntry:44
 - `lib/tournament-models.ts` (361 líneas) — DesempatesDeModelo:36, DESEMPATES_GENERICO:38, DESEMPATES_AFA:47, DESEMPATES_CONMEBOL:49, ModeloDeTorneo:58, MODELOS_DE_TORNEO:95, MODELOS_EN_CAMINO:156, NOMBRES_DE_RONDA_OFICIALES:192, tamanoInicial:201, ConsecuenciaDelModelo:234, consecuenciaDelModelo:243, espejoEnCorto:287, quePasaEnCorto:298, modeloParaFormato:304, elCampeonVale:311, formatoEnPalabras:323, modelosQueAceptan:331, tamanosValidos:353
 - `lib/tournament-structure.ts` (151 líneas) — nextPowerOfTwo:5, getWorldCupGroupCount:17, getBestThirdCount:49, getQualifiedTeamCount:57, getKnockoutBracketSize:64, getRoundLabelBySize:70, getKnockoutRoundLabels:81, sePuedeSortearElCampo:110, getQualifiersFromGroup:148
-- `lib/types.ts` (854 líneas) — AppRole:1, FieldMode:3, TournamentFormat:5, TournamentCommercialOrigin:7, TournamentCommercialStatus:9, BillingPlanCode:11, PaymentRequestStatus:13, ResultReviewStatus:15, SupportTicketStatus:17, SupportTicketCategory:19, LegalAcceptance:21, AdCampaignStatus:35, AdCampaignScope:37, AdSplashSoundVariant:39, MatchStatus:50, LiveStreamMode:60, LiveStreamProvider:62, LiveStreamType:64, LiveStreamLifecycleStatus:66, LiveStreamVisibility:68, LiveStreamPermissionStatus:70, LiveStreamChannelStatus:72, StreamSafetyStatus:74, StreamChatPolicy:76, StreamReplayPolicy:78, StreamSafetyReviewStatus:80, StreamConsentRequestStatus:82, ArenaVenue:84, ArenaTeam:116, ArenaPlayer:155, ArenaTournament:173, TournamentPost:218, TournamentDocument:231, TournamentSponsorPackage:243, TournamentSponsor:245, TournamentStaffRole:264, TournamentStaff:266, MatchEventKind:278, MatchEvent:280, PlayerSuspension:293, ArenaTournamentDraw:310, ArenaTournamentTeam:346, ArenaTeamFormation:355, ArenaMatch:364, FriendlyMatch:397, FriendlyMatchStreamSafety:421, LiveStreamChannel:446, LiveStreamPermission:459, LiveStreamEvent:475, StreamConsentRequest:528, LiveReplayClip:558, AppFeatureFlag:570, SessionUser:578, PaymentRequest:586, PaymentMessage:616, SupportTicket:624, SupportMessage:640, MatchResultSubmission:648, AccountEntitlement:671, UserBlock:683, BillingPlanSetting:691, BillingPromotion:705, UserNotification:737, AdCampaign:775, AdCampaignEvent:805, ArenaData:817
+- `lib/types.ts` (892 líneas) — AppRole:1, FieldMode:3, TournamentFormat:5, TournamentCommercialOrigin:7, TournamentCommercialStatus:9, BillingPlanCode:11, PaymentRequestStatus:13, ResultReviewStatus:15, SupportTicketStatus:17, SupportTicketCategory:19, LegalAcceptance:21, AdCampaignStatus:35, AdCampaignScope:37, AdSplashSoundVariant:39, MatchStatus:50, LiveStreamMode:60, LiveStreamProvider:62, LiveStreamType:64, LiveStreamLifecycleStatus:66, LiveStreamVisibility:68, LiveStreamPermissionStatus:70, LiveStreamChannelStatus:72, StreamSafetyStatus:74, StreamChatPolicy:76, StreamReplayPolicy:78, StreamSafetyReviewStatus:80, StreamConsentRequestStatus:82, ArenaVenue:84, ArenaTeam:123, ArenaPlayer:162, ArenaTournament:186, TournamentPost:231, TournamentDocument:244, TournamentSponsorPackage:256, TournamentSponsor:258, TournamentStaffRole:277, TournamentStaff:279, MatchEventKind:291, MatchEvent:293, PlayerSuspension:306, ArenaTournamentDraw:323, ArenaTournamentTeam:359, ArenaTeamFormation:368, ArenaMatch:377, FriendlyMatch:410, FriendlyMatchStreamSafety:434, LiveStreamChannel:459, LiveStreamPermission:472, LiveStreamEvent:488, StreamConsentRequest:541, LiveReplayClip:571, AppFeatureFlag:583, SessionUser:591, PaymentRequest:599, PaymentMessage:629, SupportTicket:637, SupportMessage:653, MatchResultSubmission:661, AccountEntitlement:684, UserBlock:696, BillingPlanSetting:704, BillingPromotion:718, UserNotification:750, AdCampaign:788, AdCampaignEvent:818, ArenaFichaReutilizable:837, ArenaData:844
 - `lib/use-ahora.ts` (70 líneas) — useAhora:31, useProximoPartido:48, useAgendaDelInicio:63
-- `lib/use-team-player-invite.ts` (157 líneas) — buildPositionInviteHref:41, useTeamPlayerInviteHref:73
+- `lib/use-team-player-invite.ts` (171 líneas) — buildPositionInviteHref:41, useTeamPlayerInviteHref:73
+- `lib/venue-amenities.ts` (52 líneas) — AMENITIES:13, AmenityKey:30, AMENITY_KEYS:32, normalizarAmenities:35, amenityLabel:44, amenityLabels:48
 - `lib/venue-options.ts` (121 líneas) — venueSurfaceOptions:19, VenueSurfaceValue:25, southAmericanPhoneCountries:27, SouthAmericanPhoneCountryIso:43, normalizeVenueSurface:45, normalizeVenueSurfaces:51, venueSurfacesFromStored:62, venueSurfaceLabel:67, venueSurfaceSummary:72, getPhoneCountry:76, normalizePhoneNational:81, normalizeVenuePhoneForCountry:85, composeInternationalPhone:99, readVenueFormatPrices:106, primaryVenuePrice:114
 - `lib/venue-promotions.ts` (34 líneas) — venueFounderPromoCopy:23
 - `lib/venue-public.ts` (92 líneas) — CAMPOS:26, CargaCancha:31, cargarCanchaPublica:39, tituloDe:59, descripcionDe:70, formatosDe:87
-- `lib/venues/public-venue.ts` (210 líneas) — VenueGeoPoint:4, venueMoney:9, venuePriceSummary:13, hasVenueCoordinates:27, distanceKm:31, venueWhatsappUrl:43, venueMapsUrl:48, venueHeroImage:57, venueGallery:61, venueCardImage:68, venueLogoImage:72, venueIsPro:76, venueAddressLine:80, venuePhoneLabel:84, venueModePriceItems:88, venueReservationWhatsappUrl:101, RADIO_CERCANIA_KM:140, canchasPorCercania:142, venuePricePerPlayer:194
+- `lib/venues/public-venue.ts` (319 líneas) — VenueGeoPoint:4, venueMoney:9, VENUE_FORMAT_MINUTES:21, venueFormatMinutes:28, venueMinutesLabel:33, venueImageSet:61, venuePriceRows:75, venuePriceSummary:90, hasVenueCoordinates:105, distanceKm:109, venueWhatsappUrl:121, venueMapsUrl:138, venueHeroImage:151, venueGallery:155, venueCardImage:162, venueLogoImage:166, venueIsPro:170, venueAddressLine:174, venuePhoneLabel:178, venueModePriceItems:182, venueBookingWhatsappUrl:203, venueReservationWhatsappUrl:210, RADIO_CERCANIA_KM:249, canchasPorCercania:251, venuePricePerPlayer:303
 - `lib/venues/venue-health.ts` (179 líneas) — VenueHealthTone:8, VenueHealthCheck:10, VenueHealth:19, isVenueProActive:33, isVenueProExpired:44, latestVenueRequest:55, hasVenueProPending:61, venueHasMedia:66, venueHasPrices:70, getVenueHealth:76
 - `lib/version.ts` (23 líneas) — versionDelCodigo:19
 - `lib/view-transition.ts` (74 líneas) — conTransicionDeVista:47, latidoAlTocar:67
@@ -454,7 +496,7 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `lib/youtube-live.ts` (343 líneas) — IngestaDeVivo:23, crearTransmision:222, cerrarTransmision:281, datosDeIngesta:299, EstadoDeTransmision:320, estadoDeTransmision:322
 - `lib/youtube.ts` (107 líneas) — YouTubeUrlInfo:3, buildYouTubeWatchUrl:35, buildYouTubeEmbedUrl:45, getYouTubeThumbnailUrl:58, parseYouTubeUrl:63, formatReplayTime:99
 
-## `scripts/` — 30 archivos, 116 KB
+## `scripts/` — 80 archivos, 516 KB
 
 - `scripts/buscar-encoding-roto.mjs` (47 líneas) — (sin exports)
 - `scripts/comparar-tarjetas.mjs` (77 líneas) — (sin exports)
@@ -482,12 +524,62 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `scripts/reparar-encoding.mjs` (133 líneas) — (sin exports)
 - `scripts/revisar-pruebas-que-cargan.mjs` (155 líneas) — (sin exports)
 - `scripts/revisar-tests-crlf.mjs` (37 líneas) — (sin exports)
+- `scripts/social/_patch-tipografia.mjs` (62 líneas) — (sin exports)
+- `scripts/social/angles-extra.mjs` (318 líneas) — EXTRA:1
+- `scripts/social/aprendizaje.mjs` (182 líneas) — BLOQUES:30, PASO:37, franjasPosibles:50, estadoInicial:58, puntajeDe:68, elegirFranja:84, bloqueDe:129, registrarResultado:135, ranking:144, rankingBloques:157, ventanaDe:177
+- `scripts/social/bajar-sonidos.mjs` (67 líneas) — (sin exports)
+- `scripts/social/brief.mjs` (169 líneas) — armarBrief:142, lineaDePuente:166
+- `scripts/social/carrusel.mjs` (90 líneas) — (sin exports)
+- `scripts/social/contexto.mjs` (148 líneas) — planificar:58, leerContexto:117
+- `scripts/social/director-arte.mjs` (179 líneas) — construirPrompt:84, construirPromptDePlano:146
+- `scripts/social/enlace.mjs` (82 líneas) — pieDePublicacion:35, comentarioDePublicacion:42, separarEnlace:53
+- `scripts/social/eventos.mjs` (185 líneas) — ocasionPara:159, ocasionesDelRango:173
+- `scripts/social/foto.mjs` (274 líneas) — dibujarFoto:139
+- `scripts/social/fotos-redes.mjs` (168 líneas) — DESTINOS:27, NOMBRE_DESTINO:29, cantidadDeFotos:44, planDeFotos:110, ordenDeGeneracion:145, resumenDelPlan:159
+- `scripts/social/fotos.mjs` (41 líneas) — VENTANA_SIN_REPETIR:15, elegirFoto:28
+- `scripts/social/frases.mjs` (41 líneas) — FRASES:15, elegirFrase:37
+- `scripts/social/ganchos.mjs` (94 líneas) — GANCHOS:19, elegirGancho:85, ganchoPorId:91
+- `scripts/social/generar.mjs` (1040 líneas) — (sin exports)
+- `scripts/social/hashtags.mjs` (41 líneas) — hashtagsDe:37
+- `scripts/social/horario.mjs` (72 líneas) — MARGEN_MINUTOS:23, TOPE_RECUPERO_MINUTOS:32, minutosDe:34, decidir:43, horaPorDelante:55, ahoraArgentina:63
+- `scripts/social/identidad-foto.mjs` (76 líneas) — (sin exports)
+- `scripts/social/identidad.mjs` (95 líneas) — (sin exports)
+- `scripts/social/imagen.mjs` (272 líneas) — dimensiones:70, encuadrar:94, proveedorDisponible:106, generarImagen:231
+- `scripts/social/jamendo.mjs` (124 líneas) — sumarPistaDeJamendo:54
+- `scripts/social/lenguaje.mjs` (74 líneas) — sanear:45, riesgos:53, revisarPieza:60
+- `scripts/social/medir.mjs` (133 líneas) — (sin exports)
+- `scripts/social/modelo.mjs` (55 líneas) — organizarEsGratis:40, leyendaModelo:45, fraseModelo:51
+- `scripts/social/motor.mjs` (398 líneas) — TIPOS_ORGANIZADOR:22, prng:24, PILARES:37, combinacionesDisponibles:316, generarPieza:324
+- `scripts/social/muestras-finales.mjs` (73 líneas) — (sin exports)
+- `scripts/social/musica.mjs` (123 líneas) — pistasDisponibles:33, elegirMusica:82
+- `scripts/social/noticias.mjs` (166 líneas) — normalizar:67, titularesDe:76, detectarTema:94, leerNoticias:116
+- `scripts/social/pantalla.mjs` (210 líneas) — dibujarPieza:145, pieDePublicacion:207
+- `scripts/social/piezas-foto.mjs` (71 líneas) — (sin exports)
+- `scripts/social/placas.mjs` (132 líneas) — placaDeMarca:41, placaCita:93
+- `scripts/social/publicar-api.mjs` (652 líneas) — (sin exports)
+- `scripts/social/publicar-extra.mjs` (175 líneas) — (sin exports)
+- `scripts/social/publicar-si-corresponde.mjs` (140 líneas) — (sin exports)
+- `scripts/social/publicar-tiktok.mjs` (228 líneas) — (sin exports)
+- `scripts/social/publicar-youtube.mjs` (178 líneas) — (sin exports)
+- `scripts/social/publicar.mjs` (165 líneas) — (sin exports)
+- `scripts/social/reel-tv.mjs` (607 líneas) — (sin exports)
+- `scripts/social/reel.mjs` (1073 líneas) — (sin exports)
+- `scripts/social/resultado.mjs` (73 líneas) — (sin exports)
+- `scripts/social/sonido.mjs` (232 líneas) — MEZCLA:37, claveFreesound:58, buscarSonidos:63, descargarSonido:93, cortesDeEscena:109, planDeSonido:122, filtroMezcla:156, sonidosLocales:210, medirLufs:218
+- `scripts/social/subir-youtube.mjs` (106 líneas) — (sin exports)
+- `scripts/social/verificar.mjs` (151 líneas) — (sin exports)
+- `scripts/social/video.mjs` (108 líneas) — (sin exports)
+- `scripts/social/viral.mjs` (177 líneas) — textoDePublicacion:146, primerComentario:171
+- `scripts/social/vitrina-organizadores.mjs` (38 líneas) — (sin exports)
+- `scripts/social/vitrina-tipos.mjs` (32 líneas) — (sin exports)
+- `scripts/social/voz.mjs` (88 líneas) — VOCES:18, hablar:35
+- `scripts/social/youtube-extra.mjs` (221 líneas) — (sin exports)
 - `scripts/verificar-barra.mjs` (131 líneas) — (sin exports)
 - `scripts/verificar-compartir.mjs` (61 líneas) — (sin exports)
 - `scripts/verificar-dominios.mjs` (41 líneas) — (sin exports)
 - `scripts/verificar-tarjeta.mjs` (71 líneas) — (sin exports)
 
-## `supabase/` — 129 archivos, 513 KB
+## `supabase/` — 140 archivos, 587 KB
 
 - `supabase/migrations/20260608133909_init_fulbito_arena_schema.sql` — crea: profiles, user_roles, venues, teams, team_members, tournaments, tournament_teams, matches, match_result_submissions, result_confirmations, lineups, lineup_slots · altera: profiles, user_roles, venues, teams, team_members, tournaments, tournament_teams, matches, match_result_submissions, result_confirmations, lineups, lineup_slots · funciones: touch_updated_at, handle_new_user, has_role, has_any_role, owns_team, can_manage_tournament, can_manage_match · politicas: profiles are public arena cards / users can update own profile / users can read own roles / users can choose allowed roles / public can read venues / venue owners can create venues / venue owners can update venues / public can read teams / authenticated users can create teams / team owners can update teams / public can read team members / team owners can manage members / team owners can update members / public can read tournaments / organizers can create tournaments / organizers can update tournaments / public can read tournament teams / captains and organizers can enroll teams / captains and organizers can update tournament teams / public can read matches / organizers can create matches / officials can update matches / public can read result submissions / officials and captains can submit results / officials can review result submissions / public can read confirmations / captains can confirm their result / captains can update their confirmation / public can read lineups / team staff can manage lineups / team staff can update lineups / public can read lineup slots / team staff can manage lineup slots / team staff can update lineup slots / public can read arena media / authenticated can upload arena media / owners can update arena media / owners can delete arena media
 - `supabase/migrations/20260608145200_allow_referee_self_role.sql` — funciones: handle_new_user · politicas: users can choose allowed roles
@@ -618,8 +710,19 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `supabase/migrations/20261013000000_add_club_commercial_origin.sql` — (sin cambios de esquema detectados)
 - `supabase/migrations/20261013000001_club_crea_torneos_gratis.sql` — politicas: club owners can create club tournaments
 - `supabase/migrations/20261014150000_cerrar_sobrepermisos_de_anon.sql` — (sin cambios de esquema detectados)
+- `supabase/migrations/20261016150000_cupos_reales_y_herencia_pro_del_jugador.sql` — funciones: validar_cupo_de_la_copa, validar_cupo_de_la_copa_al_cambiar, cupo_del_plantel, validar_cupo_del_plantel, cupo_de_la_invitacion, equipos_con_pro_del_usuario, torneo_del_pago, la_copa_del_pago_esta_llena
+- `supabase/migrations/20261016190000_la_ficha_del_jugador_en_su_perfil.sql` — altera: profiles
+- `supabase/migrations/20261016200000_las_capacidades_del_organizador.sql` — crea: organization_capabilities · altera: organization_capabilities · funciones: es_mi_organizacion, tiene_capacidad · politicas: owners can read their organization capabilities / admins can manage organization capabilities
+- `supabase/migrations/20261016210000_las_capacidades_mandan_en_las_politicas.sql` — politicas: owners of an organization read their affiliates / organizations that group teams manage their invites / organizations that group teams manage their teams
+- `supabase/migrations/20261016220000_la_cancha_es_organizadora.sql` — altera: professors, venues · funciones: capacidades_del_tipo, ficha_de_cancha_antes_de_insertar, sincronizar_ficha_de_cancha, protect_venue_internal_fields
+- `supabase/migrations/20261019200000_add_venue_slots.sql` — crea: venue_slots · altera: venue_slots, venues · funciones: tocar_venue_slot · politicas: cualquiera ve los turnos de una cancha / el dueno carga turnos de su cancha / el dueno actualiza turnos de su cancha / el dueno borra turnos de su cancha
+- `supabase/migrations/20261019220000_add_venue_slot_solicitante.sql` — altera: venue_slots
+- `supabase/migrations/20261020090000_add_venue_slot_codigo.sql` — altera: venue_slots
+- `supabase/migrations/20261020120000_add_venue_slot_inicio_min.sql` — altera: venue_slots
+- `supabase/migrations/20261020180000_add_venue_court_types.sql` — crea: venue_court_types · altera: venue_court_types, venue_slots · politicas: cualquiera ve los tipos de cancha / el dueno administra sus tipos de cancha
+- `supabase/migrations/20261026120000_la_acreditacion_a_mano_no_quema_el_primer_mes.sql` — funciones: validate_payment_request_promotion
 
-## `tests/` — 130 archivos, 1590 KB
+## `tests/` — 153 archivos, 1765 KB
 
 - `tests/e2e/invitacion-en-produccion.spec.ts` (215 líneas) — (sin exports)
 - `tests/e2e/mobile-layout.spec.ts` (152 líneas) — (sin exports)
@@ -627,8 +730,10 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `tests/e2e/payment-security.spec.ts` (34 líneas) — (sin exports)
 - `tests/e2e/public-smoke.spec.ts` (94 líneas) — (sin exports)
 - `tests/e2e/replays-overlay.spec.ts` (20 líneas) — (sin exports)
+- `tests/logic/acreditacion-a-mano.test.ts` (90 líneas) — (sin exports)
 - `tests/logic/agenda-del-inicio.test.ts` (171 líneas) — (sin exports)
 - `tests/logic/arranque-honesto.test.ts` (116 líneas) — (sin exports)
+- `tests/logic/beneficios-de-equipo.test.ts` (99 líneas) — (sin exports)
 - `tests/logic/club-equipos.test.ts` (221 líneas) — (sin exports)
 - `tests/logic/draw-destinos.test.ts` (274 líneas) — (sin exports)
 - `tests/logic/draw-sweep.test.ts` (279 líneas) — (sin exports)
@@ -637,11 +742,14 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `tests/logic/evento-del-partido.test.ts` (100 líneas) — (sin exports)
 - `tests/logic/ficha-completitud.test.ts` (114 líneas) — (sin exports)
 - `tests/logic/fixture-por-fecha.test.ts` (164 líneas) — (sin exports)
+- `tests/logic/foto-con-camara.test.ts` (148 líneas) — (sin exports)
+- `tests/logic/foto-de-pantalla.test.ts` (235 líneas) — (sin exports)
 - `tests/logic/knockout-advance.test.ts` (305 líneas) — (sin exports)
 - `tests/logic/palabras-del-mapa.test.ts` (53 líneas) — (sin exports)
 - `tests/logic/panel-de-torneos.test.ts` (186 líneas) — (sin exports)
 - `tests/logic/player-card-data.test.ts` (141 líneas) — (sin exports)
 - `tests/logic/player-position.test.ts` (57 líneas) — (sin exports)
+- `tests/logic/primer-valor-con-contenido.test.ts` (53 líneas) — (sin exports)
 - `tests/logic/puente-por-partido.test.ts` (88 líneas) — (sin exports)
 - `tests/logic/replay-del-partido.test.ts` (224 líneas) — (sin exports)
 - `tests/logic/rol-predeterminado.test.ts` (93 líneas) — (sin exports)
@@ -660,17 +768,18 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `tests/security/admin-density.test.mjs` (150 líneas) — (sin exports)
 - `tests/security/admin-field-labels.test.mjs` (125 líneas) — (sin exports)
 - `tests/security/admin-manual-credit.test.mjs` (113 líneas) — (sin exports)
-- `tests/security/admin-manual-grant.test.mjs` (429 líneas) — (sin exports)
+- `tests/security/admin-manual-grant.test.mjs` (466 líneas) — (sin exports)
 - `tests/security/admin-reviews.test.mjs` (141 líneas) — (sin exports)
 - `tests/security/admin-touch-and-announce.test.mjs` (150 líneas) — (sin exports)
 - `tests/security/agenda-de-partidos.test.mjs` (129 líneas) — (sin exports)
 - `tests/security/agenda-separada.test.mjs` (134 líneas) — (sin exports)
-- `tests/security/alta-equipo-cuatro-pasos.test.mjs` (611 líneas) — (sin exports)
+- `tests/security/alta-equipo-cuatro-pasos.test.mjs` (699 líneas) — (sin exports)
 - `tests/security/alta-minima-y-checklist.test.mjs` (302 líneas) — (sin exports)
 - `tests/security/amistosos-no-son-lista.test.mjs` (94 líneas) — (sin exports)
 - `tests/security/app-links.test.mjs` (49 líneas) — (sin exports)
 - `tests/security/app-reviews.test.mjs` (385 líneas) — (sin exports)
 - `tests/security/arranque-honesto.test.mjs` (87 líneas) — (sin exports)
+- `tests/security/arranque-sin-redirecciones.test.mjs` (126 líneas) — (sin exports)
 - `tests/security/barra-superior.test.mjs` (185 líneas) — (sin exports)
 - `tests/security/beneficios-no-son-publicos.test.mjs` (75 líneas) — (sin exports)
 - `tests/security/bottom-tabbar.test.mjs` (72 líneas) — (sin exports)
@@ -684,27 +793,40 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `tests/security/club-invita-equipos.test.mjs` (272 líneas) — (sin exports)
 - `tests/security/club-operable.test.mjs` (204 líneas) — (sin exports)
 - `tests/security/club-y-federacion.test.mjs` (338 líneas) — (sin exports)
-- `tests/security/consola-pro-con-el-equipo-en-foco.test.mjs` (306 líneas) — (sin exports)
-- `tests/security/consultas-propias.test.mjs` (80 líneas) — (sin exports)
+- `tests/security/consola-pro-con-el-equipo-en-foco.test.mjs` (328 líneas) — (sin exports)
+- `tests/security/consultas-propias.test.mjs` (98 líneas) — (sin exports)
 - `tests/security/corregir-el-resultado.test.mjs` (209 líneas) — (sin exports)
 - `tests/security/css-valido.test.mjs` (90 líneas) — (sin exports)
 - `tests/security/cuadro-de-llaves-en-la-app.test.mjs` (106 líneas) — (sin exports)
+- `tests/security/cupo-del-plantel-declarado.test.mjs` (118 líneas) — (sin exports)
+- `tests/security/el-lenguaje-tecnico-no-se-ve.test.mjs` (157 líneas) — (sin exports)
+- `tests/security/el-puesto-ofrecido-se-responde.test.mjs` (167 líneas) — (sin exports)
 - `tests/security/email-delivery.test.mjs` (269 líneas) — (sin exports)
+- `tests/security/enlace-del-plantel-no-vence.test.mjs` (86 líneas) — (sin exports)
 - `tests/security/ficha-con-dueno.test.mjs` (63 líneas) — (sin exports)
 - `tests/security/friendly-watch-link.test.mjs` (153 líneas) — (sin exports)
 - `tests/security/funciones-sin-sobrecarga-ambigua.test.mjs` (132 líneas) — (sin exports)
 - `tests/security/gol-tarjeta.test.mjs` (251 líneas) — (sin exports)
-- `tests/security/guardar-sin-recargar.test.mjs` (50 líneas) — (sin exports)
+- `tests/security/guardar-sin-recargar.test.mjs` (60 líneas) — (sin exports)
 - `tests/security/health-conditions.test.mjs` (292 líneas) — (sin exports)
-- `tests/security/heic-photos.test.mjs` (302 líneas) — (sin exports)
+- `tests/security/heic-photos.test.mjs` (307 líneas) — (sin exports)
+- `tests/security/herencia-pro-del-jugador.test.mjs` (203 líneas) — (sin exports)
 - `tests/security/home-and-draw-ui.test.mjs` (273 líneas) — (sin exports)
 - `tests/security/home-mode-cards.test.mjs` (264 líneas) — (sin exports)
 - `tests/security/inicio-sin-huecos.test.mjs` (79 líneas) — (sin exports)
+- `tests/security/invitacion-con-cupo-completo.test.mjs` (129 líneas) — (sin exports)
 - `tests/security/invitacion-se-puede-copiar.test.mjs` (117 líneas) — (sin exports)
 - `tests/security/kick-live.test.mjs` (999 líneas) — (sin exports)
-- `tests/security/link-preview-and-install.test.mjs` (476 líneas) — (sin exports)
+- `tests/security/la-cara-del-jugador-se-resuelve-en-un-solo-lugar.test.mjs` (107 líneas) — (sin exports)
+- `tests/security/la-ficha-se-precarga-sola.test.mjs` (180 líneas) — (sin exports)
+- `tests/security/la-foto-se-puede-sacar-con-la-camara.test.mjs` (216 líneas) — (sin exports)
+- `tests/security/la-foto-se-revisa-antes-de-aceptarla.test.mjs` (106 líneas) — (sin exports)
+- `tests/security/la-identidad-del-jugador-vive-en-su-cuenta.test.mjs` (118 líneas) — (sin exports)
+- `tests/security/la-plaza-vencida-se-libera.test.mjs` (284 líneas) — (sin exports)
+- `tests/security/link-preview-and-install.test.mjs` (486 líneas) — (sin exports)
 - `tests/security/live-overlay-graphics.test.mjs` (1806 líneas) — (sin exports)
 - `tests/security/live-score-lock.test.mjs` (118 líneas) — (sin exports)
+- `tests/security/los-jugadores-tienen-una-sola-forma.test.mjs` (92 líneas) — (sin exports)
 - `tests/security/mercadopago-webhook-config.test.mjs` (98 líneas) — (sin exports)
 - `tests/security/microinteracciones.test.mjs` (445 líneas) — (sin exports)
 - `tests/security/no-free-teams.test.mjs` (173 líneas) — (sin exports)
@@ -714,7 +836,7 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `tests/security/notifications-infrastructure.test.mjs` (1313 líneas) — (sin exports)
 - `tests/security/og-puesto-invite.test.mjs` (110 líneas) — (sin exports)
 - `tests/security/pantalla-de-carga.test.mjs` (110 líneas) — (sin exports)
-- `tests/security/partidos-abre-solo-lo-elegido.test.mjs` (143 líneas) — (sin exports)
+- `tests/security/partidos-abre-solo-lo-elegido.test.mjs` (162 líneas) — (sin exports)
 - `tests/security/partidos-sin-repetir.test.mjs` (142 líneas) — (sin exports)
 - `tests/security/pestanas-del-amistoso.test.mjs` (113 líneas) — (sin exports)
 - `tests/security/pitch-mini-card.test.mjs` (171 líneas) — (sin exports)
@@ -722,20 +844,22 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `tests/security/play-channel.test.mjs` (107 líneas) — (sin exports)
 - `tests/security/player-card-design.test.mjs` (90 líneas) — (sin exports)
 - `tests/security/player-photo-pipeline.test.mjs` (127 líneas) — (sin exports)
-- `tests/security/pro-entitlements.test.mjs` (72 líneas) — (sin exports)
-- `tests/security/professor-location.test.mjs` (142 líneas) — (sin exports)
-- `tests/security/professor-profile.test.mjs` (840 líneas) — (sin exports)
+- `tests/security/pro-entitlements.test.mjs` (93 líneas) — (sin exports)
+- `tests/security/professor-location.test.mjs` (148 líneas) — (sin exports)
+- `tests/security/professor-profile.test.mjs` (888 líneas) — (sin exports)
 - `tests/security/profiles-se-acotan-a-lo-propio.test.mjs` (65 líneas) — (sin exports)
 - `tests/security/profiles-solo-con-sesion.test.mjs` (52 líneas) — (sin exports)
 - `tests/security/puente-y-bitrate.test.mjs` (172 líneas) — (sin exports)
 - `tests/security/push-notifications.test.mjs` (588 líneas) — (sin exports)
 - `tests/security/replay-cargable.test.mjs` (116 líneas) — (sin exports)
 - `tests/security/replica-federacion.test.mjs` (368 líneas) — (sin exports)
+- `tests/security/reserva-de-plaza-al-pagar.test.mjs` (142 líneas) — (sin exports)
 - `tests/security/robots-de-invitaciones.test.mjs` (73 líneas) — (sin exports)
 - `tests/security/robots-de-las-invitaciones.test.mjs` (77 líneas) — (sin exports)
 - `tests/security/self-panel-and-spacing.test.mjs` (69 líneas) — (sin exports)
+- `tests/security/sin-pro-no-se-invita.test.mjs` (103 líneas) — (sin exports)
 - `tests/security/sorteo-en-vivo.test.mjs` (649 líneas) — (sin exports)
-- `tests/security/source-invariants.test.mjs` (2046 líneas) — (sin exports)
+- `tests/security/source-invariants.test.mjs` (2215 líneas) — (sin exports)
 - `tests/security/squad-single-view.test.mjs` (150 líneas) — (sin exports)
 - `tests/security/standings-fuente-unica.test.mjs` (76 líneas) — (sin exports)
 - `tests/security/stores.test.mjs` (917 líneas) — (sin exports)
@@ -744,10 +868,12 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `tests/security/torneo-elegido.test.mjs` (70 líneas) — (sin exports)
 - `tests/security/torneo-hero-ancho.test.mjs` (97 líneas) — (sin exports)
 - `tests/security/torneo-institucional.test.mjs` (248 líneas) — (sin exports)
+- `tests/security/torneo-sin-lugar.test.mjs` (209 líneas) — (sin exports)
 - `tests/security/torneo-vista-unica.test.mjs` (213 líneas) — (sin exports)
 - `tests/security/transmision-paridad-amistoso.test.mjs` (176 líneas) — (sin exports)
+- `tests/security/vencimiento-de-pago-a-los-20-minutos.test.mjs` (157 líneas) — (sin exports)
 - `tests/security/venue-map-and-public.test.mjs` (461 líneas) — (sin exports)
 - `tests/security/vivo-del-amistoso-solo-con-ventana.test.mjs` (88 líneas) — (sin exports)
-- `tests/security/wizard-aceptacion.test.mjs` (723 líneas) — (sin exports)
+- `tests/security/wizard-aceptacion.test.mjs` (747 líneas) — (sin exports)
 - `tests/security/youtube-live-api.test.mjs` (167 líneas) — (sin exports)
 - `tests/security/zona-delicada.test.mjs` (120 líneas) — (sin exports)
