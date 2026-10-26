@@ -49473,7 +49473,7 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
   letter-spacing: .01em;
   text-decoration: none;
   box-shadow: 0 10px 24px rgba(31, 191, 109, .28);
-  transition: transform .12s ease, box-shadow .12s ease;
+  transition: transform .12s ease;
 }
 
 .venue-public__reserva-btn:active {
@@ -49591,7 +49591,7 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
   border-radius: 999px;
   background: rgba(255, 255, 255, .42);
   cursor: pointer;
-  transition: width .18s ease, background .18s ease;
+  transition: background .18s ease;
 }
 
 .venue-carousel__puntos button.is-active {
@@ -50346,7 +50346,7 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
   font-size: .95rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  transition: transform .12s ease, box-shadow .12s ease;
+  transition: transform .12s ease;
 }
 .venue-horarios__grid button.is-libre:active { transform: scale(.97); }
 .venue-horarios__grid button.is-seleccionada {
