@@ -50519,5 +50519,15 @@ main.game-screen {
 .top-notification-button,
 .top-user-button,
 .game-topbar .game-brand {
-  min-height: 44px;
+  /*
+   * `!important` NO ES ADORNO: ES LA MEDICION (26/10/2026). En el telefono, despues de purgar el
+   * service worker, `getComputedStyle(".game-topbar__acceso").minHeight` devolvia "40px" y no "44px":
+   * hay otra hoja, cargada despues de esta, que declara min-height 40 y gana la cascada. La primera
+   * version de esta regla se agrego al final del archivo y NO se aplico -se publico igual y hubo que
+   * corregirlo-. Con `!important` el resultado deja de depender del orden de carga de las hojas.
+   *
+   * Verificado con getComputedStyle y getBoundingClientRect a 384, no con el build en verde: un build
+   * en 0 no prueba que una regla aplique.
+   */
+  min-height: 44px !important;
 }
