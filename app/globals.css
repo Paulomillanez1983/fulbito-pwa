@@ -50497,3 +50497,27 @@ main.game-screen {
   scroll-padding-top: 16px;
 }
 
+
+/*
+  OBJETIVOS TACTILES DE LA BARRA SUPERIOR: 44x44 ES EL PISO (26/10/2026)
+
+  Medido en el telefono a 384: cinco controles de la barra estaban en 40x40 -Tiendas, soporte, la
+  campana, el menu de cuenta y el avatar-. WCAG 2.2 AA (2.5.8) pide 24x24 y se cumplia, pero esta es
+  una app que se usa de pie, en una cancha y con una mano: el piso propio es 44, que es el numero de
+  Apple HIG y Material.
+
+  Se declara con min-* y no con width/height para no romper los iconos que ya tienen su tamano: lo
+  que se garantiza es el area tocable, no el dibujo.
+
+  SOLO EL ALTO, Y ESTO ES UNA MEDICION, NO UNA OMISION (26/10/2026). A 384 la barra mide 368 px con
+  16 de padding y 10 de gaps; sus hijos suman 341. Queda **1 px** de holgura: subir tambien el ancho a
+  44 agregaria 20 px y la fila desbordaria, comiendose el avatar (la barra tiene `overflow-x: clip`).
+  El area tocable horizontal se arregla sacando un control de la fila, que es una decision de diseno,
+  no un valor de CSS.
+*/
+.game-topbar__acceso,
+.top-notification-button,
+.top-user-button,
+.game-topbar .game-brand {
+  min-height: 44px;
+}
