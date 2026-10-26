@@ -87,15 +87,20 @@ async function assertCanCreateTournamentInvite(
   if (isAdmin) return { allowed: true, label: tournament.name };
   if (tournament.organizer_id !== userId) return { allowed: false, label: tournament.name };
 
-  const paidAccess = await hasActiveEntitlement(supabase, userId, "tournament_pro", "tournament", tournament.id);
-  const venueAccess = tournament.commercial_origin === "venue_pro_included" &&
-    tournament.commercial_status === "active" &&
-    tournament.commercial_source_venue_id
-    ? await hasActiveEntitlement(supabase, userId, "featured_venue", "venue", tournament.commercial_source_venue_id)
-    : false;
-  const adminGrant = tournament.commercial_origin === "admin_grant" && tournament.commercial_status === "active";
-
-  return { allowed: paidAccess || venueAccess || adminGrant, label: tournament.name };
+  /*
+   * EL ORGANIZADOR NO PAGA PARA CONVOCAR (26/10/2026).
+   *
+   * Aca habia un candado de `tournament_pro` sobre la copa: el organizador creaba el torneo gratis y
+   * despues no podia generar un solo link de invitacion hasta pagar. O sea, gratis el cascaron. La
+   * regla del producto es la contraria y es simple: crear copa no se cobra, y convocar tampoco; **los
+   * unicos que pagan son los equipos**, con `team_pro` sobre ese equipo, y eso se sigue exigiendo en
+   * `app/api/tournament-teams/route.ts` (402 `team_pro_required`).
+   *
+   * Lo que queda es la comprobacion que importa: el que invita es el dueno de la copa. Las dos salidas
+   * de antes (`venue_pro_included` y `admin_grant`) existian para esquivar este mismo candado; sin el
+   * candado no hacen falta, y dejarlas habria sido conservar una excepcion a una regla derogada.
+   */
+  return { allowed: true, label: tournament.name };
 }
 
 async function assertCanCreateTeamInvite(
