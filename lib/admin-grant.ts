@@ -61,6 +61,13 @@ export type PersonaConObjetivos = {
   email?: string | null;
   avatarUrl: string | null;
   objetivos: Record<TipoDeObjetivo, Objetivo[]>;
+  /**
+   * Hasta cuando tiene Equipo Pro vigente, o null.
+   *
+   * Existe para que el operador vea el estado ANTES de otorgar: sin esto la ficha no cambiaba despues
+   * de acreditar y el boton invitaba a repetir (tres altas en el mismo minuto, 22-oct-2026).
+   */
+  equipoProHasta?: string | null;
 };
 
 /**
@@ -296,9 +303,35 @@ export async function buscarPersonasConObjetivos(supabase: SupabaseClient, texto
     }
   }
 
+  /*
+   * LA VIGENCIA DE EQUIPO PRO, PARA QUE EL ADMIN LA VEA ANTES DE OTORGAR (26/10/2026).
+   *
+   * Medido: se acredito Equipo Pro a mano a una persona, se volvio a abrir su ficha y no habia ninguna
+   * senal del beneficio -la fila seguia diciendo "Sin equipos ni torneos cargados"-, asi que el boton
+   * invitaba a otorgarlo otra vez. Quedaron tres altas en el mismo minuto.
+   *
+   * El servidor ya lo rechaza (`POST /api/admin/grants` responde "Ya tiene ... activo hasta ..."), pero
+   * enterarse despues de apretar es peor que verlo antes. Esto es solo lectura: la misma consulta que
+   * hace la validacion, traida a la lista.
+   */
+  const { data: vigencias } = await supabase
+    .from("account_entitlements")
+    .select("owner_id,expires_at")
+    .in("owner_id", ids)
+    .eq("plan_code", "team_pro")
+    .gt("expires_at", new Date().toISOString());
+
+  const equipoProPorPersona = new Map<string, string>();
+  for (const fila of (vigencias ?? []) as Array<{ owner_id: string; expires_at: string | null }>) {
+    if (!fila.expires_at) continue;
+    const actual = equipoProPorPersona.get(fila.owner_id);
+    if (!actual || fila.expires_at > actual) equipoProPorPersona.set(fila.owner_id, fila.expires_at);
+  }
+
   return personas.map((persona) => ({
     ...persona,
-    objetivos: porPersona.get(persona.id) ?? objetivosVacios()
+    objetivos: porPersona.get(persona.id) ?? objetivosVacios(),
+    equipoProHasta: equipoProPorPersona.get(persona.id) ?? null
   }));
 }
 

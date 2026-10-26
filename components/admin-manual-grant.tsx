@@ -13,7 +13,6 @@ import {
   tiposAcreditables
 } from "@/lib/admin-grant";
 import type { Objetivo, PersonaConObjetivos, TipoDeObjetivo } from "@/lib/admin-grant";
-import { formatPaymentMoney } from "@/lib/payments";
 import type { PaymentRequest } from "@/lib/types";
 
 /**
@@ -57,7 +56,10 @@ function resumenDeObjetivos(persona: PersonaConObjetivos): string {
     .map((tipo) => ({ cantidad: persona.objetivos[tipo]?.length ?? 0, etiqueta: planParaTipo(tipo)?.title ?? tipo }))
     .filter((item) => item.cantidad > 0)
     .map((item) => `${item.cantidad} ${item.etiqueta.toLowerCase()}`);
-  return partes.length ? partes.join(" / ") : "Sin equipos ni torneos cargados";
+  const base = partes.length ? partes.join(" / ") : "Sin equipos ni torneos cargados";
+  /* Sin esto la ficha no cambiaba despues de acreditar y parecia que no habia pasado nada (26/10/2026). */
+  const hasta = fechaDeVencimiento(persona.equipoProHasta ?? null);
+  return hasta ? `${base} · Equipo Pro hasta ${hasta}` : base;
 }
 
 function inicialDe(nombre: string): string {
@@ -281,8 +283,17 @@ export function AdminManualGrant({ onAcreditado, onAviso }: {
               <fieldset className="admin-grant__grupo" key={tipo}>
                 <legend>
                   {planDelTipo.title}
+                  {/*
+                    ACA DECIA "Normalmente $ 5.000 / no se cobra nada aca" (26/10/2026).
+                    Ese $5.000 no coincidia con ninguna otra pantalla -el asistente muestra $ 9.000 el
+                    primer mes y $ 17.999 pleno-, y el operador lo leia como el precio real del plan. Una
+                    acreditacion a mano no cobra: el monto no tiene nada que hacer aca. Si la persona ya
+                    tiene el beneficio vigente, se dice, porque es lo que evita el segundo otorgamiento.
+                  */}
                   <small>
-                    Normalmente {formatPaymentMoney(planDelTipo.amount)} / no se cobra nada aca
+                    {tipo === "team" && elegida.equipoProHasta
+                      ? `Manual · sin cargo · ya vigente hasta ${fechaDeVencimiento(elegida.equipoProHasta)}`
+                      : "Manual · sin cargo"}
                   </small>
                 </legend>
                 {(tipo === "team"
