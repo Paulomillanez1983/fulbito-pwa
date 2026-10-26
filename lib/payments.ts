@@ -251,13 +251,48 @@ export function mergePaymentPlans(
  * No decide el permiso de comprar (eso es del servidor); solo decide a quien se le OFRECE el descuento.
  */
 export function planesQueLaCuentaYaUso(
-  entitlements: Array<{ plan_code?: BillingPlanCode | null }> = [],
-  solicitudes: Array<{ plan_code?: BillingPlanCode | null; status?: string | null }> = []
+  entitlements: Array<{ plan_code?: BillingPlanCode | null; source_payment_request_id?: string | null }> = [],
+  solicitudes: Array<{
+    id?: string | null;
+    plan_code?: BillingPlanCode | null;
+    status?: string | null;
+    payment_provider?: string | null;
+  }> = []
 ): Set<BillingPlanCode> {
+  /*
+   * LA ACREDITACION A MANO NO ES UN USO DEL DESCUENTO (26/10/2026).
+   *
+   * Medido con una cuenta nueva: se le acredito Equipo Pro a mano en el panel -$0, porque la plata entro
+   * por afuera- y el asistente paso de "$9.000, 50% el primer mes" a "$17.999" con la leyenda "Ya usaste
+   * el descuento del primer mes". Nadie pago nada: lo que se le regalo al usuario le quemo el descuento
+   * comercial, y encima lo dejo pagando el precio lleno por un beneficio que todavia no puede usar.
+   *
+   * La causa: el candado miraba "cualquier pago aprobado del plan" y "cualquier beneficio del plan", y la
+   * acreditacion a mano escribe las dos cosas (`payment_provider: "manual"`, monto cero). El candado del
+   * dueno -"una sola vez por cuenta, no renovable"- es sobre lo que la cuenta PAGO, no sobre lo que se le
+   * otorgo desde el panel.
+   *
+   * Por eso ahora se excluyen las dos huellas cuando nacen de una fila manual: el pago manual no suma, y
+   * el beneficio que salio de ese pago tampoco. El candado de verdad vive en la base
+   * (`billing_promotion_redemptions` + el disparador); esto solo evita OFRECER un precio que la base
+   * rechazaria. Los dos lados se cambian juntos: ver la migracion
+   * `20261026120000_la_acreditacion_a_mano_no_quema_el_primer_mes.sql`.
+   */
+  const pagosManuales = new Set(
+    solicitudes
+      .filter((solicitud) => solicitud.payment_provider === "manual" && solicitud.id)
+      .map((solicitud) => solicitud.id as string)
+  );
   const usados = new Set<BillingPlanCode>();
-  for (const item of entitlements) if (item.plan_code) usados.add(item.plan_code);
+  for (const item of entitlements) {
+    if (!item.plan_code) continue;
+    if (item.source_payment_request_id && pagosManuales.has(item.source_payment_request_id)) continue;
+    usados.add(item.plan_code);
+  }
   for (const solicitud of solicitudes) {
-    if (solicitud.plan_code && solicitud.status === "approved") usados.add(solicitud.plan_code);
+    if (solicitud.plan_code && solicitud.status === "approved" && solicitud.payment_provider !== "manual") {
+      usados.add(solicitud.plan_code);
+    }
   }
   return usados;
 }
