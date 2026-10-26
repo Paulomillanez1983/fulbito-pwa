@@ -683,7 +683,22 @@ function TournamentProForm({
     tieneCanchaPro: activeVenueProVenues.length > 0,
     tieneInstitucionPro: activeProfessorProfiles.length > 0
   });
-  const requiresPayment = commercialMode === "paid_tournament_pro" && !bonificado;
+  /*
+   * CREAR UN TORNEO NO SE COBRA, TAMPOCO EN ESTA PANTALLA (26/10/2026).
+   *
+   * Esto decia `commercialMode === "paid_tournament_pro" && !bonificado`, y como `commercialMode`
+   * arranca en "paid_tournament_pro" (linea 632), un organizador sin profesor PRO ni cancha PRO veia la
+   * "MODALIDAD DE PAGO" con el precio ANTES de enviar el formulario. El servidor ya no cobra -desde
+   * 5f0a1f7 la copa nace `active` y con origen que no paga-, pero el formulario seguia pidiendo plata:
+   * la regla estaba escrita en dos lados y se habia corregido uno solo.
+   *
+   * Verificado con `git show cba3470:components/payment-plan-forms.tsx`: la linea ya existia ahi, o sea
+   * que NO es un retroceso de los cambios de hoy. Es el defecto original, del lado del cliente.
+   *
+   * Los equipos siguen pagando `team_pro` al inscribirse: eso vive en app/api/tournament-teams y en la
+   * pantalla de inscripcion, no aca.
+   */
+  const requiresPayment = false;
   /*
    * CUAL DE LOS BENEFICIADOS LO CUBRE, EN EL MISMO ORDEN EN QUE SE FIJA EL MODO COMERCIAL unos renglones
    * mas abajo -institucion antes que cancha-, para que el texto de la pantalla y el origen que viaja al
