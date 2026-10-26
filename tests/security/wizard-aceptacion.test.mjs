@@ -258,15 +258,31 @@ describe("el bloqueo de Equipo Pro: el wizard ofrece el camino en un toque, no u
       /const equipoConPro = Boolean\(elegido\?\.proActivo\)/,
       "el paso 3 no tiene el dato de Equipo Pro del EQUIPO: volveria a decidir con el de la cuenta"
     );
+    /*
+     * LA FORMA DEL ASSERT CAMBIO EL 26/10/2026, Y EL FONDO NO.
+     *
+     * El paso 3 ahora decide con DOS datos: el equipo tiene Pro (`equipoConPro`) y hay algo que cobrar
+     * (`cobrable`, ver `importePro`). La garantia es la misma y es mas estricta: con Pro en el equipo el pie
+     * sigue ofreciendo "Anotarme", y con importe cero tambien -porque el cuerpo ya no dibuja los botones de
+     * pago, y un paso sin botones en el cuerpo ni en el pie es un callejon sin salida-.
+     *
+     * Los botones de pago, en cambio, ahora piden las DOS cosas: el equipo sin Pro Y un importe mayor a cero.
+     * Sigue prohibido que los esconda el dato de la CUENTA (`proEnCuenta`), que es el defecto del 402.
+     */
     assert.match(
       wizardSin,
-      /if \(equipoConPro\) \{\s*return \{ etiqueta: "Anotarme"/,
-      "el pie del paso 3 no decide con el equipo: con Pro en otro equipo ofrece 'Anotarme' y la ruta devuelve 402"
+      /if \(equipoConPro \|\| !cobrable\) \{\s*return \{ etiqueta: "Anotarme"/,
+      "el pie del paso 3 no decide con el equipo (o no cubre el importe cero): con Pro en otro equipo ofrece 'Anotarme' y la ruta devuelve 402"
     );
     assert.match(
       wizardSin,
-      /\{!equipoConPro \? \(/,
+      /\{!equipoConPro && cobrable \? \(/,
       "los botones de pago se esconden con el dato de la cuenta: el equipo sin Pro queda sin forma de pagar"
+    );
+    assert.match(
+      wizardSin,
+      /const cobrable = \(importePro \?\? 0\) > 0/,
+      "el paso 3 no distingue importe cero de importe con precio: dibujaria la pasarela por cero pesos"
     );
     assert.doesNotMatch(
       wizardSin,

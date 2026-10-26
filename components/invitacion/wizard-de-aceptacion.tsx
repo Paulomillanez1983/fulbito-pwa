@@ -629,10 +629,11 @@ export function WizardDeAceptacion({
   onListo,
   onSalir,
   onActivarPro,
-  precioPro = null,
-  precioProAntes = null,
-  promoPrimerMes = null,
-  primerMesYaUsado = false,
+   precioPro = null,
+   importePro = null,
+   precioProAntes = null,
+   promoPrimerMes = null,
+   primerMesYaUsado = false,
   proIncluye = [],
   mercadoPagoDisponible = true,
   problema,
@@ -677,13 +678,22 @@ export function WizardDeAceptacion({
    * sobre `billing_plan_settings` -la unica fuente de precio-. Si no se pudo confirmar, llega `null` y el
    * paso lo omite: nunca se muestra un precio recordado.
    */
-  precioPro?: string | null;
-  /**
-   * EL ANCLA DEL PRECIO, para el paso de Pro: el precio liso TACHADO (ej. "$ 17.999") cuando la promo de
-   * primer mes esta vigente. Sin el, el precio con descuento se lee como si fuera el normal y el segundo mes
-   * se discute. El padre lo saca de `regularAmount` del plan (la base configurada), nunca a mano.
-   */
-  precioProAntes?: string | null;
+   precioPro?: string | null;
+   /**
+    * EL IMPORTE COMO NUMERO, NO COMO TEXTO (26/10/2026).
+    *
+    * `precioPro` es el precio YA FORMATEADO ("$ 9.000"): sirve para mostrar, no para decidir. Con importe
+    * cero -un Equipo Pro bonificado- la pantalla dibujaba "$ 0 por mes" y los dos botones de pago, o sea
+    * invitaba a una pasarela por cero pesos. Para decidir hace falta el numero crudo del plan, que es el
+    * mismo que usan la consola y el alta de cancha (`(plan?.amount ?? 0) > 0`).
+    */
+   importePro?: number | null;
+   /**
+    * EL ANCLA DEL PRECIO, para el paso de Pro: el precio liso TACHADO (ej. "$ 17.999") cuando la promo de
+    * primer mes esta vigente. Sin el, el precio con descuento se lee como si fuera el normal y el segundo mes
+    * se discute. El padre lo saca de `regularAmount` del plan (la base configurada), nunca a mano.
+    */
+   precioProAntes?: string | null;
   /** El % del descuento de primer mes (ej. 50). Se muestra con la etiqueta "50% el primer mes". */
   promoPrimerMes?: number | null;
   /**
@@ -1009,7 +1019,18 @@ export function WizardDeAceptacion({
    * `proEnCuenta` NO DESAPARECE: sigue siendo el dato correcto de la PLACA (paso 1), donde el equipo
    * todavia no se eligio y no hay `target_id` que consultar. Lo que no puede es decidir el paso 3.
    */
-  const equipoConPro = Boolean(elegido?.proActivo);
+   const equipoConPro = Boolean(elegido?.proActivo);
+
+   /*
+    * ¿HAY ALGO QUE COBRAR? (26/10/2026)
+    *
+    * Con importe cero la pantalla dibujaba "$ 0 por mes" y los DOS botones de pago: invitaba a una pasarela
+    * por cero pesos. La regla no se escribe aca por primera vez: `PaymentMethodChoice` ya devuelve `null` con
+    * `amount <= 0` y el alta de cancha ya cambia los botones por una linea de estado con el mismo criterio.
+    * Lo que se decide con `importePro` -el numero crudo del plan- y no con `precioPro`, que es el texto ya
+    * formateado ("$ 9.000") y no sirve para comparar.
+    */
+   const cobrable = (importePro ?? 0) > 0;
 
   /*
    * EL PAGO PENDIENTE, EN PANTALLA (10/10/2026).
@@ -1377,9 +1398,11 @@ export function WizardDeAceptacion({
        * en OTRO equipo de la misma cuenta, el pie ofrecia "Anotarme" y la ruta devolvia 402. El boton
        * de pagar existia en el cuerpo, pero tambien estaba escondido por el mismo dato malo.
        */
-      if (equipoConPro) {
-        return { etiqueta: "Anotarme", onClick: () => { setBloqueo(""); void aceptar(); } };
-      }
+       /* Sin importe tampoco hay dos caminos que elegir: el pie no puede quedarse callado, porque el
+          cuerpo ya no dibuja los botones de pago y el paso quedaria sin ninguna salida. */
+       if (equipoConPro || !cobrable) {
+         return { etiqueta: "Anotarme", onClick: () => { setBloqueo(""); void aceptar(); } };
+       }
       /* Con Equipo Pro pendiente, el pie se calla a proposito: la decision vive en el cuerpo, con los DOS
          botones de pago. Dos botones principales en la misma pantalla era justo lo que habia que sacar. */
       return null;
@@ -1643,9 +1666,11 @@ export function WizardDeAceptacion({
             <h3>
               {equipoConPro
                 ? `Equipo Pro ya está activado en ${elegido?.nombre ?? "tu equipo"}`
-                : `Activá Equipo Pro para jugar con ${elegido?.nombre ?? "tu equipo"}`}
+                : cobrable
+                  ? `Activá Equipo Pro para jugar con ${elegido?.nombre ?? "tu equipo"}`
+                  : `Equipo Pro sin costo para ${elegido?.nombre ?? "tu equipo"}`}
             </h3>
-            {precioPro ? (
+            {precioPro && cobrable ? (
               /*
                * EL PRECIO, EN BLOQUE Y EN DOS LINEAS (09/10/2026).
                * Antes era un renglon de cuatro piezas en fila; en el telefono se apilaba como una tabla
@@ -1688,11 +1713,13 @@ export function WizardDeAceptacion({
                 </li>
               ))}
             </ul>
-            <small className="invitacion-wizard__pro-pie">
-              {equipoConPro
-                ? "Ya está pago en este equipo: seguí y te anoto."
-                : "Solo mensual. Queda activado en este equipo."}
-            </small>
+             <small className="invitacion-wizard__pro-pie">
+               {equipoConPro
+                 ? "Ya está pago en este equipo: seguí y te anoto."
+                 : cobrable
+                   ? "Solo mensual. Queda activado en este equipo."
+                   : "Sin costo en este equipo: seguí y te anoto."}
+             </small>
             {/*
               LOS DOS BOTONES DE PAGO (09/10/2026). Ver el pedido del dueño en `irAPagar`.
               - "Mercado Pago" es el PRINCIPAL (dorado, la misma pieza que el resto de la app): un toque y
@@ -1701,7 +1728,7 @@ export function WizardDeAceptacion({
                 datos para transferir y el campo del comprobante.
               Con la cuenta que ya pago Pro no se dibujan: no hay nada que elegir.
             */}
-            {!equipoConPro ? (
+            {!equipoConPro && cobrable ? (
               <div className="invitacion-wizard__pago-botones invitacion-wizard__pago-botones--metodos">
                 {/* El logo de Mercado Pago, no un icono generico de tarjeta (10/10/2026): el usuario
                     tiene que reconocer a quien le esta pagando de un vistazo. */}
@@ -1726,10 +1753,14 @@ export function WizardDeAceptacion({
                   >
                     <Banknote aria-hidden size={26} />
                   </button>
-                  <small>Transferencia</small>
+                   <small>Transferencia</small>
+                 </div>
                 </div>
-               </div>
-             ) : null}
+              ) : null}
+            {/* Sin importe no hay pasarela: en su lugar va una linea que dice por que no se paga. */}
+            {!equipoConPro && !cobrable ? (
+              <p className="invitacion-wizard__aviso-linea">Sin costo: no hay pago que hacer.</p>
+            ) : null}
                </>
              )}
             {/*

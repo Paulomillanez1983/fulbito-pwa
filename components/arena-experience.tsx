@@ -5008,6 +5008,8 @@ export function ArenaExperience({
             invitacion={torneo ? invitacionDeTorneo(torneo, cancha, inviteCode) : null}
             /* El precio a la vista y lo que incluye, para que el paso de Pro diga a que se entra. */
             precioPro={planEquipoPro ? formatPaymentMoney(planEquipoPro.amount) : null}
+            /* El importe crudo del plan: con cero no se dibujan los botones de pago (26/10/2026). */
+            importePro={planEquipoPro?.amount ?? null}
             /*
              * EL ANCLA DEL PRECIO Y EL % DEL PRIMER MES (10/10/2026). Salen del plan YA PODADO con
              * `planesYaUsados`: si esta cuenta ya uso el 50%, no hay promo que adjuntar y los dos llegan en
