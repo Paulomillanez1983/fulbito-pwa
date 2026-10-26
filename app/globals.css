@@ -44056,8 +44056,20 @@ button.friendly-broadcast-phone { font: inherit; cursor: pointer; }
     flex: 0 0 40px !important;
     width: 40px !important;
     min-width: 40px !important;
-    height: 40px !important;
-    min-height: 40px !important;
+    /*
+     * ALTO A 44, ANCHO SE QUEDA EN 40 (26/10/2026).
+     *
+     * Este es el bloque que de verdad manda a 384: selector de DOS clases con !important dentro de
+     * @media (max-width: 480px). Una regla agregada al final de la hoja con una sola clase NUNCA le gana
+     * por especificidad, aunque tambien lleve !important. Eso explica dos intentos fallidos seguidos.
+     *
+     * El ancho sigue en 40 porque no entra: medido a 384, la barra mide 368, con 16 de padding y 10 de
+     * gaps, y los hijos suman 341. Queda 1px. Cuatro controles a 44 agregarian 16px y la barra tiene
+     * overflow-x: clip, asi que el avatar desaparecia. El area tocable horizontal se arregla sacando un
+     * control de la fila, que es una decision de diseno y no un valor de CSS.
+     */
+    height: 44px !important;
+    min-height: 44px !important;
   }
 
   /* El avatar queda AFUERA de esta lista a proposito: es un circulo, y `border-radius: 50%` junto
