@@ -1,0 +1,28 @@
+-- FEDERACION Y LIGA CREAN TORNEOS GRATIS (26/10/2026)
+--
+-- EL DEFECTO, con la evidencia al lado. `app/api/tournaments/route.ts` deduce el modo comercial asi:
+-- admin -> admin_grant; cancha PRO -> venue_pro_included; institucion con plan -> professor_pro_included;
+-- club -> club_included; y **cualquier otro -> paid_tournament_pro**. La rama del club usa
+-- `esUnClubDeLaCuenta`, que se apoya en `TIPOS_CON_EQUIPOS = ['institucion','escuela','club','profesor']`
+-- (`lib/team-category-input.ts:72`). Una federacion y una liga NO estan en esa lista, asi que su copa
+-- nacia `paid_tournament_pro`. El propio codigo lo declaraba intencional: "el torneo de una federacion se
+-- cobra como siempre".
+--
+-- LA REGLA DEL DUEÑO, CONFIRMADA Y SIN EXCEPCIONES: crear un torneo es gratis para cualquiera
+-- -federacion, liga, club, escuela, institucion, profesor, cancha, usuario comun-. Los unicos que pagan
+-- son los EQUIPOS al inscribirse (`team_pro` sobre ese equipo).
+--
+-- POR QUE UN VALOR NUEVO Y NO REUTILIZAR `club_included`: el origen comercial es lo que la base guarda
+-- para decir DESPUES que beneficio cubrio la copa. Si una federacion queda marcada `club_included`, el
+-- dato miente. Este valor nombra el hecho real: la cubre la organizacion, no un club.
+--
+-- ADITIVO Y SEGURO: `alter type ... add value if not exists` es idempotente y no reescribe filas. El
+-- mismo camino se uso el 13-oct para agregar `club_included`
+-- (`20261013000000_add_club_commercial_origin.sql:42`).
+--
+-- ORDEN DE APLICACION, IMPORTANTE: este valor tiene que existir en la base ANTES de desplegar el codigo
+-- que lo escribe. Al reves, el insert de un torneo de federacion falla y se rompe la creacion entera.
+-- Postgres no permite usar un valor de enum recien agregado en la misma transaccion que lo agrega, asi
+-- que la migracion va sola y el codigo va en un deploy posterior.
+
+alter type public.tournament_commercial_origin add value if not exists 'organizacion_included';
