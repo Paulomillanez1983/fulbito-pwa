@@ -265,7 +265,7 @@ export async function POST(request: NextRequest) {
    */
   const organizationId = String(body.organizationId || "").trim() || null;
 
-  let commercialMode: "paid_tournament_pro" | "venue_pro_included" | "professor_pro_included" | "admin_grant" | "club_included" =
+  let commercialMode: "paid_tournament_pro" | "venue_pro_included" | "professor_pro_included" | "admin_grant" | "club_included" | "organizacion_included" =
     body.commercialMode === "venue_pro_included"
       ? "venue_pro_included"
       : body.commercialMode === "professor_pro_included"
@@ -345,6 +345,24 @@ export async function POST(request: NextRequest) {
   }
   if (commercialMode === "professor_pro_included" && !professorId) {
     return NextResponse.json({ error: "Elegi el profesor PRO que incluye este torneo." }, { status: 400 });
+  }
+
+  /*
+   * NINGUNA COPA NACE PAGA (26/10/2026).
+   *
+   * Arriba corrieron las ramas que reconocen un beneficio REAL que cubre la copa -admin, institucion con
+   * plan, club de la cuenta, cancha PRO- y cada una dejo escrito de donde viene. Lo que queda en
+   * `paid_tournament_pro` es lo que no matcheo ninguna: y eso NO se cobra.
+   *
+   * La regla del dueño, sin excepciones: crear un torneo es gratis para cualquiera -federacion, liga,
+   * club, escuela, institucion, profesor, cancha, usuario comun-. Los unicos que pagan son los EQUIPOS
+   * al inscribirse (`team_pro` sobre ese equipo, en app/api/tournament-teams).
+   *
+   * La especificacion vive en `lib/tournament-origin.ts` y la custodia
+   * `tests/security/matriz-de-cobro.test.mjs`. Este bloque es el cableado en la ruta.
+   */
+  if (commercialMode === "paid_tournament_pro") {
+    commercialMode = "organizacion_included";
   }
 
   let venueName = "";
@@ -455,7 +473,13 @@ export async function POST(request: NextRequest) {
     rules,
     hero_url: heroUrl || venueFallbackHeroUrl,
     commercial_origin: commercialMode,
-    commercial_status: commercialMode === "paid_tournament_pro" ? "pending_payment" : "active",
+    /*
+     * NINGUNA COPA NACE IMPAGA (26/10/2026). Aca decia "si el modo es pago, pending_payment": la copa de
+     * un usuario comun, de una federacion o de una liga entraba marcada como IMPAGA por un cobro que
+     * nunca correspondio, y sin pagina publica. Crear un torneo es gratis para cualquier rol; los unicos
+     * que pagan son los EQUIPOS al inscribirse.
+     */
+    commercial_status: "active",
     commercial_source_venue_id: commercialMode === "venue_pro_included" ? venueId : null,
     // Se agrega solo cuando corresponde. Si la columna viajara siempre, un alta
     // normal romperia mientras la migracion de profesores no este aplicada.
@@ -507,7 +531,8 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({
     tournament,
-    requiresPayment: commercialMode === "paid_tournament_pro",
+    /* Al organizador no hay nada que cobrarle: el cobro es del equipo al inscribirse. */
+    requiresPayment: false,
     includedByVenuePro: commercialMode === "venue_pro_included",
     includedByProfessorPro: commercialMode === "professor_pro_included",
     /* El torneo del club no se cobra: lo cubre el club, y el ingreso viene del equipo. */

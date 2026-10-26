@@ -65,8 +65,15 @@ describe("el torneo de un club no queda pendiente de pago", () => {
      * `pending_payment`-, y la respuesta NO pide pago. Si alguien vuelve a atar el estado a la palabra
      * "pago", esto falla.
      */
-    assert.match(ruta, /commercial_status: commercialMode === "paid_tournament_pro" \? "pending_payment" : "active",/);
-    assert.match(ruta, /requiresPayment: commercialMode === "paid_tournament_pro",/);
+    /*
+     * LA FORMA CAMBIO EL 26/10/2026 Y EL FONDO ES MAS ESTRICTO, NO MENOS. Antes se exigia la terna
+     * "si es pago -> pending_payment": eso dejaba la puerta abierta a que CUALQUIER origen no reconocido
+     * naciera impago, y por ahi entraban un usuario comun, una federacion y una liga. Ahora el estado es
+     * active sin condicion: no existe origen capaz de producir pending_payment ni requiresPayment true.
+     */
+    assert.match(ruta, /commercial_status: "active",/);
+    assert.match(ruta, /requiresPayment: false,/);
+    assert.doesNotMatch(ruta, /pending_payment/, "ningun origen puede volver a marcar una copa como impaga");
     assert.match(ruta, /includedByClub: commercialMode === "club_included",/);
   });
 

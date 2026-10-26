@@ -1103,7 +1103,9 @@ describe("professor actor parity with venues", () => {
     assert.match(route, /async function hasActiveProfessorPro/);
     assert.match(route, /\.\.\.\(commercialMode === "professor_pro_included" \? \{ commercial_source_professor_id: professorId \} : \{\}\)/);
     assert.doesNotMatch(route, /^\s*commercial_source_professor_id:/m);
-    assert.match(route, /commercial_status: commercialMode === "paid_tournament_pro" \? "pending_payment" : "active"/);
+    /* El estado dejo de depender del modo comercial: ninguna copa nace impaga (26/10/2026). Las
+       aserciones del candado del profesor -politica, funcion y source_professor_id- quedan intactas. */
+    assert.match(route, /commercial_status: "active",/);
   });
 
   it("wires the professor plan form so the card is never empty", () => {
