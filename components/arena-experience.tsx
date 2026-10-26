@@ -5561,6 +5561,33 @@ export function ArenaExperience({
       />
 
       <main className="game-screen" key={active}>
+        {/*
+          UN SOLO H1 POR PANTALLA, Y NOMBRA LA PANTALLA (26/10/2026).
+
+          Medido en el telefono: el inicio tenia CERO `h1`. Cero no es "mejor que dos": es una pantalla
+          sin titulo para quien navega con lector de pantalla, que no tiene forma de saber donde esta.
+          Los `h2` de seccion -"Tu agenda", "Que queres hacer?"- ya estaban bien; faltaba el de arriba.
+
+          Va visualmente oculto porque el diseno no tiene un titulo visible: inventarlo cambiaria la
+          pantalla, y el objetivo es semantica, no estetica. El estilo es el clip clasico de "solo
+          lectores" y no una clase, para no depender de que `.sr-only` exista en la hoja.
+        */}
+        <h1
+          style={{
+            position: "absolute",
+            width: 1,
+            height: 1,
+            padding: 0,
+            margin: -1,
+            overflow: "hidden",
+            clip: "rect(0 0 0 0)",
+            whiteSpace: "nowrap",
+            border: 0
+          }}
+        >
+          {({ home: "Inicio", matches: "Partidos", tournaments: "Torneos", squad: "Equipo", venues: "Canchas" } as Record<string, string>)[active] ??
+            "Fulbito Arena"}
+        </h1>
         {screens[active]()}
       </main>
 
