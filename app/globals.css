@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   color-scheme: dark;
   --bg: #05070d;
   --ink: #f8f3e6;
@@ -31760,7 +31760,7 @@ button.hero-mode-card:active {
 
 @media (max-width: 760px) {
   :root {
-    --fulbito-mobile-nav-clearance: calc(82px + env(safe-area-inset-bottom));
+    --fulbito-mobile-nav-clearance: calc(64px + env(safe-area-inset-bottom));
   }
 
   body {
@@ -34643,7 +34643,7 @@ button.hero-mode-card:active {
 /* Phone-safe final overrides: keep fixed UI from covering actionable content. */
 @media (max-width: 760px) {
   :root {
-    --fulbito-mobile-nav-clearance: calc(82px + env(safe-area-inset-bottom));
+    --fulbito-mobile-nav-clearance: calc(64px + env(safe-area-inset-bottom));
   }
 
   body:has(.game-app-shell) {
@@ -34663,7 +34663,10 @@ button.hero-mode-card:active {
        justo lo necesario para que el contenido no quede debajo de la barra de estado. Antes esto era
        `10px` fijo: con `viewportFit: "cover"` el inset ahora tiene valor, asi que hay que respetarlo.
        El patron `max(...)` es el MISMO que ya usan los otros paneles de esta hoja. */
-    padding: max(10px, env(safe-area-inset-top)) 0 calc(var(--fulbito-mobile-nav-clearance) + 12px) !important;
+    /* LA RESERVA DE ABAJO ES LA BARRA, NI UN PIXEL MAS (26/10/2026). Medido en el telefono: la barra
+       mide 56px con 8px de separacion = 64px, y el shell reservaba clearance (82) + 12 = 94. Los 30px
+       que sobraban se veian como una franja negra entre el contenido y la barra. */
+    padding: max(10px, env(safe-area-inset-top)) 0 var(--fulbito-mobile-nav-clearance) !important;
   }
 
   .game-topbar {
@@ -50493,3 +50496,4 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
 main.game-screen {
   scroll-padding-top: 16px;
 }
+
