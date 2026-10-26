@@ -1194,6 +1194,13 @@
       "id": "club|casa|0.1.0",
       "archivo": "contenido/2026-10-26/club-casa-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-26",
+      "hora": "20:15",
+      "id": "cancha|turnos|1.0.0",
+      "archivo": "contenido/2026-10-26/cancha-turnos-centro.svg",
+      "estado": "programada"
     }
   ]
 }
