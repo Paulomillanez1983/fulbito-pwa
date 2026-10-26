@@ -14,6 +14,19 @@ function read(path) {
   return readFileSync(join(root, path), "utf8").replace(/\r\n/g, "\n");
 }
 
+/**
+ * La version del nombre del cache del service worker.
+ *
+ * Se lee del archivo en vez de clavarla en cada prueba: la version SUBE cada vez que cambia la
+ * estrategia de guardado -y con ella suben las pruebas que la nombran-, asi que un numero escrito a
+ * mano solo lograba que arreglar el service worker rompiera cuatro guardas.
+ */
+function versionDelCache(sw) {
+  const version = sw.match(/const CACHE_NAME = "fulbito-arena-v(\d+)";/);
+  assert.ok(version, "el nombre del cache tiene que llevar version: es lo que borra la copia vieja al activarse");
+  return Number(version[1]);
+}
+
 describe("vista previa del enlace en las redes", () => {
   const card = read("scripts/og-card.html");
   const generator = read("scripts/generate-og-card.mjs");
@@ -148,7 +161,10 @@ describe("la app instalada se actualiza sola (y la transmision, siempre)", () =>
     // v38 (10/10/2026): las NAVEGACIONES dejaron de servirse guardadas primero y ahora van a la red
     // primero, con un tope de tiempo y lo guardado como respaldo. Subir el nombre borra la copia vieja
     // de cada pantalla al activarse el service worker nuevo, que es lo que impide que quede mezclada.
-    assert.match(sw, /const CACHE_NAME = "fulbito-arena-v39";/);
+    // v40 y v41 (18-22/10/2026): el service worker deja pasar `/auth` y el login con Google vuelve a
+    // funcionar; cada subida borra la copia vieja al activarse. Por eso la prueba no clava un numero
+    // -que hay que editar en cada subida y no protege nada-, sino que exige que la version NO BAJE.
+    assert.ok(versionDelCache(sw) >= 41, `el cache quedo en v${versionDelCache(sw)}: subir la version es lo que borra la copia vieja`);
   });
 
   it("las navegaciones van a la red primero, con tope de tiempo y lo guardado como respaldo", () => {
@@ -330,7 +346,7 @@ describe("la app instalada nunca queda sin abrir (el error de dominio)", () => {
     // v39 (18/10/2026): sube el nombre del cache al cambiar la estrategia -red primero, y nada marcado
     // como redireccion se guarda ni se sirve-. Al activarse el service worker nuevo se borran las
     // copias viejas, incluida la de `/` que dejaba la app sin abrir.
-    assert.match(sw, /const CACHE_NAME = "fulbito-arena-v39";/);
+    assert.ok(versionDelCache(sw) >= 41, "la version del cache no puede quedar por debajo de v41");
   });
 });
 

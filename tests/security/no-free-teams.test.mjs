@@ -61,10 +61,30 @@ describe("Un equipo se crea gratis: la pared ya no esta en la puerta", () => {
   });
 
   it("el alta gratuita NO entrega Equipo Pro", () => {
+    /*
+      ESTA PRUEBA CAMBIA DE FORMA, NO DE FONDO (25/10/2026).
+      Antes prohibia la palabra `account_entitlements` en la ruta, y eso confundia dos cosas distintas:
+      CREAR un beneficio y ENGanchar uno que ya existe. Desde el credito sin equipo, el admin puede
+      acreditarle Equipo Pro a alguien que todavia no tiene equipo: el beneficio queda con `target_id`
+      vacio y `app/api/teams/route.ts` le pone el id del primer equipo que la persona crea, para que el
+      credito no habilite dos. Eso NO entrega nada gratis: solo ata un beneficio ya otorgado.
+      Lo que se prohibe ahora es lo que de verdad crearia Equipo Pro sin pagarlo: insertar o hacer
+      upsert de una fila nueva.
+    */
     assert.doesNotMatch(
       apiTeams,
-      /account_entitlements/,
-      "el alta gratuita toca los beneficios: un equipo gratis quedaria con Equipo Pro sin pagarlo"
+      /from\("account_entitlements"\)\s*\.\s*(insert|upsert)/,
+      "el alta gratuita escribe un beneficio nuevo: un equipo gratis quedaria con Equipo Pro sin pagarlo"
+    );
+    assert.match(
+      apiTeams,
+      /from\("account_entitlements"\)[\s\S]{0,400}\.is\("target_id", null\)/,
+      "el enganche perdio su condicion: solo puede atar un credito que todavia no tiene equipo"
+    );
+    assert.match(
+      apiTeams,
+      /from\("account_entitlements"\)\.update\(\{ target_id: creado\.id \}\)/,
+      "el enganche tiene que escribir el equipo en el credito, no crear ni reescribir el beneficio"
     );
   });
 

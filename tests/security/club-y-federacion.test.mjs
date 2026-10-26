@@ -78,8 +78,17 @@ describe("etapa 1 — la categoria se puede guardar por la API", () => {
     /* Sin este control, cualquiera cuelga equipos de un club ajeno y le inventa categorias. */
     assert.match(entradaCategoria, /if \(club\.owner_id !== userId\)/);
     assert.match(entradaCategoria, /Solo el dueno del club puede elegir la categoria del equipo\./);
-    // Y una ficha de profe no agrupa equipos: un profe no es un club.
-    assert.match(entradaCategoria, /Un profe no agrupa equipos/);
+    /* Y UNA FICHA QUE NO AGRUPA EQUIPOS SE RECHAZA NOMBRANDOLA.
+       El mensaje decia "Un profe no agrupa equipos" y eso dejo de ser cierto el 25/10/2026 (commit
+       `63b1264`): un profe dirige su equipo y lo inscribe, asi que entra en `TIPOS_CON_EQUIPOS`. Lo que
+       sigue afuera es la federacion y la liga -organizan competencia, no planteles-, y el mensaje actual
+       enumera lo que SI se puede elegir. */
+    assert.match(entradaCategoria, /Esa ficha no agrupa equipos: elegi un club, una escuela o un profesor\./);
+    assert.match(
+      entradaCategoria,
+      /export const TIPOS_CON_EQUIPOS = \["institucion", "escuela", "club", "profesor"\];/,
+      "la lista de fichas que agrupan equipos tiene que incluir al profe y dejar afuera a la federacion"
+    );
   });
 
   it("sin club y sin categoria, el alta devuelve CERO columnas nuevas", () => {

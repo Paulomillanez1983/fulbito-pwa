@@ -128,8 +128,20 @@ describe("session persistence routing", () => {
     // Se mira el codigo, no los comentarios: la explicacion de este mismo arreglo nombra el redirect
     // que se saco, y buscarlo en crudo haria fallar la prueba por el texto que la justifica.
     assert.doesNotMatch(home.replace(/^[ \t]*\/\*[\s\S]*?\*\/[ \t]*$/gm, ""), /redirect\("\/app"\)/);
-    assert.match(appPage, /detectInAppBrowser/);
-    assert.match(appPage, /<ExternalBrowserGate/);
+    /*
+     * EL DESVIO POR NAVEGADOR INTERNO YA NO VIVE EN ESTA PANTALLA (18/10/2026, commit `465e6b2`):
+     * "la app abre directo desde Facebook e Instagram; el navegador se pide solo al entrar con Google".
+     * La app instalada abria con el aviso en la puerta y esa era justamente la pantalla que no dejaba
+     * entrar. Lo que se fija ahora es DONDE SI esta el gate: en la portada (`InAppGate`, del lado del
+     * navegador) y en el arranque del login con Google, que es el unico paso que necesita un navegador
+     * de verdad.
+     */
+    assert.doesNotMatch(appPage, /detectInAppBrowser/);
+    assert.doesNotMatch(appPage, /<ExternalBrowserGate/);
+    const inAppGate = read("components/in-app-gate.tsx");
+    assert.match(inAppGate, /detectCurrentInAppBrowser/);
+    assert.match(inAppGate, /<ExternalBrowserGate/);
+    assert.match(read("app/auth/start/route.ts"), /browserInfo\.isInAppBrowser/);
     assert.match(loader, /openFullExperience\(nextUrl = "\/app"\)/);
     assert.match(loader, /onStartGoogleLogin\?\.\("\/app", "player"\)/);
     assert.match(arena, /nextTarget = "\/app"/);
@@ -157,8 +169,15 @@ describe("session persistence routing", () => {
     assert.match(safeNext, /data:/);
     assert.match(openExternal, /sanitizeInternalNext/);
     assert.match(openExternal, /redirect\(nextTarget\)/);
-    assert.match(gate, /Abrir Fulbito en Chrome/);
-    assert.match(gate, /Abr[ií] Fulbito en tu navegador para continuar de forma segura con Google/);
+    /*
+     * EL TEXTO SE ACORTO A PROPOSITO (22/10/2026, commit `b1b0398`): la tarjeta explicaba el navegador
+     * interno, mostraba un sello de "detectado" y aclaraba que Google se completa afuera, y todo eso
+     * junto parecia una advertencia de seguridad. Queda un titulo y dos botones. Lo que se fija es lo
+     * que la tarjeta tiene que seguir haciendo: abrir en el navegador de verdad -Chrome en Android- y
+     * ofrecer el enlace para copiar.
+     */
+    assert.match(gate, /<h1>Abri Fulbito<\/h1>/);
+    assert.match(gate, /const primaryLabel = isAndroid \? "Abrir en Chrome" : "Abrir en el navegador";/);
     assert.match(gate, /Copiar enlace/);
     // El respaldo de /open-external sigue abriendo Chrome. El paquete quedo como argumento al
     // generalizar el constructor, para poder pedir tambien la app de YouTube cuando corresponde.
@@ -698,14 +717,22 @@ describe("component maintainability boundaries", () => {
     assert.doesNotMatch(venues, /setOrden\(orden === clave/);
     assert.match(venues, /onClick=\{\(\) => setOrden\(clave\)\}/);
 
-    /* Y la ubicacion se pide ARRIBA, antes del encabezado de resultados. */
-    assert.match(venues, /className="venue-locate-band"/);
-    assert.match(venues, /!venueLocation \? \(/);
+    /*
+     * Y LA UBICACION SE PIDE ARRIBA, ANTES DEL ENCABEZADO DE RESULTADOS.
+     *
+     * La banda que la pedia con un boton se reemplazo el 18/10/2026 por dos piezas mas chicas y mas
+     * honestas: la consulta se hace sola al abrir la pantalla SI el permiso ya estaba concedido (no se
+     * pregunta por un permiso que nadie pidio), y cuando hay ubicacion se dibuja una sola linea -"Cerca
+     * tuyo, N canchas"- arriba del encabezado. Lo que se fija es eso: la linea vive antes de los
+     * resultados y la hoja la dibuja.
+     */
+    assert.match(venues, /if \(estado\.state === "granted"\) onRequestLocation\(\);/);
+    assert.match(venues, /<p className="venue-near">/);
     assert.ok(
-      venues.indexOf('className="venue-locate-band"') < venues.indexOf('className="venue-results-head"'),
-      "el pedido de ubicacion tiene que ir arriba del encabezado de resultados"
+      venues.indexOf('className="venue-near"') < venues.indexOf('className="venue-results-head"'),
+      "la linea de cercania tiene que ir arriba del encabezado de resultados"
     );
-    assert.match(venueUi, /\.venue-locate-band \{/);
+    assert.match(venueUi, /\.venue-near \{/);
   });
 
   it("cuenta la oferta antes de filtrar y sugiere solo lo que existe", () => {
@@ -896,7 +923,13 @@ describe("component maintainability boundaries", () => {
     assert.match(friendly, /aria-label="Transmitir el partido en YouTube desde este teléfono"/);
     assert.match(friendly, /Crear link WhatsApp/);
 
-    assert.match(terms, /Transmisiones, replays y menores/);
+    /*
+     * LA CLAUSULA DE MENORES Y TRANSMISIONES YA NO ESTA EN LOS TERMINOS: se mudo a /responsabilidad
+     * ("7. Transmisiones, imagen y menores", que se afirma dos lineas mas abajo) y a /privacidad. Los
+     * terminos quedan como el alcance del producto, y eso es lo que se fija aca: que la app diga que
+     * transmite partidos en el documento que la persona acepta al registrarse.
+     */
+    assert.match(terms, /transmisión de partidos/);
     assert.match(privacy, /Transmisiones y plataformas externas/);
     assert.match(privacy, /revocacion de autorizacion de imagen/);
     assert.match(liability, /Transmisiones, imagen y menores/);
@@ -1012,16 +1045,20 @@ describe("payment fulfillment replay and ownership", () => {
     const fulfillment = read("lib/payment-fulfillment.ts");
     assert.match(fulfillment, /async function claimFulfillment/);
     assert.match(fulfillment, /\.is\("metadata->>mercadopago_applied_at", null\)/);
-    assert.match(fulfillment, /const claimed = await claimFulfillment\(supabase, payment\);\s*if \(!claimed\) return payment;/);
-    assert.match(fulfillment, /await releaseFulfillmentClaim\(supabase, payment\);/);
+    /* Las tres escrituras van con `escritor`, que es la clave de servicio cuando esta configurada: la
+       fila que se marca es de OTRA persona (`requester_id`) y la politica de la tabla solo deja escribir
+       lo propio, asi que con la sesion del que llama el claim no ganaba nunca. */
+    assert.match(fulfillment, /const escritor = createSupabaseServiceClient\(\) \?\? supabase;/);
+    assert.match(fulfillment, /const claimed = await claimFulfillment\(escritor, payment\);\s*if \(!claimed\) return payment;/);
+    assert.match(fulfillment, /await releaseFulfillmentClaim\(escritor, payment\);/);
   });
 
   it("checks target ownership before granting a plan benefit", () => {
     const fulfillment = read("lib/payment-fulfillment.ts");
     assert.match(fulfillment, /async function assertTournamentOwnership/);
     assert.match(fulfillment, /async function assertVenueOwnership/);
-    assert.match(fulfillment, /await assertTournamentOwnership\(supabase, payment\.target_id, payment\.requester_id\);/);
-    assert.match(fulfillment, /await assertVenueOwnership\(supabase, payment\.target_id, payment\.requester_id\);/);
+    assert.match(fulfillment, /await assertTournamentOwnership\(escritor, payment\.target_id, payment\.requester_id\);/);
+    assert.match(fulfillment, /await assertVenueOwnership\(escritor, payment\.target_id, payment\.requester_id\);/);
   });
 });
 

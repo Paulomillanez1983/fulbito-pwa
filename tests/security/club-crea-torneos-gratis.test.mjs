@@ -38,7 +38,10 @@ describe("el torneo de un club no queda pendiente de pago", () => {
        funcion `app_private.es_mi_club` de la base. Un club no es una lista nueva en la ruta. */
     assert.match(
       entradaCategoria,
-      /export const TIPOS_CON_EQUIPOS = \["institucion", "escuela", "club"\];/,
+      /* `profesor` entra en esta lista desde el 25/10/2026 (commit `63b1264`): un profe dirige su equipo
+         y tambien crea torneos gratis. Lo que la prueba cuida sigue igual: que sea UNA sola lista, la
+         misma que usan el panel del club y `app_private.es_mi_club`, y no una copia nueva en la ruta. */
+      /export const TIPOS_CON_EQUIPOS = \["institucion", "escuela", "club", "profesor"\];/,
       "la lista de fichas que agrupan equipos cambio"
     );
     assert.match(ruta, /import \{ TIPOS_CON_EQUIPOS \} from "@\/lib\/team-category-input";/);

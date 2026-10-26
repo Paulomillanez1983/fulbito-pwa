@@ -78,7 +78,11 @@ describe("la persona y el objetivo", () => {
   it("el objetivo tiene que ser de la persona elegida", () => {
     // Es la misma comprobacion que hace el cobro antes de entregar. Sin esto quedaria un beneficio
     // colgado sobre algo ajeno: nadie lo puede usar y la ficha cuenta algo que no paso.
-    assert.match(ruta, /const objetivo = await duenioDelObjetivo\((?:supabase|lector|escritor), tipo, objetivoId\);/);
+    /* El credito sin equipo (21/10/2026) metio un ternario antes de la consulta: si no hay objetivo y el
+       tipo es `team`, el duenio es la persona que se acredita. Para el resto de los tipos la consulta
+       sigue siendo la misma, y el control de duenio de abajo no se movio. */
+    assert.match(ruta, /const sinObjetivo = !objetivoId && tipo === "team";/);
+    assert.match(ruta, /: await duenioDelObjetivo\(supabase, tipo, objetivoId\);/);
     assert.match(ruta, /if \(objetivo\.ownerId !== profileId\) \{/);
   });
 
@@ -258,7 +262,10 @@ describe("la pantalla", () => {
   });
 
   it("los objetivos que ofrece salen de la misma lista que acepta la ruta", () => {
-    assert.match(pantalla, /tiposAcreditables\(\)\.filter\(\(tipo\) => (?:tipo === "team" \|\| )?\(elegida\.objetivos\[tipo\]\?\.length \?\? 0\) > 0\)/);
+    /* La llamada se escribio en varias lineas cuando Equipo Pro paso a mostrarse siempre (el caso mas
+       comun es acreditarle a alguien que todavia no creo el equipo), asi que el salto de linea es parte
+       de la forma actual del codigo. */
+    assert.match(pantalla, /tiposAcreditables\(\)\.filter\(\s*\(tipo\) => tipo === "team" \|\| \(elegida\.objetivos\[tipo\]\?\.length \?\? 0\) > 0\s*\)/);
     assert.match(ruta, /if \(!esTipoDeObjetivo\(tipo\)\)/);
   });
 

@@ -140,8 +140,15 @@ describe("la creacion: la institucion, por la misma puerta de la categoria", () 
     assert.match(rutaTorneos, /const TIPOS_ORGANIZADORES = \["institucion", "escuela", "federacion", "liga", "club", "profesor"\];/);
     assert.match(rutaTorneos, /import \{ readCategoria \} from "@\/lib\/team-category-input";/);
     assert.match(rutaTorneos, /tipos: TIPOS_ORGANIZADORES/);
-    /* Una federacion SI organiza; un profe no. */
-    assert.match(rutaTorneos, /Una ficha de profe no organiza torneos institucionales/);
+    /* UNA FEDERACION SI ORGANIZA, Y UN PROFE TAMBIEN DESDE EL 25/10/2026.
+       El mensaje "Una ficha de profe no organiza torneos institucionales" se fue con el cambio que dejo
+       al profe crear torneos gratis (commit `63b1264`): dirige su equipo y arma la copa. La lista de
+       arriba incluye a los dos, y lo que queda afuera -una ficha que no organiza competencia- se explica
+       con el mensaje que la ruta le pasa a `readCategoria`. */
+    assert.match(
+      rutaTorneos,
+      /mensajeDelTipo: "Esa ficha no puede organizar torneos: elegi un club, una escuela, un profesor o una federacion\."/
+    );
   });
 
   it("la categoria se valida con la MISMA funcion que la de un equipo", () => {
