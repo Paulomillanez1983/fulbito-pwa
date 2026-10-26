@@ -78,6 +78,36 @@ export function equiposConProActivo<T extends BeneficioDeEquipo>(
  * Es el atajo que usa la pantalla: en vez de recorrer beneficios por su cuenta -que es exactamente como
  * `hasTeamProAccess` se separo de `equiposConPro`-, pregunta aca. Una sola puerta para las dos formas.
  */
+/**
+ * EL CREDITO SIN EQUIPO: EQUIPO PRO ACREDITADO A UNA PERSONA QUE TODAVIA NO TIENE EQUIPO (26/10/2026).
+ *
+ * Cuando el club acredita Equipo Pro a mano a alguien que todavia no creo su equipo, el beneficio queda
+ * con `target_type = "team"` y `target_id` vacio: es un credito a nombre de la persona, que
+ * `POST /api/teams` engancha al primer equipo que cree (`app/api/teams/route.ts`).
+ *
+ * Ese credito es invisible para `equiposConProActivo` -y esta bien, porque no hay equipo-, pero el
+ * asistente de alta tiene que saber que existe: medido el 26/10/2026, una cuenta nueva con Equipo Pro ya
+ * acreditado (vence 26-oct-2027) llegaba hasta "Paso 3 de 4 - El pago" y se le pedia Mercado Pago o
+ * transferencia. La persona tenia el beneficio y la app le pedia pagarlo otra vez.
+ *
+ * Es la MISMA pregunta que hace el enganche del servidor -plan `team_pro`, destino equipo, `target_id`
+ * nulo- para que la pantalla y la base no puedan discrepar.
+ */
+export function creditoDeEquipoPro<T extends BeneficioDeEquipoConVencimiento>(
+  beneficios: readonly T[],
+  esActivo: (beneficio: T) => boolean
+): { venceEl: string | null } | null {
+  const credito = beneficios.find(
+    (beneficio) =>
+      beneficio.plan_code === "team_pro" &&
+      beneficio.target_type === "team" &&
+      !beneficio.target_id &&
+      esActivo(beneficio)
+  );
+  if (!credito) return null;
+  return { venceEl: credito.expires_at ?? null };
+}
+
 export function tieneProDeEquipo(
   /* Acepta tanto el `Set` que devuelve `equiposConProActivo` como la lista de ids que viaja en los datos. */
   equipos: Iterable<string>,

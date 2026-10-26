@@ -12489,7 +12489,13 @@ body::after {
   bottom: 84px;
   z-index: 240;
   width: min(440px, calc(100vw - 24px));
+  /* El contenedor sigue dejando pasar el puntero para no tapar la app de atras; el que lo recibe es el
+     panel. Antes este `none` se heredaba al panel y dejaba "Omitir"/"Entendido" sin poder tocarse
+     (26/10/2026). */
   pointer-events: none;
+  display: flex;
+  justify-content: flex-end;
+  max-height: calc(100dvh - 110px);
 }
 
 .owner-venues-shell {
@@ -13568,7 +13574,10 @@ body::after {
     radial-gradient(circle at 92% 0, rgba(85,246,255,.14), transparent 32%),
     linear-gradient(145deg, rgba(8, 15, 24, .96), rgba(3, 8, 14, .98));
   box-shadow: 0 24px 70px rgba(0,0,0,.58), inset 0 0 0 1px rgba(255,255,255,.06);
-  pointer-events: none;
+  /* El panel SI recibe el puntero: si no, sus botones no se pueden tocar (26/10/2026). */
+  pointer-events: auto;
+  max-height: calc(100dvh - 110px);
+  overflow-y: auto;
 }
 
 .first-run-tutorial__panel > header {

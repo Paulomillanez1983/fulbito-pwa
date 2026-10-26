@@ -64,11 +64,33 @@ function inicialDe(nombre: string): string {
   return (nombre.trim()[0] ?? "F").toUpperCase();
 }
 
-function fechaDeVencimiento(valor: string | null): string {
-  if (!valor) return "sin fecha de vencimiento";
+function fechaDeVencimiento(valor: string | null): string | null {
+  if (!valor) return null;
   const fecha = new Date(valor);
-  if (!Number.isFinite(fecha.getTime())) return "sin fecha de vencimiento";
+  if (!Number.isFinite(fecha.getTime())) return null;
   return fecha.toLocaleDateString("es-AR", { day: "2-digit", month: "long", year: "numeric" });
+}
+
+/**
+ * LA CONFIRMACION DECIA "Vence el sin fecha de vencimiento" (26/10/2026).
+ *
+ * `fechaDeVencimiento` devolvia la frase "sin fecha de vencimiento" cuando el dato faltaba, y la
+ * pantalla la metia adentro de otra frase que ya decia "Vence el ". Resultado medido acreditando a mano
+ * un equipo por crear: "Vence el sin fecha de vencimiento." -que ademas de estar mal escrito asusta, porque
+ * parece que el beneficio quedo sin control-.
+ *
+ * Ahora la funcion devuelve `null` cuando no hay fecha -un dato que no vino no es una frase- y la
+ * oracion se arma aca, entera, para que no se pueda volver a encadenar mal. Y si el beneficio es el
+ * credito sin equipo, se dice QUE PASA con el, que es la duda real del que acredita: cuando se activa.
+ */
+function resumenDeVigencia({ objetivo, venceEl }: Acreditado): string {
+  const fecha = fechaDeVencimiento(venceEl);
+  if (objetivo === "equipo por crear") {
+    return fecha
+      ? `Queda a nombre de la persona y se activa en el primer equipo que cree. Vence el ${fecha}.`
+      : "Queda a nombre de la persona y se activa en el primer equipo que cree.";
+  }
+  return fecha ? `Vence el ${fecha}.` : "Sin fecha de vencimiento.";
 }
 
 export function AdminManualGrant({ onAcreditado, onAviso }: {
@@ -352,10 +374,11 @@ export function AdminManualGrant({ onAcreditado, onAviso }: {
           <CheckCircle2 size={20} />
           <div>
             <strong>
-              {acreditado.planTitle} de {acreditado.objetivo} acreditado por{" "}
-              {textoDeMeses(acreditado.meses)}.
+              {acreditado.planTitle}
+              {acreditado.objetivo === "equipo por crear" ? " a tu nombre" : ` de ${acreditado.objetivo}`}{" "}
+              acreditado por {textoDeMeses(acreditado.meses)}.
             </strong>
-            <span>Vence el {fechaDeVencimiento(acreditado.venceEl)}.</span>
+            <span>{resumenDeVigencia(acreditado)}</span>
             <span>Se aviso a la persona y la fila quedo en la cola de pagos.</span>
           </div>
         </article>

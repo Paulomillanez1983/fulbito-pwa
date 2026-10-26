@@ -9,6 +9,7 @@ import { PaymentConsole } from "@/components/payment-console";
 import { etiquetaDePrimerMes, formatPaymentMoney, type PaymentPlan } from "@/lib/payments";
 import type { ArenaData, PaymentRequest } from "@/lib/types";
 import { buildPositionInviteHref } from "@/lib/use-team-player-invite";
+import { creditoDeEquipoPro, esBeneficioDeEquipoVigente } from "@/lib/beneficios-de-equipo";
 
 /**
  * CREAR UN EQUIPO, EN CUATRO PASOS.
@@ -558,11 +559,55 @@ export function AltaDeEquipoPasos({
    * pie: la decision vive en el cuerpo, con los dos metodos. Un boton que no puede hacer su trabajo no se
    * dibuja gris: o no existe, o el motivo se escribe al lado (`alta-equipo-pasos__bloqueo`).
    */
+  /*
+   * CON EQUIPO PRO YA ACREDITADO NO SE PAGA: SE CREA EL EQUIPO (26/10/2026).
+   *
+   * El servidor ya hace su parte: `POST /api/teams` busca el beneficio `team_pro` con `target_id` vacio
+   * de esa persona y lo engancha al equipo recien creado (`app/api/teams/route.ts`). Lo unico que faltaba
+   * era que la pantalla se enterara: pedia el pago igual.
+   *
+   * Asi que con credito el camino es 1 -> 2 -> Listo: sin precio, sin metodos de pago, sin crear un
+   * checkout que nadie va a pagar. La hoja de ruta muestra tres paradas y no cuatro, porque "El pago" no
+   * es una parada que esta persona tenga que dar.
+   */
+  /* Se calcula aca y no en la pantalla grande: asi el asistente no le suma bytes a `arena-experience.tsx`,
+     que esta contra el tope de peso. La regla es la misma que aplica el servidor al enganchar el credito. */
+  const creditoEquipoPro = useMemo(
+    () => creditoDeEquipoPro(data.entitlements, esBeneficioDeEquipoVigente),
+    [data.entitlements]
+  );
+  const conCredito = Boolean(creditoEquipoPro);
+  const paradas = conCredito ? [PASOS[0], PASOS[1], PASOS[3]] : PASOS;
+  const paradaActual = conCredito && paso === 3 ? 2 : paso;
+
+  /**
+   * Crear el equipo con el credito ya acreditado. Es el mismo `crearEquipo()` del alta normal -una sola
+   * puerta para crear equipos- y despues el cierre. No hay pago: no hay nada que cobrar.
+   */
+  async function activarConCredito() {
+    setBloqueo("");
+    setError("");
+    setCreando(true);
+    try {
+      await crearEquipo();
+      setPaso(3);
+      onListo?.();
+    } catch (falla) {
+      setError(falla instanceof Error ? falla.message : "No se pudo crear el equipo.");
+    } finally {
+      setCreando(false);
+    }
+  }
+
   const principal = (() => {
     if (paso === 0) {
       return { etiqueta: "Seguir", onClick: seguirAlEquipo, pendiente: false };
     }
     if (paso === 1) {
+      /* Con el credito acreditado no hay nada que activar ni que pagar: se crea el equipo y listo. */
+      if (conCredito) {
+        return { etiqueta: "Crear mi equipo", onClick: () => { void activarConCredito(); }, pendiente: creando };
+      }
       /* Elegir Pro ya NO crea nada: solo avanza al paso de pago, donde el equipo viaja en el borrador. */
       return { etiqueta: "Activar Equipo Pro", onClick: elegirPro, pendiente: false };
     }
@@ -634,18 +679,24 @@ export function AltaDeEquipoPasos({
       <header className="alta-pasos__cabecera">
         <div className="alta-pasos__cuenta">
           <span>
-            Paso {paso + 1} <b>de {PASOS.length}</b> · {PASOS[paso].titulo}
+            Paso {paradaActual + 1} <b>de {paradas.length}</b> · {PASOS[paso].titulo}
           </span>
           <div
-            aria-valuemax={PASOS.length}
+            aria-valuemax={paradas.length}
             aria-valuemin={1}
-            aria-valuenow={paso + 1}
+            aria-valuenow={paradaActual + 1}
             className="alta-pasos__barra"
             role="progressbar"
           >
-            {PASOS.map((_, indice) => (
-                <i className={indice <= paso ? "is-hecho" : ""} key={indice} />
-              ))}
+            {/* Con credito, la parada del pago no existe para esta persona: se saltea, no se marca. */}
+            {PASOS.map((_, indice) =>
+                conCredito && indice === 2 ? null : (
+                  <i
+                    className={(conCredito && indice > 2 ? indice - 1 : indice) <= paradaActual ? "is-hecho" : ""}
+                    key={indice}
+                  />
+                )
+              )}
             </div>
             {/*
               LA HOJA DE RUTA (16/10/2026). La barra de arriba dice CUANTO falta; esta lista dice QUE
@@ -653,14 +704,19 @@ export function AltaDeEquipoPasos({
               camino hay un pago. Sin esto, "Paso 1 de 4" recien se entiende cuando ya estas en el 3.
             */}
             <ol className="alta-pasos__hoja-de-ruta">
-              {PASOS.map((parada, indice) => (
-                <li
-                  className={indice === paso ? "is-actual" : indice < paso ? "is-hecho" : ""}
-                  key={parada.titulo}
-                >
-                  {parada.titulo}
-                </li>
-              ))}
+              {PASOS.map((parada, indice) => {
+                /* "El pago" no es una parada para quien ya tiene el beneficio acreditado. */
+                if (conCredito && indice === 2) return null;
+                const posicion = conCredito && indice > 2 ? indice - 1 : indice;
+                return (
+                  <li
+                    className={posicion === paradaActual ? "is-actual" : posicion < paradaActual ? "is-hecho" : ""}
+                    key={parada.titulo}
+                  >
+                    {parada.titulo}
+                  </li>
+                );
+              })}
             </ol>
           </div>
           <strong>{PASOS[paso].pregunta}</strong>
@@ -716,8 +772,30 @@ export function AltaDeEquipoPasos({
           <span className="alta-equipo-pasos__plan-eyebrow">
             <Sparkles aria-hidden size={14} /> Equipo Pro
           </span>
-          <h3>Sumá Equipo Pro a tu equipo</h3>
-          {precioPro ? (
+          <h3>{conCredito ? "Tu equipo ya tiene Equipo Pro" : "Sumá Equipo Pro a tu equipo"}</h3>
+          {conCredito ? (
+            /* ACREDITADO: se dice que esta incluido, hasta cuando, y que no se cobra. El precio no se
+               escribe ni tachado: no hay nada que comparar. */
+            <>
+              <div className="alta-equipo-pasos__precio">
+                <p className="alta-equipo-pasos__precio-final">
+                  <strong>Incluido</strong>
+                  <span>
+                    {creditoEquipoPro?.venceEl
+                      ? `hasta el ${new Date(creditoEquipoPro.venceEl).toLocaleDateString("es-AR", {
+                          day: "2-digit",
+                          month: "long",
+                          year: "numeric"
+                        })}`
+                      : "sin vencimiento"}
+                  </span>
+                </p>
+              </div>
+              <p className="alta-equipo-pasos__guia">
+                Ya está acreditado a tu nombre: no se cobra nada acá. Se activa ahora, cuando creás el equipo.
+              </p>
+            </>
+          ) : precioPro ? (
             /*
              * EL PRECIO, UNA SOLA VEZ. Es el unico lugar de la pantalla donde se ve el importe: en la
              * tarjeta del plan y arriba del selector de metodo aparecia dos veces, con el tachado y la
@@ -751,7 +829,7 @@ export function AltaDeEquipoPasos({
               </li>
             ))}
           </ul>
-          {primerMesYaUsado ? (
+          {primerMesYaUsado && !conCredito ? (
             <p className="alta-equipo-pasos__guia">Ya usaste el descuento del primer mes: va el precio normal.</p>
           ) : null}
         </section>
@@ -909,11 +987,13 @@ export function AltaDeEquipoPasos({
           <strong>{pagoEnCamino ? "Tu pago quedó en camino" : "Listo, tu equipo está creado"}</strong>
           <span className="torneo-creado__nombre">{equipo?.nombre ?? nombre.trim()}</span>
           <small>
-            {pagoEnCamino
-              ? "Apenas se acredite, el equipo queda Pro: escudo, fotos y copas."
-              : planEquipoPro
-                ? "Activá Equipo Pro para competir en copas."
-                : "El equipo quedó creado sin Equipo Pro: no puede competir hasta activarlo."}
+            {conCredito
+              ? "Quedó Pro con el beneficio que ya tenías acreditado: escudo, fotos y copas habilitados."
+              : pagoEnCamino
+                ? "Apenas se acredite, el equipo queda Pro: escudo, fotos y copas."
+                : planEquipoPro
+                  ? "Activá Equipo Pro para competir en copas."
+                  : "El equipo quedó creado sin Equipo Pro: no puede competir hasta activarlo."}
           </small>
         </div>
 
