@@ -40,6 +40,8 @@ import type { PaymentRequest } from "@/lib/types";
 type Elegido = { tipo: TipoDeObjetivo; id: string; nombre: string };
 
 type Acreditado = {
+  /* Id del pago que creo esta acreditacion: es lo que permite deshacerla (ver /grants/reverse). */
+  pagoId: string;
   meses: number;
   planCode: string;
   planTitle: string;
@@ -109,6 +111,8 @@ export function AdminManualGrant({ onAcreditado, onAviso }: {
   const [meses, setMeses] = useState<number>(1);
   const [motivo, setMotivo] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [revirtiendo, setRevirtiendo] = useState(false);
+  const [revertido, setRevertido] = useState("");
   const [error, setError] = useState("");
   const [acreditado, setAcreditado] = useState<Acreditado | null>(null);
 
@@ -190,6 +194,49 @@ export function AdminManualGrant({ onAcreditado, onAviso }: {
       setError(falla instanceof Error ? falla.message : "No se pudo acreditar el beneficio.");
     } finally {
       setEnviando(false);
+    }
+  }
+
+  /**
+   * DESHACER LA ACREDITACION QUE SE ACABA DE HACER (26/10/2026).
+   *
+   * Acreditar es de un solo sentido: se elige una persona de una lista y se confirma. En la base ya
+   * habia tres acreditaciones de Equipo Pro en el mismo minuto, que es el rastro de alguien apretando
+   * de nuevo porque no veia resultado. Ahora el estado se ve y el servidor rechaza el duplicado, pero
+   * si se acredito a la persona equivocada no habia remedio.
+   *
+   * La confirmacion dice la consecuencia concreta -si estaba enganchado a un equipo, ese equipo pierde
+   * el Pro- porque deshacer no es gratis: cambia lo que la persona puede hacer.
+   */
+  async function revertir() {
+    if (!acreditado) return;
+    const seguro = window.confirm(
+      "Se anula la acreditacion y el beneficio deja de estar activo. Si ya estaba enganchado a un equipo, ese equipo pierde el Equipo Pro. ¿Revertir?"
+    );
+    if (!seguro) return;
+
+    setRevirtiendo(true);
+    setError("");
+    try {
+      const respuesta = await fetch("/api/admin/grants/reverse", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paymentRequestId: acreditado.pagoId })
+      });
+      const resultado = (await respuesta.json()) as { error?: string; equiposAfectados?: number };
+      if (!respuesta.ok) throw new Error(resultado.error || "No se pudo revertir la acreditacion.");
+
+      setRevertido(
+        (resultado.equiposAfectados ?? 0) > 0
+          ? `Acreditacion revertida. ${resultado.equiposAfectados} equipo(s) perdieron el Equipo Pro.`
+          : "Acreditacion revertida: el beneficio ya no esta activo."
+      );
+      setAcreditado(null);
+      setMotivo("");
+    } catch (falla) {
+      setError(falla instanceof Error ? falla.message : "No se pudo revertir la acreditacion.");
+    } finally {
+      setRevirtiendo(false);
     }
   }
 
@@ -391,8 +438,23 @@ export function AdminManualGrant({ onAcreditado, onAviso }: {
             </strong>
             <span>{resumenDeVigencia(acreditado)}</span>
             <span>Se aviso a la persona y la fila quedo en la cola de pagos.</span>
+            {/* Deshacer, en el mismo lugar donde se acaba de hacer: es el momento en que uno se da cuenta. */}
+            <button
+              className="admin-grant__revertir"
+              disabled={revirtiendo}
+              onClick={() => void revertir()}
+              type="button"
+            >
+              {revirtiendo ? "Revirtiendo..." : "Revertir esta acreditacion"}
+            </button>
           </div>
         </article>
+      ) : null}
+
+      {revertido ? (
+        <p aria-live="polite" className="admin-grant__revertido" role="status">
+          {revertido}
+        </p>
       ) : null}
 
       <footer className="admin-grant__nota">

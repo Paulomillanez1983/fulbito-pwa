@@ -426,3 +426,40 @@ describe("precios que no salieron de la base", () => {
     assert.equal(plan, undefined, "con la fila apagada el plan no se ofrece");
   });
 });
+
+describe("deshacer una acreditacion hecha a mano", () => {
+  const ruta = read("app/api/admin/grants/reverse/route.ts");
+  const componente = read("components/admin-manual-grant.tsx");
+
+  it("solo revierte lo que se acredito a mano: un cobro se reembolsa por su canal", () => {
+    assert.match(ruta, /payment_provider !== "manual"/);
+  });
+
+  it("exige administrador primario, como el resto del panel", () => {
+    assert.match(ruta, /requirePrimaryAdmin\(\)/);
+  });
+
+  it("borra el beneficio y deja el pago ANULADO, no borrado", () => {
+    assert.match(ruta, /from\("account_entitlements"\)\.delete\(\)/);
+    assert.match(ruta, /status: "cancelled"/);
+    assert.doesNotMatch(
+      ruta,
+      /from\("payment_requests"\)\s*\.delete\(\)/,
+      "la fila del pago es el registro de que se hizo y de que se deshizo"
+    );
+  });
+
+  it("la confirmacion dice la consecuencia: un equipo puede perder el Pro", () => {
+    assert.match(componente, /ese equipo pierde el Equipo Pro/);
+  });
+
+  it("el boton vive en la tarjeta de resultado y manda el id del pago", () => {
+    assert.match(componente, /\/api\/admin\/grants\/reverse/);
+    assert.match(componente, /paymentRequestId: acreditado\.pagoId/);
+  });
+
+  it("la respuesta de acreditar devuelve el id del pago, que es lo que permite deshacer", () => {
+    const alta = read("app/api/admin/grants/route.ts");
+    assert.match(alta, /pagoId: pago\.id/);
+  });
+});

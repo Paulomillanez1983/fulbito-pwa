@@ -276,6 +276,8 @@ export async function POST(request: NextRequest) {
     request: pago,
     message: aviso,
     acreditado: {
+      /* El id del pago es lo que permite deshacer desde la misma tarjeta: ver /grants/reverse. */
+      pagoId: pago.id,
       meses,
       planCode: plan.code,
       planTitle: plan.title,
