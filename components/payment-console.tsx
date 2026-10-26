@@ -345,15 +345,25 @@ export function PaymentConsole({
       {/* Creando, el encabezado es el paso: ver `CabeceraDelAlta`. */}
       {altaDeTorneoPrimero ? (
         <CabeceraDelAlta onVolver={() => setShowNewTournament(false)} />
-      ) : tournamentHubMode && !showNewTournament ? null : (
+      ) : null}
+
+      {/*
+        LOS ACTIVOS SE INFORMAN ANTES DE OFRECER (26/10/2026).
+
+        El encabezado de abajo dice "Beneficios disponibles" y estaba ARRIBA de la lista de activos: la
+        pantalla ofrecia antes de informar, y quien ya tiene el beneficio leia una oferta sobre algo que
+        ya pago. El orden lo decide esta composicion, no el panel (`payment-plan-form-utils.tsx`): el
+        panel solo dibuja lo que recibe y quedo igual.
+      */}
+      <ActiveBenefitsPanel autoOpenKey={benefitsOpenSignal} data={paymentData} entitlements={userActiveEntitlements} showEmpty={mixedPlanScope} />
+
+      {!altaDeTorneoPrimero && !(tournamentHubMode && !showNewTournament) ? (
         <div className="payment-console__head">
           <span>{paymentHeadKicker}</span>
           <h2>{paymentHeadTitle}</h2>
           <p>{paymentHeadCopy}</p>
         </div>
-      )}
-
-      <ActiveBenefitsPanel autoOpenKey={benefitsOpenSignal} data={paymentData} entitlements={userActiveEntitlements} showEmpty={mixedPlanScope} />
+      ) : null}
 
       {altaDeTorneoPrimero ? bloqueDePlanes : null}
 
