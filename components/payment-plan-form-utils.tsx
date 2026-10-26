@@ -1386,19 +1386,40 @@ export function ActiveBenefitsPanel({
     .filter(Boolean)
     .sort((a, b) => new Date(a as string).getTime() - new Date(b as string).getTime())[0] ?? null;
 
+  /*
+   * EL PANEL MOSTRABA EL MISMO BENEFICIO DOS VECES (medido 26/10/2026).
+   *
+   * Con dos acreditaciones iguales -mismo plan, mismo vencimiento, distinto id- el usuario veia dos
+   * filas "Equipo Pro - Quedan 344 dias / vence 04-oct-2027" y no podia saber si tenia dos cosas o una
+   * repetida. Son dos registros, pero para la persona es UN beneficio: se agrupa por plan + vencimiento
+   * y se dice cuantas acreditaciones lo componen.
+   */
+  const vistos = new Set<string>();
+  const beneficiosUnicos = entitlements.filter((entitlement) => {
+    const clave = `${entitlement.plan_code}|${entitlement.expires_at ?? ""}`;
+    if (vistos.has(clave)) return false;
+    vistos.add(clave);
+    return true;
+  });
+  const repetidos = entitlements.length - beneficiosUnicos.length;
+
   return (
     <section className={`active-benefits-panel ${open ? "is-open" : ""}`} id="active-pro-benefits">
       <button className="active-benefits-panel__toggle" onClick={() => setOpen((current) => !current)} type="button">
         <CheckCircle2 size={18} />
         <div>
           <strong>Beneficios activos</strong>
-          <span>{entitlements.length} activos{shortestBenefit ? ` / proximo vencimiento ${formatBenefitDate(shortestBenefit)}` : ""}</span>
+          <span>
+            {beneficiosUnicos.length} {beneficiosUnicos.length === 1 ? "activo" : "activos"}
+            {repetidos > 0 ? ` (${entitlements.length} acreditaciones)` : ""}
+            {shortestBenefit ? ` / proximo vencimiento ${formatBenefitDate(shortestBenefit)}` : ""}
+          </span>
         </div>
         <ChevronDown size={18} />
       </button>
       {open ? (
         <div>
-          {entitlements.map((entitlement) => (
+          {beneficiosUnicos.map((entitlement) => (
             <ActiveBenefitCard data={data} entitlement={entitlement} key={entitlement.id} />
           ))}
         </div>
