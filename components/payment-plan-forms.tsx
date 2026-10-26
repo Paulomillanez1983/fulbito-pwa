@@ -75,6 +75,8 @@ import {
 } from "@/components/payment-plan-form-utils";
 import { consecuenciaDelModelo, tamanoInicial } from "@/lib/tournament-models";
 import { borrarArchivos } from "@/lib/almacenamiento";
+/* La unica funcion que escribe lo que se dice de las canchas bonificadas. Ver `lib/venue-promotions.ts`. */
+import { venueFounderPromoCopy } from "@/lib/venue-promotions";
 
 function TeamProForm({
   plan,
@@ -1557,6 +1559,8 @@ function FeaturedVenueForm({
   const selectedVenueModes = selectedVenue ? venueSurfacesFromStored(selectedVenue.field_modes, selectedVenue.surface) : surfaces;
   const effectivePlan = mode === "existing" && selectedVenue && venueHadProBefore(data, selectedVenue.id) ? venueRenewalPlan(plan) : plan;
   const venueFounderPromotion = effectivePlan.code === "featured_venue" && effectivePlan.amount === 0 ? effectivePlan.promotion : null;
+  /* Lo que se DICE de la promo sale de `venueFounderPromoCopy`, no de los campos crudos de la fila. */
+  const venuePromo = venueFounderPromoCopy(data);
   const selectedBillingPlan = billingPeriod === "annual" && effectivePlan.amount > 0 ? annualVenuePlan(effectivePlan) : effectivePlan;
   const proofRequired = selectedBillingPlan.amount > 0;
   const manualPayment = paymentMethod === "manual";
@@ -1809,9 +1813,8 @@ function FeaturedVenueForm({
         : selectedBillingPlan.amount > 0
           ? `Pago mensual: ${formatPaymentMoney(selectedBillingPlan.amount)}`
           : "";
-      const promoNote = venueFounderPromotion
-        ? `${venueFounderPromotion.badge}: ${venueFounderPromotion.freeMonths || 3} meses bonificados${venueFounderPromotion.renewalDiscountPercent ? ` y luego ${venueFounderPromotion.renewalDiscountPercent}% OFF hasta ${venueFounderPromotion.renewalDiscountEndsAt ? new Date(venueFounderPromotion.renewalDiscountEndsAt).getFullYear() : "2027"}` : ""}`
-        : "";
+      /* La nota que lee el admin sale del mismo texto que la pantalla: una sola version del beneficio. */
+      const promoNote = venueFounderPromotion ? `${venuePromo.badge}. ${venuePromo.renewal}` : "";
       const note = [String(form.get("payerNote") || "").trim() || `Cancha: ${venueName}`, googleMapsUrl ? `Google Maps: ${googleMapsUrl}` : "", billingNote, promoNote].filter(Boolean).join(" / ");
       const metadata = {
         billing_period: selectedBillingPlan.amount > 0 ? billingPeriod : "founder_free",
@@ -1955,7 +1958,9 @@ function FeaturedVenueForm({
         </>
       )}
       <input name="payerNote" placeholder="Nota: horarios, telefono o zona" />
-      {venueFounderPromotion ? <section className="venue-founder-promo"><strong>{venueFounderPromotion.badge}</strong><span>{venueFounderPromotion.freeMonths || 3} meses bonificados para las primeras {venueFounderPromotion.maxRedemptions ?? 1000} canchas verificadas.</span>{venueFounderPromotion.renewalDiscountPercent ? <small>Luego {venueFounderPromotion.renewalDiscountPercent}% OFF hasta {venueFounderPromotion.renewalDiscountEndsAt ? formatPromoDate(venueFounderPromotion.renewalDiscountEndsAt) : "2027"}.</small> : null}</section> : null}
+      {/* LA PROMO SE DICE UNA VEZ Y SIN CUPO (26/10/2026). Ver `lib/venue-promotions.ts`: el cupo
+          ("las primeras 1000 canchas") y el vencimiento son urgencia de una oferta, y esto es un alta. */}
+      {venueFounderPromotion ? <section className="venue-founder-promo"><strong>{venuePromo.badge}</strong><span>{venuePromo.detail}</span><small>{venuePromo.renewal}</small></section> : null}
       {effectivePlan.amount > 0 ? (
         <section className="venue-billing-choice" aria-label="Modalidad de pago Cancha Pro">
           <header>
