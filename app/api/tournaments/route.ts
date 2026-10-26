@@ -480,6 +480,16 @@ export async function POST(request: NextRequest) {
      * que pagan son los EQUIPOS al inscribirse.
      */
     commercial_status: "active",
+    /*
+     * A QUIEN CONVOCA LA COPA (26/10/2026). `clubs` es una federacion o liga que invita clubes; `teams`
+     * es un club, cancha o profesor que invita equipos. Cualquier otra cosa cae en `teams`, que es el
+     * comportamiento de siempre: el default no puede cambiar lo que ya funcionaba.
+     *
+     * La columna entro con default 'teams' y no la leia nadie; esto la empieza a escribir. Todavia NO
+     * cambia ningun cobro: la inscripcion de club gratis en copas de federacion viene en el paso
+     * siguiente, y hasta entonces `team_pro` se sigue exigiendo igual que hoy.
+     */
+    audience: body.audience === "clubs" ? "clubs" : "teams",
     commercial_source_venue_id: commercialMode === "venue_pro_included" ? venueId : null,
     // Se agrega solo cuando corresponde. Si la columna viajara siempre, un alta
     // normal romperia mientras la migracion de profesores no este aplicada.
