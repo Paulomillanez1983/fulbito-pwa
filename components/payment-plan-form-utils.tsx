@@ -1387,21 +1387,21 @@ export function ActiveBenefitsPanel({
     .sort((a, b) => new Date(a as string).getTime() - new Date(b as string).getTime())[0] ?? null;
 
   /*
-   * EL PANEL MOSTRABA EL MISMO BENEFICIO DOS VECES (medido 26/10/2026).
+   * BENEFICIOS COLGADOS DE EQUIPOS QUE YA NO EXISTEN (26/10/2026).
    *
-   * Con dos acreditaciones iguales -mismo plan, mismo vencimiento, distinto id- el usuario veia dos
-   * filas "Equipo Pro - Quedan 344 dias / vence 04-oct-2027" y no podia saber si tenia dos cosas o una
-   * repetida. Son dos registros, pero para la persona es UN beneficio: se agrupa por plan + vencimiento
-   * y se dice cuantas acreditaciones lo componen.
+   * Verificado contra la base: la cuenta tenia dos acreditaciones de Equipo Pro apuntando a equipos
+   * borrados (creadas el 4-oct en pruebas, monto cero). El panel las mostraba como dos filas vivas
+   * -"Equipo Pro, quedan 344 dias"- y la persona creia tener dos beneficios.
+   *
+   * Mi primer intento las agrupo por plan + vencimiento. Estaba mal: eso tapaba el dato roto en vez
+   * de mostrarlo. Un beneficio sin equipo no se puede usar, asi que se saca de la lista y se avisa
+   * cuantos quedaron afuera.
    */
-  const vistos = new Set<string>();
-  const beneficiosUnicos = entitlements.filter((entitlement) => {
-    const clave = `${entitlement.plan_code}|${entitlement.expires_at ?? ""}`;
-    if (vistos.has(clave)) return false;
-    vistos.add(clave);
-    return true;
-  });
-  const repetidos = entitlements.length - beneficiosUnicos.length;
+  const equiposVivos = new Set((data.teams ?? []).map((equipo) => equipo.id));
+  const beneficiosVivos = entitlements.filter(
+    (entitlement) => !entitlement.target_id || equiposVivos.has(entitlement.target_id)
+  );
+  const beneficiosDeEquiposBorrados = entitlements.length - beneficiosVivos.length;
 
   return (
     <section className={`active-benefits-panel ${open ? "is-open" : ""}`} id="active-pro-benefits">
@@ -1410,8 +1410,8 @@ export function ActiveBenefitsPanel({
         <div>
           <strong>Beneficios activos</strong>
           <span>
-            {beneficiosUnicos.length} {beneficiosUnicos.length === 1 ? "activo" : "activos"}
-            {repetidos > 0 ? ` (${entitlements.length} acreditaciones)` : ""}
+            {beneficiosVivos.length} {beneficiosVivos.length === 1 ? "activo" : "activos"}
+            {beneficiosDeEquiposBorrados > 0 ? ` / ${beneficiosDeEquiposBorrados} de equipos eliminados` : ""}
             {shortestBenefit ? ` / proximo vencimiento ${formatBenefitDate(shortestBenefit)}` : ""}
           </span>
         </div>
@@ -1419,7 +1419,7 @@ export function ActiveBenefitsPanel({
       </button>
       {open ? (
         <div>
-          {beneficiosUnicos.map((entitlement) => (
+          {beneficiosVivos.map((entitlement) => (
             <ActiveBenefitCard data={data} entitlement={entitlement} key={entitlement.id} />
           ))}
         </div>
