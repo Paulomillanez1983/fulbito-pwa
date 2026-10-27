@@ -152,11 +152,14 @@ jobs:
         run: node scripts/social/subir-youtube.mjs --fecha "$(TZ=America/Argentina/Buenos_Aires date +%F)"
 
       - name: Publicar en TikTok
-        # Aditivo y aislado (24/10/2026): si faltan credenciales el script sale en 0 sin hacer nada,
-        # y continue-on-error garantiza que TikTok jamás tumbe una corrida que ya publicó en las
-        # otras redes. Va antes de guardar estado para que el orden siga siendo publicar y después
-        # registrar.
-        continue-on-error: true
+        # SIN continue-on-error (27/10/2026). Lo tenía para que TikTok no tumbara una corrida que ya
+        # había publicado en las otras redes, pero el efecto real era otro: un refresh token vencido
+        # o un error de la API quedaban en verde y nadie se enteraba de que TikTok estaba apagado
+        # hace días.
+        #
+        # La protección que se buscaba ya está adentro del script: si faltan credenciales sale en 0
+        # sin hacer nada (eso es "no configurado", no un error). Lo que ahora pone el run en rojo es
+        # una falla de verdad. Y cuando publica en privado, deja una anotación a la vista.
         env:
           # Los tres son obligatorios y tienen que existir como secretos del repo: el script no puede
           # inventar un refresh token (sale de un OAuth interactivo). Si falta uno, el paso sale en 0

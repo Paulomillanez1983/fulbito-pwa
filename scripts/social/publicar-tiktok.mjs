@@ -47,7 +47,9 @@ const FALTAN = [
   .map(([nombre]) => nombre);
 
 if (FALTAN.length) {
-  console.log(`tiktok: sin credenciales, se omite (no es un error). Falta: ${FALTAN.join(", ")}`);
+  /* `::warning::` es una anotación de GitHub: queda arriba del run, no enterrada en el log. Que
+     TikTok esté apagado no puede parecer "todo bien". */
+  console.log(`::warning::TikTok omitido: falta ${FALTAN.join(", ")}. No se publica nada en TikTok.`);
   process.exit(0);
 }
 
@@ -132,6 +134,13 @@ async function subir(token, ruta, pieza) {
     `tiktok: cuenta @${creador.creator_username ?? "?"} · opciones ${(creador.privacy_level_options ?? []).join(",")}`
   );
   const privacidad = elegirPrivacidad(creador);
+  /* Si sale en privado hay que verlo sin abrir el log (27/10/2026): un video que solo ve el dueño
+     parece publicado y no lo está. La anotación lo pone en la cara de quien mira el run. */
+  if (privacidad === "SELF_ONLY") {
+    console.log(
+      "::warning::TikTok publicó en PRIVADO (SELF_ONLY): el video solo lo ves vos. Hace falta que la app pase la auditoría de TikTok para usar PUBLIC_TO_EVERYONE."
+    );
+  }
   const tamano = statSync(ruta).size;
   const trozos = Math.ceil(tamano / TAMANO_TROZO);
 
