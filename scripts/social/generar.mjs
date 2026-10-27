@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import { PILARES, combinacionesDisponibles, generarPieza, prng } from "./motor.mjs";
 import { dibujarPieza, pieDePublicacion } from "./pantalla.mjs";
 import { comentarioDePublicacion } from "./enlace.mjs";
+import { hashtagsDe } from "./hashtags.mjs";
 import { dibujarFoto } from "./foto.mjs";
 import { ocasionPara } from "./eventos.mjs";
 import { bloqueDe, elegirFranja, estadoInicial, franjasPosibles, ventanaDe } from "./aprendizaje.mjs";
@@ -987,7 +988,12 @@ for (const [indice, pieza] of piezas.entries()) {
 
       /* TikTok quiere pie corto y hashtags, no párrafo: la descripción larga funciona en YouTube,
          acá se lee como spam. */
-      const etiquetas = (hashtags ?? "").split("\n").join(" ").trim();
+      /* LAS ETIQUETAS SALEN DE LA MISMA FUENTE QUE EL RESTO DEL PIE (26/10/2026).
+         Acá había `hashtags`, un nombre que no existe en ningún ámbito de este archivo: el bloque
+         tiraba `ReferenceError: hashtags is not defined`, el catch de abajo lo imprimía como
+         "Sin reel: ..." y se perdía todo lo que venía después. La fuente real es `hashtagsDe(pilar)`
+         de `hashtags.mjs`, que es la misma que usan `pantalla.mjs` y `enlace.mjs` para el pie. */
+      const etiquetas = String(pieza.hashtags ?? hashtagsDe(pieza.pilar)).split("\n").join(" ").trim();
       const piezaTikTok = {
         video: pieza.reelTk ? `contenido/reels/${pieza.reelTk}` : null,
         reel: pieza.reelTk ?? null,
