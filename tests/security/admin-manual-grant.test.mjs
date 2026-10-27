@@ -265,7 +265,14 @@ describe("la pantalla", () => {
     /* La llamada se escribio en varias lineas cuando Equipo Pro paso a mostrarse siempre (el caso mas
        comun es acreditarle a alguien que todavia no creo el equipo), asi que el salto de linea es parte
        de la forma actual del codigo. */
-    assert.match(pantalla, /tiposAcreditables\(\)\.filter\(\s*\(tipo\) => tipo === "team" \|\| \(elegida\.objetivos\[tipo\]\?\.length \?\? 0\) > 0\s*\)/);
+    /* Entre el `filter(` y la flecha hay un comentario que explica por qué Equipo Pro se muestra
+       siempre. La aserción pedía que no hubiera NADA en el medio, así que un comentario —justo el que
+       documenta la regla— la hacía fallar. Se tolera el comentario; lo que se sigue exigiendo es la
+       regla exacta. */
+    assert.match(
+      pantalla,
+      /tiposAcreditables\(\)\s*\.filter\(\s*(?:\/\*[\s\S]*?\*\/\s*)?\(tipo\) => tipo === "team" \|\| \(elegida\.objetivos\[tipo\]\?\.length \?\? 0\) > 0\s*\)/
+    );
     assert.match(ruta, /if \(!esTipoDeObjetivo\(tipo\)\)/);
   });
 
