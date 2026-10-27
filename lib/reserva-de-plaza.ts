@@ -48,7 +48,10 @@ import type { PaymentRequest } from "@/lib/types";
  * se libera cuando el proveedor dice que NO esta aprobada. Por eso el corte no puede cortar un pago bueno: no
  * juzga, dispara la pregunta.
  */
-export const MINUTOS_DE_ESPERA = 20;
+/* El número vive en `lib/plazos.ts` para que lo pueda usar también el tablero, que es cliente.
+   Se reexporta desde acá: todo lo que ya importaba de este archivo sigue igual. */
+import { MINUTOS_DE_ESPERA } from "@/lib/plazos";
+export { MINUTOS_DE_ESPERA };
 
 /** Los estados con los que Mercado Pago da un cobro por aprobado, o en camino de aprobarse. */
 const estadosQueAprueban = new Set(["approved", "authorized", "active"]);

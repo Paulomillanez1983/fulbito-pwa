@@ -56,10 +56,19 @@ const preview = leer("lib/invite-preview.ts");
 const mercadopago = leer("lib/mercadopago.ts");
 
 describe("el corte de 20 minutos vive en UN solo lugar", () => {
-  it("MINUTOS_DE_ESPERA vale 20 y esta en la fuente unica de la reserva", () => {
-    assert.match(reserva, /export const MINUTOS_DE_ESPERA = 20;/, "desaparecio el corte unico de la reserva");
-    const veces = reserva.match(/MINUTOS_DE_ESPERA\s*=\s*20/g) ?? [];
-    assert.equal(veces.length, 1, "el corte de 20 minutos se declaro mas de una vez en el lib");
+  it("MINUTOS_DE_ESPERA vale 20 y se declara UNA sola vez en todo el repo", () => {
+    /* 27/10/2026: el número se mudó a `lib/plazos.ts` para que lo pueda leer también el tablero de
+       salud, que es cliente y no puede importar `reserva-de-plaza` (arrastra Mercado Pago del
+       servidor al navegador). La regla no cambió: un solo número, en un solo lugar. */
+    const plazos = leer("lib/plazos.ts");
+    assert.match(plazos, /export const MINUTOS_DE_ESPERA = 20;/, "desapareció el corte único");
+    assert.match(reserva, /export \{ MINUTOS_DE_ESPERA \}/, "reserva-de-plaza dejó de reexportar el corte");
+
+    const declaraciones = [plazos, reserva, reconcile].flatMap(
+      /* Solo DECLARACIONES: el comentario de cabecera de `plazos.ts` menciona el número y no cuenta. */
+      (texto) => texto.match(/export const MINUTOS_DE_ESPERA\s*=\s*20;/g) ?? []
+    );
+    assert.equal(declaraciones.length, 1, "el corte de 20 minutos se declara más de una vez");
   });
 
   it("el reconcile IMPORTA el corte en vez de tener su propio `20 * 60 * 1000`", () => {

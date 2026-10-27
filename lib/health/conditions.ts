@@ -54,7 +54,12 @@ export type PagoParaSalud = {
 export const ventanaDeRevisionDePagos = 80;
 
 /** Cuanto puede esperar un checkout de Mercado Pago antes de considerarse demorado. */
-export const minutosDeDemoraDeCheckout = 45;
+/* Antes valía 45: el tablero decía "normal" durante 25 minutos sobre un checkout que ya había
+   perdido la plaza. Ahora es el mismo número que libera la reserva (ver `lib/plazos.ts`). */
+/* Ruta relativa a propósito: este archivo lo importa una prueba con Node directo, y Node no
+   resuelve el alias `@/` (solo Next y el tsconfig). Con `@/lib/plazos` la prueba no cargaba. */
+import { minutosDeDemoraDeCheckout } from "../plazos.ts";
+export { minutosDeDemoraDeCheckout };
 
 /** Los niveles de la escalera: que interrumpe y que espera. */
 export type SeveridadDeSalud = "cola" | "aviso" | "interrupcion";
