@@ -153,6 +153,9 @@ jobs:
         # registrar.
         continue-on-error: true
         env:
+          # Los tres son obligatorios y tienen que existir como secretos del repo: el script no puede
+          # inventar un refresh token (sale de un OAuth interactivo). Si falta uno, el paso sale en 0
+          # y el log dice exactamente cuál falta.
           TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}

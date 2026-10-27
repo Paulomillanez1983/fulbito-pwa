@@ -35,9 +35,19 @@ const argumento = (nombre, porDefecto = null) => {
 
 const fecha = argumento("fecha", new Date().toISOString().slice(0, 10));
 
-/* Sin credenciales no hay nada que hacer: se sale limpio para no romper la corrida. */
-if (!clave || !secreto || !refresco) {
-  console.log("tiktok: sin credenciales, se omite (no es un error).");
+/* Sin credenciales no hay nada que hacer: se sale limpio para no romper la corrida.
+   El aviso NOMBRA lo que falta (26/10/2026): el mensaje viejo decía solo "sin credenciales" y así se
+   perdió un día entero buscando un problema que era una sola variable sin cargar. */
+const FALTAN = [
+  ["TIKTOK_CLIENT_KEY", clave],
+  ["TIKTOK_CLIENT_SECRET", secreto],
+  ["TIKTOK_REFRESH_TOKEN", refresco]
+]
+  .filter(([, valor]) => !valor)
+  .map(([nombre]) => nombre);
+
+if (FALTAN.length) {
+  console.log(`tiktok: sin credenciales, se omite (no es un error). Falta: ${FALTAN.join(", ")}`);
   process.exit(0);
 }
 
