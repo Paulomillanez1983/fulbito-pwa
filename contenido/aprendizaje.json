@@ -1219,6 +1219,13 @@
       "id": "profe|encontrable|1.0.0",
       "archivo": "contenido/2026-10-27/profe-encontrable-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-27",
+      "hora": "20:30",
+      "id": "profe|encontrable|0.0.0",
+      "archivo": "contenido/2026-10-27/profe-encontrable-arriba.svg",
+      "estado": "programada"
     }
   ]
 }

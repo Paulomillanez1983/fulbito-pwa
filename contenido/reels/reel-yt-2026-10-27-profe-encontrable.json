@@ -1,19 +1,19 @@
 {
   "video": "contenido/reels/reel-yt-2026-10-27-profe-encontrable.mp4",
-  "estilo": "dato",
+  "estilo": "documental",
   "sonidos": [
-    "corte@1.68s",
-    "corte@3.48s",
-    "remate@4.95s"
+    "corte@4.55s",
+    "corte@9.21s",
+    "remate@13.55s"
   ],
-  "duracion": 5.4,
+  "duracion": 14,
   "fps": 30,
-  "cuadros": 162,
-  "titular": "Tu perfil,\nen el directorio",
+  "cuadros": 420,
+  "titular": "Que te encuentren\nlos que buscan",
   "gancho": "¿Tus alumnos te encuentran?",
   "beneficio": "La fecha se suspende y se avisa en la app: nadie tiene que llamar a veinte personas.",
   "fotos": [
-    "2026-10-27-profe-encontrable-ia-4.jpg",
-    "2026-10-27-profe-encontrable-ia-5.jpg"
+    "2026-10-27-profe-encontrable-ia-8.jpg",
+    "2026-10-27-profe-encontrable-ia-4.jpg"
   ]
 }
