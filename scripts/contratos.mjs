@@ -74,7 +74,11 @@ async function leerCodigo() {
       archivos.push({ ruta, txt, tablas, rpc, rutasApi, env, lineas: txt.split('\n').length });
     }
   }
-  return archivos;
+  /* ORDEN ESTABLE (27/10/2026). `readdir` no promete el mismo orden en Windows que en Linux, y el mapa
+     listaba a los consumidores en el orden en que los encontraba: el mismo repo generaba dos
+     `docs/CONTRATOS.md` distintos según la máquina, y el candado del CI se peleaba consigo mismo
+     ("el mapa quedó viejo") sin que nadie hubiera tocado nada. */
+  return archivos.sort((a, b) => a.ruta.localeCompare(b.ruta));
 }
 
 // ---------- 2. Modelo de la base ----------
