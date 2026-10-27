@@ -43,10 +43,26 @@ export function slugLegacy(pieza = {}) {
   return `${pieza.fecha}-${pieza.pilar}-${pieza.angulo}`;
 }
 
-/** El nombre nuevo: base + cuatro caracteres de identidad. */
+/**
+ * El nombre nuevo: base + cuatro caracteres de identidad.
+ *
+ * LA IDENTIDAD TIENE QUE SER LA MISMA PARA QUIEN ESCRIBE Y QUIEN LEE (27/10/2026). La primera versión
+ * usaba solo `pieza.id`. El generador lo tiene (`cancha|cumple-cancha|0.1.1`), pero el `calendario.json`
+ * no lo guardaba: al leer la pieza, `id` venía indefinido y el mismo archivo se llamaba distinto de un
+ * lado y del otro. En la prueba completa salió `…-f04b.mp4` para el video y `…-0742.png` para la
+ * portada: el publicador buscaba un reel con otro nombre y **publicaba sin video, en silencio**.
+ *
+ * Por eso la identidad cae a `archivo`, que el calendario sí guarda (y que además distingue dos
+ * variantes del mismo pilar y ángulo por su disposición). Y `generar.mjs` ahora escribe `id` en el
+ * calendario, así los dos lados coinciden por partida doble.
+ */
 export function slugDePieza(pieza = {}) {
+  /* Si el nombre ya se calculó al generar, se usa ESE. Es la única forma de que el que escribe y el
+     que lee no puedan discrepar: el valor viaja en la pieza en vez de recalcularse con campos que, en
+     cada momento del pipeline, pueden estar o no estar (27/10/2026). */
+  if (pieza.slug) return pieza.slug;
   const base = slugLegacy(pieza);
-  const identidad = hash(`${pieza.fecha}|${pieza.id ?? base}`).slice(0, 4);
+  const identidad = hash(`${pieza.fecha}|${pieza.id ?? pieza.archivo ?? base}`).slice(0, 4);
   return `${base}-${identidad}`;
 }
 
