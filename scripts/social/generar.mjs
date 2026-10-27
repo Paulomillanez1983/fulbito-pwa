@@ -894,7 +894,35 @@ for (const [indice, pieza] of piezas.entries()) {
           tags: "fulbito,futbol barrial,futbol amateur,torneos,canchas"
         });
       }
-      writeFileSync(join(carpetaDia, "youtube.json"), JSON.stringify(subidas, null, 2), "utf8");
+      /*
+       * NO PISAR UN MANIFIESTO QUE YA TIENE VIDEOS (26/10/2026).
+       *
+       * El archivo se reescribe entero en cada corrida. El 26/10 la lista se habia escrito bien en una
+       * corrida temprana y una corrida posterior -en la que fallaron los renders vertical y 16:9- la piso
+       * con `[]`. Los cinco mp4 seguian en contenido/reels (4,31 y 4,82 MB entre ellos) y el dia quedo
+       * publicado sin video, sin un solo error.
+       *
+       * Regla: si esta corrida no produjo ningun video pero el manifiesto ya tiene entradas validas, se
+       * conserva el que sirve. Perder un dia de publicacion es peor que publicar un video que ya estaba
+       * renderizado.
+       */
+      const rutaManifiesto = join(carpetaDia, "youtube.json");
+      let previas = [];
+      try {
+        const leido = JSON.parse(readFileSync(rutaManifiesto, "utf8"));
+        previas = Array.isArray(leido) ? leido : [];
+      } catch {
+        previas = [];
+      }
+      const previasValidas = previas.filter((x) => x && x.archivo && !x.faltante);
+
+      if (!subidas.length && previasValidas.length) {
+        console.warn(
+          `youtube: esta corrida no produjo videos, pero el manifiesto ya tiene ${previasValidas.length}. NO se pisa.`
+        );
+      } else {
+        writeFileSync(rutaManifiesto, JSON.stringify(subidas, null, 2), "utf8");
+      }
 
       /*
        * QUE EL FALLO DEJE RASTRO (26/10/2026).
@@ -913,7 +941,7 @@ for (const [indice, pieza] of piezas.entries()) {
        * variables en memoria, que es lo que fallo. No se hace aca porque necesita comprobar los imports
        * de este archivo y no quiero romper el generador entero por una suposicion.
        */
-      if (!subidas.length) {
+      if (!subidas.length && !previasValidas.length) {
         const senal = {
           cuando: new Date().toISOString(),
           motivo: "el generador no produjo nombre para el vertical ni para el 16:9 al escribir el manifiesto",
