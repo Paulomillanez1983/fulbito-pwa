@@ -78,7 +78,10 @@ async function leerCodigo() {
      listaba a los consumidores en el orden en que los encontraba: el mismo repo generaba dos
      `docs/CONTRATOS.md` distintos según la máquina, y el candado del CI se peleaba consigo mismo
      ("el mapa quedó viejo") sin que nadie hubiera tocado nada. */
-  return archivos.sort((a, b) => a.ruta.localeCompare(b.ruta));
+  /* Órden por código de carácter, NO `localeCompare`: la comparación por configuración regional cambia
+     entre Windows y Linux (y con el ICU de cada Node), así que el mismo repo generaba dos mapas
+     distintos y el candado se peleaba consigo mismo. */
+  return archivos.sort((a, b) => (a.ruta < b.ruta ? -1 : a.ruta > b.ruta ? 1 : 0));
 }
 
 // ---------- 2. Modelo de la base ----------

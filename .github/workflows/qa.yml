@@ -68,7 +68,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm run test:files
+      # Solo controla que la lista y el disco coincidan: si cada prueba pasa lo decide `test:rojos`.
+      - run: npm run test:files -- --solo-declaracion
       # Fallas conocidas: la lista está versionada en tests/rojos-conocidos.json. Corta solo con las nuevas.
       - run: npm run test:rojos
       - run: npm run test:logic

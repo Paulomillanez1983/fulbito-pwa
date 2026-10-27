@@ -11,7 +11,7 @@ Generado por `npm run contratos`. **No editar a mano.**
 |---|---:|---:|---|---:|---|
 | `account_entitlements` | 9 | 12 | on/no-force | 3 | `app/admin/canchas/page.tsx`<br>`app/admin/emails/page.tsx`<br>`app/admin/page.tsx`<br>+15 |
 | `ad_campaign_events` | 9 | 2628 | on/no-force | 3 | `app/admin/page.tsx`<br>`app/admin/publicidad/page.tsx`<br>`components/sponsor-experience.tsx` |
-| `ad_campaigns` | 27 | 2 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/admin/publicidad/page.tsx`<br>`lib/arena-data.ts`<br>+2 |
+| `ad_campaigns` | 27 | 2 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/admin/publicidad/page.tsx`<br>`components/admin-payments-panel.tsx`<br>+2 |
 | `app_feature_flags` | 5 | 1 | on/no-force | 4 | `lib/arena-data.ts`<br>`lib/live.ts` |
 | `app_reviews` | 12 | 0 | on/no-force | 5 | `app/admin/page.tsx`<br>`app/opiniones/page.tsx`<br>`components/admin-reviews.tsx`<br>+2 |
 | `billing_plan_settings` | 11 | 5 | on/no-force | 3 | `app/admin/page.tsx`<br>`app/admin/precios/page.tsx`<br>`app/api/payments/mercadopago/preference/route.ts`<br>+5 |
@@ -23,7 +23,7 @@ Generado por `npm run contratos`. **No editar a mano.**
 | `email_campaigns` | 13 | 5 | on/no-force | 1 | `app/admin/emails/page.tsx`<br>`app/api/admin/emails/send/route.ts`<br>`components/admin-emails-panel.tsx` |
 | `email_provider_state` | 6 | 1 | on/no-force | 0 | `lib/email-provider-state.ts` |
 | `email_templates` | 9 | 4 | on/no-force | 1 | `app/admin/emails/page.tsx` |
-| `friendly_match_stream_safety` | 22 | 0 | on/no-force | 3 | `app/admin/page.tsx`<br>`app/api/admin/stream-safety/review/route.ts`<br>`app/api/stream-consents/route.ts`<br>+2 |
+| `friendly_match_stream_safety` | 22 | 0 | on/no-force | 3 | `app/admin/page.tsx`<br>`app/api/admin/stream-safety/review/route.ts`<br>`app/api/stream-consents/[token]/route.ts`<br>+2 |
 | `friendly_matches` | 18 | 2 | on/no-force | 5 | `app/admin/page.tsx`<br>`app/api/live/events/auto-create/route.ts`<br>`app/api/live/kick/ingest/route.ts`<br>+13 |
 | `invite_acceptances` | 7 | 0 | on/no-force | 1 | `app/admin/torneos/page.tsx` |
 | `invite_links` | 13 | 5 | on/no-force | 4 | `app/admin/torneos/page.tsx`<br>`app/api/invite-links/route.ts`<br>`lib/invite-preview.ts` |
@@ -35,15 +35,15 @@ Generado por `npm run contratos`. **No editar a mano.**
 | `live_stream_audit_logs` | 6 | 0 | on/no-force | 2 | `app/api/admin/stream-safety/review/route.ts`<br>`app/api/live/events/auto-create/route.ts`<br>`components/admin-payments-panel.tsx` |
 | `live_stream_channels` | 10 | 3 | on/no-force | 4 | `app/admin/page.tsx`<br>`lib/arena-data.ts`<br>`lib/friendly-watch-server.ts`<br>+1 |
 | `live_stream_credentials` | 5 | 1 | on/no-force | 0 | `lib/kick-live.ts` |
-| `live_stream_events` | 49 | 0 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/api/admin/stream-safety/review/route.ts`<br>`app/api/live/events/auto-create/route.ts`<br>+14 |
-| `live_stream_permissions` | 13 | 0 | on/no-force | 4 | `app/admin/page.tsx`<br>`lib/arena-data.ts`<br>`lib/live.ts`<br>+2 |
+| `live_stream_events` | 49 | 0 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/api/admin/stream-safety/review/route.ts`<br>`app/api/live/events/[id]/ingest/route.ts`<br>+14 |
+| `live_stream_permissions` | 13 | 0 | on/no-force | 4 | `app/admin/page.tsx`<br>`components/admin-payments-panel.tsx`<br>`lib/arena-data.ts`<br>+2 |
 | `match_events` | 10 | 0 | on/no-force | 4 | `app/admin/torneos/page.tsx`<br>`app/t/[slug]/operar/page.tsx`<br>`app/t/[slug]/page.tsx`<br>+2 |
 | `match_result_submissions` | 11 | 0 | on/no-force | 3 | `app/admin/page.tsx`<br>`app/api/admin/match-results/review/route.ts`<br>`components/arena-actions.tsx` |
 | `matches` | 18 | 0 | on/no-force | 3 | `app/admin/page.tsx`<br>`app/admin/torneos/page.tsx`<br>`app/api/admin/match-results/review/route.ts`<br>+15 |
-| `notification_preferences` | 9 | 0 | on/no-force | 1 | `lib/notifications/dispatch.ts`<br>`components/notification-preferences.tsx` |
+| `notification_preferences` | 9 | 0 | on/no-force | 1 | `components/notification-preferences.tsx`<br>`lib/notifications/dispatch.ts` |
 | `offer_redemptions` | 9 | 0 | on/no-force | 5 | **nadie** |
 | `organization_capabilities` | 3 | 16 | on/no-force | 2 | **nadie** |
-| `payment_messages` | 5 | 16 | on/no-force | 2 | `app/admin/page.tsx`<br>`app/api/admin/users/block/route.ts`<br>`lib/arena-data.ts`<br>+4 |
+| `payment_messages` | 5 | 16 | on/no-force | 2 | `app/admin/page.tsx`<br>`app/api/admin/users/block/route.ts`<br>`components/admin-payments-panel.tsx`<br>+4 |
 | `payment_requests` | 27 | 50 | on/no-force | 4 | `app/admin/canchas/page.tsx`<br>`app/admin/page.tsx`<br>`app/admin/publicidad/page.tsx`<br>+19 |
 | `player_suspensions` | 14 | 0 | on/no-force | 4 | `app/admin/torneos/page.tsx`<br>`app/t/[slug]/operar/page.tsx`<br>`app/t/[slug]/page.tsx`<br>+2 |
 | `professors` | 26 | 9 | on/no-force | 9 | `app/admin/profesores/page.tsx`<br>`app/api/clubes/afiliacion/route.ts`<br>`app/api/clubes/cuerpo-tecnico/route.ts`<br>+14 |
@@ -60,21 +60,21 @@ Generado por `npm run contratos`. **No editar a mano.**
 | `store_products` | 11 | 0 | on/no-force | 6 | `app/admin/tiendas/page.tsx`<br>`components/store-actions.ts`<br>`components/store-product-actions.ts`<br>+1 |
 | `store_reports` | 8 | 0 | on/no-force | 3 | `app/admin/tiendas/page.tsx`<br>`components/admin-stores-panel.tsx`<br>`components/stores-screen.tsx` |
 | `stores` | 26 | 0 | on/no-force | 5 | `app/admin/tiendas/page.tsx`<br>`app/transmitir/[id]/page.tsx`<br>`components/admin-stores-panel.tsx`<br>+4 |
-| `stream_consent_requests` | 27 | 0 | on/no-force | 3 | `app/admin/page.tsx`<br>`app/api/admin/stream-safety/review/route.ts`<br>`app/api/stream-consents/route.ts`<br>+2 |
-| `support_messages` | 5 | 3 | on/no-force | 2 | `app/admin/page.tsx`<br>`lib/arena-data.ts`<br>`components/account-modals.tsx`<br>+1 |
-| `support_tickets` | 13 | 2 | on/no-force | 3 | `app/admin/page.tsx`<br>`lib/arena-data.ts`<br>`components/account-modals.tsx`<br>+1 |
-| `team_formation_settings` | 6 | 0 | on/no-force | 3 | `lib/arena-data.ts`<br>`components/arena-experience.tsx` |
+| `stream_consent_requests` | 27 | 0 | on/no-force | 3 | `app/admin/page.tsx`<br>`app/api/admin/stream-safety/review/route.ts`<br>`app/api/stream-consents/[token]/route.ts`<br>+2 |
+| `support_messages` | 5 | 3 | on/no-force | 2 | `app/admin/page.tsx`<br>`components/account-modals.tsx`<br>`components/admin-payments-panel.tsx`<br>+1 |
+| `support_tickets` | 13 | 2 | on/no-force | 3 | `app/admin/page.tsx`<br>`components/account-modals.tsx`<br>`components/admin-payments-panel.tsx`<br>+1 |
+| `team_formation_settings` | 6 | 0 | on/no-force | 3 | `components/arena-experience.tsx`<br>`lib/arena-data.ts` |
 | `team_members` | 16 | 3 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/admin/torneos/page.tsx`<br>`app/api/admin/notifications/route.ts`<br>+11 |
 | `team_staff` | 7 | 0 | on/no-force | 2 | `app/api/clubes/cuerpo-tecnico/route.ts`<br>`app/club/page.tsx` |
 | `teams` | 22 | 3 | on/no-force | 6 | `app/admin/page.tsx`<br>`app/admin/torneos/page.tsx`<br>`app/api/admin/escudos/route.ts`<br>+26 |
 | `tournament_documents` | 9 | 0 | on/no-force | 4 | `app/admin/torneos/page.tsx`<br>`app/t/[slug]/page.tsx`<br>`lib/arena-data.ts` |
-| `tournament_draws` | 13 | 0 | on/no-force | 2 | `app/admin/torneos/page.tsx`<br>`app/api/tournaments/route.ts`<br>`app/api/tournaments/[tournamentId]/draw/route.ts`<br>+1 |
+| `tournament_draws` | 13 | 0 | on/no-force | 2 | `app/admin/torneos/page.tsx`<br>`app/api/tournaments/[tournamentId]/draw/route.ts`<br>`app/api/tournaments/route.ts`<br>+1 |
 | `tournament_posts` | 10 | 0 | on/no-force | 4 | `app/admin/torneos/page.tsx`<br>`app/t/[slug]/page.tsx`<br>`lib/arena-data.ts` |
 | `tournament_sponsors` | 16 | 0 | on/no-force | 4 | `app/admin/torneos/page.tsx`<br>`app/t/[slug]/page.tsx`<br>`lib/arena-data.ts` |
 | `tournament_staff` | 9 | 0 | on/no-force | 4 | `app/admin/torneos/page.tsx`<br>`app/api/admin/match-results/review/route.ts`<br>`app/api/tournaments/[tournamentId]/staff/route.ts`<br>+3 |
 | `tournament_teams` | 6 | 0 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/admin/torneos/page.tsx`<br>`app/api/admin/notifications/route.ts`<br>+15 |
 | `tournaments` | 42 | 2 | on/no-force | 6 | `app/admin/page.tsx`<br>`app/admin/torneos/page.tsx`<br>`app/api/admin/match-results/review/route.ts`<br>+25 |
-| `user_blocks` | 5 | 0 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/api/admin/users/block/route.ts`<br>`lib/live.ts`<br>+2 |
+| `user_blocks` | 5 | 0 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/api/admin/users/block/route.ts`<br>`components/arena-actions.tsx`<br>+2 |
 | `user_invites` | 15 | 0 | on/no-force | 1 | **nadie** |
 | `user_notifications` | 33 | 380 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/api/admin/notifications/renewals/route.ts`<br>`app/api/admin/notifications/route.ts`<br>+12 |
 | `user_roles` | 3 | 54 | on/no-force | 2 | `app/admin/canchas/page.tsx`<br>`app/admin/emails/page.tsx`<br>`app/admin/layout.tsx`<br>+19 |
@@ -130,7 +130,7 @@ Generado por `npm run contratos`. **No editar a mano.**
 | `/api/cron/calentar-placas` | `app/api/cron/calentar-placas/route.ts` | `lib/calentar-vista-previa.ts` |
 | `/api/cron/push` | `app/api/cron/push/route.ts` | **nadie** |
 | `/api/geocodificar` | `app/api/geocodificar/route.ts` | `components/arena-actions.tsx` |
-| `/api/invite-links` | `app/api/invite-links/route.ts` | `lib/calentar-vista-previa.ts`<br>`lib/use-team-player-invite.ts`<br>`components/arena-actions.tsx`<br>+2 |
+| `/api/invite-links` | `app/api/invite-links/route.ts` | `components/arena-actions.tsx`<br>`components/payment-plan-form-utils.tsx`<br>`components/user-menu.tsx`<br>+2 |
 | `/api/legal/accept` | `app/api/legal/accept/route.ts` | `components/arena-experience.tsx` |
 | `/api/live/escudo` | `app/api/live/escudo/route.ts` | `components/draw-machine-canvas.tsx`<br>`components/phone-broadcast.tsx` |
 | `/api/live/events/[id]/ingest` | `app/api/live/events/[id]/ingest/route.ts` | **nadie** |
@@ -162,7 +162,7 @@ Generado por `npm run contratos`. **No editar a mano.**
 | `/api/payments/mercadopago/subscription` | `app/api/payments/mercadopago/subscription/route.ts` | **nadie** |
 | `/api/payments/mercadopago/webhook` | `app/api/payments/mercadopago/webhook/route.ts` | **nadie** |
 | `/api/push/dispatch` | `app/api/push/dispatch/route.ts` | **nadie** |
-| `/api/push/subscribe` | `app/api/push/subscribe/route.ts` | `lib/push-client.ts`<br>`components/push-permission-button.tsx` |
+| `/api/push/subscribe` | `app/api/push/subscribe/route.ts` | `components/push-permission-button.tsx`<br>`lib/push-client.ts` |
 | `/api/reference-points` | `app/api/reference-points/route.ts` | `components/professor-own-map.tsx`<br>`components/professors-screen.tsx` |
 | `/api/reverse-geocode` | `app/api/reverse-geocode/route.ts` | `components/arena-actions.tsx`<br>`components/location-picker.tsx` |
 | `/api/stream-consents` | `app/api/stream-consents/route.ts` | `components/admin-payments-panel.tsx`<br>`components/friendly-match-detail.tsx`<br>`components/stream-consent-response-form.tsx` |
@@ -170,7 +170,7 @@ Generado por `npm run contratos`. **No editar a mano.**
 | `/api/teams` | `app/api/teams/route.ts` | `app/api/teams/route.ts`<br>`app/club/page.tsx`<br>`components/arena-actions.tsx`<br>+5 |
 | `/api/teams/categoria` | `app/api/teams/categoria/route.ts` | `app/api/teams/route.ts`<br>`components/club-team-category-editor.tsx` |
 | `/api/tournament-teams` | `app/api/tournament-teams/route.ts` | `app/api/teams/route.ts`<br>`components/arena-actions.tsx`<br>`components/arena-experience.tsx`<br>+2 |
-| `/api/tournaments` | `app/api/tournaments/route.ts` | `lib/panel-api.ts`<br>`components/draw-broadcast.tsx`<br>`components/payment-plan-forms.tsx`<br>+4 |
+| `/api/tournaments` | `app/api/tournaments/route.ts` | `components/draw-broadcast.tsx`<br>`components/payment-plan-forms.tsx`<br>`components/torneo-form.tsx`<br>+4 |
 | `/api/tournaments/[tournamentId]` | `app/api/tournaments/[tournamentId]/route.ts` | **nadie** |
 | `/api/tournaments/[tournamentId]/draw` | `app/api/tournaments/[tournamentId]/draw/route.ts` | **nadie** |
 | `/api/tournaments/[tournamentId]/match-sheet` | `app/api/tournaments/[tournamentId]/match-sheet/route.ts` | **nadie** |
