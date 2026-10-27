@@ -46,11 +46,18 @@ const reconcile = leer("app/api/payments/mercadopago/reconcile-checkouts/route.t
 const reserva = leer("lib/reserva-de-plaza.ts");
 
 describe("el vencimiento del checkout es a los 20 minutos", () => {
-  it("el corte es 20 minutos, vive en el lib y el reconcile lo IMPORTA (ya no 45)", () => {
+  it("el corte es 20 minutos, se declara una vez y el reconcile lo IMPORTA (ya no 45)", () => {
+    /* 27/10/2026: el número se mudó a `lib/plazos.ts` (lo necesita también el tablero, que es cliente)
+       y `reserva-de-plaza` lo reexporta. Sigue siendo uno solo. */
     assert.match(
-      reserva,
+      leer("lib/plazos.ts"),
       /export const MINUTOS_DE_ESPERA = 20;/,
       "desaparecio el corte unico de 20 minutos: una plaza reservada quedaria tomada de mas o de menos"
+    );
+    assert.match(
+      reserva,
+      /export \{ MINUTOS_DE_ESPERA \};/,
+      "reserva-de-plaza dejo de reexportar el corte: lo que importaba de ahi se rompe"
     );
     assert.match(
       reconcile,
