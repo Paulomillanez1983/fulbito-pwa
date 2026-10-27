@@ -71,8 +71,9 @@ jobs:
       # Solo controla que la lista y el disco coincidan: si cada prueba pasa lo decide `test:rojos`.
       - run: npm run test:files -- --solo-declaracion
       # Fallas conocidas: la lista está versionada en tests/rojos-conocidos.json. Corta solo con las nuevas.
+      # 	est:rojos corre las DOS suites (seguridad y logica) contra la lista de fallas conocidas.
+      # Correr 	est:logic suelto vuelve a fallar por el rojo preexistente de tournament-origin.ts.
       - run: npm run test:rojos
-      - run: npm run test:logic
 
   # Una vez por día: vuelve a medir la base y avisa si alguien la tocó a mano.
   # Necesita el secreto SUPABASE_PAT (se crea en supabase.com/dashboard/account/tokens).
