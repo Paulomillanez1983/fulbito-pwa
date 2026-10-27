@@ -19,20 +19,24 @@ import { join } from "node:path";
 
 const RAIZ = process.cwd();
 const LISTA = join(RAIZ, "tests", "rojos-conocidos.json");
-const GLOB = ["tests/security/*.test.mjs"];
+/* Las dos suites: sin esto, un rojo en la lógica quedaba fuera del candado y el CI igual se ponía
+   rojo por `npm run test:logic`, mientras `test:rojos` decía que todo estaba bien. */
+const CORRIDAS = [
+  ["--test", "tests/security/*.test.mjs"],
+  ["--test", "--experimental-strip-types", "tests/logic/*.test.ts", "tests/logic/*.test.mjs"]
+];
 const actualizar = process.argv.includes("--actualizar");
 
 function correr() {
-  try {
-    return execFileSync(process.execPath, ["--test", ...GLOB], {
-      cwd: RAIZ,
-      encoding: "utf8",
-      maxBuffer: 64 * 1024 * 1024
-    });
-  } catch (error) {
-    /* `node --test` sale con código 1 cuando hay fallas: la salida viene igual en stdout. */
-    return `${error.stdout ?? ""}${error.stderr ?? ""}`;
-  }
+  /* `node --test` sale con código 1 cuando hay fallas: la salida viene igual en stdout. */
+  const una = (args) => {
+    try {
+      return execFileSync(process.execPath, args, { cwd: RAIZ, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    } catch (error) {
+      return `${error.stdout ?? ""}${error.stderr ?? ""}`;
+    }
+  };
+  return CORRIDAS.map(una).join("\n");
 }
 
 /** Las fallas, por nombre, con repeticiones: dos archivos pueden tener un test con el mismo nombre. */
