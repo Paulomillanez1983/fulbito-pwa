@@ -12,7 +12,7 @@ import { cambiosDeCierre, filaDelEvento, marcarEventoTerminado, registrarEventoD
  * transmision. Estas comprobaciones son para que no vuelva.
  */
 const root = process.cwd();
-const fuente = readFileSync(join(root, "lib/youtube-live.ts"), "utf8");
+const fuente = readFileSync(join(root, "lib/youtube-live.ts"), "utf8").replace(/\r\n/g, "\n");
 
 describe("la app le habla a YouTube con las direcciones correctas", () => {
   it("no pone la accion en la ruta: la dice el metodo HTTP", () => {
@@ -48,7 +48,7 @@ describe("la app le habla a YouTube con las direcciones correctas", () => {
 
   it("la clave de ingesta no viaja al navegador: se pide por permiso", () => {
     // La fila de la base guarda el identificador del stream, no la clave.
-    const ruta = readFileSync(join(root, "app/api/live/events/[id]/ingest/route.ts"), "utf8");
+    const ruta = readFileSync(join(root, "app/api/live/events/[id]/ingest/route.ts"), "utf8").replace(/\r\n/g, "\n");
     assert.match(ruta, /datosDeIngesta/);
     assert.doesNotMatch(ruta, /stream_name|ingestionAddress/);
   });
@@ -156,7 +156,7 @@ describe("asentar el partido del vivo", () => {
   it("la ruta que el telefono ya llama asienta y cierra el partido", () => {
     /* La guarda de cableado: sin estas dos llamadas, el archivo de arriba existe y no lo usa nadie —
        que es exactamente el error que dejo la tabla vacia. */
-    const ruta = readFileSync("app/api/live/youtube/partido/route.ts", "utf8");
+    const ruta = readFileSync("app/api/live/youtube/partido/route.ts", "utf8").replace(/\r\n/g, "\n");
     assert.match(ruta, /registrarEventoDelVivo\(/);
     assert.match(ruta, /marcarEventoTerminado\(/);
     /* Y con la clave de servicio: la leccion ya escrita en auto-create es que con la sesion del usuario

@@ -24,7 +24,7 @@ import { join } from "node:path";
  */
 
 const raiz = process.cwd();
-const leer = (ruta) => readFileSync(join(raiz, ruta), "utf8");
+const leer = (ruta) => readFileSync(join(raiz, ruta), "utf8").replace(/\r\n/g, "\n");
 
 /* Los comentarios se sacan: lo que se custodia es el codigo, no lo que dice el comentario. */
 const sinComentarios = (texto) =>

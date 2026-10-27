@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.cwd();
-const arenaActions = readFileSync(join(root, "components/arena-actions.tsx"), "utf8");
+const arenaActions = readFileSync(join(root, "components/arena-actions.tsx"), "utf8").replace(/\r\n/g, "\n");
 
 /**
  * CADA FICHA TIENE DUENO.

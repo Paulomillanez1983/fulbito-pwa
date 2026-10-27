@@ -24,7 +24,7 @@ import { caminoDelPuente, selloDeIdentidad } from "../../lib/puente.ts";
   `PUENTE_POR_PARTIDO`; eso no se puede probar desde aca y esta anotado en HUECOS.md.
 */
 
-const read = (ruta) => readFileSync(ruta, "utf8");
+const read = (ruta) => readFileSync(ruta, "utf8").replace(/\r\n/g, "\n");
 
 const live = read("lib/live.ts");
 const ruta = read("app/api/live/puente/whip/route.ts");

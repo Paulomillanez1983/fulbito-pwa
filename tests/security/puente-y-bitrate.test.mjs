@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.cwd();
-const leer = (ruta) => readFileSync(join(root, ruta), "utf8");
+const leer = (ruta) => readFileSync(join(root, ruta), "utf8").replace(/\r\n/g, "\n");
 
 /** Saca los comentarios: lo que se fija es el codigo, no lo que el codigo cuenta de si mismo. */
 const codigo = (texto) =>

@@ -17,7 +17,7 @@ import {
 } from "../../lib/admin-grant.ts";
 import { mergePaymentPlans, paymentPlans } from "../../lib/payments.ts";
 
-const read = (ruta) => readFileSync(ruta, "utf8");
+const read = (ruta) => readFileSync(ruta, "utf8").replace(/\r\n/g, "\n");
 
 const ruta = read("app/api/admin/grants/route.ts");
 const modulo = read("lib/admin-grant.ts");

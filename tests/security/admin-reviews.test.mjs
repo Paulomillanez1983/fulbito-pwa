@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-const read = (ruta) => readFileSync(ruta, "utf8");
+const read = (ruta) => readFileSync(ruta, "utf8").replace(/\r\n/g, "\n");
 
 const moderacion = read("components/admin-reviews.tsx");
 const panel = read("components/admin-payments-panel.tsx");

@@ -80,7 +80,7 @@ describe("el recordatorio de lo que quedo esperando", () => {
   it("el recordatorio toma el destino del contrato, no de un valor escrito aparte", () => {
     // Esta es la sincronizacion hecha codigo: si el destino se escribiera de nuevo aca, el
     // dia que cambie la ruta del contrato el aviso seguiria llevando a la vieja.
-    const fuente = readFileSync("lib/notifications/aging-run.ts", "utf8");
+    const fuente = readFileSync("lib/notifications/aging-run.ts", "utf8").replace(/\r\n/g, "\n");
     assert.match(fuente, /actionUrl:\s*contrato\.ruta/);
     assert.match(fuente, /notificationRegistry\[tipo\]/);
   });

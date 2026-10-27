@@ -33,7 +33,7 @@ import {
 const root = process.cwd();
 
 function read(path) {
-  return readFileSync(join(root, path), "utf8");
+  return readFileSync(join(root, path), "utf8").replace(/\r\n/g, "\n");
 }
 
 /** Alfa de un PNG, pixel por pixel, para poder mirar esquinas y bordes de verdad. */
@@ -1780,7 +1780,7 @@ describe("la repeticion instantanea", () => {
   solo no explica nada, y esta pantalla ya tuvo problemas reales en la cancha.
 */
 describe("el cierre de la transmision", () => {
-  const leerEnviar = () => readFileSync(join("components", "phone-broadcast.tsx"), "utf8");
+  const leerEnviar = () => readFileSync(join("components", "phone-broadcast.tsx"), "utf8").replace(/\r\n/g, "\n");
 
   it("deja la placa del final al aire 20 segundos, con el motivo escrito al lado", () => {
     const enviar = leerEnviar();

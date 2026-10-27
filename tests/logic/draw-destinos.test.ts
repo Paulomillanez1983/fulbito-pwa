@@ -265,7 +265,7 @@ test("el cuadro de la copa se completa con los mejores terceros", () => {
  * escribir la cuenta a mano, falla.
  */
 test("la cuenta de zonas vive en un solo lugar, y los mejores terceros existen", () => {
-  const estructura = readFileSync("lib/tournament-structure.ts", "utf8");
+  const estructura = readFileSync("lib/tournament-structure.ts", "utf8").replace(/\r\n/g, "\n");
   assert.match(estructura, /zonasDeUnTorneo\("world_cup"/);
   assert.doesNotMatch(estructura, /Math\.ceil\(Math\.max\(tournament\.max_teams/);
   assert.match(estructura, /export function getBestThirdCount/);

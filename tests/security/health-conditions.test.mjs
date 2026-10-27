@@ -19,7 +19,7 @@ import {
 import { notificationRegistry } from "../../lib/notifications/registry.ts";
 import { tiposDeTrabajoDelAdministrador } from "../../lib/notifications/aging.ts";
 
-const read = (ruta) => readFileSync(ruta, "utf8");
+const read = (ruta) => readFileSync(ruta, "utf8").replace(/\r\n/g, "\n");
 const ahora = new Date("2026-09-25T12:00:00.000Z");
 
 /**

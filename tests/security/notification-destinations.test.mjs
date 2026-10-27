@@ -91,7 +91,7 @@ function literalDeSql(valor) {
 function llamadasDeLasMigraciones() {
   const llamadas = [];
   for (const archivo of readdirSync(migraciones).filter((nombre) => nombre.endsWith(".sql"))) {
-    const texto = readFileSync(join(migraciones, archivo), "utf8");
+    const texto = readFileSync(join(migraciones, archivo), "utf8").replace(/\r\n/g, "\n");
     for (const argumentos of extraerLlamadasAlEmisor(texto)) {
       const tipo = literalDeSql(argumentos[4]);
       if (!tipo) continue;

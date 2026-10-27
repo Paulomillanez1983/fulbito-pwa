@@ -19,7 +19,7 @@ import {
 const root = process.cwd();
 
 function read(path) {
-  return readFileSync(join(root, path), "utf8");
+  return readFileSync(join(root, path), "utf8").replace(/\r\n/g, "\n");
 }
 
 /** Recorre el repo salteando lo que no es codigo fuente propio. */
@@ -90,7 +90,7 @@ describe("credenciales del envio", () => {
     // cualquiera con el navegador abierto puede leer la contraseña de Gmail.
     const sources = walk(".").filter((file) => /\.(ts|tsx|mjs|js|jsx)$/.test(file));
     for (const file of sources) {
-      const content = readFileSync(join(root, file), "utf8");
+      const content = readFileSync(join(root, file), "utf8").replace(/\r\n/g, "\n");
       assert.doesNotMatch(content, /NEXT_PUBLIC_GMAIL/i, `${file} publica una credencial de Gmail`);
     }
 
@@ -104,7 +104,7 @@ describe("credenciales del envio", () => {
     // La credencial la lee un solo archivo, y es de servidor. Si aparece en otro,
     // el secreto se esta esparciendo.
     const readers = sources
-      .filter((file) => /env\.GMAIL_APP_PASSWORD/.test(readFileSync(join(root, file), "utf8")))
+      .filter((file) => /env\.GMAIL_APP_PASSWORD/.test(readFileSync(join(root, file), "utf8").replace(/\r\n/g, "\n")))
       .map((file) => file.replace(/^\.\//, ""))
       .sort();
     assert.deepEqual(readers, ["lib/email-delivery.ts"]);

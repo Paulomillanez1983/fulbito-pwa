@@ -21,14 +21,14 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 function leer(rel) {
-  return readFileSync(path.join(root, rel), "utf8");
+  return readFileSync(path.join(root, rel), "utf8").replace(/\r\n/g, "\n");
 }
 
 function leerMigraciones() {
   const dir = path.join(root, "supabase", "migrations");
   return readdirSync(dir)
     .filter((nombre) => nombre.endsWith(".sql"))
-    .map((nombre) => ({ nombre, sql: readFileSync(path.join(dir, nombre), "utf8") }));
+    .map((nombre) => ({ nombre, sql: readFileSync(path.join(dir, nombre), "utf8").replace(/\r\n/g, "\n") }));
 }
 
 /**

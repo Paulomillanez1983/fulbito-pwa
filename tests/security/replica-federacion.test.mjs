@@ -4,7 +4,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.cwd();
-const leer = (ruta) => readFileSync(join(root, ruta), "utf8");
+const leer = (ruta) => readFileSync(join(root, ruta), "utf8").replace(/\r\n/g, "\n");
 
 const RUTA_CARGA = "supabase/seed/2026-09-29_replica_federacion_cordobesa.sql";
 const RUTA_PRUEBAS = "supabase/seed/2026-09-29_replica_federacion_cordobesa_pruebas.sql";

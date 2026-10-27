@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.cwd();
-const leer = (ruta) => readFileSync(join(root, ruta), "utf8");
+const leer = (ruta) => readFileSync(join(root, ruta), "utf8").replace(/\r\n/g, "\n");
 
 /** El codigo sin comentarios: las aserciones de liberacion miran lo que se EJECUTA, no lo que se explica. */
 function codigo(fuente) {

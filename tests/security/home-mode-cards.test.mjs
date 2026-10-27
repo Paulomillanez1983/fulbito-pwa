@@ -6,7 +6,7 @@ import { join } from "node:path";
 const root = process.cwd();
 
 function read(path) {
-  return readFileSync(join(root, path), "utf8");
+  return readFileSync(join(root, path), "utf8").replace(/\r\n/g, "\n");
 }
 
 describe("tarjetas grandes de inicio", () => {

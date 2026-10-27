@@ -6,7 +6,7 @@ import { destinoDeAviso } from "../../lib/notifications/destination.ts";
 import { notificationRouteOf } from "../../lib/notifications/registry.ts";
 import { supportReplyForUser } from "../../lib/notifications/templates.ts";
 
-const read = (ruta) => readFileSync(ruta, "utf8");
+const read = (ruta) => readFileSync(ruta, "utf8").replace(/\r\n/g, "\n");
 
 const vivo = read("lib/support/live.ts");
 const modal = read("components/account-modals.tsx");

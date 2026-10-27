@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.cwd();
-const categorias = readFileSync(join(root, "lib/categories.ts"), "utf8");
+const categorias = readFileSync(join(root, "lib/categories.ts"), "utf8").replace(/\r\n/g, "\n");
 const migracion = readFileSync(
   join(root, "supabase/migrations/20260929150000_teams_categoria_y_organizacion.sql"),
   "utf8"

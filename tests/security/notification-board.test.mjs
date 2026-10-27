@@ -6,7 +6,7 @@ import { armarBandeja, deduplicarSujetos, textoDeEdad, tiposDeTrabajoDelAdminist
 import { notificationFamilias, notificationFamiliasPanel } from "../../lib/notifications/icons.ts";
 import { notificationRegistry, notificationSectionNames, notificationSections } from "../../lib/notifications/registry.ts";
 
-const read = (ruta) => readFileSync(ruta, "utf8");
+const read = (ruta) => readFileSync(ruta, "utf8").replace(/\r\n/g, "\n");
 
 /** El valor de una constante de texto exportada, o null si no esta. */
 function constanteDe(texto, nombre) {
