@@ -1236,7 +1236,13 @@ const porDia = piezas.reduce((acc, pieza) => {
     bajada: pieza.bajada,
     cta: pieza.cta,
     enlace: pieza.enlace,
-    archivo: pieza.archivo,
+    /* La identidad viaja al calendario (27/10/2026). El que rasteriza y el que publica calculan el
+       nombre del archivo desde acá: si falta, la portada y el video salen con sufijos distintos y el
+       reel no se encuentra — se publica sin video, sin que nadie se entere. */
+     id: pieza.id,
+     /* El nombre exacto que usaron los videos, para que nadie lo recalcule distinto (27/10/2026). */
+     slug: slugDePieza(pieza),
+     archivo: pieza.archivo,
     pie: pieDePublicacion(pieza, pieza.enlace),
     comentario: comentarioDePublicacion(pieza, pieza.enlace),
      modelo: pieza.modelo ?? null,

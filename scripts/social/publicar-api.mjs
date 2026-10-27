@@ -26,7 +26,7 @@
  * `--dry-run` crea el contenedor y NO publica: valida token e imagen sin dejar un post a medias.
  */
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { comentarioDePublicacion, separarEnlace } from "./enlace.mjs";
@@ -179,11 +179,29 @@ if (!existsSync(archivo)) {
 const baseReel = nombreArchivo.replace(/\.png$/, "");
 const rutaReelReal = join(raiz, "contenido", "reels", `reel-${baseReel}.mp4`);
 if (!existsSync(rutaReelReal)) {
-  console.error(`Falta el video de la pieza: contenido/reels/reel-${baseReel}.mp4`);
-  console.error(
-    "La pieza NO se publica: sin reel no hay video en Instagram, Facebook ni historia. " +
-      "Revisar el render (generar.mjs / reel.mjs) y volver a correr el día."
-  );
+  /* SI EL VIDEO EXISTE CON OTRO NOMBRE, DECIRLO (27/10/2026).
+     Pasó en la prueba completa: la portada salió `…-56fc.png` y el video `…-11ac.mp4`, porque el
+     generador y el rasterizador calculaban el nombre en momentos distintos del pipeline. El control
+     cortaba —rojo y a la vista, no en silencio— pero el mensaje hablaba de un archivo ausente y no
+     decía que el video estaba ahí al lado con otro sufijo: se perdía el día sin entender por qué. */
+  const carpetaReels = join(raiz, "contenido", "reels");
+  const prefijo = `reel-${pieza.fecha}-${pieza.pilar}-${pieza.angulo}`;
+  const hermanos = existsSync(carpetaReels)
+    ? readdirSync(carpetaReels).filter((nombre) => nombre.startsWith(prefijo) && nombre.endsWith(".mp4"))
+    : [];
+
+  console.error(`::error::Falta el video de la pieza: contenido/reels/reel-${baseReel}.mp4`);
+  if (hermanos.length) {
+    console.error(
+      `Hay ${hermanos.length} video(s) de esta pieza con OTRO sufijo: ${hermanos.join(", ")}. ` +
+        "El nombre de la portada y el del reel no coinciden: revisar `slug.mjs` antes de volver a correr."
+    );
+  } else {
+    console.error(
+      "La pieza NO se publica: sin reel no hay video en Instagram, Facebook ni historia. " +
+        "Revisar el render (generar.mjs / reel.mjs) y volver a correr el día."
+    );
+  }
   process.exit(1);
 }
 
