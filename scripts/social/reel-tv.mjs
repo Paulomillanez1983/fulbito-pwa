@@ -83,6 +83,8 @@ const SALIDA = valor("salida", "reel-tv");
 const AUDIO = valor("audio", null);
 /* Diseño sonoro del corte de tele (24/10/2026). Sin carpeta, el audio queda como estaba. */
 const SONIDOS_DIR = valor("sonidos", null);
+/* Fecha de la pieza: rota la biblioteca de efectos, igual que en el vertical (26/10/2026). */
+const FECHA = valor("fecha", null);
 let AUDIO_INICIO = Math.max(0, Number(valor("audio-inicio", "0")) || 0);
 
 const ACENTO = "#f5c542";
@@ -511,12 +513,13 @@ for (let i = 1; i < TOTAL; i += 1) {
 const salida = join(raiz, "contenido", "reels", `${SALIDA}.mp4`);
 /* Mezcla del 16:9: misma consola que los verticales, con las escenas como puntos de golpe. */
 const efectosSonido = SONIDOS_DIR
-  ? planDeSonido({ duracion: DURACION, escenas: ESCENAS, disponibles: sonidosLocales(SONIDOS_DIR) })
+  ? planDeSonido({ duracion: DURACION, escenas: ESCENAS, disponibles: sonidosLocales(SONIDOS_DIR), fecha: FECHA })
   : [];
-/* Trazabilidad: deja en el log qué efecto entró y en qué segundo, para poder auditarlo. */
+/* Trazabilidad: deja en el log qué efecto entró y en qué segundo, para poder auditarlo. Con el nombre
+   del archivo se ve en el log si la variedad está funcionando o si siempre entra el mismo sonido. */
 if (efectosSonido.length) {
   console.log(
-    `Diseño sonoro: ${efectosSonido.map((e) => `${e.tipo}@${e.t.toFixed(2)}s`).join(" · ")}`
+    `Diseño sonoro: ${efectosSonido.map((e) => `${e.tipo}@${e.t.toFixed(2)}s ${e.archivo.split(/[\\/]/).pop()}`).join(" · ")}`
   );
 }
 

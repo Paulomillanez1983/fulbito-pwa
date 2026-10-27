@@ -159,8 +159,13 @@ jobs:
           TIKTOK_PRIVACIDAD: ${{ vars.TIKTOK_PRIVACIDAD || 'SELF_ONLY' }}
         run: node scripts/social/publicar-tiktok.mjs --fecha "$(TZ=America/Argentina/Buenos_Aires date +%F)"
 
+      # `always()` (26/10/2026): los `run` de Actions corren con `bash -e`, así que un paso que falla
+      # corta la lista y se saltea todo lo que viene. El 26/10 el paso de YouTube falló y se saltearon
+      # este guardado y la verificación: `publicado.json` quedó sin actualizar, el día se volvió a
+      # publicar y se duplicó. Con `always()` el estado se guarda igual y el job termina en rojo porque
+      # el paso que falló sigue siendo un fallo — no se usa `continue-on-error`, que lo dejaría en verde.
       - name: Guardar estado de publicación
-        if: inputs.modo != 'prueba'
+        if: always() && inputs.modo != 'prueba'
         run: |
           git config user.name "Paulomillanez1983"
           git config user.email "86369587+Paulomillanez1983@users.noreply.github.com"
@@ -171,8 +176,10 @@ jobs:
       # Control al final a proposito: el estado ya quedo guardado arriba, asi un rojo en la
       # verificacion avisa pero no bloquea el registro ni hace que el Worker republique.
       # El paso de YouTube estaba duplicado y se saco (23/10/2026).
+      # `always()` por el mismo motivo que el guardado: la verificación es el paso que dice la verdad
+      # sobre lo que pasó, y no sirve si un fallo anterior la saltea.
       - name: Verificar lo publicado
-        if: inputs.modo == 'verificar' || (inputs.modo != 'prueba' && inputs.modo != 'doctor')
+        if: always() && (inputs.modo == 'verificar' || (inputs.modo != 'prueba' && inputs.modo != 'doctor'))
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}

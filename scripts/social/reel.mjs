@@ -128,6 +128,9 @@ const TOTAL = FPS * DURACION;
 const audio = valor("audio", null);
 /* Carpeta de efectos de sonido. Si no se pasa, el motor suena exactamente como antes. */
 const SONIDOS_DIR = valor("sonidos", null);
+/* Fecha de la pieza: con ella se rota la biblioteca de efectos (26/10/2026). Misma fecha, mismo
+   sonido; fecha nueva, otro archivo. Sin fecha, la rotación arranca por el primero. */
+const FECHA = valor("fecha", null);
 /* Desde qué segundo arranca la pista. Cambia cada vez para que el mismo tema no suene igual. */
 let AUDIO_INICIO = Math.max(0, Number(valor("audio-inicio", "0")) || 0);
 
@@ -973,12 +976,13 @@ for (let i = 0; i < TOTAL; i += 1) {
    Con carpeta de efectos, la mezcla pasa a música + golpes con ducking y techo de sonoridad.
    Sin carpeta, el audio se arma exactamente igual que antes. */
 const efectosSonido = SONIDOS_DIR
-  ? planDeSonido({ duracion: DURACION, escenas: 3, disponibles: sonidosLocales(SONIDOS_DIR) })
+  ? planDeSonido({ duracion: DURACION, escenas: 3, disponibles: sonidosLocales(SONIDOS_DIR), fecha: FECHA })
   : [];
-/* Trazabilidad: deja en el log qué efecto entró y en qué segundo, para poder auditarlo. */
+/* Trazabilidad: deja en el log qué efecto entró y en qué segundo, para poder auditarlo. Con el nombre
+   del archivo se ve en el log si la variedad está funcionando o si siempre entra el mismo sonido. */
 if (efectosSonido.length) {
   console.log(
-    `Diseño sonoro: ${efectosSonido.map((e) => `${e.tipo}@${e.t.toFixed(2)}s`).join(" · ")}`
+    `Diseño sonoro: ${efectosSonido.map((e) => `${e.tipo}@${e.t.toFixed(2)}s ${e.archivo.split(/[\\/]/).pop()}`).join(" · ")}`
   );
 }
 

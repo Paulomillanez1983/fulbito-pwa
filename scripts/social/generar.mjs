@@ -794,6 +794,9 @@ for (const [indice, pieza] of piezas.entries()) {
           "--beneficios", (BENEFICIOS[pieza.pilar] ?? BENEFICIOS.plataforma).join("|"),
           "--modelo", pieza.leyenda ?? "",
           "--fuente", "Fulbito Arena",
+          /* La fecha viaja al render para que los efectos de sonido roten por día (26/10/2026): es la
+             misma semilla que usan las fotos, así que la pieza se puede reproducir igual. */
+          "--fecha", pieza.fecha,
           "--salida", nombreCorte
         ];
         if (haySonidos) argumentos.push("--sonidos", carpetaSonidos);
@@ -843,6 +846,7 @@ for (const [indice, pieza] of piezas.entries()) {
           "--beneficios", (BENEFICIOS[pieza.pilar] ?? BENEFICIOS.plataforma).join("|"),
           "--sticker", pieza.badge ?? "",
           "--cta", pieza.cta ?? "",
+          "--fecha", pieza.fecha,
           "--salida", nombreTv
         ];
         if (musicaTv) {
@@ -890,7 +894,17 @@ for (const [indice, pieza] of piezas.entries()) {
       const nombreTvEnDisco = `reel-tv-${pieza.fecha}-${pieza.pilar}-${pieza.angulo}.mp4`;
       const estaEnReels = (nombre) => existsSync(join(raiz, "contenido", "reels", nombre));
       const nombreShort = pieza.reelYt ?? (estaEnReels(nombreShortEnDisco) ? nombreShortEnDisco : null);
-      const nombreHorizontal = nombreTv ?? (estaEnReels(nombreTvEnDisco) ? nombreTvEnDisco : null);
+      /* CON EXTENSION, SIEMPRE (26/10/2026). `nombreTv` es el nombre SIN `.mp4` —se lo pasa a
+         reel-tv como `--salida` y el script le agrega la extension—. Usarlo tal cual armaba la entrada
+         `contenido/reels/reel-tv-2026-10-26-plataforma-todo`, sin `.mp4`, y `subir-youtube.mjs` la
+         descartaba con "falta contenido/...". El mp4 en disco se llamaba
+         `reel-tv-2026-10-26-plataforma-todo.mp4` y nunca se subia: el 16:9 quedaba bloqueado.
+         El vertical no tenia el problema porque `pieza.reelYt` ya viene con `.mp4` desde `archivoDe`. */
+      const nombreHorizontal = nombreTv
+        ? `${nombreTv}.mp4`
+        : estaEnReels(nombreTvEnDisco)
+          ? nombreTvEnDisco
+          : null;
       const subidas = [];
       if (nombreShort) {
         subidas.push({
