@@ -16,7 +16,7 @@ import { join } from "node:path";
  */
 
 const raiz = join(import.meta.dirname, "..", "..");
-const fuente = readFileSync(join(raiz, "lib", "tournament-origin.ts"), "utf8");
+const fuente = readFileSync(join(raiz, "lib", "tournament-origin.ts"), "utf8").replace(/\r\n/g, "\n");
 
 /** El cuerpo de `origenDeAlta`, aislado para no confundirlo con el tipo ni con `origenEsPago`. */
 function cuerpoDeOrigenDeAlta(texto) {

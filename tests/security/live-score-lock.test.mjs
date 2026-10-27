@@ -16,7 +16,7 @@ import {
 const root = process.cwd();
 
 function read(path) {
-  return readFileSync(join(root, path), "utf8");
+  return readFileSync(join(root, path), "utf8").replace(/\r\n/g, "\n");
 }
 
 const kickoff = new Date("2026-09-21T20:00:00.000Z").getTime();

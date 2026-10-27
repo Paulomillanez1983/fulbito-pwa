@@ -13,7 +13,7 @@ import { join } from "node:path";
  * direccion (ver el comentario de `youtubeAppAndroid` en el componente).
  */
 const root = process.cwd();
-const read = (rel) => readFileSync(join(root, rel), "utf8");
+const read = (rel) => readFileSync(join(root, rel), "utf8").replace(/\r\n/g, "\n");
 
 describe("abrir los paneles externos: la app si esta, la web si no", () => {
   it("el enlace de Android intenta la app y cae en la web sola", () => {

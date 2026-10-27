@@ -92,7 +92,7 @@ test("ninguna funcion se queda con dos firmas sin que la vieja este borrada", ()
   const borradas = new Set(); // "nombre(firma)"
 
   for (const nombreArchivo of readdirSync(dir).filter((n) => n.endsWith(".sql")).sort()) {
-    const sql = sinComentarios(readFileSync(path.join(dir, nombreArchivo), "utf8"));
+    const sql = sinComentarios(readFileSync(path.join(dir, nombreArchivo), "utf8").replace(/\r\n/g, "\n"));
 
     for (const m of sql.matchAll(/create\s+or\s+replace\s+function\s+([a-z0-9_.]+)\s*\(/gi)) {
       const interior = leerParentesis(sql, m.index + m[0].length - 1);

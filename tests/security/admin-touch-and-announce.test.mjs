@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { readFileSync } from "node:fs";
 
-const read = (ruta) => readFileSync(ruta, "utf8");
+const read = (ruta) => readFileSync(ruta, "utf8").replace(/\r\n/g, "\n");
 
 /** El cuerpo de una regla de CSS, para mirar lo que declara sin depender del resto del archivo. */
 function cuerpoDeRegla(css, selector) {

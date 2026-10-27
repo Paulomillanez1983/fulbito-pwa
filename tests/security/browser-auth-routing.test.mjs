@@ -8,7 +8,7 @@ import vm from "node:vm";
 const root = process.cwd();
 
 function loadTsModule(path) {
-  const source = readFileSync(join(root, path), "utf8");
+  const source = readFileSync(join(root, path), "utf8").replace(/\r\n/g, "\n");
   const output = ts.transpileModule(source, {
     compilerOptions: {
       module: ts.ModuleKind.CommonJS,
@@ -188,7 +188,7 @@ describe("a donde vuelve el login", () => {
       pantalla para que nadie lo escriba a mano otra vez: los botones que piden algo concreto pasan su
       propio destino, el generico pasa el de la persona.
     */
-    const pantalla = readFileSync(join(root, "components/arena-experience-loader.tsx"), "utf8");
+    const pantalla = readFileSync(join(root, "components/arena-experience-loader.tsx"), "utf8").replace(/\r\n/g, "\n");
     assert.match(pantalla, /destinoParaElLogin\(nextTarget, destinoActual\)/);
     // El destino que se le manda a Google tiene que ser el resuelto, no el pedido crudo.
     assert.doesNotMatch(pantalla, /sanitizeInternalNext\(nextTarget\)/);
@@ -283,7 +283,7 @@ describe("la invitacion pendiente en el telefono", () => {
 
   test("la pantalla de entrada guarda la invitacion y la ofrece al volver", () => {
     /* La guarda de cableado: sin estas dos lineas, el archivo de arriba existe y no lo usa nadie. */
-    const pantalla = readFileSync(join(root, "components/arena-experience-loader.tsx"), "utf8");
+    const pantalla = readFileSync(join(root, "components/arena-experience-loader.tsx"), "utf8").replace(/\r\n/g, "\n");
     assert.match(pantalla, /guardarInvitacionPendiente\(almacen, contextoActual\)/);
     assert.match(pantalla, /olvidarInvitacionPendiente\(almacen\)/);
     assert.match(pantalla, /<InvitacionPendienteAviso contextoActual=\{contextoActual\} \/>/);

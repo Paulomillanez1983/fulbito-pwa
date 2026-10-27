@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.cwd();
-const globalsCss = readFileSync(join(root, "app/globals.css"), "utf8");
+const globalsCss = readFileSync(join(root, "app/globals.css"), "utf8").replace(/\r\n/g, "\n");
 
 /**
  * EL CSS TIENE QUE COMPILAR, NO SOLO LEERSE.

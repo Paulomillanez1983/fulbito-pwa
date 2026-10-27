@@ -15,7 +15,7 @@ import {
   siguienteDensidad
 } from "../../lib/densidad.ts";
 
-const read = (ruta) => readFileSync(ruta, "utf8");
+const read = (ruta) => readFileSync(ruta, "utf8").replace(/\r\n/g, "\n");
 
 /** El cuerpo de una regla de CSS, para mirar lo que declara. */
 function cuerpoDeRegla(css, selector) {

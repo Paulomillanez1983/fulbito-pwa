@@ -6,7 +6,7 @@ import { join } from "node:path";
 const root = process.cwd();
 
 function read(path) {
-  return readFileSync(join(root, path), "utf8");
+  return readFileSync(join(root, path), "utf8").replace(/\r\n/g, "\n");
 }
 
 /** Se miran los archivos SIN comentarios: el comentario que explica por que se saco una copia nombra el codigo viejo. */

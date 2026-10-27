@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.cwd();
-const leer = (ruta) => readFileSync(join(root, ruta), "utf8");
+const leer = (ruta) => readFileSync(join(root, ruta), "utf8").replace(/\r\n/g, "\n");
 
 const rutaCategoria = leer("app/api/teams/categoria/route.ts");
 const rutaAfiliacion = leer("app/api/clubes/afiliacion/route.ts");

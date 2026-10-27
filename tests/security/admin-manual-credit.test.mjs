@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { paymentActivationPendingForAdmin } from "../../lib/notifications/templates.ts";
 import { notificationRegistry } from "../../lib/notifications/registry.ts";
 
-const read = (ruta) => readFileSync(ruta, "utf8");
+const read = (ruta) => readFileSync(ruta, "utf8").replace(/\r\n/g, "\n");
 
 const ruta = read("app/api/admin/payment-requests/credit/route.ts");
 const panel = read("components/admin-payments-panel.tsx");

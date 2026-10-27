@@ -9,7 +9,7 @@ import { join } from "node:path";
  * PKCE, el control del `state`, y que el refresh token viva donde se puede actualizar.
  */
 const root = process.cwd();
-const read = (rel) => readFileSync(join(root, rel), "utf8");
+const read = (rel) => readFileSync(join(root, rel), "utf8").replace(/\r\n/g, "\n");
 
 describe("canal de Kick", () => {
   it("le habla a Kick con las direcciones y los permisos de su documentacion", () => {

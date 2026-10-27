@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.cwd();
-const read = (path) => readFileSync(join(root, path), "utf8");
+const read = (path) => readFileSync(join(root, path), "utf8").replace(/\r\n/g, "\n");
 
 /**
  * Las prohibiciones de estas pruebas se aplican sobre CODIGO, no sobre comentarios.
@@ -203,7 +203,7 @@ describe("El directorio de canchas se puede filtrar", () => {
 
 /* `sinComentarios` ya esta definido arriba: se reusa para que las prohibiciones de este bloque miren
    CODIGO y no prosa, igual que en el resto del archivo. */
-const leer = (ruta) => readFileSync(join(root, ruta), "utf8");
+const leer = (ruta) => readFileSync(join(root, ruta), "utf8").replace(/\r\n/g, "\n");
 
 const ARCHIVOS_CON_MAPA = [
   "components/venue-map.tsx",
@@ -359,7 +359,7 @@ describe("Cada rama publica carga la hoja de estilos completa", () => {
         `${nombre} no tiene ${layout}: sin el, la rama solo carga critical.css y se ve vacia en el telefono aunque el HTML traiga todo el contenido correcto`
       );
       assert.match(
-        readFileSync(join(root, layout), "utf8"),
+        readFileSync(join(root, layout), "utf8").replace(/\r\n/g, "\n"),
         /import "\.\.(\/\.\.)?\/globals\.css";/,
         `${layout} no importa globals.css: es exactamente el defecto que dejo la ficha en blanco`
       );
@@ -370,7 +370,7 @@ describe("Cada rama publica carga la hoja de estilos completa", () => {
     /* Si se metiera en el layout raiz, la cargaria TODA la app: se arreglaria una pantalla tocando
        todas. Es la razon por la que este proyecto tiene dos hojas, y conviene no revertirla sin querer. */
     assert.doesNotMatch(
-      readFileSync(join(root, "app", "layout.tsx"), "utf8"),
+      readFileSync(join(root, "app", "layout.tsx"), "utf8").replace(/\r\n/g, "\n"),
       /import "\.\/globals\.css";/,
       "el layout raiz empezo a cargar globals.css: ahora la carga toda la app, incluida la portada"
     );
@@ -446,7 +446,7 @@ describe("Todas las rutas que cargan los estilos reciben la capa moderna", () =>
     assert.ok(layouts.length >= 10, `se esperaban varios layouts y se encontraron ${layouts.length}`);
 
     for (const ruta of layouts) {
-      const fuente = readFileSync(join(root, ruta), "utf8");
+      const fuente = readFileSync(join(root, ruta), "utf8").replace(/\r\n/g, "\n");
       // Solo aplica a los layouts que de verdad cargan la hoja completa: los que solo la nombran en un
       // comentario heredan los estilos del layout raiz y no tienen que importarla.
       if (!/^import "\.\.?(\/\.\.)?\/globals\.css";/m.test(fuente)) continue;

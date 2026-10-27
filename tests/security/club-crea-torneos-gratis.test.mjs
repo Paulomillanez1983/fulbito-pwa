@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.cwd();
-const leer = (ruta) => readFileSync(join(root, ruta), "utf8");
+const leer = (ruta) => readFileSync(join(root, ruta), "utf8").replace(/\r\n/g, "\n");
 
 /* Lo que se fija es el CODIGO, no lo que el codigo cuenta de si mismo: los comentarios de la ruta
    nombran `paid_tournament_pro` y `pending_payment` para explicar el defecto que se arreglo. */

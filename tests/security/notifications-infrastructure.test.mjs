@@ -57,7 +57,7 @@ const root = process.cwd();
 const migrationPath = "supabase/migrations/20260925000000_notifications_infrastructure.sql";
 
 function read(path) {
-  return readFileSync(join(root, path), "utf8");
+  return readFileSync(join(root, path), "utf8").replace(/\r\n/g, "\n");
 }
 
 describe("las dos vias que no se mezclan", () => {

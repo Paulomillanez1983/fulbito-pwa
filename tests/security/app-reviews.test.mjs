@@ -22,7 +22,7 @@ import {
   tituloDeCalificacion
 } from "../../lib/reviews.ts";
 
-const read = (ruta) => readFileSync(ruta, "utf8");
+const read = (ruta) => readFileSync(ruta, "utf8").replace(/\r\n/g, "\n");
 
 const migracion = read("supabase/migrations/20260926130000_calificacion_publica.sql");
 const pagina = read("app/opiniones/page.tsx");

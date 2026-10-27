@@ -136,11 +136,11 @@ test("el sorteo guarda el color de cada equipo, no el dorado de la casa", () => 
    * ruta lo escribe desde ahi. Sin esto, volver a sortear no arreglaria el color: solo la imagen.
    */
   // El equipo del sorteo tiene que llevarse el color cargado (antes no lo llevaba: se perdia).
-  const sorteo = readFileSync(new URL("../../lib/draw.ts", import.meta.url), "utf8");
+  const sorteo = readFileSync(new URL("../../lib/draw.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   assert.match(sorteo, /color: team\.primary_color \?\? null/, "el equipo del sorteo tiene que llevar su color");
 
   // Y quien guarda tiene que aplicar LA MISMA regla que el escudo generado, en las dos ramas.
-  const ruta = readFileSync(new URL("../../app/api/tournaments/[tournamentId]/draw/route.ts", import.meta.url), "utf8");
+  const ruta = readFileSync(new URL("../../app/api/tournaments/[tournamentId]/draw/route.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   const conReglaDeColor = ruta.match(/primary_color: colorDeEscudo\(team\.color, team\.name\)/g) ?? [];
   assert.equal(conReglaDeColor.length, 2, "las dos ramas (con zonas y sin zonas) tienen que usar la misma regla");
   assert.doesNotMatch(ruta, /primary_color: "#eec15c"/, "el color no puede volver a quedar escrito a mano");

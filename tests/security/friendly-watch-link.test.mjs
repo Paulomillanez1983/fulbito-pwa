@@ -9,7 +9,7 @@ import { liveWindowLeadMs, liveWindowTailMs } from "../../lib/live-score.ts";
 const root = process.cwd();
 
 function read(path) {
-  return readFileSync(join(root, path), "utf8");
+  return readFileSync(join(root, path), "utf8").replace(/\r\n/g, "\n");
 }
 
 const kickoff = new Date("2026-09-21T23:00:00.000Z").getTime();

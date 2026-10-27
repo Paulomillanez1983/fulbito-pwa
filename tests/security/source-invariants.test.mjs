@@ -6,7 +6,7 @@ import { join } from "node:path";
 const root = process.cwd();
 
 function read(path) {
-  return readFileSync(join(root, path), "utf8");
+  return readFileSync(join(root, path), "utf8").replace(/\r\n/g, "\n");
 }
 
 function extractRoleArray(source, name) {
@@ -1559,7 +1559,7 @@ describe("professor actor parity with venues", () => {
     let actorIndex = -1;
 
     files.forEach((name, index) => {
-      const sql = readFileSync(join(root, dir, name), "utf8");
+      const sql = readFileSync(join(root, dir, name), "utf8").replace(/\r\n/g, "\n");
       if (name.endsWith("_add_professors_actor.sql")) actorIndex = index;
       for (const match of sql.matchAll(/create type public\.(\w+) as enum \(([\s\S]*?)\);/g)) {
         enumValues.set(match[1], new Set([...match[2].matchAll(/'([^']+)'/g)].map((value) => value[1])));
