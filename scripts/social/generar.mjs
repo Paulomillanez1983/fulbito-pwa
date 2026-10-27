@@ -896,6 +896,44 @@ for (const [indice, pieza] of piezas.entries()) {
       }
       writeFileSync(join(carpetaDia, "youtube.json"), JSON.stringify(subidas, null, 2), "utf8");
 
+      /*
+       * QUE EL FALLO DEJE RASTRO (26/10/2026).
+       *
+       * El 26/10 este manifiesto salio en `[]` -2 bytes- porque `pieza.reelYt` y `nombreTv` llegaron
+       * vacios al momento de escribir, aunque los cinco mp4 SI estaban en contenido/reels (2,38 / 2,00 /
+       * 0,51 / 4,82 / 4,31 MB). Aguas abajo, `subir-youtube.mjs` leyo la lista vacia, itero cero veces,
+       * no subio nada, NO fallo y no escribio la clave `youtube`: el dia quedo como publicado sin video.
+       *
+       * Nadie se entero hasta que alguien comparo tamanos de archivo a mano. Este bloque existe para que
+       * eso no vuelva a pasar en silencio: si no hay nada para subir, se dice por consola con el conteo,
+       * y queda escrito un `_diagnostico` en el propio manifiesto para leerlo despues sin reconstruir la
+       * historia.
+       *
+       * PENDIENTE, y es el arreglo de fondo: armar `subidas` mirando los archivos en disco en vez de las
+       * variables en memoria, que es lo que fallo. No se hace aca porque necesita comprobar los imports
+       * de este archivo y no quiero romper el generador entero por una suposicion.
+       */
+      if (!subidas.length) {
+        const senal = {
+          cuando: new Date().toISOString(),
+          motivo: "el generador no produjo nombre para el vertical ni para el 16:9 al escribir el manifiesto",
+          queMirar: [
+            `contenido/reels/reel-yt-<fecha>-<slug>.mp4  (Short)`,
+            `contenido/reels/reel-tv-<fecha>-<slug>.mp4  (16:9)`
+          ],
+          consecuencia: "subir-youtube no sube nada, no falla, y el dia queda publicado sin video"
+        };
+        console.warn("youtube: manifiesto VACIO - no se va a subir nada. " + senal.motivo);
+        console.warn("youtube: revisar si los mp4 existen en contenido/reels antes de dar el dia por cerrado.");
+        /* El manifiesto se queda como array vacio: `subir-youtube.mjs` lo recorre con for-of y cambiar
+           la forma lo haria romper con un TypeError en vez de avisar. El diagnostico va al lado. */
+        writeFileSync(
+          join(carpetaDia, "youtube-diagnostico.json"),
+          JSON.stringify(senal, null, 2),
+          "utf8"
+        );
+      }
+
       /* TikTok quiere pie corto y hashtags, no párrafo: la descripción larga funciona en YouTube,
          acá se lee como spam. */
       const etiquetas = (hashtags ?? "").split("\n").join(" ").trim();
