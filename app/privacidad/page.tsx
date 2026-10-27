@@ -77,6 +77,29 @@ export default function Privacidad() {
         No accede a cuentas de terceros ni publica en nombre de otros.
       </p>
 
+      {/*
+        RESTAURADA EL 27/10/2026. Esta sección existía y se perdió en la reescritura de la página: el
+        texto quedó hablando solo de Instagram y Facebook, cuando la app también transmite a YouTube y
+        Kick. No es un detalle de redacción: es el documento que dice a dónde va la imagen de un
+        partido, y varios de esos partidos tienen menores. Lo detectó la prueba de seguridad del vivo,
+        no una revisión de textos.
+      */}
+      <h2>Transmisiones y plataformas externas</h2>
+      <p>
+        Cuando un vivo o un replay se abre en YouTube, Kick u otra plataforma externa, también aplican
+        las condiciones y las políticas de privacidad de ese proveedor. Fulbito conserva
+        principalmente metadata operativa, enlaces, estados, permisos, auditoría, sponsors y momentos
+        destacados; no debe compartirse una clave privada de transmisión dentro de la app ni en
+        espacios públicos.
+      </p>
+      <p>
+        Si un partido tiene menores, la transmisión queda sujeta a la declaración de seguridad y al
+        consentimiento del adulto responsable, y el replay no se publica hasta que un administrador lo
+        apruebe. Cualquier persona puede pedir la <strong>revocación de autorización de imagen</strong>{" "}
+        escribiendo a <a href="mailto:hola@fulbitoarena.com.ar">hola@fulbitoarena.com.ar</a>: el
+        contenido se retira y no se vuelve a publicar.
+      </p>
+
       <p style={{ marginTop: 40 }}>
         <Link href="/">Volver a Fulbito Arena</Link>
       </p>

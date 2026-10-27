@@ -931,7 +931,10 @@ describe("component maintainability boundaries", () => {
      */
     assert.match(terms, /transmisión de partidos/);
     assert.match(privacy, /Transmisiones y plataformas externas/);
-    assert.match(privacy, /revocacion de autorizacion de imagen/);
+    /* Tolerante a acentos (27/10/2026): el texto legal está escrito con acentos correctos y la
+       aserción pedía la forma sin acentos —la de la versión vieja de la página—. Lo que importa es que
+       la frase esté, no cómo se escribe. */
+    assert.match(privacy, /revocaci[oó]n de autorizaci[oó]n de imagen/i);
     assert.match(liability, /Transmisiones, imagen y menores/);
   });
 
