@@ -74,8 +74,17 @@ const hechos = [];
  * El 26/10 el manifiesto estaba en `[]`: este bucle iteró cero veces, no subió nada, no falló y la
  * corrida cerró en verde. El día quedó sin Short y sin 16:9 y nadie se enteró. La regla del dueño es
  * un reel, un Short y un 16:9 todos los días: si la lista está vacía, esto es un error, no un no-op.
+ *
+ * SALVEDAD (26/10/2026, corrida #114 en rojo falso): cuando el día YA estaba publicado, el paso de
+ * publicación corta con `SKIP ya publicado` y no genera manifiesto, así que llega vacío. Ahí no hay
+ * nada roto ni nada que subir: se sale en 0. El error queda solo para el día publicado en esta misma
+ * corrida cuyo manifiesto salió vacío, que es el caso que hay que mirar.
  */
 if (!subidas.length) {
+  if (estado?.publicado === true) {
+    console.log("youtube: el día ya estaba publicado y no hay videos nuevos. Nada que subir.");
+    process.exit(0);
+  }
   console.error(`youtube: el manifiesto de ${fecha} está vacío: no hay Short ni 16:9 que subir.`);
   console.error("youtube: revisar el render (contenido/reels) y youtube.json antes de dar el día por cerrado.");
   process.exit(1);
