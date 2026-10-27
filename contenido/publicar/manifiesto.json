@@ -170,6 +170,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-10-27",
+      "hora": "21:45",
+      "pilar": "profe",
+      "titular": "Tu perfil, en el directorio",
+      "png": "contenido/publicar/2026-10-27-profe-encontrable.png",
+      "pngFacebook": "contenido/publicar/2026-10-27-profe-encontrable-fb.png",
+      "texto": "contenido/publicar/2026-10-27-profe-encontrable.txt",
+      "comentario": "contenido/publicar/2026-10-27-profe-encontrable.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

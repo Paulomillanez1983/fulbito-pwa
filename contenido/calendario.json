@@ -1,71 +1,69 @@
 {
-  "generado": "2026-10-27T01:48:42.394Z",
-  "semilla": 19554,
+  "generado": "2026-10-27T03:13:38.739Z",
+  "semilla": 4768,
   "formato": "mezcla",
   "dias": {
-    "2026-10-26": [
+    "2026-10-27": [
       {
-        "hora": "23:45",
-        "ventana": "23:00–02:00",
-        "iso": "2026-10-26T23:45:00-03:00",
-        "pilar": "plataforma",
-        "angulo": "todo",
+        "hora": "21:45",
+        "ventana": "18:00–22:59",
+        "iso": "2026-10-27T21:45:00-03:00",
+        "pilar": "profe",
+        "angulo": "encontrable",
         "layout": "banda",
-        "titular": "Del fixture al turno del sábado",
-        "imagen": "mujeres-festejo.jpg",
+        "titular": "Tu perfil, en el directorio",
+        "imagen": "entrenadora-pizarra.jpg",
         "imagen2": null,
-        "imagenIa": "2026-10-26-plataforma-todo-ia-1.jpg",
-        "sticker": null,
-        "estilo": "tecnica",
-        "boton": "arco",
-        "acento": "#ff8a3d",
-        "bajada": "Lo que antes eran cinco herramientas y un cuaderno, ahora es una pantalla.",
-        "cta": "Entrá a fulbitoarena.com.ar",
+        "imagenIa": "2026-10-27-profe-encontrable-ia-1.jpg",
+        "sticker": "ORGANIZÁ GRATIS",
+        "estilo": "impacto",
+        "boton": "flecha",
+        "acento": "#7ee0ff",
+        "bajada": "Tu perfil aparece cuando alguien busca profe en la zona.",
+        "cta": "Creá tu perfil gratis",
         "enlace": "https://fulbitoarena.com.ar",
-        "archivo": "contenido/2026-10-26/plataforma-todo-banda.svg",
-        "pie": "Organizar un torneo hoy significa abrir cuatro planillas y tres grupos.\n\nEl resultado se carga tres veces y queda distinto en cada lado.\n\nEn Fulbito el torneo, la tabla, la cancha y la inscripción viven en el mismo lugar.\n\n¿Cuántos torneos organizás por año?\n\nEntrá a fulbitoarena.com.ar. El enlace está en el primer comentario.\n\nEtiquetá al que organiza.\n\n#fulbitoarena #futbolcordoba #futbolamateur",
-        "comentario": "Torneo, tabla, cancha e inscripción, todo en la misma app.\n\n¿Cuántos torneos organizás por año?\nhttps://fulbitoarena.com.ar",
-        "modelo": null,
+        "archivo": "contenido/2026-10-27/profe-encontrable-banda.svg",
+        "pie": "Tus alumnos te encuentran por recomendación, no por lo que sabés.\n\nEl que te busca no tiene dónde ver tu especialidad ni tu zona.\n\nEn Fulbito tenés tu perfil con especialidad y zona, y tus alumnos reservan ahí.\n\nGratis para el club. Lo que se paga es la inscripción del equipo que compite.\n\n¿Qué categorías entrenás?\n\nCreá tu perfil gratis. El enlace está en el primer comentario.\n\nEtiquetá a tu profe.\n\n#fulbitoarena #futbolcordoba #profedefutbol #entrenadordefutbol",
+        "comentario": "Tu perfil muestra especialidad, zona y las categorías que entrenás.\n\n¿Qué categorías entrenás?\nhttps://fulbitoarena.com.ar",
+        "modelo": "Gratis para el club. Lo que se paga es la inscripción del equipo que compite.",
         "formato": "post",
-        "formatoPublicacion": "carrusel3",
-        "laminasExtra": 2,
-        "reelEstilo": "ig:clasico,fb:impacto,yt:documental,tk:cita",
-        "archivoFacebook": "contenido/2026-10-26/plataforma-todo-banda-fb.svg",
+        "formatoPublicacion": "simple",
+        "laminasExtra": 0,
+        "reelEstilo": "ig:impacto,fb:cita,yt:dato,tk:tres",
+        "archivoFacebook": "contenido/2026-10-27/profe-encontrable-banda-fb.svg",
         "fotosRedes": {
           "igFeed": [
-            "2026-10-26-plataforma-todo-ia-1.jpg",
-            "2026-10-26-plataforma-todo-ia-2.jpg",
-            "2026-10-26-plataforma-todo-ia-3.jpg"
+            "2026-10-27-profe-encontrable-ia-1.jpg"
           ],
           "fbFeed": [
-            "2026-10-26-plataforma-todo-ia-12.jpg",
-            "2026-10-26-plataforma-todo-ia-9.jpg",
-            "2026-10-26-plataforma-todo-ia-10.jpg"
+            "2026-10-27-profe-encontrable-ia-2.jpg",
+            "2026-10-27-profe-encontrable-ia-8.jpg",
+            "2026-10-27-profe-encontrable-ia-9.jpg"
           ],
           "igReel": [
-            "2026-10-26-plataforma-todo-ia-4.jpg",
-            "2026-10-26-plataforma-todo-ia-11.jpg",
-            "2026-10-26-plataforma-todo-ia-3.jpg"
+            "2026-10-27-profe-encontrable-ia-3.jpg",
+            "2026-10-27-profe-encontrable-ia-10.jpg",
+            "2026-10-27-profe-encontrable-ia-4.jpg"
           ],
           "ytReel": [
-            "2026-10-26-plataforma-todo-ia-5.jpg",
-            "2026-10-26-plataforma-todo-ia-4.jpg",
-            "2026-10-26-plataforma-todo-ia-6.jpg"
+            "2026-10-27-profe-encontrable-ia-4.jpg",
+            "2026-10-27-profe-encontrable-ia-5.jpg",
+            "2026-10-27-profe-encontrable-ia-6.jpg"
           ],
           "tv": [
-            "2026-10-26-plataforma-todo-ia-6.jpg",
-            "2026-10-26-plataforma-todo-ia-5.jpg",
-            "2026-10-26-plataforma-todo-ia-7.jpg"
+            "2026-10-27-profe-encontrable-ia-5.jpg",
+            "2026-10-27-profe-encontrable-ia-7.jpg",
+            "2026-10-27-profe-encontrable-ia-8.jpg"
           ],
           "tkReel": [
-            "2026-10-26-plataforma-todo-ia-7.jpg",
-            "2026-10-26-plataforma-todo-ia-8.jpg",
-            "2026-10-26-plataforma-todo-ia-9.jpg"
+            "2026-10-27-profe-encontrable-ia-6.jpg",
+            "2026-10-27-profe-encontrable-ia-9.jpg",
+            "2026-10-27-profe-encontrable-ia-10.jpg"
           ],
           "fbReel": [
-            "2026-10-26-plataforma-todo-ia-8.jpg",
-            "2026-10-26-plataforma-todo-ia-10.jpg",
-            "2026-10-26-plataforma-todo-ia-11.jpg"
+            "2026-10-27-profe-encontrable-ia-7.jpg",
+            "2026-10-27-profe-encontrable-ia-1.jpg",
+            "2026-10-27-profe-encontrable-ia-2.jpg"
           ]
         }
       }

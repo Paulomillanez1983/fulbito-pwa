@@ -1494,5 +1494,31 @@
       "2026-10-26-plataforma-todo-ia-11.jpg"
     ],
     "tema": "clasico"
+  },
+  {
+    "id": "profe|encontrable|1.0.0",
+    "titular": "Tu perfil, en el directorio",
+    "imagen": "entrenadora-pizarra.jpg",
+    "fecha": "2026-10-27",
+    "hora": "21:45",
+    "archivo": "contenido/2026-10-27/profe-encontrable-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "15-beats-cancha.m4a | 14-trap-montana.m4a | 11-hiphop-alterno.m4a | 06-rock-montana.m4a",
+    "gancho": "pilar-profe",
+    "reelEstilo": "ig:impacto,fb:cita,yt:dato,tk:tres",
+    "imagenesIa": [
+      "2026-10-27-profe-encontrable-ia-1.jpg",
+      "2026-10-27-profe-encontrable-ia-2.jpg",
+      "2026-10-27-profe-encontrable-ia-3.jpg",
+      "2026-10-27-profe-encontrable-ia-4.jpg",
+      "2026-10-27-profe-encontrable-ia-5.jpg",
+      "2026-10-27-profe-encontrable-ia-6.jpg",
+      "2026-10-27-profe-encontrable-ia-7.jpg",
+      "2026-10-27-profe-encontrable-ia-8.jpg",
+      "2026-10-27-profe-encontrable-ia-9.jpg",
+      "2026-10-27-profe-encontrable-ia-10.jpg"
+    ],
+    "tema": "lluvia"
   }
 ]

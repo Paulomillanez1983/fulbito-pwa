@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-tk-2026-10-27-profe-encontrable.mp4",
+  "estilo": "tres",
+  "sonidos": [
+    "corte@3.01s",
+    "corte@6.15s",
+    "remate@8.95s"
+  ],
+  "duracion": 9.4,
+  "fps": 30,
+  "cuadros": 282,
+  "titular": "Tu perfil,\nen el directorio",
+  "gancho": "¿Tus alumnos te encuentran?",
+  "beneficio": "La fecha se suspende y se avisa en la app: nadie tiene que llamar a veinte personas.",
+  "fotos": [
+    "2026-10-27-profe-encontrable-ia-6.jpg",
+    "2026-10-27-profe-encontrable-ia-9.jpg"
+  ]
+}

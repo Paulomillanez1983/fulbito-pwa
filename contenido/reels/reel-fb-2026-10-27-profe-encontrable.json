@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-fb-2026-10-27-profe-encontrable.mp4",
+  "estilo": "cita",
+  "sonidos": [
+    "corte@1.95s",
+    "corte@4.01s",
+    "remate@5.75s"
+  ],
+  "duracion": 6.2,
+  "fps": 30,
+  "cuadros": 186,
+  "titular": "Tu perfil,\nen el directorio",
+  "gancho": "¿Tus alumnos te encuentran?",
+  "beneficio": "La fecha se suspende y se avisa en la app: nadie tiene que llamar a veinte personas.",
+  "fotos": [
+    "2026-10-27-profe-encontrable-ia-7.jpg",
+    "2026-10-27-profe-encontrable-ia-1.jpg"
+  ]
+}
