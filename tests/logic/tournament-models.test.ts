@@ -252,7 +252,10 @@ test("un profesor con el beneficio vigente crea torneos sin pagar, de punta a pu
    * envio, o al reves, esto tiene que fallar.
    */
   const raiz = join(import.meta.dirname, "..", "..");
-  const leer = (ruta: string) => readFileSync(join(raiz, ruta), "utf8");
+  /* Se normaliza el fin de linea (27/10/2026): las aserciones buscan secuencias con `\n` y en
+     Windows los archivos vienen con `\r\n`, asi que una prueba podia declarar "desaparecio" algo
+     que estaba a la vista, o "volvio a preguntar" algo que ya no pregunta. */
+  const leer = (ruta: string) => readFileSync(join(raiz, ruta), "utf8").replace(/\r\n/g, "\n");
 
   const consola = leer(join("components", "payment-console.tsx"));
   const formularios = leer(join("components", "payment-plan-forms.tsx"));
@@ -332,9 +335,25 @@ test("un profesor con el beneficio vigente crea torneos sin pagar, de punta a pu
 
   // 1.c Un profesor NO paga, ni siquiera en el instante previo a que lleguen sus perfiles. Sin esto,
   //     el primer render mostraria el precio mientras la consulta esta en vuelo.
+  /*
+   * ACTUALIZADO EL 27/10/2026, y conviene que se entienda por que.
+   *
+   * Esto exigia `commercialMode === "paid_tournament_pro" && !bonificado`. Pero esa expresion ERA el
+   * defecto: como `commercialMode` arranca en "paid_tournament_pro", cualquier organizador sin
+   * beneficio veia la "MODALIDAD DE PAGO" con el precio. El servidor ya no cobraba desde hacia dias;
+   * el formulario era el ultimo lugar que pedia plata (ver `payment-plan-forms.tsx:701`).
+   *
+   * La regla del dueño es "crear un torneo es gratis para cualquiera". La garantia que esta prueba
+   * cuidaba -un profesor no paga ni en el primer render- sigue en pie, y mas fuerte: no paga nadie.
+   * Lo que se conserva es la trampa: que el precio no vuelva a depender del modo comercial.
+   */
   assert.ok(
-    formularios.includes('const requiresPayment = commercialMode === "paid_tournament_pro" && !bonificado;'),
-    "un profesor pagaria durante el instante en que sus perfiles todavia no llegaron"
+    formularios.includes("const requiresPayment = false;"),
+    "el formulario volvio a pedir pago por crear un torneo"
+  );
+  assert.ok(
+    !/const requiresPayment = [^;]{0,160}commercialMode/.test(formularios),
+    "el precio volvio a depender del modo comercial: el que no tiene beneficio ve la modalidad de pago"
   );
 
   /*
