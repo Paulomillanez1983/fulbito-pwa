@@ -6,7 +6,10 @@ import { join } from "node:path";
 const root = process.cwd();
 
 function read(path) {
-  return readFileSync(join(root, path), "utf8");
+  /* Se normaliza el fin de línea (27/10/2026). Las aserciones buscan `;\n`, y en Windows el archivo
+     viene con `;\r\n`: la prueba decía "desapareció `selectedTeamProActive`" cuando el símbolo estaba
+     ahí, en la línea 3353, usando la regla compartida. Un falso rojo que tapaba el rojo de verdad. */
+  return readFileSync(join(root, path), "utf8").replace(/\r\n/g, "\n");
 }
 
 /** El codigo, sin comentarios: las aserciones miran lo que se EJECUTA, no lo que se explica. */

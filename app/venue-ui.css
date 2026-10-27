@@ -3377,3 +3377,56 @@
 .venue-rail--compact .venue-price-board li > b {
   font-size: .88rem;
 }
+
+/* ---------------------------------------------------------------------------------------------
+   TARJETA DE CANCHA: LO QUE FALTABA ACÁ (27/10/2026)
+
+   Estas reglas vivían en `globals.css`, que ya no debe definir la pantalla de canchas: cuando las
+   dos hojas definen lo mismo, gana la de mayor especificidad y la pantalla queda cosida — la que
+   pierde no se ve y el que la lee cree que se aplica.
+
+   Se MUEVEN, no se borran: `.venue-row__wa` es el botón de WhatsApp de la tarjeta y lo usa
+   `components/venues-marketplace.tsx`. Borrarlo habría dejado el botón sin estilo.
+   --------------------------------------------------------------------------------------------- */
+
+.venue-row-shell {
+  position: relative;
+}
+
+.venue-row__wa {
+  grid-area: accion;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  margin: 6px 0 2px;
+  border-radius: 13px;
+  background: #25d366;
+  color: #05230f;
+  font-size: .84rem;
+  font-weight: 900;
+  letter-spacing: .01em;
+  text-decoration: none;
+  box-shadow: 0 6px 16px rgba(37, 211, 102, .22);
+  transition: transform .12s ease;
+}
+
+.venue-row__wa svg {
+  width: 19px;
+  height: 19px;
+}
+
+.venue-row__wa:active {
+  transform: scale(.985);
+  background: #1fbf5b;
+}
+
+.venue-row__wa.is-disabled {
+  background: rgba(255, 255, 255, .06);
+  border: 1px dashed rgba(255, 255, 255, .16);
+  color: #8fa39c;
+  box-shadow: none;
+  cursor: default;
+  font-weight: 800;
+}

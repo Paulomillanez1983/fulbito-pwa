@@ -49748,39 +49748,10 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
 }
 /* WhatsApp en la LISTA del directorio: va sobre la esquina de la foto, que es donde el pulgar
    ya esta cuando la tarjeta interesa. 34 px de circulo dentro de la columna de 92 px. */
-.venue-row-shell {
-  position: relative;
-}
 
 /* WhatsApp fuera de la foto: boton con nombre, 46 px de alto y todo el ancho de la tarjeta. */
-.venue-row__wa {
-  grid-area: accion;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 46px;
-  margin: 6px 0 2px;
-  border-radius: 13px;
-  background: #25d366;
-  color: #05230f;
-  font-size: .84rem;
-  font-weight: 900;
-  letter-spacing: .01em;
-  text-decoration: none;
-  box-shadow: 0 6px 16px rgba(37, 211, 102, .22);
-  transition: transform .12s ease;
-}
 
-.venue-row__wa svg {
-  width: 19px;
-  height: 19px;
-}
 
-.venue-row__wa:active {
-  transform: scale(.985);
-  background: #1fbf5b;
-}
 
 /* ============ HORARIOS EN LA TARJETA ============
    Un boton mas chico que WhatsApp y de otro color: es una consulta, no la accion principal. */
@@ -50103,14 +50074,6 @@ details > .alta-equipo-pasos > .alta-pasos__pie {
   opacity: .6;
 }
 /* Sin horario elegido el boton no es un boton: no navega, no se toca y lo dice. */
-.venue-row__wa.is-disabled {
-  background: rgba(255, 255, 255, .06);
-  border: 1px dashed rgba(255, 255, 255, .16);
-  color: #8fa39c;
-  box-shadow: none;
-  cursor: default;
-  font-weight: 800;
-}
 /* Hora que ya paso: no se puede pedir, y se ve apagada para que no confunda. */
 .venue-horarios__grid button.is-pasada {
   border: 1px solid rgba(255, 255, 255, .05);
