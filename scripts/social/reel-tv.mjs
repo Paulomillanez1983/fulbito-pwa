@@ -41,7 +41,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { planDeSonido, filtroMezcla, sonidosLocales } from "./sonido.mjs";
+import { planDeSonido, filtroMezcla, sonidosDelDia } from "./sonido.mjs";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const raiz = resolve(aqui, "..", "..");
@@ -513,7 +513,7 @@ for (let i = 1; i < TOTAL; i += 1) {
 const salida = join(raiz, "contenido", "reels", `${SALIDA}.mp4`);
 /* Mezcla del 16:9: misma consola que los verticales, con las escenas como puntos de golpe. */
 const efectosSonido = SONIDOS_DIR
-  ? planDeSonido({ duracion: DURACION, escenas: ESCENAS, disponibles: sonidosLocales(SONIDOS_DIR), fecha: FECHA })
+  ? planDeSonido({ duracion: DURACION, escenas: ESCENAS, disponibles: await sonidosDelDia({ carpeta: SONIDOS_DIR, fecha: FECHA }), fecha: FECHA })
   : [];
 /* Trazabilidad: deja en el log qué efecto entró y en qué segundo, para poder auditarlo. Con el nombre
    del archivo se ve en el log si la variedad está funcionando o si siempre entra el mismo sonido. */

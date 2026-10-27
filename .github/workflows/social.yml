@@ -74,6 +74,11 @@ jobs:
           # Jamendo: la pista nueva que entra cada día a la biblioteca. Sin esta variable el motor
           # responde "sin-clave" y la música queda girando sobre las mismas pistas para siempre.
           JAMENDO_CLIENT_ID: ${{ secrets.JAMENDO_CLIENT_ID }}
+          # Freesound: un efecto NUEVO por fecha para el diseño sonoro (26/10/2026). La clave estaba
+          # cargada desde el 24/10 y nadie la leía: la biblioteca rotaba siempre sobre los mismos 13 mp3.
+          # Sin clave, o si la API falla o tarda, `sonidosDelDia` devuelve solo los locales: el audio
+          # nunca puede tumbar la generación.
+          FREESOUND_API_KEY: ${{ secrets.FREESOUND_API_KEY }}
           # Solo para pruebas: fuerza el formato de publicación sin esperar a la ruleta.
           FORMATO: ${{ inputs.formato }}
         run: |

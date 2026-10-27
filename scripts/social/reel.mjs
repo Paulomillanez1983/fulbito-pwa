@@ -31,7 +31,7 @@ import { execFileSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { planDeSonido, filtroMezcla, sonidosLocales } from "./sonido.mjs";
+import { planDeSonido, filtroMezcla, sonidosDelDia } from "./sonido.mjs";
 
 /* 240 cuadros de 1080x1920 saturan la caché de sharp y el proceso muere por memoria. */
 sharp.cache(false);
@@ -976,7 +976,7 @@ for (let i = 0; i < TOTAL; i += 1) {
    Con carpeta de efectos, la mezcla pasa a música + golpes con ducking y techo de sonoridad.
    Sin carpeta, el audio se arma exactamente igual que antes. */
 const efectosSonido = SONIDOS_DIR
-  ? planDeSonido({ duracion: DURACION, escenas: 3, disponibles: sonidosLocales(SONIDOS_DIR), fecha: FECHA })
+  ? planDeSonido({ duracion: DURACION, escenas: 3, disponibles: await sonidosDelDia({ carpeta: SONIDOS_DIR, fecha: FECHA }), fecha: FECHA })
   : [];
 /* Trazabilidad: deja en el log qué efecto entró y en qué segundo, para poder auditarlo. Con el nombre
    del archivo se ve en el log si la variedad está funcionando o si siempre entra el mismo sonido. */

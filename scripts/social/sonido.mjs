@@ -28,7 +28,7 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const API = "https://freesound.org/apiv2";
@@ -103,6 +103,138 @@ export async function descargarSonido(sonido, carpeta) {
   } catch {
     return null;
   }
+}
+
+/* EFECTO NUEVO POR FECHA (26/10/2026).
+ *
+ * QUÉ FALTABA. `bajar-sonidos.mjs` llenó la biblioteca una sola vez y el motor la rota. Rotar trece
+ * archivos no es variedad: al día catorce el oído vuelve a empezar y eso es lo que el dueño escuchó
+ * como "siempre el mismo silbato". La clave estaba cargada (FREESOUND_API_KEY) y nadie la usaba.
+ *
+ * QUÉ HACE AHORA. Antes de armar el plan se pide UN efecto nuevo a Freesound, con el término que toca
+ * según la fecha, y se lo suma a la biblioteca solo para ese render. Tres reglas:
+ *   1. DETERMINISTA. La fecha elige el término y el archivo, con el mismo criterio que
+ *      `rotacionDeSonidos`: la misma fecha devuelve siempre el mismo efecto y se puede auditar.
+ *   2. TRAZABLE. Se anota autor, licencia y consulta en `public/sonido/creditos.json`, que es lo que
+ *      exige Creative Commons Attribution.
+ *   3. A PRUEBA DE FALLOS. Sin clave, sin red, con error de la API o pasado el plazo devuelve null y el
+ *      motor sigue con los mp3 locales. El audio NUNCA puede tumbar una publicación.
+ */
+
+const CREDITOS = "creditos.json";
+const PLAZO_MS = 12000;
+
+/* Un término por momento del reel, el mismo paquete que usa `bajar-sonidos.mjs`. */
+export const CONSULTAS_DIARIAS = [
+  "whoosh transition",
+  "impact hit",
+  "ball kick",
+  "referee whistle",
+  "stadium crowd ambience",
+  "net swish",
+  "crowd cheer short",
+  "metal clank",
+  "bass drop short",
+  "paper swipe"
+];
+
+/** Créditos ya anotados. Si el archivo falta o está roto devuelve []: nunca lanza. */
+function leerCreditos(carpeta) {
+  try {
+    const ruta = join(carpeta, CREDITOS);
+    if (!existsSync(ruta)) return [];
+    const datos = JSON.parse(readFileSync(ruta, "utf8"));
+    return Array.isArray(datos) ? datos : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Anota el crédito de un efecto bajado. No duplica y no lanza: el crédito no puede romper el render. */
+function anotarCredito(carpeta, credito) {
+  try {
+    const lista = leerCreditos(carpeta);
+    if (lista.some((c) => c.archivo === credito.archivo)) return;
+    lista.push(credito);
+    writeFileSync(join(carpeta, CREDITOS), `${JSON.stringify(lista, null, 2)}\n`);
+  } catch (error) {
+    console.error(`créditos: no se pudo anotar (${error.message})`);
+  }
+}
+
+/**
+ * Baja un efecto nuevo para la fecha. Devuelve la ruta o null.
+ * Nunca lanza y nunca espera más de `plazoMs`: si algo sale mal, el que llama sigue con los locales.
+ */
+export async function efectoNuevoDelDia({
+  fecha = null,
+  carpeta = null,
+  consultas = CONSULTAS_DIARIAS,
+  plazoMs = PLAZO_MS
+} = {}) {
+  if (!carpeta || !consultas.length || !claveFreesound()) return null;
+
+  const buscarYBajar = (async () => {
+    const semilla = semillaPorFecha(fecha);
+    const consulta = consultas[semilla % consultas.length];
+    const encontrados = (await buscarSonidos({ consulta, cantidad: 25 })).filter(
+      (s) => s.previa && (s.duracion ?? 0) >= 0.3
+    );
+    if (!encontrados.length) {
+      console.log(`sonido: Freesound no devolvió nada para "${consulta}", se sigue con la biblioteca local`);
+      return null;
+    }
+    /* Se prefiere lo que todavía no está en la biblioteca; si ya está todo, se repite sin drama. */
+    const yaTengo = new Set(leerCreditos(carpeta).map((c) => c.id));
+    const nuevos = encontrados.filter((s) => !yaTengo.has(s.id));
+    const cantera = nuevos.length ? nuevos : encontrados;
+    const elegido = cantera[semilla % cantera.length];
+    const ruta = await descargarSonido(elegido, carpeta);
+    if (!ruta) return null;
+    anotarCredito(carpeta, {
+      archivo: ruta.split(/[\\/]/).pop(),
+      tipo: "diario",
+      id: elegido.id,
+      nombre: elegido.nombre,
+      autor: elegido.autor,
+      licencia: elegido.licencia,
+      consulta,
+      fecha: fecha ?? null
+    });
+    console.log(
+      `sonido: efecto nuevo del día "${consulta}" · ${elegido.nombre} · ${elegido.autor} · ${elegido.licencia}`
+    );
+    return ruta;
+  })();
+
+  let reloj = null;
+  try {
+    const plazo = new Promise((listo) => {
+      reloj = setTimeout(() => {
+        console.log("sonido: Freesound no contestó a tiempo, se sigue con la biblioteca local");
+        listo(null);
+      }, Math.max(1000, plazoMs));
+      reloj.unref?.();
+    });
+    return await Promise.race([buscarYBajar, plazo]);
+  } catch (error) {
+    console.error(`sonido: Freesound falló (${error.message}), se sigue con la biblioteca local`);
+    return null;
+  } finally {
+    if (reloj) clearTimeout(reloj);
+  }
+}
+
+/**
+ * Biblioteca del día: los mp3 locales MÁS el efecto nuevo que se haya podido bajar.
+ * Es lo único que tiene que llamar el motor. Nunca lanza y nunca devuelve menos que los locales.
+ */
+export async function sonidosDelDia({ carpeta = null, fecha = null } = {}) {
+  if (!carpeta) return [];
+  const locales = sonidosLocales(carpeta);
+  const nuevo = await efectoNuevoDelDia({ carpeta, fecha });
+  if (!nuevo) return locales;
+  return [...new Set([...locales, nuevo])];
 }
 
 /** Segundos donde hay un corte de escena, para clavar el efecto justo antes. */
