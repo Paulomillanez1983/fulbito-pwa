@@ -135,5 +135,45 @@
     "medida": false,
     "titular": "El turnero que no falla",
     "cuando": "2026-10-26T23:16:49.580Z"
+  },
+  "2026-10-27": {
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "17911889547303985"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122126576451371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "20:30",
+    "pilar": "profe",
+    "media_id": "17911889547303985",
+    "comentario_ig": null,
+    "comentario_fb": "122126576469371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "Que te encuentren los que buscan",
+    "cuando": "2026-10-27T23:33:51.924Z",
+    "youtube": [
+      {
+        "id": "bTSQLvAib4o",
+        "tipo": "short",
+        "hora": "2026-10-27T23:33:54.222Z"
+      },
+      {
+        "id": "W3yWZ1VPGNk",
+        "tipo": "16:9",
+        "hora": "2026-10-27T23:33:56.030Z"
+      }
+    ]
   }
 }
