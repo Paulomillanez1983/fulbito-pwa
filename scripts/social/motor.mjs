@@ -285,6 +285,8 @@ for (const [pilar, angulos] of Object.entries(EXTRA)) {
   if (PILARES[pilar]) PILARES[pilar].angulos.push(...angulos);
 }
 
+import { CTAS_EXTRA, TITULARES_EXTRA } from "./copy-extra.mjs";
+
 const CTAS = {
   organizador: ["Publicá tu torneo", "Armá el fixture"],
   club: ["Sumá tu club", "Ordená tus categorías"],
@@ -297,6 +299,24 @@ const CTAS = {
   profe: ["Creá tu perfil", "Publicá tus clases"],
   plataforma: ["Entrá a fulbitoarena.com.ar", "Descargá la app"]
 };
+
+/* MÁS COPY, MÁS ESPACIO (27/10/2026).
+ *
+ * Con 2 titulares y 2 CTA por ángulo, cada ángulo daba 8 piezas y el total era 440. A los 173 días de
+ * historial el banco se agota y el motor recicla: un titular repetido es una publicación repetida.
+ *
+ * `copy-extra.mjs` suma un tercer titular a cada uno de los 55 ángulos y dos CTA por pilar. La cuenta
+ * pasa a 55 × 3 titulares × 2 bajadas × 4 CTA = 1.320 combinaciones. Se inyecta acá, en memoria, para
+ * no tocar las 55 estructuras del archivo de datos: si algo sale mal, se borra este bloque y vuelve.
+ */
+for (const [pilar, datos] of Object.entries(PILARES)) {
+  for (const angulo of datos.angulos) {
+    const extra = TITULARES_EXTRA[`${pilar}|${angulo.clave}`];
+    if (extra?.length) angulo.titulares.push(...extra);
+  }
+  const ctas = CTAS_EXTRA[pilar];
+  if (ctas?.length) CTAS[pilar].push(...ctas);
+}
 
 const DESTINOS = {
   organizador: "/app/torneos",

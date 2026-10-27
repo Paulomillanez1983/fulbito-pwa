@@ -81,11 +81,18 @@ export const GANCHOS = [
   }
 ];
 
-/** Elige un gancho que no se haya usado, priorizando las familias más parejas. */
-export function elegirGancho(usados = []) {
+/**
+ * Elige un gancho que no se haya usado, priorizando las familias más parejas.
+ *
+ * EL AZAR TIENE QUE VENIR DE AFUERA (27/10/2026). Antes usaba `Math.random()` mientras todo el resto
+ * de la pieza se armaba con el `rng` que viene de la semilla. Consecuencia: la semilla guardada en
+ * `calendario.json` no reproducía la pieza, y la firma —que incluye el gancho— no se podía auditar.
+ * El segundo parámetro es opcional: quien no lo pase sigue funcionando igual.
+ */
+export function elegirGancho(usados = [], rng = Math.random) {
   const libres = GANCHOS.filter((g) => !usados.includes(g.id));
   const bolsa = libres.length ? libres : GANCHOS;
-  return bolsa[Math.floor(Math.random() * bolsa.length)];
+  return bolsa[Math.floor(rng() * bolsa.length)];
 }
 
 export function ganchoPorId(id) {

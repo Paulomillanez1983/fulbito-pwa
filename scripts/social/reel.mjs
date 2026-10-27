@@ -131,6 +131,12 @@ const SONIDOS_DIR = valor("sonidos", null);
 /* Fecha de la pieza: con ella se rota la biblioteca de efectos (26/10/2026). Misma fecha, mismo
    sonido; fecha nueva, otro archivo. Sin fecha, la rotación arranca por el primero. */
 const FECHA = valor("fecha", null);
+/* CLAVE DE ROTACIÓN DE SONIDO: FECHA + RED (27/10/2026).
+   La rotación miraba solo la fecha, así que los cuatro verticales del mismo día —IG, FB, Short y
+   TikTok— elegían exactamente los mismos tres efectos. Ahora la clave incluye la red: el mismo día
+   suena distinto en cada pantalla. La descarga diaria de Freesound sigue usando la fecha real, para
+   no bajar un efecto nuevo por red. */
+const RED = valor("red", null);
 /* Desde qué segundo arranca la pista. Cambia cada vez para que el mismo tema no suene igual. */
 let AUDIO_INICIO = Math.max(0, Number(valor("audio-inicio", "0")) || 0);
 
@@ -976,7 +982,7 @@ for (let i = 0; i < TOTAL; i += 1) {
    Con carpeta de efectos, la mezcla pasa a música + golpes con ducking y techo de sonoridad.
    Sin carpeta, el audio se arma exactamente igual que antes. */
 const efectosSonido = SONIDOS_DIR
-  ? planDeSonido({ duracion: DURACION, escenas: 3, disponibles: await sonidosDelDia({ carpeta: SONIDOS_DIR, fecha: FECHA }), fecha: FECHA })
+  ? planDeSonido({ duracion: DURACION, escenas: 3, disponibles: await sonidosDelDia({ carpeta: SONIDOS_DIR, fecha: FECHA }), fecha: FECHA, red: RED })
   : [];
 /* Trazabilidad: deja en el log qué efecto entró y en qué segundo, para poder auditarlo. Con el nombre
    del archivo se ve en el log si la variedad está funcionando o si siempre entra el mismo sonido. */
@@ -1074,3 +1080,5 @@ writeFileSync(
 );
 
 console.log(`ok · contenido/reels/${nombre}.mp4 · ${ESTILO} · ${DURACION}s · ${TOTAL} cuadros`);
+
+

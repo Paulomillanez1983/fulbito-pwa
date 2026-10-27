@@ -44,7 +44,13 @@ async function contenidoDelTorneo(
   const partidos = await supabase.from("matches").select("id", { count: "exact", head: true }).eq("tournament_id", tournamentId);
   if (partidos.error) return null;
 
-  const equipos = await supabase.from("tournament_teams").select("id", { count: "exact", head: true }).eq("tournament_id", tournamentId);
+  /*
+   * `tournament_teams` NO TIENE COLUMNA `id`: su clave primaria es compuesta (`tournament_id, team_id`,
+   * `supabase/catalogo.json`). Pedir `id` hacia que PostgREST contestara 42703, la funcion devolviera
+   * `null` y el DELETE respondiera 503 "no se pudo verificar que el torneo este vacio" SIEMPRE: ningun
+   * torneo se podia borrar. Se cuenta por `team_id`, que si existe y no cambia el numero.
+   */
+  const equipos = await supabase.from("tournament_teams").select("team_id", { count: "exact", head: true }).eq("tournament_id", tournamentId);
   if (equipos.error) return null;
 
   return { equiposAnotados: equipos.count ?? 0, partidosCargados: partidos.count ?? 0 };

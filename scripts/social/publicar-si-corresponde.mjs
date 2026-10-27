@@ -22,6 +22,8 @@ import { execFileSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { decidir } from "./horario.mjs";
+import { estaCompleto, hayAlgoPublicado, leerRedes, redesQueFaltan } from "./estado-publicacion.mjs";
+import { resolver } from "./slug.mjs";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const raiz = resolve(aqui, "../..");
@@ -37,9 +39,35 @@ const horaActual = dos(argentina.getUTCHours());
 
 const estado = existsSync(estadoRuta) ? JSON.parse(readFileSync(estadoRuta, "utf8")) : {};
 
-if (estado[fecha]?.publicado && !forzar) {
-  console.log(`SKIP ya publicado ${fecha} a las ${estado[fecha].hora}`);
-  process.exit(0);
+/* REINTENTO POR RED (27/10/2026).
+ *
+ * Antes: si el día tenía algo publicado, se salteaba entero. Con Instagram arriba y Facebook caído,
+ * Facebook no se reintentaba nunca.
+ *
+ * Ahora: si el día está completo, se saltea. Si falta una red, se vuelve a correr **salteando las que
+ * ya salieron** (`--saltar`), así el job horario reintenta solo lo que falta y no puede duplicar lo
+ * que ya está. Los registros viejos, sin detalle por red, se respetan: no se reintentan. */
+const previo = estado[fecha] ?? null;
+const redesPrevias = previo?.redes ?? null;
+let saltar = [];
+
+if (previo?.publicado && !forzar) {
+  if (!redesPrevias) {
+    console.log(`SKIP ya publicado ${fecha} a las ${previo.hora} (registro viejo, sin detalle por red)`);
+    process.exit(0);
+  }
+  const faltanAhora = redesQueFaltan(redesPrevias);
+  if (!faltanAhora.length) {
+    console.log(`SKIP ya publicado ${fecha} a las ${previo.hora} (completo)`);
+    process.exit(0);
+  }
+  saltar = Object.entries(redesPrevias)
+    .filter(([, red]) => red?.ok)
+    .map(([nombre]) => nombre);
+  console.log(
+    `REINTENTO ${fecha}: falta ${faltanAhora.join(", ")}.` +
+      (saltar.length ? ` Se saltea lo ya publicado: ${saltar.join(", ")}.` : "")
+  );
 }
 
 const calendarioRuta = join(carpeta, "calendario.json");
@@ -85,7 +113,8 @@ if (forzar) {
 
 /* Este trabajo corre sin dependencias instaladas (para no gastar minutos). Si el PNG ya existe, se
    usa tal cual; solo se rasteriza cuando falta, y en ese caso hace falta `sharp`. */
-const pngListo = join(carpeta, "publicar", `${fecha}-${pieza.pilar}-${pieza.angulo}.png`);
+  /* Nombre nuevo con identidad, o el viejo si la pieza ya estaba renderizada (slug.mjs). */
+  const pngListo = join(carpeta, "publicar", resolver({ ...pieza, fecha }, (n) => existsSync(join(carpeta, "publicar", n)), ".png"));
 if (!existsSync(pngListo)) {
 try {
   execFileSync(process.execPath, [join(aqui, "publicar.mjs"), "--fecha", fecha], {
@@ -101,28 +130,52 @@ try {
 }
 
 let salida = "";
+let revento = false;
 try {
-  salida = execFileSync(process.execPath, [join(aqui, "publicar-api.mjs"), "--fecha", fecha], {
-    cwd: raiz,
-    encoding: "utf8"
-  });
+  salida = execFileSync(
+    process.execPath,
+    [join(aqui, "publicar-api.mjs"), "--fecha", fecha, ...(saltar.length ? ["--saltar", saltar.join(",")] : [])],
+    { cwd: raiz, encoding: "utf8" }
+  );
 } catch (error) {
-  console.error(`La publicación falló: ${(error.stdout ?? "") + (error.message ?? "")}`);
-  process.exit(1);
+  /* SI REVIENTA, NO SE PIERDE EL ESTADO (27/10/2026).
+     Antes, un error acá hacía `process.exit(1)` sin escribir nada. Si Instagram ya había publicado y
+     el que fallaba era el paso siguiente, la hora próxima veía el estado viejo y **volvía a publicar
+     la misma pieza**: el 26/10 pasó exactamente eso. Ahora se recupera la salida parcial y el estado
+     se escribe igual: con `redes.ig.ok`, la próxima pasada no republica. */
+  salida = `${error.stdout ?? ""}\n${error.stderr ?? ""}\n${error.message ?? ""}`;
+  revento = true;
+  console.error(`La publicación falló: ${salida.trim().split("\n").slice(0, 3).join(" | ")}`);
 }
 
 console.log(salida.trim());
 
+/* EL ESTADO ES POR RED (27/10/2026). Antes era una sola línea:
+     const ok = /Instagram publicado/.test(salida);
+   Si Instagram salía y Facebook fallaba, el día quedaba "publicado" y Facebook no se reintentaba
+   nunca. Ahora `redes` dice qué pasó en cada una, `publicado` significa "hay algo publicado, no
+   republicar" y `completo` significa "están todas". */
+/* Se MEZCLA con lo que había: en un reintento, las redes salteadas no imprimen nada y si se
+   reemplazara el objeto se perdería el registro de lo que sí salió en la pasada anterior. */
+const redes = { ...(redesPrevias ?? {}), ...leerRedes(salida) };
+const publicado = hayAlgoPublicado(redes);
+const completo = estaCompleto(redes);
+const faltan = redesQueFaltan(redes);
+
 /* Se guarda el id del post: sin él no se pueden pedir las métricas después. */
-const ok = /Instagram publicado/.test(salida);
-const idPublicacion = (salida.match(/Instagram publicado:\s*(\d+)/) ?? [])[1] ?? null;
+const idPublicacion = redes.ig?.id ?? null;
 /* El comentario con el enlace se guarda porque es el que hay que fijar a mano: Meta no deja fijarlo
    por API, así que sin este dato habría que buscarlo en cada publicación. */
 const comentarioIg = (salida.match(/Primer comentario en Instagram:\s*(\d+)/) ?? [])[1] ?? null;
 const comentarioFb = (salida.match(/Primer comentario en Facebook:\s*(\d+)/) ?? [])[1] ?? null;
 mkdirSync(carpeta, { recursive: true });
 estado[fecha] = {
-  publicado: ok,
+  /* `publicado` mantiene el significado viejo para no romper a quien lo lee: hay algo publicado. */
+  publicado,
+  /* Lo nuevo: por red, y si el día quedó completo. */
+  completo,
+  redes,
+  faltan,
   hora: pieza.hora,
   pilar: pieza.pilar,
   media_id: idPublicacion,
@@ -136,4 +189,14 @@ estado[fecha] = {
 };
 writeFileSync(estadoRuta, JSON.stringify(estado, null, 2), "utf8");
 
-process.exit(ok ? 0 : 1);
+if (!completo) {
+  console.log(
+    `::warning::La publicación quedó incompleta: falta ${faltan.join(", ")}. ` +
+      `No se republica para no duplicar${publicado ? " lo que ya salió" : ""}; lo verifica y lo marca "verificar.mjs".`
+  );
+  console.log(`Redes: ${JSON.stringify(redes)}`);
+}
+
+/* En rojo si reventó o si faltó una red: el estado igual quedó escrito arriba, y el paso de guardado
+   del workflow corre con `always()`, así que la próxima pasada no va a duplicar. */
+process.exit(revento || !completo ? 1 : 0);

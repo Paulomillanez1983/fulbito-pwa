@@ -64,6 +64,10 @@ function listaDeLaClave(clave) {
 }
 
 const argumentos = process.argv.slice(2).filter((a) => a.endsWith(".mjs") || a.endsWith(".ts"));
+/* Con --solo-declaracion no se juzga si cada prueba pasa: eso ya lo hace `npm run test:rojos`, con la
+   deuda conocida versionada. Acá solo se controla que la lista y el disco coincidan y que ninguna
+   prueba haya dejado de registrarse. */
+const soloDeclaracion = process.argv.includes("--solo-declaracion");
 const listas = argumentos.length
   ? [{ clave: "manual", conTipos: argumentos.some((a) => a.endsWith(".ts")), archivos: argumentos }]
   : [listaDeLaClave("test:security"), listaDeLaClave("test:logic")];
@@ -117,11 +121,11 @@ async function correr({ archivo, conTipos }) {
   const cargaRota = SENALES_DE_CARGA_ROTA.test(salida);
 
   const motivos = [];
-  if (codigo !== 0) motivos.push(`salio con codigo ${codigo}`);
+  if (codigo !== 0 && !soloDeclaracion) motivos.push(`salio con codigo ${codigo}`);
   if (cargaRota) motivos.push("hay una senal de carga rota en la salida (pruebas que no se registraron)");
   if (!Number.isFinite(pruebas)) motivos.push("no reporto cuantas pruebas corrio");
   else if (pruebas === 0) motivos.push("corrio 0 pruebas");
-  if (Number.isFinite(fallas) && fallas > 0) motivos.push(`${fallas} prueba(s) en rojo`);
+  if (Number.isFinite(fallas) && fallas > 0 && !soloDeclaracion) motivos.push(`${fallas} prueba(s) en rojo`);
 
   return { archivo, pruebas, motivos };
 }

@@ -18,6 +18,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { placaDeMarca } from "./placas.mjs";
+import { nombresPosibles } from "./slug.mjs";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const raiz = resolve(aqui, "../..");
@@ -45,7 +46,8 @@ const carpetaDia = join(carpeta, "carrusel", fecha);
 mkdirSync(carpetaDia, { recursive: true });
 
 const logo = join(raiz, "public", "assets", "logo-fulbito-transparente.png");
-const base = `${fecha}-${pieza.pilar}-${pieza.angulo}`;
+/* Nuevo primero, viejo después: lo que ya está en disco tiene el nombre sin identidad (ver slug.mjs). */
+const base = nombresPosibles({ ...pieza, fecha }).find((n) => existsSync(join(carpeta, "publicar", `${n}.png`))) ?? nombresPosibles({ ...pieza, fecha })[0];
 
 /* Placa 1: la pieza ya compuesta. */
 const placa1Origen = existsSync(join(carpeta, "publicar", `${base}.png`))

@@ -1,0 +1,101 @@
+# El candado. Este archivo es lo que convierte las pruebas en un requisito y no en una costumbre.
+#
+# Antes de esto, los 8 workflows del repo escuchaban solo `schedule` y `workflow_dispatch`:
+# ningún push ni pull request ejecutaba nada. El único control era el build de Vercel.
+#
+# Con esto, un cambio que rompe un invariante, que pide una columna que no existe, o que
+# desincroniza la documentación, no llega a main.
+
+name: qa
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * *'   # 03:00 en Argentina: el vigía mide la base viva
+
+concurrency:
+  group: qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contratos:
+    name: Contratos y esquema
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # 1. ¿El código pide tablas, columnas, RPC, rutas o variables que no existen?
+      #    Compara contra `supabase/catalogo.json`, el catálogo medido de la base y versionado.
+      - name: Contratos código ↔ base
+        run: node scripts/contratos.mjs --verificar
+
+      # 2. ¿Las migraciones del repo son lo que la base tiene?
+      #    Falla si una migración no está registrada, si un objeto falta, o si un cuerpo difiere.
+      - name: Drift migraciones ↔ base
+        run: node scripts/verificar-drift.mjs
+
+      # 3. El mapa de contratos tiene que estar al día: si cambió, el PR lo tiene que traer.
+      - name: Mapa de contratos al día
+        run: |
+          node scripts/contratos.mjs --mapa
+          git diff --exit-code docs/CONTRATOS.md || {
+            echo "::error::docs/CONTRATOS.md quedó viejo. Corré 'npm run contratos:mapa' y commiteá el resultado."
+            exit 1
+          }
+
+  pruebas:
+    name: Tipos, invariantes y lógica
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      # Solo controla que la lista y el disco coincidan: si cada prueba pasa lo decide `test:rojos`.
+      - run: npm run test:files -- --solo-declaracion
+      # Fallas conocidas: la lista está versionada en tests/rojos-conocidos.json. Corta solo con las nuevas.
+      # 	est:rojos corre las DOS suites (seguridad y logica) contra la lista de fallas conocidas.
+      # Correr 	est:logic suelto vuelve a fallar por el rojo preexistente de tournament-origin.ts.
+      - run: npm run test:rojos
+
+  # Una vez por día: vuelve a medir la base y avisa si alguien la tocó a mano.
+  # Necesita el secreto SUPABASE_PAT (se crea en supabase.com/dashboard/account/tokens).
+  vigia:
+    name: Vigía de la base viva
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Medir la base
+        env:
+          SUPABASE_PAT: ${{ secrets.SUPABASE_PAT }}
+        run: node scripts/catalogo-vivo.mjs
+      - name: ¿Cambió algo sin pasar por una migración?
+        run: |
+          if ! git diff --quiet supabase/catalogo.json; then
+            echo "::warning::La base cambió respecto del catálogo versionado. Revisá 'git diff supabase/catalogo.json'."
+            git diff --stat supabase/catalogo.json
+            exit 1
+          fi
+
