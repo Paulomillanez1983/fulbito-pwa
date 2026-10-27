@@ -1205,6 +1205,13 @@
       "id": "cancha|turnos|1.0.0",
       "archivo": "contenido/2026-10-26/cancha-turnos-centro.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-26",
+      "hora": "23:45",
+      "id": "plataforma|todo|0.1.0",
+      "archivo": "contenido/2026-10-26/plataforma-todo-banda.svg",
+      "estado": "programada"
     }
   ]
 }

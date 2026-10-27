@@ -1,0 +1,21 @@
+{
+  "video": "contenido/reels/reel-tv-2026-10-26-plataforma-todo.mp4",
+  "formato": "16:9",
+  "duracion": 14,
+  "escenas": 4,
+  "sonidos": [
+    "corte@3.38s",
+    "corte@6.88s",
+    "corte@10.38s",
+    "remate@13.55s"
+  ],
+  "cuadros": 420,
+  "titular": "Del fixture al\nturno del sábado",
+  "kicker": "TODO EN UN LUGAR",
+  "beneficio": "Organizá torneos gratis",
+  "fotos": [
+    "2026-10-26-plataforma-todo-ia-6.jpg",
+    "2026-10-26-plataforma-todo-ia-5.jpg",
+    "2026-10-26-plataforma-todo-ia-7.jpg"
+  ]
+}
