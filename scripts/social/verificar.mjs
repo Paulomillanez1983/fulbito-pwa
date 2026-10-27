@@ -110,13 +110,44 @@ const vaComoHistoria = (() => {
   }
 })();
   resultados.push(["Instagram · carrusel", vaComoHistoria ? null : Boolean(carrusel), vaComoHistoria ? "va como historia" : carrusel?.permalink ?? "no aparece"]);
-resultados.push(["Instagram · reel", Boolean(reel), reel?.permalink ?? "no aparece"]);
+/*
+ * LA PIEZA NO SIEMPRE LLEVA REEL (26/10/2026).
+ *
+ * El generador decide por variedad -"no todos los videos iguales"- y cuando no toca, lo dice:
+ * "Sin reel para esta pieza: las fotos se publicaron igual." Pero el verificador exigia reel SIEMPRE,
+ * asi que esa corrida terminaba en rojo con "Faltan 3 pieza(s): Instagram · reel, Facebook · reel,
+ * Facebook · comentario del reel" aunque todo lo anunciado se hubiera publicado bien.
+ *
+ * Un verificador que grita en falso es peor que no tener verificador: cuando aparezca el error de
+ * verdad, nadie le va a creer.
+ *
+ * LA SEÑAL ES EL MANIFIESTO DEL DIA: si youtube.json tiene entradas validas, la pieza lleva reel y se
+ * exige como siempre. Si esta vacio, la pieza no lleva reel y esas tres comprobaciones pasan a null
+ * -que es como este archivo ya trata la historia: "no aplica", no cuenta como falta-.
+ *
+ * FALLA CERRADO: si el manifiesto no se puede leer, se asume que SI lleva reel y se exige. Un error de
+ * lectura no puede aflojar la guarda.
+ */
+const hayReelDelDia = (() => {
+  try {
+    const manifiesto = JSON.parse(readFileSync(join(raiz, "contenido", hoy, "youtube.json"), "utf8"));
+    return Array.isArray(manifiesto) && manifiesto.filter((x) => x && x.archivo && !x.faltante).length > 0;
+  } catch {
+    return true;
+  }
+})();
+
+resultados.push([
+  "Instagram · reel",
+  hayReelDelDia ? Boolean(reel) : null,
+  hayReelDelDia ? (reel?.permalink ?? "no aparece") : "la pieza no lleva reel"
+]);
 resultados.push(["Instagram · historia", null, "no verificable por API"]);
 
 
 
 resultados.push(["Facebook · imagen", Boolean(imagen), imagen ? `https://www.facebook.com/${imagen.id.replace("_", "/posts/")}` : "no aparece"]);
-resultados.push(["Facebook · reel", Boolean(videoFacebook), videoFacebook ? `https://www.facebook.com/${videoFacebook.id.replace("_", "/posts/")}` : "no aparece"]);
+resultados.push(["Facebook · reel", hayReelDelDia ? Boolean(videoFacebook) : null, hayReelDelDia ? (videoFacebook ? `https://www.facebook.com/${videoFacebook.id.replace("_", "/posts/")}` : "no aparece") : "la pieza no lleva reel"]);
 
 let comentario = null;
 if (imagen) {
@@ -131,7 +162,7 @@ if (videoFacebook) {
   const crudos = await (await fetch(`${graph}/${videoFacebook.id}/comments?fields=id,message&limit=5&access_token=${token}`)).json();
   comentarioReel = (crudos.data ?? []).find((c) => /https?:\/\//.test(c.message ?? ""));
 }
-resultados.push(["Facebook · comentario del reel", Boolean(comentarioReel), comentarioReel ? comentarioReel.id : "no aparece"]);
+resultados.push(["Facebook · comentario del reel", hayReelDelDia ? Boolean(comentarioReel) : null, hayReelDelDia ? (comentarioReel ? comentarioReel.id : "no aparece") : "la pieza no lleva reel"]);
 
 console.log("");
 console.log(`Control de la publicación del ${hoy}`);
