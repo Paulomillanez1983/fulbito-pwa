@@ -134,6 +134,32 @@ if (!existsSync(archivo)) {
   process.exit(1);
 }
 
+/* LA PIEZA NO SALE SIN VIDEO (26/10/2026).
+ *
+ * Regla del dueño, textual: "todos los días se tienen que publicar reels, shorts y videos en cada una
+ * de las respectivas redes". No es una preferencia de variedad: es obligación diaria, y ninguna pieza
+ * puede salir sin video.
+ *
+ * Hasta hoy este archivo elegía no publicar el reel cuando el mp4 no estaba: avisaba por consola
+ * -"Sin reel para esta pieza: las fotos se publicaron igual."- publicaba solo las fotos y terminaba en
+ * verde. Así el 26/10 el día quedó "publicado" sin un solo video en Instagram, Facebook ni YouTube, y
+ * la corrida de GitHub Actions dio Success. El aviso estaba en un log que nadie lee.
+ *
+ * El control va ACÁ, antes de publicar la primera foto, no después: si el video falta, la corrida
+ * termina en rojo y no se publica nada, así el reintento de más tarde no puede duplicar lo que ya
+ * salió (publicado.json no se escribe cuando esto corta).
+ */
+const baseReel = nombreArchivo.replace(/\.png$/, "");
+const rutaReelReal = join(raiz, "contenido", "reels", `reel-${baseReel}.mp4`);
+if (!existsSync(rutaReelReal)) {
+  console.error(`Falta el video de la pieza: contenido/reels/reel-${baseReel}.mp4`);
+  console.error(
+    "La pieza NO se publica: sin reel no hay video en Instagram, Facebook ni historia. " +
+      "Revisar el render (generar.mjs / reel.mjs) y volver a correr el día."
+  );
+  process.exit(1);
+}
+
 /* PORTADA PROPIA DE FACEBOOK (25/10/2026).
    Facebook publica una sola imagen. Hasta hoy esa imagen era la primera lámina de Instagram, así que
    el que seguía las dos cuentas veía la misma foto dos veces. `publicar.mjs` deja una segunda portada
@@ -497,13 +523,11 @@ console.log(
 /* El reel lo arma `generar.mjs` con las láminas de la pieza y una pista distinta cada vez. Acá se
    publica como Reel y se reusa el mismo video para la historia: las dos son verticales 1080x1920.
    Va en try/catch: si Meta tarda o rechaza el video, las fotos ya quedaron publicadas. */
-const baseReel = nombreArchivo.replace(/\.png$/, "");
-const rutaReel = join(raiz, "contenido", "reels", `reel-${baseReel}.mp4`);
+/* `rutaReelReal` y `baseReel` se resolvieron arriba, junto con la obligación de video. */
 /* Facebook lleva su propio corte: otro modelo, otro ritmo. Si no existe, cae al de Instagram. */
 const rutaReelFb = existsSync(join(raiz, "contenido", "reels", `reel-fb-${baseReel}.mp4`))
   ? join(raiz, "contenido", "reels", `reel-fb-${baseReel}.mp4`)
-  : rutaReel;
-const rutaReelReal = rutaReel;
+  : rutaReelReal;
 
 if (env.IG_USER_ID && existsSync(rutaReelReal)) {
   try {
@@ -574,7 +598,9 @@ if (env.IG_USER_ID && existsSync(rutaReelReal)) {
     console.error(`Reel/historia: ${String(error.message).slice(0, 200)}`);
   }
 }
-if (!existsSync(rutaReelReal)) console.log("Sin reel para esta pieza: las fotos se publicaron igual.");
+/* Ya no existe el camino "sin reel": si el archivo faltara, el control de arriba corta la corrida
+   antes de publicar la primera foto. Este console.log -"las fotos se publicaron igual"- era el que
+   dejaba pasar el día sin video y con la corrida en verde. */
 /* ---- 3.c El mismo reel, ahora en Facebook ---- */
 /* Facebook usa otra carga: se abre una sesión, se suben los bytes y recién ahí se publica. El enlace
    va en la descripción porque en un Reel de Facebook sí se puede tocar. */

@@ -876,23 +876,46 @@ for (const [indice, pieza] of piezas.entries()) {
         .join("\n")
         .trim();
 
-      /* A YouTube va el corte propio de YouTube, no el de Instagram: es otro modelo. */
+      /* A YouTube va el corte propio de YouTube, no el de Instagram: es otro modelo.
+       *
+       * EL MANIFIESTO SE ARMA MIRANDO EL DISCO, NO LAS VARIABLES EN MEMORIA (26/10/2026).
+       * El 26/10 `pieza.reelYt` y `nombreTv` llegaron vacios al escribir y el manifiesto salio en `[]`
+       * -2 bytes- aunque los cinco mp4 ya estaban renderizados en `contenido/reels` (2,38 / 2,00 /
+       * 0,51 / 4,82 / 4,31 MB). `subir-youtube.mjs` recorrio una lista vacia, no subio nada, no fallo,
+       * y el dia quedo publicado sin Short y sin 16:9.
+       * El mp4 en disco es la prueba de que el video existe: si esta, la entrada va. Una variable en
+       * memoria que se perdio no puede borrar un video que ya esta armado. */
+      const nombreShortEnDisco = `reel-yt-${pieza.fecha}-${pieza.pilar}-${pieza.angulo}.mp4`;
+      const nombreTvEnDisco = `reel-tv-${pieza.fecha}-${pieza.pilar}-${pieza.angulo}.mp4`;
+      const estaEnReels = (nombre) => existsSync(join(raiz, "contenido", "reels", nombre));
+      const nombreShort = pieza.reelYt ?? (estaEnReels(nombreShortEnDisco) ? nombreShortEnDisco : null);
+      const nombreHorizontal = nombreTv ?? (estaEnReels(nombreTvEnDisco) ? nombreTvEnDisco : null);
       const subidas = [];
-      if (pieza.reelYt) {
+      if (nombreShort) {
         subidas.push({
-          archivo: `contenido/reels/${pieza.reelYt}`,
+          archivo: `contenido/reels/${nombreShort}`,
           titulo: `${tituloBase} #Shorts`,
           descripcion,
           tags: "fulbito,futbol barrial,futbol amateur,torneos,canchas"
         });
       }
-      if (nombreTv) {
+      if (nombreHorizontal) {
         subidas.push({
-          archivo: `contenido/reels/${nombreTv}.mp4`,
+          archivo: `contenido/reels/${nombreHorizontal}`,
           titulo: tituloBase,
           descripcion,
           tags: "fulbito,futbol barrial,futbol amateur,torneos,canchas"
         });
+      }
+      /* TRES VIDEOS POR PIEZA, SIEMPRE (26/10/2026). Vertical para IG y FB, Short y 16:9 para YouTube.
+         Si esta corrida no dejo dos entradas para YouTube -una vertical y una horizontal-, la pieza
+         esta incompleta y se dice aca, con el nombre del archivo que falta, sin esperar a que alguien
+         compare tamanos a mano. */
+      if (subidas.length < 2) {
+        console.error(
+          `::error::youtube: la pieza ${pieza.fecha}-${pieza.pilar}-${pieza.angulo} quedo con ${subidas.length} de 2 videos. ` +
+            `Falta ${nombreShort ? "el 16:9" : "el Short"} en contenido/reels.`
+        );
       }
       /*
        * NO PISAR UN MANIFIESTO QUE YA TIENE VIDEOS (26/10/2026).

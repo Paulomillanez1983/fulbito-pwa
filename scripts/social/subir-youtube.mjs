@@ -69,6 +69,18 @@ if (Array.isArray(estado.youtube) && estado.youtube.length) {
 const subidas = JSON.parse(readFileSync(rutaManifiesto, "utf8"));
 const hechos = [];
 
+/* UN DÍA PUBLICADO SIN VIDEO ES UNA FALLA, NO UN "NADA QUE HACER" (26/10/2026).
+ *
+ * El 26/10 el manifiesto estaba en `[]`: este bucle iteró cero veces, no subió nada, no falló y la
+ * corrida cerró en verde. El día quedó sin Short y sin 16:9 y nadie se enteró. La regla del dueño es
+ * un reel, un Short y un 16:9 todos los días: si la lista está vacía, esto es un error, no un no-op.
+ */
+if (!subidas.length) {
+  console.error(`youtube: el manifiesto de ${fecha} está vacío: no hay Short ni 16:9 que subir.`);
+  console.error("youtube: revisar el render (contenido/reels) y youtube.json antes de dar el día por cerrado.");
+  process.exit(1);
+}
+
 for (const s of subidas) {
   const ruta = join(raiz, s.archivo);
   if (!existsSync(ruta)) {
@@ -103,3 +115,11 @@ if (hechos.length) {
 }
 
 console.log(`youtube: ${hechos.length} de ${subidas.length} subidos.`);
+
+/* Un día sin el Short o sin el 16:9 no es un día completo. Se avisa con número y la corrida va en
+   rojo: el registro de lo subido ya quedó escrito arriba, así que un reintento no vuelve a subir lo
+   que ya está (este script sale en 0 si `publicado.json` ya tiene la clave `youtube`). */
+if (hechos.length < subidas.length) {
+  console.error(`youtube: faltan ${subidas.length - hechos.length} de ${subidas.length} videos del día.`);
+  process.exit(1);
+}
