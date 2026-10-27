@@ -1,18 +1,18 @@
 {
   "creado": "2026-10-21T13:37:33.810Z",
-  "publicadas": 6,
+  "publicadas": 10,
   "franjas": {
     "22:45": {
-      "n": 3,
+      "n": 4,
       "puntos": 0
     },
     "20:00": {
-      "n": 2,
-      "puntos": 8
+      "n": 4,
+      "puntos": 15
     },
     "12:15": {
-      "n": 1,
-      "puntos": 3
+      "n": 2,
+      "puntos": 6
     }
   },
   "piezas": [

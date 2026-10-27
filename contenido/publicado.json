@@ -26,7 +26,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-10-26T10:45:29.946Z"
+    "medido_en": "2026-10-27T10:12:22.846Z"
   },
   "2026-10-23": {
     "publicado": true,
@@ -52,13 +52,13 @@
       }
     ],
     "metricas": {
-      "alcance": 7,
+      "alcance": 8,
       "likes": 1,
       "comentarios": 1,
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-10-26T10:45:30.301Z"
+    "medido_en": "2026-10-27T10:12:23.192Z"
   },
   "2026-10-24": {
     "publicado": true,
@@ -90,7 +90,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-10-26T10:45:30.860Z"
+    "medido_en": "2026-10-27T10:12:23.605Z"
   },
   "2026-10-25": {
     "publicado": true,
@@ -100,7 +100,7 @@
     "comentario_ig": null,
     "comentario_fb": "122126290719371837",
     "atraso_min": 1,
-    "medida": false,
+    "medida": true,
     "titular": "El Excel del club tiene fecha de vencimiento",
     "cuando": "2026-10-25T23:03:34.182Z",
     "youtube": [
@@ -114,7 +114,15 @@
         "tipo": "16:9",
         "hora": "2026-10-25T23:03:38.306Z"
       }
-    ]
+    ],
+    "metricas": {
+      "alcance": 4,
+      "likes": 0,
+      "comentarios": 1,
+      "guardados": 0,
+      "compartidos": 0
+    },
+    "medido_en": "2026-10-27T10:12:23.935Z"
   },
   "2026-10-26": {
     "publicado": true,
