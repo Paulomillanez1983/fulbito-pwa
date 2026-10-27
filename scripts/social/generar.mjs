@@ -28,6 +28,8 @@ import { leerContexto } from "./contexto.mjs";
 import { construirPrompt, construirPromptDePlano } from "./director-arte.mjs";
 import { armarBrief } from "./brief.mjs";
 import { elegirGancho } from "./ganchos.mjs";
+import { claveVisual, ejesDePieza, firmaDePieza, fotoDistinta } from "./firma.mjs";
+import { slugDePieza } from "./slug.mjs";
 import { dimensiones, encuadrar, generarImagen, proveedorDisponible } from "./imagen.mjs";
 import { cantidadDeFotos, ordenDeGeneracion, planDeFotos, resumenDelPlan } from "./fotos-redes.mjs";
 import { elegirMusica } from "./musica.mjs";
@@ -76,6 +78,16 @@ if (pilar && !PILARES[pilar]) {
 const historial = leerJson(archivoHistorial, []);
 const estado = leerJson(archivoAprendizaje, estadoInicial());
 const usadas = new Set(historial.map((pieza) => pieza.id));
+/* LAS FIRMAS QUE YA SALIERON (27/10/2026). El `id` mira tres ejes; la firma mira ocho —foto, música,
+   gancho, estilos, formato, disposición y tipografía incluidos—. Una pieza con la misma firma que otra
+   no es "parecida": es la misma publicación otra vez. Se corta, no se publica. */
+const firmasUsadas = new Set(historial.map((pieza) => pieza.firma).filter(Boolean));
+/* PARES TEXTO+FOTO QUE YA SALIERON (27/10/2026). Es el control que corre ANTES de dibujar: si la
+   misma pieza vuelve a caer con la misma foto, se cambia la foto y la portada sale distinta. El
+   historial lo pide a gritos: `profe|encontrable|0.1.1` con `profe-entrenador.jpg` salió tres veces. */
+const visualesUsadas = new Set(
+  historial.filter((p) => p.imagen).map((p) => claveVisual(p.id, p.imagen))
+);
 /* Fotos de las últimas piezas: no se repiten mientras sigan en la ventana. Ver otos.mjs. */
 let fotosRecientes = historial.slice(-VENTANA_SIN_REPETIR).map((p) => p.imagen).filter(Boolean);
 /* Se completa después de definir GENERO, más abajo. */
@@ -186,13 +198,46 @@ function elegirEstilosDelDia(historial, rng, cuantos = 3) {
 }
 
 function elegirGanchoDelDia(historial, pilar, rng) {
-  const usados = historial.slice(-12).map((p) => p.gancho).filter(Boolean);
+  /* El historial guarda una lista por red —`ig:cita-3|fb:dato-1|…`— desde que cada pantalla tiene su
+     propio gancho. Se desarma para no perder la memoria de lo usado. */
+  const usados = historial
+    .slice(-12)
+    .flatMap((p) => String(p.gancho ?? "").split("|"))
+    .map((trozo) => (trozo.includes(":") ? trozo.split(":")[1] : trozo))
+    .filter(Boolean);
   if (rng() < 0.5) {
-    const cita = elegirGancho(usados);
+    const cita = elegirGancho(usados, rng);
     return { id: cita.id, texto: cita.autor ? `${cita.texto} — ${cita.autor}` : cita.texto };
   }
   return { id: `pilar-${pilar}`, texto: GANCHOS[pilar] ?? GANCHOS.plataforma };
 }
+
+/* UN GANCHO POR PANTALLA (27/10/2026).
+ *
+ * Antes se elegía UN gancho por día y las cuatro redes abrían el reel con la misma frase: quien seguía
+ * Instagram y TikTok veía el mismo video dos veces, con el mismo arranque. Ahora se eligen cinco
+ * distintos —uno por red, más el 16:9— y cada pantalla abre distinto. Mismo día, misma pieza, otra
+ * entrada.
+ *
+ * Si el banco de ganchos no alcanza para cinco distintos, se repite el último: es preferible repetir
+ * una entrada antes que dejar una red sin texto.
+ */
+const REDES_CON_GANCHO = ["ig", "fb", "yt", "tk", "tv"];
+
+function ganchosPorRed(historial, pilar, semillaBase) {
+  const elegidos = [];
+  for (let intento = 0; intento < 24 && elegidos.length < REDES_CON_GANCHO.length; intento += 1) {
+    const gancho = elegirGanchoDelDia(historial, pilar, prng(semillaBase + intento * 6971));
+    if (!elegidos.some((e) => e.texto === gancho.texto)) elegidos.push(gancho);
+  }
+  while (elegidos.length < REDES_CON_GANCHO.length) {
+    elegidos.push(elegidos[elegidos.length - 1] ?? { id: `pilar-${pilar}`, texto: GANCHOS[pilar] ?? "" });
+  }
+  return Object.fromEntries(REDES_CON_GANCHO.map((red, i) => [red, elegidos[i]]));
+}
+
+/** `ig:cita-3|fb:dato-1|…` — así la firma distingue las cinco entradas, no solo la de Instagram. */
+const ganchoCompuesto = (mapa) => Object.entries(mapa).map(([red, g]) => `${red}:${g.id}`).join("|");
 /* Cuatro beneficios por pilar, no dos. El carrusel de 4 necesita cuatro distintos y, sobre todo, el
    pie tiene que poder decir algo nuevo cada día: con dos frases por pilar, en una semana se repite. */
 const BENEFICIOS = {
@@ -398,15 +443,44 @@ for (let i = 0; i < cantidad; i += 1) {
     ocasion,
     /* Si se pidió un pilar a propósito, manda el pedido: la variedad no puede cambiarlo. */
     evitarPilares: pilar ? new Set() : new Set(ultimosPilares.slice(-3)),
-    evitarAngulos: new Set(ultimosAngulos.slice(-4)),
+    /* DOS PIEZAS DEL MISMO PILAR+ÁNGULO EL MISMO DÍA ESCRIBEN EL MISMO ARCHIVO (27/10/2026).
+       El nombre del SVG es `<pilar>-<angulo>-<layout>.svg` y el del reel es
+       `reel-<fecha>-<pilar>-<angulo>.mp4`: ninguno lleva id. El 27/10 salieron dos `profe|encontrable`
+       y quedó un solo juego de cinco mp4 — la segunda pisó el video de la primera. Además de la firma,
+       se evita repetir el ángulo del mismo día: así tampoco se pisan los archivos. */
+    evitarAngulos: new Set([
+      ...ultimosAngulos.slice(-4),
+      ...historial
+        .filter((p) => p.fecha === fechaTexto)
+        .map((p) => String(p.id ?? "").split("|").slice(0, 2).join("|"))
+        .filter(Boolean)
+    ]),
     evitarTitulares: titularesUsados
   });
 
   /* El banco se agotó. Antes que dejar el perfil sin publicar, se recicla una combinación vieja:
      repetir un ángulo de hace meses es menos grave que un día vacío. */
   if (!pieza) {
-    pieza = generarPieza({ rng, usadas: new Set(), pilarPreferido: pilar ?? null, ocasion });
-    if (pieza) pieza.reciclada = true;
+    /* RECICLAR SÍ, REPETIR LO DE AYER NO (27/10/2026).
+       El comentario de arriba dice "repetir un ángulo de hace meses", pero se llamaba con
+       `usadas: new Set()` —o sea, sin memoria—: podía devolver exactamente la pieza de la semana
+       pasada. El historial lo muestra: `profe|encontrable|0.1.1` salió el 2027-05-03, otra vez ese
+       mismo día y otra vez el 2027-10-11. Ahora el reciclaje solo puede tocar material de hace más de
+       90 días: se compara contra la fecha de la pieza, no contra hoy, porque el calendario se genera
+       con meses de anticipación. */
+    const limiteReciclaje = new Date(new Date(`${fechaTexto}T00:00:00Z`).getTime() - 90 * 86400000)
+      .toISOString()
+      .slice(0, 10);
+    const usadasRecientes = new Set(
+      historial.filter((p) => p.fecha && p.fecha > limiteReciclaje).map((p) => p.id)
+    );
+    pieza = generarPieza({ rng, usadas: usadasRecientes, pilarPreferido: pilar ?? null, ocasion });
+    if (pieza) {
+      pieza.reciclada = true;
+      console.log(
+        `Banco agotado: se recicla ${pieza.id}, material de antes del ${limiteReciclaje}.`
+      );
+    }
   }
 
   if (!pieza) {
@@ -423,7 +497,7 @@ for (let i = 0; i < cantidad; i += 1) {
   const atrasado = cuentan("mujeres") <= cuentan("hombres") ? "mujeres" : "hombres";
 
   const poolDelPilar = [...new Set([...contexto.fotos, ...(FOTOS[pieza.pilar] ?? TODAS_LAS_FOTOS)])];
-  const imagen = elegirFoto({
+  let imagen = elegirFoto({
     delPilar: poolDelPilar,
     todas: TODAS_LAS_FOTOS,
     genero: GENERO,
@@ -431,6 +505,37 @@ for (let i = 0; i < cantidad; i += 1) {
     recientes: fotosRecientes,
     rng
   });
+
+  /* LA MISMA FOTO CON EL MISMO TEXTO ES LA MISMA PUBLICACIÓN (27/10/2026).
+     Control temprano, antes de dibujar: acá la foto todavía se puede cambiar sin rehacer nada.
+     Se busca otra del pilar; si el pilar ya no tiene ninguna libre, se abre a toda la biblioteca.
+     No se aborta nunca: si no queda ninguna, se avisa y se sigue con la que había. */
+  let alternativa = fotoDistinta({
+    id: pieza.id,
+    foto: imagen,
+    candidatas: poolDelPilar,
+    usadas: visualesUsadas,
+    rng
+  });
+  /* El pilar se agota antes que la biblioteca: si no hay libre entre las suyas, se abre a todas. */
+  if (!alternativa.cambio && alternativa.motivo === "sin-libres") {
+    alternativa = fotoDistinta({
+      id: pieza.id,
+      foto: imagen,
+      candidatas: TODAS_LAS_FOTOS,
+      usadas: visualesUsadas,
+      rng
+    });
+  }
+  if (alternativa.cambio) {
+    console.log(`${pieza.id} ya salió con la foto ${imagen}: se cambia por ${alternativa.foto}.`);
+    imagen = alternativa.foto;
+  } else if (alternativa.motivo === "sin-libres") {
+    console.log(
+      `::warning::${pieza.id} repite la foto ${imagen} y no queda ninguna libre. Se publica igual.`
+    );
+  }
+  visualesUsadas.add(claveVisual(pieza.id, imagen));
 
   fotosRecientes.push(imagen);
   if (fotosRecientes.length > VENTANA_SIN_REPETIR) fotosRecientes.shift();
@@ -735,13 +840,58 @@ for (const [indice, pieza] of piezas.entries()) {
         .map((m) => m?.nombre)
         .filter(Boolean)
         .join(" | ");
-      const ganchoDelDia = elegirGanchoDelDia(historial, pieza.pilar, rng);
-      pieza.gancho = ganchoDelDia.id;
+      /* Un gancho por pantalla (27/10/2026): mismo día, otra entrada en cada red. */
+      let ganchosDelDia = ganchosPorRed(historial, pieza.pilar, semilla);
+      let ganchoDelDia = ganchosDelDia.ig;
+      pieza.gancho = ganchoCompuesto(ganchosDelDia);
       /* UN CORTE POR RED (23/10/2026).
          Antes se renderizaba un solo vertical y el mismo archivo salía en Instagram, Facebook y
          YouTube. Ahora cada red recibe un modelo distinto: otra estructura, otro ritmo, otro cierre.
          El que sigue las tres cuentas no ve el mismo video tres veces. El 16:9 sigue siendo de la tele. */
-      const estilosDelDia = elegirEstilosDelDia(historial, rng, 4);
+      let estilosDelDia = elegirEstilosDelDia(historial, rng, 4);
+
+      /* LA PIEZA NO SALE DOS VECES — Y EL DÍA NO SE CAE (27/10/2026).
+         Se firma con los ocho ejes que la hacen distinta y se compara contra todo lo publicado.
+         Si la firma ya salió, NO se aborta: se rehace la pieza cambiando los ejes que todavía se
+         pueden cambiar sin redibujar la portada —el plan de estilos de los cuatro reels y el gancho—.
+         Se prueban diez variantes. Si ninguna alcanza, se publica igual con un aviso: la regla del
+         dueño es publicar todos los días, y una repetición se corrige al día siguiente, no con un
+         hueco en el calendario. */
+      pieza.firma = firmaDePieza({ ...pieza, estilosDelDia });
+      if (firmasUsadas.has(pieza.firma)) {
+        console.log(`La pieza ${pieza.id} repite firma (${pieza.firma}). Se rehace.`);
+        const intentos = [
+          ...Array.from({ length: 5 }, (_, k) => ({ eje: "estilos", k })),
+          ...Array.from({ length: 5 }, (_, k) => ({ eje: "gancho", k }))
+        ];
+        for (const intento of intentos) {
+          const rngArreglo = prng(semilla + (intento.k + 1) * 7919 + (intento.eje === "gancho" ? 104729 : 0));
+          if (intento.eje === "estilos") {
+            estilosDelDia = elegirEstilosDelDia(historial, rngArreglo, 4);
+          } else {
+            ganchosDelDia = ganchosPorRed(historial, pieza.pilar, semilla + (intento.k + 1) * 104729);
+            ganchoDelDia = ganchosDelDia.ig;
+            pieza.gancho = ganchoCompuesto(ganchosDelDia);
+          }
+          const candidata = firmaDePieza({ ...pieza, estilosDelDia });
+          if (!firmasUsadas.has(candidata)) {
+            pieza.firma = candidata;
+            console.log(`Rehecha con otro ${intento.eje}: firma ${candidata}.`);
+            break;
+          }
+        }
+        if (firmasUsadas.has(pieza.firma)) {
+          console.log(
+            `::warning::Después de 10 variantes la firma ${pieza.firma} sigue repitiendo. Se publica igual para no perder el día.`
+          );
+          console.log(
+            ejesDePieza({ ...pieza, estilosDelDia })
+              .map(([nombre, valor]) => `  ${nombre}: ${valor}`)
+              .join("\n")
+          );
+        }
+      }
+      firmasUsadas.add(pieza.firma);
       /* UNA SECUENCIA POR RED (25/10/2026). Antes los cuatro cortes verticales —IG, FB, Short y
          TikTok— compartían los mismos tres planos: el que seguía dos cuentas veía el mismo video con
          otro modelo. Ahora cada red arranca con su propia foto de entrada y los planos de apoyo rotan
@@ -777,7 +927,9 @@ for (const [indice, pieza] of piezas.entries()) {
         readdirSync(carpetaSonidos).some((f) => /\.(mp3|wav|m4a|ogg|flac)$/i.test(f));
 
       for (const corte of recortes) {
-        const nombreCorte = `reel${corte.sufijo}-${pieza.fecha}-${pieza.pilar}-${pieza.angulo}`;
+        /* El nombre lleva la identidad de la pieza (27/10/2026): dos piezas del mismo pilar y ángulo el
+     mismo día compartían archivo y una pisaba a la otra. Ver `slug.mjs`. */
+  const nombreCorte = `reel${corte.sufijo}-${slugDePieza(pieza)}`;
         const fotosCorte = fotosReel[corte.red]?.length ? fotosReel[corte.red] : [fondoPrincipal].filter(Boolean);
         const argumentos = [
           join(aqui, "reel.mjs"),
@@ -789,7 +941,8 @@ for (const [indice, pieza] of piezas.entries()) {
           "--titular", pieza.titular,
           "--sticker", pieza.badge ?? "",
           "--cta", pieza.cta ?? "",
-          "--gancho", ganchoDelDia.texto,
+          /* Cada red abre con su propio gancho (27/10/2026). */
+          "--gancho", ganchosDelDia[corte.red]?.texto ?? ganchoDelDia.texto,
           "--beneficio", brief.puente ?? "",
           "--beneficios", (BENEFICIOS[pieza.pilar] ?? BENEFICIOS.plataforma).join("|"),
           "--modelo", pieza.leyenda ?? "",
@@ -797,6 +950,11 @@ for (const [indice, pieza] of piezas.entries()) {
           /* La fecha viaja al render para que los efectos de sonido roten por día (26/10/2026): es la
              misma semilla que usan las fotos, así que la pieza se puede reproducir igual. */
           "--fecha", pieza.fecha,
+          /* UNA RED, UN SONIDO (27/10/2026). La rotación de efectos usaba solo la fecha, así que las
+             cinco piezas del día —IG, FB, Short, TikTok y el 16:9— llevaban los mismos tres golpes.
+             El que seguía dos cuentas escuchaba el mismo audio. Con `--red`, la clave de rotación es
+             fecha+red: mismo día, otro archivo de sonido por pantalla. */
+          "--red", corte.red,
           "--salida", nombreCorte
         ];
         if (haySonidos) argumentos.push("--sonidos", carpetaSonidos);
@@ -830,7 +988,7 @@ for (const [indice, pieza] of piezas.entries()) {
          misma foto, mismo texto, encuadre horizontal. Va al mismo YouTube que el Short. */
       let nombreTv = null;
       try {
-        nombreTv = `reel-tv-${pieza.fecha}-${pieza.pilar}-${pieza.angulo}`;
+        nombreTv = `reel-tv-${slugDePieza(pieza)}`;
         /* La tele también tiene sus propias fotos: es la cuarta pantalla y no repite la del Short. */
         const fotosTv = fotosDe("tv");
         const argsTv = [
@@ -847,6 +1005,7 @@ for (const [indice, pieza] of piezas.entries()) {
           "--sticker", pieza.badge ?? "",
           "--cta", pieza.cta ?? "",
           "--fecha", pieza.fecha,
+          "--red", "tv",
           "--salida", nombreTv
         ];
         if (musicaTv) {
@@ -890,8 +1049,8 @@ for (const [indice, pieza] of piezas.entries()) {
        * y el dia quedo publicado sin Short y sin 16:9.
        * El mp4 en disco es la prueba de que el video existe: si esta, la entrada va. Una variable en
        * memoria que se perdio no puede borrar un video que ya esta armado. */
-      const nombreShortEnDisco = `reel-yt-${pieza.fecha}-${pieza.pilar}-${pieza.angulo}.mp4`;
-      const nombreTvEnDisco = `reel-tv-${pieza.fecha}-${pieza.pilar}-${pieza.angulo}.mp4`;
+  const nombreShortEnDisco = `reel-yt-${slugDePieza(pieza)}.mp4`;
+  const nombreTvEnDisco = `reel-tv-${slugDePieza(pieza)}.mp4`;
       const estaEnReels = (nombre) => existsSync(join(raiz, "contenido", "reels", nombre));
       const nombreShort = pieza.reelYt ?? (estaEnReels(nombreShortEnDisco) ? nombreShortEnDisco : null);
       /* CON EXTENSION, SIEMPRE (26/10/2026). `nombreTv` es el nombre SIN `.mp4` —se lo pasa a
@@ -1119,6 +1278,10 @@ writeFileSync(
         gancho: p.gancho ?? null,
         reelEstilo: p.reelEstilo ?? null,
         imagenesIa: p.imagenesIa ?? [],
+        /* La firma y la semilla viajan al historial: sin esto la variedad no se puede auditar y una
+           pieza repetida no se puede detectar. Las piezas viejas quedan en null, a propósito. */
+        firma: p.firma ?? null,
+        semilla,
         tema: p.brief?.tema ?? null
       }))
     ],

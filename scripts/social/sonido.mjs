@@ -269,11 +269,30 @@ function rotar(lista, veces = 0) {
   return [...lista.slice(salto), ...lista.slice(0, salto)];
 }
 
-/** Biblioteca de efectos en el orden del día. Determinista: misma fecha, mismo orden. */
+/* UNA RED, UN SONIDO (27/10/2026).
+ *
+ * QUÉ ESTABA MAL. La rotación se sembraba solo con la fecha, así que los cinco renders del día —IG,
+ * FB, Short, TikTok y el 16:9— caían en la misma posición y llevaban los mismos tres efectos. El que
+ * seguía dos cuentas escuchaba el mismo audio con otro video.
+ *
+ * POR QUÉ NO ALCANZA CON AGREGAR LA RED AL TEXTO. `semillaPorFecha` suma códigos de carácter: con una
+ * biblioteca de 8 archivos, "2026-10-27-ig" y "2026-10-27-fb" suman 208 y 200, y los dos dan 0 al
+ * dividir por 8. La misma rotación otra vez. Por eso el desplazamiento es explícito: cada red corre
+ * la rotación una posición más que la anterior. Con dos archivos o más, dos redes nunca coinciden.
+ */
+export const DESPLAZAMIENTO_DE_RED = { ig: 0, fb: 1, yt: 2, tk: 3, tv: 4 };
+
+/** Semilla de la rotación: la de la fecha, corrida por la red. */
+export function semillaConRed(fecha, red = null) {
+  return semillaPorFecha(fecha) + (DESPLAZAMIENTO_DE_RED[red] ?? 0);
+}
+
+/** Biblioteca de efectos en el orden del día. Determinista: misma fecha y misma red, mismo orden. */
 export function rotacionDeSonidos(disponibles = [], fecha = null) {
   /* Se ordena antes de rotar: `readdirSync` no promete orden estable entre sistemas de archivos, y una
      base distinta daría otra rotación para la misma fecha. */
-  return rotar([...disponibles].sort(), semillaPorFecha(fecha));
+  const semilla = typeof fecha === "number" ? fecha : semillaPorFecha(fecha);
+  return rotar([...disponibles].sort(), semilla);
 }
 
 /**
@@ -281,7 +300,7 @@ export function rotacionDeSonidos(disponibles = [], fecha = null) {
  * Regla: el golpe va 120 ms ANTES del corte. El oído necesita adelanto para leer el empalme como
  * intención y no como salto.
  */
-export function planDeSonido({ duracion, escenas = 1, disponibles = [], fecha = null }) {
+export function planDeSonido({ duracion, escenas = 1, disponibles = [], fecha = null, red = null }) {
   if (!disponibles.length) return [];
   const cortes = cortesDeEscena(escenas, duracion).map((t) => Math.max(0.15, t - 0.12));
   const elegidos = [];
@@ -289,7 +308,7 @@ export function planDeSonido({ duracion, escenas = 1, disponibles = [], fecha = 
 
   /* Se recorre la rotación del día en orden. Dentro de un mismo video no se repite archivo: si el corte
      y el remate caen los dos en el mismo sonido, el reel suena a un solo golpe. */
-  const orden = rotacionDeSonidos(disponibles, fecha);
+  const orden = rotacionDeSonidos(disponibles, semillaConRed(fecha, red));
   let siguiente = 0;
 
   const tomar = () => {

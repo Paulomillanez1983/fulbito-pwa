@@ -30,6 +30,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from "nod
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { comentarioDePublicacion, separarEnlace } from "./enlace.mjs";
+import { resolver } from "./slug.mjs";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const raiz = resolve(aqui, "../..");
@@ -44,6 +45,30 @@ const valor = (clave, porDefecto = null) => {
   const i = args.indexOf(`--${clave}`);
   return i >= 0 && args[i + 1] ? args[i + 1] : porDefecto;
 };
+
+/* REINTENTO POR RED (27/10/2026).
+ *
+ * PROBLEMA. Este script publicaba todo de una vez: si Instagram salía y Facebook fallaba, la hora
+ * siguiente no se hacía nada (el día figuraba como publicado) y Facebook no se reintentaba nunca.
+ * Si en cambio se volvía a correr entero, Instagram publicaba dos veces.
+ *
+ * SOLUCIÓN. `--saltar ig,reel_ig` publica SOLO lo que falta. El orquestador lee `publicado.json`,
+ * ve qué redes ya salieron y le pasa esa lista. Cada red se puede reintentar sola, sin tocar las
+ * demás, y sin riesgo de duplicar.
+ *
+ * Nombres: `ig` (carrusel/foto de Instagram), `fb` (foto de Facebook), `reel_ig`, `reel_fb`.
+ *
+ * `--simular` imprime qué publicaría y qué saltearía, y sale sin tocar ninguna API. Sirve para
+ * verificar el reparto de un día sin publicar nada.
+ */
+const SALTAR = new Set(
+  String(valor("saltar", "") ?? "")
+    .split(",")
+    .map((red) => red.trim())
+    .filter(Boolean)
+);
+const saltear = (red) => SALTAR.has(red);
+const simulacro = tiene("simular");
 
 const REQUERIDAS = [
   ["IG_USER_ID", "ID de la cuenta profesional de Instagram"],
@@ -107,7 +132,8 @@ if (tiene("doctor")) {
   process.exit(0);
 }
 
-if (faltantes.length) {
+/* Un simulacro no habla con nadie: puede correr sin tokens. */
+if (faltantes.length && !simulacro) {
   console.error(`Faltan credenciales: ${faltantes.map(([c]) => c).join(", ")}`);
   process.exit(1);
 }
@@ -124,7 +150,8 @@ if (!pieza) {
   process.exit(1);
 }
 
-const nombreArchivo = `${fecha}-${pieza.pilar}-${pieza.angulo}.png`;
+/* Nombre nuevo (con identidad) o el viejo si el archivo ya estaba en disco (27/10/2026). */
+const nombreArchivo = resolver({ ...pieza, fecha }, (n) => existsSync(join(carpeta, "publicar", n)), ".png");
 const publicado = join(carpeta, "publicar", nombreArchivo);
 const original = join(raiz, pieza.archivo.replace(/\.svg$/, ".png"));
 const archivo = existsSync(publicado) ? publicado : original;
@@ -165,8 +192,23 @@ if (!existsSync(rutaReelReal)) {
    el que seguía las dos cuentas veía la misma foto dos veces. `publicar.mjs` deja una segunda portada
    con la foto que el reparto le asignó a Facebook; si no existe —piezas anteriores a este cambio—,
    Facebook usa la de siempre. */
-const nombreFb = `${fecha}-${pieza.pilar}-${pieza.angulo}-fb.png`;
+const nombreFb = nombreArchivo.replace(/\.png$/, "-fb.png");
 const archivoFb = [join(carpeta, "publicar", nombreFb), join(dirname(archivo), nombreFb)].find((ruta) => existsSync(ruta)) ?? null;
+
+/* SIMULACRO: se corta ANTES de subir nada a ningún lado. Todo lo que sigue —subir la imagen al
+   bucket, crear contenedores en Meta— es llamada real; por eso el corte va acá y no más abajo. */
+if (simulacro) {
+  const rutaReelFbSimulada = join(raiz, "contenido", "reels", `reel-fb-${nombreArchivo.replace(/\.png$/, "")}.mp4`);
+  const haria = ["ig", "fb", "reel_ig", "reel_fb"].filter((red) => !saltear(red));
+  console.log(`SIMULACRO · ${fecha} · ${pieza.pilar}|${pieza.angulo}`);
+  console.log(`  portada Instagram: ${archivo}`);
+  console.log(`  portada Facebook : ${archivoFb ?? "(no hay propia, usa la de Instagram)"}`);
+  console.log(`  reel             : ${rutaReelReal}`);
+  console.log(`  reel de Facebook : ${existsSync(rutaReelFbSimulada) ? rutaReelFbSimulada : "(no hay propio, usa el de Instagram)"}`);
+  console.log(`  publicaría        : ${haria.length ? haria.join(", ") : "NADA (todo salteado)"}`);
+  console.log(`  saltearía         : ${SALTAR.size ? [...SALTAR].join(", ") : "(nada)"}`);
+  process.exit(0);
+}
 
 
 /**
@@ -333,6 +375,11 @@ async function comentar(ruta, mensaje, token, donde, intentos = 3) {
    que las agrupa. Si algún slide falla, se publica sola la primera imagen. */
 let idContenedor = null;
 
+if (saltear("ig")) {
+  console.log("SKIP ig: ya publicado en esta fecha");
+} else {
+/* El cuerpo de abajo no se reindentó a propósito: el diff queda en cuatro líneas en vez de ciento
+   veinte, y así se puede revisar de verdad. La llave que lo cierra está antes de "3. Facebook". */
 if (urls.length > 1) {
 
   const hijos = [];
@@ -449,6 +496,7 @@ if (datosPublicacion.id && comentario && !esHistoria) {
   }
   console.log(publicado ? `Comentario de Instagram: ${publicado}` : "Instagram: sin comentario.");
 }
+} /* fin del bloque que se saltea con --saltar ig */
 
 /* ---- 3. Facebook ---- */
 /* El texto de la foto va en `caption` desde v26.0: `message` quedó marcado como deprecado en la
@@ -475,6 +523,9 @@ let datosPagina = null;
    foto se recorta al centro. Con laminas de texto eso corta la frase ("ega igual?"), como se vio en
    el celular el 22/10. Por eso en Facebook va UNA sola imagen; el carrusel es de Instagram.
    Si algun dia se quiere volver al collage, se activa con FB_MULTIFOTO=1. */
+if (saltear("fb")) {
+  console.log("SKIP fb: ya publicado en esta fecha");
+} else {
 if (urls.length > 1 && process.env.FB_MULTIFOTO === "1") {
   const fotos = [];
   for (const [i, url] of urls.entries()) {
@@ -519,6 +570,7 @@ if (!datosPagina?.id) {
 console.log(
   datosPagina.id ? `Facebook publicado: ${datosPagina.id}` : `Facebook falló: ${JSON.stringify(datosPagina)}`
 );
+} /* fin del bloque que se saltea con --saltar fb */
 /* ---- 3.b Reel e historia (Instagram) ---- */
 /* El reel lo arma `generar.mjs` con las láminas de la pieza y una pista distinta cada vez. Acá se
    publica como Reel y se reusa el mismo video para la historia: las dos son verticales 1080x1920.
@@ -529,7 +581,9 @@ const rutaReelFb = existsSync(join(raiz, "contenido", "reels", `reel-fb-${baseRe
   ? join(raiz, "contenido", "reels", `reel-fb-${baseReel}.mp4`)
   : rutaReelReal;
 
-if (env.IG_USER_ID && existsSync(rutaReelReal)) {
+if (saltear("reel_ig")) {
+  console.log("SKIP reel_ig: ya publicado en esta fecha");
+} else if (env.IG_USER_ID && existsSync(rutaReelReal)) {
   try {
     const nombreVideo = `reel-${baseReel}.mp4`;
     const subidaVideo = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/${bucket}/posts/${nombreVideo}`, {
@@ -604,7 +658,9 @@ if (env.IG_USER_ID && existsSync(rutaReelReal)) {
 /* ---- 3.c El mismo reel, ahora en Facebook ---- */
 /* Facebook usa otra carga: se abre una sesión, se suben los bytes y recién ahí se publica. El enlace
    va en la descripción porque en un Reel de Facebook sí se puede tocar. */
-if (env.FB_PAGE_ID && existsSync(rutaReelFb)) {
+if (saltear("reel_fb")) {
+  console.log("SKIP reel_fb: ya publicado en esta fecha");
+} else if (env.FB_PAGE_ID && existsSync(rutaReelFb)) {
   try {
     const video = readFileSync(rutaReelFb);
     const inicio = await (await fetch(
@@ -672,6 +728,9 @@ if (env.FB_PAGE_ID && existsSync(rutaReelFb)) {
 
 /* El id que devuelve `/photos` es el de la foto; para comentar sirve el del post, que es el que
    aparece en el enlace publico. Se usa el del post cuando viene. */
-if (comentario && (datosPagina.post_id || datosPagina.id)) {
+/* `?.` porque con `--saltar fb` esta publicación no se hizo y `datosPagina` queda en null: sin esto,
+   el reintento de Instagram solo reventaría al final por comentar una foto que no existe. */
+if (comentario && (datosPagina?.post_id || datosPagina?.id)) {
   await comentar(`${datosPagina.post_id ?? datosPagina.id}/comments`, comentario, env.FB_PAGE_TOKEN, "Facebook");
 }
+

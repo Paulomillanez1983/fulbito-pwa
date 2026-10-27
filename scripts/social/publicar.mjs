@@ -15,6 +15,7 @@
 
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { revisarPieza } from "./lenguaje.mjs";
+import { slugDePieza } from "./slug.mjs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -90,7 +91,9 @@ const comentario = pieza.comentario ?? (pieza.enlace ? `${pieza.cta}: ${pieza.en
 
 mkdirSync(salida, { recursive: true });
 
-const nombreBase = `${fecha}-${pieza.pilar}-${pieza.angulo}`;
+/* Nombre con identidad (27/10/2026): dos piezas del mismo pilar y ángulo el mismo día ya no comparten
+   archivo. Ver `slug.mjs`; los nombres viejos se siguen leyendo. */
+const nombreBase = slugDePieza({ ...pieza, fecha });
 /* La historia va en 9:16; el resto del feed, en 4:5. Antes todo se estiraba a 1350. */
 const esHistoria = (pieza.formatoPublicacion ?? pieza.formato) === "historia";
 const ALTO_SALIDA = esHistoria ? 1920 : 1350;
