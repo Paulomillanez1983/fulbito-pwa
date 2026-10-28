@@ -7,7 +7,8 @@ const root = process.cwd();
 const read = (path) => readFileSync(join(root, path), "utf8").replace(/\r\n/g, "\n");
 
 const css = read("app/globals.css");
-const arena = read("components/arena-experience.tsx");
+/* El panel de la cancha se mudó a components/formation-panel.tsx (28/10/2026): se leen los dos. */
+const arena = read("components/arena-experience.tsx") + read("components/formation-panel.tsx");
 const bench = read("components/squad-bench-rail.tsx");
 
 /**

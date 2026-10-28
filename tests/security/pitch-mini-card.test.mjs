@@ -13,7 +13,9 @@ function read(path) {
 
 const css = read("app/globals.css");
 const mini = read("components/pitch-mini-card.tsx");
-const arena = read("components/arena-experience.tsx");
+/* El panel de la cancha se mudó a components/formation-panel.tsx (28/10/2026) para recuperar margen del
+   tope de peso. Lo que este test fija es el comportamiento, no en qué archivo quedó: se leen los dos. */
+const arena = read("components/arena-experience.tsx") + read("components/formation-panel.tsx");
 
 /**
  * Dos pedidos concretos del usuario, con su porque:

@@ -6,7 +6,8 @@ import { join } from "node:path";
 const raiz = process.cwd();
 const leer = (ruta) => readFileSync(join(raiz, ruta), "utf8");
 
-const PANTALLA = leer("components/arena-experience.tsx");
+/* El formato y los esquemas viven desde el 28/10 en el panel, que se mudó a su propio archivo. */
+const PANTALLA = leer("components/arena-experience.tsx") + leer("components/formation-panel.tsx");
 const BANCO = leer("components/squad-bench-rail.tsx");
 const DATOS = leer("lib/arena-data.ts");
 const TIPOS = leer("lib/types.ts");
