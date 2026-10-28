@@ -106,12 +106,17 @@ jobs:
         # el trabajo sigue en rojo. La fecha se imprime en el log para saber que la medición corrió hoy.
         run: |
           echo "Medición de hoy: $(node -p "require('./supabase/catalogo.json').medido")"
-          if git diff -I '"medido"' --quiet -- supabase/catalogo.json; then
-            echo "Sin cambios respecto del catálogo versionado."
+          # `filas` TAMPOCO ES UN CAMBIO DE ESQUEMA (28/10/2026). El catálogo guarda el conteo de filas
+          # de cada tabla; cualquier alta —un aviso, una invitación, un evento— lo mueve. Comparado a
+          # secas, este trabajo se pondría en rojo todos los días por datos, no por estructura. Lo que
+          # este paso custodia es que el ESQUEMA no cambie sin una migración: columnas, políticas,
+          # funciones, triggers, índices, constraints y migraciones aplicadas.
+          if git diff -I '"medido"' -I '"filas"' --quiet -- supabase/catalogo.json; then
+            echo "Sin cambios de esquema respecto del catálogo versionado."
           else
-            echo "::warning::La base cambió respecto del catálogo versionado. Revisá 'git diff supabase/catalogo.json'."
-            git diff -I '"medido"' --stat -- supabase/catalogo.json
-            git diff -I '"medido"' -- supabase/catalogo.json | head -60
+            echo "::warning::El esquema cambió respecto del catálogo versionado. Revisá 'git diff supabase/catalogo.json'."
+            git diff -I '"medido"' -I '"filas"' --stat -- supabase/catalogo.json
+            git diff -I '"medido"' -I '"filas"' -- supabase/catalogo.json | head -60
             exit 1
           fi
 

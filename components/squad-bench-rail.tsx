@@ -142,7 +142,14 @@ export function SquadBenchRail({
         </div>
       ) : (
         <div className="squad-bench-rail__empty">
-          <p>Sin suplentes. Toca un puesto libre de la cancha para sumar jugadores.</p>
+          {/* SOLO SE INVITA DONDE SE PUEDE (28/10/2026). Este texto salia igual en el equipo de un
+              rival: el competidor leia "toca un puesto libre para sumar jugadores" en un plantel que
+              no maneja y que la base le prohibe tocar (`team_members`: solo duenos). */}
+          <p>
+            {canManage
+              ? "Sin suplentes. Toca un puesto libre de la cancha para sumar jugadores."
+              : "Sin suplentes cargados."}
+          </p>
         </div>
       )}
       {editando != null ? (

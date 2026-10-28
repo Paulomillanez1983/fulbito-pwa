@@ -1684,7 +1684,9 @@ function FormationPanel({
   shareMessage?: string;
   lockedMode?: boolean;
 }) {
-  const fieldModes = lockedMode ? [mode] : (["5v5", "7v7", "11v11"] as FieldMode[]);
+  /* Formato y esquema SOLO para quien maneja el equipo (28/10): la base solo deja escribir al dueño. */
+  const puedeEditar = isManager && !lockedMode;
+  const fieldModes = puedeEditar ? (["5v5", "7v7", "11v11"] as FieldMode[]) : [mode];
 
   return (
     <article className="console-panel formation-console">
@@ -1737,14 +1739,16 @@ function FormationPanel({
       ) : null}
       {shareMessage ? <p className="formation-console__message">{shareMessage}</p> : null}
       {lockedMode ? <p className="formation-locked-note">Formato fijado por esta copa: {fieldModeCompactLabel(mode)}.</p> : null}
-      <div className="formation-presets" aria-label="Esquema tactico">
-        {formationPresets[mode].map((item) => (
-          <button className={item.id === presetId ? "is-active" : ""} key={item.id} onClick={() => onPresetChange(item.id)} type="button">
-            <strong>{item.shape}</strong>
-            <span>{item.name}</span>
-          </button>
-        ))}
-      </div>
+      {puedeEditar ? (
+        <div className="formation-presets" aria-label="Esquema tactico">
+          {formationPresets[mode].map((item) => (
+            <button className={item.id === presetId ? "is-active" : ""} key={item.id} onClick={() => onPresetChange(item.id)} type="button">
+              <strong>{item.shape}</strong>
+              <span>{item.name}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div className="formation-pitch formation-pitch--console">
         <span className="pitch-goal pitch-goal--top" />
         <span className="pitch-goal pitch-goal--bottom" />
@@ -5054,9 +5058,12 @@ export function ArenaExperience({
                 }
           title={selectedTeam.name}
         >
+          {/* El rival no es tu equipo, y si le faltan escudo y fotos es el plan, no una falla (28/10). */}
           {inviteMode
             ? `${rosterRule.label}: hasta ${rosterRule.maxPlayers} jugadores (${rosterRule.starters} titulares + ${rosterRule.substitutes} suplentes).`
-            : "Toca un puesto para ver su carta, y los suplentes de abajo para hacer cambios."}
+            : `${isTeamManager ? "Toca un puesto para ver su carta, y los suplentes de abajo para hacer cambios." : `Plantel y formación de ${selectedTeam.name}. Solo su cuerpo técnico puede cambiarlo.`}${
+                selectedTeam.mediosOcultos ? " El escudo y las fotos se ven con Equipo Pro." : ""
+              }`}
         </ScreenHeader>
         {/*
           MIS EQUIPOS (16/10/2026). La pieza vive en `components/equipo/mis-equipos.tsx`: este archivo
