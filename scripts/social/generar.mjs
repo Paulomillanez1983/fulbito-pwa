@@ -845,10 +845,17 @@ for (const [indice, pieza] of piezas.entries()) {
           fecha: `${pieza.fecha}${sufijo}`,
           necesarios: 12
         });
-      const musicas = { ig: musicaDe("-ig"), fb: musicaDe("-fb"), yt: musicaDe("-yt") };
+      /* UNA CLAVE POR CADA CORTE QUE EXISTE, DERIVADA DE `recortes` (28/10/2026).
+         Acá estaba escrito a mano `{ ig, fb, yt }`. Cuando TikTok entró como cuarto corte, nadie
+         agregó su clave: `musicas["tk"]` era undefined y `musicas[corte.red] ?? musica` caía en la
+         pista de Instagram. Resultado medido en la corrida del 27/10: IG y TikTok salieron con el
+         MISMO tema y el MISMO segundo de entrada ("15-beats-cancha.m4a" desde 9s). El fallback
+         silencioso convertía un dato que faltaba en un audio repetido.
+         Derivando de `recortes`, sumar una red no puede volver a dejar una clave afuera. */
+      const musicas = Object.fromEntries(recortes.map((c) => [c.red, musicaDe(`-${c.red}`)]));
       const musicaTv = musicaDe("-tv");
       const musica = musicas.ig;
-      pieza.musica = [musicas.ig, musicas.fb, musicas.yt, musicaTv]
+      pieza.musica = [...recortes.map((c) => musicas[c.red]), musicaTv]
         .map((m) => m?.nombre)
         .filter(Boolean)
         .join(" | ");
