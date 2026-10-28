@@ -194,6 +194,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18037831493845116"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122126682411371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "12:15",
+    "pilar": "femenino",
+    "media_id": "18037831493845116",
+    "comentario_ig": null,
+    "comentario_fb": "122126682435371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "Más equipos, mejor tabla",
+    "cuando": "2026-10-28T15:20:11.263Z",
+    "youtube": [
+      {
+        "id": "cLLp0Sbzuds",
+        "tipo": "short",
+        "hora": "2026-10-28T15:20:13.073Z"
+      },
+      {
+        "id": "9uwTYhRREnA",
+        "tipo": "16:9",
+        "hora": "2026-10-28T15:20:15.058Z"
+      }
     ]
   }
 }
