@@ -25,7 +25,7 @@ permissions:
 
 jobs:
   ensayo:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # 35 -> 45 min (25/10/2026): el reparto por red genera nueve planos en vez de tres.
     timeout-minutes: 45
     steps:
@@ -65,7 +65,7 @@ jobs:
             lufs=$(ffmpeg -hide_banner -nostats -i "$f" -af loudnorm=print_format=json -f null - 2>&1 | grep '"input_i"' | head -1 | tr -d ' ",' | cut -d: -f2)
             echo "$(basename "$f") · ${dim} · ${dur}s · cortes=${cortes} · audio=${audio:-ninguno} · LUFS=${lufs:-n/a}"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ensayo-${{ inputs.fecha }}

@@ -52,7 +52,7 @@ permissions:
 
 jobs:
   backup:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
 
     steps:
@@ -139,7 +139,7 @@ jobs:
           [ "$REMOTE" = "$LOCAL" ] || { echo "::error::Tamaño distinto en R2"; exit 1; }
 
       - name: Guardar como artifact de GitHub
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: backup-${{ env.STAMP }}
           path: ${{ env.FILE }}
