@@ -1045,8 +1045,8 @@ for (const [indice, pieza] of piezas.entries()) {
         ];
         if (musicaTv) {
           argsTv.push("--audio", musicaTv.ruta, "--audio-inicio", String(musicaTv.desde + 7));
-        if (haySonidos) argsTv.push("--sonidos", carpetaSonidos);
         }
+        if (haySonidos) argsTv.push("--sonidos", carpetaSonidos);
         execFileSync(process.execPath, argsTv, { stdio: "pipe", timeout: 300000 });
         pieza.reelTv = `${nombreTv}.mp4`;
         console.log(`Corte 16:9 armado: ${nombreTv}.mp4`);
@@ -1338,6 +1338,21 @@ estado.piezas = [
   ...piezas.map((p) => ({ fecha: p.fecha, hora: p.hora, id: p.id, archivo: p.archivo, estado: "programada" }))
 ];
 writeFileSync(archivoAprendizaje, JSON.stringify(estado, null, 2), "utf8");
+
+/* NADIE PUBLICA UN DÍA SIN VIDEO (28/10/2026).
+   El 27/10 el motor salió en VERDE con CERO reels. Faltaba el import de `statSync` en sonido.mjs y
+   los cinco renders murieron con ReferenceError. Cada falla se imprimió como "Sin reel IG: ..." y
+   el proceso terminó en 0: el día quedó programado sin un solo video y nadie se enteró hasta que
+   se miraron los archivos a mano. Un día sin video es un día perdido, pero un día perdido que dice
+   que salió bien es peor, porque apaga la alarma. Ahora la corrida se pone en rojo y dice por qué. */
+const sinVideo = piezas.filter((p) => !p.reel && !p.reelYt && !p.reelTk && !p.reelTv);
+if (sinVideo.length) {
+  for (const p of sinVideo) {
+    console.error(`::error::${p.fecha}-${p.pilar}-${p.angulo}: no se armó ningún video.`);
+  }
+  console.error(`Corrida sin video en ${sinVideo.length} de ${piezas.length} piezas. No se publica nada.`);
+  process.exit(1);
+}
 
 console.log(`\n${piezas.length} piezas · formato ${formatoPedido} · semilla ${semilla}`);
 console.log(
