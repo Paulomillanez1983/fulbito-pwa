@@ -47,6 +47,7 @@ import { FirstRunTutorial } from "@/components/first-run-tutorial";
 import { FriendlyMatchDetail } from "@/components/friendly-match-detail";
 import { PublicInteractiveDemo } from "@/components/public-interactive-demo";
 import { FormationPanel } from "@/components/formation-panel";
+import { ZonaDelicadaDelTorneo } from "@/components/torneo/zona-delicada-del-torneo";
 import { SquadBenchRail } from "@/components/squad-bench-rail";
 import { EquipoBorrarYEditar } from "@/components/equipo-borrar-y-editar";
 import { AltaDeEquipoPasos } from "@/components/equipo/alta-de-equipo-pasos";
@@ -4600,7 +4601,22 @@ export function ArenaExperience({
     // Eliminacion directa: el cuadro que ya dibuja el sorteo, no una tabla de cero puntos.
     const esEliminacionDirecta = data.activeTournament?.format === "knockout";
 
+    /* ARCHIVAR Y ELIMINAR, DONDE SE BUSCA (28/10/2026). La zona delicada existia solo dentro del panel
+       "Mis torneos" de la consola de pagos: el organizador la buscaba en la pestaña Torneos y no la
+       encontraba -fue el reporte textual del dueño, dos veces-. Se monta aca, al final del torneo
+       abierto, y el propio componente no se dibuja si quien mira no organiza. */
+    const zonaDelicada = data.activeTournament ? (
+      <ZonaDelicadaDelTorneo
+        equiposAnotados={data.tournamentTeams.filter((fila) => fila.tournament_id === data.activeTournament?.id).length}
+        esOrganizador={Boolean(data.user) && (data.user?.id === data.activeTournament.organizer_id || Boolean(data.user && hasAllowedAdminAccess(data.user.roles, data.user.email)))}
+        onCambio={() => router.refresh()}
+        partidosCargados={tournamentMatches.length}
+        tournament={data.activeTournament}
+      />
+    ) : null;
+
     return (
+      <>
       <LeagueBoard
         cabecera={
           <ScreenHeader eyebrow={isLeagueTournament ? "Liga por fechas" : "Camino a la copa"} title={compactLeagueTournamentName}>
@@ -4637,6 +4653,8 @@ export function ArenaExperience({
         torneoEsLiga={isLeagueTournament}
         vista={leagueView}
       />
+      {zonaDelicada}
+      </>
     );
   }
 
