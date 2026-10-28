@@ -1,73 +1,74 @@
 {
-  "generado": "2026-10-28T03:20:14.760Z",
-  "semilla": 5204,
+  "generado": "2026-10-28T09:46:53.426Z",
+  "semilla": 68847,
   "formato": "mezcla",
   "dias": {
     "2026-10-28": [
       {
-        "hora": "10:00",
-        "ventana": "09:00–11:59",
-        "iso": "2026-10-28T10:00:00-03:00",
-        "pilar": "equipo",
-        "angulo": "reencuentro",
+        "hora": "12:15",
+        "ventana": "12:00–17:59",
+        "iso": "2026-10-28T12:15:00-03:00",
+        "pilar": "femenino",
+        "angulo": "crecimiento",
         "layout": "arriba",
-        "titular": "Volvieron a jugar los del barrio",
-        "imagen": "equipo-mixto-festejo.jpg",
+        "titular": "Más equipos, mejor tabla",
+        "imagen": "equipo-mixto-huddle.jpg",
         "imagen2": null,
-        "imagenIa": "2026-10-28-equipo-reencuentro-ia-1.jpg",
+        "imagenIa": "2026-10-28-femenino-crecimiento-ia-1.jpg",
         "sticker": null,
-        "estilo": "tecnica",
-        "boton": "pastilla",
-        "acento": "#b98cff",
-        "bajada": "Armás el equipo en dos minutos y volvés a tener plantel.",
-        "cta": "Invitá al plantel",
+        "estilo": "impacto",
+        "boton": "barra",
+        "acento": "#f2f2f2",
+        "bajada": "La tabla del femenino se actualiza igual que cualquier otra.",
+        "cta": "Armá el torneo femenino",
         "enlace": "https://fulbitoarena.com.ar",
-        "id": "equipo|reencuentro|2.0.1",
-        "slug": "2026-10-28-equipo-reencuentro-6b77",
-        "archivo": "contenido/2026-10-28/equipo-reencuentro-arriba.svg",
-        "pie": "La información del equipo está repartida entre el grupo y la cabeza del capitán.\n\nY el que llega tarde igual juega, porque nadie tiene la lista a mano.\n\nEn Fulbito el plantel confirma desde el celular y la lista se arma sola.\n\n¿Cuántos jugadores son en tu equipo?\n\nInvitá al plantel. El enlace está en el primer comentario.\n\nMandale esto a tu capitán.\n\n#fulbitoarena #futbolcordoba #equipodebarrio #futbolamateur",
-        "comentario": "El plantel se invita con un link y cada uno confirma desde su teléfono.\n\n¿Cuántos jugadores son en tu equipo?\nhttps://fulbitoarena.com.ar",
+        "id": "femenino|crecimiento|2.1.0",
+        "slug": "2026-10-28-femenino-crecimiento-a9f8",
+        "archivo": "contenido/2026-10-28/femenino-crecimiento-arriba.svg",
+        "pie": "Armar equipo de mujeres sigue dependiendo de que alguien insista.\n\nLas que quieren jugar no saben dónde anotarse.\n\nEn Fulbito el femenino tiene su torneo, su fixture y su tabla como cualquier otro.\n\n¿Dónde juega el femenino de tu zona?\n\nArmá el torneo femenino. El enlace está en el primer comentario.\n\nEtiquetá a la que arma el equipo.\n\n#fulbitoarena #futbolcordoba #futbolfemenino #futbolfemeninoargentina",
+        "comentario": "El torneo femenino se crea igual que cualquier otro, con fixture propio.\n\n¿Dónde juega el femenino de tu zona?\nhttps://fulbitoarena.com.ar",
         "modelo": null,
         "formato": "post",
-        "formatoPublicacion": "carrusel3",
-        "laminasExtra": 2,
-        "reelEstilo": "ig:clasico,fb:dato,yt:cita,tk:impacto",
-        "archivoFacebook": "contenido/2026-10-28/equipo-reencuentro-arriba-fb.svg",
+        "formatoPublicacion": "carrusel4",
+        "laminasExtra": 3,
+        "reelEstilo": "ig:documental,fb:banda,yt:banda,tk:clasico",
+        "archivoFacebook": "contenido/2026-10-28/femenino-crecimiento-arriba-fb.svg",
         "fotosRedes": {
           "igFeed": [
-            "2026-10-28-equipo-reencuentro-ia-1.jpg",
-            "2026-10-28-equipo-reencuentro-ia-2.jpg",
-            "2026-10-28-equipo-reencuentro-ia-3.jpg"
+            "2026-10-28-femenino-crecimiento-ia-1.jpg",
+            "2026-10-28-femenino-crecimiento-ia-2.jpg",
+            "2026-10-28-femenino-crecimiento-ia-3.jpg",
+            "2026-10-28-femenino-crecimiento-ia-4.jpg"
           ],
           "fbFeed": [
-            "2026-10-28-equipo-reencuentro-ia-6.jpg",
-            "2026-10-28-equipo-reencuentro-ia-4.jpg",
-            "2026-10-28-equipo-reencuentro-ia-5.jpg"
+            "2026-10-28-femenino-crecimiento-ia-8.jpg",
+            "2026-10-28-femenino-crecimiento-ia-5.jpg",
+            "2026-10-28-femenino-crecimiento-ia-6.jpg"
           ],
           "igReel": [
-            "2026-10-28-equipo-reencuentro-ia-7.jpg",
-            "2026-10-28-equipo-reencuentro-ia-12.jpg",
-            "2026-10-28-equipo-reencuentro-ia-3.jpg"
+            "2026-10-28-femenino-crecimiento-ia-9.jpg",
+            "2026-10-28-femenino-crecimiento-ia-7.jpg",
+            "2026-10-28-femenino-crecimiento-ia-3.jpg"
           ],
           "ytReel": [
-            "2026-10-28-equipo-reencuentro-ia-8.jpg",
-            "2026-10-28-equipo-reencuentro-ia-4.jpg",
-            "2026-10-28-equipo-reencuentro-ia-5.jpg"
+            "2026-10-28-femenino-crecimiento-ia-10.jpg",
+            "2026-10-28-femenino-crecimiento-ia-4.jpg",
+            "2026-10-28-femenino-crecimiento-ia-5.jpg"
           ],
           "tv": [
-            "2026-10-28-equipo-reencuentro-ia-9.jpg",
-            "2026-10-28-equipo-reencuentro-ia-6.jpg",
-            "2026-10-28-equipo-reencuentro-ia-7.jpg"
+            "2026-10-28-femenino-crecimiento-ia-11.jpg",
+            "2026-10-28-femenino-crecimiento-ia-6.jpg",
+            "2026-10-28-femenino-crecimiento-ia-7.jpg"
           ],
           "tkReel": [
-            "2026-10-28-equipo-reencuentro-ia-10.jpg",
-            "2026-10-28-equipo-reencuentro-ia-8.jpg",
-            "2026-10-28-equipo-reencuentro-ia-9.jpg"
+            "2026-10-28-femenino-crecimiento-ia-12.jpg",
+            "2026-10-28-femenino-crecimiento-ia-8.jpg",
+            "2026-10-28-femenino-crecimiento-ia-9.jpg"
           ],
           "fbReel": [
-            "2026-10-28-equipo-reencuentro-ia-11.jpg",
-            "2026-10-28-equipo-reencuentro-ia-10.jpg",
-            "2026-10-28-equipo-reencuentro-ia-12.jpg"
+            "2026-10-28-femenino-crecimiento-ia-13.jpg",
+            "2026-10-28-femenino-crecimiento-ia-10.jpg",
+            "2026-10-28-femenino-crecimiento-ia-11.jpg"
           ]
         }
       }

@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-fb-2026-10-28-femenino-crecimiento-a9f8.mp4",
+  "estilo": "banda",
+  "sonidos": [
+    "corte@2.35s",
+    "corte@4.81s",
+    "remate@6.95s"
+  ],
+  "duracion": 7.4,
+  "fps": 30,
+  "cuadros": 222,
+  "titular": "Más equipos,\nmejor tabla",
+  "gancho": "Me cortaron las piernas. — Diego Maradona",
+  "beneficio": "El clásico del barrio se juega con fixture y tabla, no con un grupo de WhatsApp.",
+  "fotos": [
+    "2026-10-28-femenino-crecimiento-ia-13.jpg",
+    "2026-10-28-femenino-crecimiento-ia-10.jpg"
+  ]
+}

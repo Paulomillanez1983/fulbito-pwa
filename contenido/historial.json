@@ -1579,5 +1579,36 @@
     "firma": "49869837",
     "semilla": 5204,
     "tema": "clasico"
+  },
+  {
+    "id": "femenino|crecimiento|2.1.0",
+    "titular": "Más equipos, mejor tabla",
+    "imagen": "equipo-mixto-huddle.jpg",
+    "fecha": "2026-10-28",
+    "hora": "12:15",
+    "archivo": "contenido/2026-10-28/femenino-crecimiento-arriba.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "jamendo-2283000.m4a | jamendo-1992651.m4a | jamendo-1267753.m4a | jamendo-2036899.m4a | 06-rock-montana.m4a",
+    "gancho": "ig:pilar-femenino|fb:me-cortaron-las-piernas|yt:arriesga|tk:pelota-no-se-mancha|tv:barrio",
+    "reelEstilo": "ig:documental,fb:banda,yt:banda,tk:clasico",
+    "imagenesIa": [
+      "2026-10-28-femenino-crecimiento-ia-1.jpg",
+      "2026-10-28-femenino-crecimiento-ia-8.jpg",
+      "2026-10-28-femenino-crecimiento-ia-9.jpg",
+      "2026-10-28-femenino-crecimiento-ia-10.jpg",
+      "2026-10-28-femenino-crecimiento-ia-11.jpg",
+      "2026-10-28-femenino-crecimiento-ia-12.jpg",
+      "2026-10-28-femenino-crecimiento-ia-13.jpg",
+      "2026-10-28-femenino-crecimiento-ia-2.jpg",
+      "2026-10-28-femenino-crecimiento-ia-3.jpg",
+      "2026-10-28-femenino-crecimiento-ia-4.jpg",
+      "2026-10-28-femenino-crecimiento-ia-5.jpg",
+      "2026-10-28-femenino-crecimiento-ia-6.jpg",
+      "2026-10-28-femenino-crecimiento-ia-7.jpg"
+    ],
+    "firma": "2bd4f2b7",
+    "semilla": 68847,
+    "tema": "clasico"
   }
 ]
