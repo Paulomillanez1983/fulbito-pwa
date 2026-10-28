@@ -56,14 +56,10 @@ const simular = process.argv.includes("--simular");
 const hoyEnArgentina = () => new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
 const fecha = arg("fecha") ?? hoyEnArgentina();
 
-/** Los cuatro videos que sí son obligatorios, más TikTok que solo se informa. */
-const VIDEOS_OBLIGATORIOS = [
-  ["Instagram y Facebook · reel", (base) => `reel-${base}.mp4`],
-  ["Facebook · reel propio", (base) => `reel-fb-${base}.mp4`],
-  ["YouTube · Short 9:16", (base) => `reel-yt-${base}.mp4`],
-  ["YouTube · 16:9", (base) => `reel-tv-${base}.mp4`]
-];
-const VIDEO_INFORMATIVO = ["TikTok · reel propio", (base) => `reel-tk-${base}.mp4`];
+/* La lista de videos NO se escribe acá: la comparte con la guarda de generación
+   (`dia-resuelto.mjs`). Si estuviera duplicada, un día uno pediría cuatro y el otro tres, y la pieza se
+   regeneraría para siempre por un video que ya no se produce. Ver `videos-obligatorios.mjs`. */
+import { VIDEOS_OBLIGATORIOS, VIDEO_DE_TIKTOK as VIDEO_INFORMATIVO } from "./videos-obligatorios.mjs";
 
 const kb = (ruta) => Math.round(statSync(ruta).size / 1024);
 

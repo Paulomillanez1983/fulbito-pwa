@@ -4,6 +4,12 @@
  *
  *   node scripts/social/generar.mjs --cantidad 7
  *   node scripts/social/generar.mjs --cantidad 3 --pilar cancha --desde 2026-10-25
+ *   node scripts/social/generar.mjs --cantidad 1 --rehacer        ← pisa la pieza del día a propósito
+ *
+ * UNA FECHA RESUELTA NO SE VUELVE A GENERAR (28/10/2026). Si el día ya tiene su pieza y sus videos en
+ * disco, la corrida lo saltea. Antes no había guarda y el cron de GitHub —que se atrasa horas— volvía a
+ * generar la misma fecha: el 28/10 se armaron dos piezas completas, la segunda pisó la primera en el
+ * calendario y quedaron 30 MB de video huérfano. Para forzar una nueva, `--rehacer`.
  *
  * Una pieza por día, en un horario elegido por el motor de aprendizaje: al principio al azar dentro
  * de las ventanas, y con el correr de las mediciones cada vez más cerca de lo que rinde.
@@ -16,6 +22,7 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync } from 
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PILARES, combinacionesDisponibles, generarPieza, prng } from "./motor.mjs";
+import { diaYaResuelto } from "./dia-resuelto.mjs";
 import { dibujarPieza, pieDePublicacion } from "./pantalla.mjs";
 import { comentarioDePublicacion } from "./enlace.mjs";
 import { hashtagsDe } from "./hashtags.mjs";
@@ -56,7 +63,10 @@ function argumentos() {
     tipo: valor("tipo", "foto"),
     pilar: valor("pilar", null),
     desde: valor("desde", null),
-    semilla: Number(valor("semilla", String(Date.now() % 100000)))
+    semilla: Number(valor("semilla", String(Date.now() % 100000))),
+    /* `--rehacer` es la única forma de pisar una fecha ya resuelta. Sin esto, la guarda de abajo
+       dejaría el día viejo para siempre y no habría manera de corregir una pieza mala. */
+    rehacer: args.includes("--rehacer")
   };
 }
 
@@ -69,7 +79,7 @@ const leerJson = (ruta, porDefecto) => {
   }
 };
 
-const { cantidad, formato: formatoPedido, pilar, desde, semilla, tipo: tipoPedido } = argumentos();
+const { cantidad, formato: formatoPedido, pilar, desde, semilla, tipo: tipoPedido, rehacer } = argumentos();
 
 if (pilar && !PILARES[pilar]) {
   console.error(`Pilar desconocido: ${pilar}. Opciones: ${Object.keys(PILARES).join(", ")}`);
@@ -96,6 +106,42 @@ let generosRecientes = [];
 const titularesUsados = new Set(
   historial.map((pieza) => (pieza.titular ?? "").toLowerCase()).filter(Boolean)
 );
+
+/* ============================================================================
+   LA GUARDA DE IDEMPOTENCIA (28/10/2026)
+   ============================================================================
+   QUÉ PASÓ. El 28/10 la pieza se generó dos veces. El Worker la disparó a las 00:05 y el cron de
+   GitHub —que ese día llegó SEIS HORAS Y MEDIA tarde— volvió a correr el mismo día a las 06:30. La
+   segunda corrida reescribió `calendario.json` con otra pieza: la del día cambió de identidad
+   (`equipo/reencuentro` 10:00 → `femenino/crecimiento` 12:15) después de que alguien pudo haberla
+   aprobado. Quedaron las dos completas en disco: 10 videos y 13 PNG, 52 MB de los cuales la mitad no
+   la conoce nadie.
+
+   POR QUÉ NO ALCANZA CON MIRAR EL CALENDARIO. Porque una pieza puede estar en el calendario y no
+   tener videos: el 27/10 la corrida terminó en verde con cero reels. Esa fecha NO está resuelta y hay
+   que rehacerla. La guarda exige las dos cosas: la pieza en el calendario **y** sus videos en disco.
+
+   QUÉ MIRA. `reel-`, `reel-fb-`, `reel-yt-`, `reel-tv-`. El de TikTok no: está apagado por falta de
+   token, y exigirlo haría que ningún día esté nunca resuelto (mismo criterio que `aprobar-auto.mjs`).
+
+   CÓMO SE SALE. `--rehacer`. Sin esa puerta, una pieza mala no se podría corregir nunca.
+   ========================================================================= */
+const archivoCalendario = join(carpeta, "calendario.json");
+const calendarioPrevio = leerJson(archivoCalendario, { dias: {} });
+
+const fechaMenosDias = (texto, dias) =>
+  new Date(new Date(`${texto}T00:00:00Z`).getTime() - dias * 86400000).toISOString().slice(0, 10);
+
+/* La regla no vive acá: la comparte con `aprobar-auto.mjs` (ver `dia-resuelto.mjs`). Acá solo se le
+   pasa el calendario ya leído y la raíz del repo. */
+const fechaResuelta = (fechaTexto) =>
+  diaYaResuelto({
+    calendario: calendarioPrevio,
+    fecha: fechaTexto,
+    existe: existsSync,
+    rutaDe: (ruta) => join(raiz, ruta)
+  });
+
 
 /* Cada pilar muestra la pantalla que le corresponde: el torneo se ve en la tabla o en las llaves,
    la transmision en el marcador, la cancha en la grilla de turnos. */
@@ -391,6 +437,7 @@ const inicio = desde ? new Date(`${desde}T00:00:00`) : new Date();
 
 const ocupadas = new Set();
 const piezas = [];
+const salteadas = [];
 const ultimosPilares = [];
 
 /* Los cinco tipos de organizador. La rotación no se deja al azar: se cuenta cuántas veces salió cada
@@ -407,6 +454,16 @@ for (let i = 0; i < cantidad; i += 1) {
   /* En UTC, porque `inicio` se arma con una fecha sin hora y se lee como UTC. Con los getters locales,
      correrlo desde una máquina argentina producía el día anterior. */
   const fechaTexto = `${fecha.getUTCFullYear()}-${String(fecha.getUTCMonth() + 1).padStart(2, "0")}-${String(fecha.getUTCDate()).padStart(2, "0")}`;
+
+  /* La guarda: si la fecha ya tiene pieza y videos, no se toca. Ver el bloque de arriba. */
+  if (!rehacer) {
+    const resuelto = fechaResuelta(fechaTexto);
+    if (resuelto) {
+      console.log(`Salteada ${fechaTexto}: ya tiene pieza («${String(resuelto.previa.titular).slice(0, 60)}») y sus videos.`);
+      salteadas.push(fechaTexto);
+      continue;
+    }
+  }
 
   /* El horario lo decide el experimento, no una tabla. */
   let eleccion = elegirFranja(estado, rng);
@@ -1262,6 +1319,17 @@ for (const [indice, pieza] of piezas.entries()) {
   }
 }
 
+/* SI NO SE GENERÓ NADA, NO SE ESCRIBE NADA (28/10/2026).
+   Antes el calendario se reescribía siempre. Con la guarda, una corrida que saltea el día habría
+   escrito un calendario sin ese día: la pieza quedaba en el disco y el motor no la conocía. Se sale
+   antes de tocar ningún archivo, y en verde: no generar tampoco es un error. */
+if (!piezas.length) {
+  console.log(`Nada que generar para ${cantidad === 1 ? "la fecha pedida" : "las fechas pedidas"}.`);
+  for (const fecha of salteadas) console.log(`  - ${fecha}: ya tenía pieza y videos`);
+  console.log("::notice::No se generó nada nuevo: la pieza ya existe. El calendario quedó como estaba.");
+  process.exit(0);
+}
+
 const porDia = piezas.reduce((acc, pieza) => {
   (acc[pieza.fecha] ??= []).push({
     hora: pieza.hora,
@@ -1304,9 +1372,20 @@ const porDia = piezas.reduce((acc, pieza) => {
   return acc;
 }, {});
 
+/* EL CALENDARIO SE MEZCLA, NO SE PISA (28/10/2026).
+   Antes se escribía con lo único que había generado esta corrida. Dos consecuencias: generar el día de
+   mañana borraba los días ya planificados, y una corrida que salteaba una fecha la hacía desaparecer.
+   Ahora se conserva lo anterior y lo nuevo gana en su fecha. Se descarta lo de anteayer para atrás: una
+   pieza de hace tres días no se va a publicar, y el archivo no tiene por qué crecer sin fin. */
+const porDiaFinal = { ...(calendarioPrevio.dias ?? {}), ...porDia };
+const desdeCuandoVale = fechaMenosDias(ahoraArgentina().fecha, 1);
+for (const fecha of Object.keys(porDiaFinal)) {
+  if (fecha < desdeCuandoVale) delete porDiaFinal[fecha];
+}
+
 writeFileSync(
-  join(carpeta, "calendario.json"),
-  JSON.stringify({ generado: new Date().toISOString(), semilla, formato: formatoPedido, dias: porDia }, null, 2),
+  archivoCalendario,
+  JSON.stringify({ generado: new Date().toISOString(), semilla, formato: formatoPedido, dias: porDiaFinal }, null, 2),
   "utf8"
 );
 
