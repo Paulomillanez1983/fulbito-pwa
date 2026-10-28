@@ -2417,6 +2417,17 @@ function LiveMatchPanel({
         </article>
       ) : null}
 
+      {/* EL MISMO CAMINO QUE EL AMISTOSO (28/10/2026). El dueno lo pidio asi: "el funcionamiento que
+          tiene en Amistoso tiene que funcionar para todo: torneo, liga, todo". La pantalla
+          `/transmitir/<id>` YA resuelve un partido de torneo y ya pide el permiso del torneo: lo unico
+          que faltaba era el boton que lleva. No se agrega ningun camino nuevo ni ninguna copia del
+          codigo del amistoso: se entra a la misma pantalla. */}
+      {canCreate && !liveEvent ? (
+        <a className="live-match-direct" href={`/transmitir/${match.id}`}>
+          Transmitir desde el teléfono
+        </a>
+      ) : null}
+
       {canCreate ? (
         // El formulario vive en `components/live-create-form.tsx`: esta pantalla tiene un tope de peso
         // que no se puede pasar y que tiene que seguir bajando. El bloque de seguridad se le pasa como

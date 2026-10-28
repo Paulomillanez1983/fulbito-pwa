@@ -7240,6 +7240,25 @@ body::after {
   color: var(--muted);
 }
 
+/* La entrada al vivo por el mismo camino que el amistoso (28/10/2026): un enlace, no un formulario.
+   Se estiliza acá y no con clases nuevas por pantalla porque es el mismo botón en todos lados. */
+.live-match-direct {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--toque);
+  color: #10141b;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.live-match-direct:hover {
+  filter: brightness(1.06);
+}
+
 .live-match-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
