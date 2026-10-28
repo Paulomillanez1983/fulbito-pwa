@@ -43,8 +43,8 @@
     "libheif-js": "^1.23.2",
     "lucide-react": "1.17.0",
     "maplibre-gl": "^5.24.0",
-    "next": "16.2.7",
-    "nodemailer": "^10.0.10",
+    "next": "16.4.3",
+    "nodemailer": "^10.2.1",
     "onnxruntime-web": "1.30.0",
     "qrcode": "^1.5.4",
     "react": "19.2.7",
@@ -54,7 +54,7 @@
     "web-push": "^3.6.7"
   },
   "overrides": {
-    "postcss": "8.5.10"
+    "postcss": "8.5.32"
   },
   "devDependencies": {
     "@playwright/test": "1.61.0",
