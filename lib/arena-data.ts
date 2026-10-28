@@ -206,7 +206,7 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
     const friendlyQuery = normalizedFriendlyCode
       ? supabase.rpc("resolver_amistoso_por_codigo", { codigo: normalizedFriendlyCode })
       : supabase.from("friendly_matches").select("*").order("scheduled_at", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false }).limit(user ? 80 : 12);
-    const [rolesResult, tournamentsResult, venuesResult, teamsResult, playersResult, teamFormationsResult, matchesResult, friendlyMatchesResult, tournamentTeamsResult, tournamentPostsResult, tournamentDocumentsResult, tournamentSponsorsResult, tournamentStaffResult, matchEventsResult, playerSuspensionsResult, tournamentDrawsResult, paymentRequestsResult, paymentMessagesResult, supportTicketsResult, supportMessagesResult, legalAcceptancesResult, entitlementsResult, billingPlansResult, billingPromotionsResult, userNotificationsResult, adCampaignsResult, liveChannelsResult, livePermissionsResult, liveEventsResult, replayClipsResult, featureFlagsResult, misEquiposMiosResult, misFichasMiasResult, miPerfilResult, equiposHeredados] = await Promise.all([
+    const [rolesResult, tournamentsResult, venuesResult, teamsResult, playersResult, teamFormationsResult, matchesResult, friendlyMatchesResult, tournamentTeamsResult, tournamentPostsResult, tournamentDocumentsResult, tournamentSponsorsResult, tournamentStaffResult, matchEventsResult, playerSuspensionsResult, tournamentDrawsResult, paymentRequestsResult, paymentMessagesResult, supportTicketsResult, supportMessagesResult, legalAcceptancesResult, entitlementsResult, billingPlansResult, billingPromotionsResult, userNotificationsResult, adCampaignsResult, liveChannelsResult, livePermissionsResult, liveEventsResult, replayClipsResult, featureFlagsResult, misEquiposMiosResult, misFichasMiasResult, miPerfilResult, equiposHeredados, equiposProVisibles] = await Promise.all([
       user ? supabase.from("user_roles").select("role").eq("user_id", user.id) : Promise.resolve({ data: [] }),
       tournamentQuery,
       /* SE LEVANTO EL TECHO DEL DIRECTORIO DE CANCHAS: 40 sin sesion y 240 con sesion dejaban el
@@ -307,7 +307,28 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
               return [] as string[];
             }
           })()
-        : Promise.resolve([] as string[])
+        : Promise.resolve([] as string[]),
+      /*
+        LOS PRO DE CUALQUIER EQUIPO, NO SOLO LOS MIOS (28/10/2026).
+
+        `equipos_con_pro_del_usuario()` responde "que equipos son PRO para mi": los mios y aquellos donde
+        juego. Alcanza para decidir si YO puedo subir una foto, pero no para decidir si VEO el escudo de un
+        rival. Medido: "Pechera legendaria" tiene `team_pro` vigente hasta el 21/10/2027 pagado por otra
+        cuenta; la politica de `account_entitlements` no deja leer esa fila, el equipo parecia "sin plan" y
+        la app le borraba el escudo y las fotos justo del lado donde el que paga quiere que se vean.
+
+        `equipos_con_pro_visibles()` (migracion `20261028120000`) devuelve solo ids de equipo con plan
+        vigente, sin fechas ni compradores. Misma degradacion que la de arriba: si la funcion no existe o
+        falla, lista vacia y la app se comporta como antes.
+      */
+      (async () => {
+        try {
+          const { data, error } = await supabase.rpc("equipos_con_pro_visibles");
+          return error ? [] : ((data ?? []) as string[]);
+        } catch {
+          return [] as string[];
+        }
+      })()
     ]);
 
     /* Estas siete dejan de ser `const` por P0.1: mas abajo se les suman las filas propias que el
@@ -674,6 +695,8 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
     */
     const equiposConPro = equiposConProActivo(entitlements, esBeneficioDeEquipoVigente);
     for (const equipoHeredado of equiposHeredados) equiposConPro.add(equipoHeredado);
+    /* Y los de cualquier equipo, para que el escudo y las fotos del rival se vean (28/10/2026). */
+    for (const equipoVisible of equiposProVisibles) equiposConPro.add(equipoVisible);
     const ocultarMedios = <T extends { id?: string | null }>(entidad: T): T =>
       ({
         ...entidad,
@@ -696,9 +719,12 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
       federacion se veria sin identidad. Entonces: si el escudo es de los generados, se ve; si es una foto
       del club, sigue necesitando Equipo Pro. Nada de lo que paga el club se regala.
     */
+    /* `mediosOcultos` no oculta nada: es la marca para poder EXPLICARLO (28/10/2026). Sin ella, quien
+       mira el equipo de un rival ve un escudo genérico y cartas con iniciales, y concluye que la app
+       perdió las fotos que había subido. No se perdió nada: está detrás del plan. */
     const equiposVisibles = teams.map((equipo) => {
       if (equiposConPro.has(equipo.id)) return equipo;
-      const oculto = ocultarMedios(equipo);
+      const oculto = { ...ocultarMedios(equipo), mediosOcultos: true };
       if (!esEscudoGenerado(equipo.badge_url)) return oculto;
       return {
         ...oculto,
@@ -708,7 +734,9 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
       };
     });
     const jugadoresVisibles = players.map((jugador) =>
-      jugador.team_id && equiposConPro.has(jugador.team_id) ? jugador : ocultarMedios(jugador)
+      jugador.team_id && equiposConPro.has(jugador.team_id)
+        ? jugador
+        : { ...ocultarMedios(jugador), mediosOcultos: true }
     );
 
     /*

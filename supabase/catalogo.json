@@ -1,15 +1,15 @@
 {
- "medido": "2026-10-27",
+ "medido": "2026-10-28",
  "proyecto": "tlggovsdkeptwsyytbsz",
  "resumen": {
   "tablas": 72,
   "columnas": 926,
-  "funciones": 92,
+  "funciones": 93,
   "triggers": 67,
   "constraints": 391,
   "indices": 297,
   "politicas": 237,
-  "migraciones_aplicadas": 143
+  "migraciones_aplicadas": 144
  },
  "tablas": {
   "account_entitlements": {
@@ -1336,7 +1336,7 @@
     }
    },
    "rls": "on/no-force",
-   "filas": 2
+   "filas": 3
   },
   "invite_acceptances": {
    "columnas": {
@@ -2236,7 +2236,7 @@
     }
    },
    "rls": "on/no-force",
-   "filas": 0
+   "filas": 1
   },
   "live_stream_permissions": {
    "columnas": {
@@ -3382,7 +3382,7 @@
     }
    },
    "rls": "on/no-force",
-   "filas": 9
+   "filas": 2
   },
   "respaldo_entitlements_20261026": {
    "columnas": {
@@ -5620,7 +5620,7 @@
     }
    },
    "rls": "on/no-force",
-   "filas": 380
+   "filas": 381
   },
   "user_roles": {
    "columnas": {
@@ -6841,6 +6841,16 @@
    "volatilidad": "s",
    "config": "search_path=\"\"",
    "definicion": "CREATE OR REPLACE FUNCTION public.equipos_con_pro_del_usuario()\n RETURNS SETOF uuid\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n  select ae.target_id\n    from public.account_entitlements ae\n   where ae.target_id is not null\n     and ae.plan_code::text = 'team_pro'\n     and ae.target_type::text = 'team'\n     and (ae.expires_at is null or ae.expires_at > now())\n     and (\n       ae.owner_id = (select auth.uid())\n       or exists (\n         select 1\n           from public.team_members tm\n          where tm.team_id = ae.target_id\n            and tm.profile_id = (select auth.uid())\n       )\n     );\n$function$\n"
+  },
+  {
+   "esquema": "public",
+   "nombre": "equipos_con_pro_visibles",
+   "argumentos": "",
+   "devuelve": "SETOF uuid",
+   "security_definer": true,
+   "volatilidad": "s",
+   "config": "search_path=\"\"",
+   "definicion": "CREATE OR REPLACE FUNCTION public.equipos_con_pro_visibles()\n RETURNS SETOF uuid\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n  select ae.target_id\n    from public.account_entitlements ae\n   where ae.target_type::text = 'team'\n     and ae.plan_code::text = 'team_pro'\n     and ae.target_id is not null\n     and (ae.expires_at is null or ae.expires_at > now());\n$function$\n"
   },
   {
    "esquema": "public",
@@ -15014,6 +15024,10 @@
   {
    "version": "20261027000000",
    "nombre": "torneos_saben_a_quien_convocan"
+  },
+  {
+   "version": "20261028120000",
+   "nombre": "equipos_con_pro_visibles"
   }
  ],
  "infraestructura": [
