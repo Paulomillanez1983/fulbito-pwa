@@ -130,6 +130,13 @@ export type ArenaTeam = {
   badge_icon_url?: string | null;
   badge_card_url?: string | null;
   badge_frame?: Record<string, unknown> | null;
+  /**
+   * El equipo no tiene Equipo Pro, así que `arena-data` le ocultó el escudo y las fotos del plantel.
+   * Existe para poder EXPLICARLO en pantalla (28/10/2026): sin esta marca, quien mira el equipo de un
+   * rival ve un escudo genérico y cartas con iniciales, y concluye que la app perdió las fotos. No se
+   * perdió nada: está detrás del plan.
+   */
+  mediosOcultos?: boolean;
   primary_color: string;
   neighborhood: string | null;
   home_venue_id: string | null;
@@ -172,6 +179,8 @@ export type ArenaPlayer = {
   avatar_url?: string | null;
   card_photo_url?: string | null;
   photo_frame?: Record<string, unknown> | null;
+  /** El equipo del jugador no tiene Equipo Pro y `arena-data` le ocultó la foto. Ver `ArenaTeam`. */
+  mediosOcultos?: boolean;
   goals: number;
   yellow_cards?: number;
   red_cards?: number;
