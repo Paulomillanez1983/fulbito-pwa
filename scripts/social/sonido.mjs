@@ -229,12 +229,31 @@ export async function efectoNuevoDelDia({
  * Biblioteca del día: los mp3 locales MÁS el efecto nuevo que se haya podido bajar.
  * Es lo único que tiene que llamar el motor. Nunca lanza y nunca devuelve menos que los locales.
  */
-export async function sonidosDelDia({ carpeta = null, fecha = null } = {}) {
+/**
+ * Suma VARIOS efectos nuevos de una vez, antes de renderizar (27/10/2026).
+ *
+ * Antes se bajaba uno por render, así que para las cinco pantallas del día se buscaba cinco veces lo
+ * mismo. La pieza gasta diez efectos —dos por red— y entraba uno: igual que con la música, la
+ * biblioteca crecía más lento de lo que se gastaba.
+ *
+ * Se llama UNA vez por pieza, con la fecha real; después los cinco renders leen la misma biblioteca.
+ * Nunca lanza: si Freesound no está, se sigue con lo local.
+ */
+export async function sumarEfectosDelDia({ carpeta = null, fecha = null, cantidad = 10 } = {}) {
+  if (!carpeta || !claveFreesound()) return { nuevos: [], estado: "sin-clave" };
+  const nuevos = [];
+  for (let i = 0; i < cantidad; i += 1) {
+    /* La consulta cambia con el índice: si no, diez pedidos traen el mismo puñado de resultados. */
+    const nuevo = await efectoNuevoDelDia({ carpeta, fecha: `${fecha ?? ""}#${i}` });
+    if (nuevo && !nuevos.includes(nuevo)) nuevos.push(nuevo);
+  }
+  return { nuevos, estado: nuevos.length ? "ok" : "sin-nuevos" };
+}
+
+/** Los efectos disponibles, sin bajar nada: la descarga se hace una vez por pieza, no por render. */
+export async function sonidosDelDia({ carpeta = null } = {}) {
   if (!carpeta) return [];
-  const locales = sonidosLocales(carpeta);
-  const nuevo = await efectoNuevoDelDia({ carpeta, fecha });
-  if (!nuevo) return locales;
-  return [...new Set([...locales, nuevo])];
+  return sonidosLocales(carpeta);
 }
 
 /** Segundos donde hay un corte de escena, para clavar el efecto justo antes. */
@@ -315,7 +334,8 @@ export function rotacionDeSonidos(disponibles = [], fecha = null) {
   /* Se ordena antes de rotar: `readdirSync` no promete orden estable entre sistemas de archivos, y una
      base distinta daría otra rotación para la misma fecha. */
   const semilla = typeof fecha === "number" ? fecha : semillaPorFecha(fecha);
-  return rotar([...disponibles].sort(), semilla);
+  /* Sin reordenar: el orden lo fija quien llama (los más nuevos primero). Antes se ordenaba acá y eso\n     tiraba a la basura la frescura de la biblioteca. */
+  return rotar([...disponibles], semilla);
 }
 
 /**
@@ -424,9 +444,13 @@ export function filtroMezcla({ entradas, efectos, duracion, desde = 0 }) {
 /** Sonidos locales disponibles para un tipo. */
 export function sonidosLocales(carpeta) {
   if (!existsSync(carpeta)) return [];
+  /* Los MÁS NUEVOS primero (27/10/2026): las ventanas por red toman un tramo contiguo de esta lista, así
+     que el orden decide si el reel suena a material fresco o al de hace dos semanas. */
   return readdirSync(carpeta)
     .filter((f) => /\.(mp3|wav|m4a|ogg|flac)$/i.test(f))
-    .map((f) => join(carpeta, f));
+    .map((f) => ({ f, cuando: statSync(join(carpeta, f)).mtimeMs }))
+    .sort((a, b) => b.cuando - a.cuando || a.f.localeCompare(b.f))
+    .map(({ f }) => join(carpeta, f));
 }
 
 /** Mide sonoridad integrada de un archivo. Devuelve null si no se puede. */
