@@ -845,20 +845,8 @@ for (const [indice, pieza] of piezas.entries()) {
           fecha: `${pieza.fecha}${sufijo}`,
           necesarios: 12
         });
-      /* UNA CLAVE POR CADA CORTE QUE EXISTE, DERIVADA DE `recortes` (28/10/2026).
-         Acá estaba escrito a mano `{ ig, fb, yt }`. Cuando TikTok entró como cuarto corte, nadie
-         agregó su clave: `musicas["tk"]` era undefined y `musicas[corte.red] ?? musica` caía en la
-         pista de Instagram. Resultado medido en la corrida del 27/10: IG y TikTok salieron con el
-         MISMO tema y el MISMO segundo de entrada ("15-beats-cancha.m4a" desde 9s). El fallback
-         silencioso convertía un dato que faltaba en un audio repetido.
-         Derivando de `recortes`, sumar una red no puede volver a dejar una clave afuera. */
-      const musicas = Object.fromEntries(recortes.map((c) => [c.red, musicaDe(`-${c.red}`)]));
-      const musicaTv = musicaDe("-tv");
-      const musica = musicas.ig;
-      pieza.musica = [...recortes.map((c) => musicas[c.red]), musicaTv]
-        .map((m) => m?.nombre)
-        .filter(Boolean)
-        .join(" | ");
+      /* El reparto de música baja unas líneas, después de `recortes`: las claves se derivan de esa
+         lista y no se puede leer una constante antes de declararla. */
       /* Un gancho por pantalla (27/10/2026): mismo día, otra entrada en cada red. */
       let ganchosDelDia = ganchosPorRed(historial, pieza.pilar, semilla);
       let ganchoDelDia = ganchosDelDia.ig;
@@ -929,6 +917,21 @@ for (const [indice, pieza] of piezas.entries()) {
            video se repite entre plataformas. Si la ruleta no devuelve un cuarto estilo, cae al de IG. */
         { red: "tk", sufijo: "-tk", estilo: estilosDelDia[3] ?? estilosDelDia[0] }
       ];
+
+      /* UNA CLAVE DE MÚSICA POR CADA CORTE QUE EXISTE, DERIVADA DE `recortes` (28/10/2026).
+         Acá estaba escrito a mano `{ ig, fb, yt }`. Cuando TikTok entró como cuarto corte, nadie
+         agregó su clave: `musicas["tk"]` era undefined y `musicas[corte.red] ?? musica` caía en la
+         pista de Instagram. Resultado medido en la corrida del 27/10: IG y TikTok salieron con el
+         MISMO tema y el MISMO segundo de entrada ("15-beats-cancha.m4a" desde 9s). El fallback
+         silencioso convertía un dato que faltaba en un audio repetido.
+         Derivando de `recortes`, sumar una red no puede volver a dejar una clave afuera. */
+      const musicas = Object.fromEntries(recortes.map((c) => [c.red, musicaDe(`-${c.red}`)]));
+      const musicaTv = musicaDe("-tv");
+      const musica = musicas.ig;
+      pieza.musica = [...recortes.map((c) => musicas[c.red]), musicaTv]
+        .map((m) => m?.nombre)
+        .filter(Boolean)
+        .join(" | ");
 
       /* NINGÚN REEL SALE EN "CARTEL" (27/10/2026).
          Cartel es una placa de color SIN FOTO. La regla existía solo para YouTube, con el argumento de
