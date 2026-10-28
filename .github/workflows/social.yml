@@ -148,6 +148,17 @@ jobs:
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@v7
+      - name: Aprobar la pieza si cumple las exigencias
+        # LA APROBACIÓN DEJÓ DE SER MANUAL (28/10/2026). El corte del 27/10 —"nada sale sin que alguien
+        # lo mire"— sigue en pie, pero lo ejerce el motor contra las exigencias que ya tenía escritas:
+        # las cuatro marcas del manifiesto, los videos de cada red, el texto sin enlaces rotos y el
+        # vocabulario de riesgo. Si falta algo, NO aprueba y lo dice con ::warning::; el día queda
+        # esperando y se puede aprobar a mano con `modo: aprobar`.
+        #
+        # Va justo antes de publicar, no en el trabajo de las 00:01, para que la evidencia sea la del
+        # momento de salir: si el render de un video falló a la mañana, acá se ve.
+        if: inputs.modo != 'verificar' && inputs.modo != 'doctor' && inputs.modo != 'prueba'
+        run: node scripts/social/aprobar-auto.mjs --fecha "$(TZ=America/Argentina/Buenos_Aires date +%F)"
       - name: Publicar si corresponde
         if: inputs.modo != 'verificar'
         env:

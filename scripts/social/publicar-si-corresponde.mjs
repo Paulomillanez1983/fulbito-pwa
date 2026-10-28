@@ -111,17 +111,19 @@ if (decision.accion === "tarde" && estado[fecha]?.aprobado !== true) {
   process.exit(0);
 }
 
-/* NADA SE PUBLICA SIN APROBACIÓN (27/10/2026).
+/* NADA SE PUBLICA SIN APROBACIÓN (27/10/2026). LA APROBACIÓN SE AUTOMATIZÓ (28/10/2026).
    El motor generaba y publicaba solo, así que cada error llegaba al feed y se descubría después: de
-   ahí viene el "arreglás una cosa y rompés otra". Ahora la pieza espera aprobación.
-   Se aprueba desde el celular —`modo: aprobar` en el workflow— y recién ahí sale. `--forzar` sigue
-   sirviendo para una urgencia. */
+   ahí viene el "arreglás una cosa y rompés otra". El corte sigue: la pieza necesita `aprobado: true`.
+   Lo que cambió es quién lo pone. Antes era una persona (`modo: aprobar`); ahora lo pone
+   `aprobar-auto.mjs` cuando la pieza cumple las exigencias del motor, y esa decisión queda escrita en
+   `publicado.json` con su motivo. Si no las cumple, no hay `aprobado` y este bloque frena igual.
+   `--forzar` sigue sirviendo para una urgencia. */
 if (!forzar && estado[fecha]?.aprobado !== true) {
   console.log(
-    `SKIP sin aprobación: la pieza ${fecha} está generada y esperando. ` +
-      "Aprobala desde Actions (modo: aprobar) o corré con --forzar."
+    `SKIP sin aprobación: la pieza ${fecha} no cumple todavía las exigencias del motor ` +
+      "(ver el paso \"Aprobar la pieza si cumple las exigencias\")."
   );
-  console.log("::notice::Pieza esperando aprobación. Nada se publicó.");
+  console.log("::notice::Pieza esperando. Se puede aprobar a mano con modo 'aprobar' si es una urgencia.");
   process.exit(0);
 }
 
@@ -190,6 +192,17 @@ const comentarioIg = (salida.match(/Primer comentario en Instagram:\s*(\d+)/) ??
 const comentarioFb = (salida.match(/Primer comentario en Facebook:\s*(\d+)/) ?? [])[1] ?? null;
 mkdirSync(carpeta, { recursive: true });
 estado[fecha] = {
+  /* LA APROBACIÓN SE CONSERVA (28/10/2026). Antes este objeto se escribía desde cero y el `aprobado`
+     se perdía: en el historial no quedaba ni quién la dio ni con qué motivo, así que una publicación
+     aprobada era indistinguible de una forzada. Ahora viaja al registro con su razón. */
+  ...(estado[fecha]?.aprobado === true
+    ? {
+        aprobado: true,
+        aprobadoEl: estado[fecha].aprobadoEl ?? null,
+        aprobadoPor: estado[fecha].aprobadoPor ?? "manual",
+        aprobadoPorque: estado[fecha].aprobadoPorque ?? null
+      }
+    : {}),
   /* `publicado` mantiene el significado viejo para no romper a quien lo lee: hay algo publicado. */
   publicado,
   /* Lo nuevo: por red, y si el día quedó completo. */
