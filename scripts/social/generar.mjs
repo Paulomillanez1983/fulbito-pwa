@@ -911,11 +911,15 @@ for (const [indice, pieza] of piezas.entries()) {
         { red: "tk", sufijo: "-tk", estilo: estilosDelDia[3] ?? estilosDelDia[0] }
       ];
 
-      /* EL SHORT NO SALE EN "CARTEL" (23/10/2026). Cartel es una placa de color sin foto: en el feed
-         de Instagram o Facebook funciona como pieza tipográfica, pero como Short de YouTube se lee
-         como una pantalla negra con texto. Si la ruleta le da cartel al corte de YouTube, se cambia
-         por banda, que tiene imagen, gancho y el mismo beneficio. La placa sigue viva para IG y FB. */
-      if (recortes[2].estilo === "cartel") recortes[2].estilo = "banda";
+      /* NINGÚN REEL SALE EN "CARTEL" (27/10/2026).
+         Cartel es una placa de color SIN FOTO. La regla existía solo para YouTube, con el argumento de
+         que en Instagram y Facebook "funciona como pieza tipográfica". En la práctica el reel de
+         Facebook salió como una pantalla negra con texto: el dueño lo vio y lo marcó —"un video sale
+         sin imagen, solo texto"—. Un reel sin imagen no es un reel.
+         Se cambia cartel por banda en TODOS los cortes: banda tiene imagen, gancho y el mismo beneficio. */
+      for (const corte of recortes) {
+        if (corte.estilo === "cartel") corte.estilo = "banda";
+      }
       const armados = [];
 
       /* DISEÑO SONORO (24/10/2026). Va fuera del bucle: el corte de tele también lo necesita.

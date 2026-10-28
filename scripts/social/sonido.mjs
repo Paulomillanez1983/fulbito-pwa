@@ -287,6 +287,29 @@ export function semillaConRed(fecha, red = null) {
   return semillaPorFecha(fecha) + (DESPLAZAMIENTO_DE_RED[red] ?? 0);
 }
 
+/* NADA SE REPITE ENTRE PANTALLAS (27/10/2026).
+ *
+ * La primera versión corría la rotación UNA posición por red. Con eso, dos redes seguidas compartían
+ * dos de sus tres efectos: el que miraba Instagram y TikTok escuchaba casi el mismo audio. El dueño lo
+ * marcó: "se repiten los efectos… nada tiene que ser igual en ninguno de los reels".
+ *
+ * Ahora la biblioteca se PARTE en ventanas exclusivas: cada red recibe un tramo propio y no toca el de
+ * las demás. El tamaño del tramo sale de la biblioteca, no de un número fijo: con las 13 pistas de hoy
+ * son 2 por red (10 en uso); con 20 serían 4. Agregar archivos a `public/sonido` sube la variedad sola.
+ *
+ * El costo, dicho claro: con 13 archivos no alcanza para 3 exclusivos por red (harían falta 15). Si
+ * querés tres golpes por reel sin repetir entre redes, hay que sumar pistas.
+ */
+export const REDES_SONIDO = 5;
+
+/** El tramo de la biblioteca que le toca a cada red. Sin red, se usan todos (comportamiento viejo). */
+export function ventanaDeSonido(total, red = null) {
+  if (!red) return { desde: 0, cuantos: MEZCLA.maxEfectos };
+  const porRed = Math.max(1, Math.floor(total / REDES_SONIDO));
+  const indice = DESPLAZAMIENTO_DE_RED[red] ?? 0;
+  return { desde: indice * porRed, cuantos: porRed };
+}
+
 /** Biblioteca de efectos en el orden del día. Determinista: misma fecha y misma red, mismo orden. */
 export function rotacionDeSonidos(disponibles = [], fecha = null) {
   /* Se ordena antes de rotar: `readdirSync` no promete orden estable entre sistemas de archivos, y una
@@ -308,7 +331,12 @@ export function planDeSonido({ duracion, escenas = 1, disponibles = [], fecha = 
 
   /* Se recorre la rotación del día en orden. Dentro de un mismo video no se repite archivo: si el corte
      y el remate caen los dos en el mismo sonido, el reel suena a un solo golpe. */
-  const orden = rotacionDeSonidos(disponibles, semillaConRed(fecha, red));
+  /* La rotación del día es la misma para todas las pantallas; lo que cambia es el TRAMO que se lleva
+     cada una. Así dos redes no comparten ni un archivo (ver ventanaDeSonido). */
+  const { desde, cuantos } = ventanaDeSonido(disponibles.length, red);
+  const rotada = rotacionDeSonidos(disponibles, semillaPorFecha(fecha));
+  const orden = (rotada.slice(desde, desde + cuantos).length ? rotada.slice(desde, desde + cuantos) : rotada.slice(0, cuantos));
+  const tope = red ? Math.min(cuantos, orden.length) : MEZCLA.maxEfectos;
   let siguiente = 0;
 
   const tomar = () => {
@@ -320,7 +348,7 @@ export function planDeSonido({ duracion, escenas = 1, disponibles = [], fecha = 
     return f;
   };
 
-  for (const t of cortes.slice(0, MEZCLA.maxEfectos)) {
+  for (const t of cortes.slice(0, tope)) {
     const archivo = tomar();
     if (!archivo) break;
     elegidos.push({ t, archivo, tipo: "corte" });
