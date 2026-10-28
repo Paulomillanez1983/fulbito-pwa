@@ -60,9 +60,38 @@ describe("cada red suena distinto el mismo día", () => {
     }
   });
 
-  it("sin red se comporta como la red de desplazamiento cero", () => {
+  /* 27/10/2026: sin red se usa TODA la biblioteca (comportamiento viejo, para compatibilidad); con red
+     se usa solo el tramo de esa red. Antes las dos cosas coincidían porque la red solo corría la
+     rotación una posición —que es justo lo que hacía que se repitieran los efectos—. */
+  it("sin red se usa la biblioteca completa; con red, solo su tramo", () => {
     const sinRed = planDeSonido({ duracion: 11, escenas: 3, disponibles: BIBLIOTECA, fecha: FECHA });
-    assert.deepEqual(sinRed, plan("ig"), "sin red cambió el comportamiento de antes");
+    const conRed = plan("ig");
+    assert.ok(sinRed.length >= conRed.length, "con red no puede usar más efectos que sin red");
+    assert.ok(conRed.length > 0, "la red se quedó sin efectos");
+  });
+
+  it("dos redes no comparten ni un archivo", () => {
+    /* La biblioteca real tiene 13 pistas: cada red recibe su tramo y no pisa el de al lado. */
+    const trece = Array.from({ length: 13 }, (_, i) => `efecto-${String(i + 1).padStart(2, "0")}.mp3`);
+    const usados = new Map();
+    const choques = [];
+    for (const red of REDES) {
+      for (const efecto of plan(red, trece)) {
+        if (usados.has(efecto.archivo)) choques.push(`${efecto.archivo}: ${usados.get(efecto.archivo)} y ${red}`);
+        else usados.set(efecto.archivo, red);
+      }
+    }
+    assert.deepEqual(choques, [], `se repiten efectos entre redes: ${choques.join(" · ")}`);
+    assert.ok(usados.size >= REDES.length, "no se usaron al menos un efecto por red");
+  });
+
+  it("con más pistas, más efectos por red y sigue sin repetir", () => {
+    const veinte = Array.from({ length: 20 }, (_, i) => `efecto-${i}.mp3`);
+    const planes = REDES.map((red) => plan(red, veinte));
+    /* La ventana da 4, pero la cantidad real la limita la cantidad de cortes del video. */
+    for (const [i, p] of planes.entries()) assert.ok(p.length >= 3, `${REDES[i]} tomó menos de 3 efectos`);
+    const todos = new Set();
+    for (const p of planes) for (const e of p) assert.ok(!todos.has(e.archivo) && todos.add(e.archivo), `choque en ${e.archivo}`);
   });
 
   it("el desplazamiento por red es de una posición", () => {

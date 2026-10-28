@@ -130,12 +130,21 @@ export async function leerContexto() {
     const clima = planificar(probabilidad, milimetros, maxima, viento);
     console.log(`Clima Córdoba: ${clima.tema} (${clima.hecho ?? `${clima.probabilidad}% de lluvia`}).`);
 
-    /* La lluvia manda porque es local y concreta. Si no llueve, se mira de qué se habla. */
-    if (clima.lluvia) return clima;
-
-    const noticia = await leerNoticias();
+    /* PRIMERO DE QUÉ SE HABLA, DESPUÉS EL CLIMA (27/10/2026).
+       Estaba al revés: si llovía, el clima mandaba y no se leían las noticias. Resultado, cada día de
+       lluvia la pieza hablaba de canchas y nada más —el dueño lo marcó: "no usar siempre la API del
+       clima, porque si no te va a estar pasando siempre que llueve o que hay sol"—.
+       Ahora la noticia manda. El clima queda como dato local: sesga las fotos hacia interiores cuando
+       llueve, pero no decide el tema. Si las fuentes no responden, vuelve el clima, como siempre. */
+    const noticia = await leerNoticias().catch(() => null);
     if (noticia) {
-      return { ...noticia, lluvia: false, probabilidad: clima.probabilidad, clima, fuente: "noticias" };
+      return {
+        ...noticia,
+        lluvia: Boolean(clima.lluvia),
+        probabilidad: clima.probabilidad,
+        clima,
+        fuente: "noticias"
+      };
     }
 
     return clima;
