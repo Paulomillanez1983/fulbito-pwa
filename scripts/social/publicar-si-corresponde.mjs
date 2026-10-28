@@ -98,10 +98,30 @@ if (decision.accion === "esperar") {
   process.exit(0);
 }
 
-if (decision.accion === "tarde") {
+/* Si la pieza está aprobada, el atraso no la frena: el dueño la miró y la quiere publicada hoy. Sin
+   esto, aprobar a las 21:00 una pieza de las 19:30 no publicaba nada y el día se perdía en silencio. */
+if (decision.accion === "tarde" && estado[fecha]?.aprobado === true) {
+  console.log(`Aprobada con atraso: se publica igual (la pieza iba a las ${pieza.hora}, son las ${ahoraTexto}).`);
+}
+
+if (decision.accion === "tarde" && estado[fecha]?.aprobado !== true) {
   console.log(
     `SKIP fuera de hora: la pieza iba a las ${pieza.hora}, son las ${ahoraTexto} y el atraso es de ${Math.round(decision.atraso / 60)} h.`
   );
+  process.exit(0);
+}
+
+/* NADA SE PUBLICA SIN APROBACIÓN (27/10/2026).
+   El motor generaba y publicaba solo, así que cada error llegaba al feed y se descubría después: de
+   ahí viene el "arreglás una cosa y rompés otra". Ahora la pieza espera aprobación.
+   Se aprueba desde el celular —`modo: aprobar` en el workflow— y recién ahí sale. `--forzar` sigue
+   sirviendo para una urgencia. */
+if (!forzar && estado[fecha]?.aprobado !== true) {
+  console.log(
+    `SKIP sin aprobación: la pieza ${fecha} está generada y esperando. ` +
+      "Aprobala desde Actions (modo: aprobar) o corré con --forzar."
+  );
+  console.log("::notice::Pieza esperando aprobación. Nada se publicó.");
   process.exit(0);
 }
 

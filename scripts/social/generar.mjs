@@ -286,7 +286,11 @@ const BENEFICIOS = {
   cancha: [
     "Publicá tus horarios gratis",
     "Reservas sin llamadas",
-    "Cobrá la seña desde la app",
+    /* "Cobrá la seña desde la app" SALIÓ (27/10/2026). El dueño lo vio en una pieza y lo marcó: la app
+       no cobra señas. El pago de la cancha se coordina por afuera —por WhatsApp o en persona— y la app
+       solo muestra horarios y reservas. Prometer un cobro que no existe es la peor clase de copy:
+       alguien lo va a intentar y va a descubrir que no está. */
+    "Tus turnos, ordenados",
     "Ocupación a la vista"
   ],
   profe: [

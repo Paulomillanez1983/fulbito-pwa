@@ -1,4 +1,4 @@
-﻿# PUBLICACIÓN AUTOMÁTICA EN GITHUB ACTIONS (21/10/2026)
+# PUBLICACIÓN AUTOMÁTICA EN GITHUB ACTIONS (21/10/2026)
 #
 # Corre en los servidores de GitHub: la computadora del dueño puede estar apagada.
 #
@@ -26,7 +26,7 @@ on:
   workflow_dispatch:
     inputs:
       modo:
-        description: "preparar | publicar | prueba | forzar | medir | doctor | verificar"
+        description: "preparar | aprobar | publicar | prueba | forzar | medir | doctor | verificar"
         required: true
         default: "preparar"
       formato:
@@ -114,6 +114,29 @@ jobs:
           git config user.email "86369587+Paulomillanez1983@users.noreply.github.com"
           git add contenido
           git diff --quiet && git diff --cached --quiet || git commit -m "contenido: pieza del día"
+          git push
+
+  # UN TOQUE DESDE EL CELULAR (27/10/2026).
+  # La pieza se genera a las 00:01 y NO se publica: espera esta orden. Marca la fecha como aprobada y
+  # la pasada horaria la publica. Es una línea en contenido/publicado.json, así que git guarda quién
+  # aprobó y cuándo.
+  aprobar:
+    if: inputs.modo == 'aprobar'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Aprobar la pieza del día
+        run: node scripts/social/aprobar.mjs
+      - name: Guardar la aprobación
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add contenido/publicado.json
+          git commit -m "aprobacion: pieza aprobada a mano" || echo "sin cambios"
           git push
 
   publicar:
@@ -230,3 +253,4 @@ jobs:
           git add contenido/aprendizaje.json contenido/publicado.json || true
           git diff --quiet && git diff --cached --quiet || git commit -m "contenido: metricas del dia"
           git push
+
