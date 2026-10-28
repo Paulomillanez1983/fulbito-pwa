@@ -92,10 +92,26 @@ jobs:
           SUPABASE_PAT: ${{ secrets.SUPABASE_PAT }}
         run: node scripts/catalogo-vivo.mjs
       - name: ¿Cambió algo sin pasar por una migración?
+        # LA FECHA NO ES UN CAMBIO EN LA BASE (28/10/2026).
+        #
+        # `catalogo-vivo.mjs` estampa `medido: <hoy>` en cada medición, así que al día siguiente el
+        # diff contra el catálogo versionado SIEMPRE existe: una línea. Con el `git diff --quiet` a
+        # secas, este trabajo no podía estar verde ningún día que no fuera el de la última medición.
+        #
+        # Nadie lo vio porque el vigía nunca corrió: faltaba `SUPABASE_PAT` y moría antes, en el paso
+        # anterior. Al conectar el token (28/10) apareció: medido contra la base real, el catálogo daba
+        # idéntico en todo —72 tablas, 237 políticas, 143 migraciones— y el único diff era la fecha.
+        #
+        # `-I` ignora esa línea y nada más: si además cambió cualquier otra cosa, el diff la muestra y
+        # el trabajo sigue en rojo. La fecha se imprime en el log para saber que la medición corrió hoy.
         run: |
-          if ! git diff --quiet supabase/catalogo.json; then
+          echo "Medición de hoy: $(node -p "require('./supabase/catalogo.json').medido")"
+          if git diff -I '"medido"' --quiet -- supabase/catalogo.json; then
+            echo "Sin cambios respecto del catálogo versionado."
+          else
             echo "::warning::La base cambió respecto del catálogo versionado. Revisá 'git diff supabase/catalogo.json'."
-            git diff --stat supabase/catalogo.json
+            git diff -I '"medido"' --stat -- supabase/catalogo.json
+            git diff -I '"medido"' -- supabase/catalogo.json | head -60
             exit 1
           fi
 
