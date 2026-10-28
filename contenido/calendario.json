@@ -1,72 +1,73 @@
 {
-  "generado": "2026-10-27T09:03:45.592Z",
-  "semilla": 49963,
+  "generado": "2026-10-28T03:20:14.760Z",
+  "semilla": 5204,
   "formato": "mezcla",
   "dias": {
-    "2026-10-27": [
+    "2026-10-28": [
       {
-        "hora": "20:30",
-        "ventana": "18:00–22:59",
-        "iso": "2026-10-27T20:30:00-03:00",
-        "pilar": "profe",
-        "angulo": "encontrable",
+        "hora": "10:00",
+        "ventana": "09:00–11:59",
+        "iso": "2026-10-28T10:00:00-03:00",
+        "pilar": "equipo",
+        "angulo": "reencuentro",
         "layout": "arriba",
-        "titular": "Que te encuentren los que buscan",
-        "imagen": "remate.jpg",
+        "titular": "Volvieron a jugar los del barrio",
+        "imagen": "equipo-mixto-festejo.jpg",
         "imagen2": null,
-        "imagenIa": "2026-10-27-profe-encontrable-ia-1.jpg",
-        "sticker": "ORGANIZÁ GRATIS",
-        "estilo": "editorial",
-        "boton": "marco",
-        "acento": "#ff6fa5",
-        "bajada": "Tu perfil aparece cuando alguien busca profe en la zona.",
-        "cta": "Creá tu perfil gratis",
+        "imagenIa": "2026-10-28-equipo-reencuentro-ia-1.jpg",
+        "sticker": null,
+        "estilo": "tecnica",
+        "boton": "pastilla",
+        "acento": "#b98cff",
+        "bajada": "Armás el equipo en dos minutos y volvés a tener plantel.",
+        "cta": "Invitá al plantel",
         "enlace": "https://fulbitoarena.com.ar",
-        "archivo": "contenido/2026-10-27/profe-encontrable-arriba.svg",
-        "pie": "Tus alumnos te encuentran por recomendación, no por lo que sabés.\n\nEl que te busca no tiene dónde ver tu especialidad ni tu zona.\n\nEn Fulbito tenés tu perfil con especialidad y zona, y tus alumnos reservan ahí.\n\nGratis para el club. Lo que se paga es la inscripción del equipo que compite.\n\n¿Qué categorías entrenás?\n\nCreá tu perfil gratis. El enlace está en el primer comentario.\n\nEtiquetá a tu profe.\n\n#fulbitoarena #futbolcordoba #profedefutbol #entrenadordefutbol",
-        "comentario": "Tu perfil muestra especialidad, zona y las categorías que entrenás.\n\n¿Qué categorías entrenás?\nhttps://fulbitoarena.com.ar",
-        "modelo": "Gratis para el club. Lo que se paga es la inscripción del equipo que compite.",
+        "id": "equipo|reencuentro|2.0.1",
+        "slug": "2026-10-28-equipo-reencuentro-6b77",
+        "archivo": "contenido/2026-10-28/equipo-reencuentro-arriba.svg",
+        "pie": "La información del equipo está repartida entre el grupo y la cabeza del capitán.\n\nY el que llega tarde igual juega, porque nadie tiene la lista a mano.\n\nEn Fulbito el plantel confirma desde el celular y la lista se arma sola.\n\n¿Cuántos jugadores son en tu equipo?\n\nInvitá al plantel. El enlace está en el primer comentario.\n\nMandale esto a tu capitán.\n\n#fulbitoarena #futbolcordoba #equipodebarrio #futbolamateur",
+        "comentario": "El plantel se invita con un link y cada uno confirma desde su teléfono.\n\n¿Cuántos jugadores son en tu equipo?\nhttps://fulbitoarena.com.ar",
+        "modelo": null,
         "formato": "post",
-        "formatoPublicacion": "carrusel4",
-        "laminasExtra": 3,
-        "reelEstilo": "ig:impacto,fb:dato,yt:documental,tk:clasico",
-        "archivoFacebook": "contenido/2026-10-27/profe-encontrable-arriba-fb.svg",
+        "formatoPublicacion": "carrusel3",
+        "laminasExtra": 2,
+        "reelEstilo": "ig:clasico,fb:dato,yt:cita,tk:impacto",
+        "archivoFacebook": "contenido/2026-10-28/equipo-reencuentro-arriba-fb.svg",
         "fotosRedes": {
           "igFeed": [
-            "2026-10-27-profe-encontrable-ia-1.jpg",
-            "2026-10-27-profe-encontrable-ia-2.jpg",
-            "2026-10-27-profe-encontrable-ia-3.jpg",
-            "2026-10-27-profe-encontrable-ia-4.jpg"
+            "2026-10-28-equipo-reencuentro-ia-1.jpg",
+            "2026-10-28-equipo-reencuentro-ia-2.jpg",
+            "2026-10-28-equipo-reencuentro-ia-3.jpg"
           ],
           "fbFeed": [
-            "2026-10-27-profe-encontrable-ia-6.jpg",
-            "2026-10-27-profe-encontrable-ia-5.jpg",
-            "2026-10-27-profe-encontrable-ia-12.jpg"
+            "2026-10-28-equipo-reencuentro-ia-6.jpg",
+            "2026-10-28-equipo-reencuentro-ia-4.jpg",
+            "2026-10-28-equipo-reencuentro-ia-5.jpg"
           ],
           "igReel": [
-            "2026-10-27-profe-encontrable-ia-7.jpg",
-            "2026-10-27-profe-encontrable-ia-13.jpg",
-            "2026-10-27-profe-encontrable-ia-3.jpg"
+            "2026-10-28-equipo-reencuentro-ia-7.jpg",
+            "2026-10-28-equipo-reencuentro-ia-12.jpg",
+            "2026-10-28-equipo-reencuentro-ia-3.jpg"
           ],
           "ytReel": [
-            "2026-10-27-profe-encontrable-ia-8.jpg",
-            "2026-10-27-profe-encontrable-ia-4.jpg",
-            "2026-10-27-profe-encontrable-ia-5.jpg"
+            "2026-10-28-equipo-reencuentro-ia-8.jpg",
+            "2026-10-28-equipo-reencuentro-ia-4.jpg",
+            "2026-10-28-equipo-reencuentro-ia-5.jpg"
           ],
           "tv": [
-            "2026-10-27-profe-encontrable-ia-9.jpg",
-            "2026-10-27-profe-encontrable-ia-6.jpg",
-            "2026-10-27-profe-encontrable-ia-7.jpg"
+            "2026-10-28-equipo-reencuentro-ia-9.jpg",
+            "2026-10-28-equipo-reencuentro-ia-6.jpg",
+            "2026-10-28-equipo-reencuentro-ia-7.jpg"
           ],
           "tkReel": [
-            "2026-10-27-profe-encontrable-ia-10.jpg",
-            "2026-10-27-profe-encontrable-ia-8.jpg",
-            "2026-10-27-profe-encontrable-ia-9.jpg"
+            "2026-10-28-equipo-reencuentro-ia-10.jpg",
+            "2026-10-28-equipo-reencuentro-ia-8.jpg",
+            "2026-10-28-equipo-reencuentro-ia-9.jpg"
           ],
           "fbReel": [
-            "2026-10-27-profe-encontrable-ia-11.jpg",
-            "2026-10-27-profe-encontrable-ia-10.jpg",
-            "2026-10-27-profe-encontrable-ia-12.jpg"
+            "2026-10-28-equipo-reencuentro-ia-11.jpg",
+            "2026-10-28-equipo-reencuentro-ia-10.jpg",
+            "2026-10-28-equipo-reencuentro-ia-12.jpg"
           ]
         }
       }

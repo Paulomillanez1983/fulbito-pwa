@@ -1226,6 +1226,13 @@
       "id": "profe|encontrable|0.0.0",
       "archivo": "contenido/2026-10-27/profe-encontrable-arriba.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-28",
+      "hora": "10:00",
+      "id": "equipo|reencuentro|2.0.1",
+      "archivo": "contenido/2026-10-28/equipo-reencuentro-arriba.svg",
+      "estado": "programada"
     }
   ]
 }

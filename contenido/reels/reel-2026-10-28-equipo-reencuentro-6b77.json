@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-2026-10-28-equipo-reencuentro-6b77.mp4",
+  "estilo": "clasico",
+  "sonidos": [
+    "corte@2.75s",
+    "corte@5.61s",
+    "remate@8.15s"
+  ],
+  "duracion": 8.6,
+  "fps": 30,
+  "cuadros": 258,
+  "titular": "Volvieron a jugar\nlos del barrio",
+  "gancho": "Me cortaron las piernas. — Diego Maradona",
+  "beneficio": "El clásico del barrio se juega con fixture y tabla, no con un grupo de WhatsApp.",
+  "fotos": [
+    "2026-10-28-equipo-reencuentro-ia-7.jpg",
+    "2026-10-28-equipo-reencuentro-ia-12.jpg"
+  ]
+}
