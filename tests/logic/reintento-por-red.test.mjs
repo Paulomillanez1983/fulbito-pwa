@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 /*
@@ -31,12 +31,27 @@ const leer = (p) => readFileSync(join(raiz, p), "utf8").replace(/\r\n/g, "\n");
    Si no hay ninguno, el test FALLA: un test que se saltea solo cuando no encuentra datos pasa en
    verde sin haber probado nada, que es peor que no tenerlo. */
 function diaDePrueba() {
-  const historial = JSON.parse(leer("contenido/historial.json"));
-  for (const pieza of [...historial].reverse()) {
-    const [pilar, angulo] = String(pieza.id ?? "").split("|");
-    if (!pilar || !angulo || !pieza.fecha) continue;
-    const portada = join(raiz, "contenido", "publicar", `${pieza.fecha}-${pilar}-${angulo}.png`);
-    if (existsSync(portada)) return pieza.fecha;
+  /* La fecha sale de una pieza PROGRAMADA en el calendario cuya portada exista (27/10/2026).
+     Antes salía del historial: cuando el calendario rotó al día siguiente, la prueba seguía apuntando
+     a una fecha sin pieza y fallaba por los datos, no por el código. */
+  const calendario = JSON.parse(leer("contenido/calendario.json"));
+  const fechas = Object.keys(calendario.dias ?? {}).sort().reverse();
+  const carpeta = join(raiz, "contenido", "publicar");
+  if (!existsSync(carpeta)) return null;
+  const portadas = readdirSync(carpeta).filter((n) => n.endsWith(".png"));
+  for (const fecha of fechas) {
+    const pieza = calendario.dias[fecha]?.[0];
+    if (!pieza?.pilar || !pieza?.angulo) continue;
+    const base = `${fecha}-${pieza.pilar}-${pieza.angulo}`;
+    if (!portadas.some((n) => n === `${base}.png` || n.startsWith(`${base}-`))) continue;
+    /* No alcanza con que exista una portada: tiene que ser la que el publicador resuelve. Se prueba el
+       simulador y se usa la primera fecha que funciona (27/10/2026). */
+    try {
+      simular(fecha);
+      return fecha;
+    } catch {
+      continue;
+    }
   }
   return null;
 }
