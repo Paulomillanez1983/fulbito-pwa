@@ -138,8 +138,25 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: resumen.motivoDeBloqueo ?? "Ese torneo tiene contenido." }, { status: 409 });
   }
 
-  const { error: deleteError } = await supabase.from("tournaments").delete().eq("id", tournamentId);
+  /*
+    SE COMPRUEBA QUE BORRO, NO SE SUPONE (28/10/2026). Antes esto era `.delete().eq()` y listo: con RLS
+    activo y sin política de DELETE, Postgres borra cero filas y no devuelve error, así que la API
+    respondía `deleted: true` mientras el torneo seguía en la base y la pantalla escribía "El torneo se
+    elimino.". El `select("id")` hace que PostgREST devuelva las filas afectadas: si vuelve vacío, no se
+    borró nada y hay que decirlo, no festejarlo.
+  */
+  const { data: borrados, error: deleteError } = await supabase
+    .from("tournaments")
+    .delete()
+    .eq("id", tournamentId)
+    .select("id");
   if (deleteError) return NextResponse.json({ error: "No se pudo eliminar el torneo." }, { status: 500 });
+  if (!borrados?.length) {
+    return NextResponse.json(
+      { error: "La base no borro el torneo: falta el permiso de borrado. No se elimino nada." },
+      { status: 409 }
+    );
+  }
 
   return NextResponse.json({ deleted: true, tournamentId });
 }
