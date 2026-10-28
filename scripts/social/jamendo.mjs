@@ -15,7 +15,7 @@
  * `contenido/musica-jamendo.json` por si hay que acreditarla.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, unlinkSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, statSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 
 const TOPE_BIBLIOTECA = 60;
@@ -56,15 +56,13 @@ export async function sumarPistaDeJamendo({ clientId, carpeta, registro, rng = M
 
   const estado = leerRegistro(registro);
 
-  /* Una descarga por semana: la biblioteca crece despacio, sin inflar el repositorio. */
-  if (estado.ultimaDescarga) {
-    const dias = (ahora - new Date(estado.ultimaDescarga)) / 86400000;
-    if (dias < DIAS_ENTRE_DESCARGAS) return { estado: "en-espera", dias: Math.round(DIAS_ENTRE_DESCARGAS - dias) };
-  }
+  /* SE FUERON LOS DOS FRENOS (27/10/2026): el de una descarga por día y el tope que cortaba al llegar
+     a 60 archivos. Existían para no inflar el repositorio, pero el efecto era el contrario al buscado:
+     la pieza consume cuatro pistas por día y la biblioteca sumaba una, así que la música se repetía
+     aunque el registro fuera largo. El tamaño se controla podando (`podarBiblioteca`), no dejando de
+     bajar música. `DIAS_ENTRE_DESCARGAS` queda sin uso a propósito, para que se lea por qué no está. */
 
   mkdirSync(carpeta, { recursive: true });
-  const actuales = readdirSync(carpeta).length;
-  if (actuales >= TOPE_BIBLIOTECA) return { estado: "tope", total: actuales };
 
   const orden = [...GENEROS].sort(() => rng() - 0.5);
   let candidatas = [];
@@ -120,4 +118,58 @@ export async function sumarPistaDeJamendo({ clientId, carpeta, registro, rng = M
   writeFileSync(registro, JSON.stringify(estado, null, 2), "utf8");
 
   return { estado: "ok", nombre, artista: elegida.artist_name, genero, licencia: elegida.license_ccurl };
+}
+/* ------------------------------------------------------------------------------------------- */
+/* SIEMPRE MÚSICA NUEVA (27/10/2026)                                                           */
+/* ------------------------------------------------------------------------------------------- */
+
+/**
+ * Deja la biblioteca en `tope` archivos, borrando los más viejos.
+ *
+ * El audio ya está mezclado dentro de cada mp4 publicado, así que borrar el archivo no borra la
+ * música de ninguna pieza: solo deja de ocupar lugar. El registro guarda los `id` usados, así que una
+ * pista borrada tampoco se vuelve a bajar.
+ *
+ * `public/assets/musica` vive en el repo: sin este tope, a 4 pistas por día el repositorio se vuelve
+ * impesable en un año.
+ */
+export function podarBiblioteca(carpeta, tope = TOPE_BIBLIOTECA) {
+  if (!existsSync(carpeta)) return { borradas: 0, quedan: 0 };
+  const archivos = readdirSync(carpeta)
+    .filter((n) => /\.(m4a|mp3|wav|ogg)$/i.test(n))
+    .map((n) => ({ nombre: n, cuando: statSync(join(carpeta, n)).mtimeMs }))
+    .sort((a, b) => a.cuando - b.cuando);
+
+  let borradas = 0;
+  while (archivos.length > tope) {
+    const viejo = archivos.shift();
+    try {
+      unlinkSync(join(carpeta, viejo.nombre));
+      borradas += 1;
+    } catch {
+      /* si no se puede borrar, se corta: no tiene sentido seguir intentando */
+      break;
+    }
+  }
+  return { borradas, quedan: archivos.length };
+}
+
+/**
+ * Suma varias pistas nuevas de una sola vez.
+ *
+ * Antes se sumaba UNA por corrida y la pieza consume CUATRO (una por red). La biblioteca crecía más
+ * lento de lo que se gastaba, y por eso la música se repetía aunque el registro fuera largo. Ahora se
+ * piden las que hacen falta, y la poda mantiene el disco quieto.
+ */
+export async function sumarPistasDeJamendo({ clientId, carpeta, registro, cantidad = 4, rng = Math.random, ahora = new Date() }) {
+  if (!clientId) return { estado: "sin-clave", pistas: [] };
+  const nuevas = [];
+  for (let i = 0; i < cantidad; i += 1) {
+    const una = await sumarPistaDeJamendo({ clientId, carpeta, registro, rng, ahora });
+    if (una.estado === "ok") nuevas.push(una);
+    else if (["sin-clave", "error"].includes(una.estado)) break;
+    /* "ya-existe", "tope" o "sin-candidatas" no cortan: se sigue intentando con otro género */
+  }
+  const poda = podarBiblioteca(carpeta);
+  return { estado: nuevas.length ? "ok" : "sin-nuevas", pistas: nuevas, poda };
 }

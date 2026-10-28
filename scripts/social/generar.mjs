@@ -30,11 +30,12 @@ import { armarBrief } from "./brief.mjs";
 import { elegirGancho } from "./ganchos.mjs";
 import { claveVisual, ejesDePieza, firmaDePieza, fotoDistinta } from "./firma.mjs";
 import { slugDePieza } from "./slug.mjs";
+import { sumarEfectosDelDia } from "./sonido.mjs";
 import { dimensiones, encuadrar, generarImagen, proveedorDisponible } from "./imagen.mjs";
 import { cantidadDeFotos, ordenDeGeneracion, planDeFotos, resumenDelPlan } from "./fotos-redes.mjs";
 import { elegirMusica } from "./musica.mjs";
 import { fraseModelo, leyendaModelo } from "./modelo.mjs";
-import { sumarPistaDeJamendo } from "./jamendo.mjs";
+import { sumarPistasDeJamendo } from "./jamendo.mjs";
 import { execFileSync } from "node:child_process";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
@@ -814,16 +815,23 @@ for (const [indice, pieza] of piezas.entries()) {
       /* Primero se intenta sumar una pista nueva de Jamendo. Si la API no está o falla, la biblioteca
          local —las 15 pistas versionadas— sigue funcionando igual. Nunca se borra una pista existente. */
       try {
-        const nueva = await sumarPistaDeJamendo({
+        /* CUATRO NUEVAS POR DÍA, NO UNA (27/10/2026).
+           La pieza consume cuatro pistas —una por red— y el motor sumaba una por corrida: la
+           biblioteca crecía más lento de lo que se gastaba, y por eso la música se repetía aunque el
+           registro fuera largo. Ahora se piden las cuatro que hacen falta, y la biblioteca se poda
+           para que el repositorio no crezca sin control. */
+        const lote = await sumarPistasDeJamendo({
           clientId: process.env.JAMENDO_CLIENT_ID,
           carpeta: join(raiz, "public", "assets", "musica"),
-          registro: join(raiz, "contenido", "musica-jamendo.json")
+          registro: join(raiz, "contenido", "musica-jamendo.json"),
+          cantidad: 4
         });
-        console.log(
-          nueva.estado === "ok"
-            ? `Jamendo sumó "${nueva.nombre}" (${nueva.artista}, ${nueva.genero}).`
-            : `Jamendo: ${nueva.estado}${nueva.detalle ? ` (${nueva.detalle})` : ""}. Se usa la biblioteca.`
-        );
+        if (lote.estado === "ok") {
+          console.log(`Jamendo sumó ${lote.pistas.length} pistas nuevas: ${lote.pistas.map((p) => p.nombre).join(", ")}.`);
+          if (lote.poda?.borradas) console.log(`Biblioteca podada: ${lote.poda.borradas} archivo(s) viejo(s) fuera, quedan ${lote.poda.quedan}.`);
+        } else {
+          console.log(`Jamendo: ${lote.estado}. Se usa la biblioteca local.`);
+        }
       } catch (error) {
         console.log(`Jamendo no respondió (${String(error.message).slice(0, 120)}). Se usa la biblioteca.`);
       }
@@ -929,6 +937,25 @@ for (const [indice, pieza] of piezas.entries()) {
       /* DISEÑO SONORO (24/10/2026). Va fuera del bucle: el corte de tele también lo necesita.
          Cuando se declaró adentro, el 16:9 fallaba con "haySonidos is not defined" y la pieza
          salía sin su cuarta edición. Lo destapó el ensayo, no producción. */
+            /* DIEZ EFECTOS NUEVOS POR PIEZA, NO UNO POR RENDER (27/10/2026).
+         La pieza gasta diez —dos por red— y entraba uno por render: la biblioteca crecía más lento de lo
+         que se gastaba, y los reels repetían los mismos golpes. Se baja una vez acá y los cinco cortes
+         leen la misma biblioteca. Si Freesound falla, sigue la local sin drama. */
+      try {
+        const lote = await sumarEfectosDelDia({
+          carpeta: join(raiz, "public", "sonido"),
+          fecha: pieza.fecha,
+          cantidad: 10
+        });
+        console.log(
+          lote.estado === "ok"
+            ? `Efectos nuevos: ${lote.nuevos.length}.`
+            : `Efectos: ${lote.estado}. Se usa la biblioteca local.`
+        );
+      } catch (error) {
+        console.log(`Efectos: no se pudo sumar (${String(error.message).slice(0, 100)}). Se usa la local.`);
+      }
+
       const carpetaSonidos = join(raiz, "public", "sonido");
       const haySonidos =
         existsSync(carpetaSonidos) &&
