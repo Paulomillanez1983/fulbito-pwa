@@ -84,6 +84,19 @@ jobs:
         run: |
           node scripts/social/generar.mjs --cantidad 1 --desde "$(TZ=America/Argentina/Buenos_Aires date +%F)" ${FORMATO:+--formato "$FORMATO"}
           node scripts/social/publicar.mjs --fecha "$(TZ=America/Argentina/Buenos_Aires date +%F)"
+      - name: Subir las piezas de la prueba
+        # En modo prueba no se commitea nada, así que sin esto los archivos mueren en el runner y no
+        # hay forma de calificar lo que generó el motor con las claves reales (Agnes, Jamendo,
+        # Freesound). Se guardan 3 días para no acumular.
+        if: always() && inputs.modo == 'prueba'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pieza-de-prueba
+          path: |
+            contenido/reels/*.mp4
+            contenido/publicar/*.png
+          retention-days: 3
+
       - name: Descartar las imágenes generadas
         # No se guardan: cada día se generan nuevas y la idea es que nunca se repitan. Si quedaran en
         # el repo crecería ~3,5 MB por día, y además tentaría a reutilizarlas. El PNG final y el
