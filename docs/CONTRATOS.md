@@ -2,8 +2,8 @@
 
 Generado por `npm run contratos`. **No editar a mano.**
 
-- Base medida: 2026-10-27 · origen: `catalogo.json`
-- Tablas: 72 · columnas: 926 · funciones: 92 · políticas: 237
+- Base medida: 2026-10-28 · origen: `catalogo.json`
+- Tablas: 72 · columnas: 926 · funciones: 93 · políticas: 237
 
 ## Tablas
 
@@ -24,7 +24,7 @@ Generado por `npm run contratos`. **No editar a mano.**
 | `email_provider_state` | 6 | 1 | on/no-force | 0 | `lib/email-provider-state.ts` |
 | `email_templates` | 9 | 4 | on/no-force | 1 | `app/admin/emails/page.tsx` |
 | `friendly_match_stream_safety` | 22 | 0 | on/no-force | 3 | `app/admin/page.tsx`<br>`app/api/admin/stream-safety/review/route.ts`<br>`app/api/stream-consents/[token]/route.ts`<br>+2 |
-| `friendly_matches` | 18 | 2 | on/no-force | 5 | `app/admin/page.tsx`<br>`app/api/live/events/auto-create/route.ts`<br>`app/api/live/kick/ingest/route.ts`<br>+13 |
+| `friendly_matches` | 18 | 3 | on/no-force | 5 | `app/admin/page.tsx`<br>`app/api/live/events/auto-create/route.ts`<br>`app/api/live/kick/ingest/route.ts`<br>+13 |
 | `invite_acceptances` | 7 | 0 | on/no-force | 1 | `app/admin/torneos/page.tsx` |
 | `invite_links` | 13 | 5 | on/no-force | 4 | `app/admin/torneos/page.tsx`<br>`app/api/invite-links/route.ts`<br>`lib/invite-preview.ts` |
 | `legal_acceptances` | 11 | 21 | on/no-force | 2 | `app/admin/page.tsx`<br>`lib/arena-data.ts` |
@@ -35,7 +35,7 @@ Generado por `npm run contratos`. **No editar a mano.**
 | `live_stream_audit_logs` | 6 | 0 | on/no-force | 2 | `app/api/admin/stream-safety/review/route.ts`<br>`app/api/live/events/auto-create/route.ts`<br>`components/admin-payments-panel.tsx` |
 | `live_stream_channels` | 10 | 3 | on/no-force | 4 | `app/admin/page.tsx`<br>`lib/arena-data.ts`<br>`lib/friendly-watch-server.ts`<br>+1 |
 | `live_stream_credentials` | 5 | 1 | on/no-force | 0 | `lib/kick-live.ts` |
-| `live_stream_events` | 49 | 0 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/api/admin/stream-safety/review/route.ts`<br>`app/api/live/events/[id]/ingest/route.ts`<br>+14 |
+| `live_stream_events` | 49 | 1 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/api/admin/stream-safety/review/route.ts`<br>`app/api/live/events/[id]/ingest/route.ts`<br>+14 |
 | `live_stream_permissions` | 13 | 0 | on/no-force | 4 | `app/admin/page.tsx`<br>`components/admin-payments-panel.tsx`<br>`lib/arena-data.ts`<br>+2 |
 | `match_events` | 10 | 0 | on/no-force | 4 | `app/admin/torneos/page.tsx`<br>`app/t/[slug]/operar/page.tsx`<br>`app/t/[slug]/page.tsx`<br>+2 |
 | `match_result_submissions` | 11 | 0 | on/no-force | 3 | `app/admin/page.tsx`<br>`app/api/admin/match-results/review/route.ts`<br>`components/arena-actions.tsx` |
@@ -50,7 +50,7 @@ Generado por `npm run contratos`. **No editar a mano.**
 | `profile_emails` | 5 | 24 | on/no-force | 3 | `app/admin/emails/page.tsx` |
 | `profile_media_updates` | 5 | 23 | on/no-force | 2 | `components/arena-actions.tsx` |
 | `profiles` | 11 | 24 | on/no-force | 2 | `app/admin/canchas/page.tsx`<br>`app/admin/emails/page.tsx`<br>`app/admin/page.tsx`<br>+13 |
-| `push_subscriptions` | 10 | 9 | on/no-force | 1 | `app/api/push/subscribe/route.ts`<br>`lib/push-server.ts` |
+| `push_subscriptions` | 10 | 2 | on/no-force | 1 | `app/api/push/subscribe/route.ts`<br>`lib/push-server.ts` |
 | `respaldo_entitlements_20261026` | 9 | 6 | off/no-force | 0 | **nadie** |
 | `respaldo_tournament_pro_20261026` | 9 | 1 | off/no-force | 0 | **nadie** |
 | `result_confirmations` | 7 | 0 | on/no-force | 3 | **nadie** |
@@ -76,7 +76,7 @@ Generado por `npm run contratos`. **No editar a mano.**
 | `tournaments` | 42 | 2 | on/no-force | 6 | `app/admin/page.tsx`<br>`app/admin/torneos/page.tsx`<br>`app/api/admin/match-results/review/route.ts`<br>+25 |
 | `user_blocks` | 5 | 0 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/api/admin/users/block/route.ts`<br>`components/arena-actions.tsx`<br>+2 |
 | `user_invites` | 15 | 0 | on/no-force | 1 | **nadie** |
-| `user_notifications` | 33 | 380 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/api/admin/notifications/renewals/route.ts`<br>`app/api/admin/notifications/route.ts`<br>+12 |
+| `user_notifications` | 33 | 381 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/api/admin/notifications/renewals/route.ts`<br>`app/api/admin/notifications/route.ts`<br>+12 |
 | `user_roles` | 3 | 54 | on/no-force | 2 | `app/admin/canchas/page.tsx`<br>`app/admin/emails/page.tsx`<br>`app/admin/layout.tsx`<br>+19 |
 | `venue_court_types` | 6 | 1 | on/no-force | 2 | **nadie** |
 | `venue_slots` | 14 | 0 | on/no-force | 4 | `app/api/canchas/[id]/horarios/route.ts`<br>`app/turno/[codigo]/page.tsx` |
@@ -93,6 +93,7 @@ Generado por `npm run contratos`. **No editar a mano.**
 | `create_user_invite` | DEFINER | — |
 | `cupo_de_la_invitacion` | DEFINER | `lib/invite-preview.ts` |
 | `equipos_con_pro_del_usuario` | DEFINER | `lib/arena-data.ts` |
+| `equipos_con_pro_visibles` | DEFINER | `lib/arena-data.ts` |
 | `expire_mercadopago_checkout_requests` | invoker | — |
 | `professors_mapa` | invoker | `components/professors-screen.tsx` |
 | `record_invite_acceptance` | invoker | `components/arena-actions.tsx` |
