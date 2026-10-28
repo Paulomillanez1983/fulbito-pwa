@@ -33,6 +33,14 @@ on:
         description: "opcional para probar: carrusel3 | carrusel4 | simple | historia"
         required: false
         default: ""
+      rehacer:
+        # La guarda de idempotencia saltea una fecha que ya tiene pieza y videos (28/10/2026). Sin esta
+        # casilla no habría manera de corregir una pieza mala desde Actions, que es el único lugar con
+        # las claves. Es lo único que la saltea.
+        description: "Rehacer la pieza aunque la fecha ya esté generada"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -82,7 +90,7 @@ jobs:
           # Solo para pruebas: fuerza el formato de publicación sin esperar a la ruleta.
           FORMATO: ${{ inputs.formato }}
         run: |
-          node scripts/social/generar.mjs --cantidad 1 --desde "$(TZ=America/Argentina/Buenos_Aires date +%F)" ${FORMATO:+--formato "$FORMATO"}
+          node scripts/social/generar.mjs --cantidad 1 --desde "$(TZ=America/Argentina/Buenos_Aires date +%F)" ${FORMATO:+--formato "$FORMATO"} ${{ inputs.rehacer && '--rehacer' || '' }}
           node scripts/social/publicar.mjs --fecha "$(TZ=America/Argentina/Buenos_Aires date +%F)"
       - name: Subir las piezas de la prueba
         # En modo prueba no se commitea nada, así que sin esto los archivos mueren en el runner y no
