@@ -8,8 +8,8 @@
   "triggers": 67,
   "constraints": 391,
   "indices": 297,
-  "politicas": 237,
-  "migraciones_aplicadas": 144
+  "politicas": 238,
+  "migraciones_aplicadas": 145
  },
  "tablas": {
   "account_entitlements": {
@@ -1468,7 +1468,7 @@
     }
    },
    "rls": "on/no-force",
-   "filas": 5
+   "filas": 6
   },
   "legal_acceptances": {
    "columnas": {
@@ -13804,6 +13804,16 @@
   {
    "esquema": "public",
    "tabla": "tournaments",
+   "nombre": "el organizador borra su torneo",
+   "permisiva": "PERMISSIVE",
+   "roles": "{authenticated}",
+   "comando": "DELETE",
+   "usando": "(app_private.has_role('admin'::app_role) OR (EXISTS ( SELECT 1\n   FROM tournaments t\n  WHERE ((t.id = tournaments.id) AND (t.organizer_id = auth.uid())))))",
+   "chequeo": null
+  },
+  {
+   "esquema": "public",
+   "tabla": "tournaments",
    "nombre": "el organizador crea su propia copa",
    "permisiva": "PERMISSIVE",
    "roles": "{authenticated}",
@@ -15028,6 +15038,10 @@
   {
    "version": "20261028120000",
    "nombre": "equipos_con_pro_visibles"
+  },
+  {
+   "version": "20261028140000",
+   "nombre": "borrar_torneo_de_verdad"
   }
  ],
  "infraestructura": [

@@ -3,7 +3,7 @@
 Generado por `npm run contratos`. **No editar a mano.**
 
 - Base medida: 2026-10-28 · origen: `catalogo.json`
-- Tablas: 72 · columnas: 926 · funciones: 93 · políticas: 237
+- Tablas: 72 · columnas: 926 · funciones: 93 · políticas: 238
 
 ## Tablas
 
@@ -26,7 +26,7 @@ Generado por `npm run contratos`. **No editar a mano.**
 | `friendly_match_stream_safety` | 22 | 0 | on/no-force | 3 | `app/admin/page.tsx`<br>`app/api/admin/stream-safety/review/route.ts`<br>`app/api/stream-consents/[token]/route.ts`<br>+2 |
 | `friendly_matches` | 18 | 3 | on/no-force | 5 | `app/admin/page.tsx`<br>`app/api/live/events/auto-create/route.ts`<br>`app/api/live/kick/ingest/route.ts`<br>+13 |
 | `invite_acceptances` | 7 | 0 | on/no-force | 1 | `app/admin/torneos/page.tsx` |
-| `invite_links` | 13 | 5 | on/no-force | 4 | `app/admin/torneos/page.tsx`<br>`app/api/invite-links/route.ts`<br>`lib/invite-preview.ts` |
+| `invite_links` | 13 | 6 | on/no-force | 4 | `app/admin/torneos/page.tsx`<br>`app/api/invite-links/route.ts`<br>`lib/invite-preview.ts` |
 | `legal_acceptances` | 11 | 21 | on/no-force | 2 | `app/admin/page.tsx`<br>`lib/arena-data.ts` |
 | `lineup_slots` | 7 | 0 | on/no-force | 3 | **nadie** |
 | `lineups` | 7 | 0 | on/no-force | 3 | **nadie** |
@@ -73,7 +73,7 @@ Generado por `npm run contratos`. **No editar a mano.**
 | `tournament_sponsors` | 16 | 0 | on/no-force | 4 | `app/admin/torneos/page.tsx`<br>`app/t/[slug]/page.tsx`<br>`lib/arena-data.ts` |
 | `tournament_staff` | 9 | 0 | on/no-force | 4 | `app/admin/torneos/page.tsx`<br>`app/api/admin/match-results/review/route.ts`<br>`app/api/tournaments/[tournamentId]/staff/route.ts`<br>+3 |
 | `tournament_teams` | 6 | 0 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/admin/torneos/page.tsx`<br>`app/api/admin/notifications/route.ts`<br>+15 |
-| `tournaments` | 42 | 2 | on/no-force | 6 | `app/admin/page.tsx`<br>`app/admin/torneos/page.tsx`<br>`app/api/admin/match-results/review/route.ts`<br>+25 |
+| `tournaments` | 42 | 2 | on/no-force | 7 | `app/admin/page.tsx`<br>`app/admin/torneos/page.tsx`<br>`app/api/admin/match-results/review/route.ts`<br>+25 |
 | `user_blocks` | 5 | 0 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/api/admin/users/block/route.ts`<br>`components/arena-actions.tsx`<br>+2 |
 | `user_invites` | 15 | 0 | on/no-force | 1 | **nadie** |
 | `user_notifications` | 33 | 381 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/api/admin/notifications/renewals/route.ts`<br>`app/api/admin/notifications/route.ts`<br>+12 |
