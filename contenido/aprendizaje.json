@@ -1244,6 +1244,13 @@
       "id": "femenino|crecimiento|2.1.0",
       "archivo": "contenido/2026-10-28/femenino-crecimiento-arriba.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-29",
+      "hora": "11:15",
+      "id": "escuela|familias|2.0.2",
+      "archivo": "contenido/2026-10-29/escuela-familias-centro.svg",
+      "estado": "programada"
     }
   ]
 }

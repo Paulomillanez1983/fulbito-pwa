@@ -1,6 +1,6 @@
 {
-  "generado": "2026-10-28T09:46:53.426Z",
-  "semilla": 68847,
+  "generado": "2026-10-29T03:17:26.358Z",
+  "semilla": 22209,
   "formato": "mezcla",
   "dias": {
     "2026-10-28": [
@@ -69,6 +69,75 @@
             "2026-10-28-femenino-crecimiento-ia-13.jpg",
             "2026-10-28-femenino-crecimiento-ia-10.jpg",
             "2026-10-28-femenino-crecimiento-ia-11.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-10-29": [
+      {
+        "hora": "11:15",
+        "ventana": "09:00–11:59",
+        "iso": "2026-10-29T11:15:00-03:00",
+        "pilar": "escuela",
+        "angulo": "familias",
+        "layout": "centro",
+        "titular": "El sábado de la escuelita, en una tabla",
+        "imagen": "mujeres-futsal-accion.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-10-29-escuela-familias-ia-1.jpg",
+        "sticker": "ORGANIZÁ GRATIS",
+        "estilo": "editorial",
+        "boton": "cinta",
+        "acento": "#ffd23f",
+        "bajada": "Un link para compartir con las familias: categoría, hora y cancha.",
+        "cta": "Sumá la escuelita gratis",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "escuela|familias|2.0.2",
+        "slug": "2026-10-29-escuela-familias-288e",
+        "archivo": "contenido/2026-10-29/escuela-familias-centro.svg",
+        "pie": "Anotás a los chicos en un cuaderno y después pasás todo a mano.\n\nSi un chico falta, te enterás cuando lo ves faltar dos semanas seguidas.\n\nEn Fulbito cada alumno tiene su ficha, su categoría y su asistencia en el mismo lugar.\n\nCrear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.\n\n¿Cuántos chicos tenés anotados?\n\nSumá la escuelita gratis. El enlace está en el primer comentario.\n\nEtiquetá a tu profe.\n\n#fulbitoarena #futbolcordoba #escueladefutbol #futbolinfantil",
+        "comentario": "Cada alumno con su ficha, y la asistencia se marca desde el celular.\n\n¿Cuántos chicos tenés anotados?\nhttps://fulbitoarena.com.ar",
+        "modelo": "Crear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.",
+        "formato": "post",
+        "formatoPublicacion": "carrusel3",
+        "laminasExtra": 2,
+        "reelEstilo": "ig:clasico,fb:banda,yt:documental,tk:dato",
+        "archivoFacebook": "contenido/2026-10-29/escuela-familias-centro-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-10-29-escuela-familias-ia-1.jpg",
+            "2026-10-29-escuela-familias-ia-2.jpg",
+            "2026-10-29-escuela-familias-ia-3.jpg"
+          ],
+          "fbFeed": [
+            "2026-10-29-escuela-familias-ia-8.jpg",
+            "2026-10-29-escuela-familias-ia-5.jpg",
+            "2026-10-29-escuela-familias-ia-6.jpg"
+          ],
+          "igReel": [
+            "2026-10-29-escuela-familias-ia-9.jpg",
+            "2026-10-29-escuela-familias-ia-7.jpg",
+            "2026-10-29-escuela-familias-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-10-29-escuela-familias-ia-10.jpg",
+            "2026-10-29-escuela-familias-ia-4.jpg",
+            "2026-10-29-escuela-familias-ia-5.jpg"
+          ],
+          "tv": [
+            "2026-10-29-escuela-familias-ia-11.jpg",
+            "2026-10-29-escuela-familias-ia-6.jpg",
+            "2026-10-29-escuela-familias-ia-7.jpg"
+          ],
+          "tkReel": [
+            "2026-10-29-escuela-familias-ia-12.jpg",
+            "2026-10-29-escuela-familias-ia-8.jpg",
+            "2026-10-29-escuela-familias-ia-9.jpg"
+          ],
+          "fbReel": [
+            "2026-10-29-escuela-familias-ia-4.jpg",
+            "2026-10-29-escuela-familias-ia-10.jpg",
+            "2026-10-29-escuela-familias-ia-11.jpg"
           ]
         }
       }

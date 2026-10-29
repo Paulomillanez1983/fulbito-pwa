@@ -1610,5 +1610,35 @@
     "firma": "2bd4f2b7",
     "semilla": 68847,
     "tema": "clasico"
+  },
+  {
+    "id": "escuela|familias|2.0.2",
+    "titular": "El sábado de la escuelita, en una tabla",
+    "imagen": "mujeres-futsal-accion.jpg",
+    "fecha": "2026-10-29",
+    "hora": "11:15",
+    "archivo": "contenido/2026-10-29/escuela-familias-centro.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "jamendo-1182292.m4a | jamendo-1179546.m4a | jamendo-1916402.m4a | jamendo-1922534.m4a | Lifted.mp4",
+    "gancho": "ig:cancha-habla|fb:pilar-escuela|yt:sabado|tk:equipo|tv:pelota-no-se-mancha",
+    "reelEstilo": "ig:clasico,fb:banda,yt:documental,tk:dato",
+    "imagenesIa": [
+      "2026-10-29-escuela-familias-ia-1.jpg",
+      "2026-10-29-escuela-familias-ia-8.jpg",
+      "2026-10-29-escuela-familias-ia-9.jpg",
+      "2026-10-29-escuela-familias-ia-10.jpg",
+      "2026-10-29-escuela-familias-ia-11.jpg",
+      "2026-10-29-escuela-familias-ia-12.jpg",
+      "2026-10-29-escuela-familias-ia-4.jpg",
+      "2026-10-29-escuela-familias-ia-2.jpg",
+      "2026-10-29-escuela-familias-ia-3.jpg",
+      "2026-10-29-escuela-familias-ia-5.jpg",
+      "2026-10-29-escuela-familias-ia-6.jpg",
+      "2026-10-29-escuela-familias-ia-7.jpg"
+    ],
+    "firma": "cc35e9a2",
+    "semilla": 22209,
+    "tema": "clasico"
   }
 ]

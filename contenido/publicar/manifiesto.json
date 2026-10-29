@@ -204,6 +204,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-10-29",
+      "hora": "11:15",
+      "pilar": "escuela",
+      "titular": "El sábado de la escuelita, en una tabla",
+      "png": "contenido/publicar/2026-10-29-escuela-familias-288e.png",
+      "pngFacebook": "contenido/publicar/2026-10-29-escuela-familias-288e-fb.png",
+      "texto": "contenido/publicar/2026-10-29-escuela-familias-288e.txt",
+      "comentario": "contenido/publicar/2026-10-29-escuela-familias-288e.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }
