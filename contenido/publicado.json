@@ -252,6 +252,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18172120957467463"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122126813613371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "11:15",
+    "pilar": "escuela",
+    "media_id": "18172120957467463",
+    "comentario_ig": null,
+    "comentario_fb": "122126813637371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "El sábado de la escuelita, en una tabla",
+    "cuando": "2026-10-29T14:19:37.180Z",
+    "youtube": [
+      {
+        "id": "yy59uPNCMLg",
+        "tipo": "short",
+        "hora": "2026-10-29T14:19:38.825Z"
+      },
+      {
+        "id": "z5dSFuaKlcc",
+        "tipo": "16:9",
+        "hora": "2026-10-29T14:19:40.438Z"
+      }
     ]
   }
 }
