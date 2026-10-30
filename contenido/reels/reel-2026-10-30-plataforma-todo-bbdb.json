@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-2026-10-30-plataforma-todo-bbdb.mp4",
+  "estilo": "banda",
+  "sonidos": [
+    "corte@2.35s",
+    "corte@4.81s",
+    "remate@6.95s"
+  ],
+  "duracion": 7.4,
+  "fps": 30,
+  "cuadros": 222,
+  "titular": "Del torneo\nal turno del sábado",
+  "gancho": "¿Todo en un grupo de WhatsApp?",
+  "beneficio": "El clásico del barrio se juega con fixture y tabla, no con un grupo de WhatsApp.",
+  "fotos": [
+    "2026-10-30-plataforma-todo-ia-10.jpg",
+    "2026-10-30-plataforma-todo-ia-8.jpg"
+  ]
+}

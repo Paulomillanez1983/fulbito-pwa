@@ -1,78 +1,8 @@
 {
-  "generado": "2026-10-29T03:17:26.358Z",
-  "semilla": 22209,
+  "generado": "2026-10-30T03:16:55.230Z",
+  "semilla": 4574,
   "formato": "mezcla",
   "dias": {
-    "2026-10-28": [
-      {
-        "hora": "12:15",
-        "ventana": "12:00–17:59",
-        "iso": "2026-10-28T12:15:00-03:00",
-        "pilar": "femenino",
-        "angulo": "crecimiento",
-        "layout": "arriba",
-        "titular": "Más equipos, mejor tabla",
-        "imagen": "equipo-mixto-huddle.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-10-28-femenino-crecimiento-ia-1.jpg",
-        "sticker": null,
-        "estilo": "impacto",
-        "boton": "barra",
-        "acento": "#f2f2f2",
-        "bajada": "La tabla del femenino se actualiza igual que cualquier otra.",
-        "cta": "Armá el torneo femenino",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "femenino|crecimiento|2.1.0",
-        "slug": "2026-10-28-femenino-crecimiento-a9f8",
-        "archivo": "contenido/2026-10-28/femenino-crecimiento-arriba.svg",
-        "pie": "Armar equipo de mujeres sigue dependiendo de que alguien insista.\n\nLas que quieren jugar no saben dónde anotarse.\n\nEn Fulbito el femenino tiene su torneo, su fixture y su tabla como cualquier otro.\n\n¿Dónde juega el femenino de tu zona?\n\nArmá el torneo femenino. El enlace está en el primer comentario.\n\nEtiquetá a la que arma el equipo.\n\n#fulbitoarena #futbolcordoba #futbolfemenino #futbolfemeninoargentina",
-        "comentario": "El torneo femenino se crea igual que cualquier otro, con fixture propio.\n\n¿Dónde juega el femenino de tu zona?\nhttps://fulbitoarena.com.ar",
-        "modelo": null,
-        "formato": "post",
-        "formatoPublicacion": "carrusel4",
-        "laminasExtra": 3,
-        "reelEstilo": "ig:documental,fb:banda,yt:banda,tk:clasico",
-        "archivoFacebook": "contenido/2026-10-28/femenino-crecimiento-arriba-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-10-28-femenino-crecimiento-ia-1.jpg",
-            "2026-10-28-femenino-crecimiento-ia-2.jpg",
-            "2026-10-28-femenino-crecimiento-ia-3.jpg",
-            "2026-10-28-femenino-crecimiento-ia-4.jpg"
-          ],
-          "fbFeed": [
-            "2026-10-28-femenino-crecimiento-ia-8.jpg",
-            "2026-10-28-femenino-crecimiento-ia-5.jpg",
-            "2026-10-28-femenino-crecimiento-ia-6.jpg"
-          ],
-          "igReel": [
-            "2026-10-28-femenino-crecimiento-ia-9.jpg",
-            "2026-10-28-femenino-crecimiento-ia-7.jpg",
-            "2026-10-28-femenino-crecimiento-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-10-28-femenino-crecimiento-ia-10.jpg",
-            "2026-10-28-femenino-crecimiento-ia-4.jpg",
-            "2026-10-28-femenino-crecimiento-ia-5.jpg"
-          ],
-          "tv": [
-            "2026-10-28-femenino-crecimiento-ia-11.jpg",
-            "2026-10-28-femenino-crecimiento-ia-6.jpg",
-            "2026-10-28-femenino-crecimiento-ia-7.jpg"
-          ],
-          "tkReel": [
-            "2026-10-28-femenino-crecimiento-ia-12.jpg",
-            "2026-10-28-femenino-crecimiento-ia-8.jpg",
-            "2026-10-28-femenino-crecimiento-ia-9.jpg"
-          ],
-          "fbReel": [
-            "2026-10-28-femenino-crecimiento-ia-13.jpg",
-            "2026-10-28-femenino-crecimiento-ia-10.jpg",
-            "2026-10-28-femenino-crecimiento-ia-11.jpg"
-          ]
-        }
-      }
-    ],
     "2026-10-29": [
       {
         "hora": "11:15",
@@ -138,6 +68,75 @@
             "2026-10-29-escuela-familias-ia-4.jpg",
             "2026-10-29-escuela-familias-ia-10.jpg",
             "2026-10-29-escuela-familias-ia-11.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-10-30": [
+      {
+        "hora": "11:30",
+        "ventana": "09:00–11:59",
+        "iso": "2026-10-30T11:30:00-03:00",
+        "pilar": "plataforma",
+        "angulo": "todo",
+        "layout": "banda",
+        "titular": "Del torneo al turno del sábado",
+        "imagen": "arquero.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-10-30-plataforma-todo-ia-1.jpg",
+        "sticker": null,
+        "estilo": "tecnica",
+        "boton": "sombra",
+        "acento": "#c6ff4a",
+        "bajada": "Organizás el torneo, cargás el plantel, reservás la cancha y transmitís.",
+        "cta": "Creá tu torneo",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "plataforma|todo|2.0.3",
+        "slug": "2026-10-30-plataforma-todo-bbdb",
+        "archivo": "contenido/2026-10-30/plataforma-todo-banda.svg",
+        "pie": "Todo el fútbol de tu barrio está repartido en grupos de WhatsApp.\n\nEl resultado se carga tres veces y queda distinto en cada lado.\n\nEn Fulbito el torneo, la tabla, la cancha y la inscripción viven en el mismo lugar.\n\n¿Cuántos torneos organizás por año?\n\nCreá tu torneo. El enlace está en el primer comentario.\n\nEtiquetá al que organiza.\n\n#fulbitoarena #futbolcordoba #futbolamateur",
+        "comentario": "Torneo, tabla, cancha e inscripción, todo en la misma app.\n\n¿Cuántos torneos organizás por año?\nhttps://fulbitoarena.com.ar",
+        "modelo": null,
+        "formato": "post",
+        "formatoPublicacion": "carrusel3",
+        "laminasExtra": 2,
+        "reelEstilo": "ig:banda,fb:impacto,yt:clasico,tk:dato",
+        "archivoFacebook": "contenido/2026-10-30/plataforma-todo-banda-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-10-30-plataforma-todo-ia-1.jpg",
+            "2026-10-30-plataforma-todo-ia-2.jpg",
+            "2026-10-30-plataforma-todo-ia-3.jpg"
+          ],
+          "fbFeed": [
+            "2026-10-30-plataforma-todo-ia-9.jpg",
+            "2026-10-30-plataforma-todo-ia-6.jpg",
+            "2026-10-30-plataforma-todo-ia-7.jpg"
+          ],
+          "igReel": [
+            "2026-10-30-plataforma-todo-ia-10.jpg",
+            "2026-10-30-plataforma-todo-ia-8.jpg",
+            "2026-10-30-plataforma-todo-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-10-30-plataforma-todo-ia-11.jpg",
+            "2026-10-30-plataforma-todo-ia-4.jpg",
+            "2026-10-30-plataforma-todo-ia-5.jpg"
+          ],
+          "tv": [
+            "2026-10-30-plataforma-todo-ia-12.jpg",
+            "2026-10-30-plataforma-todo-ia-6.jpg",
+            "2026-10-30-plataforma-todo-ia-7.jpg"
+          ],
+          "tkReel": [
+            "2026-10-30-plataforma-todo-ia-4.jpg",
+            "2026-10-30-plataforma-todo-ia-8.jpg",
+            "2026-10-30-plataforma-todo-ia-9.jpg"
+          ],
+          "fbReel": [
+            "2026-10-30-plataforma-todo-ia-5.jpg",
+            "2026-10-30-plataforma-todo-ia-10.jpg",
+            "2026-10-30-plataforma-todo-ia-11.jpg"
           ]
         }
       }

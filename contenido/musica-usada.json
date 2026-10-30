@@ -151,6 +151,26 @@
     {
       "fecha": "2026-10-29-tv",
       "pista": "Lifted.mp4"
+    },
+    {
+      "fecha": "2026-10-30-ig",
+      "pista": "jamendo-1129271.m4a"
+    },
+    {
+      "fecha": "2026-10-30-fb",
+      "pista": "jamendo-2283003.m4a"
+    },
+    {
+      "fecha": "2026-10-30-yt",
+      "pista": "jamendo-1440522.m4a"
+    },
+    {
+      "fecha": "2026-10-30-tk",
+      "pista": "jamendo-2037721.m4a"
+    },
+    {
+      "fecha": "2026-10-30-tv",
+      "pista": "jamendo-22291.m4a"
     }
   ]
 }

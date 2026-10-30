@@ -1640,5 +1640,35 @@
     "firma": "cc35e9a2",
     "semilla": 22209,
     "tema": "clasico"
+  },
+  {
+    "id": "plataforma|todo|2.0.3",
+    "titular": "Del torneo al turno del sábado",
+    "imagen": "arquero.jpg",
+    "fecha": "2026-10-30",
+    "hora": "11:30",
+    "archivo": "contenido/2026-10-30/plataforma-todo-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "jamendo-1129271.m4a | jamendo-2283003.m4a | jamendo-1440522.m4a | jamendo-2037721.m4a | jamendo-22291.m4a",
+    "gancho": "ig:pilar-plataforma|fb:arriesga|yt:domingo|tk:barrio|tv:cancha-habla",
+    "reelEstilo": "ig:banda,fb:impacto,yt:clasico,tk:dato",
+    "imagenesIa": [
+      "2026-10-30-plataforma-todo-ia-1.jpg",
+      "2026-10-30-plataforma-todo-ia-9.jpg",
+      "2026-10-30-plataforma-todo-ia-10.jpg",
+      "2026-10-30-plataforma-todo-ia-11.jpg",
+      "2026-10-30-plataforma-todo-ia-12.jpg",
+      "2026-10-30-plataforma-todo-ia-4.jpg",
+      "2026-10-30-plataforma-todo-ia-5.jpg",
+      "2026-10-30-plataforma-todo-ia-2.jpg",
+      "2026-10-30-plataforma-todo-ia-3.jpg",
+      "2026-10-30-plataforma-todo-ia-6.jpg",
+      "2026-10-30-plataforma-todo-ia-7.jpg",
+      "2026-10-30-plataforma-todo-ia-8.jpg"
+    ],
+    "firma": "6601adf1",
+    "semilla": 4574,
+    "tema": "clasico"
   }
 ]
