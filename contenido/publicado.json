@@ -318,6 +318,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18013904546764381"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122126954427371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "11:30",
+    "pilar": "plataforma",
+    "media_id": "18013904546764381",
+    "comentario_ig": null,
+    "comentario_fb": "122126954445371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "Del torneo al turno del sábado",
+    "cuando": "2026-10-30T14:33:47.545Z",
+    "youtube": [
+      {
+        "id": "E6Y1S846OZo",
+        "tipo": "short",
+        "hora": "2026-10-30T14:33:49.063Z"
+      },
+      {
+        "id": "VAWr_3pZjno",
+        "tipo": "16:9",
+        "hora": "2026-10-30T14:33:50.512Z"
+      }
     ]
   }
 }
