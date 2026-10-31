@@ -357,5 +357,55 @@
         "hora": "2026-10-30T14:33:50.512Z"
       }
     ]
+  },
+  "2026-10-31": {
+    "aprobado": true,
+    "aprobadoEl": "2026-10-31T05:01:20.648Z",
+    "aprobadoPor": "motor",
+    "aprobadoPorque": [
+      "cuatro marcas presentes (logo, titular, llamado, sitio)",
+      "PNG con peso real",
+      "videos de Instagram/Facebook, Facebook, Short y 16:9",
+      "texto sin enlaces rotos",
+      "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18108443285261863"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122127025827371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "02:00",
+    "pilar": "organizador",
+    "media_id": "18108443285261863",
+    "comentario_ig": null,
+    "comentario_fb": "122127025845371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "armás los grupos y quedan armados",
+    "cuando": "2026-10-31T05:04:28.233Z",
+    "youtube": [
+      {
+        "id": "M0OtN2FDQyg",
+        "tipo": "short",
+        "hora": "2026-10-31T05:04:30.399Z"
+      },
+      {
+        "id": "32YH3N1iCJ8",
+        "tipo": "16:9",
+        "hora": "2026-10-31T05:04:32.130Z"
+      }
+    ]
   }
 }
