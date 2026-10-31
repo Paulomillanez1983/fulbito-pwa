@@ -238,6 +238,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-10-31",
+      "hora": "02:00",
+      "pilar": "organizador",
+      "titular": "armás los grupos y quedan armados",
+      "png": "contenido/publicar/2026-10-31-organizador-grupos-e918.png",
+      "pngFacebook": "contenido/publicar/2026-10-31-organizador-grupos-e918-fb.png",
+      "texto": "contenido/publicar/2026-10-31-organizador-grupos-e918.txt",
+      "comentario": "contenido/publicar/2026-10-31-organizador-grupos-e918.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

@@ -1266,6 +1266,13 @@
       "id": "plataforma|todo|2.0.3",
       "archivo": "contenido/2026-10-30/plataforma-todo-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-10-31",
+      "hora": "02:00",
+      "id": "organizador|grupos|2.0.0",
+      "archivo": "contenido/2026-10-31/organizador-grupos-banda.svg",
+      "estado": "programada"
     }
   ]
 }
