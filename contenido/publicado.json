@@ -26,7 +26,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-10-31T10:44:04.395Z"
+    "medido_en": "2026-11-01T11:40:21.055Z"
   },
   "2026-10-23": {
     "publicado": true,
@@ -52,13 +52,13 @@
       }
     ],
     "metricas": {
-      "alcance": 8,
+      "alcance": 9,
       "likes": 1,
       "comentarios": 1,
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-10-31T10:44:04.987Z"
+    "medido_en": "2026-11-01T11:40:21.495Z"
   },
   "2026-10-24": {
     "publicado": true,
@@ -90,7 +90,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-10-31T10:44:05.533Z"
+    "medido_en": "2026-11-01T11:40:21.918Z"
   },
   "2026-10-25": {
     "publicado": true,
@@ -116,13 +116,13 @@
       }
     ],
     "metricas": {
-      "alcance": 5,
+      "alcance": 6,
       "likes": 0,
       "comentarios": 1,
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-10-31T10:44:05.905Z"
+    "medido_en": "2026-11-01T11:40:22.357Z"
   },
   "2026-10-26": {
     "publicado": true,
@@ -136,13 +136,13 @@
     "titular": "El turnero que no falla",
     "cuando": "2026-10-26T23:16:49.580Z",
     "metricas": {
-      "alcance": 3,
+      "alcance": 4,
       "likes": 0,
       "comentarios": 1,
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-10-31T10:44:06.500Z"
+    "medido_en": "2026-11-01T11:40:22.787Z"
   },
   "2026-10-27": {
     "publicado": true,
@@ -190,7 +190,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-10-31T10:44:07.084Z"
+    "medido_en": "2026-11-01T11:40:23.180Z"
   },
   "2026-10-28": {
     "aprobado": true,
@@ -248,7 +248,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-10-31T10:44:07.517Z"
+    "medido_en": "2026-11-01T11:40:23.583Z"
   },
   "2026-10-29": {
     "aprobado": true,
@@ -306,7 +306,7 @@
       "guardados": 1,
       "compartidos": 0
     },
-    "medido_en": "2026-10-31T10:44:07.980Z"
+    "medido_en": "2026-11-01T11:40:23.974Z"
   },
   "2026-10-30": {
     "aprobado": true,
@@ -364,7 +364,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-10-31T10:44:08.487Z"
+    "medido_en": "2026-11-01T11:40:24.429Z"
   },
   "2026-10-31": {
     "aprobado": true,
@@ -400,7 +400,7 @@
     "comentario_ig": null,
     "comentario_fb": "122127025845371837",
     "atraso_min": 1,
-    "medida": false,
+    "medida": true,
     "titular": "armás los grupos y quedan armados",
     "cuando": "2026-10-31T05:04:28.233Z",
     "youtube": [
@@ -414,7 +414,15 @@
         "tipo": "16:9",
         "hora": "2026-10-31T05:04:32.130Z"
       }
-    ]
+    ],
+    "metricas": {
+      "alcance": 3,
+      "likes": 0,
+      "comentarios": 1,
+      "guardados": 0,
+      "compartidos": 0
+    },
+    "medido_en": "2026-11-01T11:40:24.879Z"
   },
   "2026-11-01": {
     "aprobado": true,
