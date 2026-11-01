@@ -1277,6 +1277,13 @@
       "id": "organizador|grupos|2.0.0",
       "archivo": "contenido/2026-10-31/organizador-grupos-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-01",
+      "hora": "16:30",
+      "id": "organizador|grupos|2.0.1",
+      "archivo": "contenido/2026-11-01/organizador-grupos-centro.svg",
+      "estado": "programada"
     }
   ]
 }

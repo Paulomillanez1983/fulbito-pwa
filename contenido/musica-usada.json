@@ -191,6 +191,26 @@
     {
       "fecha": "2026-10-31-tv",
       "pista": "13-electronico-activo.m4a"
+    },
+    {
+      "fecha": "2026-11-01-ig",
+      "pista": "jamendo-1319541.m4a"
+    },
+    {
+      "fecha": "2026-11-01-fb",
+      "pista": "jamendo-1916401.m4a"
+    },
+    {
+      "fecha": "2026-11-01-yt",
+      "pista": "jamendo-1892348.m4a"
+    },
+    {
+      "fecha": "2026-11-01-tk",
+      "pista": "jamendo-2172890.m4a"
+    },
+    {
+      "fecha": "2026-11-01-tv",
+      "pista": "Electro_Sky.mp4"
     }
   ]
 }

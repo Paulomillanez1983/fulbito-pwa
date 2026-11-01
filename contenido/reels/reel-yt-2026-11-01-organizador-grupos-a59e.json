@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-yt-2026-11-01-organizador-grupos-a59e.mp4",
+  "estilo": "documental",
+  "sonidos": [
+    "corte@4.55s",
+    "corte@9.21s",
+    "remate@13.55s"
+  ],
+  "duracion": 14,
+  "fps": 30,
+  "cuadros": 420,
+  "titular": "armás los grupos\ny quedan armados",
+  "gancho": "En la cancha se habla.",
+  "beneficio": "El clásico del barrio se juega con fixture y tabla, no con un grupo de WhatsApp.",
+  "fotos": [
+    "2026-11-01-organizador-grupos-ia-4.jpg",
+    "2026-11-01-organizador-grupos-ia-5.jpg"
+  ]
+}
