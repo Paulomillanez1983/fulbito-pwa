@@ -1288,6 +1288,13 @@
       "id": "organizador|grupos|2.0.1",
       "archivo": "contenido/2026-11-01/organizador-grupos-centro.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-02",
+      "hora": "10:30",
+      "id": "plataforma|barrio|2.0.0",
+      "archivo": "contenido/2026-11-02/plataforma-barrio-banda.svg",
+      "estado": "programada"
     }
   ]
 }

@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-tk-2026-11-02-plataforma-barrio-8f7d.mp4",
+  "estilo": "impacto",
+  "sonidos": [
+    "corte@1.35s",
+    "corte@2.81s",
+    "remate@3.95s"
+  ],
+  "duracion": 4.4,
+  "fps": 30,
+  "cuadros": 132,
+  "titular": "El barrio juega\ny se ve",
+  "gancho": "El barrio no se explica. Se juega.",
+  "beneficio": "El resultado lo carga el árbitro y la tabla se mueve sola.",
+  "fotos": [
+    "2026-11-02-plataforma-barrio-ia-5.jpg",
+    "2026-11-02-plataforma-barrio-ia-9.jpg"
+  ]
+}

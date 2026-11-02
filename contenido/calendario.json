@@ -1,75 +1,8 @@
 {
-  "generado": "2026-11-01T03:17:43.686Z",
-  "semilla": 17737,
+  "generado": "2026-11-02T03:14:46.770Z",
+  "semilla": 9948,
   "formato": "mezcla",
   "dias": {
-    "2026-10-31": [
-      {
-        "hora": "02:00",
-        "ventana": "23:00–02:00",
-        "iso": "2026-10-31T02:00:00-03:00",
-        "pilar": "organizador",
-        "angulo": "grupos",
-        "layout": "banda",
-        "titular": "armás los grupos y quedan armados",
-        "imagen": "silbato-planilla.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-10-31-organizador-grupos-ia-1.jpg",
-        "sticker": null,
-        "estilo": "impacto",
-        "boton": "arco",
-        "acento": "#ff8a3d",
-        "bajada": "Cargás los equipos y el sistema arma el fixture: todos ven lo mismo.",
-        "cta": "Publicá tu torneo gratis",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "organizador|grupos|2.0.0",
-        "slug": "2026-10-31-organizador-grupos-e918",
-        "archivo": "contenido/2026-10-31/organizador-grupos-banda.svg",
-        "pie": "El torneo arranca el sábado y todavía estás recibiendo inscripciones por WhatsApp.\n\nY cuando el torneo ya empezó, cambiás una fecha y hay que avisarle a veinte personas.\n\nEn Fulbito cargás el torneo una vez: el fixture se arma solo y cada equipo ve su fecha.\n\nOrganizar es gratis. La inscripción la paga cada equipo, una sola vez.\n\n¿Cuántos equipos vas a meter este torneo?\n\nPublicá tu torneo gratis. El enlace está en el primer comentario.\n\nEtiquetá al que organiza.\n\n#fulbitoarena #futbolcordoba #torneosbarriales #futbolamateur",
-        "comentario": "Se crea el torneo, se cargan los equipos y el fixture sale solo.\n\n¿Cuántos equipos vas a meter este torneo?\nhttps://fulbitoarena.com.ar",
-        "modelo": "Organizar es gratis. La inscripción la paga cada equipo, una sola vez.",
-        "formato": "post",
-        "formatoPublicacion": "simple",
-        "laminasExtra": 0,
-        "reelEstilo": "ig:documental,fb:cita,yt:banda,tk:clasico",
-        "archivoFacebook": "contenido/2026-10-31/organizador-grupos-banda-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-10-31-organizador-grupos-ia-1.jpg"
-          ],
-          "fbFeed": [
-            "2026-10-31-organizador-grupos-ia-8.jpg",
-            "2026-10-31-organizador-grupos-ia-5.jpg",
-            "2026-10-31-organizador-grupos-ia-6.jpg"
-          ],
-          "igReel": [
-            "2026-10-31-organizador-grupos-ia-9.jpg",
-            "2026-10-31-organizador-grupos-ia-7.jpg",
-            "2026-10-31-organizador-grupos-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-10-31-organizador-grupos-ia-10.jpg",
-            "2026-10-31-organizador-grupos-ia-4.jpg",
-            "2026-10-31-organizador-grupos-ia-5.jpg"
-          ],
-          "tv": [
-            "2026-10-31-organizador-grupos-ia-2.jpg",
-            "2026-10-31-organizador-grupos-ia-6.jpg",
-            "2026-10-31-organizador-grupos-ia-7.jpg"
-          ],
-          "tkReel": [
-            "2026-10-31-organizador-grupos-ia-3.jpg",
-            "2026-10-31-organizador-grupos-ia-8.jpg",
-            "2026-10-31-organizador-grupos-ia-9.jpg"
-          ],
-          "fbReel": [
-            "2026-10-31-organizador-grupos-ia-4.jpg",
-            "2026-10-31-organizador-grupos-ia-10.jpg",
-            "2026-10-31-organizador-grupos-ia-1.jpg"
-          ]
-        }
-      }
-    ],
     "2026-11-01": [
       {
         "hora": "16:30",
@@ -135,6 +68,73 @@
             "2026-11-01-organizador-grupos-ia-7.jpg",
             "2026-11-01-organizador-grupos-ia-11.jpg",
             "2026-11-01-organizador-grupos-ia-12.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-11-02": [
+      {
+        "hora": "10:30",
+        "ventana": "09:00–11:59",
+        "iso": "2026-11-02T10:30:00-03:00",
+        "pilar": "plataforma",
+        "angulo": "barrio",
+        "layout": "banda",
+        "titular": "El barrio juega y se ve",
+        "imagen": "cancha-noche-luces.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-11-02-plataforma-barrio-ia-1.jpg",
+        "sticker": null,
+        "estilo": "tecnica",
+        "boton": "marco",
+        "acento": "#ff6fa5",
+        "bajada": "Clubes, escuelas, profes y canchas de tu zona, en un solo lugar.",
+        "cta": "Entrá a fulbitoarena.com.ar",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "plataforma|barrio|2.0.0",
+        "slug": "2026-11-02-plataforma-barrio-8f7d",
+        "archivo": "contenido/2026-11-02/plataforma-barrio-banda.svg",
+        "pie": "Todo el fútbol de tu barrio está repartido en grupos de WhatsApp.\n\nEl resultado se carga tres veces y queda distinto en cada lado.\n\nEn Fulbito el torneo, la tabla, la cancha y la inscripción viven en el mismo lugar.\n\n¿Cuántos torneos organizás por año?\n\nEntrá a fulbitoarena.com.ar. El enlace está en el primer comentario.\n\nEtiquetá al que organiza.\n\n#fulbitoarena #futbolcordoba #futbolamateur",
+        "comentario": "Torneo, tabla, cancha e inscripción, todo en la misma app.\n\n¿Cuántos torneos organizás por año?\nhttps://fulbitoarena.com.ar",
+        "modelo": null,
+        "formato": "post",
+        "formatoPublicacion": "simple",
+        "laminasExtra": 0,
+        "reelEstilo": "ig:tres,fb:dato,yt:clasico,tk:impacto",
+        "archivoFacebook": "contenido/2026-11-02/plataforma-barrio-banda-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-11-02-plataforma-barrio-ia-1.jpg"
+          ],
+          "fbFeed": [
+            "2026-11-02-plataforma-barrio-ia-10.jpg",
+            "2026-11-02-plataforma-barrio-ia-7.jpg",
+            "2026-11-02-plataforma-barrio-ia-8.jpg"
+          ],
+          "igReel": [
+            "2026-11-02-plataforma-barrio-ia-2.jpg",
+            "2026-11-02-plataforma-barrio-ia-9.jpg",
+            "2026-11-02-plataforma-barrio-ia-4.jpg"
+          ],
+          "ytReel": [
+            "2026-11-02-plataforma-barrio-ia-3.jpg",
+            "2026-11-02-plataforma-barrio-ia-5.jpg",
+            "2026-11-02-plataforma-barrio-ia-6.jpg"
+          ],
+          "tv": [
+            "2026-11-02-plataforma-barrio-ia-4.jpg",
+            "2026-11-02-plataforma-barrio-ia-7.jpg",
+            "2026-11-02-plataforma-barrio-ia-8.jpg"
+          ],
+          "tkReel": [
+            "2026-11-02-plataforma-barrio-ia-5.jpg",
+            "2026-11-02-plataforma-barrio-ia-9.jpg",
+            "2026-11-02-plataforma-barrio-ia-10.jpg"
+          ],
+          "fbReel": [
+            "2026-11-02-plataforma-barrio-ia-6.jpg",
+            "2026-11-02-plataforma-barrio-ia-1.jpg",
+            "2026-11-02-plataforma-barrio-ia-2.jpg"
           ]
         }
       }

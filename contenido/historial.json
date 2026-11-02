@@ -1728,5 +1728,33 @@
     "firma": "b37ac7f4",
     "semilla": 17737,
     "tema": "clasico"
+  },
+  {
+    "id": "plataforma|barrio|2.0.0",
+    "titular": "El barrio juega y se ve",
+    "imagen": "cancha-noche-luces.jpg",
+    "fecha": "2026-11-02",
+    "hora": "10:30",
+    "archivo": "contenido/2026-11-02/plataforma-barrio-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "jamendo-5340.m4a | jamendo-1917024.m4a | jamendo-1400135.m4a | jamendo-1412545.m4a | 12-rock-motivacional.m4a",
+    "gancho": "ig:pelota-no-se-mancha|fb:equipo|yt:pilar-plataforma|tk:barrio|tv:ganar",
+    "reelEstilo": "ig:tres,fb:dato,yt:clasico,tk:impacto",
+    "imagenesIa": [
+      "2026-11-02-plataforma-barrio-ia-1.jpg",
+      "2026-11-02-plataforma-barrio-ia-10.jpg",
+      "2026-11-02-plataforma-barrio-ia-2.jpg",
+      "2026-11-02-plataforma-barrio-ia-3.jpg",
+      "2026-11-02-plataforma-barrio-ia-4.jpg",
+      "2026-11-02-plataforma-barrio-ia-5.jpg",
+      "2026-11-02-plataforma-barrio-ia-6.jpg",
+      "2026-11-02-plataforma-barrio-ia-7.jpg",
+      "2026-11-02-plataforma-barrio-ia-8.jpg",
+      "2026-11-02-plataforma-barrio-ia-9.jpg"
+    ],
+    "firma": "8c144f2d",
+    "semilla": 9948,
+    "tema": "arbitraje"
   }
 ]
