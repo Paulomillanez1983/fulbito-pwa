@@ -26,7 +26,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-01T11:40:21.055Z"
+    "medido_en": "2026-11-02T13:05:07.329Z"
   },
   "2026-10-23": {
     "publicado": true,
@@ -58,7 +58,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-01T11:40:21.495Z"
+    "medido_en": "2026-11-02T13:05:07.783Z"
   },
   "2026-10-24": {
     "publicado": true,
@@ -90,7 +90,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-01T11:40:21.918Z"
+    "medido_en": "2026-11-02T13:05:08.253Z"
   },
   "2026-10-25": {
     "publicado": true,
@@ -122,7 +122,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-01T11:40:22.357Z"
+    "medido_en": "2026-11-02T13:05:08.792Z"
   },
   "2026-10-26": {
     "publicado": true,
@@ -142,7 +142,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-01T11:40:22.787Z"
+    "medido_en": "2026-11-02T13:05:09.243Z"
   },
   "2026-10-27": {
     "publicado": true,
@@ -190,7 +190,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-01T11:40:23.180Z"
+    "medido_en": "2026-11-02T13:05:09.711Z"
   },
   "2026-10-28": {
     "aprobado": true,
@@ -248,7 +248,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-01T11:40:23.583Z"
+    "medido_en": "2026-11-02T13:05:10.328Z"
   },
   "2026-10-29": {
     "aprobado": true,
@@ -306,7 +306,7 @@
       "guardados": 1,
       "compartidos": 0
     },
-    "medido_en": "2026-11-01T11:40:23.974Z"
+    "medido_en": "2026-11-02T13:05:10.744Z"
   },
   "2026-10-30": {
     "aprobado": true,
@@ -358,13 +358,13 @@
       }
     ],
     "metricas": {
-      "alcance": 1,
+      "alcance": 2,
       "likes": 0,
       "comentarios": 1,
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-01T11:40:24.429Z"
+    "medido_en": "2026-11-02T13:05:11.121Z"
   },
   "2026-10-31": {
     "aprobado": true,
@@ -422,7 +422,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-01T11:40:24.879Z"
+    "medido_en": "2026-11-02T13:05:11.720Z"
   },
   "2026-11-01": {
     "aprobado": true,
