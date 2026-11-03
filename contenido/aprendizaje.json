@@ -1295,6 +1295,13 @@
       "id": "plataforma|barrio|2.0.0",
       "archivo": "contenido/2026-11-02/plataforma-barrio-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-03",
+      "hora": "14:15",
+      "id": "femenino|lugar|2.1.0",
+      "archivo": "contenido/2026-11-03/femenino-lugar-banda.svg",
+      "estado": "programada"
     }
   ]
 }

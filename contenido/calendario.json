@@ -1,77 +1,8 @@
 {
-  "generado": "2026-11-02T03:14:46.770Z",
-  "semilla": 9948,
+  "generado": "2026-11-03T03:14:50.872Z",
+  "semilla": 16876,
   "formato": "mezcla",
   "dias": {
-    "2026-11-01": [
-      {
-        "hora": "16:30",
-        "ventana": "12:00–17:59",
-        "iso": "2026-11-01T16:30:00-03:00",
-        "pilar": "organizador",
-        "angulo": "grupos",
-        "layout": "centro",
-        "titular": "armás los grupos y quedan armados",
-        "imagen": "partido-aereo.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-11-01-organizador-grupos-ia-1.jpg",
-        "sticker": null,
-        "estilo": "editorial",
-        "boton": "flecha",
-        "acento": "#7ee0ff",
-        "bajada": "Cargás los equipos y el sistema arma el fixture: todos ven lo mismo.",
-        "cta": "Armá el fixture gratis",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "organizador|grupos|2.0.1",
-        "slug": "2026-11-01-organizador-grupos-a59e",
-        "archivo": "contenido/2026-11-01/organizador-grupos-centro.svg",
-        "pie": "El torneo arranca el sábado y todavía estás recibiendo inscripciones por WhatsApp.\n\nY cuando el torneo ya empezó, cambiás una fecha y hay que avisarle a veinte personas.\n\nEn Fulbito cargás el torneo una vez: el fixture se arma solo y cada equipo ve su fecha.\n\nCrear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.\n\n¿Cuántos equipos vas a meter este torneo?\n\nArmá el fixture gratis. El enlace está en el primer comentario.\n\nEtiquetá al que organiza.\n\n#fulbitoarena #futbolcordoba #torneosbarriales #futbolamateur",
-        "comentario": "Se crea el torneo, se cargan los equipos y el fixture sale solo.\n\n¿Cuántos equipos vas a meter este torneo?\nhttps://fulbitoarena.com.ar",
-        "modelo": "Crear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.",
-        "formato": "post",
-        "formatoPublicacion": "carrusel3",
-        "laminasExtra": 2,
-        "reelEstilo": "ig:impacto,fb:cita,yt:documental,tk:banda",
-        "archivoFacebook": "contenido/2026-11-01/organizador-grupos-centro-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-11-01-organizador-grupos-ia-1.jpg",
-            "2026-11-01-organizador-grupos-ia-2.jpg",
-            "2026-11-01-organizador-grupos-ia-3.jpg"
-          ],
-          "fbFeed": [
-            "2026-11-01-organizador-grupos-ia-11.jpg",
-            "2026-11-01-organizador-grupos-ia-8.jpg",
-            "2026-11-01-organizador-grupos-ia-9.jpg"
-          ],
-          "igReel": [
-            "2026-11-01-organizador-grupos-ia-12.jpg",
-            "2026-11-01-organizador-grupos-ia-10.jpg",
-            "2026-11-01-organizador-grupos-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-11-01-organizador-grupos-ia-4.jpg",
-            "2026-11-01-organizador-grupos-ia-5.jpg",
-            "2026-11-01-organizador-grupos-ia-6.jpg"
-          ],
-          "tv": [
-            "2026-11-01-organizador-grupos-ia-5.jpg",
-            "2026-11-01-organizador-grupos-ia-7.jpg",
-            "2026-11-01-organizador-grupos-ia-8.jpg"
-          ],
-          "tkReel": [
-            "2026-11-01-organizador-grupos-ia-6.jpg",
-            "2026-11-01-organizador-grupos-ia-9.jpg",
-            "2026-11-01-organizador-grupos-ia-10.jpg"
-          ],
-          "fbReel": [
-            "2026-11-01-organizador-grupos-ia-7.jpg",
-            "2026-11-01-organizador-grupos-ia-11.jpg",
-            "2026-11-01-organizador-grupos-ia-12.jpg"
-          ]
-        }
-      }
-    ],
     "2026-11-02": [
       {
         "hora": "10:30",
@@ -135,6 +66,73 @@
             "2026-11-02-plataforma-barrio-ia-6.jpg",
             "2026-11-02-plataforma-barrio-ia-1.jpg",
             "2026-11-02-plataforma-barrio-ia-2.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-11-03": [
+      {
+        "hora": "14:15",
+        "ventana": "12:00–17:59",
+        "iso": "2026-11-03T14:15:00-03:00",
+        "pilar": "femenino",
+        "angulo": "lugar",
+        "layout": "banda",
+        "titular": "Las pibas juegan y se ven",
+        "imagen": "mujeres-equipo.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-11-03-femenino-lugar-ia-1.jpg",
+        "sticker": null,
+        "estilo": "impacto",
+        "boton": "pastilla",
+        "acento": "#b98cff",
+        "bajada": "Si organizás fútbol femenino, el torneo se arma en minutos.",
+        "cta": "Armá el torneo femenino",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "femenino|lugar|2.1.0",
+        "slug": "2026-11-03-femenino-lugar-5df5",
+        "archivo": "contenido/2026-11-03/femenino-lugar-banda.svg",
+        "pie": "Armar equipo de mujeres sigue dependiendo de que alguien insista.\n\nLas que quieren jugar no saben dónde anotarse.\n\nEn Fulbito el femenino tiene su torneo, su fixture y su tabla como cualquier otro.\n\n¿Dónde juega el femenino de tu zona?\n\nArmá el torneo femenino. El enlace está en el primer comentario.\n\nEtiquetá a la que arma el equipo.\n\n#fulbitoarena #futbolcordoba #futbolfemenino #futbolfemeninoargentina",
+        "comentario": "El torneo femenino se crea igual que cualquier otro, con fixture propio.\n\n¿Dónde juega el femenino de tu zona?\nhttps://fulbitoarena.com.ar",
+        "modelo": null,
+        "formato": "post",
+        "formatoPublicacion": "simple",
+        "laminasExtra": 0,
+        "reelEstilo": "ig:cita,fb:tres,yt:banda,tk:dato",
+        "archivoFacebook": "contenido/2026-11-03/femenino-lugar-banda-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-11-03-femenino-lugar-ia-1.jpg"
+          ],
+          "fbFeed": [
+            "2026-11-03-femenino-lugar-ia-2.jpg",
+            "2026-11-03-femenino-lugar-ia-8.jpg",
+            "2026-11-03-femenino-lugar-ia-9.jpg"
+          ],
+          "igReel": [
+            "2026-11-03-femenino-lugar-ia-3.jpg",
+            "2026-11-03-femenino-lugar-ia-10.jpg",
+            "2026-11-03-femenino-lugar-ia-4.jpg"
+          ],
+          "ytReel": [
+            "2026-11-03-femenino-lugar-ia-4.jpg",
+            "2026-11-03-femenino-lugar-ia-5.jpg",
+            "2026-11-03-femenino-lugar-ia-6.jpg"
+          ],
+          "tv": [
+            "2026-11-03-femenino-lugar-ia-5.jpg",
+            "2026-11-03-femenino-lugar-ia-7.jpg",
+            "2026-11-03-femenino-lugar-ia-8.jpg"
+          ],
+          "tkReel": [
+            "2026-11-03-femenino-lugar-ia-6.jpg",
+            "2026-11-03-femenino-lugar-ia-9.jpg",
+            "2026-11-03-femenino-lugar-ia-10.jpg"
+          ],
+          "fbReel": [
+            "2026-11-03-femenino-lugar-ia-7.jpg",
+            "2026-11-03-femenino-lugar-ia-1.jpg",
+            "2026-11-03-femenino-lugar-ia-2.jpg"
           ]
         }
       }

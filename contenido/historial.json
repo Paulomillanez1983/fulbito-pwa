@@ -1756,5 +1756,33 @@
     "firma": "8c144f2d",
     "semilla": 9948,
     "tema": "arbitraje"
+  },
+  {
+    "id": "femenino|lugar|2.1.0",
+    "titular": "Las pibas juegan y se ven",
+    "imagen": "mujeres-equipo.jpg",
+    "fecha": "2026-11-03",
+    "hora": "14:15",
+    "archivo": "contenido/2026-11-03/femenino-lugar-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "jamendo-1403281.m4a | jamendo-2126280.m4a | jamendo-1197399.m4a | jamendo-384090.m4a | Electro_Sky.mp4",
+    "gancho": "ig:cancha-habla|fb:domingo|yt:sabado|tk:me-cortaron-las-piernas|tv:pilar-femenino",
+    "reelEstilo": "ig:cita,fb:tres,yt:banda,tk:dato",
+    "imagenesIa": [
+      "2026-11-03-femenino-lugar-ia-1.jpg",
+      "2026-11-03-femenino-lugar-ia-2.jpg",
+      "2026-11-03-femenino-lugar-ia-3.jpg",
+      "2026-11-03-femenino-lugar-ia-4.jpg",
+      "2026-11-03-femenino-lugar-ia-5.jpg",
+      "2026-11-03-femenino-lugar-ia-6.jpg",
+      "2026-11-03-femenino-lugar-ia-7.jpg",
+      "2026-11-03-femenino-lugar-ia-8.jpg",
+      "2026-11-03-femenino-lugar-ia-9.jpg",
+      "2026-11-03-femenino-lugar-ia-10.jpg"
+    ],
+    "firma": "50134960",
+    "semilla": 16876,
+    "tema": "arbitraje"
   }
 ]

@@ -1,0 +1,21 @@
+{
+  "video": "contenido/reels/reel-tv-2026-11-03-femenino-lugar-5df5.mp4",
+  "formato": "16:9",
+  "duracion": 14,
+  "escenas": 4,
+  "sonidos": [
+    "corte@3.38s",
+    "corte@6.88s",
+    "corte@10.38s",
+    "remate@13.55s"
+  ],
+  "cuadros": 420,
+  "titular": "Las pibas juegan\ny se ven",
+  "kicker": "FÚTBOL FEMENINO",
+  "beneficio": "Fútbol femenino con fixture propio",
+  "fotos": [
+    "2026-11-03-femenino-lugar-ia-5.jpg",
+    "2026-11-03-femenino-lugar-ia-7.jpg",
+    "2026-11-03-femenino-lugar-ia-8.jpg"
+  ]
+}

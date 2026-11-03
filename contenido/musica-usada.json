@@ -1,18 +1,6 @@
 {
   "usos": [
     {
-      "fecha": "2026-10-23",
-      "pista": "Electro_Sky.mp4"
-    },
-    {
-      "fecha": "2026-10-23-ig",
-      "pista": "12-rock-motivacional.m4a"
-    },
-    {
-      "fecha": "2026-10-23-fb",
-      "pista": "Lifted.mp4"
-    },
-    {
       "fecha": "2026-10-23-yt",
       "pista": "04-rock-energia.m4a"
     },
@@ -231,6 +219,26 @@
     {
       "fecha": "2026-11-02-tv",
       "pista": "12-rock-motivacional.m4a"
+    },
+    {
+      "fecha": "2026-11-03-ig",
+      "pista": "jamendo-1403281.m4a"
+    },
+    {
+      "fecha": "2026-11-03-fb",
+      "pista": "jamendo-2126280.m4a"
+    },
+    {
+      "fecha": "2026-11-03-yt",
+      "pista": "jamendo-1197399.m4a"
+    },
+    {
+      "fecha": "2026-11-03-tk",
+      "pista": "jamendo-384090.m4a"
+    },
+    {
+      "fecha": "2026-11-03-tv",
+      "pista": "Electro_Sky.mp4"
     }
   ]
 }
