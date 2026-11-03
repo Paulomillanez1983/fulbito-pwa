@@ -26,7 +26,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-02T13:05:07.329Z"
+    "medido_en": "2026-11-03T12:37:11.964Z"
   },
   "2026-10-23": {
     "publicado": true,
@@ -90,7 +90,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-02T13:05:08.253Z"
+    "medido_en": "2026-11-03T12:37:13.006Z"
   },
   "2026-10-25": {
     "publicado": true,
@@ -122,7 +122,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-02T13:05:08.792Z"
+    "medido_en": "2026-11-03T12:37:13.424Z"
   },
   "2026-10-26": {
     "publicado": true,
@@ -142,7 +142,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-02T13:05:09.243Z"
+    "medido_en": "2026-11-03T12:37:13.938Z"
   },
   "2026-10-27": {
     "publicado": true,
@@ -190,7 +190,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-02T13:05:09.711Z"
+    "medido_en": "2026-11-03T12:37:14.427Z"
   },
   "2026-10-28": {
     "aprobado": true,
@@ -248,7 +248,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-02T13:05:10.328Z"
+    "medido_en": "2026-11-03T12:37:14.939Z"
   },
   "2026-10-29": {
     "aprobado": true,
@@ -306,7 +306,7 @@
       "guardados": 1,
       "compartidos": 0
     },
-    "medido_en": "2026-11-02T13:05:10.744Z"
+    "medido_en": "2026-11-03T12:37:15.399Z"
   },
   "2026-10-30": {
     "aprobado": true,
@@ -364,7 +364,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-02T13:05:11.121Z"
+    "medido_en": "2026-11-03T12:37:15.854Z"
   },
   "2026-10-31": {
     "aprobado": true,
@@ -416,13 +416,13 @@
       }
     ],
     "metricas": {
-      "alcance": 3,
+      "alcance": 4,
       "likes": 0,
       "comentarios": 1,
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-02T13:05:11.720Z"
+    "medido_en": "2026-11-03T12:37:16.351Z"
   },
   "2026-11-01": {
     "aprobado": true,
@@ -458,7 +458,7 @@
     "comentario_ig": null,
     "comentario_fb": "122127277425371837",
     "atraso_min": 1,
-    "medida": false,
+    "medida": true,
     "titular": "armás los grupos y quedan armados",
     "cuando": "2026-11-01T19:33:51.719Z",
     "youtube": [
@@ -472,7 +472,15 @@
         "tipo": "16:9",
         "hora": "2026-11-01T19:33:55.426Z"
       }
-    ]
+    ],
+    "metricas": {
+      "alcance": 2,
+      "likes": 0,
+      "comentarios": 1,
+      "guardados": 0,
+      "compartidos": 0
+    },
+    "medido_en": "2026-11-03T12:37:16.907Z"
   },
   "2026-11-02": {
     "aprobado": true,
@@ -508,7 +516,7 @@
     "comentario_ig": null,
     "comentario_fb": "122127375279371837",
     "atraso_min": 1,
-    "medida": false,
+    "medida": true,
     "titular": "El barrio juega y se ve",
     "cuando": "2026-11-02T13:33:49.183Z",
     "youtube": [
@@ -522,7 +530,15 @@
         "tipo": "16:9",
         "hora": "2026-11-02T13:33:52.611Z"
       }
-    ]
+    ],
+    "metricas": {
+      "alcance": 4,
+      "likes": 1,
+      "comentarios": 1,
+      "guardados": 0,
+      "compartidos": 0
+    },
+    "medido_en": "2026-11-03T12:37:17.487Z"
   },
   "2026-11-03": {
     "aprobado": true,
