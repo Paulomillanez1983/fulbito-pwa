@@ -550,6 +550,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18119226851090606"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122127548643371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "14:15",
+    "pilar": "femenino",
+    "media_id": "18119226851090606",
+    "comentario_ig": null,
+    "comentario_fb": "122127548661371837",
+    "atraso_min": 32,
+    "medida": false,
+    "titular": "Las pibas juegan y se ven",
+    "cuando": "2026-11-03T17:51:03.129Z",
+    "youtube": [
+      {
+        "id": "EfmSK56bv9I",
+        "tipo": "short",
+        "hora": "2026-11-03T17:51:04.980Z"
+      },
+      {
+        "id": "miVfoLBeEKI",
+        "tipo": "16:9",
+        "hora": "2026-11-03T17:51:06.587Z"
+      }
     ]
   }
 }
