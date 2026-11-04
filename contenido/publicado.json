@@ -600,6 +600,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18157654087516879"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122127654603371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "09:15",
+    "pilar": "cancha",
+    "media_id": "18157654087516879",
+    "comentario_ig": null,
+    "comentario_fb": "122127654621371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "La cancha también festeja",
+    "cuando": "2026-11-04T12:19:20.197Z",
+    "youtube": [
+      {
+        "id": "hwIa8HvHIiU",
+        "tipo": "short",
+        "hora": "2026-11-04T12:19:22.285Z"
+      },
+      {
+        "id": "p0iMf8FReh4",
+        "tipo": "16:9",
+        "hora": "2026-11-04T12:19:23.989Z"
+      }
     ]
   }
 }
