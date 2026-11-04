@@ -9,7 +9,7 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 
 | Archivo | Líneas | Peso |
 |---|---:|---:|
-| `components/arena-experience.tsx` | 5144 | 246 KB |
+| `components/arena-experience.tsx` | 5062 | 243 KB |
 | `components/phone-broadcast.tsx` | 5001 | 232 KB |
 | `components/arena-actions.tsx` | 3314 | 162 KB |
 | `components/invitacion/wizard-de-aceptacion.tsx` | 2510 | 133 KB |
@@ -196,7 +196,7 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `app/v/[slug]/placa/route.tsx` (178 líneas) — runtime:29, GET:31
 - `app/v/layout.tsx` (35 líneas) — VenuePublicLayout:32
 
-## `components/` — 154 archivos, 2826 KB
+## `components/` — 155 archivos, 2827 KB
 
 - `components/account-modals.tsx` (515 líneas) — SubscriptionPanel:84, SupportPanel:246
 - `components/admin-advertising-panel.tsx` (337 líneas) — AdminAdvertisingPanel:62
@@ -219,9 +219,10 @@ Estos son los que obligan a buscar y leer por bloques (`read` con `offset` y `li
 - `components/app-update-alert.tsx` (411 líneas) — AppUpdateAlert:201
 - `components/arena-actions.tsx` (3314 líneas) — ArenaActions:1252
 - `components/arena-experience-loader.tsx` (479 líneas) — ArenaExperienceLoader:47
-- `components/arena-experience.tsx` (5144 líneas) — ArenaExperience:2290
+- `components/arena-experience.tsx` (5062 líneas) — ArenaExperience:2208
 - `components/arena/empty-state.tsx` (33 líneas) — EmptyState:11
-- `components/arena/formaciones.ts` (194 líneas) — FormationSlot:12, FormationPreset:13, formationPresets:15, computeTeamRating:156
+- `components/arena/formaciones.ts` (215 líneas) — FormationSlot:12, FormationPreset:13, getFormationPreset:15, buildFormationSlotPlayers:19, formationPresets:36, computeTeamRating:177
+- `components/arena/friendly-formation-preview.tsx` (71 líneas) — FriendlyFormationPreview:15
 - `components/boot-loading-indicator.tsx` (26 líneas) — BootLoadingIndicator:13
 - `components/calentar-vista-previa.tsx` (94 líneas) — CalentarVistaPrevia:56
 - `components/camara-de-foto.tsx` (278 líneas) — CamaraDeFoto:49

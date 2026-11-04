@@ -118,7 +118,7 @@ import { getPlayerRating, playerGameStats, playerTraitTitle } from "@/lib/player
 import { playerPositionCode } from "@/lib/player-position";
 import { getKnockoutBracketSize, sePuedeSortearElCampo } from "@/lib/tournament-structure";
 import type { AccountEntitlement, AppRole, ArenaData, ArenaMatch, ArenaPlayer, ArenaTeam, ArenaTournament, ArenaTournamentDraw, ArenaTournamentTeam, ArenaVenue, BillingPlanCode, FieldMode, FriendlyMatch, LiveStreamEvent, LiveStreamMode, LiveStreamProvider, PaymentRequest } from "@/lib/types";
-import { computeTeamRating, formationPresets, type FormationSlot } from "@/components/arena/formaciones";
+import { buildFormationSlotPlayers, computeTeamRating, formationPresets, getFormationPreset, type FormationSlot } from "@/components/arena/formaciones";
 import { eventosPorPartido } from "@/lib/live-evento";
 import { venueSurfaceSummary } from "@/lib/venue-options";
 import { canchasPorCercania, distanceKm, hasVenueCoordinates, venuePriceSummary, venueReservationWhatsappUrl, type VenueGeoPoint } from "@/lib/venues/public-venue";
@@ -137,6 +137,7 @@ import { ChampionCard } from "@/components/torneo/champion-card";
 import { TeamCarousel } from "@/components/torneo/team-carousel";
 import { EmptyState } from "@/components/arena/empty-state";
 import { CupTierSelector } from "@/components/torneo/cup-tier-selector";
+import { FriendlyFormationPreview } from "@/components/arena/friendly-formation-preview";
 
 // El orden y las etiquetas siguen la maqueta: Torneos (en plural), despues
 // Canchas y recien despues Equipo.
@@ -262,15 +263,6 @@ type SquadPanel = "field" | "formation" | "bench" | "invite" | "edit";
 
 
 type GeoPoint = VenueGeoPoint;
-
-
-function getFormationPreset(mode: FieldMode, presetId: string) {
-  return formationPresets[mode].find((preset) => preset.id === presetId) ?? formationPresets[mode][0];
-}
-
-
-
-
 
 function friendlyInviteHref(match: FriendlyMatch) {
   if (typeof window === "undefined") return "";
@@ -848,62 +840,6 @@ function liveEventStatusLabel(event?: LiveStreamEvent | null) {
 /* `LeagueRoundPanel` se mudo a components/torneo/league-board.tsx (ver la nota de arriba). */
 
 
-function FriendlyFormationPreview({
-  active = false,
-  formation,
-  mode,
-  players,
-  team
-}: {
-  active?: boolean;
-  formation?: ArenaData["teamFormations"][number] | null;
-  mode: FieldMode;
-  players: ArenaPlayer[];
-  team?: ArenaTeam | null;
-}) {
-  if (!team) return null;
-  const savedMode = formation?.field_mode ?? mode;
-  const savedPresetId = formation?.formation && formationPresets[savedMode].some((preset) => preset.id === formation.formation)
-    ? formation.formation
-    : formationPresets[savedMode][0].id;
-  const preset = getFormationPreset(savedMode, savedPresetId);
-  const slotPlayers = buildFormationSlotPlayers(players, formation?.slot_order ?? [], preset.slots.length);
-
-  return (
-    <article className={`friendly-formation-preview ${active ? "is-active" : ""}`}>
-      <header>
-        <TeamCrest team={team} />
-        <div>
-          <span>{savedMode} / {preset.shape}</span>
-          <strong>{team.name}</strong>
-          <small>{players.length} jugadores cargados</small>
-        </div>
-      </header>
-      <div className="friendly-mini-pitch" aria-label={`Formacion de ${team.name}`}>
-        <span className="pitch-goal pitch-goal--top" />
-        <span className="pitch-goal pitch-goal--bottom" />
-        <span className="pitch-box pitch-box--top" />
-        <span className="pitch-box pitch-box--bottom" />
-        <span className="pitch-circle" />
-        {preset.slots.map((slot, index) => {
-          const player = slotPlayers[index];
-          return (
-            <span
-              className={`friendly-mini-slot ${player ? "is-filled" : "is-empty"}`}
-              key={`${team.id}-${savedMode}-${slot.label}-${index}`}
-              style={{ "--x": `${slot.x}%`, "--y": `${slot.y}%`, "--depth": slot.y } as CSSProperties}
-              title={player?.display_name ?? slot.label}
-            >
-              <PlayerAvatar player={player} />
-              <b>{player?.jersey_number ?? index + 1}</b>
-              <small>{player?.alias || player?.display_name || slot.label}</small>
-            </span>
-          );
-        })}
-      </div>
-    </article>
-  );
-}
 function FriendlyPanel({
   data,
   ownedTeam,
@@ -1606,24 +1542,6 @@ function FriendlyPanel({
       ) : null}
     </section>
   );
-}
-
-
-function buildFormationSlotPlayers(players: ArenaPlayer[], slotOrder: string[], slotCount: number) {
-  const byId = new Map(players.map((player) => [player.id, player]));
-  const used = new Set<string>();
-  return Array.from({ length: slotCount }, (_, index) => {
-    const orderedId = slotOrder[index];
-    const orderedPlayer = orderedId ? byId.get(orderedId) : null;
-    if (orderedPlayer && !used.has(orderedPlayer.id)) {
-      used.add(orderedPlayer.id);
-      return orderedPlayer;
-    }
-    const fallback = players.find((player) => !used.has(player.id));
-    if (!fallback) return null;
-    used.add(fallback.id);
-    return fallback;
-  });
 }
 
 function TeamFormationManager({

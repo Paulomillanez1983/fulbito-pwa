@@ -7,10 +7,31 @@
  * Lo que se movió es lo que NO es pantalla: los presets de formación (datos puros) y el cálculo de
  * puntaje de un equipo. Nada cambió de comportamiento: los mismos objetos y las mismas cuentas.
  */
-import type { ArenaMatch, ArenaTeam, FieldMode, FriendlyMatch } from "@/lib/types";
+import type { ArenaMatch, ArenaPlayer, ArenaTeam, FieldMode, FriendlyMatch } from "@/lib/types";
 
 export type FormationSlot = { x: number; y: number; label: string };
 export type FormationPreset = { id: string; name: string; shape: string; slots: FormationSlot[] };
+
+export function getFormationPreset(mode: FieldMode, presetId: string): FormationPreset {
+  return formationPresets[mode].find((preset) => preset.id === presetId) ?? formationPresets[mode][0];
+}
+
+export function buildFormationSlotPlayers(players: ArenaPlayer[], slotOrder: string[], slotCount: number): Array<ArenaPlayer | null> {
+  const byId = new Map(players.map((player) => [player.id, player]));
+  const used = new Set<string>();
+  return Array.from({ length: slotCount }, (_, index) => {
+    const orderedId = slotOrder[index];
+    const orderedPlayer = orderedId ? byId.get(orderedId) : null;
+    if (orderedPlayer && !used.has(orderedPlayer.id)) {
+      used.add(orderedPlayer.id);
+      return orderedPlayer;
+    }
+    const fallback = players.find((player) => !used.has(player.id));
+    if (!fallback) return null;
+    used.add(fallback.id);
+    return fallback;
+  });
+}
 
 export const formationPresets: Record<FieldMode, FormationPreset[]> = {
   "5v5": [
