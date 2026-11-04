@@ -136,6 +136,7 @@ import { FulbitoFanCup } from "@/components/torneo/fulbito-fan-cup";
 import { ChampionCard } from "@/components/torneo/champion-card";
 import { TeamCarousel } from "@/components/torneo/team-carousel";
 import { EmptyState } from "@/components/arena/empty-state";
+import { CupTierSelector } from "@/components/torneo/cup-tier-selector";
 
 // El orden y las etiquetas siguen la maqueta: Torneos (en plural), despues
 // Canchas y recien despues Equipo.
@@ -1942,33 +1943,6 @@ function getCupRoundLabel(label: string) {
 }
 
 
-function CupTierSelector({
-  active,
-  hasLocalChampion,
-  onChange
-}: {
-  active: CupTier;
-  hasLocalChampion: boolean;
-  onChange: (tier: CupTier) => void;
-}) {
-  return (
-    <section className="cup-tier-selector" aria-label="Camino competitivo Fulbito">
-      {cupTierCatalog.map((tier) => (
-        <button
-          className={`${active === tier.id ? "is-active" : ""} ${tier.id !== "local" && !hasLocalChampion ? "is-locked" : ""}`}
-          disabled={tier.id !== "local" && !hasLocalChampion}
-          key={tier.id}
-          onClick={() => onChange(tier.id)}
-          type="button"
-        >
-          <span>{tier.eyebrow}</span>
-          <strong>{tier.label}</strong>
-          {tier.id !== "local" && !hasLocalChampion ? <small>Bloqueado</small> : null}
-        </button>
-      ))}
-    </section>
-  );
-}
 
 function CupBracketSide({
   side,
