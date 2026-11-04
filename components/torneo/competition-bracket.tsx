@@ -7,7 +7,7 @@
 
 import { useMemo, useState } from "react";
 import type { ArenaMatch, ArenaPlayer, ArenaTeam, ArenaTournament } from "@/lib/types";
-import { compactTournamentName } from "@/lib/tournament-display";
+import { compactTournamentName } from "@/lib/torneo-etiquetas";
 import { cupTierCatalog, type CupTier } from "@/lib/cup-tier-catalog";
 import { TeamCrest } from "@/components/torneo/piezas-partido";
 import { CupTierSelector } from "@/components/torneo/cup-tier-selector";
