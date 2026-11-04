@@ -306,6 +306,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-11-04",
+      "hora": "09:15",
+      "pilar": "cancha",
+      "titular": "La cancha también festeja",
+      "png": "contenido/publicar/2026-11-04-cancha-cumple-cancha-2c55.png",
+      "pngFacebook": "contenido/publicar/2026-11-04-cancha-cumple-cancha-2c55-fb.png",
+      "texto": "contenido/publicar/2026-11-04-cancha-cumple-cancha-2c55.txt",
+      "comentario": "contenido/publicar/2026-11-04-cancha-cumple-cancha-2c55.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

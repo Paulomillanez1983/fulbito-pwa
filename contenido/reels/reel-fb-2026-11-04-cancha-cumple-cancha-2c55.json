@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-fb-2026-11-04-cancha-cumple-cancha-2c55.mp4",
+  "estilo": "tres",
+  "sonidos": [
+    "corte@3.01s",
+    "corte@6.15s",
+    "remate@8.95s"
+  ],
+  "duracion": 9.4,
+  "fps": 30,
+  "cuadros": 282,
+  "titular": "La cancha\ntambién festeja",
+  "gancho": "Jugar lindo no alcanza. Hay que ganar.",
+  "beneficio": "El resultado lo carga el árbitro y la tabla se mueve sola.",
+  "fotos": [
+    "2026-11-04-cancha-cumple-cancha-ia-11.jpg",
+    "2026-11-04-cancha-cumple-cancha-ia-10.jpg"
+  ]
+}

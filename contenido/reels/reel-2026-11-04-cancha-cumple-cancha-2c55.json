@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-2026-11-04-cancha-cumple-cancha-2c55.mp4",
+  "estilo": "documental",
+  "sonidos": [
+    "corte@4.55s",
+    "corte@9.21s",
+    "remate@13.55s"
+  ],
+  "duracion": 14,
+  "fps": 30,
+  "cuadros": 420,
+  "titular": "La cancha\ntambién festeja",
+  "gancho": "¿Te llaman para reservar?",
+  "beneficio": "El resultado lo carga el árbitro y la tabla se mueve sola.",
+  "fotos": [
+    "2026-11-04-cancha-cumple-cancha-ia-7.jpg",
+    "2026-11-04-cancha-cumple-cancha-ia-13.jpg"
+  ]
+}

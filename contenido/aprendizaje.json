@@ -1310,6 +1310,13 @@
       "id": "femenino|lugar|2.1.0",
       "archivo": "contenido/2026-11-03/femenino-lugar-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-04",
+      "hora": "09:15",
+      "id": "cancha|cumple-cancha|2.0.2",
+      "archivo": "contenido/2026-11-04/cancha-cumple-cancha-banda.svg",
+      "estado": "programada"
     }
   ]
 }
