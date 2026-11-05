@@ -650,6 +650,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "17873376255643431"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122127814863371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "09:15",
+    "pilar": "escuela",
+    "media_id": "17873376255643431",
+    "comentario_ig": null,
+    "comentario_fb": "122127814881371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "Los padres, desde el celular",
+    "cuando": "2026-11-05T12:19:01.289Z",
+    "youtube": [
+      {
+        "id": "DWCpdLNXu7Y",
+        "tipo": "short",
+        "hora": "2026-11-05T12:19:03.703Z"
+      },
+      {
+        "id": "IQoeraV-hoc",
+        "tipo": "16:9",
+        "hora": "2026-11-05T12:19:05.808Z"
+      }
     ]
   }
 }
