@@ -26,7 +26,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-04T12:47:23.900Z"
+    "medido_en": "2026-11-05T12:56:14.606Z"
   },
   "2026-10-23": {
     "publicado": true,
@@ -90,7 +90,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-04T12:47:24.505Z"
+    "medido_en": "2026-11-05T12:56:15.353Z"
   },
   "2026-10-25": {
     "publicado": true,
@@ -122,7 +122,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-04T12:47:25.055Z"
+    "medido_en": "2026-11-05T12:56:15.862Z"
   },
   "2026-10-26": {
     "publicado": true,
@@ -142,7 +142,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-04T12:47:25.504Z"
+    "medido_en": "2026-11-05T12:56:16.485Z"
   },
   "2026-10-27": {
     "publicado": true,
@@ -190,7 +190,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-04T12:47:25.988Z"
+    "medido_en": "2026-11-05T12:56:16.946Z"
   },
   "2026-10-28": {
     "aprobado": true,
@@ -248,7 +248,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-04T12:47:26.470Z"
+    "medido_en": "2026-11-05T12:56:18.681Z"
   },
   "2026-10-29": {
     "aprobado": true,
@@ -306,7 +306,7 @@
       "guardados": 1,
       "compartidos": 0
     },
-    "medido_en": "2026-11-04T12:47:26.956Z"
+    "medido_en": "2026-11-05T12:56:19.621Z"
   },
   "2026-10-30": {
     "aprobado": true,
@@ -364,7 +364,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-04T12:47:27.436Z"
+    "medido_en": "2026-11-05T12:56:20.174Z"
   },
   "2026-10-31": {
     "aprobado": true,
@@ -422,7 +422,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-04T12:47:28.027Z"
+    "medido_en": "2026-11-05T12:56:20.697Z"
   },
   "2026-11-01": {
     "aprobado": true,
@@ -480,7 +480,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-04T12:47:28.469Z"
+    "medido_en": "2026-11-05T12:56:21.180Z"
   },
   "2026-11-02": {
     "aprobado": true,
@@ -532,13 +532,13 @@
       }
     ],
     "metricas": {
-      "alcance": 10,
+      "alcance": 14,
       "likes": 2,
       "comentarios": 1,
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-04T12:47:28.942Z"
+    "medido_en": "2026-11-05T12:56:21.756Z"
   },
   "2026-11-03": {
     "aprobado": true,
@@ -574,7 +574,7 @@
     "comentario_ig": null,
     "comentario_fb": "122127548661371837",
     "atraso_min": 32,
-    "medida": false,
+    "medida": true,
     "titular": "Las pibas juegan y se ven",
     "cuando": "2026-11-03T17:51:03.129Z",
     "youtube": [
@@ -588,7 +588,15 @@
         "tipo": "16:9",
         "hora": "2026-11-03T17:51:06.587Z"
       }
-    ]
+    ],
+    "metricas": {
+      "alcance": 2,
+      "likes": 0,
+      "comentarios": 1,
+      "guardados": 0,
+      "compartidos": 0
+    },
+    "medido_en": "2026-11-05T12:56:22.194Z"
   },
   "2026-11-04": {
     "aprobado": true,
@@ -624,7 +632,7 @@
     "comentario_ig": null,
     "comentario_fb": "122127654621371837",
     "atraso_min": 1,
-    "medida": false,
+    "medida": true,
     "titular": "La cancha también festeja",
     "cuando": "2026-11-04T12:19:20.197Z",
     "youtube": [
@@ -638,7 +646,15 @@
         "tipo": "16:9",
         "hora": "2026-11-04T12:19:23.989Z"
       }
-    ]
+    ],
+    "metricas": {
+      "alcance": 4,
+      "likes": 1,
+      "comentarios": 1,
+      "guardados": 0,
+      "compartidos": 0
+    },
+    "medido_en": "2026-11-05T12:56:22.824Z"
   },
   "2026-11-05": {
     "aprobado": true,
