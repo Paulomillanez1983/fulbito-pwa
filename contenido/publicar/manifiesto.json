@@ -323,6 +323,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-11-05",
+      "hora": "09:15",
+      "pilar": "escuela",
+      "titular": "Los padres, desde el celular",
+      "png": "contenido/publicar/2026-11-05-escuela-familias-ven-98b1.png",
+      "pngFacebook": "contenido/publicar/2026-11-05-escuela-familias-ven-98b1-fb.png",
+      "texto": "contenido/publicar/2026-11-05-escuela-familias-ven-98b1.txt",
+      "comentario": "contenido/publicar/2026-11-05-escuela-familias-ven-98b1.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

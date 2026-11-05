@@ -1815,5 +1815,33 @@
     "firma": "356155a9",
     "semilla": 20873,
     "tema": "arbitraje"
+  },
+  {
+    "id": "escuela|familias-ven|2.1.1",
+    "titular": "Los padres, desde el celular",
+    "imagen": "jugador-telefono.jpg",
+    "fecha": "2026-11-05",
+    "hora": "09:15",
+    "archivo": "contenido/2026-11-05/escuela-familias-ven-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "jamendo-2160840.m4a | 10-trap-beat.m4a | jamendo-1193487.m4a | 07-rock-levantado.m4a | jamendo-2283007.m4a",
+    "gancho": "ig:me-cortaron-las-piernas|fb:equipo|yt:pilar-escuela|tk:pelota-no-se-mancha|tv:arriesga",
+    "reelEstilo": "ig:cita,fb:banda,yt:documental,tk:impacto",
+    "imagenesIa": [
+      "2026-11-05-escuela-familias-ven-ia-1.jpg",
+      "2026-11-05-escuela-familias-ven-ia-4.jpg",
+      "2026-11-05-escuela-familias-ven-ia-5.jpg",
+      "2026-11-05-escuela-familias-ven-ia-6.jpg",
+      "2026-11-05-escuela-familias-ven-ia-7.jpg",
+      "2026-11-05-escuela-familias-ven-ia-8.jpg",
+      "2026-11-05-escuela-familias-ven-ia-9.jpg",
+      "2026-11-05-escuela-familias-ven-ia-2.jpg",
+      "2026-11-05-escuela-familias-ven-ia-3.jpg",
+      "2026-11-05-escuela-familias-ven-ia-10.jpg"
+    ],
+    "firma": "ff5713de",
+    "semilla": 31820,
+    "tema": "arbitraje"
   }
 ]

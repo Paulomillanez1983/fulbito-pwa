@@ -1,0 +1,21 @@
+{
+  "video": "contenido/reels/reel-tv-2026-11-05-escuela-familias-ven-98b1.mp4",
+  "formato": "16:9",
+  "duracion": 14,
+  "escenas": 4,
+  "sonidos": [
+    "corte@3.38s",
+    "corte@6.88s",
+    "corte@10.38s",
+    "remate@13.55s"
+  ],
+  "cuadros": 420,
+  "titular": "Los padres,\ndesde el celular",
+  "kicker": "PARA LA ESCUELA",
+  "beneficio": "Seguimiento de cada alumno",
+  "fotos": [
+    "2026-11-05-escuela-familias-ven-ia-7.jpg",
+    "2026-11-05-escuela-familias-ven-ia-6.jpg",
+    "2026-11-05-escuela-familias-ven-ia-8.jpg"
+  ]
+}

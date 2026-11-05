@@ -1,75 +1,8 @@
 {
-  "generado": "2026-11-04T03:18:15.521Z",
-  "semilla": 20873,
+  "generado": "2026-11-05T03:17:04.019Z",
+  "semilla": 31820,
   "formato": "mezcla",
   "dias": {
-    "2026-11-03": [
-      {
-        "hora": "14:15",
-        "ventana": "12:00–17:59",
-        "iso": "2026-11-03T14:15:00-03:00",
-        "pilar": "femenino",
-        "angulo": "lugar",
-        "layout": "banda",
-        "titular": "Las pibas juegan y se ven",
-        "imagen": "mujeres-equipo.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-11-03-femenino-lugar-ia-1.jpg",
-        "sticker": null,
-        "estilo": "impacto",
-        "boton": "pastilla",
-        "acento": "#b98cff",
-        "bajada": "Si organizás fútbol femenino, el torneo se arma en minutos.",
-        "cta": "Armá el torneo femenino",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "femenino|lugar|2.1.0",
-        "slug": "2026-11-03-femenino-lugar-5df5",
-        "archivo": "contenido/2026-11-03/femenino-lugar-banda.svg",
-        "pie": "Armar equipo de mujeres sigue dependiendo de que alguien insista.\n\nLas que quieren jugar no saben dónde anotarse.\n\nEn Fulbito el femenino tiene su torneo, su fixture y su tabla como cualquier otro.\n\n¿Dónde juega el femenino de tu zona?\n\nArmá el torneo femenino. El enlace está en el primer comentario.\n\nEtiquetá a la que arma el equipo.\n\n#fulbitoarena #futbolcordoba #futbolfemenino #futbolfemeninoargentina",
-        "comentario": "El torneo femenino se crea igual que cualquier otro, con fixture propio.\n\n¿Dónde juega el femenino de tu zona?\nhttps://fulbitoarena.com.ar",
-        "modelo": null,
-        "formato": "post",
-        "formatoPublicacion": "simple",
-        "laminasExtra": 0,
-        "reelEstilo": "ig:cita,fb:tres,yt:banda,tk:dato",
-        "archivoFacebook": "contenido/2026-11-03/femenino-lugar-banda-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-11-03-femenino-lugar-ia-1.jpg"
-          ],
-          "fbFeed": [
-            "2026-11-03-femenino-lugar-ia-2.jpg",
-            "2026-11-03-femenino-lugar-ia-8.jpg",
-            "2026-11-03-femenino-lugar-ia-9.jpg"
-          ],
-          "igReel": [
-            "2026-11-03-femenino-lugar-ia-3.jpg",
-            "2026-11-03-femenino-lugar-ia-10.jpg",
-            "2026-11-03-femenino-lugar-ia-4.jpg"
-          ],
-          "ytReel": [
-            "2026-11-03-femenino-lugar-ia-4.jpg",
-            "2026-11-03-femenino-lugar-ia-5.jpg",
-            "2026-11-03-femenino-lugar-ia-6.jpg"
-          ],
-          "tv": [
-            "2026-11-03-femenino-lugar-ia-5.jpg",
-            "2026-11-03-femenino-lugar-ia-7.jpg",
-            "2026-11-03-femenino-lugar-ia-8.jpg"
-          ],
-          "tkReel": [
-            "2026-11-03-femenino-lugar-ia-6.jpg",
-            "2026-11-03-femenino-lugar-ia-9.jpg",
-            "2026-11-03-femenino-lugar-ia-10.jpg"
-          ],
-          "fbReel": [
-            "2026-11-03-femenino-lugar-ia-7.jpg",
-            "2026-11-03-femenino-lugar-ia-1.jpg",
-            "2026-11-03-femenino-lugar-ia-2.jpg"
-          ]
-        }
-      }
-    ],
     "2026-11-04": [
       {
         "hora": "09:15",
@@ -136,6 +69,73 @@
             "2026-11-04-cancha-cumple-cancha-ia-11.jpg",
             "2026-11-04-cancha-cumple-cancha-ia-10.jpg",
             "2026-11-04-cancha-cumple-cancha-ia-12.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-11-05": [
+      {
+        "hora": "09:15",
+        "ventana": "09:00–11:59",
+        "iso": "2026-11-05T09:15:00-03:00",
+        "pilar": "escuela",
+        "angulo": "familias-ven",
+        "layout": "banda",
+        "titular": "Los padres, desde el celular",
+        "imagen": "jugador-telefono.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-11-05-escuela-familias-ven-ia-1.jpg",
+        "sticker": "ORGANIZÁ GRATIS",
+        "estilo": "tecnica",
+        "boton": "cinta",
+        "acento": "#ffd23f",
+        "bajada": "Se termina el «¿cómo salió?» después de cada fecha.",
+        "cta": "Armá el torneo gratis",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "escuela|familias-ven|2.1.1",
+        "slug": "2026-11-05-escuela-familias-ven-98b1",
+        "archivo": "contenido/2026-11-05/escuela-familias-ven-banda.svg",
+        "pie": "Las familias preguntan horarios por mensaje y contestás uno por uno.\n\nSi un chico falta, te enterás cuando lo ves faltar dos semanas seguidas.\n\nEn Fulbito cada alumno tiene su ficha, su categoría y su asistencia en el mismo lugar.\n\nGratis para el club. Lo que se paga es la inscripción del equipo que compite.\n\n¿Cuántos chicos tenés anotados?\n\nArmá el torneo gratis. El enlace está en el primer comentario.\n\nEtiquetá a tu profe.\n\n#fulbitoarena #futbolcordoba #escueladefutbol #futbolinfantil",
+        "comentario": "Cada alumno con su ficha, y la asistencia se marca desde el celular.\n\n¿Cuántos chicos tenés anotados?\nhttps://fulbitoarena.com.ar",
+        "modelo": "Gratis para el club. Lo que se paga es la inscripción del equipo que compite.",
+        "formato": "post",
+        "formatoPublicacion": "simple",
+        "laminasExtra": 0,
+        "reelEstilo": "ig:cita,fb:banda,yt:documental,tk:impacto",
+        "archivoFacebook": "contenido/2026-11-05/escuela-familias-ven-banda-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-11-05-escuela-familias-ven-ia-1.jpg"
+          ],
+          "fbFeed": [
+            "2026-11-05-escuela-familias-ven-ia-4.jpg",
+            "2026-11-05-escuela-familias-ven-ia-2.jpg",
+            "2026-11-05-escuela-familias-ven-ia-3.jpg"
+          ],
+          "igReel": [
+            "2026-11-05-escuela-familias-ven-ia-5.jpg",
+            "2026-11-05-escuela-familias-ven-ia-10.jpg",
+            "2026-11-05-escuela-familias-ven-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-11-05-escuela-familias-ven-ia-6.jpg",
+            "2026-11-05-escuela-familias-ven-ia-4.jpg",
+            "2026-11-05-escuela-familias-ven-ia-5.jpg"
+          ],
+          "tv": [
+            "2026-11-05-escuela-familias-ven-ia-7.jpg",
+            "2026-11-05-escuela-familias-ven-ia-6.jpg",
+            "2026-11-05-escuela-familias-ven-ia-8.jpg"
+          ],
+          "tkReel": [
+            "2026-11-05-escuela-familias-ven-ia-8.jpg",
+            "2026-11-05-escuela-familias-ven-ia-7.jpg",
+            "2026-11-05-escuela-familias-ven-ia-9.jpg"
+          ],
+          "fbReel": [
+            "2026-11-05-escuela-familias-ven-ia-9.jpg",
+            "2026-11-05-escuela-familias-ven-ia-10.jpg",
+            "2026-11-05-escuela-familias-ven-ia-1.jpg"
           ]
         }
       }
