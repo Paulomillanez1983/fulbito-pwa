@@ -1063,25 +1063,6 @@ for (const [indice, pieza] of piezas.entries()) {
         ];
         if (haySonidos) argumentos.push("--sonidos", carpetaSonidos);
 
-        /* VOZ EN OFF (Locución argentina).
-           Sintetiza la frase del corte (gancho + titular + beneficio) con Edge TTS y la suma al render.
-           Si la red o el servicio falla, sigue sin voz sin detener el proceso. */
-        try {
-          const titularPlano = pieza.titular.replace(/\n/g, " ");
-          const beneficioPlano = brief.puente || (BENEFICIOS[pieza.pilar] ?? [])[0] || "";
-          const guionVoz = `${ganchoCorte}. ${titularPlano}. ${beneficioPlano}.`;
-          const estiloLocutor = pieza.pilar === "femenino" ? "femenina" : (corte.red === "tk" ? "aguda" : "grave");
-          const audioVoz = await hablar({ texto: guionVoz, estilo: estiloLocutor });
-          if (audioVoz && audioVoz.length > 512) {
-            const rutaVoz = join(carpetaDia, `voz-${corte.red}.mp3`);
-            writeFileSync(rutaVoz, audioVoz);
-            argumentos.push("--voz", rutaVoz);
-            console.log(`Voz ${corte.red.toUpperCase()} lista (${(audioVoz.length / 1024).toFixed(1)} KB, estilo ${estiloLocutor}).`);
-          }
-        } catch (errVoz) {
-          console.log(`Voz ${corte.red}: ${errVoz.message}`);
-        }
-
         const musicaCorte = musicas[corte.red] ?? musica;
         if (musicaCorte) {
           argumentos.push("--audio", musicaCorte.ruta);
@@ -1135,23 +1116,6 @@ for (const [indice, pieza] of piezas.entries()) {
           argsTv.push("--audio", musicaTv.ruta, "--audio-inicio", String(musicaTv.desde + 7));
         }
         if (haySonidos) argsTv.push("--sonidos", carpetaSonidos);
-
-        /* VOZ EN OFF (Locución 16:9) */
-        try {
-          const titularTv = pieza.titular.replace(/\n/g, " ");
-          const beneficioTv = brief.puente || (BENEFICIOS[pieza.pilar] ?? [])[0] || "";
-          const guionVozTv = `Fulbito Arena. ${titularTv}. ${beneficioTv}. Organizá tu torneo gratis.`;
-          const audioVozTv = await hablar({ texto: guionVozTv, estilo: pieza.pilar === "femenino" ? "femenina" : "grave" });
-          if (audioVozTv && audioVozTv.length > 512) {
-            const rutaVozTv = join(carpetaDia, "voz-tv.mp3");
-            writeFileSync(rutaVozTv, audioVozTv);
-            argsTv.push("--voz", rutaVozTv);
-            console.log(`Voz TV lista (${(audioVozTv.length / 1024).toFixed(1)} KB).`);
-          }
-        } catch (errVozTv) {
-          console.log(`Voz TV: ${errVozTv.message}`);
-        }
-
         execFileSync(process.execPath, argsTv, { stdio: "pipe", timeout: 300000 });
         pieza.reelTv = `${nombreTv}.mp4`;
         console.log(`Corte 16:9 armado: ${nombreTv}.mp4`);

@@ -129,10 +129,12 @@ async function sintetizarGoogle({ texto, ajuste }) {
 }
 
 /**
- * Devuelve un Buffer MP3 con la frase hablada, o null si falla.
- * Nunca lanza: la voz es un adorno, no puede tumbar la publicación.
+ * Devuelve un Buffer MP3 con la frase hablada, o null si falla o está desactivada.
+ * Desactivada por defecto (en OFF): los videos se publican con música y diseño sonoro limpio.
  */
 export async function hablar({ texto, estilo = "grave" }) {
+  // Desactivada por decisión de producto / usuario
+  if (process.env.HABILITAR_VOZ !== "true") return null;
   if (!texto || typeof texto !== "string" || !texto.trim()) return null;
 
   const ajuste = VOCES[estilo] ?? VOCES.grave;
