@@ -81,6 +81,7 @@ const BENEFICIOS = (valor("beneficios", "") || "")
   .filter(Boolean);
 const SALIDA = valor("salida", "reel-tv");
 const AUDIO = valor("audio", null);
+const VOZ = valor("voz", null) ?? valor("locucion", null);
 /* Diseño sonoro del corte de tele (24/10/2026). Sin carpeta, el audio queda como estaba. */
 const SONIDOS_DIR = valor("sonidos", null);
 /* Fecha de la pieza: rota la biblioteca de efectos, igual que en el vertical (26/10/2026). */
@@ -526,13 +527,23 @@ if (efectosSonido.length) {
   );
 }
 
+const hayVoz = VOZ && existsSync(VOZ);
+const hayMusica = AUDIO && existsSync(AUDIO);
+const indiceVoz = hayVoz ? (hayMusica ? 2 : 1) : null;
+const entradasAudio = [
+  ...(hayMusica ? [AUDIO] : []),
+  ...(hayVoz ? [VOZ] : []),
+  ...efectosSonido.map((e) => e.archivo)
+];
+
 const filtroAudio =
-  efectosSonido.length && AUDIO && existsSync(AUDIO)
+  entradasAudio.length
     ? filtroMezcla({
-        entradas: [AUDIO, ...efectosSonido.map((e) => e.archivo)],
+        entradas: entradasAudio,
         efectos: efectosSonido,
         duracion: DURACION,
-        desde: 1
+        desde: 1,
+        indiceVoz
       })
     : null;
 
@@ -544,7 +555,8 @@ const ffmpeg = [
   String(FPS),
   "-i",
   join(cuadros, "%04d.jpg"),
-  ...(AUDIO && existsSync(AUDIO) ? ["-ss", String(AUDIO_INICIO), "-i", AUDIO] : []),
+  ...(hayMusica ? ["-ss", String(AUDIO_INICIO), "-i", AUDIO] : []),
+  ...(hayVoz ? ["-i", VOZ] : []),
   ...efectosSonido.flatMap((e) => ["-i", e.archivo]),
   "-c:v",
   "libx264",
@@ -570,7 +582,7 @@ const ffmpeg = [
         "160k",
         "-shortest"
       ]
-    : AUDIO && existsSync(AUDIO)
+    : hayMusica
       ? [
           "-af",
           `volume=-2.5dB,afade=t=in:st=0:d=0.25,afade=t=out:st=${Math.max(0, DURACION - 0.7).toFixed(2)}:d=0.7`,

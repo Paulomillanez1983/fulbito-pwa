@@ -385,10 +385,10 @@ export function planDeSonido({ duracion, escenas = 1, disponibles = [], fecha = 
 }
 
 /**
- * Construye el filter_complex completo: música + efectos + ducking + sonoridad + limitador.
- * Devuelve null si no hay música ni efectos, para que el que llama siga por el camino de siempre.
+ * Construye el filter_complex completo: música + voz en off + efectos + ducking + sonoridad + limitador.
+ * Devuelve null si no hay música ni efectos ni voz, para que el que llama siga por el camino de siempre.
  */
-export function filtroMezcla({ entradas, efectos, duracion, desde = 0 }) {
+export function filtroMezcla({ entradas, efectos = [], duracion, desde = 0, indiceVoz = null }) {
   if (!entradas.length) return null;
 
   const partes = [];
@@ -401,12 +401,24 @@ export function filtroMezcla({ entradas, efectos, duracion, desde = 0 }) {
       `afade=t=in:st=0:d=0.25,afade=t=out:st=${Math.max(0, duracion - 0.7).toFixed(2)}:d=0.7[mus]`
   );
 
-  /* Efectos: índices 1..n. */
+  /* Voz en off (locución): si viene indicada, procesa y genera trigger de ducking */
+  const tieneVoz = Number.isInteger(indiceVoz) && indiceVoz >= 0;
+  if (tieneVoz) {
+    partes.push(
+      `[${indiceVoz}:a]aresample=48000,highpass=f=80,lowpass=f=12500,equalizer=f=3000:t=q:w=1.2:g=2.5,` +
+        `volume=-1.5dB,asplit=2[vozkey][vozmix]`
+    );
+  }
+
+  /* Desplazamiento de los efectos en las entradas */
+  const offsetEfectos = desde + 1 + (tieneVoz ? 1 : 0);
+
+  /* Efectos: índices siguientes */
   efectos.forEach((efecto, i) => {
     const ms = Math.round(efecto.t * 1000);
     const etiqueta = `fx${i}`;
     partes.push(
-      `[${desde + 1 + i}:a]aresample=48000,highpass=f=${MEZCLA.efectoAlto},` +
+      `[${offsetEfectos + i}:a]aresample=48000,highpass=f=${MEZCLA.efectoAlto},` +
         `equalizer=f=${MEZCLA.presenciaHz}:t=q:w=1.1:g=${MEZCLA.presenciaDb},` +
         `volume=${MEZCLA.efectoDb}dB,` +
         `atrim=0:${MEZCLA.efectoMax},afade=t=in:st=0:d=0.006,afade=t=out:st=${MEZCLA.efectoMax - 0.3}:d=0.3,` +
@@ -421,20 +433,47 @@ export function filtroMezcla({ entradas, efectos, duracion, desde = 0 }) {
     busEfectos = "[fxbus]";
   }
 
-  if (busEfectos) {
-    /* La música cede cuando entra el efecto. Este es el corazón del diseño. */
+  let musicaProcesada = "[mus]";
+
+  /* Ducking de música ante la voz en off */
+  if (tieneVoz) {
     partes.push(
-      `[mus][fxkey]sidechaincompress=threshold=${MEZCLA.duckUmbral}:ratio=${MEZCLA.duckRatio}:` +
-        `attack=${MEZCLA.duckAtaque}:release=${MEZCLA.duckLiberacion}[musduck]`
+      `${musicaProcesada}[vozkey]sidechaincompress=threshold=0.02:ratio=5:attack=15:release=250[musduck_voz]`
     );
+    musicaProcesada = "[musduck_voz]";
+  }
+
+  /* Ducking de música ante los efectos de sonido */
+  if (busEfectos) {
     partes.push(
-      `[musduck][fxmix]amix=inputs=2:normalize=0:duration=first,` +
+      `${musicaProcesada}[fxkey]sidechaincompress=threshold=${MEZCLA.duckUmbral}:ratio=${MEZCLA.duckRatio}:` +
+        `attack=${MEZCLA.duckAtaque}:release=${MEZCLA.duckLiberacion}[musduck_fx]`
+    );
+    musicaProcesada = "[musduck_fx]";
+  }
+
+  /* Mezcla final de todas las capas de audio */
+  if (tieneVoz && busEfectos) {
+    partes.push(
+      `[vozmix]${musicaProcesada}[fxmix]amix=inputs=3:normalize=0:duration=first,` +
+        `loudnorm=I=${MEZCLA.lufs}:TP=${MEZCLA.techoDb}:LRA=9,` +
+        `alimiter=limit=${MEZCLA.limitador}[aout]`
+    );
+  } else if (tieneVoz) {
+    partes.push(
+      `[vozmix]${musicaProcesada}amix=inputs=2:normalize=0:duration=first,` +
+        `loudnorm=I=${MEZCLA.lufs}:TP=${MEZCLA.techoDb}:LRA=9,` +
+        `alimiter=limit=${MEZCLA.limitador}[aout]`
+    );
+  } else if (busEfectos) {
+    partes.push(
+      `${musicaProcesada}[fxmix]amix=inputs=2:normalize=0:duration=first,` +
         `loudnorm=I=${MEZCLA.lufs}:TP=${MEZCLA.techoDb}:LRA=9,` +
         `alimiter=limit=${MEZCLA.limitador}[aout]`
     );
   } else {
     partes.push(
-      `[mus]loudnorm=I=${MEZCLA.lufs}:TP=${MEZCLA.techoDb}:LRA=9,alimiter=limit=${MEZCLA.limitador}[aout]`
+      `${musicaProcesada}loudnorm=I=${MEZCLA.lufs}:TP=${MEZCLA.techoDb}:LRA=9,alimiter=limit=${MEZCLA.limitador}[aout]`
     );
   }
 

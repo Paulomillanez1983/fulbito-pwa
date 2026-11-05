@@ -70,6 +70,7 @@ const nombre = valor("salida", `reel-${Date.now()}`);
 const GANCHO = valor("gancho", null);
 const AUTOR = valor("autor", null);
 const FUENTE_GANCHO = valor("fuente", null);
+const VOZ = valor("voz", null) ?? valor("locucion", null);
 
 /* ===== TRES MODELOS, TRES DURACIONES (23/10/2026) =====
  *
@@ -992,13 +993,23 @@ if (efectosSonido.length) {
   );
 }
 
+const hayVoz = VOZ && existsSync(VOZ);
+const hayMusica = audio && existsSync(audio);
+const indiceVoz = hayVoz ? (hayMusica ? 2 : 1) : null;
+const entradasAudio = [
+  ...(hayMusica ? [audio] : []),
+  ...(hayVoz ? [VOZ] : []),
+  ...efectosSonido.map((e) => e.archivo)
+];
+
 const filtroAudio =
-  efectosSonido.length && audio && existsSync(audio)
+  entradasAudio.length
     ? filtroMezcla({
-        entradas: [audio, ...efectosSonido.map((e) => e.archivo)],
+        entradas: entradasAudio,
         efectos: efectosSonido,
         duracion: DURACION,
-        desde: 1
+        desde: 1,
+        indiceVoz
       })
     : null;
 
@@ -1015,7 +1026,8 @@ execFileSync(
     "-y",
     "-framerate", String(FPS),
     "-i", join(cuadros, "%04d.jpg"),
-    ...(audio && existsSync(audio) ? [...(AUDIO_INICIO > 0 ? ["-ss", String(AUDIO_INICIO)] : []), "-i", audio] : []),
+    ...(hayMusica ? [...(AUDIO_INICIO > 0 ? ["-ss", String(AUDIO_INICIO)] : []), "-i", audio] : []),
+    ...(hayVoz ? ["-i", VOZ] : []),
     ...efectosSonido.flatMap((e) => ["-i", e.archivo]),
     /* Grado de color y viñeteado suaves: es la diferencia entre un frame de presentación y una
        pieza de agencia. No cambia el encuadre ni tapa texto. */
@@ -1025,7 +1037,8 @@ execFileSync(
     "-profile:v", "high",
     "-crf", "20",
     "-movflags", "+faststart",
-    /* Un poco por debajo del techo: varias pistas vienen masterizadas al límite y el AAC termina\n       clipando. -2.5 dB deja margen sin que suene bajo en el celular. */
+    /* Un poco por debajo del techo: varias pistas vienen masterizadas al límite y el AAC termina
+       clipando. -2.5 dB deja margen sin que suene bajo en el celular. */
     ...(filtroAudio
       ? [
           "-filter_complex",
@@ -1040,7 +1053,7 @@ execFileSync(
           "160k",
           "-shortest"
         ]
-      : audio && existsSync(audio)
+      : hayMusica
         ? [
             "-af",
             `volume=-2.5dB,afade=t=in:st=0:d=0.25,afade=t=out:st=${Math.max(0, DURACION - 0.7).toFixed(2)}:d=0.7`,
