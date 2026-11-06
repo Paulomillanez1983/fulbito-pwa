@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-tk-2026-11-06-jugador-revancha-99fe.mp4",
+  "estilo": "banda",
+  "sonidos": [
+    "corte@2.35s",
+    "corte@4.81s",
+    "remate@6.95s"
+  ],
+  "duracion": 7.4,
+  "fps": 30,
+  "cuadros": 222,
+  "titular": "La revancha\nqueda en la tabla",
+  "gancho": "Jugar lindo no alcanza. Hay que ganar.",
+  "beneficio": "El clásico del barrio se juega con fixture y tabla, no con un grupo de WhatsApp.",
+  "fotos": [
+    "2026-11-06-jugador-revancha-ia-11.jpg",
+    "2026-11-06-jugador-revancha-ia-8.jpg"
+  ]
+}

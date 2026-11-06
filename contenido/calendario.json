@@ -1,78 +1,8 @@
 {
-  "generado": "2026-11-05T03:17:04.019Z",
-  "semilla": 31820,
+  "generado": "2026-11-06T03:53:28.512Z",
+  "semilla": 31267,
   "formato": "mezcla",
   "dias": {
-    "2026-11-04": [
-      {
-        "hora": "09:15",
-        "ventana": "09:00–11:59",
-        "iso": "2026-11-04T09:15:00-03:00",
-        "pilar": "cancha",
-        "angulo": "cumple-cancha",
-        "layout": "banda",
-        "titular": "La cancha también festeja",
-        "imagen": "cancha-barrial-atardecer.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-11-04-cancha-cumple-cancha-ia-1.jpg",
-        "sticker": "SIN SALÓN, SIN SILLAS",
-        "estilo": "editorial",
-        "boton": "barra",
-        "acento": "#f2f2f2",
-        "bajada": "Publicá el turno para cumpleaños y que te reserven directo.",
-        "cta": "Armá el partido gratis",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "cancha|cumple-cancha|2.0.2",
-        "slug": "2026-11-04-cancha-cumple-cancha-2c55",
-        "archivo": "contenido/2026-11-04/cancha-cumple-cancha-banda.svg",
-        "pie": "Te llaman para reservar mientras estás jugando un partido.\n\nY el turno que se canceló queda vacío porque no lo viste a tiempo.\n\nEn Fulbito publicás tus horarios y las reservas entran sin que contestes el teléfono.\n\nCrear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.\n\n¿Cuántas canchas tenés?\n\nArmá el partido gratis. El enlace está en el primer comentario.\n\nEtiquetá al dueño de la cancha.\n\n#fulbitoarena #futbolcordoba #canchasdefutbol #futbol5",
-        "comentario": "Publicás los horarios y el que reserva lo hace sin llamarte.\n\n¿Cuántas canchas tenés?\nhttps://fulbitoarena.com.ar",
-        "modelo": "Crear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.",
-        "formato": "post",
-        "formatoPublicacion": "carrusel4",
-        "laminasExtra": 3,
-        "reelEstilo": "ig:documental,fb:tres,yt:impacto,tk:clasico",
-        "archivoFacebook": "contenido/2026-11-04/cancha-cumple-cancha-banda-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-11-04-cancha-cumple-cancha-ia-1.jpg",
-            "2026-11-04-cancha-cumple-cancha-ia-2.jpg",
-            "2026-11-04-cancha-cumple-cancha-ia-3.jpg",
-            "2026-11-04-cancha-cumple-cancha-ia-4.jpg"
-          ],
-          "fbFeed": [
-            "2026-11-04-cancha-cumple-cancha-ia-6.jpg",
-            "2026-11-04-cancha-cumple-cancha-ia-5.jpg",
-            "2026-11-04-cancha-cumple-cancha-ia-12.jpg"
-          ],
-          "igReel": [
-            "2026-11-04-cancha-cumple-cancha-ia-7.jpg",
-            "2026-11-04-cancha-cumple-cancha-ia-13.jpg",
-            "2026-11-04-cancha-cumple-cancha-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-11-04-cancha-cumple-cancha-ia-8.jpg",
-            "2026-11-04-cancha-cumple-cancha-ia-4.jpg",
-            "2026-11-04-cancha-cumple-cancha-ia-5.jpg"
-          ],
-          "tv": [
-            "2026-11-04-cancha-cumple-cancha-ia-9.jpg",
-            "2026-11-04-cancha-cumple-cancha-ia-6.jpg",
-            "2026-11-04-cancha-cumple-cancha-ia-7.jpg"
-          ],
-          "tkReel": [
-            "2026-11-04-cancha-cumple-cancha-ia-10.jpg",
-            "2026-11-04-cancha-cumple-cancha-ia-8.jpg",
-            "2026-11-04-cancha-cumple-cancha-ia-9.jpg"
-          ],
-          "fbReel": [
-            "2026-11-04-cancha-cumple-cancha-ia-11.jpg",
-            "2026-11-04-cancha-cumple-cancha-ia-10.jpg",
-            "2026-11-04-cancha-cumple-cancha-ia-12.jpg"
-          ]
-        }
-      }
-    ],
     "2026-11-05": [
       {
         "hora": "09:15",
@@ -136,6 +66,75 @@
             "2026-11-05-escuela-familias-ven-ia-9.jpg",
             "2026-11-05-escuela-familias-ven-ia-10.jpg",
             "2026-11-05-escuela-familias-ven-ia-1.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-11-06": [
+      {
+        "hora": "10:45",
+        "ventana": "09:00–11:59",
+        "iso": "2026-11-06T10:45:00-03:00",
+        "pilar": "jugador",
+        "angulo": "revancha",
+        "layout": "arriba",
+        "titular": "La revancha queda en la tabla",
+        "imagen": "mujeres-arquera-vuelo.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-11-06-jugador-revancha-ia-1.jpg",
+        "sticker": null,
+        "estilo": "impacto",
+        "boton": "sombra",
+        "acento": "#c6ff4a",
+        "bajada": "Cada resultado queda cargado: la revancha se pide con datos.",
+        "cta": "Creá tu perfil",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "jugador|revancha|2.0.1",
+        "slug": "2026-11-06-jugador-revancha-99fe",
+        "archivo": "contenido/2026-11-06/jugador-revancha-arriba.svg",
+        "pie": "Querés jugar el domingo y no tenés equipo.\n\nY el domingo se pasa sin jugar.\n\nEn Fulbito buscás equipo y cancha por zona, sin llamar a nadie.\n\n¿En qué zona buscás equipo?\n\nCreá tu perfil. El enlace está en el primer comentario.\n\nEtiquetá a los que juegan con vos.\n\n#fulbitoarena #futbolcordoba #futbol5 #jugardefutbol",
+        "comentario": "Buscás por zona y te postulás al equipo que te sirve.\n\n¿En qué zona buscás equipo?\nhttps://fulbitoarena.com.ar",
+        "modelo": null,
+        "formato": "post",
+        "formatoPublicacion": "carrusel3",
+        "laminasExtra": 2,
+        "reelEstilo": "ig:impacto,fb:tres,yt:banda,tk:banda",
+        "archivoFacebook": "contenido/2026-11-06/jugador-revancha-arriba-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-11-06-jugador-revancha-ia-1.jpg",
+            "2026-11-06-jugador-revancha-ia-2.jpg",
+            "2026-11-06-jugador-revancha-ia-3.jpg"
+          ],
+          "fbFeed": [
+            "2026-11-06-jugador-revancha-ia-7.jpg",
+            "2026-11-06-jugador-revancha-ia-4.jpg",
+            "2026-11-06-jugador-revancha-ia-5.jpg"
+          ],
+          "igReel": [
+            "2026-11-06-jugador-revancha-ia-8.jpg",
+            "2026-11-06-jugador-revancha-ia-6.jpg",
+            "2026-11-06-jugador-revancha-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-11-06-jugador-revancha-ia-9.jpg",
+            "2026-11-06-jugador-revancha-ia-4.jpg",
+            "2026-11-06-jugador-revancha-ia-5.jpg"
+          ],
+          "tv": [
+            "2026-11-06-jugador-revancha-ia-10.jpg",
+            "2026-11-06-jugador-revancha-ia-6.jpg",
+            "2026-11-06-jugador-revancha-ia-7.jpg"
+          ],
+          "tkReel": [
+            "2026-11-06-jugador-revancha-ia-11.jpg",
+            "2026-11-06-jugador-revancha-ia-8.jpg",
+            "2026-11-06-jugador-revancha-ia-9.jpg"
+          ],
+          "fbReel": [
+            "2026-11-06-jugador-revancha-ia-12.jpg",
+            "2026-11-06-jugador-revancha-ia-10.jpg",
+            "2026-11-06-jugador-revancha-ia-11.jpg"
           ]
         }
       }

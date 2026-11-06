@@ -340,6 +340,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-11-06",
+      "hora": "10:45",
+      "pilar": "jugador",
+      "titular": "La revancha queda en la tabla",
+      "png": "contenido/publicar/2026-11-06-jugador-revancha-99fe.png",
+      "pngFacebook": "contenido/publicar/2026-11-06-jugador-revancha-99fe-fb.png",
+      "texto": "contenido/publicar/2026-11-06-jugador-revancha-99fe.txt",
+      "comentario": "contenido/publicar/2026-11-06-jugador-revancha-99fe.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

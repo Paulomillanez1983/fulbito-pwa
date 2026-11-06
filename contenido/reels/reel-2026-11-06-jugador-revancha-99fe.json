@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-2026-11-06-jugador-revancha-99fe.mp4",
+  "estilo": "impacto",
+  "sonidos": [
+    "corte@1.35s",
+    "corte@2.81s",
+    "remate@3.95s"
+  ],
+  "duracion": 4.4,
+  "fps": 30,
+  "cuadros": 132,
+  "titular": "La revancha\nqueda en la tabla",
+  "gancho": "¿Tenés equipo para el domingo?",
+  "beneficio": "El clásico del barrio se juega con fixture y tabla, no con un grupo de WhatsApp.",
+  "fotos": [
+    "2026-11-06-jugador-revancha-ia-8.jpg",
+    "2026-11-06-jugador-revancha-ia-6.jpg"
+  ]
+}

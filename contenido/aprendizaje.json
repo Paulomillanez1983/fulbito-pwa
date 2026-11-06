@@ -1332,6 +1332,13 @@
       "id": "escuela|familias-ven|2.1.1",
       "archivo": "contenido/2026-11-05/escuela-familias-ven-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-06",
+      "hora": "10:45",
+      "id": "jugador|revancha|2.0.1",
+      "archivo": "contenido/2026-11-06/jugador-revancha-arriba.svg",
+      "estado": "programada"
     }
   ]
 }

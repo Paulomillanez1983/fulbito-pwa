@@ -1843,5 +1843,35 @@
     "firma": "ff5713de",
     "semilla": 31820,
     "tema": "arbitraje"
+  },
+  {
+    "id": "jugador|revancha|2.0.1",
+    "titular": "La revancha queda en la tabla",
+    "imagen": "mujeres-arquera-vuelo.jpg",
+    "fecha": "2026-11-06",
+    "hora": "10:45",
+    "archivo": "contenido/2026-11-06/jugador-revancha-arriba.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "A_Bit_Of_Fun.mp4 | jamendo-1234662.m4a | jamendo-2283004.m4a | 09-funk-cancha.m4a | jamendo-341563.m4a",
+    "gancho": "ig:pilar-jugador|fb:arriesga|yt:cancha-habla|tk:ganar|tv:pelota-no-se-mancha",
+    "reelEstilo": "ig:impacto,fb:tres,yt:banda,tk:banda",
+    "imagenesIa": [
+      "2026-11-06-jugador-revancha-ia-1.jpg",
+      "2026-11-06-jugador-revancha-ia-7.jpg",
+      "2026-11-06-jugador-revancha-ia-8.jpg",
+      "2026-11-06-jugador-revancha-ia-9.jpg",
+      "2026-11-06-jugador-revancha-ia-10.jpg",
+      "2026-11-06-jugador-revancha-ia-11.jpg",
+      "2026-11-06-jugador-revancha-ia-12.jpg",
+      "2026-11-06-jugador-revancha-ia-2.jpg",
+      "2026-11-06-jugador-revancha-ia-3.jpg",
+      "2026-11-06-jugador-revancha-ia-4.jpg",
+      "2026-11-06-jugador-revancha-ia-5.jpg",
+      "2026-11-06-jugador-revancha-ia-6.jpg"
+    ],
+    "firma": "8f27ff2a",
+    "semilla": 31267,
+    "tema": "clasico"
   }
 ]
