@@ -26,7 +26,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-05T12:56:14.606Z"
+    "medido_en": "2026-11-06T12:43:10.794Z"
   },
   "2026-10-23": {
     "publicado": true,
@@ -90,7 +90,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-05T12:56:15.353Z"
+    "medido_en": "2026-11-06T12:43:11.354Z"
   },
   "2026-10-25": {
     "publicado": true,
@@ -122,7 +122,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-05T12:56:15.862Z"
+    "medido_en": "2026-11-06T12:43:11.712Z"
   },
   "2026-10-26": {
     "publicado": true,
@@ -142,7 +142,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-05T12:56:16.485Z"
+    "medido_en": "2026-11-06T12:43:12.118Z"
   },
   "2026-10-27": {
     "publicado": true,
@@ -190,7 +190,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-05T12:56:16.946Z"
+    "medido_en": "2026-11-06T12:43:12.551Z"
   },
   "2026-10-28": {
     "aprobado": true,
@@ -248,7 +248,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-05T12:56:18.681Z"
+    "medido_en": "2026-11-06T12:43:12.944Z"
   },
   "2026-10-29": {
     "aprobado": true,
@@ -306,7 +306,7 @@
       "guardados": 1,
       "compartidos": 0
     },
-    "medido_en": "2026-11-05T12:56:19.621Z"
+    "medido_en": "2026-11-06T12:43:13.231Z"
   },
   "2026-10-30": {
     "aprobado": true,
@@ -364,7 +364,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-05T12:56:20.174Z"
+    "medido_en": "2026-11-06T12:43:13.624Z"
   },
   "2026-10-31": {
     "aprobado": true,
@@ -422,7 +422,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-05T12:56:20.697Z"
+    "medido_en": "2026-11-06T12:43:14.206Z"
   },
   "2026-11-01": {
     "aprobado": true,
@@ -480,7 +480,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-05T12:56:21.180Z"
+    "medido_en": "2026-11-06T12:43:14.642Z"
   },
   "2026-11-02": {
     "aprobado": true,
@@ -538,7 +538,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-05T12:56:21.756Z"
+    "medido_en": "2026-11-06T12:43:14.998Z"
   },
   "2026-11-03": {
     "aprobado": true,
@@ -590,13 +590,13 @@
       }
     ],
     "metricas": {
-      "alcance": 2,
-      "likes": 0,
+      "alcance": 4,
+      "likes": 1,
       "comentarios": 1,
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-05T12:56:22.194Z"
+    "medido_en": "2026-11-06T12:43:15.402Z"
   },
   "2026-11-04": {
     "aprobado": true,
@@ -654,7 +654,7 @@
       "guardados": 0,
       "compartidos": 0
     },
-    "medido_en": "2026-11-05T12:56:22.824Z"
+    "medido_en": "2026-11-06T12:43:15.876Z"
   },
   "2026-11-05": {
     "aprobado": true,
@@ -690,7 +690,7 @@
     "comentario_ig": null,
     "comentario_fb": "122127814881371837",
     "atraso_min": 1,
-    "medida": false,
+    "medida": true,
     "titular": "Los padres, desde el celular",
     "cuando": "2026-11-05T12:19:01.289Z",
     "youtube": [
@@ -704,7 +704,15 @@
         "tipo": "16:9",
         "hora": "2026-11-05T12:19:05.808Z"
       }
-    ]
+    ],
+    "metricas": {
+      "alcance": 2,
+      "likes": 0,
+      "comentarios": 1,
+      "guardados": 0,
+      "compartidos": 0
+    },
+    "medido_en": "2026-11-06T12:43:16.298Z"
   },
   "2026-11-06": {
     "aprobado": true,
