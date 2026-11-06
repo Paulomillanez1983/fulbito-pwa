@@ -724,6 +724,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "17992036500117584"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122127957099371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "10:45",
+    "pilar": "jugador",
+    "media_id": "17992036500117584",
+    "comentario_ig": null,
+    "comentario_fb": "122127957117371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "La revancha queda en la tabla",
+    "cuando": "2026-11-06T13:50:22.518Z",
+    "youtube": [
+      {
+        "id": "ebwaWkGQwgo",
+        "tipo": "short",
+        "hora": "2026-11-06T13:50:24.658Z"
+      },
+      {
+        "id": "-sWWC7jM-Qk",
+        "tipo": "16:9",
+        "hora": "2026-11-06T13:50:27.233Z"
+      }
     ]
   }
 }
