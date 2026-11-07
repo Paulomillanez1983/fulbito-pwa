@@ -1873,5 +1873,36 @@
     "firma": "8f27ff2a",
     "semilla": 31267,
     "tema": "clasico"
+  },
+  {
+    "id": "federacion|control|2.0.3",
+    "titular": "La categoría correcta, sin discutir",
+    "imagen": "tribuna-barrial.jpg",
+    "fecha": "2026-11-07",
+    "hora": "09:30",
+    "archivo": "contenido/2026-11-07/federacion-control-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "08-punk-rapido.m4a | 05-rock-duro.m4a | 15-beats-cancha.m4a | 14-trap-montana.m4a | 11-hiphop-alterno.m4a",
+    "gancho": "ig:pilar-federacion|fb:barrio|yt:cancha-habla|tk:sabado|tv:me-cortaron-las-piernas",
+    "reelEstilo": "ig:banda,fb:impacto,yt:documental,tk:dato",
+    "imagenesIa": [
+      "2026-11-07-federacion-control-ia-1.jpg",
+      "2026-11-07-federacion-control-ia-9.jpg",
+      "2026-11-07-federacion-control-ia-10.jpg",
+      "2026-11-07-federacion-control-ia-11.jpg",
+      "2026-11-07-federacion-control-ia-12.jpg",
+      "2026-11-07-federacion-control-ia-13.jpg",
+      "2026-11-07-federacion-control-ia-5.jpg",
+      "2026-11-07-federacion-control-ia-2.jpg",
+      "2026-11-07-federacion-control-ia-3.jpg",
+      "2026-11-07-federacion-control-ia-4.jpg",
+      "2026-11-07-federacion-control-ia-6.jpg",
+      "2026-11-07-federacion-control-ia-7.jpg",
+      "2026-11-07-federacion-control-ia-8.jpg"
+    ],
+    "firma": "8463eefc",
+    "semilla": 27738,
+    "tema": "arbitraje"
   }
 ]

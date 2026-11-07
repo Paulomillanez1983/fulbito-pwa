@@ -1339,6 +1339,13 @@
       "id": "jugador|revancha|2.0.1",
       "archivo": "contenido/2026-11-06/jugador-revancha-arriba.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-07",
+      "hora": "09:30",
+      "id": "federacion|control|2.0.3",
+      "archivo": "contenido/2026-11-07/federacion-control-banda.svg",
+      "estado": "programada"
     }
   ]
 }

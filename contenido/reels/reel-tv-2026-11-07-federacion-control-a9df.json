@@ -1,0 +1,21 @@
+{
+  "video": "contenido/reels/reel-tv-2026-11-07-federacion-control-a9df.mp4",
+  "formato": "16:9",
+  "duracion": 14,
+  "escenas": 4,
+  "sonidos": [
+    "corte@3.38s",
+    "corte@6.88s",
+    "corte@10.38s",
+    "remate@13.55s"
+  ],
+  "cuadros": 420,
+  "titular": "La categoría correcta,\nsin discutir",
+  "kicker": "PARA LA FEDERACIÓN",
+  "beneficio": "Ligas y torneos oficiales",
+  "fotos": [
+    "2026-11-07-federacion-control-ia-12.jpg",
+    "2026-11-07-federacion-control-ia-6.jpg",
+    "2026-11-07-federacion-control-ia-7.jpg"
+  ]
+}

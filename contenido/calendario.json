@@ -1,75 +1,8 @@
 {
-  "generado": "2026-11-06T03:53:28.512Z",
-  "semilla": 31267,
+  "generado": "2026-11-07T03:15:26.662Z",
+  "semilla": 27738,
   "formato": "mezcla",
   "dias": {
-    "2026-11-05": [
-      {
-        "hora": "09:15",
-        "ventana": "09:00–11:59",
-        "iso": "2026-11-05T09:15:00-03:00",
-        "pilar": "escuela",
-        "angulo": "familias-ven",
-        "layout": "banda",
-        "titular": "Los padres, desde el celular",
-        "imagen": "jugador-telefono.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-11-05-escuela-familias-ven-ia-1.jpg",
-        "sticker": "ORGANIZÁ GRATIS",
-        "estilo": "tecnica",
-        "boton": "cinta",
-        "acento": "#ffd23f",
-        "bajada": "Se termina el «¿cómo salió?» después de cada fecha.",
-        "cta": "Armá el torneo gratis",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "escuela|familias-ven|2.1.1",
-        "slug": "2026-11-05-escuela-familias-ven-98b1",
-        "archivo": "contenido/2026-11-05/escuela-familias-ven-banda.svg",
-        "pie": "Las familias preguntan horarios por mensaje y contestás uno por uno.\n\nSi un chico falta, te enterás cuando lo ves faltar dos semanas seguidas.\n\nEn Fulbito cada alumno tiene su ficha, su categoría y su asistencia en el mismo lugar.\n\nGratis para el club. Lo que se paga es la inscripción del equipo que compite.\n\n¿Cuántos chicos tenés anotados?\n\nArmá el torneo gratis. El enlace está en el primer comentario.\n\nEtiquetá a tu profe.\n\n#fulbitoarena #futbolcordoba #escueladefutbol #futbolinfantil",
-        "comentario": "Cada alumno con su ficha, y la asistencia se marca desde el celular.\n\n¿Cuántos chicos tenés anotados?\nhttps://fulbitoarena.com.ar",
-        "modelo": "Gratis para el club. Lo que se paga es la inscripción del equipo que compite.",
-        "formato": "post",
-        "formatoPublicacion": "simple",
-        "laminasExtra": 0,
-        "reelEstilo": "ig:cita,fb:banda,yt:documental,tk:impacto",
-        "archivoFacebook": "contenido/2026-11-05/escuela-familias-ven-banda-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-11-05-escuela-familias-ven-ia-1.jpg"
-          ],
-          "fbFeed": [
-            "2026-11-05-escuela-familias-ven-ia-4.jpg",
-            "2026-11-05-escuela-familias-ven-ia-2.jpg",
-            "2026-11-05-escuela-familias-ven-ia-3.jpg"
-          ],
-          "igReel": [
-            "2026-11-05-escuela-familias-ven-ia-5.jpg",
-            "2026-11-05-escuela-familias-ven-ia-10.jpg",
-            "2026-11-05-escuela-familias-ven-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-11-05-escuela-familias-ven-ia-6.jpg",
-            "2026-11-05-escuela-familias-ven-ia-4.jpg",
-            "2026-11-05-escuela-familias-ven-ia-5.jpg"
-          ],
-          "tv": [
-            "2026-11-05-escuela-familias-ven-ia-7.jpg",
-            "2026-11-05-escuela-familias-ven-ia-6.jpg",
-            "2026-11-05-escuela-familias-ven-ia-8.jpg"
-          ],
-          "tkReel": [
-            "2026-11-05-escuela-familias-ven-ia-8.jpg",
-            "2026-11-05-escuela-familias-ven-ia-7.jpg",
-            "2026-11-05-escuela-familias-ven-ia-9.jpg"
-          ],
-          "fbReel": [
-            "2026-11-05-escuela-familias-ven-ia-9.jpg",
-            "2026-11-05-escuela-familias-ven-ia-10.jpg",
-            "2026-11-05-escuela-familias-ven-ia-1.jpg"
-          ]
-        }
-      }
-    ],
     "2026-11-06": [
       {
         "hora": "10:45",
@@ -135,6 +68,76 @@
             "2026-11-06-jugador-revancha-ia-12.jpg",
             "2026-11-06-jugador-revancha-ia-10.jpg",
             "2026-11-06-jugador-revancha-ia-11.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-11-07": [
+      {
+        "hora": "09:30",
+        "ventana": "09:00–11:59",
+        "iso": "2026-11-07T09:30:00-03:00",
+        "pilar": "federacion",
+        "angulo": "control",
+        "layout": "banda",
+        "titular": "La categoría correcta, sin discutir",
+        "imagen": "tribuna-barrial.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-11-07-federacion-control-ia-1.jpg",
+        "sticker": "ORGANIZÁ GRATIS",
+        "estilo": "editorial",
+        "boton": "arco",
+        "acento": "#ff8a3d",
+        "bajada": "El sistema avisa si dos equipos no pueden competir en la misma categoría.",
+        "cta": "Ordená la liga gratis",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "federacion|control|2.0.3",
+        "slug": "2026-11-07-federacion-control-a9df",
+        "archivo": "contenido/2026-11-07/federacion-control-banda.svg",
+        "pie": "Cruzar categorías sin que dos equipos queden mal ubicados te lleva la tarde.\n\nEl reclamo llega por teléfono y no hay dónde mirar el resultado original.\n\nEn Fulbito las categorías, los cruces y las tablas salen del mismo sistema.\n\nCrear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.\n\n¿Cuántos clubes tiene tu liga?\n\nOrdená la liga gratis. El enlace está en el primer comentario.\n\nCompartilo con tu liga.\n\n#fulbitoarena #futbolcordoba #ligadefutbol #futbolamateur",
+        "comentario": "Los clubes se agrupan por categoría y los cruces no se pisan.\n\n¿Cuántos clubes tiene tu liga?\nhttps://fulbitoarena.com.ar",
+        "modelo": "Crear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.",
+        "formato": "post",
+        "formatoPublicacion": "carrusel4",
+        "laminasExtra": 3,
+        "reelEstilo": "ig:banda,fb:impacto,yt:documental,tk:dato",
+        "archivoFacebook": "contenido/2026-11-07/federacion-control-banda-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-11-07-federacion-control-ia-1.jpg",
+            "2026-11-07-federacion-control-ia-2.jpg",
+            "2026-11-07-federacion-control-ia-3.jpg",
+            "2026-11-07-federacion-control-ia-4.jpg"
+          ],
+          "fbFeed": [
+            "2026-11-07-federacion-control-ia-9.jpg",
+            "2026-11-07-federacion-control-ia-6.jpg",
+            "2026-11-07-federacion-control-ia-7.jpg"
+          ],
+          "igReel": [
+            "2026-11-07-federacion-control-ia-10.jpg",
+            "2026-11-07-federacion-control-ia-8.jpg",
+            "2026-11-07-federacion-control-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-11-07-federacion-control-ia-11.jpg",
+            "2026-11-07-federacion-control-ia-4.jpg",
+            "2026-11-07-federacion-control-ia-5.jpg"
+          ],
+          "tv": [
+            "2026-11-07-federacion-control-ia-12.jpg",
+            "2026-11-07-federacion-control-ia-6.jpg",
+            "2026-11-07-federacion-control-ia-7.jpg"
+          ],
+          "tkReel": [
+            "2026-11-07-federacion-control-ia-13.jpg",
+            "2026-11-07-federacion-control-ia-8.jpg",
+            "2026-11-07-federacion-control-ia-9.jpg"
+          ],
+          "fbReel": [
+            "2026-11-07-federacion-control-ia-5.jpg",
+            "2026-11-07-federacion-control-ia-10.jpg",
+            "2026-11-07-federacion-control-ia-11.jpg"
           ]
         }
       }

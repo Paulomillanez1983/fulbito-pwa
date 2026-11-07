@@ -357,6 +357,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-11-07",
+      "hora": "09:30",
+      "pilar": "federacion",
+      "titular": "La categoría correcta, sin discutir",
+      "png": "contenido/publicar/2026-11-07-federacion-control-a9df.png",
+      "pngFacebook": "contenido/publicar/2026-11-07-federacion-control-a9df-fb.png",
+      "texto": "contenido/publicar/2026-11-07-federacion-control-a9df.txt",
+      "comentario": "contenido/publicar/2026-11-07-federacion-control-a9df.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }
