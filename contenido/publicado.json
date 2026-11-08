@@ -840,6 +840,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18037363094890935"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122128218189371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "09:45",
+    "pilar": "jugador",
+    "media_id": "18037363094890935",
+    "comentario_ig": null,
+    "comentario_fb": "122128218207371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "Tus goles, escritos",
+    "cuando": "2026-11-08T12:49:28.189Z",
+    "youtube": [
+      {
+        "id": "NHuE6-xtCB8",
+        "tipo": "short",
+        "hora": "2026-11-08T12:49:30.352Z"
+      },
+      {
+        "id": "E6EL8g6zbPs",
+        "tipo": "16:9",
+        "hora": "2026-11-08T12:49:32.504Z"
+      }
     ]
   }
 }
