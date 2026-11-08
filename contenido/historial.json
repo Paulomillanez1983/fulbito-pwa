@@ -1904,5 +1904,35 @@
     "firma": "8463eefc",
     "semilla": 27738,
     "tema": "arbitraje"
+  },
+  {
+    "id": "jugador|perfil|2.0.3",
+    "titular": "Tus goles, escritos",
+    "imagen": "hombres-futsal.jpg",
+    "fecha": "2026-11-08",
+    "hora": "09:45",
+    "archivo": "contenido/2026-11-08/jugador-perfil-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "jamendo-2211600.m4a | 07-rock-levantado.m4a | 04-rock-energia.m4a | 15-beats-cancha.m4a | 11-hiphop-alterno.m4a",
+    "gancho": "ig:pilar-jugador|fb:sabado|yt:barrio|tk:planilla|tv:cancha-habla",
+    "reelEstilo": "ig:banda,fb:cita,yt:impacto,tk:clasico",
+    "imagenesIa": [
+      "2026-11-08-jugador-perfil-ia-1.jpg",
+      "2026-11-08-jugador-perfil-ia-9.jpg",
+      "2026-11-08-jugador-perfil-ia-10.jpg",
+      "2026-11-08-jugador-perfil-ia-11.jpg",
+      "2026-11-08-jugador-perfil-ia-12.jpg",
+      "2026-11-08-jugador-perfil-ia-4.jpg",
+      "2026-11-08-jugador-perfil-ia-5.jpg",
+      "2026-11-08-jugador-perfil-ia-2.jpg",
+      "2026-11-08-jugador-perfil-ia-3.jpg",
+      "2026-11-08-jugador-perfil-ia-6.jpg",
+      "2026-11-08-jugador-perfil-ia-7.jpg",
+      "2026-11-08-jugador-perfil-ia-8.jpg"
+    ],
+    "firma": "0ea82d6a",
+    "semilla": 16208,
+    "tema": "clasico"
   }
 ]

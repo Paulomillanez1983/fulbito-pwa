@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-fb-2026-11-08-jugador-perfil-988b.mp4",
+  "estilo": "cita",
+  "sonidos": [
+    "corte@1.95s",
+    "corte@4.01s",
+    "remate@5.75s"
+  ],
+  "duracion": 6.2,
+  "fps": 30,
+  "cuadros": 186,
+  "titular": "Tus goles,\nescritos",
+  "gancho": "El sábado no se negocia.",
+  "beneficio": "El clásico del barrio se juega con fixture y tabla, no con un grupo de WhatsApp.",
+  "fotos": [
+    "2026-11-08-jugador-perfil-ia-5.jpg",
+    "2026-11-08-jugador-perfil-ia-10.jpg"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-2026-11-08-jugador-perfil-988b.mp4",
+  "estilo": "banda",
+  "sonidos": [
+    "corte@2.35s",
+    "corte@4.81s",
+    "remate@6.95s"
+  ],
+  "duracion": 7.4,
+  "fps": 30,
+  "cuadros": 222,
+  "titular": "Tus goles,\nescritos",
+  "gancho": "¿Tenés equipo para el domingo?",
+  "beneficio": "El clásico del barrio se juega con fixture y tabla, no con un grupo de WhatsApp.",
+  "fotos": [
+    "2026-11-08-jugador-perfil-ia-10.jpg",
+    "2026-11-08-jugador-perfil-ia-8.jpg"
+  ]
+}

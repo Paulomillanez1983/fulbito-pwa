@@ -1350,6 +1350,13 @@
       "id": "federacion|control|2.0.3",
       "archivo": "contenido/2026-11-07/federacion-control-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-08",
+      "hora": "09:45",
+      "id": "jugador|perfil|2.0.3",
+      "archivo": "contenido/2026-11-08/jugador-perfil-banda.svg",
+      "estado": "programada"
     }
   ]
 }

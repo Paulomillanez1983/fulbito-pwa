@@ -374,6 +374,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-11-08",
+      "hora": "09:45",
+      "pilar": "jugador",
+      "titular": "Tus goles, escritos",
+      "png": "contenido/publicar/2026-11-08-jugador-perfil-988b.png",
+      "pngFacebook": "contenido/publicar/2026-11-08-jugador-perfil-988b-fb.png",
+      "texto": "contenido/publicar/2026-11-08-jugador-perfil-988b.txt",
+      "comentario": "contenido/publicar/2026-11-08-jugador-perfil-988b.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

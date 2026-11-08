@@ -1,77 +1,8 @@
 {
-  "generado": "2026-11-07T03:15:26.662Z",
-  "semilla": 27738,
+  "generado": "2026-11-08T03:17:48.583Z",
+  "semilla": 16208,
   "formato": "mezcla",
   "dias": {
-    "2026-11-06": [
-      {
-        "hora": "10:45",
-        "ventana": "09:00–11:59",
-        "iso": "2026-11-06T10:45:00-03:00",
-        "pilar": "jugador",
-        "angulo": "revancha",
-        "layout": "arriba",
-        "titular": "La revancha queda en la tabla",
-        "imagen": "mujeres-arquera-vuelo.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-11-06-jugador-revancha-ia-1.jpg",
-        "sticker": null,
-        "estilo": "impacto",
-        "boton": "sombra",
-        "acento": "#c6ff4a",
-        "bajada": "Cada resultado queda cargado: la revancha se pide con datos.",
-        "cta": "Creá tu perfil",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "jugador|revancha|2.0.1",
-        "slug": "2026-11-06-jugador-revancha-99fe",
-        "archivo": "contenido/2026-11-06/jugador-revancha-arriba.svg",
-        "pie": "Querés jugar el domingo y no tenés equipo.\n\nY el domingo se pasa sin jugar.\n\nEn Fulbito buscás equipo y cancha por zona, sin llamar a nadie.\n\n¿En qué zona buscás equipo?\n\nCreá tu perfil. El enlace está en el primer comentario.\n\nEtiquetá a los que juegan con vos.\n\n#fulbitoarena #futbolcordoba #futbol5 #jugardefutbol",
-        "comentario": "Buscás por zona y te postulás al equipo que te sirve.\n\n¿En qué zona buscás equipo?\nhttps://fulbitoarena.com.ar",
-        "modelo": null,
-        "formato": "post",
-        "formatoPublicacion": "carrusel3",
-        "laminasExtra": 2,
-        "reelEstilo": "ig:impacto,fb:tres,yt:banda,tk:banda",
-        "archivoFacebook": "contenido/2026-11-06/jugador-revancha-arriba-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-11-06-jugador-revancha-ia-1.jpg",
-            "2026-11-06-jugador-revancha-ia-2.jpg",
-            "2026-11-06-jugador-revancha-ia-3.jpg"
-          ],
-          "fbFeed": [
-            "2026-11-06-jugador-revancha-ia-7.jpg",
-            "2026-11-06-jugador-revancha-ia-4.jpg",
-            "2026-11-06-jugador-revancha-ia-5.jpg"
-          ],
-          "igReel": [
-            "2026-11-06-jugador-revancha-ia-8.jpg",
-            "2026-11-06-jugador-revancha-ia-6.jpg",
-            "2026-11-06-jugador-revancha-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-11-06-jugador-revancha-ia-9.jpg",
-            "2026-11-06-jugador-revancha-ia-4.jpg",
-            "2026-11-06-jugador-revancha-ia-5.jpg"
-          ],
-          "tv": [
-            "2026-11-06-jugador-revancha-ia-10.jpg",
-            "2026-11-06-jugador-revancha-ia-6.jpg",
-            "2026-11-06-jugador-revancha-ia-7.jpg"
-          ],
-          "tkReel": [
-            "2026-11-06-jugador-revancha-ia-11.jpg",
-            "2026-11-06-jugador-revancha-ia-8.jpg",
-            "2026-11-06-jugador-revancha-ia-9.jpg"
-          ],
-          "fbReel": [
-            "2026-11-06-jugador-revancha-ia-12.jpg",
-            "2026-11-06-jugador-revancha-ia-10.jpg",
-            "2026-11-06-jugador-revancha-ia-11.jpg"
-          ]
-        }
-      }
-    ],
     "2026-11-07": [
       {
         "hora": "09:30",
@@ -138,6 +69,75 @@
             "2026-11-07-federacion-control-ia-5.jpg",
             "2026-11-07-federacion-control-ia-10.jpg",
             "2026-11-07-federacion-control-ia-11.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-11-08": [
+      {
+        "hora": "09:45",
+        "ventana": "09:00–11:59",
+        "iso": "2026-11-08T09:45:00-03:00",
+        "pilar": "jugador",
+        "angulo": "perfil",
+        "layout": "banda",
+        "titular": "Tus goles, escritos",
+        "imagen": "hombres-futsal.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-11-08-jugador-perfil-ia-1.jpg",
+        "sticker": null,
+        "estilo": "tecnica",
+        "boton": "flecha",
+        "acento": "#7ee0ff",
+        "bajada": "Cada partido deja tu planilla: goles, tarjetas y minutos.",
+        "cta": "Mirá la tabla",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "jugador|perfil|2.0.3",
+        "slug": "2026-11-08-jugador-perfil-988b",
+        "archivo": "contenido/2026-11-08/jugador-perfil-banda.svg",
+        "pie": "Querés jugar el domingo y no tenés equipo.\n\nY el domingo se pasa sin jugar.\n\nEn Fulbito buscás equipo y cancha por zona, sin llamar a nadie.\n\n¿En qué zona buscás equipo?\n\nMirá la tabla. El enlace está en el primer comentario.\n\nEtiquetá a los que juegan con vos.\n\n#fulbitoarena #futbolcordoba #futbol5 #jugardefutbol",
+        "comentario": "Buscás por zona y te postulás al equipo que te sirve.\n\n¿En qué zona buscás equipo?\nhttps://fulbitoarena.com.ar",
+        "modelo": null,
+        "formato": "post",
+        "formatoPublicacion": "carrusel3",
+        "laminasExtra": 2,
+        "reelEstilo": "ig:banda,fb:cita,yt:impacto,tk:clasico",
+        "archivoFacebook": "contenido/2026-11-08/jugador-perfil-banda-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-11-08-jugador-perfil-ia-1.jpg",
+            "2026-11-08-jugador-perfil-ia-2.jpg",
+            "2026-11-08-jugador-perfil-ia-3.jpg"
+          ],
+          "fbFeed": [
+            "2026-11-08-jugador-perfil-ia-9.jpg",
+            "2026-11-08-jugador-perfil-ia-6.jpg",
+            "2026-11-08-jugador-perfil-ia-7.jpg"
+          ],
+          "igReel": [
+            "2026-11-08-jugador-perfil-ia-10.jpg",
+            "2026-11-08-jugador-perfil-ia-8.jpg",
+            "2026-11-08-jugador-perfil-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-11-08-jugador-perfil-ia-11.jpg",
+            "2026-11-08-jugador-perfil-ia-4.jpg",
+            "2026-11-08-jugador-perfil-ia-5.jpg"
+          ],
+          "tv": [
+            "2026-11-08-jugador-perfil-ia-12.jpg",
+            "2026-11-08-jugador-perfil-ia-6.jpg",
+            "2026-11-08-jugador-perfil-ia-7.jpg"
+          ],
+          "tkReel": [
+            "2026-11-08-jugador-perfil-ia-4.jpg",
+            "2026-11-08-jugador-perfil-ia-8.jpg",
+            "2026-11-08-jugador-perfil-ia-9.jpg"
+          ],
+          "fbReel": [
+            "2026-11-08-jugador-perfil-ia-5.jpg",
+            "2026-11-08-jugador-perfil-ia-10.jpg",
+            "2026-11-08-jugador-perfil-ia-11.jpg"
           ]
         }
       }
