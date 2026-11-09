@@ -1,26 +1,6 @@
 {
   "usos": [
     {
-      "fecha": "2026-10-28-ig",
-      "pista": "jamendo-2283000.m4a"
-    },
-    {
-      "fecha": "2026-10-28-fb",
-      "pista": "jamendo-1992651.m4a"
-    },
-    {
-      "fecha": "2026-10-28-yt",
-      "pista": "jamendo-1267753.m4a"
-    },
-    {
-      "fecha": "2026-10-28-tk",
-      "pista": "jamendo-2036899.m4a"
-    },
-    {
-      "fecha": "2026-10-28-tv",
-      "pista": "06-rock-montana.m4a"
-    },
-    {
       "fecha": "2026-10-29-ig",
       "pista": "jamendo-1182292.m4a"
     },
@@ -238,6 +218,26 @@
     },
     {
       "fecha": "2026-11-08-tv",
+      "pista": "11-hiphop-alterno.m4a"
+    },
+    {
+      "fecha": "2026-11-09-ig",
+      "pista": "jamendo-2211603.m4a"
+    },
+    {
+      "fecha": "2026-11-09-fb",
+      "pista": "jamendo-2283001.m4a"
+    },
+    {
+      "fecha": "2026-11-09-yt",
+      "pista": "jamendo-2211590.m4a"
+    },
+    {
+      "fecha": "2026-11-09-tk",
+      "pista": "jamendo-1310211.m4a"
+    },
+    {
+      "fecha": "2026-11-09-tv",
       "pista": "11-hiphop-alterno.m4a"
     }
   ]

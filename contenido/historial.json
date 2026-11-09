@@ -1934,5 +1934,35 @@
     "firma": "0ea82d6a",
     "semilla": 16208,
     "tema": "clasico"
+  },
+  {
+    "id": "organizador|planilla|2.0.1",
+    "titular": "El partido se carga desde la cancha",
+    "imagen": "equipo-mixto-festejo.jpg",
+    "fecha": "2026-11-09",
+    "hora": "11:00",
+    "archivo": "contenido/2026-11-09/organizador-planilla-arriba.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "jamendo-2211603.m4a | jamendo-2283001.m4a | jamendo-2211590.m4a | jamendo-1310211.m4a | 11-hiphop-alterno.m4a",
+    "gancho": "ig:equipo|fb:pilar-organizador|yt:cancha-habla|tk:planilla|tv:sabado",
+    "reelEstilo": "ig:cita,fb:banda,yt:tres,tk:banda",
+    "imagenesIa": [
+      "2026-11-09-organizador-planilla-ia-1.jpg",
+      "2026-11-09-organizador-planilla-ia-10.jpg",
+      "2026-11-09-organizador-planilla-ia-11.jpg",
+      "2026-11-09-organizador-planilla-ia-12.jpg",
+      "2026-11-09-organizador-planilla-ia-4.jpg",
+      "2026-11-09-organizador-planilla-ia-5.jpg",
+      "2026-11-09-organizador-planilla-ia-6.jpg",
+      "2026-11-09-organizador-planilla-ia-2.jpg",
+      "2026-11-09-organizador-planilla-ia-3.jpg",
+      "2026-11-09-organizador-planilla-ia-7.jpg",
+      "2026-11-09-organizador-planilla-ia-8.jpg",
+      "2026-11-09-organizador-planilla-ia-9.jpg"
+    ],
+    "firma": "c0c18332",
+    "semilla": 23799,
+    "tema": "arbitraje"
   }
 ]

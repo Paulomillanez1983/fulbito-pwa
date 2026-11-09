@@ -1361,6 +1361,13 @@
       "id": "jugador|perfil|2.0.3",
       "archivo": "contenido/2026-11-08/jugador-perfil-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-09",
+      "hora": "11:00",
+      "id": "organizador|planilla|2.0.1",
+      "archivo": "contenido/2026-11-09/organizador-planilla-arriba.svg",
+      "estado": "programada"
     }
   ]
 }

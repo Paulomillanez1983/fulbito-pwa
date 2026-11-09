@@ -391,6 +391,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-11-09",
+      "hora": "11:00",
+      "pilar": "organizador",
+      "titular": "El partido se carga desde la cancha",
+      "png": "contenido/publicar/2026-11-09-organizador-planilla-83fa.png",
+      "pngFacebook": "contenido/publicar/2026-11-09-organizador-planilla-83fa-fb.png",
+      "texto": "contenido/publicar/2026-11-09-organizador-planilla-83fa.txt",
+      "comentario": "contenido/publicar/2026-11-09-organizador-planilla-83fa.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

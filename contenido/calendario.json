@@ -1,78 +1,8 @@
 {
-  "generado": "2026-11-08T03:17:48.583Z",
-  "semilla": 16208,
+  "generado": "2026-11-09T03:15:40.555Z",
+  "semilla": 23799,
   "formato": "mezcla",
   "dias": {
-    "2026-11-07": [
-      {
-        "hora": "09:30",
-        "ventana": "09:00–11:59",
-        "iso": "2026-11-07T09:30:00-03:00",
-        "pilar": "federacion",
-        "angulo": "control",
-        "layout": "banda",
-        "titular": "La categoría correcta, sin discutir",
-        "imagen": "tribuna-barrial.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-11-07-federacion-control-ia-1.jpg",
-        "sticker": "ORGANIZÁ GRATIS",
-        "estilo": "editorial",
-        "boton": "arco",
-        "acento": "#ff8a3d",
-        "bajada": "El sistema avisa si dos equipos no pueden competir en la misma categoría.",
-        "cta": "Ordená la liga gratis",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "federacion|control|2.0.3",
-        "slug": "2026-11-07-federacion-control-a9df",
-        "archivo": "contenido/2026-11-07/federacion-control-banda.svg",
-        "pie": "Cruzar categorías sin que dos equipos queden mal ubicados te lleva la tarde.\n\nEl reclamo llega por teléfono y no hay dónde mirar el resultado original.\n\nEn Fulbito las categorías, los cruces y las tablas salen del mismo sistema.\n\nCrear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.\n\n¿Cuántos clubes tiene tu liga?\n\nOrdená la liga gratis. El enlace está en el primer comentario.\n\nCompartilo con tu liga.\n\n#fulbitoarena #futbolcordoba #ligadefutbol #futbolamateur",
-        "comentario": "Los clubes se agrupan por categoría y los cruces no se pisan.\n\n¿Cuántos clubes tiene tu liga?\nhttps://fulbitoarena.com.ar",
-        "modelo": "Crear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.",
-        "formato": "post",
-        "formatoPublicacion": "carrusel4",
-        "laminasExtra": 3,
-        "reelEstilo": "ig:banda,fb:impacto,yt:documental,tk:dato",
-        "archivoFacebook": "contenido/2026-11-07/federacion-control-banda-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-11-07-federacion-control-ia-1.jpg",
-            "2026-11-07-federacion-control-ia-2.jpg",
-            "2026-11-07-federacion-control-ia-3.jpg",
-            "2026-11-07-federacion-control-ia-4.jpg"
-          ],
-          "fbFeed": [
-            "2026-11-07-federacion-control-ia-9.jpg",
-            "2026-11-07-federacion-control-ia-6.jpg",
-            "2026-11-07-federacion-control-ia-7.jpg"
-          ],
-          "igReel": [
-            "2026-11-07-federacion-control-ia-10.jpg",
-            "2026-11-07-federacion-control-ia-8.jpg",
-            "2026-11-07-federacion-control-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-11-07-federacion-control-ia-11.jpg",
-            "2026-11-07-federacion-control-ia-4.jpg",
-            "2026-11-07-federacion-control-ia-5.jpg"
-          ],
-          "tv": [
-            "2026-11-07-federacion-control-ia-12.jpg",
-            "2026-11-07-federacion-control-ia-6.jpg",
-            "2026-11-07-federacion-control-ia-7.jpg"
-          ],
-          "tkReel": [
-            "2026-11-07-federacion-control-ia-13.jpg",
-            "2026-11-07-federacion-control-ia-8.jpg",
-            "2026-11-07-federacion-control-ia-9.jpg"
-          ],
-          "fbReel": [
-            "2026-11-07-federacion-control-ia-5.jpg",
-            "2026-11-07-federacion-control-ia-10.jpg",
-            "2026-11-07-federacion-control-ia-11.jpg"
-          ]
-        }
-      }
-    ],
     "2026-11-08": [
       {
         "hora": "09:45",
@@ -138,6 +68,75 @@
             "2026-11-08-jugador-perfil-ia-5.jpg",
             "2026-11-08-jugador-perfil-ia-10.jpg",
             "2026-11-08-jugador-perfil-ia-11.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-11-09": [
+      {
+        "hora": "11:00",
+        "ventana": "09:00–11:59",
+        "iso": "2026-11-09T11:00:00-03:00",
+        "pilar": "organizador",
+        "angulo": "planilla",
+        "layout": "arriba",
+        "titular": "El partido se carga desde la cancha",
+        "imagen": "equipo-mixto-festejo.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-11-09-organizador-planilla-ia-1.jpg",
+        "sticker": null,
+        "estilo": "impacto",
+        "boton": "marco",
+        "acento": "#ff6fa5",
+        "bajada": "El que dirige carga el resultado desde el celular y la tabla se actualiza.",
+        "cta": "Armá el fixture gratis",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "organizador|planilla|2.0.1",
+        "slug": "2026-11-09-organizador-planilla-83fa",
+        "archivo": "contenido/2026-11-09/organizador-planilla-arriba.svg",
+        "pie": "El torneo arranca el sábado y todavía estás recibiendo inscripciones por WhatsApp.\n\nY cuando el torneo ya empezó, cambiás una fecha y hay que avisarle a veinte personas.\n\nEn Fulbito cargás el torneo una vez: el fixture se arma solo y cada equipo ve su fecha.\n\nOrganizar es gratis. La inscripción la paga cada equipo, una sola vez.\n\n¿Cuántos equipos vas a meter este torneo?\n\nArmá el fixture gratis. El enlace está en el primer comentario.\n\nEtiquetá al que organiza.\n\n#fulbitoarena #futbolcordoba #torneosbarriales #futbolamateur",
+        "comentario": "Se crea el torneo, se cargan los equipos y el fixture sale solo.\n\n¿Cuántos equipos vas a meter este torneo?\nhttps://fulbitoarena.com.ar",
+        "modelo": "Organizar es gratis. La inscripción la paga cada equipo, una sola vez.",
+        "formato": "post",
+        "formatoPublicacion": "carrusel3",
+        "laminasExtra": 2,
+        "reelEstilo": "ig:cita,fb:banda,yt:tres,tk:banda",
+        "archivoFacebook": "contenido/2026-11-09/organizador-planilla-arriba-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-11-09-organizador-planilla-ia-1.jpg",
+            "2026-11-09-organizador-planilla-ia-2.jpg",
+            "2026-11-09-organizador-planilla-ia-3.jpg"
+          ],
+          "fbFeed": [
+            "2026-11-09-organizador-planilla-ia-10.jpg",
+            "2026-11-09-organizador-planilla-ia-7.jpg",
+            "2026-11-09-organizador-planilla-ia-8.jpg"
+          ],
+          "igReel": [
+            "2026-11-09-organizador-planilla-ia-11.jpg",
+            "2026-11-09-organizador-planilla-ia-9.jpg",
+            "2026-11-09-organizador-planilla-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-11-09-organizador-planilla-ia-12.jpg",
+            "2026-11-09-organizador-planilla-ia-4.jpg",
+            "2026-11-09-organizador-planilla-ia-5.jpg"
+          ],
+          "tv": [
+            "2026-11-09-organizador-planilla-ia-4.jpg",
+            "2026-11-09-organizador-planilla-ia-6.jpg",
+            "2026-11-09-organizador-planilla-ia-7.jpg"
+          ],
+          "tkReel": [
+            "2026-11-09-organizador-planilla-ia-5.jpg",
+            "2026-11-09-organizador-planilla-ia-8.jpg",
+            "2026-11-09-organizador-planilla-ia-9.jpg"
+          ],
+          "fbReel": [
+            "2026-11-09-organizador-planilla-ia-6.jpg",
+            "2026-11-09-organizador-planilla-ia-10.jpg",
+            "2026-11-09-organizador-planilla-ia-11.jpg"
           ]
         }
       }

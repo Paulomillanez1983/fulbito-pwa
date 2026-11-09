@@ -1,0 +1,21 @@
+{
+  "video": "contenido/reels/reel-tv-2026-11-09-organizador-planilla-83fa.mp4",
+  "formato": "16:9",
+  "duracion": 14,
+  "escenas": 4,
+  "sonidos": [
+    "corte@3.38s",
+    "corte@6.88s",
+    "corte@10.38s",
+    "remate@13.55s"
+  ],
+  "cuadros": 420,
+  "titular": "El partido se carga\ndesde la cancha",
+  "kicker": "PARA EL QUE ORGANIZA",
+  "beneficio": "Fixture automático, sin planillas",
+  "fotos": [
+    "2026-11-09-organizador-planilla-ia-4.jpg",
+    "2026-11-09-organizador-planilla-ia-6.jpg",
+    "2026-11-09-organizador-planilla-ia-7.jpg"
+  ]
+}
