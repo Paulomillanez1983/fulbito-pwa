@@ -898,6 +898,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "17950698759393638"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122128354161371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "11:00",
+    "pilar": "organizador",
+    "media_id": "17950698759393638",
+    "comentario_ig": null,
+    "comentario_fb": "122128354179371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "El partido se carga desde la cancha",
+    "cuando": "2026-11-09T14:05:05.165Z",
+    "youtube": [
+      {
+        "id": "Ah-FKMO4Ieo",
+        "tipo": "short",
+        "hora": "2026-11-09T14:05:07.478Z"
+      },
+      {
+        "id": "6wNBvmaetK0",
+        "tipo": "16:9",
+        "hora": "2026-11-09T14:05:09.230Z"
+      }
     ]
   }
 }
