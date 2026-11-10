@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-2026-11-10-profe-encontrable-7ca6.mp4",
+  "estilo": "cita",
+  "sonidos": [
+    "corte@1.95s",
+    "corte@4.01s",
+    "remate@5.75s"
+  ],
+  "duracion": 6.2,
+  "fps": 30,
+  "cuadros": 186,
+  "titular": "Tu nombre,\nprimero en la lista",
+  "gancho": "¿Tus alumnos te encuentran?",
+  "beneficio": "El resultado lo carga el árbitro y la tabla se mueve sola.",
+  "fotos": [
+    "2026-11-10-profe-encontrable-ia-12.jpg",
+    "2026-11-10-profe-encontrable-ia-10.jpg"
+  ]
+}

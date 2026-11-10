@@ -408,6 +408,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-11-10",
+      "hora": "09:00",
+      "pilar": "profe",
+      "titular": "Tu nombre, primero en la lista",
+      "png": "contenido/publicar/2026-11-10-profe-encontrable-7ca6.png",
+      "pngFacebook": "contenido/publicar/2026-11-10-profe-encontrable-7ca6-fb.png",
+      "texto": "contenido/publicar/2026-11-10-profe-encontrable-7ca6.txt",
+      "comentario": "contenido/publicar/2026-11-10-profe-encontrable-7ca6.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

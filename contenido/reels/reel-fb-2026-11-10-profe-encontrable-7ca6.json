@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-fb-2026-11-10-profe-encontrable-7ca6.mp4",
+  "estilo": "documental",
+  "sonidos": [
+    "corte@4.55s",
+    "corte@9.21s",
+    "remate@13.55s"
+  ],
+  "duracion": 14,
+  "fps": 30,
+  "cuadros": 420,
+  "titular": "Tu nombre,\nprimero en la lista",
+  "gancho": "Un equipo no se arma con nombres. Se arma con gente que aparece.",
+  "beneficio": "El resultado lo carga el árbitro y la tabla se mueve sola.",
+  "fotos": [
+    "2026-11-10-profe-encontrable-ia-7.jpg",
+    "2026-11-10-profe-encontrable-ia-11.jpg"
+  ]
+}

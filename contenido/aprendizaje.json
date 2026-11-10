@@ -1372,6 +1372,13 @@
       "id": "organizador|planilla|2.0.1",
       "archivo": "contenido/2026-11-09/organizador-planilla-arriba.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-10",
+      "hora": "09:00",
+      "id": "profe|encontrable|2.1.1",
+      "archivo": "contenido/2026-11-10/profe-encontrable-arriba.svg",
+      "estado": "programada"
     }
   ]
 }
