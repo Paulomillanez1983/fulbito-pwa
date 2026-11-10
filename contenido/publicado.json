@@ -948,6 +948,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18024482435954684"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122128469589371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "09:00",
+    "pilar": "profe",
+    "media_id": "18024482435954684",
+    "comentario_ig": null,
+    "comentario_fb": "122128469607371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "Tu nombre, primero en la lista",
+    "cuando": "2026-11-10T12:04:59.726Z",
+    "youtube": [
+      {
+        "id": "_RFmta4Iy5g",
+        "tipo": "short",
+        "hora": "2026-11-10T12:05:01.835Z"
+      },
+      {
+        "id": "AVh6RAjvAuM",
+        "tipo": "16:9",
+        "hora": "2026-11-10T12:05:03.406Z"
+      }
     ]
   }
 }
