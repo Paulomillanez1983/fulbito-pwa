@@ -1383,6 +1383,13 @@
       "id": "profe|encontrable|2.1.1",
       "archivo": "contenido/2026-11-10/profe-encontrable-arriba.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-11",
+      "hora": "09:00",
+      "id": "federacion|calendario|2.0.3",
+      "archivo": "contenido/2026-11-11/federacion-calendario-banda.svg",
+      "estado": "programada"
     }
   ]
 }

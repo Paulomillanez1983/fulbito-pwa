@@ -1994,5 +1994,36 @@
     "firma": "68680aaf",
     "semilla": 38070,
     "tema": "arbitraje"
+  },
+  {
+    "id": "federacion|calendario|2.0.3",
+    "titular": "Las fechas de la liga, sin cruces",
+    "imagen": "hombres-equipo.jpg",
+    "fecha": "2026-11-11",
+    "hora": "09:00",
+    "archivo": "contenido/2026-11-11/federacion-calendario-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "11-hiphop-alterno.m4a | 04-rock-energia.m4a | Lifted.mp4 | 06-rock-montana.m4a | 09-funk-cancha.m4a",
+    "gancho": "ig:pilar-federacion|fb:barrio|yt:sabado|tk:pelota-no-se-mancha|tv:domingo",
+    "reelEstilo": "ig:banda,fb:clasico,yt:tres,tk:cita",
+    "imagenesIa": [
+      "2026-11-11-federacion-calendario-ia-1.jpg",
+      "2026-11-11-federacion-calendario-ia-13.jpg",
+      "2026-11-11-federacion-calendario-ia-5.jpg",
+      "2026-11-11-federacion-calendario-ia-6.jpg",
+      "2026-11-11-federacion-calendario-ia-7.jpg",
+      "2026-11-11-federacion-calendario-ia-8.jpg",
+      "2026-11-11-federacion-calendario-ia-9.jpg",
+      "2026-11-11-federacion-calendario-ia-2.jpg",
+      "2026-11-11-federacion-calendario-ia-3.jpg",
+      "2026-11-11-federacion-calendario-ia-4.jpg",
+      "2026-11-11-federacion-calendario-ia-10.jpg",
+      "2026-11-11-federacion-calendario-ia-11.jpg",
+      "2026-11-11-federacion-calendario-ia-12.jpg"
+    ],
+    "firma": "26084eb1",
+    "semilla": 51479,
+    "tema": "arbitraje"
   }
 ]

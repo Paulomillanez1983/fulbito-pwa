@@ -425,6 +425,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-11-11",
+      "hora": "09:00",
+      "pilar": "federacion",
+      "titular": "Las fechas de la liga, sin cruces",
+      "png": "contenido/publicar/2026-11-11-federacion-calendario-dfe3.png",
+      "pngFacebook": "contenido/publicar/2026-11-11-federacion-calendario-dfe3-fb.png",
+      "texto": "contenido/publicar/2026-11-11-federacion-calendario-dfe3.txt",
+      "comentario": "contenido/publicar/2026-11-11-federacion-calendario-dfe3.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

@@ -1,26 +1,6 @@
 {
   "usos": [
     {
-      "fecha": "2026-10-30-ig",
-      "pista": "jamendo-1129271.m4a"
-    },
-    {
-      "fecha": "2026-10-30-fb",
-      "pista": "jamendo-2283003.m4a"
-    },
-    {
-      "fecha": "2026-10-30-yt",
-      "pista": "jamendo-1440522.m4a"
-    },
-    {
-      "fecha": "2026-10-30-tk",
-      "pista": "jamendo-2037721.m4a"
-    },
-    {
-      "fecha": "2026-10-30-tv",
-      "pista": "jamendo-22291.m4a"
-    },
-    {
       "fecha": "2026-10-31-ig",
       "pista": "jamendo-2165965.m4a"
     },
@@ -239,6 +219,26 @@
     {
       "fecha": "2026-11-10-tv",
       "pista": "A_Bit_Of_Fun.mp4"
+    },
+    {
+      "fecha": "2026-11-11-ig",
+      "pista": "11-hiphop-alterno.m4a"
+    },
+    {
+      "fecha": "2026-11-11-fb",
+      "pista": "04-rock-energia.m4a"
+    },
+    {
+      "fecha": "2026-11-11-yt",
+      "pista": "Lifted.mp4"
+    },
+    {
+      "fecha": "2026-11-11-tk",
+      "pista": "06-rock-montana.m4a"
+    },
+    {
+      "fecha": "2026-11-11-tv",
+      "pista": "09-funk-cancha.m4a"
     }
   ]
 }
