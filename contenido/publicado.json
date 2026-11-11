@@ -1006,6 +1006,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18128799214877991"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122128600899371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "09:00",
+    "pilar": "federacion",
+    "media_id": "18128799214877991",
+    "comentario_ig": null,
+    "comentario_fb": "122128600917371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "Las fechas de la liga, sin cruces",
+    "cuando": "2026-11-11T12:04:45.681Z",
+    "youtube": [
+      {
+        "id": "EEqUVLTIcb0",
+        "tipo": "short",
+        "hora": "2026-11-11T12:04:47.588Z"
+      },
+      {
+        "id": "RZ6hl8WBX4k",
+        "tipo": "16:9",
+        "hora": "2026-11-11T12:04:49.605Z"
+      }
     ]
   }
 }
