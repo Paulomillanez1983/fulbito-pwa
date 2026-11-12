@@ -442,6 +442,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-11-12",
+      "hora": "11:45",
+      "pilar": "escuela",
+      "titular": "La tabla que se mira sola",
+      "png": "contenido/publicar/2026-11-12-escuela-tabla-visible-ab34.png",
+      "pngFacebook": "contenido/publicar/2026-11-12-escuela-tabla-visible-ab34-fb.png",
+      "texto": "contenido/publicar/2026-11-12-escuela-tabla-visible-ab34.txt",
+      "comentario": "contenido/publicar/2026-11-12-escuela-tabla-visible-ab34.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

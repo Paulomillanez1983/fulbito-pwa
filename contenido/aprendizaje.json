@@ -1394,6 +1394,13 @@
       "id": "federacion|calendario|2.0.3",
       "archivo": "contenido/2026-11-11/federacion-calendario-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-12",
+      "hora": "11:45",
+      "id": "escuela|tabla-visible|2.0.0",
+      "archivo": "contenido/2026-11-12/escuela-tabla-visible-banda.svg",
+      "estado": "programada"
     }
   ]
 }

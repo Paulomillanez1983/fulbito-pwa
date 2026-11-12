@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-fb-2026-11-12-escuela-tabla-visible-ab34.mp4",
+  "estilo": "clasico",
+  "sonidos": [
+    "corte@2.75s",
+    "corte@5.61s",
+    "remate@8.15s"
+  ],
+  "duracion": 8.6,
+  "fps": 30,
+  "cuadros": 258,
+  "titular": "La tabla que\nse mira sola",
+  "gancho": "Me cortaron las piernas. — Diego Maradona",
+  "beneficio": "La convocatoria se arma con un link: cada jugador confirma solo.",
+  "fotos": [
+    "2026-11-12-escuela-tabla-visible-ia-9.jpg",
+    "2026-11-12-escuela-tabla-visible-ia-10.jpg"
+  ]
+}
