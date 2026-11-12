@@ -1072,6 +1072,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "17915866434500659"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122128744317371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "11:45",
+    "pilar": "escuela",
+    "media_id": "17915866434500659",
+    "comentario_ig": null,
+    "comentario_fb": "122128744335371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "La tabla que se mira sola",
+    "cuando": "2026-11-12T14:49:24.609Z",
+    "youtube": [
+      {
+        "id": "CTt8uP2tSNU",
+        "tipo": "short",
+        "hora": "2026-11-12T14:49:26.557Z"
+      },
+      {
+        "id": "HhE1nMjh4vM",
+        "tipo": "16:9",
+        "hora": "2026-11-12T14:49:29.046Z"
+      }
     ]
   }
 }
