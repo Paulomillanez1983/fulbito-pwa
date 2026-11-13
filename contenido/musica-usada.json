@@ -1,26 +1,6 @@
 {
   "usos": [
     {
-      "fecha": "2026-11-01-ig",
-      "pista": "jamendo-1319541.m4a"
-    },
-    {
-      "fecha": "2026-11-01-fb",
-      "pista": "jamendo-1916401.m4a"
-    },
-    {
-      "fecha": "2026-11-01-yt",
-      "pista": "jamendo-1892348.m4a"
-    },
-    {
-      "fecha": "2026-11-01-tk",
-      "pista": "jamendo-2172890.m4a"
-    },
-    {
-      "fecha": "2026-11-01-tv",
-      "pista": "Electro_Sky.mp4"
-    },
-    {
       "fecha": "2026-11-02-ig",
       "pista": "jamendo-5340.m4a"
     },
@@ -239,6 +219,26 @@
     {
       "fecha": "2026-11-12-tv",
       "pista": "10-trap-beat.m4a"
+    },
+    {
+      "fecha": "2026-11-13-ig",
+      "pista": "13-electronico-activo.m4a"
+    },
+    {
+      "fecha": "2026-11-13-fb",
+      "pista": "09-funk-cancha.m4a"
+    },
+    {
+      "fecha": "2026-11-13-yt",
+      "pista": "05-rock-duro.m4a"
+    },
+    {
+      "fecha": "2026-11-13-tk",
+      "pista": "Electro_Sky.mp4"
+    },
+    {
+      "fecha": "2026-11-13-tv",
+      "pista": "04-rock-energia.m4a"
     }
   ]
 }

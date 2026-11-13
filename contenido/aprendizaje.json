@@ -1401,6 +1401,13 @@
       "id": "escuela|tabla-visible|2.0.0",
       "archivo": "contenido/2026-11-12/escuela-tabla-visible-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-13",
+      "hora": "11:45",
+      "id": "equipo|inscripcion|2.0.1",
+      "archivo": "contenido/2026-11-13/equipo-inscripcion-centro.svg",
+      "estado": "programada"
     }
   ]
 }

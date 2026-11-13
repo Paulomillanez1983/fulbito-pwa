@@ -459,6 +459,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-11-13",
+      "hora": "11:45",
+      "pilar": "equipo",
+      "titular": "Se inscribe una vez y juega el torneo",
+      "png": "contenido/publicar/2026-11-13-equipo-inscripcion-c3f3.png",
+      "pngFacebook": "contenido/publicar/2026-11-13-equipo-inscripcion-c3f3-fb.png",
+      "texto": "contenido/publicar/2026-11-13-equipo-inscripcion-c3f3.txt",
+      "comentario": "contenido/publicar/2026-11-13-equipo-inscripcion-c3f3.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

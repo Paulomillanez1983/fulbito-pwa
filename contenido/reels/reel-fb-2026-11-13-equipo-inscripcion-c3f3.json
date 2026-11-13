@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-fb-2026-11-13-equipo-inscripcion-c3f3.mp4",
+  "estilo": "documental",
+  "sonidos": [
+    "corte@4.55s",
+    "corte@9.21s",
+    "remate@13.55s"
+  ],
+  "duracion": 14,
+  "fps": 30,
+  "cuadros": 420,
+  "titular": "Se inscribe una vez\ny juega el torneo",
+  "gancho": "¿Dónde está la info del equipo?",
+  "beneficio": "El torneo se organiza gratis y los equipos se inscriben solos.",
+  "fotos": [
+    "2026-11-13-equipo-inscripcion-ia-11.jpg",
+    "2026-11-13-equipo-inscripcion-ia-10.jpg"
+  ]
+}
