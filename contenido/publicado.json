@@ -1130,6 +1130,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18101502977346816"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122128878825371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "11:45",
+    "pilar": "equipo",
+    "media_id": "18101502977346816",
+    "comentario_ig": null,
+    "comentario_fb": "122128878843371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "Se inscribe una vez y juega el torneo",
+    "cuando": "2026-11-13T14:49:52.249Z",
+    "youtube": [
+      {
+        "id": "n964KIQ8EJI",
+        "tipo": "short",
+        "hora": "2026-11-13T14:49:53.892Z"
+      },
+      {
+        "id": "EiYE5uUHlPA",
+        "tipo": "16:9",
+        "hora": "2026-11-13T14:49:55.714Z"
+      }
     ]
   }
 }
