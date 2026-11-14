@@ -1188,6 +1188,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18579273892072525"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122129021793371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "13:15",
+    "pilar": "femenino",
+    "media_id": "18579273892072525",
+    "comentario_ig": null,
+    "comentario_fb": "122129021811371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "Fixture propio para el femenino",
+    "cuando": "2026-11-14T16:19:27.670Z",
+    "youtube": [
+      {
+        "id": "TRUu7CGNB10",
+        "tipo": "short",
+        "hora": "2026-11-14T16:19:29.585Z"
+      },
+      {
+        "id": "7mH8oxZZNdE",
+        "tipo": "16:9",
+        "hora": "2026-11-14T16:19:31.335Z"
+      }
     ]
   }
 }
