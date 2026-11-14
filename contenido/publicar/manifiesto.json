@@ -476,6 +476,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-11-14",
+      "hora": "13:15",
+      "pilar": "femenino",
+      "titular": "Fixture propio para el femenino",
+      "png": "contenido/publicar/2026-11-14-femenino-torneo-ee05.png",
+      "pngFacebook": "contenido/publicar/2026-11-14-femenino-torneo-ee05-fb.png",
+      "texto": "contenido/publicar/2026-11-14-femenino-torneo-ee05.txt",
+      "comentario": "contenido/publicar/2026-11-14-femenino-torneo-ee05.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

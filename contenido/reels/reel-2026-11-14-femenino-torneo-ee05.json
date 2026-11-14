@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-2026-11-14-femenino-torneo-ee05.mp4",
+  "estilo": "cita",
+  "sonidos": [
+    "corte@1.95s",
+    "corte@4.01s",
+    "remate@5.75s"
+  ],
+  "duracion": 6.2,
+  "fps": 30,
+  "cuadros": 186,
+  "titular": "Fixture propio\npara el femenino",
+  "gancho": "En la cancha se habla.",
+  "beneficio": "La convocatoria se arma con un link: cada jugador confirma solo.",
+  "fotos": [
+    "2026-11-14-femenino-torneo-ia-8.jpg",
+    "2026-11-14-femenino-torneo-ia-13.jpg"
+  ]
+}

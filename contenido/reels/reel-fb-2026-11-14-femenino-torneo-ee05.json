@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-fb-2026-11-14-femenino-torneo-ee05.mp4",
+  "estilo": "documental",
+  "sonidos": [
+    "corte@4.55s",
+    "corte@9.21s",
+    "remate@13.55s"
+  ],
+  "duracion": 14,
+  "fps": 30,
+  "cuadros": 420,
+  "titular": "Fixture propio\npara el femenino",
+  "gancho": "¿Dónde juega el femenino?",
+  "beneficio": "La convocatoria se arma con un link: cada jugador confirma solo.",
+  "fotos": [
+    "2026-11-14-femenino-torneo-ia-12.jpg",
+    "2026-11-14-femenino-torneo-ia-10.jpg"
+  ]
+}

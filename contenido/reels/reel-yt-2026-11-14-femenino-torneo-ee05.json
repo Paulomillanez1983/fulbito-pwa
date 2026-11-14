@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-yt-2026-11-14-femenino-torneo-ee05.mp4",
+  "estilo": "clasico",
+  "sonidos": [
+    "corte@2.75s",
+    "corte@5.61s",
+    "remate@8.15s"
+  ],
+  "duracion": 8.6,
+  "fps": 30,
+  "cuadros": 258,
+  "titular": "Fixture propio\npara el femenino",
+  "gancho": "Jugar lindo no alcanza. Hay que ganar.",
+  "beneficio": "La convocatoria se arma con un link: cada jugador confirma solo.",
+  "fotos": [
+    "2026-11-14-femenino-torneo-ia-9.jpg",
+    "2026-11-14-femenino-torneo-ia-4.jpg"
+  ]
+}

@@ -1,77 +1,8 @@
 {
-  "generado": "2026-11-13T03:17:39.272Z",
-  "semilla": 80874,
+  "generado": "2026-11-14T03:17:57.282Z",
+  "semilla": 41173,
   "formato": "mezcla",
   "dias": {
-    "2026-11-12": [
-      {
-        "hora": "11:45",
-        "ventana": "09:00–11:59",
-        "iso": "2026-11-12T11:45:00-03:00",
-        "pilar": "escuela",
-        "angulo": "tabla-visible",
-        "layout": "banda",
-        "titular": "La tabla que se mira sola",
-        "imagen": "mujeres-sprint.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-11-12-escuela-tabla-visible-ia-1.jpg",
-        "sticker": "ORGANIZÁ GRATIS",
-        "estilo": "impacto",
-        "boton": "cinta",
-        "acento": "#ffd23f",
-        "bajada": "Las familias siguen los resultados sin preguntar por mensaje.",
-        "cta": "Sumá tu escuela gratis",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "escuela|tabla-visible|2.0.0",
-        "slug": "2026-11-12-escuela-tabla-visible-ab34",
-        "archivo": "contenido/2026-11-12/escuela-tabla-visible-banda.svg",
-        "pie": "Las familias preguntan horarios por mensaje y contestás uno por uno.\n\nSi un chico falta, te enterás cuando lo ves faltar dos semanas seguidas.\n\nEn Fulbito cada alumno tiene su ficha, su categoría y su asistencia en el mismo lugar.\n\nOrganizar es gratis. La inscripción la paga cada equipo, una sola vez.\n\n¿Cuántos chicos tenés anotados?\n\nSumá tu escuela gratis. El enlace está en el primer comentario.\n\nEtiquetá a tu profe.\n\n#fulbitoarena #futbolcordoba #escueladefutbol #futbolinfantil",
-        "comentario": "Cada alumno con su ficha, y la asistencia se marca desde el celular.\n\n¿Cuántos chicos tenés anotados?\nhttps://fulbitoarena.com.ar",
-        "modelo": "Organizar es gratis. La inscripción la paga cada equipo, una sola vez.",
-        "formato": "post",
-        "formatoPublicacion": "carrusel3",
-        "laminasExtra": 2,
-        "reelEstilo": "ig:banda,fb:clasico,yt:documental,tk:tres",
-        "archivoFacebook": "contenido/2026-11-12/escuela-tabla-visible-banda-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-11-12-escuela-tabla-visible-ia-1.jpg",
-            "2026-11-12-escuela-tabla-visible-ia-2.jpg",
-            "2026-11-12-escuela-tabla-visible-ia-3.jpg"
-          ],
-          "fbFeed": [
-            "2026-11-12-escuela-tabla-visible-ia-4.jpg",
-            "2026-11-12-escuela-tabla-visible-ia-10.jpg",
-            "2026-11-12-escuela-tabla-visible-ia-11.jpg"
-          ],
-          "igReel": [
-            "2026-11-12-escuela-tabla-visible-ia-5.jpg",
-            "2026-11-12-escuela-tabla-visible-ia-12.jpg",
-            "2026-11-12-escuela-tabla-visible-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-11-12-escuela-tabla-visible-ia-6.jpg",
-            "2026-11-12-escuela-tabla-visible-ia-4.jpg",
-            "2026-11-12-escuela-tabla-visible-ia-5.jpg"
-          ],
-          "tv": [
-            "2026-11-12-escuela-tabla-visible-ia-7.jpg",
-            "2026-11-12-escuela-tabla-visible-ia-6.jpg",
-            "2026-11-12-escuela-tabla-visible-ia-8.jpg"
-          ],
-          "tkReel": [
-            "2026-11-12-escuela-tabla-visible-ia-8.jpg",
-            "2026-11-12-escuela-tabla-visible-ia-7.jpg",
-            "2026-11-12-escuela-tabla-visible-ia-9.jpg"
-          ],
-          "fbReel": [
-            "2026-11-12-escuela-tabla-visible-ia-9.jpg",
-            "2026-11-12-escuela-tabla-visible-ia-10.jpg",
-            "2026-11-12-escuela-tabla-visible-ia-11.jpg"
-          ]
-        }
-      }
-    ],
     "2026-11-13": [
       {
         "hora": "11:45",
@@ -138,6 +69,76 @@
             "2026-11-13-equipo-inscripcion-ia-11.jpg",
             "2026-11-13-equipo-inscripcion-ia-10.jpg",
             "2026-11-13-equipo-inscripcion-ia-12.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-11-14": [
+      {
+        "hora": "13:15",
+        "ventana": "12:00–17:59",
+        "iso": "2026-11-14T13:15:00-03:00",
+        "pilar": "femenino",
+        "angulo": "torneo",
+        "layout": "arriba",
+        "titular": "Fixture propio para el femenino",
+        "imagen": "cancha-sintetica-aerea.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-11-14-femenino-torneo-ia-1.jpg",
+        "sticker": null,
+        "estilo": "tecnica",
+        "boton": "arco",
+        "acento": "#ff8a3d",
+        "bajada": "Se organiza igual de fácil que el masculino, con las mismas herramientas.",
+        "cta": "Armá la tabla",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "femenino|torneo|2.1.3",
+        "slug": "2026-11-14-femenino-torneo-ee05",
+        "archivo": "contenido/2026-11-14/femenino-torneo-arriba.svg",
+        "pie": "Armar equipo de mujeres sigue dependiendo de que alguien insista.\n\nLas que quieren jugar no saben dónde anotarse.\n\nEn Fulbito el femenino tiene su torneo, su fixture y su tabla como cualquier otro.\n\n¿Dónde juega el femenino de tu zona?\n\nArmá la tabla. El enlace está en el primer comentario.\n\nEtiquetá a la que arma el equipo.\n\n#fulbitoarena #futbolcordoba #futbolfemenino #futbolfemeninoargentina",
+        "comentario": "El torneo femenino se crea igual que cualquier otro, con fixture propio.\n\n¿Dónde juega el femenino de tu zona?\nhttps://fulbitoarena.com.ar",
+        "modelo": null,
+        "formato": "post",
+        "formatoPublicacion": "carrusel4",
+        "laminasExtra": 3,
+        "reelEstilo": "ig:cita,fb:documental,yt:clasico,tk:impacto",
+        "archivoFacebook": "contenido/2026-11-14/femenino-torneo-arriba-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-11-14-femenino-torneo-ia-1.jpg",
+            "2026-11-14-femenino-torneo-ia-2.jpg",
+            "2026-11-14-femenino-torneo-ia-3.jpg",
+            "2026-11-14-femenino-torneo-ia-4.jpg"
+          ],
+          "fbFeed": [
+            "2026-11-14-femenino-torneo-ia-7.jpg",
+            "2026-11-14-femenino-torneo-ia-5.jpg",
+            "2026-11-14-femenino-torneo-ia-6.jpg"
+          ],
+          "igReel": [
+            "2026-11-14-femenino-torneo-ia-8.jpg",
+            "2026-11-14-femenino-torneo-ia-13.jpg",
+            "2026-11-14-femenino-torneo-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-11-14-femenino-torneo-ia-9.jpg",
+            "2026-11-14-femenino-torneo-ia-4.jpg",
+            "2026-11-14-femenino-torneo-ia-5.jpg"
+          ],
+          "tv": [
+            "2026-11-14-femenino-torneo-ia-10.jpg",
+            "2026-11-14-femenino-torneo-ia-6.jpg",
+            "2026-11-14-femenino-torneo-ia-7.jpg"
+          ],
+          "tkReel": [
+            "2026-11-14-femenino-torneo-ia-11.jpg",
+            "2026-11-14-femenino-torneo-ia-8.jpg",
+            "2026-11-14-femenino-torneo-ia-9.jpg"
+          ],
+          "fbReel": [
+            "2026-11-14-femenino-torneo-ia-12.jpg",
+            "2026-11-14-femenino-torneo-ia-10.jpg",
+            "2026-11-14-femenino-torneo-ia-11.jpg"
           ]
         }
       }
