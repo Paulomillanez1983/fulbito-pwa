@@ -493,6 +493,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-11-15",
+      "hora": "10:15",
+      "pilar": "club",
+      "titular": "Cinco categorías, un solo club",
+      "png": "contenido/publicar/2026-11-15-club-categorias-3d1b.png",
+      "pngFacebook": "contenido/publicar/2026-11-15-club-categorias-3d1b-fb.png",
+      "texto": "contenido/publicar/2026-11-15-club-categorias-3d1b.txt",
+      "comentario": "contenido/publicar/2026-11-15-club-categorias-3d1b.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

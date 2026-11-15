@@ -1,78 +1,8 @@
 {
-  "generado": "2026-11-14T03:17:57.282Z",
-  "semilla": 41173,
+  "generado": "2026-11-15T03:20:08.423Z",
+  "semilla": 67560,
   "formato": "mezcla",
   "dias": {
-    "2026-11-13": [
-      {
-        "hora": "11:45",
-        "ventana": "09:00–11:59",
-        "iso": "2026-11-13T11:45:00-03:00",
-        "pilar": "equipo",
-        "angulo": "inscripcion",
-        "layout": "centro",
-        "titular": "Se inscribe una vez y juega el torneo",
-        "imagen": "mujeres-festejo-abrazo.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-11-13-equipo-inscripcion-ia-1.jpg",
-        "sticker": null,
-        "estilo": "editorial",
-        "boton": "sombra",
-        "acento": "#c6ff4a",
-        "bajada": "Se anota el equipo y el que se suma al plantel no paga nada más.",
-        "cta": "Invitá al plantel",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "equipo|inscripcion|2.0.1",
-        "slug": "2026-11-13-equipo-inscripcion-c3f3",
-        "archivo": "contenido/2026-11-13/equipo-inscripcion-centro.svg",
-        "pie": "El domingo a la mañana no sabés quién confirmó y quién no.\n\nY el que llega tarde igual juega, porque nadie tiene la lista a mano.\n\nEn Fulbito el plantel confirma desde el celular y la lista se arma sola.\n\n¿Cuántos jugadores son en tu equipo?\n\nInvitá al plantel. El enlace está en el primer comentario.\n\nMandale esto a tu capitán.\n\n#fulbitoarena #futbolcordoba #equipodebarrio #futbolamateur",
-        "comentario": "El plantel se invita con un link y cada uno confirma desde su teléfono.\n\n¿Cuántos jugadores son en tu equipo?\nhttps://fulbitoarena.com.ar",
-        "modelo": null,
-        "formato": "post",
-        "formatoPublicacion": "carrusel4",
-        "laminasExtra": 3,
-        "reelEstilo": "ig:banda,fb:documental,yt:dato,tk:cita",
-        "archivoFacebook": "contenido/2026-11-13/equipo-inscripcion-centro-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-11-13-equipo-inscripcion-ia-1.jpg",
-            "2026-11-13-equipo-inscripcion-ia-2.jpg",
-            "2026-11-13-equipo-inscripcion-ia-3.jpg",
-            "2026-11-13-equipo-inscripcion-ia-4.jpg"
-          ],
-          "fbFeed": [
-            "2026-11-13-equipo-inscripcion-ia-6.jpg",
-            "2026-11-13-equipo-inscripcion-ia-5.jpg",
-            "2026-11-13-equipo-inscripcion-ia-12.jpg"
-          ],
-          "igReel": [
-            "2026-11-13-equipo-inscripcion-ia-7.jpg",
-            "2026-11-13-equipo-inscripcion-ia-13.jpg",
-            "2026-11-13-equipo-inscripcion-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-11-13-equipo-inscripcion-ia-8.jpg",
-            "2026-11-13-equipo-inscripcion-ia-4.jpg",
-            "2026-11-13-equipo-inscripcion-ia-5.jpg"
-          ],
-          "tv": [
-            "2026-11-13-equipo-inscripcion-ia-9.jpg",
-            "2026-11-13-equipo-inscripcion-ia-6.jpg",
-            "2026-11-13-equipo-inscripcion-ia-7.jpg"
-          ],
-          "tkReel": [
-            "2026-11-13-equipo-inscripcion-ia-10.jpg",
-            "2026-11-13-equipo-inscripcion-ia-8.jpg",
-            "2026-11-13-equipo-inscripcion-ia-9.jpg"
-          ],
-          "fbReel": [
-            "2026-11-13-equipo-inscripcion-ia-11.jpg",
-            "2026-11-13-equipo-inscripcion-ia-10.jpg",
-            "2026-11-13-equipo-inscripcion-ia-12.jpg"
-          ]
-        }
-      }
-    ],
     "2026-11-14": [
       {
         "hora": "13:15",
@@ -139,6 +69,73 @@
             "2026-11-14-femenino-torneo-ia-12.jpg",
             "2026-11-14-femenino-torneo-ia-10.jpg",
             "2026-11-14-femenino-torneo-ia-11.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-11-15": [
+      {
+        "hora": "10:15",
+        "ventana": "09:00–11:59",
+        "iso": "2026-11-15T10:15:00-03:00",
+        "pilar": "club",
+        "angulo": "categorias",
+        "layout": "banda",
+        "titular": "Cinco categorías, un solo club",
+        "imagen": "partido-aereo.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-11-15-club-categorias-ia-1.jpg",
+        "sticker": "ORGANIZÁ GRATIS",
+        "estilo": "impacto",
+        "boton": "flecha",
+        "acento": "#7ee0ff",
+        "bajada": "Cada categoría con sus equipos y su tabla, sin planteles mezclados.",
+        "cta": "Ordená tus categorías gratis",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "club|categorias|2.0.1",
+        "slug": "2026-11-15-club-categorias-3d1b",
+        "archivo": "contenido/2026-11-15/club-categorias-banda.svg",
+        "pie": "Tu club tiene varias categorías y las tablas viven en planillas distintas.\n\nCuando alguien pregunta cómo salió la fecha, hay que buscar en el grupo.\n\nEn Fulbito cada categoría tiene su tabla, su fixture y un link para que lo vean las familias.\n\nOrganizar es gratis. La inscripción la paga cada equipo, una sola vez.\n\n¿Cuántas categorías manejás hoy?\n\nOrdená tus categorías gratis. El enlace está en el primer comentario.\n\nMandáselo al que lleva las categorías.\n\n#fulbitoarena #futbolcordoba #clubdefutbol #futbolamateur",
+        "comentario": "Cada categoría queda separada, con su tabla y su link para compartir.\n\n¿Cuántas categorías manejás hoy?\nhttps://fulbitoarena.com.ar",
+        "modelo": "Organizar es gratis. La inscripción la paga cada equipo, una sola vez.",
+        "formato": "post",
+        "formatoPublicacion": "simple",
+        "laminasExtra": 0,
+        "reelEstilo": "ig:tres,fb:documental,yt:dato,tk:clasico",
+        "archivoFacebook": "contenido/2026-11-15/club-categorias-banda-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-11-15-club-categorias-ia-1.jpg"
+          ],
+          "fbFeed": [
+            "2026-11-15-club-categorias-ia-5.jpg",
+            "2026-11-15-club-categorias-ia-2.jpg",
+            "2026-11-15-club-categorias-ia-3.jpg"
+          ],
+          "igReel": [
+            "2026-11-15-club-categorias-ia-6.jpg",
+            "2026-11-15-club-categorias-ia-4.jpg",
+            "2026-11-15-club-categorias-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-11-15-club-categorias-ia-7.jpg",
+            "2026-11-15-club-categorias-ia-4.jpg",
+            "2026-11-15-club-categorias-ia-5.jpg"
+          ],
+          "tv": [
+            "2026-11-15-club-categorias-ia-8.jpg",
+            "2026-11-15-club-categorias-ia-6.jpg",
+            "2026-11-15-club-categorias-ia-7.jpg"
+          ],
+          "tkReel": [
+            "2026-11-15-club-categorias-ia-9.jpg",
+            "2026-11-15-club-categorias-ia-8.jpg",
+            "2026-11-15-club-categorias-ia-10.jpg"
+          ],
+          "fbReel": [
+            "2026-11-15-club-categorias-ia-10.jpg",
+            "2026-11-15-club-categorias-ia-9.jpg",
+            "2026-11-15-club-categorias-ia-1.jpg"
           ]
         }
       }

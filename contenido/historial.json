@@ -2117,5 +2117,33 @@
     "firma": "6a70886d",
     "semilla": 41173,
     "tema": "seleccion"
+  },
+  {
+    "id": "club|categorias|2.0.1",
+    "titular": "Cinco categorías, un solo club",
+    "imagen": "partido-aereo.jpg",
+    "fecha": "2026-11-15",
+    "hora": "10:15",
+    "archivo": "contenido/2026-11-15/club-categorias-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "12-rock-motivacional.m4a | Electro_Sky.mp4 | 14-trap-montana.m4a | 13-electronico-activo.m4a | 06-rock-montana.m4a",
+    "gancho": "ig:planilla|fb:ganar|yt:cancha-habla|tk:pilar-club|tv:domingo",
+    "reelEstilo": "ig:tres,fb:documental,yt:dato,tk:clasico",
+    "imagenesIa": [
+      "2026-11-15-club-categorias-ia-1.jpg",
+      "2026-11-15-club-categorias-ia-5.jpg",
+      "2026-11-15-club-categorias-ia-6.jpg",
+      "2026-11-15-club-categorias-ia-7.jpg",
+      "2026-11-15-club-categorias-ia-8.jpg",
+      "2026-11-15-club-categorias-ia-9.jpg",
+      "2026-11-15-club-categorias-ia-10.jpg",
+      "2026-11-15-club-categorias-ia-2.jpg",
+      "2026-11-15-club-categorias-ia-3.jpg",
+      "2026-11-15-club-categorias-ia-4.jpg"
+    ],
+    "firma": "78432907",
+    "semilla": 67560,
+    "tema": "sin-datos"
   }
 ]

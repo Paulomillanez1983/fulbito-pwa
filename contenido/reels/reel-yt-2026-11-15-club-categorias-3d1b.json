@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-yt-2026-11-15-club-categorias-3d1b.mp4",
+  "estilo": "dato",
+  "sonidos": [
+    "corte@1.68s",
+    "corte@3.48s",
+    "remate@4.95s"
+  ],
+  "duracion": 5.4,
+  "fps": 30,
+  "cuadros": 162,
+  "titular": "Cinco categorías,\nun solo club",
+  "gancho": "En la cancha se habla.",
+  "beneficio": "El torneo se organiza gratis y los equipos se inscriben solos.",
+  "fotos": [
+    "2026-11-15-club-categorias-ia-7.jpg",
+    "2026-11-15-club-categorias-ia-4.jpg"
+  ]
+}

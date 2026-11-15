@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-fb-2026-11-15-club-categorias-3d1b.mp4",
+  "estilo": "documental",
+  "sonidos": [
+    "corte@4.55s",
+    "corte@9.21s",
+    "remate@13.55s"
+  ],
+  "duracion": 14,
+  "fps": 30,
+  "cuadros": 420,
+  "titular": "Cinco categorías,\nun solo club",
+  "gancho": "Jugar lindo no alcanza. Hay que ganar.",
+  "beneficio": "El torneo se organiza gratis y los equipos se inscriben solos.",
+  "fotos": [
+    "2026-11-15-club-categorias-ia-10.jpg",
+    "2026-11-15-club-categorias-ia-9.jpg"
+  ]
+}

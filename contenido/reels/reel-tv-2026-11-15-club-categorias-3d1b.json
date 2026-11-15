@@ -1,0 +1,21 @@
+{
+  "video": "contenido/reels/reel-tv-2026-11-15-club-categorias-3d1b.mp4",
+  "formato": "16:9",
+  "duracion": 14,
+  "escenas": 4,
+  "sonidos": [
+    "corte@3.38s",
+    "corte@6.88s",
+    "corte@10.38s",
+    "remate@13.55s"
+  ],
+  "cuadros": 420,
+  "titular": "Cinco categorías,\nun solo club",
+  "kicker": "PARA EL CLUB",
+  "beneficio": "Todas tus categorías en un lugar",
+  "fotos": [
+    "2026-11-15-club-categorias-ia-8.jpg",
+    "2026-11-15-club-categorias-ia-6.jpg",
+    "2026-11-15-club-categorias-ia-7.jpg"
+  ]
+}
