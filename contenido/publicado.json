@@ -1246,6 +1246,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18109058789243417"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122129129481371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "10:15",
+    "pilar": "club",
+    "media_id": "18109058789243417",
+    "comentario_ig": null,
+    "comentario_fb": "122129129499371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "Cinco categorías, un solo club",
+    "cuando": "2026-11-15T13:19:25.429Z",
+    "youtube": [
+      {
+        "id": "A4AohARE9Tw",
+        "tipo": "short",
+        "hora": "2026-11-15T13:19:27.106Z"
+      },
+      {
+        "id": "0cHyHFgBXkY",
+        "tipo": "16:9",
+        "hora": "2026-11-15T13:19:28.897Z"
+      }
     ]
   }
 }
