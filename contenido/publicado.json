@@ -1296,6 +1296,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "17949256563369970"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122129271339371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "10:15",
+    "pilar": "cancha",
+    "media_id": "17949256563369970",
+    "comentario_ig": null,
+    "comentario_fb": "122129271357371837",
+    "atraso_min": 2,
+    "medida": false,
+    "titular": "La reserva, sin teléfono",
+    "cuando": "2026-11-16T13:19:45.673Z",
+    "youtube": [
+      {
+        "id": "ZuGr9O45qCM",
+        "tipo": "short",
+        "hora": "2026-11-16T13:19:47.414Z"
+      },
+      {
+        "id": "bPMv2BaHbNk",
+        "tipo": "16:9",
+        "hora": "2026-11-16T13:19:48.973Z"
+      }
     ]
   }
 }
