@@ -1,26 +1,6 @@
 {
   "usos": [
     {
-      "fecha": "2026-11-04-ig",
-      "pista": "jamendo-2211599.m4a"
-    },
-    {
-      "fecha": "2026-11-04-fb",
-      "pista": "jamendo-1934017.m4a"
-    },
-    {
-      "fecha": "2026-11-04-yt",
-      "pista": "04-rock-energia.m4a"
-    },
-    {
-      "fecha": "2026-11-04-tk",
-      "pista": "jamendo-178480.m4a"
-    },
-    {
-      "fecha": "2026-11-04-tv",
-      "pista": "jamendo-2211591.m4a"
-    },
-    {
       "fecha": "2026-11-05-ig",
       "pista": "jamendo-2160840.m4a"
     },
@@ -239,6 +219,26 @@
     {
       "fecha": "2026-11-15-tv",
       "pista": "06-rock-montana.m4a"
+    },
+    {
+      "fecha": "2026-11-16-ig",
+      "pista": "04-rock-energia.m4a"
+    },
+    {
+      "fecha": "2026-11-16-fb",
+      "pista": "06-rock-montana.m4a"
+    },
+    {
+      "fecha": "2026-11-16-yt",
+      "pista": "13-electronico-activo.m4a"
+    },
+    {
+      "fecha": "2026-11-16-tk",
+      "pista": "07-rock-levantado.m4a"
+    },
+    {
+      "fecha": "2026-11-16-tv",
+      "pista": "Lifted.mp4"
     }
   ]
 }

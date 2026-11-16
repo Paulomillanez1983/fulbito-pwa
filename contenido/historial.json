@@ -2145,5 +2145,33 @@
     "firma": "78432907",
     "semilla": 67560,
     "tema": "sin-datos"
+  },
+  {
+    "id": "cancha|reserva|2.1.3",
+    "titular": "La reserva, sin teléfono",
+    "imagen": "cancha-noche-luces.jpg",
+    "fecha": "2026-11-16",
+    "hora": "10:15",
+    "archivo": "contenido/2026-11-16/cancha-reserva-arriba.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "04-rock-energia.m4a | 06-rock-montana.m4a | 13-electronico-activo.m4a | 07-rock-levantado.m4a | Lifted.mp4",
+    "gancho": "ig:pilar-cancha|fb:planilla|yt:pelota-no-se-mancha|tk:barrio|tv:ganar",
+    "reelEstilo": "ig:documental,fb:cita,yt:impacto,tk:dato",
+    "imagenesIa": [
+      "2026-11-16-cancha-reserva-ia-1.jpg",
+      "2026-11-16-cancha-reserva-ia-6.jpg",
+      "2026-11-16-cancha-reserva-ia-7.jpg",
+      "2026-11-16-cancha-reserva-ia-8.jpg",
+      "2026-11-16-cancha-reserva-ia-9.jpg",
+      "2026-11-16-cancha-reserva-ia-10.jpg",
+      "2026-11-16-cancha-reserva-ia-2.jpg",
+      "2026-11-16-cancha-reserva-ia-3.jpg",
+      "2026-11-16-cancha-reserva-ia-4.jpg",
+      "2026-11-16-cancha-reserva-ia-5.jpg"
+    ],
+    "firma": "0ccde366",
+    "semilla": 68569,
+    "tema": "arbitraje"
   }
 ]
