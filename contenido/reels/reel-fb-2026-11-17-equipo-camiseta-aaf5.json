@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-fb-2026-11-17-equipo-camiseta-aaf5.mp4",
+  "estilo": "documental",
+  "sonidos": [
+    "corte@4.55s",
+    "corte@9.21s",
+    "remate@13.55s"
+  ],
+  "duracion": 14,
+  "fps": 30,
+  "cuadros": 420,
+  "titular": "Nombre, escudo\ny plantel",
+  "gancho": "En la cancha se habla.",
+  "beneficio": "El resultado lo carga el árbitro y la tabla se mueve sola.",
+  "fotos": [
+    "2026-11-17-equipo-camiseta-ia-5.jpg",
+    "2026-11-17-equipo-camiseta-ia-10.jpg"
+  ]
+}

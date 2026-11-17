@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-tk-2026-11-17-equipo-camiseta-aaf5.mp4",
+  "estilo": "cita",
+  "sonidos": [
+    "corte@1.95s",
+    "corte@4.01s",
+    "remate@5.75s"
+  ],
+  "duracion": 6.2,
+  "fps": 30,
+  "cuadros": 186,
+  "titular": "Nombre, escudo\ny plantel",
+  "gancho": "El domingo se juega, llueva o no.",
+  "beneficio": "El resultado lo carga el árbitro y la tabla se mueve sola.",
+  "fotos": [
+    "2026-11-17-equipo-camiseta-ia-4.jpg",
+    "2026-11-17-equipo-camiseta-ia-8.jpg"
+  ]
+}

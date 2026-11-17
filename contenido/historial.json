@@ -2173,5 +2173,35 @@
     "firma": "0ccde366",
     "semilla": 68569,
     "tema": "arbitraje"
+  },
+  {
+    "id": "equipo|camiseta|2.0.1",
+    "titular": "Nombre, escudo y plantel",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2026-11-17",
+    "hora": "10:00",
+    "archivo": "contenido/2026-11-17/equipo-camiseta-centro.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "07-rock-levantado.m4a | 05-rock-duro.m4a | 07-rock-levantado.m4a | 14-trap-montana.m4a | 08-punk-rapido.m4a",
+    "gancho": "ig:pilar-equipo|fb:cancha-habla|yt:barrio|tk:domingo|tv:arriesga",
+    "reelEstilo": "ig:tres,fb:documental,yt:clasico,tk:cita",
+    "imagenesIa": [
+      "2026-11-17-equipo-camiseta-ia-1.jpg",
+      "2026-11-17-equipo-camiseta-ia-9.jpg",
+      "2026-11-17-equipo-camiseta-ia-10.jpg",
+      "2026-11-17-equipo-camiseta-ia-11.jpg",
+      "2026-11-17-equipo-camiseta-ia-12.jpg",
+      "2026-11-17-equipo-camiseta-ia-4.jpg",
+      "2026-11-17-equipo-camiseta-ia-5.jpg",
+      "2026-11-17-equipo-camiseta-ia-2.jpg",
+      "2026-11-17-equipo-camiseta-ia-3.jpg",
+      "2026-11-17-equipo-camiseta-ia-6.jpg",
+      "2026-11-17-equipo-camiseta-ia-7.jpg",
+      "2026-11-17-equipo-camiseta-ia-8.jpg"
+    ],
+    "firma": "d0311cb1",
+    "semilla": 52146,
+    "tema": "arbitraje"
   }
 ]

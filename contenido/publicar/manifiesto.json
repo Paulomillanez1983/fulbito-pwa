@@ -527,6 +527,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-11-17",
+      "hora": "10:00",
+      "pilar": "equipo",
+      "titular": "Nombre, escudo y plantel",
+      "png": "contenido/publicar/2026-11-17-equipo-camiseta-aaf5.png",
+      "pngFacebook": "contenido/publicar/2026-11-17-equipo-camiseta-aaf5-fb.png",
+      "texto": "contenido/publicar/2026-11-17-equipo-camiseta-aaf5.txt",
+      "comentario": "contenido/publicar/2026-11-17-equipo-camiseta-aaf5.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

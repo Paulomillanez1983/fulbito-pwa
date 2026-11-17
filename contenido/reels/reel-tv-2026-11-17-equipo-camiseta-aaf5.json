@@ -1,0 +1,21 @@
+{
+  "video": "contenido/reels/reel-tv-2026-11-17-equipo-camiseta-aaf5.mp4",
+  "formato": "16:9",
+  "duracion": 14,
+  "escenas": 4,
+  "sonidos": [
+    "corte@3.38s",
+    "corte@6.88s",
+    "corte@10.38s",
+    "remate@13.55s"
+  ],
+  "cuadros": 420,
+  "titular": "Nombre, escudo\ny plantel",
+  "kicker": "PARA EL EQUIPO",
+  "beneficio": "Invitá jugadores con un link",
+  "fotos": [
+    "2026-11-17-equipo-camiseta-ia-12.jpg",
+    "2026-11-17-equipo-camiseta-ia-6.jpg",
+    "2026-11-17-equipo-camiseta-ia-7.jpg"
+  ]
+}
