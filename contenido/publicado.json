@@ -1354,6 +1354,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18501046672108626"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122129404515371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "10:00",
+    "pilar": "equipo",
+    "media_id": "18501046672108626",
+    "comentario_ig": null,
+    "comentario_fb": "122129404533371837",
+    "atraso_min": 2,
+    "medida": false,
+    "titular": "Nombre, escudo y plantel",
+    "cuando": "2026-11-17T13:05:03.784Z",
+    "youtube": [
+      {
+        "id": "tDlMX2ZsV04",
+        "tipo": "short",
+        "hora": "2026-11-17T13:05:05.840Z"
+      },
+      {
+        "id": "8I-cKc3LvEg",
+        "tipo": "16:9",
+        "hora": "2026-11-17T13:05:07.850Z"
+      }
     ]
   }
 }
