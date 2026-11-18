@@ -2203,5 +2203,35 @@
     "firma": "d0311cb1",
     "semilla": 52146,
     "tema": "arbitraje"
+  },
+  {
+    "id": "organizador|grupos|2.0.2",
+    "titular": "armás los grupos y quedan armados",
+    "imagen": "jugadores-festejo.jpg",
+    "fecha": "2026-11-18",
+    "hora": "10:00",
+    "archivo": "contenido/2026-11-18/organizador-grupos-arriba.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "09-funk-cancha.m4a | 10-trap-beat.m4a | 08-punk-rapido.m4a | 10-trap-beat.m4a | 12-rock-motivacional.m4a",
+    "gancho": "ig:me-cortaron-las-piernas|fb:pilar-organizador|yt:pelota-no-se-mancha|tk:barrio|tv:equipo",
+    "reelEstilo": "ig:clasico,fb:impacto,yt:cita,tk:dato",
+    "imagenesIa": [
+      "2026-11-18-organizador-grupos-ia-1.jpg",
+      "2026-11-18-organizador-grupos-ia-10.jpg",
+      "2026-11-18-organizador-grupos-ia-11.jpg",
+      "2026-11-18-organizador-grupos-ia-12.jpg",
+      "2026-11-18-organizador-grupos-ia-4.jpg",
+      "2026-11-18-organizador-grupos-ia-5.jpg",
+      "2026-11-18-organizador-grupos-ia-6.jpg",
+      "2026-11-18-organizador-grupos-ia-2.jpg",
+      "2026-11-18-organizador-grupos-ia-3.jpg",
+      "2026-11-18-organizador-grupos-ia-7.jpg",
+      "2026-11-18-organizador-grupos-ia-8.jpg",
+      "2026-11-18-organizador-grupos-ia-9.jpg"
+    ],
+    "firma": "c9e84cba",
+    "semilla": 56275,
+    "tema": "seleccion"
   }
 ]

@@ -1,75 +1,8 @@
 {
-  "generado": "2026-11-17T03:17:56.161Z",
-  "semilla": 52146,
+  "generado": "2026-11-18T03:17:29.788Z",
+  "semilla": 56275,
   "formato": "mezcla",
   "dias": {
-    "2026-11-16": [
-      {
-        "hora": "10:15",
-        "ventana": "09:00–11:59",
-        "iso": "2026-11-16T10:15:00-03:00",
-        "pilar": "cancha",
-        "angulo": "reserva",
-        "layout": "arriba",
-        "titular": "La reserva, sin teléfono",
-        "imagen": "cancha-noche-luces.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-11-16-cancha-reserva-ia-1.jpg",
-        "sticker": "ORGANIZÁ GRATIS",
-        "estilo": "editorial",
-        "boton": "marco",
-        "acento": "#ff6fa5",
-        "bajada": "Vos aceptás desde el panel y el turno queda marcado alquilado.",
-        "cta": "Cargá tus turnos gratis",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "cancha|reserva|2.1.3",
-        "slug": "2026-11-16-cancha-reserva-d747",
-        "archivo": "contenido/2026-11-16/cancha-reserva-arriba.svg",
-        "pie": "Los turnos los anotás en un papel que se pierde el mismo día.\n\nY el turno que se canceló queda vacío porque no lo viste a tiempo.\n\nEn Fulbito publicás tus horarios y las reservas entran sin que contestes el teléfono.\n\nCrear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.\n\n¿Cuántas canchas tenés?\n\nCargá tus turnos gratis. El enlace está en el primer comentario.\n\nEtiquetá al dueño de la cancha.\n\n#fulbitoarena #futbolcordoba #canchasdefutbol #futbol5",
-        "comentario": "Publicás los horarios y el que reserva lo hace sin llamarte.\n\n¿Cuántas canchas tenés?\nhttps://fulbitoarena.com.ar",
-        "modelo": "Crear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.",
-        "formato": "post",
-        "formatoPublicacion": "simple",
-        "laminasExtra": 0,
-        "reelEstilo": "ig:documental,fb:cita,yt:impacto,tk:dato",
-        "archivoFacebook": "contenido/2026-11-16/cancha-reserva-arriba-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-11-16-cancha-reserva-ia-1.jpg"
-          ],
-          "fbFeed": [
-            "2026-11-16-cancha-reserva-ia-6.jpg",
-            "2026-11-16-cancha-reserva-ia-3.jpg",
-            "2026-11-16-cancha-reserva-ia-4.jpg"
-          ],
-          "igReel": [
-            "2026-11-16-cancha-reserva-ia-7.jpg",
-            "2026-11-16-cancha-reserva-ia-5.jpg",
-            "2026-11-16-cancha-reserva-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-11-16-cancha-reserva-ia-8.jpg",
-            "2026-11-16-cancha-reserva-ia-4.jpg",
-            "2026-11-16-cancha-reserva-ia-5.jpg"
-          ],
-          "tv": [
-            "2026-11-16-cancha-reserva-ia-9.jpg",
-            "2026-11-16-cancha-reserva-ia-6.jpg",
-            "2026-11-16-cancha-reserva-ia-7.jpg"
-          ],
-          "tkReel": [
-            "2026-11-16-cancha-reserva-ia-10.jpg",
-            "2026-11-16-cancha-reserva-ia-8.jpg",
-            "2026-11-16-cancha-reserva-ia-9.jpg"
-          ],
-          "fbReel": [
-            "2026-11-16-cancha-reserva-ia-2.jpg",
-            "2026-11-16-cancha-reserva-ia-10.jpg",
-            "2026-11-16-cancha-reserva-ia-1.jpg"
-          ]
-        }
-      }
-    ],
     "2026-11-17": [
       {
         "hora": "10:00",
@@ -135,6 +68,75 @@
             "2026-11-17-equipo-camiseta-ia-5.jpg",
             "2026-11-17-equipo-camiseta-ia-10.jpg",
             "2026-11-17-equipo-camiseta-ia-11.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-11-18": [
+      {
+        "hora": "10:00",
+        "ventana": "09:00–11:59",
+        "iso": "2026-11-18T10:00:00-03:00",
+        "pilar": "organizador",
+        "angulo": "grupos",
+        "layout": "arriba",
+        "titular": "armás los grupos y quedan armados",
+        "imagen": "jugadores-festejo.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-11-18-organizador-grupos-ia-1.jpg",
+        "sticker": null,
+        "estilo": "impacto",
+        "boton": "barra",
+        "acento": "#f2f2f2",
+        "bajada": "Cargás los equipos y el sistema arma el fixture: todos ven lo mismo.",
+        "cta": "Empezá el torneo gratis",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "organizador|grupos|2.0.2",
+        "slug": "2026-11-18-organizador-grupos-6c72",
+        "archivo": "contenido/2026-11-18/organizador-grupos-arriba.svg",
+        "pie": "El torneo arranca el sábado y todavía estás recibiendo inscripciones por WhatsApp.\n\nY cuando el torneo ya empezó, cambiás una fecha y hay que avisarle a veinte personas.\n\nEn Fulbito cargás el torneo una vez: el fixture se arma solo y cada equipo ve su fecha.\n\nOrganizar es gratis. La inscripción la paga cada equipo, una sola vez.\n\n¿Cuántos equipos vas a meter este torneo?\n\nEmpezá el torneo gratis. El enlace está en el primer comentario.\n\nEtiquetá al que organiza.\n\n#fulbitoarena #futbolcordoba #torneosbarriales #futbolamateur",
+        "comentario": "Se crea el torneo, se cargan los equipos y el fixture sale solo.\n\n¿Cuántos equipos vas a meter este torneo?\nhttps://fulbitoarena.com.ar",
+        "modelo": "Organizar es gratis. La inscripción la paga cada equipo, una sola vez.",
+        "formato": "post",
+        "formatoPublicacion": "carrusel3",
+        "laminasExtra": 2,
+        "reelEstilo": "ig:clasico,fb:impacto,yt:cita,tk:dato",
+        "archivoFacebook": "contenido/2026-11-18/organizador-grupos-arriba-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-11-18-organizador-grupos-ia-1.jpg",
+            "2026-11-18-organizador-grupos-ia-2.jpg",
+            "2026-11-18-organizador-grupos-ia-3.jpg"
+          ],
+          "fbFeed": [
+            "2026-11-18-organizador-grupos-ia-10.jpg",
+            "2026-11-18-organizador-grupos-ia-7.jpg",
+            "2026-11-18-organizador-grupos-ia-8.jpg"
+          ],
+          "igReel": [
+            "2026-11-18-organizador-grupos-ia-11.jpg",
+            "2026-11-18-organizador-grupos-ia-9.jpg",
+            "2026-11-18-organizador-grupos-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-11-18-organizador-grupos-ia-12.jpg",
+            "2026-11-18-organizador-grupos-ia-4.jpg",
+            "2026-11-18-organizador-grupos-ia-5.jpg"
+          ],
+          "tv": [
+            "2026-11-18-organizador-grupos-ia-4.jpg",
+            "2026-11-18-organizador-grupos-ia-6.jpg",
+            "2026-11-18-organizador-grupos-ia-7.jpg"
+          ],
+          "tkReel": [
+            "2026-11-18-organizador-grupos-ia-5.jpg",
+            "2026-11-18-organizador-grupos-ia-8.jpg",
+            "2026-11-18-organizador-grupos-ia-9.jpg"
+          ],
+          "fbReel": [
+            "2026-11-18-organizador-grupos-ia-6.jpg",
+            "2026-11-18-organizador-grupos-ia-10.jpg",
+            "2026-11-18-organizador-grupos-ia-11.jpg"
           ]
         }
       }
