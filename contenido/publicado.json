@@ -1412,6 +1412,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18130334588313692"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122129541921371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "10:00",
+    "pilar": "organizador",
+    "media_id": "18130334588313692",
+    "comentario_ig": null,
+    "comentario_fb": "122129541939371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "armás los grupos y quedan armados",
+    "cuando": "2026-11-18T13:04:06.108Z",
+    "youtube": [
+      {
+        "id": "yKV3FLBCeds",
+        "tipo": "short",
+        "hora": "2026-11-18T13:04:08.004Z"
+      },
+      {
+        "id": "FP6s4Ca3v6E",
+        "tipo": "16:9",
+        "hora": "2026-11-18T13:04:09.917Z"
+      }
     ]
   }
 }
