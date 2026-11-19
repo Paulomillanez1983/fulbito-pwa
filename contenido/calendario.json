@@ -1,77 +1,8 @@
 {
-  "generado": "2026-11-18T03:17:29.788Z",
-  "semilla": 56275,
+  "generado": "2026-11-19T03:29:34.183Z",
+  "semilla": 26236,
   "formato": "mezcla",
   "dias": {
-    "2026-11-17": [
-      {
-        "hora": "10:00",
-        "ventana": "09:00–11:59",
-        "iso": "2026-11-17T10:00:00-03:00",
-        "pilar": "equipo",
-        "angulo": "camiseta",
-        "layout": "centro",
-        "titular": "Nombre, escudo y plantel",
-        "imagen": "equipo-huddle.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-11-17-equipo-camiseta-ia-1.jpg",
-        "sticker": null,
-        "estilo": "tecnica",
-        "boton": "pastilla",
-        "acento": "#b98cff",
-        "bajada": "El escudo se genera solo y aparece en la tabla y en la transmisión.",
-        "cta": "Invitá al plantel",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "equipo|camiseta|2.0.1",
-        "slug": "2026-11-17-equipo-camiseta-aaf5",
-        "archivo": "contenido/2026-11-17/equipo-camiseta-centro.svg",
-        "pie": "El domingo a la mañana no sabés quién confirmó y quién no.\n\nY el que llega tarde igual juega, porque nadie tiene la lista a mano.\n\nEn Fulbito el plantel confirma desde el celular y la lista se arma sola.\n\n¿Cuántos jugadores son en tu equipo?\n\nInvitá al plantel. El enlace está en el primer comentario.\n\nMandale esto a tu capitán.\n\n#fulbitoarena #futbolcordoba #equipodebarrio #futbolamateur",
-        "comentario": "El plantel se invita con un link y cada uno confirma desde su teléfono.\n\n¿Cuántos jugadores son en tu equipo?\nhttps://fulbitoarena.com.ar",
-        "modelo": null,
-        "formato": "post",
-        "formatoPublicacion": "carrusel3",
-        "laminasExtra": 2,
-        "reelEstilo": "ig:tres,fb:documental,yt:clasico,tk:cita",
-        "archivoFacebook": "contenido/2026-11-17/equipo-camiseta-centro-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-11-17-equipo-camiseta-ia-1.jpg",
-            "2026-11-17-equipo-camiseta-ia-2.jpg",
-            "2026-11-17-equipo-camiseta-ia-3.jpg"
-          ],
-          "fbFeed": [
-            "2026-11-17-equipo-camiseta-ia-9.jpg",
-            "2026-11-17-equipo-camiseta-ia-6.jpg",
-            "2026-11-17-equipo-camiseta-ia-7.jpg"
-          ],
-          "igReel": [
-            "2026-11-17-equipo-camiseta-ia-10.jpg",
-            "2026-11-17-equipo-camiseta-ia-8.jpg",
-            "2026-11-17-equipo-camiseta-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-11-17-equipo-camiseta-ia-11.jpg",
-            "2026-11-17-equipo-camiseta-ia-4.jpg",
-            "2026-11-17-equipo-camiseta-ia-5.jpg"
-          ],
-          "tv": [
-            "2026-11-17-equipo-camiseta-ia-12.jpg",
-            "2026-11-17-equipo-camiseta-ia-6.jpg",
-            "2026-11-17-equipo-camiseta-ia-7.jpg"
-          ],
-          "tkReel": [
-            "2026-11-17-equipo-camiseta-ia-4.jpg",
-            "2026-11-17-equipo-camiseta-ia-8.jpg",
-            "2026-11-17-equipo-camiseta-ia-9.jpg"
-          ],
-          "fbReel": [
-            "2026-11-17-equipo-camiseta-ia-5.jpg",
-            "2026-11-17-equipo-camiseta-ia-10.jpg",
-            "2026-11-17-equipo-camiseta-ia-11.jpg"
-          ]
-        }
-      }
-    ],
     "2026-11-18": [
       {
         "hora": "10:00",
@@ -137,6 +68,75 @@
             "2026-11-18-organizador-grupos-ia-6.jpg",
             "2026-11-18-organizador-grupos-ia-10.jpg",
             "2026-11-18-organizador-grupos-ia-11.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-11-19": [
+      {
+        "hora": "10:00",
+        "ventana": "09:00–11:59",
+        "iso": "2026-11-19T10:00:00-03:00",
+        "pilar": "federacion",
+        "angulo": "afiliados",
+        "layout": "arriba",
+        "titular": "Cada club, su lugar",
+        "imagen": "mujeres-equipo.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-11-19-federacion-afiliados-ia-1.jpg",
+        "sticker": "ORGANIZÁ GRATIS",
+        "estilo": "editorial",
+        "boton": "cinta",
+        "acento": "#ffd23f",
+        "bajada": "Los clubes afiliados, sus categorías y sus equipos, en un solo tablero.",
+        "cta": "Afiliá tus clubes gratis",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "federacion|afiliados|2.0.2",
+        "slug": "2026-11-19-federacion-afiliados-989e",
+        "archivo": "contenido/2026-11-19/federacion-afiliados-arriba.svg",
+        "pie": "La tabla la armás a mano y siempre hay un club que discute un punto.\n\nEl reclamo llega por teléfono y no hay dónde mirar el resultado original.\n\nEn Fulbito las categorías, los cruces y las tablas salen del mismo sistema.\n\nCrear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.\n\n¿Cuántos clubes tiene tu liga?\n\nAfiliá tus clubes gratis. El enlace está en el primer comentario.\n\nCompartilo con tu liga.\n\n#fulbitoarena #futbolcordoba #ligadefutbol #futbolamateur",
+        "comentario": "Los clubes se agrupan por categoría y los cruces no se pisan.\n\n¿Cuántos clubes tiene tu liga?\nhttps://fulbitoarena.com.ar",
+        "modelo": "Crear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.",
+        "formato": "post",
+        "formatoPublicacion": "carrusel3",
+        "laminasExtra": 2,
+        "reelEstilo": "ig:impacto,fb:banda,yt:dato,tk:clasico",
+        "archivoFacebook": "contenido/2026-11-19/federacion-afiliados-arriba-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-11-19-federacion-afiliados-ia-1.jpg",
+            "2026-11-19-federacion-afiliados-ia-2.jpg",
+            "2026-11-19-federacion-afiliados-ia-3.jpg"
+          ],
+          "fbFeed": [
+            "2026-11-19-federacion-afiliados-ia-11.jpg",
+            "2026-11-19-federacion-afiliados-ia-8.jpg",
+            "2026-11-19-federacion-afiliados-ia-9.jpg"
+          ],
+          "igReel": [
+            "2026-11-19-federacion-afiliados-ia-12.jpg",
+            "2026-11-19-federacion-afiliados-ia-10.jpg",
+            "2026-11-19-federacion-afiliados-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-11-19-federacion-afiliados-ia-4.jpg",
+            "2026-11-19-federacion-afiliados-ia-5.jpg",
+            "2026-11-19-federacion-afiliados-ia-6.jpg"
+          ],
+          "tv": [
+            "2026-11-19-federacion-afiliados-ia-5.jpg",
+            "2026-11-19-federacion-afiliados-ia-7.jpg",
+            "2026-11-19-federacion-afiliados-ia-8.jpg"
+          ],
+          "tkReel": [
+            "2026-11-19-federacion-afiliados-ia-6.jpg",
+            "2026-11-19-federacion-afiliados-ia-9.jpg",
+            "2026-11-19-federacion-afiliados-ia-10.jpg"
+          ],
+          "fbReel": [
+            "2026-11-19-federacion-afiliados-ia-7.jpg",
+            "2026-11-19-federacion-afiliados-ia-11.jpg",
+            "2026-11-19-federacion-afiliados-ia-12.jpg"
           ]
         }
       }

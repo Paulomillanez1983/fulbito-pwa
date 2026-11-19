@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-tk-2026-11-19-federacion-afiliados-989e.mp4",
+  "estilo": "clasico",
+  "sonidos": [
+    "corte@2.75s",
+    "corte@5.61s",
+    "remate@8.15s"
+  ],
+  "duracion": 8.6,
+  "fps": 30,
+  "cuadros": 258,
+  "titular": "Cada club,\nsu lugar",
+  "gancho": "En la cancha se habla.",
+  "beneficio": "El torneo se organiza gratis y los equipos se inscriben solos.",
+  "fotos": [
+    "2026-11-19-federacion-afiliados-ia-6.jpg",
+    "2026-11-19-federacion-afiliados-ia-9.jpg"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "video": "contenido/reels/reel-tv-2026-11-19-federacion-afiliados-989e.mp4",
+  "formato": "16:9",
+  "duracion": 14,
+  "escenas": 4,
+  "sonidos": [
+    "corte@3.38s",
+    "corte@6.88s",
+    "corte@10.38s",
+    "remate@13.55s"
+  ],
+  "cuadros": 420,
+  "titular": "Cada club,\nsu lugar",
+  "kicker": "PARA LA FEDERACIÓN",
+  "beneficio": "Ligas y torneos oficiales",
+  "fotos": [
+    "2026-11-19-federacion-afiliados-ia-5.jpg",
+    "2026-11-19-federacion-afiliados-ia-7.jpg",
+    "2026-11-19-federacion-afiliados-ia-8.jpg"
+  ]
+}

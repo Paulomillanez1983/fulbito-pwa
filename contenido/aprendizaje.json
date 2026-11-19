@@ -1459,6 +1459,13 @@
       "id": "organizador|grupos|2.0.2",
       "archivo": "contenido/2026-11-18/organizador-grupos-arriba.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-19",
+      "hora": "10:00",
+      "id": "federacion|afiliados|2.0.2",
+      "archivo": "contenido/2026-11-19/federacion-afiliados-arriba.svg",
+      "estado": "programada"
     }
   ]
 }

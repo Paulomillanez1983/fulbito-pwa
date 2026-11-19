@@ -2233,5 +2233,35 @@
     "firma": "c9e84cba",
     "semilla": 56275,
     "tema": "seleccion"
+  },
+  {
+    "id": "federacion|afiliados|2.0.2",
+    "titular": "Cada club, su lugar",
+    "imagen": "mujeres-equipo.jpg",
+    "fecha": "2026-11-19",
+    "hora": "10:00",
+    "archivo": "contenido/2026-11-19/federacion-afiliados-arriba.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "09-funk-cancha.m4a | A_Bit_Of_Fun.mp4 | 07-rock-levantado.m4a | 05-rock-duro.m4a | 04-rock-energia.m4a",
+    "gancho": "ig:pilar-federacion|fb:pelota-no-se-mancha|yt:domingo|tk:cancha-habla|tv:equipo",
+    "reelEstilo": "ig:impacto,fb:banda,yt:dato,tk:clasico",
+    "imagenesIa": [
+      "2026-11-19-federacion-afiliados-ia-1.jpg",
+      "2026-11-19-federacion-afiliados-ia-11.jpg",
+      "2026-11-19-federacion-afiliados-ia-12.jpg",
+      "2026-11-19-federacion-afiliados-ia-4.jpg",
+      "2026-11-19-federacion-afiliados-ia-5.jpg",
+      "2026-11-19-federacion-afiliados-ia-6.jpg",
+      "2026-11-19-federacion-afiliados-ia-7.jpg",
+      "2026-11-19-federacion-afiliados-ia-2.jpg",
+      "2026-11-19-federacion-afiliados-ia-3.jpg",
+      "2026-11-19-federacion-afiliados-ia-8.jpg",
+      "2026-11-19-federacion-afiliados-ia-9.jpg",
+      "2026-11-19-federacion-afiliados-ia-10.jpg"
+    ],
+    "firma": "67770068",
+    "semilla": 26236,
+    "tema": "sin-datos"
   }
 ]
