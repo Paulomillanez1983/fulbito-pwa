@@ -1470,6 +1470,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18088378805330549"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122129668563371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "10:00",
+    "pilar": "federacion",
+    "media_id": "18088378805330549",
+    "comentario_ig": null,
+    "comentario_fb": "122129668581371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "Cada club, su lugar",
+    "cuando": "2026-11-19T13:04:30.542Z",
+    "youtube": [
+      {
+        "id": "geu6XCGLPkM",
+        "tipo": "short",
+        "hora": "2026-11-19T13:04:32.664Z"
+      },
+      {
+        "id": "IY-okw8Bt9E",
+        "tipo": "16:9",
+        "hora": "2026-11-19T13:04:34.594Z"
+      }
     ]
   }
 }
