@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-tk-2026-11-20-profe-escuelita-b7e6.mp4",
+  "estilo": "banda",
+  "sonidos": [
+    "corte@2.35s",
+    "corte@4.81s",
+    "remate@6.95s"
+  ],
+  "duracion": 7.4,
+  "fps": 30,
+  "cuadros": 222,
+  "titular": "De las clases\na la escuelita",
+  "gancho": "¿Tus alumnos te encuentran?",
+  "beneficio": "El resultado lo carga el árbitro y la tabla se mueve sola.",
+  "fotos": [
+    "2026-11-20-profe-escuelita-ia-5.jpg",
+    "2026-11-20-profe-escuelita-ia-9.jpg"
+  ]
+}

@@ -1466,6 +1466,13 @@
       "id": "federacion|afiliados|2.0.2",
       "archivo": "contenido/2026-11-19/federacion-afiliados-arriba.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-20",
+      "hora": "10:00",
+      "id": "profe|escuelita|2.0.1",
+      "archivo": "contenido/2026-11-20/profe-escuelita-banda.svg",
+      "estado": "programada"
     }
   ]
 }

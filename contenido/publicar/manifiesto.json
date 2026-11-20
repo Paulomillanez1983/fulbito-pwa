@@ -578,6 +578,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-11-20",
+      "hora": "10:00",
+      "pilar": "profe",
+      "titular": "De las clases a la escuelita",
+      "png": "contenido/publicar/2026-11-20-profe-escuelita-b7e6.png",
+      "pngFacebook": "contenido/publicar/2026-11-20-profe-escuelita-b7e6-fb.png",
+      "texto": "contenido/publicar/2026-11-20-profe-escuelita-b7e6.txt",
+      "comentario": "contenido/publicar/2026-11-20-profe-escuelita-b7e6.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }
