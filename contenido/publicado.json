@@ -1528,6 +1528,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18642408349031003"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122129799603371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "10:00",
+    "pilar": "profe",
+    "media_id": "18642408349031003",
+    "comentario_ig": null,
+    "comentario_fb": "122129799621371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "De las clases a la escuelita",
+    "cuando": "2026-11-20T13:03:54.688Z",
+    "youtube": [
+      {
+        "id": "1gNcRODZHfQ",
+        "tipo": "short",
+        "hora": "2026-11-20T13:03:56.514Z"
+      },
+      {
+        "id": "A3sffdIHMEw",
+        "tipo": "16:9",
+        "hora": "2026-11-20T13:03:58.187Z"
+      }
     ]
   }
 }
