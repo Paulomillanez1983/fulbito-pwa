@@ -1,77 +1,8 @@
 {
-  "generado": "2026-11-20T03:16:39.314Z",
-  "semilla": 99187,
+  "generado": "2026-11-21T03:16:55.536Z",
+  "semilla": 38189,
   "formato": "mezcla",
   "dias": {
-    "2026-11-19": [
-      {
-        "hora": "10:00",
-        "ventana": "09:00–11:59",
-        "iso": "2026-11-19T10:00:00-03:00",
-        "pilar": "federacion",
-        "angulo": "afiliados",
-        "layout": "arriba",
-        "titular": "Cada club, su lugar",
-        "imagen": "mujeres-equipo.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-11-19-federacion-afiliados-ia-1.jpg",
-        "sticker": "ORGANIZÁ GRATIS",
-        "estilo": "editorial",
-        "boton": "cinta",
-        "acento": "#ffd23f",
-        "bajada": "Los clubes afiliados, sus categorías y sus equipos, en un solo tablero.",
-        "cta": "Afiliá tus clubes gratis",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "federacion|afiliados|2.0.2",
-        "slug": "2026-11-19-federacion-afiliados-989e",
-        "archivo": "contenido/2026-11-19/federacion-afiliados-arriba.svg",
-        "pie": "La tabla la armás a mano y siempre hay un club que discute un punto.\n\nEl reclamo llega por teléfono y no hay dónde mirar el resultado original.\n\nEn Fulbito las categorías, los cruces y las tablas salen del mismo sistema.\n\nCrear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.\n\n¿Cuántos clubes tiene tu liga?\n\nAfiliá tus clubes gratis. El enlace está en el primer comentario.\n\nCompartilo con tu liga.\n\n#fulbitoarena #futbolcordoba #ligadefutbol #futbolamateur",
-        "comentario": "Los clubes se agrupan por categoría y los cruces no se pisan.\n\n¿Cuántos clubes tiene tu liga?\nhttps://fulbitoarena.com.ar",
-        "modelo": "Crear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.",
-        "formato": "post",
-        "formatoPublicacion": "carrusel3",
-        "laminasExtra": 2,
-        "reelEstilo": "ig:impacto,fb:banda,yt:dato,tk:clasico",
-        "archivoFacebook": "contenido/2026-11-19/federacion-afiliados-arriba-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-11-19-federacion-afiliados-ia-1.jpg",
-            "2026-11-19-federacion-afiliados-ia-2.jpg",
-            "2026-11-19-federacion-afiliados-ia-3.jpg"
-          ],
-          "fbFeed": [
-            "2026-11-19-federacion-afiliados-ia-11.jpg",
-            "2026-11-19-federacion-afiliados-ia-8.jpg",
-            "2026-11-19-federacion-afiliados-ia-9.jpg"
-          ],
-          "igReel": [
-            "2026-11-19-federacion-afiliados-ia-12.jpg",
-            "2026-11-19-federacion-afiliados-ia-10.jpg",
-            "2026-11-19-federacion-afiliados-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-11-19-federacion-afiliados-ia-4.jpg",
-            "2026-11-19-federacion-afiliados-ia-5.jpg",
-            "2026-11-19-federacion-afiliados-ia-6.jpg"
-          ],
-          "tv": [
-            "2026-11-19-federacion-afiliados-ia-5.jpg",
-            "2026-11-19-federacion-afiliados-ia-7.jpg",
-            "2026-11-19-federacion-afiliados-ia-8.jpg"
-          ],
-          "tkReel": [
-            "2026-11-19-federacion-afiliados-ia-6.jpg",
-            "2026-11-19-federacion-afiliados-ia-9.jpg",
-            "2026-11-19-federacion-afiliados-ia-10.jpg"
-          ],
-          "fbReel": [
-            "2026-11-19-federacion-afiliados-ia-7.jpg",
-            "2026-11-19-federacion-afiliados-ia-11.jpg",
-            "2026-11-19-federacion-afiliados-ia-12.jpg"
-          ]
-        }
-      }
-    ],
     "2026-11-20": [
       {
         "hora": "10:00",
@@ -135,6 +66,76 @@
             "2026-11-20-profe-escuelita-ia-6.jpg",
             "2026-11-20-profe-escuelita-ia-1.jpg",
             "2026-11-20-profe-escuelita-ia-2.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-11-21": [
+      {
+        "hora": "10:00",
+        "ventana": "09:00–11:59",
+        "iso": "2026-11-21T10:00:00-03:00",
+        "pilar": "federacion",
+        "angulo": "ligas",
+        "layout": "banda",
+        "titular": "Veinte clubes, una liga ordenada",
+        "imagen": "organizador-planilla.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-11-21-federacion-ligas-ia-1.jpg",
+        "sticker": "CERRÁ CON UNA FINAL",
+        "estilo": "impacto",
+        "boton": "arco",
+        "acento": "#ff8a3d",
+        "bajada": "Inscripciones, categorías y cruces sin planillas paralelas.",
+        "cta": "Ordená tus clubes gratis",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "federacion|ligas|2.1.1",
+        "slug": "2026-11-21-federacion-ligas-30b0",
+        "archivo": "contenido/2026-11-21/federacion-ligas-banda.svg",
+        "pie": "Cruzar categorías sin que dos equipos queden mal ubicados te lleva la tarde.\n\nEl reclamo llega por teléfono y no hay dónde mirar el resultado original.\n\nEn Fulbito las categorías, los cruces y las tablas salen del mismo sistema.\n\nOrganizar es gratis. La inscripción la paga cada equipo, una sola vez.\n\n¿Cuántos clubes tiene tu liga?\n\nOrdená tus clubes gratis. El enlace está en el primer comentario.\n\nCompartilo con tu liga.\n\n#fulbitoarena #futbolcordoba #ligadefutbol #futbolamateur",
+        "comentario": "Los clubes se agrupan por categoría y los cruces no se pisan.\n\n¿Cuántos clubes tiene tu liga?\nhttps://fulbitoarena.com.ar",
+        "modelo": "Organizar es gratis. La inscripción la paga cada equipo, una sola vez.",
+        "formato": "post",
+        "formatoPublicacion": "carrusel4",
+        "laminasExtra": 3,
+        "reelEstilo": "ig:banda,fb:banda,yt:clasico,tk:documental",
+        "archivoFacebook": "contenido/2026-11-21/federacion-ligas-banda-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-11-21-federacion-ligas-ia-1.jpg",
+            "2026-11-21-federacion-ligas-ia-2.jpg",
+            "2026-11-21-federacion-ligas-ia-3.jpg",
+            "2026-11-21-federacion-ligas-ia-4.jpg"
+          ],
+          "fbFeed": [
+            "2026-11-21-federacion-ligas-ia-5.jpg",
+            "2026-11-21-federacion-ligas-ia-11.jpg",
+            "2026-11-21-federacion-ligas-ia-12.jpg"
+          ],
+          "igReel": [
+            "2026-11-21-federacion-ligas-ia-6.jpg",
+            "2026-11-21-federacion-ligas-ia-13.jpg",
+            "2026-11-21-federacion-ligas-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-11-21-federacion-ligas-ia-7.jpg",
+            "2026-11-21-federacion-ligas-ia-4.jpg",
+            "2026-11-21-federacion-ligas-ia-5.jpg"
+          ],
+          "tv": [
+            "2026-11-21-federacion-ligas-ia-8.jpg",
+            "2026-11-21-federacion-ligas-ia-6.jpg",
+            "2026-11-21-federacion-ligas-ia-7.jpg"
+          ],
+          "tkReel": [
+            "2026-11-21-federacion-ligas-ia-9.jpg",
+            "2026-11-21-federacion-ligas-ia-8.jpg",
+            "2026-11-21-federacion-ligas-ia-10.jpg"
+          ],
+          "fbReel": [
+            "2026-11-21-federacion-ligas-ia-10.jpg",
+            "2026-11-21-federacion-ligas-ia-9.jpg",
+            "2026-11-21-federacion-ligas-ia-11.jpg"
           ]
         }
       }

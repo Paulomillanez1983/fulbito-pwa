@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-2026-11-21-federacion-ligas-30b0.mp4",
+  "estilo": "banda",
+  "sonidos": [
+    "corte@2.35s",
+    "corte@4.81s",
+    "remate@6.95s"
+  ],
+  "duracion": 7.4,
+  "fps": 30,
+  "cuadros": 222,
+  "titular": "Veinte clubes,\nuna liga ordenada",
+  "gancho": "¿La tabla la armás a mano?",
+  "beneficio": "El resultado lo carga el árbitro y la tabla se mueve sola.",
+  "fotos": [
+    "2026-11-21-federacion-ligas-ia-6.jpg",
+    "2026-11-21-federacion-ligas-ia-13.jpg"
+  ]
+}

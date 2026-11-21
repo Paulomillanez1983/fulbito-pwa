@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-tk-2026-11-21-federacion-ligas-30b0.mp4",
+  "estilo": "documental",
+  "sonidos": [
+    "corte@4.55s",
+    "corte@9.21s",
+    "remate@13.55s"
+  ],
+  "duracion": 14,
+  "fps": 30,
+  "cuadros": 420,
+  "titular": "Veinte clubes,\nuna liga ordenada",
+  "gancho": "El barrio no se explica. Se juega.",
+  "beneficio": "El resultado lo carga el árbitro y la tabla se mueve sola.",
+  "fotos": [
+    "2026-11-21-federacion-ligas-ia-9.jpg",
+    "2026-11-21-federacion-ligas-ia-8.jpg"
+  ]
+}

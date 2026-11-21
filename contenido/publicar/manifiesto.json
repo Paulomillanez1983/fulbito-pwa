@@ -595,6 +595,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-11-21",
+      "hora": "10:00",
+      "pilar": "federacion",
+      "titular": "Veinte clubes, una liga ordenada",
+      "png": "contenido/publicar/2026-11-21-federacion-ligas-30b0.png",
+      "pngFacebook": "contenido/publicar/2026-11-21-federacion-ligas-30b0-fb.png",
+      "texto": "contenido/publicar/2026-11-21-federacion-ligas-30b0.txt",
+      "comentario": "contenido/publicar/2026-11-21-federacion-ligas-30b0.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

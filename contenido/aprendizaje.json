@@ -1473,6 +1473,13 @@
       "id": "profe|escuelita|2.0.1",
       "archivo": "contenido/2026-11-20/profe-escuelita-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-21",
+      "hora": "10:00",
+      "id": "federacion|ligas|2.1.1",
+      "archivo": "contenido/2026-11-21/federacion-ligas-banda.svg",
+      "estado": "programada"
     }
   ]
 }

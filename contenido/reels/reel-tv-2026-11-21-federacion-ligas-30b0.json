@@ -1,0 +1,21 @@
+{
+  "video": "contenido/reels/reel-tv-2026-11-21-federacion-ligas-30b0.mp4",
+  "formato": "16:9",
+  "duracion": 14,
+  "escenas": 4,
+  "sonidos": [
+    "corte@3.38s",
+    "corte@6.88s",
+    "corte@10.38s",
+    "remate@13.55s"
+  ],
+  "cuadros": 420,
+  "titular": "Veinte clubes,\nuna liga ordenada",
+  "kicker": "PARA LA FEDERACIÓN",
+  "beneficio": "Ligas y torneos oficiales",
+  "fotos": [
+    "2026-11-21-federacion-ligas-ia-8.jpg",
+    "2026-11-21-federacion-ligas-ia-6.jpg",
+    "2026-11-21-federacion-ligas-ia-7.jpg"
+  ]
+}

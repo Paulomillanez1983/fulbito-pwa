@@ -2291,5 +2291,36 @@
     "firma": "98100bad",
     "semilla": 99187,
     "tema": "arbitraje"
+  },
+  {
+    "id": "federacion|ligas|2.1.1",
+    "titular": "Veinte clubes, una liga ordenada",
+    "imagen": "organizador-planilla.jpg",
+    "fecha": "2026-11-21",
+    "hora": "10:00",
+    "archivo": "contenido/2026-11-21/federacion-ligas-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "05-rock-duro.m4a | 08-punk-rapido.m4a | 15-beats-cancha.m4a | A_Bit_Of_Fun.mp4 | jamendo-22291.m4a",
+    "gancho": "ig:pilar-federacion|fb:domingo|yt:pelota-no-se-mancha|tk:barrio|tv:sabado",
+    "reelEstilo": "ig:banda,fb:banda,yt:clasico,tk:documental",
+    "imagenesIa": [
+      "2026-11-21-federacion-ligas-ia-1.jpg",
+      "2026-11-21-federacion-ligas-ia-5.jpg",
+      "2026-11-21-federacion-ligas-ia-6.jpg",
+      "2026-11-21-federacion-ligas-ia-7.jpg",
+      "2026-11-21-federacion-ligas-ia-8.jpg",
+      "2026-11-21-federacion-ligas-ia-9.jpg",
+      "2026-11-21-federacion-ligas-ia-10.jpg",
+      "2026-11-21-federacion-ligas-ia-2.jpg",
+      "2026-11-21-federacion-ligas-ia-3.jpg",
+      "2026-11-21-federacion-ligas-ia-4.jpg",
+      "2026-11-21-federacion-ligas-ia-11.jpg",
+      "2026-11-21-federacion-ligas-ia-12.jpg",
+      "2026-11-21-federacion-ligas-ia-13.jpg"
+    ],
+    "firma": "0a3a9941",
+    "semilla": 38189,
+    "tema": "arbitraje"
   }
 ]
