@@ -1586,6 +1586,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18124466162055958"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122129943621371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "10:00",
+    "pilar": "federacion",
+    "media_id": "18124466162055958",
+    "comentario_ig": null,
+    "comentario_fb": "122129943639371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "Veinte clubes, una liga ordenada",
+    "cuando": "2026-11-21T13:04:30.893Z",
+    "youtube": [
+      {
+        "id": "n63G3S179U8",
+        "tipo": "short",
+        "hora": "2026-11-21T13:04:32.691Z"
+      },
+      {
+        "id": "MBqBBzomRto",
+        "tipo": "16:9",
+        "hora": "2026-11-21T13:04:34.515Z"
+      }
     ]
   }
 }
