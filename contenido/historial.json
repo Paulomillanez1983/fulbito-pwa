@@ -2322,5 +2322,35 @@
     "firma": "0a3a9941",
     "semilla": 38189,
     "tema": "arbitraje"
+  },
+  {
+    "id": "escuela|fixture-escuela|2.1.0",
+    "titular": "Su fixture, su tabla",
+    "imagen": "tribuna-barrial.jpg",
+    "fecha": "2026-11-22",
+    "hora": "10:00",
+    "archivo": "contenido/2026-11-22/escuela-fixture-escuela-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "10-trap-beat.m4a | 08-punk-rapido.m4a | 06-rock-montana.m4a | 10-trap-beat.m4a | A_Bit_Of_Fun.mp4",
+    "gancho": "ig:pelota-no-se-mancha|fb:ganar|yt:pilar-escuela|tk:arriesga|tv:me-cortaron-las-piernas",
+    "reelEstilo": "ig:clasico,fb:tres,yt:impacto,tk:documental",
+    "imagenesIa": [
+      "2026-11-22-escuela-fixture-escuela-ia-1.jpg",
+      "2026-11-22-escuela-fixture-escuela-ia-5.jpg",
+      "2026-11-22-escuela-fixture-escuela-ia-6.jpg",
+      "2026-11-22-escuela-fixture-escuela-ia-7.jpg",
+      "2026-11-22-escuela-fixture-escuela-ia-8.jpg",
+      "2026-11-22-escuela-fixture-escuela-ia-9.jpg",
+      "2026-11-22-escuela-fixture-escuela-ia-10.jpg",
+      "2026-11-22-escuela-fixture-escuela-ia-2.jpg",
+      "2026-11-22-escuela-fixture-escuela-ia-3.jpg",
+      "2026-11-22-escuela-fixture-escuela-ia-4.jpg",
+      "2026-11-22-escuela-fixture-escuela-ia-11.jpg",
+      "2026-11-22-escuela-fixture-escuela-ia-12.jpg"
+    ],
+    "firma": "ee47aa32",
+    "semilla": 35229,
+    "tema": "clasico"
   }
 ]

@@ -1480,6 +1480,13 @@
       "id": "federacion|ligas|2.1.1",
       "archivo": "contenido/2026-11-21/federacion-ligas-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-22",
+      "hora": "10:00",
+      "id": "escuela|fixture-escuela|2.1.0",
+      "archivo": "contenido/2026-11-22/escuela-fixture-escuela-banda.svg",
+      "estado": "programada"
     }
   ]
 }

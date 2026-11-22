@@ -612,6 +612,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-11-22",
+      "hora": "10:00",
+      "pilar": "escuela",
+      "titular": "Su fixture, su tabla",
+      "png": "contenido/publicar/2026-11-22-escuela-fixture-escuela-3014.png",
+      "pngFacebook": "contenido/publicar/2026-11-22-escuela-fixture-escuela-3014-fb.png",
+      "texto": "contenido/publicar/2026-11-22-escuela-fixture-escuela-3014.txt",
+      "comentario": "contenido/publicar/2026-11-22-escuela-fixture-escuela-3014.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }
