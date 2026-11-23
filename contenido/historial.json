@@ -2352,5 +2352,36 @@
     "firma": "ee47aa32",
     "semilla": 35229,
     "tema": "clasico"
+  },
+  {
+    "id": "federacion|calendario-liga|2.0.3",
+    "titular": "Todo el calendario, en una pantalla",
+    "imagen": "equipo-mixto-huddle.jpg",
+    "fecha": "2026-11-23",
+    "hora": "23:45",
+    "archivo": "contenido/2026-11-23/federacion-calendario-liga-arriba.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "12-rock-motivacional.m4a | 11-hiphop-alterno.m4a | 04-rock-energia.m4a | 14-trap-montana.m4a | Lifted.mp4",
+    "gancho": "ig:equipo|fb:pelota-no-se-mancha|yt:pilar-federacion|tk:me-cortaron-las-piernas|tv:sabado",
+    "reelEstilo": "ig:documental,fb:banda,yt:cita,tk:banda",
+    "imagenesIa": [
+      "2026-11-23-federacion-calendario-liga-ia-1.jpg",
+      "2026-11-23-federacion-calendario-liga-ia-7.jpg",
+      "2026-11-23-federacion-calendario-liga-ia-8.jpg",
+      "2026-11-23-federacion-calendario-liga-ia-9.jpg",
+      "2026-11-23-federacion-calendario-liga-ia-10.jpg",
+      "2026-11-23-federacion-calendario-liga-ia-11.jpg",
+      "2026-11-23-federacion-calendario-liga-ia-12.jpg",
+      "2026-11-23-federacion-calendario-liga-ia-2.jpg",
+      "2026-11-23-federacion-calendario-liga-ia-3.jpg",
+      "2026-11-23-federacion-calendario-liga-ia-4.jpg",
+      "2026-11-23-federacion-calendario-liga-ia-5.jpg",
+      "2026-11-23-federacion-calendario-liga-ia-6.jpg",
+      "2026-11-23-federacion-calendario-liga-ia-13.jpg"
+    ],
+    "firma": "ca1393a2",
+    "semilla": 41551,
+    "tema": "clasico"
   }
 ]

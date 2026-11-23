@@ -629,6 +629,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-11-23",
+      "hora": "23:45",
+      "pilar": "federacion",
+      "titular": "Todo el calendario, en una pantalla",
+      "png": "contenido/publicar/2026-11-23-federacion-calendario-liga-e2bf.png",
+      "pngFacebook": "contenido/publicar/2026-11-23-federacion-calendario-liga-e2bf-fb.png",
+      "texto": "contenido/publicar/2026-11-23-federacion-calendario-liga-e2bf.txt",
+      "comentario": "contenido/publicar/2026-11-23-federacion-calendario-liga-e2bf.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-yt-2026-11-23-federacion-calendario-liga-e2bf.mp4",
+  "estilo": "cita",
+  "sonidos": [
+    "corte@1.95s",
+    "corte@4.01s",
+    "remate@5.75s"
+  ],
+  "duracion": 6.2,
+  "fps": 30,
+  "cuadros": 186,
+  "titular": "Todo el calendario,\nen una pantalla",
+  "gancho": "¿La tabla la armás a mano?",
+  "beneficio": "El clásico del barrio se juega con fixture y tabla, no con un grupo de WhatsApp.",
+  "fotos": [
+    "2026-11-23-federacion-calendario-liga-ia-9.jpg",
+    "2026-11-23-federacion-calendario-liga-ia-4.jpg"
+  ]
+}

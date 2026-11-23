@@ -1487,6 +1487,13 @@
       "id": "escuela|fixture-escuela|2.1.0",
       "archivo": "contenido/2026-11-22/escuela-fixture-escuela-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-23",
+      "hora": "23:45",
+      "id": "federacion|calendario-liga|2.0.3",
+      "archivo": "contenido/2026-11-23/federacion-calendario-liga-arriba.svg",
+      "estado": "programada"
     }
   ]
 }
