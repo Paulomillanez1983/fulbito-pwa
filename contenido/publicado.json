@@ -1760,6 +1760,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "17957198358276416"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122130394269371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "11:00",
+    "pilar": "plataforma",
+    "media_id": "17957198358276416",
+    "comentario_ig": null,
+    "comentario_fb": "122130394293371837",
+    "atraso_min": 2,
+    "medida": false,
+    "titular": "El año del barrio, cerrado en una tabla",
+    "cuando": "2026-11-24T14:05:15.283Z",
+    "youtube": [
+      {
+        "id": "RsLYFaAdUjo",
+        "tipo": "short",
+        "hora": "2026-11-24T14:05:17.371Z"
+      },
+      {
+        "id": "v5Ww6_iTNp0",
+        "tipo": "16:9",
+        "hora": "2026-11-24T14:05:19.858Z"
+      }
     ]
   }
 }
