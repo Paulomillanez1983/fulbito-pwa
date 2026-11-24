@@ -1710,6 +1710,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18120049718011576"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122130332265371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "23:45",
+    "pilar": "federacion",
+    "media_id": "18120049718011576",
+    "comentario_ig": null,
+    "comentario_fb": "122130332283371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "Todo el calendario, en una pantalla",
+    "cuando": "2026-11-24T02:50:18.851Z",
+    "youtube": [
+      {
+        "id": "fZHkfrP8L1s",
+        "tipo": "short",
+        "hora": "2026-11-24T02:50:20.650Z"
+      },
+      {
+        "id": "mjhOqYmMGzs",
+        "tipo": "16:9",
+        "hora": "2026-11-24T02:50:22.074Z"
+      }
     ]
   }
 }
