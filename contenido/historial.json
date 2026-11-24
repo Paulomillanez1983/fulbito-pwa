@@ -2383,5 +2383,33 @@
     "firma": "ca1393a2",
     "semilla": 41551,
     "tema": "clasico"
+  },
+  {
+    "id": "plataforma|balance|2.0.1",
+    "titular": "El año del barrio, cerrado en una tabla",
+    "imagen": "jugadora-retrato.jpg",
+    "fecha": "2026-11-24",
+    "hora": "11:00",
+    "archivo": "contenido/2026-11-24/plataforma-balance-arriba.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "15-beats-cancha.m4a | jamendo-22291.m4a | 04-rock-energia.m4a | 09-funk-cancha.m4a | 15-beats-cancha.m4a",
+    "gancho": "ig:domingo|fb:sabado|yt:pilar-plataforma|tk:ganar|tv:planilla",
+    "reelEstilo": "ig:clasico,fb:tres,yt:impacto,tk:documental",
+    "imagenesIa": [
+      "2026-11-24-plataforma-balance-ia-1.jpg",
+      "2026-11-24-plataforma-balance-ia-5.jpg",
+      "2026-11-24-plataforma-balance-ia-6.jpg",
+      "2026-11-24-plataforma-balance-ia-7.jpg",
+      "2026-11-24-plataforma-balance-ia-8.jpg",
+      "2026-11-24-plataforma-balance-ia-9.jpg",
+      "2026-11-24-plataforma-balance-ia-10.jpg",
+      "2026-11-24-plataforma-balance-ia-2.jpg",
+      "2026-11-24-plataforma-balance-ia-3.jpg",
+      "2026-11-24-plataforma-balance-ia-4.jpg"
+    ],
+    "firma": "12f1fc8b",
+    "semilla": 37971,
+    "tema": "arbitraje"
   }
 ]

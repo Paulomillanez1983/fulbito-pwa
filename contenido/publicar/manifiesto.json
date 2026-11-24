@@ -646,6 +646,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-11-24",
+      "hora": "11:00",
+      "pilar": "plataforma",
+      "titular": "El año del barrio, cerrado en una tabla",
+      "png": "contenido/publicar/2026-11-24-plataforma-balance-69ae.png",
+      "pngFacebook": "contenido/publicar/2026-11-24-plataforma-balance-69ae-fb.png",
+      "texto": "contenido/publicar/2026-11-24-plataforma-balance-69ae.txt",
+      "comentario": "contenido/publicar/2026-11-24-plataforma-balance-69ae.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

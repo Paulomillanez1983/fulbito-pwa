@@ -1494,6 +1494,13 @@
       "id": "federacion|calendario-liga|2.0.3",
       "archivo": "contenido/2026-11-23/federacion-calendario-liga-arriba.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-24",
+      "hora": "11:00",
+      "id": "plataforma|balance|2.0.1",
+      "archivo": "contenido/2026-11-24/plataforma-balance-arriba.svg",
+      "estado": "programada"
     }
   ]
 }

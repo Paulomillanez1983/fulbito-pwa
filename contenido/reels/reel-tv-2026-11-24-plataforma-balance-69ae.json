@@ -1,0 +1,21 @@
+{
+  "video": "contenido/reels/reel-tv-2026-11-24-plataforma-balance-69ae.mp4",
+  "formato": "16:9",
+  "duracion": 14,
+  "escenas": 4,
+  "sonidos": [
+    "corte@3.38s",
+    "corte@6.88s",
+    "corte@10.38s",
+    "remate@13.55s"
+  ],
+  "cuadros": 420,
+  "titular": "El año del barrio,\ncerrado en una tabla",
+  "kicker": "TODO EN UN LUGAR",
+  "beneficio": "Organizá torneos gratis",
+  "fotos": [
+    "2026-11-24-plataforma-balance-ia-8.jpg",
+    "2026-11-24-plataforma-balance-ia-6.jpg",
+    "2026-11-24-plataforma-balance-ia-7.jpg"
+  ]
+}
