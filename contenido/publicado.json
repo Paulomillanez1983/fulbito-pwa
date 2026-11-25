@@ -1810,6 +1810,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18362874532218906"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122130524619371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "11:00",
+    "pilar": "jugador",
+    "media_id": "18362874532218906",
+    "comentario_ig": null,
+    "comentario_fb": "122130524649371837",
+    "atraso_min": 2,
+    "medida": false,
+    "titular": "El vivo, en el celular",
+    "cuando": "2026-11-25T14:05:40.541Z",
+    "youtube": [
+      {
+        "id": "DSYD79qrtqA",
+        "tipo": "short",
+        "hora": "2026-11-25T14:05:42.203Z"
+      },
+      {
+        "id": "Pl-eoC1-RUE",
+        "tipo": "16:9",
+        "hora": "2026-11-25T14:05:43.660Z"
+      }
     ]
   }
 }
