@@ -1,78 +1,8 @@
 {
-  "generado": "2026-11-24T03:38:27.252Z",
-  "semilla": 37971,
+  "generado": "2026-11-25T03:16:53.491Z",
+  "semilla": 23369,
   "formato": "mezcla",
   "dias": {
-    "2026-11-23": [
-      {
-        "hora": "23:45",
-        "ventana": "23:00–02:00",
-        "iso": "2026-11-23T23:45:00-03:00",
-        "pilar": "federacion",
-        "angulo": "calendario-liga",
-        "layout": "arriba",
-        "titular": "Todo el calendario, en una pantalla",
-        "imagen": "equipo-mixto-huddle.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-11-23-federacion-calendario-liga-ia-1.jpg",
-        "sticker": "CERRÁ CON UNA FINAL",
-        "estilo": "tecnica",
-        "boton": "marco",
-        "acento": "#ff6fa5",
-        "bajada": "Todos los clubes con la misma información y a la misma hora.",
-        "cta": "Ordená la liga gratis",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "federacion|calendario-liga|2.0.3",
-        "slug": "2026-11-23-federacion-calendario-liga-e2bf",
-        "archivo": "contenido/2026-11-23/federacion-calendario-liga-arriba.svg",
-        "pie": "Cruzar categorías sin que dos equipos queden mal ubicados te lleva la tarde.\n\nEl reclamo llega por teléfono y no hay dónde mirar el resultado original.\n\nEn Fulbito las categorías, los cruces y las tablas salen del mismo sistema.\n\nGratis para el club. Lo que se paga es la inscripción del equipo que compite.\n\n¿Cuántos clubes tiene tu liga?\n\nOrdená la liga gratis. El enlace está en el primer comentario.\n\nCompartilo con tu liga.\n\n#fulbitoarena #futbolcordoba #ligadefutbol #futbolamateur",
-        "comentario": "Los clubes se agrupan por categoría y los cruces no se pisan.\n\n¿Cuántos clubes tiene tu liga?\nhttps://fulbitoarena.com.ar",
-        "modelo": "Gratis para el club. Lo que se paga es la inscripción del equipo que compite.",
-        "formato": "post",
-        "formatoPublicacion": "carrusel4",
-        "laminasExtra": 3,
-        "reelEstilo": "ig:documental,fb:banda,yt:cita,tk:banda",
-        "archivoFacebook": "contenido/2026-11-23/federacion-calendario-liga-arriba-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-11-23-federacion-calendario-liga-ia-1.jpg",
-            "2026-11-23-federacion-calendario-liga-ia-2.jpg",
-            "2026-11-23-federacion-calendario-liga-ia-3.jpg",
-            "2026-11-23-federacion-calendario-liga-ia-4.jpg"
-          ],
-          "fbFeed": [
-            "2026-11-23-federacion-calendario-liga-ia-7.jpg",
-            "2026-11-23-federacion-calendario-liga-ia-5.jpg",
-            "2026-11-23-federacion-calendario-liga-ia-6.jpg"
-          ],
-          "igReel": [
-            "2026-11-23-federacion-calendario-liga-ia-8.jpg",
-            "2026-11-23-federacion-calendario-liga-ia-13.jpg",
-            "2026-11-23-federacion-calendario-liga-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-11-23-federacion-calendario-liga-ia-9.jpg",
-            "2026-11-23-federacion-calendario-liga-ia-4.jpg",
-            "2026-11-23-federacion-calendario-liga-ia-5.jpg"
-          ],
-          "tv": [
-            "2026-11-23-federacion-calendario-liga-ia-10.jpg",
-            "2026-11-23-federacion-calendario-liga-ia-6.jpg",
-            "2026-11-23-federacion-calendario-liga-ia-7.jpg"
-          ],
-          "tkReel": [
-            "2026-11-23-federacion-calendario-liga-ia-11.jpg",
-            "2026-11-23-federacion-calendario-liga-ia-8.jpg",
-            "2026-11-23-federacion-calendario-liga-ia-9.jpg"
-          ],
-          "fbReel": [
-            "2026-11-23-federacion-calendario-liga-ia-12.jpg",
-            "2026-11-23-federacion-calendario-liga-ia-10.jpg",
-            "2026-11-23-federacion-calendario-liga-ia-11.jpg"
-          ]
-        }
-      }
-    ],
     "2026-11-24": [
       {
         "hora": "11:00",
@@ -136,6 +66,75 @@
             "2026-11-24-plataforma-balance-ia-10.jpg",
             "2026-11-24-plataforma-balance-ia-9.jpg",
             "2026-11-24-plataforma-balance-ia-1.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-11-25": [
+      {
+        "hora": "11:00",
+        "ventana": "09:00–11:59",
+        "iso": "2026-11-25T11:00:00-03:00",
+        "pilar": "jugador",
+        "angulo": "ver",
+        "layout": "banda",
+        "titular": "El vivo, en el celular",
+        "imagen": "mujeres-futsal-accion.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-11-25-jugador-ver-ia-1.jpg",
+        "sticker": "CERRÁ CON UNA FINAL",
+        "estilo": "editorial",
+        "boton": "barra",
+        "acento": "#f2f2f2",
+        "bajada": "La transmisión sale con marcador y reloj, y queda guardada.",
+        "cta": "Reservá la última fecha",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "jugador|ver|2.0.0",
+        "slug": "2026-11-25-jugador-ver-2dac",
+        "archivo": "contenido/2026-11-25/jugador-ver-banda.svg",
+        "pie": "Buscás cancha cerca de tu casa y terminás llamando a cinco números.\n\nY el domingo se pasa sin jugar.\n\nEn Fulbito buscás equipo y cancha por zona, sin llamar a nadie.\n\n¿En qué zona buscás equipo?\n\nReservá la última fecha. El enlace está en el primer comentario.\n\nEtiquetá a los que juegan con vos.\n\n#fulbitoarena #futbolcordoba #futbol5 #jugardefutbol",
+        "comentario": "Buscás por zona y te postulás al equipo que te sirve.\n\n¿En qué zona buscás equipo?\nhttps://fulbitoarena.com.ar",
+        "modelo": null,
+        "formato": "post",
+        "formatoPublicacion": "carrusel3",
+        "laminasExtra": 2,
+        "reelEstilo": "ig:banda,fb:clasico,yt:impacto,tk:dato",
+        "archivoFacebook": "contenido/2026-11-25/jugador-ver-banda-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-11-25-jugador-ver-ia-1.jpg",
+            "2026-11-25-jugador-ver-ia-2.jpg",
+            "2026-11-25-jugador-ver-ia-3.jpg"
+          ],
+          "fbFeed": [
+            "2026-11-25-jugador-ver-ia-8.jpg",
+            "2026-11-25-jugador-ver-ia-5.jpg",
+            "2026-11-25-jugador-ver-ia-6.jpg"
+          ],
+          "igReel": [
+            "2026-11-25-jugador-ver-ia-9.jpg",
+            "2026-11-25-jugador-ver-ia-7.jpg",
+            "2026-11-25-jugador-ver-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-11-25-jugador-ver-ia-10.jpg",
+            "2026-11-25-jugador-ver-ia-4.jpg",
+            "2026-11-25-jugador-ver-ia-5.jpg"
+          ],
+          "tv": [
+            "2026-11-25-jugador-ver-ia-11.jpg",
+            "2026-11-25-jugador-ver-ia-6.jpg",
+            "2026-11-25-jugador-ver-ia-7.jpg"
+          ],
+          "tkReel": [
+            "2026-11-25-jugador-ver-ia-12.jpg",
+            "2026-11-25-jugador-ver-ia-8.jpg",
+            "2026-11-25-jugador-ver-ia-9.jpg"
+          ],
+          "fbReel": [
+            "2026-11-25-jugador-ver-ia-4.jpg",
+            "2026-11-25-jugador-ver-ia-10.jpg",
+            "2026-11-25-jugador-ver-ia-11.jpg"
           ]
         }
       }

@@ -2411,5 +2411,35 @@
     "firma": "12f1fc8b",
     "semilla": 37971,
     "tema": "arbitraje"
+  },
+  {
+    "id": "jugador|ver|2.0.0",
+    "titular": "El vivo, en el celular",
+    "imagen": "mujeres-futsal-accion.jpg",
+    "fecha": "2026-11-25",
+    "hora": "11:00",
+    "archivo": "contenido/2026-11-25/jugador-ver-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "14-trap-montana.m4a | 06-rock-montana.m4a | 04-rock-energia.m4a | Electro_Sky.mp4 | 04-rock-energia.m4a",
+    "gancho": "ig:ganar|fb:equipo|yt:pilar-jugador|tk:cancha-habla|tv:arriesga",
+    "reelEstilo": "ig:banda,fb:clasico,yt:impacto,tk:dato",
+    "imagenesIa": [
+      "2026-11-25-jugador-ver-ia-1.jpg",
+      "2026-11-25-jugador-ver-ia-8.jpg",
+      "2026-11-25-jugador-ver-ia-9.jpg",
+      "2026-11-25-jugador-ver-ia-10.jpg",
+      "2026-11-25-jugador-ver-ia-11.jpg",
+      "2026-11-25-jugador-ver-ia-12.jpg",
+      "2026-11-25-jugador-ver-ia-4.jpg",
+      "2026-11-25-jugador-ver-ia-2.jpg",
+      "2026-11-25-jugador-ver-ia-3.jpg",
+      "2026-11-25-jugador-ver-ia-5.jpg",
+      "2026-11-25-jugador-ver-ia-6.jpg",
+      "2026-11-25-jugador-ver-ia-7.jpg"
+    ],
+    "firma": "f9a04a21",
+    "semilla": 23369,
+    "tema": "sin-datos"
   }
 ]

@@ -663,6 +663,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-11-25",
+      "hora": "11:00",
+      "pilar": "jugador",
+      "titular": "El vivo, en el celular",
+      "png": "contenido/publicar/2026-11-25-jugador-ver-2dac.png",
+      "pngFacebook": "contenido/publicar/2026-11-25-jugador-ver-2dac-fb.png",
+      "texto": "contenido/publicar/2026-11-25-jugador-ver-2dac.txt",
+      "comentario": "contenido/publicar/2026-11-25-jugador-ver-2dac.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }
