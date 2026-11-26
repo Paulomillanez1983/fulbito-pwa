@@ -1512,6 +1512,13 @@
       "id": "jugador|ver|2.0.0",
       "archivo": "contenido/2026-11-25/jugador-ver-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-26",
+      "hora": "09:45",
+      "id": "organizador|grupos|2.1.1",
+      "archivo": "contenido/2026-11-26/organizador-grupos-centro.svg",
+      "estado": "programada"
     }
   ]
 }

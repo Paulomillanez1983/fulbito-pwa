@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-fb-2026-11-26-organizador-grupos-6025.mp4",
+  "estilo": "documental",
+  "sonidos": [
+    "corte@4.55s",
+    "corte@9.21s",
+    "remate@13.55s"
+  ],
+  "duracion": 14,
+  "fps": 30,
+  "cuadros": 420,
+  "titular": "armás los grupos\ny quedan armados",
+  "gancho": "Un equipo no se arma con nombres. Se arma con gente que aparece.",
+  "beneficio": "El pase se carga una vez y aparece en el plantel de todas las categorías.",
+  "fotos": [
+    "2026-11-26-organizador-grupos-ia-5.jpg",
+    "2026-11-26-organizador-grupos-ia-10.jpg"
+  ]
+}
