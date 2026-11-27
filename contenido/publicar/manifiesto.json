@@ -697,6 +697,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-11-27",
+      "hora": "09:45",
+      "pilar": "plataforma",
+      "titular": "Cerraste el torneo, cerrás el año",
+      "png": "contenido/publicar/2026-11-27-plataforma-balance-587e.png",
+      "pngFacebook": "contenido/publicar/2026-11-27-plataforma-balance-587e-fb.png",
+      "texto": "contenido/publicar/2026-11-27-plataforma-balance-587e.txt",
+      "comentario": "contenido/publicar/2026-11-27-plataforma-balance-587e.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

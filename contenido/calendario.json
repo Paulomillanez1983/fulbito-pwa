@@ -1,77 +1,8 @@
 {
-  "generado": "2026-11-26T03:17:08.976Z",
-  "semilla": 86643,
+  "generado": "2026-11-27T03:18:37.738Z",
+  "semilla": 56099,
   "formato": "mezcla",
   "dias": {
-    "2026-11-25": [
-      {
-        "hora": "11:00",
-        "ventana": "09:00–11:59",
-        "iso": "2026-11-25T11:00:00-03:00",
-        "pilar": "jugador",
-        "angulo": "ver",
-        "layout": "banda",
-        "titular": "El vivo, en el celular",
-        "imagen": "mujeres-futsal-accion.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-11-25-jugador-ver-ia-1.jpg",
-        "sticker": "CERRÁ CON UNA FINAL",
-        "estilo": "editorial",
-        "boton": "barra",
-        "acento": "#f2f2f2",
-        "bajada": "La transmisión sale con marcador y reloj, y queda guardada.",
-        "cta": "Reservá la última fecha",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "jugador|ver|2.0.0",
-        "slug": "2026-11-25-jugador-ver-2dac",
-        "archivo": "contenido/2026-11-25/jugador-ver-banda.svg",
-        "pie": "Buscás cancha cerca de tu casa y terminás llamando a cinco números.\n\nY el domingo se pasa sin jugar.\n\nEn Fulbito buscás equipo y cancha por zona, sin llamar a nadie.\n\n¿En qué zona buscás equipo?\n\nReservá la última fecha. El enlace está en el primer comentario.\n\nEtiquetá a los que juegan con vos.\n\n#fulbitoarena #futbolcordoba #futbol5 #jugardefutbol",
-        "comentario": "Buscás por zona y te postulás al equipo que te sirve.\n\n¿En qué zona buscás equipo?\nhttps://fulbitoarena.com.ar",
-        "modelo": null,
-        "formato": "post",
-        "formatoPublicacion": "carrusel3",
-        "laminasExtra": 2,
-        "reelEstilo": "ig:banda,fb:clasico,yt:impacto,tk:dato",
-        "archivoFacebook": "contenido/2026-11-25/jugador-ver-banda-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-11-25-jugador-ver-ia-1.jpg",
-            "2026-11-25-jugador-ver-ia-2.jpg",
-            "2026-11-25-jugador-ver-ia-3.jpg"
-          ],
-          "fbFeed": [
-            "2026-11-25-jugador-ver-ia-8.jpg",
-            "2026-11-25-jugador-ver-ia-5.jpg",
-            "2026-11-25-jugador-ver-ia-6.jpg"
-          ],
-          "igReel": [
-            "2026-11-25-jugador-ver-ia-9.jpg",
-            "2026-11-25-jugador-ver-ia-7.jpg",
-            "2026-11-25-jugador-ver-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-11-25-jugador-ver-ia-10.jpg",
-            "2026-11-25-jugador-ver-ia-4.jpg",
-            "2026-11-25-jugador-ver-ia-5.jpg"
-          ],
-          "tv": [
-            "2026-11-25-jugador-ver-ia-11.jpg",
-            "2026-11-25-jugador-ver-ia-6.jpg",
-            "2026-11-25-jugador-ver-ia-7.jpg"
-          ],
-          "tkReel": [
-            "2026-11-25-jugador-ver-ia-12.jpg",
-            "2026-11-25-jugador-ver-ia-8.jpg",
-            "2026-11-25-jugador-ver-ia-9.jpg"
-          ],
-          "fbReel": [
-            "2026-11-25-jugador-ver-ia-4.jpg",
-            "2026-11-25-jugador-ver-ia-10.jpg",
-            "2026-11-25-jugador-ver-ia-11.jpg"
-          ]
-        }
-      }
-    ],
     "2026-11-26": [
       {
         "hora": "09:45",
@@ -137,6 +68,73 @@
             "2026-11-26-organizador-grupos-ia-5.jpg",
             "2026-11-26-organizador-grupos-ia-10.jpg",
             "2026-11-26-organizador-grupos-ia-11.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-11-27": [
+      {
+        "hora": "09:45",
+        "ventana": "09:00–11:59",
+        "iso": "2026-11-27T09:45:00-03:00",
+        "pilar": "plataforma",
+        "angulo": "balance",
+        "layout": "centro",
+        "titular": "Cerraste el torneo, cerrás el año",
+        "imagen": "hombres-equipo.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-11-27-plataforma-balance-ia-1.jpg",
+        "sticker": "CERRÁ CON UNA FINAL",
+        "estilo": "impacto",
+        "boton": "sombra",
+        "acento": "#c6ff4a",
+        "bajada": "Torneos, equipos y canchas del año, ordenados en el mismo lugar.",
+        "cta": "Reservá la última fecha",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "plataforma|balance|1.0.2",
+        "slug": "2026-11-27-plataforma-balance-587e",
+        "archivo": "contenido/2026-11-27/plataforma-balance-centro.svg",
+        "pie": "Organizar un torneo hoy significa abrir cuatro planillas y tres grupos.\n\nEl resultado se carga tres veces y queda distinto en cada lado.\n\nEn Fulbito el torneo, la tabla, la cancha y la inscripción viven en el mismo lugar.\n\n¿Cuántos torneos organizás por año?\n\nReservá la última fecha. El enlace está en el primer comentario.\n\nEtiquetá al que organiza.\n\n#fulbitoarena #futbolcordoba #futbolamateur",
+        "comentario": "Torneo, tabla, cancha e inscripción, todo en la misma app.\n\n¿Cuántos torneos organizás por año?\nhttps://fulbitoarena.com.ar",
+        "modelo": null,
+        "formato": "post",
+        "formatoPublicacion": "simple",
+        "laminasExtra": 0,
+        "reelEstilo": "ig:documental,fb:tres,yt:impacto,tk:banda",
+        "archivoFacebook": "contenido/2026-11-27/plataforma-balance-centro-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-11-27-plataforma-balance-ia-1.jpg"
+          ],
+          "fbFeed": [
+            "2026-11-27-plataforma-balance-ia-8.jpg",
+            "2026-11-27-plataforma-balance-ia-5.jpg",
+            "2026-11-27-plataforma-balance-ia-6.jpg"
+          ],
+          "igReel": [
+            "2026-11-27-plataforma-balance-ia-9.jpg",
+            "2026-11-27-plataforma-balance-ia-7.jpg",
+            "2026-11-27-plataforma-balance-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-11-27-plataforma-balance-ia-10.jpg",
+            "2026-11-27-plataforma-balance-ia-4.jpg",
+            "2026-11-27-plataforma-balance-ia-5.jpg"
+          ],
+          "tv": [
+            "2026-11-27-plataforma-balance-ia-2.jpg",
+            "2026-11-27-plataforma-balance-ia-6.jpg",
+            "2026-11-27-plataforma-balance-ia-7.jpg"
+          ],
+          "tkReel": [
+            "2026-11-27-plataforma-balance-ia-3.jpg",
+            "2026-11-27-plataforma-balance-ia-8.jpg",
+            "2026-11-27-plataforma-balance-ia-9.jpg"
+          ],
+          "fbReel": [
+            "2026-11-27-plataforma-balance-ia-4.jpg",
+            "2026-11-27-plataforma-balance-ia-10.jpg",
+            "2026-11-27-plataforma-balance-ia-1.jpg"
           ]
         }
       }
