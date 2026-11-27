@@ -1934,6 +1934,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18123899402516189"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122130766701371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "09:45",
+    "pilar": "plataforma",
+    "media_id": "18123899402516189",
+    "comentario_ig": null,
+    "comentario_fb": "122130766719371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "Cerraste el torneo, cerrás el año",
+    "cuando": "2026-11-27T12:49:36.958Z",
+    "youtube": [
+      {
+        "id": "2dOPlGX9xbA",
+        "tipo": "short",
+        "hora": "2026-11-27T12:49:39.021Z"
+      },
+      {
+        "id": "JV7esSM4otU",
+        "tipo": "16:9",
+        "hora": "2026-11-27T12:49:41.087Z"
+      }
     ]
   }
 }
