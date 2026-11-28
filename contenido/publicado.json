@@ -1992,6 +1992,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18646673881003354"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122130888795371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "09:45",
+    "pilar": "cancha",
+    "media_id": "18646673881003354",
+    "comentario_ig": null,
+    "comentario_fb": "122130888813371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "El que alquila ve lo que está libre",
+    "cuando": "2026-11-28T12:49:31.628Z",
+    "youtube": [
+      {
+        "id": "JokzTjGp8Eo",
+        "tipo": "short",
+        "hora": "2026-11-28T12:49:33.426Z"
+      },
+      {
+        "id": "Ga7HOZ9Rc3o",
+        "tipo": "16:9",
+        "hora": "2026-11-28T12:49:34.662Z"
+      }
     ]
   }
 }
