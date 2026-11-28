@@ -714,6 +714,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-11-28",
+      "hora": "09:45",
+      "pilar": "cancha",
+      "titular": "El que alquila ve lo que está libre",
+      "png": "contenido/publicar/2026-11-28-cancha-turnos-e818.png",
+      "pngFacebook": "contenido/publicar/2026-11-28-cancha-turnos-e818-fb.png",
+      "texto": "contenido/publicar/2026-11-28-cancha-turnos-e818.txt",
+      "comentario": "contenido/publicar/2026-11-28-cancha-turnos-e818.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

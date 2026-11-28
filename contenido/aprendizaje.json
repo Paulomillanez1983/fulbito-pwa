@@ -1526,6 +1526,13 @@
       "id": "plataforma|balance|1.0.2",
       "archivo": "contenido/2026-11-27/plataforma-balance-centro.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-28",
+      "hora": "09:45",
+      "id": "cancha|turnos|2.1.1",
+      "archivo": "contenido/2026-11-28/cancha-turnos-banda.svg",
+      "estado": "programada"
     }
   ]
 }

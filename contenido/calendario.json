@@ -1,77 +1,8 @@
 {
-  "generado": "2026-11-27T03:18:37.738Z",
-  "semilla": 56099,
+  "generado": "2026-11-28T03:18:23.021Z",
+  "semilla": 54332,
   "formato": "mezcla",
   "dias": {
-    "2026-11-26": [
-      {
-        "hora": "09:45",
-        "ventana": "09:00–11:59",
-        "iso": "2026-11-26T09:45:00-03:00",
-        "pilar": "organizador",
-        "angulo": "grupos",
-        "layout": "centro",
-        "titular": "armás los grupos y quedan armados",
-        "imagen": "silbato-planilla.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-11-26-organizador-grupos-ia-1.jpg",
-        "sticker": "CERRÁ CON UNA FINAL",
-        "estilo": "tecnica",
-        "boton": "cinta",
-        "acento": "#ffd23f",
-        "bajada": "Se termina el reparto a mano y la discusión de siempre.",
-        "cta": "Armá el fixture gratis",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "organizador|grupos|2.1.1",
-        "slug": "2026-11-26-organizador-grupos-6025",
-        "archivo": "contenido/2026-11-26/organizador-grupos-centro.svg",
-        "pie": "Armás el fixture un domingo a la noche, en una planilla que solo entendés vos.\n\nY cuando el torneo ya empezó, cambiás una fecha y hay que avisarle a veinte personas.\n\nEn Fulbito cargás el torneo una vez: el fixture se arma solo y cada equipo ve su fecha.\n\nGratis para el club. Lo que se paga es la inscripción del equipo que compite.\n\n¿Cuántos equipos vas a meter este torneo?\n\nArmá el fixture gratis. El enlace está en el primer comentario.\n\nEtiquetá al que organiza.\n\n#fulbitoarena #futbolcordoba #torneosbarriales #futbolamateur",
-        "comentario": "Se crea el torneo, se cargan los equipos y el fixture sale solo.\n\n¿Cuántos equipos vas a meter este torneo?\nhttps://fulbitoarena.com.ar",
-        "modelo": "Gratis para el club. Lo que se paga es la inscripción del equipo que compite.",
-        "formato": "post",
-        "formatoPublicacion": "carrusel3",
-        "laminasExtra": 2,
-        "reelEstilo": "ig:cita,fb:documental,yt:dato,tk:clasico",
-        "archivoFacebook": "contenido/2026-11-26/organizador-grupos-centro-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-11-26-organizador-grupos-ia-1.jpg",
-            "2026-11-26-organizador-grupos-ia-2.jpg",
-            "2026-11-26-organizador-grupos-ia-3.jpg"
-          ],
-          "fbFeed": [
-            "2026-11-26-organizador-grupos-ia-9.jpg",
-            "2026-11-26-organizador-grupos-ia-6.jpg",
-            "2026-11-26-organizador-grupos-ia-7.jpg"
-          ],
-          "igReel": [
-            "2026-11-26-organizador-grupos-ia-10.jpg",
-            "2026-11-26-organizador-grupos-ia-8.jpg",
-            "2026-11-26-organizador-grupos-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-11-26-organizador-grupos-ia-11.jpg",
-            "2026-11-26-organizador-grupos-ia-4.jpg",
-            "2026-11-26-organizador-grupos-ia-5.jpg"
-          ],
-          "tv": [
-            "2026-11-26-organizador-grupos-ia-12.jpg",
-            "2026-11-26-organizador-grupos-ia-6.jpg",
-            "2026-11-26-organizador-grupos-ia-7.jpg"
-          ],
-          "tkReel": [
-            "2026-11-26-organizador-grupos-ia-4.jpg",
-            "2026-11-26-organizador-grupos-ia-8.jpg",
-            "2026-11-26-organizador-grupos-ia-9.jpg"
-          ],
-          "fbReel": [
-            "2026-11-26-organizador-grupos-ia-5.jpg",
-            "2026-11-26-organizador-grupos-ia-10.jpg",
-            "2026-11-26-organizador-grupos-ia-11.jpg"
-          ]
-        }
-      }
-    ],
     "2026-11-27": [
       {
         "hora": "09:45",
@@ -135,6 +66,76 @@
             "2026-11-27-plataforma-balance-ia-4.jpg",
             "2026-11-27-plataforma-balance-ia-10.jpg",
             "2026-11-27-plataforma-balance-ia-1.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-11-28": [
+      {
+        "hora": "09:45",
+        "ventana": "09:00–11:59",
+        "iso": "2026-11-28T09:45:00-03:00",
+        "pilar": "cancha",
+        "angulo": "turnos",
+        "layout": "banda",
+        "titular": "El que alquila ve lo que está libre",
+        "imagen": "cancha-barrial-atardecer.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-11-28-cancha-turnos-ia-1.jpg",
+        "sticker": "CERRÁ CON UNA FINAL",
+        "estilo": "editorial",
+        "boton": "arco",
+        "acento": "#ff8a3d",
+        "bajada": "Se termina el \"¿está libre el sábado a las nueve?\".",
+        "cta": "Reservá la última fecha gratis",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "cancha|turnos|2.1.1",
+        "slug": "2026-11-28-cancha-turnos-e818",
+        "archivo": "contenido/2026-11-28/cancha-turnos-banda.svg",
+        "pie": "Te llaman para reservar mientras estás jugando un partido.\n\nY el turno que se canceló queda vacío porque no lo viste a tiempo.\n\nEn Fulbito publicás tus horarios y las reservas entran sin que contestes el teléfono.\n\nCrear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.\n\n¿Cuántas canchas tenés?\n\nReservá la última fecha gratis. El enlace está en el primer comentario.\n\nEtiquetá al dueño de la cancha.\n\n#fulbitoarena #futbolcordoba #canchasdefutbol #futbol5",
+        "comentario": "Publicás los horarios y el que reserva lo hace sin llamarte.\n\n¿Cuántas canchas tenés?\nhttps://fulbitoarena.com.ar",
+        "modelo": "Crear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.",
+        "formato": "post",
+        "formatoPublicacion": "carrusel4",
+        "laminasExtra": 3,
+        "reelEstilo": "ig:tres,fb:dato,yt:clasico,tk:documental",
+        "archivoFacebook": "contenido/2026-11-28/cancha-turnos-banda-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-11-28-cancha-turnos-ia-1.jpg",
+            "2026-11-28-cancha-turnos-ia-2.jpg",
+            "2026-11-28-cancha-turnos-ia-3.jpg",
+            "2026-11-28-cancha-turnos-ia-4.jpg"
+          ],
+          "fbFeed": [
+            "2026-11-28-cancha-turnos-ia-12.jpg",
+            "2026-11-28-cancha-turnos-ia-9.jpg",
+            "2026-11-28-cancha-turnos-ia-10.jpg"
+          ],
+          "igReel": [
+            "2026-11-28-cancha-turnos-ia-13.jpg",
+            "2026-11-28-cancha-turnos-ia-11.jpg",
+            "2026-11-28-cancha-turnos-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-11-28-cancha-turnos-ia-5.jpg",
+            "2026-11-28-cancha-turnos-ia-4.jpg",
+            "2026-11-28-cancha-turnos-ia-6.jpg"
+          ],
+          "tv": [
+            "2026-11-28-cancha-turnos-ia-6.jpg",
+            "2026-11-28-cancha-turnos-ia-5.jpg",
+            "2026-11-28-cancha-turnos-ia-7.jpg"
+          ],
+          "tkReel": [
+            "2026-11-28-cancha-turnos-ia-7.jpg",
+            "2026-11-28-cancha-turnos-ia-8.jpg",
+            "2026-11-28-cancha-turnos-ia-9.jpg"
+          ],
+          "fbReel": [
+            "2026-11-28-cancha-turnos-ia-8.jpg",
+            "2026-11-28-cancha-turnos-ia-10.jpg",
+            "2026-11-28-cancha-turnos-ia-11.jpg"
           ]
         }
       }

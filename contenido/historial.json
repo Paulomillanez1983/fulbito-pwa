@@ -2499,5 +2499,36 @@
     "firma": "eaaf11ce",
     "semilla": 56099,
     "tema": "clasico"
+  },
+  {
+    "id": "cancha|turnos|2.1.1",
+    "titular": "El que alquila ve lo que está libre",
+    "imagen": "cancha-barrial-atardecer.jpg",
+    "fecha": "2026-11-28",
+    "hora": "09:45",
+    "archivo": "contenido/2026-11-28/cancha-turnos-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "14-trap-montana.m4a | 13-electronico-activo.m4a | A_Bit_Of_Fun.mp4 | 15-beats-cancha.m4a | 10-trap-beat.m4a",
+    "gancho": "ig:pilar-cancha|fb:sabado|yt:ganar|tk:arriesga|tv:barrio",
+    "reelEstilo": "ig:tres,fb:dato,yt:clasico,tk:documental",
+    "imagenesIa": [
+      "2026-11-28-cancha-turnos-ia-1.jpg",
+      "2026-11-28-cancha-turnos-ia-12.jpg",
+      "2026-11-28-cancha-turnos-ia-13.jpg",
+      "2026-11-28-cancha-turnos-ia-5.jpg",
+      "2026-11-28-cancha-turnos-ia-6.jpg",
+      "2026-11-28-cancha-turnos-ia-7.jpg",
+      "2026-11-28-cancha-turnos-ia-8.jpg",
+      "2026-11-28-cancha-turnos-ia-2.jpg",
+      "2026-11-28-cancha-turnos-ia-3.jpg",
+      "2026-11-28-cancha-turnos-ia-4.jpg",
+      "2026-11-28-cancha-turnos-ia-9.jpg",
+      "2026-11-28-cancha-turnos-ia-10.jpg",
+      "2026-11-28-cancha-turnos-ia-11.jpg"
+    ],
+    "firma": "41f44570",
+    "semilla": 54332,
+    "tema": "sin-datos"
   }
 ]

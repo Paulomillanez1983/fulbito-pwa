@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-2026-11-28-cancha-turnos-e818.mp4",
+  "estilo": "tres",
+  "sonidos": [
+    "corte@3.01s",
+    "corte@6.15s",
+    "remate@8.95s"
+  ],
+  "duracion": 9.4,
+  "fps": 30,
+  "cuadros": 282,
+  "titular": "El que alquila\nve lo que está libre",
+  "gancho": "¿Te llaman para reservar?",
+  "beneficio": "El torneo se organiza gratis y los equipos se inscriben solos.",
+  "fotos": [
+    "2026-11-28-cancha-turnos-ia-13.jpg",
+    "2026-11-28-cancha-turnos-ia-11.jpg"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-yt-2026-11-28-cancha-turnos-e818.mp4",
+  "estilo": "clasico",
+  "sonidos": [
+    "corte@2.75s",
+    "corte@5.61s",
+    "remate@8.15s"
+  ],
+  "duracion": 8.6,
+  "fps": 30,
+  "cuadros": 258,
+  "titular": "El que alquila\nve lo que está libre",
+  "gancho": "Jugar lindo no alcanza. Hay que ganar.",
+  "beneficio": "El torneo se organiza gratis y los equipos se inscriben solos.",
+  "fotos": [
+    "2026-11-28-cancha-turnos-ia-5.jpg",
+    "2026-11-28-cancha-turnos-ia-4.jpg"
+  ]
+}

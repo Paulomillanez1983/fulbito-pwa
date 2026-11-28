@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-tk-2026-11-28-cancha-turnos-e818.mp4",
+  "estilo": "documental",
+  "sonidos": [
+    "corte@4.55s",
+    "corte@9.21s",
+    "remate@13.55s"
+  ],
+  "duracion": 14,
+  "fps": 30,
+  "cuadros": 420,
+  "titular": "El que alquila\nve lo que está libre",
+  "gancho": "El que no arriesga no gana.",
+  "beneficio": "El torneo se organiza gratis y los equipos se inscriben solos.",
+  "fotos": [
+    "2026-11-28-cancha-turnos-ia-7.jpg",
+    "2026-11-28-cancha-turnos-ia-8.jpg"
+  ]
+}
