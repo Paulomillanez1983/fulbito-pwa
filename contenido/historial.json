@@ -2530,5 +2530,33 @@
     "firma": "41f44570",
     "semilla": 54332,
     "tema": "sin-datos"
+  },
+  {
+    "id": "escuela|escuelita|2.0.1",
+    "titular": "La escuelita, con tabla propia",
+    "imagen": "jugador-botines-atando.jpg",
+    "fecha": "2026-11-29",
+    "hora": "15:45",
+    "archivo": "contenido/2026-11-29/escuela-escuelita-arriba.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "Lifted.mp4 | 12-rock-motivacional.m4a | 10-trap-beat.m4a | 04-rock-energia.m4a | 11-hiphop-alterno.m4a",
+    "gancho": "ig:cancha-habla|fb:pilar-escuela|yt:barrio|tk:me-cortaron-las-piernas|tv:domingo",
+    "reelEstilo": "ig:banda,fb:clasico,yt:tres,tk:dato",
+    "imagenesIa": [
+      "2026-11-29-escuela-escuelita-ia-1.jpg",
+      "2026-11-29-escuela-escuelita-ia-10.jpg",
+      "2026-11-29-escuela-escuelita-ia-2.jpg",
+      "2026-11-29-escuela-escuelita-ia-3.jpg",
+      "2026-11-29-escuela-escuelita-ia-4.jpg",
+      "2026-11-29-escuela-escuelita-ia-5.jpg",
+      "2026-11-29-escuela-escuelita-ia-6.jpg",
+      "2026-11-29-escuela-escuelita-ia-7.jpg",
+      "2026-11-29-escuela-escuelita-ia-8.jpg",
+      "2026-11-29-escuela-escuelita-ia-9.jpg"
+    ],
+    "firma": "21a4004f",
+    "semilla": 56071,
+    "tema": "arbitraje"
   }
 ]

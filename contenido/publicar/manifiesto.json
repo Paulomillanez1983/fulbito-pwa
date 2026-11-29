@@ -731,6 +731,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-11-29",
+      "hora": "15:45",
+      "pilar": "escuela",
+      "titular": "La escuelita, con tabla propia",
+      "png": "contenido/publicar/2026-11-29-escuela-escuelita-622b.png",
+      "pngFacebook": "contenido/publicar/2026-11-29-escuela-escuelita-622b-fb.png",
+      "texto": "contenido/publicar/2026-11-29-escuela-escuelita-622b.txt",
+      "comentario": "contenido/publicar/2026-11-29-escuela-escuelita-622b.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

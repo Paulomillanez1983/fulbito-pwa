@@ -1533,6 +1533,13 @@
       "id": "cancha|turnos|2.1.1",
       "archivo": "contenido/2026-11-28/cancha-turnos-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-29",
+      "hora": "15:45",
+      "id": "escuela|escuelita|2.0.1",
+      "archivo": "contenido/2026-11-29/escuela-escuelita-arriba.svg",
+      "estado": "programada"
     }
   ]
 }
