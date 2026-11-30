@@ -2108,6 +2108,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "17926600524221172"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122131167435371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "09:30",
+    "pilar": "cancha",
+    "media_id": "17926600524221172",
+    "comentario_ig": null,
+    "comentario_fb": "122131167453371837",
+    "atraso_min": 2,
+    "medida": false,
+    "titular": "F5, F7 y F11, cada uno su precio",
+    "cuando": "2026-11-30T12:35:34.481Z",
+    "youtube": [
+      {
+        "id": "ftCUIDvtHNs",
+        "tipo": "short",
+        "hora": "2026-11-30T12:35:37.186Z"
+      },
+      {
+        "id": "CgSkGiFB4w8",
+        "tipo": "16:9",
+        "hora": "2026-11-30T12:35:39.583Z"
+      }
     ]
   }
 }
