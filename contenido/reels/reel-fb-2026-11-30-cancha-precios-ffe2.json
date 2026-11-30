@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-fb-2026-11-30-cancha-precios-ffe2.mp4",
+  "estilo": "tres",
+  "sonidos": [
+    "corte@3.01s",
+    "corte@6.15s",
+    "remate@8.95s"
+  ],
+  "duracion": 9.4,
+  "fps": 30,
+  "cuadros": 282,
+  "titular": "F5, F7 y F11,\ncada uno su precio",
+  "gancho": "El barrio no se explica. Se juega.",
+  "beneficio": "El clásico del barrio se juega con fixture y tabla, no con un grupo de WhatsApp.",
+  "fotos": [
+    "2026-11-30-cancha-precios-ia-9.jpg",
+    "2026-11-30-cancha-precios-ia-10.jpg"
+  ]
+}

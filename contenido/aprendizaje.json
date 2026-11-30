@@ -1540,6 +1540,13 @@
       "id": "escuela|escuelita|2.0.1",
       "archivo": "contenido/2026-11-29/escuela-escuelita-arriba.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-11-30",
+      "hora": "09:30",
+      "id": "cancha|precios|2.0.2",
+      "archivo": "contenido/2026-11-30/cancha-precios-centro.svg",
+      "estado": "programada"
     }
   ]
 }

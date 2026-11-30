@@ -2558,5 +2558,35 @@
     "firma": "21a4004f",
     "semilla": 56071,
     "tema": "arbitraje"
+  },
+  {
+    "id": "cancha|precios|2.0.2",
+    "titular": "F5, F7 y F11, cada uno su precio",
+    "imagen": "cancha-noche-luces.jpg",
+    "fecha": "2026-11-30",
+    "hora": "09:30",
+    "archivo": "contenido/2026-11-30/cancha-precios-centro.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "15-beats-cancha.m4a | 14-trap-montana.m4a | 11-hiphop-alterno.m4a | 12-rock-motivacional.m4a | 10-trap-beat.m4a",
+    "gancho": "ig:pilar-cancha|fb:barrio|yt:cancha-habla|tk:pelota-no-se-mancha|tv:domingo",
+    "reelEstilo": "ig:clasico,fb:tres,yt:documental,tk:banda",
+    "imagenesIa": [
+      "2026-11-30-cancha-precios-ia-1.jpg",
+      "2026-11-30-cancha-precios-ia-4.jpg",
+      "2026-11-30-cancha-precios-ia-5.jpg",
+      "2026-11-30-cancha-precios-ia-6.jpg",
+      "2026-11-30-cancha-precios-ia-7.jpg",
+      "2026-11-30-cancha-precios-ia-8.jpg",
+      "2026-11-30-cancha-precios-ia-9.jpg",
+      "2026-11-30-cancha-precios-ia-2.jpg",
+      "2026-11-30-cancha-precios-ia-3.jpg",
+      "2026-11-30-cancha-precios-ia-10.jpg",
+      "2026-11-30-cancha-precios-ia-11.jpg",
+      "2026-11-30-cancha-precios-ia-12.jpg"
+    ],
+    "firma": "287dbef4",
+    "semilla": 57228,
+    "tema": "clasico"
   }
 ]

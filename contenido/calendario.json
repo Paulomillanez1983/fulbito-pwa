@@ -1,78 +1,8 @@
 {
-  "generado": "2026-11-29T03:14:39.330Z",
-  "semilla": 56071,
+  "generado": "2026-11-30T03:21:00.165Z",
+  "semilla": 57228,
   "formato": "mezcla",
   "dias": {
-    "2026-11-28": [
-      {
-        "hora": "09:45",
-        "ventana": "09:00–11:59",
-        "iso": "2026-11-28T09:45:00-03:00",
-        "pilar": "cancha",
-        "angulo": "turnos",
-        "layout": "banda",
-        "titular": "El que alquila ve lo que está libre",
-        "imagen": "cancha-barrial-atardecer.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-11-28-cancha-turnos-ia-1.jpg",
-        "sticker": "CERRÁ CON UNA FINAL",
-        "estilo": "editorial",
-        "boton": "arco",
-        "acento": "#ff8a3d",
-        "bajada": "Se termina el \"¿está libre el sábado a las nueve?\".",
-        "cta": "Reservá la última fecha gratis",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "cancha|turnos|2.1.1",
-        "slug": "2026-11-28-cancha-turnos-e818",
-        "archivo": "contenido/2026-11-28/cancha-turnos-banda.svg",
-        "pie": "Te llaman para reservar mientras estás jugando un partido.\n\nY el turno que se canceló queda vacío porque no lo viste a tiempo.\n\nEn Fulbito publicás tus horarios y las reservas entran sin que contestes el teléfono.\n\nCrear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.\n\n¿Cuántas canchas tenés?\n\nReservá la última fecha gratis. El enlace está en el primer comentario.\n\nEtiquetá al dueño de la cancha.\n\n#fulbitoarena #futbolcordoba #canchasdefutbol #futbol5",
-        "comentario": "Publicás los horarios y el que reserva lo hace sin llamarte.\n\n¿Cuántas canchas tenés?\nhttps://fulbitoarena.com.ar",
-        "modelo": "Crear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.",
-        "formato": "post",
-        "formatoPublicacion": "carrusel4",
-        "laminasExtra": 3,
-        "reelEstilo": "ig:tres,fb:dato,yt:clasico,tk:documental",
-        "archivoFacebook": "contenido/2026-11-28/cancha-turnos-banda-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-11-28-cancha-turnos-ia-1.jpg",
-            "2026-11-28-cancha-turnos-ia-2.jpg",
-            "2026-11-28-cancha-turnos-ia-3.jpg",
-            "2026-11-28-cancha-turnos-ia-4.jpg"
-          ],
-          "fbFeed": [
-            "2026-11-28-cancha-turnos-ia-12.jpg",
-            "2026-11-28-cancha-turnos-ia-9.jpg",
-            "2026-11-28-cancha-turnos-ia-10.jpg"
-          ],
-          "igReel": [
-            "2026-11-28-cancha-turnos-ia-13.jpg",
-            "2026-11-28-cancha-turnos-ia-11.jpg",
-            "2026-11-28-cancha-turnos-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-11-28-cancha-turnos-ia-5.jpg",
-            "2026-11-28-cancha-turnos-ia-4.jpg",
-            "2026-11-28-cancha-turnos-ia-6.jpg"
-          ],
-          "tv": [
-            "2026-11-28-cancha-turnos-ia-6.jpg",
-            "2026-11-28-cancha-turnos-ia-5.jpg",
-            "2026-11-28-cancha-turnos-ia-7.jpg"
-          ],
-          "tkReel": [
-            "2026-11-28-cancha-turnos-ia-7.jpg",
-            "2026-11-28-cancha-turnos-ia-8.jpg",
-            "2026-11-28-cancha-turnos-ia-9.jpg"
-          ],
-          "fbReel": [
-            "2026-11-28-cancha-turnos-ia-8.jpg",
-            "2026-11-28-cancha-turnos-ia-10.jpg",
-            "2026-11-28-cancha-turnos-ia-11.jpg"
-          ]
-        }
-      }
-    ],
     "2026-11-29": [
       {
         "hora": "15:45",
@@ -136,6 +66,75 @@
             "2026-11-29-escuela-escuelita-ia-6.jpg",
             "2026-11-29-escuela-escuelita-ia-1.jpg",
             "2026-11-29-escuela-escuelita-ia-2.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-11-30": [
+      {
+        "hora": "09:30",
+        "ventana": "09:00–11:59",
+        "iso": "2026-11-30T09:30:00-03:00",
+        "pilar": "cancha",
+        "angulo": "precios",
+        "layout": "centro",
+        "titular": "F5, F7 y F11, cada uno su precio",
+        "imagen": "cancha-noche-luces.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-11-30-cancha-precios-ia-1.jpg",
+        "sticker": "CERRÁ CON UNA FINAL",
+        "estilo": "impacto",
+        "boton": "marco",
+        "acento": "#ff6fa5",
+        "bajada": "Cada formato con su precio y su duración real de turno.",
+        "cta": "Reservá la última fecha gratis",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "cancha|precios|2.0.2",
+        "slug": "2026-11-30-cancha-precios-ffe2",
+        "archivo": "contenido/2026-11-30/cancha-precios-centro.svg",
+        "pie": "Los turnos los anotás en un papel que se pierde el mismo día.\n\nY el turno que se canceló queda vacío porque no lo viste a tiempo.\n\nEn Fulbito publicás tus horarios y las reservas entran sin que contestes el teléfono.\n\nOrganizar es gratis. La inscripción la paga cada equipo, una sola vez.\n\n¿Cuántas canchas tenés?\n\nReservá la última fecha gratis. El enlace está en el primer comentario.\n\nEtiquetá al dueño de la cancha.\n\n#fulbitoarena #futbolcordoba #canchasdefutbol #futbol5",
+        "comentario": "Publicás los horarios y el que reserva lo hace sin llamarte.\n\n¿Cuántas canchas tenés?\nhttps://fulbitoarena.com.ar",
+        "modelo": "Organizar es gratis. La inscripción la paga cada equipo, una sola vez.",
+        "formato": "post",
+        "formatoPublicacion": "carrusel3",
+        "laminasExtra": 2,
+        "reelEstilo": "ig:clasico,fb:tres,yt:documental,tk:banda",
+        "archivoFacebook": "contenido/2026-11-30/cancha-precios-centro-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-11-30-cancha-precios-ia-1.jpg",
+            "2026-11-30-cancha-precios-ia-2.jpg",
+            "2026-11-30-cancha-precios-ia-3.jpg"
+          ],
+          "fbFeed": [
+            "2026-11-30-cancha-precios-ia-4.jpg",
+            "2026-11-30-cancha-precios-ia-10.jpg",
+            "2026-11-30-cancha-precios-ia-11.jpg"
+          ],
+          "igReel": [
+            "2026-11-30-cancha-precios-ia-5.jpg",
+            "2026-11-30-cancha-precios-ia-12.jpg",
+            "2026-11-30-cancha-precios-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-11-30-cancha-precios-ia-6.jpg",
+            "2026-11-30-cancha-precios-ia-4.jpg",
+            "2026-11-30-cancha-precios-ia-5.jpg"
+          ],
+          "tv": [
+            "2026-11-30-cancha-precios-ia-7.jpg",
+            "2026-11-30-cancha-precios-ia-6.jpg",
+            "2026-11-30-cancha-precios-ia-8.jpg"
+          ],
+          "tkReel": [
+            "2026-11-30-cancha-precios-ia-8.jpg",
+            "2026-11-30-cancha-precios-ia-7.jpg",
+            "2026-11-30-cancha-precios-ia-9.jpg"
+          ],
+          "fbReel": [
+            "2026-11-30-cancha-precios-ia-9.jpg",
+            "2026-11-30-cancha-precios-ia-10.jpg",
+            "2026-11-30-cancha-precios-ia-11.jpg"
           ]
         }
       }
