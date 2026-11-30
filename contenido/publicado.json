@@ -2097,5 +2097,17 @@
         "hora": "2026-11-29T18:49:26.084Z"
       }
     ]
+  },
+  "2026-11-30": {
+    "aprobado": true,
+    "aprobadoEl": "2026-11-30T09:36:51.514Z",
+    "aprobadoPor": "motor",
+    "aprobadoPorque": [
+      "cuatro marcas presentes (logo, titular, llamado, sitio)",
+      "PNG con peso real",
+      "videos de Instagram/Facebook, Facebook, Short y 16:9",
+      "texto sin enlaces rotos",
+      "sin palabras de riesgo para Meta"
+    ]
   }
 }
