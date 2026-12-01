@@ -1,26 +1,6 @@
 {
   "usos": [
     {
-      "fecha": "2026-11-19-ig",
-      "pista": "09-funk-cancha.m4a"
-    },
-    {
-      "fecha": "2026-11-19-fb",
-      "pista": "A_Bit_Of_Fun.mp4"
-    },
-    {
-      "fecha": "2026-11-19-yt",
-      "pista": "07-rock-levantado.m4a"
-    },
-    {
-      "fecha": "2026-11-19-tk",
-      "pista": "05-rock-duro.m4a"
-    },
-    {
-      "fecha": "2026-11-19-tv",
-      "pista": "04-rock-energia.m4a"
-    },
-    {
       "fecha": "2026-11-20-ig",
       "pista": "05-rock-duro.m4a"
     },
@@ -239,6 +219,26 @@
     {
       "fecha": "2026-11-30-tv",
       "pista": "10-trap-beat.m4a"
+    },
+    {
+      "fecha": "2026-12-01-ig",
+      "pista": "05-rock-duro.m4a"
+    },
+    {
+      "fecha": "2026-12-01-fb",
+      "pista": "12-rock-motivacional.m4a"
+    },
+    {
+      "fecha": "2026-12-01-yt",
+      "pista": "08-punk-rapido.m4a"
+    },
+    {
+      "fecha": "2026-12-01-tk",
+      "pista": "12-rock-motivacional.m4a"
+    },
+    {
+      "fecha": "2026-12-01-tv",
+      "pista": "09-funk-cancha.m4a"
     }
   ]
 }

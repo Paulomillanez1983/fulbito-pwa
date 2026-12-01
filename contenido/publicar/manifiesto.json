@@ -765,6 +765,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-12-01",
+      "hora": "19:30",
+      "pilar": "club",
+      "titular": "El cuaderno se quedó sin hojas",
+      "png": "contenido/publicar/2026-12-01-club-cuaderno-10f6.png",
+      "pngFacebook": "contenido/publicar/2026-12-01-club-cuaderno-10f6-fb.png",
+      "texto": "contenido/publicar/2026-12-01-club-cuaderno-10f6.txt",
+      "comentario": "contenido/publicar/2026-12-01-club-cuaderno-10f6.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }
