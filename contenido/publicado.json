@@ -2166,6 +2166,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18500842975107408"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122131346127371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "19:30",
+    "pilar": "club",
+    "media_id": "18500842975107408",
+    "comentario_ig": null,
+    "comentario_fb": "122131346145371837",
+    "atraso_min": 2,
+    "medida": false,
+    "titular": "El cuaderno se quedó sin hojas",
+    "cuando": "2026-12-01T22:36:11.907Z",
+    "youtube": [
+      {
+        "id": "lbsWu9g9WMs",
+        "tipo": "short",
+        "hora": "2026-12-01T22:36:13.649Z"
+      },
+      {
+        "id": "utd8Z6UW8-w",
+        "tipo": "16:9",
+        "hora": "2026-12-01T22:36:15.135Z"
+      }
     ]
   }
 }
