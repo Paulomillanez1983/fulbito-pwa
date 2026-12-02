@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-tk-2026-12-02-equipo-vacio-9bf3.mp4",
+  "estilo": "documental",
+  "sonidos": [
+    "corte@4.55s",
+    "corte@9.21s",
+    "remate@13.55s"
+  ],
+  "duracion": 14,
+  "fps": 30,
+  "cuadros": 420,
+  "titular": "Cuarenta y siete mensajes\ny ninguna hora",
+  "gancho": "El que no arriesga no gana.",
+  "beneficio": "El clásico del barrio se juega con fixture y tabla, no con un grupo de WhatsApp.",
+  "fotos": [
+    "2026-12-02-equipo-vacio-ia-8.jpg",
+    "2026-12-02-equipo-vacio-ia-7.jpg"
+  ]
+}

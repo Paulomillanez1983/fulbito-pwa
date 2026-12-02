@@ -782,6 +782,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-12-02",
+      "hora": "09:30",
+      "pilar": "equipo",
+      "titular": "Cuarenta y siete mensajes y ninguna hora",
+      "png": "contenido/publicar/2026-12-02-equipo-vacio-9bf3.png",
+      "pngFacebook": "contenido/publicar/2026-12-02-equipo-vacio-9bf3-fb.png",
+      "texto": "contenido/publicar/2026-12-02-equipo-vacio-9bf3.txt",
+      "comentario": "contenido/publicar/2026-12-02-equipo-vacio-9bf3.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }
