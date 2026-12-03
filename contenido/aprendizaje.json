@@ -1565,6 +1565,13 @@
       "id": "equipo|vacio|2.1.2",
       "archivo": "contenido/2026-12-02/equipo-vacio-centro.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-12-03",
+      "hora": "09:30",
+      "id": "organizador|cierre|2.1.0",
+      "archivo": "contenido/2026-12-03/organizador-cierre-arriba.svg",
+      "estado": "programada"
     }
   ]
 }

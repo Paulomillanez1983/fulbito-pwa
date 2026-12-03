@@ -799,6 +799,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-12-03",
+      "hora": "09:30",
+      "pilar": "organizador",
+      "titular": "Terminá el año con la copa en la mano",
+      "png": "contenido/publicar/2026-12-03-organizador-cierre-5d2b.png",
+      "pngFacebook": "contenido/publicar/2026-12-03-organizador-cierre-5d2b-fb.png",
+      "texto": "contenido/publicar/2026-12-03-organizador-cierre-5d2b.txt",
+      "comentario": "contenido/publicar/2026-12-03-organizador-cierre-5d2b.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

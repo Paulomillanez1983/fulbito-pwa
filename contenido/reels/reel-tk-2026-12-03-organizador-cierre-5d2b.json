@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-tk-2026-12-03-organizador-cierre-5d2b.mp4",
+  "estilo": "clasico",
+  "sonidos": [
+    "corte@2.75s",
+    "corte@5.61s",
+    "remate@8.15s"
+  ],
+  "duracion": 8.6,
+  "fps": 30,
+  "cuadros": 258,
+  "titular": "Terminá el año\ncon la copa en la mano",
+  "gancho": "Jugar lindo no alcanza. Hay que ganar.",
+  "beneficio": "El clásico del barrio se juega con fixture y tabla, no con un grupo de WhatsApp.",
+  "fotos": [
+    "2026-12-03-organizador-cierre-ia-11.jpg",
+    "2026-12-03-organizador-cierre-ia-8.jpg"
+  ]
+}

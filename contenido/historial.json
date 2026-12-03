@@ -2647,5 +2647,35 @@
     "firma": "9e7ce060",
     "semilla": 69226,
     "tema": "clasico"
+  },
+  {
+    "id": "organizador|cierre|2.1.0",
+    "titular": "Terminá el año con la copa en la mano",
+    "imagen": "equipo-mixto-festejo.jpg",
+    "fecha": "2026-12-03",
+    "hora": "09:30",
+    "archivo": "contenido/2026-12-03/organizador-cierre-arriba.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "jamendo-1229086.m4a | jamendo-2349630.m4a | jamendo-1185392.m4a | jamendo-1245584.m4a | 09-funk-cancha.m4a",
+    "gancho": "ig:pilar-organizador|fb:pelota-no-se-mancha|yt:arriesga|tk:ganar|tv:me-cortaron-las-piernas",
+    "reelEstilo": "ig:dato,fb:documental,yt:banda,tk:clasico",
+    "imagenesIa": [
+      "2026-12-03-organizador-cierre-ia-1.jpg",
+      "2026-12-03-organizador-cierre-ia-7.jpg",
+      "2026-12-03-organizador-cierre-ia-8.jpg",
+      "2026-12-03-organizador-cierre-ia-9.jpg",
+      "2026-12-03-organizador-cierre-ia-10.jpg",
+      "2026-12-03-organizador-cierre-ia-11.jpg",
+      "2026-12-03-organizador-cierre-ia-12.jpg",
+      "2026-12-03-organizador-cierre-ia-2.jpg",
+      "2026-12-03-organizador-cierre-ia-3.jpg",
+      "2026-12-03-organizador-cierre-ia-4.jpg",
+      "2026-12-03-organizador-cierre-ia-5.jpg",
+      "2026-12-03-organizador-cierre-ia-6.jpg"
+    ],
+    "firma": "50a24f4c",
+    "semilla": 83727,
+    "tema": "clasico"
   }
 ]
