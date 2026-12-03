@@ -2271,5 +2271,55 @@
         "hora": "2026-12-02T12:35:53.496Z"
       }
     ]
+  },
+  "2026-12-03": {
+    "aprobado": true,
+    "aprobadoEl": "2026-12-03T12:32:19.094Z",
+    "aprobadoPor": "motor",
+    "aprobadoPorque": [
+      "cuatro marcas presentes (logo, titular, llamado, sitio)",
+      "PNG con peso real",
+      "videos de Instagram/Facebook, Facebook, Short y 16:9",
+      "texto sin enlaces rotos",
+      "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18122146900998704"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122131579287371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "09:30",
+    "pilar": "organizador",
+    "media_id": "18122146900998704",
+    "comentario_ig": null,
+    "comentario_fb": "122131579305371837",
+    "atraso_min": 2,
+    "medida": false,
+    "titular": "Terminá el año con la copa en la mano",
+    "cuando": "2026-12-03T12:35:12.001Z",
+    "youtube": [
+      {
+        "id": "jbi8g_O5kcM",
+        "tipo": "short",
+        "hora": "2026-12-03T12:35:14.350Z"
+      },
+      {
+        "id": "pauA8Y3cdbU",
+        "tipo": "16:9",
+        "hora": "2026-12-03T12:35:16.488Z"
+      }
+    ]
   }
 }
