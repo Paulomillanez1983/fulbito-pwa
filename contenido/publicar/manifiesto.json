@@ -816,6 +816,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-12-04",
+      "hora": "10:45",
+      "pilar": "club",
+      "titular": "Cada fecha, la tabla al día",
+      "png": "contenido/publicar/2026-12-04-club-equipos-tabla-2117.png",
+      "pngFacebook": "contenido/publicar/2026-12-04-club-equipos-tabla-2117-fb.png",
+      "texto": "contenido/publicar/2026-12-04-club-equipos-tabla-2117.txt",
+      "comentario": "contenido/publicar/2026-12-04-club-equipos-tabla-2117.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

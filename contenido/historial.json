@@ -2677,5 +2677,33 @@
     "firma": "50a24f4c",
     "semilla": 83727,
     "tema": "clasico"
+  },
+  {
+    "id": "club|equipos-tabla|2.0.3",
+    "titular": "Cada fecha, la tabla al día",
+    "imagen": "club-categorias.jpg",
+    "fecha": "2026-12-04",
+    "hora": "10:45",
+    "archivo": "contenido/2026-12-04/club-equipos-tabla-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "jamendo-1341651.m4a | jamendo-761867.m4a | jamendo-1193450.m4a | jamendo-1918922.m4a | 04-rock-energia.m4a",
+    "gancho": "ig:equipo|fb:sabado|yt:pilar-club|tk:ganar|tv:planilla",
+    "reelEstilo": "ig:documental,fb:banda,yt:tres,tk:dato",
+    "imagenesIa": [
+      "2026-12-04-club-equipos-tabla-ia-1.jpg",
+      "2026-12-04-club-equipos-tabla-ia-6.jpg",
+      "2026-12-04-club-equipos-tabla-ia-7.jpg",
+      "2026-12-04-club-equipos-tabla-ia-8.jpg",
+      "2026-12-04-club-equipos-tabla-ia-9.jpg",
+      "2026-12-04-club-equipos-tabla-ia-10.jpg",
+      "2026-12-04-club-equipos-tabla-ia-2.jpg",
+      "2026-12-04-club-equipos-tabla-ia-3.jpg",
+      "2026-12-04-club-equipos-tabla-ia-4.jpg",
+      "2026-12-04-club-equipos-tabla-ia-5.jpg"
+    ],
+    "firma": "7312bc36",
+    "semilla": 36670,
+    "tema": "sin-datos"
   }
 ]

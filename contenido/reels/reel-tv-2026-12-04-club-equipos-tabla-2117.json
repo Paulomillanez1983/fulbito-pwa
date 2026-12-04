@@ -1,0 +1,21 @@
+{
+  "video": "contenido/reels/reel-tv-2026-12-04-club-equipos-tabla-2117.mp4",
+  "formato": "16:9",
+  "duracion": 14,
+  "escenas": 4,
+  "sonidos": [
+    "corte@3.38s",
+    "corte@6.88s",
+    "corte@10.38s",
+    "remate@13.55s"
+  ],
+  "cuadros": 420,
+  "titular": "Cada fecha,\nla tabla al día",
+  "kicker": "PARA EL CLUB",
+  "beneficio": "Todas tus categorías en un lugar",
+  "fotos": [
+    "2026-12-04-club-equipos-tabla-ia-9.jpg",
+    "2026-12-04-club-equipos-tabla-ia-6.jpg",
+    "2026-12-04-club-equipos-tabla-ia-7.jpg"
+  ]
+}

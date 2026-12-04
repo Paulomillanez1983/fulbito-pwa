@@ -1576,6 +1576,13 @@
       "id": "organizador|cierre|2.1.0",
       "archivo": "contenido/2026-12-03/organizador-cierre-arriba.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-12-04",
+      "hora": "10:45",
+      "id": "club|equipos-tabla|2.0.3",
+      "archivo": "contenido/2026-12-04/club-equipos-tabla-banda.svg",
+      "estado": "programada"
     }
   ]
 }

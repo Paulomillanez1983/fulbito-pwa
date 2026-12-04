@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-2026-12-04-club-equipos-tabla-2117.mp4",
+  "estilo": "documental",
+  "sonidos": [
+    "corte@4.55s",
+    "corte@9.21s",
+    "remate@13.55s"
+  ],
+  "duracion": 14,
+  "fps": 30,
+  "cuadros": 420,
+  "titular": "Cada fecha,\nla tabla al día",
+  "gancho": "Un equipo no se arma con nombres. Se arma con gente que aparece.",
+  "beneficio": "El torneo se organiza gratis y los equipos se inscriben solos.",
+  "fotos": [
+    "2026-12-04-club-equipos-tabla-ia-7.jpg",
+    "2026-12-04-club-equipos-tabla-ia-5.jpg"
+  ]
+}

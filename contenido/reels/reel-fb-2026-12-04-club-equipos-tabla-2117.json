@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-fb-2026-12-04-club-equipos-tabla-2117.mp4",
+  "estilo": "banda",
+  "sonidos": [
+    "corte@2.35s",
+    "corte@4.81s",
+    "remate@6.95s"
+  ],
+  "duracion": 7.4,
+  "fps": 30,
+  "cuadros": 222,
+  "titular": "Cada fecha,\nla tabla al día",
+  "gancho": "El sábado no se negocia.",
+  "beneficio": "El torneo se organiza gratis y los equipos se inscriben solos.",
+  "fotos": [
+    "2026-12-04-club-equipos-tabla-ia-2.jpg",
+    "2026-12-04-club-equipos-tabla-ia-10.jpg"
+  ]
+}
