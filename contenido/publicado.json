@@ -2329,5 +2329,55 @@
         "hora": "2026-12-03T12:35:16.488Z"
       }
     ]
+  },
+  "2026-12-04": {
+    "aprobado": true,
+    "aprobadoEl": "2026-12-04T13:47:23.841Z",
+    "aprobadoPor": "motor",
+    "aprobadoPorque": [
+      "cuatro marcas presentes (logo, titular, llamado, sitio)",
+      "PNG con peso real",
+      "videos de Instagram/Facebook, Facebook, Short y 16:9",
+      "texto sin enlaces rotos",
+      "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18093765611259466"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122131706049371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "10:45",
+    "pilar": "club",
+    "media_id": "18093765611259466",
+    "comentario_ig": null,
+    "comentario_fb": "122131706067371837",
+    "atraso_min": 2,
+    "medida": false,
+    "titular": "Cada fecha, la tabla al día",
+    "cuando": "2026-12-04T13:50:05.374Z",
+    "youtube": [
+      {
+        "id": "Bu-nfrfXsYo",
+        "tipo": "short",
+        "hora": "2026-12-04T13:50:07.010Z"
+      },
+      {
+        "id": "8JiBtjb68nk",
+        "tipo": "16:9",
+        "hora": "2026-12-04T13:50:08.864Z"
+      }
+    ]
   }
 }
