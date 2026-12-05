@@ -2390,6 +2390,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18118459925626911"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122131842675371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "10:45",
+    "pilar": "club",
+    "media_id": "18118459925626911",
+    "comentario_ig": null,
+    "comentario_fb": "122131842699371837",
+    "atraso_min": 2,
+    "medida": false,
+    "titular": "El club ordenado, los equipos tranquilos",
+    "cuando": "2026-12-05T13:50:02.354Z",
+    "youtube": [
+      {
+        "id": "Mu1jW77acdE",
+        "tipo": "short",
+        "hora": "2026-12-05T13:50:04.947Z"
+      },
+      {
+        "id": "vujhIV8lw3Q",
+        "tipo": "16:9",
+        "hora": "2026-12-05T13:50:07.688Z"
+      }
     ]
   }
 }
