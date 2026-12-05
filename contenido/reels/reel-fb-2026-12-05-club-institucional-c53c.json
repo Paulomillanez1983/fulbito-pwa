@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-fb-2026-12-05-club-institucional-c53c.mp4",
+  "estilo": "documental",
+  "sonidos": [
+    "corte@4.55s",
+    "corte@9.21s",
+    "remate@13.55s"
+  ],
+  "duracion": 14,
+  "fps": 30,
+  "cuadros": 420,
+  "titular": "El club ordenado,\nlos equipos tranquilos",
+  "gancho": "El fútbol se juega en la cancha, no en una planilla.",
+  "beneficio": "El pase se carga una vez y aparece en el plantel de todas las categorías.",
+  "fotos": [
+    "2026-12-05-club-institucional-ia-5.jpg",
+    "2026-12-05-club-institucional-ia-10.jpg"
+  ]
+}
