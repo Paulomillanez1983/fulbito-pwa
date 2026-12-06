@@ -2735,5 +2735,35 @@
     "firma": "3b30d99d",
     "semilla": 95847,
     "tema": "fichaje"
+  },
+  {
+    "id": "cancha|propio-torneo|2.0.3",
+    "titular": "Organizás en tu propia cancha",
+    "imagen": "mujeres-retrato.jpg",
+    "fecha": "2026-12-06",
+    "hora": "10:45",
+    "archivo": "contenido/2026-12-06/cancha-propio-torneo-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "jamendo-2037713.m4a | jamendo-1959269.m4a | jamendo-2149907.m4a | jamendo-1930818.m4a | jamendo-1959269.m4a",
+    "gancho": "ig:pilar-cancha|fb:sabado|yt:domingo|tk:ganar|tv:planilla",
+    "reelEstilo": "ig:cita,fb:clasico,yt:impacto,tk:dato",
+    "imagenesIa": [
+      "2026-12-06-cancha-propio-torneo-ia-1.jpg",
+      "2026-12-06-cancha-propio-torneo-ia-10.jpg",
+      "2026-12-06-cancha-propio-torneo-ia-11.jpg",
+      "2026-12-06-cancha-propio-torneo-ia-12.jpg",
+      "2026-12-06-cancha-propio-torneo-ia-4.jpg",
+      "2026-12-06-cancha-propio-torneo-ia-5.jpg",
+      "2026-12-06-cancha-propio-torneo-ia-6.jpg",
+      "2026-12-06-cancha-propio-torneo-ia-2.jpg",
+      "2026-12-06-cancha-propio-torneo-ia-3.jpg",
+      "2026-12-06-cancha-propio-torneo-ia-7.jpg",
+      "2026-12-06-cancha-propio-torneo-ia-8.jpg",
+      "2026-12-06-cancha-propio-torneo-ia-9.jpg"
+    ],
+    "firma": "18f12e56",
+    "semilla": 78192,
+    "tema": "clasico"
   }
 ]

@@ -850,6 +850,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-12-06",
+      "hora": "10:45",
+      "pilar": "cancha",
+      "titular": "Organizás en tu propia cancha",
+      "png": "contenido/publicar/2026-12-06-cancha-propio-torneo-3afa.png",
+      "pngFacebook": "contenido/publicar/2026-12-06-cancha-propio-torneo-3afa-fb.png",
+      "texto": "contenido/publicar/2026-12-06-cancha-propio-torneo-3afa.txt",
+      "comentario": "contenido/publicar/2026-12-06-cancha-propio-torneo-3afa.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

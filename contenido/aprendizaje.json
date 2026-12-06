@@ -1590,6 +1590,13 @@
       "id": "club|institucional|2.0.3",
       "archivo": "contenido/2026-12-05/club-institucional-centro.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-12-06",
+      "hora": "10:45",
+      "id": "cancha|propio-torneo|2.0.3",
+      "archivo": "contenido/2026-12-06/cancha-propio-torneo-banda.svg",
+      "estado": "programada"
     }
   ]
 }
