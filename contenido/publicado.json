@@ -2456,6 +2456,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18656407780018423"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122131996839371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "10:45",
+    "pilar": "cancha",
+    "media_id": "18656407780018423",
+    "comentario_ig": null,
+    "comentario_fb": "122131996857371837",
+    "atraso_min": 2,
+    "medida": false,
+    "titular": "Organizás en tu propia cancha",
+    "cuando": "2026-12-06T13:51:01.306Z",
+    "youtube": [
+      {
+        "id": "jNqV2LQS4O0",
+        "tipo": "short",
+        "hora": "2026-12-06T13:51:03.569Z"
+      },
+      {
+        "id": "hNKlfnisazc",
+        "tipo": "16:9",
+        "hora": "2026-12-06T13:51:05.658Z"
+      }
     ]
   }
 }
