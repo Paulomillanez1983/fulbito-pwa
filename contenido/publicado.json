@@ -2514,6 +2514,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18140091007657609"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122132142243371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "10:45",
+    "pilar": "profe",
+    "media_id": "18140091007657609",
+    "comentario_ig": null,
+    "comentario_fb": "122132142267371837",
+    "atraso_min": 3,
+    "medida": false,
+    "titular": "Más alumnos, menos volantes",
+    "cuando": "2026-12-07T13:51:27.652Z",
+    "youtube": [
+      {
+        "id": "7U872FcDKhE",
+        "tipo": "short",
+        "hora": "2026-12-07T13:51:29.807Z"
+      },
+      {
+        "id": "fMHsafK-Sn8",
+        "tipo": "16:9",
+        "hora": "2026-12-07T13:51:31.783Z"
+      }
     ]
   }
 }
