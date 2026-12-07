@@ -1,77 +1,8 @@
 {
-  "generado": "2026-12-06T03:16:52.685Z",
-  "semilla": 78192,
+  "generado": "2026-12-07T03:18:09.025Z",
+  "semilla": 79719,
   "formato": "mezcla",
   "dias": {
-    "2026-12-05": [
-      {
-        "hora": "10:45",
-        "ventana": "09:00–11:59",
-        "iso": "2026-12-05T10:45:00-03:00",
-        "pilar": "club",
-        "angulo": "institucional",
-        "layout": "centro",
-        "titular": "El club ordenado, los equipos tranquilos",
-        "imagen": "mujeres-equipo.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-12-05-club-institucional-ia-1.jpg",
-        "sticker": "CERRÁ CON UNA FINAL",
-        "estilo": "tecnica",
-        "boton": "arco",
-        "acento": "#ff8a3d",
-        "bajada": "Cada equipo con su plantel y su categoría, todos bajo el mismo club.",
-        "cta": "Sumá tus categorías gratis",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "club|institucional|2.0.3",
-        "slug": "2026-12-05-club-institucional-c53c",
-        "archivo": "contenido/2026-12-05/club-institucional-centro.svg",
-        "pie": "Tu club tiene varias categorías y las tablas viven en planillas distintas.\n\nCuando alguien pregunta cómo salió la fecha, hay que buscar en el grupo.\n\nEn Fulbito cada categoría tiene su tabla, su fixture y un link para que lo vean las familias.\n\nOrganizar es gratis. La inscripción la paga cada equipo, una sola vez.\n\n¿Cuántas categorías manejás hoy?\n\nSumá tus categorías gratis. El enlace está en el primer comentario.\n\nMandáselo al que lleva las categorías.\n\n#fulbitoarena #futbolcordoba #clubdefutbol #futbolamateur",
-        "comentario": "Cada categoría queda separada, con su tabla y su link para compartir.\n\n¿Cuántas categorías manejás hoy?\nhttps://fulbitoarena.com.ar",
-        "modelo": "Organizar es gratis. La inscripción la paga cada equipo, una sola vez.",
-        "formato": "post",
-        "formatoPublicacion": "carrusel3",
-        "laminasExtra": 2,
-        "reelEstilo": "ig:cita,fb:documental,yt:banda,tk:tres",
-        "archivoFacebook": "contenido/2026-12-05/club-institucional-centro-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-12-05-club-institucional-ia-1.jpg",
-            "2026-12-05-club-institucional-ia-2.jpg",
-            "2026-12-05-club-institucional-ia-3.jpg"
-          ],
-          "fbFeed": [
-            "2026-12-05-club-institucional-ia-9.jpg",
-            "2026-12-05-club-institucional-ia-6.jpg",
-            "2026-12-05-club-institucional-ia-7.jpg"
-          ],
-          "igReel": [
-            "2026-12-05-club-institucional-ia-10.jpg",
-            "2026-12-05-club-institucional-ia-8.jpg",
-            "2026-12-05-club-institucional-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-12-05-club-institucional-ia-11.jpg",
-            "2026-12-05-club-institucional-ia-4.jpg",
-            "2026-12-05-club-institucional-ia-5.jpg"
-          ],
-          "tv": [
-            "2026-12-05-club-institucional-ia-12.jpg",
-            "2026-12-05-club-institucional-ia-6.jpg",
-            "2026-12-05-club-institucional-ia-7.jpg"
-          ],
-          "tkReel": [
-            "2026-12-05-club-institucional-ia-4.jpg",
-            "2026-12-05-club-institucional-ia-8.jpg",
-            "2026-12-05-club-institucional-ia-9.jpg"
-          ],
-          "fbReel": [
-            "2026-12-05-club-institucional-ia-5.jpg",
-            "2026-12-05-club-institucional-ia-10.jpg",
-            "2026-12-05-club-institucional-ia-11.jpg"
-          ]
-        }
-      }
-    ],
     "2026-12-06": [
       {
         "hora": "10:45",
@@ -137,6 +68,76 @@
             "2026-12-06-cancha-propio-torneo-ia-6.jpg",
             "2026-12-06-cancha-propio-torneo-ia-10.jpg",
             "2026-12-06-cancha-propio-torneo-ia-11.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-12-07": [
+      {
+        "hora": "10:45",
+        "ventana": "09:00–11:59",
+        "iso": "2026-12-07T10:45:00-03:00",
+        "pilar": "profe",
+        "angulo": "alumnos",
+        "layout": "banda",
+        "titular": "Más alumnos, menos volantes",
+        "imagen": "tribuna-barrial.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-12-07-profe-alumnos-ia-1.jpg",
+        "sticker": "CERRÁ CON UNA FINAL",
+        "estilo": "editorial",
+        "boton": "marco",
+        "acento": "#ff6fa5",
+        "bajada": "El que busca entrenar en tu barrio te encuentra sin pagar publicidad.",
+        "cta": "Sumate al directorio gratis",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "profe|alumnos|2.1.2",
+        "slug": "2026-12-07-profe-alumnos-8887",
+        "archivo": "contenido/2026-12-07/profe-alumnos-banda.svg",
+        "pie": "Tus alumnos te encuentran por recomendación, no por lo que sabés.\n\nEl que te busca no tiene dónde ver tu especialidad ni tu zona.\n\nEn Fulbito tenés tu perfil con especialidad y zona, y tus alumnos reservan ahí.\n\nGratis para el club. Lo que se paga es la inscripción del equipo que compite.\n\n¿Qué categorías entrenás?\n\nSumate al directorio gratis. El enlace está en el primer comentario.\n\nEtiquetá a tu profe.\n\n#fulbitoarena #futbolcordoba #profedefutbol #entrenadordefutbol",
+        "comentario": "Tu perfil muestra especialidad, zona y las categorías que entrenás.\n\n¿Qué categorías entrenás?\nhttps://fulbitoarena.com.ar",
+        "modelo": "Gratis para el club. Lo que se paga es la inscripción del equipo que compite.",
+        "formato": "post",
+        "formatoPublicacion": "carrusel4",
+        "laminasExtra": 3,
+        "reelEstilo": "ig:impacto,fb:clasico,yt:dato,tk:banda",
+        "archivoFacebook": "contenido/2026-12-07/profe-alumnos-banda-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-12-07-profe-alumnos-ia-1.jpg",
+            "2026-12-07-profe-alumnos-ia-2.jpg",
+            "2026-12-07-profe-alumnos-ia-3.jpg",
+            "2026-12-07-profe-alumnos-ia-4.jpg"
+          ],
+          "fbFeed": [
+            "2026-12-07-profe-alumnos-ia-12.jpg",
+            "2026-12-07-profe-alumnos-ia-9.jpg",
+            "2026-12-07-profe-alumnos-ia-10.jpg"
+          ],
+          "igReel": [
+            "2026-12-07-profe-alumnos-ia-13.jpg",
+            "2026-12-07-profe-alumnos-ia-11.jpg",
+            "2026-12-07-profe-alumnos-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-12-07-profe-alumnos-ia-5.jpg",
+            "2026-12-07-profe-alumnos-ia-4.jpg",
+            "2026-12-07-profe-alumnos-ia-6.jpg"
+          ],
+          "tv": [
+            "2026-12-07-profe-alumnos-ia-6.jpg",
+            "2026-12-07-profe-alumnos-ia-5.jpg",
+            "2026-12-07-profe-alumnos-ia-7.jpg"
+          ],
+          "tkReel": [
+            "2026-12-07-profe-alumnos-ia-7.jpg",
+            "2026-12-07-profe-alumnos-ia-8.jpg",
+            "2026-12-07-profe-alumnos-ia-9.jpg"
+          ],
+          "fbReel": [
+            "2026-12-07-profe-alumnos-ia-8.jpg",
+            "2026-12-07-profe-alumnos-ia-10.jpg",
+            "2026-12-07-profe-alumnos-ia-11.jpg"
           ]
         }
       }

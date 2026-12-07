@@ -867,6 +867,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-12-07",
+      "hora": "10:45",
+      "pilar": "profe",
+      "titular": "Más alumnos, menos volantes",
+      "png": "contenido/publicar/2026-12-07-profe-alumnos-8887.png",
+      "pngFacebook": "contenido/publicar/2026-12-07-profe-alumnos-8887-fb.png",
+      "texto": "contenido/publicar/2026-12-07-profe-alumnos-8887.txt",
+      "comentario": "contenido/publicar/2026-12-07-profe-alumnos-8887.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

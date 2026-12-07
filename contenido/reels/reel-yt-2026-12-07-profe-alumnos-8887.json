@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-yt-2026-12-07-profe-alumnos-8887.mp4",
+  "estilo": "dato",
+  "sonidos": [
+    "corte@1.68s",
+    "corte@3.48s",
+    "remate@4.95s"
+  ],
+  "duracion": 5.4,
+  "fps": 30,
+  "cuadros": 162,
+  "titular": "Más alumnos,\nmenos volantes",
+  "gancho": "El que no arriesga no gana.",
+  "beneficio": "El resultado lo carga el árbitro y la tabla se mueve sola.",
+  "fotos": [
+    "2026-12-07-profe-alumnos-ia-5.jpg",
+    "2026-12-07-profe-alumnos-ia-4.jpg"
+  ]
+}
