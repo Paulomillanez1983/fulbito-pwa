@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-yt-2026-12-08-club-todas-categorias-b202.mp4",
+  "estilo": "banda",
+  "sonidos": [
+    "corte@2.35s",
+    "corte@4.81s",
+    "remate@6.95s"
+  ],
+  "duracion": 7.4,
+  "fps": 30,
+  "cuadros": 222,
+  "titular": "Todas las categorías,\nuna sola tabla",
+  "gancho": "¿Cuántas categorías tenés?",
+  "beneficio": "El resultado lo carga el árbitro y la tabla se mueve sola.",
+  "fotos": [
+    "2026-12-08-club-todas-categorias-ia-5.jpg",
+    "2026-12-08-club-todas-categorias-ia-4.jpg"
+  ]
+}

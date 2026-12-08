@@ -1604,6 +1604,13 @@
       "id": "profe|alumnos|2.1.2",
       "archivo": "contenido/2026-12-07/profe-alumnos-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-12-08",
+      "hora": "10:30",
+      "id": "club|todas-categorias|2.0.0",
+      "archivo": "contenido/2026-12-08/club-todas-categorias-banda.svg",
+      "estado": "programada"
     }
   ]
 }
