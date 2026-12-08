@@ -2572,6 +2572,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "17978072052018861"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122132265531371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "10:30",
+    "pilar": "club",
+    "media_id": "17978072052018861",
+    "comentario_ig": null,
+    "comentario_fb": "122132265549371837",
+    "atraso_min": 13,
+    "medida": false,
+    "titular": "Todas las categorías, una sola tabla",
+    "cuando": "2026-12-08T13:46:29.025Z",
+    "youtube": [
+      {
+        "id": "qGq5oykbYqE",
+        "tipo": "short",
+        "hora": "2026-12-08T13:46:30.845Z"
+      },
+      {
+        "id": "637iF69sQU4",
+        "tipo": "16:9",
+        "hora": "2026-12-08T13:46:32.323Z"
+      }
     ]
   }
 }
