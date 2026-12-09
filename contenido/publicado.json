@@ -2638,6 +2638,22 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
-    ]
+    ],
+    "publicado": false,
+    "completo": false,
+    "redes": {},
+    "faltan": [
+      "ig",
+      "fb"
+    ],
+    "hora": "19:45",
+    "pilar": "cancha",
+    "media_id": null,
+    "comentario_ig": null,
+    "comentario_fb": null,
+    "atraso_min": 2,
+    "medida": false,
+    "titular": "Tu ficha, con opiniones",
+    "cuando": "2026-12-09T22:47:24.633Z"
   }
 }
