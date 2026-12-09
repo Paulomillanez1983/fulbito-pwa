@@ -1,26 +1,6 @@
 {
   "usos": [
     {
-      "fecha": "2026-11-27-ig",
-      "pista": "15-beats-cancha.m4a"
-    },
-    {
-      "fecha": "2026-11-27-fb",
-      "pista": "Lifted.mp4"
-    },
-    {
-      "fecha": "2026-11-27-yt",
-      "pista": "06-rock-montana.m4a"
-    },
-    {
-      "fecha": "2026-11-27-tk",
-      "pista": "11-hiphop-alterno.m4a"
-    },
-    {
-      "fecha": "2026-11-27-tv",
-      "pista": "A_Bit_Of_Fun.mp4"
-    },
-    {
       "fecha": "2026-11-28-ig",
       "pista": "14-trap-montana.m4a"
     },
@@ -239,6 +219,26 @@
     {
       "fecha": "2026-12-08-tv",
       "pista": "14-trap-montana.m4a"
+    },
+    {
+      "fecha": "2026-12-09-ig",
+      "pista": "06-rock-montana.m4a"
+    },
+    {
+      "fecha": "2026-12-09-fb",
+      "pista": "13-electronico-activo.m4a"
+    },
+    {
+      "fecha": "2026-12-09-yt",
+      "pista": "A_Bit_Of_Fun.mp4"
+    },
+    {
+      "fecha": "2026-12-09-tk",
+      "pista": "10-trap-beat.m4a"
+    },
+    {
+      "fecha": "2026-12-09-tv",
+      "pista": "05-rock-duro.m4a"
     }
   ]
 }

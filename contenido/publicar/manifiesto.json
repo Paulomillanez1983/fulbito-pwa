@@ -901,6 +901,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-12-09",
+      "hora": "19:45",
+      "pilar": "cancha",
+      "titular": "Tu ficha, con opiniones",
+      "png": "contenido/publicar/2026-12-09-cancha-opiniones-6fee.png",
+      "pngFacebook": "contenido/publicar/2026-12-09-cancha-opiniones-6fee-fb.png",
+      "texto": "contenido/publicar/2026-12-09-cancha-opiniones-6fee.txt",
+      "comentario": "contenido/publicar/2026-12-09-cancha-opiniones-6fee.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

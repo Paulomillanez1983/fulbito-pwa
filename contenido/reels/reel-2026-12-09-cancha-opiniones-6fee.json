@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-2026-12-09-cancha-opiniones-6fee.mp4",
+  "estilo": "banda",
+  "sonidos": [
+    "corte@2.35s",
+    "corte@4.81s",
+    "remate@6.95s"
+  ],
+  "duracion": 7.4,
+  "fps": 30,
+  "cuadros": 222,
+  "titular": "Tu ficha,\ncon opiniones",
+  "gancho": "El que no arriesga no gana.",
+  "beneficio": "El resultado lo carga el árbitro y la tabla se mueve sola.",
+  "fotos": [
+    "2026-12-09-cancha-opiniones-ia-5.jpg",
+    "2026-12-09-cancha-opiniones-ia-12.jpg"
+  ]
+}

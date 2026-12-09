@@ -1,0 +1,21 @@
+{
+  "video": "contenido/reels/reel-tv-2026-12-09-cancha-opiniones-6fee.mp4",
+  "formato": "16:9",
+  "duracion": 14,
+  "escenas": 4,
+  "sonidos": [
+    "corte@3.38s",
+    "corte@6.88s",
+    "corte@10.38s",
+    "remate@13.55s"
+  ],
+  "cuadros": 420,
+  "titular": "Tu ficha,\ncon opiniones",
+  "kicker": "PARA EL DUEÑO DE CANCHA",
+  "beneficio": "Publicá tus horarios gratis",
+  "fotos": [
+    "2026-12-09-cancha-opiniones-ia-7.jpg",
+    "2026-12-09-cancha-opiniones-ia-6.jpg",
+    "2026-12-09-cancha-opiniones-ia-8.jpg"
+  ]
+}

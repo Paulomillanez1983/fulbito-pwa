@@ -2826,5 +2826,35 @@
     "firma": "bbd466c3",
     "semilla": 36757,
     "tema": "arbitraje"
+  },
+  {
+    "id": "cancha|opiniones|2.1.1",
+    "titular": "Tu ficha, con opiniones",
+    "imagen": "arco-atardecer.jpg",
+    "fecha": "2026-12-09",
+    "hora": "19:45",
+    "archivo": "contenido/2026-12-09/cancha-opiniones-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "06-rock-montana.m4a | 13-electronico-activo.m4a | A_Bit_Of_Fun.mp4 | 10-trap-beat.m4a | 05-rock-duro.m4a",
+    "gancho": "ig:arriesga|fb:pilar-cancha|yt:ganar|tk:cancha-habla|tv:barrio",
+    "reelEstilo": "ig:banda,fb:impacto,yt:cita,tk:tres",
+    "imagenesIa": [
+      "2026-12-09-cancha-opiniones-ia-1.jpg",
+      "2026-12-09-cancha-opiniones-ia-4.jpg",
+      "2026-12-09-cancha-opiniones-ia-5.jpg",
+      "2026-12-09-cancha-opiniones-ia-6.jpg",
+      "2026-12-09-cancha-opiniones-ia-7.jpg",
+      "2026-12-09-cancha-opiniones-ia-8.jpg",
+      "2026-12-09-cancha-opiniones-ia-9.jpg",
+      "2026-12-09-cancha-opiniones-ia-2.jpg",
+      "2026-12-09-cancha-opiniones-ia-3.jpg",
+      "2026-12-09-cancha-opiniones-ia-10.jpg",
+      "2026-12-09-cancha-opiniones-ia-11.jpg",
+      "2026-12-09-cancha-opiniones-ia-12.jpg"
+    ],
+    "firma": "0d454256",
+    "semilla": 86896,
+    "tema": "arbitraje"
   }
 ]

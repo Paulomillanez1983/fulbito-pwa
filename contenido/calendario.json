@@ -1,78 +1,8 @@
 {
-  "generado": "2026-12-08T03:17:02.379Z",
-  "semilla": 36757,
+  "generado": "2026-12-09T03:18:29.629Z",
+  "semilla": 86896,
   "formato": "mezcla",
   "dias": {
-    "2026-12-07": [
-      {
-        "hora": "10:45",
-        "ventana": "09:00–11:59",
-        "iso": "2026-12-07T10:45:00-03:00",
-        "pilar": "profe",
-        "angulo": "alumnos",
-        "layout": "banda",
-        "titular": "Más alumnos, menos volantes",
-        "imagen": "tribuna-barrial.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-12-07-profe-alumnos-ia-1.jpg",
-        "sticker": "CERRÁ CON UNA FINAL",
-        "estilo": "editorial",
-        "boton": "marco",
-        "acento": "#ff6fa5",
-        "bajada": "El que busca entrenar en tu barrio te encuentra sin pagar publicidad.",
-        "cta": "Sumate al directorio gratis",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "profe|alumnos|2.1.2",
-        "slug": "2026-12-07-profe-alumnos-8887",
-        "archivo": "contenido/2026-12-07/profe-alumnos-banda.svg",
-        "pie": "Tus alumnos te encuentran por recomendación, no por lo que sabés.\n\nEl que te busca no tiene dónde ver tu especialidad ni tu zona.\n\nEn Fulbito tenés tu perfil con especialidad y zona, y tus alumnos reservan ahí.\n\nGratis para el club. Lo que se paga es la inscripción del equipo que compite.\n\n¿Qué categorías entrenás?\n\nSumate al directorio gratis. El enlace está en el primer comentario.\n\nEtiquetá a tu profe.\n\n#fulbitoarena #futbolcordoba #profedefutbol #entrenadordefutbol",
-        "comentario": "Tu perfil muestra especialidad, zona y las categorías que entrenás.\n\n¿Qué categorías entrenás?\nhttps://fulbitoarena.com.ar",
-        "modelo": "Gratis para el club. Lo que se paga es la inscripción del equipo que compite.",
-        "formato": "post",
-        "formatoPublicacion": "carrusel4",
-        "laminasExtra": 3,
-        "reelEstilo": "ig:impacto,fb:clasico,yt:dato,tk:banda",
-        "archivoFacebook": "contenido/2026-12-07/profe-alumnos-banda-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-12-07-profe-alumnos-ia-1.jpg",
-            "2026-12-07-profe-alumnos-ia-2.jpg",
-            "2026-12-07-profe-alumnos-ia-3.jpg",
-            "2026-12-07-profe-alumnos-ia-4.jpg"
-          ],
-          "fbFeed": [
-            "2026-12-07-profe-alumnos-ia-12.jpg",
-            "2026-12-07-profe-alumnos-ia-9.jpg",
-            "2026-12-07-profe-alumnos-ia-10.jpg"
-          ],
-          "igReel": [
-            "2026-12-07-profe-alumnos-ia-13.jpg",
-            "2026-12-07-profe-alumnos-ia-11.jpg",
-            "2026-12-07-profe-alumnos-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-12-07-profe-alumnos-ia-5.jpg",
-            "2026-12-07-profe-alumnos-ia-4.jpg",
-            "2026-12-07-profe-alumnos-ia-6.jpg"
-          ],
-          "tv": [
-            "2026-12-07-profe-alumnos-ia-6.jpg",
-            "2026-12-07-profe-alumnos-ia-5.jpg",
-            "2026-12-07-profe-alumnos-ia-7.jpg"
-          ],
-          "tkReel": [
-            "2026-12-07-profe-alumnos-ia-7.jpg",
-            "2026-12-07-profe-alumnos-ia-8.jpg",
-            "2026-12-07-profe-alumnos-ia-9.jpg"
-          ],
-          "fbReel": [
-            "2026-12-07-profe-alumnos-ia-8.jpg",
-            "2026-12-07-profe-alumnos-ia-10.jpg",
-            "2026-12-07-profe-alumnos-ia-11.jpg"
-          ]
-        }
-      }
-    ],
     "2026-12-08": [
       {
         "hora": "10:30",
@@ -138,6 +68,75 @@
             "2026-12-08-club-todas-categorias-ia-8.jpg",
             "2026-12-08-club-todas-categorias-ia-10.jpg",
             "2026-12-08-club-todas-categorias-ia-11.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-12-09": [
+      {
+        "hora": "19:45",
+        "ventana": "18:00–22:59",
+        "iso": "2026-12-09T19:45:00-03:00",
+        "pilar": "cancha",
+        "angulo": "opiniones",
+        "layout": "banda",
+        "titular": "Tu ficha, con opiniones",
+        "imagen": "arco-atardecer.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-12-09-cancha-opiniones-ia-1.jpg",
+        "sticker": "CERRÁ CON UNA FINAL",
+        "estilo": "impacto",
+        "boton": "barra",
+        "acento": "#f2f2f2",
+        "bajada": "Se termina preguntar en el grupo si la cancha está bien.",
+        "cta": "Reservá la última fecha gratis",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "cancha|opiniones|2.1.1",
+        "slug": "2026-12-09-cancha-opiniones-6fee",
+        "archivo": "contenido/2026-12-09/cancha-opiniones-banda.svg",
+        "pie": "Te llaman para reservar mientras estás jugando un partido.\n\nY el turno que se canceló queda vacío porque no lo viste a tiempo.\n\nEn Fulbito publicás tus horarios y las reservas entran sin que contestes el teléfono.\n\nCrear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.\n\n¿Cuántas canchas tenés?\n\nReservá la última fecha gratis. El enlace está en el primer comentario.\n\nEtiquetá al dueño de la cancha.\n\n#fulbitoarena #futbolcordoba #canchasdefutbol #futbol5",
+        "comentario": "Publicás los horarios y el que reserva lo hace sin llamarte.\n\n¿Cuántas canchas tenés?\nhttps://fulbitoarena.com.ar",
+        "modelo": "Crear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.",
+        "formato": "post",
+        "formatoPublicacion": "carrusel3",
+        "laminasExtra": 2,
+        "reelEstilo": "ig:banda,fb:impacto,yt:cita,tk:tres",
+        "archivoFacebook": "contenido/2026-12-09/cancha-opiniones-banda-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-12-09-cancha-opiniones-ia-1.jpg",
+            "2026-12-09-cancha-opiniones-ia-2.jpg",
+            "2026-12-09-cancha-opiniones-ia-3.jpg"
+          ],
+          "fbFeed": [
+            "2026-12-09-cancha-opiniones-ia-4.jpg",
+            "2026-12-09-cancha-opiniones-ia-10.jpg",
+            "2026-12-09-cancha-opiniones-ia-11.jpg"
+          ],
+          "igReel": [
+            "2026-12-09-cancha-opiniones-ia-5.jpg",
+            "2026-12-09-cancha-opiniones-ia-12.jpg",
+            "2026-12-09-cancha-opiniones-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-12-09-cancha-opiniones-ia-6.jpg",
+            "2026-12-09-cancha-opiniones-ia-4.jpg",
+            "2026-12-09-cancha-opiniones-ia-5.jpg"
+          ],
+          "tv": [
+            "2026-12-09-cancha-opiniones-ia-7.jpg",
+            "2026-12-09-cancha-opiniones-ia-6.jpg",
+            "2026-12-09-cancha-opiniones-ia-8.jpg"
+          ],
+          "tkReel": [
+            "2026-12-09-cancha-opiniones-ia-8.jpg",
+            "2026-12-09-cancha-opiniones-ia-7.jpg",
+            "2026-12-09-cancha-opiniones-ia-9.jpg"
+          ],
+          "fbReel": [
+            "2026-12-09-cancha-opiniones-ia-9.jpg",
+            "2026-12-09-cancha-opiniones-ia-10.jpg",
+            "2026-12-09-cancha-opiniones-ia-11.jpg"
           ]
         }
       }

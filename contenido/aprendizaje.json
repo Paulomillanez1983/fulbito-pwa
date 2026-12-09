@@ -1611,6 +1611,13 @@
       "id": "club|todas-categorias|2.0.0",
       "archivo": "contenido/2026-12-08/club-todas-categorias-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-12-09",
+      "hora": "19:45",
+      "id": "cancha|opiniones|2.1.1",
+      "archivo": "contenido/2026-12-09/cancha-opiniones-banda.svg",
+      "estado": "programada"
     }
   ]
 }
