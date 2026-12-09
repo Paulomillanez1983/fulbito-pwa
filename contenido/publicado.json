@@ -2639,21 +2639,43 @@
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
     ],
-    "publicado": false,
-    "completo": false,
-    "redes": {},
-    "faltan": [
-      "ig",
-      "fb"
-    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18006876252010197"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122132475789371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
     "hora": "19:45",
     "pilar": "cancha",
-    "media_id": null,
+    "media_id": "18006876252010197",
     "comentario_ig": null,
-    "comentario_fb": null,
-    "atraso_min": 2,
+    "comentario_fb": "122132475807371837",
+    "atraso_min": 12,
     "medida": false,
     "titular": "Tu ficha, con opiniones",
-    "cuando": "2026-12-09T22:47:24.633Z"
+    "cuando": "2026-12-09T22:59:56.786Z",
+    "youtube": [
+      {
+        "id": "BVamx3DL0jE",
+        "tipo": "short",
+        "hora": "2026-12-09T22:59:58.837Z"
+      },
+      {
+        "id": "q9V1igUJi5I",
+        "tipo": "16:9",
+        "hora": "2026-12-09T23:00:00.575Z"
+      }
+    ]
   }
 }
