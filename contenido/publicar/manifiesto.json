@@ -918,6 +918,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-12-10",
+      "hora": "10:45",
+      "pilar": "profe",
+      "titular": "Tu torneo, sin planillas",
+      "png": "contenido/publicar/2026-12-10-profe-torneo-profe-6f2d.png",
+      "pngFacebook": "contenido/publicar/2026-12-10-profe-torneo-profe-6f2d-fb.png",
+      "texto": "contenido/publicar/2026-12-10-profe-torneo-profe-6f2d.txt",
+      "comentario": "contenido/publicar/2026-12-10-profe-torneo-profe-6f2d.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }
