@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-2026-12-11-cancha-torneo-propio-dc1e.mp4",
+  "estilo": "banda",
+  "sonidos": [
+    "corte@2.35s",
+    "corte@4.81s",
+    "remate@6.95s"
+  ],
+  "duracion": 7.4,
+  "fps": 30,
+  "cuadros": 222,
+  "titular": "Tu cancha,\ntu torneo",
+  "gancho": "El sábado no se negocia.",
+  "beneficio": "El pase se carga una vez y aparece en el plantel de todas las categorías.",
+  "fotos": [
+    "2026-12-11-cancha-torneo-propio-ia-7.jpg",
+    "2026-12-11-cancha-torneo-propio-ia-12.jpg"
+  ]
+}

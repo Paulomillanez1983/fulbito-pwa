@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-fb-2026-12-11-cancha-torneo-propio-dc1e.mp4",
+  "estilo": "clasico",
+  "sonidos": [
+    "corte@2.75s",
+    "corte@5.61s",
+    "remate@8.15s"
+  ],
+  "duracion": 8.6,
+  "fps": 30,
+  "cuadros": 258,
+  "titular": "Tu cancha,\ntu torneo",
+  "gancho": "Un equipo no se arma con nombres. Se arma con gente que aparece.",
+  "beneficio": "El pase se carga una vez y aparece en el plantel de todas las categorías.",
+  "fotos": [
+    "2026-12-11-cancha-torneo-propio-ia-11.jpg",
+    "2026-12-11-cancha-torneo-propio-ia-10.jpg"
+  ]
+}

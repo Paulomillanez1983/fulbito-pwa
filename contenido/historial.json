@@ -2886,5 +2886,35 @@
     "firma": "f5f2b2f0",
     "semilla": 295,
     "tema": "arbitraje"
+  },
+  {
+    "id": "cancha|torneo-propio|2.0.0",
+    "titular": "Tu cancha, tu torneo",
+    "imagen": "cancha-sintetica-aerea.jpg",
+    "fecha": "2026-12-11",
+    "hora": "01:30",
+    "archivo": "contenido/2026-12-11/cancha-torneo-propio-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "Lifted.mp4 | 08-punk-rapido.m4a | 09-funk-cancha.m4a | 08-punk-rapido.m4a | 10-trap-beat.m4a",
+    "gancho": "ig:sabado|fb:equipo|yt:pilar-cancha|tk:barrio|tv:me-cortaron-las-piernas",
+    "reelEstilo": "ig:banda,fb:clasico,yt:documental,tk:banda",
+    "imagenesIa": [
+      "2026-12-11-cancha-torneo-propio-ia-1.jpg",
+      "2026-12-11-cancha-torneo-propio-ia-6.jpg",
+      "2026-12-11-cancha-torneo-propio-ia-7.jpg",
+      "2026-12-11-cancha-torneo-propio-ia-8.jpg",
+      "2026-12-11-cancha-torneo-propio-ia-9.jpg",
+      "2026-12-11-cancha-torneo-propio-ia-10.jpg",
+      "2026-12-11-cancha-torneo-propio-ia-11.jpg",
+      "2026-12-11-cancha-torneo-propio-ia-2.jpg",
+      "2026-12-11-cancha-torneo-propio-ia-3.jpg",
+      "2026-12-11-cancha-torneo-propio-ia-4.jpg",
+      "2026-12-11-cancha-torneo-propio-ia-5.jpg",
+      "2026-12-11-cancha-torneo-propio-ia-12.jpg"
+    ],
+    "firma": "1f58f461",
+    "semilla": 99254,
+    "tema": "fichaje"
   }
 ]

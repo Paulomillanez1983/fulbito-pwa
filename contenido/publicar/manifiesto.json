@@ -935,6 +935,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-12-11",
+      "hora": "01:30",
+      "pilar": "cancha",
+      "titular": "Tu cancha, tu torneo",
+      "png": "contenido/publicar/2026-12-11-cancha-torneo-propio-dc1e.png",
+      "pngFacebook": "contenido/publicar/2026-12-11-cancha-torneo-propio-dc1e-fb.png",
+      "texto": "contenido/publicar/2026-12-11-cancha-torneo-propio-dc1e.txt",
+      "comentario": "contenido/publicar/2026-12-11-cancha-torneo-propio-dc1e.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }
