@@ -2735,5 +2735,55 @@
         "hora": "2026-12-10T13:50:02.708Z"
       }
     ]
+  },
+  "2026-12-11": {
+    "aprobado": true,
+    "aprobadoEl": "2026-12-11T04:32:31.534Z",
+    "aprobadoPor": "motor",
+    "aprobadoPorque": [
+      "cuatro marcas presentes (logo, titular, llamado, sitio)",
+      "PNG con peso real",
+      "videos de Instagram/Facebook, Facebook, Short y 16:9",
+      "texto sin enlaces rotos",
+      "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18101093297447762"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122132622435371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "01:30",
+    "pilar": "cancha",
+    "media_id": "18101093297447762",
+    "comentario_ig": null,
+    "comentario_fb": "122132622453371837",
+    "atraso_min": 2,
+    "medida": false,
+    "titular": "Tu cancha, tu torneo",
+    "cuando": "2026-12-11T04:35:21.339Z",
+    "youtube": [
+      {
+        "id": "2uNNaSNaaz0",
+        "tipo": "short",
+        "hora": "2026-12-11T04:35:23.541Z"
+      },
+      {
+        "id": "zzdS7xrquK8",
+        "tipo": "16:9",
+        "hora": "2026-12-11T04:35:25.519Z"
+      }
+    ]
   }
 }
