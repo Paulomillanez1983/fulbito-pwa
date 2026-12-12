@@ -2916,5 +2916,35 @@
     "firma": "1f58f461",
     "semilla": 99254,
     "tema": "fichaje"
+  },
+  {
+    "id": "cancha|fotos|2.1.2",
+    "titular": "La foto vende antes que el precio",
+    "imagen": "partido-aereo.jpg",
+    "fecha": "2026-12-12",
+    "hora": "23:00",
+    "archivo": "contenido/2026-12-12/cancha-fotos-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "Lifted.mp4 | 15-beats-cancha.m4a | 14-trap-montana.m4a | A_Bit_Of_Fun.mp4 | 09-funk-cancha.m4a",
+    "gancho": "ig:pilar-cancha|fb:pelota-no-se-mancha|yt:cancha-habla|tk:me-cortaron-las-piernas|tv:planilla",
+    "reelEstilo": "ig:documental,fb:cita,yt:clasico,tk:banda",
+    "imagenesIa": [
+      "2026-12-12-cancha-fotos-ia-1.jpg",
+      "2026-12-12-cancha-fotos-ia-7.jpg",
+      "2026-12-12-cancha-fotos-ia-8.jpg",
+      "2026-12-12-cancha-fotos-ia-9.jpg",
+      "2026-12-12-cancha-fotos-ia-10.jpg",
+      "2026-12-12-cancha-fotos-ia-11.jpg",
+      "2026-12-12-cancha-fotos-ia-12.jpg",
+      "2026-12-12-cancha-fotos-ia-2.jpg",
+      "2026-12-12-cancha-fotos-ia-3.jpg",
+      "2026-12-12-cancha-fotos-ia-4.jpg",
+      "2026-12-12-cancha-fotos-ia-5.jpg",
+      "2026-12-12-cancha-fotos-ia-6.jpg"
+    ],
+    "firma": "ba764c7e",
+    "semilla": 63821,
+    "tema": "clasico"
   }
 ]

@@ -1636,6 +1636,13 @@
       "id": "cancha|torneo-propio|2.0.0",
       "archivo": "contenido/2026-12-11/cancha-torneo-propio-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-12-12",
+      "hora": "23:00",
+      "id": "cancha|fotos|2.1.2",
+      "archivo": "contenido/2026-12-12/cancha-fotos-banda.svg",
+      "estado": "programada"
     }
   ]
 }

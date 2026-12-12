@@ -952,6 +952,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-12-12",
+      "hora": "23:00",
+      "pilar": "cancha",
+      "titular": "La foto vende antes que el precio",
+      "png": "contenido/publicar/2026-12-12-cancha-fotos-443d.png",
+      "pngFacebook": "contenido/publicar/2026-12-12-cancha-fotos-443d-fb.png",
+      "texto": "contenido/publicar/2026-12-12-cancha-fotos-443d.txt",
+      "comentario": "contenido/publicar/2026-12-12-cancha-fotos-443d.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

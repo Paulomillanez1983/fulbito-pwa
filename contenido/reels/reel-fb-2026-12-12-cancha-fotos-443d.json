@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-fb-2026-12-12-cancha-fotos-443d.mp4",
+  "estilo": "cita",
+  "sonidos": [
+    "corte@1.95s",
+    "corte@4.01s",
+    "remate@5.75s"
+  ],
+  "duracion": 6.2,
+  "fps": 30,
+  "cuadros": 186,
+  "titular": "La foto vende\nantes que el precio",
+  "gancho": "La pelota no se mancha. — Diego Maradona",
+  "beneficio": "El clásico del barrio se juega con fixture y tabla, no con un grupo de WhatsApp.",
+  "fotos": [
+    "2026-12-12-cancha-fotos-ia-12.jpg",
+    "2026-12-12-cancha-fotos-ia-10.jpg"
+  ]
+}
