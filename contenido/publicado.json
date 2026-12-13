@@ -2812,6 +2812,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18438970651145846"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122132842905371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "23:00",
+    "pilar": "cancha",
+    "media_id": "18438970651145846",
+    "comentario_ig": null,
+    "comentario_fb": "122132842923371837",
+    "atraso_min": 2,
+    "medida": false,
+    "titular": "La foto vende antes que el precio",
+    "cuando": "2026-12-13T02:05:54.846Z",
+    "youtube": [
+      {
+        "id": "6bu_eWT1D6Y",
+        "tipo": "short",
+        "hora": "2026-12-13T02:05:56.841Z"
+      },
+      {
+        "id": "2v5x5T5Dg7k",
+        "tipo": "16:9",
+        "hora": "2026-12-13T02:05:59.325Z"
+      }
     ]
   }
 }
