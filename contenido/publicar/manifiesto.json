@@ -969,6 +969,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-12-13",
+      "hora": "11:00",
+      "pilar": "equipo",
+      "titular": "El plantel se arma con un link",
+      "png": "contenido/publicar/2026-12-13-equipo-plantel-0358.png",
+      "pngFacebook": "contenido/publicar/2026-12-13-equipo-plantel-0358-fb.png",
+      "texto": "contenido/publicar/2026-12-13-equipo-plantel-0358.txt",
+      "comentario": "contenido/publicar/2026-12-13-equipo-plantel-0358.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

@@ -1,77 +1,8 @@
 {
-  "generado": "2026-12-12T03:22:15.188Z",
-  "semilla": 63821,
+  "generado": "2026-12-13T03:19:09.559Z",
+  "semilla": 5586,
   "formato": "mezcla",
   "dias": {
-    "2026-12-11": [
-      {
-        "hora": "01:30",
-        "ventana": "23:00–02:00",
-        "iso": "2026-12-11T01:30:00-03:00",
-        "pilar": "cancha",
-        "angulo": "torneo-propio",
-        "layout": "banda",
-        "titular": "Tu cancha, tu torneo",
-        "imagen": "cancha-sintetica-aerea.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-12-11-cancha-torneo-propio-ia-1.jpg",
-        "sticker": "CERRÁ CON UNA FINAL",
-        "estilo": "tecnica",
-        "boton": "sombra",
-        "acento": "#c6ff4a",
-        "bajada": "Organizás un torneo en tu propia cancha y lo gestionás desde el panel.",
-        "cta": "Reservá la última fecha gratis",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "cancha|torneo-propio|2.0.0",
-        "slug": "2026-12-11-cancha-torneo-propio-dc1e",
-        "archivo": "contenido/2026-12-11/cancha-torneo-propio-banda.svg",
-        "pie": "Los turnos los anotás en un papel que se pierde el mismo día.\n\nY el turno que se canceló queda vacío porque no lo viste a tiempo.\n\nEn Fulbito publicás tus horarios y las reservas entran sin que contestes el teléfono.\n\nOrganizar es gratis. La inscripción la paga cada equipo, una sola vez.\n\n¿Cuántas canchas tenés?\n\nReservá la última fecha gratis. El enlace está en el primer comentario.\n\nEtiquetá al dueño de la cancha.\n\n#fulbitoarena #futbolcordoba #canchasdefutbol #futbol5",
-        "comentario": "Publicás los horarios y el que reserva lo hace sin llamarte.\n\n¿Cuántas canchas tenés?\nhttps://fulbitoarena.com.ar",
-        "modelo": "Organizar es gratis. La inscripción la paga cada equipo, una sola vez.",
-        "formato": "post",
-        "formatoPublicacion": "carrusel3",
-        "laminasExtra": 2,
-        "reelEstilo": "ig:banda,fb:clasico,yt:documental,tk:banda",
-        "archivoFacebook": "contenido/2026-12-11/cancha-torneo-propio-banda-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-12-11-cancha-torneo-propio-ia-1.jpg",
-            "2026-12-11-cancha-torneo-propio-ia-2.jpg",
-            "2026-12-11-cancha-torneo-propio-ia-3.jpg"
-          ],
-          "fbFeed": [
-            "2026-12-11-cancha-torneo-propio-ia-6.jpg",
-            "2026-12-11-cancha-torneo-propio-ia-4.jpg",
-            "2026-12-11-cancha-torneo-propio-ia-5.jpg"
-          ],
-          "igReel": [
-            "2026-12-11-cancha-torneo-propio-ia-7.jpg",
-            "2026-12-11-cancha-torneo-propio-ia-12.jpg",
-            "2026-12-11-cancha-torneo-propio-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-12-11-cancha-torneo-propio-ia-8.jpg",
-            "2026-12-11-cancha-torneo-propio-ia-4.jpg",
-            "2026-12-11-cancha-torneo-propio-ia-5.jpg"
-          ],
-          "tv": [
-            "2026-12-11-cancha-torneo-propio-ia-9.jpg",
-            "2026-12-11-cancha-torneo-propio-ia-6.jpg",
-            "2026-12-11-cancha-torneo-propio-ia-7.jpg"
-          ],
-          "tkReel": [
-            "2026-12-11-cancha-torneo-propio-ia-10.jpg",
-            "2026-12-11-cancha-torneo-propio-ia-8.jpg",
-            "2026-12-11-cancha-torneo-propio-ia-9.jpg"
-          ],
-          "fbReel": [
-            "2026-12-11-cancha-torneo-propio-ia-11.jpg",
-            "2026-12-11-cancha-torneo-propio-ia-10.jpg",
-            "2026-12-11-cancha-torneo-propio-ia-12.jpg"
-          ]
-        }
-      }
-    ],
     "2026-12-12": [
       {
         "hora": "23:00",
@@ -137,6 +68,75 @@
             "2026-12-12-cancha-fotos-ia-12.jpg",
             "2026-12-12-cancha-fotos-ia-10.jpg",
             "2026-12-12-cancha-fotos-ia-11.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-12-13": [
+      {
+        "hora": "11:00",
+        "ventana": "09:00–11:59",
+        "iso": "2026-12-13T11:00:00-03:00",
+        "pilar": "equipo",
+        "angulo": "plantel",
+        "layout": "banda",
+        "titular": "El plantel se arma con un link",
+        "imagen": "hombres-equipo.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-12-13-equipo-plantel-ia-1.jpg",
+        "sticker": "CERRÁ CON UNA FINAL",
+        "estilo": "editorial",
+        "boton": "flecha",
+        "acento": "#7ee0ff",
+        "bajada": "Se terminó la lista del cuaderno que nadie actualiza.",
+        "cta": "Reservá la última fecha",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "equipo|plantel|2.1.0",
+        "slug": "2026-12-13-equipo-plantel-0358",
+        "archivo": "contenido/2026-12-13/equipo-plantel-banda.svg",
+        "pie": "La información del equipo está repartida entre el grupo y la cabeza del capitán.\n\nY el que llega tarde igual juega, porque nadie tiene la lista a mano.\n\nEn Fulbito el plantel confirma desde el celular y la lista se arma sola.\n\n¿Cuántos jugadores son en tu equipo?\n\nReservá la última fecha. El enlace está en el primer comentario.\n\nMandale esto a tu capitán.\n\n#fulbitoarena #futbolcordoba #equipodebarrio #futbolamateur",
+        "comentario": "El plantel se invita con un link y cada uno confirma desde su teléfono.\n\n¿Cuántos jugadores son en tu equipo?\nhttps://fulbitoarena.com.ar",
+        "modelo": null,
+        "formato": "post",
+        "formatoPublicacion": "carrusel3",
+        "laminasExtra": 2,
+        "reelEstilo": "ig:tres,fb:dato,yt:banda,tk:clasico",
+        "archivoFacebook": "contenido/2026-12-13/equipo-plantel-banda-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-12-13-equipo-plantel-ia-1.jpg",
+            "2026-12-13-equipo-plantel-ia-2.jpg",
+            "2026-12-13-equipo-plantel-ia-3.jpg"
+          ],
+          "fbFeed": [
+            "2026-12-13-equipo-plantel-ia-8.jpg",
+            "2026-12-13-equipo-plantel-ia-5.jpg",
+            "2026-12-13-equipo-plantel-ia-6.jpg"
+          ],
+          "igReel": [
+            "2026-12-13-equipo-plantel-ia-9.jpg",
+            "2026-12-13-equipo-plantel-ia-7.jpg",
+            "2026-12-13-equipo-plantel-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-12-13-equipo-plantel-ia-10.jpg",
+            "2026-12-13-equipo-plantel-ia-4.jpg",
+            "2026-12-13-equipo-plantel-ia-5.jpg"
+          ],
+          "tv": [
+            "2026-12-13-equipo-plantel-ia-11.jpg",
+            "2026-12-13-equipo-plantel-ia-6.jpg",
+            "2026-12-13-equipo-plantel-ia-7.jpg"
+          ],
+          "tkReel": [
+            "2026-12-13-equipo-plantel-ia-12.jpg",
+            "2026-12-13-equipo-plantel-ia-8.jpg",
+            "2026-12-13-equipo-plantel-ia-9.jpg"
+          ],
+          "fbReel": [
+            "2026-12-13-equipo-plantel-ia-4.jpg",
+            "2026-12-13-equipo-plantel-ia-10.jpg",
+            "2026-12-13-equipo-plantel-ia-11.jpg"
           ]
         }
       }

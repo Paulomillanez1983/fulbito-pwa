@@ -1647,6 +1647,13 @@
       "id": "cancha|fotos|2.1.2",
       "archivo": "contenido/2026-12-12/cancha-fotos-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-12-13",
+      "hora": "11:00",
+      "id": "equipo|plantel|2.1.0",
+      "archivo": "contenido/2026-12-13/equipo-plantel-banda.svg",
+      "estado": "programada"
     }
   ]
 }

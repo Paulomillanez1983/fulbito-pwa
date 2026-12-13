@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-tk-2026-12-13-equipo-plantel-0358.mp4",
+  "estilo": "clasico",
+  "sonidos": [
+    "corte@2.75s",
+    "corte@5.61s",
+    "remate@8.15s"
+  ],
+  "duracion": 8.6,
+  "fps": 30,
+  "cuadros": 258,
+  "titular": "El plantel se arma\ncon un link",
+  "gancho": "El que no arriesga no gana.",
+  "beneficio": "El clásico del barrio se juega con fixture y tabla, no con un grupo de WhatsApp.",
+  "fotos": [
+    "2026-12-13-equipo-plantel-ia-12.jpg",
+    "2026-12-13-equipo-plantel-ia-8.jpg"
+  ]
+}

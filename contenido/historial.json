@@ -2946,5 +2946,35 @@
     "firma": "ba764c7e",
     "semilla": 63821,
     "tema": "clasico"
+  },
+  {
+    "id": "equipo|plantel|2.1.0",
+    "titular": "El plantel se arma con un link",
+    "imagen": "hombres-equipo.jpg",
+    "fecha": "2026-12-13",
+    "hora": "11:00",
+    "archivo": "contenido/2026-12-13/equipo-plantel-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "14-trap-montana.m4a | 09-funk-cancha.m4a | 08-punk-rapido.m4a | 07-rock-levantado.m4a | 14-trap-montana.m4a",
+    "gancho": "ig:domingo|fb:ganar|yt:pilar-equipo|tk:arriesga|tv:sabado",
+    "reelEstilo": "ig:tres,fb:dato,yt:banda,tk:clasico",
+    "imagenesIa": [
+      "2026-12-13-equipo-plantel-ia-1.jpg",
+      "2026-12-13-equipo-plantel-ia-8.jpg",
+      "2026-12-13-equipo-plantel-ia-9.jpg",
+      "2026-12-13-equipo-plantel-ia-10.jpg",
+      "2026-12-13-equipo-plantel-ia-11.jpg",
+      "2026-12-13-equipo-plantel-ia-12.jpg",
+      "2026-12-13-equipo-plantel-ia-4.jpg",
+      "2026-12-13-equipo-plantel-ia-2.jpg",
+      "2026-12-13-equipo-plantel-ia-3.jpg",
+      "2026-12-13-equipo-plantel-ia-5.jpg",
+      "2026-12-13-equipo-plantel-ia-6.jpg",
+      "2026-12-13-equipo-plantel-ia-7.jpg"
+    ],
+    "firma": "3d267f71",
+    "semilla": 5586,
+    "tema": "clasico"
   }
 ]
