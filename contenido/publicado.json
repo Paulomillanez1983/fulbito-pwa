@@ -2851,5 +2851,55 @@
         "hora": "2026-12-13T02:05:59.325Z"
       }
     ]
+  },
+  "2026-12-13": {
+    "aprobado": true,
+    "aprobadoEl": "2026-12-13T14:02:33.415Z",
+    "aprobadoPor": "motor",
+    "aprobadoPorque": [
+      "cuatro marcas presentes (logo, titular, llamado, sitio)",
+      "PNG con peso real",
+      "videos de Instagram/Facebook, Facebook, Short y 16:9",
+      "texto sin enlaces rotos",
+      "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "17890993737623374"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122132897889371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "11:00",
+    "pilar": "equipo",
+    "media_id": "17890993737623374",
+    "comentario_ig": null,
+    "comentario_fb": "122132897907371837",
+    "atraso_min": 2,
+    "medida": false,
+    "titular": "El plantel se arma con un link",
+    "cuando": "2026-12-13T14:05:16.013Z",
+    "youtube": [
+      {
+        "id": "NkAsMm-BxNA",
+        "tipo": "short",
+        "hora": "2026-12-13T14:05:18.094Z"
+      },
+      {
+        "id": "dQyFjliPC9c",
+        "tipo": "16:9",
+        "hora": "2026-12-13T14:05:20.234Z"
+      }
+    ]
   }
 }
