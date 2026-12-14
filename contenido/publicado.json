@@ -2913,21 +2913,33 @@
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
     ],
-    "publicado": false,
+    "publicado": true,
     "completo": false,
-    "redes": {},
+    "redes": {
+      "ig": {
+        "ok": false,
+        "motivo": "la API rechazó la publicación"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122132962749371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
     "faltan": [
-      "ig",
-      "fb"
+      "ig"
     ],
     "hora": "01:45",
     "pilar": "profe",
     "media_id": null,
     "comentario_ig": null,
-    "comentario_fb": null,
-    "atraso_min": 92,
+    "comentario_fb": "122132962767371837",
+    "atraso_min": 103,
     "medida": false,
     "titular": "Tu perfil, un link",
-    "cuando": "2026-12-14T06:17:47.538Z"
+    "cuando": "2026-12-14T06:30:05.410Z"
   }
 }
