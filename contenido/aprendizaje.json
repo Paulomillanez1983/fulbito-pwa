@@ -1654,6 +1654,13 @@
       "id": "equipo|plantel|2.1.0",
       "archivo": "contenido/2026-12-13/equipo-plantel-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-12-14",
+      "hora": "01:45",
+      "id": "profe|perfil|2.1.1",
+      "archivo": "contenido/2026-12-14/profe-perfil-banda.svg",
+      "estado": "programada"
     }
   ]
 }

@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-tk-2026-12-14-profe-perfil-b05d.mp4",
+  "estilo": "cita",
+  "sonidos": [
+    "corte@1.95s",
+    "corte@4.01s",
+    "remate@5.75s"
+  ],
+  "duracion": 6.2,
+  "fps": 30,
+  "cuadros": 186,
+  "titular": "Tu perfil,\nun link",
+  "gancho": "Jugar lindo no alcanza. Hay que ganar.",
+  "beneficio": "El pase se carga una vez y aparece en el plantel de todas las categorías.",
+  "fotos": [
+    "2026-12-14-profe-perfil-ia-2.jpg",
+    "2026-12-14-profe-perfil-ia-8.jpg"
+  ]
+}

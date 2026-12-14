@@ -2976,5 +2976,33 @@
     "firma": "3d267f71",
     "semilla": 5586,
     "tema": "clasico"
+  },
+  {
+    "id": "profe|perfil|2.1.1",
+    "titular": "Tu perfil, un link",
+    "imagen": "silbato-planilla.jpg",
+    "fecha": "2026-12-14",
+    "hora": "01:45",
+    "archivo": "contenido/2026-12-14/profe-perfil-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "jamendo-1510652.m4a | 05-rock-duro.m4a | 14-trap-montana.m4a | jamendo-22291.m4a | 15-beats-cancha.m4a",
+    "gancho": "ig:pilar-profe|fb:cancha-habla|yt:barrio|tk:ganar|tv:domingo",
+    "reelEstilo": "ig:banda,fb:documental,yt:banda,tk:cita",
+    "imagenesIa": [
+      "2026-12-14-profe-perfil-ia-1.jpg",
+      "2026-12-14-profe-perfil-ia-7.jpg",
+      "2026-12-14-profe-perfil-ia-8.jpg",
+      "2026-12-14-profe-perfil-ia-9.jpg",
+      "2026-12-14-profe-perfil-ia-10.jpg",
+      "2026-12-14-profe-perfil-ia-2.jpg",
+      "2026-12-14-profe-perfil-ia-3.jpg",
+      "2026-12-14-profe-perfil-ia-4.jpg",
+      "2026-12-14-profe-perfil-ia-5.jpg",
+      "2026-12-14-profe-perfil-ia-6.jpg"
+    ],
+    "firma": "ba1544ac",
+    "semilla": 90770,
+    "tema": "fichaje"
   }
 ]

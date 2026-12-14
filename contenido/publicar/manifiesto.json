@@ -986,6 +986,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-12-14",
+      "hora": "01:45",
+      "pilar": "profe",
+      "titular": "Tu perfil, un link",
+      "png": "contenido/publicar/2026-12-14-profe-perfil-b05d.png",
+      "pngFacebook": "contenido/publicar/2026-12-14-profe-perfil-b05d-fb.png",
+      "texto": "contenido/publicar/2026-12-14-profe-perfil-b05d.txt",
+      "comentario": "contenido/publicar/2026-12-14-profe-perfil-b05d.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

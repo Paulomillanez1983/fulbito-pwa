@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-fb-2026-12-14-profe-perfil-b05d.mp4",
+  "estilo": "documental",
+  "sonidos": [
+    "corte@4.55s",
+    "corte@9.21s",
+    "remate@13.55s"
+  ],
+  "duracion": 14,
+  "fps": 30,
+  "cuadros": 420,
+  "titular": "Tu perfil,\nun link",
+  "gancho": "En la cancha se habla.",
+  "beneficio": "El pase se carga una vez y aparece en el plantel de todas las categorías.",
+  "fotos": [
+    "2026-12-14-profe-perfil-ia-3.jpg",
+    "2026-12-14-profe-perfil-ia-10.jpg"
+  ]
+}

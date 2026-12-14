@@ -1,0 +1,21 @@
+{
+  "video": "contenido/reels/reel-tv-2026-12-14-profe-perfil-b05d.mp4",
+  "formato": "16:9",
+  "duracion": 14,
+  "escenas": 4,
+  "sonidos": [
+    "corte@3.38s",
+    "corte@6.88s",
+    "corte@10.38s",
+    "remate@13.55s"
+  ],
+  "cuadros": 420,
+  "titular": "Tu perfil,\nun link",
+  "kicker": "PARA EL PROFESOR",
+  "beneficio": "Tus clases, con alumnos y turnos",
+  "fotos": [
+    "2026-12-14-profe-perfil-ia-10.jpg",
+    "2026-12-14-profe-perfil-ia-6.jpg",
+    "2026-12-14-profe-perfil-ia-7.jpg"
+  ]
+}

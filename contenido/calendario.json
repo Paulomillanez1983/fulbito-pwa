@@ -1,77 +1,8 @@
 {
-  "generado": "2026-12-13T03:19:09.559Z",
-  "semilla": 5586,
+  "generado": "2026-12-14T03:15:58.094Z",
+  "semilla": 90770,
   "formato": "mezcla",
   "dias": {
-    "2026-12-12": [
-      {
-        "hora": "23:00",
-        "ventana": "23:00–02:00",
-        "iso": "2026-12-12T23:00:00-03:00",
-        "pilar": "cancha",
-        "angulo": "fotos",
-        "layout": "banda",
-        "titular": "La foto vende antes que el precio",
-        "imagen": "partido-aereo.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-12-12-cancha-fotos-ia-1.jpg",
-        "sticker": "CERRÁ CON UNA FINAL",
-        "estilo": "impacto",
-        "boton": "arco",
-        "acento": "#ff8a3d",
-        "bajada": "Subís las fotos una vez y quedan en la ficha.",
-        "cta": "Reservá la última fecha gratis",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "cancha|fotos|2.1.2",
-        "slug": "2026-12-12-cancha-fotos-443d",
-        "archivo": "contenido/2026-12-12/cancha-fotos-banda.svg",
-        "pie": "Te llaman para reservar mientras estás jugando un partido.\n\nY el turno que se canceló queda vacío porque no lo viste a tiempo.\n\nEn Fulbito publicás tus horarios y las reservas entran sin que contestes el teléfono.\n\nCrear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.\n\n¿Cuántas canchas tenés?\n\nReservá la última fecha gratis. El enlace está en el primer comentario.\n\nEtiquetá al dueño de la cancha.\n\n#fulbitoarena #futbolcordoba #canchasdefutbol #futbol5",
-        "comentario": "Publicás los horarios y el que reserva lo hace sin llamarte.\n\n¿Cuántas canchas tenés?\nhttps://fulbitoarena.com.ar",
-        "modelo": "Crear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.",
-        "formato": "post",
-        "formatoPublicacion": "carrusel3",
-        "laminasExtra": 2,
-        "reelEstilo": "ig:documental,fb:cita,yt:clasico,tk:banda",
-        "archivoFacebook": "contenido/2026-12-12/cancha-fotos-banda-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-12-12-cancha-fotos-ia-1.jpg",
-            "2026-12-12-cancha-fotos-ia-2.jpg",
-            "2026-12-12-cancha-fotos-ia-3.jpg"
-          ],
-          "fbFeed": [
-            "2026-12-12-cancha-fotos-ia-7.jpg",
-            "2026-12-12-cancha-fotos-ia-4.jpg",
-            "2026-12-12-cancha-fotos-ia-5.jpg"
-          ],
-          "igReel": [
-            "2026-12-12-cancha-fotos-ia-8.jpg",
-            "2026-12-12-cancha-fotos-ia-6.jpg",
-            "2026-12-12-cancha-fotos-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-12-12-cancha-fotos-ia-9.jpg",
-            "2026-12-12-cancha-fotos-ia-4.jpg",
-            "2026-12-12-cancha-fotos-ia-5.jpg"
-          ],
-          "tv": [
-            "2026-12-12-cancha-fotos-ia-10.jpg",
-            "2026-12-12-cancha-fotos-ia-6.jpg",
-            "2026-12-12-cancha-fotos-ia-7.jpg"
-          ],
-          "tkReel": [
-            "2026-12-12-cancha-fotos-ia-11.jpg",
-            "2026-12-12-cancha-fotos-ia-8.jpg",
-            "2026-12-12-cancha-fotos-ia-9.jpg"
-          ],
-          "fbReel": [
-            "2026-12-12-cancha-fotos-ia-12.jpg",
-            "2026-12-12-cancha-fotos-ia-10.jpg",
-            "2026-12-12-cancha-fotos-ia-11.jpg"
-          ]
-        }
-      }
-    ],
     "2026-12-13": [
       {
         "hora": "11:00",
@@ -137,6 +68,73 @@
             "2026-12-13-equipo-plantel-ia-4.jpg",
             "2026-12-13-equipo-plantel-ia-10.jpg",
             "2026-12-13-equipo-plantel-ia-11.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-12-14": [
+      {
+        "hora": "01:45",
+        "ventana": "23:00–02:00",
+        "iso": "2026-12-14T01:45:00-03:00",
+        "pilar": "profe",
+        "angulo": "perfil",
+        "layout": "banda",
+        "titular": "Tu perfil, un link",
+        "imagen": "silbato-planilla.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-12-14-profe-perfil-ia-1.jpg",
+        "sticker": "CERRÁ CON UNA FINAL",
+        "estilo": "tecnica",
+        "boton": "marco",
+        "acento": "#ff6fa5",
+        "bajada": "Se comparte en historias y estados, sin depender del boca en boca.",
+        "cta": "Publicá tus clases gratis",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "profe|perfil|2.1.1",
+        "slug": "2026-12-14-profe-perfil-b05d",
+        "archivo": "contenido/2026-12-14/profe-perfil-banda.svg",
+        "pie": "Tus alumnos te encuentran por recomendación, no por lo que sabés.\n\nEl que te busca no tiene dónde ver tu especialidad ni tu zona.\n\nEn Fulbito tenés tu perfil con especialidad y zona, y tus alumnos reservan ahí.\n\nOrganizar es gratis. La inscripción la paga cada equipo, una sola vez.\n\n¿Qué categorías entrenás?\n\nPublicá tus clases gratis. El enlace está en el primer comentario.\n\nEtiquetá a tu profe.\n\n#fulbitoarena #futbolcordoba #profedefutbol #entrenadordefutbol",
+        "comentario": "Tu perfil muestra especialidad, zona y las categorías que entrenás.\n\n¿Qué categorías entrenás?\nhttps://fulbitoarena.com.ar",
+        "modelo": "Organizar es gratis. La inscripción la paga cada equipo, una sola vez.",
+        "formato": "post",
+        "formatoPublicacion": "simple",
+        "laminasExtra": 0,
+        "reelEstilo": "ig:banda,fb:documental,yt:banda,tk:cita",
+        "archivoFacebook": "contenido/2026-12-14/profe-perfil-banda-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-12-14-profe-perfil-ia-1.jpg"
+          ],
+          "fbFeed": [
+            "2026-12-14-profe-perfil-ia-7.jpg",
+            "2026-12-14-profe-perfil-ia-4.jpg",
+            "2026-12-14-profe-perfil-ia-5.jpg"
+          ],
+          "igReel": [
+            "2026-12-14-profe-perfil-ia-8.jpg",
+            "2026-12-14-profe-perfil-ia-6.jpg",
+            "2026-12-14-profe-perfil-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-12-14-profe-perfil-ia-9.jpg",
+            "2026-12-14-profe-perfil-ia-4.jpg",
+            "2026-12-14-profe-perfil-ia-5.jpg"
+          ],
+          "tv": [
+            "2026-12-14-profe-perfil-ia-10.jpg",
+            "2026-12-14-profe-perfil-ia-6.jpg",
+            "2026-12-14-profe-perfil-ia-7.jpg"
+          ],
+          "tkReel": [
+            "2026-12-14-profe-perfil-ia-2.jpg",
+            "2026-12-14-profe-perfil-ia-8.jpg",
+            "2026-12-14-profe-perfil-ia-9.jpg"
+          ],
+          "fbReel": [
+            "2026-12-14-profe-perfil-ia-3.jpg",
+            "2026-12-14-profe-perfil-ia-10.jpg",
+            "2026-12-14-profe-perfil-ia-1.jpg"
           ]
         }
       }
