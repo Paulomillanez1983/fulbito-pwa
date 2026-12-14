@@ -2914,32 +2914,42 @@
       "sin palabras de riesgo para Meta"
     ],
     "publicado": true,
-    "completo": false,
+    "completo": true,
     "redes": {
       "ig": {
-        "ok": false,
-        "motivo": "la API rechazó la publicación"
+        "ok": true,
+        "id": "18134216024483913"
       },
       "fb": {
         "ok": true,
-        "id": "122132962749371837"
+        "id": "1225742150612374"
       },
       "fb_reel": {
         "ok": true,
         "id": "1225742150612374"
       }
     },
-    "faltan": [
-      "ig"
-    ],
+    "faltan": [],
     "hora": "01:45",
     "pilar": "profe",
-    "media_id": null,
+    "media_id": "18134216024483913",
     "comentario_ig": null,
-    "comentario_fb": "122132962767371837",
-    "atraso_min": 103,
+    "comentario_fb": null,
+    "atraso_min": 640,
     "medida": false,
     "titular": "Tu perfil, un link",
-    "cuando": "2026-12-14T06:30:05.410Z"
+    "cuando": "2026-12-14T15:28:30.235Z",
+    "youtube": [
+      {
+        "id": "Dj8fFMnBaNE",
+        "tipo": "short",
+        "hora": "2026-12-14T15:28:32.136Z"
+      },
+      {
+        "id": "JK9MgL4vLQU",
+        "tipo": "16:9",
+        "hora": "2026-12-14T15:28:34.208Z"
+      }
+    ]
   }
 }
