@@ -3004,5 +3004,35 @@
     "firma": "ba1544ac",
     "semilla": 90770,
     "tema": "fichaje"
+  },
+  {
+    "id": "federacion|tabla-liga|2.0.1",
+    "titular": "Una liga, una tabla",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2026-12-15",
+    "hora": "17:15",
+    "archivo": "contenido/2026-12-15/federacion-tabla-liga-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "04-rock-energia.m4a | 13-electronico-activo.m4a | 14-trap-montana.m4a | 04-rock-energia.m4a | Lifted.mp4",
+    "gancho": "ig:cancha-habla|fb:me-cortaron-las-piernas|yt:domingo|tk:pilar-federacion|tv:ganar",
+    "reelEstilo": "ig:dato,fb:banda,yt:documental,tk:impacto",
+    "imagenesIa": [
+      "2026-12-15-federacion-tabla-liga-ia-1.jpg",
+      "2026-12-15-federacion-tabla-liga-ia-10.jpg",
+      "2026-12-15-federacion-tabla-liga-ia-11.jpg",
+      "2026-12-15-federacion-tabla-liga-ia-12.jpg",
+      "2026-12-15-federacion-tabla-liga-ia-4.jpg",
+      "2026-12-15-federacion-tabla-liga-ia-5.jpg",
+      "2026-12-15-federacion-tabla-liga-ia-6.jpg",
+      "2026-12-15-federacion-tabla-liga-ia-2.jpg",
+      "2026-12-15-federacion-tabla-liga-ia-3.jpg",
+      "2026-12-15-federacion-tabla-liga-ia-7.jpg",
+      "2026-12-15-federacion-tabla-liga-ia-8.jpg",
+      "2026-12-15-federacion-tabla-liga-ia-9.jpg"
+    ],
+    "firma": "54afa89f",
+    "semilla": 45283,
+    "tema": "arbitraje"
   }
 ]

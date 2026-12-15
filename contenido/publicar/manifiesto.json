@@ -1003,6 +1003,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-12-15",
+      "hora": "17:15",
+      "pilar": "federacion",
+      "titular": "Una liga, una tabla",
+      "png": "contenido/publicar/2026-12-15-federacion-tabla-liga-656f.png",
+      "pngFacebook": "contenido/publicar/2026-12-15-federacion-tabla-liga-656f-fb.png",
+      "texto": "contenido/publicar/2026-12-15-federacion-tabla-liga-656f.txt",
+      "comentario": "contenido/publicar/2026-12-15-federacion-tabla-liga-656f.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

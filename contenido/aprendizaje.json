@@ -1665,6 +1665,13 @@
       "id": "profe|perfil|2.1.1",
       "archivo": "contenido/2026-12-14/profe-perfil-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-12-15",
+      "hora": "17:15",
+      "id": "federacion|tabla-liga|2.0.1",
+      "archivo": "contenido/2026-12-15/federacion-tabla-liga-banda.svg",
+      "estado": "programada"
     }
   ]
 }
