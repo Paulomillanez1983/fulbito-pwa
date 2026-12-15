@@ -2978,6 +2978,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18031818773932196"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122133174423371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "17:15",
+    "pilar": "federacion",
+    "media_id": "18031818773932196",
+    "comentario_ig": null,
+    "comentario_fb": "122133174441371837",
+    "atraso_min": 2,
+    "medida": false,
+    "titular": "Una liga, una tabla",
+    "cuando": "2026-12-15T20:21:17.164Z",
+    "youtube": [
+      {
+        "id": "5aQxP1HdrFU",
+        "tipo": "short",
+        "hora": "2026-12-15T20:21:20.061Z"
+      },
+      {
+        "id": "G3UcOL_lvac",
+        "tipo": "16:9",
+        "hora": "2026-12-15T20:21:21.632Z"
+      }
     ]
   }
 }
