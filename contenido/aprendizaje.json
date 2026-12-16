@@ -1676,6 +1676,13 @@
       "id": "federacion|tabla-liga|2.0.1",
       "archivo": "contenido/2026-12-15/federacion-tabla-liga-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-12-16",
+      "hora": "23:30",
+      "id": "organizador|grupos|2.1.0",
+      "archivo": "contenido/2026-12-16/organizador-grupos-arriba.svg",
+      "estado": "programada"
     }
   ]
 }
