@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-fb-2026-12-17-cancha-opiniones-f5b2.mp4",
+  "estilo": "cita",
+  "sonidos": [
+    "corte@1.95s",
+    "corte@4.01s",
+    "remate@5.75s"
+  ],
+  "duracion": 6.2,
+  "fps": 30,
+  "cuadros": 186,
+  "titular": "Tu ficha,\ncon opiniones",
+  "gancho": "¿Te llaman para reservar?",
+  "beneficio": "El pase se carga una vez y aparece en el plantel de todas las categorías.",
+  "fotos": [
+    "2026-12-17-cancha-opiniones-ia-8.jpg",
+    "2026-12-17-cancha-opiniones-ia-10.jpg"
+  ]
+}

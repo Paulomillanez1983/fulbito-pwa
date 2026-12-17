@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-tk-2026-12-17-cancha-opiniones-f5b2.mp4",
+  "estilo": "clasico",
+  "sonidos": [
+    "corte@2.75s",
+    "corte@5.61s",
+    "remate@8.15s"
+  ],
+  "duracion": 8.6,
+  "fps": 30,
+  "cuadros": 258,
+  "titular": "Tu ficha,\ncon opiniones",
+  "gancho": "El que no arriesga no gana.",
+  "beneficio": "El pase se carga una vez y aparece en el plantel de todas las categorías.",
+  "fotos": [
+    "2026-12-17-cancha-opiniones-ia-7.jpg",
+    "2026-12-17-cancha-opiniones-ia-8.jpg"
+  ]
+}

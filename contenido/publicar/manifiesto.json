@@ -1037,6 +1037,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-12-17",
+      "hora": "17:00",
+      "pilar": "cancha",
+      "titular": "Tu ficha, con opiniones",
+      "png": "contenido/publicar/2026-12-17-cancha-opiniones-f5b2.png",
+      "pngFacebook": "contenido/publicar/2026-12-17-cancha-opiniones-f5b2-fb.png",
+      "texto": "contenido/publicar/2026-12-17-cancha-opiniones-f5b2.txt",
+      "comentario": "contenido/publicar/2026-12-17-cancha-opiniones-f5b2.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }
