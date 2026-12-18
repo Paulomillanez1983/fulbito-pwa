@@ -3121,5 +3121,17 @@
     "medida": false,
     "titular": "Tu ficha, con opiniones",
     "cuando": "2026-12-17T20:06:43.196Z"
+  },
+  "2026-12-18": {
+    "aprobado": true,
+    "aprobadoEl": "2026-12-18T06:23:56.283Z",
+    "aprobadoPor": "motor",
+    "aprobadoPorque": [
+      "cuatro marcas presentes (logo, titular, llamado, sitio)",
+      "PNG con peso real",
+      "videos de Instagram/Facebook, Facebook, Short y 16:9",
+      "texto sin enlaces rotos",
+      "sin palabras de riesgo para Meta"
+    ]
   }
 }
