@@ -3140,6 +3140,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "17966101767255412"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122133526257371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "11:30",
+    "pilar": "club",
+    "media_id": "17966101767255412",
+    "comentario_ig": null,
+    "comentario_fb": "122133526275371837",
+    "atraso_min": 2,
+    "medida": false,
+    "titular": "Tu club entero, en una pantalla",
+    "cuando": "2026-12-18T14:36:25.364Z",
+    "youtube": [
+      {
+        "id": "N_d2dRF27KQ",
+        "tipo": "short",
+        "hora": "2026-12-18T14:36:27.356Z"
+      },
+      {
+        "id": "MQKOaJbFVmQ",
+        "tipo": "16:9",
+        "hora": "2026-12-18T14:36:28.972Z"
+      }
     ]
   }
 }
