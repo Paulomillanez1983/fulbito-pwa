@@ -1054,6 +1054,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-12-18",
+      "hora": "11:30",
+      "pilar": "club",
+      "titular": "Tu club entero, en una pantalla",
+      "png": "contenido/publicar/2026-12-18-club-casa-f05c.png",
+      "pngFacebook": "contenido/publicar/2026-12-18-club-casa-f05c-fb.png",
+      "texto": "contenido/publicar/2026-12-18-club-casa-f05c.txt",
+      "comentario": "contenido/publicar/2026-12-18-club-casa-f05c.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }
