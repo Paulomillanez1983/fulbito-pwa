@@ -3124,5 +3124,33 @@
     "firma": "5fff2b79",
     "semilla": 13904,
     "tema": "arbitraje"
+  },
+  {
+    "id": "organizador|fixture|2.1.2",
+    "titular": "Armás el torneo y el fixture aparece",
+    "imagen": "equipo-mixto-huddle.jpg",
+    "fecha": "2026-12-19",
+    "hora": "11:30",
+    "archivo": "contenido/2026-12-19/organizador-fixture-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "09-funk-cancha.m4a | 11-hiphop-alterno.m4a | 10-trap-beat.m4a | Electro_Sky.mp4 | 15-beats-cancha.m4a",
+    "gancho": "ig:planilla|fb:pilar-organizador|yt:barrio|tk:pelota-no-se-mancha|tv:equipo",
+    "reelEstilo": "ig:documental,fb:dato,yt:banda,tk:banda",
+    "imagenesIa": [
+      "2026-12-19-organizador-fixture-ia-1.jpg",
+      "2026-12-19-organizador-fixture-ia-3.jpg",
+      "2026-12-19-organizador-fixture-ia-4.jpg",
+      "2026-12-19-organizador-fixture-ia-5.jpg",
+      "2026-12-19-organizador-fixture-ia-6.jpg",
+      "2026-12-19-organizador-fixture-ia-7.jpg",
+      "2026-12-19-organizador-fixture-ia-8.jpg",
+      "2026-12-19-organizador-fixture-ia-2.jpg",
+      "2026-12-19-organizador-fixture-ia-9.jpg",
+      "2026-12-19-organizador-fixture-ia-10.jpg"
+    ],
+    "firma": "58837a01",
+    "semilla": 486,
+    "tema": "fichaje"
   }
 ]

@@ -1705,6 +1705,13 @@
       "id": "club|casa|2.1.2",
       "archivo": "contenido/2026-12-18/club-casa-arriba.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-12-19",
+      "hora": "11:30",
+      "id": "organizador|fixture|2.1.2",
+      "archivo": "contenido/2026-12-19/organizador-fixture-banda.svg",
+      "estado": "programada"
     }
   ]
 }

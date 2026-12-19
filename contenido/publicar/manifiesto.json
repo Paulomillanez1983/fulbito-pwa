@@ -1071,6 +1071,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-12-19",
+      "hora": "11:30",
+      "pilar": "organizador",
+      "titular": "Armás el torneo y el fixture aparece",
+      "png": "contenido/publicar/2026-12-19-organizador-fixture-3030.png",
+      "pngFacebook": "contenido/publicar/2026-12-19-organizador-fixture-3030-fb.png",
+      "texto": "contenido/publicar/2026-12-19-organizador-fixture-3030.txt",
+      "comentario": "contenido/publicar/2026-12-19-organizador-fixture-3030.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }
