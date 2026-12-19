@@ -3198,6 +3198,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "17993518158094656"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122133648183371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "11:30",
+    "pilar": "organizador",
+    "media_id": "17993518158094656",
+    "comentario_ig": null,
+    "comentario_fb": "122133648207371837",
+    "atraso_min": 2,
+    "medida": false,
+    "titular": "Armás el torneo y el fixture aparece",
+    "cuando": "2026-12-19T14:35:47.338Z",
+    "youtube": [
+      {
+        "id": "tYV8Ea2y0og",
+        "tipo": "short",
+        "hora": "2026-12-19T14:35:49.251Z"
+      },
+      {
+        "id": "M3rknh8FkcE",
+        "tipo": "16:9",
+        "hora": "2026-12-19T14:35:51.179Z"
+      }
     ]
   }
 }
