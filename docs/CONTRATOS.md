@@ -2,14 +2,14 @@
 
 Generado por `npm run contratos`. **No editar a mano.**
 
-- Base medida: 2026-10-28 · origen: `catalogo.json`
-- Tablas: 72 · columnas: 926 · funciones: 93 · políticas: 238
+- Base medida: 2026-12-21 · origen: `catalogo.json`
+- Tablas: 72 · columnas: 927 · funciones: 94 · políticas: 238
 
 ## Tablas
 
 | Tabla | Cols | Filas | RLS | Políticas | Archivos que la tocan |
 |---|---:|---:|---|---:|---|
-| `account_entitlements` | 9 | 12 | on/no-force | 3 | `app/admin/canchas/page.tsx`<br>`app/admin/emails/page.tsx`<br>`app/admin/page.tsx`<br>+15 |
+| `account_entitlements` | 9 | 12 | on/no-force | 3 | `app/admin/canchas/page.tsx`<br>`app/admin/emails/page.tsx`<br>`app/admin/page.tsx`<br>+16 |
 | `ad_campaign_events` | 9 | 2628 | on/no-force | 3 | `app/admin/page.tsx`<br>`app/admin/publicidad/page.tsx`<br>`components/sponsor-experience.tsx` |
 | `ad_campaigns` | 27 | 2 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/admin/publicidad/page.tsx`<br>`components/admin-payments-panel.tsx`<br>+2 |
 | `app_feature_flags` | 5 | 1 | on/no-force | 4 | `lib/arena-data.ts`<br>`lib/live.ts` |
@@ -36,7 +36,7 @@ Generado por `npm run contratos`. **No editar a mano.**
 | `live_stream_channels` | 10 | 3 | on/no-force | 4 | `app/admin/page.tsx`<br>`lib/arena-data.ts`<br>`lib/friendly-watch-server.ts`<br>+1 |
 | `live_stream_credentials` | 5 | 1 | on/no-force | 0 | `lib/kick-live.ts` |
 | `live_stream_events` | 49 | 1 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/api/admin/stream-safety/review/route.ts`<br>`app/api/live/events/[id]/ingest/route.ts`<br>+14 |
-| `live_stream_permissions` | 13 | 0 | on/no-force | 4 | `app/admin/page.tsx`<br>`components/admin-payments-panel.tsx`<br>`lib/arena-data.ts`<br>+2 |
+| `live_stream_permissions` | 13 | 0 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/api/admin/grants/reverse/route.ts`<br>`components/admin-payments-panel.tsx`<br>+3 |
 | `match_events` | 10 | 0 | on/no-force | 4 | `app/admin/torneos/page.tsx`<br>`app/t/[slug]/operar/page.tsx`<br>`app/t/[slug]/page.tsx`<br>+2 |
 | `match_result_submissions` | 11 | 0 | on/no-force | 3 | `app/admin/page.tsx`<br>`app/api/admin/match-results/review/route.ts`<br>`components/arena-actions.tsx` |
 | `matches` | 18 | 0 | on/no-force | 3 | `app/admin/page.tsx`<br>`app/admin/torneos/page.tsx`<br>`app/api/admin/match-results/review/route.ts`<br>+15 |
@@ -46,10 +46,10 @@ Generado por `npm run contratos`. **No editar a mano.**
 | `payment_messages` | 5 | 16 | on/no-force | 2 | `app/admin/page.tsx`<br>`app/api/admin/users/block/route.ts`<br>`components/admin-payments-panel.tsx`<br>+4 |
 | `payment_requests` | 27 | 50 | on/no-force | 4 | `app/admin/canchas/page.tsx`<br>`app/admin/page.tsx`<br>`app/admin/publicidad/page.tsx`<br>+19 |
 | `player_suspensions` | 14 | 0 | on/no-force | 4 | `app/admin/torneos/page.tsx`<br>`app/t/[slug]/operar/page.tsx`<br>`app/t/[slug]/page.tsx`<br>+2 |
-| `professors` | 26 | 9 | on/no-force | 9 | `app/admin/profesores/page.tsx`<br>`app/api/clubes/afiliacion/route.ts`<br>`app/api/clubes/cuerpo-tecnico/route.ts`<br>+14 |
+| `professors` | 26 | 9 | on/no-force | 9 | `app/admin/profesores/page.tsx`<br>`app/api/admin/grants/reverse/route.ts`<br>`app/api/clubes/afiliacion/route.ts`<br>+15 |
 | `profile_emails` | 5 | 24 | on/no-force | 3 | `app/admin/emails/page.tsx` |
 | `profile_media_updates` | 5 | 23 | on/no-force | 2 | `components/arena-actions.tsx` |
-| `profiles` | 11 | 24 | on/no-force | 2 | `app/admin/canchas/page.tsx`<br>`app/admin/emails/page.tsx`<br>`app/admin/page.tsx`<br>+13 |
+| `profiles` | 12 | 24 | on/no-force | 2 | `app/admin/canchas/page.tsx`<br>`app/admin/emails/page.tsx`<br>`app/admin/page.tsx`<br>+14 |
 | `push_subscriptions` | 10 | 2 | on/no-force | 1 | `app/api/push/subscribe/route.ts`<br>`lib/push-server.ts` |
 | `respaldo_entitlements_20261026` | 9 | 6 | off/no-force | 0 | **nadie** |
 | `respaldo_tournament_pro_20261026` | 9 | 1 | off/no-force | 0 | **nadie** |
@@ -64,23 +64,23 @@ Generado por `npm run contratos`. **No editar a mano.**
 | `support_messages` | 5 | 3 | on/no-force | 2 | `app/admin/page.tsx`<br>`components/account-modals.tsx`<br>`components/admin-payments-panel.tsx`<br>+1 |
 | `support_tickets` | 13 | 2 | on/no-force | 3 | `app/admin/page.tsx`<br>`components/account-modals.tsx`<br>`components/admin-payments-panel.tsx`<br>+1 |
 | `team_formation_settings` | 6 | 0 | on/no-force | 3 | `components/arena-experience.tsx`<br>`lib/arena-data.ts` |
-| `team_members` | 16 | 3 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/admin/torneos/page.tsx`<br>`app/api/admin/notifications/route.ts`<br>+11 |
+| `team_members` | 16 | 3 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/admin/torneos/page.tsx`<br>`app/admin/usuarios/page.tsx`<br>+12 |
 | `team_staff` | 7 | 0 | on/no-force | 2 | `app/api/clubes/cuerpo-tecnico/route.ts`<br>`app/club/page.tsx` |
-| `teams` | 22 | 3 | on/no-force | 6 | `app/admin/page.tsx`<br>`app/admin/torneos/page.tsx`<br>`app/api/admin/escudos/route.ts`<br>+26 |
+| `teams` | 22 | 3 | on/no-force | 6 | `app/admin/page.tsx`<br>`app/admin/torneos/page.tsx`<br>`app/admin/usuarios/page.tsx`<br>+27 |
 | `tournament_documents` | 9 | 0 | on/no-force | 4 | `app/admin/torneos/page.tsx`<br>`app/t/[slug]/page.tsx`<br>`lib/arena-data.ts` |
 | `tournament_draws` | 13 | 0 | on/no-force | 2 | `app/admin/torneos/page.tsx`<br>`app/api/tournaments/[tournamentId]/draw/route.ts`<br>`app/api/tournaments/route.ts`<br>+1 |
 | `tournament_posts` | 10 | 0 | on/no-force | 4 | `app/admin/torneos/page.tsx`<br>`app/t/[slug]/page.tsx`<br>`lib/arena-data.ts` |
 | `tournament_sponsors` | 16 | 0 | on/no-force | 4 | `app/admin/torneos/page.tsx`<br>`app/t/[slug]/page.tsx`<br>`lib/arena-data.ts` |
 | `tournament_staff` | 9 | 0 | on/no-force | 4 | `app/admin/torneos/page.tsx`<br>`app/api/admin/match-results/review/route.ts`<br>`app/api/tournaments/[tournamentId]/staff/route.ts`<br>+3 |
 | `tournament_teams` | 6 | 0 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/admin/torneos/page.tsx`<br>`app/api/admin/notifications/route.ts`<br>+15 |
-| `tournaments` | 42 | 2 | on/no-force | 7 | `app/admin/page.tsx`<br>`app/admin/torneos/page.tsx`<br>`app/api/admin/match-results/review/route.ts`<br>+25 |
+| `tournaments` | 42 | 2 | on/no-force | 7 | `app/admin/page.tsx`<br>`app/admin/torneos/page.tsx`<br>`app/api/admin/grants/reverse/route.ts`<br>+27 |
 | `user_blocks` | 5 | 0 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/api/admin/users/block/route.ts`<br>`components/arena-actions.tsx`<br>+2 |
 | `user_invites` | 15 | 0 | on/no-force | 1 | **nadie** |
 | `user_notifications` | 33 | 381 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/api/admin/notifications/renewals/route.ts`<br>`app/api/admin/notifications/route.ts`<br>+12 |
-| `user_roles` | 3 | 54 | on/no-force | 2 | `app/admin/canchas/page.tsx`<br>`app/admin/emails/page.tsx`<br>`app/admin/layout.tsx`<br>+19 |
+| `user_roles` | 3 | 54 | on/no-force | 2 | `app/admin/canchas/page.tsx`<br>`app/admin/emails/page.tsx`<br>`app/admin/layout.tsx`<br>+21 |
 | `venue_court_types` | 6 | 1 | on/no-force | 2 | **nadie** |
 | `venue_slots` | 14 | 0 | on/no-force | 4 | `app/api/canchas/[id]/horarios/route.ts`<br>`app/turno/[codigo]/page.tsx` |
-| `venues` | 36 | 1 | on/no-force | 3 | `app/admin/canchas/page.tsx`<br>`app/admin/publicidad/page.tsx`<br>`app/admin/torneos/page.tsx`<br>+20 |
+| `venues` | 36 | 1 | on/no-force | 3 | `app/admin/canchas/page.tsx`<br>`app/admin/publicidad/page.tsx`<br>`app/admin/torneos/page.tsx`<br>+22 |
 
 ## Funciones / RPC
 
@@ -98,6 +98,7 @@ Generado por `npm run contratos`. **No editar a mano.**
 | `professors_mapa` | invoker | `components/professors-screen.tsx` |
 | `record_invite_acceptance` | invoker | `components/arena-actions.tsx` |
 | `record_legal_acceptance` | invoker | `app/api/legal/accept/route.ts` |
+| `registrar_mi_actividad` | DEFINER | `app/auth/callback/route.ts` |
 | `resolve_club_invite` | DEFINER | `app/c/[code]/page.tsx` |
 | `resolve_invite_link` | invoker | `app/api/teams/route.ts`<br>`app/api/tournament-teams/route.ts`<br>`lib/arena-data.ts` |
 | `resolver_amistoso_por_codigo` | DEFINER | `lib/arena-data.ts` |

@@ -1,15 +1,15 @@
 {
- "medido": "2026-10-28",
+ "medido": "2026-12-21",
  "proyecto": "tlggovsdkeptwsyytbsz",
  "resumen": {
   "tablas": 72,
-  "columnas": 926,
-  "funciones": 93,
+  "columnas": 927,
+  "funciones": 94,
   "triggers": 67,
   "constraints": 391,
-  "indices": 297,
+  "indices": 298,
   "politicas": 238,
-  "migraciones_aplicadas": 145
+  "migraciones_aplicadas": 148
  },
  "tablas": {
   "account_entitlements": {
@@ -3311,6 +3311,12 @@
     "jersey_number": {
      "tipo": "integer",
      "udt": "int4",
+     "nullable": true,
+     "default": null
+    },
+    "last_seen_at": {
+     "tipo": "timestamp with time zone",
+     "udt": "timestamptz",
      "nullable": true,
      "default": null
     }
@@ -6891,6 +6897,16 @@
    "volatilidad": "v",
    "config": "search_path=public, app_private",
    "definicion": "CREATE OR REPLACE FUNCTION public.record_legal_acceptance(accepted_user_id uuid, accepted_email text, accepted_terms_version text, accepted_privacy_version text, accepted_liability_version text, accepted_source text DEFAULT 'app'::text, accepted_ip_address inet DEFAULT NULL::inet, accepted_user_agent text DEFAULT NULL::text)\n RETURNS legal_acceptances\n LANGUAGE sql\n SET search_path TO 'public', 'app_private'\nAS $function$\n  select app_private.record_legal_acceptance(\n    accepted_user_id,\n    accepted_email,\n    accepted_terms_version,\n    accepted_privacy_version,\n    accepted_liability_version,\n    accepted_source,\n    accepted_ip_address,\n    accepted_user_agent\n  );\n$function$\n"
+  },
+  {
+   "esquema": "public",
+   "nombre": "registrar_mi_actividad",
+   "argumentos": "",
+   "devuelve": "void",
+   "security_definer": true,
+   "volatilidad": "v",
+   "config": "search_path=public, pg_temp",
+   "definicion": "CREATE OR REPLACE FUNCTION public.registrar_mi_actividad()\n RETURNS void\n LANGUAGE sql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$ update public.profiles set last_seen_at = now() where id = auth.uid() and (last_seen_at is null or last_seen_at < now() - interval '1 day'); $function$\n"
   },
   {
    "esquema": "public",
@@ -11858,6 +11874,12 @@
    "tabla": "venues",
    "nombre": "venues_slug_key",
    "definicion": "CREATE UNIQUE INDEX venues_slug_key ON public.venues USING btree (slug)"
+  },
+  {
+   "esquema": "public",
+   "tabla": "profiles",
+   "nombre": "profiles_last_seen_at_idx",
+   "definicion": "CREATE INDEX profiles_last_seen_at_idx ON public.profiles USING btree (last_seen_at DESC NULLS LAST)"
   }
  ],
  "politicas": [
@@ -15042,6 +15064,18 @@
   {
    "version": "20261028140000",
    "nombre": "borrar_torneo_de_verdad"
+  },
+  {
+   "version": "20261220120000",
+   "nombre": "respaldo_con_rls"
+  },
+  {
+   "version": "20261220130000",
+   "nombre": "cerrar_anon_en_app_private"
+  },
+  {
+   "version": "20261221090000",
+   "nombre": "last_seen_y_actividad"
   }
  ],
  "infraestructura": [
