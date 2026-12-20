@@ -37,7 +37,10 @@ type SeccionDelPanel = {
 const secciones: SeccionDelPanel[] = [
   {
     grupo: "Todos los dias",
-    items: [{ href: "/admin", label: "Resumen y pagos" }]
+    items: [
+      { href: "/admin", label: "Resumen y pagos" },
+      { href: "/admin/usuarios", label: "Usuarios" }
+    ]
   },
   {
     // Los nombres de los tres mundos salen del contrato de avisos, que es donde vive la

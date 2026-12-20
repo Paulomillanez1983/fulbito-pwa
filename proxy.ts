@@ -137,6 +137,16 @@ export async function proxy(request: NextRequest) {
 
   const { data } = await supabase.auth.getUser();
 
+  /* Una marca por dia de "esta persona entro": cookie fa-act + RPC que se auto-limita en la base. */
+  if (data?.user && !request.cookies.get("fa-act")?.value) {
+    try {
+      await supabase.rpc("registrar_mi_actividad");
+      response.cookies.set("fa-act", "1", { maxAge: 60 * 60 * 24, sameSite: "lax", path: "/" });
+    } catch {
+      /* que la marca de actividad nunca rompa una navegacion */
+    }
+  }
+
   /*
     LA ENTRADA DE LA APP: SESION + RAIZ = PANTALLA, NO REDIRECCION.
 

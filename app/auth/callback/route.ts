@@ -30,5 +30,14 @@ export async function GET(request: NextRequest) {
     await supabase.from("user_roles").upsert({ user_id: data.user.id, role }, { onConflict: "user_id,role" });
   }
 
+  if (data.user) {
+    /* Marca el ingreso (la funcion se auto-limita a una escritura por dia). Si falla, no frena la entrada. */
+    try {
+      await supabase.rpc("registrar_mi_actividad");
+    } catch {
+      /* la marca de actividad no puede romper el login */
+    }
+  }
+
   return NextResponse.redirect(new URL(next, requestUrl.origin));
 }
