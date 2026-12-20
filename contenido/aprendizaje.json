@@ -1716,6 +1716,13 @@
       "id": "organizador|fixture|2.1.2",
       "archivo": "contenido/2026-12-19/organizador-fixture-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-12-20",
+      "hora": "12:45",
+      "id": "organizador|grupos|2.1.2",
+      "archivo": "contenido/2026-12-20/organizador-grupos-arriba.svg",
+      "estado": "programada"
     }
   ]
 }

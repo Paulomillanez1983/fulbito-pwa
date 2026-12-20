@@ -1088,6 +1088,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-12-20",
+      "hora": "12:45",
+      "pilar": "organizador",
+      "titular": "armás los grupos y quedan armados",
+      "png": "contenido/publicar/2026-12-20-organizador-grupos-352c.png",
+      "pngFacebook": "contenido/publicar/2026-12-20-organizador-grupos-352c-fb.png",
+      "texto": "contenido/publicar/2026-12-20-organizador-grupos-352c.txt",
+      "comentario": "contenido/publicar/2026-12-20-organizador-grupos-352c.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }
