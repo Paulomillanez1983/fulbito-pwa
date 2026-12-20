@@ -24,6 +24,26 @@ function metadataRecord(value: unknown) {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 }
 
+function roundedAmount(value: unknown) {
+  if (typeof value === "number" && Number.isFinite(value)) return Math.round(value);
+  if (typeof value === "string" && value.trim() && Number.isFinite(Number(value))) return Math.round(Number(value));
+  return null;
+}
+
+/**
+ * Importe que Mercado Pago dice haber cobrado. El webhook usa la misma regla; aca se repite para que
+ * el retorno no apruebe un pago cuyo importe no coincida con el de la solicitud.
+ */
+function paymentPaidAmount(payload: Record<string, unknown>) {
+  const direct = roundedAmount(payload.transaction_amount);
+  if (direct !== null) return direct;
+  const autoRecurring = payload.auto_recurring;
+  if (autoRecurring && typeof autoRecurring === "object") {
+    return roundedAmount((autoRecurring as Record<string, unknown>).transaction_amount);
+  }
+  return null;
+}
+
 function actualPreapprovalReference(payload: Record<string, unknown> | null) {
   if (!payload) return "";
   return valueAsString(payload.preapproval_id)
@@ -102,8 +122,21 @@ export async function GET(request: NextRequest) {
   }
 
   const status = valueAsString(providerPayload.status) || request.nextUrl.searchParams.get("collection_status") || "unknown";
-  const approved = status === "approved" || status === "authorized" || status === "active";
-  const rejected = ["rejected", "cancelled", "refunded", "charged_back", "paused"].includes(status);
+  /*
+   * El retorno es publico: cualquiera puede llamarlo con su payment_request_id y el collection_id de
+   * OTRO pago aprobado. La aprobacion solo vale si el pago que informa Mercado Pago apunta a esta
+   * solicitud (external_reference == id) y si el importe coincide, igual que en el webhook.
+   */
+  const payloadRecord = providerPayload as Record<string, unknown>;
+  const paidReference = valueAsString(payloadRecord.external_reference);
+  const expectedReferences = [existing.id, valueAsString(existing.external_reference)].filter(Boolean);
+  const referenceMismatch = Boolean(collectionId) && !(paidReference && expectedReferences.includes(paidReference));
+  const paidAmount = collectionId ? paymentPaidAmount(payloadRecord) : null;
+  const expectedAmount = Math.round(Number(existing.amount) || 0);
+  const amountMismatch = Boolean(collectionId) && paidAmount !== null && expectedAmount > 0 && paidAmount !== expectedAmount;
+  const paymentMismatch = referenceMismatch || amountMismatch;
+  const approved = !paymentMismatch && (status === "approved" || status === "authorized" || status === "active");
+  const rejected = !paymentMismatch && ["rejected", "cancelled", "refunded", "charged_back", "paused"].includes(status);
   const payloadPreapprovalId = collectionId ? actualPreapprovalReference(providerPayload) : valueAsString(providerPayload.id);
   const payloadPlanId = returnedPreapprovalPlanId || planReference(providerPayload) || storedPlanId;
   const nextPreapprovalId = returnedPreapprovalId || payloadPreapprovalId || storedPreapprovalId;
@@ -115,7 +148,7 @@ export async function GET(request: NextRequest) {
   const updates: Partial<PaymentRequest> & Record<string, unknown> = {
     provider_event_type: subscriptionReturn ? "preapproval_return" : collectionId ? "payment_return" : "return",
     provider_payment_id: collectionId || existing.provider_payment_id,
-    provider_status: status,
+    provider_status: paymentMismatch ? (referenceMismatch ? "reference_mismatch" : "amount_mismatch") : status,
     provider_payload: providerPayload,
     metadata: nextMetadata,
     webhook_received_at: new Date().toISOString()
@@ -133,6 +166,12 @@ export async function GET(request: NextRequest) {
   } else if (rejected) {
     updates.status = "rejected";
     updates.admin_note = `Mercado Pago informo estado ${status}.`;
+  }
+
+  if (paymentMismatch) {
+    updates.admin_note = referenceMismatch
+      ? "Mercado Pago devolvio un pago que no corresponde a esta solicitud (referencia distinta o faltante). No se acredito."
+      : `Mercado Pago informo un importe de ${paidAmount} pero el plan esperaba ${expectedAmount}. No se acredito: requiere revision manual.`;
   }
 
   const { data: updated, error: updateError } = await service
