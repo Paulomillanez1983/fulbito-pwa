@@ -137,8 +137,10 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
     const effectiveTeamCode = resolvedInvite?.team_id ?? normalizedTeamCode;
 
     if (!user && !effectiveJoinCode && !effectiveTeamCode && !normalizedFriendlyCode) {
-      const [tournamentsResult, billingPlansResult, billingPromotionsResult, adCampaignsResult, liveChannelsResult, featureFlagsResult] = await Promise.all([
+      const [tournamentsResult, venuesResult, billingPlansResult, billingPromotionsResult, adCampaignsResult, liveChannelsResult, featureFlagsResult] = await Promise.all([
         supabase.from("tournaments").select("*").order("created_at", { ascending: false }).limit(1),
+        /* E3 (fase 4): la tarjeta "Canchas" de la portada es la unica que no pide login; le devolvemos las sedes. */
+        supabase.from("venues").select("*").order("created_at", { ascending: false }).limit(200),
         supabase.from("billing_plan_settings").select("*").eq("is_active", true).order("sort_order", { ascending: true }),
         supabase.from("billing_promotions").select("*").order("created_at", { ascending: false }).limit(12),
         supabase.from("ad_campaigns").select("*").in("placement", ["arena_led", "sponsor_splash", "both"]).order("sort_order", { ascending: true }).order("created_at", { ascending: false }).limit(8),
@@ -161,7 +163,7 @@ export async function getArenaData({ joinCode, inviteCode, friendlyCode, teamCod
         tournamentDraws: [],
         tournamentTeams: [],
         teamFormations: [],
-        venues: [],
+        venues: (venuesResult.data ?? []) as ArenaVenue[],
         teams: [],
         players: [],
         /* Sin sesion no hay ninguna ficha que precargar: aca no hay persona detras. */

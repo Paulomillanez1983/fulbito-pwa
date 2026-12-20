@@ -108,6 +108,7 @@ export async function GET(request: Request) {
   });
 
   if (error || !data.url) {
+    fallbackUrl.searchParams.set("auth", "google-error");
     return NextResponse.redirect(fallbackUrl);
   }
 
