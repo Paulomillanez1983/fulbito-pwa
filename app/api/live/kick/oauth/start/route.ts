@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { requirePrimaryAdmin } from "@/lib/admin-server";
 import { crearVerificacionDeKick, urlDeAutorizacionDeKick } from "@/lib/kick-live";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
  * Primer paso para conectar el canal de Kick.
@@ -11,11 +11,10 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
  * Kick exige PKCE, asi que ademas del `state` se guarda el verificador en una cookie httpOnly.
  */
 export async function GET(request: NextRequest) {
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return NextResponse.json({ error: "Supabase no esta configurado." }, { status: 500 });
-
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth?.user) return NextResponse.json({ error: "Entra con Google para conectar el canal." }, { status: 401 });
+  /* Conectar el canal de Kick es cosa del administrador: el token que se guarda es el del canal
+     oficial y pisarlo con la cuenta de cualquiera dejaba a la app sin poder transmitir. */
+  const acceso = await requirePrimaryAdmin();
+  if (acceso.error) return acceso.error;
 
   let destino: string;
   let estado: string;

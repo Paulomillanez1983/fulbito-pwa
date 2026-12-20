@@ -263,14 +263,18 @@ export async function POST(request: NextRequest) {
 
   // Hasta cuando vale: se lee despues de entregar, porque el otorgamiento extiende desde lo que
   // ya habia (una acreditacion sobre un beneficio vigente suma meses, no los reinicia).
-  const { data: entitlement } = await supabase
-    .from("account_entitlements")
-    .select("expires_at")
-    .eq("owner_id", profileId)
-    .eq("plan_code", plan.code)
-    .eq("target_type", tipo)
-    .eq("target_id", objetivoId)
-    .maybeSingle();
+  /* Sin objetivo (equipo sin equipo todavia) no hay fila que buscar: comparar un uuid contra ""
+     hacia fallar la consulta en silencio y la confirmacion nunca mostraba el vencimiento. */
+  const { data: entitlement } = objetivoId
+    ? await supabase
+        .from("account_entitlements")
+        .select("expires_at")
+        .eq("owner_id", profileId)
+        .eq("plan_code", plan.code)
+        .eq("target_type", tipo)
+        .eq("target_id", objetivoId)
+        .maybeSingle()
+    : { data: null };
 
   return NextResponse.json({
     request: pago,

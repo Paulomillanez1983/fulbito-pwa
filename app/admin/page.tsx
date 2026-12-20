@@ -119,7 +119,7 @@ export default async function AdminPage() {
     // La misma ventana que usa el barrido de salud: si el tablero mirara mas filas que el
     // aviso, el aviso diria un numero y la pantalla otro.
     supabase.from("payment_requests").select("*").order("created_at", { ascending: false }).limit(ventanaDeRevisionDePagos),
-    supabase.from("payment_messages").select("*").order("created_at", { ascending: true }).limit(300),
+    supabase.from("payment_messages").select("*").order("created_at", { ascending: false }).limit(300),
     supabase.from("support_tickets").select("*").order("last_message_at", { ascending: false }).limit(120),
     supabase.from("support_messages").select("*").order("created_at", { ascending: true }).limit(400),
     // Las opiniones de la app, **incluidas las ocultas**: el panel tiene que poder desocultar, y

@@ -2512,7 +2512,7 @@ export function AdminPaymentsPanel({
               </div>
 
               <div className="admin-review-actions">
-                <button disabled={busy || request.status === "approved"} onClick={() => reviewRequest(request, "approved", "Comprobante validado.")} type="button">
+                <button disabled={busy || request.status !== "pending_review"} onClick={() => reviewRequest(request, "approved", "Comprobante validado.")} type="button">
                   <CheckCircle2 size={17} />
                   Aprobar Pro
                 </button>
@@ -2532,7 +2532,7 @@ export function AdminPaymentsPanel({
                     Acreditar el beneficio
                   </button>
                 ) : null}
-                <button disabled={busy || request.status === "rejected"} onClick={() => reviewRequest(request, "rejected", "Comprobante no validado. Envia uno nuevo o aclara el pago.")} type="button">
+                <button disabled={busy || request.status !== "pending_review"} onClick={() => reviewRequest(request, "rejected", "Comprobante no validado. Envia uno nuevo o aclara el pago.")} type="button">
                   <XCircle size={17} />
                   Rechazar
                 </button>

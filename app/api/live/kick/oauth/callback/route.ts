@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { requirePrimaryAdmin } from "@/lib/admin-server";
 import { intercambiarCodigoDeKick } from "@/lib/kick-live";
 
 /**
@@ -10,6 +11,10 @@ import { intercambiarCodigoDeKick } from "@/lib/kick-live";
  * aca mismo y no hay nada que copiar.
  */
 export async function GET(request: NextRequest) {
+  /* El codigo de Kick se cambia por el token del canal oficial: solo el administrador. */
+  const acceso = await requirePrimaryAdmin();
+  if (acceso.error) return acceso.error;
+
   const codigo = request.nextUrl.searchParams.get("code") ?? "";
   const estado = request.nextUrl.searchParams.get("state") ?? "";
   const esperado = request.cookies.get("kick_oauth_state")?.value ?? "";
