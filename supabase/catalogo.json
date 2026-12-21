@@ -2,14 +2,14 @@
  "medido": "2026-12-21",
  "proyecto": "tlggovsdkeptwsyytbsz",
  "resumen": {
-  "tablas": 72,
-  "columnas": 927,
-  "funciones": 94,
+  "tablas": 73,
+  "columnas": 932,
+  "funciones": 95,
   "triggers": 67,
   "constraints": 391,
-  "indices": 298,
+  "indices": 301,
   "politicas": 238,
-  "migraciones_aplicadas": 148
+  "migraciones_aplicadas": 149
  },
  "tablas": {
   "account_entitlements": {
@@ -299,6 +299,42 @@
    },
    "rls": "on/no-force",
    "filas": 2
+  },
+  "app_events": {
+   "columnas": {
+    "id": {
+     "tipo": "uuid",
+     "udt": "uuid",
+     "nullable": false,
+     "default": "gen_random_uuid()"
+    },
+    "evento": {
+     "tipo": "text",
+     "udt": "text",
+     "nullable": false,
+     "default": null
+    },
+    "user_id": {
+     "tipo": "uuid",
+     "udt": "uuid",
+     "nullable": true,
+     "default": null
+    },
+    "props": {
+     "tipo": "jsonb",
+     "udt": "jsonb",
+     "nullable": false,
+     "default": "'{}'::jsonb"
+    },
+    "created_at": {
+     "tipo": "timestamp with time zone",
+     "udt": "timestamptz",
+     "nullable": false,
+     "default": "now()"
+    }
+   },
+   "rls": "on/no-force",
+   "filas": 0
   },
   "app_feature_flags": {
    "columnas": {
@@ -6900,6 +6936,16 @@
   },
   {
    "esquema": "public",
+   "nombre": "registrar_evento",
+   "argumentos": "p_evento text, p_props jsonb",
+   "devuelve": "void",
+   "security_definer": true,
+   "volatilidad": "v",
+   "config": "search_path=\"public\", \"pg_temp\"",
+   "definicion": "CREATE OR REPLACE FUNCTION public.registrar_evento(p_evento text, p_props jsonb DEFAULT '{}'::jsonb)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\ndeclare\n  v_evento text := left(trim(coalesce(p_evento, '')), 60);\nbegin\n  if v_evento = '' then\n    return;\n  end if;\n  /* Sin sesion solo se admite el fallo de login (para medir cuantos intentos se caen). */\n  if auth.uid() is null and v_evento <> 'login_error' then\n    return;\n  end if;\n  insert into public.app_events (evento, user_id, props)\n  values (v_evento, auth.uid(), coalesce(p_props, '{}'::jsonb));\nend;\n$function$"
+  },
+  {
+   "esquema": "public",
    "nombre": "registrar_mi_actividad",
    "argumentos": "",
    "devuelve": "void",
@@ -11880,6 +11926,24 @@
    "tabla": "profiles",
    "nombre": "profiles_last_seen_at_idx",
    "definicion": "CREATE INDEX profiles_last_seen_at_idx ON public.profiles USING btree (last_seen_at DESC NULLS LAST)"
+  },
+  {
+   "esquema": "public",
+   "tabla": "app_events",
+   "nombre": "app_events_created_at_idx",
+   "definicion": "CREATE INDEX app_events_created_at_idx ON public.app_events USING btree (created_at DESC)"
+  },
+  {
+   "esquema": "public",
+   "tabla": "app_events",
+   "nombre": "app_events_evento_created_at_idx",
+   "definicion": "CREATE INDEX app_events_evento_created_at_idx ON public.app_events USING btree (evento, created_at DESC)"
+  },
+  {
+   "esquema": "public",
+   "tabla": "app_events",
+   "nombre": "app_events_pkey",
+   "definicion": "CREATE UNIQUE INDEX app_events_pkey ON public.app_events USING btree (id)"
   }
  ],
  "politicas": [
@@ -15076,6 +15140,10 @@
   {
    "version": "20261221090000",
    "nombre": "last_seen_y_actividad"
+  },
+  {
+   "version": "20261221150000",
+   "nombre": "eventos_del_embudo"
   }
  ],
  "infraestructura": [

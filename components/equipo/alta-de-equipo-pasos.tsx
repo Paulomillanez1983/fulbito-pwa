@@ -10,6 +10,7 @@ import { etiquetaDePrimerMes, formatPaymentMoney, type PaymentPlan } from "@/lib
 import type { ArenaData, PaymentRequest } from "@/lib/types";
 import { buildPositionInviteHref } from "@/lib/use-team-player-invite";
 import { creditoDeEquipoPro, esBeneficioDeEquipoVigente } from "@/lib/beneficios-de-equipo";
+import { registrarEvento } from "@/lib/eventos";
 
 /**
  * CREAR UN EQUIPO, EN CUATRO PASOS.
@@ -365,12 +366,18 @@ export function AltaDeEquipoPasos({
    * el unico lugar donde se crea a mano: sin precio confirmado no hay pago posible, y dejar a la persona sin
    * su equipo la encerraria. Queda creado SIN Equipo Pro y no puede competir hasta activarlo.
    */
+  /* Embudo: que alguien llegue al paso del plan es el dato que dice donde se cae la gente. */
+  useEffect(() => {
+    if (paso === 1) void registrarEvento("paywall_seen");
+  }, [paso]);
+
   async function continuarSinPro() {
     setBloqueo("");
     setError("");
     setCreando(true);
     try {
       await crearEquipo();
+      void registrarEvento("team_created_free");
       setPaso(3);
       onListo?.();
     } catch (fallo) {

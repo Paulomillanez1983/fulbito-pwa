@@ -3,7 +3,7 @@
 Generado por `npm run contratos`. **No editar a mano.**
 
 - Base medida: 2026-12-21 · origen: `catalogo.json`
-- Tablas: 72 · columnas: 927 · funciones: 94 · políticas: 238
+- Tablas: 73 · columnas: 932 · funciones: 95 · políticas: 238
 
 ## Tablas
 
@@ -12,6 +12,7 @@ Generado por `npm run contratos`. **No editar a mano.**
 | `account_entitlements` | 9 | 12 | on/no-force | 3 | `app/admin/canchas/page.tsx`<br>`app/admin/emails/page.tsx`<br>`app/admin/page.tsx`<br>+16 |
 | `ad_campaign_events` | 9 | 2628 | on/no-force | 3 | `app/admin/page.tsx`<br>`app/admin/publicidad/page.tsx`<br>`components/sponsor-experience.tsx` |
 | `ad_campaigns` | 27 | 2 | on/no-force | 4 | `app/admin/page.tsx`<br>`app/admin/publicidad/page.tsx`<br>`components/admin-payments-panel.tsx`<br>+2 |
+| `app_events` | 5 | 0 | on/no-force | 0 | `app/admin/usuarios/page.tsx` |
 | `app_feature_flags` | 5 | 1 | on/no-force | 4 | `lib/arena-data.ts`<br>`lib/live.ts` |
 | `app_reviews` | 12 | 0 | on/no-force | 5 | `app/admin/page.tsx`<br>`app/opiniones/page.tsx`<br>`components/admin-reviews.tsx`<br>+2 |
 | `billing_plan_settings` | 11 | 5 | on/no-force | 3 | `app/admin/page.tsx`<br>`app/admin/precios/page.tsx`<br>`app/api/payments/mercadopago/preference/route.ts`<br>+5 |
@@ -98,6 +99,7 @@ Generado por `npm run contratos`. **No editar a mano.**
 | `professors_mapa` | invoker | `components/professors-screen.tsx` |
 | `record_invite_acceptance` | invoker | `components/arena-actions.tsx` |
 | `record_legal_acceptance` | invoker | `app/api/legal/accept/route.ts` |
+| `registrar_evento` | DEFINER | `app/auth/callback/route.ts`<br>`lib/eventos.ts` |
 | `registrar_mi_actividad` | DEFINER | `app/auth/callback/route.ts` |
 | `resolve_club_invite` | DEFINER | `app/c/[code]/page.tsx` |
 | `resolve_invite_link` | invoker | `app/api/teams/route.ts`<br>`app/api/tournament-teams/route.ts`<br>`lib/arena-data.ts` |

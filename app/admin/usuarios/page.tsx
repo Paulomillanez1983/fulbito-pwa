@@ -36,6 +36,8 @@ type Fila = {
   plan: string | null;
 };
 
+const ENTRADAS_DEL_EMBUDO = ["login_ok", "login_error", "paywall_seen", "team_created_free", "team_created_paid", "invite_shared", "payment_approved"];
+
 const FILTROS: { clave: string; label: string }[] = [
   { clave: "todos", label: "Todos" },
   { clave: "nunca", label: "Entraron una sola vez" },
@@ -145,6 +147,13 @@ export default async function AdminUsuariosPage({
     admin.from("team_members").select("profile_id,team_id")
   ]);
 
+  const hace7 = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const { data: eventosRes } = await admin.from("app_events").select("evento").gte("created_at", hace7).limit(5000);
+  const eventosPorTipo = new Map<string, number>();
+  for (const ev of (eventosRes ?? []) as Array<{ evento: string }>) {
+    eventosPorTipo.set(ev.evento, (eventosPorTipo.get(ev.evento) ?? 0) + 1);
+  }
+
   const perfiles = new Map<string, { nombre: string; visto: string | null }>();
   for (const p of (perfilesRes.data ?? []) as Array<{ id: string; display_name: string | null; last_seen_at: string | null }>) {
     perfiles.set(p.id, { nombre: p.display_name ?? "", visto: p.last_seen_at ?? null });
@@ -228,6 +237,17 @@ export default async function AdminUsuariosPage({
         <div style={tarjeta}><strong>{activos7}</strong><div>activos ultimos 7 dias</div></div>
         <div style={tarjeta}><strong>{sinEquipo}</strong><div>sin equipo</div></div>
         <div style={tarjeta}><strong>{conPlan}</strong><div>con plan vigente</div></div>
+      </section>
+
+      <section style={{ margin: "6px 0 16px" }}>
+        <strong style={{ fontSize: 13 }}>Embudo · ultimos 7 dias</strong>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6 }}>
+          {ENTRADAS_DEL_EMBUDO.map((clave) => (
+            <span key={clave} style={{ ...tarjeta, minWidth: 90, padding: "6px 10px", fontSize: 12 }}>
+              <strong>{eventosPorTipo.get(clave) ?? 0}</strong> {clave}
+            </span>
+          ))}
+        </div>
       </section>
 
       <nav style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>

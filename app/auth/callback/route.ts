@@ -13,6 +13,11 @@ export async function GET(request: NextRequest) {
   const supabase = await createSupabaseServerClient();
 
   if (!code || !supabase) {
+    try {
+      await supabase?.rpc("registrar_evento", { p_evento: "login_error", p_props: { motivo: "sin_codigo" } });
+    } catch {
+      /* la analitica no puede romper el login */
+    }
     const errorUrl = new URL(next, requestUrl.origin);
     errorUrl.searchParams.set("auth", "google-error");
     return NextResponse.redirect(errorUrl);
@@ -20,6 +25,11 @@ export async function GET(request: NextRequest) {
 
   const { error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) {
+    try {
+      await supabase.rpc("registrar_evento", { p_evento: "login_error", p_props: { motivo: "exchange" } });
+    } catch {
+      /* la analitica no puede romper el login */
+    }
     const errorUrl = new URL(next, requestUrl.origin);
     errorUrl.searchParams.set("auth", "google-error");
     return NextResponse.redirect(errorUrl);
@@ -36,6 +46,11 @@ export async function GET(request: NextRequest) {
       await supabase.rpc("registrar_mi_actividad");
     } catch {
       /* la marca de actividad no puede romper el login */
+    }
+    try {
+      await supabase.rpc("registrar_evento", { p_evento: "login_ok" });
+    } catch {
+      /* la analitica no puede romper el login */
     }
   }
 
