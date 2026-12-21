@@ -42,3 +42,10 @@ media-output/
 # Imágenes generadas por IA: se generan, se publican y se descartan. Guardarlas no sirve —cada día
 # son distintas— y además engordarían el repo ~3,5 MB por día.
 contenido/*/*-ia-*
+
+# Higiene 21/12/2026: claves/certificados locales, capturas de prueba y restos de compilacion.
+auto.key
+auto.crt
+*.err
+*.tmp-*
+tsconfig.tsbuildinfo
