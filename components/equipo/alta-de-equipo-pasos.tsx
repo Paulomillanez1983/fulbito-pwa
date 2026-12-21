@@ -833,6 +833,22 @@ export function AltaDeEquipoPasos({
             <p className="alta-equipo-pasos__guia">Ya usaste el descuento del primer mes: va el precio normal.</p>
           ) : null}
         </section>
+        {!conCredito ? (
+          <div className="alta-equipo-pasos__sinpro">
+            <button
+              className="alta-equipo-pasos__sinpro-boton"
+              disabled={creando}
+              onClick={() => { void continuarSinPro(); }}
+              style={{ background: "transparent", color: "inherit", border: "1px solid currentColor", borderRadius: 12, padding: "10px 16px", fontWeight: 600, opacity: creando ? 0.6 : 1 }}
+              type="button"
+            >
+              {creando ? "Creando el equipo" : "Crear mi equipo sin pagar"}
+            </button>
+            <p className="alta-equipo-pasos__guia">
+              Tu equipo queda creado y sirve para amistosos. Para competir en copas hace falta activar Equipo Pro.
+            </p>
+          </div>
+        ) : null}
         {error ? <p className="club-editor-error">{error}</p> : null}
       </div>
 

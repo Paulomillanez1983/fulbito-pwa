@@ -1732,7 +1732,7 @@ export function ArenaActions({
      *
      * Se corta en el constructor y no en cada boton: asi ningun punto de la pantalla puede olvidarse.
      */
-    if (!origin || !team || !hasTeamProAccess(team.id)) return "";
+    if (!origin || !team) return "";
     if (teamInviteHrefById[team.id]) return teamInviteHrefById[team.id];
     const joinUrl = data.activeTournament?.slug
       ? `${origin}/?join=${encodeURIComponent(data.activeTournament.slug)}&team=${encodeURIComponent(team.slug)}`
@@ -2766,7 +2766,7 @@ export function ArenaActions({
               ) : null}
               {/* El link de invitacion del panel del club tambien depende del plan: sin Equipo Pro no hay
                   plantel que llenar, y sumar jugadores a un equipo que no pago deja fichas a medias. */}
-              {tieneProElEquipo && teamInviteHref(selectedOwnedTeam) ? (
+              {teamInviteHref(selectedOwnedTeam) ? (
                 <a className="inline-whatsapp-button" href={teamInviteHref(selectedOwnedTeam)} rel="noreferrer" target="_blank">
                   Invitar jugadores por WhatsApp
                 </a>
@@ -3088,7 +3088,7 @@ export function ArenaActions({
           (mi ficha) y los otros dos modos ofrecen la invitacion.
         */}
         {showPlayer && !selfPlayerMode && !rosterFull ? (
-          <article className={`action-card ${tieneProElEquipo ? "" : "action-card--locked"}`}>
+          <article className="action-card">
             <UserPlus />
             <h3>{mode === "slot" ? `Invitar para ${slotDraft?.label ?? "este puesto"}` : "Invitar jugadores"}</h3>
             {/*
@@ -3101,11 +3101,9 @@ export function ArenaActions({
               El link no se dibuja y en su lugar se dice que falta: esconderlo sin explicar deja al dueno
               buscando un boton que nunca va a aparecer.
             */}
-            <p>{tieneProElEquipo
-              ? "Cada jugador carga su propia ficha: le mandas el link, completa nombre, apodo, dorsal y posicion, y queda en el plantel. El club no carga fichas de otros."
-              : "Para sumar jugadores primero el club tiene que activar Equipo Pro: es lo que habilita la foto, la carta y las estadisticas de cada uno. Activalo y volve aca: el link de invitacion aparece en cuanto el plan este activo."}</p>
+            <p>Cada jugador carga su propia ficha: le mandas el link, completa nombre, apodo, dorsal y posicion, y queda en el plantel. El club no carga fichas de otros.</p>
             {/* En el puesto, el link ya lo dibuja la pantalla justo abajo; aca no se repite. */}
-            {mode === "slot" || !tieneProElEquipo || !teamInviteHref() ? null : (
+            {mode === "slot" || !teamInviteHref() ? null : (
               <a className="inline-whatsapp-button" href={teamInviteHref()} rel="noreferrer" target="_blank">Invitar por WhatsApp</a>
             )}
           </article>

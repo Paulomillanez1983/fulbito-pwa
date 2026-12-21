@@ -386,12 +386,15 @@ describe("el cobro es el que ya existe, y hay un solo boton principal por pantal
  * se crea y despues activa Equipo Pro: el equipo existe sin Pro y NO puede competir hasta activarlo
  * (HTTP 402 `team_pro_required`). Por eso NO existe un camino "gratis" como ELECCION de plan.
  */
-describe("no queda ningun camino gratis", () => {
-  it("se fue el boton, la decision y el tipo `Camino`", () => {
-    assert.doesNotMatch(asistenteSin, /Seguir gratis/, "volvio el boton 'Seguir gratis'");
-    assert.doesNotMatch(asistenteSin, /confirmarGratis|elegirGratis/, "volvieron las funciones del camino gratis");
-    assert.doesNotMatch(asistenteSin, /type Camino/, "volvio el tipo `Camino` con su valor 'gratis'");
-    assert.doesNotMatch(asistenteSin, /gratis/i, "quedo la palabra 'gratis' en el codigo (no puede ser una eleccion de plan)");
+describe("el alta se puede terminar sin pagar (21/12/2026)", () => {
+  it("el paso del plan ofrece una salida sin pagar, con boton propio y secundario", () => {
+    assert.match(asistenteSin, /Crear mi equipo sin pagar/, "no hay forma de crear el equipo sin pagar");
+    assert.match(asistenteSin, /continuarSinPro\(\)/, "el boton no usa la funcion que crea el equipo sin Pro");
+    assert.match(asistenteSin, /className="alta-equipo-pasos__sinpro-boton"/, "la salida sin pagar perdio su boton propio");
+  });
+
+  it("el boton principal sigue siendo activar Equipo Pro", () => {
+    assert.match(asistenteSin, /Activar Equipo Pro/, "se perdio el boton principal de pago");
   });
 });
 

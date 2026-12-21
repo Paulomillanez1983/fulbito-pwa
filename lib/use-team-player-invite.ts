@@ -99,7 +99,7 @@ export function useTeamPlayerInviteHref({
      * existe del todo dentro de un equipo Pro -foto, carta y estadisticas-, asi que invitar a un equipo que no
      * pago llena el plantel de fichas a medias que despues hay que arreglar de a una.
      */
-    if (blocked || !origin || !teamId || !teamProActive) {
+    if (blocked || !origin || !teamId) {
       setHref("");
       return;
     }
