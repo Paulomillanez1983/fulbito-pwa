@@ -1723,6 +1723,13 @@
       "id": "organizador|grupos|2.1.2",
       "archivo": "contenido/2026-12-20/organizador-grupos-arriba.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-12-21",
+      "hora": "11:15",
+      "id": "plataforma|quien|2.0.0",
+      "archivo": "contenido/2026-12-21/plataforma-quien-arriba.svg",
+      "estado": "programada"
     }
   ]
 }

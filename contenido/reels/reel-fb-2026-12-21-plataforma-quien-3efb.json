@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-fb-2026-12-21-plataforma-quien-3efb.mp4",
+  "estilo": "tres",
+  "sonidos": [
+    "corte@3.01s",
+    "corte@6.15s",
+    "remate@8.95s"
+  ],
+  "duracion": 9.4,
+  "fps": 30,
+  "cuadros": 282,
+  "titular": "Si organizás,\nestás en tu lugar",
+  "gancho": "Un equipo no se arma con nombres. Se arma con gente que aparece.",
+  "beneficio": "El resultado lo carga el árbitro y la tabla se mueve sola.",
+  "fotos": [
+    "2026-12-21-plataforma-quien-ia-10.jpg",
+    "2026-12-21-plataforma-quien-ia-9.jpg"
+  ]
+}

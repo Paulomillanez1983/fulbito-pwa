@@ -1105,6 +1105,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-12-21",
+      "hora": "11:15",
+      "pilar": "plataforma",
+      "titular": "Si organizás, estás en tu lugar",
+      "png": "contenido/publicar/2026-12-21-plataforma-quien-3efb.png",
+      "pngFacebook": "contenido/publicar/2026-12-21-plataforma-quien-3efb-fb.png",
+      "texto": "contenido/publicar/2026-12-21-plataforma-quien-3efb.txt",
+      "comentario": "contenido/publicar/2026-12-21-plataforma-quien-3efb.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

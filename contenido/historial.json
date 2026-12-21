@@ -3182,5 +3182,33 @@
     "firma": "054db4f0",
     "semilla": 29419,
     "tema": "clasico"
+  },
+  {
+    "id": "plataforma|quien|2.0.0",
+    "titular": "Si organizás, estás en tu lugar",
+    "imagen": "jugadora-retrato.jpg",
+    "fecha": "2026-12-21",
+    "hora": "11:15",
+    "archivo": "contenido/2026-12-21/plataforma-quien-arriba.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "06-rock-montana.m4a | 15-beats-cancha.m4a | 07-rock-levantado.m4a | 08-punk-rapido.m4a | 15-beats-cancha.m4a",
+    "gancho": "ig:pilar-plataforma|fb:equipo|yt:cancha-habla|tk:me-cortaron-las-piernas|tv:barrio",
+    "reelEstilo": "ig:cita,fb:tres,yt:documental,tk:banda",
+    "imagenesIa": [
+      "2026-12-21-plataforma-quien-ia-1.jpg",
+      "2026-12-21-plataforma-quien-ia-5.jpg",
+      "2026-12-21-plataforma-quien-ia-6.jpg",
+      "2026-12-21-plataforma-quien-ia-7.jpg",
+      "2026-12-21-plataforma-quien-ia-8.jpg",
+      "2026-12-21-plataforma-quien-ia-9.jpg",
+      "2026-12-21-plataforma-quien-ia-10.jpg",
+      "2026-12-21-plataforma-quien-ia-2.jpg",
+      "2026-12-21-plataforma-quien-ia-3.jpg",
+      "2026-12-21-plataforma-quien-ia-4.jpg"
+    ],
+    "firma": "ace8b336",
+    "semilla": 76752,
+    "tema": "arbitraje"
   }
 ]
