@@ -210,7 +210,7 @@ jobs:
         # `continue-on-error` y el script sale en 0 aunque falle, para que la poda nunca tumbe una
         # publicación.
         continue-on-error: true
-        if: inputs.modo != 'prueba' && inputs.modo != 'verificar'
+        if: always() && inputs.modo != 'prueba' && inputs.modo != 'verificar'
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
