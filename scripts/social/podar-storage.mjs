@@ -48,7 +48,8 @@ function leerEnv() {
 
 const env = leerEnv();
 const BUCKET = "social";
-const CARPETA = "posts/";
+/* Sin barra final: la API lista por carpeta (`prefix: "posts"`). Con "posts/" devolvía 0 objetos. */
+const CARPETA = "posts";
 const DIAS = Number(env.SOCIAL_DIAS_STORAGE ?? 21);
 const simular = process.argv.includes("--simular");
 
@@ -92,7 +93,10 @@ async function borrar(prefixes) {
 }
 
 try {
-  const objetos = (await listar()).filter((o) => typeof o?.name === "string" && o.name.startsWith(CARPETA));
+  const objetos = (await listar())
+    /* Las subcarpetas vienen con id null; y el nombre puede venir con o sin la carpeta delante. */
+    .filter((o) => typeof o?.name === "string" && o.id)
+    .map((o) => ({ ...o, name: o.name.startsWith(`${CARPETA}/`) ? o.name : `${CARPETA}/${o.name}` }));
   const corte = Date.now() - DIAS * 86400000;
   const viejos = objetos.filter((o) => {
     /* Sin fecha no se borra: ante la duda, se conserva. */
@@ -102,7 +106,7 @@ try {
   const quedan = objetos.filter((o) => !viejos.includes(o));
 
   console.log(
-    `podar: bucket ${BUCKET}/${CARPETA.slice(0, -1)} · ${objetos.length} objetos (${mb(objetos)} MB) · ` +
+    `podar: bucket ${BUCKET}/${CARPETA} · ${objetos.length} objetos (${mb(objetos)} MB) · ` +
       `${viejos.length} con más de ${DIAS} días (${mb(viejos)} MB)`
   );
 

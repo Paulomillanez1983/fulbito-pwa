@@ -79,7 +79,7 @@ describe("la poda del bucket social", () => {
   it("el script existe y sólo toca posts/", () => {
     assert.ok(existsSync(join(raiz, "scripts/social/podar-storage.mjs")));
     const poda = leer("scripts/social/podar-storage.mjs");
-    assert.match(poda, /const CARPETA = "posts\/"/);
+    assert.match(poda, /const CARPETA = "posts"/);
     assert.match(poda, /method: "DELETE"/);
     assert.match(poda, /Object\.values|prefixes/);
   });
