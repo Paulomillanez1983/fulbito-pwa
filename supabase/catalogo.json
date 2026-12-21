@@ -6,7 +6,7 @@
   "columnas": 932,
   "funciones": 95,
   "triggers": 67,
-  "constraints": 391,
+  "constraints": 392,
   "indices": 301,
   "politicas": 238,
   "migraciones_aplicadas": 149
@@ -334,7 +334,7 @@
     }
    },
    "rls": "on/no-force",
-   "filas": 0
+   "filas": 1
   },
   "app_feature_flags": {
    "columnas": {
@@ -1372,7 +1372,7 @@
     }
    },
    "rls": "on/no-force",
-   "filas": 3
+   "filas": 2
   },
   "invite_acceptances": {
    "columnas": {
@@ -1504,7 +1504,7 @@
     }
    },
    "rls": "on/no-force",
-   "filas": 6
+   "filas": 5
   },
   "legal_acceptances": {
    "columnas": {
@@ -2956,7 +2956,7 @@
     }
    },
    "rls": "on/no-force",
-   "filas": 50
+   "filas": 51
   },
   "player_suspensions": {
    "columnas": {
@@ -3483,7 +3483,7 @@
      "default": null
     }
    },
-   "rls": "off/no-force",
+   "rls": "on/no-force",
    "filas": 6
   },
   "respaldo_tournament_pro_20261026": {
@@ -3543,7 +3543,7 @@
      "default": null
     }
    },
-   "rls": "off/no-force",
+   "rls": "on/no-force",
    "filas": 1
   },
   "result_confirmations": {
@@ -5326,7 +5326,7 @@
     }
    },
    "rls": "on/no-force",
-   "filas": 2
+   "filas": 1
   },
   "user_blocks": {
    "columnas": {
@@ -5662,7 +5662,7 @@
     }
    },
    "rls": "on/no-force",
-   "filas": 381
+   "filas": 406
   },
   "user_roles": {
    "columnas": {
@@ -6941,8 +6941,8 @@
    "devuelve": "void",
    "security_definer": true,
    "volatilidad": "v",
-   "config": "search_path=\"public\", \"pg_temp\"",
-   "definicion": "CREATE OR REPLACE FUNCTION public.registrar_evento(p_evento text, p_props jsonb DEFAULT '{}'::jsonb)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\ndeclare\n  v_evento text := left(trim(coalesce(p_evento, '')), 60);\nbegin\n  if v_evento = '' then\n    return;\n  end if;\n  /* Sin sesion solo se admite el fallo de login (para medir cuantos intentos se caen). */\n  if auth.uid() is null and v_evento <> 'login_error' then\n    return;\n  end if;\n  insert into public.app_events (evento, user_id, props)\n  values (v_evento, auth.uid(), coalesce(p_props, '{}'::jsonb));\nend;\n$function$"
+   "config": "search_path=public, pg_temp",
+   "definicion": "CREATE OR REPLACE FUNCTION public.registrar_evento(p_evento text, p_props jsonb DEFAULT '{}'::jsonb)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\ndeclare\n  v_evento text := left(trim(coalesce(p_evento, '')), 60);\nbegin\n  if v_evento = '' then\n    return;\n  end if;\n  /* Sin sesion solo se admite el fallo de login (para medir cuantos intentos se caen). */\n  if auth.uid() is null and v_evento <> 'login_error' then\n    return;\n  end if;\n  insert into public.app_events (evento, user_id, props)\n  values (v_evento, auth.uid(), coalesce(p_props, '{}'::jsonb));\nend;\n$function$\n"
   },
   {
    "esquema": "public",
@@ -7538,6 +7538,13 @@
    "nombre": "ad_campaigns_splash_sound_variant_check",
    "tipo": "c",
    "definicion": "CHECK ((splash_sound_variant = ANY (ARRAY['off'::text, 'classic_whistle'::text, 'stadium_whistle'::text, 'double_whistle'::text, 'kickoff_hype'::text, 'crowd_goal'::text, 'final_whistle'::text, 'stadium_horn'::text, 'penalty_alert'::text])))",
+   "validada": true
+  },
+  {
+   "tabla": "app_events",
+   "nombre": "app_events_pkey",
+   "tipo": "p",
+   "definicion": "PRIMARY KEY (id)",
    "validada": true
   },
   {
@@ -10225,6 +10232,24 @@
   },
   {
    "esquema": "public",
+   "tabla": "app_events",
+   "nombre": "app_events_created_at_idx",
+   "definicion": "CREATE INDEX app_events_created_at_idx ON public.app_events USING btree (created_at DESC)"
+  },
+  {
+   "esquema": "public",
+   "tabla": "app_events",
+   "nombre": "app_events_evento_created_at_idx",
+   "definicion": "CREATE INDEX app_events_evento_created_at_idx ON public.app_events USING btree (evento, created_at DESC)"
+  },
+  {
+   "esquema": "public",
+   "tabla": "app_events",
+   "nombre": "app_events_pkey",
+   "definicion": "CREATE UNIQUE INDEX app_events_pkey ON public.app_events USING btree (id)"
+  },
+  {
+   "esquema": "public",
    "tabla": "app_feature_flags",
    "nombre": "app_feature_flags_pkey",
    "definicion": "CREATE UNIQUE INDEX app_feature_flags_pkey ON public.app_feature_flags USING btree (key)"
@@ -11150,6 +11175,12 @@
   {
    "esquema": "public",
    "tabla": "profiles",
+   "nombre": "profiles_last_seen_at_idx",
+   "definicion": "CREATE INDEX profiles_last_seen_at_idx ON public.profiles USING btree (last_seen_at DESC NULLS LAST)"
+  },
+  {
+   "esquema": "public",
+   "tabla": "profiles",
    "nombre": "profiles_pkey",
    "definicion": "CREATE UNIQUE INDEX profiles_pkey ON public.profiles USING btree (id)"
   },
@@ -11920,30 +11951,6 @@
    "tabla": "venues",
    "nombre": "venues_slug_key",
    "definicion": "CREATE UNIQUE INDEX venues_slug_key ON public.venues USING btree (slug)"
-  },
-  {
-   "esquema": "public",
-   "tabla": "profiles",
-   "nombre": "profiles_last_seen_at_idx",
-   "definicion": "CREATE INDEX profiles_last_seen_at_idx ON public.profiles USING btree (last_seen_at DESC NULLS LAST)"
-  },
-  {
-   "esquema": "public",
-   "tabla": "app_events",
-   "nombre": "app_events_created_at_idx",
-   "definicion": "CREATE INDEX app_events_created_at_idx ON public.app_events USING btree (created_at DESC)"
-  },
-  {
-   "esquema": "public",
-   "tabla": "app_events",
-   "nombre": "app_events_evento_created_at_idx",
-   "definicion": "CREATE INDEX app_events_evento_created_at_idx ON public.app_events USING btree (evento, created_at DESC)"
-  },
-  {
-   "esquema": "public",
-   "tabla": "app_events",
-   "nombre": "app_events_pkey",
-   "definicion": "CREATE UNIQUE INDEX app_events_pkey ON public.app_events USING btree (id)"
   }
  ],
  "politicas": [
