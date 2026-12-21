@@ -3291,5 +3291,17 @@
     "medida": false,
     "titular": "armás los grupos y quedan armados",
     "cuando": "2026-12-20T15:51:38.136Z"
+  },
+  "2026-12-21": {
+    "aprobado": true,
+    "aprobadoEl": "2026-12-21T07:02:00.898Z",
+    "aprobadoPor": "motor",
+    "aprobadoPorque": [
+      "cuatro marcas presentes (logo, titular, llamado, sitio)",
+      "PNG con peso real",
+      "videos de Instagram/Facebook, Facebook, Short y 16:9",
+      "texto sin enlaces rotos",
+      "sin palabras de riesgo para Meta"
+    ]
   }
 }
