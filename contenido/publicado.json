@@ -3310,6 +3310,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18163836466511494"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122133916179371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "11:15",
+    "pilar": "plataforma",
+    "media_id": "18163836466511494",
+    "comentario_ig": null,
+    "comentario_fb": "122133916197371837",
+    "atraso_min": 13,
+    "medida": false,
+    "titular": "Si organizás, estás en tu lugar",
+    "cuando": "2026-12-21T14:31:26.443Z",
+    "youtube": [
+      {
+        "id": "8jLgYtKQLdg",
+        "tipo": "short",
+        "hora": "2026-12-21T14:31:29.056Z"
+      },
+      {
+        "id": "LN-y1tPgZtM",
+        "tipo": "16:9",
+        "hora": "2026-12-21T14:31:30.707Z"
+      }
     ]
   }
 }
