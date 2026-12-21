@@ -56,7 +56,7 @@ export function franjasPosibles() {
 }
 
 export function estadoInicial() {
-  return { creado: new Date().toISOString(), publicadas: 0, franjas: {}, piezas: [] };
+  return { creado: new Date().toISOString(), publicadas: 0, franjas: {}, porFecha: {}, piezas: [] };
 }
 
 const vacia = () => ({ n: 0, puntos: 0 });
@@ -64,13 +64,24 @@ const vacia = () => ({ n: 0, puntos: 0 });
 /**
  * Cuánto vale una publicación. Un like se da de paso; un guardado es alguien que quiere volver; un
  * seguidor nuevo es la única métrica que hace crecer la cuenta.
+ *
+ * DOS CORRECCIONES DEL 21/12/2026, con las métricas de las 60 publicaciones medidas a la vista:
+ *
+ *   1. EL PRIMER COMENTARIO ES NUESTRO. El publicador deja el enlace en el primer comentario, así que
+ *      TODAS las publicaciones tienen `comentarios: 1` (el propio). Con peso 3, eso eran 3 puntos fijos
+ *      para todas las franjas: los cuatro bloques promediaban 3,30 / 3,17 / 2,37 / 3,00 y el motor
+ *      elegía "explotar" una diferencia que era su propio comentario. Se descuenta el primero.
+ *   2. EL ALCANCE NO PUNTUABA. Era la única métrica que se movía (1 a 5 cuentas por publicación en los
+ *      últimos 30 días, promedio 2,9) mientras likes, guardados y compartidos estaban en cero. Entra
+ *      con peso 1: una persona más alcanzada vale lo mismo que un like.
  */
 export function puntajeDe(metricas = {}) {
   const likes = Number(metricas.likes ?? 0);
   const guardados = Number(metricas.guardados ?? 0);
-  const comentarios = Number(metricas.comentarios ?? 0);
+  const comentarios = Math.max(0, Number(metricas.comentarios ?? 0) - 1);
   const seguidores = Number(metricas.seguidores ?? 0);
-  return likes + guardados * 2 + comentarios * 3 + seguidores * 5;
+  const alcance = Number(metricas.alcance ?? 0);
+  return likes + guardados * 2 + comentarios * 3 + seguidores * 5 + alcance;
 }
 
 function horarioEnBloque(bloque, estado, rng) {
@@ -132,11 +143,33 @@ export function bloqueDe(hora) {
   return BLOQUES.find((b) => normal >= b.desde && normal <= b.hasta)?.nombre ?? "fuera de ventana";
 }
 
-export function registrarResultado(estado, { hora, metricas }) {
-  const puntos = puntajeDe(metricas);
-  const datos = estado.franjas[hora] ?? vacia();
-  estado.franjas[hora] = { n: datos.n + 1, puntos: datos.puntos + puntos };
-  estado.publicadas = (estado.publicadas ?? 0) + 1;
+/**
+ * UNA FECHA CUENTA UNA VEZ (21/12/2026). `medir.mjs` vuelve a medir todas las publicaciones en cada
+ * pasada (la última medición pisa a la anterior, que es lo correcto), pero antes cada pasada además
+ * SUMABA una publicación nueva al estado: con 62 días publicados, `publicadas` llegó a 1.694 y la
+ * franja 10:00 tenía n=178. Eso congelaba el término de exploración de UCB (quedaba en ~0,1) y hacía
+ * que el motor "explotara" para siempre un promedio que era el comentario propio.
+ *
+ * Ahora el estado guarda `porFecha: { "2026-12-21": { hora, puntos } }` y `franjas` se recalcula
+ * desde ahí: volver a medir un día actualiza su puntaje; no suma una publicación.
+ */
+export function registrarResultado(estado, { fecha, hora, metricas }) {
+  estado.porFecha = estado.porFecha ?? {};
+  const clave = fecha ?? `manual-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  estado.porFecha[clave] = { hora, puntos: puntajeDe(metricas) };
+  return reconstruirFranjas(estado);
+}
+
+/** Recalcula `franjas` y `publicadas` desde `porFecha`. Ver `registrarResultado`. */
+export function reconstruirFranjas(estado) {
+  const franjas = {};
+  for (const { hora, puntos } of Object.values(estado.porFecha ?? {})) {
+    const datos = franjas[hora] ?? (franjas[hora] = vacia());
+    datos.n += 1;
+    datos.puntos += puntos;
+  }
+  estado.franjas = franjas;
+  estado.publicadas = Object.keys(estado.porFecha ?? {}).length;
   return estado;
 }
 

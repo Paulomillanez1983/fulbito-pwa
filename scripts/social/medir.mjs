@@ -16,12 +16,18 @@
  * Una publicación sigue juntando alcance durante horas. Medirla a los cinco minutos daría números
  * pobres y el aprendizaje se equivocaría de horario. Por eso solo se miden las que tienen más de 20
  * horas, y se puede volver a medir más adelante: la última medición pisa a la anterior.
+ *
+ * POR QUÉ SE REVISA EL ESTADO AL ENTRAR (21/12/2026). Hasta hoy cada pasada sumaba todas las
+ * publicaciones otra vez (`aprendizaje.publicadas` = 1.694 para 62 días; ver `aprendizaje.mjs`).
+ * El estado ahora es `porFecha` y `franjas` se deriva de ahí. Si el archivo viene del formato viejo
+ * (sin `porFecha`), se reconstruye una sola vez desde `publicado.json`, que es la fuente de verdad:
+ * una fecha, una medición.
  */
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { estadoInicial, puntajeDe, registrarResultado } from "./aprendizaje.mjs";
+import { estadoInicial, puntajeDe, reconstruirFranjas, registrarResultado } from "./aprendizaje.mjs";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const raiz = resolve(aqui, "../..");
@@ -89,6 +95,22 @@ const leerJson = (ruta, porDefecto) => {
 const publicado = leerJson(rutaPublicado, {});
 const aprendizaje = leerJson(rutaAprendizaje, estadoInicial());
 
+/* EL ESTADO VIEJO SE INFLÓ (21/12/2026). Si no hay `porFecha`, se arma una sola vez desde las
+   métricas que ya están guardadas en `publicado.json`: cada fecha aporta lo suyo y nada más. */
+if (!aprendizaje.porFecha || Object.keys(aprendizaje.porFecha).length === 0) {
+  const decia = aprendizaje.publicadas ?? 0;
+  aprendizaje.porFecha = {};
+  for (const [fecha, registro] of Object.entries(publicado)) {
+    if (registro?.metricas && registro?.hora) {
+      aprendizaje.porFecha[fecha] = { hora: registro.hora, puntos: puntajeDe(registro.metricas) };
+    }
+  }
+  reconstruirFranjas(aprendizaje);
+  console.log(
+    `Aprendizaje reconstruido desde publicado.json: ${aprendizaje.publicadas} fechas medidas (antes decía ${decia}).`
+  );
+}
+
 if (idSuelto) {
   const m = await metricasDe(idSuelto);
   console.log(JSON.stringify(m, null, 1));
@@ -115,7 +137,7 @@ for (const [fecha, registro] of Object.entries(publicado)) {
     continue;
   }
 
-  registrarResultado(aprendizaje, { hora: registro.hora, metricas: m });
+  registrarResultado(aprendizaje, { fecha, hora: registro.hora, metricas: m });
   registro.medida = true;
   registro.metricas = m;
   registro.medido_en = new Date().toISOString();

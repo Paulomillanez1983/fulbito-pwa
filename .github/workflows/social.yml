@@ -150,10 +150,16 @@ jobs:
   publicar:
     if: github.event.schedule == '5 1 * * *' || inputs.modo == 'publicar' || inputs.modo == 'forzar' || inputs.modo == 'doctor' || inputs.modo == 'verificar'
     runs-on: ubuntu-24.04
-    # Este trabajo corre 17 veces por día y NO instala dependencias: el camino de publicación usa
-    # solo módulos nativos (fs y fetch). Con `npm ci` cada pasada costaba ~60 s; sin él, ~12 s.
-    # Eso baja el consumo mensual de ~570 a ~110 minutos.
-    timeout-minutes: 6
+    # Este trabajo NO instala dependencias: el camino de publicación usa solo módulos nativos (fs y
+    # fetch). Con `npm ci` cada pasada costaba ~60 s; sin él, ~12 s.
+    #
+    # 6 -> 15 MINUTOS (21/12/2026). Con 6 el trabajo se moría por reloj los días que publicaba: el
+    # checkout tarda 2:50-3:11 (el repo pesa 2,4 GB por `contenido/`) y publicar otros 3-4 min. GitHub
+    # lo anotó "The job has exceeded the maximum execution time of 6m0s" cinco veces (17, 18, 20 y 21/12).
+    # Cuando el corte llegaba después de Instagram y Facebook, se salteaban YouTube y TikTok y nadie
+    # reintentaba: el 17/12 y el 20/12 la pieza salió sin Short ni 16:9. El 21/12 el primer intento
+    # (#424) se cortó antes de publicar y el Worker reintentó 10 minutos después.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - name: Aprobar la pieza si cumple las exigencias
@@ -196,6 +202,20 @@ jobs:
           else
             node scripts/social/publicar-si-corresponde.mjs
           fi
+
+      - name: Podar el bucket social de Supabase
+        # Ver `scripts/social/podar-storage.mjs`: borra las placas, portadas y videos de `posts/` con
+        # más de 21 días (Meta ya los ingirió; la app no lee ese bucket). El plan gratuito da 1 GB de
+        # Storage y el 21/12/2026 había 731,8 MB en 328 objetos (unos 12 MB por día). No es crítico:
+        # `continue-on-error` y el script sale en 0 aunque falle, para que la poda nunca tumbe una
+        # publicación.
+        continue-on-error: true
+        if: inputs.modo != 'prueba' && inputs.modo != 'verificar'
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/social/podar-storage.mjs
+
       - name: Subir a YouTube
         # Va antes de guardar el estado para que el registro de lo subido quede commiteado.
         # El script es idempotente: si el día no se publicó o ya está subido, no hace nada.

@@ -187,8 +187,12 @@ const faltan = redesQueFaltan(redes);
 /* Se guarda el id del post: sin él no se pueden pedir las métricas después. */
 const idPublicacion = redes.ig?.id ?? null;
 /* El comentario con el enlace se guarda porque es el que hay que fijar a mano: Meta no deja fijarlo
-   por API, así que sin este dato habría que buscarlo en cada publicación. */
-const comentarioIg = (salida.match(/Primer comentario en Instagram:\s*(\d+)/) ?? [])[1] ?? null;
+   por API, así que sin este dato habría que buscarlo en cada publicación.
+   LA EXPRESIÓN ESTABA MAL (21/12/2026): buscaba "Primer comentario en Instagram: <id>" y el publicador
+   imprime "Comentario de Instagram: <id>" (`publicar-api.mjs`). Por eso `comentario_ig` quedó null en
+   las 62 publicaciones. Se aceptan las dos formas. */
+const comentarioIg =
+  (salida.match(/(?:Primer comentario en Instagram|Comentario de Instagram):\s*(\d+)/) ?? [])[1] ?? null;
 const comentarioFb = (salida.match(/Primer comentario en Facebook:\s*(\d+)/) ?? [])[1] ?? null;
 mkdirSync(carpeta, { recursive: true });
 estado[fecha] = {

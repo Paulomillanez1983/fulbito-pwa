@@ -651,7 +651,16 @@ for (let i = 0; i < cantidad; i += 1) {
   });
 }
 
-if (!piezas.length) process.exit(1);
+/* SALTEAR NO ES FALLAR (21/12/2026). Arriba, si la fecha ya tiene pieza y videos, se saltea. Pero
+   esta línea salía en 1 y convertía una fecha resuelta en un job rojo: el cron de GitHub llega 6-7 h
+   tarde, después de que el Worker ya generó la pieza, y todos los días quedaba una corrida fallida con
+   su notificación ("Salteada 2026-12-21: ya tiene pieza…"). El bloque de más abajo ya decía que no
+   generar "tampoco es un error" y salía en verde, pero nunca se alcanzaba por esta línea.
+   Sólo es error si se pidió generar y no se generó ni se salteó nada. */
+if (!piezas.length) {
+  /* Si todo se salteó, el flujo sigue de largo hasta el cierre de abajo, que avisa y sale en verde. */
+  if (!salteadas.length) process.exit(1);
+}
 
 for (const [indice, pieza] of piezas.entries()) {
   const carpetaDia = join(carpeta, pieza.fecha);
