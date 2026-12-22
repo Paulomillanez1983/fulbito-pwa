@@ -120,6 +120,7 @@ for (const numero of [2, 3, 4]) {
    con la foto que le tocó a Facebook. Si el archivo no existe —piezas generadas antes de este
    cambio—, Facebook se queda con la portada de siempre y no se rompe nada. */
 const rutaFbSvg = rutaSvg.replace(/\.svg$/, "-fb.svg");
+const rutaFbPng = join(salida, `${nombreBase}-fb.png`);
 let pngFacebook = null;
 if (existsSync(rutaFbSvg)) {
   try {
@@ -135,6 +136,14 @@ if (existsSync(rutaFbSvg)) {
     pngFacebook = null;
     console.error(`Sin portada propia de Facebook (${String(error.message).slice(0, 120)}). Usa la de Instagram.`);
   }
+} else if (existsSync(rutaFbPng)) {
+  /* LA PORTADA YA ESTABA ARMADA (22/12/2026). El `-fb.svg` se descarta a propósito después de
+     rasterizarlo (paso "Descartar las imágenes generadas" del workflow), así que en una corrida
+     posterior el SVG no está pero el PNG sí. Antes esto ponía `pngFacebook: null` y Facebook perdía
+     su foto propia: pasó el 22/12 cuando el cron de GitHub, que llega tarde, volvió a correr
+     `publicar.mjs` sobre una fecha ya generada. Si el PNG de esta pieza existe, se sigue usando. */
+  pngFacebook = `${nombreBase}-fb.png`;
+  console.log(`Portada de Facebook ya armada: ${pngFacebook}`);
 }
 
 writeFileSync(rutaTexto, caption, "utf8");

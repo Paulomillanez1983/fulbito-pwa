@@ -100,3 +100,19 @@ describe("la poda del bucket social", () => {
     assert.match(paso.slice(0, 900), /continue-on-error: true/);
   });
 });
+
+describe("la portada propia de Facebook sobrevive a una segunda pasada", () => {
+  it("si el -fb.svg ya se descartó pero el -fb.png de esa pieza está, se sigue usando", () => {
+    const PUBLICAR = leer("scripts/social/publicar.mjs");
+    assert.match(PUBLICAR, /const rutaFbPng = join\(salida, `\$\{nombreBase\}-fb\.png`\);/);
+    assert.match(
+      PUBLICAR,
+      /else if \(existsSync\(rutaFbPng\)\) \{[\s\S]{0,600}?pngFacebook = `\$\{nombreBase\}-fb\.png`;/
+    );
+  });
+
+  it("el workflow descarta el -fb.svg a propósito después de rasterizarlo (por eso hace falta)", () => {
+    assert.match(WORKFLOW, /\*-fb\.svg/);
+    assert.match(WORKFLOW, /Descartar las imágenes generadas/);
+  });
+});
