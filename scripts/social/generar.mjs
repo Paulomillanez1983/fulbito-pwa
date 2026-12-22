@@ -45,6 +45,9 @@ import { elegirMusica } from "./musica.mjs";
 import { fraseModelo, leyendaModelo } from "./modelo.mjs";
 import { sumarPistasDeJamendo } from "./jamendo.mjs";
 import { execFileSync } from "node:child_process";
+import { saludoPara } from "./especiales.mjs";
+import { SERIE } from "./guiones.mjs";
+import { elegirGuion, leerEstado as leerEstadoGuiones, registrar as registrarGuion } from "./planificador.mjs";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 const raiz = resolve(aqui, "../..");
@@ -89,6 +92,8 @@ if (pilar && !PILARES[pilar]) {
 
 const historial = leerJson(archivoHistorial, []);
 const estado = leerJson(archivoAprendizaje, estadoInicial());
+/* LA MEMORIA DE LA FÁBRICA (22/12/2026): una entrada por día con su escena y su guion. */
+const estadoGuiones = leerEstadoGuiones(join(carpeta, "guiones-usados.json"));
 const usadas = new Set(historial.map((pieza) => pieza.id));
 /* LAS FIRMAS QUE YA SALIERON (27/10/2026). El `id` mira tres ejes; la firma mira ocho —foto, música,
    gancho, estilos, formato, disposición y tipografía incluidos—. Una pieza con la misma firma que otra
@@ -485,6 +490,17 @@ for (let i = 0; i < cantidad; i += 1) {
     }
   }
 
+  /* ===== SALUDOS: EL 25/12 Y EL 1/1 SALEN A LAS 00:00 (22/12/2026) =====
+     El pedido fue concreto: «Feliz Navidad» el 25 a las 00:00 y «Feliz Año Nuevo» el 1.º a las 00:00.
+     La hora no se sortea: se fija en "00:00". El Worker de Cloudflare dispara `publicar` en cuanto el
+     reloj argentino marca las 00:00 (compara la hora de la pieza con la suya); por eso la pieza tiene
+     que estar generada la noche anterior: ver `especiales.mjs --adelantar` y el paso del workflow. */
+  const saludoDelDia = saludoPara(fechaTexto);
+  if (saludoDelDia) {
+    eleccion = { hora: "00:00", motivo: `saludo especial (${saludoDelDia.clave}): sale a las 00:00`, bloque: bloqueDe("00:00") };
+    console.log(`Saludo especial (${saludoDelDia.clave}) para ${fechaTexto}: la pieza va a las 00:00.`);
+  }
+
   ocupadas.add(`${fechaTexto} ${eleccion.hora}`);
 
   /* "Cumpleaños en la cancha" sirve todo el año, pero si se pega a todas las piezas el feed se
@@ -549,6 +565,37 @@ for (let i = 0; i < cantidad; i += 1) {
   if (!pieza) {
     console.error("No hay material ni siquiera para reciclar. Revisá motor.mjs.");
     break;
+  }
+
+  /* ===== LA FÁBRICA ENTRA ACÁ (22/12/2026) =====
+     Dos casos, y los dos son aditivos: la pieza sigue saliendo de `generarPieza` (pilar, paleta,
+     layout, foto), y lo que cambia son los textos y el motor que dibuja los verticales.
+       · Saludo (25/12, 1/1): titular, bajada y cierre son los del saludo; el video lo arma
+         `reel-saludo.mjs` (foto + tipografía + voz).
+       · Día "chat": el guion lo elige el planificador (personaje · situación · ángulo). El titular
+         corto, la bajada y el cierre son los del guion; los cuatro verticales los dibuja
+         `reel-grupo.mjs` (pantalla de chat) en vez de `reel.mjs`.
+     El resto de los días queda exactamente como estaba. */
+  if (saludoDelDia) {
+    pieza = {
+      ...pieza,
+      titular: saludoDelDia.titulo,
+      bajada: saludoDelDia.bajada,
+      cta: saludoDelDia.cta,
+      kicker: saludoDelDia.kicker,
+      sticker: null
+    };
+    pieza.saludo = saludoDelDia;
+    /* La píldora de arriba de la placa sale de contexto.sticker (el gancho del día, p. ej. "Los refuerzos
+       los elegís vos"): en un saludo no va. Se vacía acá y sólo para este día. */
+    if (contexto) contexto.sticker = "";
+  } else {
+    const guion = elegirGuion({ estado: estadoGuiones, fecha: fechaTexto });
+    if (guion.escena === "chat") {
+      pieza = { ...pieza, titular: guion.titular, bajada: guion.bajada, cta: guion.cta };
+      pieza.guion = guion;
+      console.log(`El grupo para ${fechaTexto}: ${guion.personaje} · ${guion.situacion} · ${guion.angulo} (${guion.firma}).`);
+    }
   }
 
   usadas.add(pieza.id);
@@ -622,6 +669,21 @@ for (let i = 0; i < cantidad; i += 1) {
   const modelo = fraseModelo(pieza.pilar, fechaTexto);
   const leyenda = leyendaModelo(pieza.pilar, fechaTexto);
 
+  /* EL PIE Y EL COMENTARIO DE LOS DÍAS DE FÁBRICA (22/12/2026). En un día `chat` o de saludo el texto
+     de la publicación sale del guion: el del banco hablaba de otro tema y contradecía al video. */
+  const piezaDecir = pieza.guion
+    ? [pieza.guion.gancho, pieza.guion.cuerpo, `${pieza.guion.cta} El enlace está en el primer comentario.`, hashtagsDe(pieza.pilar)]
+        .filter(Boolean)
+        .join("\n\n")
+    : pieza.saludo
+      ? [pieza.saludo.titulo, pieza.saludo.bajada, "Te desea Fulbito Arena.", hashtagsDe(pieza.pilar)].filter(Boolean).join("\n\n")
+      : pieDePublicacion({ ...pieza, modelo, fecha: fechaTexto }, enlace);
+  const comentarioDecir = pieza.guion
+    ? `${pieza.guion.cta}\n${enlace}`
+    : pieza.saludo
+      ? `${pieza.saludo.bajada}\n\n${enlace}`
+      : comentarioDePublicacion({ ...pieza, modelo, fecha: fechaTexto }, enlace);
+
   piezas.push({
     ...pieza,
     modelo,
@@ -646,9 +708,17 @@ for (let i = 0; i < cantidad; i += 1) {
     iso: `${fechaTexto}T${eleccion.hora}:00-03:00`,
     enlace,
     /* El enlace no va en el pie: se publica como primer comentario. Ver `enlace.mjs`. */
-    pie: pieDePublicacion({ ...pieza, modelo, fecha: fechaTexto }, enlace),
-    comentario: comentarioDePublicacion({ ...pieza, modelo, fecha: fechaTexto }, enlace)
+    pie: piezaDecir,
+    comentario: comentarioDecir
   });
+
+  /* LA MEMORIA DE LA FÁBRICA ... */
+  if (pieza.guion) {
+    registrarGuion(estadoGuiones, { ...pieza.guion, fecha: fechaTexto });
+    const rutaGuion = join(carpeta, "guiones", `${fechaTexto}.json`);
+    mkdirSync(dirname(rutaGuion), { recursive: true });
+    writeFileSync(rutaGuion, JSON.stringify({ ...pieza.guion, fecha: fechaTexto, serie: SERIE }, null, 1), "utf8");
+  }
 }
 
 /* SALTEAR NO ES FALLAR (21/12/2026). Arriba, si la fecha ya tiene pieza y videos, se saltea. Pero
@@ -702,7 +772,7 @@ for (const [indice, pieza] of piezas.entries()) {
   }
 
   /* Crear es gratis para quien organiza: el sello va en la imagen y la palabra en el texto. */
-  const esGratis = PILARES_GRATIS.includes(pieza.pilar);
+  const esGratis = PILARES_GRATIS.includes(pieza.pilar) && !pieza.saludo && !pieza.guion;
   /* El sello dice para quién es gratis: para el que organiza, no para el jugador. */
   /* En el arte el sello tiene formas de cinta vertical y "ORGANIZÁ GRATIS" se cortaba. El arte lleva
      GRATIS y el contexto lo da el kicker del pilar; el video, que tiene más lugar, dice organizá gratis. */
@@ -1011,6 +1081,27 @@ for (const [indice, pieza] of piezas.entries()) {
       }
       const armados = [];
 
+      /* LA FÁBRICA (22/12/2026). Lo que necesitan los motores nuevos. La voz del saludo se pide una
+         sola vez (Edge TTS, `voz.mjs`, con HABILITAR_VOZ=true en el workflow) y el guion del chat se
+         lee del archivo que escribió el generador unas líneas más arriba. */
+      const rutaGuionDelDia = pieza.guion ? join(carpeta, "guiones", `${pieza.fecha}.json`) : null;
+      let vozDelDia = null;
+      if (pieza.saludo) {
+        try {
+          const audioVoz = await hablar({ texto: pieza.saludo.voz, estilo: "grave" });
+          if (audioVoz?.length) {
+            mkdirSync(join(carpeta, "voz"), { recursive: true });
+            vozDelDia = join(carpeta, "voz", `${pieza.fecha}.mp3`);
+            writeFileSync(vozDelDia, audioVoz);
+            console.log(`Voz del saludo: ${vozDelDia} (${audioVoz.length} bytes)`);
+          } else {
+            console.log("Sin voz para el saludo: HABILITAR_VOZ no está en true o el TTS no respondió. Sale con música.");
+          }
+        } catch (error) {
+          console.log(`Sin voz para el saludo: ${String(error.message).slice(0, 120)}`);
+        }
+      }
+
       /* DISEÑO SONORO (24/10/2026). Va fuera del bucle: el corte de tele también lo necesita.
          Cuando se declaró adentro, el 16:9 fallaba con "haySonidos is not defined" y la pieza
          salía sin su cuarta edición. Lo destapó el ensayo, no producción. */
@@ -1044,7 +1135,36 @@ for (const [indice, pieza] of piezas.entries()) {
   const nombreCorte = `reel${corte.sufijo}-${slugDePieza(pieza)}`;
         const fotosCorte = fotosReel[corte.red]?.length ? fotosReel[corte.red] : [fondoPrincipal].filter(Boolean);
         const ganchoCorte = ganchosDelDia[corte.red]?.texto ?? ganchoDelDia.texto;
-        const argumentos = [
+        /* LA FÁBRICA (22/12/2026). Tres motores, un mismo contrato: el archivo de salida se llama
+           igual (`reel${corte.sufijo}-...`) y después se asigna a pieza.reel / reelFb / reelYt / reelTk.
+           Por eso `publicar.mjs` y `aprobar-auto.mjs` no cambian ni una línea.
+             · saludo → reel-saludo.mjs (foto + tipografía + voz) · vertical
+             · chat   → reel-grupo.mjs (pantalla de chat, sin fotos)
+             · resto  → reel.mjs, exactamente como antes */
+        const esChat = pieza.guion?.escena === "chat";
+        const esSaludo = Boolean(pieza.saludo);
+        const argumentos = esSaludo
+          ? [
+              join(aqui, "reel-saludo.mjs"),
+              "--titulo", pieza.titular,
+              "--bajada", pieza.bajada ?? "",
+              "--kicker", pieza.kicker ?? "",
+              "--foto", fotosCorte[0],
+              "--formato", "vertical",
+              "--fecha", pieza.fecha,
+              "--salida", nombreCorte,
+              ...(vozDelDia ? ["--voz", vozDelDia] : [])
+            ]
+          : esChat
+            ? [
+                join(aqui, "reel-grupo.mjs"),
+                "--guion", rutaGuionDelDia,
+                "--gancho", ganchoCorte,
+                "--red", corte.red,
+                "--fecha", pieza.fecha,
+                "--salida", nombreCorte
+              ]
+            : [
           join(aqui, "reel.mjs"),
           "--estilo", corte.estilo,
           "--foto", fotosCorte[0],
@@ -1079,7 +1199,7 @@ for (const [indice, pieza] of piezas.entries()) {
         }
         try {
           execFileSync(process.execPath, argumentos, { stdio: "pipe", timeout: 420000 });
-          armados.push({ ...corte, nombre: `${nombreCorte}.mp4` });
+          armados.push({ ...corte, estilo: esChat ? "chat" : esSaludo ? "saludo" : corte.estilo, nombre: `${nombreCorte}.mp4` });
           console.log(
             `Reel ${corte.red.toUpperCase()} armado (${corte.estilo})${musicaCorte ? ` con "${musicaCorte.nombre}" desde ${musicaCorte.desde}s` : " sin musica"}.`
           );
@@ -1104,7 +1224,19 @@ for (const [indice, pieza] of piezas.entries()) {
         nombreTv = `reel-tv-${slugDePieza(pieza)}`;
         /* La tele también tiene sus propias fotos: es la cuarta pantalla y no repite la del Short. */
         const fotosTv = fotosDe("tv");
-        const argsTv = [
+        const argsTv = pieza.saludo
+          ? [
+              join(aqui, "reel-saludo.mjs"),
+              "--titulo", pieza.titular,
+              "--bajada", pieza.bajada ?? "",
+              "--kicker", pieza.kicker ?? "",
+              "--foto", fotosTv[0] ?? fondoPrincipal,
+              "--formato", "tv",
+              "--fecha", pieza.fecha,
+              "--salida", nombreTv,
+              ...(vozDelDia ? ["--voz", vozDelDia] : [])
+            ]
+          : [
           join(aqui, "reel-tv.mjs"),
           "--foto", fotosTv[0] ?? fondoPrincipal,
         /* Las otras dos imágenes alimentan las escenas 2 y 3 del aviso de tele. Si alguna falló
@@ -1367,8 +1499,10 @@ const porDia = piezas.reduce((acc, pieza) => {
      /* El nombre exacto que usaron los videos, para que nadie lo recalcule distinto (27/10/2026). */
      slug: slugDePieza(pieza),
      archivo: pieza.archivo,
-    pie: pieDePublicacion(pieza, pieza.enlace),
-    comentario: comentarioDePublicacion(pieza, pieza.enlace),
+    /* LOS DÍAS DE FÁBRICA YA TRAEN SU PIE (22/12/2026): el guion o el saludo lo escribieron arriba;
+       recalcularlo acá desde el banco lo pisaba con el texto de otro tema. */
+    pie: pieza.guion || pieza.saludo ? pieza.pie : pieDePublicacion(pieza, pieza.enlace),
+    comentario: pieza.guion || pieza.saludo ? pieza.comentario : comentarioDePublicacion(pieza, pieza.enlace),
      modelo: pieza.modelo ?? null,
      /* El formato tiene que viajar al calendario: el que rasteriza y el que publica leen de acá, no
         del objeto en memoria. Sin esto, la historia se recortaba a 4:5. */
@@ -1438,6 +1572,9 @@ estado.piezas = [
   ...piezas.map((p) => ({ fecha: p.fecha, hora: p.hora, id: p.id, archivo: p.archivo, estado: "programada" }))
 ];
 writeFileSync(archivoAprendizaje, JSON.stringify(estado, null, 2), "utf8");
+
+/* La memoria de la fábrica: qué guion se usó cada día (ver planificador.mjs). */
+writeFileSync(join(carpeta, "guiones-usados.json"), JSON.stringify(estadoGuiones, null, 2), "utf8");
 
 /* NADIE PUBLICA UN DÍA SIN VIDEO (28/10/2026).
    El 27/10 el motor salió en VERDE con CERO reels. Faltaba el import de `statSync` en sonido.mjs y

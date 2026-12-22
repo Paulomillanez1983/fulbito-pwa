@@ -89,9 +89,21 @@ jobs:
           FREESOUND_API_KEY: ${{ secrets.FREESOUND_API_KEY }}
           # Solo para pruebas: fuerza el formato de publicación sin esperar a la ruleta.
           FORMATO: ${{ inputs.formato }}
+          # La voz está apagada por defecto en voz.mjs; los saludos del 25/12 y el 1/1 la usan.
+          HABILITAR_VOZ: "true"
         run: |
-          node scripts/social/generar.mjs --cantidad 1 --desde "$(TZ=America/Argentina/Buenos_Aires date +%F)" ${FORMATO:+--formato "$FORMATO"} ${{ inputs.rehacer && '--rehacer' || '' }}
-          node scripts/social/publicar.mjs --fecha "$(TZ=America/Argentina/Buenos_Aires date +%F)"
+          HOY="$(TZ=America/Argentina/Buenos_Aires date +%F)"
+          node scripts/social/generar.mjs --cantidad 1 --desde "$HOY" ${FORMATO:+--formato "$FORMATO"} ${{ inputs.rehacer && '--rehacer' || '' }}
+          node scripts/social/publicar.mjs --fecha "$HOY"
+          # SALUDOS A LAS 00:00 (22/12/2026): la pieza del 25/12 y la del 1/1 se generan la noche
+          # anterior, con hora "00:00", para que el Worker de Cloudflare dispare publicar apenas el
+          # reloj argentino marque las 00:00. Si no hay saludo para manana, no imprime nada y no hace nada.
+          ESPECIAL="$(node scripts/social/especiales.mjs --adelantar "$HOY" || true)"
+          if [ -n "$ESPECIAL" ]; then
+            echo "Saludo especial: se adelanta la pieza de $ESPECIAL"
+            node scripts/social/generar.mjs --cantidad 1 --desde "$ESPECIAL"
+            node scripts/social/publicar.mjs --fecha "$ESPECIAL"
+          fi
       - name: Subir las piezas de la prueba
         # En modo prueba no se commitea nada, así que sin esto los archivos mueren en el runner y no
         # hay forma de calificar lo que generó el motor con las claves reales (Agnes, Jamendo,
