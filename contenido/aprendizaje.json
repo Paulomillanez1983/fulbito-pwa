@@ -1734,6 +1734,13 @@
       "id": "plataforma|quien|2.0.0",
       "archivo": "contenido/2026-12-21/plataforma-quien-arriba.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-12-22",
+      "hora": "18:30",
+      "id": "organizador|grupos|2.0.3",
+      "archivo": "contenido/2026-12-22/organizador-grupos-centro.svg",
+      "estado": "programada"
     }
   ],
   "porFecha": {

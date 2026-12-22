@@ -3210,5 +3210,35 @@
     "firma": "ace8b336",
     "semilla": 76752,
     "tema": "arbitraje"
+  },
+  {
+    "id": "organizador|grupos|2.0.3",
+    "titular": "armás los grupos y quedan armados",
+    "imagen": "organizador-planilla.jpg",
+    "fecha": "2026-12-22",
+    "hora": "18:30",
+    "archivo": "contenido/2026-12-22/organizador-grupos-centro.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "A_Bit_Of_Fun.mp4 | 10-trap-beat.m4a | 08-punk-rapido.m4a | 10-trap-beat.m4a | 12-rock-motivacional.m4a",
+    "gancho": "ig:pilar-organizador|fb:ganar|yt:cancha-habla|tk:pelota-no-se-mancha|tv:equipo",
+    "reelEstilo": "ig:cita,fb:tres,yt:banda,tk:banda",
+    "imagenesIa": [
+      "2026-12-22-organizador-grupos-ia-1.jpg",
+      "2026-12-22-organizador-grupos-ia-8.jpg",
+      "2026-12-22-organizador-grupos-ia-9.jpg",
+      "2026-12-22-organizador-grupos-ia-10.jpg",
+      "2026-12-22-organizador-grupos-ia-11.jpg",
+      "2026-12-22-organizador-grupos-ia-12.jpg",
+      "2026-12-22-organizador-grupos-ia-4.jpg",
+      "2026-12-22-organizador-grupos-ia-2.jpg",
+      "2026-12-22-organizador-grupos-ia-3.jpg",
+      "2026-12-22-organizador-grupos-ia-5.jpg",
+      "2026-12-22-organizador-grupos-ia-6.jpg",
+      "2026-12-22-organizador-grupos-ia-7.jpg"
+    ],
+    "firma": "542a54d4",
+    "semilla": 75532,
+    "tema": "fichaje"
   }
 ]

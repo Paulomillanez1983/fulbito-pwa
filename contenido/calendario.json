@@ -1,77 +1,8 @@
 {
-  "generado": "2026-12-21T03:16:06.212Z",
-  "semilla": 76752,
+  "generado": "2026-12-22T03:15:40.682Z",
+  "semilla": 75532,
   "formato": "mezcla",
   "dias": {
-    "2026-12-20": [
-      {
-        "hora": "12:45",
-        "ventana": "12:00–17:59",
-        "iso": "2026-12-20T12:45:00-03:00",
-        "pilar": "organizador",
-        "angulo": "grupos",
-        "layout": "arriba",
-        "titular": "armás los grupos y quedan armados",
-        "imagen": "tribuna-barrial.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-12-20-organizador-grupos-ia-1.jpg",
-        "sticker": "CERRÁ CON UNA FINAL",
-        "estilo": "tecnica",
-        "boton": "flecha",
-        "acento": "#7ee0ff",
-        "bajada": "Se termina el reparto a mano y la discusión de siempre.",
-        "cta": "Empezá el torneo gratis",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "organizador|grupos|2.1.2",
-        "slug": "2026-12-20-organizador-grupos-352c",
-        "archivo": "contenido/2026-12-20/organizador-grupos-arriba.svg",
-        "pie": "El torneo arranca el sábado y todavía estás recibiendo inscripciones por WhatsApp.\n\nY cuando el torneo ya empezó, cambiás una fecha y hay que avisarle a veinte personas.\n\nEn Fulbito cargás el torneo una vez: el fixture se arma solo y cada equipo ve su fecha.\n\nOrganizar es gratis. La inscripción la paga cada equipo, una sola vez.\n\n¿Cuántos equipos vas a meter este torneo?\n\nEmpezá el torneo gratis. El enlace está en el primer comentario.\n\nEtiquetá al que organiza.\n\n#fulbitoarena #futbolcordoba #torneosbarriales #futbolamateur",
-        "comentario": "Se crea el torneo, se cargan los equipos y el fixture sale solo.\n\n¿Cuántos equipos vas a meter este torneo?\nhttps://fulbitoarena.com.ar",
-        "modelo": "Organizar es gratis. La inscripción la paga cada equipo, una sola vez.",
-        "formato": "post",
-        "formatoPublicacion": "carrusel3",
-        "laminasExtra": 2,
-        "reelEstilo": "ig:clasico,fb:impacto,yt:documental,tk:dato",
-        "archivoFacebook": "contenido/2026-12-20/organizador-grupos-arriba-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-12-20-organizador-grupos-ia-1.jpg",
-            "2026-12-20-organizador-grupos-ia-2.jpg",
-            "2026-12-20-organizador-grupos-ia-3.jpg"
-          ],
-          "fbFeed": [
-            "2026-12-20-organizador-grupos-ia-6.jpg",
-            "2026-12-20-organizador-grupos-ia-4.jpg",
-            "2026-12-20-organizador-grupos-ia-5.jpg"
-          ],
-          "igReel": [
-            "2026-12-20-organizador-grupos-ia-7.jpg",
-            "2026-12-20-organizador-grupos-ia-12.jpg",
-            "2026-12-20-organizador-grupos-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-12-20-organizador-grupos-ia-8.jpg",
-            "2026-12-20-organizador-grupos-ia-4.jpg",
-            "2026-12-20-organizador-grupos-ia-5.jpg"
-          ],
-          "tv": [
-            "2026-12-20-organizador-grupos-ia-9.jpg",
-            "2026-12-20-organizador-grupos-ia-6.jpg",
-            "2026-12-20-organizador-grupos-ia-7.jpg"
-          ],
-          "tkReel": [
-            "2026-12-20-organizador-grupos-ia-10.jpg",
-            "2026-12-20-organizador-grupos-ia-8.jpg",
-            "2026-12-20-organizador-grupos-ia-9.jpg"
-          ],
-          "fbReel": [
-            "2026-12-20-organizador-grupos-ia-11.jpg",
-            "2026-12-20-organizador-grupos-ia-10.jpg",
-            "2026-12-20-organizador-grupos-ia-12.jpg"
-          ]
-        }
-      }
-    ],
     "2026-12-21": [
       {
         "hora": "11:15",
@@ -135,6 +66,75 @@
             "2026-12-21-plataforma-quien-ia-10.jpg",
             "2026-12-21-plataforma-quien-ia-9.jpg",
             "2026-12-21-plataforma-quien-ia-1.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-12-22": [
+      {
+        "hora": "18:30",
+        "ventana": "18:00–22:59",
+        "iso": "2026-12-22T18:30:00-03:00",
+        "pilar": "organizador",
+        "angulo": "grupos",
+        "layout": "centro",
+        "titular": "armás los grupos y quedan armados",
+        "imagen": "organizador-planilla.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-12-22-organizador-grupos-ia-1.jpg",
+        "sticker": "CERRÁ CON UNA FINAL",
+        "estilo": "editorial",
+        "boton": "pastilla",
+        "acento": "#b98cff",
+        "bajada": "Cargás los equipos y el sistema arma el fixture: todos ven lo mismo.",
+        "cta": "Cargá los equipos gratis",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "organizador|grupos|2.0.3",
+        "slug": "2026-12-22-organizador-grupos-9707",
+        "archivo": "contenido/2026-12-22/organizador-grupos-centro.svg",
+        "pie": "El torneo arranca el sábado y todavía estás recibiendo inscripciones por WhatsApp.\n\nY cuando el torneo ya empezó, cambiás una fecha y hay que avisarle a veinte personas.\n\nEn Fulbito cargás el torneo una vez: el fixture se arma solo y cada equipo ve su fecha.\n\nGratis para el club. Lo que se paga es la inscripción del equipo que compite.\n\n¿Cuántos equipos vas a meter este torneo?\n\nCargá los equipos gratis. El enlace está en el primer comentario.\n\nEtiquetá al que organiza.\n\n#fulbitoarena #futbolcordoba #torneosbarriales #futbolamateur",
+        "comentario": "Se crea el torneo, se cargan los equipos y el fixture sale solo.\n\n¿Cuántos equipos vas a meter este torneo?\nhttps://fulbitoarena.com.ar",
+        "modelo": "Gratis para el club. Lo que se paga es la inscripción del equipo que compite.",
+        "formato": "post",
+        "formatoPublicacion": "carrusel3",
+        "laminasExtra": 2,
+        "reelEstilo": "ig:cita,fb:tres,yt:banda,tk:banda",
+        "archivoFacebook": "contenido/2026-12-22/organizador-grupos-centro-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-12-22-organizador-grupos-ia-1.jpg",
+            "2026-12-22-organizador-grupos-ia-2.jpg",
+            "2026-12-22-organizador-grupos-ia-3.jpg"
+          ],
+          "fbFeed": [
+            "2026-12-22-organizador-grupos-ia-8.jpg",
+            "2026-12-22-organizador-grupos-ia-5.jpg",
+            "2026-12-22-organizador-grupos-ia-6.jpg"
+          ],
+          "igReel": [
+            "2026-12-22-organizador-grupos-ia-9.jpg",
+            "2026-12-22-organizador-grupos-ia-7.jpg",
+            "2026-12-22-organizador-grupos-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-12-22-organizador-grupos-ia-10.jpg",
+            "2026-12-22-organizador-grupos-ia-4.jpg",
+            "2026-12-22-organizador-grupos-ia-5.jpg"
+          ],
+          "tv": [
+            "2026-12-22-organizador-grupos-ia-11.jpg",
+            "2026-12-22-organizador-grupos-ia-6.jpg",
+            "2026-12-22-organizador-grupos-ia-7.jpg"
+          ],
+          "tkReel": [
+            "2026-12-22-organizador-grupos-ia-12.jpg",
+            "2026-12-22-organizador-grupos-ia-8.jpg",
+            "2026-12-22-organizador-grupos-ia-9.jpg"
+          ],
+          "fbReel": [
+            "2026-12-22-organizador-grupos-ia-4.jpg",
+            "2026-12-22-organizador-grupos-ia-10.jpg",
+            "2026-12-22-organizador-grupos-ia-11.jpg"
           ]
         }
       }
