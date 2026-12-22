@@ -97,6 +97,9 @@ jobs:
           HOY="$(TZ=America/Argentina/Buenos_Aires date +%F)"
           node scripts/social/generar.mjs --cantidad 1 --desde "$HOY" ${FORMATO:+--formato "$FORMATO"} ${{ inputs.rehacer && '--rehacer' || '' }}
           node scripts/social/publicar.mjs --fecha "$HOY"
+          # CERTIFICADO DE COBERTURA (22/12/2026): cada dia queda en el log cuantos anios de produccion
+          # sin repetir quedan (fabrica + banco clasico). No corta la corrida si algun dia baja de 2.
+          node scripts/social/cobertura.mjs | tail -3 || true
           # SALUDOS A LAS 00:00 (22/12/2026): la pieza del 25/12 y la del 1/1 se generan la noche
           # anterior, con hora "00:00", para que el Worker de Cloudflare dispare publicar apenas el
           # reloj argentino marque las 00:00. Si no hay saludo para manana, no imprime nada y no hace nada.

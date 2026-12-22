@@ -119,3 +119,10 @@ describe("los dos motores nuevos", () => {
     assert.match(ESPECIALES, /cal\?\.dias\?\.\[manana\]\?\.\[0\] \? null : manana/);
   });
 });
+
+describe("el certificado de cobertura", () => {
+  it("existe cobertura.mjs y el workflow lo imprime cada día sin poder cortar la corrida", () => {
+    assert.ok(existsSync(join(raiz, "scripts/social/cobertura.mjs")));
+    assert.match(WORKFLOW, /node scripts\/social\/cobertura\.mjs \| tail -3 \|\| true/);
+  });
+});
