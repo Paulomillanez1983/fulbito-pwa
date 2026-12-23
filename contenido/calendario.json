@@ -1,75 +1,8 @@
 {
-  "generado": "2026-12-22T03:15:40.682Z",
-  "semilla": 75532,
+  "generado": "2026-12-23T03:16:52.351Z",
+  "semilla": 83782,
   "formato": "mezcla",
   "dias": {
-    "2026-12-21": [
-      {
-        "hora": "11:15",
-        "ventana": "09:00–11:59",
-        "iso": "2026-12-21T11:15:00-03:00",
-        "pilar": "plataforma",
-        "angulo": "quien",
-        "layout": "arriba",
-        "titular": "Si organizás, estás en tu lugar",
-        "imagen": "jugadora-retrato.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-12-21-plataforma-quien-ia-1.jpg",
-        "sticker": "CERRÁ CON UNA FINAL",
-        "estilo": "impacto",
-        "boton": "marco",
-        "acento": "#ff6fa5",
-        "bajada": "Cinco formas de organizar fútbol, un solo lugar para hacerlo.",
-        "cta": "Reservá la última fecha",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "plataforma|quien|2.0.0",
-        "slug": "2026-12-21-plataforma-quien-3efb",
-        "archivo": "contenido/2026-12-21/plataforma-quien-arriba.svg",
-        "pie": "Todo el fútbol de tu barrio está repartido en grupos de WhatsApp.\n\nEl resultado se carga tres veces y queda distinto en cada lado.\n\nEn Fulbito el torneo, la tabla, la cancha y la inscripción viven en el mismo lugar.\n\n¿Cuántos torneos organizás por año?\n\nReservá la última fecha. El enlace está en el primer comentario.\n\nEtiquetá al que organiza.\n\n#fulbitoarena #futbolcordoba #futbolamateur",
-        "comentario": "Torneo, tabla, cancha e inscripción, todo en la misma app.\n\n¿Cuántos torneos organizás por año?\nhttps://fulbitoarena.com.ar",
-        "modelo": null,
-        "formato": "post",
-        "formatoPublicacion": "simple",
-        "laminasExtra": 0,
-        "reelEstilo": "ig:cita,fb:tres,yt:documental,tk:banda",
-        "archivoFacebook": "contenido/2026-12-21/plataforma-quien-arriba-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-12-21-plataforma-quien-ia-1.jpg"
-          ],
-          "fbFeed": [
-            "2026-12-21-plataforma-quien-ia-5.jpg",
-            "2026-12-21-plataforma-quien-ia-2.jpg",
-            "2026-12-21-plataforma-quien-ia-3.jpg"
-          ],
-          "igReel": [
-            "2026-12-21-plataforma-quien-ia-6.jpg",
-            "2026-12-21-plataforma-quien-ia-4.jpg",
-            "2026-12-21-plataforma-quien-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-12-21-plataforma-quien-ia-7.jpg",
-            "2026-12-21-plataforma-quien-ia-4.jpg",
-            "2026-12-21-plataforma-quien-ia-5.jpg"
-          ],
-          "tv": [
-            "2026-12-21-plataforma-quien-ia-8.jpg",
-            "2026-12-21-plataforma-quien-ia-6.jpg",
-            "2026-12-21-plataforma-quien-ia-7.jpg"
-          ],
-          "tkReel": [
-            "2026-12-21-plataforma-quien-ia-9.jpg",
-            "2026-12-21-plataforma-quien-ia-8.jpg",
-            "2026-12-21-plataforma-quien-ia-10.jpg"
-          ],
-          "fbReel": [
-            "2026-12-21-plataforma-quien-ia-10.jpg",
-            "2026-12-21-plataforma-quien-ia-9.jpg",
-            "2026-12-21-plataforma-quien-ia-1.jpg"
-          ]
-        }
-      }
-    ],
     "2026-12-22": [
       {
         "hora": "18:30",
@@ -135,6 +68,75 @@
             "2026-12-22-organizador-grupos-ia-4.jpg",
             "2026-12-22-organizador-grupos-ia-10.jpg",
             "2026-12-22-organizador-grupos-ia-11.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-12-23": [
+      {
+        "hora": "21:45",
+        "ventana": "18:00–22:59",
+        "iso": "2026-12-23T21:45:00-03:00",
+        "pilar": "federacion",
+        "angulo": "control",
+        "layout": "banda",
+        "titular": "La categoría correcta, sin discutir",
+        "imagen": "club-categorias.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-12-23-federacion-control-ia-1.jpg",
+        "sticker": "CERRÁ CON UNA FINAL",
+        "estilo": "tecnica",
+        "boton": "barra",
+        "acento": "#f2f2f2",
+        "bajada": "Se termina el reclamo por edad a mitad de campeonato.",
+        "cta": "Ordená la liga gratis",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "federacion|control|2.1.3",
+        "slug": "2026-12-23-federacion-control-55f1",
+        "archivo": "contenido/2026-12-23/federacion-control-banda.svg",
+        "pie": "La tabla la armás a mano y siempre hay un club que discute un punto.\n\nEl reclamo llega por teléfono y no hay dónde mirar el resultado original.\n\nEn Fulbito las categorías, los cruces y las tablas salen del mismo sistema.\n\nOrganizar es gratis. La inscripción la paga cada equipo, una sola vez.\n\n¿Cuántos clubes tiene tu liga?\n\nOrdená la liga gratis. El enlace está en el primer comentario.\n\nCompartilo con tu liga.\n\n#fulbitoarena #futbolcordoba #ligadefutbol #futbolamateur",
+        "comentario": "Los clubes se agrupan por categoría y los cruces no se pisan.\n\n¿Cuántos clubes tiene tu liga?\nhttps://fulbitoarena.com.ar",
+        "modelo": "Organizar es gratis. La inscripción la paga cada equipo, una sola vez.",
+        "formato": "post",
+        "formatoPublicacion": "carrusel3",
+        "laminasExtra": 2,
+        "reelEstilo": "ig:documental,fb:dato,yt:tres,tk:banda",
+        "archivoFacebook": "contenido/2026-12-23/federacion-control-banda-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-12-23-federacion-control-ia-1.jpg",
+            "2026-12-23-federacion-control-ia-2.jpg",
+            "2026-12-23-federacion-control-ia-3.jpg"
+          ],
+          "fbFeed": [
+            "2026-12-23-federacion-control-ia-9.jpg",
+            "2026-12-23-federacion-control-ia-6.jpg",
+            "2026-12-23-federacion-control-ia-7.jpg"
+          ],
+          "igReel": [
+            "2026-12-23-federacion-control-ia-10.jpg",
+            "2026-12-23-federacion-control-ia-8.jpg",
+            "2026-12-23-federacion-control-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-12-23-federacion-control-ia-11.jpg",
+            "2026-12-23-federacion-control-ia-4.jpg",
+            "2026-12-23-federacion-control-ia-5.jpg"
+          ],
+          "tv": [
+            "2026-12-23-federacion-control-ia-12.jpg",
+            "2026-12-23-federacion-control-ia-6.jpg",
+            "2026-12-23-federacion-control-ia-7.jpg"
+          ],
+          "tkReel": [
+            "2026-12-23-federacion-control-ia-4.jpg",
+            "2026-12-23-federacion-control-ia-8.jpg",
+            "2026-12-23-federacion-control-ia-9.jpg"
+          ],
+          "fbReel": [
+            "2026-12-23-federacion-control-ia-5.jpg",
+            "2026-12-23-federacion-control-ia-10.jpg",
+            "2026-12-23-federacion-control-ia-11.jpg"
           ]
         }
       }

@@ -3240,5 +3240,35 @@
     "firma": "542a54d4",
     "semilla": 75532,
     "tema": "fichaje"
+  },
+  {
+    "id": "federacion|control|2.1.3",
+    "titular": "La categoría correcta, sin discutir",
+    "imagen": "club-categorias.jpg",
+    "fecha": "2026-12-23",
+    "hora": "21:45",
+    "archivo": "contenido/2026-12-23/federacion-control-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "jamendo-169151.m4a | 12-rock-motivacional.m4a | jamendo-169151.m4a | 06-rock-montana.m4a | 05-rock-duro.m4a",
+    "gancho": "ig:pilar-federacion|fb:arriesga|yt:sabado|tk:me-cortaron-las-piernas|tv:ganar",
+    "reelEstilo": "ig:documental,fb:dato,yt:tres,tk:banda",
+    "imagenesIa": [
+      "2026-12-23-federacion-control-ia-1.jpg",
+      "2026-12-23-federacion-control-ia-9.jpg",
+      "2026-12-23-federacion-control-ia-10.jpg",
+      "2026-12-23-federacion-control-ia-11.jpg",
+      "2026-12-23-federacion-control-ia-12.jpg",
+      "2026-12-23-federacion-control-ia-4.jpg",
+      "2026-12-23-federacion-control-ia-5.jpg",
+      "2026-12-23-federacion-control-ia-2.jpg",
+      "2026-12-23-federacion-control-ia-3.jpg",
+      "2026-12-23-federacion-control-ia-6.jpg",
+      "2026-12-23-federacion-control-ia-7.jpg",
+      "2026-12-23-federacion-control-ia-8.jpg"
+    ],
+    "firma": "b7904997",
+    "semilla": 83782,
+    "tema": "fichaje"
   }
 ]

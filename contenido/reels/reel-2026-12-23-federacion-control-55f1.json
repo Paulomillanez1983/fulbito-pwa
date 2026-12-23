@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-2026-12-23-federacion-control-55f1.mp4",
+  "estilo": "documental",
+  "sonidos": [
+    "corte@4.55s",
+    "corte@9.21s",
+    "remate@13.55s"
+  ],
+  "duracion": 14,
+  "fps": 30,
+  "cuadros": 420,
+  "titular": "La categoría correcta,\nsin discutir",
+  "gancho": "¿La tabla la armás a mano?",
+  "beneficio": "El pase se carga una vez y aparece en el plantel de todas las categorías.",
+  "fotos": [
+    "2026-12-23-federacion-control-ia-10.jpg",
+    "2026-12-23-federacion-control-ia-8.jpg"
+  ]
+}

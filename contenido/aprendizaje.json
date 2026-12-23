@@ -1741,6 +1741,13 @@
       "id": "organizador|grupos|2.0.3",
       "archivo": "contenido/2026-12-22/organizador-grupos-centro.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-12-23",
+      "hora": "21:45",
+      "id": "federacion|control|2.1.3",
+      "archivo": "contenido/2026-12-23/federacion-control-banda.svg",
+      "estado": "programada"
     }
   ],
   "porFecha": {

@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-fb-2026-12-23-federacion-control-55f1.mp4",
+  "estilo": "dato",
+  "sonidos": [
+    "corte@1.68s",
+    "corte@3.48s",
+    "remate@4.95s"
+  ],
+  "duracion": 5.4,
+  "fps": 30,
+  "cuadros": 162,
+  "titular": "La categoría correcta,\nsin discutir",
+  "gancho": "El que no arriesga no gana.",
+  "beneficio": "El pase se carga una vez y aparece en el plantel de todas las categorías.",
+  "fotos": [
+    "2026-12-23-federacion-control-ia-5.jpg",
+    "2026-12-23-federacion-control-ia-10.jpg"
+  ]
+}
