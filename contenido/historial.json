@@ -3270,5 +3270,63 @@
     "firma": "b7904997",
     "semilla": 83782,
     "tema": "fichaje"
+  },
+  {
+    "id": "escuela|fixture-escuela|2.0.0",
+    "titular": "¿Seguís armando la tabla en una planilla?",
+    "imagen": "jugador-telefono.jpg",
+    "fecha": "2026-12-24",
+    "hora": "11:15",
+    "archivo": "contenido/2026-12-24/escuela-fixture-escuela-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "14-trap-montana.m4a | 12-rock-motivacional.m4a | 05-rock-duro.m4a | 07-rock-levantado.m4a | 12-rock-motivacional.m4a",
+    "gancho": "ig:arriesga|fb:pelota-no-se-mancha|yt:barrio|tk:pilar-escuela|tv:ganar",
+    "reelEstilo": "ig:chat,fb:chat,yt:chat,tk:chat",
+    "imagenesIa": [
+      "2026-12-24-escuela-fixture-escuela-ia-1.jpg",
+      "2026-12-24-escuela-fixture-escuela-ia-10.jpg",
+      "2026-12-24-escuela-fixture-escuela-ia-11.jpg",
+      "2026-12-24-escuela-fixture-escuela-ia-12.jpg",
+      "2026-12-24-escuela-fixture-escuela-ia-4.jpg",
+      "2026-12-24-escuela-fixture-escuela-ia-5.jpg",
+      "2026-12-24-escuela-fixture-escuela-ia-6.jpg",
+      "2026-12-24-escuela-fixture-escuela-ia-2.jpg",
+      "2026-12-24-escuela-fixture-escuela-ia-3.jpg",
+      "2026-12-24-escuela-fixture-escuela-ia-7.jpg",
+      "2026-12-24-escuela-fixture-escuela-ia-8.jpg",
+      "2026-12-24-escuela-fixture-escuela-ia-9.jpg"
+    ],
+    "firma": "d819cf0a",
+    "semilla": 56572,
+    "tema": "fichaje"
+  },
+  {
+    "id": "organizador|cierre|0.1.1",
+    "titular": "Feliz Navidad",
+    "imagen": "partido-aereo.jpg",
+    "fecha": "2026-12-25",
+    "hora": "00:00",
+    "archivo": "contenido/2026-12-25/organizador-cierre-centro.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "Lifted.mp4 | 07-rock-levantado.m4a | 13-electronico-activo.m4a | A_Bit_Of_Fun.mp4 | 10-trap-beat.m4a",
+    "gancho": "ig:pilar-organizador|fb:equipo|yt:arriesga|tk:barrio|tv:ganar",
+    "reelEstilo": "ig:saludo,fb:saludo,yt:saludo,tk:saludo",
+    "imagenesIa": [
+      "2026-12-25-organizador-cierre-ia-1.jpg",
+      "2026-12-25-organizador-cierre-ia-9.jpg",
+      "2026-12-25-organizador-cierre-ia-10.jpg",
+      "2026-12-25-organizador-cierre-ia-2.jpg",
+      "2026-12-25-organizador-cierre-ia-3.jpg",
+      "2026-12-25-organizador-cierre-ia-4.jpg",
+      "2026-12-25-organizador-cierre-ia-5.jpg",
+      "2026-12-25-organizador-cierre-ia-6.jpg",
+      "2026-12-25-organizador-cierre-ia-7.jpg",
+      "2026-12-25-organizador-cierre-ia-8.jpg"
+    ],
+    "firma": "c5dd1027",
+    "semilla": 25155,
+    "tema": "fichaje"
   }
 ]

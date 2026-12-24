@@ -1,0 +1,30 @@
+{
+ "fecha": "2026-12-24",
+ "escena": "chat",
+ "motor": "grupo",
+ "personaje": "organizadora-femenino",
+ "situacion": "tabla-en-planilla",
+ "angulo": "pregunta",
+ "remate": "preguntale",
+ "lexico": {
+  "categoria": "Fútbol 8",
+  "dia": "miércoles",
+  "hora": "21:00",
+  "lugar": "Centro",
+  "monto": "$5.000",
+  "equipos": "6 equipos"
+ },
+ "firma": "chat|organizadora-femenino|tabla-en-planilla|pregunta",
+ "gancho": "¿Seguís armando la tabla en una planilla?",
+ "titular": "¿Seguís armando la tabla en una planilla?",
+ "bajada": "Hay una forma más corta.",
+ "cuerpo": "En Fulbito Arena lo resolvés en el momento: equipos, fixture, tabla y pases en un solo lugar.",
+ "cta": "Preguntale al que arma el fixture si sigue con la planilla.",
+ "remates": {
+  "ig": "comenta",
+  "fb": "link-bio",
+  "yt": "guardalo",
+  "tk": "proba-gratis"
+ },
+ "serie": "EL GRUPO"
+}

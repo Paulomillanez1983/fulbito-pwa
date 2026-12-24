@@ -1,0 +1,18 @@
+{
+ "fecha": "2026-12-24",
+ "estilo": "chat",
+ "serie": "EL GRUPO",
+ "red": "tk",
+ "duracion": 13.4,
+ "fps": 30,
+ "cuadros": 402,
+ "personaje": "organizadora-femenino",
+ "situacion": "tabla-en-planilla",
+ "angulo": "pregunta",
+ "firma": "chat|organizadora-femenino|tabla-en-planilla|pregunta",
+ "gancho": "¿Seguís armando la tabla en una planilla?",
+ "cuerpo": "En Fulbito Arena lo resolvés en el momento: equipos, fixture, tabla y pases en un solo lugar.",
+ "remate": "proba-gratis",
+ "mensajes": 7,
+ "conMusica": true
+}

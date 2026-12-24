@@ -1,3 +1,12 @@
 {
-  "usados": []
+  "usados": [
+    {
+      "fecha": "2026-12-24",
+      "escena": "chat",
+      "personaje": "organizadora-femenino",
+      "situacion": "tabla-en-planilla",
+      "angulo": "pregunta",
+      "firma": "chat|organizadora-femenino|tabla-en-planilla|pregunta"
+    }
+  ]
 }
