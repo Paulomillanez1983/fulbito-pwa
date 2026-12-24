@@ -3476,6 +3476,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18060913487814578"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122134318257371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "11:15",
+    "pilar": "escuela",
+    "media_id": "18060913487814578",
+    "comentario_ig": "18106848044388333",
+    "comentario_fb": "122134318275371837",
+    "atraso_min": 2,
+    "medida": false,
+    "titular": "¿Seguís armando la tabla en una planilla?",
+    "cuando": "2026-12-24T14:20:29.949Z",
+    "youtube": [
+      {
+        "id": "mPuCEwKqeU4",
+        "tipo": "short",
+        "hora": "2026-12-24T14:20:32.814Z"
+      },
+      {
+        "id": "GEIfKYQuZ-w",
+        "tipo": "16:9",
+        "hora": "2026-12-24T14:20:34.680Z"
+      }
     ]
   }
 }
