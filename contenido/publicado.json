@@ -3418,6 +3418,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18082921439753748"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122134247841371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "21:45",
+    "pilar": "federacion",
+    "media_id": "18082921439753748",
+    "comentario_ig": "18113076929573976",
+    "comentario_fb": "122134247865371837",
+    "atraso_min": 3,
+    "medida": false,
+    "titular": "La categoría correcta, sin discutir",
+    "cuando": "2026-12-24T00:51:48.850Z",
+    "youtube": [
+      {
+        "id": "j7DujQT_fe0",
+        "tipo": "short",
+        "hora": "2026-12-24T00:51:52.317Z"
+      },
+      {
+        "id": "_Ft2HOOkJiw",
+        "tipo": "16:9",
+        "hora": "2026-12-24T00:51:53.877Z"
+      }
     ]
   }
 }
