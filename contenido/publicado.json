@@ -3515,5 +3515,55 @@
         "hora": "2026-12-24T14:20:34.680Z"
       }
     ]
+  },
+  "2026-12-25": {
+    "aprobado": true,
+    "aprobadoEl": "2026-12-25T03:02:42.803Z",
+    "aprobadoPor": "motor",
+    "aprobadoPorque": [
+      "cuatro marcas presentes (logo, titular, llamado, sitio)",
+      "PNG con peso real",
+      "videos de Instagram/Facebook, Facebook, Short y 16:9",
+      "texto sin enlaces rotos",
+      "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "17922172254602831"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122134392939371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "00:00",
+    "pilar": "organizador",
+    "media_id": "17922172254602831",
+    "comentario_ig": "18115786106189274",
+    "comentario_fb": "122134392957371837",
+    "atraso_min": 2,
+    "medida": false,
+    "titular": "Feliz Navidad",
+    "cuando": "2026-12-25T03:05:23.050Z",
+    "youtube": [
+      {
+        "id": "YSwHoYv_PG8",
+        "tipo": "short",
+        "hora": "2026-12-25T03:05:25.413Z"
+      },
+      {
+        "id": "rA74z1nAf7I",
+        "tipo": "16:9",
+        "hora": "2026-12-25T03:05:26.933Z"
+      }
+    ]
   }
 }
