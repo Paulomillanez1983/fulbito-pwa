@@ -1770,6 +1770,13 @@
       "id": "organizador|cierre|0.1.1",
       "archivo": "contenido/2026-12-25/organizador-cierre-centro.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-12-26",
+      "hora": "22:15",
+      "id": "equipo|reencuentro|2.0.2",
+      "archivo": "contenido/2026-12-26/equipo-reencuentro-arriba.svg",
+      "estado": "programada"
     }
   ],
   "porFecha": {

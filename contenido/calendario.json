@@ -1,146 +1,8 @@
 {
-  "generado": "2026-12-24T03:25:18.613Z",
-  "semilla": 25155,
+  "generado": "2026-12-26T03:18:06.099Z",
+  "semilla": 2138,
   "formato": "mezcla",
   "dias": {
-    "2026-12-23": [
-      {
-        "hora": "21:45",
-        "ventana": "18:00–22:59",
-        "iso": "2026-12-23T21:45:00-03:00",
-        "pilar": "federacion",
-        "angulo": "control",
-        "layout": "banda",
-        "titular": "La categoría correcta, sin discutir",
-        "imagen": "club-categorias.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-12-23-federacion-control-ia-1.jpg",
-        "sticker": "CERRÁ CON UNA FINAL",
-        "estilo": "tecnica",
-        "boton": "barra",
-        "acento": "#f2f2f2",
-        "bajada": "Se termina el reclamo por edad a mitad de campeonato.",
-        "cta": "Ordená la liga gratis",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "federacion|control|2.1.3",
-        "slug": "2026-12-23-federacion-control-55f1",
-        "archivo": "contenido/2026-12-23/federacion-control-banda.svg",
-        "pie": "La tabla la armás a mano y siempre hay un club que discute un punto.\n\nEl reclamo llega por teléfono y no hay dónde mirar el resultado original.\n\nEn Fulbito las categorías, los cruces y las tablas salen del mismo sistema.\n\nOrganizar es gratis. La inscripción la paga cada equipo, una sola vez.\n\n¿Cuántos clubes tiene tu liga?\n\nOrdená la liga gratis. El enlace está en el primer comentario.\n\nCompartilo con tu liga.\n\n#fulbitoarena #futbolcordoba #ligadefutbol #futbolamateur",
-        "comentario": "Los clubes se agrupan por categoría y los cruces no se pisan.\n\n¿Cuántos clubes tiene tu liga?\nhttps://fulbitoarena.com.ar",
-        "modelo": "Organizar es gratis. La inscripción la paga cada equipo, una sola vez.",
-        "formato": "post",
-        "formatoPublicacion": "carrusel3",
-        "laminasExtra": 2,
-        "reelEstilo": "ig:documental,fb:dato,yt:tres,tk:banda",
-        "archivoFacebook": "contenido/2026-12-23/federacion-control-banda-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-12-23-federacion-control-ia-1.jpg",
-            "2026-12-23-federacion-control-ia-2.jpg",
-            "2026-12-23-federacion-control-ia-3.jpg"
-          ],
-          "fbFeed": [
-            "2026-12-23-federacion-control-ia-9.jpg",
-            "2026-12-23-federacion-control-ia-6.jpg",
-            "2026-12-23-federacion-control-ia-7.jpg"
-          ],
-          "igReel": [
-            "2026-12-23-federacion-control-ia-10.jpg",
-            "2026-12-23-federacion-control-ia-8.jpg",
-            "2026-12-23-federacion-control-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-12-23-federacion-control-ia-11.jpg",
-            "2026-12-23-federacion-control-ia-4.jpg",
-            "2026-12-23-federacion-control-ia-5.jpg"
-          ],
-          "tv": [
-            "2026-12-23-federacion-control-ia-12.jpg",
-            "2026-12-23-federacion-control-ia-6.jpg",
-            "2026-12-23-federacion-control-ia-7.jpg"
-          ],
-          "tkReel": [
-            "2026-12-23-federacion-control-ia-4.jpg",
-            "2026-12-23-federacion-control-ia-8.jpg",
-            "2026-12-23-federacion-control-ia-9.jpg"
-          ],
-          "fbReel": [
-            "2026-12-23-federacion-control-ia-5.jpg",
-            "2026-12-23-federacion-control-ia-10.jpg",
-            "2026-12-23-federacion-control-ia-11.jpg"
-          ]
-        }
-      }
-    ],
-    "2026-12-24": [
-      {
-        "hora": "11:15",
-        "ventana": "09:00–11:59",
-        "iso": "2026-12-24T11:15:00-03:00",
-        "pilar": "escuela",
-        "angulo": "fixture-escuela",
-        "layout": "banda",
-        "titular": "¿Seguís armando la tabla en una planilla?",
-        "imagen": "jugador-telefono.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-12-24-escuela-fixture-escuela-ia-1.jpg",
-        "sticker": "CERRÁ CON UNA FINAL",
-        "estilo": "impacto",
-        "boton": "cinta",
-        "acento": "#ffd23f",
-        "bajada": "Hay una forma más corta.",
-        "cta": "Preguntale al que arma el fixture si sigue con la planilla.",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "escuela|fixture-escuela|2.0.0",
-        "slug": "2026-12-24-escuela-fixture-escuela-1e52",
-        "archivo": "contenido/2026-12-24/escuela-fixture-escuela-banda.svg",
-        "pie": "¿Seguís armando la tabla en una planilla?\n\nEn Fulbito Arena lo resolvés en el momento: equipos, fixture, tabla y pases en un solo lugar.\n\nPreguntale al que arma el fixture si sigue con la planilla. El enlace está en el primer comentario.\n\n#fulbitoarena #futbolcordoba #escueladefutbol #futbolinfantil",
-        "comentario": "Preguntale al que arma el fixture si sigue con la planilla.\nhttps://fulbitoarena.com.ar",
-        "modelo": "Crear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.",
-        "formato": "post",
-        "formatoPublicacion": "carrusel3",
-        "laminasExtra": 2,
-        "reelEstilo": "ig:chat,fb:chat,yt:chat,tk:chat",
-        "archivoFacebook": "contenido/2026-12-24/escuela-fixture-escuela-banda-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-12-24-escuela-fixture-escuela-ia-1.jpg",
-            "2026-12-24-escuela-fixture-escuela-ia-2.jpg",
-            "2026-12-24-escuela-fixture-escuela-ia-3.jpg"
-          ],
-          "fbFeed": [
-            "2026-12-24-escuela-fixture-escuela-ia-10.jpg",
-            "2026-12-24-escuela-fixture-escuela-ia-7.jpg",
-            "2026-12-24-escuela-fixture-escuela-ia-8.jpg"
-          ],
-          "igReel": [
-            "2026-12-24-escuela-fixture-escuela-ia-11.jpg",
-            "2026-12-24-escuela-fixture-escuela-ia-9.jpg",
-            "2026-12-24-escuela-fixture-escuela-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-12-24-escuela-fixture-escuela-ia-12.jpg",
-            "2026-12-24-escuela-fixture-escuela-ia-4.jpg",
-            "2026-12-24-escuela-fixture-escuela-ia-5.jpg"
-          ],
-          "tv": [
-            "2026-12-24-escuela-fixture-escuela-ia-4.jpg",
-            "2026-12-24-escuela-fixture-escuela-ia-6.jpg",
-            "2026-12-24-escuela-fixture-escuela-ia-7.jpg"
-          ],
-          "tkReel": [
-            "2026-12-24-escuela-fixture-escuela-ia-5.jpg",
-            "2026-12-24-escuela-fixture-escuela-ia-8.jpg",
-            "2026-12-24-escuela-fixture-escuela-ia-9.jpg"
-          ],
-          "fbReel": [
-            "2026-12-24-escuela-fixture-escuela-ia-6.jpg",
-            "2026-12-24-escuela-fixture-escuela-ia-10.jpg",
-            "2026-12-24-escuela-fixture-escuela-ia-11.jpg"
-          ]
-        }
-      }
-    ],
     "2026-12-25": [
       {
         "hora": "00:00",
@@ -204,6 +66,75 @@
             "2026-12-25-organizador-cierre-ia-5.jpg",
             "2026-12-25-organizador-cierre-ia-1.jpg",
             "2026-12-25-organizador-cierre-ia-2.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-12-26": [
+      {
+        "hora": "22:15",
+        "ventana": "18:00–22:59",
+        "iso": "2026-12-26T22:15:00-03:00",
+        "pilar": "equipo",
+        "angulo": "reencuentro",
+        "layout": "arriba",
+        "titular": "Volvieron a jugar los del barrio",
+        "imagen": "jugadores-festejo.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-12-26-equipo-reencuentro-ia-1.jpg",
+        "sticker": "CERRÁ CON UNA FINAL",
+        "estilo": "tecnica",
+        "boton": "arco",
+        "acento": "#ff8a3d",
+        "bajada": "Armás el equipo en dos minutos y volvés a tener plantel.",
+        "cta": "Reservá la última fecha",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "equipo|reencuentro|2.0.2",
+        "slug": "2026-12-26-equipo-reencuentro-3382",
+        "archivo": "contenido/2026-12-26/equipo-reencuentro-arriba.svg",
+        "pie": "La información del equipo está repartida entre el grupo y la cabeza del capitán.\n\nY el que llega tarde igual juega, porque nadie tiene la lista a mano.\n\nEn Fulbito el plantel confirma desde el celular y la lista se arma sola.\n\n¿Cuántos jugadores son en tu equipo?\n\nReservá la última fecha. El enlace está en el primer comentario.\n\nMandale esto a tu capitán.\n\n#fulbitoarena #futbolcordoba #equipodebarrio #futbolamateur",
+        "comentario": "El plantel se invita con un link y cada uno confirma desde su teléfono.\n\n¿Cuántos jugadores son en tu equipo?\nhttps://fulbitoarena.com.ar",
+        "modelo": null,
+        "formato": "post",
+        "formatoPublicacion": "carrusel3",
+        "laminasExtra": 2,
+        "reelEstilo": "ig:impacto,fb:clasico,yt:cita,tk:banda",
+        "archivoFacebook": "contenido/2026-12-26/equipo-reencuentro-arriba-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-12-26-equipo-reencuentro-ia-1.jpg",
+            "2026-12-26-equipo-reencuentro-ia-2.jpg",
+            "2026-12-26-equipo-reencuentro-ia-3.jpg"
+          ],
+          "fbFeed": [
+            "2026-12-26-equipo-reencuentro-ia-12.jpg",
+            "2026-12-26-equipo-reencuentro-ia-9.jpg",
+            "2026-12-26-equipo-reencuentro-ia-10.jpg"
+          ],
+          "igReel": [
+            "2026-12-26-equipo-reencuentro-ia-4.jpg",
+            "2026-12-26-equipo-reencuentro-ia-11.jpg",
+            "2026-12-26-equipo-reencuentro-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-12-26-equipo-reencuentro-ia-5.jpg",
+            "2026-12-26-equipo-reencuentro-ia-4.jpg",
+            "2026-12-26-equipo-reencuentro-ia-6.jpg"
+          ],
+          "tv": [
+            "2026-12-26-equipo-reencuentro-ia-6.jpg",
+            "2026-12-26-equipo-reencuentro-ia-5.jpg",
+            "2026-12-26-equipo-reencuentro-ia-7.jpg"
+          ],
+          "tkReel": [
+            "2026-12-26-equipo-reencuentro-ia-7.jpg",
+            "2026-12-26-equipo-reencuentro-ia-8.jpg",
+            "2026-12-26-equipo-reencuentro-ia-9.jpg"
+          ],
+          "fbReel": [
+            "2026-12-26-equipo-reencuentro-ia-8.jpg",
+            "2026-12-26-equipo-reencuentro-ia-10.jpg",
+            "2026-12-26-equipo-reencuentro-ia-11.jpg"
           ]
         }
       }

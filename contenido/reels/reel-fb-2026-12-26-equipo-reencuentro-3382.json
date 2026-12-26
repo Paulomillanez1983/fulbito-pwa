@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-fb-2026-12-26-equipo-reencuentro-3382.mp4",
+  "estilo": "clasico",
+  "sonidos": [
+    "corte@2.75s",
+    "corte@5.61s",
+    "remate@8.15s"
+  ],
+  "duracion": 8.6,
+  "fps": 30,
+  "cuadros": 258,
+  "titular": "Volvieron a jugar\nlos del barrio",
+  "gancho": "¿Dónde está la info del equipo?",
+  "beneficio": "El resultado lo carga el árbitro y la tabla se mueve sola.",
+  "fotos": [
+    "2026-12-26-equipo-reencuentro-ia-8.jpg",
+    "2026-12-26-equipo-reencuentro-ia-10.jpg"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-yt-2026-12-26-equipo-reencuentro-3382.mp4",
+  "estilo": "cita",
+  "sonidos": [
+    "corte@1.95s",
+    "corte@4.01s",
+    "remate@5.75s"
+  ],
+  "duracion": 6.2,
+  "fps": 30,
+  "cuadros": 186,
+  "titular": "Volvieron a jugar\nlos del barrio",
+  "gancho": "El barrio no se explica. Se juega.",
+  "beneficio": "El resultado lo carga el árbitro y la tabla se mueve sola.",
+  "fotos": [
+    "2026-12-26-equipo-reencuentro-ia-5.jpg",
+    "2026-12-26-equipo-reencuentro-ia-4.jpg"
+  ]
+}

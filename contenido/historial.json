@@ -3328,5 +3328,35 @@
     "firma": "c5dd1027",
     "semilla": 25155,
     "tema": "fichaje"
+  },
+  {
+    "id": "equipo|reencuentro|2.0.2",
+    "titular": "Volvieron a jugar los del barrio",
+    "imagen": "jugadores-festejo.jpg",
+    "fecha": "2026-12-26",
+    "hora": "22:15",
+    "archivo": "contenido/2026-12-26/equipo-reencuentro-arriba.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "jamendo-1502065.m4a | jamendo-1041139.m4a | 04-rock-energia.m4a | 07-rock-levantado.m4a | jamendo-22291.m4a",
+    "gancho": "ig:planilla|fb:pilar-equipo|yt:barrio|tk:arriesga|tv:pelota-no-se-mancha",
+    "reelEstilo": "ig:impacto,fb:clasico,yt:cita,tk:banda",
+    "imagenesIa": [
+      "2026-12-26-equipo-reencuentro-ia-1.jpg",
+      "2026-12-26-equipo-reencuentro-ia-12.jpg",
+      "2026-12-26-equipo-reencuentro-ia-4.jpg",
+      "2026-12-26-equipo-reencuentro-ia-5.jpg",
+      "2026-12-26-equipo-reencuentro-ia-6.jpg",
+      "2026-12-26-equipo-reencuentro-ia-7.jpg",
+      "2026-12-26-equipo-reencuentro-ia-8.jpg",
+      "2026-12-26-equipo-reencuentro-ia-2.jpg",
+      "2026-12-26-equipo-reencuentro-ia-3.jpg",
+      "2026-12-26-equipo-reencuentro-ia-9.jpg",
+      "2026-12-26-equipo-reencuentro-ia-10.jpg",
+      "2026-12-26-equipo-reencuentro-ia-11.jpg"
+    ],
+    "firma": "8d361abe",
+    "semilla": 2138,
+    "tema": "arbitraje"
   }
 ]

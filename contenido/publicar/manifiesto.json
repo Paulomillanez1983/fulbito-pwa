@@ -1190,6 +1190,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-12-26",
+      "hora": "22:15",
+      "pilar": "equipo",
+      "titular": "Volvieron a jugar los del barrio",
+      "png": "contenido/publicar/2026-12-26-equipo-reencuentro-3382.png",
+      "pngFacebook": "contenido/publicar/2026-12-26-equipo-reencuentro-3382-fb.png",
+      "texto": "contenido/publicar/2026-12-26-equipo-reencuentro-3382.txt",
+      "comentario": "contenido/publicar/2026-12-26-equipo-reencuentro-3382.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }
