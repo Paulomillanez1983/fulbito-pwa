@@ -1,0 +1,18 @@
+{
+ "fecha": "2026-12-27",
+ "estilo": "chat",
+ "serie": "EL GRUPO",
+ "red": "yt",
+ "duracion": 13.7,
+ "fps": 30,
+ "cuadros": 411,
+ "personaje": "organizador",
+ "situacion": "fecha-por-lluvia",
+ "angulo": "confesion",
+ "firma": "chat|organizador|fecha-por-lluvia|confesion",
+ "gancho": "Te confieso: yo también estaba cambiando la fecha por lluvia.",
+ "cuerpo": "Hasta que probé esto y no volví a la planilla.",
+ "remate": "preguntale",
+ "mensajes": 7,
+ "conMusica": true
+}

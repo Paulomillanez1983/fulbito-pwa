@@ -1,0 +1,30 @@
+{
+ "fecha": "2026-12-27",
+ "escena": "chat",
+ "motor": "grupo",
+ "personaje": "organizador",
+ "situacion": "fecha-por-lluvia",
+ "angulo": "confesion",
+ "remate": "proba-gratis",
+ "lexico": {
+  "categoria": "Primera",
+  "dia": "jueves",
+  "hora": "21:00",
+  "lugar": "Alberdi",
+  "monto": "$2.500",
+  "equipos": "16 equipos"
+ },
+ "firma": "chat|organizador|fecha-por-lluvia|confesion",
+ "gancho": "Te confieso: yo también estaba cambiando la fecha por lluvia.",
+ "titular": "Yo también estaba cambiando la fecha por lluvia.",
+ "bajada": "Y no volví a la planilla.",
+ "cuerpo": "Hasta que probé esto y no volví a la planilla.",
+ "cta": "Probalo gratis: fulbitoarena.com.ar",
+ "remates": {
+  "ig": "etiqueta",
+  "fb": "guardalo",
+  "yt": "preguntale",
+  "tk": "proba-gratis"
+ },
+ "serie": "EL GRUPO"
+}

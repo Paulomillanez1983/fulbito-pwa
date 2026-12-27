@@ -1,75 +1,8 @@
 {
-  "generado": "2026-12-26T03:18:06.099Z",
-  "semilla": 2138,
+  "generado": "2026-12-27T03:13:37.338Z",
+  "semilla": 485,
   "formato": "mezcla",
   "dias": {
-    "2026-12-25": [
-      {
-        "hora": "00:00",
-        "ventana": "23:00–02:00",
-        "iso": "2026-12-25T00:00:00-03:00",
-        "pilar": "organizador",
-        "angulo": "cierre",
-        "layout": "centro",
-        "titular": "Feliz Navidad",
-        "imagen": "partido-aereo.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-12-25-organizador-cierre-ia-1.jpg",
-        "sticker": null,
-        "estilo": "editorial",
-        "boton": "sombra",
-        "acento": "#c6ff4a",
-        "bajada": "Que tengas una linda Navidad, con fútbol y con amigos.",
-        "cta": "Feliz Navidad",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "organizador|cierre|0.1.1",
-        "slug": "2026-12-25-organizador-cierre-fcff",
-        "archivo": "contenido/2026-12-25/organizador-cierre-centro.svg",
-        "pie": "Feliz Navidad\n\nQue tengas una linda Navidad, con fútbol y con amigos.\n\nTe desea Fulbito Arena.\n\n#fulbitoarena #futbolcordoba #torneosbarriales #futbolamateur",
-        "comentario": "Que tengas una linda Navidad, con fútbol y con amigos.\n\nhttps://fulbitoarena.com.ar",
-        "modelo": "Gratis para el club. Lo que se paga es la inscripción del equipo que compite.",
-        "formato": "post",
-        "formatoPublicacion": "simple",
-        "laminasExtra": 0,
-        "reelEstilo": "ig:saludo,fb:saludo,yt:saludo,tk:saludo",
-        "archivoFacebook": "contenido/2026-12-25/organizador-cierre-centro-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-12-25-organizador-cierre-ia-1.jpg"
-          ],
-          "fbFeed": [
-            "2026-12-25-organizador-cierre-ia-9.jpg",
-            "2026-12-25-organizador-cierre-ia-6.jpg",
-            "2026-12-25-organizador-cierre-ia-7.jpg"
-          ],
-          "igReel": [
-            "2026-12-25-organizador-cierre-ia-10.jpg",
-            "2026-12-25-organizador-cierre-ia-8.jpg",
-            "2026-12-25-organizador-cierre-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-12-25-organizador-cierre-ia-2.jpg",
-            "2026-12-25-organizador-cierre-ia-5.jpg",
-            "2026-12-25-organizador-cierre-ia-6.jpg"
-          ],
-          "tv": [
-            "2026-12-25-organizador-cierre-ia-3.jpg",
-            "2026-12-25-organizador-cierre-ia-7.jpg",
-            "2026-12-25-organizador-cierre-ia-8.jpg"
-          ],
-          "tkReel": [
-            "2026-12-25-organizador-cierre-ia-4.jpg",
-            "2026-12-25-organizador-cierre-ia-9.jpg",
-            "2026-12-25-organizador-cierre-ia-10.jpg"
-          ],
-          "fbReel": [
-            "2026-12-25-organizador-cierre-ia-5.jpg",
-            "2026-12-25-organizador-cierre-ia-1.jpg",
-            "2026-12-25-organizador-cierre-ia-2.jpg"
-          ]
-        }
-      }
-    ],
     "2026-12-26": [
       {
         "hora": "22:15",
@@ -135,6 +68,73 @@
             "2026-12-26-equipo-reencuentro-ia-8.jpg",
             "2026-12-26-equipo-reencuentro-ia-10.jpg",
             "2026-12-26-equipo-reencuentro-ia-11.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-12-27": [
+      {
+        "hora": "21:00",
+        "ventana": "18:00–22:59",
+        "iso": "2026-12-27T21:00:00-03:00",
+        "pilar": "club",
+        "angulo": "equipos-tabla",
+        "layout": "arriba",
+        "titular": "Yo también estaba cambiando la fecha por lluvia.",
+        "imagen": "cancha-barrial-atardecer.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-12-27-club-equipos-tabla-ia-1.jpg",
+        "sticker": "CERRÁ CON UNA FINAL",
+        "estilo": "impacto",
+        "boton": "flecha",
+        "acento": "#7ee0ff",
+        "bajada": "Y no volví a la planilla.",
+        "cta": "Probalo gratis: fulbitoarena.com.ar",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "club|equipos-tabla|1.0.1",
+        "slug": "2026-12-27-club-equipos-tabla-cb31",
+        "archivo": "contenido/2026-12-27/club-equipos-tabla-arriba.svg",
+        "pie": "Te confieso: yo también estaba cambiando la fecha por lluvia.\n\nHasta que probé esto y no volví a la planilla.\n\nProbalo gratis: fulbitoarena.com.ar El enlace está en el primer comentario.\n\n#fulbitoarena #futbolcordoba #clubdefutbol #futbolamateur",
+        "comentario": "Probalo gratis: fulbitoarena.com.ar\nhttps://fulbitoarena.com.ar",
+        "modelo": "Crear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.",
+        "formato": "post",
+        "formatoPublicacion": "simple",
+        "laminasExtra": 0,
+        "reelEstilo": "ig:chat,fb:chat,yt:chat,tk:chat",
+        "archivoFacebook": "contenido/2026-12-27/club-equipos-tabla-arriba-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-12-27-club-equipos-tabla-ia-1.jpg"
+          ],
+          "fbFeed": [
+            "2026-12-27-club-equipos-tabla-ia-2.jpg",
+            "2026-12-27-club-equipos-tabla-ia-8.jpg",
+            "2026-12-27-club-equipos-tabla-ia-9.jpg"
+          ],
+          "igReel": [
+            "2026-12-27-club-equipos-tabla-ia-3.jpg",
+            "2026-12-27-club-equipos-tabla-ia-10.jpg",
+            "2026-12-27-club-equipos-tabla-ia-4.jpg"
+          ],
+          "ytReel": [
+            "2026-12-27-club-equipos-tabla-ia-4.jpg",
+            "2026-12-27-club-equipos-tabla-ia-5.jpg",
+            "2026-12-27-club-equipos-tabla-ia-6.jpg"
+          ],
+          "tv": [
+            "2026-12-27-club-equipos-tabla-ia-5.jpg",
+            "2026-12-27-club-equipos-tabla-ia-7.jpg",
+            "2026-12-27-club-equipos-tabla-ia-8.jpg"
+          ],
+          "tkReel": [
+            "2026-12-27-club-equipos-tabla-ia-6.jpg",
+            "2026-12-27-club-equipos-tabla-ia-9.jpg",
+            "2026-12-27-club-equipos-tabla-ia-10.jpg"
+          ],
+          "fbReel": [
+            "2026-12-27-club-equipos-tabla-ia-7.jpg",
+            "2026-12-27-club-equipos-tabla-ia-1.jpg",
+            "2026-12-27-club-equipos-tabla-ia-2.jpg"
           ]
         }
       }

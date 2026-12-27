@@ -1207,6 +1207,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-12-27",
+      "hora": "21:00",
+      "pilar": "club",
+      "titular": "Yo también estaba cambiando la fecha por lluvia.",
+      "png": "contenido/publicar/2026-12-27-club-equipos-tabla-cb31.png",
+      "pngFacebook": "contenido/publicar/2026-12-27-club-equipos-tabla-cb31-fb.png",
+      "texto": "contenido/publicar/2026-12-27-club-equipos-tabla-cb31.txt",
+      "comentario": "contenido/publicar/2026-12-27-club-equipos-tabla-cb31.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

@@ -7,6 +7,14 @@
       "situacion": "tabla-en-planilla",
       "angulo": "pregunta",
       "firma": "chat|organizadora-femenino|tabla-en-planilla|pregunta"
+    },
+    {
+      "fecha": "2026-12-27",
+      "escena": "chat",
+      "personaje": "organizador",
+      "situacion": "fecha-por-lluvia",
+      "angulo": "confesion",
+      "firma": "chat|organizador|fecha-por-lluvia|confesion"
     }
   ]
 }
