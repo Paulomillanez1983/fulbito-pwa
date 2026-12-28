@@ -1,77 +1,8 @@
 {
-  "generado": "2026-12-27T03:13:37.338Z",
-  "semilla": 485,
+  "generado": "2026-12-28T03:17:34.652Z",
+  "semilla": 16363,
   "formato": "mezcla",
   "dias": {
-    "2026-12-26": [
-      {
-        "hora": "22:15",
-        "ventana": "18:00–22:59",
-        "iso": "2026-12-26T22:15:00-03:00",
-        "pilar": "equipo",
-        "angulo": "reencuentro",
-        "layout": "arriba",
-        "titular": "Volvieron a jugar los del barrio",
-        "imagen": "jugadores-festejo.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-12-26-equipo-reencuentro-ia-1.jpg",
-        "sticker": "CERRÁ CON UNA FINAL",
-        "estilo": "tecnica",
-        "boton": "arco",
-        "acento": "#ff8a3d",
-        "bajada": "Armás el equipo en dos minutos y volvés a tener plantel.",
-        "cta": "Reservá la última fecha",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "equipo|reencuentro|2.0.2",
-        "slug": "2026-12-26-equipo-reencuentro-3382",
-        "archivo": "contenido/2026-12-26/equipo-reencuentro-arriba.svg",
-        "pie": "La información del equipo está repartida entre el grupo y la cabeza del capitán.\n\nY el que llega tarde igual juega, porque nadie tiene la lista a mano.\n\nEn Fulbito el plantel confirma desde el celular y la lista se arma sola.\n\n¿Cuántos jugadores son en tu equipo?\n\nReservá la última fecha. El enlace está en el primer comentario.\n\nMandale esto a tu capitán.\n\n#fulbitoarena #futbolcordoba #equipodebarrio #futbolamateur",
-        "comentario": "El plantel se invita con un link y cada uno confirma desde su teléfono.\n\n¿Cuántos jugadores son en tu equipo?\nhttps://fulbitoarena.com.ar",
-        "modelo": null,
-        "formato": "post",
-        "formatoPublicacion": "carrusel3",
-        "laminasExtra": 2,
-        "reelEstilo": "ig:impacto,fb:clasico,yt:cita,tk:banda",
-        "archivoFacebook": "contenido/2026-12-26/equipo-reencuentro-arriba-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-12-26-equipo-reencuentro-ia-1.jpg",
-            "2026-12-26-equipo-reencuentro-ia-2.jpg",
-            "2026-12-26-equipo-reencuentro-ia-3.jpg"
-          ],
-          "fbFeed": [
-            "2026-12-26-equipo-reencuentro-ia-12.jpg",
-            "2026-12-26-equipo-reencuentro-ia-9.jpg",
-            "2026-12-26-equipo-reencuentro-ia-10.jpg"
-          ],
-          "igReel": [
-            "2026-12-26-equipo-reencuentro-ia-4.jpg",
-            "2026-12-26-equipo-reencuentro-ia-11.jpg",
-            "2026-12-26-equipo-reencuentro-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-12-26-equipo-reencuentro-ia-5.jpg",
-            "2026-12-26-equipo-reencuentro-ia-4.jpg",
-            "2026-12-26-equipo-reencuentro-ia-6.jpg"
-          ],
-          "tv": [
-            "2026-12-26-equipo-reencuentro-ia-6.jpg",
-            "2026-12-26-equipo-reencuentro-ia-5.jpg",
-            "2026-12-26-equipo-reencuentro-ia-7.jpg"
-          ],
-          "tkReel": [
-            "2026-12-26-equipo-reencuentro-ia-7.jpg",
-            "2026-12-26-equipo-reencuentro-ia-8.jpg",
-            "2026-12-26-equipo-reencuentro-ia-9.jpg"
-          ],
-          "fbReel": [
-            "2026-12-26-equipo-reencuentro-ia-8.jpg",
-            "2026-12-26-equipo-reencuentro-ia-10.jpg",
-            "2026-12-26-equipo-reencuentro-ia-11.jpg"
-          ]
-        }
-      }
-    ],
     "2026-12-27": [
       {
         "hora": "21:00",
@@ -135,6 +66,75 @@
             "2026-12-27-club-equipos-tabla-ia-7.jpg",
             "2026-12-27-club-equipos-tabla-ia-1.jpg",
             "2026-12-27-club-equipos-tabla-ia-2.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-12-28": [
+      {
+        "hora": "22:30",
+        "ventana": "18:00–22:59",
+        "iso": "2026-12-28T22:30:00-03:00",
+        "pilar": "organizador",
+        "angulo": "cierre",
+        "layout": "arriba",
+        "titular": "Cerrá el año con la final",
+        "imagen": "equipo-huddle.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-12-28-organizador-cierre-ia-1.jpg",
+        "sticker": "CERRÁ CON UNA FINAL",
+        "estilo": "editorial",
+        "boton": "marco",
+        "acento": "#ff6fa5",
+        "bajada": "El torneo termina con todos sabiendo quién salió primero, sin planillas sueltas.",
+        "cta": "Cargá los equipos gratis",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "organizador|cierre|0.1.3",
+        "slug": "2026-12-28-organizador-cierre-0433",
+        "archivo": "contenido/2026-12-28/organizador-cierre-arriba.svg",
+        "pie": "El torneo arranca el sábado y todavía estás recibiendo inscripciones por WhatsApp.\n\nY cuando el torneo ya empezó, cambiás una fecha y hay que avisarle a veinte personas.\n\nEn Fulbito cargás el torneo una vez: el fixture se arma solo y cada equipo ve su fecha.\n\nGratis para el club. Lo que se paga es la inscripción del equipo que compite.\n\n¿Cuántos equipos vas a meter este torneo?\n\nCargá los equipos gratis. El enlace está en el primer comentario.\n\nEtiquetá al que organiza.\n\n#fulbitoarena #futbolcordoba #torneosbarriales #futbolamateur",
+        "comentario": "Se crea el torneo, se cargan los equipos y el fixture sale solo.\n\n¿Cuántos equipos vas a meter este torneo?\nhttps://fulbitoarena.com.ar",
+        "modelo": "Gratis para el club. Lo que se paga es la inscripción del equipo que compite.",
+        "formato": "post",
+        "formatoPublicacion": "carrusel3",
+        "laminasExtra": 2,
+        "reelEstilo": "ig:documental,fb:tres,yt:dato,tk:banda",
+        "archivoFacebook": "contenido/2026-12-28/organizador-cierre-arriba-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-12-28-organizador-cierre-ia-1.jpg",
+            "2026-12-28-organizador-cierre-ia-2.jpg",
+            "2026-12-28-organizador-cierre-ia-3.jpg"
+          ],
+          "fbFeed": [
+            "2026-12-28-organizador-cierre-ia-5.jpg",
+            "2026-12-28-organizador-cierre-ia-4.jpg",
+            "2026-12-28-organizador-cierre-ia-11.jpg"
+          ],
+          "igReel": [
+            "2026-12-28-organizador-cierre-ia-6.jpg",
+            "2026-12-28-organizador-cierre-ia-12.jpg",
+            "2026-12-28-organizador-cierre-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-12-28-organizador-cierre-ia-7.jpg",
+            "2026-12-28-organizador-cierre-ia-4.jpg",
+            "2026-12-28-organizador-cierre-ia-5.jpg"
+          ],
+          "tv": [
+            "2026-12-28-organizador-cierre-ia-8.jpg",
+            "2026-12-28-organizador-cierre-ia-6.jpg",
+            "2026-12-28-organizador-cierre-ia-7.jpg"
+          ],
+          "tkReel": [
+            "2026-12-28-organizador-cierre-ia-9.jpg",
+            "2026-12-28-organizador-cierre-ia-8.jpg",
+            "2026-12-28-organizador-cierre-ia-10.jpg"
+          ],
+          "fbReel": [
+            "2026-12-28-organizador-cierre-ia-10.jpg",
+            "2026-12-28-organizador-cierre-ia-9.jpg",
+            "2026-12-28-organizador-cierre-ia-11.jpg"
           ]
         }
       }

@@ -1224,6 +1224,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-12-28",
+      "hora": "22:30",
+      "pilar": "organizador",
+      "titular": "Cerrá el año con la final",
+      "png": "contenido/publicar/2026-12-28-organizador-cierre-0433.png",
+      "pngFacebook": "contenido/publicar/2026-12-28-organizador-cierre-0433-fb.png",
+      "texto": "contenido/publicar/2026-12-28-organizador-cierre-0433.txt",
+      "comentario": "contenido/publicar/2026-12-28-organizador-cierre-0433.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

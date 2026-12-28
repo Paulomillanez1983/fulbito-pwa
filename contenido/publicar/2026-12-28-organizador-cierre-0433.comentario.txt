@@ -1,0 +1,4 @@
+Se crea el torneo, se cargan los equipos y el fixture sale solo.
+
+¿Cuántos equipos vas a meter este torneo?
+https://fulbitoarena.com.ar

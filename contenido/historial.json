@@ -3386,5 +3386,35 @@
     "firma": "48516212",
     "semilla": 485,
     "tema": "fichaje"
+  },
+  {
+    "id": "organizador|cierre|0.1.3",
+    "titular": "Cerrá el año con la final",
+    "imagen": "equipo-huddle.jpg",
+    "fecha": "2026-12-28",
+    "hora": "22:30",
+    "archivo": "contenido/2026-12-28/organizador-cierre-arriba.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "04-rock-energia.m4a | 08-punk-rapido.m4a | 10-trap-beat.m4a | 04-rock-energia.m4a | 08-punk-rapido.m4a",
+    "gancho": "ig:sabado|fb:me-cortaron-las-piernas|yt:pilar-organizador|tk:planilla|tv:pelota-no-se-mancha",
+    "reelEstilo": "ig:documental,fb:tres,yt:dato,tk:banda",
+    "imagenesIa": [
+      "2026-12-28-organizador-cierre-ia-1.jpg",
+      "2026-12-28-organizador-cierre-ia-5.jpg",
+      "2026-12-28-organizador-cierre-ia-6.jpg",
+      "2026-12-28-organizador-cierre-ia-7.jpg",
+      "2026-12-28-organizador-cierre-ia-8.jpg",
+      "2026-12-28-organizador-cierre-ia-9.jpg",
+      "2026-12-28-organizador-cierre-ia-10.jpg",
+      "2026-12-28-organizador-cierre-ia-2.jpg",
+      "2026-12-28-organizador-cierre-ia-3.jpg",
+      "2026-12-28-organizador-cierre-ia-4.jpg",
+      "2026-12-28-organizador-cierre-ia-11.jpg",
+      "2026-12-28-organizador-cierre-ia-12.jpg"
+    ],
+    "firma": "6b52f291",
+    "semilla": 16363,
+    "tema": "fichaje"
   }
 ]
