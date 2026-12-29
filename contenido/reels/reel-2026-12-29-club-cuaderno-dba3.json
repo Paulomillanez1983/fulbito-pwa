@@ -1,0 +1,19 @@
+{
+  "video": "contenido/reels/reel-2026-12-29-club-cuaderno-dba3.mp4",
+  "estilo": "documental",
+  "sonidos": [
+    "corte@4.55s",
+    "corte@9.21s",
+    "remate@13.55s"
+  ],
+  "duracion": 14,
+  "fps": 30,
+  "cuadros": 420,
+  "titular": "El Excel del club\ntiene fecha de vencimiento",
+  "gancho": "¿Cuántas categorías tenés?",
+  "beneficio": "El resultado lo carga el árbitro y la tabla se mueve sola.",
+  "fotos": [
+    "2026-12-29-club-cuaderno-ia-8.jpg",
+    "2026-12-29-club-cuaderno-ia-13.jpg"
+  ]
+}

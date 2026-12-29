@@ -1241,6 +1241,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2026-12-29",
+      "hora": "21:00",
+      "pilar": "club",
+      "titular": "El Excel del club tiene fecha de vencimiento",
+      "png": "contenido/publicar/2026-12-29-club-cuaderno-dba3.png",
+      "pngFacebook": "contenido/publicar/2026-12-29-club-cuaderno-dba3-fb.png",
+      "texto": "contenido/publicar/2026-12-29-club-cuaderno-dba3.txt",
+      "comentario": "contenido/publicar/2026-12-29-club-cuaderno-dba3.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }
