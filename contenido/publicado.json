@@ -3708,6 +3708,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "17946887439397715"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122134980189371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "22:30",
+    "pilar": "organizador",
+    "media_id": "17946887439397715",
+    "comentario_ig": "18117032669539145",
+    "comentario_fb": "122134980207371837",
+    "atraso_min": 4,
+    "medida": false,
+    "titular": "Cerrá el año con la final",
+    "cuando": "2026-12-29T01:36:40.236Z",
+    "youtube": [
+      {
+        "id": "IxmMVSST-1I",
+        "tipo": "short",
+        "hora": "2026-12-29T01:36:43.268Z"
+      },
+      {
+        "id": "6Ih5sBjbFoI",
+        "tipo": "16:9",
+        "hora": "2026-12-29T01:36:45.549Z"
+      }
     ]
   }
 }
