@@ -3758,6 +3758,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18144042292642476"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122135119209371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "21:00",
+    "pilar": "club",
+    "media_id": "18144042292642476",
+    "comentario_ig": "18159916462532232",
+    "comentario_fb": "122135119227371837",
+    "atraso_min": 3,
+    "medida": false,
+    "titular": "El Excel del club tiene fecha de vencimiento",
+    "cuando": "2026-12-30T00:07:41.660Z",
+    "youtube": [
+      {
+        "id": "XS45VIcrUtw",
+        "tipo": "short",
+        "hora": "2026-12-30T00:07:44.787Z"
+      },
+      {
+        "id": "ezzieHwyZFI",
+        "tipo": "16:9",
+        "hora": "2026-12-30T00:07:46.231Z"
+      }
     ]
   }
 }
