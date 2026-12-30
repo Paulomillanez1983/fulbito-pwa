@@ -3824,6 +3824,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "17880619881677724"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122135243823371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "18:45",
+    "pilar": "escuela",
+    "media_id": "17880619881677724",
+    "comentario_ig": "18132482165299109",
+    "comentario_fb": "122135243847371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "La tabla que todos ven",
+    "cuando": "2026-12-30T21:49:46.226Z",
+    "youtube": [
+      {
+        "id": "pxwZm9xaBb8",
+        "tipo": "short",
+        "hora": "2026-12-30T21:49:48.219Z"
+      },
+      {
+        "id": "CA1nZeaFt5M",
+        "tipo": "16:9",
+        "hora": "2026-12-30T21:49:49.665Z"
+      }
     ]
   }
 }
