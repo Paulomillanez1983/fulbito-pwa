@@ -1806,6 +1806,13 @@
       "id": "club|cuaderno|0.1.1",
       "archivo": "contenido/2026-12-29/club-cuaderno-centro.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-12-30",
+      "hora": "18:45",
+      "id": "escuela|tabla-visible|0.0.2",
+      "archivo": "contenido/2026-12-30/escuela-tabla-visible-banda.svg",
+      "estado": "programada"
     }
   ],
   "porFecha": {

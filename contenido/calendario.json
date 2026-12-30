@@ -1,77 +1,8 @@
 {
-  "generado": "2026-12-29T03:17:58.052Z",
-  "semilla": 76550,
+  "generado": "2026-12-30T03:20:07.414Z",
+  "semilla": 89388,
   "formato": "mezcla",
   "dias": {
-    "2026-12-28": [
-      {
-        "hora": "22:30",
-        "ventana": "18:00–22:59",
-        "iso": "2026-12-28T22:30:00-03:00",
-        "pilar": "organizador",
-        "angulo": "cierre",
-        "layout": "arriba",
-        "titular": "Cerrá el año con la final",
-        "imagen": "equipo-huddle.jpg",
-        "imagen2": null,
-        "imagenIa": "2026-12-28-organizador-cierre-ia-1.jpg",
-        "sticker": "CERRÁ CON UNA FINAL",
-        "estilo": "editorial",
-        "boton": "marco",
-        "acento": "#ff6fa5",
-        "bajada": "El torneo termina con todos sabiendo quién salió primero, sin planillas sueltas.",
-        "cta": "Cargá los equipos gratis",
-        "enlace": "https://fulbitoarena.com.ar",
-        "id": "organizador|cierre|0.1.3",
-        "slug": "2026-12-28-organizador-cierre-0433",
-        "archivo": "contenido/2026-12-28/organizador-cierre-arriba.svg",
-        "pie": "El torneo arranca el sábado y todavía estás recibiendo inscripciones por WhatsApp.\n\nY cuando el torneo ya empezó, cambiás una fecha y hay que avisarle a veinte personas.\n\nEn Fulbito cargás el torneo una vez: el fixture se arma solo y cada equipo ve su fecha.\n\nGratis para el club. Lo que se paga es la inscripción del equipo que compite.\n\n¿Cuántos equipos vas a meter este torneo?\n\nCargá los equipos gratis. El enlace está en el primer comentario.\n\nEtiquetá al que organiza.\n\n#fulbitoarena #futbolcordoba #torneosbarriales #futbolamateur",
-        "comentario": "Se crea el torneo, se cargan los equipos y el fixture sale solo.\n\n¿Cuántos equipos vas a meter este torneo?\nhttps://fulbitoarena.com.ar",
-        "modelo": "Gratis para el club. Lo que se paga es la inscripción del equipo que compite.",
-        "formato": "post",
-        "formatoPublicacion": "carrusel3",
-        "laminasExtra": 2,
-        "reelEstilo": "ig:documental,fb:tres,yt:dato,tk:banda",
-        "archivoFacebook": "contenido/2026-12-28/organizador-cierre-arriba-fb.svg",
-        "fotosRedes": {
-          "igFeed": [
-            "2026-12-28-organizador-cierre-ia-1.jpg",
-            "2026-12-28-organizador-cierre-ia-2.jpg",
-            "2026-12-28-organizador-cierre-ia-3.jpg"
-          ],
-          "fbFeed": [
-            "2026-12-28-organizador-cierre-ia-5.jpg",
-            "2026-12-28-organizador-cierre-ia-4.jpg",
-            "2026-12-28-organizador-cierre-ia-11.jpg"
-          ],
-          "igReel": [
-            "2026-12-28-organizador-cierre-ia-6.jpg",
-            "2026-12-28-organizador-cierre-ia-12.jpg",
-            "2026-12-28-organizador-cierre-ia-3.jpg"
-          ],
-          "ytReel": [
-            "2026-12-28-organizador-cierre-ia-7.jpg",
-            "2026-12-28-organizador-cierre-ia-4.jpg",
-            "2026-12-28-organizador-cierre-ia-5.jpg"
-          ],
-          "tv": [
-            "2026-12-28-organizador-cierre-ia-8.jpg",
-            "2026-12-28-organizador-cierre-ia-6.jpg",
-            "2026-12-28-organizador-cierre-ia-7.jpg"
-          ],
-          "tkReel": [
-            "2026-12-28-organizador-cierre-ia-9.jpg",
-            "2026-12-28-organizador-cierre-ia-8.jpg",
-            "2026-12-28-organizador-cierre-ia-10.jpg"
-          ],
-          "fbReel": [
-            "2026-12-28-organizador-cierre-ia-10.jpg",
-            "2026-12-28-organizador-cierre-ia-9.jpg",
-            "2026-12-28-organizador-cierre-ia-11.jpg"
-          ]
-        }
-      }
-    ],
     "2026-12-29": [
       {
         "hora": "21:00",
@@ -138,6 +69,76 @@
             "2026-12-29-club-cuaderno-ia-12.jpg",
             "2026-12-29-club-cuaderno-ia-10.jpg",
             "2026-12-29-club-cuaderno-ia-11.jpg"
+          ]
+        }
+      }
+    ],
+    "2026-12-30": [
+      {
+        "hora": "18:45",
+        "ventana": "18:00–22:59",
+        "iso": "2026-12-30T18:45:00-03:00",
+        "pilar": "escuela",
+        "angulo": "tabla-visible",
+        "layout": "banda",
+        "titular": "La tabla que todos ven",
+        "imagen": "mujeres-futsal-accion.jpg",
+        "imagen2": null,
+        "imagenIa": "2026-12-30-escuela-tabla-visible-ia-1.jpg",
+        "sticker": "CERRÁ CON UNA FINAL",
+        "estilo": "impacto",
+        "boton": "barra",
+        "acento": "#f2f2f2",
+        "bajada": "Las familias siguen los resultados sin preguntar por mensaje.",
+        "cta": "Sumá la escuelita gratis",
+        "enlace": "https://fulbitoarena.com.ar",
+        "id": "escuela|tabla-visible|0.0.2",
+        "slug": "2026-12-30-escuela-tabla-visible-36b2",
+        "archivo": "contenido/2026-12-30/escuela-tabla-visible-banda.svg",
+        "pie": "Anotás a los chicos en un cuaderno y después pasás todo a mano.\n\nSi un chico falta, te enterás cuando lo ves faltar dos semanas seguidas.\n\nEn Fulbito cada alumno tiene su ficha, su categoría y su asistencia en el mismo lugar.\n\nCrear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.\n\n¿Cuántos chicos tenés anotados?\n\nSumá la escuelita gratis. El enlace está en el primer comentario.\n\nEtiquetá a tu profe.\n\n#fulbitoarena #futbolcordoba #escueladefutbol #futbolinfantil",
+        "comentario": "Cada alumno con su ficha, y la asistencia se marca desde el celular.\n\n¿Cuántos chicos tenés anotados?\nhttps://fulbitoarena.com.ar",
+        "modelo": "Crear el torneo no cuesta nada. Cada equipo paga su inscripción cuando se anota.",
+        "formato": "post",
+        "formatoPublicacion": "carrusel4",
+        "laminasExtra": 3,
+        "reelEstilo": "ig:clasico,fb:tres,yt:dato,tk:banda",
+        "archivoFacebook": "contenido/2026-12-30/escuela-tabla-visible-banda-fb.svg",
+        "fotosRedes": {
+          "igFeed": [
+            "2026-12-30-escuela-tabla-visible-ia-1.jpg",
+            "2026-12-30-escuela-tabla-visible-ia-2.jpg",
+            "2026-12-30-escuela-tabla-visible-ia-3.jpg",
+            "2026-12-30-escuela-tabla-visible-ia-4.jpg"
+          ],
+          "fbFeed": [
+            "2026-12-30-escuela-tabla-visible-ia-8.jpg",
+            "2026-12-30-escuela-tabla-visible-ia-5.jpg",
+            "2026-12-30-escuela-tabla-visible-ia-6.jpg"
+          ],
+          "igReel": [
+            "2026-12-30-escuela-tabla-visible-ia-9.jpg",
+            "2026-12-30-escuela-tabla-visible-ia-7.jpg",
+            "2026-12-30-escuela-tabla-visible-ia-3.jpg"
+          ],
+          "ytReel": [
+            "2026-12-30-escuela-tabla-visible-ia-10.jpg",
+            "2026-12-30-escuela-tabla-visible-ia-4.jpg",
+            "2026-12-30-escuela-tabla-visible-ia-5.jpg"
+          ],
+          "tv": [
+            "2026-12-30-escuela-tabla-visible-ia-11.jpg",
+            "2026-12-30-escuela-tabla-visible-ia-6.jpg",
+            "2026-12-30-escuela-tabla-visible-ia-7.jpg"
+          ],
+          "tkReel": [
+            "2026-12-30-escuela-tabla-visible-ia-12.jpg",
+            "2026-12-30-escuela-tabla-visible-ia-8.jpg",
+            "2026-12-30-escuela-tabla-visible-ia-9.jpg"
+          ],
+          "fbReel": [
+            "2026-12-30-escuela-tabla-visible-ia-13.jpg",
+            "2026-12-30-escuela-tabla-visible-ia-10.jpg",
+            "2026-12-30-escuela-tabla-visible-ia-11.jpg"
           ]
         }
       }
