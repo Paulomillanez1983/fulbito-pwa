@@ -1821,6 +1821,20 @@
       "id": "escuela|tabla-visible|0.0.2",
       "archivo": "contenido/2026-12-30/escuela-tabla-visible-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2026-12-31",
+      "hora": "09:30",
+      "id": "federacion|afiliados|1.1.3",
+      "archivo": "contenido/2026-12-31/federacion-afiliados-centro.svg",
+      "estado": "programada"
+    },
+    {
+      "fecha": "2027-01-01",
+      "hora": "00:00",
+      "id": "cancha|reserva|0.0.3",
+      "archivo": "contenido/2027-01-01/cancha-reserva-banda.svg",
+      "estado": "programada"
     }
   ],
   "porFecha": {

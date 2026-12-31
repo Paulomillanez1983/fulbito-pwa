@@ -1,0 +1,21 @@
+{
+  "video": "contenido/reels/reel-tv-2026-12-31-federacion-afiliados-bc44.mp4",
+  "formato": "16:9",
+  "duracion": 14,
+  "escenas": 4,
+  "sonidos": [
+    "corte@3.38s",
+    "corte@6.88s",
+    "corte@10.38s",
+    "remate@13.55s"
+  ],
+  "cuadros": 420,
+  "titular": "Antes: dando de alta los equipos de la liga.",
+  "kicker": "PARA LA FEDERACIÓN",
+  "beneficio": "Ligas y torneos oficiales",
+  "fotos": [
+    "2026-12-31-federacion-afiliados-ia-9.jpg",
+    "2026-12-31-federacion-afiliados-ia-6.jpg",
+    "2026-12-31-federacion-afiliados-ia-7.jpg"
+  ]
+}

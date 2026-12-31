@@ -3478,5 +3478,61 @@
     "firma": "1b10969a",
     "semilla": 89388,
     "tema": "arbitraje"
+  },
+  {
+    "id": "federacion|afiliados|1.1.3",
+    "titular": "Antes: dando de alta los equipos de la liga.",
+    "imagen": "mujeres-equipo.jpg",
+    "fecha": "2026-12-31",
+    "hora": "09:30",
+    "archivo": "contenido/2026-12-31/federacion-afiliados-centro.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "07-rock-levantado.m4a | 09-funk-cancha.m4a | 14-trap-montana.m4a | 10-trap-beat.m4a | Electro_Sky.mp4",
+    "gancho": "ig:pilar-federacion|fb:pelota-no-se-mancha|yt:me-cortaron-las-piernas|tk:arriesga|tv:cancha-habla",
+    "reelEstilo": "ig:chat,fb:chat,yt:chat,tk:chat",
+    "imagenesIa": [
+      "2026-12-31-federacion-afiliados-ia-1.jpg",
+      "2026-12-31-federacion-afiliados-ia-6.jpg",
+      "2026-12-31-federacion-afiliados-ia-7.jpg",
+      "2026-12-31-federacion-afiliados-ia-8.jpg",
+      "2026-12-31-federacion-afiliados-ia-9.jpg",
+      "2026-12-31-federacion-afiliados-ia-10.jpg",
+      "2026-12-31-federacion-afiliados-ia-2.jpg",
+      "2026-12-31-federacion-afiliados-ia-3.jpg",
+      "2026-12-31-federacion-afiliados-ia-4.jpg",
+      "2026-12-31-federacion-afiliados-ia-5.jpg"
+    ],
+    "firma": "4b6d8f93",
+    "semilla": 98672,
+    "tema": "fichaje"
+  },
+  {
+    "id": "cancha|reserva|0.0.3",
+    "titular": "Feliz Año Nuevo",
+    "imagen": "arco-atardecer.jpg",
+    "fecha": "2027-01-01",
+    "hora": "00:00",
+    "archivo": "contenido/2027-01-01/cancha-reserva-banda.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "08-punk-rapido.m4a | 05-rock-duro.m4a | jamendo-22291.m4a | 15-beats-cancha.m4a | 07-rock-levantado.m4a",
+    "gancho": "ig:pilar-cancha|fb:pelota-no-se-mancha|yt:planilla|tk:cancha-habla|tv:ganar",
+    "reelEstilo": "ig:saludo,fb:saludo,yt:saludo,tk:saludo",
+    "imagenesIa": [
+      "2027-01-01-cancha-reserva-ia-1.jpg",
+      "2027-01-01-cancha-reserva-ia-7.jpg",
+      "2027-01-01-cancha-reserva-ia-8.jpg",
+      "2027-01-01-cancha-reserva-ia-9.jpg",
+      "2027-01-01-cancha-reserva-ia-10.jpg",
+      "2027-01-01-cancha-reserva-ia-2.jpg",
+      "2027-01-01-cancha-reserva-ia-3.jpg",
+      "2027-01-01-cancha-reserva-ia-4.jpg",
+      "2027-01-01-cancha-reserva-ia-5.jpg",
+      "2027-01-01-cancha-reserva-ia-6.jpg"
+    ],
+    "firma": "54cb446f",
+    "semilla": 81678,
+    "tema": "fichaje"
   }
 ]

@@ -15,6 +15,14 @@
       "situacion": "fecha-por-lluvia",
       "angulo": "confesion",
       "firma": "chat|organizador|fecha-por-lluvia|confesion"
+    },
+    {
+      "fecha": "2026-12-31",
+      "escena": "chat",
+      "personaje": "pibe-nuevo",
+      "situacion": "alta-de-equipos",
+      "angulo": "antes-despues",
+      "firma": "chat|pibe-nuevo|alta-de-equipos|antes-despues"
     }
   ]
 }

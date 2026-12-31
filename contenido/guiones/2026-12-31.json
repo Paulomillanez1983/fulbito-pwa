@@ -1,0 +1,30 @@
+{
+ "fecha": "2026-12-31",
+ "escena": "chat",
+ "motor": "grupo",
+ "personaje": "pibe-nuevo",
+ "situacion": "alta-de-equipos",
+ "angulo": "antes-despues",
+ "remate": "preguntale",
+ "lexico": {
+  "categoria": "Femenino",
+  "dia": "miércoles",
+  "hora": "21:00",
+  "lugar": "Argüello",
+  "monto": "$2.500",
+  "equipos": "8 equipos"
+ },
+ "firma": "chat|pibe-nuevo|alta-de-equipos|antes-despues",
+ "gancho": "Antes: dando de alta los equipos de la liga. Ahora: dos toques.",
+ "titular": "Antes: dando de alta los equipos de la liga.",
+ "bajada": "Ahora: dos toques.",
+ "cuerpo": "El fixture y la tabla se arman solos.",
+ "cta": "Preguntale al que arma el fixture si sigue con la planilla.",
+ "remates": {
+  "ig": "preguntale",
+  "fb": "proba-gratis",
+  "yt": "etiqueta",
+  "tk": "link-bio"
+ },
+ "serie": "EL GRUPO"
+}

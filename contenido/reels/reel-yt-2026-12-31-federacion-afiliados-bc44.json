@@ -1,0 +1,18 @@
+{
+ "fecha": "2026-12-31",
+ "estilo": "chat",
+ "serie": "EL GRUPO",
+ "red": "yt",
+ "duracion": 13.1,
+ "fps": 30,
+ "cuadros": 393,
+ "personaje": "pibe-nuevo",
+ "situacion": "alta-de-equipos",
+ "angulo": "antes-despues",
+ "firma": "chat|pibe-nuevo|alta-de-equipos|antes-despues",
+ "gancho": "Antes: dando de alta los equipos de la liga. Ahora: dos toques.",
+ "cuerpo": "El fixture y la tabla se arman solos.",
+ "remate": "etiqueta",
+ "mensajes": 7,
+ "conMusica": true
+}
