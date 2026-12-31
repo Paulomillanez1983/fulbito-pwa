@@ -3874,6 +3874,44 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18022103087976742"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122135314341371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "09:30",
+    "pilar": "federacion",
+    "media_id": "18022103087976742",
+    "comentario_ig": "18149019019525161",
+    "comentario_fb": "122135314359371837",
+    "atraso_min": 4,
+    "medida": false,
+    "titular": "Antes: dando de alta los equipos de la liga.",
+    "cuando": "2026-12-31T12:37:11.121Z",
+    "youtube": [
+      {
+        "id": "8nI3h_b4w-g",
+        "tipo": "short",
+        "hora": "2026-12-31T12:37:14.396Z"
+      },
+      {
+        "id": "uGRusMFobrY",
+        "tipo": "16:9",
+        "hora": "2026-12-31T12:37:16.098Z"
+      }
     ]
   }
 }
