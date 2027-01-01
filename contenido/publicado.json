@@ -3921,5 +3921,55 @@
         "hora": "2026-12-31T12:37:16.098Z"
       }
     ]
+  },
+  "2027-01-01": {
+    "aprobado": true,
+    "aprobadoEl": "2027-01-01T03:01:24.157Z",
+    "aprobadoPor": "motor",
+    "aprobadoPorque": [
+      "cuatro marcas presentes (logo, titular, llamado, sitio)",
+      "PNG con peso real",
+      "videos de Instagram/Facebook, Facebook, Short y 16:9",
+      "texto sin enlaces rotos",
+      "sin palabras de riesgo para Meta"
+    ],
+    "publicado": true,
+    "completo": true,
+    "redes": {
+      "ig": {
+        "ok": true,
+        "id": "18136138816883656"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122135390571371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [],
+    "hora": "00:00",
+    "pilar": "cancha",
+    "media_id": "18136138816883656",
+    "comentario_ig": "18173156722490529",
+    "comentario_fb": "122135390589371837",
+    "atraso_min": 1,
+    "medida": false,
+    "titular": "Feliz Año Nuevo",
+    "cuando": "2027-01-01T03:04:12.074Z",
+    "youtube": [
+      {
+        "id": "2OrGyFN6MXs",
+        "tipo": "short",
+        "hora": "2027-01-01T03:04:14.982Z"
+      },
+      {
+        "id": "jiKPETB-sxQ",
+        "tipo": "16:9",
+        "hora": "2027-01-01T03:04:16.750Z"
+      }
+    ]
   }
 }
