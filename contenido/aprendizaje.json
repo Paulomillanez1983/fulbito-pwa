@@ -1839,6 +1839,13 @@
       "id": "cancha|reserva|0.0.3",
       "archivo": "contenido/2027-01-01/cancha-reserva-banda.svg",
       "estado": "programada"
+    },
+    {
+      "fecha": "2027-01-02",
+      "hora": "12:00",
+      "id": "equipo|camiseta|0.1.1",
+      "archivo": "contenido/2027-01-02/equipo-camiseta-centro.svg",
+      "estado": "programada"
     }
   ],
   "porFecha": {

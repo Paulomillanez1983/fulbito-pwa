@@ -1309,6 +1309,23 @@
         "llamado:ok",
         "sitio:ok"
       ]
+    },
+    {
+      "fecha": "2027-01-02",
+      "hora": "12:00",
+      "pilar": "equipo",
+      "titular": "Un nombre, escudo, un equipo",
+      "png": "contenido/publicar/2027-01-02-equipo-camiseta-0712.png",
+      "pngFacebook": "contenido/publicar/2027-01-02-equipo-camiseta-0712-fb.png",
+      "texto": "contenido/publicar/2027-01-02-equipo-camiseta-0712.txt",
+      "comentario": "contenido/publicar/2027-01-02-equipo-camiseta-0712.comentario.txt",
+      "estado": "lista para subir",
+      "controles": [
+        "logo:ok",
+        "titular:ok",
+        "llamado:ok",
+        "sitio:ok"
+      ]
     }
   ]
 }

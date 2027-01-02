@@ -3534,5 +3534,33 @@
     "firma": "54cb446f",
     "semilla": 81678,
     "tema": "fichaje"
+  },
+  {
+    "id": "equipo|camiseta|0.1.1",
+    "titular": "Un nombre, escudo, un equipo",
+    "imagen": "equipo-mixto-huddle.jpg",
+    "fecha": "2027-01-02",
+    "hora": "12:00",
+    "archivo": "contenido/2027-01-02/equipo-camiseta-centro.svg",
+    "formato": "post",
+    "tipo": "foto",
+    "musica": "jamendo-1862341.m4a | Lifted.mp4 | 12-rock-motivacional.m4a | A_Bit_Of_Fun.mp4 | 07-rock-levantado.m4a",
+    "gancho": "ig:cancha-habla|fb:planilla|yt:ganar|tk:pilar-equipo|tv:sabado",
+    "reelEstilo": "ig:documental,fb:banda,yt:impacto,tk:cita",
+    "imagenesIa": [
+      "2027-01-02-equipo-camiseta-ia-1.jpg",
+      "2027-01-02-equipo-camiseta-ia-8.jpg",
+      "2027-01-02-equipo-camiseta-ia-9.jpg",
+      "2027-01-02-equipo-camiseta-ia-10.jpg",
+      "2027-01-02-equipo-camiseta-ia-2.jpg",
+      "2027-01-02-equipo-camiseta-ia-3.jpg",
+      "2027-01-02-equipo-camiseta-ia-4.jpg",
+      "2027-01-02-equipo-camiseta-ia-5.jpg",
+      "2027-01-02-equipo-camiseta-ia-6.jpg",
+      "2027-01-02-equipo-camiseta-ia-7.jpg"
+    ],
+    "firma": "f7da020a",
+    "semilla": 99892,
+    "tema": "clasico"
   }
 ]
