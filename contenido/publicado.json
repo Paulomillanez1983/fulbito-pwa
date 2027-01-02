@@ -4006,6 +4006,34 @@
       "videos de Instagram/Facebook, Facebook, Short y 16:9",
       "texto sin enlaces rotos",
       "sin palabras de riesgo para Meta"
-    ]
+    ],
+    "publicado": true,
+    "completo": false,
+    "redes": {
+      "ig": {
+        "ok": false,
+        "motivo": "la API rechazó la publicación"
+      },
+      "fb": {
+        "ok": true,
+        "id": "122135551185371837"
+      },
+      "fb_reel": {
+        "ok": true,
+        "id": "1225742150612374"
+      }
+    },
+    "faltan": [
+      "ig"
+    ],
+    "hora": "12:00",
+    "pilar": "equipo",
+    "media_id": null,
+    "comentario_ig": null,
+    "comentario_fb": "122135551203371837",
+    "atraso_min": 3,
+    "medida": false,
+    "titular": "Un nombre, escudo, un equipo",
+    "cuando": "2027-01-02T15:05:36.488Z"
   }
 }
